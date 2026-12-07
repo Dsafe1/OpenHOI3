@@ -78,6 +78,8 @@ public static class CFixes
 		(EFix.HostileThreat, "hostile_threat"),
 		(EFix.GarrisonsBySea, "garrisons_by_sea"),
 		(EFix.RecallSparesShipped, "recall_spares_shipped"),
+		(EFix.LandColdFromThreshold, "land_cold_from_threshold"),
+		(EFix.LandHeatByDegrees, "land_heat_by_degrees"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

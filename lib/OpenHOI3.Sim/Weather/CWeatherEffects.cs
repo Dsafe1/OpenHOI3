@@ -66,7 +66,11 @@ public static class CWeatherEffects
 	///     heat, above the other threshold: the define - less the country's
 	///     jungle_effects where the ground has any humidity.
 	///
-	/// The cold is the original's own arithmetic, and jumps at the threshold.
+	/// The cold is the original's own arithmetic, and jumps at the threshold - and with a threshold
+	/// above nought is a bonus from the threshold turned about up to the threshold. An enhanced
+	/// game's fix <c>land_cold_from_threshold</c> counts the cold from the threshold instead, a
+	/// twentieth of how far below it the temperature is; its fix <c>land_heat_by_degrees</c> counts
+	/// the heat so too, a twentieth of how far above its threshold, by the define.
 	/// </summary>
 	public static long LandCombat(CGameState state, CWeather weather, CTerrain? terrain, CCountry country)
 	{
@@ -75,16 +79,23 @@ public static class CWeatherEffects
 			* defines[WeatherSection, LandRainImpactModifier].Raw / Scale;
 		long effect = System.Math.Min(rain, defines[WeatherSection, LandRainImpactCap].Raw);
 
+		long temperature = weather.Temperature.Raw;
 		long low = defines[WeatherSection, LandLowTemperatureThreshold].Raw;
-		if (weather.Temperature.Raw < low)
+		if (temperature < low)
 		{
-			effect += -(low + weather.Temperature.Raw) / 20
+			long below = state.Rules.Has(Rules.EFix.LandColdFromThreshold) ? low - temperature : -(low + temperature);
+			effect += below / 20
 				* defines[WeatherSection, LandLowTemperatureImpact].Raw / Scale
 				* (Scale - country.Modifier[WinterEffects].Raw) / Scale;
 		}
-		if (weather.Temperature.Raw > defines[WeatherSection, LandHighTemperatureThreshold].Raw)
+		long high = defines[WeatherSection, LandHighTemperatureThreshold].Raw;
+		if (temperature > high)
 		{
 			long heat = defines[WeatherSection, LandHighTemperatureImpact].Raw;
+			if (state.Rules.Has(Rules.EFix.LandHeatByDegrees))
+			{
+				heat = (temperature - high) / 20 * heat / Scale;
+			}
 			if (terrain is not null && terrain.Humidity > CFixedPoint.Zero)
 			{
 				heat = heat * (Scale - country.Modifier[JungleEffects].Raw) / Scale;

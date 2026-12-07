@@ -2314,6 +2314,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The fixes `land_cold_from_threshold` and `land_heat_by_degrees` are built and not watched in play** (2026-12-07,
+  branch `weather-temperature`; `enhanced.md`, *What is built*; `mechanics/landcombat.md`, section 4), from a
+  friend's BlackICE tests. Tested on their figures and by the hashes, not seen in the client. **BlackICE's defines are
+  tuned to the original's arithmetic and the mod does not go without either fix**: its -5 and 0.6 gave 30% at -5
+  degrees and give nought there now, 15% at -10; its heat of 0.05 above 35 gave 5% and gives a quarter of a hundredth
+  a degree. The figures are the mod's to set again, or its `common/openhoi_enhanced.txt` to go without the two.
 - **The fix `garrisons_by_sea` is corrected and not watched in play** (2026-12-07, branch `garrison-loop`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 7.2), after a tester's BlackICE game showed a division
   crossing the Pacific nine times: measured with the savegame tool's `load` and `voyages=` on three BlackICE saves, both

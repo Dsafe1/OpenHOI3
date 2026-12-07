@@ -297,6 +297,31 @@ which is what the last thousandth depends on:
 
   The cold's arithmetic is the original's own and jumps at the threshold. Every province has
   its weather since 2026-10-15 (`weather.md`).
+
+  *What looks wrong and is built so.* The cold adds the threshold where it should take the
+  temperature from it. Below nought the penalty starts with a step at the threshold, twice
+  the threshold's twentieth: Their Finest Hour's -1 and 0.75 give 7.5% just below -1 degree,
+  and 3.75% for each degree colder. **A threshold above nought is a bonus to the attack** from
+  the threshold turned about up to the threshold, largest just below it: with 5 and 1.3, 3
+  degrees takes 0.52 off, a 52% better attack, and the penalty starts only below -5. The heat
+  is the define whole, at one degree above its threshold as at twenty. A friend's BlackICE
+  tests found both (2026-12-07).
+
+  **An enhanced game's fixes** (`enhanced.md`), each a name a mod may go without:
+
+      land_cold_from_threshold, cold below the threshold:
+             (the threshold - the temperature) / 20 x LANDLOWTEMPERATUREIMPACT
+             x (1 - the country's winter_effects)
+      land_heat_by_degrees, heat above the threshold:
+             (the temperature - the threshold) / 20 x LANDHIGHTEMPERATUREIMPACT,
+             x (1 - the country's jungle_effects) on ground with any humidity
+
+  Each is nought at its threshold and grows by a twentieth of the define for each degree, so a
+  threshold above nought or below works alike. Thousandths, cut after the twentieth and after
+  each product, as the original's cold is (`CWeatherEffects.LandCombat`). The AI's estimate of
+  a battle reads the same figure, and so follows the fixes. Movement is not changed: below the
+  threshold it is slowed by `COLDMOVEMENTMODIFIER` whole, whichever side of nought the
+  threshold is (`movement.md`, section 5).
 - **Night** is by the province's own clock (`reversing/findings/FINDINGS-weather.md`;
   `reversing/findings/FINDINGS-temperature.md`):
 

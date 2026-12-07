@@ -879,6 +879,12 @@ Oslo fleet's, the first day's pass having taken the rest out. Their Finest Hour'
 1936.1.11 hash`, gave the same ten midnights as main's; its enhanced game with `without=stranded_at_sea`, the same in
 every part but the rules'.
 
+**The enhanced fixes `land_cold_from_threshold` and `land_heat_by_degrees`** (2026-12-07, `mechanics/landcombat.md`,
+section 4): `headless <install> 1936.1.31 enhanced hash` on main's build, and on the fixes' build with
+`without=land_cold_from_threshold without=land_heat_by_degrees` and without it. Without the two, 30 of 30 midnights
+main's in every part but the rules'; with them the hash parts from 17 January in the units and the generator. The Lua
+with no error in any of the three.
+
 **`player=TAG` plays the game as a country** (2026-12-03, `headless.md`, section 6): the AI plays it in a person's
 place - the script's `ai = no` holds for it, its foreign minister puts a person's decisions to the Lua, its events are
 answered at once by the AI, each open once at a time as a person's - so a mod that sets itself up by a person's

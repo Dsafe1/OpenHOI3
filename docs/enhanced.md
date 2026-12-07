@@ -768,6 +768,19 @@ Begun 2026-11-21; as of 2026-11-27.
   in the area's own order, so Stoke's divisions bound for Alaska march seventeen days to Sunderland; and a theatre
   whose share of the transports rounds to none waits on the one that has them. A name a mod may go without; BlackICE
   does not. Both arms tested.
+- ✅ **`land_cold_from_threshold` and `land_heat_by_degrees`, 2026-12-07**, on the user's word ("I want it to work
+  with positive temps aswell", "LANDHIGHTEMPERATURETHRESHOLD should be worked to be a scale too", "both should be
+  enhanced fixes"), after a friend's BlackICE tests. The original's cold in a land battle is `-(threshold +
+  temperature) / 20` by `LANDLOWTEMPERATUREIMPACT`: below nought a step at the threshold, and above nought a bonus to
+  the attack from the threshold turned about up to it - 52% at 3 degrees with a threshold of 5 and 1.3. Its heat is
+  `LANDHIGHTEMPERATUREIMPACT` whole at any temperature above its threshold. Under the first fix the cold is a
+  twentieth of how far below the threshold the temperature is, by the define; under the second the heat is a
+  twentieth of how far above its threshold, by its define; `winter_effects` and `jungle_effects` take their share
+  as before (`CWeatherEffects.LandCombat`; `mechanics/landcombat.md`, section 4). The AI's estimate of a battle reads
+  the same figure. Two names, each a mod may go without. **BlackICE does not, and its defines are tuned to the
+  original's arithmetic** (`worklist.md`, *Loose ends*). Their Finest Hour's January 1936, headless, enhanced, with
+  `hash`: without the two, every one of thirty midnights main's in every part but the rules'; with them the game
+  parts from 17 January, in the units and the generator; the Lua without an error in each. Both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -795,6 +808,9 @@ names of keys and defines not built yet are proposals.
 - ✅ A loaded game has its event candidates (*Script, events and weather*, above) - the enhanced save keeps them.
   **Built 2026-11-26**, `saved_event_candidates`.
 - ✅ The Simplified Terrain map mode colours the sea. **Built 2026-11-21**, `simplified_terrain_sea`.
+- ✅ The cold in a land battle counts from its threshold, and the heat grows by degrees (*Land combat*, above). **Built
+  2026-12-07**, `land_cold_from_threshold` and `land_heat_by_degrees` - here first; BiceLib was given the same two the
+  same day, and BlackICE switches them on.
 - ✅ Already the normal engine's: a province's most infrastructure (`compatibility.md`, entry 29) and the requirement
   tooltip's indentation (entry 10).
 
@@ -1025,6 +1041,8 @@ What the enhanced engine's own save would have to hold, and what its load would 
   nothing puts that much on every unit of every land battle, with no fleet anywhere. `landcombat.md`, 4. *Oversight.*
   Risk: none in Their Finest Hour, whose cap is negative.
 - ✅ **The attacker picks its tactic with the defender's aggressiveness,** and the defender always with none. **Mended by the fix `tactic_aggressiveness`, 2026-11-27.** One value is written from each side's leader in turn and only the attacker's pick is given it. `landcombat.md`, 11. *Bug.* Risk: small; which tactics come up.
+- ✅ **The cold in a battle adds its threshold where it should take the temperature from it.** **Mended by the fix `land_cold_from_threshold`, 2026-12-07.** The penalty is `-(threshold + temperature) / 20`, so a threshold below nought starts with a step and one above nought is a bonus from the threshold turned about up to it. `landcombat.md`, 4. *Bug.* Risk: moderate; mods are tuned to the step.
+- ✅ **The heat in a battle is flat.** **Made to grow by degrees by the fix `land_heat_by_degrees`, 2026-12-07.** `LANDHIGHTEMPERATUREIMPACT` is taken whole at any temperature above the threshold. `landcombat.md`, 4. *Design.* Risk: moderate; a mod's define now counts per twenty degrees.
 
 ## Sea
 

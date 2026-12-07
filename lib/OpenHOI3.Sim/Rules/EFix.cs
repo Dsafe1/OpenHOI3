@@ -486,4 +486,20 @@ public enum EFix
 	/// 107 hours. A trespasser is recalled as before (docs/mechanics/moving.md, section 13).
 	/// </summary>
 	RecallSparesShipped,
+
+	/// <summary>
+	/// The cold in a land battle counts from <c>LANDLOWTEMPERATURETHRESHOLD</c>: a twentieth of how far below it the
+	/// temperature is, by <c>LANDLOWTEMPERATUREIMPACT</c>, so it starts at nought at the threshold, above nought or below.
+	/// The original takes a twentieth of the threshold and the temperature added and turned about, so a threshold below
+	/// nought starts with a step - twice the threshold's twentieth - and one above nought is a bonus to the attack from
+	/// the threshold turned about up to the threshold (docs/mechanics/landcombat.md, section 4).
+	/// </summary>
+	LandColdFromThreshold,
+
+	/// <summary>
+	/// The heat in a land battle grows with the temperature as the mended cold does: a twentieth of how far above
+	/// <c>LANDHIGHTEMPERATURETHRESHOLD</c> the temperature is, by <c>LANDHIGHTEMPERATUREIMPACT</c>. The original takes the
+	/// define whole at any temperature above the threshold (docs/mechanics/landcombat.md, section 4).
+	/// </summary>
+	LandHeatByDegrees,
 }
