@@ -1121,11 +1121,35 @@ public sealed class CWikiRecord
 		{
 			return known;
 		}
-		CPlaythroughTable units = T("battle_unit"), sunk = T("ship_sunk"), raids = T("convoy_raid");
+		// The months' exact figures summed: the same losses, a side's total its months' to the thousandth.
 		var losses = new Dictionary<(string Tag, int Side), CWikiLosses>();
+		foreach (var group in WarLossesByMonth(war).GroupBy(p => (p.Key.Tag, p.Key.Side)))
+		{
+			losses[group.Key] = CWikiLosses.Sum(group.Select(p => p.Value));
+		}
+		_warLossesBySide[war] = losses;
+		return losses;
+	}
+
+	private readonly Dictionary<int, Dictionary<(string Tag, int Side, int Month), CWikiLosses>> _warLossesByMonth = new();
+
+	/// <summary>
+	/// <see cref="WarLossesBySide"/> parted by month as well: each loss in the month of the hour that gives its side - an
+	/// engagement's the month it began, a ship sunk its engagement's, a convoy's the raid's - <c>Month</c> the day number of
+	/// that month's first day. Exact figures, so that a side's months add up to its total to the thousandth.
+	/// </summary>
+	public Dictionary<(string Tag, int Side, int Month), CWikiLosses> WarLossesByMonth(int war)
+	{
+		if (_warLossesByMonth.TryGetValue(war, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable units = T("battle_unit"), sunk = T("ship_sunk"), raids = T("convoy_raid");
+		var losses = new Dictionary<(string Tag, int Side, int Month), CWikiLosses>();
 		CWikiLosses Of(string tag, long hour)
 		{
-			var key = (tag, SideAt(war, tag, hour));
+			CDate d = DateOf(hour);
+			var key = (tag, SideAt(war, tag, hour), new CDate(d.Year, d.Month, 1).DayNumber);
 			return losses.TryGetValue(key, out var l) ? l : losses[key] = new CWikiLosses();
 		}
 		var inWar = new HashSet<int>();
@@ -1176,7 +1200,7 @@ public sealed class CWikiRecord
 			Of(Text(raids[row, C(raids, "convoy")]), raids.Hours[row]).Convoy += raids[row, C(raids, "escorts_before")] - raids[row, C(raids, "escorts_after")]
 				+ raids[row, C(raids, "transports_before")] - raids[row, C(raids, "transports_after")];
 		}
-		_warLossesBySide[war] = losses;
+		_warLossesByMonth[war] = losses;
 		return losses;
 	}
 
