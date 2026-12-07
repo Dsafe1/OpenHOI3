@@ -805,7 +805,9 @@ every read of the game (`modwindows.md`):
   1942 save played on to 15 February with `hash`, the record on and with `noplaythrough`: 45 of 45 midnights the same.
   Played on to 1 April (`savecheck.md`, `wiki ... ships`): 454 rows in 6,084 bytes - 13.4 a row - of a 23.3 MB save,
   written again word for word; 30 battles at sea, 403 ships, 12 sunk. At that rate BlackICE's game to 1952, whose 1,597
-  battles at sea held 25,725 ships, would keep some 350 kB of a 245 MB save.
+  battles at sea held 25,725 ships, would keep some 350 kB of a 245 MB save. A whole game saved with a battle at sea
+  open and its ships hit, and loaded (`savecheck.md`, `reload ... midsea`): the open ships alike entry for entry, the
+  record's block written again the same, `battle_ship` row for row after the hours played on.
 
 ## Not established
 

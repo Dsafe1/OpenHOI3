@@ -1892,6 +1892,15 @@ the open hour's 16 alike, 49 of 54 tables row for row and the same five parting 
 game made on this build, so this shows they change nothing else; their being kept over a second save and load is the
 tests' (`PlaythroughLandDealtTests`, `PlaythroughBattleAnalysisTests`).
 
+Since 2026-12-07 the open damage set beside each other includes each ship of each battle at sea being fought, with its
+figures so far, and the battles at sea that keep none (`battle_ship`, `open_battle_ships`, `partial_ships`;
+`playthrough.md`, section 5), and **`midsea`** plays on, as `midland` does for up to thirty days, until a battle at sea
+is being fought whose ships the record keeps, one of them hit. That day, the base game: `reload <install> 1939.9.10 3
+enhanced midsea`, on to 10 September 5:00 with one such battle open: 272 entries of the open damage alike, the open
+hour's 6 alike, the record's block written by both the same word for word (1,753,469 characters, `ships_kept` and
+`open_battle_ships` among its keys); the games part in the first hour as every reload does, 51 of 64 tables row for row,
+`battle_ship` among them, the other 13 parting with the games. About twenty minutes.
+
 **`standin=TAG`** plays both games as that country, the AI in a person's place (`headless.md`, section 6), and
 `standin=none` as nobody's; with neither, the country the mod's `common/openhoi_headless.txt` names - no save holds it,
 so the check gives it to the loaded game as the tool does. Its `player=` is a person's country, as before. On
