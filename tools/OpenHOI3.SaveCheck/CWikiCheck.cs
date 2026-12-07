@@ -195,12 +195,23 @@ internal static class CWikiCheck
 			alone.AllBattles();
 			var lands = Enumerable.Range(1, state.Wars.Count).Select(war => alone.EngagementsOfWar(war).Select(alone.Eng)
 				.Where(e => e.Kind == OpenHOI3.Sim.Combat.ECombatKind.Land).ToList()).ToList();
+			var seas = Enumerable.Range(1, state.Wars.Count).Select(war => alone.EngagementsOfWar(war).Select(alone.Eng)
+				.Where(e => CWikiSeaCampaignGrouping.IsAtSea(e.Kind)).ToList()).ToList();
+			_ = alone.LandPieces;
+			clock.Restart();
+			var groups = new List<List<CWikiCampaignGrouping.CGroup>>();
+			for (int war = 1; war <= state.Wars.Count; war++)
+			{
+				groups.Add(CWikiCampaignGrouping.Of(alone, war, lands[war - 1]));
+			}
+			long landAlone = clock.ElapsedMilliseconds;
+			// And the battles at sea, joined and chained, alone - the land's pieces worked out before, once a record.
 			clock.Restart();
 			for (int war = 1; war <= state.Wars.Count; war++)
 			{
-				CWikiCampaignGrouping.Of(alone, war, lands[war - 1]);
+				CWikiSeaCampaignGrouping.Of(alone, war, groups[war - 1], seas[war - 1]);
 			}
-			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars made in {all} ms, grouped alone in {clock.ElapsedMilliseconds} ms (round {round + 1})");
+			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars made in {all} ms, grouped alone in {landAlone} ms, at sea in {clock.ElapsedMilliseconds} ms more (round {round + 1})");
 		}
 		// Each campaign's result as its infobox gives it, from its page made on a record with no map, so as to draw none.
 		var unmapped = new CWikiRecord(state, words);
@@ -218,6 +229,37 @@ internal static class CWikiCheck
 				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
 				Console.WriteLine($"          result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
 					+ (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive ? $": {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
+				// The battles at sea that joined it, by the zones fought in, most first.
+				if (c.SeaBattles.Count > 0)
+				{
+					(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, war, c.SeaBattles);
+					string zones = string.Join(", ", c.SeaBattles.GroupBy(b => r.Eng(b).Province).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+						.Select(g => $"{CWindows1252.ToDisplay(r.Province(g.Key))} {g.Count()}"));
+					Console.WriteLine($"          joined at sea: {c.SeaBattles.Count} ({c.SeaBattles.Count(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.NavalBombing)} air attacks on shipping), warships sunk {ships1}-{ships2}: {zones}");
+				}
+			}
+			// Its campaigns at sea, each with its raids and its result by the warships sunk.
+			var atSea = r.CampaignsAtSea(war, out int smallerAtSea);
+			int seaBattles = r.EngagementsOfWar(war).Where(n => CWikiSeaCampaignGrouping.IsAtSea(r.Eng(n).Kind)).Select(r.BattleOf).Distinct().Count();
+			int joined = campaigns.Sum(c => c.SeaBattles.Count);
+			var table = r.T("convoy_raid");
+			int raids = table.Where(CWikiRecord.C(table, "war"), war).Count;
+			if (seaBattles + raids == 0)
+			{
+				continue;
+			}
+			Console.WriteLine($"== war {war} at sea: {seaBattles} battles at sea, {joined} joined campaigns on land, {atSea.Sum(c => c.Battles.Count)} in {atSea.Count} campaigns at sea, "
+				+ $"{seaBattles - joined - atSea.Sum(c => c.Battles.Count)} in {smallerAtSea} smaller; raids {atSea.Sum(c => c.Raids.Count)} of {raids} counted");
+			foreach (CWikiCampaign c in atSea)
+			{
+				(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, war, c.Battles);
+				(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, war, c.Raids);
+				Console.WriteLine($"  sea {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
+					+ $"  [{c.First} v {c.Second}; {c.Battles.Count(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.NavalBombing)} air attacks on shipping; warships {ships1}-{ships2}, convoy ships {convoy1}-{convoy2} from {c.Raids.Count} raids]");
+				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id)?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
+				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
+				Console.WriteLine($"  sea     result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
+					+ (o.Kind is EWikiCampaignResult.Sunk or EWikiCampaignResult.Inconclusive ? $": sank {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
 			}
 		}
 	}
