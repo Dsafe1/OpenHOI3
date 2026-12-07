@@ -344,6 +344,20 @@ internal static class CWikiCheck
 		{
 			line.Append($", a bar {chart.BinDays} days, sums {chart.Points.Sum(p => p.Values.ElementAtOrDefault(0))}/{chart.Points.Sum(p => p.Values.ElementAtOrDefault(1))}");
 		}
+		// A chart that labels its lines' figures: each line's sum, its highest point and every point with details.
+		if (chart.Labelled)
+		{
+			line.Append("; sums ").Append(string.Join("/", chart.Lines.Select((_, i) => chart.Points.Sum(p => p.Values.ElementAtOrDefault(i)))))
+				.Append("; highest ").Append(string.Join("/", chart.Lines.Select((_, i) =>
+				{
+					var top = chart.Points.MaxBy(p => p.Values.ElementAtOrDefault(i));
+					return $"{top.Values.ElementAtOrDefault(i)} {CDate.FromDayNumber(top.Day)}";
+				})));
+			if (ShowDetails)
+			{
+				line.Append("; ").Append(string.Join(" ", chart.Points.Select(p => $"{CDate.FromDayNumber(p.Day)}={string.Join("/", p.Values)}")));
+			}
+		}
 		if (chart.Bins.Count > 0)
 		{
 			line.Append("; steps ").Append(string.Join(" | ", chart.Bins.Select(b => b.Label)));
