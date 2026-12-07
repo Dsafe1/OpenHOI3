@@ -433,7 +433,7 @@ public sealed class CWiki
 			EWikiKind.Search => SearchPage(state, r, address.Id),
 			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
+			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category when CWikiNotes.PlayerCategoryName(address) is { } yours => CWikiNotes.PlayerCategoryPage(r, yours),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),

@@ -17,16 +17,18 @@ public static class CWikiDisambiguationPage
 {
 	/// <summary>
 	/// The page for a name, from the pages a search found named it exactly (<see cref="CWiki"/>): each its address, name, kind
-	/// and its kind's heading, best first. Null where fewer than one page has the name.
+	/// and its kind's heading, best first. Null where fewer than one page has the name. Its title the first page's name, or
+	/// <paramref name="title"/> where the pages share a name none of them is titled - battles' bare name, "Battle of Dolo",
+	/// the search's index made (<see cref="CWiki"/>) after the pages are found.
 	/// </summary>
-	public static CWikiPage? Build(CWikiRecord r, string name, IReadOnlyList<(CWikiAddress Address, string Name, string Kind, string Heading)> pages)
+	public static CWikiPage? Build(CWikiRecord r, string name, IReadOnlyList<(CWikiAddress Address, string Name, string Kind, string Heading)> pages, string? title = null)
 	{
 		CWikiWords w = r.Words;
 		if (pages.Count == 0)
 		{
 			return null;
 		}
-		string title = pages[0].Name;
+		title ??= pages[0].Name;
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Disambiguation, name), title)
 		{
 			Kind = w.Text("WIKI_KIND_DISAMBIGUATION", "Disambiguation"),		};
