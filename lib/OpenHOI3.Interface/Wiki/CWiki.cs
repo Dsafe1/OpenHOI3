@@ -380,14 +380,14 @@ public sealed class CWiki
 		return _categories;
 	}
 
-	/// <summary>The names a page had that it has no more, which reach it as redirects: a unit's former names, a battle's before it was numbered.</summary>
+	/// <summary>The names a page had that it has no more, which reach it as redirects: a unit's former names, a battle's earlier titles.</summary>
 	private static List<string> FormerNamesOf(CWikiRecord r, CWikiAddress page)
 	{
 		int.TryParse(page.Id, out int id);
 		return page.Kind switch
 		{
 			EWikiKind.Unit => r.FormerNames(id),
-			EWikiKind.Battle when r.IsEngagement(id) && r.FormerName(id) is { } former => new List<string> { former },
+			EWikiKind.Battle when r.IsEngagement(id) => r.BattleFormerNames(id).ToList(),
 			_ => new List<string>(),
 		};
 	}
@@ -560,6 +560,15 @@ public sealed class CWiki
 				namesakes.Add((f.Address, f.Name, f.Kind, f.Heading));
 			}
 		}
+		// The battles a bare name tells apart by their years (Find), in the order they began.
+		if (_bare?.GetValueOrDefault(Collapsed(Fold(text))).Pages is { } bare)
+		{
+			foreach (CWikiAddress page in bare)
+			{
+				namesakes.Add((page, r.BattleName(int.Parse(page.Id, System.Globalization.CultureInfo.InvariantCulture)), _words.Text("WIKI_SEARCH_BATTLE", "Battle"),
+					_words.Text("WIKI_SEARCH_BATTLES", "Battles")));
+			}
+		}
 		return namesakes.DistinctBy(n => n.Address).ToList();
 	}
 
@@ -670,13 +679,16 @@ public sealed class CWiki
 			}
 		}
 
-		// A name several pages have exactly leads first to the page that tells them apart.
+		// A name several pages have exactly leads first to the page that tells them apart - and so does a battle's bare name,
+		// "Battle of Kharkov", where the battles of that name at its place are told apart by their years.
 		var exactly = found.Where(f => f.Score >= Exact).ToList();
-		if (exactly.Count > 1)
+		List<CWikiAddress> bare = _bare?.GetValueOrDefault(whole).Pages ?? new List<CWikiAddress>();
+		int named = exactly.Count + bare.Count(page => !exactly.Any(f => (f.Address.Redirected()?.Target ?? f.Address) == page));
+		if (named > 1)
 		{
-			string name = exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name;
+			string name = exactly.Count > 0 ? exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name : _bare![whole].Name;
 			found.Add((new CWikiAddress(EWikiKind.Disambiguation, name), name, w.Text("WIKI_SEARCH_DISAMBIGUATION", "Disambiguation"),
-				w.Counted(exactly.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_SEARCH_DISAMBIGUATIONS", "Disambiguation"), "", 9, int.MaxValue));
+				w.Counted(named, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_SEARCH_DISAMBIGUATIONS", "Disambiguation"), "", 9, int.MaxValue));
 		}
 		return found.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).ToList();
 	}
@@ -883,8 +895,8 @@ public sealed class CWiki
 		// The player's own articles, and the category of the player's notes where there are any (section 8).
 		AddNotes(state, w, Add);
 
-		// Former names: a unit's before it was renamed, a battle's before a later one made it the First of its name - each
-		// leading to the page as it is named now.
+		// Former names: a unit's before it was renamed, a battle's earlier titles - its form's while it was fought, and each
+		// before a later battle of its name gave it its year or made it the First - each leading to the page as it is named now.
 		string formerHeading = w.Text("WIKI_SEARCH_FORMER_NAMES", "Former names"), nowHeading = w.Text("WIKI_COL_NOW", "Now");
 		CPlaythroughTable renamed = r.T("unit_renamed");
 		foreach (int unit in Enumerable.Range(0, renamed.Count).Select(row => renamed[row, CWikiRecord.C(renamed, "unit")]).Distinct())
@@ -895,16 +907,26 @@ public sealed class CWiki
 				Add(CWikiAddress.RedirectTo(page, former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"), formerHeading, 1, r.UnitName(unit), nowHeading);
 			}
 		}
+		// A battle's bare name - its form's at its place, without the year or number that tells it from others - by the
+		// battles told apart under it: "battle of kharkov" leads to the page that tells them apart.
+		var bare = new Dictionary<string, (string Name, List<CWikiAddress> Pages)>();
 		foreach (int battle in r.AllBattles())
 		{
-			if (r.FormerName(battle) is { } former)
+			var page = new CWikiAddress(EWikiKind.Battle, battle.ToString());
+			foreach (string former in r.BattleFormerNames(battle))
 			{
-				Add(CWikiAddress.RedirectTo(new CWikiAddress(EWikiKind.Battle, battle.ToString()), former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"),
+				Add(CWikiAddress.RedirectTo(page, former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"),
 					formerHeading, 1, r.BattleName(battle), nowHeading);
+			}
+			if (r.BattleBareName(battle) is var name && name != r.BattleName(battle))
+			{
+				string key = Collapsed(Fold(name));
+				(bare.TryGetValue(key, out var those) ? those : bare[key] = (name, new List<CWikiAddress>())).Pages.Add(page);
 			}
 		}
 
 		_index = index;
+		_bare = bare;
 		_indexRecord = r;
 		_indexLive = live;
 		_indexGrown = grown;
@@ -942,6 +964,12 @@ public sealed class CWiki
 
 	/// <summary>The names two pages or more have, made with the search's index (<see cref="Shared"/>).</summary>
 	private Dictionary<string, HashSet<CWikiAddress>>? _shared;
+
+	/// <summary>
+	/// The bare names of battles told apart by year or number at their place - folded, spaces as one - each as written and
+	/// with its battles in the order they began: made with the search's index, and what a disambiguation page lists for one.
+	/// </summary>
+	private Dictionary<string, (string Name, List<CWikiAddress> Pages)>? _bare;
 
 	/// <summary>
 	/// "For other uses, see Berlin (disambiguation).": the hatnote of a page whose title other pages have too, at
