@@ -296,6 +296,11 @@ public static class CWikiChartLayout
 					peak = i;
 				}
 			}
+			// A highest reached again at the end is the last's figure: labelled once, at the last - a running total's line.
+			if (Value(peak) == Value(chart.Points.Count - 1))
+			{
+				peak = chart.Points.Count - 1;
+			}
 			labelled.AddRange(new[] { peak, chart.Points.Count - 1 }.Distinct().Where(i => Value(i) > 0).Select(i => (line, i, Value(i))));
 		}
 		foreach ((int line, int i, long value) in labelled.OrderByDescending(l => l.Value).ThenBy(l => l.Line))
