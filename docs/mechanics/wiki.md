@@ -821,7 +821,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     heading, "Men lost to date" over it and its own [?]; the same lines, colours, names and months, and none where that
     chart has none. Each point is the men the side had lost from the war's start to the month's end: its exact strength
     so far made men once - the running total the chart by month takes its months from, never their men added - so a
-    point is the months' figures summed to it and **the last is the page's total, to the man**. Each line's last point
+    point is the months' figures summed to it and **the last is the page's total, to the man**. A third line, **Both
+    sides**, is the two sides together: their exact strength so far made men once, so its last point is the casualties
+    table's "Both sides" row (a man more than the two sides' figures added, at times, as that row is). Each line's last point
     is labelled with its exact figure, the line's highest being the same point (a highest held to the end is the last's
     figure, labelled once - section 5b); every month answers on hover with each side's total and the month's men
     ("Axis: 1,540,493 by the month's end (921,346 in the month)"). Checked on BlackICE's 1952 save (`savecheck.md`):

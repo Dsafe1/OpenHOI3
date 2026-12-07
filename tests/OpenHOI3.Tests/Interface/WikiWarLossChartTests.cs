@@ -143,7 +143,10 @@ public class WikiWarLossChartTests
 		int at = page.Statistics.FindIndex(s => s.Heading == "Casualties by month");
 		Assert.Equal("Casualties to date", page.Statistics[at + 1].Heading);
 		Assert.Equal("Men lost to date", toDate.Unit);
-		Assert.Equal(byMonth.Lines, toDate.Lines);
+		Assert.Equal(byMonth.Lines, toDate.Lines.Take(2));
+		// And both sides together, the two totals added.
+		Assert.Equal(("Both sides", 2), toDate.Lines[2]);
+		Assert.Equal(new long[] { 1_300, 2_702, 3_025 }, toDate.Points.Select(p => p.Values[2]));
 		Assert.Equal(byMonth.Points.Select(p => p.Day), toDate.Points.Select(p => p.Day));
 		// Each point the running total made men once: Germany 10,005, 20,012 and 21,246 thousandths so far, Poland's side
 		// 3,003, 7,012 and 9,012 - each month's men added up as they go.
@@ -166,7 +169,7 @@ public class WikiWarLossChartTests
 		Assert.Equal(CWikiLosses.Sum(new[] { bySide[("GER", 1)] }).Men, toDate.Points[^1].Values[0]);
 		Assert.Equal(CWikiLosses.Sum(new[] { bySide[("POL", 2)], bySide[("ENG", 2)] }).Men, toDate.Points[^1].Values[1]);
 
-		Assert.Equal("October 1939\nGermany: 2,001 by the month's end (1,001 in the month)\nPoland and allies: 701 by the month's end (401 in the month)", toDate.Tips[1]);
+		Assert.Equal("October 1939\nGermany: 2,001 by the month's end (1,001 in the month)\nPoland and allies: 701 by the month's end (401 in the month)\nBoth sides: 2,702 by the month's end (1,402 in the month)", toDate.Tips[1]);
 		Assert.True(toDate.Labelled);
 		Assert.NotNull(page.Statistics[at + 1].Blocks.Single(b => b.Chart is not null).Hint);
 	}
@@ -177,7 +180,7 @@ public class WikiWarLossChartTests
 		// Going on, read on 20 December: December's point the November total, nothing lost in it yet.
 		CWikiPage page = Page(Game(110), 1);
 		Assert.Equal(Chart(page)!.Points.Select(p => p.Day), ToDate(page)!.Points.Select(p => p.Day));
-		Assert.Equal(new long[] { 2_124, 901 }, ToDate(page)!.Points[^1].Values);
+		Assert.Equal(new long[] { 2_124, 901, 3_025 }, ToDate(page)!.Points[^1].Values);
 		// Read on 3 December: November the last month of both.
 		page = Page(Game(93), 1);
 		Assert.Equal(new CDate(1939, 11, 1), CDate.FromDayNumber(ToDate(page)!.Points[^1].Day));
@@ -199,11 +202,11 @@ public class WikiWarLossChartTests
 		CWikiPage page = Page(Game(110), 1);
 		CWikiChartDrawing d = CWikiChartLayout.Lay(ToDate(page)!, CWikiChartLayout.PageWidth, new CWikiWords(Localise));
 		var figures = d.Shapes.Where(s => s.Kind == EWikiShapeKind.Text && s.Ink == EWikiInk.Side).Select(s => (s.Text ?? "", s.Colour)).ToList();
-		Assert.Equal(new[] { ("2,124", 0), ("901", 1) }, figures);
+		Assert.Equal(new[] { ("2,124", 0), ("901", 1), ("3,025", 2) }, figures.OrderBy(f => f.Colour));
 		Assert.Equal(("2,124 men", "901 men"), Casualties(page));
 		var dots = d.Shapes.Where(s => s.Kind == EWikiShapeKind.Polygon && s.Ink == EWikiInk.Side).ToList();
-		Assert.Equal(2, dots.Count);
-		// Both at the last point's day, the right of the plot.
+		Assert.Equal(3, dots.Count);
+		// All at the last point's day, the right of the plot.
 		double Centre(CWikiShape s) => Enumerable.Range(0, s.Points.Length / 2).Average(k => s.Points[2 * k]);
 		Assert.Equal(Centre(dots[0]), Centre(dots[1]), 6);
 		Assert.True(Centre(dots[0]) > CWikiChartLayout.PageWidth / 2.0);
