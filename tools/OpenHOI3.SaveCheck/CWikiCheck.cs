@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -62,7 +62,7 @@ internal static class CWikiCheck
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
 			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
-			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions" && a != "campaigns" && a != "titles")
+			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions" && a != "campaigns" && a != "titles" && a != "grades")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (args.Contains("campaigns"))
 		{
@@ -72,7 +72,12 @@ internal static class CWikiCheck
 		{
 			CWikiTitlesCheck.Run(state, wiki.Words, map, ShowAll);
 		}
-		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions") && !args.Contains("campaigns") && !args.Contains("titles"))
+		if (args.Contains("grades"))
+		{
+			CWikiGradesCheck.Run(state, wiki.Words, map, ShowAll);
+		}
+		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions") && !args.Contains("campaigns") && !args.Contains("titles")
+			&& !args.Contains("grades"))
 		{
 			addresses.Add(CWiki.Home);
 		}
