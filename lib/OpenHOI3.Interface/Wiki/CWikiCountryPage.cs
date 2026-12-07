@@ -82,6 +82,11 @@ public static class CWikiCountryPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"),
 				Value = new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) } });
 		}
+		// How it came into being in play, and came back after losing all its land; then, where it is gone, its fate.
+		if (!never && !rebels)
+		{
+			page.Infobox.AddRange(CWikiCountryLand.Infobox(r, tag, exists));
+		}
 		if (never)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STATUS", "Status"), Value = Plain(w.Text("WIKI_NOT_FORMED", "Not formed in this playthrough")) });
@@ -92,7 +97,7 @@ public static class CWikiCountryPage
 				? Join(Plain(w.Text("WIKI_ANNEXED_BY_ON", "Annexed by ")), Country(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])),
 					Plain(", " + w.Date(annexed.Hours[annexedRow])))
 				: landless ? Plain(country.InExile ? w.Text("WIKI_IN_EXILE", "Government in exile") : w.Text("WIKI_HOLDS_NO_LAND", "Holds no land"))
-				: Plain(w.Text("WIKI_NO_LONGER", "No longer exists")) });
+				: CWikiCountryLand.Fate(r, tag) ?? Plain(w.Text("WIKI_NO_LONGER", "No longer exists")) });
 		}
 		var cabinetNow = CWikiAsOf.Government(r, country);
 		string alliance = CWikiAsOf.Faction(r, country);
@@ -182,6 +187,10 @@ public static class CWikiCountryPage
 			page.Lead.AddRange(country.InExile
 				? w.Runs("WIKI_COUNTRY_IN_EXILE", "$NAME$ is a country of this playthrough, its government in exile; it holds no land now.", ("NAME", named))
 				: w.Runs("WIKI_COUNTRY_LANDLESS", "$NAME$ is a country of this playthrough; it holds no land now.", ("NAME", named)));
+			foreach (List<CWikiRun> sentence in CWikiCountryLand.Lead(r, tag, -1))
+			{
+				page.Lead.AddRange(Join(Plain(" "), sentence));
+			}
 			if (inField is not null)
 			{
 				page.Lead.AddRange(Plain(" " + w.Text("WIKI_COUNTRY_STILL_FIELD", "It still has $N$ in the field.", ("N", inField))));
@@ -189,18 +198,25 @@ public static class CWikiCountryPage
 		}
 		else if (!exists)
 		{
+			// The event or decision its land went by as it was annexed, where the record tells which: " through the event X".
+			List<CWikiRun> through = annexedRow >= 0
+				? CWikiCountryLand.AnnexedThrough(r, tag, annexed.Hours[annexedRow], r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])) : new List<CWikiRun>();
 			page.Lead.AddRange(annexedRow >= 0
 				? (hasCapital
-					? w.Runs("WIKI_COUNTRY_WAS_ANNEXED", "$NAME$ was a country of this playthrough, governed from $CAPITAL$, until $DATE$, when it was annexed by $BY$.",
+					? w.Runs("WIKI_COUNTRY_WAS_ANNEXED", "$NAME$ was a country of this playthrough, governed from $CAPITAL$, until $DATE$, when it was annexed by $BY$$THROUGH$.",
 						("NAME", named), ("CAPITAL", Province(r, capital!.Value)), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
-						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))))
-					: w.Runs("WIKI_COUNTRY_WAS_ANNEXED_NO_CAPITAL", "$NAME$ was a country of this playthrough until $DATE$, when it was annexed by $BY$.",
+						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))), ("THROUGH", through))
+					: w.Runs("WIKI_COUNTRY_WAS_ANNEXED_NO_CAPITAL", "$NAME$ was a country of this playthrough until $DATE$, when it was annexed by $BY$$THROUGH$.",
 						("NAME", named), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
-						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])))))
+						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))), ("THROUGH", through)))
 				: hasCapital
 					? w.Runs("WIKI_COUNTRY_WAS", "$NAME$ was a country of this playthrough, governed from $CAPITAL$; it holds no land now.",
 						("NAME", named), ("CAPITAL", Province(r, capital!.Value)))
 					: w.Runs("WIKI_COUNTRY_WAS_NO_CAPITAL", "$NAME$ was a country of this playthrough; it holds no land now.", ("NAME", named)));
+			foreach (List<CWikiRun> sentence in CWikiCountryLand.Lead(r, tag, annexedRow >= 0 ? annexed.Hours[annexedRow] : -1))
+			{
+				page.Lead.AddRange(Join(Plain(" "), sentence));
+			}
 		}
 		else
 		{
@@ -223,6 +239,11 @@ public static class CWikiCountryPage
 					("NAME", named), ("FACTION", faction), ("CAPITAL", Province(r, capital!.Value)), ("HEAD", head))
 				: w.Runs("WIKI_COUNTRY_LEAD_NO_CAPITAL", "$NAME$$FACTION$ is a country of this playthrough$HEAD$. ",
 					("NAME", named), ("FACTION", faction), ("HEAD", head)));
+			// How it came into being in play, and any time it lost all its land and came back.
+			foreach (List<CWikiRun> sentence in CWikiCountryLand.Lead(r, tag, -1))
+			{
+				page.Lead.AddRange(Join(sentence, Plain(" ")));
+			}
 			// The wars it is fighting now: its enemies in them, the first few by name.
 			var enemies = new List<string>();
 			foreach ((int war, int lastSide, long _, long left) in wars)
@@ -597,13 +618,24 @@ public static class CWikiCountryPage
 			history.Add((sides.Hours[row], Standing, Strong(Join(Plain(joined ? w.Text("WIKI_ENTERED_THE", "Entered the ") : w.Text("WIKI_LEFT_THE", "Left the ")),
 				War(r, sides[row, CWikiRecord.C(sides, "war")]))), null));
 		}
+		// Its coming into land from none, and its losing the last of it but by an annexation, told below - before the
+		// annexations, as the land an event hands over goes before the annexation that follows it the same day.
+		foreach (CWikiLandStep step in CWikiCountryLand.Steps(r, tag))
+		{
+			if (CWikiCountryLand.Entry(r, tag, step, true) is { } entry)
+			{
+				history.Add((step.Hour, Standing, Strong(entry), null));
+			}
+		}
 		foreach (int row in annexed.Where(CWikiRecord.C(annexed, "by"), code))
 		{
 			history.Add((annexed.Hours[row], Standing, Strong(Join(Plain(w.Text("WIKI_ANNEXED", "Annexed ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")])))), null));
 		}
 		foreach (int row in annexed.Where(CWikiRecord.C(annexed, "country"), code))
 		{
-			history.Add((annexed.Hours[row], Standing, Strong(Join(Plain(w.Text("WIKI_ANNEXED_BY", "Annexed by ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")])))), null));
+			// With the event or decision its land went by, where the record tells which.
+			List<CWikiRun> through = CWikiCountryLand.AnnexedThrough(r, tag, annexed.Hours[row], r.Text(annexed[row, CWikiRecord.C(annexed, "by")]));
+			history.Add((annexed.Hours[row], Standing, Strong(Join(Plain(w.Text("WIKI_ANNEXED_BY", "Annexed by ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")])), through)), null));
 		}
 		foreach (int row in faction.Where(CWikiRecord.C(faction, "country"), code))
 		{

@@ -3045,6 +3045,12 @@ public sealed class CWikiRecord
 	/// <summary>Each country's life as this record tells it, read once a country (<see cref="CWikiLifetime"/>).</summary>
 	internal System.Collections.Concurrent.ConcurrentDictionary<string, CWikiLifetime.CLife> Lives { get; } = new(StringComparer.Ordinal);
 
+	private CWikiCountryLand.CHeld? _land;
+
+	/// <summary>Every country's coming into land and losing it, as this record tells it (<see cref="CWikiCountryLand"/>), read once.</summary>
+	internal CWikiCountryLand.CHeld Land(Func<CWikiRecord, CWikiCountryLand.CHeld> read) =>
+		System.Threading.LazyInitializer.EnsureInitialized(ref _land, () => read(this));
+
 	private List<CWikiFirsts.CFirst>? _firsts;
 
 	/// <summary>The firsts in the world of this record (<see cref="CWikiFirsts"/>), read once.</summary>
