@@ -30,12 +30,28 @@ public static class CWikiSpecialPage
 		{
 			Kind = w.Text("WIKI_KIND_SPECIAL", "Special page"),
 		};
+		AddWhy(r, page);
 		AddHowTo(r, page);
 		AddVersion(r, page, facts);
 		AddMods(r, page, mods);
 		AddUrlCommands(r, page);
 		AddCredits(r, page);
 		return page;
+	}
+
+	/// <summary>
+	/// What the Wiki is for, the page's lead before anything else: four paragraphs, each a key of its own.
+	/// </summary>
+	private static void AddWhy(CWikiRecord r, CWikiPage page)
+	{
+		CWikiWords w = r.Words;
+		page.Lead.AddRange(Plain(string.Join("\n\n",
+			w.Text("WIKI_SPECIAL_WHY_1",
+				"This wiki is a tool to allow you to fully immerse in this world that you are shaping through your playthrough."),
+			w.Text("WIKI_SPECIAL_WHY_2",
+				"Playing this game is not just about coloring a map, remembering things by mind or sharing some screenshot as an AAR. It is now also about the small things, or the great feats, the story of a few who won against impossible odds or how the greatest encirclement in human history came to be."),
+			w.Text("WIKI_SPECIAL_WHY_3", "You are able to write your own history and appreciate it in a standard, wiki-like format."),
+			w.Text("WIKI_SPECIAL_WHY_4", "Create your own story."))));
 	}
 
 	/// <summary>

@@ -55,9 +55,11 @@ public sealed class WikiSpecialPageTests
 		};
 		CWikiPage page = wiki.Page(state, CWikiAddress.Parse("wiki://special")!.Value)!;
 		Assert.Equal("About the Wiki", page.Title);
-		// No line under the title and no lead: the sections say it all.
+		// No line under the title; the lead says what the Wiki is for, ending "Create your own story."
 		Assert.Empty(page.From);
-		Assert.Empty(page.Lead);
+		string lead = string.Concat(page.Lead.Select(run => run.Text));
+		Assert.StartsWith("This wiki is a tool to allow you to fully immerse", lead);
+		Assert.EndsWith("\n\nCreate your own story.", lead);
 		Assert.Equal(new[] { "How to use the Wiki", "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
 
 		// First how to use it: a list, each item its name in bold and what it says.
