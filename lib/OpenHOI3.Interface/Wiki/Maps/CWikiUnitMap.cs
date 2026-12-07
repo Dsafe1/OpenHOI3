@@ -128,21 +128,21 @@ public static class CWikiUnitMap
 				: w.Text("WIKI_UNIT_MAP_CAPTION", "Its road and battles, and the land as held on $DATE$", ("DATE", w.Date(end))),
 			end, alignment.Side);
 		var road = new CWikiMapItems<CWikiMapPath>();
-		road.Items.AddRange(places.Paths(steps.Select(s => s.Province).ToList(), null, Road, false));
+		road.Items.AddRange(places.Paths(view, steps.Select(s => s.Province).ToList(), null, Road, false));
 		moment.Layers.Add(road);
 		var marks = new CWikiMapItems<CWikiMapMarker>();
 		if (steps.Count > 0)
 		{
-			marks.Items.Add(new CWikiMapMarker { At = places.Point(steps[0].Province), Shade = Began });
+			marks.Items.Add(new CWikiMapMarker { At = places.Point(steps[0].Province, view), Shade = Began });
 		}
-		List<int> outcomes = CWikiMapBattles.Marks(marks, r, places, battles);
+		List<int> outcomes = CWikiMapBattles.Marks(marks, r, places, view, battles);
 		if (goneAt >= 0 && (endedAt != 0 || steps.Count > 0))
 		{
-			marks.Items.Add(new CWikiMapMarker { At = places.Point(endedAt != 0 ? endedAt : steps[^1].Province), Shade = Ended });
+			marks.Items.Add(new CWikiMapMarker { At = places.Point(endedAt != 0 ? endedAt : steps[^1].Province, view), Shade = Ended });
 		}
 		else if (goneAt < 0 && steps.Count > 0)
 		{
-			marks.Items.Add(new CWikiMapMarker { At = places.Point(steps[^1].Province), Type = counter, Shade = plate });
+			marks.Items.Add(new CWikiMapMarker { At = places.Point(steps[^1].Province, view), Type = counter, Shade = plate });
 		}
 		moment.Layers.Add(marks);
 		overview.Moments.Add(moment);
@@ -156,22 +156,22 @@ public static class CWikiUnitMap
 		var service = new CWikiMapScene { View = view };
 		CWikiMapLand.Span(service, r, places, inView, steps[0].Hour, Math.Max(end, steps[^1].Hour), alignment.Side, alignment.Hours);
 		var timedRoad = new CWikiMapItems<CWikiMapPath>();
-		timedRoad.Items.AddRange(places.Paths(steps.Select(s => s.Province).ToList(), steps.Select(s => s.Hour).ToList(), Road, true));
+		timedRoad.Items.AddRange(places.Paths(view, steps.Select(s => s.Province).ToList(), steps.Select(s => s.Hour).ToList(), Road, true));
 		service.Layers.Add(timedRoad);
 		var timed = new CWikiMapItems<CWikiMapMarker>();
-		timed.Items.Add(new CWikiMapMarker { At = places.Point(steps[0].Province), Shade = Began, From = steps[0].Hour });
-		List<int> timedOutcomes = CWikiMapBattles.TimedMarks(timed, r, places, battles);
+		timed.Items.Add(new CWikiMapMarker { At = places.Point(steps[0].Province, view), Shade = Began, From = steps[0].Hour });
+		List<int> timedOutcomes = CWikiMapBattles.TimedMarks(timed, r, places, view, battles);
 		for (int i = 0; i < steps.Count; i++)
 		{
 			long to = i + 1 < steps.Count ? steps[i + 1].Hour : goneAt >= 0 ? goneAt : long.MaxValue;
 			if (to > steps[i].Hour)
 			{
-				timed.Items.Add(new CWikiMapMarker { At = places.Point(steps[i].Province), Type = counter, Shade = plate, From = steps[i].Hour, To = to });
+				timed.Items.Add(new CWikiMapMarker { At = places.Point(steps[i].Province, view), Type = counter, Shade = plate, From = steps[i].Hour, To = to });
 			}
 		}
 		if (goneAt >= 0)
 		{
-			timed.Items.Add(new CWikiMapMarker { At = places.Point(endedAt != 0 ? endedAt : steps[^1].Province), Shade = Ended, From = goneAt });
+			timed.Items.Add(new CWikiMapMarker { At = places.Point(endedAt != 0 ? endedAt : steps[^1].Province, view), Shade = Ended, From = goneAt });
 		}
 		service.Layers.Add(timed);
 		string fate = gone < 0 ? ""

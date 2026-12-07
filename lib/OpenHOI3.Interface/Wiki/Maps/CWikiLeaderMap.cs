@@ -82,17 +82,17 @@ public static class CWikiLeaderMap
 			var paths = new CWikiMapItems<CWikiMapPath>();
 			foreach (List<int> road in roads)
 			{
-				paths.Items.AddRange(places.Paths(road, null, CWikiUnitMap.Road, false));
+				paths.Items.AddRange(places.Paths(view, road, null, CWikiUnitMap.Road, false));
 			}
 			moment.Layers.Add(paths);
 		}
 		var marks = new CWikiMapItems<CWikiMapMarker>();
-		List<int> outcomes = CWikiMapBattles.Marks(marks, r, places, battles);
+		List<int> outcomes = CWikiMapBattles.Marks(marks, r, places, view, battles);
 		if (places.Drawn(nowAt))
 		{
 			marks.Items.Add(new CWikiMapMarker
 			{
-				At = places.Point(nowAt),
+				At = places.Point(nowAt, view),
 				Type = r.CounterTypeNow(now),
 				Shade = CWikiPocketMap.CountryColour(r, tag) ?? CWikiMapShade.Of(EWikiMapRole.EncirclerSide),
 				Link = new CWikiAddress(EWikiKind.Unit, now.ToString()),

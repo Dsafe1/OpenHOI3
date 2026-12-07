@@ -221,7 +221,7 @@ public static class CWikiWarMap
 		{
 			return null;
 		}
-		CWikiMapView view = places.View(Main(places, ground));
+		CWikiMapView view = places.ViewInside(Main(places, ground));
 		if (view.Width == 0)
 		{
 			return null;

@@ -42,7 +42,7 @@ public static class CWikiMapBattles
 	/// The battles at every moment: a mark for each province and outcome, its count under it where more than one - each battle's
 	/// page its link where one, the province's where more. Returns the outcomes shown.
 	/// </summary>
-	public static List<int> Marks(CWikiMapItems<CWikiMapMarker> layer, CWikiRecord r, CWikiMapPlaces places, IEnumerable<(int Battle, int Camp)> battles)
+	public static List<int> Marks(CWikiMapItems<CWikiMapMarker> layer, CWikiRecord r, CWikiMapPlaces places, CWikiMapView view, IEnumerable<(int Battle, int Camp)> battles)
 	{
 		var shown = new List<int>();
 		foreach (var group in battles.Select(b => (b.Battle, Province: r.Eng(b.Battle).Province, Outcome: Outcome(r, b.Battle, b.Camp)))
@@ -52,7 +52,7 @@ public static class CWikiMapBattles
 			int count = group.Count();
 			layer.Items.Add(new CWikiMapMarker
 			{
-				At = places.Point(group.Key.Province),
+				At = places.Point(group.Key.Province, view),
 				Shade = Shade(group.Key.Outcome),
 				Label = count > 1 ? CWikiWords.Figure(count) : "",
 				Link = count == 1 ? new CWikiAddress(EWikiKind.Battle, group.First().Battle.ToString())
@@ -71,7 +71,7 @@ public static class CWikiMapBattles
 	/// each province and outcome, a mark from each one's end standing until the next's, the count of them so far under it.
 	/// Returns the outcomes shown at any moment.
 	/// </summary>
-	public static List<int> TimedMarks(CWikiMapItems<CWikiMapMarker> layer, CWikiRecord r, CWikiMapPlaces places, IEnumerable<(int Battle, int Camp)> battles)
+	public static List<int> TimedMarks(CWikiMapItems<CWikiMapMarker> layer, CWikiRecord r, CWikiMapPlaces places, CWikiMapView view, IEnumerable<(int Battle, int Camp)> battles)
 	{
 		var shown = new List<int>();
 		var all = battles.Select(b => (b.Battle, Province: r.Eng(b.Battle).Province, Start: r.Eng(b.Battle).Start,
@@ -84,7 +84,7 @@ public static class CWikiMapBattles
 			{
 				layer.Items.Add(new CWikiMapMarker
 				{
-					At = places.Point(b.Province),
+					At = places.Point(b.Province, view),
 					Shade = Shade(Ongoing),
 					From = b.Start,
 					To = end,
@@ -103,7 +103,7 @@ public static class CWikiMapBattles
 			{
 				layer.Items.Add(new CWikiMapMarker
 				{
-					At = places.Point(group.Key.Province),
+					At = places.Point(group.Key.Province, view),
 					Shade = Shade(group.Key.Outcome),
 					Label = i > 0 ? CWikiWords.Figure(i + 1) : "",
 					From = ends[i].End,

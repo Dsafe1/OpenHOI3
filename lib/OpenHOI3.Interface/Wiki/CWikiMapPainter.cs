@@ -28,7 +28,8 @@ public static class CWikiMapPainter
 	/// <summary>
 	/// The view of some land: its provinces' box, widened by <see cref="Margin"/> on each side, made 3:2 about its centre and
 	/// at least <see cref="MinWidth"/> by <see cref="MinHeight"/>, then moved inside the map. Empty where none of the
-	/// provinces is on the raster. A pocket across the map's seam is not drawn across it: its box spans the map.
+	/// provinces is on the raster. A pocket across the map's seam is not drawn across it: its box spans the map (a page's map
+	/// of places is, <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int, double, int, bool)"/>).
 	/// </summary>
 	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight) =>
 		View(shapes, provinces, mapWidth, mapHeight, Margin, MinWidth);
@@ -37,19 +38,34 @@ public static class CWikiMapPainter
 	/// A view as <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int)"/> with a margin and a least
 	/// width of its own - a battle's close-up, nearer than a pocket's - its least height two thirds of that.
 	/// </summary>
-	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight, double margin, int minWidth)
+	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight, double margin, int minWidth) =>
+		View(shapes, provinces, mapWidth, mapHeight, margin, minWidth, acrossSeam: false);
+
+	/// <summary>
+	/// A view as <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int, double, int)"/>, taken the short
+	/// way round where <paramref name="acrossSeam"/> asks it: where the provinces lie in less of the map's width across its
+	/// seam than between its edges (<see cref="CWikiMapSeam.Cut"/>) - a road from Manila to San Francisco - the box is of
+	/// them across it, and the view runs past the map's eastern edge into its western, its corner inside the map; a scene
+	/// in it gives its places at the copy nearest the view (<see cref="CWikiMapPlaces.Point(int, CWikiMapView)"/>). A view
+	/// that does not cross the seam is moved inside the map as before.
+	/// </summary>
+	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight, double margin, int minWidth, bool acrossSeam)
 	{
+		IReadOnlyCollection<int> list = provinces as IReadOnlyCollection<int> ?? new List<int>(provinces);
+		int cut = acrossSeam ? CWikiMapSeam.Cut(shapes, list, mapWidth) : 0;
 		int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
-		foreach (int province in provinces)
+		foreach (int province in list)
 		{
 			if (province <= 0 || province >= shapes.Count || shapes[province].IsEmpty)
 			{
 				continue;
 			}
 			CProvinceShape shape = shapes[province];
-			minX = Math.Min(minX, shape.MinX);
+			// West of the cut is beyond the seam: a map's width further east.
+			int shift = shape.MinX < cut ? mapWidth : 0;
+			minX = Math.Min(minX, shape.MinX + shift);
 			minY = Math.Min(minY, shape.MinY);
-			maxX = Math.Max(maxX, shape.MaxX);
+			maxX = Math.Max(maxX, shape.MaxX + shift);
 			maxY = Math.Max(maxY, shape.MaxY);
 		}
 		if (minX == int.MaxValue || mapWidth <= 0 || mapHeight <= 0)
@@ -82,7 +98,10 @@ public static class CWikiMapPainter
 			height = width / Aspect;
 		}
 		int w = Math.Max(1, (int)Math.Round(width)), h = Math.Max(1, (int)Math.Round(height));
-		int x = Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, mapWidth - w);
+		// Across the seam the map runs on: the corner is brought inside it, the view left running past its edge.
+		int x = cut > 0
+			? ((int)Math.Round(centreX - w / 2.0) % mapWidth + mapWidth) % mapWidth
+			: Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, mapWidth - w);
 		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, mapHeight - h);
 		return new CWikiMapView(x, y, w, h);
 	}

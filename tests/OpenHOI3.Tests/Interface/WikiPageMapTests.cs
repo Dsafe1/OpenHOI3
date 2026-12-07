@@ -208,16 +208,96 @@ public class WikiPageMapTests
 		Assert.Equal(2, service!.Moments.Count);
 	}
 
-	[Fact]
-	public void A_road_across_the_maps_seam_is_broken_there()
+	/// <summary>
+	/// <see cref="Places"/> on a map 1000 wide, laid across its seam: 1 to 3 at its eastern edge (880 to 999), 4 to 8 on
+	/// from its western (0 to 199), each 40 pixels square, the neighbour of the next as before - the Philippines and the
+	/// coast of America, the Pacific between them across the seam; and 9, a sea zone in the middle of the map (400 to 599).
+	/// </summary>
+	private static CWikiMapPlaces SeamPlaces()
 	{
+		static int West(int id) => id <= 3 ? 880 + (id - 1) * 40 : (id - 4) * 40;
+		var shapes = new List<CProvinceShape> { default };
+		for (int id = 1; id <= 8; id++)
+		{
+			shapes.Add(new CProvinceShape(West(id), 100, West(id) + 39, 139, 1600));
+		}
+		shapes.Add(new CProvinceShape(400, 60, 599, 99, 8_000));
 		CWikiMapPlaces places = Places();
-		var paths = places.Paths(new[] { 1, 2, 8, 7 }, new long[] { 1, 2, 3, 4 }, CWikiUnitMap.Road, true);
+		return new CWikiMapPlaces
+		{
+			Shapes = shapes,
+			Width = 1000,
+			Height = 300,
+			IsSea = places.IsSea,
+			Position = id => id is >= 1 and <= 8 ? (West(id) + 20, 120) : (0, 0),
+			Neighbours = places.Neighbours,
+		};
+	}
+
+	[Fact]
+	public void The_shortest_stretch_of_the_map_holding_some_provinces_is_cut_at_their_widest_gap()
+	{
+		CWikiMapPlaces places = SeamPlaces();
+		// Manila to the coast of America: the gap between them is wider than the one across the seam - cut where the east begins.
+		Assert.Equal(880, CWikiMapSeam.Cut(places.Shapes, new[] { 1, 4 }, places.Width));
+		// The coast of America and the middle of the map: the way across the seam is the longer, and they stand as they are.
+		Assert.Equal(0, CWikiMapSeam.Cut(places.Shapes, new[] { 4, 9 }, places.Width));
+		Assert.Equal(0, CWikiMapSeam.Cut(places.Shapes, new[] { 4 }, places.Width));
+		// Three: the widest of their gaps, from the coast of America to the middle, is wider than the seam's - cut at the middle.
+		Assert.Equal(400, CWikiMapSeam.Cut(places.Shapes, new[] { 1, 4, 9 }, places.Width));
+		Assert.Equal(1020, CWikiMapSeam.Nearest(20, 980, 1000));
+		Assert.Equal(-100, CWikiMapSeam.Nearest(900, 100.5, 1000));
+		Assert.Equal(500, CWikiMapSeam.Nearest(500, 700, 1000));
+	}
+
+	[Fact]
+	public void A_units_road_across_the_maps_seam_is_framed_the_short_way_round()
+	{
+		CWikiRecord r = Record();
+		CWikiMapPlaces places = SeamPlaces();
+		(CWikiMapScene? overview, CWikiMapScene? service) = CWikiUnitMap.Scenes(r, places, 100);
+		// The road from 880 to 1079 across the seam, 200 wide, made 400 by 267 about its middle at 980: on past the eastern edge.
+		Assert.Equal(new CWikiMapView(780, 0, 400, 267), overview!.View);
+		Assert.True(CWikiMapSeam.Crosses(overview.View, places.Width));
+		Assert.Equal(overview.View, service!.View);
+		CWikiMapMoment moment = Assert.Single(overview.Moments);
+		// One road, each step 40 east of the last - 4 and 5 at their copies beyond the seam - none drawn back across the map.
+		CWikiMapPath road = Assert.Single(Items<CWikiMapPath>(overview, moment));
+		Assert.Equal(new[] { 900, 940, 980, 1020, 1060 }, road.Points.Select(p => p.X));
+		// Its counter where it stands now, in the view.
+		CWikiMapMarker counter = Items<CWikiMapMarker>(overview, moment).Single(m => m.Type.Length > 0);
+		Assert.Equal((5, 1060), (counter.At.Province, counter.At.X));
+		Assert.Contains(Items<CWikiMapMarker>(overview, moment), m => m.At.Province == 4 && m.At.X == 1020 && m.Shade == CWikiMapBattles.Shade(CWikiMapBattles.Won));
+		// The land in the view, by its copy beyond the seam too.
+		List<int> inView = places.InView(overview.View);
+		Assert.Contains(1, inView);
+		Assert.Contains(8, inView);
+		Assert.DoesNotContain(9, inView);
+		// The slider: its counter at each step at the same copies.
+		Assert.Contains(Items<CWikiMapMarker>(service, service.Moments[^1]), m => m.Type.Length > 0 && m.At.X == 1060);
+	}
+
+	[Fact]
+	public void A_step_across_the_seam_of_a_views_copy_of_the_map_is_drawn_as_two_pieces_off_its_edges()
+	{
+		CWikiMapPlaces places = SeamPlaces();
+		CWikiMapView view = places.View(new[] { 6 });
+		Assert.Equal(new CWikiMapView(18, 65, 165, 110), view);
+		// From 6 out to the sea in the middle, and on east to Manila: at 900 on the eastern side, at -100 on the view's.
+		var paths = places.Paths(view, new[] { 6, 9, 1 }, new long[] { 1, 2, 3 }, CWikiUnitMap.Road, true);
 		Assert.Equal(2, paths.Count);
-		Assert.Equal(new[] { 1, 2 }, paths[0].Points.Select(p => p.Province));
-		Assert.Equal(new long[] { 3, 4 }, paths[1].Hours);
-		// A path keyed by time drawn at an hour before its first point holds none.
-		Assert.Empty(paths[1].At(2).Points);
+		Assert.Equal(new[] { 100, 500, 900 }, paths[0].Points.Select(p => p.X));
+		Assert.Equal(new long[] { 1, 2, 3 }, paths[0].Hours);
+		Assert.Equal(new[] { -500, -100 }, paths[1].Points.Select(p => p.X));
+		Assert.Equal(new[] { 9, 1 }, paths[1].Points.Select(p => p.Province));
+		Assert.Equal(new long[] { 2, 3 }, paths[1].Hours);
+		// A path keyed by time drawn at an hour before its step holds its one point alone: no line.
+		Assert.Single(paths[1].At(2).Points);
+		// A view across the seam grown stays across it.
+		CWikiMapView across = places.View(new[] { 3, 4 });
+		Assert.True(CWikiMapSeam.Crosses(places.Grown(across, 2), places.Width));
+		// A war's view stays inside the map: the box of 3 and 4 is the map's whole width.
+		Assert.False(CWikiMapSeam.Crosses(places.ViewInside(new[] { 3, 4 }), places.Width));
 	}
 
 	[Fact]
@@ -240,7 +320,7 @@ public class WikiPageMapTests
 		CWikiRecord r = Record();
 		var layer = new CWikiMapItems<CWikiMapMarker>();
 		// The battle of Danzig counted twice over, as two of one outcome at one province would be.
-		var outcomes = CWikiMapBattles.Marks(layer, r, Places(), new[] { (1, 1), (1, 1), (1, 2) });
+		var outcomes = CWikiMapBattles.Marks(layer, r, Places(), new CWikiMapView(0, 0, 400, 300), new[] { (1, 1), (1, 1), (1, 2) });
 		Assert.Equal(new[] { CWikiMapBattles.Won, CWikiMapBattles.Lost }, outcomes);
 		Assert.Equal("2", layer.Items.Single(m => m.Shade == CWikiMapBattles.Shade(CWikiMapBattles.Won)).Label);
 		Assert.Equal(new CWikiAddress(EWikiKind.Province, "4"), layer.Items[0].Link);

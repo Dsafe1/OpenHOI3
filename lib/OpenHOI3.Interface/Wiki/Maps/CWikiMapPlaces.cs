@@ -55,22 +55,64 @@ public sealed class CWikiMapPlaces
 			: new CWikiMapPoint(shape.CentreX, shape.CentreY, id);
 	}
 
-	/// <summary>The view about some provinces (<see cref="CWikiMapPainter.View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int)"/>).</summary>
-	public CWikiMapView View(IEnumerable<int> provinces) => CWikiMapPainter.View(Shapes, provinces, Width, Height);
+	/// <summary>
+	/// The view about some provinces, the short way round where they lie across the map's seam
+	/// (<see cref="CWikiMapPainter.View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int, double, int, bool)"/>):
+	/// a scene in it gives its places by <see cref="Point(int, CWikiMapView)"/>.
+	/// </summary>
+	public CWikiMapView View(IEnumerable<int> provinces) =>
+		CWikiMapPainter.View(Shapes, provinces, Width, Height, CWikiMapPainter.Margin, CWikiMapPainter.MinWidth, acrossSeam: true);
 
 	/// <summary>
-	/// A road through provinces as paths, each point a province's: broken where a step crosses the map's seam - more than half
-	/// the map's width from east to west, as a ship sailing on across the Pacific - so that no line is drawn back across the
-	/// whole map. With hours, each point keeps its own (<see cref="CWikiMapPath.Hours"/>).
+	/// The view about some provinces kept inside the map's edges, never across its seam
+	/// (<see cref="CWikiMapPainter.View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int)"/>): a war's, whose
+	/// video places its men and its words by the map's own pixels.
 	/// </summary>
-	public List<CWikiMapPath> Paths(IReadOnlyList<int> provinces, IReadOnlyList<long>? hours, CWikiMapShade shade, bool faint)
+	public CWikiMapView ViewInside(IEnumerable<int> provinces) => CWikiMapPainter.View(Shapes, provinces, Width, Height);
+
+	/// <summary>
+	/// A province's point as a view shows it: at the copy of it nearest the view's middle (<see cref="CWikiMapSeam.Nearest"/>)
+	/// - past the map's eastern edge, where the view runs across the seam and the province lies beyond it.
+	/// </summary>
+	public CWikiMapPoint Point(int id, CWikiMapView view)
+	{
+		CWikiMapPoint point = Point(id);
+		return point with { X = CWikiMapSeam.Nearest(point.X, view.X + view.Width / 2.0, Width) };
+	}
+
+	/// <summary>
+	/// A road through provinces as paths, each point a province's as the view shows it (<see cref="Point(int, CWikiMapView)"/>).
+	/// A step of more than half the map's width - a ship sailing on across the Pacific, past the seam of the view's own
+	/// copy of the map, which lies outside it - is taken the short way round and drawn as two pieces: the road runs on to
+	/// the step's end beyond one edge, and a new piece comes in from beyond the other, from a copy of where the step began;
+	/// so that no line is drawn back across the whole map. With hours, each point keeps its own (<see cref="CWikiMapPath.Hours"/>),
+	/// a copy the hour of the point it copies.
+	/// </summary>
+	public List<CWikiMapPath> Paths(CWikiMapView view, IReadOnlyList<int> provinces, IReadOnlyList<long>? hours, CWikiMapShade shade, bool faint)
 	{
 		var paths = new List<CWikiMapPath>();
 		CWikiMapPath? path = null;
 		for (int i = 0; i < provinces.Count; i++)
 		{
-			CWikiMapPoint point = Point(provinces[i]);
-			if (path is null || Math.Abs(point.X - path.Points[^1].X) * 2 > Width)
+			CWikiMapPoint point = Point(provinces[i], view);
+			if (path is not null && Math.Abs(point.X - path.Points[^1].X) * 2 > Width)
+			{
+				CWikiMapPoint began = path.Points[^1];
+				int across = point.X > began.X ? -Width : Width;
+				path.Points.Add(point with { X = point.X + across });
+				if (hours is not null)
+				{
+					path.Hours.Add(hours[i]);
+				}
+				path = new CWikiMapPath { Shade = shade, Faint = faint };
+				paths.Add(path);
+				path.Points.Add(began with { X = began.X - across });
+				if (hours is not null)
+				{
+					path.Hours.Add(hours[i - 1]);
+				}
+			}
+			if (path is null)
 			{
 				path = new CWikiMapPath { Shade = shade, Faint = faint };
 				paths.Add(path);
@@ -84,7 +126,10 @@ public sealed class CWikiMapPlaces
 		return paths;
 	}
 
-	/// <summary>A view grown about its middle by a factor, no larger than the map, moved inside it.</summary>
+	/// <summary>
+	/// A view grown about its middle by a factor, no larger than the map, moved inside it - or, one running across the seam,
+	/// left across it, its corner brought inside the map.
+	/// </summary>
 	public CWikiMapView Grown(CWikiMapView view, double factor)
 	{
 		int width = Math.Min(Width, (int)Math.Round(view.Width * factor)), height = Math.Min(Height, (int)Math.Round(view.Height * factor));
@@ -93,18 +138,25 @@ public sealed class CWikiMapPlaces
 			return view;
 		}
 		double centreX = view.X + view.Width / 2.0, centreY = view.Y + view.Height / 2.0;
-		return new CWikiMapView(Math.Clamp((int)Math.Round(centreX - width / 2.0), 0, Width - width),
-			Math.Clamp((int)Math.Round(centreY - height / 2.0), 0, Height - height), width, height);
+		int x = (int)Math.Round(centreX - width / 2.0);
+		x = CWikiMapSeam.Crosses(view, Width) ? (x % Width + Width) % Width : Math.Clamp(x, 0, Width - width);
+		return new CWikiMapView(x, Math.Clamp((int)Math.Round(centreY - height / 2.0), 0, Height - height), width, height);
 	}
 
-	/// <summary>Every province drawn whose box reaches into a view, ascending.</summary>
+	/// <summary>
+	/// Every province drawn whose box reaches into a view, ascending; into a view across the seam, by its copy beyond it
+	/// too.
+	/// </summary>
 	public List<int> InView(CWikiMapView view)
 	{
 		var found = new List<int>();
+		bool crosses = CWikiMapSeam.Crosses(view, Width);
 		for (int id = 1; id < Shapes.Count; id++)
 		{
 			CProvinceShape shape = Shapes[id];
-			if (!shape.IsEmpty && view.Overlaps(shape.MinX, shape.MinY, shape.MaxX, shape.MaxY))
+			if (!shape.IsEmpty && (view.Overlaps(shape.MinX, shape.MinY, shape.MaxX, shape.MaxY)
+				|| crosses && (view.Overlaps(shape.MinX + Width, shape.MinY, shape.MaxX + Width, shape.MaxY)
+					|| view.Overlaps(shape.MinX - Width, shape.MinY, shape.MaxX - Width, shape.MaxY))))
 			{
 				found.Add(id);
 			}
