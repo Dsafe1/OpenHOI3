@@ -623,6 +623,13 @@ history: `git show 257ed568:CLAUDE.md`.
   pieces off its edges. BlackICE's 1952 Philippine Division framed over Manila, Hawaii, Panama and the east coast,
   where its infobox and slider had shown the Atlantic to India; a war's map kept inside the edges for its video -
   `wiki.md`, section 5a
+- A battle's commanders the most involved, 2026-12-07: each camp's leaders by the stints their units fought over all
+  its engagements, by `battle_unit`'s leader, equals by the engagements the game named each in - where they were the
+  side's leaders the game named as each engagement ended, none for a side that had fallen back before
+  (`CWikiBattleCommanders`); the same for the background's opening commander, the head-to-head and *See also*, a
+  campaign's commanders and a paper's; a commander's page counting a battle still being fought in which the game names
+  him - BlackICE's 1952 Fifth Defence of Gioia Tauro "–" for the Axis, now Fehn G., Krause and Reischle; 19,234 camps
+  of that save and 1,693 of the base game's 1942 named where none was - `wiki.md`, sections 2 and 4; `savecheck.md`
 
 ## The diary
 

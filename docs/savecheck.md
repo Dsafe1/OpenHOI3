@@ -1547,6 +1547,20 @@ save, Mengkukuo by a decision and Slovakia, Nationalist Spain and Vichy France b
 answered in one hour), "The last of its land passed to the Soviet Union earlier that day by the event Ultimatum From
 the Soviet Union."; six of nine annexations with their scripts.
 
+A battle's commanders the most involved (7 December 2026, `wiki.md`, section 2, *Its commanders*): BlackICE's 1952
+save, `player=USA`, `wiki://battle/144924`, the Fifth Defence of Gioia Tauro - "– | Baer, Joseph Augustus" where now
+"Fehn G., Krause, Reischle | Baer, Joseph Augustus, Barker, Ray Wehnes, Hickey, Doyle Overton", the attack opening
+"under Brenner", and a head-to-head of Fehn G. and Baer, 12 battles; `111221`, the First Defence of Gioia Tauro, 1,000
+engagements, "–" for the Axis where Scheller W., Stumme, von Niebelschütz, the Allies' Bragdon first as before;
+`132043`, Siderno, Axis "–" where von Chappuis first, the Allies' Valgas Neves where Row; `2`, Hancheng, one engagement,
+the Republic of China's "–" where Chen Anbao; `wiki://campaign/37248` Snejdarek, von Sponeck H., Meindl | Baer,
+Bragdon, Stayer where Scheller W., von Sponeck H., Fehn G. | Prentiss, Stayer, Baer. The base game's 1942 save: `23`,
+the Siege of Addis Ababa, "Dalmazzo, Tellera | –" where "Tellera, Dalmazzo, Volpini | Abba Mersa, Balcha, Hapte
+Mariam"; `1`, Rocca Littorio, "– | –" where "Fikremariam | D'Oro"; `6891`, the 15th Battle of Barentu, Dickinson first
+where Lafont Chabert. A probe over every battle beside the old rule: BlackICE 19,234 camps of 53,966 battles named
+where "–", 4,029 another first, none the other way; the base game 1,693 and 134 of 4,091 - and every commander a
+battle's infobox names has the battle on his page, where 7 and 8 had not, each named in one still being fought.
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to

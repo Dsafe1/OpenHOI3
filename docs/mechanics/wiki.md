@@ -145,6 +145,22 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   strength* - nothing counted twice, the Battle of Cattenom 66 stints of 57 units).
 - **Its commanders**: the game names a side's highest-ranked leader, a general under an air attack too; a page counts a
   leader only in a battle of his service - a general on land, an admiral at sea, an airman in the air.
+  **A battle's commanders are the leaders most involved in it** (`CWikiBattleCommanders`, 7 December 2026): each camp's
+  leaders ranked by the stints their units fought over all its engagements - a unit of his in an engagement, once, by
+  the `battle_unit` row its leaving or the engagement's end wrote with its leader - in a battle of his service. The
+  measure is meant as men involved, but the record keeps no unit's men as it entered or fought (`battle_unit` holds what
+  it dealt, took and lost; `battle_day` a side's whole; `unit_month` a unit's at the month's turn alone), so the stints
+  are what it gives exactly; nothing of them is shown. Of equals, the one the game named the side's leader in more of
+  the engagements (its highest-ranked as each ended, so the rank as it stood then), then the one whose units fought
+  first, then the lower id. An engagement still being fought has no rows for the units still in it: there the leader
+  the game names a side's now counts one stint, where none of his units has one. "–" only where no unit of the camp had
+  a leader in any engagement. Until then a camp's were the side's leaders as the game named them, the most engagements
+  first: as the game names the highest-ranked of the units still in an engagement as it ends, a side all of whose units
+  had fallen back before had none, and BlackICE's 1952 save's Fifth Defence of Gioia Tauro (`wiki://battle/144924`),
+  945 engagements at none of whose ends the game named an Axis leader, read "–" for the Axis though 1,212 of its 1,478
+  rows were of a unit with a leader - now Fehn G., Krause and Reischle; the USA's Baer, Joseph Augustus, then Barker and Hickey,
+  each of whose divisions fought all 945 too. Over the whole save, 19,234 camps of 53,966 battles that read "–" now name
+  a commander and 4,029 name another first; on the base game's 1942 save, 1,693 and 134 of 4,091.
 - **Its name** is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle over X", "Bombing of X" (`BOMBING_OF`),
   "Air attack on X", "Air attack on shipping in X" - a sea zone with "the" ("Battle of the Northern Tyrrhenian Sea"),
   but not one whose name begins "The " or "Cape " ("Battle of The Narrows", "Battle of Cape Finisterre") - and for a
@@ -778,7 +794,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
-  battle still being fought with them - foremost commanders, strength at its most (below), losses (a battle still being
+  battle still being fought with them - foremost commanders (each side's three of its countries, ranked as a battle's
+  are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
+  the game named each a side's leader in, of any service: BlackICE's 1952 Italian campaign (Gioia Tauro),
+  `wiki://campaign/37248`, read Snejdarek, von Sponeck H. and Meindl against Baer, Bragdon and Stayer, and reads Scheller
+  W., von Sponeck H. and Fehn G. against Prentiss, Stayer and Baer), strength at its most (below), losses (a battle still being
   fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): drawn at the very hour of the
   month's turn its strength row counts and dates - its most men's, else its strength at the start's (below) - so that the
   map, its caption and the row are of one day; its opening where neither counted men. That is the scene's middle moment
@@ -868,7 +888,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
   "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
   did), victory points, weather in sentence case, the
-  temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land
+  temperature at the first attack and its range over the engagements - then belligerents, commanders (three a camp, the
+  most involved first: *Its commanders*, section 2), strength on land
   (below), losses - under a side's figures, where it lost five ships or fewer there, a line naming them, each a link
   (`CWikiShipwrecksPage.NamedAtMost`; a convoy's ship, which has no page, by its name alone: `wiki://battle/64813`'s
   "one ship" and under it "Gneisenau (BB)", 6 December 2026) - and its campaign's battles about it (two before, two
@@ -897,7 +918,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   Axis in between made the battle's page's "German and Hungarian" the paper's "Axis", and two camps all of the Axis were
   both "Axis"). The ships a paper tells sunk are named by their owners alone, by the same rule at the battle's first
   hour, against the whole other camp. Background (the ground, the weather of the first attack or clash, the forces -
-  each side's "under" its commander in the first engagement, none named where it had none, not the one who led most);
+  each side's "under" its commander in the first engagement - by the infobox's rule over that engagement alone, since 7
+  December 2026, where it was the leader the game named as it ended, so none for a side that had fallen back - none
+  named where none of its units there had a leader, not the one most involved over the battle);
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
   attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and prevailed each
@@ -954,8 +977,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   ("94 battles: 1 won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits (each a link to its
   page). His battles are
   those he led a side in and those a unit under him fought in (`battle_unit.leader`): the game names a side's
-  highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none.
-  The lead says since when he has served ("Rommel is a commander of the German army, in service since 1 January
+  highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none -
+  and, since 7 December 2026, one still being fought in which the game names him a side's leader now, whose units still
+  in it have no rows yet, so that every commander a battle's infobox names has the battle on his page (until then 8 of
+  those the base game's 1942 save's infoboxes named and 7 of BlackICE's 1952 had not). The lead says since when he has served ("Rommel is a commander of the German army, in service since 1 January
   1939."; nothing of when for one in service from the start), that he "will enter service on" the day his history
   gives, or that he is "not in service"; then counts his battles, won, lost and "the rest undecided". **Career**
   (6 December 2026): where he held more than one command, first a table of them - unit, type, from, to (the unit's next
@@ -2323,8 +2348,9 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   the next way not yet used. Each way is a key, `WIKI_PAPER_<FAMILY>_<N>`, with its English beside it, for a mod or a
   translation to reword. Nationalities are the countries' `_ADJ` only, never made into a plural noun ("Polish troops",
   never "Poles"); counts to ten in words, in a headline capitalised ("Three"); a battle's length its days as its dates
-  give them ("after a battle of nine days", "a siege of 16 days"); a commander is the one the winning camp was led by
-  most often in it, of the army; "the Polish capital" only where the place was a losing country's capital as the battle
+  give them ("after a battle of nine days", "a siege of 16 days"); a commander is the winning camp's first in the battle's
+  infobox, in a battle on land (`CWikiBattleCommanders`; until 7 December 2026 the one the game named its leader in most
+  engagements, of the army); "the Polish capital" only where the place was a losing country's capital as the battle
   began, by the record (`CWikiCapitals.At`) - none said where the record does not know; a dateline's place a country's
   capital at the story's hour, by the same rule, none where not known; a share occupied at a surrender to a tenth of a per cent, as the record
   keeps it in thousandths. A ship sunk is "the heavy cruiser Blücher" only where the game's word for its type is the
