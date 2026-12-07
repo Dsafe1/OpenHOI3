@@ -15,8 +15,9 @@ namespace OpenHOI3.Interface.Wiki;
 /// names for what they hold, and battles as an encyclopedia counts them - the game's engagements of one kind at one
 /// place, each begun within a week of the last ending (a month at a city), one battle, its sides two camps, those who
 /// attacked first and those attacked, whoever attacks in an engagement. A battle is named by its kind and place, and
-/// where the record says more, a Siege, a Defence, a Fall or a Liberation; a place that has seen more than one of a name
-/// numbers them through the game. Made for one look at a game and kept while the record does not grow.
+/// where the record says more, a Liberation, a Fall, a Siege, a Defence, a Landing, a Capture or an Action; a place that
+/// has seen more than one of a name tells them apart by year, numbering them only within one (<see cref="CWikiBattleTitles"/>).
+/// Made for one look at a game and kept while the record does not grow.
 /// </summary>
 public sealed class CWikiRecord
 {
@@ -341,7 +342,6 @@ public sealed class CWikiRecord
 	private readonly Dictionary<int, int> _battleOf = new();
 	private readonly Dictionary<int, List<int>> _battles = new();
 	private readonly Dictionary<(int Engagement, int Side), int> _camp = new();
-	private readonly Dictionary<int, string> _names = new();
 	private readonly Dictionary<int, List<(string Country, int Side)>> _countries = new();
 
 	public CEngagement Eng(int number)
@@ -576,7 +576,32 @@ public sealed class CWikiRecord
 	public string BattleName(int engagementOrBattle)
 	{
 		Build();
-		return _names.GetValueOrDefault(BattleOf(engagementOrBattle), $"#{engagementOrBattle}");
+		return _titles?.Of(BattleOf(engagementOrBattle))?.Title ?? $"#{engagementOrBattle}";
+	}
+
+	/// <summary>A battle's title without the year, date or number that tells it from others at its place: "Battle of Kharkov".</summary>
+	public string BattleBareName(int engagementOrBattle)
+	{
+		Build();
+		return _titles?.Of(BattleOf(engagementOrBattle))?.Bare ?? BattleName(engagementOrBattle);
+	}
+
+	/// <summary>What a battle's title says it was (<see cref="EWikiBattleForm"/>): a Siege, a Fall, a Landing, or its kind and place.</summary>
+	public EWikiBattleForm BattleForm(int engagementOrBattle)
+	{
+		Build();
+		return _titles?.Of(BattleOf(engagementOrBattle))?.Form ?? EWikiBattleForm.Plain;
+	}
+
+	/// <summary>
+	/// The titles a battle had before the one it has, oldest first: its form's while it was fought ("Battle of Kharkov", now
+	/// the "Capture of Kharkov"), and each it had before a later battle of its name at its place made it the First, or gave
+	/// it its year ("Battle of Sotkamo", now the "Battle of Sotkamo (1940)").
+	/// </summary>
+	public IReadOnlyList<string> BattleFormerNames(int engagementOrBattle)
+	{
+		Build();
+		return _titles?.Of(BattleOf(engagementOrBattle))?.Former ?? Array.Empty<string>();
 	}
 
 	/// <summary>A battle's outcome for its camps: the last engagement's victor's camp, 0 while it goes on or none won.</summary>
@@ -737,8 +762,8 @@ public sealed class CWikiRecord
 			_battleOf.Clear();
 			_battles.Clear();
 			_camp.Clear();
-			_names.Clear();
-			_numbered.Clear();
+			_titles = null;
+			_overAt.Clear();
 			_countries.Clear();
 			_campCountries.Clear();
 			throw;
@@ -887,94 +912,13 @@ public sealed class CWikiRecord
 			}
 		}
 
-		// Names: by kind and place, and where the record says more of a land battle, what kind of fight it was. Then the
-		// battles of one name at one place are numbered.
-		var named = new Dictionary<string, List<int>>();
-		foreach (List<int> battles in battlesOfPlace.Values)
-		{
-			foreach (int battle in battles)
-			{
-				string name = Name(battle);
-				if (!named.TryGetValue(name, out var list))
-				{
-					named[name] = list = new List<int>();
-				}
-				list.Add(battle);
-			}
-		}
-		foreach ((string name, List<int> battles) in named)
-		{
-			for (int i = 0; i < battles.Count; i++)
-			{
-				_names[battles[i]] = battles.Count == 1 ? char.ToUpperInvariant(name[0]) + name[1..]
-					: Words.Text("WIKI_NUMBERED_BATTLE", "$ORDINAL$ $NAME$", ("ORDINAL", Words.Ordinal(i + 1)), ("NAME", name));
-				_numbered[battles[i]] = (char.ToUpperInvariant(name[0]) + name[1..], battles.Count == 1 ? 0 : i + 1);
-			}
-		}
+		// Titles: by kind and place, and where the record says more, what kind of fight it was, judged as it stood once over;
+		// then the battles of one name at one place told apart (CWikiBattleTitles).
+		_titles = new CWikiBattleTitles(this, battlesOfPlace.Values);
 	}
 
-	/// <summary>Every country's capital and original capital, as the game holds them now: for <see cref="Name"/>, battle by battle.</summary>
-	private HashSet<int>? _capitals;
-
-	/// <summary>
-	/// A battle's name before it is numbered. Taken: the province passed to the attackers' camp during the battle or two
-	/// days after, and they won - a capital or a great city (10 victory points) falls, a province taken by a country with a
-	/// core there from one without is liberated. A siege: a long assault on a city (14 days as its dates give them, 3 engagements, the first camp
-	/// attacking in three of four). A defence: a place held through most of five or more assaults. Thresholds judged on
-	/// the game's pace, whose engagements last days, not weeks.
-	/// </summary>
-	private string Name(int battle)
-	{
-		CEngagement first = _engagements![battle];
-		string place = Province(first.Province);
-		// A sea zone is "the" sea in English: the Battle of the Northern Tyrrhenian Sea - but not "the The Narrows", nor "the
-		// Cape Finisterre", a name that has its article or is a headland's.
-		string sea = first.Province > 0 && first.Province < State.Provinces.Count && State.Province(first.Province).IsSea
-			&& !place.StartsWith("The ", StringComparison.Ordinal) && !place.StartsWith("Cape ", StringComparison.Ordinal)
-			? Words.Text("WIKI_THE_SEA", "the $PLACE$", ("PLACE", place)) : place;
-		string plain = first.Kind switch
-		{
-			ECombatKind.Air => Words.Text("WIKI_AIR_BATTLE_OVER", "air battle over $PLACE$", ("PLACE", place)),
-			ECombatKind.GroundBombing => Words.Has("BOMBING_OF") ? $"{Words.Game("BOMBING_OF")} {place}" : $"bombing of {place}",
-			ECombatKind.LandBombing => Words.Text("WIKI_AIR_ATTACK_ON", "air attack on $PLACE$", ("PLACE", place)),
-			ECombatKind.NavalBombing => Words.Text("WIKI_AIR_ATTACK_ON_SHIPPING", "air attack on shipping in $PLACE$", ("PLACE", sea)),
-			_ => Words.Has("BATTLE_OF") ? $"{Words.Game("BATTLE_OF")} {sea}" : $"Battle of {sea}",
-		};
-		if (first.Kind != ECombatKind.Land)
-		{
-			return plain;
-		}
-		List<CEngagement> all = _battles[battle].Select(n => _engagements[n]).ToList();
-		var province = State.Province(first.Province);
-		var attackers = new HashSet<string>(CampCountries(battle, 1));
-		var taken = ControlOf(first.Province).Where(c => c.Hour >= first.Start && c.Hour <= all.Max(x => x.End) + 48 && attackers.Contains(c.To)).ToList();
-		_capitals ??= State.Countries.SelectMany(c => new[] { c.Capital, c.OriginalCapital }).ToHashSet();
-		// Today's capitals and the first declared in play, and - where the record kept capitals - one as the battle began.
-		bool capital = _capitals.Contains(first.Province) || CWikiCapitals.WasCapital(this, first.Province, first.Start);
-		bool liberated = taken.Any(c => province.Cores.Any(core => core.Value == c.To) && !province.Cores.Any(core => core.Value == c.From));
-		if (taken.Count > 0 && liberated && province.Points >= 1)
-		{
-			return Words.Text("WIKI_LIBERATION_OF", "Liberation of $PLACE$", ("PLACE", place));
-		}
-		if (taken.Count > 0 && Victor(battle) == 1 && (capital || province.Points >= 10))
-		{
-			return Words.Text("WIKI_FALL_OF", "Fall of $PLACE$", ("PLACE", place));
-		}
-		// Its days as its dates give them, as every page counts them (BattleDays).
-		long days = Days(first.Start, all.Max(x => x.End));
-		double firstCampAttacking = all.Count(e => Camp(e.Number, 1) == 1) / (double)all.Count;
-		if (IsCity(first.Province) && days >= 14 && all.Count >= 3 && firstCampAttacking >= 0.75)
-		{
-			return Words.Text("WIKI_SIEGE_OF", "Siege of $PLACE$", ("PLACE", place));
-		}
-		int decided = all.Count(e => e.Winner != 0);
-		int held = all.Count(e => e.Winner != 0 && Camp(e.Number, e.Winner) == 2);
-		if (all.Count >= 5 && decided > 0 && held >= 0.8 * decided)
-		{
-			return Words.Text("WIKI_DEFENCE_OF", "Defence of $PLACE$", ("PLACE", place));
-		}
-		return plain;
-	}
+	/// <summary>The battles' titles, made with them (<see cref="CWikiBattleTitles"/>).</summary>
+	private CWikiBattleTitles? _titles;
 
 	// ---- Campaigns -------------------------------------------------------------------------------------------------
 
@@ -1907,23 +1851,16 @@ public sealed class CWikiRecord
 			: Words.Text("WIKI_RATIO_SHARE", "$R$ of what it lost", ("R", (ratio * 100).ToString("0", invariant) + "%"));
 	}
 
-	private readonly Dictionary<int, (string Plain, int Number)> _numbered = new();
-
 	/// <summary>
-	/// A battle's name before it is numbered, as it stood alone ("Battle of Pinerolo"), and its number among the battles of
-	/// that name at its place - 1 the First - or 0 where it is the only one.
+	/// A battle's name before it is numbered, with the year or date that tells it from others of its form's name at its
+	/// place ("Battle of Pinerolo (1942)"), and its number among the battles of that name - 1 the First - or 0 where it is
+	/// not numbered.
 	/// </summary>
 	public (string Plain, int Number) Numbered(int engagementOrBattle)
 	{
 		Build();
-		return _numbered.GetValueOrDefault(BattleOf(engagementOrBattle), (BattleName(engagementOrBattle), 0));
+		return _titles?.Of(BattleOf(engagementOrBattle)) is { } title ? (title.Named, title.Number) : (BattleName(engagementOrBattle), 0);
 	}
-
-	/// <summary>
-	/// The name a battle went by before a later one made it the First of its name ("Battle of Pinerolo", now the "First
-	/// Battle of Pinerolo"), or null for one never renamed so.
-	/// </summary>
-	public string? FormerName(int engagementOrBattle) => Numbered(engagementOrBattle) is (string plain, 1) ? plain : null;
 
 	/// <summary>
 	/// A unit's names before the one it has, oldest first: the name it was made with and each it was renamed to after,

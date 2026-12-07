@@ -102,15 +102,12 @@ public static class CWikiPaperDesk
 		return rows.Count == 0 ? 0 : months[rows[^1], C(months, "ic")];
 	}
 
-	/// <summary>A battle's name before it is numbered, as the record's names give it: "Fall of Warsaw".</summary>
-	public static string PlainName(CWikiRecord r, int battle) => r.Numbered(battle).Plain;
-
 	/// <summary>Whether the Wiki names a battle a Fall or a Liberation: a capital or a great city taken, or a place freed.</summary>
 	public static bool CityTakenIn(CWikiRecord r, int battle, out bool liberated)
 	{
-		string place = r.Province(r.Eng(battle).Province), name = PlainName(r, battle);
-		liberated = name == r.Words.Text("WIKI_LIBERATION_OF", "Liberation of $PLACE$", ("PLACE", place));
-		return liberated || name == r.Words.Text("WIKI_FALL_OF", "Fall of $PLACE$", ("PLACE", place));
+		EWikiBattleForm form = r.BattleForm(battle);
+		liberated = form == EWikiBattleForm.Liberation;
+		return liberated || form == EWikiBattleForm.Fall;
 	}
 
 	/// <summary>

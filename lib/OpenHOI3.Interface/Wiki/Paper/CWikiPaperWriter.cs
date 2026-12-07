@@ -267,7 +267,7 @@ public sealed class CWikiPaperWriter
 		long end = _r.BattleEnd(b);
 		bool taken = victor == 1 && _r.ControlOf(first.Province).Any(c => c.Hour >= first.Start && c.Hour <= end + 48 && camp1.Contains(c.To));
 		bool city = CWikiPaperDesk.CityTakenIn(_r, b, out bool liberated);
-		bool siege = CWikiPaperDesk.PlainName(_r, b) == _w.Text("WIKI_SIEGE_OF", "Siege of $PLACE$", ("PLACE", place));
+		bool siege = _r.BattleForm(b) == EWikiBattleForm.Siege;
 		int leader = victor == 0 ? 0 : Commander(b, victor);
 		List<CWikiRun> under = leader != 0 ? Join(P(_w.Text("WIKI_PAPER_UNDER", " under ")), Leader(_r, leader)) : new();
 		// "German troops", or for a side with no adjective "the troops of the Allies".

@@ -159,7 +159,7 @@ public static class CWikiSieges
 	{
 		string plain = r.Words.Text("WIKI_SIEGE_OF", "Siege of $PLACE$", ("PLACE", r.Province(s.Province)));
 		bool shared = (all ?? Sieges(r)).Count(x => x.Province == s.Province) > 1
-			|| r.AllBattles().Any(b => r.Eng(b).Province == s.Province && r.BattleName(b).EndsWith(plain, StringComparison.Ordinal));
+			|| r.AllBattles().Any(b => r.Eng(b).Province == s.Province && r.BattleForm(b) == EWikiBattleForm.Siege);
 		return shared ? $"{plain} ({Years(s)})" : plain;
 	}
 
