@@ -2336,12 +2336,19 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     United States' Pacific theatre's divisions to Alaska, Hawaii, Midway, Wake and the Aleutians one each and leaves
     the West Coast three - the split's own count, which the original cannot act on across water. Put to the user on
     2026-12-07 as "arguable" beside the rule below, and left as it is by his choice of that rule alone;
-  - **a division the invasion planner holds is nobody's meanwhile** - a day to three, marine divisions mostly - so its
-    block counts short and may mark another by sea, dropped again when the first comes back: marks given and taken, no
-    sailing seen for it. **The plainest of what is left**: in the last run of the user's game of November 1941 the
-    planner takes divisions 102 times in a hundred days, and the 10th Marine Division is marked for the block of 5933
-    on 9, 11, 14, 22 and 27 January, let go at noon the next day each time and never aboard - 31 marks by sea for 23
-    boardings. A mend would count a marked garrison the planner holds for the block it stands in;
+  - ~~a division the invasion planner holds is nobody's meanwhile - a day to three, marine divisions mostly - so its
+    block counts short and may mark another by sea, dropped again when the first comes back~~ - **mended on the
+    user's word the same evening** (branch `garrison-borrowed`; `moving.md`, section 7.2): in the user's game of
+    November 1941 the planner takes divisions about a hundred times in a hundred days, and the 10th Marine Division
+    was marked for the block of 5933 on five days of January and let go each next noon. Followed with a probe, the
+    one missing each time was itself bound there by sea and held by the planner - and for the hours between 07:00,
+    when the planner lets it go, and the day's sorting of the agent's lists, in nobody's count at all. A marked
+    garrison under the agent's headquarters that the count leaves out and that has not gone now counts for its block
+    where the fix asks whether to ship one in: no mark by sea in that run where 31. **Seen beside it and left**: the
+    garrisons of that island, given their targets on 12 November, are not aboard two months later - the 1st Marine
+    Division at 10664 and the 24th at 10669, the planner taking the first again and again; and the save's Hilo
+    Garrison, a garrison brigade's division standing in its own block, holds a target on another island from the
+    earlier build and counts there, never shipped;
   - **the split's garrison count is of the committed alone**, and a garrison leaves the commitment as it waits for a
     transport or boards, so the last target falls off the list for as long as it is on its way and its block's want
     moves by one;

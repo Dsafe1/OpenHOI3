@@ -737,10 +737,15 @@ Begun 2026-11-21; as of 2026-11-27.
   the 166th, which the save holds bound for Alaska from the earlier build, let go in the hour of the load, Hawaii
   3 against its 3 to the end, and the 14 divisions that still land in Alaska the marine divisions the original's
   own sealift brings from Britain, the same 14 without the fix. The hashes as before, and a faithful game's and an
-  enhanced game's without the fix the same with the narrowing and before it. **Not mended**: a division the
-  invasion planner holds is counted for no block meanwhile, so its block marks another by sea and drops it when
-  the first comes back - in that 1941 run the 10th Marine Division marked for Honolulu's neighbour five times in
-  January and let go each next noon, never aboard (`worklist.md`, *Loose ends*).
+  enhanced game's without the fix the same with the narrowing and before it. **And mended the same evening, on his word** ("fix the
+  invasion planner thing too"): a division the invasion planner holds was counted for no block meanwhile, nor for
+  some hours after it was let go, so its block marked another by sea and dropped it when the first was counted
+  back - in that 1941 run the 10th Marine Division marked for Honolulu's neighbour five times in January and let go
+  each next noon, never aboard. Now a marked garrison under the agent's headquarters that the count leaves out for
+  a while and that has not gone - the planner's, one just let go, one waiting for a transport on its own ground -
+  counts for its block where the fix asks whether to ship one in (`CGarrisonsBySea.Away`). That run gives no mark
+  by sea at all where it gave 31, every one of them for a garrison that had not gone, and the same 17 landings;
+  the friend's save and the 1936 game as before, the hashes as before.
 - ✅ **`recall_spares_shipped`, 2026-12-06**, on the user's word the same day ("build the enhanced fix with the
   trespasser clause"), for a stack seen in a BlackICE game watched as Ireland: fourteen American marine divisions at
   Stoke, from 1 September 1941 at the least to 11 November, changing their way twice a day. The daily recall of land

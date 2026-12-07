@@ -251,6 +251,22 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    - the agent's divisions on their way by sea that the commitment leaves out - aboard, or waiting for a transport -
      count for the block they are bound for, by their targets alone, so it does not take more for those coming, and
      are marked its garrisons while it has room for them beside its own; one marked keeps its mark, room or none;
+   - **none is shipped in for a garrison that has not gone** (the user's word, 2026-12-07: "fix the invasion planner
+     thing too"). The split counts the committed alone, and three kinds of marked garrison are out of that for a
+     while and their block's all the same: one the invasion planner holds - it takes a division at 06:00 and lets it
+     go at 07:00 a day or three later, as often as not without sailing; one it has let go that the agent's lists,
+     sorted at the day's full pass, do not hold until then; and one waiting for a transport with no target in another
+     block. Each is counted for the block it stands in or, where it is bound by sea for another, for that one
+     (`CGarrisonsBySea.Away`, over every unit under the agent's headquarters and under no agent below it), and a
+     block is short by sea only beyond them. Not one aboard a transport: that one is leaving. The block's marks from
+     its own ground still count without them, the original's. Without this a block one short for a day marked
+     another by sea, which was dropped the day the first was counted back and let go by the sealift the next noon.
+     *Measured* (`savecheck.md`, `load`): the user's game of 11 November 1941, a hundred days, where the planner
+     takes divisions about a hundred times - 31 marks by sea before, the 10th Marine Division's five among them and
+     none of the 31 for a garrison that had gone, and none with this; the same 17 landings, the original's own. The
+     friend's save as before it - Northern Ireland 5 against 5, Great Britain's block 93 of 101 on 12 July with 3
+     coming and 8 the planner holds, 113 of 114 on the 25th with 13 - its landings 69 where 76; the 1936 game the
+     same eleven, once each;
    - **a shipped garrison** is a marked garrison holding a sealift target in a block it does not stand in - on other
      ground or at sea, where it counts for that block still and is given no other target. The sealift neither
      releases one as surplus nor lets one go at sea, where at war it lets go every unit standing in no area

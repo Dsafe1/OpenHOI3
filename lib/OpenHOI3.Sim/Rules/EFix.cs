@@ -470,7 +470,8 @@ public enum EFix
 	/// the sealift fills no area with a marked garrison. A block short by its own garrison targets takes so; the
 	/// garrisons a theatre has beyond its targets, which the split counts for the block of its largest area, are
 	/// brought there by sea only where that is home - the theatre holds the capital and the block is the capital's -
-	/// and are left where they stand anywhere else. The original marks a block's garrisons only from
+	/// and are left where they stand anywhere else; and none is shipped in for a garrison the count leaves out for a
+	/// while that has not gone - one the invasion planner holds for a day. The original marks a block's garrisons only from
 	/// divisions standing in it or bound there by land, so those a vanished front leaves on an island stay for good -
 	/// Northern Ireland keeping 35 against the 5 its garrisons want while Great Britain lacks 43
 	/// (docs/mechanics/moving.md, section 7.2).

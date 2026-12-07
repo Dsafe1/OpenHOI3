@@ -238,7 +238,14 @@ brings from Britain, the same 14 with `without=garrisons_by_sea`. Left in it: 31
 10th Marine Division marked on five days of January and let go each next noon as the invasion planner takes a
 garrison of the block for a day (`worklist.md`, *Loose ends*). The hashes, the base game's ten days: faithful and
 enhanced `without=garrisons_by_sea` the same with the narrowing and before it; enhanced, two runs, side by side
-and `inturn`, a recording and its replay. A
+and `inturn`, a recording and its replay. **And the marks for a garrison the invasion planner holds mended** (the
+same evening, `moving.md`, section 7.2), the three games again: the 1941 game no `a garrison by sea` line at all
+where 31, 19 targets given and 27 taken away where 61 and 58, the same 16 divisions ashore 17 times, the trace's
+block lines ending `N of its own out of the count for now` 2,192 times; the friend's save Northern Ireland 5
+against 5, Great Britain's block 93 of 101 on 12 July with 3 coming and 8 out of the count, 113 of 114 on the 25th
+with 13, 61 divisions ashore 69 times where 76; the 1936 game 11 ashore once each. The hashes: faithful and
+enhanced `without=garrisons_by_sea` main's, enhanced two runs, side by side and `inturn`, a recording and its
+replay. A
 run started in a PowerShell job writes its output as UTF-16. Run it
 after touching `Content/Saves`,
 `CGameStateLoader.BuildWorld` or the Clausewitz reader.

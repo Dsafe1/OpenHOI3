@@ -74,6 +74,55 @@ public static class CGarrisonsBySea
 	}
 
 	/// <summary>
+	/// The marked garrisons under the agent's headquarters that this count leaves out and that are their block's all the
+	/// same, by the block - the one each stands in or, where it is bound by sea for another, that one:
+	/// one the invasion planner holds, which takes a division for a day or three; one it has let go that the agent's
+	/// lists, sorted once a day, do not hold yet; and one waiting for a transport with no target in another block. The
+	/// original's split does not see them, so the block counts one short and marks another from its own ground; the fix
+	/// does not ship one in for a garrison that has not gone, to drop it again the day the first is counted back. Not
+	/// one aboard a transport, which is leaving, and not one of the agent's own listed and bound by sea, which is counted
+	/// among those coming (<see cref="Coming"/>).
+	/// </summary>
+	public static Dictionary<CSupplyGroup, int> Away(CAgent agent, Func<int, CSupplyArea?> areaOf, HashSet<CUnit> committed)
+	{
+		var away = new Dictionary<CSupplyGroup, int>();
+		if (agent.Unit is not { } headquarters)
+		{
+			return away;
+		}
+		var listed = new HashSet<CUnit>(agent.Land);
+		var waiting = new Stack<CUnit>();
+		waiting.Push(headquarters);
+		while (waiting.Count > 0)
+		{
+			CUnit unit = waiting.Pop();
+			foreach (CUnit below in unit.Children)
+			{
+				// What is under an agent of its own is that agent's.
+				if (below.Agent is null)
+				{
+					waiting.Push(below);
+				}
+			}
+			if (unit.Kind != EUnitKind.Division || unit.IsRemoved || !unit.IsGarrison || unit.Transport is not null
+				|| committed.Contains(unit))
+			{
+				continue;
+			}
+			CSupplyGroup? bound = SeaGroup(areaOf, unit);
+			if (bound is not null && listed.Contains(unit))
+			{
+				continue;
+			}
+			if ((bound ?? areaOf(unit.Location)?.RegionGroup) is { } block)
+			{
+				away[block] = away.GetValueOrDefault(block) + 1;
+			}
+		}
+		return away;
+	}
+
+	/// <summary>
 	/// The agent's divisions on their way by sea that the split does not count among its committed - aboard, or waiting
 	/// for a transport - by the block each is bound for, in the order of the agent's land units. By their targets alone.
 	/// </summary>

@@ -253,14 +253,22 @@ public static class CLandSplit
 		// The fix: the divisions on their way by sea that the commitment left out - aboard, or waiting for a transport - by
 		// the block each is bound for, so that a block does not take more for those already coming. Told by their targets
 		// alone, which a save keeps: nothing is remembered of which were shipped.
-		Dictionary<CSupplyGroup, List<CUnit>> coming = bySea
-			? CGarrisonsBySea.Coming(agent, network.AreaOf, new HashSet<CUnit>(agent.CommittedAtFirst))
+		HashSet<CUnit>? committed = bySea ? new HashSet<CUnit>(agent.CommittedAtFirst) : null;
+		Dictionary<CSupplyGroup, List<CUnit>> coming = committed is not null
+			? CGarrisonsBySea.Coming(agent, network.AreaOf, committed)
 			: new Dictionary<CSupplyGroup, List<CUnit>>();
+		// The fix: the marked garrisons under the agent's headquarters that this count leaves out and that are their
+		// block's still - the invasion planner's for a day, one it has let go that the agent's lists do not hold yet, one
+		// waiting for a transport on its own ground. None is shipped in for one of those (CGarrisonsBySea.Away).
+		Dictionary<CSupplyGroup, int> away = committed is not null
+			? CGarrisonsBySea.Away(agent, network.AreaOf, committed)
+			: new Dictionary<CSupplyGroup, int>();
 		foreach (CSupplyGroup group in blocks)
 		{
 			int count = wanted[group];
 			int countBySea = ReferenceEquals(group, heldBackFrom) ? count - heldBack : count;
-			wantedBySea[group] = countBySea;
+			int awayHere = away.GetValueOrDefault(group);
+			wantedBySea[group] = countBySea - awayHere;
 			List<CUnit>? onTheirWay = coming.GetValueOrDefault(group);
 			int arriving = onTheirWay?.Count ?? 0;
 			var there = new List<CUnit>();
@@ -277,7 +285,8 @@ public static class CLandSplit
 			{
 				trace.Write($"  block of {targets.Find(id => ReferenceEquals(network.AreaOf(id)?.RegionGroup, group))}: wants {count}, " +
 					$"has {there.Count}" + (arriving > 0 ? $", {arriving} more coming by sea" : "")
-					+ (countBySea < count ? $", {count - countBySea} of them the rest, not brought by sea" : ""));
+					+ (countBySea < count ? $", {count - countBySea} of them the rest, not brought by sea" : "")
+					+ (awayHere > 0 ? $", {awayHere} of its own out of the count for now" : ""));
 			}
 			while (there.Count > count && Worst(there, targets, targetScores, bySea) is { } dropped)
 			{
@@ -328,7 +337,7 @@ public static class CLandSplit
 					}
 				}
 			}
-			if (there.Count + arriving < countBySea)
+			if (there.Count + arriving + awayHere < countBySea)
 			{
 				shortBlocks.Add((group, there));
 			}

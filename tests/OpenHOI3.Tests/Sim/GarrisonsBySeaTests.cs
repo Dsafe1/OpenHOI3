@@ -83,6 +83,75 @@ public sealed class GarrisonsBySeaTests
 	}
 
 	[Fact]
+	public void A_marked_garrison_out_of_the_count_for_now_and_standing_in_its_block_still_is_counted_for_it()
+	{
+		var britain = new CSupplyGroup { Order = 1 };
+		var ulster = new CSupplyGroup { Order = 2 };
+		var london = new CSupplyArea(Eng) { RegionGroup = britain };
+		var belfast = new CSupplyArea(Eng) { RegionGroup = ulster };
+		var areaOf = new Dictionary<int, CSupplyArea> { [1964] = london, [1299] = london, [1341] = belfast };
+		CSupplyArea? AreaOf(int province) => areaOf.GetValueOrDefault(province);
+		// A theatre's headquarters with a corps under it, and under the theatre an army that has an agent of its own.
+		var headquarters = new CUnit(EUnitKind.Theatre, Eng) { Id = 100, Location = 1964 };
+		var agent = new CAgent(Eng, 8) { Unit = headquarters };
+		headquarters.Agent = agent;
+		var corps = new CUnit(EUnitKind.Corps, Eng) { Id = 101, Location = 1341, Parent = headquarters };
+		headquarters.Children.Add(corps);
+		var army = new CUnit(EUnitKind.Army, Eng) { Id = 102, Location = 1341, Parent = headquarters };
+		headquarters.Children.Add(army);
+		var other = new CAgent(Eng, 8) { Unit = army };
+		army.Agent = other;
+		var invasion = new CInvasion(Eng, 5191);
+		CUnit Division(int id, int location, bool garrison = true, int target = 0, CUnit? above = null)
+		{
+			CUnit parent = above ?? corps;
+			var unit = new CUnit(EUnitKind.Division, Eng)
+			{
+				Id = id, Location = location, IsGarrison = garrison, SealiftTarget = target, Parent = parent,
+			};
+			parent.Children.Add(unit);
+			return unit;
+		}
+		// The invasion planner's for a day: out of the agent's land units, standing in Belfast still.
+		invasion.Add(Division(1, 1341));
+		// One of the agent's waiting for a transport on its own ground, no target across the water.
+		agent.Land.Add(Division(2, 1341));
+		// Counted by the split itself.
+		CUnit committed = Division(3, 1341);
+		agent.Land.Add(committed);
+		// The planner's too, and aboard already: it is leaving.
+		CUnit sailing = Division(4, 1341);
+		sailing.Transport = new CUnit(EUnitKind.Navy, Eng) { Id = 200, Location = 1341 };
+		invasion.Add(sailing);
+		// The planner's, and no garrison.
+		invasion.Add(Division(5, 1341, garrison: false));
+		// The planner's, and the garrison of the agent below.
+		invasion.Add(Division(6, 1341, above: army));
+		// One of the agent's own listed and waiting for a transport to Great Britain: that block's among those coming
+		// (Coming), and not counted again here.
+		agent.Land.Add(Division(7, 1341, target: 1299));
+		// The planner's, standing in Great Britain.
+		invasion.Add(Division(8, 1964));
+		// The planner's, in Belfast and bound by sea for Great Britain, not yet aboard: Great Britain's, where it is bound.
+		invasion.Add(Division(9, 1341, target: 1299));
+		// Let go by the planner this morning and on none of the agent's lists until they are sorted: bound for Great Britain.
+		_ = Division(10, 1341, target: 1299);
+
+		Dictionary<CSupplyGroup, int> away = CGarrisonsBySea.Away(agent, AreaOf, new HashSet<CUnit> { committed });
+
+		// Northern Ireland: the borrowed one and the one waiting. Great Britain: the one borrowed there, the one borrowed
+		// and bound there, and the one let go and bound there.
+		Assert.Equal(2, away[ulster]);
+		Assert.Equal(3, away[britain]);
+		// The agent below counts its own alone.
+		Dictionary<CSupplyGroup, int> below = CGarrisonsBySea.Away(other, AreaOf, new HashSet<CUnit>());
+		Assert.Equal(1, below[ulster]);
+		Assert.False(below.ContainsKey(britain));
+		// An agent with no headquarters counts none.
+		Assert.Empty(CGarrisonsBySea.Away(new CAgent(Eng, 8), AreaOf, new HashSet<CUnit>()));
+	}
+
+	[Fact]
 	public void The_garrisons_beyond_the_targets_are_brought_by_sea_only_to_the_capitals_block_in_the_capitals_theatre()
 	{
 		// Britain at home: London (1964) in Great Britain's block, Belfast (1341) in Northern Ireland's, one theatre over both;
