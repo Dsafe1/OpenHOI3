@@ -13,11 +13,19 @@ public sealed class CWikiCampaign
 	public required int Id { get; init; }
 	public required int War { get; init; }
 
+	private System.Lazy<(string First, string Second)>? _leaders;
+
+	/// <summary>
+	/// How the leaders of the war's two sides in it are worked out, the first time either is asked: its page and its map
+	/// ask, a list of the war's campaigns does not.
+	/// </summary>
+	public required System.Func<(string First, string Second)> Leaders { init => _leaders = new(value); }
+
 	/// <summary>The war's attackers' leader in it: of their countries, the one in most of its battles.</summary>
-	public required string First { get; init; }
+	public string First => _leaders!.Value.First;
 
 	/// <summary>The war's defenders' leader in it, as <see cref="First"/> is the attackers'.</summary>
-	public required string Second { get; init; }
+	public string Second => _leaders!.Value.Second;
 
 	public required List<CWikiRecord.CEngagement> Engagements { get; init; }
 	public required string Name { get; init; }

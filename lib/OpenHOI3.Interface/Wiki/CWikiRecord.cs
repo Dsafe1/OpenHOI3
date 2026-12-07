@@ -986,8 +986,8 @@ public sealed class CWikiRecord
 	/// <summary>
 	/// A war's campaigns of ten battles or a quarter of its land battles, in the order they opened: its land battles grouped
 	/// by place and time (<see cref="CWikiCampaignGrouping"/>), named after the land fought on (<see cref="CWikiCampaignName"/>),
-	/// each side led by its country in most of the campaign's battles. <paramref name="smaller"/> is how many sideshows of
-	/// fewer were left out.
+	/// each side led by its country in most of the campaign's battles, worked out when first asked. <paramref name="smaller"/>
+	/// is how many sideshows of fewer were left out.
 	/// </summary>
 	public List<CWikiCampaign> Campaigns(int war, out int smaller)
 	{
@@ -1011,10 +1011,9 @@ public sealed class CWikiRecord
 		for (int i = 0; i < kept.Count; i++)
 		{
 			CWikiCampaignGrouping.CGroup g = kept[i];
-			(string first, string second) = SideLeaders(war, g.Battles);
 			var c = new CWikiCampaign
 			{
-				Id = g.Id, War = war, First = first, Second = second, Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
+				Id = g.Id, War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
 				Battles = g.Battles, Land = g.Land, Continent = g.Continent, Invaded = names[i].Invaded, Surrendered = names[i].Surrendered,
 			};
 			list.Add(c);
