@@ -47,10 +47,10 @@ public static class CWikiSpecialPage
 		CWikiWords w = r.Words;
 		page.Lead.AddRange(Plain(string.Join("\n\n",
 			w.Text("WIKI_SPECIAL_WHY_1",
-				"This wiki is a tool to allow you to fully immerse in this world that you are shaping through your playthrough."),
+				"This wiki is a tool that lets you fully immerse yourself in the world you are shaping through your playthrough."),
 			w.Text("WIKI_SPECIAL_WHY_2",
-				"Playing this game is not just about coloring a map, remembering things by mind or sharing some screenshot as an AAR. It is now also about the small things, or the great feats, the story of a few who won against impossible odds or how the greatest encirclement in human history came to be."),
-			w.Text("WIKI_SPECIAL_WHY_3", "You are able to write your own history and appreciate it in a standard, wiki-like format."),
+				"Playing this game is not just about colouring a map, keeping everything in your head or sharing a few screenshots as an AAR. It is now also about the small things and the great feats: the story of a few who won against impossible odds, or how the greatest encirclement in human history came to be."),
+			w.Text("WIKI_SPECIAL_WHY_3", "Here you can write your own history and read it back in the familiar form of a wiki."),
 			w.Text("WIKI_SPECIAL_WHY_4", "Create your own story."))));
 	}
 

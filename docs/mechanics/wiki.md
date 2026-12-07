@@ -2640,7 +2640,7 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
 - **About the Wiki** (`CWikiSpecialPage`), `wiki://special` (2026-12-05), as an encyclopedia's Special:Version: the last
   item of the bar's menu, and found by search as "About the Wiki" and "Special:Version". No line under its title. Its
   lead (7 December 2026, `AddWhy`) says what the Wiki is for, in four paragraphs a key each (`WIKI_SPECIAL_WHY_1` to
-  `_4`), from "This wiki is a tool to allow you to fully immerse in this world …" to "Create your own story." (until 5
+  `_4`), from "This wiki is a tool that lets you fully immerse yourself in the world …" to "Create your own story." (until 5
   December 2026 a sentence, "What this Wiki runs on: …", listed the sections; then none). Its sections: How to use
   the Wiki, Version, Modifications, URL commands, Credits. **How to use the Wiki** (6 December 2026, `AddHowTo`;
   `WIKI_SPECIAL_HOWTO`), a list, each item its name in bold and a sentence or two, each checked against what the code

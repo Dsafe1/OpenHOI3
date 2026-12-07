@@ -58,7 +58,7 @@ public sealed class WikiSpecialPageTests
 		// No line under the title; the lead says what the Wiki is for, ending "Create your own story."
 		Assert.Empty(page.From);
 		string lead = string.Concat(page.Lead.Select(run => run.Text));
-		Assert.StartsWith("This wiki is a tool to allow you to fully immerse", lead);
+		Assert.StartsWith("This wiki is a tool that lets you fully immerse yourself", lead);
 		Assert.EndsWith("\n\nCreate your own story.", lead);
 		Assert.Equal(new[] { "How to use the Wiki", "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
 
