@@ -671,7 +671,7 @@ public static class CWikiWarPage
 				entries.Add((step.Key.Hour, 1, w.Runs("WIKI_COURSE_LEFT", "$LIST$ left the war", ("LIST", Countries(gone)))));
 			}
 		}
-		foreach (CWikiCampaign c in r.Campaigns(war, out _))
+		foreach (CWikiCampaign c in r.AllCampaigns(war))
 		{
 			entries.Add((c.Engagements[0].Start, 2, w.Runs("WIKI_COURSE_CAMPAIGN", "The $C$ opened with the $B$",
 				("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, c.Battles[0])))));
@@ -965,10 +965,12 @@ public static class CWikiWarPage
 	{
 		CWikiWords w = r.Words;
 		var campaigns = r.Campaigns(war, out int smaller);
+		var atSea = r.CampaignsAtSea(war, out int smallerAtSea);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CAMPAIGNS", "Campaigns"));
 		if (campaigns.Count == 0)
 		{
 			section.Text(Plain(w.Text("WIKI_NO_CAMPAIGNS_STOOD", "No campaign stood out of its fighting on land.")));
+			AddCampaignsAtSea(r, section, atSea, smallerAtSea, sides, wonBy, false);
 			page.Sections.Add(section);
 			return;
 		}
@@ -998,7 +1000,48 @@ public static class CWikiWarPage
 			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",
 				("A", sides.Text(1)), ("B", sides.Text(2))) });
 		}
+		AddCampaignsAtSea(r, section, atSea, smallerAtSea, sides, wonBy, true);
 		page.Sections.Add(section);
+	}
+
+	/// <summary>
+	/// The war's campaigns at sea (<see cref="CWikiRecord.CampaignsAtSea"/>), after those on land, under "At sea" as an
+	/// encyclopedia's box puts its other campaigns last: a sentence of how many, and a table - each one's dates, who opened
+	/// it, its battles, how many each side won, and the warships and convoy ships sunk in it. Nothing for a war with none.
+	/// </summary>
+	private static void AddCampaignsAtSea(CWikiRecord r, CWikiSection section, List<CWikiCampaign> atSea, int smaller, CWikiBelligerents sides,
+		Func<int, int> wonBy, bool heading)
+	{
+		if (atSea.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		if (heading)
+		{
+			section.Blocks.Add(new CWikiBlock { Subheading = CWikiCampaignGrouping.ContinentHeading(r, CWikiCampaignGrouping.AtSea) });
+		}
+		section.Blocks.Add(new CWikiBlock { Paragraph = Plain(w.Text("WIKI_CAMPAIGNS_AT_SEA_LEAD", "The fighting at sea fell into $N$", ("N", w.Counted(atSea.Count, "WIKI_N_CAMPAIGNS", "campaign", "campaigns")))
+			+ (smaller == 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END_ONE", ", besides a smaller one.")
+				: smaller > 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END", ", besides $N$ smaller ones.", ("N", w.Count(smaller))) : ".")) });
+		var table = new CWikiTable { Cap = 10 };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
+			(w.Text("WIKI_COL_OPENED_BY", "Opened by"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
+			(w.Text("WIKI_COL_WARSHIPS_SUNK", "Warships sunk"), true), (w.Text("WIKI_COL_CONVOY_SHIPS_LOST", "Convoy ships lost"), true) });
+		foreach (var c in atSea)
+		{
+			int won1 = c.Battles.Count(b => wonBy(b) == 1), won2 = c.Battles.Count(b => wonBy(b) == 2);
+			(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c.War, c.Battles);
+			(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, c.War, c.Raids);
+			table.Rows.Add((new List<List<CWikiRun>>
+			{
+				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
+				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain($"{CWikiWords.Figure(ships1)}–{CWikiWords.Figure(ships2)}"),
+				Plain($"{CWikiWords.Figure(convoy1)}–{CWikiWords.Figure(convoy2)}"),
+			}, false));
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_AT_SEA", "Won: the battles won by $A$, then by $B$. Warships sunk in its battles and convoy ships lost to the raids counted in it: $A$'s, then $B$'s.",
+			("A", sides.Text(1)), ("B", sides.Text(2))) });
 	}
 
 	/// <summary>The men each side of the war had in the field, all its land units wherever they stood, on the first of each month.</summary>

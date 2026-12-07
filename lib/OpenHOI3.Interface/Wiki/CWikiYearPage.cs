@@ -146,7 +146,7 @@ public static class CWikiYearPage
 		// The campaigns opened, each with its first battle.
 		for (int war = 1; war <= r.State.Wars.Count; war++)
 		{
-			foreach (CWikiCampaign c in r.Campaigns(war, out _).Where(c => In(c.Engagements[0].Start)))
+			foreach (CWikiCampaign c in r.AllCampaigns(war).Where(c => In(c.Engagements[0].Start)))
 			{
 				entries.Add((c.Engagements[0].Start, Fighting, w.Runs("WIKI_YEAR_CAMPAIGN", "The $CAMPAIGN$ opened with the $BATTLE$.",
 					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, c)), ("BATTLE", Battle(r, c.Battles[0])))));

@@ -395,7 +395,7 @@ public sealed class CWikiCategories
 	{
 		for (int war = 1; war <= Record.State.Wars.Count; war++)
 		{
-			foreach (CWikiCampaign c in Record.Campaigns(war, out _))
+			foreach (CWikiCampaign c in Record.AllCampaigns(war))
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Campaign, c.Id.ToString(CultureInfo.InvariantCulture)), $"campaigns-war-{war}"));
 			}

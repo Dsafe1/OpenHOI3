@@ -714,7 +714,7 @@ public sealed class CWiki
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
 			Add(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war), w.Text("WIKI_SEARCH_WAR", "War"), w.Text("WIKI_SEARCH_WARS", "Wars"), 7);
-			foreach (var c in r.Campaigns(war, out _))
+			foreach (var c in r.AllCampaigns(war))
 			{
 				Add(new CWikiAddress(EWikiKind.Campaign, c.Id.ToString()), c.Display, w.Text("WIKI_SEARCH_CAMPAIGN", "Campaign"), w.Text("WIKI_SEARCH_CAMPAIGNS", "Campaigns"), 6);
 			}
