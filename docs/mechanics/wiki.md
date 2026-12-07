@@ -554,6 +554,16 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   next, or to that month's last day where it is shorter (31 January to 28 February is a month); for a war going on its
   length so far; none for a war the record began in the middle of. BlackICE's 1952 save: war 5 "1 September 1939 –
   present (12 years, 4 months)", war 11 "3 August 1940 – 19 February 1950 (9 years, 6 months, 16 days)";
+  **a war found over** (2026-12-07; `war_ended.how` `BeforeRecord`, `playthrough.md`, section 2) has no day it ended,
+  never one made up: over before the record began, its date is "Ended before the record began" (`WIKI_ENDED_BEFORE_RECORD`)
+  and its page its sides and one sentence ("The War of Spanish Aggression, in which Spanish State fought, had ended
+  before this playthrough's record began on 1 January 1952.", `WIKI_WAR_LEAD_OVER_BEFORE(_ONE, _NONE)`) - no result,
+  leaders, course or figures, of which the record holds none; found over at a load, its start and "date not recorded"
+  (`WIKI_SPAN_END_UNRECORDED`; "From the start to a date not recorded" where its start is not known), no length, "It ended
+  on a date the record does not hold", its last map "As the record found it over" and its video not cut to it (`CWikiRecord.WarEndUnseen`,
+  `EndSeen`). A country's wars table gives such a war "Before the record began", or its start and "not recorded", and
+  "War ended"; no day, year, paper or pocket tells its end as news. Before, such a war read "– present" and "Ongoing"
+  for good - a save with no record's block made every war the game had ever ended so;
   a result only where the record shows it - how it ended (`war_ended.how`; `CWikiSettlement`): a peace named after the
   capital of the country that gained most provinces by it ("Peace of Moscow"), or "White peace" where nothing changed
   hands; "Finnish capitulation"; "Polish defeat; Poland annexed by Germany"; "...; Slovakia made a puppet of Germany";
@@ -2213,7 +2223,10 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   the lead. A battle on land of rank *another battle* that cost both sides fewer than 100 men is told in brief unless the
   week has nothing else. The rule is printed in the box at the foot, and whether the country is at war that week - at
   war as the week ends ("is at war"), else at war at the hour of any of the week's stories, as the fronts' table is laid
-  out for a paper at war ("was at war this week"), else at war with no one. A front page with nothing printed says why:
+  out for a paper at war ("was at war this week"), else at war with no one. An enemy owning no land at the hour is none
+  (2026-12-07; `CWikiRecord.OwnedExtent`, counted from `province_owner` as the land held is from `province_controller`),
+  as the country's lead leaves one out: a country the game keeps on a side with nothing left, or a government in exile,
+  made the paper's country "at war" while its lead said nothing of it. A front page with nothing printed says why:
   nothing recorded, or all of it the side's losses, left out. Two sides named alike - a civil war's, "Spanish" both -
   have their losses told by their countries' names. A ship's type is given as the game names it, in brackets after the
   ship ("The Italian 25a Flottiglia Torpediniere (Destroyers) was sunk."): a type's name may be plural.

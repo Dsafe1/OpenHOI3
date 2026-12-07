@@ -211,6 +211,22 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     leaves, how and to whom - the other party - and the war's end with it where its side is empty, so that the hour's
     look tells it no more; a war's end the record was told no leaving of is told by that look, how not known. A war
     begun and left within one hour is the look's, its sides as it finds them;
+  - **a war found over, and the landless taken off at a load** (2026-12-07). The first look takes the wars' sides as its
+    baseline and tells nothing, and the game never takes a war off `CGameState.Wars` (`war.md`, section 1), so a war
+    already over as the record begins - a save from before the record, or made with it off, or the original's, and a
+    new game's at a bookmark whose entry emptied a side - would stay open in the record for good. **Each war the record
+    holds as over with no end of its own told** - a side empty as it begins, or as it goes on from a save that had not
+    told its end - is written `war_ended` at that hour, how **`BeforeRecord`**, no country and no one by: when it ended
+    is not known, and the hour is only when the record found it over. Once a war: a later load finds its end told.
+    **Entering a loaded game takes each country owning no land and not in exile off its wars**
+    (`CWarSides.RemoveLandless`, `war.md`, section 4) before the record goes on, which once left those leavings, and the
+    war ends they made, untold for good. The loader now hands the record each war's sides just before
+    (`CPlaythrough.KeepSidesAtEntry`); where the record goes on from the save's rows it takes those as its baseline, sets
+    back the save's open hour over them, and then tells, at the load's own hour, each country the entry took off a side
+    it had - in the entry's order, a country's every war before the next's, how and by whom not known, and a war's end
+    where that leaving emptied its side, as `LeftWar` would have told them going on. Nothing is saved: a second load finds
+    the sides as the first left them, and tells nothing. A new game's entry runs before the record begins, so its
+    landless are not told leaving - they are on no side the record ever saw - and a war they emptied is `BeforeRecord`;
   - **a surrender** (`CSurrender.RunDaily`), before its capitulation: to whom, in which war, the share of its cores'
     victory points occupied and its national unity;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
@@ -297,7 +313,7 @@ stockpile's goods are whole units.
 | `leader_country` | `*leader *$from *$to` | a commander's country changed, as the day turns. Nothing in the game moves one today - not an annexation, a release or an effect - so the table is empty; it keeps a page exact should anything come to. From 2026-12-04 |
 | `war_started` | `*war *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1, which it never leaves. No name: the war keeps its own in the save, and a declared war's is a key, two adjectives and an order the simulation cannot write out in any one language - a page asks the war (`CWarText.Name`; `War(n).name`, section 6). Until 2 December 2026 a `$name` column stood second, the war's debug string; dropped before the record was merged (below) |
 | `war_side` | `*war *$country attacking joined how *$by` | joined 1, left 0; how (`ESettlement`) and to whom it left, 0 for a joining and where not known |
-| `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace |
+| `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace. How `BeforeRecord` (7, from 2026-12-07; section 2): found over as the record began or went on, no country and no one by, its hour when it was found so and not when it ended - a reader of an older build takes it as a way it does not know |
 | `surrender` | `*$country *$to *war occupied unity` | a surrender, before its capitulation: the share of its cores' victory points occupied, in thousandths; its national unity |
 | `province_owner` | `*province *$from *$to how` | every change of owner (`CProvinceHands.ChangeOwner`), told after it is made; how: `ESettlement` |
 | `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades` | the home front in thousandths of a point - threat the one felt from `feared`, threat_posed the most any country feels from it; officers the ratio, 1000 all; the IC's shares in thousandths of the whole |
@@ -761,6 +777,8 @@ every read of the game (`modwindows.md`):
 - The hour within its day a capital moved, and a capital moved and moved back the same day: the day's look keeps the
   capital at each turn alone (`capital_moved`, section 2). A record begun before the table keeps capitals from its first
   load in a build that has it; before that hour no page knows a country's capital.
+- When a war found over (`BeforeRecord`, section 2) ended, and how: the game keeps neither, and a save from before
+  the record holds no row of it. The countries entering a new game took off a war's sides are not told at all.
 - Which pages a mod will want, and so which tables to keep, drop or make smaller - the point of building the pages first.
 - The moves' size: kept as each unit's path of neighbours, a measurement packed them 71% smaller; not done yet. They
   are half the record of a 1945 save.

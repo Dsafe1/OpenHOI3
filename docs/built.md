@@ -588,6 +588,16 @@ history: `git show 257ed568:CLAUDE.md`.
 - The launcher's box to play on its own engine whatever the mods name, 2026-12-07: remembered in `launcher.txt`, two
   mods naming different engines playable together on it, the line beside Play saying which engine it stands in for -
   `launcher.md`, sections 4 and 6
+- The wars the record found over, 2026-12-07: a war with a side empty and no end told as the record begins or goes on
+  from a save - every war ended before a save with no record's block, a bookmark's emptied at entry - written ended,
+  how `BeforeRecord`, at that hour, once; the countries a load's entry takes off their wars for owning no land told
+  leaving at the load, and the war ends they make, the loader handing the record the sides just before
+  (`CPlaythrough.KeepSidesAtEntry`), nothing saved and a second load telling nothing; such a war reading "Ended before
+  the record began", or its start and "date not recorded", on its page, its squares, its map, its countries' tables and
+  the main page, a page of its sides alone where it was over before the record, and no day's, year's or paper's news; and
+  a paper's enemies only those owning land at the hour, as the country's lead counts them - looked for after the
+  maintainer saw Spain shown at war, its civil war long over; reproduced on the two reference saves with their record
+  stripped - `playthrough.md`, section 2; `wiki.md`, section 4
 
 ## The diary
 

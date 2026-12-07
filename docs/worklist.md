@@ -123,7 +123,11 @@ battle's *See also*; the lists of shipwrecks' infoboxes (`wiki://shipwrecks/1941
 `wiki://battle/64813`'s ship line; a province's picture and History (`wiki://province/1861`);
 `wiki://country/SPR`'s losses and replacements ending in March 1937; a campaign's infobox caption and its slider's
 middle step, "1 Feb 1945" (`wiki://campaign/37248`); the window's place kept from a drag and not from a minimised
-game; a value set in the Wiki's menu while Game Options stands open, kept after its Apply.
+game; a value set in the Wiki's menu while Game Options stands open, kept after its Apply. **The wars the record found
+over, 2026-12-07** (`built.md`): checked by the tests alone - to be read in the Wiki on a save with no record's block
+(every ended war "Ended before the record began", Spain's at war with no one) and on a recorded save loaded after a
+country was left landless on its wars (its leaving and the war's end dated at the load), and its war page, country page
+and paper looked at.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
