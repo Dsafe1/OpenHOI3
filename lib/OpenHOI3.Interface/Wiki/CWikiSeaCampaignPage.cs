@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Units;
+using static OpenHOI3.Interface.Wiki.CWikiLinks;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// A campaign at sea's page (<c>docs/mechanics/wiki.md</c>, section 4, <i>Campaign at sea</i>): its map - the sea zones
+/// fought in and its battles (<see cref="CWikiSeaCampaignMap"/>); its dates, the sea it was fought in, its result by the
+/// warships sunk (<see cref="CWikiCampaignResult"/>), its battles and the convoy raids counted in it, its sides, foremost
+/// commanders and losses - warships sunk, convoy ships, air strength, and no strength row; told - between whom, where, of
+/// which war, how many battles and raids, how it ended; its course; its battles; each country's losses.
+/// </summary>
+public static class CWikiSeaCampaignPage
+{
+	public static CWikiPage Build(CWikiRecord r, CWikiCampaign c)
+	{
+		CWikiWords w = r.Words;
+		int id = c.Id;
+		// Each country's side as the campaign opened, as a campaign on land's page has them.
+		Dictionary<string, int> sides = r.SideSpans(c.War).Keys.ToDictionary(t => t, t => r.SideAt(c.War, t, c.Engagements[0].Start));
+		string lead1 = c.First, lead2 = c.Second;
+		if (sides.GetValueOrDefault(lead1) == 2 || sides.GetValueOrDefault(lead2) == 1)
+		{
+			(lead1, lead2) = (lead2, lead1);
+		}
+		long from = c.Engagements[0].Start, to = c.Engagements.Max(e => e.End);
+		bool going = !c.Battles.All(r.BattleOver);
+
+		// Each country's losses: warships sunk in its battles, convoy ships lost to the raids counted in it, air strength
+		// lost in its battles - strength in thousandths, summed exact.
+		var lost = Losses(r, c);
+		// Its belligerents are the countries of its battles' camps; a country that only lost convoy ships to its raids is
+		// among the losses, not among those who fought it.
+		var fought = c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Where(t => t.Length > 0).ToHashSet();
+		foreach (string tag in fought)
+		{
+			lost.TryAdd(tag, new long[3]);
+		}
+		List<string> Side(int side, string lead, bool all) => lost.Keys.Where(t => sides.GetValueOrDefault(t) == side && (all || fought.Contains(t)))
+			.OrderBy(t => t != lead).ThenByDescending(t => lost[t][0]).ThenBy(t => t, System.StringComparer.Ordinal).ToList();
+		List<string> side1 = Side(1, lead1, false), side2 = Side(2, lead2, false);
+		List<string> lost1 = Side(1, lead1, true), lost2 = Side(2, lead2, true);
+		List<int> ranked = CWikiBattleCommanders.Ranked(r, c.Engagements.Select(e => e.Number), 0);
+		List<int> Leaders(List<string> side) => ranked.Where(l => side.Contains(CWikiAsOf.LeaderCountry(r, l))).Take(3).ToList();
+
+		var page = new CWikiPage(new CWikiAddress(EWikiKind.Campaign, id.ToString()), c.Display)
+		{
+			Kind = w.Text("WIKI_KIND_CAMPAIGN", "Campaign"),
+			From = Join(Plain(w.Text("WIKI_PART_OF", "Part of the ")), War(r, c.War)),
+			InfoboxTitle = c.Display,
+			MapProvince = c.Engagements[0].Province,
+			InfoboxMap = CWikiSeaCampaignMap.Scene(r, c),
+		};
+		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Location(r, c) });
+		CWikiCampaignResult.COutcome outcome = CWikiCampaignResult.Judge(r, c);
+		if (CWikiCampaignResult.Text(r, c, outcome, side1, lead1, side2, lead2) is { } result)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = result });
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
+		if (c.Raids.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_RAIDS", "Convoy raids"), Value = Plain(CWikiWords.Figure(c.Raids.Count)) });
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
+		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
+		List<CWikiRun> LeaderLines(List<int> l) => l.Count == 0 ? Plain("–") : l.Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
+		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(Leaders(side1)), Right = LeaderLines(Leaders(side2)) });
+		// No strength row: a long campaign at sea has none to give, as an encyclopedia's leaves it empty.
+		long[] Total(List<string> side) => new[] { side.Sum(t => lost[t][0]), side.Sum(t => lost[t][1]), side.Sum(t => lost[t][2]) };
+		long[] total1 = Total(lost1), total2 = Total(lost2);
+		bool convoys = total1[1] + total2[1] > 0, air = total1[2] + total2[2] > 0;
+		List<CWikiRun> LossLines(long[] t)
+		{
+			var lines = new List<string> { w.Counted(t[0], "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) };
+			if (convoys)
+			{
+				lines.Add(w.Counted(t[1], "WIKI_N_CONVOY_SHIPS_LOST", "convoy ship lost", "convoy ships lost", none: true));
+			}
+			if (air)
+			{
+				lines.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(t[2] / 1000))));
+			}
+			return Plain(string.Join("\n", lines));
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
+		page.Infobox.Add(new CWikiInfoRow { Left = LossLines(total1), Right = LossLines(total2) });
+
+		// The lead: between whom, where, of which war, its battles and raids, and how it ended.
+		List<CWikiRun> Names(List<string> side)
+		{
+			var named = side.Take(side.Count == 4 ? 4 : 3).Select(t => Prose(r, t)).ToList();
+			if (side.Count > 4)
+			{
+				named.Add(Plain(w.Text("WIKI_N_OTHERS", "$N$ others", ("N", w.Count(side.Count - 3)))));
+			}
+			return List(w, named);
+		}
+		bool coalition = side1.Count > 1 || side2.Count > 1;
+		List<CWikiRun> between = w.Runs(coalition ? "WIKI_BETWEEN_SIDES" : "WIKI_BETWEEN", coalition ? "between $A$ on one side and $B$ on the other" : "between $A$ and $B$",
+			("A", Names(side1)), ("B", Names(side2)));
+		(string, IReadOnlyList<CWikiRun>)[] values =
+		{
+			("NAME", Bold(c.Display)), ("WHERE", Where(r, c)), ("BETWEEN", between), ("WAR", War(r, c.War)),
+			("DATES", Plain(w.Span(from, to))), ("DATE", Plain(w.Date(from))),
+			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES_AT_SEA", "battle at sea", "battles at sea"))),
+			("RAIDS", Plain(w.Counted(c.Raids.Count, "WIKI_N_CONVOY_RAIDS", "convoy raid", "convoy raids", none: true))),
+		};
+		page.Lead.AddRange(going
+			? w.Runs("WIKI_SEA_CAMPAIGN_LEAD_GOING", "The $NAME$ has been fought at sea since $DATE$, $WHERE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$, and $RAIDS$ are counted in it.", values)
+			: w.Runs("WIKI_SEA_CAMPAIGN_LEAD_OVER", "The $NAME$ was fought at sea $DATES$, $WHERE$, $BETWEEN$, part of the $WAR$. It comprised $N$, and $RAIDS$ are counted in it.", values));
+		if (!going)
+		{
+			page.Lead.Add(CWikiRun.Plain(" "));
+			page.Lead.AddRange(Ended(r, c, outcome, side1, lead1, side2, lead2));
+		}
+
+		// Its course: where it opened, its costliest battle, each side's battles won.
+		int opening = c.Battles[0];
+		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? r.SideAt(c.War, r.CampCountries(battle, v).FirstOrDefault() ?? "", r.Eng(battle).Start) : 0;
+		var course = new List<List<CWikiRun>>
+		{
+			w.Runs("WIKI_CAMPAIGN_OPENED_AT_SEA", "It opened in $PLACE$ on $DATE$ with the $FIRST$.", ("PLACE", Join(Plain(SeaArticle(r, r.Eng(opening).Province)), Province(r, r.Eng(opening).Province))),
+				("DATE", Plain(w.Date(from))), ("FIRST", Battle(r, opening))),
+		};
+		var sunkIn = c.Battles.ToDictionary(b => b, b => ShipsSunk(r, b));
+		int costliest = c.Battles.OrderByDescending(b => sunkIn[b]).ThenBy(b => b).First();
+		if (sunkIn[costliest] > 0 && c.Battles.Count > 1)
+		{
+			course.Add(w.Runs("WIKI_CAMPAIGN_COSTLIEST_AT_SEA", "Its costliest battle was the $B$, in which $N$.", ("B", Battle(r, costliest)),
+				("N", Plain(w.Counted(sunkIn[costliest], "WIKI_N_WARSHIPS_WERE_SUNK", "warship was sunk", "warships were sunk")))));
+		}
+		int won1 = c.Battles.Count(b => SideWon(b) == 1), won2 = c.Battles.Count(b => SideWon(b) == 2);
+		if (won1 + won2 > 0)
+		{
+			course.Add(w.Runs("WIKI_CAMPAIGN_WON", "$A$ won $N$ and $B$ $M$.", ("A", CWikiWarPage.SideName(r, side1, lead1, capital: true)),
+				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", CWikiWarPage.SideName(r, side2, lead2)),
+				("M", Plain(w.CountNone(won2)))));
+		}
+		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
+		told.Text(course.Select((x, i) => i == 0 ? x : Join(Plain(" "), x)).SelectMany(x => x).ToList());
+		page.Sections.Add(told);
+
+		// Its battles, every one, in the order they began.
+		var battles = new CWikiSection(w.Text("WIKI_SECTION_BATTLES_AT_SEA", "Battles"));
+		battles.Blocks.Add(new CWikiBlock { Table = BattleTable(r, c.Battles, 25) });
+		page.Sections.Add(battles);
+
+		// Each country's losses.
+		if (total1.Concat(total2).Any(x => x > 0))
+		{
+			var losses = new CWikiSection(w.Text("WIKI_SECTION_CASUALTIES", "Casualties"));
+			losses.Blocks.Add(new CWikiBlock
+			{
+				Table = CWikiWarPage.SideTable(r, new[] { (lost1, lead1), (lost2, lead2) },
+					new[] { w.Text("WIKI_COL_WARSHIPS_SUNK", "Warships sunk"), w.Text("WIKI_COL_CONVOY_SHIPS_LOST", "Convoy ships lost"), w.Text("WIKI_COL_AIR_STRENGTH_LOST", "Air strength lost") },
+					t => lost[t], shown: (column, exact) => column == 2 ? exact / 1000 : exact),
+				Hint = w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it."),
+			});
+			page.Sections.Add(losses);
+		}
+		CWikiNavbox.AddCampaign(r, page, c);
+		CWikiNavbox.AddWar(r, page, c.War);
+		return page;
+	}
+
+	/// <summary>
+	/// The lead's last sentence: how a campaign at sea ended, by the warships sunk - "It ended in a German victory, Germany's
+	/// side having sunk 12 warships for 4 of its own." - or inconclusively.
+	/// </summary>
+	private static List<CWikiRun> Ended(CWikiRecord r, CWikiCampaign c, CWikiCampaignResult.COutcome o, List<string> side1, string lead1, List<string> side2, string lead2)
+	{
+		CWikiWords w = r.Words;
+		if (o.Kind == EWikiCampaignResult.Sunk)
+		{
+			(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, side1, side2, o.Hour);
+			string victory = CWikiCampaignResult.Victory(w, o.Winner == 1 ? one : other);
+			bool first = o.Winner == 1;
+			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_WON", "It ended in $A$ $VICTORY$, $SIDE$ having sunk $X$ for $Y$ of its own.",
+				("A", Plain(w.A(victory))), ("VICTORY", Plain(victory)), ("SIDE", CWikiWarPage.SideName(r, first ? side1 : side2, first ? lead1 : lead2)),
+				("X", Plain(w.Counted(first ? o.Gained1 : o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships"))), ("Y", Plain(w.CountNone(first ? o.Gained2 : o.Gained1))));
+		}
+		if (o.Fought == 0)
+		{
+			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_NONE", "It ended inconclusively, with no warship sunk.");
+		}
+		return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_DRAWN", "It ended inconclusively, $A$ having lost $X$ and $B$ $Y$.",
+			("A", CWikiWarPage.SideName(r, side1, lead1)), ("X", Plain(w.Counted(o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships", none: true))),
+			("B", CWikiWarPage.SideName(r, side2, lead2)), ("Y", Plain(w.CountNone(o.Gained1))));
+	}
+
+	/// <summary>
+	/// Each country's losses in a campaign at sea, by its tag: warships sunk in its battles, convoy ships lost to its raids,
+	/// air strength lost in its battles in thousandths.
+	/// </summary>
+	private static Dictionary<string, long[]> Losses(CWikiRecord r, CWikiCampaign c)
+	{
+		var lost = new Dictionary<string, long[]>();
+		long[] Of(string tag) => lost.TryGetValue(tag, out var l) ? l : lost[tag] = new long[3];
+		CPlaythroughTable sunk = r.T("ship_sunk"), units = r.T("battle_unit"), raids = r.T("convoy_raid");
+		foreach (CWikiRecord.CEngagement e in c.Engagements)
+		{
+			foreach (int row in sunk.Where(CWikiRecord.C(sunk, "battle"), e.Number))
+			{
+				Of(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")]))[0]++;
+			}
+			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), e.Number))
+			{
+				if (r.UnitKind(units[row, CWikiRecord.C(units, "unit")]) == EUnitKind.Air)
+				{
+					Of(r.Text(units[row, CWikiRecord.C(units, "owner")]))[2] += units[row, CWikiRecord.C(units, "strength_lost")];
+				}
+			}
+			foreach (var open in r.OpenLosses(e.Number))
+			{
+				if (r.UnitKind(open.Unit) == EUnitKind.Air)
+				{
+					Of(open.Owner)[2] += open.Lost;
+				}
+			}
+		}
+		foreach (int row in c.Raids)
+		{
+			Of(r.Text(raids[row, CWikiRecord.C(raids, "convoy")]))[1] += raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")]
+				+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")];
+		}
+		return lost;
+	}
+
+	/// <summary>The warships sunk in a battle, of either camp.</summary>
+	public static int ShipsSunk(CWikiRecord r, int battle)
+	{
+		CPlaythroughTable sunk = r.T("ship_sunk");
+		return r.EngagementsOf(battle).Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n).Count);
+	}
+
+	/// <summary>Battles at sea in a table: each its name, dates, victor and the warships sunk in it, in the order given; <paramref name="cap"/> rows drawn before "Show all".</summary>
+	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, int cap)
+	{
+		CWikiWords w = r.Words;
+		var table = new CWikiTable { Cap = cap };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
+			(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_WARSHIPS_SUNK", "Warships sunk"), true) });
+		foreach (int battle in battles)
+		{
+			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), CWikiBattlesPage.VictorCell(r, battle),
+				Plain(CWikiWords.Figure(ShipsSunk(r, battle))) }, false));
+		}
+		return table;
+	}
+
+	/// <summary>
+	/// Where a campaign at sea was fought, for its infobox: the sea it is named after; else the zones of its battles that
+	/// hold a fifth of them or more, most first and three at most - else the one of most - each a link.
+	/// </summary>
+	public static List<CWikiRun> Location(CWikiRecord r, CWikiCampaign c) => c.Sea.Length > 0
+		? Plain(c.Sea)
+		: List(r.Words, Zones(r, c).Select(zone => Province(r, zone)));
+
+	/// <summary>Where it was fought, in running text: "in the Mediterranean Sea", "in the Devils Hole and the Dogger Bank".</summary>
+	private static List<CWikiRun> Where(CWikiRecord r, CWikiCampaign c) => c.Sea.Length > 0
+		? Plain(r.Words.Text("WIKI_IN_THE_SEA", "in the $SEA$", ("SEA", c.Sea)))
+		: Join(Plain(r.Words.Text("WIKI_IN", "in ")), List(r.Words, Zones(r, c).Select(zone => Join(Plain(SeaArticle(r, zone)), Province(r, zone)))));
+
+	/// <summary>"the " before a sea zone's name in running text, none before "The Narrows" or "Cape Finisterre".</summary>
+	private static string SeaArticle(CWikiRecord r, int zone)
+	{
+		string name = r.Province(zone);
+		return name.StartsWith("The ", System.StringComparison.Ordinal) || name.StartsWith("Cape ", System.StringComparison.Ordinal) ? "" : r.Words.Text("WIKI_THE_SPACE", "the ");
+	}
+
+	/// <summary>The zones of a campaign's battles that hold a fifth of them or more, most first and three at most, else the one of most.</summary>
+	private static List<int> Zones(CWikiRecord r, CWikiCampaign c)
+	{
+		var counts = new Dictionary<int, (int Count, int First)>();
+		for (int i = 0; i < c.Battles.Count; i++)
+		{
+			int zone = r.Eng(c.Battles[i]).Province;
+			counts[zone] = counts.TryGetValue(zone, out var was) ? (was.Count + 1, was.First) : (1, i);
+		}
+		var ranked = counts.OrderByDescending(p => p.Value.Count).ThenBy(p => p.Value.First).Select(p => (p.Key, p.Value.Count)).ToList();
+		var zones = ranked.Where(p => p.Count * 5 >= c.Battles.Count).Take(3).Select(p => p.Key).ToList();
+		return zones.Count > 0 ? zones : ranked.Take(1).Select(p => p.Key).ToList();
+	}
+}

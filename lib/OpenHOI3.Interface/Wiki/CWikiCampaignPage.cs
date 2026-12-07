@@ -24,6 +24,10 @@ public static class CWikiCampaignPage
 		{
 			return null;
 		}
+		if (c.AtSea)
+		{
+			return CWikiSeaCampaignPage.Build(r, c);
+		}
 		id = c.Id;
 		CWikiWords w = r.Words;
 		CPlaythroughTable units = r.T("battle_unit");
@@ -101,6 +105,11 @@ public static class CWikiCampaignPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = outcome });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
+		// Its battles at sea, fought beside its land as it was amphibious: counted apart, its battles above being on land.
+		if (c.SeaBattles.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES_AT_SEA", "Battles at sea"), Value = new() { new CWikiRun(CWikiWords.Figure(c.SeaBattles.Count), list) } });
+		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
@@ -116,7 +125,11 @@ public static class CWikiCampaignPage
 		}
 		long lost1 = CWikiRecord.Men(side1.Sum(t => fought[t])), lost2 = CWikiRecord.Men(side2.Sum(t => fought[t]));
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, lost1)), Right = Plain(CWikiWarPage.MenText(w, lost2)) });
+		// And the warships each side lost in its battles at sea, where any were sunk, as an encyclopedia's Guadalcanal counts
+		// its ships beside its men.
+		(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c.War, c.SeaBattles);
+		string ShipsLine(int ships) => ships1 + ships2 > 0 ? "\n" + w.Counted(ships, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) : "";
+		page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, lost1) + ShipsLine(ships1)), Right = Plain(CWikiWarPage.MenText(w, lost2) + ShipsLine(ships2)) });
 
 		// The lead: between whom, of which war, how many battles, who opened it and how it closed.
 		int opening = c.Battles[0];
@@ -210,9 +223,21 @@ public static class CWikiCampaignPage
 		page.Sections.Add(told);
 
 		// Its bloodiest battles and its pockets, as the war's page has them; each country's losses.
-		if (CWikiBattlesPage.MajorBattles(r, c.Battles, list, c.Battles.Count) is { } major)
+		if (CWikiBattlesPage.MajorBattles(r, c.Battles, list, c.Battles.Count + c.SeaBattles.Count) is { } major)
 		{
 			page.Sections.Add(major);
+		}
+		// Its battles at sea, every one, with the warships sunk in each.
+		if (c.SeaBattles.Count > 0)
+		{
+			var naval = new CWikiSection(w.Text("WIKI_SECTION_NAVAL_BATTLES", "Naval battles"));
+			naval.Text(Plain(w.Text("WIKI_CAMPAIGN_NAVAL_LEAD", "The battles at sea fought beside its land while it was fought: naval battles, and air attacks on shipping.")));
+			naval.Blocks.Add(new CWikiBlock
+			{
+				Table = CWikiSeaCampaignPage.BattleTable(r, c.SeaBattles, 10),
+				Hint = w.Text("WIKI_NOTE_CAMPAIGN_NAVAL", "A battle at sea is the campaign's where, as it began, its sea zone touched a province of the campaign's battles fought in the two months before, the campaign had ten battles on land, and it was amphibious - fought on an island, or with a landing on its land near its battles."),
+			});
+			page.Sections.Add(naval);
 		}
 		// Its pockets are those of its area: one with a province in its battles' provinces or beside them, as it formed or
 		// at any stage the record wrote - its own province alone where it wrote none. Without a map, its battles' provinces alone.
