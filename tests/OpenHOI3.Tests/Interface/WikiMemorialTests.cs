@@ -241,11 +241,25 @@ public class WikiMemorialTests
 	}
 
 	[Fact]
+	public void A_division_lost_at_sea_is_counted_in_the_battle_its_fleet_was_lost_in_and_no_other()
+	{
+		CGameState state = Game();
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		// Battle 3, the Baltic Sea: the Polish division aboard, on Poland's side, the defenders'.
+		CWikiLoss lost = Assert.Single(CWikiCampaignResult.LostAtSea(r, new[] { 3 }));
+		Assert.Equal(("POL", 3), (lost.Owner, lost.Engagement));
+		Assert.Equal((0, 1), CWikiCampaignResult.DivisionsLost(r, 1, new[] { lost }));
+		// Warszawa's battles lost none at sea, the division destroyed there being lost on land.
+		Assert.Empty(CWikiCampaignResult.LostAtSea(r, new[] { 1, 2 }));
+	}
+
+	[Fact]
 	public void A_battles_losses_name_the_few_ships_sunk_in_it()
 	{
 		CGameState state = Game();
 		CWikiPage page = Page(state, EWikiKind.Battle, "3");
-		int band = page.Infobox.FindIndex(row => row.Label == "Casualties and losses");
+		// A naval battle that cost no men: its ships alone, under "Losses".
+		int band = page.Infobox.FindIndex(row => row.Label == "Losses");
 		Assert.Equal("two ships\nORP Burza and ORP Wicher", Says(page.Infobox[band + 1].Right!));
 		Assert.Equal(new[] { "210", "211" }, page.Infobox[band + 1].Right!.Where(run => run.Link is not null).Select(run => run.Link!.Value.Id));
 	}

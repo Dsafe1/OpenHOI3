@@ -27,7 +27,7 @@ public class WikiSeaCampaignTests
 	{
 		"GRE" => "Greece", "ITA" => "Italy", "ENG" => "United Kingdom", "FRA" => "France",
 		"GRE_ADJ" => "Greek", "ITA_ADJ" => "Italian", "ENG_ADJ" => "British", "FRA_ADJ" => "French",
-		"aegean_sea" => "Aegean Sea",
+		"aegean_sea" => "Aegean Sea", "axis" => "Axis",
 		_ => key,
 	};
 
@@ -189,9 +189,10 @@ public class WikiSeaCampaignTests
 	/// on day 8 and one in the Far Sea, one in the Open Deep on day 90, and a battle there on day 100. War 2: ten battles on
 	/// Italy's mainland (days 1 to 10); the Gulf of Taranto on days 11, 20 and 29, the Gulf of Venice on days 12, 21 and 30;
 	/// a landing on France's Nice on day 14, on Italy's own land on day 35, and the Gulf of Taranto again on day 40. War 3:
-	/// the Far Sea every thirty days from day 100 to day 490. War 4: the Gulf of Taranto on days 50 and 60.
+	/// the Far Sea every thirty days from day 100 to day 490. War 4: the Gulf of Taranto on days 50 and 60. With
+	/// <paramref name="sunkBeside"/>, a Greek warship sunk in the Northern Gulf on day 15, the island campaign's battle at sea.
 	/// </summary>
-	private static (CGameState State, CScenario Battles) Scenario(bool sea = true)
+	private static (CGameState State, CScenario Battles) Scenario(bool sea = true, bool sunkBeside = false)
 	{
 		var world = new CWorld();
 		var b = new CScenario();
@@ -208,6 +209,10 @@ public class WikiSeaCampaignTests
 			b.S2 = world.Naval(1, 102, 6, "ITA", "GRE");
 			b.S3 = world.Naval(1, 104, 7, "ITA", "GRE");
 			b.S4 = world.Naval(1, 100, 15, "ITA", "GRE");
+			if (sunkBeside)
+			{
+				world.Sunk(b.S4, "GRE", 15);
+			}
 			b.S5 = world.Naval(1, 102, 100, "ITA", "GRE");
 			world.Sunk(b.S2, "GRE", 6);
 			world.Sunk(b.S2, "GRE", 6);
@@ -334,6 +339,52 @@ public class WikiSeaCampaignTests
 		Assert.DoesNotContain(page.Infobox, row => row.Label == "Strength");
 		Assert.Contains("was fought at sea", Says(page.Lead));
 		Assert.EndsWith("It ended in an Italian victory, Italy having sunk three warships for none of its own.", Says(page.Lead));
+	}
+
+	[Fact]
+	public void A_campaigns_losses_are_headed_by_what_they_tell_men_alone_ships_alone_or_both()
+	{
+		(CGameState state, _) = Scenario();
+		var wiki = new CWiki(Localise);
+		var r = new CWikiRecord(state, wiki.Words);
+		string[] headings = { "Casualties and losses", "Casualties", "Losses" };
+		string Heading(CWikiCampaign c) => wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, c.Id.ToString()))!.Infobox
+			.Single(row => row.Band && headings.Contains(row.Label)).Label!;
+		// At sea, with no division lost: its warships alone.
+		Assert.Equal("Losses", Heading(r.CampaignsAtSea(1, out _).Single()));
+		// The island's campaign on land, its battle at sea sinking no ship: its men alone.
+		Assert.Equal("Casualties", Heading(r.Campaigns(1, out _).Single()));
+
+		// A warship sunk in that battle at sea: men and ships.
+		(CGameState sunk, _) = Scenario(sunkBeside: true);
+		var island = new CWikiRecord(sunk, wiki.Words).Campaigns(1, out _).Single();
+		CWikiPage page = wiki.Page(sunk, new CWikiAddress(EWikiKind.Campaign, island.Id.ToString()))!;
+		int band = page.Infobox.FindIndex(row => row.Band && row.Label == "Casualties and losses");
+		Assert.Equal("0 men\nno warships sunk", Says(page.Infobox[band + 1].Left!));
+		Assert.Equal("0 men\none warship sunk", Says(page.Infobox[band + 1].Right!));
+	}
+
+	[Fact]
+	public void A_campaigns_sides_are_named_by_their_faction_where_every_country_of_one_was_in_it()
+	{
+		(CGameState state, _) = Scenario();
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		long hour = Day(20);
+		var italy = new List<string> { "ITA", "FRA" };
+		var greece = new List<string> { "GRE" };
+		// Neither in a faction: a coalition by its leader, a country alone by its name.
+		var plain = new CWikiCampaignSides(r, italy, "ITA", greece, "GRE", hour);
+		Assert.Equal(("Italy's side", "Italy and allies", "Italy and allies"), (plain.Text(1), plain.Label(1), plain.Noun(1)));
+		Assert.Equal(("Greece", "Greece", "Greece"), (plain.Text(2), plain.Label(2), plain.Noun(2)));
+		// Both in the Axis: "Axis", as the Result names the winner "Victory for the Axis".
+		state.Country(new CCountryTag("ITA"))!.Faction = "axis";
+		state.Country(new CCountryTag("FRA"))!.Faction = "axis";
+		var axis = new CWikiCampaignSides(r, italy, "ITA", greece, "GRE", hour);
+		Assert.Equal(("The Axis' side", "the Axis' side", "Axis", "the Axis"), (Says(axis.Name(1, capital: true)), axis.Text(1), axis.Label(1), axis.Noun(1)));
+		// A country of the other side in it too: neither named by it.
+		state.Country(new CCountryTag("GRE"))!.Faction = "axis";
+		var both = new CWikiCampaignSides(r, italy, "ITA", new List<string> { "GRE", "ENG" }, "GRE", hour);
+		Assert.Equal(("Italy and allies", "Greece and allies"), (both.Label(1), both.Label(2)));
 	}
 
 	[Fact]

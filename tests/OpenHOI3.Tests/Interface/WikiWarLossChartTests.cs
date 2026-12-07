@@ -125,10 +125,10 @@ public class WikiWarLossChartTests
 
 	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
 
-	/// <summary>The infobox's casualties of each side, "2,124 men".</summary>
+	/// <summary>The infobox's casualties of each side, "2,124 men": men alone, under "Casualties".</summary>
 	private static (string Left, string Right) Casualties(CWikiPage page)
 	{
-		CWikiInfoRow row = page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties and losses") + 1];
+		CWikiInfoRow row = page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties") + 1];
 		return (Says(row.Left!), Says(row.Right!));
 	}
 
@@ -227,9 +227,9 @@ public class WikiWarLossChartTests
 		// Poland's side, Poland's and the United Kingdom's: 3,003, 7,012 and 9,012 so far - 300, 701 and 901 men.
 		Assert.Equal(new long[] { 300, 401, 200 }, chart.Points.Select(p => p.Values[1]));
 
-		// The page's own totals, as the infobox and the casualties table give them.
-		Assert.Equal("2,124 men", Says(page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties and losses") + 1].Left!));
-		Assert.Equal("901 men", Says(page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties and losses") + 1].Right!));
+		// The page's own totals, as the infobox and the casualties table give them - men alone, under "Casualties".
+		Assert.Equal("2,124 men", Says(page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties") + 1].Left!));
+		Assert.Equal("901 men", Says(page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties") + 1].Right!));
 		var r = new CWikiRecord(state, new CWikiWords(Localise));
 		var bySide = r.WarLossesBySide(1);
 		Assert.Equal(CWikiLosses.Sum(new[] { bySide[("GER", 1)] }).Men, chart.Points.Sum(p => p.Values[0]));

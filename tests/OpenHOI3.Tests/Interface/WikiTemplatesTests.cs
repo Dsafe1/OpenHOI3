@@ -146,7 +146,7 @@ public class WikiTemplatesTests
 		Assert.Equal(Men(0) + " (from 1 September 1939, to the end of September 1939)", lines[4]);
 		// The battle page states the same figure for the side.
 		CWikiPage battle = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, second.ToString()))!;
-		Assert.Contains(CWikiWords.Figure(r.EngagementsOf(second).Sum(n => r.MenLostIn(n, "GER"))), Says(battle.Infobox.SkipWhile(row => !row.Band || row.Label != "Casualties and losses").Skip(1).First().Left!));
+		Assert.Contains(CWikiWords.Figure(r.EngagementsOf(second).Sum(n => r.MenLostIn(n, "GER"))), Says(battle.Infobox.SkipWhile(row => !row.Band || row.Label != "Casualties").Skip(1).First().Left!));
 		// A country's industry from the record's last month, or red where it counted none.
 		CPlaythroughTable months = r.T("country_month");
 		var rows = months.Where(CWikiRecord.C(months, "country"), r.Record.Texts.Find("GER"));

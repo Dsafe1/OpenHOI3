@@ -244,7 +244,7 @@ public class WikiWarSidesTests
 		Assert.Contains("It ended on 6 October 1939. Its battles were counted in the War of German Aggression, which its countries were fighting against each other at the same time", lead);
 		Assert.DoesNotContain("after no battles", lead);
 		// No empty casualties band in its infobox.
-		Assert.DoesNotContain(page.Infobox, row => row.Label == "Casualties and losses");
+		Assert.DoesNotContain(page.Infobox, row => row.Label is "Casualties and losses" or "Casualties" or "Losses");
 
 		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-2"))!;
 		Assert.StartsWith("Its battles were counted in the War of German Aggression", Says(list.Lead));
