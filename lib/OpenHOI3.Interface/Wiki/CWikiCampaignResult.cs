@@ -23,7 +23,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// "Inconclusive".</item>
 /// </list>
 /// A side is named as a battle's camp is (<see cref="CWikiCampName.Pair"/>), at the hour the result was settled, so that a
-/// faction with no adjective reads "Victory for the Allies".
+/// faction with no adjective reads "Victory for the Allies". A campaign at sea is judged by the warships sunk instead
+/// (<see cref="JudgeAtSea"/>), by the same clear margin.
 /// </summary>
 public static class CWikiCampaignResult
 {
@@ -48,6 +49,10 @@ public static class CWikiCampaignResult
 
 	public static COutcome Judge(CWikiRecord r, CWikiCampaign c)
 	{
+		if (c.AtSea)
+		{
+			return JudgeAtSea(r, c);
+		}
 		if (c.Invaded.Length > 0 && c.Surrendered >= 0 && c.Surrendered <= r.Now && r.SideAt(c.War, c.Invaded, c.Surrendered) is int lost and (1 or 2))
 		{
 			return new COutcome(EWikiCampaignResult.Surrendered, 3 - lost, c.Surrendered);
@@ -93,6 +98,72 @@ public static class CWikiCampaignResult
 	}
 
 	/// <summary>
+	/// A campaign at sea's result: "Ongoing" while a battle of it is still being fought; else judged by the warships sunk in
+	/// its battles - the side that sank clearly more won, more than the other by a <see cref="ClearShare"/>th of all sunk and
+	/// by <see cref="ClearLeast"/> at least; else inconclusive. Its convoy ships lost are told, and decide nothing: raids sink
+	/// far more of them than battles sink warships, and would make nearly every campaign the raiders'. Its figures: the
+	/// warships sunk, and how many each side sank.
+	/// </summary>
+	private static COutcome JudgeAtSea(CWikiRecord r, CWikiCampaign c)
+	{
+		if (!c.Battles.All(r.BattleOver))
+		{
+			return new COutcome(EWikiCampaignResult.Ongoing, 0, r.Now);
+		}
+		long to = c.Engagements.Max(e => e.End);
+		(int lost1, int lost2) = ShipsLost(r, c.War, c.Battles);
+		int net = lost2 - lost1;
+		return Math.Abs(net) >= ClearLeast && Math.Abs(net) * ClearShare >= lost1 + lost2
+			? new COutcome(EWikiCampaignResult.Sunk, net > 0 ? 1 : 2, to, lost1 + lost2, lost2, lost1)
+			: new COutcome(EWikiCampaignResult.Inconclusive, 0, to, lost1 + lost2, lost2, lost1);
+	}
+
+	/// <summary>
+	/// The warships each side of a war lost in some battles (<c>ship_sunk</c>), each credited to the side its owner was on as
+	/// its engagement began; a ship of a country on neither is counted for none.
+	/// </summary>
+	public static (int Side1, int Side2) ShipsLost(CWikiRecord r, int war, IEnumerable<int> battles)
+	{
+		var sunk = r.T("ship_sunk");
+		int battleColumn = CWikiRecord.C(sunk, "battle"), ownerColumn = CWikiRecord.C(sunk, "owner");
+		int lost1 = 0, lost2 = 0;
+		foreach (int engagement in battles.SelectMany(r.EngagementsOf))
+		{
+			long began = r.Eng(engagement).Start;
+			foreach (int row in sunk.Where(battleColumn, engagement))
+			{
+				switch (r.SideAt(war, r.Text(sunk[row, ownerColumn]), began))
+				{
+					case 1: lost1++; break;
+					case 2: lost2++; break;
+				}
+			}
+		}
+		return (lost1, lost2);
+	}
+
+	/// <summary>
+	/// The convoy ships - escorts and transports - each side of a war lost to some convoy raids, rows of <c>convoy_raid</c>,
+	/// each credited to the side the convoy's country was on at the raid's hour.
+	/// </summary>
+	public static (int Side1, int Side2) ConvoyLost(CWikiRecord r, int war, IEnumerable<int> raids)
+	{
+		var table = r.T("convoy_raid");
+		int lost1 = 0, lost2 = 0;
+		foreach (int row in raids)
+		{
+			int ships = table[row, CWikiRecord.C(table, "escorts_before")] - table[row, CWikiRecord.C(table, "escorts_after")]
+				+ table[row, CWikiRecord.C(table, "transports_before")] - table[row, CWikiRecord.C(table, "transports_after")];
+			switch (r.SideAt(war, r.Text(table[row, CWikiRecord.C(table, "convoy")]), table.Hours[row]))
+			{
+				case 1: lost1 += ships; break;
+				case 2: lost2 += ships; break;
+			}
+		}
+		return (lost1, lost2);
+	}
+
+	/// <summary>
 	/// The infobox's Result, its sides the war's sides 1 and 2 as the page lists them, each with its leader in the campaign;
 	/// null where the record cannot tell. A result judged by the ground has its figures behind a "[?]".
 	/// </summary>
@@ -118,6 +189,15 @@ public static class CWikiCampaignResult
 			runs.AddRange(o.Kind == EWikiCampaignResult.Surrendered
 				? w.Runs("WIKI_CAMPAIGN_RESULT_SURRENDERED", "$RESULT$; $COUNTRY$ surrendered", ("RESULT", Plain(victory)), ("COUNTRY", CWikiWarPage.Named(r, c.Invaded)))
 				: Plain(victory));
+		}
+		if (c.AtSea)
+		{
+			string SideAtSea(List<string> side, string lead) => side.Count <= 1
+				? CWikiWarPage.NameText(r, lead) : w.Text("WIKI_COUNTRYS_SIDE", "$C$'s side", ("C", CWikiWarPage.NameText(r, lead)));
+			runs.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CAMPAIGN_RESULT_SEA",
+				"Judged by the warships sunk in its battles: of the $N$ sunk, $A$ sank $X$ and $B$ $Y$. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to raids are not counted.",
+				("N", w.CountNone(o.Fought)), ("A", SideAtSea(side1, lead1)), ("X", w.CountNone(o.Gained1)), ("B", SideAtSea(side2, lead2)), ("Y", w.CountNone(o.Gained2)))));
+			return runs;
 		}
 		if (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive)
 		{
