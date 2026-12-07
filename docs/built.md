@@ -694,6 +694,14 @@ history: `git show 257ed568:CLAUDE.md`.
   "the", and a numbered title starts with a capital. On BlackICE's 1952 save 47,230 of 53,966 titles changed, no
   ordinal past the Ninth where 16,844 were the tenth or later; 179 Captures, 24 Landings, 422 Actions - `wiki.md`,
   sections 2, 3 and 4; `savecheck.md`
+- A campaign's sides by faction, its losses' band and its divisions lost at sea, 2026-12-07 (`CWikiCampaignSides`,
+  `CWikiLossesHeading`, `CWikiCampaignResult.LostAtSea`): a campaign's page and map, on land and at sea, name a side as
+  its Result names the winner - "the Axis' side", "Axis", "Battle won by the Axis" - where they named it by its leader,
+  "Battle won by Italy's side" beside "Victory for the Axis"; the band over an infobox's losses, a campaign's, a battle's
+  and a war's, reads "Casualties" for men alone, "Losses" for ships or air strength alone, "Casualties and losses" for
+  both; a campaign counts the divisions lost at sea in its battles, exactly by their engagements, no men given for them;
+  a campaign at sea's map is captioned "Map of the naval encounters, as of 1 Jun 1942" - `wiki.md`, sections 4 and 5a;
+  `savecheck.md`
 
 ## The diary
 

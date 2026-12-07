@@ -839,7 +839,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   sea** last under "At sea" (`WIKI_CAMPAIGNS_AT_SEA`, as an encyclopedia's World War II box puts its "Other campaigns"
   after the theatres), a sentence of how many "The fighting at sea fell into 51 campaigns, besides 83 smaller ones."
   (`WIKI_CAMPAIGNS_AT_SEA_LEAD`) and a table - dates, who opened it, battles, battles won by each side, warships sunk
-  and convoy ships lost, each side's (`WIKI_NOTE_CAMPAIGNS_AT_SEA`); the land's own tables and their headings as they
+  and convoy ships lost, each side's (`WIKI_NOTE_CAMPAIGNS_AT_SEA`, its sides named as the war's are: "... those lost by
+  the Axis' side, then by the Allies' side", until 7 December 2026 "the Axis' side's, then the Allies' side's"); the land's own tables and their headings as they
   were, a heading of a continent only where the land was fought on more than one; its box's row "Campaigns at sea"
   (`WIKI_NAV_CAMPAIGNS_AT_SEA`) after the continents'; its course's "The X campaign opened/ended" lines take those at
   sea too, as do the year's and the day's "campaigns opened", the categories `campaigns-war-N` and the search. Before
@@ -1078,7 +1079,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
        Union's). A side that took **more than the other by a quarter of the provinces
        fought over, and by two at least** (`ClearShare`, `ClearLeast`), won: "German victory"; else "Inconclusive"
        (`WIKI_INCONCLUSIVE`, the battle's). Behind a "[?]", the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT`):
-       "Judged by the ground: of the 43 provinces its battles were fought in, Italy's side took none and the USA's side
+       "Judged by the ground: of the 43 provinces its battles were fought in, the Axis' side took none and the Allies' side
        12 between its opening and two days after its last battle ended. A side wins where it took more than the other
        by a quarter of them, and by two at least; else the campaign is inconclusive." - "... and the war's end" where it
        was read at the war's last hour (`WIKI_CAMPAIGN_RESULT_UNTIL_WAR`), "... and now" where its last battle ended
@@ -1097,8 +1098,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     battles were fought in, not of all the land that changed hands about it, and "Germany took 34 provinces" would read
     as the whole; they stand behind the "[?]" as what they are.
     **The war's "Won" column** (`CWikiWarPage.AddCampaigns`) decides no campaign's winner: it is each side's battles won
-    in the campaign, by a battle's victor's camp, the same count as the campaign's course ("Italy's side won 49 of its
-    battles and the USA's side 55"), and stays so - a count of battles beside a result of ground, two figures an
+    in the campaign, by a battle's victor's camp, the same count as the campaign's course ("The Axis' side won 49 of its
+    battles and the Allies' side 55"), and stays so - a count of battles beside a result of ground, two figures an
     encyclopedia gives apart, and a campaign may be won on the ground by the side that won fewer of its battles.
   - **Its strength row is a battle's** (7 December 2026): headed "Strength" (`WIKI_INFO_STRENGTH`), a side a cell,
     "528,224 men at the start" (`WIKI_N_MEN_AT_START`) and below it, where larger, the side's **own** most with its own
@@ -1162,7 +1163,32 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     split into rows "Land" and "Naval" (`WIKI_NAV_LAND`, `WIKI_NAV_NAVAL`), as the encyclopedia's Guadalcanal box is,
     each capped on its own - the naval row by warships sunk, as the land row by men - so that the land's cap does not
     drop them all; its list of battles and its history hold both, and "all N battles" counts both. Every other figure -
-    dates, strength, men, result, map, pockets - stays its battles' on land.
+    dates, strength, men, result, map, pockets - stays its battles' on land. **Its divisions lost at sea** (7 December
+    2026) are counted as a campaign at sea's are (below, `CWikiCampaignResult.LostAtSea`), over all its battles - a
+    landing's assault from the sea on its land too - a line of its losses where any were, "1,593,021 men, one division
+    lost at sea, 11 warships sunk" (BlackICE's 1952 Italian campaign (1944–1945), `wiki://campaign/74799`, the Battle of
+    Trieste), and a column of its casualties table (`WIKI_COL_DIVISIONS_LOST_AT_SEA`).
+  - **Its sides are named by one rule** (7 December 2026, `CWikiCampaignSides`), a campaign at sea's too: a side of more
+    than one country by its faction where every country of it was in that faction at the hour its result was settled and
+    none of the other side's was (`CWikiCampName.Faction`), as its Result names the winner - else by its leader in the
+    campaign; a side of one country by the country. In running text "the Axis' side", "Italy's side", "Greece" (its
+    course's "won N of its battles", a campaign at sea's end, the Result's "[?]"); in a chart's legend, a map's key and
+    the casualties table's side total "Axis", "Italy and allies", "Greece". Until then every campaign named its sides by
+    their leaders - "Italy's side took none and the USA's side 12" beside "Victory for the Axis", a legend "Italy's side"
+    - where its war's page (`CWikiBelligerents`) already named them by faction. BlackICE's 1952 Invasion of Greece
+    (`wiki://campaign/17282`): "The Axis' side won 48 of its battles and Greece's side six", its map's key "Axis · Greece
+    and allies · Others"; the base game's Invasion of Poland "The Axis' side won 103 of its battles and Poland two".
+  - **The band over its losses says what they are** (7 December 2026, `CWikiLossesHeading`), a battle's and a war's
+    alike: "Casualties and losses" (`WIKI_INFO_CASUALTIES`) where they give men - lost on land, or divisions lost at sea -
+    and ships, convoy ships or air strength; "Casualties" (`WIKI_INFO_CASUALTIES_ONLY`) for men alone; "Losses"
+    (`WIKI_INFO_LOSSES`) for no men. A campaign on land gives its men always, so it reads "Casualties" unless a warship
+    was sunk in its battles at sea; a campaign at sea gives its warships always, so it reads "Losses" unless it lost a
+    division at sea. A battle by its lines as shown: men where it was fought on land or an army's unit lost in it; the
+    rest where a ship was sunk, a fleet damaged or air strength lost by a whole point - or where it gives no men at all -
+    so a land battle that only its men fought reads "Casualties", a naval battle "Losses", a land battle with air
+    strength lost "Casualties and losses". A war's by the lines its box gives: men, warships, convoy ships. Until then
+    every one read "Casualties and losses". BlackICE's 1952 save: of its campaigns 120 "Casualties", 19 "Casualties and
+    losses", 62 "Losses"; the base game's 1942 save 24, one and 17.
 - **Campaign at sea** (7 December 2026, `CWikiSeaCampaignPage`; section 2): its **map** in the infobox
   (`CWikiSeaCampaignMap`, section 5a); date; **location**, the sea region it is named after, else the zones holding a
   fifth of its battles or more, three at most, each a link; **result**; its battles (a link to their list) and the
@@ -1171,17 +1197,29 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   not among those who fought it); foremost commanders, ranked over its engagements as a battle's are - its admirals,
   and its airmen for air attacks on shipping (`CWikiRecord.LeaderFits`); **no strength row**, as an encyclopedia's
   campaign at sea leaves it empty; losses a side a cell, "109 warships sunk", "324 convoy ships lost" where any convoy
-  was, "1,129 air strength" where any was (`WIKI_N_WARSHIPS_SUNK`, `WIKI_N_CONVOY_SHIPS_LOST`), each side's countries'
-  together, a country's warships by the side it was on as each engagement began. The lead
+  was, "1,129 air strength" where any was, "two divisions lost at sea" where any was (`WIKI_N_WARSHIPS_SUNK`,
+  `WIKI_N_CONVOY_SHIPS_LOST`, `WIKI_N_DIVISIONS_LOST_AT_SEA`, a link to the list of divisions lost at sea where the side
+  lost any), each side's countries' together, a country's warships by the side it was on as each engagement began.
+  **Divisions lost at sea** (7 December 2026; `CWikiCampaignResult.LostAtSea`): the divisions of that list
+  (`CWikiSeaAirLists.AtSea`) whose engagement - the record's own for the division, else the one its carrier lost its last
+  ship in (`CWikiFallen`) - is one of the campaign's battles'. **Exact and nothing more**: a division the record ties to
+  no engagement is counted in no campaign, never placed by its sea zone and hour, which would put it in a campaign it was
+  not lost in; and no men are given for them, the game keeping no men aboard a ship (the list's own note). BlackICE's 1952
+  save: 32 lost at sea, 15 in campaigns, eight tied to no engagement - the 1940-1941 Mediterranean "one division lost at
+  sea | two divisions lost at sea"; the base game's 1942 save: two, one in a campaign (`wiki://campaign/1521`, "Naval
+  campaign off France and the United Kingdom", "one division lost at sea" on the United Kingdom's side). The lead
   (`WIKI_SEA_CAMPAIGN_LEAD_OVER`, `_GOING`): "The Mediterranean Sea campaign (1940–1941) was fought at sea 12 June 1940 –
   19 June 1941, in the Mediterranean Sea, between Italy, Bulgaria and Romania on one side and the United Kingdom, Greece,
   ... on the other, part of the War of German Aggression. It comprised 424 battles at sea, and 3,791 convoy raids are
   counted in it." and how it ended - "It ended in an Italian victory, Italy having sunk three warships for none of its
-  own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`), "It ended inconclusively, Italy's side having lost 109 warships and the United
+  own.", "It ended in a victory for the Axis, the Axis' side having sunk 24 warships for ten of its own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`,
+  its victory worded mid-sentence as a battle's lead words one, `WIKI_VICTORY_MID`, `_MID_NOUN`: until 7 December 2026
+  "a Victory for the Axis"), "It ended inconclusively, the Axis' side having lost 109 warships and the United
   Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`). Its course: where and when it opened
   and with which battle, its costliest battle by warships sunk, each side's battles won; its **battles**, every one in a
   table with dates, victor and warships sunk, 25 shown before "Show all"; each country's losses a side at a time -
-  warships sunk, convoy ships lost, air strength lost - every country that lost any; its box and its war's.
+  warships sunk, convoy ships lost, air strength lost, divisions lost at sea - every country that lost any; its box and
+  its war's.
   - **Its result** (`CWikiCampaignResult.Judge`, `EWikiCampaignResult.Sunk`): "Ongoing" while a battle of it is fought;
     else by the **warships sunk** in its battles (`ship_sunk`, each by the side its owner was on as its engagement
     began; `CWikiCampaignResult.ShipsLost`): the side that sank more than the other **by a quarter of all sunk, and by
@@ -4011,10 +4049,17 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   fought in shaded a lighter, bluer sea than the rest (82, 110, 140), the line between them and the sea about them
   drawn; and a mark at each zone for each way its battles there went - won by the first side in its faction's colour, by
   the second in its, by neither pale (226, 226, 214), still fought yellow - their count under it where more than one,
-  a battle's page its link where one, the zone's where more. Captioned "The sea zones fought in and its battles, over the
-  land as held as it ended, 19 Jun 1941" (`WIKI_SEA_CAMPAIGN_MAP`, `_NOW`); its legend the two sides, others, "Sea zones
-  fought in" and each kind of mark shown ("Battle won by Italy's side", `WIKI_MAP_KEY_WON_BY`). No men and no stacks: a
-  campaign at sea has no front to count them at. A campaign on land's map draws its land alone, as before.
+  a battle's page its link where one, the zone's where more. Captioned "Map of the naval encounters, as of 19 Jun 1941"
+  (`WIKI_SEA_CAMPAIGN_MAP`, the day it ended, today while it is fought; until 7 December 2026 "The sea zones fought in and
+  its battles, over the land as held as it ended, 19 Jun 1941", and `_NOW` "... as held on ..." while fought, now gone);
+  its legend the two sides, others, "Sea zones fought in" and each kind of mark shown, its sides named as its page names
+  them (`CWikiCampaignSides`, section 4, *Campaign*): "Axis · Allies · Others · Sea zones fought in · Battle won by the
+  Axis · Battle won by the Allies" (`WIKI_MAP_KEY_WON_BY` "Battle won by $SIDE$", a side by its `Noun` - "the Axis", "the
+  United Kingdom and allies", "Germany"). Until 7 December 2026 the legend named each side by its leader, "Battle won by
+  Italy's side" (then `$C$`) under a Result of "Victory for the Axis" on BlackICE's 1952 `wiki://campaign/24650`. No men
+  and no stacks: a campaign at sea has no front to count them at. A campaign on land's map draws its land alone, as
+  before; its legend names its sides the same way, "Axis · Greece and allies · Others" on that save's Invasion of Greece
+  (until then "Italy's side", `WIKI_MAP_KEY_SIDE`, now gone).
 - **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, since the same day **one map stepped
   through by the slider with *Play***; **redrawn the same day to look like
   the war's video**, the first showing its figures over a poor picture - a whole Europe in the mixed

@@ -1407,6 +1407,37 @@ fought over (`wiki.md`, section 4, *Campaign*, *Its result*).
     (1939–1940); `wiki://war/5`, its land tables as before and "At sea", 14. The maps, painted with `maps=`, show the
     zones fought in and the marks; the BlackICE Mediterranean's view runs from Gibraltar to the Black Sea and the Red
     Sea, its zones fought in reaching both.
+- **A campaign's losses' band, its divisions lost at sea and its sides' names** (2026-12-07, `wiki.md`, section 4,
+  *Campaign*, *Campaign at sea*; section 5a). Each campaign, on land and at sea, has a line more, `losses: Casualties`
+  - the band over its infobox's losses - with `; divisions lost at sea 1-2` where it lost any (each side's, by the side
+  its country was on as the engagement began); after every war, `== divisions lost at sea: 32, 15 in campaigns, 8 tied
+  to no engagement`.
+  - **BlackICE's 1952 save**: 120 campaigns "Casualties", 19 "Casualties and losses", 62 "Losses" (every campaign at sea
+    that lost no division). Divisions lost at sea: 32, 15 counted in eight campaigns - the Italian campaign (1944–1945)
+    0-1 (the Battle of Trieste's), the Mediterranean Sea campaign (1940–1941) 1-2, off Japan (1941–1942) 2-0, off
+    Pacific Island Military Core (1943, Far Western Mariana Basin) 3-0, the Mediterranean (1945–1946, Skerks Channel)
+    0-1, off Japanese Pacific Bases (1945) 1-0, off Dutch East Indies and Japan 3-0, the Mediterranean (1948–1949,
+    Ligurian Sea) 0-1; eight tied to no engagement, counted in none; nine of battles in no listed campaign. Pages:
+    `wiki://campaign/24650`, Mediterranean Sea campaign (1941–1942, Gulf of Tunis), "Losses", its map "Map of the naval
+    encounters, as of 1 Jun 1942" keyed "Axis · Allies · Others · Sea zones fought in · Battle won by the Axis · Battle
+    won by the Allies · Battle undecided" (until then "Battle won by Italy's side" under "Victory for the Axis"), "It
+    ended in a victory for the Axis, the Axis' side having sunk 24 warships for ten of its own", "The Axis' side won 15
+    of its battles and the Allies' side 24", its casualties' totals "Axis" and "Allies"; `13396`, "Casualties and
+    losses", "109 warships sunk, 324 convoy ships lost, 1,129 air strength, one division lost at sea | 74 warships sunk,
+    1,481 convoy ships lost, 616 air strength, two divisions lost at sea", keyed "Battle won by the United Kingdom and
+    allies"; `17282`, Invasion of Greece, "Casualties and losses" (nine warships sunk in its battles at sea), keyed
+    "Axis · Greece and allies · Others"; `1`, Invasion of Abyssinia, "Casualties", "36,128 men | 69,625 men"; `74799`,
+    Italian campaign (1944–1945), "2,622,191 men, no divisions lost at sea, five warships sunk | 1,593,021 men, one
+    division lost at sea, 11 warships sunk"; `37137`, "of the 43 provinces its battles were fought in, the Axis' side
+    took none and the Allies' side 12".
+  - **The base game's 1942 save**: 24 "Casualties", one "Casualties and losses", 17 "Losses"; two divisions lost at sea,
+    one in a campaign - `wiki://campaign/1521`, Naval campaign off France and the United Kingdom, "one division lost at
+    sea" on the United Kingdom's side, keyed "Germany · United Kingdom and allies", "Battle won by Germany", "Battle won
+    by the United Kingdom and allies" - and one tied to no engagement. `1479`, Mediterranean Sea campaign (1939–1940),
+    "Losses", keyed "Axis · Allies"; `1448`, Invasion of Poland, "Casualties", "The Axis' side won 103 of its battles and
+    Poland two". `wiki://battle/1479`, an air attack on shipping, "Losses"; `wiki://battle/1448`, a land battle,
+    "Casualties"; `wiki://war/5`, "Casualties and losses", its At sea note "... those lost by the Axis' side, then by the
+    Allies' side".
 
 `titles` (2026-12-07, `wiki.md`, section 2, *Its name*) writes the time a record read afresh takes to work its battles
 out, titles and all, three times; each kind's battles by form; how many titles are numbered, the tenth or later, with
