@@ -18,6 +18,23 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiBattlePage
 {
+	/// <summary>
+	/// A side's cell of an infobox's strength row: "7,012 men at the start", and below it, where it was larger, "29,214 men
+	/// at most" - a battle's - or, given the hour of that most, "29,214 men at most (1 Jul 1950)", a campaign's.
+	/// </summary>
+	public static List<CWikiRun> Strength(CWikiWords w, long start, long greatest, long? on = null)
+	{
+		List<CWikiRun> runs = Plain(w.Text("WIKI_N_MEN_AT_START", "$N$ men at the start", ("N", CWikiWords.Figure(start))));
+		if (greatest > start)
+		{
+			runs.AddRange(Plain("\n"));
+			runs.AddRange(Plain(on is long hour
+				? w.Text("WIKI_N_MEN_AT_MOST_ON", "$N$ men at most ($DATE$)", ("N", CWikiWords.Figure(greatest)), ("DATE", w.ShortDate(hour)))
+				: w.Text("WIKI_N_MEN_AT_MOST", "$N$ men at most", ("N", CWikiWords.Figure(greatest)))));
+		}
+		return runs;
+	}
+
 	public static CWikiPage? Build(CWikiRecord r, int battle)
 	{
 		if (!r.IsEngagement(battle))
@@ -194,17 +211,7 @@ public static class CWikiBattlePage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH", "Strength"), Band = true });
 			// Men as the first engagement began; below, where it was larger, the most at the start of any day of fighting.
-			List<CWikiRun> Strength(long start, long greatest)
-			{
-				List<CWikiRun> runs = Plain(w.Text("WIKI_N_MEN_AT_START", "$N$ men at the start", ("N", CWikiWords.Figure(start))));
-				if (greatest > start)
-				{
-					runs.AddRange(Plain("\n"));
-					runs.AddRange(Plain(w.Text("WIKI_N_MEN_AT_MOST", "$N$ men at most", ("N", CWikiWords.Figure(greatest)))));
-				}
-				return runs;
-			}
-			page.Infobox.Add(new CWikiInfoRow { Left = Strength(strength1, most1), Right = Strength(strength2, most2) });
+			page.Infobox.Add(new CWikiInfoRow { Left = Strength(w, strength1, most1), Right = Strength(w, strength2, most2) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }

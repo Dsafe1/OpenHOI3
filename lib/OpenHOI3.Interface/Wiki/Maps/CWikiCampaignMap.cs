@@ -53,8 +53,8 @@ public static class CWikiCampaignMap
 
 	/// <summary>
 	/// The scene of a campaign, as <see cref="Scene(CWikiRecord, CWikiCampaign)"/>, and the moment for its infobox: drawn at
-	/// the very hour of the turn its strength row counts and dates - the turn of its most men about its battles, else its
-	/// strength at the start's - so that the map, its caption and the row are of one day. Where that turn is its opening's
+	/// the very hour of the turn of its most men of both sides together about its battles, else its strength at the
+	/// start's turn, so that the map and its caption are of one day. Where that turn is its opening's
 	/// or its end's, whose moments are drawn at the campaign's own first or last hour, the infobox's moment is one of its
 	/// own, not among the scene's; its opening where no turn counted any.
 	/// </summary>
@@ -129,16 +129,16 @@ public static class CWikiCampaignMap
 		long? Near(long hour) => CWikiMapMen.Nearest(turns, hour) is long t && Math.Abs(t - hour) <= TurnReach ? t : null;
 		// As it opened, the men as the infobox's strength at the start counts them (<see cref="Fielded"/>): never a turn after it ended.
 		long? startTurn = CWikiMapMen.Opening(turns, from, to, TurnReach), endTurn = Near(to);
-		// The turn of its most men in its whole area, as its infobox's strength dates them: where the map shows a part of it,
-		// its men on the map that day.
+		// The turn of its most men of both sides together in its whole area: where the map shows a part of it, its men on the
+		// map that day.
 		long? peakTurn = Peak(wholeMen, from, to), mostTurn = peakTurn;
 		// The turn of most men may be its opening's or its end's, whose moments show it: no moment of its own then.
 		if (mostTurn == startTurn || mostTurn == endTurn)
 		{
 			mostTurn = null;
 		}
-		// The turn the infobox's strength row counts and dates (as CWikiCampaignPage words it from Fielded): its peak, else its
-		// start's where that counted men in its whole area.
+		// The turn the infobox's map is drawn at: its peak, else its start's where that counted men in its whole area. The
+		// strength row beside it gives each side's men at the start and at its own most (CWikiCampaignPage, from Fielded).
 		long? boxTurn = peakTurn ?? (startTurn is long s && wholeMen[s].Sum() > 0 ? s : null);
 
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { to, from });
@@ -269,9 +269,10 @@ public static class CWikiCampaignMap
 	/// end - or today, while it is fought: the land units the record counted in its area (<see cref="Area"/>), each holder on
 	/// the side it was on at the turn while in the war, as its maps count them; and the turn whose figures are its strength
 	/// at the start (<see cref="CWikiMapMen.Opening"/>): the last at or before its opening, within a month and a day, else
-	/// the first after it that is not after its end; and the turn of its most men (<see cref="Peak"/>). Null where it has no area.
+	/// the first after it that is not after its end; and each side's turn of its own most men (<see cref="Peak(IReadOnlyDictionary{long, long[]}, long, long, int)"/>).
+	/// Null where it has no area.
 	/// </summary>
-	public static (SortedDictionary<long, long[]> Men, long? Start, long? Peak)? Fielded(CWikiRecord r, CWikiCampaign c)
+	public static (SortedDictionary<long, long[]> Men, long? Start, long?[] Most)? Fielded(CWikiRecord r, CWikiCampaign c)
 	{
 		if (Area(r, c) is not { } area)
 		{
@@ -295,7 +296,7 @@ public static class CWikiCampaignMap
 			}
 			men[turn] = at;
 		}
-		return (men, CWikiMapMen.Opening(turns, from, to, TurnReach), Peak(men, from, to));
+		return (men, CWikiMapMen.Opening(turns, from, to, TurnReach), new[] { Peak(men, from, to, 0), Peak(men, from, to, 1) });
 	}
 
 	/// <summary>
@@ -303,8 +304,13 @@ public static class CWikiCampaignMap
 	/// is fought - the earlier of two as many; null where no turn within it counted any. A turn before it opened or after it
 	/// ended is never its peak.
 	/// </summary>
-	public static long? Peak(IReadOnlyDictionary<long, long[]> men, long from, long to) =>
-		men.Where(p => p.Key >= from && p.Key <= to && p.Value.Sum() > 0).OrderByDescending(p => p.Value.Sum()).ThenBy(p => p.Key)
+	public static long? Peak(IReadOnlyDictionary<long, long[]> men, long from, long to) => Most(men, from, to, v => v.Sum());
+
+	/// <summary>The month's turn of one side's own most men (0 the first, 1 the second), by the same rule as <see cref="Peak(IReadOnlyDictionary{long, long[]}, long, long)"/>.</summary>
+	public static long? Peak(IReadOnlyDictionary<long, long[]> men, long from, long to, int side) => Most(men, from, to, v => v[side]);
+
+	private static long? Most(IReadOnlyDictionary<long, long[]> men, long from, long to, Func<long[], long> count) =>
+		men.Where(p => p.Key >= from && p.Key <= to && count(p.Value) > 0).OrderByDescending(p => count(p.Value)).ThenBy(p => p.Key)
 			.Select(p => (long?)p.Key).FirstOrDefault();
 
 	/// <summary>The front: the line between two land provinces in view whose holders stood on the two sides, stressed.</summary>
