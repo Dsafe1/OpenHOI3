@@ -1278,7 +1278,9 @@ times on a record read afresh with its battles worked out first, and the time of
 (`"mod=BlackICE GitHub" player=USA`) 99, 40 and 75-87 ms for its twelve wars, the grouping alone 26-65 ms, where the
 pair-and-lull grouping it replaced took 92-109 ms; the base game's 1942 save 26, 3 and 2 ms where 12, 3 and 3. The
 side leaders, worked out only when a campaign's page or map asks, are not in it; for every campaign they had cost 33-72
-ms more.
+ms more. Under each campaign since 2026-12-07 its result as its infobox gives it, from its page made on a record with
+no map, and how it was judged - `result: German victory  [Gained: 3-0 of 7]`, the provinces each side took of those
+fought over (`wiki.md`, section 4, *Campaign*, *Its result*).
 - **The base game's 1942 save**: 24 campaigns where there were 29, 1,228 of its wars' 1,424 land battles listed where
   1,312: Invasion of Ethiopia, of Nationalist China, of Shanxi; one Spanish campaign of 103 battles (land "SPA+SPR",
   the civil war's two lands one); war 5 by continent - Europe: Invasion of Poland (105), of France (110), Dutch campaign,
@@ -1325,6 +1327,34 @@ ms more.
   the map 1 Apr 1943. The base game's 1942 save, `1448`, Invasion of Poland: "481,120 men at the start, 567,017 men at
   most (1 Oct 1939) | 304,817 men at the start" (Poland never more in its span than at its start), the map 1 Oct
   1939.
+- **The result** (2026-12-07, `wiki.md`, section 4, *Campaign*, *Its result*), every listed campaign of both saves.
+  - The base game's 1942 save, 24: 8 closed by a surrender, 12 won on the ground, 2 inconclusive, 2 ongoing. War 1-3
+    "Italian victory; Ethiopia surrendered", "Japanese victory; Nationalist China surrendered", "... Shanxi
+    surrendered"; the Spanish campaign "Nationalist Spain victory" (1 and 57 of 79, the civil war's two "Spanish" by
+    their names, as its battles); war 5 Invasion of Poland, of France and of Yugoslavia "Victory for the Axis; ...
+    surrendered", of Belgium "German victory; Belgium surrendered", Invasion of Iraq, still dated "– present", "Italian
+    victory; Iraq surrendered"; the Dutch campaign "Victory for the Axis" (21 of 21); the Greek, Egyptian, Libya and
+    Egypt and the Middle East campaigns Italian victories, the Norwegian (1940–1941) German (3 of 7); the two Ethiopian
+    campaigns inconclusive (0 and 2 of 14, none of 3), the Norwegian (1941) ongoing; the Finnish campaign "Soviet
+    victory" (26 of 31) - read at its end before the war's last hour was kept, none of 31; the Soviet campaign ongoing.
+  - BlackICE's 1952 save, 132: 21 closed by a surrender, 58 won on the ground, 53 inconclusive. `176686`, Invasion of
+    Italy (1949–1950), "Victory for the Allies; Italy surrendered", as the Invasion of Italy (1950); `177970` and `179925`,
+    Invasion of Germany (1950), "Victory for the Allies; Germany surrendered" and "American victory; Germany surrendered"
+    (the second's belligerents the USA alone against Germany); `37137`, Italian campaign (1942–1943), "Victory for the
+    Allies" (none and 12 of 43, a landing that held at Napoli), the Italian campaigns of 1943–1944 and 1944–1945
+    inconclusive (7 and 6 of 19, 5 of 21), of 1945–1946 and 1946–1947 Axis victories (5 of 19, 6 and 1 of 11). Nearest
+    the line: won with 26% (Italian, 1945–1946) and 28% (Italian, 1942–1943); inconclusive with 24.5% (German campaign
+    (1950), 12 of 49), 24.1% (the Soviet campaign at Nyukhcha, 3 and 10 of 29) and 23.8% (Italian, 1944–1945); the Soviet campaign a year: 1941–1942 "Victory for the Axis" (598 of 894), 1942–1943 inconclusive (94 and
+    20 of 525), 1943–1944 at Yelnya "Victory for the Comintern" (367 of 375) and at Nyukhcha inconclusive, 1944–1945
+    "Soviet and allied victory" (166 of 396), 1945–1946 Axis (76 and 3 of 172), 1946–1947 inconclusive (36 and 5 of
+    157), 1947–1948 and 1948–1949 Axis, 1949–1950 "Soviet and Mongolian victory" (377 of 489); colonial ones: the
+    Ethiopian campaign (Italian East Africa) "Victory for the Allies" (19 of 26), Italian Somaliland "Victory for the
+    Allies" (11 of 11), British Somaliland (1940–1941) inconclusive (2 of 24), French Indochine (1941–1942) "Victory
+    for the Allies" (49 of 50), Federated Malaya inconclusive (3 of 25). The Winter War's two campaigns: the Finnish one
+    a Soviet victory (10 of 14), the Soviet one inconclusive. Where the two adjectives of a civil war are one, a side is
+    named by its country: "Spanish State victory" - as the battles are. Two at
+    least: the Chinese campaign (1936, Ningxia) and the Khabarovskiy Kray campaign (1941–1942), one province of three
+    and four, inconclusive.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name

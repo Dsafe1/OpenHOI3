@@ -890,7 +890,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   field: the regions of its battles' provinces, as a province's infobox names its region, holding a fifth of its battles
   or more, most first and three at most - else the one of most - then the country whose land it was as the war began,
   "Southern France, France", "Western Russia and Central Western Russia, Soviet Union", a civil war's two; a region named
-  as that country left out; with neither, its continent), battles (a link to their list), belligerents - every country of its battles' camps by the war's side each was on
+  as that country left out; with neither, its continent), **result** (below), battles (a link to their list), belligerents - every country of its battles' camps by the war's side each was on
   as it opened, those of a battle still being fought with them, each side led by its leader in the campaign (section 2) -
   foremost commanders (each side's three of its countries, ranked as a battle's
   are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
@@ -933,6 +933,51 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   land of ninety days or fewer shaded on it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section
   5a): the land about its battles as it opened, at the month's turn of its most men of both sides together (the
   infobox map's) and as it ended (or stands), each side's men written large over its land.
+  - **Its result** (7 December 2026, `CWikiCampaignResult`), after its location as a battle's is, "Result"
+    (`WIKI_INFO_RESULT`) - an encyclopedia's campaign infobox's "German victory; Poland surrendered", "Allied victory",
+    "Inconclusive", "Ongoing". The first that holds, of:
+    1. **closed by its land's country surrendering** (an invasion, section 2): the other side's victory - the side the
+       invaded country was not on at its surrender's hour - then "; Poland surrendered"
+       (`WIKI_CAMPAIGN_RESULT_SURRENDERED` "$RESULT$; $COUNTRY$ surrendered", the country as running text names it).
+       Before "Ongoing": the surrender closed it to any new battle, and one of its battles still in its lull changes
+       nothing of that (the base game's 1942 Invasion of Iraq, dated "12 Oct 1941 – present");
+    2. **still being fought** (a battle of it not over): "Ongoing" (`WIKI_ONGOING_CAP`, the battle's);
+    3. **opened within 60 days of a record that began at a load** (`BeganLate`, `CWikiCampaignGrouping.GapHours`): no
+       row - it may have been fought before the record, and who held its ground as it opened is not known;
+    4. **judged by the ground**: of the land provinces its battles were fought in, each once, a province is **taken** by
+       a side where its holder's side at the end is that side and not its holder's side the hour before the campaign
+       opened. Holders are `province_controller`'s (`CWikiPocketMap.HolderAt`, as its maps shade them, not
+       `province_owner`, which a war seldom changes before its peace), each on the side it was on at the hour while in
+       the war (`WarSpans`, `InWarAt`: a country invaded as the campaign opened is on its side the hour before, as on
+       its maps). The end is two days after its last battle ended - as a battle's victor is read by the ground taken
+       during it or two days after, the attackers' units moving in - and no later than the hour before the war ended,
+       its countries leaving it as it ends (without that the base game's 1942 Finnish campaign, its war over within
+       two days of its last battle, read none of its 31 provinces taken by either side, where it reads 26 by the Soviet
+       Union's). A side that took **more than the other by a quarter of the provinces
+       fought over, and by two at least** (`ClearShare`, `ClearLeast`), won: "German victory"; else "Inconclusive"
+       (`WIKI_INCONCLUSIVE`, the battle's). Behind a "[?]", the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT`):
+       "Judged by the ground: of the 43 provinces its battles were fought in, Italy's side took none and the USA's side
+       12 between its opening and two days after its last battle ended. A side wins where it took more than the other
+       by a quarter of them, and by two at least; else the campaign is inconclusive." - "... and the war's end" where it
+       was read at the war's last hour (`WIKI_CAMPAIGN_RESULT_UNTIL_WAR`), "... and now" where its last battle ended
+       less than two days before (`_UNTIL_NOW`; `WIKI_CAMPAIGN_RESULT_UNTIL` the first).
+
+    The winning side is named as a battle's camp is (`CWikiCampName.Pair`, its belligerents' columns against each
+    other) at the hour the result was settled - its surrender, else its end - its victory ungraded as a battle's result
+    line words one (`WIKI_VICTORY` "$ADJ$ victory", `WIKI_VICTORY_NOUN` "Victory for $NOUN$" for a faction with no
+    adjective: "Victory for the Allies"); a civil war's two sides of one adjective by their countries' names, as its
+    battles are ("Nationalist Spain victory"). **The quarter**: on the two saves a side's net take of the provinces
+    fought over is most often near none or most of them - 598 of 894, 26 of 31, 49 of 50, none of 15 - and a
+    quarter keeps a front that swayed back and forth over a year inconclusive (BlackICE's Soviet campaign (1942–1943),
+    94 and 20 of 525) while a landing that held its foothold wins (its Italian campaign (1942–1943), none and 12 of
+    43); **two at least**, as one province is never clearly more - on a field of three or four a campaign of ten battles
+    over one town would be a victory. **A "Territorial changes" row is not given**: the figures are of the provinces its
+    battles were fought in, not of all the land that changed hands about it, and "Germany took 34 provinces" would read
+    as the whole; they stand behind the "[?]" as what they are.
+    **The war's "Won" column** (`CWikiWarPage.AddCampaigns`) decides no campaign's winner: it is each side's battles won
+    in the campaign, by a battle's victor's camp, the same count as the campaign's course ("Italy's side won 49 of its
+    battles and the USA's side 55"), and stays so - a count of battles beside a result of ground, two figures an
+    encyclopedia gives apart, and a campaign may be won on the ground by the side that won fewer of its battles.
   - **Its strength row is a battle's** (7 December 2026): headed "Strength" (`WIKI_INFO_STRENGTH`), a side a cell,
     "528,224 men at the start" (`WIKI_N_MEN_AT_START`) and below it, where larger, the side's **own** most with its own
     date, "582,835 men at most (1 Jan 1950)" (`WIKI_N_MEN_AT_MOST_ON`, "$N$ men at most ($DATE$)") - the battle's

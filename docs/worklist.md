@@ -2567,6 +2567,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   base game's Spanish campaigns, one after its war on the 1942 save, would be two while it is fought - each side's
   capital its own core alone in the history files; not checked on a save of 1938. Two fronts that meet stay two
   campaigns until one closes.
+- **A campaign's result by the ground is a sharp line** (2026-12-07, `wiki.md`, section 4, *Campaign*, *Its result*):
+  a side wins with a net take of a quarter of the provinces its battles were fought in, so on BlackICE's 1952 save 26%
+  is a victory and 24.5% inconclusive, nothing graded between; the provinces counted are its battles', not all the land
+  that changed hands about it, so a front that rolled forward with few battles counts little. No "Territorial changes"
+  row for the same reason.
 - **A campaign's opening map writes one side's figure only** (2026-12-05, `wiki.md`, section 5a): on that save its
   "As it opened" (21 March 1942, counted on 1 April) writes 352,542; the USA's side's 431,125 is counted but its label
   was not placed. Not looked into.

@@ -660,6 +660,13 @@ history: `git show 257ed568:CLAUDE.md`.
   then - BlackICE's Invasion of Italy "528,224 men at the start, 582,835 men at most (1 Jan 1950) | 1,778,810 men at
   the start, 2,665,263 men at most (1 Jul 1950)"; its map still drawn at both sides' most - `wiki.md`, section 4;
   `savecheck.md`
+- A campaign's Result, 2026-12-07 (`CWikiCampaignResult`): an invasion the other side's victory, "Victory for the Axis;
+  Poland surrendered"; one still fought "Ongoing"; else by the ground its battles were fought over, held by each side
+  the hour before it opened and two days after its last battle (no later than the war's last hour) - a side that took
+  more than the other by a quarter of those provinces and by two at least won, "German victory", else "Inconclusive",
+  the figures behind a "[?]"; no row for a campaign opened within 60 days of a record begun at a load. The war's "Won"
+  column stays each side's battles won. Every campaign of both saves listed with its result - `wiki.md`, section 4;
+  `savecheck.md`
 
 ## The diary
 
