@@ -31,8 +31,10 @@ public static class CWikiBattlesPage
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), War(r, war));
 			name = War(r, war);
 		}
-		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int campaign) && r.Campaign(campaign) is { } c)
+		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int campaign) && r.CampaignAt(campaign) is { } c)
 		{
+			// A campaign's id from before campaigns were grouped by place: the list of the campaign that holds that battle now.
+			id = $"campaign-{c.Id}";
 			battles = c.Battles;
 			title = w.Text("WIKI_BATTLES_OF_CAMPAIGN", "Battles of the $NAME$", ("NAME", c.Display));
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), CampaignLink(r, c));

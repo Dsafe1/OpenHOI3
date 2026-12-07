@@ -18,10 +18,13 @@ public static class CWikiCampaignPage
 {
 	public static CWikiPage? Build(CWikiRecord r, int id)
 	{
-		if (r.Campaign(id) is not { } c)
+		// A campaign's id from before campaigns were grouped by place is the number of a battle now in another: its page is
+		// that one's, as an engagement's number is its battle's page.
+		if (r.CampaignAt(id) is not { } c)
 		{
 			return null;
 		}
+		id = c.Id;
 		CWikiWords w = r.Words;
 		CPlaythroughTable units = r.T("battle_unit");
 		// Each country's side as the campaign opened; a figure of an hour is credited to the side its country was on then.
@@ -90,6 +93,7 @@ public static class CWikiCampaignPage
 		}
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Location(r, c) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
@@ -168,6 +172,13 @@ public static class CWikiCampaignPage
 			page.Lead.Add(CWikiRun.Plain(" "));
 			page.Lead.AddRange(ended);
 		}
+		// An invasion: the day its country surrendered.
+		if (c.Invaded.Length > 0 && c.Surrendered >= 0)
+		{
+			page.Lead.Add(CWikiRun.Plain(" "));
+			page.Lead.AddRange(w.Runs("WIKI_CAMPAIGN_LEAD_SURRENDERED", "$COUNTRY$ surrendered on $DATE$.",
+				("COUNTRY", CWikiWarPage.Named(r, c.Invaded, capital: true)), ("DATE", Plain(w.Date(c.Surrendered)))));
+		}
 
 		// Its course: where it opened, its bloodiest battle, each side's battles won - how it closed is the lead's.
 		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? r.SideAt(c.War, r.CampCountries(battle, v).FirstOrDefault() ?? "", r.Eng(battle).Start) : 0;
@@ -203,11 +214,9 @@ public static class CWikiCampaignPage
 		}
 		// Its pockets are those of its area: one with a province in its battles' provinces or beside them, as it formed or
 		// at any stage the record wrote - its own province alone where it wrote none. Without a map, its battles' provinces alone.
-		HashSet<int> area = Maps.CWikiCampaignMap.Area(r, c) ?? c.Engagements.Select(e => e.Province).ToHashSet();
-		CPlaythroughTable pocketProvinces = r.T("pocket_province");
-		bool InArea(int pocket, int province) => area.Contains(province)
-			|| pocketProvinces.Where(CWikiRecord.C(pocketProvinces, "pocket"), pocket).Any(row => area.Contains(pocketProvinces[row, CWikiRecord.C(pocketProvinces, "province")]));
-		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to, where: InArea,
+		HashSet<int> area = CWikiPocketPage.Area(r, c);
+		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to,
+			where: (pocket, province) => CWikiPocketPage.InArea(r, area, pocket, province),
 			hint: w.Text("WIKI_NOTE_CAMPAIGN_POCKETS", "The pockets of the campaign's countries formed while it was fought or in the month after it, with a province in the provinces of its battles or beside them."));
 		if (lost1 + lost2 > 0)
 		{
@@ -239,5 +248,53 @@ public static class CWikiCampaignPage
 		CWikiNavbox.AddCampaign(r, page, c);
 		CWikiNavbox.AddWar(r, page, c.War);
 		return page;
+	}
+
+	/// <summary>
+	/// Where a campaign was fought, for its infobox's Location: the regions of its battles' provinces that hold a fifth of
+	/// its battles or more, most first and three at most - else the one of most - as a province's infobox names its region
+	/// (<see cref="CWikiProvinceRegions"/>), then the country whose land it was as the war began: "Northern France,
+	/// France". A region named as that country is left out; with neither, its continent.
+	/// </summary>
+	public static List<CWikiRun> Location(CWikiRecord r, CWikiCampaign c)
+	{
+		CWikiWords w = r.Words;
+		var counts = new Dictionary<string, (int Count, int First)>();
+		var known = new Dictionary<int, string>();
+		for (int i = 0; i < c.Battles.Count; i++)
+		{
+			int province = r.Eng(c.Battles[i]).Province;
+			if (!known.TryGetValue(province, out string? region))
+			{
+				(string stateName, string regionName, _) = CWikiProvinceRegions.Of(r, province);
+				known[province] = region = regionName.Length > 0 ? regionName : stateName;
+			}
+			if (region.Length > 0)
+			{
+				counts[region] = counts.TryGetValue(region, out var was) ? (was.Count + 1, was.First) : (1, i);
+			}
+		}
+		var countries = c.Land.Split('+').Where(t => t.Length > 0).ToList();
+		var ranked = counts.OrderByDescending(p => p.Value.Count).ThenBy(p => p.Value.First).ToList();
+		var regions = ranked.Where(p => p.Value.Count * 5 >= c.Battles.Count).Take(3).Select(p => p.Key).ToList();
+		if (regions.Count == 0 && ranked.Count > 0)
+		{
+			regions.Add(ranked[0].Key);
+		}
+		regions.RemoveAll(g => countries.Any(t => string.Equals(g, r.Country(t), System.StringComparison.OrdinalIgnoreCase)));
+		var runs = new List<CWikiRun>();
+		if (regions.Count > 0)
+		{
+			runs.AddRange(List(w, regions.Select(Plain)));
+		}
+		if (countries.Count > 0)
+		{
+			if (runs.Count > 0)
+			{
+				runs.Add(CWikiRun.Plain(", "));
+			}
+			runs.AddRange(List(w, countries.Select(t => Country(r, t))));
+		}
+		return runs.Count > 0 ? runs : Plain(CWikiProvinceRegions.ContinentName(r, c.Continent));
 	}
 }
