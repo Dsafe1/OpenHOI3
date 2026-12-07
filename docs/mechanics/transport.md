@@ -104,8 +104,10 @@ every save in which it sails. **The fleet sails at its own speed**; nothing abou
 - going nowhere, fights no one and is fought by no one, takes no province and holds none.
 
 **Each day**, a passenger digs in no further; is not reinforced; still loses strength to troop rotation (the saves:
-29.984 to 29.982 across a midnight); suffers the attrition of the province it is in; and draws its supplies where its
-fleet's base is (`supply.md`). It burns no fuel, going nowhere.
+29.984 to 29.982 across a midnight); is asked its attrition for the province it is in, **which at sea is nought** for a
+country with no overlord and the sea's whole figure for a puppet (`upkeep.md`, section 3a - this said "suffers the
+attrition of the province it is in" until 2026-12-07, and the engine took a sea's figure off every passenger); and
+draws its supplies where its fleet's base is (`supply.md`). It burns no fuel, going nowhere.
 
 **What a country knows** of the province counts it as any unit there: 2 at sea, 9 in port (`intelligence.md`).
 

@@ -45,8 +45,9 @@ public static class CAttrition
 	/// <summary>
 	/// A brigade's attrition in a province, in thousandths - the original's, term by term: nought for a brigade that is not
 	/// land; else the province's own modifier, what its infrastructure lacks, and the weather's, and the terrain's where
-	/// above nothing; in a friend's province a tenth at the front and nought elsewhere; and the whole cut by the country's
-	/// technology, never below nothing.
+	/// above nothing; in a friend's province a tenth at the front and nought elsewhere - a sea being a friend's to every
+	/// country with no overlord (<see cref="IsFriendsGround"/>); and the whole cut by the country's technology, never
+	/// below nothing.
 	/// </summary>
 	public static long Of(CGameState state, CProvince province, CSubUnit brigade)
 	{
@@ -67,10 +68,20 @@ public static class CAttrition
 		return Math.Max(0, (Scale + owner.Technology[Technology].Raw) * sum / Scale);
 	}
 
-	/// <summary>Whether the province's owner is a friend of the country, military access counting: no owner is no friend.</summary>
+	/// <summary>
+	/// Whether the province's owner is a friend of the country, military access counting. **A province nobody owns - every
+	/// sea - is asked of the original's null country, which is a friend of every country with no overlord**, its number
+	/// being nought as the overlord of such a country is, and of no puppet: so troops aboard at sea suffer nothing, and a
+	/// puppet's suffer the sea's whole figure (<c>reversing/findings/FINDINGS-manpower.md</c>, Attrition;
+	/// <c>FINDINGS-supplypass.md</c>, section 4, for the null country).
+	/// </summary>
 	public static bool IsFriendsGround(CGameState state, CProvince province, CCountryTag country)
 	{
-		return province.Owner is { } holder && state.Country(holder) is { } ownerOfGround
+		if (province.Owner is not { } holder)
+		{
+			return state.Country(country) is { Overlord: null };
+		}
+		return state.Country(holder) is { } ownerOfGround
 			&& CCountryLists.IsFriend(state, ownerOfGround, country, withAccess: true);
 	}
 

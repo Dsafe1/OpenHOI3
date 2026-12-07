@@ -19,6 +19,7 @@ public class AttritionTests
 	private const int Berlin = 1;
 	private const int Breslau = 2;
 	private const int Posen = 3;
+	private const int Sea = 4;
 
 	private static CProvinceEdge Edge(int to) => new(to, EProvinceEdgeKind.Plain, 0, CFixedPoint.One);
 
@@ -48,6 +49,10 @@ public class AttritionTests
 				Land(Berlin, "Berlin", Ger, Edge(Breslau), Edge(Posen)),
 				Land(Breslau, "Breslau", Ger, Edge(Berlin)),
 				Land(Posen, "Posen", Pol, Edge(Berlin)),
+				new CProvince(Sea, "Baltic", isSea: true)
+				{
+					Terrain = new CTerrain("stormy_sea", true, new CColor(0, 0, 0)) { Attrition = CFixedPoint.FromInt(500) },
+				},
 			},
 			new[] { germany, poland }, defines: defines, wars: atWar ? new[] { war } : null,
 			buildings: CTestRoads.With(new CBuilding[0])).Paved();
@@ -95,6 +100,26 @@ public class AttritionTests
 
 		CGameState peace = State(out CCountry germanyAtPeace, out _, atWar: false);
 		Assert.Equal(0, CAttrition.Of(peace, peace.Province(Berlin), Brigade(germanyAtPeace, Berlin)));
+	}
+
+	[Fact]
+	public void AtSeaItIsNothingForACountryWithNoOverlordAndTheWholeForAPuppet()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CProvince sea = state.Province(Sea);
+		CSubUnit aboard = Brigade(germany, Sea);
+
+		// Nobody owns a sea: the original asks its null country, a friend of every country with no overlord, and a sea is
+		// no front - so nothing, whatever the sea's own figure, and not a man lost on the day.
+		Assert.True(CAttrition.IsFriendsGround(state, sea, Ger));
+		Assert.Equal(0, CAttrition.Of(state, sea, aboard));
+		CAttrition.ApplyDaily(state, germany, aboard.Unit!);
+		Assert.Equal(CFixedPoint.FromInt(30), aboard.Strength);
+
+		// A puppet is no friend of the null country: the sea's 500, and the 0.990 of the infrastructure it has none of.
+		poland.Overlord = Ger;
+		Assert.False(CAttrition.IsFriendsGround(state, sea, Pol));
+		Assert.Equal(500990, CAttrition.Of(state, sea, Brigade(poland, Sea)));
 	}
 
 	[Fact]

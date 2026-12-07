@@ -156,6 +156,21 @@ Read whole on 2026-11-14 (`reversing/findings/FINDINGS-manpower.md`, Attrition) 
 So **an army at home and away from the front takes nothing**, a tenth at a front of its own or a friend's, and the whole
 on an enemy's or a neutral's ground. The infrastructure term grows as infrastructure falls - 0.990 more at none.
 
+**In a province nobody owns - every sea - the owner asked is the original's null country** [exe], which counts every
+country with no overlord a friend, its number being nought as the overlord of such a country is (`supply.md`, section
+13, has the same rule from a save), and no puppet; and a province nobody owns is no front. So **troops aboard a fleet
+at sea take nothing**, whatever the sea's terrain says - BlackICE's `north_pacific` has `attrition = 500` [mod: the
+mod's `map/terrain.txt`] and costs a passenger not a man. *What looks wrong and is built so*: **a puppet's troops
+aboard take the sea's whole figure** - the terrain's, and 0.990 for the infrastructure a sea has none of - which in that
+North Pacific is a sixth of each brigade's full strength a day (`docs/enhanced.md`, *Sea*). `confirmed`
+for the reading (`reversing/findings/FINDINGS-manpower.md`, Attrition, *At sea*), the puppet's arm `inferred`: nobody
+has watched one. **Until 2026-12-07 a province with no owner was no friend's here**, and every passenger took the sea's
+figure - found when a garrison shipped to Alaska in a BlackICE game landed at a fifth of its strength, and settled by
+the user's word that the original does no such thing. (measured) The same pair of saves as below, which have France's
+Division de Tonkin aboard at sea across the midnight: each of its three brigades 29.973 here against the save's 29.982
+until then - the 0.009 a sea's 0.990 takes off a brigade of 30 - and the save's since, 3,974 of 4,072 brigades in all
+where 3,971 were (2026-12-07; the figures below are of 2026-11-14).
+
 **The day's loss** [exe the figures]: each day, after its supplies are drawn, every land unit **in no battle** - moving or
 standing - loses from each brigade
 
