@@ -1308,6 +1308,14 @@ neutrals likewise "(BlackICE is not counted: …)"; `find=Since 1` on Germany's 
 964 days" and "Since 10 Jan 1941 · 1,086 days", and `find=National Socialist` on the vanilla Germany seven places,
 rows 0, 1, 8, 3, 4, 7 and 6 - the boxes' order, not the table's.
 
+The Wiki's maps across the seam (2026-12-07, `wiki.md`, section 5a): `maps=` on the BlackICE master game's save of 1
+January 1952 (`final1952`, `player=USA`), the build before and after. The infobox line `[infobox map: view X,Y WxH]`
+gives the framing: the Philippine Division (`wiki://unit/4936`) `view 1188,0 3240x2160` before - the Atlantic to India -
+and `4390,0 3240x2160` after, running 2,014 past the map's 5,616: Manila to Detroit over the Pacific, its slider the
+same. The 43rd Sub Navy (`unit/49710`), the 246th and 181st Ftr Air wings and Momyer (`leader/606366`) moved so too;
+Hawaii's division, the 6th AV Navy, Katagiri, Wake Island and the Soviet Union left about their land; European units,
+Spruance, the USA, Japan and the base game's 1942 units as before, two of their pictures byte for byte.
+
 **The Wiki's maps in the client** (2026-12-04; not a SaveCheck command: `--perf=` with `--screen=wiki:` and
 `--wikitry=`, steps `wait:`, `contents:`, `end`, `home`, `go:`, `back` and `mapstep:`, the optimised build). Under
 `--perf=` the renderer writes each picture drawn, its time on the main thread, each let go and each strip, and the

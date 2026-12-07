@@ -3569,9 +3569,27 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
     changes layer; its road a timed path, faint; its counter a timed marker at each step, from the step's hour to the
     next's (to its loss, or always for the last); the white mark from its first hour, the near-black from its loss; its
     battles timed (below).
-  - **A road across the map's seam** - a fleet sailing on across the Pacific - is broken there into two paths
-    (`CWikiMapPlaces.Paths`: a step of more than half the map's width), so that no line is drawn back across the map. A
-    view of land on both sides of the seam is not drawn across it: its box spans the map, as a pocket's (section 4).
+  - **Across the map's seam** (`CWikiMapSeam`; 7 December 2026). The map is a cylinder: the raster's last column runs
+    on into its first, in the Pacific west of Hawaii, and `CMap.ProvinceAt` wraps. The view of a unit's, a commander's,
+    a country's and a province's map (`CWikiMapPlaces.View`) is taken the short way round: where the provinces' boxes
+    leave a wider gap between them than the one across the seam (`CWikiMapSeam.Cut`: the widest gap between their runs
+    of columns, against the seam's; a tie keeps them as they stand), the box is of them across it, those west of the gap
+    a map's width further east. A view narrower than the map is then left about its box's middle - not moved inside the
+    map's edges - its corner brought inside the map, so that it may run past the eastern edge into the western: a road
+    from Manila to San Francisco is framed over the Pacific, and Hawaii, Wake or Japan stand in the middle of their maps
+    as any other place does. Only the whole width starts at the edge. Its places are given at the copy nearest the
+    view's middle (`CWikiMapPlaces.Point(id, view)`), so a renderer, which takes a point less the view's corner, needs
+    no map; the land in it is found by each province's box and its copies a width east and west (`InView`); the
+    pictures read the raster wrapped. A **road's step of more than half the map's width** as the view's copy gives it -
+    one across the seam opposite the view, outside it - is drawn as two pieces, so that no line is drawn back across the
+    whole map (`CWikiMapPlaces.Paths`): the road runs on to a copy of the step's end beyond one edge, and a new piece
+    comes in from a copy of where it began beyond the other; with hours, each copy the hour of the point it copies.
+    Until then the view was the box of raw x and moved inside the map: the Philippine Division of the BlackICE 1952
+    save (`unit/4936`, from Clark Field across the Pacific to Acapulco and through Panama to Detroit) was framed from
+    the Atlantic to India, its road running off the left edge and the Pacific out of sight; the slider's map the same.
+    A **war's** map keeps a view inside the map (`ViewInside`): its video places its men and its words by the map's own
+    pixels. The pocket's, the battle's and the campaign's (`CWikiMapPainter.View` alone) are framed as before: a pocket
+    across the seam spans the map (section 4).
 - **Battles as marks** (`CWikiMapBattles`): a plain mark at the battle's province (`CEngagement.Province`), shaded by
   how it went for the camp - as the battles' table words it (`CWikiUnitPage.Result`): won green, lost orange, undecided
   grey, still fought yellow (none a side's grey or the road's red). Untimed, the battles of one outcome at one province
@@ -4352,7 +4370,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   game's map draws them - BlackICE's own terrain and water shaders in its. The political mode's colours are the scene's
   holders on the day: Kassala's pocket in British pink inside Sudan, where the game's map of 1 January 1940 has its
   own; brighter than the game's map, which halves what the player knows below 2. The framing the painted picture's.
-  Not checked by hand: the map's seam (no scene yet crosses it).
+  Not checked by hand: a view across the map's seam in the window (a unit's, a commander's, a country's and a province's may run across it since 7 December 2026: the pictures the tool paints were looked at, not the window's, which aims the surface's camera past the edge as the game's own map does).
 - `OpenHOI3.SaveCheck wiki`, 3 December 2026, the encirclements' pages before the scene and after it, each frame's
   picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
   the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39
@@ -4361,7 +4379,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   overview - its whole road, where it began, its counter now, its two battles won marked and linked - and its slider, a
   moment a step, the road, counter, battles and land cut at each hour (Danzig its enemy's before the war's day 10, none's
   before; taken by its side the hour it moved in; a battle still fought marked as such at that hour); a wing's bases,
-  its flight of three hours left out; a road across the seam broken in two; a commander's battles and a command's road;
+  its flight of three hours left out; a road across the seam broken in two (since 7 December 2026, a unit's road across it framed the short way round, its places at their copies beyond the edge, its counter in the view; the widest gap cut, a tie kept; a step across the seam opposite a view two pieces off its edges; a view across the seam grown still across it, a war's kept inside); a commander's battles and a command's road;
   several battles of one outcome one mark with their count; a province's location map, its rings by land alone, and a
   sea zone's; a country's land counted at its largest, today and its last (Sweden's the hour before its last province
   passed); a war's start, each side's largest and today, the front stressed, a war not seen to begin shown from its
@@ -4381,6 +4399,20 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   Cuban brigade 187 and 85 ms (the slider's changes of land over a view of the world), the fleet 77 and 7, the Japanese
   division 71 and 1, the wars 76 and 82 (10 and 12 again; each side's largest walking every change of hands), Germany 7,
   a province under 1. A page's build with them: the brigade's 420 ms, the wars' some 240.
+- `OpenHOI3.SaveCheck wiki ... maps=`, 7 December 2026, the framing across the seam (section 5a), each map painted by
+  the build before it and after it and looked at. BlackICE GitHub 1952 (`final1952/saves/1952.hoi3`, `player=USA`): the
+  Philippine Division (`unit/4936`) from x 1,188 - the Atlantic to India, Clark Field and the Pacific out of sight - to
+  x 4,390, its 3,240 by 2,160 running 2,014 past the edge: Manila, the crossing by Hawaii, Acapulco, Panama and the
+  east coast in one road, its counter at Detroit; the slider's map alike. The 43rd Sub Navy (`unit/49710`), the 246th
+  and 181st Ftr Air wings (`unit/308352`, `unit/69979`) and Momyer (`leader/606366`) were framed so too, and now over
+  the Pacific. Left about their land rather than pushed in from the edge: the 24th 'Hawaiian' Division (`unit/4911`,
+  from x 0 to 5,407, Hawaii now inside), the 6th AV Navy (`unit/66553`, Africa no longer beside its west Pacific), the
+  62 Kaigunkugeki no Hikodan (`unit/134849`), Katagiri (`leader/103351`, Japan's waters, not Europe), Wake Island
+  (`province/10664`) and the Soviet Union (`country/SOV`). The same views as before: the Guam Garrison, a USMC defence
+  division, two Japanese divisions, Spruance (his roads round the world, the shorter way between the edges), Coulter,
+  Honolulu, the USA and Japan; and in Europe the 218th Mar and 5th Arm Divisions (`unit/307424`, `unit/275186`, the
+  latter's picture byte for byte). Vanilla 1942 (`final/vanilla/saves/1942.hoi3`): the 3. Panzer-Division (`unit/9`, byte for byte), the 6.
+  Hoheishidan and two US Marine divisions, their views unchanged.
 - `tests/OpenHOI3.Tests/Interface/WikiLineageTests.cs` (section 4.1): a division's lineage - three days under an army no
   assignment, the corps' stay going on through them - its honours and which is bold, its assignments with the army above,
   its war diary line by line with its quiet days, a fleet's patrol, the month by month, a battle's opposing forces, a

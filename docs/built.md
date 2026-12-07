@@ -616,6 +616,13 @@ history: `git show 257ed568:CLAUDE.md`.
   Italian Aggression; and its losses in battles of wars it was never in, "Beside others in …", and of none, "Outside
   any war", rows of their own, so that the total and the lead are all it lost - the USA 7,119,658 men, 406 warships and
   313,678 air strength (`CWikiRecord.LossesInOtherWars`) - `wiki.md`, section 4; `savecheck.md`
+- The Wiki's maps across the Pacific, 2026-12-07: a unit's, a commander's, a country's and a province's map framed the
+  short way round the cylinder the map is (`CWikiMapSeam`) - the provinces' box across the seam where their widest gap
+  is wider than the seam's, and a view narrower than the map left about its land, running past the edge, rather than
+  pushed inside it; its places at the copies nearest it, and a road's step across the seam opposite the view two
+  pieces off its edges. BlackICE's 1952 Philippine Division framed over Manila, Hawaii, Panama and the east coast,
+  where its infobox and slider had shown the Atlantic to India; a war's map kept inside the edges for its video -
+  `wiki.md`, section 5a
 
 ## The diary
 
