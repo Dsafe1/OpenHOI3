@@ -31,15 +31,24 @@ public partial class CMapSurface
 	/// </summary>
 	public CBorderCache? CornersRead { get; set; }
 
-	/// <summary>A new off-screen view of the surface, its viewport a child of <paramref name="parent"/>.</summary>
-	public CMapMirror Mirror(Node parent)
+	/// <summary>
+	/// A new off-screen view of the surface, its viewport a child of <paramref name="parent"/>. With
+	/// <paramref name="ownCorners"/> its land borders' junctions are worked out on a copy of the corners of its own, which no
+	/// other view's passes leave their state in (section 7): for two views drawn by turns frame after frame, such as a
+	/// video's land before and after its sweeps.
+	/// </summary>
+	public CMapMirror Mirror(Node parent, bool ownCorners = false)
 	{
+		CBorderCache? read = CornersRead;
 		if (_mirrorCorners is null)
 		{
-			CBorderCache? read = CornersRead;
 			_mirrorCorners = Task.Run(() => read?.Copy());
 		}
 		var mirror = new CMapMirror(this, parent);
+		if (ownCorners)
+		{
+			mirror.Corners = Task.Run(() => read?.Copy());
+		}
 		_mirrors.Add(mirror);
 		return mirror;
 	}
@@ -312,7 +321,7 @@ public partial class CMapSurface
 	/// </summary>
 	internal void BorderMirror(CMapMirror mirror, Func<int, int, bool> sameHolder, Func<int, int> holder)
 	{
-		CBorderCache? corners = _mirrorCorners is { IsCompleted: true } copied ? copied.Result : null;
+		CBorderCache? corners = (mirror.Corners ?? _mirrorCorners) is { IsCompleted: true } copied ? copied.Result : null;
 		if (corners is not null)
 		{
 			CBorderCorners.Refresh(corners, _map.Width, _map.Height, _map.ProvinceAt, id => id > 0 && id < _map.ProvinceCount && !_map.IsSea(id),

@@ -24,10 +24,10 @@ public sealed partial class CWikiVideoFronts : Node2D
 	private readonly List<Vector2[]> _front = new(), _borders = new();
 	private float _scale = 1;
 
-	public CWikiVideoFronts(CWikiVideoEdges edges)
+	public CWikiVideoFronts(CWikiVideoEdges edges, CWikiVideoChains? chains = null)
 	{
 		_edges = edges;
-		_chains = new CWikiVideoChains(edges);
+		_chains = chains ?? new CWikiVideoChains(edges);
 		Name = "Fronts";
 	}
 
@@ -37,8 +37,12 @@ public sealed partial class CWikiVideoFronts : Node2D
 	/// </summary>
 	public bool CountryBorders { get; set; } = true;
 
-	/// <summary>The moment's lines, in a picture <paramref name="size"/> large showing <paramref name="visible"/> of the view's texels.</summary>
-	public void Show(CWikiMapMoment moment, Rect2 visible, Vector2 size)
+	/// <summary>
+	/// The moment's lines, in a picture <paramref name="size"/> large showing <paramref name="visible"/> of the view's texels;
+	/// where land is being swept (<paramref name="sweep"/>), its pairs' lines and the sweeps' moving edges as the sweeps give
+	/// them, cut where each edge has come (<see cref="CWikiVideoSweepLines"/>), in place of the moment's.
+	/// </summary>
+	public void Show(CWikiMapMoment moment, Rect2 visible, Vector2 size, CWikiVideoSweepFrame? sweep = null)
 	{
 		_front.Clear();
 		_borders.Clear();
@@ -55,6 +59,10 @@ public sealed partial class CWikiVideoFronts : Node2D
 		}
 		foreach ((int a, int b) in _edges.Pairs)
 		{
+			if (sweep is not null && sweep.Pairs.Contains((a, b)))
+			{
+				continue;
+			}
 			if (borders.IsStressed(a, b))
 			{
 				Add(_front, a, b, visible, size);
@@ -64,21 +72,34 @@ public sealed partial class CWikiVideoFronts : Node2D
 				Add(_borders, a, b, visible, size);
 			}
 		}
+		if (sweep is not null)
+		{
+			foreach (System.Numerics.Vector2[] line in sweep.Fronts)
+			{
+				_front.Add(Placed(line, visible, size));
+			}
+		}
 		QueueRedraw();
+	}
+
+	/// <summary>A line in the view's texels placed in a picture <paramref name="size"/> large showing <paramref name="visible"/> of them.</summary>
+	private static Vector2[] Placed(System.Numerics.Vector2[] line, Rect2 visible, Vector2 size)
+	{
+		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
+		var placed = new Vector2[line.Length];
+		for (int i = 0; i < line.Length; i++)
+		{
+			placed[i] = (new Vector2(line[i].X, line[i].Y) - visible.Position) * perTexel;
+		}
+		return placed;
 	}
 
 	/// <summary>The smooth lines between two provinces, placed in the picture, added to a list of lines.</summary>
 	private void Add(List<Vector2[]> into, int a, int b, Rect2 visible, Vector2 size)
 	{
-		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
 		foreach (System.Numerics.Vector2[] line in _chains.Between(a, b))
 		{
-			var placed = new Vector2[line.Length];
-			for (int i = 0; i < line.Length; i++)
-			{
-				placed[i] = (new Vector2(line[i].X, line[i].Y) - visible.Position) * perTexel;
-			}
-			into.Add(placed);
+			into.Add(Placed(line, visible, size));
 		}
 	}
 

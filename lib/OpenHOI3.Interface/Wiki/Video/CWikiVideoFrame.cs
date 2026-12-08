@@ -7,4 +7,12 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// corner writes it, the moment of the video's scene - the land's holders and sides, the front stressed, the armies' men
 /// as labels - and the caption shown, empty for none, with the day it tells of, as a caption may be shown some days after.
 /// </summary>
-public sealed record CWikiVideoFrame(long Hour, string Date, CWikiMapMoment Moment, string Caption, string CaptionDate);
+public sealed record CWikiVideoFrame(long Hour, string Date, CWikiMapMoment Moment, string Caption, string CaptionDate)
+{
+	/// <summary>
+	/// The sweeps under way at the frame's moment to the fraction of an hour (<see cref="CWikiWarVideo.Exact"/>), where the
+	/// video draws them (<see cref="CWikiWarVideo.Sweep"/>) and any is in view; else null.
+	/// Where it is not null, <see cref="Moment"/> holds each sweeping province's holder before its sweep.
+	/// </summary>
+	public CWikiVideoSweepFrame? Sweep { get; init; }
+}

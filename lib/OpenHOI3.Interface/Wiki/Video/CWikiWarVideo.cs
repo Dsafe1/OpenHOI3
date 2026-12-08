@@ -257,24 +257,64 @@ public sealed class CWikiWarVideo
 		CWikiVideoCaption? shown = _captioner.At(_frame);
 		// What moves between hours is drawn at the frame's moment with its fraction kept: never past the hour walked to.
 		Exact = Math.Min(CWikiVideoTiming.ExactMoment(From, _frame, DaysPerSecond, Fps), end);
-		CWikiMapMoment moment = Moment(end);
+		// The sweeps at that moment: the frame's own moment each sweeping province's holder before, a second its taker's,
+		// laid over the first as far as each sweep has come.
+		CWikiVideoSweepFrame? sweep = null;
+		CWikiMapMoment moment;
+		if (_sweeps is { } sweeps)
+		{
+			sweeps.At(Exact);
+			moment = Moment(end, id => sweeps.Before(id) ?? _holder[id], overlay: true);
+			if (sweeps.Active.Count > 0)
+			{
+				CWikiMapMoment after = Moment(end, id => sweeps.After(id) ?? _holder[id], overlay: false);
+				(HashSet<(int, int)> pairs, List<System.Numerics.Vector2[]> fronts) = _sweepLines!.Of(sweeps,
+					id => id > 0 && id < _holder.Length && !_map.IsSea(id) ? _holder[id] : "", _sides.Enemies);
+				sweep = new CWikiVideoSweepFrame(sweeps, after, pairs, fronts);
+			}
+		}
+		else
+		{
+			moment = Moment(end, id => _holder[id], overlay: true);
+		}
 		_frame++;
-		return new CWikiVideoFrame(end, _w.Date(end), moment, shown?.Text ?? "", shown is null ? "" : _w.Date(shown.Hour));
+		return new CWikiVideoFrame(end, _w.Date(end), moment, shown?.Text ?? "", shown is null ? "" : _w.Date(shown.Hour))
+		{
+			Sweep = sweep,
+		};
 	}
 
-	/// <summary>Each province's holder in view and its side, the front stressed, and the armies' labels.</summary>
-	private CWikiMapMoment Moment(long hour)
+	private CWikiVideoSweeps? _sweeps;
+	private CWikiVideoSweepLines? _sweepLines;
+
+	/// <summary>
+	/// Draws its changes of hands as sweeps from the next frame (<see cref="CWikiVideoSweeps"/>): planned over the view's
+	/// raster, their lines along its smooth chains. Each frame then carries them (<see cref="CWikiVideoFrame.Sweep"/>).
+	/// </summary>
+	public CWikiVideoSweeps Sweep(CWikiMapRaster raster, CWikiVideoEdges edges, CWikiVideoChains chains)
+	{
+		_sweeps = CWikiVideoSweeps.FromRecord(_r, _map, raster, From, To, Motion);
+		_sweepLines = new CWikiVideoSweepLines(edges, chains);
+		return _sweeps;
+	}
+
+	/// <summary>
+	/// Each province's holder in view as <paramref name="holderOf"/> gives it and its side, the front stressed between them,
+	/// and with <paramref name="overlay"/> what is drawn over the land - the armies' labels or the counters.
+	/// </summary>
+	private CWikiMapMoment Moment(long hour, Func<int, string> holderOf, bool overlay)
 	{
 		var moment = new CWikiMapMoment { Hour = hour };
 		var borders = new CWikiMapBorders { ProvinceLines = false };
 		foreach (int id in _inView)
 		{
-			if (_map.IsSea(id) || _holder[id].Length == 0)
+			string held = _map.IsSea(id) ? "" : holderOf(id);
+			if (held.Length == 0)
 			{
 				continue;
 			}
-			borders.Holders[id] = _holder[id];
-			int side = _sides.SideOf(_holder[id]);
+			borders.Holders[id] = held;
+			int side = _sides.SideOf(held);
 			if (side > 0)
 			{
 				borders.Sides[id] = side;
@@ -306,7 +346,7 @@ public sealed class CWikiWarVideo
 			moment.Layers.Add(roles);
 		}
 		moment.Layers.Add(borders);
-		switch (Overlay)
+		switch (overlay ? Overlay : EWikiVideoOverlay.Nothing)
 		{
 			case EWikiVideoOverlay.Numbers:
 				moment.Layers.Add(Labels());

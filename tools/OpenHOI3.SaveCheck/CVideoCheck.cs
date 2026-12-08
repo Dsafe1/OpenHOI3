@@ -18,12 +18,14 @@ using OpenHOI3.Sim;
 /// what is drawn over the land - the armies' figures, or the counters - with the walk's time; with <c>frames=</c>, those
 /// frames' land painted flat in the shading chosen as PNGs, the overlays not drawn. <c>speed=</c> is the war's days a
 /// second and <c>fps=</c> the film's frames a second, each by default the other, else 10: a frame a day unless both are
-/// given apart, and then each frame's hour is written after its date.
+/// given apart, and then each frame's hour is written after its date. With <c>sweeps=1</c>, the borders that move planned
+/// over the view as a film through the map's surface plans them - how many, of which seeds, the fields' texels and the
+/// planning's time - and the frames they are under way in counted.
 /// </summary>
 internal static class CVideoCheck
 {
 	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] " +
-		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER]";
+		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1]";
 
 	public static int Run(string[] args)
 	{
@@ -83,12 +85,34 @@ internal static class CVideoCheck
 		{
 			System.IO.Directory.CreateDirectory(frames);
 		}
+		// With sweeps=1, the borders that move planned as a film through the map's surface plans them (video.md, section 4).
+		CWikiVideoSweeps? sweeps = null;
+		int sweptFrames = 0, mostUnderWay = 0;
+		if (Option("sweeps", "0") == "1")
+		{
+			clock.Restart();
+			CWikiMapRaster raster = CWikiMapRaster.Of(map.ProvinceAt, view);
+			CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
+			sweeps = video.Sweep(raster, edges, new CWikiVideoChains(edges));
+			long texels = sweeps.All.Sum(s => (long)s.Texels.Length + s.RingTexels.Length);
+			var windows = sweeps.All.Select(s => s.End - s.Start).OrderBy(h => h).ToList();
+			Console.WriteLine($"sweeps: {sweeps.All.Count} planned in {sweeps.PlannedIn} ms ({clock.ElapsedMilliseconds} ms with the raster and its edges), " +
+				$"{string.Join(", ", sweeps.All.GroupBy(s => s.Seeds).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}"))}; " +
+				$"{sweeps.All.Count(s => s.Provinces.Length > 1)} regions of {sweeps.All.Where(s => s.Provinces.Length > 1).Sum(s => s.Provinces.Length)} provinces; " +
+				$"{texels:#,0} texels of fields and rings, {texels * 8 / 1024 / 1024.0:0.0} MB; " +
+				$"windows {(windows.Count == 0 ? "none" : $"median {windows[windows.Count / 2]:0.#} h, longest {windows[^1]:0.#} h")}");
+		}
 		clock.Restart();
 		int n = 0;
 		string lastCaption = "";
 		var steps = new CCounterSteps();
 		while (video.Next() is { } frame)
 		{
+			if (frame.Sweep is { } swept)
+			{
+				sweptFrames++;
+				mostUnderWay = Math.Max(mostUnderWay, swept.Sweeps.Active.Count);
+			}
 			// A frame's hour after its date where frames are not days: 25 June 1941 06:00.
 			string when = speed == fps ? frame.Date : $"{frame.Date} {frame.Hour % CGameState.HoursPerDay:00}:00";
 			if (frame.Caption.Length > 0 && frame.Caption != lastCaption)
@@ -122,7 +146,8 @@ internal static class CVideoCheck
 				}
 			}
 		}
-		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms");
+		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms" +
+			(sweeps is null ? "" : $"; sweeps under way in {sweptFrames} of them, at most {mostUnderWay} at once"));
 		if (overlay == EWikiVideoOverlay.Counters)
 		{
 			Console.WriteLine(steps.Told());

@@ -95,7 +95,13 @@ public sealed class CMapMirror
 	/// Whether it can be painted whole: the junctions of the land borders are worked out on a copy of the map cache's
 	/// corners, made on a thread of its own as the first view is asked for.
 	/// </summary>
-	public bool Ready => Alive && Surface.MirrorCornersReady;
+	public bool Ready => Alive && Surface.MirrorCornersReady && Corners is null or { IsCompleted: true };
+
+	/// <summary>
+	/// Its own copy of the corners where it was made with one (<see cref="CMapSurface.Mirror"/>), made on a thread of its own;
+	/// else null, and its junctions are worked out on the copy every view shares.
+	/// </summary>
+	internal System.Threading.Tasks.Task<Content.Map.CBorderCache?>? Corners { get; set; }
 
 	/// <summary>
 	/// Aims its camera: the 2D map's point in its middle, in map pixels with rows counting down, the screen pixels a map

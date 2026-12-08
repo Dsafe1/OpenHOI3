@@ -154,20 +154,34 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
 		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
+		var chains = new CWikiVideoChains(edges);
+		// Through the surface, every change of hands swept by its taker's colour (video.md, section 4, Borders that move):
+		// planned once, on a worker - the game runs no hour meanwhile.
+		string sweeping = "";
+		if (Surface is not null)
+		{
+			CWikiVideoSweeps sweeps = await Task.Run(() => video.Sweep(raster, edges, chains));
+			sweeping = $", {sweeps.All.Count} sweeps planned in {sweeps.PlannedIn} ms";
+			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
+			{
+				return false;
+			}
+		}
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
 			$"{(Surface is null ? "flat" : "through the map's surface")}, shading {CWikiVideoPlan.NameOf(video.Mode)}, overlay {CWikiVideoPlan.NameOf(video.Overlay)}, " +
-			$"made in {clock.ElapsedMilliseconds} ms");
+			$"made in {clock.ElapsedMilliseconds} ms{sweeping}");
 
 		// Through the surface in its near look at any height, as the game's map is seen close: the land's terrain under the
-		// shading's colours, the near sea, the coast's beaches and the land borders (video.md, section 4).
+		// shading's colours, the near sea, the coast's beaches and the land borders (video.md, section 4) - twice where land
+		// is being swept, the taker's laid over the holder's as far as each sweep has come.
 		IWikiMapPicture picture = _picture = Surface is not null
-			? new CWikiMapMirror(Near(Surface.Mirror(this)), Map, view)
+			? new CWikiVideoSweepPicture(this, Surface, Map, view)
 			: new CWikiMapCanvas(this, GD.Load<Shader>(ShaderPath), raster);
 		// The picture let go however the making ends - written, failed, the game left or an exception thrown - since a view
 		// of the map's surface stays in the surface's list, with its lookups, fog and materials, until it is.
 		try
 		{
-			return await Make(picture, video, edges, clock);
+			return await Make(picture, video, edges, chains, clock);
 		}
 		finally
 		{
@@ -181,18 +195,12 @@ public sealed partial class CWikiVideoExport : Node
 		}
 	}
 
-	private static CMapMirror Near(CMapMirror mirror)
-	{
-		mirror.AlwaysNear = true;
-		return mirror;
-	}
-
 	/// <summary>The frames drawn through the picture and written, from the writer's start to the film's close.</summary>
-	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiVideoEdges edges, Stopwatch clock)
+	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiVideoEdges edges, CWikiVideoChains chains, Stopwatch clock)
 	{
 		// The land's colours are the surface's own, tinted over its terrain as the game's political map tints them; the
 		// countries' borders the surface's too, but where the map is drawn flat.
-		var fronts = new CWikiVideoFronts(edges) { CountryBorders = Surface is null };
+		var fronts = new CWikiVideoFronts(edges, chains) { CountryBorders = Surface is null };
 		var overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture, Bold = true };
 		var titles = new CWikiVideoTitles { Credit = video.Credit, Bands = video.Bands };
 		picture.Canvas.AddChild(fronts);
@@ -216,6 +224,9 @@ public sealed partial class CWikiVideoExport : Node
 
 		clock.Restart();
 		long walking = 0, reading = 0;
+		// The land's colours and borders put into the surface's views, and of that what the sweeps took, over the frames they were under way in.
+		double showing = 0, sweepMs = 0;
+		int sweepFrames = 0;
 		int number = 0;
 		// The frames' copying back without stalling the GPU, asked for once the picture is first drawn (CWikiVideoReadback).
 		CWikiVideoReadback? readback = null;
@@ -258,11 +269,19 @@ public sealed partial class CWikiVideoExport : Node
 					break;
 				}
 				walking += step.ElapsedMilliseconds;
+				step.Restart();
 				// The first waits for the surface's copy of the borders' corners.
 				bool stopped = false;
 				for (int tries = 0; ; tries++)
 				{
-					picture.Show(video.Scene, frame.Moment, video.Mode, Size);
+					if (picture is CWikiVideoSweepPicture swept)
+					{
+						swept.Show(video.Scene, frame, video.Mode, Size);
+					}
+					else
+					{
+						picture.Show(video.Scene, frame.Moment, video.Mode, Size);
+					}
 					if (picture.Drawn || tries > 600)
 					{
 						break;
@@ -277,7 +296,13 @@ public sealed partial class CWikiVideoExport : Node
 				{
 					break;
 				}
-				fronts.Show(frame.Moment, picture.Visible, size);
+				showing += step.Elapsed.TotalMilliseconds;
+				if (picture is CWikiVideoSweepPicture shown && frame.Sweep is not null)
+				{
+					sweepMs += shown.SweepMilliseconds;
+					sweepFrames++;
+				}
+				fronts.Show(frame.Moment, picture.Visible, size, frame.Sweep);
 				overlay.CounterHeight = video.CounterHeight;
 				overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);
 				titles.Show(frame, video.Legend, size);
@@ -373,7 +398,9 @@ public sealed partial class CWikiVideoExport : Node
 		GD.Print(string.Create(CultureInfo.InvariantCulture,
 			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {Written} frames, {Written / (double)Fps:0.0} s of film at {Fps} a second, " +
 			$"{Bytes:#,0} bytes ({Bytes / Math.Max(1, Written):#,0} a frame), " +
-			$"in {Seconds:0.0} s ({1000 * Seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, read back {reading / Math.Max(1, number)} ms)"));
+			$"in {Seconds:0.0} s ({1000 * Seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, " +
+			$"the land's colours {showing / Math.Max(1, number):0.0} ms - the sweeps' {sweepMs / Math.Max(1, sweepFrames):0.0} ms in the {sweepFrames} frames they were under way in - " +
+			$"read back {reading / Math.Max(1, number)} ms)"));
 		if (Failure is not null)
 		{
 			GD.PrintErr($"--export-video: {Failure}");

@@ -8,8 +8,8 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// The lines between two provinces as smooth curves, for a front drawn over a picture of the map (<c>docs/mechanics/video.md</c>,
 /// section 4, <i>The lines</i>): the pixel edges between them (<see cref="CWikiVideoEdges"/>) cut into unit steps and
 /// chained end to end - a chain ending where three or more steps meet or where the pair's edges stop, a ring where they
-/// close - then each chain run through the middles of its steps, which turns a staircase into its diagonal, and its corners
-/// cut twice (Chaikin's), its two ends kept where they were so that chains meeting at a corner still meet. In the view's
+/// close - then each chain run through the middles of its steps, which turns a staircase into its diagonal, relaxed
+/// (<see cref="Relaxations"/>) and its corners cut twice (Chaikin's), its two ends kept where they were so that chains meeting at a corner still meet. In the view's
 /// texels from its north-western corner; worked out the first time a pair is asked for and kept.
 /// </summary>
 public sealed class CWikiVideoChains
@@ -21,6 +21,43 @@ public sealed class CWikiVideoChains
 
 	/// <summary>How many times each chain's corners are cut.</summary>
 	public const int Cuts = 2;
+
+	/// <summary>
+	/// How many times each inner point of a chain is moved halfway to the middle of its two neighbours before its corners
+	/// are cut (9 December 2026): a province's edge turning a corner every two or three texels - a jog of the raster rather
+	/// than of the land - is laid into a curve, where cutting the corners alone left it a step at a film's scale.
+	/// </summary>
+	public const int Relaxations = 3;
+
+	/// <summary>
+	/// Points relaxed <see cref="Relaxations"/> times: each inner point - every point of a ring - moved halfway to the
+	/// middle of its neighbours, an open line's ends kept where they are, so that lines meeting at a point still meet.
+	/// </summary>
+	public static List<Vector2> Relax(List<Vector2> points, bool ring)
+	{
+		int n = points.Count;
+		if (n < 3)
+		{
+			return points;
+		}
+		var now = points.ToArray();
+		var next = new Vector2[n];
+		for (int pass = 0; pass < Relaxations; pass++)
+		{
+			for (int i = 0; i < n; i++)
+			{
+				if (!ring && (i == 0 || i == n - 1))
+				{
+					next[i] = now[i];
+					continue;
+				}
+				Vector2 before = now[(i - 1 + n) % n], after = now[(i + 1) % n];
+				next[i] = Vector2.Lerp(now[i], (before + after) / 2, 0.5f);
+			}
+			(now, next) = (next, now);
+		}
+		return new List<Vector2>(now);
+	}
 
 	/// <summary>The smooth lines between two provinces, either first; none where they do not meet in the view.</summary>
 	public IReadOnlyList<Vector2[]> Between(int a, int b)
@@ -129,7 +166,7 @@ public sealed class CWikiVideoChains
 
 	/// <summary>
 	/// A chain made smooth: through the middles of its steps, its ends kept - a ring through its middles alone, closed - then
-	/// its corners cut <see cref="Cuts"/> times, each segment's quarter and three quarters taken for it. A ring's last point
+	/// relaxed (<see cref="Relax"/>) and its corners cut <see cref="Cuts"/> times, each segment's quarter and three quarters taken for it. A ring's last point
 	/// is its first again.
 	/// </summary>
 	public static Vector2[] Smooth(IReadOnlyList<(int X, int Y)> chain, bool ring)
@@ -153,6 +190,7 @@ public sealed class CWikiVideoChains
 			}
 			points.Add(new Vector2(chain[n - 1].X, chain[n - 1].Y));
 		}
+		points = Relax(points, ring);
 		for (int cut = 0; cut < Cuts && points.Count > 2; cut++)
 		{
 			var cutPoints = new List<Vector2>(points.Count * 2);

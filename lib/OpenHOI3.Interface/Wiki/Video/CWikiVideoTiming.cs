@@ -40,7 +40,8 @@ public static class CWikiVideoTiming
 	/// <summary>
 	/// The moment frame <paramref name="frame"/> shows with its fraction of an hour kept, <c>from + (frame + 1) × hours a
 	/// frame − 1</c>: at or before <see cref="Moment"/>, the whole hour the record is walked to, and less than an hour before
-	/// it. What moves between hours - a counter on its way (<see cref="CWikiVideoMotion"/>) - is drawn at it, so that frames
+	/// it. What moves between hours - a counter on its way (<see cref="CWikiVideoMotion"/>), a province being swept
+	/// (<see cref="CWikiVideoSweeps"/>) - is drawn at it, so that frames
 	/// shorter than an hour still move. Not cut to the video's last hour, which the caller does.
 	/// </summary>
 	public static double ExactMoment(long from, int frame, int daysPerSecond, int fps) =>
