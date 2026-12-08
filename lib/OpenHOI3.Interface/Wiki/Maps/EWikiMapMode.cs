@@ -2,7 +2,7 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// How a map scene's land is coloured (<c>docs/mechanics/wiki.md</c>, section 5a): chosen when it is drawn, never when its
-/// page is built - every scene carries what each mode needs. A reader chooses between the two of
+/// page is built - every scene carries what each mode needs. A reader chooses between the three of
 /// <see cref="CWikiMapColouring.Offered"/>, the mixed first; a new mode is a value at the end and a case in
 /// <see cref="CWikiMapColouring"/>.
 /// </summary>
@@ -23,8 +23,8 @@ public enum EWikiMapMode
 	Factions,
 
 	/// <summary>
-	/// Each land province its holder's colour, as the game's political map colours a country's land: a country's own map
-	/// alone, which names it (<see cref="CWikiCountryMap"/>), and never offered as a choice.
+	/// Each land province its holder's colour, as the game's political map colours a country's land: offered over every
+	/// map, and a country's own map's, which names it (<see cref="CWikiCountryMap"/>). Not offered from 6 to 8 December 2026.
 	/// </summary>
 	Political,
 }

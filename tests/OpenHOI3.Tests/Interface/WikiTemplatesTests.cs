@@ -197,16 +197,17 @@ public class WikiTemplatesTests
 	public void A_mode_is_one_name_an_empty_caption_none_and_a_bare_address_to_no_page_red()
 	{
 		(CGameState state, CWiki wiki, _, int second) = Game();
-		string mode = wiki.Words.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed or factions.");
+		string mode = wiki.Words.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed, political or factions.");
 		// A list of modes is none, though the enum's parsing takes one; so is a number, and a name no mode ever had.
 		foreach (string asked in new[] { "mixed,factions", "1", "Mixed, Factions", "sideways" })
 		{
 			Assert.Equal(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|{asked}}}}}"))).Broken);
 		}
 		Assert.NotEqual(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|FACTIONS}}}}"))).Broken);
-		// The two modes a reader was offered before, which a note written then may name, are read as the mixed.
+		Assert.NotEqual(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|Political}}}}"))).Broken);
+		// The roles' mode a reader was offered before, which a note written then may name, is read as the mixed.
 		string? mixed = Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|mixed}}}}")).SingleOrDefault()?.Broken;
-		foreach (string former in new[] { "political", "roles", "Roles" })
+		foreach (string former in new[] { "roles", "Roles" })
 		{
 			Assert.Equal(mixed, Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|{former}}}}}")).SingleOrDefault()?.Broken);
 		}
@@ -236,7 +237,8 @@ public class WikiTemplatesTests
 	{
 		Assert.Equal(EWikiMapMode.Factions, CWikiMapColouring.Named("Factions"));
 		Assert.Equal(EWikiMapMode.Mixed, CWikiMapColouring.Named("MIXED"));
-		Assert.Equal(EWikiMapMode.Mixed, CWikiMapColouring.Named("political"));
+		Assert.Equal(EWikiMapMode.Political, CWikiMapColouring.Named("political"));
+		Assert.Equal(new[] { EWikiMapMode.Mixed, EWikiMapMode.Political, EWikiMapMode.Factions }, CWikiMapColouring.Offered);
 		Assert.Equal(EWikiMapMode.Mixed, CWikiMapColouring.Named("roles"));
 		Assert.Null(CWikiMapColouring.Named("2"));
 		Assert.Null(CWikiMapColouring.Named("mixed,factions"));

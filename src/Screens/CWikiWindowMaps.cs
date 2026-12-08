@@ -165,9 +165,11 @@ public sealed partial class CWikiWindow
 	{
 		(EWikiMapMode Mode, string Label, string Tip)[] modes =
 		{
-			// The two of CWikiMapColouring.Offered, the mixed first and the window's until one is chosen.
+			// The three of CWikiMapColouring.Offered, the mixed first and the window's until one is chosen.
 			(EWikiMapMode.Mixed, _wiki.Words.Text("WIKI_MAP_MODE_MIXED", "Mixed"),
 				_wiki.Words.Text("WIKI_MAP_MODE_MIXED_TIP", "The political colours, paler, with the page's own in red over them.")),
+			(EWikiMapMode.Political, _wiki.Words.Text("WIKI_MAP_MODE_POLITICAL", "Political"),
+				_wiki.Words.Text("WIKI_MAP_MODE_POLITICAL_TIP", "Each province in the colour of the country that held it.")),
 			(EWikiMapMode.Factions, _wiki.Words.Text("WIKI_MAP_MODE_FACTIONS", "Factions"),
 				_wiki.Words.Text("WIKI_MAP_MODE_FACTIONS_TIP", "Each side in one clear colour, as the war's video draws it: its leading country's alliance's, the Axis grey, the Allies blue, the Comintern red.")),
 		};

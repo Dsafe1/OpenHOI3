@@ -3285,8 +3285,9 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   text and counted in the column's width: a short muted bar (━) where the table is not sorted by it, a solid arrow in
   the heading's ink where it is, up ascending (🡅) and down descending (🡇) (2026-12-05; until then only the sorted
   column had a mark, so nothing said a table sorted); a table that does not sort has none;
-- a **strip of maps** (`CWikiMapStrip`, an encirclement's): over it the map's two modes offered - *Mixed* and
-  *Factions*, the one shown marked (until 6 December 2026 four, *Roles* and *Political* before them; section 5a); its frames laid out as the strip says (section 5a, *How the window draws
+- a **strip of maps** (`CWikiMapStrip`, an encirclement's): over it the map's three modes offered - *Mixed*,
+  *Political* and *Factions*, the one shown marked (until 6 December 2026 four, *Roles* the fourth; from 6 to 8 December
+  two, without *Political*; section 5a); its frames laid out as the strip says (section 5a, *How the window draws
   them*: a slider, a switch or a row, else one under another), a frame of a column four fifths of the body's width and
   centred, 3:2, its caption under it, muted and centred - below the floating infobox where it would start beside it, so that it has the
   page's width; then a legend under them, a small edged swatch and a muted label a shade the mode shows - in a frame
@@ -3728,21 +3729,22 @@ map halves a colour where the player knows the province below intelligence 2; a 
 does not.
 
 **The modes** (`CWikiMapColouring`, the one place both renderers take a province's colour and a line from).
-**Two are offered, mixed and factions** (`CWikiMapColouring.Offered`, 6 December 2026), the mixed first and the
-window's until the reader chooses: the roles' and the political modes left the switch, the notes' `{{map|...|mode}}`
-template (section 8.1), `--wikitry=mapmode:` and the SaveCheck tool's `maps=`; their buttons' keys
-`WIKI_MAP_MODE_ROLES(_TIP)` and `WIKI_MAP_MODE_POLITICAL(_TIP)` are gone. The template and `mapmode:` read the two old
-names as the mixed (`CWikiMapColouring.Named`), so a note written before still draws; `maps=` takes the offered names
-alone.
-`EWikiMapMode` is `Mixed, Factions, Political`; the political is a country's own map's alone, which names it and has no
-switch. The roles' value is gone: a colouring with no mode (`CWikiMapColouring.Of(..., mode: null)`) colours by the
+**Three are offered, mixed, political and factions** (`CWikiMapColouring.Offered`), the mixed first and the
+window's until the reader chooses. On 6 December 2026 the roles' and the political modes left the switch, the notes'
+`{{map|...|mode}}` template (section 8.1), `--wikitry=mapmode:` and the SaveCheck tool's `maps=`; **the political came
+back on 8 December 2026**, its button `WIKI_MAP_MODE_POLITICAL(_TIP)` ("Political", "Each province in the colour of the
+country that held it.") between the two, and the template's and `mapmode:`'s `political` the political again, not the
+mixed. The roles' key `WIKI_MAP_MODE_ROLES(_TIP)` stays gone, and the template and `mapmode:` read `roles` as the
+mixed (`CWikiMapColouring.Named`), so a note written before still draws; `maps=` takes the offered names alone.
+`EWikiMapMode` is `Mixed, Factions, Political`; a country's own map names the political, with no switch over it. The
+roles' value is gone: a colouring with no mode (`CWikiMapColouring.Of(..., mode: null)`) colours by the
 shades alone - what a frame of roles alone and the painter's overloads with no mode paint, and what the tools count
 roles by. Nothing in a scene served the two modes alone - the mixed reads both the roles' shades and the holders'
-colours - so a scene is built as before; what went is the switch's two extra drawings of every map, and `maps=` paints
-two modes where it painted four.
+colours - so a scene is built as before; what went is the switch's extra drawings of every map, and `maps=` paints
+three modes where it painted four (two from 6 to 8 December 2026).
 - **Roles** (by the shades alone, no longer a mode offered) - the encirclement's look: each province its role's shade - the sea near black, others'
   land light grey, the trapped side's a little darker, the encircler's dark, the page's subject (the pocket) red.
-- **Political** (a country's own map's alone since 6 December 2026) - each land province its holder's colour; land of
+- **Political** (offered again from 8 December 2026; a country's own map's alone from 6 December) - each land province its holder's colour; land of
   no holder, or of a holder with no country, the political map's grey (0x99); the sea its shade.
 - **Mixed** - the window's default (decided 2026-12-04: it reads best at first sight) - the political map with the page's
   roles over it, by one rule: a shade that is no side's and not others' -
@@ -3915,8 +3917,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
 - **The surface's uniforms** are read once a shader (`CMapSurface.MirrorUniforms`), and the view's camera, the lookups'
   and the border pictures' ids once an aim, not once a mesh: asking the engine for a shader's list of uniforms for each of
   a world's thousands of meshes was most of an aim.
-- **The mode** is chosen by two buttons over a map's frames - *Mixed* and *Factions* (four until 6 December 2026, with
-  *Roles* and *Political*) - and holds for every map in the window for as long as it lasts (not a setting kept between
+- **The mode** is chosen by three buttons over a map's frames - *Mixed*, *Political* and *Factions* (four until 6
+  December 2026, with *Roles*; two from 6 to 8 December, without *Political*) - and holds for every map in the window for as long as it lasts (not a setting kept between
   games); until one is pressed, a map is drawn in the mixed, and its button is the one marked.
   `--wikitry=mapmode:factions` does the same as a press, for a picture (section 5).
 - **What it costs** (measured 4 December 2026, the debug build, the vanilla 1940 save's Kassala pocket, a 453 by 302 view
@@ -5181,9 +5183,10 @@ old revision (below), as of the day the revision was saved.
   offered, section 5a; until 6 December 2026 `roles` and `political` too), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
   first strip or slider of its body (a slider's last moment) - framed and captioned as the page frames it, the
   caption given under it. With no mode the reader's choice of the window's. A mode is one of the names offered, case
-  aside: a number or a list of them is none. The two a reader was offered before, `roles` and `political`, are read
-  as the mixed (`CWikiMapColouring.Named`), so a note written with them still draws its map; another name is "There
-  is no map mode of this name: mixed or factions." (`WIKI_TEXT_MAP_MODES`, where `WIKI_TEXT_MAP_MODE` named four),
+  aside: a number or a list of them is none. The one a reader was offered before, `roles`, is read as the mixed
+  (`CWikiMapColouring.Named`), so a note written with it still draws its map (`political` was read so from 6 to 8
+  December 2026, and is the political again); another name is "There is no map mode of this name: mixed, political or
+  factions." (`WIKI_TEXT_MAP_MODES`, where `WIKI_TEXT_MAP_MODE` named four),
   naming only the two. An empty `|caption=`, as the bar's menu writes it, is none.
 - **Chart** - `{{chart|wiki://country/GER}}` the page's first chart, `{{chart|wiki://country/GER|2}}` its second (its
   sections in order, then its statistics and trivia, the folds' charts where they stand), `{{chart|wiki://country/GER|Losses by cause}}`

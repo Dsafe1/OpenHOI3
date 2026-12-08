@@ -128,7 +128,7 @@ public sealed class CWikiTemplates
 					// A mode a reader is offered, by its name; one a note written before may name, as the mixed.
 					if (CWikiMapColouring.Named(Arg(1)) is not { } chosen)
 					{
-						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed or factions."));
+						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed, political or factions."));
 					}
 					mode = chosen;
 				}
