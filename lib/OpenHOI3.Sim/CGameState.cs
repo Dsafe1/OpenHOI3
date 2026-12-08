@@ -274,6 +274,12 @@ public sealed class CGameState
 	public IReadOnlyList<CDecision> Decisions { get; set; } = Array.Empty<CDecision>();
 
 	/// <summary>
+	/// How an enhanced game's decision list is folded into categories, from a mod's
+	/// <c>interface/openhoi/decision_categories.txt</c>; empty in a faithful game. Interface only - no rule reads it.
+	/// </summary>
+	public CDecisionCategoryConfig DecisionCategories { get; set; } = CDecisionCategoryConfig.Empty;
+
+	/// <summary>
 	/// Each on_action's events' ids, in its file's order: <c>docs/mechanics/events.md</c>, section 8.
 	/// </summary>
 	public IReadOnlyDictionary<string, IReadOnlyList<int>> OnActions { get; set; } =

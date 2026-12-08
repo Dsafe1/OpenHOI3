@@ -6,23 +6,28 @@ namespace OpenHOI3.Content.Script;
 
 /// <summary>
 /// Reads the decisions of every file in <c>decisions/</c>, layered: <c>docs/mechanics/script.md</c>,
-/// section 8.
+/// section 8. An enhanced game also reads <see cref="CategoryKey"/> in a decision's block, the category of the
+/// decision list it is filed under; a faithful game reports it as any key a decision does not have.
 /// </summary>
 public static class CDecisionReader
 {
-	public static List<CDecision> ReadAll(CDirectorySettings directories, CScriptContext context)
+	/// <summary>The key of ours naming a decision's category, read in an enhanced game only.</summary>
+	public const string CategoryKey = "openhoi_category";
+
+	public static List<CDecision> ReadAll(CDirectorySettings directories, CScriptContext context, bool enhanced = false)
 	{
 		var decisions = new List<CDecision>();
 		foreach (string path in directories.ListFiles("decisions", "*.txt"))
 		{
 			context.Problems.File = Path.GetRelativePath(directories.GameRoot, path).Replace('\\', '/');
-			ReadFile(CScriptParser.ParseFile(path, context.Problems), decisions, context);
+			ReadFile(CScriptParser.ParseFile(path, context.Problems), decisions, context, enhanced);
 		}
 		return decisions;
 	}
 
 	/// <summary>One file's decisions, appended. A group the original does not know abandons the rest.</summary>
-	public static void ReadFile(CScriptNode root, List<CDecision> decisions, CScriptContext context)
+	public static void ReadFile(CScriptNode root, List<CDecision> decisions, CScriptContext context,
+		bool enhanced = false)
 	{
 		foreach (CScriptNode group in root.Children)
 		{
@@ -49,17 +54,36 @@ public static class CDecisionReader
 			{
 				if (CEventReader.Block(node, context))
 				{
-					decisions.Add(Read(node, kind, context));
+					decisions.Add(Read(node, kind, context, enhanced));
 				}
 			}
 		}
 	}
 
-	private static CDecision Read(CScriptNode node, EDecisionGroup group, CScriptContext context)
+	private static CDecision Read(CScriptNode node, EDecisionGroup group, CScriptContext context, bool enhanced)
 	{
 		var read = new CDecision(node.Key, group, context.Problems.File, node.Line);
 		foreach (CScriptNode entry in node.Children)
 		{
+			if (entry.KeyIs(CategoryKey))
+			{
+				if (!enhanced)
+				{
+					context.Problems.Add(EScriptProblem.UnknownKey, entry.Line,
+						$"'{CategoryKey}' is read in an enhanced game alone, and no layer has {Rules.CRulesReader.FileName}: it was ignored");
+					continue;
+				}
+				if (!entry.IsBlock && !string.IsNullOrWhiteSpace(entry.Value))
+				{
+					read.Category = entry.Value.Trim();
+				}
+				else
+				{
+					context.Problems.Add(EScriptProblem.WrongShape, entry.Line,
+						$"'{CategoryKey}' takes a single category id; ignored");
+				}
+				continue;
+			}
 			switch (entry.KeyQuoted ? "" : entry.Key.ToLowerInvariant())
 			{
 				case "potential":
