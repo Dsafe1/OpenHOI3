@@ -8,8 +8,9 @@ namespace OpenHOI3.Interface.Wiki;
 /// "German and Slovak", "Axis" where the game's localisation gives the faction an <c>_ADJ</c>; <see cref="Name"/> as a
 /// heading or a cell names it - "Allies", "Germany", "Germany and Slovakia"; <see cref="Noun"/> as running text names it -
 /// "the Allies" (<c>WIKI_THE_FACTION</c>), "Germany". <see cref="NounOnly"/> for a faction the localisation gives no
-/// adjective: a sentence about it is phrased around its name - "a decisive victory for the Allies", "troops of the
-/// Allies" - never with the name made an adjective ("Allies troops").
+/// adjective: a sentence about it is phrased around its name - "troops of the Allies", never "Allies troops" - except a
+/// victory, which takes its name where an adjective would stand, as an encyclopedia words one: "Axis victory", "a
+/// decisive Axis victory" (<see cref="Victor"/>).
 /// </summary>
 public sealed record CWikiCamp(string Adjective, string Name, string Noun, bool NounOnly)
 {
@@ -18,6 +19,12 @@ public sealed record CWikiCamp(string Adjective, string Name, string Noun, bool 
 
 	/// <summary>The camp in running text: its noun where the sentence is phrased so, else its adjective.</summary>
 	public string Word(bool noun) => noun ? Noun : Adjective;
+
+	/// <summary>
+	/// The camp before "victory": its adjective, or for a faction with no adjective its name - "German victory", "Axis
+	/// victory", "Decisive Axis victory".
+	/// </summary>
+	public string Victor => NounOnly ? Name : Adjective;
 
 	/// <summary>The camp in a heading, a column or a cell: its name where the page's sentences are phrased around names, else its adjective.</summary>
 	public string Label(bool noun) => noun ? Name : Adjective;

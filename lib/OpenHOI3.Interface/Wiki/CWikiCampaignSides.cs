@@ -7,7 +7,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// A campaign's two sides as its page and its map name them (<c>docs/mechanics/wiki.md</c>, section 4, <i>Campaign</i>),
 /// by the rule a war's page names its sides by (<see cref="CWikiBelligerents"/>): a side of more than one country by its
 /// faction where every country of it was in that faction at the hour its result was settled and none of the other side's
-/// was - as its Result names the winner (<see cref="CWikiCampName.Faction"/>), so that a page reading "Victory for the Axis"
+/// was - as its Result names the winner (<see cref="CWikiCampName.Faction"/>), so that a page reading "Axis victory"
 /// never says "Italy's side" beside it - else by its leader in the campaign; a side of one country by the country.
 /// </summary>
 public sealed class CWikiCampaignSides

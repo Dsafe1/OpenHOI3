@@ -208,10 +208,10 @@ public sealed class CWikiWords
 	/// <summary>A whole number with its thousands marked: "17,900".</summary>
 	public static string Figure(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
-	private static readonly string[] Small = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+	private static readonly string[] Small = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" };
 
-	/// <summary>A small count in words, a larger one in figures: "seven", "12".</summary>
-	public string Count(long value) => value is >= 0 and <= 10 ? Text($"WIKI_NUMBER_{value}", Small[value]) : Figure(value);
+	/// <summary>A count from zero to nine in words, a larger one in figures, as an encyclopedia writes them: "seven", "10".</summary>
+	public string Count(long value) => value is >= 0 and <= 9 ? Text($"WIKI_NUMBER_{value}", Small[value]) : Figure(value);
 
 	/// <summary>A count where nothing is "none": "none", "one", "12".</summary>
 	public string CountNone(long value) => value == 0 ? Text("WIKI_NONE", "none") : Count(value);
@@ -224,6 +224,14 @@ public sealed class CWikiWords
 	public string Counted(long value, string key, string one, string many, bool none = false) => value == 1
 		? Text(key + "_ONE", "$N$ " + one, ("N", Count(1)))
 		: Text(key, "$N$ " + many, ("N", value == 0 && none ? Text("WIKI_NUMBER_0", "no") : Count(value)));
+
+	/// <summary>
+	/// The same in figures, as an infobox gives a count: "1 warship sunk", "8 warships sunk", "1,204 warships sunk" - the
+	/// keys <see cref="Counted"/>'s; with <paramref name="none"/>, nothing is still "no warships sunk".
+	/// </summary>
+	public string CountedFigure(long value, string key, string one, string many, bool none = false) => value == 1
+		? Text(key + "_ONE", "$N$ " + one, ("N", Figure(1)))
+		: Text(key, "$N$ " + many, ("N", value == 0 && none ? Text("WIKI_NUMBER_0", "no") : Figure(value)));
 
 	/// <summary>How often: "once", "twice", "three times".</summary>
 	public string Times(long value) => value switch

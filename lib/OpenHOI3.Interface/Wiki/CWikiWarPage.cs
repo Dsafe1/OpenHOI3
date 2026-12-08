@@ -210,11 +210,11 @@ public static class CWikiWarPage
 			}
 			if (t.Ships > 0)
 			{
-				lines.Add(w.Counted(t.Ships, "WIKI_N_WARSHIPS", "warship", "warships"));
+				lines.Add(w.CountedFigure(t.Ships, "WIKI_N_WARSHIPS", "warship", "warships"));
 			}
 			if (t.Convoy > 0)
 			{
-				lines.Add(w.Counted(t.Convoy, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"));
+				lines.Add(w.CountedFigure(t.Convoy, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"));
 			}
 			return Plain(lines.Count == 0 ? "–" : string.Join("\n", lines));
 		}
@@ -1032,7 +1032,7 @@ public static class CWikiWarPage
 				Plain($"{CWikiWords.Figure(convoy1)}–{CWikiWords.Figure(convoy2)}"),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_AT_SEA", "Won: the battles won by $A$, then by $B$. Warships sunk in its battles and convoy ships lost to the raids counted in it: those lost by $A$, then by $B$.",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_AT_SEA", "Won: the battles won by $A$, then by $B$. Warships sunk in its battles and convoy ships lost to the convoy attacks counted in it: those lost by $A$, then by $B$.",
 			("A", sides.Text(1)), ("B", sides.Text(2))) });
 	}
 

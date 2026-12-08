@@ -10,9 +10,9 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// A campaign at sea's page (<c>docs/mechanics/wiki.md</c>, section 4, <i>Campaign at sea</i>): its map - the sea zones
 /// fought in and its battles (<see cref="CWikiSeaCampaignMap"/>); its dates, the sea it was fought in, its result by the
-/// warships sunk (<see cref="CWikiCampaignResult"/>), its battles and the convoy raids counted in it, its sides, foremost
-/// commanders and losses - warships sunk, convoy ships, air strength, and no strength row; told - between whom, where, of
-/// which war, how many battles and raids, how it ended; its course; its battles; each country's losses.
+/// warships sunk (<see cref="CWikiCampaignResult"/>), its battles and the convoy attacks (raids, in the record) counted in
+/// it, its sides, foremost commanders and losses in figures - warships sunk, convoy ships, air strength lost, and no strength
+/// row; told - between whom, where, of which war, how many battles and convoy attacks, how it ended; its course; its battles; each country's losses.
 /// </summary>
 public static class CWikiSeaCampaignPage
 {
@@ -68,7 +68,7 @@ public static class CWikiSeaCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
 		if (c.Raids.Count > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_RAIDS", "Convoy raids"), Value = Plain(CWikiWords.Figure(c.Raids.Count)) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_ATTACKS", "Convoy attacks"), Value = Plain(CWikiWords.Figure(c.Raids.Count)) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
@@ -81,14 +81,15 @@ public static class CWikiSeaCampaignPage
 		bool convoys = total1[1] + total2[1] > 0, air = total1[2] + total2[2] > 0, drowned = total1[3] + total2[3] > 0;
 		List<CWikiRun> LossLines(long[] t)
 		{
-			var lines = new List<string> { w.Counted(t[0], "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) };
+			// In figures, as an encyclopedia's infobox gives its losses: "8 warships sunk", "no warships sunk".
+			var lines = new List<string> { w.CountedFigure(t[0], "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) };
 			if (convoys)
 			{
-				lines.Add(w.Counted(t[1], "WIKI_N_CONVOY_SHIPS_LOST", "convoy ship lost", "convoy ships lost", none: true));
+				lines.Add(w.CountedFigure(t[1], "WIKI_N_CONVOY_SHIPS_LOST", "convoy ship lost", "convoy ships lost", none: true));
 			}
 			if (air)
 			{
-				lines.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(t[2] / 1000))));
+				lines.Add(w.Text("WIKI_N_AIR_STRENGTH_LOST", "$N$ air strength lost", ("N", CWikiWords.Figure(t[2] / 1000))));
 			}
 			List<CWikiRun> runs = Plain(string.Join("\n", lines));
 			if (drowned)
@@ -120,11 +121,12 @@ public static class CWikiSeaCampaignPage
 			("NAME", Bold(c.Display)), ("WHERE", Where(r, c)), ("BETWEEN", between), ("WAR", War(r, c.War)),
 			("DATES", Plain(w.Span(from, to))), ("DATE", Plain(w.Date(from))),
 			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES_AT_SEA", "battle at sea", "battles at sea"))),
-			("RAIDS", Plain(w.Counted(c.Raids.Count, "WIKI_N_CONVOY_RAIDS", "convoy raid", "convoy raids", none: true))),
+			// The verb with the count, "one convoy attack is", "two convoy attacks are", as a warship "was sunk".
+			("RAIDS", Plain(w.Counted(c.Raids.Count, "WIKI_N_CONVOY_ATTACKS_ARE", "convoy attack is", "convoy attacks are", none: true))),
 		};
 		page.Lead.AddRange(going
-			? w.Runs("WIKI_SEA_CAMPAIGN_LEAD_GOING", "The $NAME$ has been fought at sea since $DATE$, $WHERE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$, and $RAIDS$ are counted in it.", values)
-			: w.Runs("WIKI_SEA_CAMPAIGN_LEAD_OVER", "The $NAME$ was fought at sea $DATES$, $WHERE$, $BETWEEN$, part of the $WAR$. It comprised $N$, and $RAIDS$ are counted in it.", values));
+			? w.Runs("WIKI_SEA_CAMPAIGN_LEAD_GOING", "The $NAME$ has been fought at sea since $DATE$, $WHERE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$, and $RAIDS$ counted in it.", values)
+			: w.Runs("WIKI_SEA_CAMPAIGN_LEAD_OVER", "The $NAME$ was fought at sea $DATES$, $WHERE$, $BETWEEN$, part of the $WAR$. It comprised $N$, and $RAIDS$ counted in it.", values));
 		if (!going)
 		{
 			page.Lead.Add(CWikiRun.Plain(" "));
@@ -173,8 +175,8 @@ public static class CWikiSeaCampaignPage
 						w.Text("WIKI_COL_DIVISIONS_LOST_AT_SEA", "Divisions lost at sea") },
 					(t, _) => lost[t], new[] { named.Label(1), named.Label(2) }, shown: (column, exact) => column == 2 ? exact / 1000 : exact),
 				Hint = drowned
-					? w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES_DIVISIONS", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it; divisions gone down with the ships carrying them in its battles. The game keeps no men aboard a ship, so their men are not counted.")
-					: w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it."),
+					? w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES_DIVISIONS", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy attacks counted in it, each attack in the campaign of the nearest of its battles fought in the two months before it; divisions gone down with the ships carrying them in its battles. The game keeps no men aboard a ship, so their men are not counted.")
+					: w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy attacks counted in it, each attack in the campaign of the nearest of its battles fought in the two months before it."),
 			});
 			page.Sections.Add(losses);
 		}
@@ -183,10 +185,10 @@ public static class CWikiSeaCampaignPage
 		return page;
 	}
 
-	/// <summary>The divisions a side lost at sea, as an infobox's line: "two divisions lost at sea", a link to their list where any were.</summary>
+	/// <summary>The divisions a side lost at sea, as an infobox's line: "2 divisions lost at sea", a link to their list where any were.</summary>
 	public static CWikiRun DivisionsLine(CWikiRecord r, long divisions)
 	{
-		string text = r.Words.Counted(divisions, "WIKI_N_DIVISIONS_LOST_AT_SEA", "division lost at sea", "divisions lost at sea", none: true);
+		string text = r.Words.CountedFigure(divisions, "WIKI_N_DIVISIONS_LOST_AT_SEA", "division lost at sea", "divisions lost at sea", none: true);
 		return divisions > 0 ? new CWikiRun(text, new CWikiAddress(EWikiKind.List, "divisions-lost-at-sea")) : CWikiRun.Plain(text);
 	}
 
@@ -203,10 +205,9 @@ public static class CWikiSeaCampaignPage
 		if (o.Kind == EWikiCampaignResult.Sunk)
 		{
 			(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, sides.Side1, sides.Side2, o.Hour);
-			// In mid-sentence, as a battle's lead words its victory: "a victory for the Axis", never "a Victory for the Axis".
+			// In mid-sentence, as a battle's lead words its victory: "a German victory", "an Axis victory".
 			CWikiCamp winner = o.Winner == 1 ? one : other;
-			string victory = winner.NounOnly ? w.Text("WIKI_VICTORY_MID_NOUN", "victory for $NOUN$", ("NOUN", winner.Noun))
-				: w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", winner.Adjective));
+			string victory = w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", winner.Victor));
 			bool first = o.Winner == 1;
 			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_WON", "It ended in $A$ $VICTORY$, $SIDE$ having sunk $X$ for $Y$ of its own.",
 				("A", Plain(w.A(victory))), ("VICTORY", Plain(victory)), ("SIDE", sides.Name(first ? 1 : 2)),

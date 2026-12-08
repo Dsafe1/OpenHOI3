@@ -138,54 +138,34 @@ public static class CWikiBattleGrade
 
 	/// <summary>
 	/// The result line of a battle won: "Decisive German victory", or "German victory" ungraded; for a camp named by a
-	/// faction with no adjective, "Decisive victory for the Allies".
+	/// faction with no adjective, its name in the adjective's place (<see cref="CWikiCamp.Victor"/>), "Decisive Axis victory".
 	/// </summary>
 	public static string Result(CWikiRecord r, int battle, CWikiCamp camp)
 	{
 		CWikiWords w = r.Words;
-		if (camp.NounOnly)
-		{
-			return Of(r, battle) switch
-			{
-				EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_NOUN", "Pyrrhic victory for $NOUN$", ("NOUN", camp.Noun)),
-				EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_NOUN", "Decisive victory for $NOUN$", ("NOUN", camp.Noun)),
-				EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_NOUN", "Close victory for $NOUN$", ("NOUN", camp.Noun)),
-				_ => w.Text("WIKI_VICTORY_NOUN", "Victory for $NOUN$", ("NOUN", camp.Noun)),
-			};
-		}
 		return Of(r, battle) switch
 		{
-			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Adjective)),
-			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE", "Decisive $ADJ$ victory", ("ADJ", camp.Adjective)),
-			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE", "Close $ADJ$ victory", ("ADJ", camp.Adjective)),
-			_ => w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Victor)),
+			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE", "Decisive $ADJ$ victory", ("ADJ", camp.Victor)),
+			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE", "Close $ADJ$ victory", ("ADJ", camp.Victor)),
+			_ => w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", camp.Victor)),
 		};
 	}
 
 	/// <summary>
 	/// The same within a sentence, after its article: "decisive German victory", "Pyrrhic German victory", "German
-	/// victory", "decisive victory for the Allies" - what a lead, the main page, a paper and a namesake's line say a battle
-	/// ended in, the grade the infobox gives.
+	/// victory", "decisive Axis victory" - what a lead, the main page, a paper and a namesake's line say a battle ended in,
+	/// the grade the infobox gives.
 	/// </summary>
 	public static string Phrase(CWikiRecord r, int battle, CWikiCamp camp)
 	{
 		CWikiWords w = r.Words;
-		if (camp.NounOnly)
-		{
-			return Of(r, battle) switch
-			{
-				EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID_NOUN", "Pyrrhic victory for $NOUN$", ("NOUN", camp.Noun)),
-				EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID_NOUN", "decisive victory for $NOUN$", ("NOUN", camp.Noun)),
-				EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID_NOUN", "close victory for $NOUN$", ("NOUN", camp.Noun)),
-				_ => w.Text("WIKI_VICTORY_MID_NOUN", "victory for $NOUN$", ("NOUN", camp.Noun)),
-			};
-		}
 		return Of(r, battle) switch
 		{
-			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Adjective)),
-			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID", "decisive $ADJ$ victory", ("ADJ", camp.Adjective)),
-			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID", "close $ADJ$ victory", ("ADJ", camp.Adjective)),
-			_ => w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Victor)),
+			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID", "decisive $ADJ$ victory", ("ADJ", camp.Victor)),
+			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID", "close $ADJ$ victory", ("ADJ", camp.Victor)),
+			_ => w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", camp.Victor)),
 		};
 	}
 

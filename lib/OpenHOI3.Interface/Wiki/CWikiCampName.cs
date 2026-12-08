@@ -8,8 +8,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// A battle's camp named by one word, as its result and its forces are ("German victory", "the Axis troops"):
 /// <c>docs/mechanics/wiki.md</c>, section 4, *Battle*. One country by its adjective; several, all of one faction at the
 /// hour - by the record, as a war's sides are named (<see cref="CWikiWarSide.FactionAt"/>) - by that faction: its
-/// <c>_ADJ</c> where the game's localisation has one, else its name, a sentence then phrased around it ("victory for the
-/// Allies", <see cref="CWikiCamp.NounOnly"/>), unless a country of the other camp was in it too; else by their adjectives
+/// <c>_ADJ</c> where the game's localisation has one, else its name, a sentence then phrased around it ("troops of the
+/// Allies", <see cref="CWikiCamp.NounOnly"/>) but for a victory, "Allies victory", unless a country of the other camp was in it too; else by their adjectives
 /// each once, "German and Slovak", or the first's "and allied" for three or more (<see cref="CWikiWords.Side"/>).
 /// "Allied" alone would be read as the Allies'.
 /// </summary>

@@ -23,7 +23,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// "Inconclusive".</item>
 /// </list>
 /// A side is named as a battle's camp is (<see cref="CWikiCampName.Pair"/>), at the hour the result was settled, so that a
-/// faction with no adjective reads "Victory for the Allies". A campaign at sea is judged by the warships sunk instead
+/// faction with no adjective reads "Axis victory". A campaign at sea is judged by the warships sunk instead
 /// (<see cref="JudgeAtSea"/>), by the same clear margin.
 /// </summary>
 public static class CWikiCampaignResult
@@ -221,7 +221,7 @@ public static class CWikiCampaignResult
 		if (c.AtSea)
 		{
 			runs.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CAMPAIGN_RESULT_SEA",
-				"Judged by the warships sunk in its battles: of the $N$ sunk, $A$ sank $X$ and $B$ $Y$. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to raids are not counted.",
+				"Judged by the warships sunk in its battles: of the $N$ sunk, $A$ sank $X$ and $B$ $Y$. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to convoy attacks are not counted.",
 				("N", w.CountNone(o.Fought)), ("A", sides.Text(1)), ("X", w.CountNone(o.Gained1)), ("B", sides.Text(2)), ("Y", w.CountNone(o.Gained2)))));
 			return runs;
 		}
@@ -241,8 +241,6 @@ public static class CWikiCampaignResult
 		return runs;
 	}
 
-	/// <summary>A side's victory, ungraded, as a battle's result line words one: "German victory", "Victory for the Allies".</summary>
-	public static string Victory(CWikiWords w, CWikiCamp camp) => camp.NounOnly
-		? w.Text("WIKI_VICTORY_NOUN", "Victory for $NOUN$", ("NOUN", camp.Noun))
-		: w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", camp.Adjective));
+	/// <summary>A side's victory, ungraded, as a battle's result line words one: "German victory", "Axis victory".</summary>
+	public static string Victory(CWikiWords w, CWikiCamp camp) => w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", camp.Victor));
 }

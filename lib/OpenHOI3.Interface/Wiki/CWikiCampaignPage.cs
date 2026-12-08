@@ -145,7 +145,7 @@ public static class CWikiCampaignPage
 			}
 			if (ships1 + ships2 > 0)
 			{
-				runs.Add(CWikiRun.Plain("\n" + w.Counted(ships, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true)));
+				runs.Add(CWikiRun.Plain("\n" + w.CountedFigure(ships, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true)));
 			}
 			return runs;
 		}
