@@ -160,6 +160,7 @@ public sealed partial class CWikiVideoExport : Node
 			return false;
 		}
 		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
+		video.Raster = raster;
 		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
 		var chains = new CWikiVideoChains(edges);
 		// Through the surface, every change of hands swept by its taker's colour (video.md, section 4, Borders that move):
@@ -210,6 +211,9 @@ public sealed partial class CWikiVideoExport : Node
 		var fronts = new CWikiVideoFronts(edges, chains) { CountryBorders = Surface is null };
 		var overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture, Bold = true };
 		var titles = new CWikiVideoTitles { Credit = video.Credit, Bands = video.Bands };
+		// The armies' men lettered onto the land, under the lines and the counters (video.md, section 4, Lettered).
+		var letters = new CWikiVideoLetterInk();
+		picture.Canvas.AddChild(letters);
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
 		picture.Canvas.AddChild(titles);
@@ -309,6 +313,7 @@ public sealed partial class CWikiVideoExport : Node
 					sweepMs += shown.SweepMilliseconds;
 					sweepFrames++;
 				}
+				letters.Show(frame.Letters, picture.Visible, size);
 				fronts.Show(frame.Moment, picture.Visible, size, frame.Sweep);
 				overlay.CounterHeight = video.CounterHeight;
 				overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);

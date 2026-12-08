@@ -26,7 +26,7 @@ using OpenHOI3.Sim;
 internal static class CVideoCheck
 {
 	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] " +
-		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [zoom=100]";
+		"[shading=factions|political|mixed] [overlay=numbers|counters|counters-and-numbers|nothing] [frames=FOLDER] [sweeps=1] [zoom=100]";
 
 	public static int Run(string[] args)
 	{
@@ -98,7 +98,8 @@ internal static class CVideoCheck
 		Console.WriteLine($"view {view}, {video.Frames} frames, made in {clock.ElapsedMilliseconds} ms, shading {CWikiVideoPlan.NameOf(shading)}, " +
 			$"overlay {CWikiVideoPlan.NameOf(overlay)}; sides: {string.Join(", ", video.Scene.Sides.Select((s, i) => $"{i + 1} {s.Label}"))}; " +
 			$"legend: {string.Join(", ", video.Legend.Select(l => l.Label))}");
-		if (overlay == EWikiVideoOverlay.Counters)
+		bool counted = overlay is EWikiVideoOverlay.Counters or EWikiVideoOverlay.CountersAndNumbers;
+		if (counted)
 		{
 			Motion(video, map);
 		}
@@ -141,7 +142,7 @@ internal static class CVideoCheck
 				Console.WriteLine($"  {when}: caption \"{frame.Caption}\"");
 			}
 			lastCaption = frame.Caption;
-			if (overlay == EWikiVideoOverlay.Counters)
+			if (counted)
 			{
 				steps.Frame(frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items));
 			}
@@ -151,9 +152,13 @@ internal static class CVideoCheck
 				var labels = frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapLabel>>().SelectMany(l => l.Items);
 				string sides = string.Join(" ", borders.Sides.Values.GroupBy(s => s).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
 				var counters = frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items).ToList();
+				// The letters as a frame has them: the figure, its middle in the view's texels, its angle and capitals' height, faded so far.
+				string lettered = string.Join(" ", frame.Letters.Select(l =>
+					$"{l.Text}@{l.X:0},{l.Y:0}/{l.Angle:0}°/{l.Height:0.#}{(l.Alpha < 1 ? $"/a{l.Alpha:0.##}" : "")}"));
 				string over = overlay switch
 				{
 					EWikiVideoOverlay.Numbers => $"armies {string.Join(" ", labels.Select(l => $"{l.Text}@{l.At.X},{l.At.Y}"))}",
+					EWikiVideoOverlay.CountersAndNumbers => $"{counters.Count} counters; lettered {lettered}",
 					EWikiVideoOverlay.Counters => $"{counters.Count} counters ({counters.Count(c => c.Between is not null)} on their way), by size mark {string.Join(" ", counters.GroupBy(c => c.Size).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"))}, " +
 						$"the first {string.Join(" ", counters.Take(6).Select(c => $"{c.Type}/{c.Size}@{c.At.Province}"))}",
 					_ => "nothing over the land",
@@ -169,7 +174,7 @@ internal static class CVideoCheck
 		}
 		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms" +
 			(sweeps is null ? "" : $"; sweeps under way in {sweptFrames} of them, at most {mostUnderWay} at once"));
-		if (overlay == EWikiVideoOverlay.Counters)
+		if (counted)
 		{
 			Console.WriteLine(steps.Told());
 		}

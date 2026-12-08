@@ -242,6 +242,7 @@ public sealed class CWikiVideoDialog
 	private string OverlayName(EWikiVideoOverlay overlay) => overlay switch
 	{
 		EWikiVideoOverlay.Counters => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS", "Counters"),
+		EWikiVideoOverlay.CountersAndNumbers => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS_AND_NUMBERS", "Counters and numbers"),
 		EWikiVideoOverlay.Nothing => _w.Text("WIKI_VIDEO_OVERLAY_NOTHING", "Nothing"),
 		_ => _w.Text("WIKI_VIDEO_OVERLAY_NUMBERS", "Numbers"),
 	};
@@ -249,6 +250,8 @@ public sealed class CWikiVideoDialog
 	private string OverlayTip(EWikiVideoOverlay overlay) => overlay switch
 	{
 		EWikiVideoOverlay.Counters => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS_TIP", "A counter where each side's divisions stand in a province, its size mark by how many there are."),
+		EWikiVideoOverlay.CountersAndNumbers => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS_AND_NUMBERS_TIP",
+			"The counters, and under them each army's men lettered large onto the land it holds, as an atlas names a country."),
 		EWikiVideoOverlay.Nothing => _w.Text("WIKI_VIDEO_OVERLAY_NOTHING_TIP", "The land, its borders and the front alone, with the date, the caption and the legend."),
 		_ => _w.Text("WIKI_VIDEO_OVERLAY_NUMBERS_TIP", "Each army's men written large over its land."),
 	};
@@ -827,7 +830,7 @@ public sealed class CWikiVideoDialog
 	/// A step of <c>--wikitry=</c>'s <c>video</c> (<see cref="CWikiWindow"/>): with nothing, the dialog opened for the page
 	/// shown; <c>region=europe</c>, <c>from=1940-05-10</c>, <c>to=1940-06-25</c>, <c>speed=4</c>, <c>format=webm</c> (or
 	/// <c>mp4</c>, <c>png</c>), <c>shading=factions</c> (or <c>mixed</c>, <c>political</c>), <c>overlay=numbers</c> (or
-	/// <c>counters</c>, <c>nothing</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
+	/// <c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
 	/// days, <c>export</c> Save, <c>cancel</c> Cancel, and <c>snap=PATH</c> saves a picture of the screen - the only two the
 	/// Wiki's steps play while a video is being made.
 	/// </summary>

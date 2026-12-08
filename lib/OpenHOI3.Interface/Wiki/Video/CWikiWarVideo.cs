@@ -281,6 +281,7 @@ public sealed class CWikiWarVideo
 		return new CWikiVideoFrame(end, _w.Date(end), moment, shown?.Text ?? "", shown is null ? "" : _w.Date(shown.Hour))
 		{
 			Sweep = sweep,
+			Letters = Overlay == EWikiVideoOverlay.CountersAndNumbers ? Letters() : Array.Empty<CWikiVideoLettering>(),
 		};
 	}
 
@@ -352,6 +353,7 @@ public sealed class CWikiWarVideo
 				moment.Layers.Add(Labels());
 				break;
 			case EWikiVideoOverlay.Counters:
+			case EWikiVideoOverlay.CountersAndNumbers:
 				moment.Layers.Add(Counters(Exact));
 				break;
 		}
@@ -536,6 +538,85 @@ public sealed class CWikiWarVideo
 	/// </summary>
 	private CWikiMapItems<CWikiMapLabel> Labels()
 	{
+		(int[] side, int[] stretch, _, List<CWikiVideoArmy> armies) = Grouped();
+		int count = _holder.Length;
+		Armies = armies;
+		var labels = new CWikiMapItems<CWikiMapLabel>();
+		labels.Items.AddRange(_placer.Place(armies, (x, y) =>
+		{
+			int id = _map.ProvinceAt(x, y);
+			return id > 0 && id < count ? stretch[id] : 0;
+		}, (x, y) =>
+		{
+			// The sea 0, a side's land its camp, land of none -1.
+			int id = _map.ProvinceAt(x, y);
+			return id <= 0 || id >= count || _map.IsSea(id) ? 0 : side[id] != 0 ? side[id] : -1;
+		}));
+		return labels;
+	}
+
+	private CWikiVideoLetters? _letters;
+
+	/// <summary>
+	/// The view cut from the province raster, for the letters (<see cref="Letters"/>); made the first time it is needed
+	/// where none is given - the export gives the one its lines are worked out on.
+	/// </summary>
+	public CWikiMapRaster? Raster { get; set; }
+
+	/// <summary>
+	/// The armies' men lettered onto their land (<see cref="EWikiVideoOverlay.CountersAndNumbers"/>; <see cref="CWikiVideoLetters"/>):
+	/// the same armies as the figures, each the land in view of its stretch facing its enemy - its side's own land nearest
+	/// that front - inked in a darker shade of the colour most of that land is shaded in.
+	/// </summary>
+	private List<CWikiVideoLettering> Letters()
+	{
+		(int[] side, int[] stretch, int[] facing, List<CWikiVideoArmy> armies) = Grouped();
+		Armies = armies;
+		var index = new Dictionary<(int Side, int Stretch, int Enemy), int>();
+		var provinces = new List<List<int>>();
+		var holders = new List<Dictionary<string, int>>();
+		foreach (CWikiVideoArmy army in armies)
+		{
+			index[(army.Side, army.Stretches.First(), army.Enemy)] = provinces.Count;
+			provinces.Add(new List<int>());
+			holders.Add(new Dictionary<string, int>(StringComparer.Ordinal));
+		}
+		foreach (int id in _inView)
+		{
+			// Land being swept is neither side's yet as it is drawn: its colour turns as the takers march in, before the record
+			// hands it over, so a line on it would stand over the taker's colour.
+			if (_sweeps?.Of(id) is not null)
+			{
+				continue;
+			}
+			if (id > 0 && id < _holder.Length && side[id] != 0 && index.TryGetValue((side[id], stretch[id], facing[id]), out int k))
+			{
+				provinces[k].Add(id);
+				holders[k][_holder[id]] = holders[k].GetValueOrDefault(_holder[id]) + 1;
+			}
+		}
+		var groups = new List<CWikiVideoLetterGroup>();
+		for (int k = 0; k < armies.Count; k++)
+		{
+			// The colour most of its land is shaded in: its side's in the factions' shading, else its holder's own.
+			string most = holders[k].OrderByDescending(h => h.Value).ThenBy(h => h.Key, StringComparer.Ordinal).Select(h => h.Key).FirstOrDefault() ?? "";
+			(byte R, byte G, byte B) colour = Mode == EWikiMapMode.Factions ? _sides.Colour(_sides.SideOf(most))
+				: Scene.Countries.TryGetValue(most, out CWikiMapShade own) ? (own.R, own.G, own.B) : CWikiMapColouring.Unheld;
+			groups.Add(new CWikiVideoLetterGroup(armies[k].Side, armies[k].Enemy, armies[k].Men, provinces[k], colour));
+		}
+		CWikiMapView view = Scene.View;
+		_letters ??= new CWikiVideoLetters(Raster ??= CWikiMapRaster.Of(_map.ProvinceAt, view),
+			CWikiVideoLetters.GlideOf(DaysPerSecond, Fps), CWikiVideoLetters.FadeOf(Fps), _w,
+			(tx, ty) => _placer.Clear(view.X + tx, view.Y + view.Height - ty));
+		return _letters.Next(groups);
+	}
+
+	/// <summary>
+	/// The armies of the hour walked to: each province's camp, the stretch of its camp's land it is in and the enemy whose
+	/// front is nearest it there; and the groups large enough to be written whose middle is in view, the largest first.
+	/// </summary>
+	private (int[] Side, int[] Stretch, int[] Facing, List<CWikiVideoArmy> Armies) Grouped()
+	{
 		int count = _holder.Length;
 		// A province's camp: its holder's side, or for the others at war - who may be one another's enemies - its holder alone.
 		var side = new int[count];
@@ -633,19 +714,7 @@ public sealed class CWikiWarVideo
 				armies.Add(new CWikiVideoArmy(s, enemy, men, x, y, new HashSet<int> { at }));
 			}
 		}
-		Armies = armies;
-		var labels = new CWikiMapItems<CWikiMapLabel>();
-		labels.Items.AddRange(_placer.Place(armies, (x, y) =>
-		{
-			int id = _map.ProvinceAt(x, y);
-			return id > 0 && id < count ? stretch[id] : 0;
-		}, (x, y) =>
-		{
-			// The sea 0, a side's land its camp, land of none -1.
-			int id = _map.ProvinceAt(x, y);
-			return id <= 0 || id >= count || _map.IsSea(id) ? 0 : side[id] != 0 ? side[id] : -1;
-		}));
-		return labels;
+		return (side, stretch, facing, armies);
 	}
 
 	private readonly Dictionary<string, int> _camps = new(StringComparer.Ordinal);

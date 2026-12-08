@@ -88,15 +88,22 @@ public sealed class CWikiVideoPlan
 	public EWikiVideoOverlay Overlay { get; set; } = EWikiVideoOverlay.Numbers;
 
 	/// <summary>The overlays a video is offered with, in the dialog's order, the default first.</summary>
-	public static readonly IReadOnlyList<EWikiVideoOverlay> Overlays = new[] { EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.Nothing };
+	public static readonly IReadOnlyList<EWikiVideoOverlay> Overlays = new[]
+	{
+		EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.CountersAndNumbers, EWikiVideoOverlay.Nothing,
+	};
 
 	/// <summary>A shading by its name as a switch or a command gives it - <c>mixed</c>, <c>political</c>, <c>factions</c>, case aside; null for none.</summary>
 	public static EWikiMapMode? ShadingNamed(string name) =>
 		CWikiMapColouring.Offered.Cast<EWikiMapMode?>().FirstOrDefault(m => string.Equals(m.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-	/// <summary>An overlay by its name - <c>numbers</c>, <c>counters</c>, <c>nothing</c>, case aside; null for none.</summary>
+	/// <summary>
+	/// An overlay by its name - <c>numbers</c>, <c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>, case aside, the
+	/// last also without its hyphens; null for none.
+	/// </summary>
 	public static EWikiVideoOverlay? OverlayNamed(string name) =>
-		Overlays.Cast<EWikiVideoOverlay?>().FirstOrDefault(o => string.Equals(o.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+		Overlays.Cast<EWikiVideoOverlay?>().FirstOrDefault(o => string.Equals(NameOf(o!.Value), name.Trim(), StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(o.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>
 	/// A switch's days or frames a second (<c>--video-speed=</c>, <c>--video-fps=</c>): <paramref name="fallback"/> where none
@@ -111,8 +118,9 @@ public sealed class CWikiVideoPlan
 	/// <summary>A shading's name as a switch or a command writes it: <c>factions</c>.</summary>
 	public static string NameOf(EWikiMapMode shading) => shading.ToString().ToLowerInvariant();
 
-	/// <summary>An overlay's name as a switch or a command writes it: <c>numbers</c>.</summary>
-	public static string NameOf(EWikiVideoOverlay overlay) => overlay.ToString().ToLowerInvariant();
+	/// <summary>An overlay's name as a switch or a command writes it: <c>numbers</c>, <c>counters-and-numbers</c>.</summary>
+	public static string NameOf(EWikiVideoOverlay overlay) =>
+		overlay == EWikiVideoOverlay.CountersAndNumbers ? "counters-and-numbers" : overlay.ToString().ToLowerInvariant();
 
 	/// <summary>
 	/// A campaign's or a war's own days and speed, as the page fills them, for the dialog's button that puts them back; null

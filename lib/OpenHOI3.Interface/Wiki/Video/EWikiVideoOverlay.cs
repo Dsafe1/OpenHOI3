@@ -19,4 +19,11 @@ public enum EWikiVideoOverlay
 
 	/// <summary>Nothing over the land: its colours, the borders and the front alone.</summary>
 	Nothing,
+
+	/// <summary>
+	/// The counters as <see cref="Counters"/> draws them, and under them, under the front, each army's men lettered large onto
+	/// the land it holds, as an atlas names a country - along the land's length, as large as it holds, in a darker shade of
+	/// its colour, the terrain showing through (<see cref="CWikiVideoLetters"/>).
+	/// </summary>
+	CountersAndNumbers,
 }

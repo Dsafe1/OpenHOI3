@@ -256,6 +256,25 @@ public sealed class CWikiVideoLabels
 		Math.Abs(a.X - b.X) < (a.W + b.W) / 2 && Math.Abs(a.Y - b.Y) < (a.H + b.H) / 2;
 
 	/// <summary>
+	/// Whether a point, in map pixels with y counting north, is clear of what the figures are kept off: in the room a
+	/// figure's middle has - off the view's edges, the top's band and a letterboxed film's bands - and off the legend's and
+	/// the credit's corners. The armies' men lettered onto their land are kept off the same (<see cref="CWikiVideoLetters"/>).
+	/// </summary>
+	public bool Clear(double x, double y)
+	{
+		(double xLo, double xHi, double yLo, double yHi) = Room(0, 0);
+		if (x < xLo || x > xHi || y < yLo || y > yHi)
+		{
+			return false;
+		}
+		if (_legend.W > 0 && Overlap(_legend, (x, y, 0, 0)))
+		{
+			return false;
+		}
+		return !(Credited() is { W: > 0 } credit && Overlap(credit, (x, y, 0, 0)));
+	}
+
+	/// <summary>
 	/// The room a label's middle has: off the view's edges, below the top's band where the date and the caption are, and on
 	/// the map between a letterboxed film's bands, a hundredth of the view clear of each.
 	/// </summary>

@@ -3676,7 +3676,7 @@ public partial class CSession : Node
 	/// <c>--video-fps=30</c> the film's frames a second (1 to 120; as many as the days, a frame a day) - either out of
 	/// bounds refused with 1 - <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
 	/// how the land is coloured (<c>mixed</c>, <c>political</c>), <c>--video-overlay=numbers</c> what is drawn over it
-	/// (<c>counters</c>, <c>nothing</c>) - a name of neither refused with 1 - and <c>--video-ffmpeg=</c>
+	/// (<c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) - a name of none refused with 1 - and <c>--video-ffmpeg=</c>
 	/// the ffmpeg an MP4 is made by (docs/mechanics/video.md), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits - with 3 and no picture where the
 	/// Wiki's steps or a video of its own still hold the game after five minutes.
@@ -4410,7 +4410,7 @@ public partial class CSession : Node
 		}
 		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.OverlayNamed(overlayName) is not { } overlay)
 		{
-			GD.PrintErr($"--video-overlay={overlayName}: no such overlay - numbers, counters or nothing");
+			GD.PrintErr($"--video-overlay={overlayName}: no such overlay - numbers, counters, counters-and-numbers or nothing");
 			return false;
 		}
 		// The war's days a second and the film's frames a second, apart: a frame a day where they are the same.

@@ -105,7 +105,7 @@ public static class CWikiCommands
 					"How the land is coloured: factions, political or mixed, as the Wiki's map modes. Left out, as the video's dialog sets it.",
 					CWikiMapColouring.Offered.Select(mode => CWikiVideoPlan.NameOf(mode)).ToArray()),
 				new CWikiCommandParameter("overlay", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_OVERLAY",
-					"What is drawn over the land: numbers, each army's men; counters, the divisions where they stand; or nothing. Left out, as the video's dialog sets it.",
+					"What is drawn over the land: numbers, each army's men; counters, the divisions where they stand; counters-and-numbers, the counters with each army's men lettered onto its land under them; or nothing. Left out, as the video's dialog sets it.",
 					CWikiVideoPlan.Overlays.Select(overlay => CWikiVideoPlan.NameOf(overlay)).ToArray()),
 			},
 			Prefix + "video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&fps=30&format=webm"),

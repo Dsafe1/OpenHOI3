@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenHOI3.Interface.Wiki.Maps;
 
 namespace OpenHOI3.Interface.Wiki.Video;
@@ -15,4 +16,10 @@ public sealed record CWikiVideoFrame(long Hour, string Date, CWikiMapMoment Mome
 	/// Where it is not null, <see cref="Moment"/> holds each sweeping province's holder before its sweep.
 	/// </summary>
 	public CWikiVideoSweepFrame? Sweep { get; init; }
+
+	/// <summary>
+	/// The armies' men lettered onto their land, drawn over the land and under the lines and the counters
+	/// (<see cref="EWikiVideoOverlay.CountersAndNumbers"/>); none for the other overlays.
+	/// </summary>
+	public IReadOnlyList<CWikiVideoLettering> Letters { get; init; } = System.Array.Empty<CWikiVideoLettering>();
 }
