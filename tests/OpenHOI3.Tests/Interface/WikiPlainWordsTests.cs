@@ -53,6 +53,11 @@ public class WikiPlainWordsTests
 		Assert.Equal("German and Polish", w.Side(new[] { "German", "Polish" }));
 		Assert.Equal("German and allied", w.Side(new[] { "German", "Polish", "Slovak" }));
 		Assert.Equal("German, Polish and Slovak", w.And(new[] { "German", "Polish", "Slovak" }));
+		// Counts: words from zero to nine, figures from 10, as an encyclopedia writes them; an infobox's in figures throughout.
+		Assert.Equal(new[] { "no", "nine", "10", "1,204" }, new long[] { 0, 9, 10, 1204 }.Select(w.Count));
+		Assert.Equal(("nine battles", "10 battles"), (w.Counted(9, "WIKI_N_BATTLES", "battle", "battles"), w.Counted(10, "WIKI_N_BATTLES", "battle", "battles")));
+		Assert.Equal(new[] { "no warships sunk", "1 warship sunk", "8 warships sunk", "1,204 warships sunk" },
+			new long[] { 0, 1, 8, 1204 }.Select(n => w.CountedFigure(n, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true)));
 		// Ordinals: words to ten, then figures with their thousands marked.
 		Assert.Equal("Third", w.Ordinal(3));
 		Assert.Equal(new[] { "1st", "2nd", "3rd", "11th", "12th", "13th", "22nd", "111th", "1,339th" },

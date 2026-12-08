@@ -339,6 +339,12 @@ public class WikiSeaCampaignTests
 		Assert.DoesNotContain(page.Infobox, row => row.Label == "Strength");
 		Assert.Contains("was fought at sea", Says(page.Lead));
 		Assert.EndsWith("It ended in an Italian victory, Italy having sunk three warships for none of its own.", Says(page.Lead));
+		// Its losses in the infobox in figures, as an encyclopedia's infobox gives them.
+		int band = page.Infobox.FindIndex(row => row.Band && row.Label == "Losses");
+		Assert.Equal(("no warships sunk\nno convoy ships lost", "3 warships sunk\n3 convoy ships lost"), (Says(page.Infobox[band + 1].Left!), Says(page.Infobox[band + 1].Right!)));
+		// And the convoy attacks counted in it, so called in its infobox and its lead.
+		Assert.Equal("1", Says(page.Infobox.Single(row => row.Label == "Convoy attacks").Value!));
+		Assert.Contains("It comprised three battles at sea, and one convoy attack is counted in it.", Says(page.Lead));
 	}
 
 	[Fact]
@@ -361,7 +367,8 @@ public class WikiSeaCampaignTests
 		CWikiPage page = wiki.Page(sunk, new CWikiAddress(EWikiKind.Campaign, island.Id.ToString()))!;
 		int band = page.Infobox.FindIndex(row => row.Band && row.Label == "Casualties and losses");
 		Assert.Equal("0 men\nno warships sunk", Says(page.Infobox[band + 1].Left!));
-		Assert.Equal("0 men\none warship sunk", Says(page.Infobox[band + 1].Right!));
+		// In figures, as an infobox gives them: "1 warship sunk", not "one".
+		Assert.Equal("0 men\n1 warship sunk", Says(page.Infobox[band + 1].Right!));
 	}
 
 	[Fact]
@@ -376,7 +383,7 @@ public class WikiSeaCampaignTests
 		var plain = new CWikiCampaignSides(r, italy, "ITA", greece, "GRE", hour);
 		Assert.Equal(("Italy's side", "Italy and allies", "Italy and allies"), (plain.Text(1), plain.Label(1), plain.Noun(1)));
 		Assert.Equal(("Greece", "Greece", "Greece"), (plain.Text(2), plain.Label(2), plain.Noun(2)));
-		// Both in the Axis: "Axis", as the Result names the winner "Victory for the Axis".
+		// Both in the Axis: "Axis", as the Result names the winner "Axis victory".
 		state.Country(new CCountryTag("ITA"))!.Faction = "axis";
 		state.Country(new CCountryTag("FRA"))!.Faction = "axis";
 		var axis = new CWikiCampaignSides(r, italy, "ITA", greece, "GRE", hour);

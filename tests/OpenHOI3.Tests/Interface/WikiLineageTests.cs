@@ -330,7 +330,7 @@ public class WikiLineageTests
 		Game g = Poland();
 		// No page of its own: its pocket's lead tells it, last.
 		CWikiPage pocket = g.Page(EWikiKind.Pocket, "1");
-		Assert.EndsWith(" The siege of Warszawa, worth ten victory points, lasted 45 days, as long as the pocket.", Says(pocket.Lead));
+		Assert.EndsWith(" The siege of Warszawa, worth 10 victory points, lasted 45 days, as long as the pocket.", Says(pocket.Lead));
 		Assert.DoesNotContain(pocket.Hatnotes, h => Says(h).Contains("siege", StringComparison.Ordinal));
 		// The province and the list of the longest point to the pocket.
 		var pocketAddress = new CWikiAddress(EWikiKind.Pocket, "1");

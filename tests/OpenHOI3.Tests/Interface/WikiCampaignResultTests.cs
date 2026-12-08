@@ -162,7 +162,7 @@ public class WikiCampaignResultTests
 		world.Battle(3, 25, "POL", "GER", taken: true);
 		(string text, string? hint) = Result(world.Read(60))!.Value;
 		Assert.Equal("German victory", text);
-		Assert.Equal("Judged by the ground: of the ten provinces its battles were fought in, Germany took three and Poland none between its opening and"
+		Assert.Equal("Judged by the ground: of the 10 provinces its battles were fought in, Germany took three and Poland none between its opening and"
 			+ " two days after its last battle ended. A side wins where it took more than the other by a quarter of them, and by two at least; else the campaign is"
 			+ " inconclusive.", hint);
 		// A quarter of ten is two and a half: two provinces more is not enough, three are.
@@ -195,7 +195,8 @@ public class WikiCampaignResultTests
 				world.Row("province_controller", Day(0, 1), 2 + i, world.Of("POL"), world.Of("GER"));
 			}
 		}
-		Assert.Equal("Victory for the Allies", Result(world.Read(60))!.Value.Text);
+		// Its name where an adjective stands, as an encyclopedia words a victory: never "Victory for the Allies".
+		Assert.Equal("Allies victory", Result(world.Read(60))!.Value.Text);
 	}
 
 	[Fact]
@@ -211,7 +212,7 @@ public class WikiCampaignResultTests
 		world.Row("war_ended", Day(20, 13), 1, (int)ESettlement.Peace, world.Of("POL"), world.Of("GER"));
 		(string text, string? hint) = Result(world.Read(60))!.Value;
 		Assert.Equal("German victory", text);
-		Assert.StartsWith("Judged by the ground: of the ten provinces its battles were fought in, Germany took three and Poland none between its opening and the war's end.", hint);
+		Assert.StartsWith("Judged by the ground: of the 10 provinces its battles were fought in, Germany took three and Poland none between its opening and the war's end.", hint);
 	}
 
 	[Fact]

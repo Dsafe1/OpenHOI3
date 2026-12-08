@@ -250,14 +250,15 @@ public class WikiFrontTests
 	}
 
 	[Fact]
-	public void A_camp_of_a_faction_with_no_adjective_is_told_around_its_name_never_as_an_adjective()
+	public void A_camp_of_a_faction_with_no_adjective_is_told_around_its_name_and_its_victory_by_its_name()
 	{
-		// The Axis with no _ADJ, as in the game's own files: "victory for the Axis", never "Axis victory" or "Axis troops".
+		// The Axis with no _ADJ, as in the game's own files: "troops of the Axis", never "Axis troops"; but a victory takes
+		// its name where an adjective stands, as an encyclopedia words one - "Axis victory", never "victory for the Axis".
 		(string result, string lead, string background, string featured) = Told(slovaks: true, slovakFaction: "axis");
-		Assert.Equal("Decisive victory for the Axis", result);
-		Assert.EndsWith("It ended in a decisive victory for the Axis.", lead);
+		Assert.Equal("Decisive Axis victory", result);
+		Assert.EndsWith("It ended in a decisive Axis victory.", lead);
 		Assert.EndsWith("The attack by the Axis opened with 6,000 troops; 3,000 troops of Poland held the ground.", background);
-		Assert.EndsWith("and it ended in a decisive victory for the Axis.", featured);
+		Assert.EndsWith("and it ended in a decisive Axis victory.", featured);
 
 		(CGameState state, CWiki wiki) = Mlawa(germanLost: 2_000, slovaks: true, slovakFaction: "axis");
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!;
@@ -271,7 +272,7 @@ public class WikiFrontTests
 		var issue = new CWikiPaperIssue("POL", CWikiPaperIssue.Covering((int)(state.TotalHours / CGameState.HoursPerDay)));
 		var writer = new CWikiPaperWriter(r, new CWikiPaperSlant(r, "POL"), issue);
 		CWikiPaperStory story = CWikiPaperDesk.Gather(r, 0, state.TotalHours + 1).Single(s => s.Kind == EWikiPaperStory.Battle);
-		Assert.Matches("^(The forces of the Axis won the Battle of Mlawa\\.|The Battle of Mlawa ended in a decisive victory for the Axis\\.)$", Says(writer.Brief(story)));
+		Assert.Matches("^(The forces of the Axis won the Battle of Mlawa\\.|The Battle of Mlawa ended in a decisive Axis victory\\.)$", Says(writer.Brief(story)));
 	}
 
 	[Fact]
