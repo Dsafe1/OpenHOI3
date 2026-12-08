@@ -381,9 +381,11 @@ public sealed class WikiVideoTests : IDisposable
 		Assert.Empty(counted.SelectMany(frame => frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapLabel>>()));
 		// The 1st, at peace and in no faction: neither division is counted, as neither army's men are.
 		Assert.Empty(Counters(counted[0]));
-		// The 3rd: the German division in Soldau and the Polish one in Mlawa, a division's counter each, in the others' amber.
+		// The 3rd: the German division in Soldau and the Polish one on its way from Mlawa to Ciechanow, where it arrives on the
+		// 4th - the record keeps no setting out, so it is estimated as its arrival in Mlawa, the 1st, as that is less than four
+		// days before - a division's counter each, in the others' amber; the one standing first.
 		(byte ar, byte ag, byte ab) = CWikiVideoSides.OthersColour;
-		Assert.Equal(new[] { (1, 1), (2, 1) }, Counters(counted[2]).Select(c => (c.At.Province, c.Size)));
+		Assert.Equal(new[] { (2, 1, false), (1, 1, true) }, Counters(counted[2]).Select(c => (c.At.Province, c.Size, c.Between is not null)));
 		Assert.All(Counters(counted[2]), c => Assert.Equal(CWikiMapShade.Colour(ar, ag, ab), c.Shade));
 		Assert.All(Counters(counted[2]), c => Assert.Equal("", c.Label));
 		// The 5th: the Polish division moved to Ciechanow on the 4th.
@@ -391,7 +393,7 @@ public sealed class WikiVideoTests : IDisposable
 
 		// In the political shading each in its owner's colour.
 		(CWikiWarVideo political, List<CWikiVideoFrame> owned) = WalkIn(Record(map), map, EWikiMapMode.Political, EWikiVideoOverlay.Counters);
-		Assert.Equal(new[] { political.Scene.Countries["POL"], political.Scene.Countries["GER"] }, Counters(owned[2]).Select(c => c.Shade));
+		Assert.Equal(new[] { political.Scene.Countries["GER"], political.Scene.Countries["POL"] }, Counters(owned[2]).Select(c => c.Shade));
 	}
 
 	[Fact]
