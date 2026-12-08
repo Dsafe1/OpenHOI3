@@ -723,6 +723,14 @@ history: `git show 257ed568:CLAUDE.md`.
   mixed fading a side's land less than a neutral's; the counters one a side's divisions in a province, in its side's or
   its owner's colour, sized by fives. The defaults are the video as it was, to the byte on BlackICE's 1952 save -
   `video.md`, sections 1, 4, 6, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
+- A land unit setting out, 2026-12-08 (`unit_set_out`; `CPlaythrough`, `CPlaythroughOpenHour.Headings`): the record
+  keeps the hour a land unit's heading - its path's first province, 0 for none - changes in an hour it arrived nowhere:
+  set out, turned or stopped; an arrival stays `unit_moved`'s alone, and a march going straight on from it is no row.
+  So a map video can move a division's counter over the hours it marched, where `unit_moved` gave only the hour it
+  arrived; a record from before has none. The open hour keeps each heading a command changed since the last look in a
+  list of its own (`headings`), the `units` entries' six words left as older engines read them; a save without it takes
+  the loaded game's paths. Some 8% of `unit_moved`'s rows: 4,615 against 56,509 in the base game's last four months of
+  1939, 22 kB - `playthrough.md`, sections 2, 3, 5 and 8; `savecheck.md`, `reload` and the record's checks
 
 ## The diary
 

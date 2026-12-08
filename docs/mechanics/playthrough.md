@@ -73,6 +73,17 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   of the 77 ms an hour of BlackICE's 1940 (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
   **Trade is kept** after measuring it first: two thirds of the rows - 6,929 of 10,088 on BlackICE to 1941 - but some
   46 kB of an 85 MB save; a page shows it as one sentence (`wiki.md`, section 4, *Country*).
+- **A land unit setting out** (`unit_set_out`, 2026-12-08), at the same look: where its **heading** - the first province
+  of its path (`CUnit.Path`, the one it is marching into), 0 for none - is other than the hour before's **in an hour it
+  is in the province it was in**, a row with the heading: set out, turned, or stopped (0). Where it is in another
+  province, `unit_moved` tells the arrival and nothing here does: a march that goes straight on from an arrival sets out
+  at that arrival. A unit made, or in service as the record begins, with a heading is told setting out then, as made, as
+  `unit_mission` tells an order. An air unit's and a fleet's are not kept: their orders are `unit_mission`'s. So a map
+  video draws a division's move between two provinces over the hours it marched - from its set-out, or from its last
+  arrival - where `unit_moved` alone gives only the hour it arrived; a record from before has none, and the video
+  estimates. A heading changed in the province it was already marching to keeps its progress (`CMovement`) and is no
+  row: the heading is the same. The heading is a look of the game's, so a save keeps the last look's where a command
+  changed it since (section 5).
 - **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country - from 2026-12-04) and
   every country (ministers, laws, technology levels, faction, overlord, and its capital - from 2026-12-04). A capital is
   moved by the `capital` effect, by a country losing its own (`CActingCapital`, which declares another) and by a release
@@ -304,7 +315,7 @@ stockpile's goods are whole units.
 | `unit_removed` | `*unit *$owner province reason *leader` | reason: `EUnitRemoval`; the leader it had |
 | `unit_renamed` | `*unit $name` | |
 | `unit_owner` | `*unit *$from *$to` | |
-| `unit_moved` | `*unit province` | each hour it is in another province |
+| `unit_moved` | `*unit province` | each hour it is in another province: the hour it arrived; when a land unit set out is `unit_set_out`'s (below) |
 | `unit_parent` | `*unit *from *to` | its headquarters |
 | `unit_leader` | `*unit *from *to` | leaders by id |
 | `brigade_created` | `*brigade *unit *$owner $type $name` | brigades, ships, air wings |
@@ -364,6 +375,7 @@ stockpile's goods are whole units.
 | `peace` | `*war *$actor *$recipient provinces` | a peace accepted: who offered it, who accepted it, and the provinces that changed owner by it (`province_owner`, that hour, how Peace). From 2026-12-04 |
 | `exile` | `*$country entered` | a government gone into exile (1) or come home (0). From 2026-12-04 |
 | `battle_ship` | `*battle *ship *unit *$owner side fate strength_start strength_end organisation_start organisation_end strength_taken organisation_taken` | a ship in a battle at sea (section 2, *each ship in a battle at sea*): its fleet as last settled, its owner and side (1 attacker, 2 defender) as first settled; fate `EShipFate` - 0 there at the end, 1 gone with its fleet before the end, 2 sunk, 3 gone from its fleet afloat; its strength and organisation before its first settling and after its last, in thousandths; what the battle's settling took off it, summed. Written as its fleet leaves the battle, by ship, and at the battle's end for the rest, by ship. A ship whose fleet leaves and comes back has two rows. From 2026-12-07 - a battle at sea before, or open in a save from before, has none |
+| `unit_set_out` | `*unit province` | a land unit's heading - its path's first province - changed in an hour it arrived nowhere, or as it is made (section 2): province 0 is a stop. An arrival is `unit_moved`'s alone, and a march going straight on from it no row here. From 2026-12-08 - a record from before has none |
 
 ## 4. In memory
 
@@ -436,6 +448,7 @@ openhoi_playthrough=
 		missions={ <unit> <order> <province> ... }
 		removed_brigades_told={ <brigade> ... }
 		pacts={ <pact> "<country>" "<other>" <seen> <since> ... }
+		headings={ <unit> <province> ... }
 	}
 }
 ```
@@ -500,7 +513,13 @@ openhoi_playthrough=
   order as it saw it, where it is other now (`missions`, from 2026-12-03); the brigades whose leaving was told as
   they left (`removed_brigades_told`, from 2026-12-04), not to be told again as gone unexplained; and each pact it saw
   that is gone now (seen 1) and each standing now it did not see (seen 0), with its own start (`pacts`, from
-  2026-12-04), so that a pact an offer made or ended while paused is told at the next hour after a load. Set back over the baseline the
+  2026-12-04), so that a pact an offer made or ended while paused is told at the next hour after a load; and each land
+  unit's heading as it saw it, where it is other now (`headings`, from 2026-12-08), so that a division ordered to march,
+  turned or stopped while paused is told setting out at the next hour after a load (`unit_set_out`). A list of its own,
+  not a seventh word of each `units` entry: those are read six at a time, and an older engine reads the list as a key it
+  does not know, reported. A save without it - every one from before - takes each loaded unit's own path as its heading,
+  so a load tells no set-out the game did not make; one a command made between the last hour and such a save is lost.
+  Set back over the baseline the
   loaded game makes as the record starts, so that a war declared, a unit renamed, deployed, moved, attached or given a
   leader, or a fleet disbanded while paused and saved is told at the next hour after the load as without it - by a
   client that joined from the host's save as by the host. Written only where there is any: a save made on the hour has
@@ -808,6 +827,21 @@ every read of the game (`modwindows.md`):
   battles at sea held 25,725 ships, would keep some 350 kB of a 245 MB save. A whole game saved with a battle at sea
   open and its ships hit, and loaded (`savecheck.md`, `reload ... midsea`): the open ships alike entry for entry, the
   record's block written again the same, `battle_ship` row for row after the hours played on.
+- **A land unit setting out** (`unit_set_out`, 2026-12-08). `tests/OpenHOI3.Tests/Sim/PlaythroughSetOutTests.cs`: a
+  division ordered on, marching, arriving and going straight on (no row, `unit_moved`'s), turned round on the way,
+  stopped (0), and arriving where it stops in one hour (no row); a fleet's path none; a unit made with a heading told
+  as made; a heading changed between hours and saved told at the next hour after a load as without it, the save
+  written again the same - and its control, the same save without `headings`: the row lost; a save whose open hour
+  keeps no heading taking the loaded game's, no row told that the game did not make. **Recording changes nothing**: the
+  base game from the bookmark of 1 September 1939 to 1 January 1940, `headless <install> 1940.1.1 from=1939.9.1
+  enhanced hash`, recorded with `saves=` and with `noplaythrough`, 122 of 122 midnights the same. **Its size**, that
+  1940 save: 4,615 rows in 22 kB (4.8 bytes a row) against `unit_moved`'s 56,509 in 208 kB, of a record of 0.68 MB and
+  127,044 rows in a 12.66 MB save; written again word for word. **Over a save**: `reload <install> 1936.3.1 3 enhanced
+  between`, `between` now also sending a division standing still to a province beside it: the open hour's 21 entries
+  alike, the division's heading as the last hour saw it (0) among them, the block written by both the same word for
+  word; in the first hour after the load the one row straight on is told by both, and the loaded game's 115 more are
+  its own AI's - the two games part in the first hour, as every reload does (above), `unit_moved` and `unit_mission`
+  with them.
 
 ## Not established
 

@@ -1215,6 +1215,12 @@ commander's country); 59 of 63 tables the same after the three hours, the four o
 commander out of service promoted while paused is no test of it: the save keeps no rank for one, so the loaded game has
 him at nought again and the record, following the game, has nothing open for him.
 
+With a land unit's setting out (`unit_set_out`, 8 December; `playthrough.md`, sections 2 and 3): `headless <install>
+1940.1.1 from=1939.9.1 enhanced hash`, recorded with `saves=` and with `noplaythrough`, 122 of 122 midnights the same,
+some 100 s each. `playthrough` on its 1940 save: 4,615 rows of `unit_set_out` in 22 kB against `unit_moved`'s 56,509 in
+208 kB; the record 0.68 MB of 12.66 MB, 127,044 rows read back in 56 ms and written again word for word. Over a save,
+`reload ... between` below.
+
 `OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,
 the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
@@ -1905,6 +1911,17 @@ enhanced midsea`, on to 10 September 5:00 with one such battle open: 272 entries
 hour's 6 alike, the record's block written by both the same word for word (1,753,469 characters, `ships_kept` and
 `open_battle_ships` among its keys); the games part in the first hour as every reload does, 51 of 64 tables row for row,
 `battle_ship` among them, the other 13 parting with the games. About twenty minutes.
+
+Since 2026-12-08 `between` also sends the first division standing still that may march to a province beside it, which
+the record tells setting out at the next hour (`unit_set_out`, from the open hour's `headings`; `playthrough.md`,
+sections 2 and 5), and the open hour's entries include each heading. And of each table that parts, the rows of the
+first hour after the save are set beside each other as sets - told by both, straight on only, after the load only -
+so that what the open hour carried over is told apart from what the games did differently. That day, the base game:
+`reload <install> 1936.3.1 3 enhanced between`: the open hour's 21 entries alike, unit 26's heading 0 among them; the
+record's block written by both the same word for word (260,839 characters); 58 of 65 tables row for row; of
+`unit_set_out`, the first hour's one row straight on told by both, and 115 after the load only - the loaded game's AI
+ordering its divisions in its first hour, as `unit_moved` (5 rows by both, 9 after the load only) and `unit_mission`
+(1 and 11) show it: the games part in the first hour. About two minutes.
 
 **`standin=TAG`** plays both games as that country, the AI in a person's place (`headless.md`, section 6), and
 `standin=none` as nobody's; with neither, the country the mod's `common/openhoi_headless.txt` names - no save holds it,
