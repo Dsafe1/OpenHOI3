@@ -3852,9 +3852,11 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
 - **In the factions' mode, as the video** (4 December 2026; `CWikiMapRenderer.Wash`): the far map's paper leaves a
   side's colour half lost at a continent's size - the washed-out grey-pink of the first campaign maps - so a frame
   through the surface drawn in the factions' mode is given the video's **wash** (each land province its colour in the
-  mode at 0.88, the sea a muted dark blue at 0.78, as `CWikiVideoWash`) and its **lines** (`CWikiVideoFronts.Show` with
+  mode at 0.88, the sea a muted dark blue at 0.78, `CWikiMapWash`'s; a video's own since 8 December 2026 draws the
+  game's near map instead, `video.md`, section 4) and its **lines** (`CWikiVideoFronts.Show` with
   the colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
-  keeps, a pocket's - dark on a light edge, each country's border thin, along the raster's edges as the view cuts them;
+  keeps, a pocket's - dark on a light edge, each country's border thin, along the raster's edges as the view cuts them,
+  smoothed as a video's are since 8 December 2026 (`CWikiVideoChains`);
   their widths for a picture 600 high, a page's map being smaller than a film. In any other mode, or drawn flat,
   neither. **The wash is filled at the picture's own size** (`CWikiMapWash`, `CWikiMapWashFill`; 4 December 2026), each
   pixel the mean of four samples of the view's texels it covers, weighted by their alpha, a sample off the view adding

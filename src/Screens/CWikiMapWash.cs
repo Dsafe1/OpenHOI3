@@ -5,14 +5,21 @@ using OpenHOI3.Interface.Wiki.Maps;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The factions' wash over a Wiki map drawn through the map's surface (<c>docs/mechanics/wiki.md</c>, section 5a): a video's
-/// (<see cref="CWikiVideoWash"/>), each land province its colour in the mode at <see cref="CWikiVideoWash.Strength"/>, the sea
-/// a muted dark blue at <see cref="CWikiVideoWash.SeaStrength"/> - filled at the picture's own size where it shows more map
-/// pixels than it has (<see cref="CWikiMapWashFill"/>), not a texel a map pixel as a video's is, else a texel a map pixel
-/// stretched smoothly over it; let go once the view has drawn it.
+/// The factions' wash over a Wiki map drawn through the map's surface (<c>docs/mechanics/wiki.md</c>, section 5a), as a
+/// video's was until 8 December 2026: each land province its colour in the mode at <see cref="Strength"/>, the sea a muted
+/// dark blue at <see cref="SeaStrength"/> - filled at the picture's own size where it shows more map pixels than it has
+/// (<see cref="CWikiMapWashFill"/>), else a texel a map pixel stretched smoothly over it; let go once the view has drawn it.
 /// </summary>
 public sealed partial class CWikiMapWash : Node2D
 {
+	/// <summary>How much of the colour is laid over the map's own.</summary>
+	public const float Strength = 0.88f;
+
+	/// <summary>The sea's colour, and how much of it is laid over the map's water.</summary>
+	public static readonly (byte R, byte G, byte B) Sea = (36, 54, 80);
+
+	public const float SeaStrength = 0.78f;
+
 	private readonly CWikiMapRaster _raster;
 	private readonly Func<int, bool> _isSea;
 	private ImageTexture? _texture;
@@ -35,9 +42,9 @@ public sealed partial class CWikiMapWash : Node2D
 		int width = Math.Clamp((int)MathF.Ceiling(visible.Size.X), 1, Math.Max(1, size.X));
 		int height = Math.Clamp((int)MathF.Ceiling(visible.Size.Y), 1, Math.Max(1, size.Y));
 		_shown = new Vector2(Math.Max(1, size.X), Math.Max(1, size.Y));
-		byte land = (byte)Math.Round(CWikiVideoWash.Strength * 255), seaAlpha = (byte)Math.Round(CWikiVideoWash.SeaStrength * 255);
+		byte land = (byte)Math.Round(Strength * 255), seaAlpha = (byte)Math.Round(SeaStrength * 255);
 		byte[] bytes = CWikiMapWashFill.Fill(_raster, _isSea, colouring, visible.Position.X, visible.Position.Y, visible.Size.X, visible.Size.Y,
-			width, height, land, (CWikiVideoWash.Sea.R, CWikiVideoWash.Sea.G, CWikiVideoWash.Sea.B, seaAlpha));
+			width, height, land, (Sea.R, Sea.G, Sea.B, seaAlpha));
 		// The pixels let go once in the texture, not left to the collector.
 		using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, bytes);
 		if (_texture is null || _size != new Vector2I(width, height))

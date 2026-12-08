@@ -80,6 +80,14 @@ public sealed class CMapMirror
 	/// </summary>
 	public void Strip() => Surface.StripMirror(this);
 
+	/// <summary>
+	/// Whether it draws the near look at any height (<c>mapdraw.md</c>, section 7): the land in the General way over its
+	/// greyed terrain, the near sea and surf, and the land borders - where the map would draw its far paper with no land
+	/// borders above <c>terrain_sheet_heights</c> and <c>border_cutoff</c>. A video of the war's view asks for it, so that a
+	/// continent looks as the game's own map does near. Read at the next aim.
+	/// </summary>
+	public bool AlwaysNear { get; set; }
+
 	/// <summary>The meshes it draws now, each through a material of its own: none once stripped.</summary>
 	public int MeshCount => Materials.Count;
 

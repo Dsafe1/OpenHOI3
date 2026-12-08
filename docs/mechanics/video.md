@@ -135,18 +135,29 @@ as its hour passes.
   sea, as ever, the map's water. A scene may give its own tint and fade (`CWikiMapScene.FactionTint`, `NeutralFade`):
   **the video's are 0.05 and 0.86**, so that a side reads as one flat colour, as in the reference, the countries told
   apart by their borders alone, and the neutrals stay a pale, quiet paper with a hint of their own colour.
-- **The wash** (`src/Screens/CWikiVideoWash`): the game's far map lays its paper over the political colours, which at a
-  continent's size leaves a faction's colour half lost (the Allies' blue measured at (107, 114, 151) in a BlackICE frame,
-  its sea (81, 81, 81)). So each land texel of the view is given its province's colour in the video's shading again
-  (the factions' mode by default; *The choices*, below), at
-  **0.88** - nearly solid, a little of the map's relief still showing through - and each sea texel a muted dark blue
-  (36, 54, 80) at 0.78, so that the sea reads as sea beside the Axis grey (at 0.6, with BlackICE's grey sea left clear,
-  Italy showed green through the grey, the Balkans mixed, and the Axis was hard to tell from the sea). A picture a texel
-  a map pixel, filtered as it is stretched, under the lines. Not where the map is drawn flat.
-- **The lines** (`CWikiVideoEdges`, `src/Screens/CWikiVideoFronts`): the game's far map draws no land borders, so the
-  video draws its own along the edges of the province raster as the view cuts it, cut once a view - runs along a row or
-  a column between one pair joined: the **front** dark, 2.8 pixels of 1080 on a light edge of 5.5; **each country's
-  border** thin, 1.1, faint.
+- **The land: the game's own map seen close, at any height** (8 December 2026; `CMapMirror.AlwaysNear`, `mapdraw.md`,
+  section 7). The film is drawn through the map's surface in its **near look whatever the view's height**: the land in
+  the political style's General way - its terrain sheet greyed, the shading's colours laid over it as the game's political
+  map lays a country's (terrain_2_0.fx: `lerp(grey terrain, colour − 0.7, 0.3) × 1.5`) - the near sea, the beaches that
+  round the coast off, the rivers, and the land borders: grey province lines and the red dashes of a country's, each
+  with the border picture of the height (`borders.tga` under 150, `borders2.tga` to 500, `borders3.tga` above, which
+  holds a country's dashes alone). Where the game would draw its far paper - a view over 414 map rows high, the Europe
+  preset's 858 on BlackICE's map - the film keeps the near look, **drawn at twice its size each way and averaged down**
+  where a map pixel is less than 2.5 of the picture's, as the terrain sheet sparkled and the borders' dashes broke
+  at 1.26. Every shading is laid on the same way: the political's colours are the game's political map's, the factions'
+  and the mixed's their own colours tinted over the terrain. **Until 8 December 2026 a wash** (`CWikiVideoWash`) laid each
+  land texel's colour in the shading over the map at 0.88 and the sea a dark blue at 0.78, since a wide view was drawn in
+  the far look, whose paper muted the colours; it turned a campaign's close view - near already, its terrain and borders
+  the game's - into flat colour with pixel-stepped coasts. The Wiki window's own maps still wash in the factions' mode
+  (`wiki.md`, section 5a).
+- **The lines** (`CWikiVideoEdges`, `CWikiVideoChains`, `src/Screens/CWikiVideoFronts`): the countries' borders are the
+  surface's own; the video adds **the front**, dark, 2.8 pixels of 1080 on a light edge of 5.5, along the edges between
+  each stressed pair of provinces as the view's raster cuts them - **as smooth curves, never the raster's pixel steps**
+  (8 December 2026): each pair's edges cut into unit steps and chained end to end, a chain ending where three or more steps
+  meet or where the pair's edges stop and a ring where they close; each chain run through the middles of its steps, which
+  turns a staircase into its diagonal, its two ends kept, and its corners cut twice (Chaikin's quarter points), so that
+  chains meeting at a corner still meet; worked out the first time a pair is asked for and kept for the film. Drawn flat
+  (no surface), each country's border thin, 1.1, faint, smoothed the same.
 - **The armies' men** (below), as labels: white edged dark, Liberation Sans Bold, through the Wiki's own overlay
   (`CWikiMapOverlay`), their capitals 1/38 of the view's height tall, from 0.75 to 1.3 times that as an army's men go
   from fewer to more than a million (the fifth root) - by default; or the divisions' counters, or nothing (*The
@@ -158,9 +169,12 @@ as its hour passes.
 
 **The choices** (8 December 2026; `CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
 it, the same from the dialog (section 8), the switch (section 1) and a command (`wiki.md`, section 5, *URL commands*).
-**The defaults are the video as it was before**: the factions' shading and the armies' men - on the BlackICE master
-game's 1952 save, 20 June to 5 July 1941 over Europe, the savegame tool's walk (`savecheck.md`, `video`) wrote the same
-text and the same four painted frames to the byte before and after the choices were added.
+**The defaults are the factions' shading and the armies' men**, as before the choices - on the BlackICE master game's 1952
+save, 20 June to 5 July 1941 over Europe, the savegame tool's walk (`savecheck.md`, `video`) wrote the same text and the
+same four painted frames to the byte before and after the choices were added. **The look of every frame changed on
+purpose on 8 December 2026** - the land, the lines and the counters above and below - so a film made since is not the
+same to the byte as one made before, in the defaults too; the tool's walk and its painted frames are unchanged but for
+the counters, now merged.
 - **The shading** is one of the three modes a reader chooses between over a Wiki map (`CWikiMapColouring.Offered`), named
   as the window's mode buttons name them (`WIKI_MAP_MODE_...`), the scene's own mode (`CWikiMapScene.Mode`) and the mode
   every frame, its wash and its legend are drawn in:
@@ -176,26 +190,36 @@ text and the same four painted frames to the byte before and after the choices w
     faded 0.4, **a neutral's** faded 0.75. So the countries at war stand out a little from the neutrals, every country in
     its own colour - neither the political's full colours nor the factions' one colour a side. No legend, as a war map's
     in the mixed mode lists neither of its sides.
-  The wash and the video's own lines are drawn in every shading, where the window's own Wiki maps wash only in the
-  factions' mode (`wiki.md`, section 5a): the far map's paper mutes any colour at a continent's size, and draws no land
-  borders.
+  Each shading's colours are laid over the terrain as the game's political map lays its own (*The land*, above); the
+  front is drawn in every shading.
 - **The overlay** (`EWikiVideoOverlay`), what is drawn over the land, under the date, the caption, the legend and the
   credit, which every frame has:
   - **Numbers** (`numbers`, the default): the armies' men, below.
   - **Counters** (`counters`): a counter for each side's divisions in a province in view, where they stand
     (`CMap.Positions`) - the same divisions the armies' figures count, a neutral's none, at sea too - through the Wiki's
     overlay as its battle maps draw theirs: the game's own far counter through `counter.fx` where the map has one, else
-    the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`); its height nine map pixels at the film's scale but
-    no more than half the way to the nearest other, from 13 to 24 pixels of 1080 - 13 over Europe. In the factions'
-    shading a counter is its side's colour, in the others its owner's (so in one province two owners of a side are two
-    counters, drawn as one stack); its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
+    the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`). **Its height is the view's** (8 December 2026;
+    `CWikiVideoCounters.Height`): 26 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
+    line to 20 at 1,400 rows and more; 23 over BlackICE's Europe, 858 rows. Until then it was nine map pixels at the
+    film's scale but no more than half the way to the nearest other, from 13 to 24 pixels - 13 over Europe, too small and
+    too faint over the terrain. **Drawn bold** (`CWikiMapOverlay.Bold`): its plate 0.18 of the way to white from its
+    colour, a dark edge of 0.07 of its height about it, and a soft shadow down and to the right. **A side's stacks that
+    would cover each other are one counter** (`CWikiVideoCounters.Merge`): the largest first - the earlier in the
+    provinces' order where as large - each joins the counter of its side whose place it would cover, by a counter's width
+    (its height times the game's counter's aspect) across and its height up and down, the nearest where several, and else
+    stands as one of its own; the counter is drawn at its largest stack's place, of that stack's colour and picture, its
+    size mark by the divisions summed. So no two counters of a side overlap, those of two sides may (a front), and stacks
+    merged at a continent's scale stand apart in a campaign's view, and again on a day they move apart. In the factions'
+    shading a counter is its side's colour, in the others its owner's - the largest stack's where owners of a side are
+    merged; its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
     the first in the record's order where as many); its **size mark** by how many divisions it stands for
     (`CWikiWarVideo.CounterSize`): one a division's, XX; up to 5 a corps', XXX; up to 25 an army's, XXXX; up to 125 an
     army group's, XXXXX; more a theatre's, XXXXXX - fives, as the game's chain of command takes five of the rank below. No
     figure under it: the numbers are the other choice. **A visualisation**, as the armies' men are: one counter a stack,
-    not a counter a division. On the BlackICE 1952 save's Europe, 20 June 1941, 684 counters in the factions' shading
-    (388 of a division, 216 of a corps, 80 of an army), 882 by 5 July; the political's and the mixed's a few dozen more,
-    a side's owners apart.
+    not a counter a division. On the BlackICE 1952 save's Europe, 20 June 1941, in the factions' shading, 684 counters
+    before stacks were merged (388 of a division, 216 of a corps, 80 of an army), 882 by 5 July; merged, as the savegame
+    tool counts them with a counter 1.4 times as wide as high, 265 (71 of a division, 123 of a corps, 53 of an army, 18
+    of an army group), 281 by 5 July.
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
     and the credit.
 
@@ -272,9 +296,9 @@ to ten days after its event, the weightiest of those days, and says the day it t
 
 `src/Screens/CWikiVideoExport`: the record read (`CWikiRecord`), the view and the video made, then a picture of the
 Wiki's renderer at the film's size - through the map's own surface (`CWikiMapMirror`, `mapdraw.md`, section 7), or flat
-where the map has none (`CWikiMapCanvas`) - with four layers drawn into its own off-screen view: the wash (through the surface
-only), the lines, the Wiki's overlay (the labels or the counters, section 4, *The choices*; given the session's far
-counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next day's moment shown in
+where the map has none (`CWikiMapCanvas`) - the surface's view kept in its near look (section 4, *The land*) - with three
+layers drawn into its own off-screen view: the lines, the Wiki's overlay (the labels or the counters, section 4, *The
+choices*; given the session's far counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next day's moment shown in
 the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
@@ -363,9 +387,23 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   July 1941, every five days: the defaults wrote the same text and the same four PNGs to the byte as the tool built
   before the choices; the political painted every country its own colour, the Soviet Union dark red and Germany
   grey-green; the mixed the same paler, Germany, Italy and the Soviet Union less faded than Sweden, Turkey and Iran; the
-  counters 684 to 882 a frame in the factions' shading, 721 to 947 in the mixed. **Not seen in the client**: no film was
-  made through the map's surface with another shading or the counters - their wash, the counters' pictures and their
-  crowding over Europe are for the window (the worklist's *Next up*).
+  counters 684 to 882 a frame in the factions' shading, 721 to 947 in the mixed (before the merging of 8 December).
+  Not seen in the client that day; seen since (below).
+- **The look** (8 December 2026; section 4, *The land*, *The lines*, the counters). `WikiVideoLookTests.cs`: a staircase
+  of one-texel steps chained into one line whose inner points all lie on the diagonal through the steps' middles, its
+  ends kept; an island a closed ring inside its texels, its corners cut; three provinces' lines ending on the one point
+  where they meet, and a pair's lines kept once made; a counter 26 pixels in a close view, 23 at 1,050 rows, 20 over
+  the world; a side's stacks that would cover each other one counter at the largest's place, its divisions summed,
+  another side's never merged, one a counter's width away its own, and no two of a side closer than a counter; stacks
+  with room apart, and one at three times the scale. **Looked at in the client** (the BlackICE master game's 1952 save,
+  through the Wiki's dialog on the Invasion of Poland's page and its Europe preset; frames read as PNGs beside the game's
+  own map of the place, `--mode=political --centre= --zoom=`): Poland on 17 September 1939, the campaign's view 544 by
+  306 map pixels - the political map's terrain, its tints, its red country dashes and grey province lines and its
+  beaches as the game's own at that zoom, the front a smooth dark curve about Poland, the counters 26 pixels and
+  apart; Europe on 22 June 1941, 1,526 by 858 - the near look where the game draws its far paper and country names,
+  sharp once drawn at twice its size, and the counters 23 pixels, merged and apart. **Measured** (the debug build, the game's window
+  drawing beside): a film's frame 87 to 92 ms in a clip of 15 days of either view to MP4, the Europe frame drawn at
+  twice its size included.
 - **Measured** (4 December 2026, the debug build): the BlackICE master game to 1945, its record walked 1 August 1939 to
   31 December 1941 (883 days) in 2.9 s by the tool. The film of that game's 1946 save, Europe, 1 September 1939 to 1
   January 1946: 2,313 frames, 4 minutes 49 seconds at 8 a second, 30 MB of H.264 at 1920 by 1080 with no sound track,

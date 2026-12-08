@@ -129,6 +129,10 @@ public sealed partial class CWikiVideoExport : Node
 			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
 		}
 		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay);
+		if (Counters() is { } counterKind)
+		{
+			video.CounterAspect = counterKind.Kind.Aspect;
+		}
 		// The world's whole width, letterboxed: its bands kept clear of the armies' figures and drawn by the titles.
 		if (View is null)
 		{
@@ -150,14 +154,16 @@ public sealed partial class CWikiVideoExport : Node
 			$"{(Surface is null ? "flat" : "through the map's surface")}, shading {CWikiVideoPlan.NameOf(video.Mode)}, overlay {CWikiVideoPlan.NameOf(video.Overlay)}, " +
 			$"made in {clock.ElapsedMilliseconds} ms");
 
+		// Through the surface in its near look at any height, as the game's map is seen close: the land's terrain under the
+		// shading's colours, the near sea, the coast's beaches and the land borders (video.md, section 4).
 		IWikiMapPicture picture = _picture = Surface is not null
-			? new CWikiMapMirror(Surface.Mirror(this), Map, view)
+			? new CWikiMapMirror(Near(Surface.Mirror(this)), Map, view)
 			: new CWikiMapCanvas(this, GD.Load<Shader>(ShaderPath), raster);
 		// The picture let go however the making ends - written, failed, the game left or an exception thrown - since a view
 		// of the map's surface stays in the surface's list, with its lookups, fog and materials, until it is.
 		try
 		{
-			return await Make(picture, video, raster, edges, clock);
+			return await Make(picture, video, edges, clock);
 		}
 		finally
 		{
@@ -171,17 +177,19 @@ public sealed partial class CWikiVideoExport : Node
 		}
 	}
 
-	/// <summary>The frames drawn through the picture and written, from the writer's start to the film's close.</summary>
-	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiMapRaster raster, CWikiVideoEdges edges, Stopwatch clock)
+	private static CMapMirror Near(CMapMirror mirror)
 	{
-		// Through the surface the far map's paper mutes the colours: they are laid over again. Flat, they are as given.
-		CWikiVideoWash? wash = Surface is not null ? new CWikiVideoWash(raster, Map.IsSea) : null;
-		if (wash is not null)
-		{
-			picture.Canvas.AddChild(wash);
-		}
-		var fronts = new CWikiVideoFronts(edges);
-		var overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture };
+		mirror.AlwaysNear = true;
+		return mirror;
+	}
+
+	/// <summary>The frames drawn through the picture and written, from the writer's start to the film's close.</summary>
+	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiVideoEdges edges, Stopwatch clock)
+	{
+		// The land's colours are the surface's own, tinted over its terrain as the game's political map tints them; the
+		// countries' borders the surface's too, but where the map is drawn flat.
+		var fronts = new CWikiVideoFronts(edges) { CountryBorders = Surface is null };
+		var overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture, Bold = true };
 		var titles = new CWikiVideoTitles { Credit = video.Credit, Bands = video.Bands };
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
@@ -265,8 +273,8 @@ public sealed partial class CWikiVideoExport : Node
 				{
 					break;
 				}
-				wash?.Show(CWikiMapColouring.Of(video.Scene, frame.Moment, video.Mode), picture.Visible, size);
 				fronts.Show(frame.Moment, picture.Visible, size);
+				overlay.CounterHeight = video.CounterHeight;
 				overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);
 				titles.Show(frame, video.Legend, size);
 				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

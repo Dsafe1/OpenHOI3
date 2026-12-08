@@ -323,11 +323,19 @@ public sealed class CWikiWarVideo
 
 	private readonly Dictionary<int, string> _counterTypes = new();
 
+	/// <summary>A counter's height in pixels of a picture 1080 high, at the view's scale (<see cref="CWikiVideoCounters.Height"/>).</summary>
+	public float CounterHeight => CWikiVideoCounters.Height(Scene.View.Height);
+
+	/// <summary>A counter's width over its height - the game's counter's where it has one - which the stacks are merged by.</summary>
+	public double CounterAspect { get; set; } = 1.4;
+
 	/// <summary>
 	/// The counters (<see cref="EWikiVideoOverlay.Counters"/>): each side's divisions in a province in view, of the same
 	/// divisions the armies' figures count - a neutral's none - as one counter where they stand: in its side's colour in the
 	/// factions' mode, else its owner's - so in one province two owners of a side are two counters, drawn as one stack - the
 	/// unit type of its division with the most men, and a size mark by how many it stands for (<see cref="CounterSize"/>).
+	/// A side's stacks whose counters would cover each other at the film's scale are one, at the largest's place, its
+	/// divisions summed (<see cref="CWikiVideoCounters.Merge"/>).
 	/// </summary>
 	private CWikiMapItems<CWikiMapMarker> Counters()
 	{
@@ -344,10 +352,19 @@ public sealed class CWikiWarVideo
 			(int count, long most, int largest) = stacks.GetValueOrDefault(key);
 			stacks[key] = men > most || count == 0 ? (count + 1, men, division.Id) : (count + 1, most, largest);
 		}
-		var counters = new CWikiMapItems<CWikiMapMarker>();
-		foreach (((int p, int side, string owner), (int count, _, int largest)) in stacks
-			.OrderBy(s => s.Key.Province).ThenBy(s => s.Key.Side).ThenBy(s => s.Key.Owner, StringComparer.Ordinal))
+		var ordered = stacks.OrderBy(s => s.Key.Province).ThenBy(s => s.Key.Side).ThenBy(s => s.Key.Owner, StringComparer.Ordinal).ToList();
+		// A side's stacks whose counters would cover each other at the film's scale drawn as one, at the largest's place.
+		double tall = CounterHeight / 1080.0 * Scene.View.Height;
+		List<List<int>> groups = CWikiVideoCounters.Merge(ordered.ConvertAll(s =>
 		{
+			CMapPosition at = _map.Positions[s.Key.Province];
+			return ((double)at.X, (double)at.Y, s.Key.Side, s.Value.Divisions);
+		}), tall * CounterAspect, tall);
+		var counters = new CWikiMapItems<CWikiMapMarker>();
+		foreach (List<int> group in groups.OrderBy(g => g[0]))
+		{
+			((int p, int side, string owner), (_, _, int largest)) = ordered[group[0]];
+			int count = group.Sum(i => ordered[i].Value.Divisions);
 			if (!_counterTypes.TryGetValue(largest, out string? type))
 			{
 				_counterTypes[largest] = type = _r.CounterTypeNow(largest);

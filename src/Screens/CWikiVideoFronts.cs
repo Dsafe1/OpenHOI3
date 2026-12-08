@@ -8,9 +8,10 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The lines a video of the war draws over its land, under its labels (<c>docs/mechanics/video.md</c>, section 6): the
-/// front - the edges between provinces whose holders are enemies, stressed in the moment's borders - dark and broad, and
-/// each country's border thin, along the edges of the province raster as the view cuts it (<see cref="CWikiVideoEdges"/>).
-/// The game's far map draws no land borders, so these are the only ones a whole continent shows.
+/// front - the edges between provinces whose holders are enemies, stressed in the moment's borders - dark and broad, and,
+/// where the map underneath draws no land borders of its own (<see cref="CountryBorders"/>), each country's border thin;
+/// each line the smooth curve through the edges of the province raster as the view cuts it (<see cref="CWikiVideoChains"/>),
+/// never their pixel steps.
 /// </summary>
 public sealed partial class CWikiVideoFronts : Node2D
 {
@@ -18,15 +19,23 @@ public sealed partial class CWikiVideoFronts : Node2D
 	private static readonly Color FrontEdge = new(1f, 0.96f, 0.85f, 0.35f);
 	private static readonly Color Border = new(0.08f, 0.08f, 0.1f, 0.38f);
 
+	private readonly CWikiVideoChains _chains;
 	private readonly CWikiVideoEdges _edges;
-	private readonly List<Vector2> _front = new(), _borders = new();
+	private readonly List<Vector2[]> _front = new(), _borders = new();
 	private float _scale = 1;
 
 	public CWikiVideoFronts(CWikiVideoEdges edges)
 	{
 		_edges = edges;
+		_chains = new CWikiVideoChains(edges);
 		Name = "Fronts";
 	}
+
+	/// <summary>
+	/// Whether the countries' borders are drawn as well as the front: where the picture under them draws none - the far map,
+	/// a map drawn flat. A video drawn through the map's surface in its near look has the map's own.
+	/// </summary>
+	public bool CountryBorders { get; set; } = true;
 
 	/// <summary>The moment's lines, in a picture <paramref name="size"/> large showing <paramref name="visible"/> of the view's texels.</summary>
 	public void Show(CWikiMapMoment moment, Rect2 visible, Vector2 size)
@@ -44,43 +53,50 @@ public sealed partial class CWikiVideoFronts : Node2D
 			QueueRedraw();
 			return;
 		}
-		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
-		Vector2 Place(int x, int y) => (new Vector2(x, y) - visible.Position) * perTexel;
 		foreach ((int a, int b) in _edges.Pairs)
 		{
-			List<Vector2> into;
 			if (borders.IsStressed(a, b))
 			{
-				into = _front;
+				Add(_front, a, b, visible, size);
 			}
-			else if (borders.Holders.TryGetValue(a, out string? ha) && borders.Holders.TryGetValue(b, out string? hb) && ha != hb)
+			else if (CountryBorders && borders.Holders.TryGetValue(a, out string? ha) && borders.Holders.TryGetValue(b, out string? hb) && ha != hb)
 			{
-				into = _borders;
-			}
-			else
-			{
-				continue;
-			}
-			foreach ((int x0, int y0, int x1, int y1) in _edges.Between(a, b))
-			{
-				into.Add(Place(x0, y0));
-				into.Add(Place(x1, y1));
+				Add(_borders, a, b, visible, size);
 			}
 		}
 		QueueRedraw();
 	}
 
+	/// <summary>The smooth lines between two provinces, placed in the picture, added to a list of lines.</summary>
+	private void Add(List<Vector2[]> into, int a, int b, Rect2 visible, Vector2 size)
+	{
+		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
+		foreach (System.Numerics.Vector2[] line in _chains.Between(a, b))
+		{
+			var placed = new Vector2[line.Length];
+			for (int i = 0; i < line.Length; i++)
+			{
+				placed[i] = (new Vector2(line[i].X, line[i].Y) - visible.Position) * perTexel;
+			}
+			into.Add(placed);
+		}
+	}
+
 	public override void _Draw()
 	{
-		if (_borders.Count > 0)
+		float border = Math.Max(1f, 1.1f * _scale);
+		foreach (Vector2[] line in _borders)
 		{
-			DrawMultiline(_borders.ToArray(), Border, Math.Max(1f, 1.1f * _scale), true);
+			DrawPolyline(line, Border, border, true);
 		}
-		if (_front.Count > 0)
+		float edge = Math.Max(2f, 5.5f * _scale), front = Math.Max(1.5f, 2.8f * _scale);
+		foreach (Vector2[] line in _front)
 		{
-			Vector2[] front = _front.ToArray();
-			DrawMultiline(front, FrontEdge, Math.Max(2f, 5.5f * _scale), true);
-			DrawMultiline(front, Front, Math.Max(1.5f, 2.8f * _scale), true);
+			DrawPolyline(line, FrontEdge, edge, true);
+		}
+		foreach (Vector2[] line in _front)
+		{
+			DrawPolyline(line, Front, front, true);
 		}
 	}
 
@@ -95,8 +111,6 @@ public sealed partial class CWikiVideoFronts : Node2D
 		_front.Clear();
 		_borders.Clear();
 		_scale = size.Y / WikiHeight;
-		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
-		Vector2 Place(int x, int y) => (new Vector2(x, y) - visible.Position) * perTexel;
 		foreach ((int a, int b) in _edges.Pairs)
 		{
 			CWikiMapShade sa = colouring.Shade(a), sb = colouring.Shade(b);
@@ -104,23 +118,13 @@ public sealed partial class CWikiVideoFronts : Node2D
 			{
 				continue;
 			}
-			List<Vector2> into;
 			if (colouring.Stressed(a, b) || (sa != sb && (CWikiMapColouring.KeepsShade(sa) || CWikiMapColouring.KeepsShade(sb))))
 			{
-				into = _front;
+				Add(_front, a, b, visible, size);
 			}
 			else if (colouring.Holder(a) != colouring.Holder(b))
 			{
-				into = _borders;
-			}
-			else
-			{
-				continue;
-			}
-			foreach ((int x0, int y0, int x1, int y1) in _edges.Between(a, b))
-			{
-				into.Add(Place(x0, y0));
-				into.Add(Place(x1, y1));
+				Add(_borders, a, b, visible, size);
 			}
 		}
 		QueueRedraw();

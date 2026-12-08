@@ -436,6 +436,13 @@ while the game's map does not change for it. The original has nothing like it.
   takes the flags off first. *Measured*: the game's own culling has the same wide rectangles for the land borders, and
   draws them so; left as it is here. A way or a sea technique the surface has not made yet is made, as it would be in a
   while (section 6).
+- **Kept near** (`CMapMirror.AlwaysNear`, 8 December 2026, for a video of the war: `video.md`, section 4): a view that
+  asks for it takes the near look at any height - General, the near sea and surf, and the land borders whatever
+  `border_cutoff` says, with the border picture of the height (`borders3.tga` above the second of `border_heights`, a
+  country's dashes alone) - where the game's map draws its far paper. Such a view under 2.5 picture pixels a map pixel is
+  drawn at twice its size each way and averaged down (`Viewport.Scaling3DScale` 2, bilinear): at a pixel or so a map
+  pixel the terrain sheet sparkled and the dashes of a line one map pixel wide broke. Nothing of the original's; the
+  Wiki window's own maps keep the game's rule.
 - **Its materials** are copies of the surface's, one a mesh: the same effect, made once with Godot's global uniforms
   (`shaders.md`, section 3.11) as plain ones, so that its view and projection are its camera's and its clock is stopped at
   nought; every parameter copied from the surface's material, but a world matrix moved to the copy of the map nearest

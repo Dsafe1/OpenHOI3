@@ -57,14 +57,20 @@ public partial class CMapSurface
 		ClearMirror(mirror);
 		size = new Vector2I(Math.Max(1, size.X), Math.Max(1, size.Y));
 		mirror.Viewport.Size = size;
+		// The near look seen from high up is drawn at twice the picture's size each way and averaged down to it: its terrain
+		// sheet and its lines of a map pixel would otherwise sparkle and break at a pixel or so a map pixel.
+		bool supersampled = mirror.AlwaysNear && zoom < SupersampledUnder;
+		mirror.Viewport.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
+		mirror.Viewport.Scaling3DScale = supersampled ? 2f : 1f;
 		var camera = new CMapSurfaceCamera(centre, zoom, new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height);
-		bool far = _map.Level(camera.Height) > 0;
+		// A view that asks for it keeps the near look at any height: the far paper and its want of land borders are left out.
+		bool far = !mirror.AlwaysNear && _map.Level(camera.Height) > 0;
 		// The political style's way, General near and General_Low far, as every mode but terrain and weather draws the land.
 		int way = 2 + (far ? 1 : 0);
 		MakeWay(way);
 		string sea = _simpleWater ? "WaterSimple" : far ? "WaterFar" : "WaterNear";
 		MakeSea(sea);
-		bool borders = camera.Height < _map.BorderCutoff;
+		bool borders = mirror.AlwaysNear || camera.Height < _map.BorderCutoff;
 		int picture = BorderPicture(camera.Height);
 		Texture2D? borderPicture = File(picture == 0 ? "borders.tga" : $"borders{picture + 1}.tga");
 		uint layers = BaseLayer | WayLayer(way) | (far ? SurfFarLayer : SurfNearLayer);
@@ -99,6 +105,9 @@ public partial class CMapSurface
 			AddMirrored(mirror, _seaMesh, made, 0f);
 		}
 	}
+
+	/// <summary>The screen pixels a map pixel under which a view kept near is drawn at twice its size and averaged down.</summary>
+	private const float SupersampledUnder = 2.5f;
 
 	/// <summary>
 	/// The rectangle of the map a tile's land borders cover, in the world's x and z: each vertex's x and z the tile's own,

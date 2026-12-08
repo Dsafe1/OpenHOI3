@@ -731,6 +731,12 @@ history: `git show 257ed568:CLAUDE.md`.
   list of its own (`headings`), the `units` entries' six words left as older engines read them; a save without it takes
   the loaded game's paths. Some 8% of `unit_moved`'s rows: 4,615 against 56,509 in the base game's last four months of
   1939, 22 kB - `playthrough.md`, sections 2, 3, 5 and 8; `savecheck.md`, `reload` and the record's checks
+- A map video that looks like the game's map, 2026-12-08 (`CMapMirror.AlwaysNear`, `CWikiVideoChains`,
+  `CWikiVideoCounters`, `CWikiMapOverlay.Bold`): the film drawn through the surface's near look at any height - terrain
+  under the shading's colours as the political map tints them, the near sea, the beaches, the land borders - and drawn
+  at twice its size where a map pixel is under 2.5 of the picture's; the wash gone; the front a smooth curve through the
+  raster's edges; the counters 26 to 20 pixels of 1080 by the view, bold, a side's stacks that would cover each other
+  one. The default look changed on purpose - `video.md`, sections 4, 6 and 7; `mapdraw.md`, section 7
 
 ## The diary
 

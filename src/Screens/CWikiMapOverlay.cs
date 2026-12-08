@@ -34,6 +34,21 @@ public sealed partial class CWikiMapOverlay : Node2D
 	/// <summary>A sprite of the interface's by name - <c>GFX_counter_</c> and a unit type - for a counter drawn plainly.</summary>
 	public Func<string, Texture2D?> Picture { get; set; } = _ => null;
 
+	/// <summary>
+	/// A counter's height in pixels of the window's scale, where it is fixed - a video's (<c>video.md</c>, section 4, <i>The
+	/// choices</i>) - or null for one worked out from how close the stacks stand.
+	/// </summary>
+	public float? CounterHeight { get; set; }
+
+	/// <summary>
+	/// Whether the counters are drawn to stand out over the map's terrain, as a video's are: a shadow under each, a dark edge
+	/// about it and its plate a little lighter than its colour.
+	/// </summary>
+	public bool Bold { get; set; }
+
+	/// <summary>How much lighter a bold counter's plate is: its colour this far toward white.</summary>
+	private const float BoldLighter = 0.18f;
+
 	private readonly List<Rid> _items = new();
 	private int _used;
 	private Font? _font;
@@ -96,7 +111,7 @@ public sealed partial class CWikiMapOverlay : Node2D
 		// A counter's height: legible in an infobox, two stacks side by side standing clear where they can.
 		List<System.Numerics.Vector2> stacks = layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items)
 			.Select(m => Place(m.At)).Distinct().Select(p => new System.Numerics.Vector2(p.X, p.Y)).ToList();
-		float counter = CWikiMapShapes.CounterHeight(stacks, perMap, 13f * em, 24f * em);
+		float counter = CounterHeight is { } fixedHeight ? fixedHeight * em : CWikiMapShapes.CounterHeight(stacks, perMap, 13f * em, 24f * em);
 
 		// Under the counters: the paths and the arrows, each kept clear of the stacks at its ends.
 		Rid under = Next();
@@ -228,12 +243,27 @@ public sealed partial class CWikiMapOverlay : Node2D
 		Rid item = Next();
 		(byte r, byte g, byte b) = CWikiMapPainter.Colour(marker.Shade);
 		var colour = new Color(r / 255f, g / 255f, b / 255f);
+		if (Bold)
+		{
+			colour = colour.Lerp(Colors.White, BoldLighter);
+		}
 		if (marker.Type.Length > 0 && Counters() is { } counters)
 		{
 			float width = height * counters.Kind.Aspect;
 			var rect = new Rect2(middle - new Vector2(width, height) / 2, new Vector2(width, height));
-			// A thin dark edge under it, as a stack's counters part on the map by their own edges.
-			RenderingServer.CanvasItemAddRect(item, rect.Grow(1f), Ink with { A = 0.55f });
+			if (Bold)
+			{
+				// A soft shadow down and right, and a dark edge, so that it reads over the terrain at a video's size.
+				var shadow = new Rect2(rect.Position + new Vector2(0.07f, 0.1f) * height, rect.Size);
+				RenderingServer.CanvasItemAddRect(item, shadow.Grow(0.06f * height), new Color(0f, 0f, 0f, 0.22f));
+				RenderingServer.CanvasItemAddRect(item, shadow, new Color(0f, 0f, 0f, 0.3f));
+				RenderingServer.CanvasItemAddRect(item, rect.Grow(Math.Max(1.5f, 0.07f * height)), Ink with { A = 0.9f });
+			}
+			else
+			{
+				// A thin dark edge under it, as a stack's counters part on the map by their own edges.
+				RenderingServer.CanvasItemAddRect(item, rect.Grow(1f), Ink with { A = 0.55f });
+			}
 			Rid plate = Next();
 			ShaderMaterial material = counters.Kind.Material(counters.Gui, new CColor(colour.R, colour.G, colour.B, 1f), marker.Type, marker.Size);
 			RenderingServer.CanvasItemSetMaterial(plate, material.GetRid());

@@ -100,10 +100,11 @@ greyed, as "needs ffmpeg"), that the film plays and the colours are right; **the
 frame, some 100 KB a frame - inter frames of our own, a small VP8 encoder in C# that skips the unchanged blocks (1 to
 3% change a day), would bring it near the MP4's (the research's phase B); the WebM in Windows' own player, untried;
 *Share*'s item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); **the shading and
-the overlay** (2026-12-08, `video.md`, section 4, *The choices*) checked by the tests and the tool's flat frames only -
-a film through the map's surface in the political and the mixed shading, the counters' pictures and how crowded some
-900 of them read over Europe at 13 pixels of 1080, and the size estimate for them (the factions' with the numbers),
-to be seen in the client; the film's
+the overlay** (2026-12-08, `video.md`, section 4, *The choices*), and **the look** of the same day - the game's near
+map at any height, the front smoothed, the counters larger, bold and merged - seen in the client on BlackICE's 1952
+save, Poland and Europe, and to be judged in play: the factions' Axis grey near the neutrals' paper over the terrain,
+the speckle of the terrain sheet over the Soviet Union and the deserts at Europe's scale, the counters' height and
+merging, and motion between days (the next step); the size estimate for another shading or overlay; the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
