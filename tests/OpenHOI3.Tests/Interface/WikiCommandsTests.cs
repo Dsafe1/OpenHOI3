@@ -136,7 +136,7 @@ public class WikiCommandsTests
 		Assert.Contains("frames a second are from 1 to 120", Bad("wiki://export/video?fps=0"));
 		Assert.Contains("page=", Bad("wiki://export/video?region=page"));
 		Assert.Contains("mixed, political, factions", Bad("wiki://export/video?shading=roles"));
-		Assert.Contains("numbers, counters, nothing", Bad("wiki://export/video?overlay=both"));
+		Assert.Contains("numbers, counters, counters-and-numbers, nothing", Bad("wiki://export/video?overlay=both"));
 		Assert.Contains("zoom is from 50 to 200", Bad("wiki://export/video?zoom=49"));
 		Assert.Contains("zoom is from 50 to 200", Bad("wiki://export/video?zoom=201"));
 		Assert.Contains("zoom is from 50 to 200", Bad("wiki://export/video?zoom=x"));

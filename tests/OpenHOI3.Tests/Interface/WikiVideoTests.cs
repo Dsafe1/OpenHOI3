@@ -399,6 +399,24 @@ public sealed class WikiVideoTests : IDisposable
 	}
 
 	[Fact]
+	public void Counters_and_numbers_draw_the_counters_and_letter_each_armys_men_onto_its_land()
+	{
+		CMap map = Map();
+		(_, List<CWikiVideoFrame> counted) = WalkIn(Record(map), map, overlay: EWikiVideoOverlay.Counters);
+		(_, List<CWikiVideoFrame> both) = WalkIn(Record(map), map, overlay: EWikiVideoOverlay.CountersAndNumbers);
+		// The counters as the counters' overlay draws them, and no figure written over the land.
+		Assert.Equal(counted.Select(f => string.Join(" ", f.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(c => c.At.Province))),
+			both.Select(f => string.Join(" ", f.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(c => c.At.Province))));
+		Assert.Empty(both.SelectMany(frame => frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapLabel>>()));
+		Assert.All(counted, frame => Assert.Empty(frame.Letters));
+		// The 1st, at peace: no army large enough. The 3rd, at war: the German army's men and the Polish army's, rounded to
+		// three figures, each on its own land in its holder's side's colour - the others' amber.
+		Assert.Empty(both[0].Letters);
+		Assert.Equal(new[] { "51,500", "40,000" }, both[2].Letters.Select(l => l.Text));
+		Assert.All(both[2].Letters, l => Assert.Equal(CWikiVideoSides.OthersColour, l.Colour));
+	}
+
+	[Fact]
 	public void A_counters_size_mark_grows_by_fives_from_a_division()
 	{
 		Assert.Equal(new[] { 1, 2, 2, 3, 3, 4, 4, 5, 5 },

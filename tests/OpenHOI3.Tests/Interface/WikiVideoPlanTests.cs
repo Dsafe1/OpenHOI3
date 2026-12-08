@@ -129,8 +129,11 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Null(CWikiVideoPlan.ShadingNamed("roles"));
 		Assert.Null(CWikiVideoPlan.ShadingNamed(""));
 		Assert.Null(CWikiVideoPlan.ShadingNamed("0"));
-		Assert.Equal(new[] { EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.Nothing }, CWikiVideoPlan.Overlays);
-		Assert.Equal(CWikiVideoPlan.Overlays, new[] { "numbers", "Counters", "NOTHING" }.Select(name => CWikiVideoPlan.OverlayNamed(name)!.Value));
+		Assert.Equal(new[] { EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.CountersAndNumbers, EWikiVideoOverlay.Nothing },
+			CWikiVideoPlan.Overlays);
+		Assert.Equal(CWikiVideoPlan.Overlays, new[] { "numbers", "Counters", "counters-and-numbers", "NOTHING" }.Select(name => CWikiVideoPlan.OverlayNamed(name)!.Value));
+		Assert.Equal(EWikiVideoOverlay.CountersAndNumbers, CWikiVideoPlan.OverlayNamed("CountersAndNumbers"));
+		Assert.Equal("counters-and-numbers", CWikiVideoPlan.NameOf(EWikiVideoOverlay.CountersAndNumbers));
 		Assert.Null(CWikiVideoPlan.OverlayNamed("both"));
 		Assert.Null(CWikiVideoPlan.OverlayNamed("1"));
 		Assert.Equal("political", CWikiVideoPlan.NameOf(EWikiMapMode.Political));
