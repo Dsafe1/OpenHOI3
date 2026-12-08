@@ -99,7 +99,11 @@ on Linux, its choice tested; to try on Windows 10 and 11, and an N edition witho
 greyed, as "needs ffmpeg"), that the film plays and the colours are right; **the WebM's size**, every frame a key
 frame, some 100 KB a frame - inter frames of our own, a small VP8 encoder in C# that skips the unchanged blocks (1 to
 3% change a day), would bring it near the MP4's (the research's phase B); the WebM in Windows' own player, untried;
-*Share*'s item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
+*Share*'s item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); **the shading and
+the overlay** (2026-12-08, `video.md`, section 4, *The choices*) checked by the tests and the tool's flat frames only -
+a film through the map's surface in the political and the mixed shading, the counters' pictures and how crowded some
+900 of them read over Europe at 13 pixels of 1080, and the size estimate for them (the factions' with the numbers),
+to be seen in the client; the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a

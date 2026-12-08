@@ -715,6 +715,14 @@ history: `git show 257ed568:CLAUDE.md`.
   game's 1942; BlackICE's game to 1952, 25,725 ships in its battles at sea, would hold some 350 kB of its 245 MB save -
   `playthrough.md`, sections 2, 3,
   5 and 8; `savegame.md`, section 26; `wiki.md`, section 4; `savecheck.md`, `wiki ... ships` and `reload ... midsea`
+- A map video's shading and what is drawn over the land, 2026-12-08 (`CWikiVideoPlan.Shading`, `Overlay`,
+  `EWikiVideoOverlay`, `CWikiWarVideo.Legend`, `CounterSize`): the dialog's *Shading* - the Wiki's three map modes,
+  *Factions* first chosen - and *Over the land* - *Numbers*, *Counters* or *Nothing* - kept for the session; the
+  switch's `--video-shading=` and `--video-overlay=`, a command's `shading=` and `overlay=`, the tool's `shading=` and
+  `overlay=`. The frames, the wash and the legend follow the shading - the political and the mixed with no legend, the
+  mixed fading a side's land less than a neutral's; the counters one a side's divisions in a province, in its side's or
+  its owner's colour, sized by fives. The defaults are the video as it was, to the byte on BlackICE's 1952 save -
+  `video.md`, sections 1, 4, 6, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
 
 ## The diary
 

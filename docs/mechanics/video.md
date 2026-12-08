@@ -2,7 +2,9 @@
 
 **Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame a day - the map of Europe or another view, each
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
-and a caption of what is happening. The reference is the film "World War II Every Day with Army Sizes". Nothing of the
+and a caption of what is happening - by default; the land may be coloured as the Wiki's other map modes colour it, and
+the divisions' counters or nothing drawn over it instead (section 4, *The choices*, 8 December 2026). The reference is
+the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
 map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
 Wiki menu's *Share* in a game being played (section 8), or by a developer's switch from a save (section 1).
@@ -11,6 +13,7 @@ Wiki menu's *Share* in a game being played (section 8), or by a developer's swit
 
     Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
         [--video-area=europe] [--video-fps=8] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
+        [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | nothing]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
 as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the making reads nothing of the game until
@@ -42,6 +45,9 @@ refused, the refusal naming both.
   all, with no letterbox.
 - **The frames a second** are days a second: 8 by default, so 1939-1945's some 2,080 days are four and a half minutes.
   At 30 they are 70 seconds, too fast to read a caption.
+- **The shading and the overlay** (section 4, *The choices*): `--video-shading=` `factions` (the default), `political`
+  or `mixed`, and `--video-overlay=` `numbers` (the default), `counters` or `nothing`, case aside
+  (`CWikiVideoPlan.ShadingNamed`, `OverlayNamed`); any other name is refused with 1 before anything is read.
 - **The output**, by the name's extension (`CWikiVideoPlan.FormatOf`, `Target`), with **no sound track at all**. Two
   video formats and the pictures (decided 4 December 2026, from the research into a video without ffmpeg):
   - **`.webm`: a WebM the engine writes itself, always** - nothing installed and nothing shipped. Each frame is packed
@@ -131,7 +137,8 @@ as its hour passes.
   apart by their borders alone, and the neutrals stay a pale, quiet paper with a hint of their own colour.
 - **The wash** (`src/Screens/CWikiVideoWash`): the game's far map lays its paper over the political colours, which at a
   continent's size leaves a faction's colour half lost (the Allies' blue measured at (107, 114, 151) in a BlackICE frame,
-  its sea (81, 81, 81)). So each land texel of the view is given its province's colour in the factions' mode again, at
+  its sea (81, 81, 81)). So each land texel of the view is given its province's colour in the video's shading again
+  (the factions' mode by default; *The choices*, below), at
   **0.88** - nearly solid, a little of the map's relief still showing through - and each sea texel a muted dark blue
   (36, 54, 80) at 0.78, so that the sea reads as sea beside the Axis grey (at 0.6, with BlackICE's grey sea left clear,
   Italy showed green through the grey, the Balkans mixed, and the Axis was hard to tell from the sea). A picture a texel
@@ -142,10 +149,55 @@ as its hour passes.
   border** thin, 1.1, faint.
 - **The armies' men** (below), as labels: white edged dark, Liberation Sans Bold, through the Wiki's own overlay
   (`CWikiMapOverlay`), their capitals 1/38 of the view's height tall, from 0.75 to 1.3 times that as an army's men go
-  from fewer to more than a million (the fifth root).
+  from fewer to more than a million (the fifth root) - by default; or the divisions' counters, or nothing (*The
+  choices*, below).
 - **Over all** (`CWikiVideoTitles`): the date in the top left corner, large; the caption on a dark band at the top's
   middle, clear of the date, the day it tells of over it in small; the legend in the bottom left corner, a swatch and a
-  name for each side and for the neutral; and **the credit** in the bottom right corner (section 6, *The credit*).
+  name for each side and for the neutral (`CWikiWarVideo.Legend`, the scene's legend in its shading); and **the credit**
+  in the bottom right corner (section 6, *The credit*).
+
+**The choices** (8 December 2026; `CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
+it, the same from the dialog (section 8), the switch (section 1) and a command (`wiki.md`, section 5, *URL commands*).
+**The defaults are the video as it was before**: the factions' shading and the armies' men - on the BlackICE master
+game's 1952 save, 20 June to 5 July 1941 over Europe, the savegame tool's walk (`savecheck.md`, `video`) wrote the same
+text and the same four painted frames to the byte before and after the choices were added.
+- **The shading** is one of the three modes a reader chooses between over a Wiki map (`CWikiMapColouring.Offered`), named
+  as the window's mode buttons name them (`WIKI_MAP_MODE_...`), the scene's own mode (`CWikiMapScene.Mode`) and the mode
+  every frame, its wash and its legend are drawn in:
+  - **Factions** (`factions`, the default): as above, with the video's tint and fade; the legend each side and the
+    neutrals' paper.
+  - **Political** (`political`): each land province its holder's colour (`CWikiMapScene.Countries`), the game's grey
+    where it has none. **No legend**: a Wiki map in the political mode lists no side, as none of its shades is a side's
+    (`CWikiMapScene.LegendIn`), and a legend of every country would fill the corner.
+  - **Mixed** (`mixed`): a Wiki map's mixed mode fades its holders' colours toward the others' light shade - its two sides'
+    land by 0.4, the rest by 0.75 - with the page's own subject, a pocket or a battle, in its own shade over them. A film
+    has no subject, so its mixed is the political colours, paler, by the same rule: **the land of a side** - a country
+    in a faction, or at war (section 3) - given a side's role (`CWikiWarVideo.SideRole`, a fill of the frame's own) and
+    faded 0.4, **a neutral's** faded 0.75. So the countries at war stand out a little from the neutrals, every country in
+    its own colour - neither the political's full colours nor the factions' one colour a side. No legend, as a war map's
+    in the mixed mode lists neither of its sides.
+  The wash and the video's own lines are drawn in every shading, where the window's own Wiki maps wash only in the
+  factions' mode (`wiki.md`, section 5a): the far map's paper mutes any colour at a continent's size, and draws no land
+  borders.
+- **The overlay** (`EWikiVideoOverlay`), what is drawn over the land, under the date, the caption, the legend and the
+  credit, which every frame has:
+  - **Numbers** (`numbers`, the default): the armies' men, below.
+  - **Counters** (`counters`): a counter for each side's divisions in a province in view, where they stand
+    (`CMap.Positions`) - the same divisions the armies' figures count, a neutral's none, at sea too - through the Wiki's
+    overlay as its battle maps draw theirs: the game's own far counter through `counter.fx` where the map has one, else
+    the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`); its height nine map pixels at the film's scale but
+    no more than half the way to the nearest other, from 13 to 24 pixels of 1080 - 13 over Europe. In the factions'
+    shading a counter is its side's colour, in the others its owner's (so in one province two owners of a side are two
+    counters, drawn as one stack); its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
+    the first in the record's order where as many); its **size mark** by how many divisions it stands for
+    (`CWikiWarVideo.CounterSize`): one a division's, XX; up to 5 a corps', XXX; up to 25 an army's, XXXX; up to 125 an
+    army group's, XXXXX; more a theatre's, XXXXXX - fives, as the game's chain of command takes five of the rank below. No
+    figure under it: the numbers are the other choice. **A visualisation**, as the armies' men are: one counter a stack,
+    not a counter a division. On the BlackICE 1952 save's Europe, 20 June 1941, 684 counters in the factions' shading
+    (388 of a division, 216 of a corps, 80 of an army), 882 by 5 July; the political's and the mixed's a few dozen more,
+    a side's owners apart.
+  - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
+    and the credit.
 
 **The armies** (`CWikiVideoArmies`, `CWikiWarVideo.Labels`) - **a visualisation figure, not a Wiki figure**. The
 Wiki's rule that a figure stated is exact (`wiki.md`, section 5a, *What is exact*) holds for its pages; a video may
@@ -221,7 +273,9 @@ to ten days after its event, the weightiest of those days, and says the day it t
 `src/Screens/CWikiVideoExport`: the record read (`CWikiRecord`), the view and the video made, then a picture of the
 Wiki's renderer at the film's size - through the map's own surface (`CWikiMapMirror`, `mapdraw.md`, section 7), or flat
 where the map has none (`CWikiMapCanvas`) - with four layers drawn into its own off-screen view: the wash (through the surface
-only), the lines, the Wiki's overlay (the labels) and the titles. Each frame: the next day's moment shown in the factions' mode (its colours and the
+only), the lines, the Wiki's overlay (the labels or the counters, section 4, *The choices*; given the session's far
+counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next day's moment shown in
+the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
 - **Read back without a stall** (`CWikiVideoReadback`): where the renderer has a rendering device and the view's texture
@@ -292,9 +346,26 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   the Low Countries, the British in Ulster written over Ireland, Italy green through the Axis grey and the Axis hard to
   tell from BlackICE's grey sea at the wash's 0.6; after, the figures apart day after day, one side one colour, the sea
   blue.
-- `OpenHOI3.SaveCheck video <install> <save> [from=] [to=] [area=] [every=7] [fps=] [frames=FOLDER]`: the walk as text
-  without the client - every so many days the provinces a side, the front's pairs and the armies written, each caption
-  as it comes, the walk's time - and with `frames=` those days painted flat.
+- `OpenHOI3.SaveCheck video <install> <save> [from=] [to=] [area=] [every=7] [fps=] [shading=] [overlay=] [frames=FOLDER]`:
+  the walk as text without the client - every so many days the provinces a side, the front's pairs and the armies
+  written, or the counters by size mark, each caption as it comes, the walk's time, and the legend - and with `frames=`
+  those days' land painted flat in the shading, the overlays not drawn.
+- **The choices** (8 December 2026; section 4, *The choices*). `WikiVideoTests.cs`: by default the factions' shading,
+  each frame's layers the borders and the armies' figures alone, the legend the sides and the neutrals' paper, a side's
+  land its side's colour with the video's tint, and the frames the same when the defaults are named; the political
+  shading's land its holder's, Mlawa Germany's once taken, and no legend; the mixed's a neutral faded 0.75 and, once at
+  war, a side's 0.4, its land given the side's role, and no legend; *nothing* nothing but the borders; the counters -
+  none at peace for a country in no faction, a division's counter each in the others' amber on the war's second day,
+  the Polish one moved with its division, each in its owner's colour in the political; a counter's size mark by fives.
+  `WikiVideoPlanTests.cs`: a page's plan in the factions' shading with the numbers; the shadings and overlays by name,
+  case aside, "roles" no film's. `WikiCommandsTests.cs`: `shading=` and `overlay=` read, a bad one answered with the
+  choices. **Run** with the tool on the BlackICE master game's 1952 save (`mod=BlackICE GitHub`), Europe, 20 June to 5
+  July 1941, every five days: the defaults wrote the same text and the same four PNGs to the byte as the tool built
+  before the choices; the political painted every country its own colour, the Soviet Union dark red and Germany
+  grey-green; the mixed the same paler, Germany, Italy and the Soviet Union less faded than Sweden, Turkey and Iran; the
+  counters 684 to 882 a frame in the factions' shading, 721 to 947 in the mixed. **Not seen in the client**: no film was
+  made through the map's surface with another shading or the counters - their wash, the counters' pictures and their
+  crowding over Europe are for the window (the worklist's *Next up*).
 - **Measured** (4 December 2026, the debug build): the BlackICE master game to 1945, its record walked 1 August 1939 to
   31 December 1941 (883 days) in 2.9 s by the tool. The film of that game's 1946 save, Europe, 1 September 1939 to 1
   January 1946: 2,313 frames, 4 minutes 49 seconds at 8 a second, 30 MB of H.264 at 1920 by 1080 with no sound track,
@@ -353,12 +424,24 @@ tooltip read by the last item only.
   the record's first day and the game's; the record's span is said under them, and a film is cut to it;
 - **the days a second**, 1 to 30 on the slider (to 60 typed), and the length worked out under it: "A frame a day, 61 in
   all: 0:08 of video at 8 days a second, 1920 by 1080, without sound.";
+- **the shading** (`WIKI_VIDEO_SHADING`, "Shading"): *Mixed*, *Political* and *Factions*, the Wiki window's own mode
+  buttons' words and tooltips (`WIKI_MAP_MODE_MIXED`, `WIKI_MAP_MODE_POLITICAL`, `WIKI_MAP_MODE_FACTIONS` and their
+  `_TIP`s) - but the mixed one's, whose "the page's own in red" a film has none of: `WIKI_VIDEO_SHADING_MIXED_TIP`, "The
+  political colours, paler: a country in a faction or at war a little, a neutral more." It starts on *Factions*;
+- **what is drawn over the land** (`WIKI_VIDEO_OVERLAY`, "Over the land"): *Numbers* (`WIKI_VIDEO_OVERLAY_NUMBERS`,
+  "Each army's men written large over its land."), *Counters* (`WIKI_VIDEO_OVERLAY_COUNTERS`, "A counter where each
+  side's divisions stand in a province, its size mark by how many there are.") and *Nothing*
+  (`WIKI_VIDEO_OVERLAY_NOTHING`, "The land, its borders and the front alone, with the date, the caption and the
+  legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two are kept for
+  the session, the last chosen offered when the dialog is opened again, on any page - they hang on none, where the
+  region, the days, the speed and the format are filled afresh for each page;
 - **the format**: *WebM video (built in; plays in browsers, Discord, YouTube, VLC)*; *MP4 video, H.264 (ffmpeg;
   smaller file)*, or *(Windows' encoder; smaller file)*, or, with neither, greyed as *MP4 video, H.264 (needs ffmpeg)*;
   and *PNG pictures in a folder, one a day (for editing; not a video)*. It starts on the MP4 where ffmpeg makes it,
   else on the WebM - Windows' encoder, not yet run on Windows, only where it is chosen (`CWikiVideoEncoders.Default`).
   Under it **about how large it comes out** - "About 6.3 MB." for the WebM of 61 days - from the frames and each format's bytes a frame
-  measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures;
+  measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures - measured
+  in the factions' shading with the numbers; another shading or overlay is estimated the same, not measured;
 - **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
   the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm` - a film with no
   title `Video` (`WIKI_VIDEO_FILE_STEM`), as the save dialog's name where none is typed - " (2)" and on
@@ -417,7 +500,8 @@ surface was made again (until 2026-12-04). Nothing of the game is changed and no
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,format=webm,file=PATH`
-sets its boxes (`format=` is `webm`, `mp4` or `png`), and `video:days` presses *This war's days*; `video:export`
+sets its boxes (`format=` is `webm`, `mp4` or `png`; `shading=` `factions`, `political` or `mixed`, and `overlay=`
+`numbers`, `counters` or `nothing`, kept for the session as the dialog's are), and `video:days` presses *This war's days*; `video:export`
 presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
 leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;

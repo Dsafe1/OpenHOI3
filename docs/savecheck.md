@@ -1215,12 +1215,17 @@ commander's country); 59 of 63 tables the same after the three hours, the four o
 commander out of service promoted while paused is no test of it: the save keeps no rank for one, so the loaded game has
 him at nought again and the record, following the game, has nothing open for him.
 
-`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [frames=FOLDER] [mod=NAME]`
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,
-the front's pairs and the armies written with their places, each caption as it comes, and the walk's time; `frames=`
-paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE master game's 1945 save (4 December
+the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
+type and province - each caption as it comes, the legend, and the walk's time; `frames=` paints those days' land flat
+in the shading, the factions' by default, 960 by 540, the overlays not drawn. Run on the BlackICE master game's 1945 save (4 December
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
-war on Poland" to "107 Soviet divisions are encircled near Netyshin".
+war on Poland" to "107 Soviet divisions are encircled near Netyshin". The shading and the overlay (8 December 2026,
+`video.md`, section 4, *The choices*), on BlackICE master's 1952 save, Europe, 20 June to 5 July 1941, `every=5`: the
+defaults the same text and the same four frames to the byte as the tool built before them; the counters 684, 771, 850
+and 882 in the factions' shading on the four days, 721 to 947 in the mixed - a side's owners apart - the most of a
+division's (388 of 684 on 20 June) and two of an army group's by 5 July; the political and the mixed legend empty.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
