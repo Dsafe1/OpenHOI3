@@ -1255,7 +1255,7 @@ a second: 98.9% still or gliding, 1.1% a step. BlackICE master's 1952 save, Euro
 days and 30 frames: 901,218 legs in 337 ms, 835,190 glided, all estimated, 1,991 jumped, 64,037 to or from the sea; 4,999
 moves between provinces that do not touch, 3,008 within 120 map pixels glided as hops; 15,563 frames walked in 114 s
 with the steps counted; of 4,447,101 counters, 92.3% still or gliding, 6.1% a step and 1.6% farther or new.
-With `sweeps=1` (9 December 2026, `video.md`, section 4, *Borders that move*) it plans the borders that move as a film
+With `sweeps=1` (8 December 2026, `video.md`, section 4, *Borders that move*) it plans the borders that move as a film
 through the map's surface does - over the view's raster, each taker's window its counter's leg's - and tells how many,
 by where each starts (*Origin*, *TakerLand*, *Middle*, *Handover*), the regions handed over, the texels of the fields
 and rings and their memory, the windows' median and longest, the planning's time, and at the end the frames they were
@@ -1272,7 +1272,7 @@ fought over 128 from 3,016 to 3,159 across and 1,634 to 1,774 up, framed 2934,16
 the War of German Aggression (`war:5`) 2,866 by 1,612. Europe, 20 June to 5 July 1941 with the counters of 16 pixels and
 their plates' footprint (`video.md`, section 4, *The choices*): 294 counters on 20 June (39 on their way; 81 of a
 division, 145 of a corps, 50 of an army, 18 of an army group), 310 on 5 July.
-With `overlay=counters-and-numbers` (9 December 2026, `video.md`, section 4, *Lettered*) it tells what `counters` tells
+With `overlay=counters-and-numbers` (8 December 2026, `video.md`, section 4, *Lettered*) it tells what `counters` tells
 and, every so many frames, the lines lettered onto the land: each figure, its middle in the view's texels, its angle, its
 capitals' height in texels, and how far it has faded in where not whole - `8.45M@703,416/0°/66.6`. BlackICE master's 1952
 save, Europe, 22 June to 22 July 1941 at 4 days and 30 frames, `every=60`: six lines on 22 June at 03:00 - the Axis

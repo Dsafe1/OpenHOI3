@@ -114,11 +114,11 @@ save from before them) moves most of its counters at once, each leg glided over 
 of its next province is drawn standing, as the record has it; **the frames a
 second** (2026-12-08, `video.md`, section 4, *The frames*; 30 by default, a frame every 6.4 hours of the war) checked
 by the tests and the tool only - a film at 30 a second through the map's surface, its time a frame (some four times
-the frames of a frame a day) and the labels' glide to be seen in the client; **the borders that move** (2026-12-09, `video.md`, section 4, *Borders that move*) seen on
+the frames of a frame a day) and the labels' glide to be seen in the client; **the borders that move** (2026-12-08, `video.md`, section 4, *Borders that move*) seen on
 BlackICE's Poland of 1939 and the east of 1941 (section 7) - left: a map drawn flat still turns a province whole, the
 Wiki window's own maps never sweep, a sweep where the record keeps `unit_set_out` not yet seen (every save looked at is
 older, its windows estimated), and a whole war's film with its sweeps not yet timed; **the armies' men lettered onto
-their land** (2026-12-09, `video.md`, section 4, *Lettered*) seen on BlackICE's Poland of 1939 and Europe of 1941 -
+their land** (2026-12-08, `video.md`, section 4, *Lettered*) seen on BlackICE's Poland of 1939 and Europe of 1941 -
 left: the lines straight, a curve along the land's spine the next step; a line under the densest counters (the Axis
 over Germany and Poland in 1941) read only with care; the letters' cost, some 13 ms a frame over Europe, not cut; and
 the MP4's size a frame at more than a frame a day measured (the estimate is the day's,

@@ -752,7 +752,7 @@ history: `git show 257ed568:CLAUDE.md`.
   through; divisions on one leg one counter; a hop between provinces that do not touch glided over two hours, a farther
   move jumped, a division at sea not drawn; the counters on their way merged with the stacks as the stacks are. The
   tool tells the legs and the counters' steps from frame to frame - `video.md`, sections 4 and 7; `savecheck.md`, `video`
-- A map video's borders that move, 2026-12-09 (`CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
+- A map video's borders that move, 2026-12-08 (`CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
   `CWikiVideoSweepPicture`, `WikiVideoSweep.gdshader`): every change of hands of land in view a sweep - the taker's
   colour crossing the province from the provinces its divisions came from, over the hours they marched in, each
   taker's leg set out as its counter's (`CWikiVideoMotion`), or a region handed over swept from the taker's land after
@@ -761,7 +761,7 @@ history: `git show 257ed568:CLAUDE.md`.
   every front's chains relaxed before their corners are cut (`CWikiVideoChains.Relaxations`); the two views each with
   corners of their own (`CMapSurface.Mirror`'s `ownCorners`); the tool's `sweeps=1` - `video.md`, sections 4 and 7;
   `mapdraw.md`, section 7; `savecheck.md`, `video`
-- A map video's armies' men lettered onto their land, 2026-12-09 (`EWikiVideoOverlay.CountersAndNumbers`,
+- A map video's armies' men lettered onto their land, 2026-12-08 (`EWikiVideoOverlay.CountersAndNumbers`,
   `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`, `CWikiVideoLetterShape`,
   `CWikiVideoLetterFitter`, `CWikiVideoLetterInk`): *Counters and numbers* over the land - the counters, and under them
   and under the front each army's men, rounded to three figures and held, printed into the land it holds as an atlas

@@ -4,7 +4,7 @@
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening - by default; the land may be coloured as the Wiki's other map modes colour it, and
 the divisions' counters, the counters with each army's men lettered onto its land, or nothing drawn over it instead
-(section 4, *The choices*, 8 and 9 December 2026). The reference is
+(section 4, *The choices*, 8 December 2026). The reference is
 the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
 map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
@@ -206,7 +206,7 @@ counters on their way (*Moving*, below), so that frames shorter than an hour sti
   however many frames the day takes; a frame a day 0.18 to the last bit, so that its films are the same.
 - **The dialog's length and size** are counted in frames (section 8).
 
-**Borders that move** (9 December 2026; `CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
+**Borders that move** (8 December 2026; `CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
 `src/Screens/CWikiVideoSweepPicture`, `WikiVideoSweep.gdshader`): every change of hands of land in view is drawn as a
 **sweep** - the taker's colour crossing the province from the side it came from, so that the front visibly advances.
 **No fade, no cross-fade**: every point of the land is its holder's colour before or its taker's after, the edge between
@@ -343,7 +343,7 @@ the counters, now merged.
     of an army group), 281 by 5 July - with the counters of 23 pixels, before the smaller ones and their plates; with
     those of 16 pixels and their plates' footprint (the savegame tool, the evening of 8 December 2026), 294 (39 on their
     way; 81 of a division, 145 of a corps, 50 of an army, 18 of an army group), 310 by 5 July.
-  - **Counters and numbers** (`counters-and-numbers`, 9 December 2026): the counters as above, and under them - under
+  - **Counters and numbers** (`counters-and-numbers`, 8 December 2026): the counters as above, and under them - under
     the front and the lines of the sweeps, over the land - each army's men **lettered onto the land it holds**, as a
     printed atlas or the game's own map names a country (*Lettered*, below).
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
@@ -440,7 +440,7 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   - and only else **left out**; then at most nine, the largest first.
   A nudged place is where it glides from the next frame, so that a figure stays where it was put rather than jumping.
 
-**Lettered** (9 December 2026; `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
+**Lettered** (8 December 2026; `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
 `CWikiVideoLetterShape`, `CWikiVideoLetterFitter`, `src/Screens/CWikiVideoLetterInk`) - the overlay *Counters and
 numbers*: each army's men printed into its land, large, along the land's shape, the terrain showing through. **A
 visualisation**, as the figures are.
@@ -708,10 +708,10 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   in place and without it. What once held the process is not established. Since then ffmpeg's process is disposed of
   once the film is closed, and the wash's picture, 5 MB a frame, is let go at once rather than left by the thousand to
   the collector, which runs their finalizers into the engine as it closes. Should it come back, the worklist's *Loose
-  ends* says how to look. **Seen again on 9 December 2026 after a making that failed**: a BlackICE export that threw
+  ends* says how to look. **Seen again on 8 December 2026 after a making that failed**: a BlackICE export that threw
   out of its frames (an error since mended, a holder asked of province 0) printed *FAILED* and its process did not
   leave; one that wrote its film left as ever. Not looked into.
-- **Borders that move** (9 December 2026; section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
+- **Borders that move** (8 December 2026; section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
   province taken from the west swept from its western edge over the march, its field 0 there and 1 at the far side and
   rising across every row, half of it the taker's halfway through, its ring two texels deep, none before and after;
   the field going round a lake; the window from the record - 96 hours before the arrival without `unit_set_out`, the
@@ -723,7 +723,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   neighbour's sweep ends first; the moving edge one line halfway across, no turn of it over 45 degrees, the line along a
   sweeping province's northern neighbour a front over its taken half alone and none along the taker's own land.
   `WikiVideoLookTests.cs`: the staircase's line on its diagonal but within the relaxing's reach of its ends.
-- **Lettered** (9 December 2026; section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
+- **Lettered** (8 December 2026; section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
   rounded to three figures and written short from a million ("1.24M", "1.00M", "10.2M", "124M"); a figure held while the
   men are within three quarters of a unit of it, never flickering about a rounding; a band of land lettered level, as
   high as it is thick less its margins and inside it, and capped at the most, the place nearest its middle kept; a band
@@ -743,7 +743,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   Soviet Union's "8.73M" across Russia, the Axis's "8.48M" to "9.41M" over Germany and Poland - read through the
   densest counters only with care - Spain's "365,000" turned 24 degrees, the Axis in Libya's "679,000"; every line still
   from frame to frame, its figure changing by its third figure.
-- **Looked at** (9 December 2026, the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
+- **Looked at** (8 December 2026, the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
   second, MP4): Poland, `--video-area=2810,1560,544,306`, 10 to 24 September 1939, in the political shading with nothing
   over the land and in the factions' with the armies' men - 136 sweeps; the German front eating into Poland's west a
   little every frame and the Soviet red coming in from the east after the 17th, the edges smooth curves with the front
@@ -802,7 +802,7 @@ tooltip read by the last item only.
   "Each army's men written large over its land."), *Counters* (`WIKI_VIDEO_OVERLAY_COUNTERS`, "A counter where each
   side's divisions stand in a province, its size mark by how many there are."), *Counters and numbers*
   (`WIKI_VIDEO_OVERLAY_COUNTERS_AND_NUMBERS`, "The counters, and under them each army's men lettered large onto the
-  land it holds, as an atlas names a country."; 9 December 2026) and *Nothing*
+  land it holds, as an atlas names a country."; 8 December 2026) and *Nothing*
   (`WIKI_VIDEO_OVERLAY_NOTHING`, "The land, its borders and the front alone, with the date, the caption and the
   legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two, and the frames a
   second, are kept for the session, the last chosen offered when the dialog is opened again, on any page - they hang on

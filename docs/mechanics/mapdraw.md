@@ -455,7 +455,7 @@ while the game's map does not change for it. The original has nothing like it.
   corners as read from the map cache (`CMapSurfaceKeeper`), never the game's view's, whose bytes carry over. One copy
   serves every view of a surface, made on a thread of its own the first time a view is asked for (some 0.1 s, 14 MB for
   TFH's 139,085 corners); each view's passes start from what the last left. **A view made with corners of its own**
-  (`CMapSurface.Mirror(parent, ownCorners: true)`, 9 December 2026) works them out on a copy of its own instead, made
+  (`CMapSurface.Mirror(parent, ownCorners: true)`, 8 December 2026) works them out on a copy of its own instead, made
   the same way: a video's two views of the land before and after its sweeps (`video.md`, section 4, *Borders that
   move*) are drawn by turns every frame, and each is to carry its own junctions from one frame to its next, as the
   game's view does, not start from the other's. The fog is a white texel: every province known well.
