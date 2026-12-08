@@ -121,6 +121,7 @@ internal static class CReloadCheck
 		{
 			Between(runA);
 		}
+		long savedAt = a.TotalHours;
 		CSaveFiles.Write(a, localisation.Localise, savePath);
 		Console.WriteLine($"saved at {a.Date} to {savePath}");
 
@@ -227,7 +228,7 @@ internal static class CReloadCheck
 		Console.WriteLine(firstPart < 0 ? $"{hoursAfter} hours after the load: the same" : $"parted at hour {firstPart}");
 		if (a.Rules.Enhanced)
 		{
-			Playthrough(a, b);
+			Playthrough(a, b, savedAt);
 		}
 		return firstPart < 0 ? 0 : 1;
 	}
@@ -235,9 +236,11 @@ internal static class CReloadCheck
 	/// <summary>
 	/// An enhanced game's playthrough record (<c>playthrough.md</c>) in the two games after the hours run: table by table,
 	/// how many rows each holds and the first row they part on - what was recorded before the save and after the load
-	/// told apart. A row after the games themselves part is the game's difference, not the record's.
+	/// told apart. A row after the games themselves part is the game's difference, not the record's - so of a table that
+	/// parts, the rows of the first hour after the save are set beside each other as sets, to show what the open hour
+	/// carried over (the rows both tell) apart from what the games did differently.
 	/// </summary>
-	private static void Playthrough(CGameState a, CGameState b)
+	private static void Playthrough(CGameState a, CGameState b, long savedAt)
 	{
 		Console.WriteLine("the playthrough record, table by table:");
 		int same = 0;
@@ -258,6 +261,12 @@ internal static class CReloadCheck
 			Console.WriteLine($"  {ta.Name}: {ta.Count} rows against {tb.Count}, parting at row {at}" +
 				(at < ta.Count ? $" (straight on: {Row(ta, a, at)}" : " (straight on: none") +
 				(at < tb.Count ? $"; after the load: {Row(tb, b, at)})" : "; after the load: none)"));
+			List<string> FirstHour(OpenHOI3.Sim.Playthrough.CPlaythroughTable t, CGameState state) =>
+				Enumerable.Range(0, t.Count).Where(row => t.Hours[row] == savedAt + 1).Select(row => Row(t, state, row)).ToList();
+			List<string> hourA = FirstHour(ta, a), hourB = FirstHour(tb, b);
+			List<string> onlyA = hourA.Except(hourB).ToList(), onlyB = hourB.Except(hourA).ToList();
+			Console.WriteLine($"    the first hour after the save: {hourA.Intersect(hourB).Count()} rows told by both, {onlyA.Count} straight on only"
+				+ $" [{string.Join(" ", onlyA.Take(4))}], {onlyB.Count} after the load only [{string.Join(" ", onlyB.Take(4))}]");
 		}
 		Console.WriteLine($"  {same} of {a.Playthrough.Tables.Count} tables the same, row for row");
 	}
@@ -313,8 +322,9 @@ internal static class CReloadCheck
 	/// <summary>
 	/// Orders run between two hours, as a paused player gives them: a country called into the first war going on - one the
 	/// record knows, so that its sides change between hours - Germany where it may be called, else the first that may;
-	/// Germany at war with Poland, the first division of the first country with one renamed, and the first fleet disbanded
-	/// - each where it may be given - and the queue drained.
+	/// Germany at war with Poland, the first division of the first country with one renamed, the first division standing
+	/// still that may march sent to a province beside it, and the first fleet disbanded - each where it may be given - and
+	/// the queue drained.
 	/// </summary>
 	private static void Between(CSimulation run)
 	{
@@ -336,6 +346,18 @@ internal static class CReloadCheck
 		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Division) is { } division)
 		{
 			commands.Add(new OpenHOI3.Sim.Commands.CRenameUnitCommand(division.Owner, division.Id, division.Name + " (renamed)"));
+		}
+		// A division standing still sent to a province beside it, which the record tells setting out at the next hour
+		// (unit_set_out, from its open hour's headings).
+		foreach (OpenHOI3.Sim.Units.CUnit standing in units.Where(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Division && !unit.IsMoving && unit.Location > 0))
+		{
+			var march = state.Province(standing.Location).Neighbours.Select(next => new OpenHOI3.Sim.Commands.CMoveUnitCommand(standing.Owner, standing.Id, next))
+				.FirstOrDefault(command => command.MayExecute(state));
+			if (march is not null)
+			{
+				commands.Add(march);
+				break;
+			}
 		}
 		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Navy && unit.SubUnits.Count > 0) is { } fleet)
 		{
@@ -404,6 +426,7 @@ internal static class CReloadCheck
 		entries.AddRange(open.Missions.Select(m => $"unit {m.Unit}'s order {(OpenHOI3.Sim.Units.EUnitOrder)m.Order} at {m.Province}"));
 		entries.AddRange(open.RemovedBrigadesTold.Select(brigade => $"brigade told gone {brigade}"));
 		entries.AddRange(open.Pacts.Select(p => $"pact {p.Kind} {p.Country} {p.Other}: {(p.Seen ? "seen, gone now" : "unseen")}, since {p.Since}"));
+		entries.AddRange(open.Headings.Select(h => $"unit {h.Unit}'s heading {h.Province}"));
 		return entries;
 	}
 

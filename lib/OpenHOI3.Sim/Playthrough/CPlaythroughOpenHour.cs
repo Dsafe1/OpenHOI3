@@ -42,7 +42,7 @@ public sealed class CPlaythroughOpenHour
 	/// <summary>Nothing to keep: the game now is the next hour's baseline.</summary>
 	public bool IsEmpty => NewUnits.Count == 0 && Units.Count == 0 && RemovedTold.Count == 0 && NewBrigades.Count == 0
 		&& Brigades.Count == 0 && Wars < 0 && WarSides.Count == 0 && UnseenSunk == 0 && Missions.Count == 0
-		&& RemovedBrigadesTold.Count == 0 && Pacts.Count == 0;
+		&& RemovedBrigadesTold.Count == 0 && Pacts.Count == 0 && Headings.Count == 0;
 
 	/// <summary>
 	/// The brigades whose leaving was told as they left since the last look (<c>brigade_removed</c>), so not told again
@@ -61,4 +61,11 @@ public sealed class CPlaythroughOpenHour
 	/// is other now: told at the next hour (<c>unit_mission</c>).
 	/// </summary>
 	public List<(int Unit, int Order, int Province)> Missions { get; } = new();
+
+	/// <summary>
+	/// Each land unit's heading - the first province of its path, 0 for none - as the last look saw it, where it is other
+	/// now: set beside the game at the next hour (<c>unit_set_out</c>; 2026-12-08). A save without the list - every one
+	/// from before - takes the loaded game's own headings.
+	/// </summary>
+	public List<(int Unit, int Province)> Headings { get; } = new();
 }

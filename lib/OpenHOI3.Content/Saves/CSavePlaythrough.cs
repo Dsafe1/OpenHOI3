@@ -94,6 +94,9 @@ public static class CSavePlaythrough
 	/// <summary>In the open hour: the brigades told gone since the last look (2026-12-04).</summary>
 	private const string RemovedBrigadesToldKey = "removed_brigades_told";
 
+	/// <summary>In the open hour: each land unit's heading as the last look saw it, where it is other now (2026-12-08).</summary>
+	private const string HeadingsKey = "headings";
+
 	/// <summary>
 	/// The record's block, in an enhanced game that records: none where the record is turned off (the tool's
 	/// <c>noplaythrough</c>), which kept no land damage and none of the tallies the block would claim - loaded into a
@@ -327,6 +330,12 @@ public static class CSavePlaythrough
 			// Each pact the last hour saw and gone since (1), or standing now and unseen (0): kind, countries, seen, start.
 			writer.Words("pacts", open.Pacts.SelectMany(p => new[] { Whole((int)p.Kind), Quote(p.Country), Quote(p.Other), p.Seen ? "1" : "0", Whole(p.Since) }));
 		}
+		if (open.Headings.Count > 0)
+		{
+			// Each land unit's heading as the last hour saw it: id and province, 0 for none. A list of its own, so that the
+			// units' stride stays as older engines read it.
+			writer.Numbers(HeadingsKey, open.Headings.SelectMany(h => new[] { (long)h.Unit, h.Province }));
+		}
 		writer.End();
 	}
 
@@ -402,6 +411,13 @@ public static class CSavePlaythrough
 					break;
 				case RemovedBrigadesToldKey when child.IsBlock:
 					open.RemovedBrigadesTold.AddRange(Numbers(child).Select(b => (int)b));
+					break;
+				case HeadingsKey when child.IsBlock:
+					List<long> h = Numbers(child);
+					for (int i = 0; i + 1 < h.Count; i += 2)
+					{
+						open.Headings.Add(((int)h[i], (int)h[i + 1]));
+					}
 					break;
 				case "pacts" when child.IsBlock:
 					for (int i = 0; i + 4 < w.Count; i += 5)

@@ -29,7 +29,7 @@ public sealed class CPlaythrough
 	private readonly List<CPlaythroughTable> _tables = new();
 
 	// Units and brigades.
-	private readonly CPlaythroughTable _unitCreated, _unitRemoved, _unitRenamed, _unitOwner, _unitMoved, _unitParent, _unitLeader;
+	private readonly CPlaythroughTable _unitCreated, _unitRemoved, _unitRenamed, _unitOwner, _unitMoved, _unitParent, _unitLeader, _unitSetOut;
 	private readonly CPlaythroughTable _brigadeCreated, _brigadeMoved, _shipSunk, _losses, _unitMonth;
 	// Battles.
 	private readonly CPlaythroughTable _battleStarted, _battleEnded, _battleCountry, _battleUnit, _convoyRaid;
@@ -105,6 +105,8 @@ public sealed class CPlaythrough
 		_technologyStart = Table("technology_start", "*$country $technology level");
 		Pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
 		Ships = new CPlaythroughShipDamage(Table, Texts);
+		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2; 2026-12-08).
+		_unitSetOut = Table("unit_set_out", "*unit province");
 	}
 
 	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
@@ -361,6 +363,11 @@ public sealed class CPlaythrough
 				var look = new UnitLook(Tag(unit.Owner), unit.Location, unit.Parent?.Id ?? 0, unit.Leader?.Id ?? 0, unit.Name);
 				_unitsNow[unit.Id] = look;
 				LookAtMission(unit, hour, tell: !first || tellStart);
+				int heading = HasHeading(unit) ? HeadingOf(unit) : 0;
+				if (HasHeading(unit))
+				{
+					_headingsNow[unit.Id] = heading;
+				}
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					_brigadesNow[brigade.Id] = unit.Id;
@@ -387,6 +394,11 @@ public sealed class CPlaythrough
 					{
 						_unitLeader.Add(hour, unit.Id, 0, look.Leader);
 					}
+					// And setting out as made, where it has a heading: from where it was made, an arrival of no row's.
+					if (heading != 0)
+					{
+						_unitSetOut.Add(hour, unit.Id, heading);
+					}
 					continue;
 				}
 				if (was.Owner != look.Owner)
@@ -396,6 +408,11 @@ public sealed class CPlaythrough
 				if (was.Location != look.Location)
 				{
 					_unitMoved.Add(hour, unit.Id, look.Location);
+				}
+				// A march that goes straight on from an arrival sets out at that arrival, which unit_moved tells.
+				else if (HasHeading(unit) && _headings.GetValueOrDefault(unit.Id) != heading)
+				{
+					_unitSetOut.Add(hour, unit.Id, heading);
 				}
 				if (was.Parent != look.Parent)
 				{
@@ -439,6 +456,8 @@ public sealed class CPlaythrough
 		(_brigades, _brigadesNow) = (_brigadesNow, _brigades);
 		(_missions, _missionsNow) = (_missionsNow, _missions);
 		_missionsNow.Clear();
+		(_headings, _headingsNow) = (_headingsNow, _headings);
+		_headingsNow.Clear();
 	}
 
 	/// <summary>
@@ -1627,6 +1646,10 @@ public sealed class CPlaythrough
 				{
 					open.Missions.Add((unit.Id, had.Order, had.Province));
 				}
+				if (_headings.TryGetValue(unit.Id, out int heading) && heading != HeadingOf(unit))
+				{
+					open.Headings.Add((unit.Id, heading));
+				}
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					brigadesInGame.Add(brigade.Id);
@@ -1736,6 +1759,18 @@ public sealed class CPlaythrough
 		{
 			_missions[unit] = (order, province);
 		}
+		// A land unit's heading likewise; a save without the list - one from before - keeps the loaded game's.
+		foreach (int unit in open.NewUnits)
+		{
+			_headings.Remove(unit);
+		}
+		foreach ((int unit, int province) in open.Headings)
+		{
+			if (_headings.ContainsKey(unit))
+			{
+				_headings[unit] = province;
+			}
+		}
 		foreach (int brigade in open.NewBrigades)
 		{
 			_brigades.Remove(brigade);
@@ -1790,8 +1825,14 @@ public sealed class CPlaythrough
 	private Dictionary<int, (int Order, int Province)> _missions = new();
 	private Dictionary<int, (int Order, int Province)> _missionsNow = new();
 
+	/// <summary>Each land unit's heading as the last hour's look saw it (<see cref="HeadingOf"/>), and the look now being made.</summary>
+	private Dictionary<int, int> _headings = new();
+	private Dictionary<int, int> _headingsNow = new();
+
 	private void ClearDealtAndMissions()
 	{
+		_headings.Clear();
+		_headingsNow.Clear();
 		_battleDealt.Clear();
 		_legacyLand.Clear();
 		_reopenedLegacy.Clear();
@@ -2024,6 +2065,15 @@ public sealed class CPlaythrough
 	/// </summary>
 	private static (int Order, int Province) MissionOf(CUnit unit) =>
 		((int)unit.Order, unit.Order == EUnitOrder.CarrierProtection ? 0 : unit.OrderProvince);
+
+	/// <summary>
+	/// Whether a unit's heading is kept (<c>unit_set_out</c>): a land unit's, whose march a map video draws between the
+	/// hours it set out and arrived - an air unit's and a fleet's orders are <c>unit_mission</c>'s (2026-12-08).
+	/// </summary>
+	private static bool HasHeading(CUnit unit) => unit.Kind is not (EUnitKind.Air or EUnitKind.Navy);
+
+	/// <summary>Where a land unit is heading: the first province of its path, the one it is marching into - 0 for none.</summary>
+	private static int HeadingOf(CUnit unit) => unit.Path.Count > 0 ? unit.Path[0] : 0;
 
 	/// <summary>An air unit's or fleet's order set beside the last look's, a row where it is other (none as made where it has none).</summary>
 	private void LookAtMission(CUnit unit, long hour, bool tell)
