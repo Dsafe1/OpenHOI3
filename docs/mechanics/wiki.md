@@ -3502,10 +3502,10 @@ is written as the Wiki writes addresses, with or without `wiki://`, a past revis
 | `chart` | `page`, `n` | the n-th chart that can be drawn, as "as PNG" |
 | `map` | `page`, `n`, `step` | the n-th map of the body (an infobox's is not one): a strip's frame `step` (the first where left out), a slider's or a switch's step `step` (the one shown where left out), as "as PNG" |
 | `card` | `page`, `style=card` (default), `nopictures` or `squares` | the card; one without pictures; a war's squares, copied to the clipboard as the menu copies them (nothing is saved) |
-| `video` | `page` (optional), `region=page/europe/east/mediterranean/asia/pacific/world`, `from`, `to` (`1939-09-01`), `speed` (1-60), `format=webm/mp4`, `shading=mixed/political/factions`, `overlay=numbers/counters/nothing` (`video.md`, section 4, *The choices*) | a map video, its dialog opened for the page as the menu opens it, what is given set in it, the rest its defaults, then saved as its Save saves |
+| `video` | `page` (optional), `region=page/europe/east/mediterranean/asia/pacific/world`, `from`, `to` (`1939-09-01`), `speed` (days a second, 1-60), `fps` (frames a second, 1-120; `video.md`, section 4, *The frames*), `format=webm/mp4`, `shading=mixed/political/factions`, `overlay=numbers/counters/nothing` (`video.md`, section 4, *The choices*) | a map video, its dialog opened for the page as the menu opens it, what is given set in it, the rest its defaults, then saved as its Save saves |
 
 Examples: `wiki://export/page?page=country/GER&as=html`, `wiki://export/table?page=country/GER&n=3&sort=2&desc=1`,
-`wiki://export/map?page=war/5&n=1&step=3`, `wiki://export/video?region=europe&from=1939-09-01&to=1940-06-25&format=webm`.
+`wiki://export/map?page=war/5&n=1&step=3`, `wiki://export/video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&fps=30&format=webm`.
 An address is a command when it begins `wiki://export/` (or `export/`): `CWikiAddress.Parse` gives it the kind `Export`,
 its id everything after, read before a day is split off. **A command is no page**: the address box shows the page
 again, no tab's history keeps it, a Ctrl-click runs it rather than opening a tab, and its link's preview says what it

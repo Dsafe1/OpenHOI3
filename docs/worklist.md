@@ -104,7 +104,12 @@ the overlay** (2026-12-08, `video.md`, section 4, *The choices*), and **the look
 map at any height, the front smoothed, the counters larger, bold and merged - seen in the client on BlackICE's 1952
 save, Poland and Europe, and to be judged in play: the factions' Axis grey near the neutrals' paper over the terrain,
 the speckle of the terrain sheet over the Soviet Union and the deserts at Europe's scale, the counters' height and
-merging, and motion between days (the next step); the size estimate for another shading or overlay; the film's
+merging, and motion between days (the next step); the size estimate for another shading or overlay; **the frames a
+second** (2026-12-08, `video.md`, section 4, *The frames*; 30 by default, a frame every 6.4 hours of the war) checked
+by the tests and the tool only - a film at 30 a second through the map's surface, its time a frame (some four times
+the frames of a frame a day), the labels' glide and the counters jumping from province to province between frames, to
+be seen in the client, and the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
+likely high); the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a

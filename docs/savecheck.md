@@ -1221,8 +1221,8 @@ some 100 s each. `playthrough` on its 1940 save: 4,615 rows of `unit_set_out` in
 208 kB; the record 0.68 MB of 12.66 MB, 127,044 rows read back in 56 ms and written again word for word. Over a save,
 `reload ... between` below.
 
-`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [mod=NAME]`
-walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [mod=NAME]`
+walks a video of the war (`mechanics/video.md`) without the client: every so many frames the provinces in view a side,
 the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
 type and province - each caption as it comes, the legend, and the walk's time; `frames=` paints those days' land flat
 in the shading, the factions' by default, 960 by 540, the overlays not drawn. Run on the BlackICE master game's 1945 save (4 December
@@ -1232,6 +1232,14 @@ war on Poland" to "107 Soviet divisions are encircled near Netyshin". The shadin
 defaults the same text and the same four frames to the byte as the tool built before them; the counters 684, 771, 850
 and 882 in the factions' shading on the four days, 721 to 947 in the mixed - a side's owners apart - the most of a
 division's (388 of 684 on 20 June) and two of an army group's by 5 July; the political and the mixed legend empty.
+`speed=` is the war's days a second and `fps=` the film's frames a second (`video.md`, section 4, *The frames*), each
+the other by default and 10 where neither is given - a frame a day, as the tool walked before they were apart; given
+apart, a frame is `24 × speed / fps` hours of the war, `every=` counts frames, each frame's hour is written after its
+date and the PNGs are `frame-00000.png` on. The frames (8 December 2026), on the same save, days and view: `fps=8`
+alone and `speed=8 fps=8 overlay=counters` the same text and the same four frames to the byte as the tool built before,
+and `speed=8 fps=8` over 25 August 1939 to 1 July 1940 (`every=20`, no frames) the same text; `speed=4 fps=30`, 120
+frames of 3.2 hours, the hours 03:00, 06:00, 09:00, 12:00, 15:00, 19:00, 22:00 and the next day's 01:00 on, the front
+of 22 June 1941 30 pairs at 15:00 and 97 at 19:00, "Germany declares war on the Soviet Union" at 19:00.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's

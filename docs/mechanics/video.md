@@ -1,6 +1,6 @@
 # A video of the war
 
-**Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame a day - the map of Europe or another view, each
+**Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame every few hours of the war (section 4, *The frames*; a frame a day until 8 December 2026) - the map of Europe or another view, each
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening - by default; the land may be coloured as the Wiki's other map modes colour it, and
 the divisions' counters or nothing drawn over it instead (section 4, *The choices*, 8 December 2026). The reference is
@@ -12,7 +12,7 @@ Wiki menu's *Share* in a game being played (section 8), or by a developer's swit
 ## 1. Making one from a save
 
     Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
-        [--video-area=europe] [--video-fps=8] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
+        [--video-area=europe] [--video-speed=8] [--video-fps=30] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
         [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | nothing]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
@@ -43,8 +43,13 @@ refused, the refusal naming both.
   (section 4, *Written*). Until that day `world` was cut to the middle 3,187 columns of its rows, from the Americas'
   east coast to India, and East Asia and the Pacific fell outside it. A box typed is kept as typed, bands of no map and
   all, with no letterbox.
-- **The frames a second** are days a second: 8 by default, so 1939-1945's some 2,080 days are four and a half minutes.
-  At 30 they are 70 seconds, too fast to read a caption.
+- **The speed** is the war's days a second, `--video-speed=`, from 1 to 60: 8 by default, so 1939-1945's some 2,080
+  days are four and a half minutes. At 30 they are 70 seconds, too fast to read a caption.
+- **The frames a second**, `--video-fps=`, from 1 to 120: 30 by default, so a frame is 6.4 hours of the war at the
+  usual speed (section 4, *The frames*). As many as the days a second make a frame a day, as every film was made until 8
+  December 2026, when `--video-fps=` was the days a second: `--video-fps=8` alone still makes the film it made, since
+  the speed is 8 by default. Either given out of its bounds, or as no whole number, is refused with 1 before anything is
+  read (`CWikiVideoPlan.Rate`).
 - **The shading and the overlay** (section 4, *The choices*): `--video-shading=` `factions` (the default), `political`
   or `mixed`, and `--video-overlay=` `numbers` (the default), `counters` or `nothing`, case aside
   (`CWikiVideoPlan.ShadingNamed`, `OverlayNamed`); any other name is refused with 1 before anything is read.
@@ -122,9 +127,10 @@ as its hour passes.
 
 ## 4. A frame
 
-`CWikiWarVideo.Next`, a day at a time; a frame shows the day's **last hour**.
+`CWikiWarVideo.Next`, a frame at a time; a frame shows **the last hour of its share of the war** (*The frames*, below) -
+with a frame a day, the day's last hour.
 - **Each province's holder** (exact): the game's controller now with every later `province_controller` undone, then
-  each change made as its hour passes - the frame shows the land as it stood when the day ended.
+  each change made as its hour passes - the frame shows the land as it stood at its hour.
 - **The moment** of the video's scene (`wiki.md`, section 5a): a borders layer of each land province in view, its
   holder and its holder's side, and the **front stressed** - each pair of neighbouring land provinces whose holders are
   enemies; the scene's layers the sea's fills; its sides the factions and the others at war, a shade and a name each
@@ -166,6 +172,28 @@ as its hour passes.
   middle, clear of the date, the day it tells of over it in small; the legend in the bottom left corner, a swatch and a
   name for each side and for the neutral (`CWikiWarVideo.Legend`, the scene's legend in its shading); and **the credit**
   in the bottom right corner (section 6, *The credit*).
+
+**The frames** (8 December 2026; `CWikiVideoTiming`): the war runs so many **days a second** and the film so many
+**frames a second**, chosen apart, so a frame is `24 × days a second / frames a second` hours of the war - 6.4 at the
+usual 8 days and 30 frames, 3.2 at 4 and 30, three days at 60 and 20. Frame *n*, counted from 0, shows the hour
+`from + (n + 1) × hours a frame − 1`, **rounded up to a whole hour** - the last whole hour its share of the war reaches,
+`from` the first day's first hour - and the last frame no later than the video's last hour, the game's where it ends
+today. The frames are as many as it takes to reach that last hour: `ceil(hours × frames a second / (24 × days a
+second))`, the hours from the first day's first to the last. So **as many frames a second as days is a frame a day**,
+each at its day's last hour, every frame as a video made it before the two were apart - the tests set the frames'
+hours, dates, captions and holders beside the old walk's, and the tool's text and painted frames came out the same to
+the byte (section 7). At 4 days and 30 frames a day's frames show its 3rd, 6th, 9th, 12th, 15th, 19th and 22nd hours
+(counted from 0) and the next day's from its 1st; at a day a second and 60 frames, 0.4 hours a frame, each hour is
+shown by two or three frames in a row, and the first frame never shows an hour before the first day's. **Every table a frame is
+made from is stamped with its hour** - `province_controller`, `faction`, `war_side`, `unit_moved`, `unit_owner`, the
+months' strengths and the battles' losses - so the walk that made a day's moment makes any hour's as it is: a frame in
+a day's middle shows the war at that hour, a front at noon where it was declared at eleven. A division still jumps from
+one province to the next between two frames: drawn moving between them is a later step. What follows the frame:
+- **The caption** is held its seconds - `seconds × frames a second` frames - and dropped after waiting **ten days of the
+  war**, so many frames as those days take (section 5).
+- **The labels glide** `1 − 0.82^(hours a frame / 24)` of the way a frame, so as far in a day of the war as 0.18 a day
+  however many frames the day takes; a frame a day 0.18 to the last bit, so that its films are the same.
+- **The dialog's length and size** are counted in frames (section 8).
 
 **The choices** (8 December 2026; `CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
 it, the same from the dialog (section 8), the switch (section 1) and a command (`wiki.md`, section 5, *URL commands*).
@@ -241,7 +269,8 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   it, or not at all.
 - **Written** (`CWikiVideoLabels`): a group facing an enemy from 30,000 men, one facing none from 250,000, and only where
   its divisions' middle is in the view; at the middle of its divisions weighted by their men, gliding there from
-  yesterday's place 0.18 of the way a day (the same army: the nearest of its side and front within 160 map pixels); kept
+  the last frame's place 0.18 of the way a day, less a frame where a frame is less than a day (*The frames*; the same
+  army: the nearest of its side and front within 160 map pixels of the last frame's); kept
   off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
   legend's corner and the credit's (`CWikiVideoLabels.CreditCorner`, section 6); in a letterboxed film, on the map
   between the bands, a hundredth of the view clear of each (`CWikiVideoLabels.Bands`, section 1). **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
@@ -254,12 +283,12 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
     middle weighted by their men, the larger's front;
   - the largest first, each where it would be if that is free, or else **nudged** to the nearest free place on its own
     stretch of land - steps of 0.6 of its capitals' height across and 0.4 up, seven each way, the nearest first;
-  - one with no such place that would cover an army of its side is **merged** into it, and the day's placing begun
+  - one with no such place that would cover an army of its side is **merged** into it, and the frame's placing begun
     again;
   - else nudged to the nearest free place over the sea or its side's other land - never over an enemy's or a
     neutral's, where it would read as theirs;
   - and only else **left out**; then at most nine, the largest first.
-  A nudged place is where it glides from the next day, so that a figure stays where it was put rather than jumping.
+  A nudged place is where it glides from the next frame, so that a figure stays where it was put rather than jumping.
 
 ## 5. Captions
 
@@ -288,8 +317,8 @@ An event is told only where one of its countries has its capital in view, or its
 faction 4, a smaller encirclement 3, each times 1 + log10(1 + the largest country's provinces held) / 4 - so that among
 a kind the great powers' come first, and a war declared or a surrender comes before a capital taken whoever took it.
 **One at a time** (`CWikiVideoCaptioner`): held the caption seconds (2.6 by default), the weightiest waiting next and
-the earliest of as weighty; one waiting longer than half the caption seconds, and never more than ten days, dropped, the
-war having moved on; one held two thirds of its time giving way to one half again as weighty. So a caption may come up
+the earliest of as weighty; one waiting longer than half the caption seconds, and never more than ten days of the war - so many frames
+as they take (section 4, *The frames*) - dropped, the war having moved on; one held two thirds of its time giving way to one half again as weighty. So a caption may come up
 to ten days after its event, the weightiest of those days, and says the day it tells of.
 
 ## 6. Drawing
@@ -298,7 +327,7 @@ to ten days after its event, the weightiest of those days, and says the day it t
 Wiki's renderer at the film's size - through the map's own surface (`CWikiMapMirror`, `mapdraw.md`, section 7), or flat
 where the map has none (`CWikiMapCanvas`) - the surface's view kept in its near look (section 4, *The land*) - with three
 layers drawn into its own off-screen view: the lines, the Wiki's overlay (the labels or the counters, section 4, *The
-choices*; given the session's far counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next day's moment shown in
+choices*; given the session's far counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next frame's moment (section 4, *The frames*) shown in
 the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
@@ -311,7 +340,7 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
   a late copy was still handed over). Otherwise - the compatibility renderer - `Texture.GetImage`, which waits for the GPU to
   finish everything it was given, as every frame once did.
 - **The land borders kept on a quiet day** (`CWikiMapMirror.Border`): the mirror's border lookup hangs only on which
-  provinces are alike in shade and holder and on the pairs stressed (`CWikiMapColouring.LinesAsIn`); a day on which
+  provinces are alike in shade and holder and on the pairs stressed (`CWikiMapColouring.LinesAsIn`); a frame on which
   neither changed keeps the lookup it has, and the corners are not worked out again over the whole map.
 - **The game's own map not drawn** from a save (section 1): the window's 3D off and the map's 2D layers hidden while the
   switch makes its film, given back after. The film's view has a world of its own and is drawn as before. In the game
@@ -370,10 +399,32 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   the Low Countries, the British in Ulster written over Ireland, Italy green through the Axis grey and the Axis hard to
   tell from BlackICE's grey sea at the wash's 0.6; after, the figures apart day after day, one side one colour, the sea
   blue.
-- `OpenHOI3.SaveCheck video <install> <save> [from=] [to=] [area=] [every=7] [fps=] [shading=] [overlay=] [frames=FOLDER]`:
-  the walk as text without the client - every so many days the provinces a side, the front's pairs and the armies
+- `OpenHOI3.SaveCheck video <install> <save> [from=] [to=] [area=] [every=7] [speed=] [fps=] [shading=] [overlay=] [frames=FOLDER]`:
+  the walk as text without the client - every so many frames the provinces a side, the front's pairs and the armies
   written, or the counters by size mark, each caption as it comes, the walk's time, and the legend - and with `frames=`
-  those days' land painted flat in the shading, the overlays not drawn.
+  those frames' land painted flat in the shading, the overlays not drawn. `speed=` and `fps=` each the other by default,
+  10 where neither is given: a frame a day, as the tool walked before they were apart; given apart, each frame's hour
+  is written after its date.
+- **The frames** (8 December 2026; section 4, *The frames*). `WikiVideoTimingTests.cs`: as many frames a second as
+  days, from 1 to 120, the frames each day's last hour, the last cut to a game's hour in a day's middle, the glide 0.18
+  and the wait ten frames, exactly; at 4 days and 30 frames the hours 3, 6, 9, 12, 15, 19, 22, 25 and on, at 8 and 30
+  fifteen frames for four days, at 60 and 30 a frame every two days and a last share less than whole; at 1 and 60 the
+  first frame the first hour, never before it; a label gliding over four frames of a day as far as over one.
+  `WikiVideoTests.cs`: the frames at 1, 2 and 8 days and frames a second those of the walk with the days left out -
+  hours, dates, captions and holders; at a day and 8 frames a second a frame every three hours, no front at eleven on
+  the day war was declared at noon and the front and the caption at two, Mlawa Poland's at eight and Germany's at
+  eleven on the day it was taken at ten, and each day's last frame's holders those of a frame a day.
+  `WikiVideoPlanTests.cs`: the plan's frames at 30 a second, 147 for 39 days and an hour at 8 days a second, 40 at 8;
+  the frames a second refused at 0 and 121; "one a day", "one every 6.4 hours", "one every 1.5 days" and the length's
+  sentence; a WebM warned of past 500 MB, no other format; the switch's figures. `WikiCommandsTests.cs`: `fps=` read,
+  121 and 0 refused with their bounds. **Run** with the tool on the BlackICE master game's 1952 save (`mod=BlackICE
+  GitHub`), Europe, 20 June to 5 July 1941, `every=5`, the frames: `fps=8` alone and `speed=8 fps=8` with the counters
+  wrote the same text and the same four PNGs to the byte as the tool built before the frames a second were apart, and
+  the same text over 25 August 1939 to 1 July 1940; at `speed=4 fps=30`, 120 frames, a frame every 3.2 hours, the
+  front of 22 June 1941 going from 30 pairs at 15:00 to 97 at 19:00 as Germany's war on the Soviet Union is declared,
+  its caption at 19:00, and the largest army's figure moving by some hundred men a frame on a quiet day (8,445,811, 8,445,904, 8,446,009). **Not made in the client**: no film
+  at 30 frames a second was drawn through the map's surface - its time a frame, the labels' glide and the counters'
+  jumps from province to province as they look are for the window (the worklist's *Next up*).
 - **The choices** (8 December 2026; section 4, *The choices*). `WikiVideoTests.cs`: by default the factions' shading,
   each frame's layers the borders and the armies' figures alone, the legend the sides and the neutrals' paper, a side's
   land its side's colour with the video's tint, and the frames the same when the defaults are named; the political
@@ -445,7 +496,7 @@ game is played. The windows are the Wiki's own, drawn with Dear ImGui, their wor
 
 **Where.** *Share* in the Wiki's menu, after the cards (`CWikiWindow.DrawVideoItems`): **one item on every page**, *Save map
 video…* (`WIKI_VIDEO_MENU`), which opens the dialog filled for the page (*Filled for the page*, below). Its tooltip
-says what it opens with - "The map, a day a frame, over this war's area and days, made from the record with the game
+says what it opens with - "The map as a film, a frame every few hours of the war, over this war's area and days, made from the record with the game
 paused. Region and days can be changed before saving." on a war's page with a map, the same with "this campaign's" on
 a campaign's, "over Europe and the whole playthrough … ; this page's map can be chosen as the region" on another page
 with a map, and the plain Europe sentence on the rest - and while it is greyed, why: a video being made, or a game
@@ -460,8 +511,16 @@ tooltip read by the last item only.
 - **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *This war's days* (or *This campaign's
   days*), on such a page, putting back its own span and speed (`CWikiVideoPlan.SubjectSpan`), and *Whole playthrough*
   the record's first day and the game's; the record's span is said under them, and a film is cut to it;
-- **the days a second**, 1 to 30 on the slider (to 60 typed), and the length worked out under it: "A frame a day, 61 in
-  all: 0:08 of video at 8 days a second, 1920 by 1080, without sound.";
+- **the days a second** (`WIKI_VIDEO_SPEED`), 1 to 30 on the slider (to 60 typed);
+- **the frames a second** (`WIKI_VIDEO_FPS`, "Frames a second"; 8 December 2026, section 4, *The frames*), 1 to 60 on
+  the slider and to 120 typed (Ctrl+click), 30 at first; its tooltip (`WIKI_VIDEO_FPS_TIP`) "Each frame shows the war
+  some hours after the last: 24 × days a second ÷ frames a second. As many frames as days a second makes a frame a day.
+  Ctrl+click to type up to 120." Kept for the session as the shading and the overlay are; and the length worked out
+  under the two (`CWikiVideoPlan.LengthText`, `WIKI_VIDEO_LENGTH`): "229 frames, one every 6.4 hours: 0:08 of video,
+  1920 by 1080, without sound." - "one a day" where the two are alike, "one every 1.5 days" where a frame is longer
+  (`WIKI_VIDEO_EVERY_DAY`, `_DAYS`, `_HOURS`); for the pictures (`WIKI_VIDEO_LENGTH_FRAMES`) "229 pictures, one every
+  6.4 hours, 1920 by 1080.". Until 8 December 2026 the days a second were the frames a second, and the line said "A
+  frame a day, 61 in all: 0:08 of video at 8 days a second, …";
 - **the shading** (`WIKI_VIDEO_SHADING`, "Shading"): *Mixed*, *Political* and *Factions*, the Wiki window's own mode
   buttons' words and tooltips (`WIKI_MAP_MODE_MIXED`, `WIKI_MAP_MODE_POLITICAL`, `WIKI_MAP_MODE_FACTIONS` and their
   `_TIP`s) - but the mixed one's, whose "the page's own in red" a film has none of: `WIKI_VIDEO_SHADING_MIXED_TIP`, "The
@@ -470,16 +529,22 @@ tooltip read by the last item only.
   "Each army's men written large over its land."), *Counters* (`WIKI_VIDEO_OVERLAY_COUNTERS`, "A counter where each
   side's divisions stand in a province, its size mark by how many there are.") and *Nothing*
   (`WIKI_VIDEO_OVERLAY_NOTHING`, "The land, its borders and the front alone, with the date, the caption and the
-  legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two are kept for
-  the session, the last chosen offered when the dialog is opened again, on any page - they hang on none, where the
-  region, the days, the speed and the format are filled afresh for each page;
+  legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two, and the frames a
+  second, are kept for the session, the last chosen offered when the dialog is opened again, on any page - they hang on
+  none, where the region, the days, the days a second and the format are filled afresh for each page;
 - **the format**: *WebM video (built in; plays in browsers, Discord, YouTube, VLC)*; *MP4 video, H.264 (ffmpeg;
   smaller file)*, or *(Windows' encoder; smaller file)*, or, with neither, greyed as *MP4 video, H.264 (needs ffmpeg)*;
-  and *PNG pictures in a folder, one a day (for editing; not a video)*. It starts on the MP4 where ffmpeg makes it,
+  and *PNG pictures in a folder, one a frame (for editing; not a video)* ("one a day" until the frames a second). It starts on the MP4 where ffmpeg makes it,
   else on the WebM - Windows' encoder, not yet run on Windows, only where it is chosen (`CWikiVideoEncoders.Default`).
   Under it **about how large it comes out** - "About 6.3 MB." for the WebM of 61 days - from the frames and each format's bytes a frame
   measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures - measured
-  in the factions' shading with the numbers; another shading or overlay is estimated the same, not measured;
+  in the factions' shading with the numbers; another shading or overlay is estimated the same, not measured. **Measured
+  at a frame a day**: a WebM's and the pictures' frames are each whole, so their figure a frame holds at any frames a
+  second; an MP4's frames hold only what changed, and frames a few hours apart change less than a day's, so at 30 a
+  second its estimate is likely high - not measured. **A WebM estimated past 500 MB** (`CWikiVideoEncoders.LargeWebm`,
+  `WarnsLarge`) has a muted line under the estimate (`WIKI_VIDEO_WEBM_LARGE`): "A WebM keeps every frame whole, so this
+  one is large: an MP4 would be some ten times smaller, or choose fewer frames a second." - a whole war at 8 days and 30
+  frames a second is some 8,600 frames, 900 MB of WebM. Said, never refused;
 - **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
   the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm` - a film with no
   title `Video` (`WIKI_VIDEO_FILE_STEM`), as the save dialog's name where none is typed - " (2)" and on
@@ -509,10 +574,11 @@ and a film wants the land about them. A view that shaping would make taller than
 the map's height) - a war fought across the world - is cut to those rows and its sides with them, about its middle,
 rather than show bands of no map above and below. The speed is 8 days a second, but a film of fewer than 96 days is slowed so that it
 lasts about 12 seconds - the days over 12, two at the least: the Polish campaign's 29 days at 2 a second, 14.5 seconds.
-The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by default.
+The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by default, at the frames a second last
+chosen - 30 at first.
 
 **Making it.** *Save* checks what was typed (a day that is no date, the last before the first, days outside the record,
-a speed out of bounds, no file, a name of no format or one nothing here writes) and pauses the clock as a player's pause
+a speed or frames a second out of bounds, no file, a name of no format or one nothing here writes) and pauses the clock as a player's pause
 does. From then until the video is done or
 cancelled the Wiki **holds the clock** (`CWikiWindow.HoldsClock`): the session starts no hour and runs no order
 (`CSession.StartHours`), and a player's resume is taken back at once - in a game of one machine only, the one a video is
@@ -537,9 +603,10 @@ in the surface's list, with its lookups, fog and materials, until it is freed, a
 surface was made again (until 2026-12-04). Nothing of the game is changed and nothing is written into the
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
-**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,format=webm,file=PATH`
-sets its boxes (`format=` is `webm`, `mp4` or `png`; `shading=` `factions`, `political` or `mixed`, and `overlay=`
-`numbers`, `counters` or `nothing`, kept for the session as the dialog's are), and `video:days` presses *This war's days*; `video:export`
+**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,fps=30,format=webm,file=PATH`
+sets its boxes (`format=` is `webm`, `mp4` or `png`; `fps=` the frames a second, `shading=` `factions`, `political` or
+`mixed`, and `overlay=` `numbers`, `counters` or `nothing`, the three kept for the session as the dialog's are; a speed
+or frames a second out of bounds refused by Save as the dialog's are), and `video:days` presses *This war's days*; `video:export`
 presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
 leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;

@@ -737,6 +737,14 @@ history: `git show 257ed568:CLAUDE.md`.
   at twice its size where a map pixel is under 2.5 of the picture's; the wash gone; the front a smooth curve through the
   raster's edges; the counters 26 to 20 pixels of 1080 by the view, bold, a side's stacks that would cover each other
   one. The default look changed on purpose - `video.md`, sections 4, 6 and 7; `mapdraw.md`, section 7
+- A map video's frames a second, apart from its days a second, 2026-12-08 (`CWikiVideoTiming`,
+  `CWikiVideoPlan.FramesPerSecond`, `CWikiWarVideo.DaysPerSecond`, `CWikiVideoLabels.Glide`): a frame is `24 × days /
+  frames` hours of the war, showing the last hour of its share - 6.4 hours at the 8 days and 30 frames a second the
+  dialog starts on; the caption's wait ten days of the war in frames, the labels' glide so far a day however many
+  frames; the dialog's *Frames a second* (1 to 60, to 120 typed, kept for the session), the length in frames and a
+  warning under a WebM's estimate past 500 MB; the switch's `--video-speed=` and `--video-fps=`, a command's `fps=`, the
+  tool's `speed=` and `fps=`. As many frames as days is a frame a day, to the byte on BlackICE's 1952 save -
+  `video.md`, sections 1, 4, 5, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
 
 ## The diary
 
