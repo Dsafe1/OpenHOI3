@@ -761,6 +761,15 @@ history: `git show 257ed568:CLAUDE.md`.
   every front's chains relaxed before their corners are cut (`CWikiVideoChains.Relaxations`); the two views each with
   corners of their own (`CMapSurface.Mirror`'s `ownCorners`); the tool's `sweeps=1` - `video.md`, sections 4 and 7;
   `mapdraw.md`, section 7; `savecheck.md`, `video`
+- A map video's armies' men lettered onto their land, 2026-12-09 (`EWikiVideoOverlay.CountersAndNumbers`,
+  `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`, `CWikiVideoLetterShape`,
+  `CWikiVideoLetterFitter`, `CWikiVideoLetterInk`): *Counters and numbers* over the land - the counters, and under them
+  and under the front each army's men, rounded to three figures and held, printed into the land it holds as an atlas
+  names a country: the side's own land nearest its front, cut into cells, the line laid as large as that land holds at
+  the angle - level to 60 degrees either way - it holds largest, from 16 pixels of 1080 to 12% of the view; kept from
+  frame to frame by the land it shares, gliding and fading; inked a darker shade of the land's colour, multiplied into it
+  so the terrain shows through; straight now, placed letter by letter for a curve later. The switch's, a command's and
+  the tool's `counters-and-numbers` - `video.md`, sections 1, 4, 6, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
 
 ## The diary
 

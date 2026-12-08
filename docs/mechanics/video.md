@@ -3,7 +3,8 @@
 **Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame every few hours of the war (section 4, *The frames*; a frame a day until 8 December 2026) - the map of Europe or another view, each
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening - by default; the land may be coloured as the Wiki's other map modes colour it, and
-the divisions' counters or nothing drawn over it instead (section 4, *The choices*, 8 December 2026). The reference is
+the divisions' counters, the counters with each army's men lettered onto its land, or nothing drawn over it instead
+(section 4, *The choices*, 8 and 9 December 2026). The reference is
 the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
 map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
@@ -13,7 +14,7 @@ Wiki menu's *Share* in a game being played (section 8), or by a developer's swit
 
     Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
         [--video-area=europe | campaign:N | war:N | x,y,w,h] [--video-zoom=100] [--video-speed=8] [--video-fps=30] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
-        [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | nothing]
+        [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | counters-and-numbers | nothing]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
 as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the making reads nothing of the game until
@@ -58,8 +59,9 @@ refused, the refusal naming both.
   the speed is 8 by default. Either given out of its bounds, or as no whole number, is refused with 1 before anything is
   read (`CWikiVideoPlan.Rate`).
 - **The shading and the overlay** (section 4, *The choices*): `--video-shading=` `factions` (the default), `political`
-  or `mixed`, and `--video-overlay=` `numbers` (the default), `counters` or `nothing`, case aside
-  (`CWikiVideoPlan.ShadingNamed`, `OverlayNamed`); any other name is refused with 1 before anything is read.
+  or `mixed`, and `--video-overlay=` `numbers` (the default), `counters`, `counters-and-numbers` or `nothing`, case
+  aside, the third also as `countersandnumbers` (`CWikiVideoPlan.ShadingNamed`, `OverlayNamed`); any other name is
+  refused with 1 before anything is read.
 - **The output**, by the name's extension (`CWikiVideoPlan.FormatOf`, `Target`), with **no sound track at all**. Two
   video formats and the pictures (decided 4 December 2026, from the research into a video without ffmpeg):
   - **`.webm`: a WebM the engine writes itself, always** - nothing installed and nothing shipped. Each frame is packed
@@ -341,6 +343,9 @@ the counters, now merged.
     of an army group), 281 by 5 July - with the counters of 23 pixels, before the smaller ones and their plates; with
     those of 16 pixels and their plates' footprint (the savegame tool, the evening of 8 December 2026), 294 (39 on their
     way; 81 of a division, 145 of a corps, 50 of an army, 18 of an army group), 310 by 5 July.
+  - **Counters and numbers** (`counters-and-numbers`, 9 December 2026): the counters as above, and under them - under
+    the front and the lines of the sweeps, over the land - each army's men **lettered onto the land it holds**, as a
+    printed atlas or the game's own map names a country (*Lettered*, below).
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
     and the credit.
 
@@ -435,6 +440,58 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   - and only else **left out**; then at most nine, the largest first.
   A nudged place is where it glides from the next frame, so that a figure stays where it was put rather than jumping.
 
+**Lettered** (9 December 2026; `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
+`CWikiVideoLetterShape`, `CWikiVideoLetterFitter`, `src/Screens/CWikiVideoLetterInk`) - the overlay *Counters and
+numbers*: each army's men printed into its land, large, along the land's shape, the terrain showing through. **A
+visualisation**, as the figures are.
+- **Which armies**: the same as the figures (*Grouped*, above) and the same men - a group facing an enemy from 30,000,
+  one facing none from 250,000, its divisions' middle in view - but none merged, nudged or left out: their land does not
+  overlap, so neither do their lines.
+- **Its land** - its **area**: the provinces in view of its side's stretch nearest its front's enemy - the stretch's
+  land as the grouping divides it among its fronts, each province with the enemy whose front is nearest it - so its
+  side's own held land alone, and two sides' lines at a front never cross into each other. Not the provinces its
+  divisions stand in: those are dots that change every frame, and the land it holds changes only as land changes hands,
+  which keeps a line still. **Land being swept** (*Borders that move*) is no army's until its sweep ends: its colour turns
+  as the takers march in, before the record hands it over, and a line on it stood over the taker's colour (seen over
+  Poland's east on 17 September 1939 before it was left out). Kept off the date's and the caption's band, the legend's
+  and the credit's corners and a letterboxed film's bands, as the figures are (`CWikiVideoLabels.Clear`).
+- **The cells**: the view cut into 270 rows of square cells whatever its scale - four pixels of 1080 a cell - each the
+  province at its middle, cut once a film; each frame the areas are laid over them.
+- **The fit** (`CWikiVideoLetterFitter`): the line's box - its capitals with 0.12 of their height above and below and
+  0.3 before and after, its length Liberation Sans Bold's advances spaced their most - **as large as the area holds**,
+  tried level, every 15 degrees to **60 either way** - never steeper, so never upside down - along the area's principal
+  axis (of its cells) and at the last frame's angle. At each angle the area is sampled in the box's own frame, a cell
+  across and the box's length over height a cell along, so that the box is a square of samples and the largest square
+  inside is found in one pass (each sample the side of the largest square ending at it); of the places as large, the
+  nearest the last frame's place, or the area's middle for a new line. So the line runs along the land's length as far
+  as the land is thick there. A turned line is scored lower, by 0.3 of its size at 60 degrees, so that land as long
+  every way is lettered level. **The capitals at most 12% of the view's height** - 130 pixels of 1080 - and **hidden
+  under 16 pixels of 1080**. Where the last frame's angle and place still hold 0.85 of the best size, they are kept: a
+  line does not jump between two places alike.
+- **The figure** rounded to **three figures** - "870,000", and from a million "1.24M" (`WIKI_VIDEO_MILLIONS`, "$N$M";
+  "10.2M", "124M") - and **held**: written again only once the men have moved three quarters of a unit of its third
+  figure from it (7,500 from 1,240,000), so that men going up and down about a rounding do not flicker.
+- **Calm in motion**: each line is kept from frame to frame as the **same army's** - of its camp, the last frame's line
+  whose area shares the most provinces with its own, the largest overlaps matched first - and **glides** to its new
+  place, size and angle 0.3 of the way a day of the war (`1 − 0.7^(days a frame)`). A new line is put at its place and
+  **fades in** over half a second of film; a line no army matches, or one grown too small, fades out where it stands; on
+  the film's first frame every line is whole at once.
+- **The look** (`CWikiVideoLetterInk`): drawn over the land and under the front, the sweeps' lines, the counters and the
+  titles. The ink is the colour the most of its area is shaded in - its side's in the factions' shading, its holder's in
+  the political and the mixed - times 0.55, and **multiplied into the land** 0.62 of the way (a `blend_mul` shader: the
+  land under a letter times `mix(1, ink, coverage × 0.62)`), so the terrain, the province lines and the rivers show
+  through it as through a printed name. Liberation Sans Bold as a multichannel distance field, so that a line of any
+  size and angle is sharp and grows or shrinks smoothly; laid letter by letter with **spacing growing to 0.06 of its size**
+  by capitals of 60 pixels of 1080, none at 16.
+- **Curved text, later**: a line is straight, its middle and angle given. The letters are already placed one by one by
+  their middles' distance along the line, so a curve needs only the area's spine - a smoothed line along its length
+  (the medial axis of its cells, or a principal curve) - fitted with the box's height along it, and each letter turned
+  to the spine's direction at its distance; the matching, the rounding and the gliding (of the spine's points) stay.
+- **Measured** (the debug build, BlackICE's 1952 save, Europe, 22 June to 22 July 1941, 4 days and 30 frames a second,
+  233 frames): the savegame tool's walk 20.5 ms a frame with the letters, 7.7 with the counters alone - some 13 ms a
+  frame for the letters, most of it the fitting at ten angles; the film from the switch 89 ms a frame in all, the
+  record's walk with the sweeps' lines 25 ms of it.
+
 ## 5. Captions
 
 From the record's own events, as plain sentences in the Wiki's words (`w.Text`, English; a country "the United Kingdom"
@@ -470,8 +527,9 @@ to ten days after its event, the weightiest of those days, and says the day it t
 
 `src/Screens/CWikiVideoExport`: the record read (`CWikiRecord`), the view and the video made, then a picture of the
 Wiki's renderer at the film's size - through the map's own surface (`CWikiMapMirror`, `mapdraw.md`, section 7), or flat
-where the map has none (`CWikiMapCanvas`) - the surface's view kept in its near look (section 4, *The land*) - with three
-layers drawn into its own off-screen view: the lines, the Wiki's overlay (the labels or the counters, section 4, *The
+where the map has none (`CWikiMapCanvas`) - the surface's view kept in its near look (section 4, *The land*) - with four
+layers drawn into its own off-screen view: the armies' men lettered onto the land (`CWikiVideoLetterInk`, empty but for
+*Counters and numbers*; section 4, *Lettered*), the lines, the Wiki's overlay (the labels or the counters, section 4, *The
 choices*; given the session's far counter and sprites, `CWikiVideoExport.Counters`, `Picture`) and the titles. Each frame: the next frame's moment (section 4, *The frames*) shown in
 the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
@@ -665,6 +723,26 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   neighbour's sweep ends first; the moving edge one line halfway across, no turn of it over 45 degrees, the line along a
   sweeping province's northern neighbour a front over its taken half alone and none along the taker's own land.
   `WikiVideoLookTests.cs`: the staircase's line on its diagonal but within the relaxing's reach of its ends.
+- **Lettered** (9 December 2026; section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
+  rounded to three figures and written short from a million ("1.24M", "1.00M", "10.2M", "124M"); a figure held while the
+  men are within three quarters of a unit of it, never flickering about a rounding; a band of land lettered level, as
+  high as it is thick less its margins and inside it, and capped at the most, the place nearest its middle kept; a band
+  at 30 degrees lettered at 30, a level line there under half its size; an upright strip turned 60 degrees, no more; a
+  round land lettered level, and a province too small for 16 pixels of 1080 not at all; a line kept from frame to frame
+  by the land it shares, gliding half way to its new place, the first frame's whole and a new one faded in at its
+  place, one no army matches faded out where it was and let go; two of a side each matched to the land it keeps as
+  their sizes swap; nothing lettered over the land kept clear; the ink a darker shade and the spacing growing with the
+  size. `WikiVideoTests.cs`: the counters the counters' overlay's, no figures, and on the war's third day the two armies'
+  men rounded, "51,500" and "40,000", in the others' amber. `WikiVideoPlanTests.cs` and `WikiCommandsTests.cs`: the
+  overlay named `counters-and-numbers`, and so offered. **Looked at** (the debug build, the BlackICE master game's 1952
+  save from the switch, frames read as PNGs and an MP4's frames): the Invasion of Poland (`campaign:5336`), 3 to 17
+  September 1939 a frame a day, in the political and the factions' shadings - Poland's "1.08M" across the country under
+  its counters, Germany's "2.02M" over its west and East Prussia's "599,000"; by the 17th Poland split into "620,000"
+  facing Germany and "91,000" facing the Soviet Union, turned along their land, and Germany's "3.31M". Europe, 22 June
+  to 15 August 1941 a frame a day and 22 June to 22 July at 4 days and 30 frames a second, the factions' shading: the
+  Soviet Union's "8.73M" across Russia, the Axis's "8.48M" to "9.41M" over Germany and Poland - read through the
+  densest counters only with care - Spain's "365,000" turned 24 degrees, the Axis in Libya's "679,000"; every line still
+  from frame to frame, its figure changing by its third figure.
 - **Looked at** (9 December 2026, the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
   second, MP4): Poland, `--video-area=2810,1560,544,306`, 10 to 24 September 1939, in the political shading with nothing
   over the land and in the factions' with the armies' men - 136 sweeps; the German front eating into Poland's west a
@@ -722,7 +800,9 @@ tooltip read by the last item only.
   political colours, paler: a country in a faction or at war a little, a neutral more." It starts on *Factions*;
 - **what is drawn over the land** (`WIKI_VIDEO_OVERLAY`, "Over the land"): *Numbers* (`WIKI_VIDEO_OVERLAY_NUMBERS`,
   "Each army's men written large over its land."), *Counters* (`WIKI_VIDEO_OVERLAY_COUNTERS`, "A counter where each
-  side's divisions stand in a province, its size mark by how many there are.") and *Nothing*
+  side's divisions stand in a province, its size mark by how many there are."), *Counters and numbers*
+  (`WIKI_VIDEO_OVERLAY_COUNTERS_AND_NUMBERS`, "The counters, and under them each army's men lettered large onto the
+  land it holds, as an atlas names a country."; 9 December 2026) and *Nothing*
   (`WIKI_VIDEO_OVERLAY_NOTHING`, "The land, its borders and the front alone, with the date, the caption and the
   legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two, and the frames a
   second, are kept for the session, the last chosen offered when the dialog is opened again, on any page - they hang on
@@ -815,7 +895,7 @@ install: the record and the game are read, the map's surface lent to an off-scre
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,fps=30,format=webm,file=PATH`
 sets its boxes (`format=` is `webm`, `mp4` or `png`; `fps=` the frames a second, `shading=` `factions`, `political` or
-`mixed`, and `overlay=` `numbers`, `counters` or `nothing`, the three kept for the session as the dialog's are; `zoom=`
+`mixed`, and `overlay=` `numbers`, `counters`, `counters-and-numbers` or `nothing`, the three kept for the session as the dialog's are; `zoom=`
 the zoom in hundredths, `150` or `150%`; a speed, frames a second or zoom out of bounds refused by Save as the dialog's
 are), and `video:days` presses *This war's days*; `video:export`
 presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
@@ -904,6 +984,6 @@ picture written.
 - The presets and the factions' colours are the base game's: a preset names base-game tags (a mod's map is followed
   through the capitals, but not its tags), and the colours are keyed on `axis`, `allies` and `comintern`. Nothing in the
   game's files gives a faction a colour or a region a name; a data file of a mod's own would (`worklist.md`, *Loose ends*).
-- Labels are level; the scene's label carries an angle for text laid along a front, which the overlay draws, but
-  nothing yet works one out.
+- The figures are level; the scene's label carries an angle for text laid along a front, which the overlay draws, but
+  nothing yet works one out for them. The lettered lines (section 4, *Lettered*) are turned but straight.
 - Men a day are interpolated; a daily record table (`wiki.md`, section 5a) would be needed only if it looks wrong.

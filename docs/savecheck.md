@@ -1221,7 +1221,7 @@ some 100 s each. `playthrough` on its 1940 save: 4,615 rows of `unit_set_out` in
 208 kB; the record 0.68 MB of 12.66 MB, 127,044 rows read back in 56 ms and written again word for word. Over a save,
 `reload ... between` below.
 
-`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe|campaign:N|war:N|x,y,w,h] [zoom=100] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [mod=NAME]`
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe|campaign:N|war:N|x,y,w,h] [zoom=100] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|counters-and-numbers|nothing] [frames=FOLDER] [sweeps=1] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many frames the provinces in view a side,
 the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
 type and province - each caption as it comes, the legend, and the walk's time; `frames=` paints those days' land flat
@@ -1272,6 +1272,14 @@ fought over 128 from 3,016 to 3,159 across and 1,634 to 1,774 up, framed 2934,16
 the War of German Aggression (`war:5`) 2,866 by 1,612. Europe, 20 June to 5 July 1941 with the counters of 16 pixels and
 their plates' footprint (`video.md`, section 4, *The choices*): 294 counters on 20 June (39 on their way; 81 of a
 division, 145 of a corps, 50 of an army, 18 of an army group), 310 on 5 July.
+With `overlay=counters-and-numbers` (9 December 2026, `video.md`, section 4, *Lettered*) it tells what `counters` tells
+and, every so many frames, the lines lettered onto the land: each figure, its middle in the view's texels, its angle, its
+capitals' height in texels, and how far it has faded in where not whole - `8.45M@703,416/0°/66.6`. BlackICE master's 1952
+save, Europe, 22 June to 22 July 1941 at 4 days and 30 frames, `every=60`: six lines on 22 June at 03:00 - the Axis
+"8.45M" over Germany at 66.6 texels, the Soviet Union's "7.80M" at the most, 103 (12% of the view's 858 rows), Britain's
+"696,000" turned 60 degrees, the Axis in Libya's "677,000", Finland's front "617,000" at the least, 12.8, and Spain's
+"365,000" turned 24 degrees - every line at the same place and angle through the month, the figures moving ("9.02M",
+"8.54M" by 16 July); 233 frames walked in 4,772 ms, against 1,784 with `overlay=counters`.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
