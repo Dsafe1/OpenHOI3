@@ -13,17 +13,21 @@ using OpenHOI3.Sim;
 
 /// <summary>
 /// <c>OpenHOI3.SaveCheck video &lt;install&gt; &lt;save.hoi3&gt; [from=1939.9.1] [to=1945.5.8] [area=europe] [every=7] [fps=10]
-/// [frames=FOLDER]</c>: a video of the war walked through without the client (<c>docs/mechanics/video.md</c>) - every
-/// so many days the date, the caption shown, the provinces in view a side and the armies written on the map, with the
-/// walk's time; with <c>frames=</c>, those days painted flat in the factions' mode as PNGs.
+/// [shading=factions] [overlay=numbers] [frames=FOLDER]</c>: a video of the war walked through without the client
+/// (<c>docs/mechanics/video.md</c>) - every so many days the date, the caption shown, the provinces in view a side and
+/// what is drawn over the land - the armies' figures, or the counters - with the walk's time; with <c>frames=</c>, those
+/// days' land painted flat in the shading chosen as PNGs, the overlays not drawn.
 /// </summary>
 internal static class CVideoCheck
 {
+	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] " +
+		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER]";
+
 	public static int Run(string[] args)
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [frames=FOLDER]");
+			Console.Error.WriteLine(Usage);
 			return 2;
 		}
 		string Option(string name, string fallback) => args.FirstOrDefault(a => a.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..] ?? fallback;
@@ -45,9 +49,17 @@ internal static class CVideoCheck
 			Console.Error.WriteLine($"no such area; the presets: {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height");
 			return 2;
 		}
+		if (CWikiVideoPlan.ShadingNamed(Option("shading", "factions")) is not { } shading
+			|| CWikiVideoPlan.OverlayNamed(Option("overlay", "numbers")) is not { } overlay)
+		{
+			Console.Error.WriteLine(Usage);
+			return 2;
+		}
 		clock.Restart();
-		var video = new CWikiWarVideo(record, map, view, from, to, fps);
-		Console.WriteLine($"view {view}, {video.Frames} frames, made in {clock.ElapsedMilliseconds} ms; sides: {string.Join(", ", video.Scene.Sides.Select((s, i) => $"{i + 1} {s.Label}"))}");
+		var video = new CWikiWarVideo(record, map, view, from, to, fps, shading: shading, overlay: overlay);
+		Console.WriteLine($"view {view}, {video.Frames} frames, made in {clock.ElapsedMilliseconds} ms, shading {CWikiVideoPlan.NameOf(shading)}, " +
+			$"overlay {CWikiVideoPlan.NameOf(overlay)}; sides: {string.Join(", ", video.Scene.Sides.Select((s, i) => $"{i + 1} {s.Label}"))}; " +
+			$"legend: {string.Join(", ", video.Legend.Select(l => l.Label))}");
 		if (frames is not null)
 		{
 			System.IO.Directory.CreateDirectory(frames);
@@ -67,11 +79,19 @@ internal static class CVideoCheck
 				CWikiMapBorders borders = frame.Moment.Layers.OfType<CWikiMapBorders>().First();
 				var labels = frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapLabel>>().SelectMany(l => l.Items);
 				string sides = string.Join(" ", borders.Sides.Values.GroupBy(s => s).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-				Console.WriteLine($"{frame.Date}: sides {sides}; front {borders.Stressed.Count} pairs; armies {string.Join(" ", labels.Select(l => $"{l.Text}@{l.At.X},{l.At.Y}"))}");
+				var counters = frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items).ToList();
+				string over = overlay switch
+				{
+					EWikiVideoOverlay.Numbers => $"armies {string.Join(" ", labels.Select(l => $"{l.Text}@{l.At.X},{l.At.Y}"))}",
+					EWikiVideoOverlay.Counters => $"{counters.Count} counters, by size mark {string.Join(" ", counters.GroupBy(c => c.Size).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"))}, " +
+						$"the first {string.Join(" ", counters.Take(6).Select(c => $"{c.Type}/{c.Size}@{c.At.Province}"))}",
+					_ => "nothing over the land",
+				};
+				Console.WriteLine($"{frame.Date}: sides {sides}; front {borders.Stressed.Count} pairs; {over}");
 				if (frames is not null)
 				{
 					const int width = 960, height = 540;
-					byte[] rgba = CWikiMapPainter.Paint(map.ProvinceAt, video.Scene, frame.Moment, EWikiMapMode.Factions, width, height);
+					byte[] rgba = CWikiMapPainter.Paint(map.ProvinceAt, video.Scene, frame.Moment, shading, width, height);
 					CPngFile.Write(System.IO.Path.Combine(frames, $"day-{n - 1:D5}.png"), rgba, width, height);
 				}
 			}

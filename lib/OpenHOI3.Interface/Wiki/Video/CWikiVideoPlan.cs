@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Playthrough;
 
@@ -10,7 +11,8 @@ namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
 /// What a video made in the game is to show (<c>docs/mechanics/video.md</c>, section 8): the Wiki's export dialog's
-/// choices - the region, a preset or the page's own map; the first and last day; the days a second; the file - and what
+/// choices - the region, a preset or the page's own map; the first and last day; the days a second; the shading and what
+/// is drawn over the land; the file - and what
 /// they are filled with for a page: a campaign's or a war's area and span, or the whole playthrough. Read from the record
 /// and the page alone; nothing here draws or writes.
 /// </summary>
@@ -60,6 +62,32 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>What it is written as: chosen in the dialog, or by the extension typed (<see cref="Target"/>).</summary>
 	public EWikiVideoFormat Format { get; set; } = EWikiVideoFormat.Webm;
+
+	/// <summary>
+	/// How the land is coloured: one of the modes a reader chooses between over a Wiki map (<see cref="CWikiMapColouring.Offered"/>),
+	/// the factions' by default, as every video was made until 8 December 2026.
+	/// </summary>
+	public EWikiMapMode Shading { get; set; } = EWikiMapMode.Factions;
+
+	/// <summary>What is drawn over the land: the armies' men by default, the divisions' counters, or nothing.</summary>
+	public EWikiVideoOverlay Overlay { get; set; } = EWikiVideoOverlay.Numbers;
+
+	/// <summary>The overlays a video is offered with, in the dialog's order, the default first.</summary>
+	public static readonly IReadOnlyList<EWikiVideoOverlay> Overlays = new[] { EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.Nothing };
+
+	/// <summary>A shading by its name as a switch or a command gives it - <c>mixed</c>, <c>political</c>, <c>factions</c>, case aside; null for none.</summary>
+	public static EWikiMapMode? ShadingNamed(string name) =>
+		CWikiMapColouring.Offered.Cast<EWikiMapMode?>().FirstOrDefault(m => string.Equals(m.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>An overlay by its name - <c>numbers</c>, <c>counters</c>, <c>nothing</c>, case aside; null for none.</summary>
+	public static EWikiVideoOverlay? OverlayNamed(string name) =>
+		Overlays.Cast<EWikiVideoOverlay?>().FirstOrDefault(o => string.Equals(o.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>A shading's name as a switch or a command writes it: <c>factions</c>.</summary>
+	public static string NameOf(EWikiMapMode shading) => shading.ToString().ToLowerInvariant();
+
+	/// <summary>An overlay's name as a switch or a command writes it: <c>numbers</c>.</summary>
+	public static string NameOf(EWikiVideoOverlay overlay) => overlay.ToString().ToLowerInvariant();
 
 	/// <summary>
 	/// A campaign's or a war's own days and speed, as the page fills them, for the dialog's button that puts them back; null

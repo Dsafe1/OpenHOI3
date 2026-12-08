@@ -38,6 +38,9 @@ public sealed partial class CWikiWindow
 	private CWikiVideoDialog Video => _video ??= new CWikiVideoDialog(this, _wiki.Words, _videoLocalise, () => _simulation.State, () => _map, _gameBusy, () => _simulation.Pace)
 	{
 		Surface = () => MapSurface?.Invoke(),
+		// The divisions' counters drawn as the Wiki's maps draw them, where a film asks for them.
+		Counters = () => MapCounters?.Invoke(),
+		Picture = name => _texture(name),
 		UserFolder = () => UserFolder,
 		InstallFolder = () => InstallFolder,
 		Directories = () => VideoDirectories,

@@ -3672,7 +3672,9 @@ public partial class CSession : Node
 	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
 	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
 	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-fps=8</c> its frames - days - a second,
-	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held and <c>--video-ffmpeg=</c>
+	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
+	/// how the land is coloured (<c>mixed</c>, <c>political</c>), <c>--video-overlay=numbers</c> what is drawn over it
+	/// (<c>counters</c>, <c>nothing</c>) - a name of neither refused with 1 - and <c>--video-ffmpeg=</c>
 	/// the ffmpeg an MP4 is made by (docs/mechanics/video.md), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits - with 3 and no picture where the
 	/// Wiki's steps or a video of its own still hold the game after five minutes.
@@ -4397,8 +4399,23 @@ public partial class CSession : Node
 			// Even, as H.264's colours ask.
 			size = new Vector2I(width & ~1, height & ~1);
 		}
+		// The shading and what is drawn over the land, as the dialog offers them; a name of neither refused.
+		string shadingName = Argument("--video-shading=") ?? "factions", overlayName = Argument("--video-overlay=") ?? "numbers";
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.ShadingNamed(shadingName) is not { } shading)
+		{
+			GD.PrintErr($"--video-shading={shadingName}: no such shading - mixed, political or factions");
+			return false;
+		}
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.OverlayNamed(overlayName) is not { } overlay)
+		{
+			GD.PrintErr($"--video-overlay={overlayName}: no such overlay - numbers, counters or nothing");
+			return false;
+		}
 		var export = new Screens.CWikiVideoExport
 		{
+			Shading = shading,
+			Overlay = overlay,
+			Counters = () => _mapView?.Counters?.WikiCounters,
 			State = State,
 			Map = Map,
 			Localise = _localisation.Localise,

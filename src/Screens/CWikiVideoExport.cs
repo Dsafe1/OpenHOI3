@@ -17,8 +17,9 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// A video of the war written from a loaded game's record (<c>docs/mechanics/video.md</c>): <c>--export-video=</c>'s, and
 /// the Wiki's export dialog's in a game being played (section 8). A day a frame, each drawn off-screen at the video's size
-/// through the map's own surface - or flat, where the map has none - as the Wiki's maps are drawn: the land in the factions'
-/// mode, the front and the countries' borders over it, the armies' men, the date, the caption and the legend; each frame
+/// through the map's own surface - or flat, where the map has none - as the Wiki's maps are drawn: the land in the mode
+/// chosen, the factions' by default, the front and the countries' borders over it, the armies' men - or the divisions'
+/// counters, or nothing - the date, the caption and the legend; each frame
 /// read back and handed to the writer. It reads the record and the map, and only while no hours run
 /// (<see cref="Busy"/>): its caller holds the clock for it.
 /// </summary>
@@ -44,6 +45,19 @@ public sealed partial class CWikiVideoExport : Node
 	public int Fps { get; init; } = 8;
 	public Vector2I Size { get; init; } = new(1920, 1080);
 	public double CaptionSeconds { get; init; } = 2.6;
+
+	/// <summary>How the land is coloured - the factions' by default - and what is drawn over it, the armies' men by default (<see cref="CWikiVideoPlan"/>).</summary>
+	public EWikiMapMode Shading { get; init; } = EWikiMapMode.Factions;
+
+	public EWikiVideoOverlay Overlay { get; init; } = EWikiVideoOverlay.Numbers;
+
+	/// <summary>
+	/// The far counter and the interface its pictures are found in, for the divisions' counters as the Wiki's maps draw them
+	/// (<see cref="CWikiMapOverlay.Counters"/>); a sprite by name for one drawn plainly. With neither, a counter is a dot.
+	/// </summary>
+	public Func<(CCounterKind Kind, Gui.CGuiContext Gui)?> Counters { get; init; } = () => null;
+
+	public Func<string, Texture2D?> Picture { get; init; } = _ => null;
 
 	/// <summary>What the video is written as; for an MP4, ffmpeg's path, or null for Windows' own encoder.</summary>
 	public EWikiVideoFormat Format { get; init; } = EWikiVideoFormat.Webm;
@@ -114,7 +128,7 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
 		}
-		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds);
+		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay);
 		// The world's whole width, letterboxed: its bands kept clear of the armies' figures and drawn by the titles.
 		if (View is null)
 		{
@@ -133,7 +147,8 @@ public sealed partial class CWikiVideoExport : Node
 		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
 		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
-			$"{(Surface is null ? "flat" : "through the map's surface")}, made in {clock.ElapsedMilliseconds} ms");
+			$"{(Surface is null ? "flat" : "through the map's surface")}, shading {CWikiVideoPlan.NameOf(video.Mode)}, overlay {CWikiVideoPlan.NameOf(video.Overlay)}, " +
+			$"made in {clock.ElapsedMilliseconds} ms");
 
 		IWikiMapPicture picture = _picture = Surface is not null
 			? new CWikiMapMirror(Surface.Mirror(this), Map, view)
@@ -166,7 +181,7 @@ public sealed partial class CWikiVideoExport : Node
 			picture.Canvas.AddChild(wash);
 		}
 		var fronts = new CWikiVideoFronts(edges);
-		var overlay = new CWikiMapOverlay();
+		var overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture };
 		var titles = new CWikiVideoTitles { Credit = video.Credit, Bands = video.Bands };
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
@@ -235,7 +250,7 @@ public sealed partial class CWikiVideoExport : Node
 				bool stopped = false;
 				for (int tries = 0; ; tries++)
 				{
-					picture.Show(video.Scene, frame.Moment, EWikiMapMode.Factions, Size);
+					picture.Show(video.Scene, frame.Moment, video.Mode, Size);
 					if (picture.Drawn || tries > 600)
 					{
 						break;
@@ -250,10 +265,10 @@ public sealed partial class CWikiVideoExport : Node
 				{
 					break;
 				}
-				wash?.Show(CWikiMapColouring.Of(video.Scene, frame.Moment, EWikiMapMode.Factions), picture.Visible, size);
+				wash?.Show(CWikiMapColouring.Of(video.Scene, frame.Moment, video.Mode), picture.Visible, size);
 				fronts.Show(frame.Moment, picture.Visible, size);
 				overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);
-				titles.Show(frame, video.Scene.Legend, size);
+				titles.Show(frame, video.Legend, size);
 				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 				// The game left while the frame was drawn: its picture is gone with it, and nothing is read back.
 				if (Stop())

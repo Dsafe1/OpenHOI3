@@ -6,6 +6,7 @@ using Godot;
 using ImGuiNET;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Sim;
 using Vec2 = System.Numerics.Vector2;
@@ -15,8 +16,9 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The Wiki's map video in a game being played (<c>docs/mechanics/video.md</c>, section 8): the dialog the Save menu's
-/// one item opens - the region, a preset or the page's own map; the first and last day; the days a second; the format, a
-/// WebM, an MP4 or PNG pictures; the file - filled for a campaign's or a war's page with its area and its days; then, once
+/// one item opens - the region, a preset or the page's own map; the first and last day; the days a second; the shading
+/// and what is drawn over the land; the format, a WebM, an MP4 or PNG pictures; the file - filled for a campaign's or a
+/// war's page with its area and its days; then, once
 /// asked, the clock paused and held (<see cref="HoldsClock"/>), the video made off-screen by <see cref="CWikiVideoExport"/>
 /// frame by frame while no hours run, a window showing the frames done with a Cancel button, and at its end what was
 /// written, its length and its size. The game is left paused. Its windows are the Wiki's own, drawn with Dear ImGui;
@@ -39,6 +41,19 @@ public sealed class CWikiVideoDialog
 
 	/// <summary>The map's surface the frames are drawn through, where there is one; the player's folder; the install, never written into.</summary>
 	public Func<OpenHOI3.Map.CMapSurface?> Surface { get; init; } = () => null;
+
+	/// <summary>The far counter and the sprites the divisions' counters are drawn with (<see cref="CWikiVideoExport.Counters"/>).</summary>
+	public Func<(OpenHOI3.Map.CCounterKind Kind, OpenHOI3.Gui.CGuiContext Gui)?> Counters { get; init; } = () => null;
+
+	public Func<string, Texture2D?> Picture { get; init; } = _ => null;
+
+	/// <summary>
+	/// The shading and the overlay chosen last, kept for the session: they hang on no page, where the region, the days and
+	/// the speed are filled afresh for each page the dialog is opened on.
+	/// </summary>
+	private EWikiMapMode _shading = EWikiMapMode.Factions;
+
+	private EWikiVideoOverlay _overlay = EWikiVideoOverlay.Numbers;
 
 	public Func<string> UserFolder { get; init; } = () => "";
 
@@ -131,6 +146,8 @@ public sealed class CWikiVideoDialog
 		_pageTitle = page?.Title ?? "";
 		_encoders = Encoders(null);
 		_plan.Format = _encoders.Default;
+		_plan.Shading = _shading;
+		_plan.Overlay = _overlay;
 		_outputTyped = false;
 		_fault = "";
 		Rename();
@@ -198,6 +215,39 @@ public sealed class CWikiVideoDialog
 		EWikiVideoFormat.Mp4 when _encoders.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_WINDOWS", "MP4 video, H.264 (Windows' encoder; smaller file)"),
 		EWikiVideoFormat.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_NONE", "MP4 video, H.264 (needs ffmpeg)"),
 		_ => _w.Text("WIKI_VIDEO_FORMAT_PNG", "PNG pictures in a folder, one a day (for editing; not a video)"),
+	};
+
+	/// <summary>A shading as the Wiki window's map modes name it (<c>CWikiWindow.DrawMapModes</c>), so that the words match.</summary>
+	private string ShadingName(EWikiMapMode mode) => mode switch
+	{
+		EWikiMapMode.Mixed => _w.Text("WIKI_MAP_MODE_MIXED", "Mixed"),
+		EWikiMapMode.Political => _w.Text("WIKI_MAP_MODE_POLITICAL", "Political"),
+		_ => _w.Text("WIKI_MAP_MODE_FACTIONS", "Factions"),
+	};
+
+	/// <summary>
+	/// A shading's tooltip: the window's map mode's, but the mixed one's, whose "page's own in red" a film has none of - its
+	/// sides' land faded less than the neutrals' instead.
+	/// </summary>
+	private string ShadingTip(EWikiMapMode mode) => mode switch
+	{
+		EWikiMapMode.Mixed => _w.Text("WIKI_VIDEO_SHADING_MIXED_TIP", "The political colours, paler: a country in a faction or at war a little, a neutral more."),
+		EWikiMapMode.Political => _w.Text("WIKI_MAP_MODE_POLITICAL_TIP", "Each province in the colour of the country that held it."),
+		_ => _w.Text("WIKI_MAP_MODE_FACTIONS_TIP", "Each side in one clear colour, as the war's video draws it: its leading country's alliance's, the Axis grey, the Allies blue, the Comintern red."),
+	};
+
+	private string OverlayName(EWikiVideoOverlay overlay) => overlay switch
+	{
+		EWikiVideoOverlay.Counters => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS", "Counters"),
+		EWikiVideoOverlay.Nothing => _w.Text("WIKI_VIDEO_OVERLAY_NOTHING", "Nothing"),
+		_ => _w.Text("WIKI_VIDEO_OVERLAY_NUMBERS", "Numbers"),
+	};
+
+	private string OverlayTip(EWikiVideoOverlay overlay) => overlay switch
+	{
+		EWikiVideoOverlay.Counters => _w.Text("WIKI_VIDEO_OVERLAY_COUNTERS_TIP", "A counter where each side's divisions stand in a province, its size mark by how many there are."),
+		EWikiVideoOverlay.Nothing => _w.Text("WIKI_VIDEO_OVERLAY_NOTHING_TIP", "The land, its borders and the front alone, with the date, the caption and the legend."),
+		_ => _w.Text("WIKI_VIDEO_OVERLAY_NUMBERS_TIP", "Each army's men written large over its land."),
 	};
 
 	/// <summary>A length of so many seconds as <c>m:ss</c>.</summary>
@@ -293,6 +343,50 @@ public sealed class CWikiVideoDialog
 				: _w.Text("WIKI_VIDEO_LENGTH", "A frame a day, $FRAMES$ in all: $LENGTH$ of video at $SPEED$ days a second, $WIDTH$ by $HEIGHT$, without sound.",
 					("FRAMES", CWikiWords.Figure(frames)), ("LENGTH", Length(seconds)),
 					("SPEED", plan.DaysPerSecond.ToString(CultureInfo.InvariantCulture)), ("WIDTH", width), ("HEIGHT", height)));
+		}
+
+		// How the land is coloured, in the words of the Wiki's own map modes, and what is drawn over it.
+		ImGui.SetNextItemWidth(field);
+		bool listed = ImGui.BeginCombo(_w.Text("WIKI_VIDEO_SHADING", "Shading") + "##shading", ShadingName(plan.Shading));
+		if (!listed && ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(ShadingTip(plan.Shading));
+		}
+		if (listed)
+		{
+			foreach (EWikiMapMode mode in CWikiMapColouring.Offered)
+			{
+				if (ImGui.Selectable(ShadingName(mode) + "##shading" + mode, plan.Shading == mode))
+				{
+					plan.Shading = _shading = mode;
+				}
+				if (ImGui.IsItemHovered())
+				{
+					ImGui.SetTooltip(ShadingTip(mode));
+				}
+			}
+			ImGui.EndCombo();
+		}
+		ImGui.SetNextItemWidth(field);
+		listed = ImGui.BeginCombo(_w.Text("WIKI_VIDEO_OVERLAY", "Over the land") + "##overlay", OverlayName(plan.Overlay));
+		if (!listed && ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(OverlayTip(plan.Overlay));
+		}
+		if (listed)
+		{
+			foreach (EWikiVideoOverlay overlay in CWikiVideoPlan.Overlays)
+			{
+				if (ImGui.Selectable(OverlayName(overlay) + "##overlay" + overlay, plan.Overlay == overlay))
+				{
+					plan.Overlay = _overlay = overlay;
+				}
+				if (ImGui.IsItemHovered())
+				{
+					ImGui.SetTooltip(OverlayTip(overlay));
+				}
+			}
+			ImGui.EndCombo();
 		}
 
 		// The format, and about how large it comes out.
@@ -488,6 +582,14 @@ public sealed class CWikiVideoDialog
 		{
 			plan.Format = format == "mp4" ? EWikiVideoFormat.Mp4 : EWikiVideoFormat.Webm;
 		}
+		if (command.Value("shading") is { } shading && CWikiVideoPlan.ShadingNamed(shading) is { } mode)
+		{
+			plan.Shading = mode;
+		}
+		if (command.Value("overlay") is { } over && CWikiVideoPlan.OverlayNamed(over) is { } overlay)
+		{
+			plan.Overlay = overlay;
+		}
 		Rename();
 		return Save(plan, byMod);
 	}
@@ -581,6 +683,10 @@ public sealed class CWikiVideoDialog
 				To = plan.To,
 				Fps = plan.DaysPerSecond,
 				Size = FilmSize,
+				Shading = plan.Shading,
+				Overlay = plan.Overlay,
+				Counters = Counters,
+				Picture = Picture,
 				Format = _resultFormat,
 				Ffmpeg = _encoders.Ffmpeg,
 				Busy = _gameBusy,
@@ -692,7 +798,8 @@ public sealed class CWikiVideoDialog
 	/// <summary>
 	/// A step of <c>--wikitry=</c>'s <c>video</c> (<see cref="CWikiWindow"/>): with nothing, the dialog opened for the page
 	/// shown; <c>region=europe</c>, <c>from=1940-05-10</c>, <c>to=1940-06-25</c>, <c>speed=4</c>, <c>format=webm</c> (or
-	/// <c>mp4</c>, <c>png</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
+	/// <c>mp4</c>, <c>png</c>), <c>shading=factions</c> (or <c>mixed</c>, <c>political</c>), <c>overlay=numbers</c> (or
+	/// <c>counters</c>, <c>nothing</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
 	/// days, <c>export</c> Save, <c>cancel</c> Cancel, and <c>snap=PATH</c> saves a picture of the screen - the only two the
 	/// Wiki's steps play while a video is being made.
 	/// </summary>
@@ -780,6 +887,12 @@ public sealed class CWikiVideoDialog
 					break;
 				case "speed" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed):
 					plan.DaysPerSecond = speed;
+					break;
+				case "shading" when CWikiVideoPlan.ShadingNamed(value) is { } mode:
+					plan.Shading = _shading = mode;
+					break;
+				case "overlay" when CWikiVideoPlan.OverlayNamed(value) is { } overlay:
+					plan.Overlay = _overlay = overlay;
 					break;
 				case "format":
 					plan.Format = value switch { "mp4" => EWikiVideoFormat.Mp4, "png" => EWikiVideoFormat.Frames, _ => EWikiVideoFormat.Webm };

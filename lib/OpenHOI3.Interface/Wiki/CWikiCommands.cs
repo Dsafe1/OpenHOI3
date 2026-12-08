@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Wiki.Video;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -96,6 +97,12 @@ public static class CWikiCommands
 					"Days a second, from 1 to 60. Left out, as the video's dialog sets it."),
 				new CWikiCommandParameter("format", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_FORMAT",
 					"webm, or mp4 where this machine can make one. Left out, as the video's dialog sets it.", new[] { "webm", "mp4" }),
+				new CWikiCommandParameter("shading", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_SHADING",
+					"How the land is coloured: factions, political or mixed, as the Wiki's map modes. Left out, as the video's dialog sets it.",
+					CWikiMapColouring.Offered.Select(mode => CWikiVideoPlan.NameOf(mode)).ToArray()),
+				new CWikiCommandParameter("overlay", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_OVERLAY",
+					"What is drawn over the land: numbers, each army's men; counters, the divisions where they stand; or nothing. Left out, as the video's dialog sets it.",
+					CWikiVideoPlan.Overlays.Select(overlay => CWikiVideoPlan.NameOf(overlay)).ToArray()),
 			},
 			Prefix + "video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&format=webm"),
 	};

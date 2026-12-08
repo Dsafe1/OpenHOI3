@@ -14,8 +14,9 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// and the others at war, each holder's colour - and, walked forward a day at a time, each day's moment: every province's
 /// holder at the day's end and its side (exact, <c>province_controller</c> and <see cref="CWikiVideoSides"/>), the front
 /// stressed where enemies' land meets, each army's men written large over its land (a visualisation figure,
-/// <see cref="CWikiVideoArmies"/>), and the caption the record's events give. Read from the record and the map alone; the
-/// game is never changed or run.
+/// <see cref="CWikiVideoArmies"/>) - or the divisions' counters, or nothing (<see cref="Overlay"/>) - and the caption the
+/// record's events give; the land coloured in the mode chosen (<see cref="Mode"/>), the factions' by default. Read from the
+/// record and the map alone; the game is never changed or run.
 /// </summary>
 public sealed class CWikiWarVideo
 {
@@ -63,6 +64,19 @@ public sealed class CWikiWarVideo
 
 	public CWikiMapScene Scene { get; }
 
+	/// <summary>How the land is coloured (<see cref="CWikiVideoPlan.Shading"/>): the factions' by default.</summary>
+	public EWikiMapMode Mode { get; }
+
+	/// <summary>What is drawn over the land (<see cref="CWikiVideoPlan.Overlay"/>): the armies' men by default.</summary>
+	public EWikiVideoOverlay Overlay { get; }
+
+	/// <summary>
+	/// The legend in the bottom left corner, as a Wiki map's in <see cref="Mode"/> (<see cref="CWikiMapScene.LegendIn"/>): in the
+	/// factions' a swatch and a name for each side and for the neutral; in the political and the mixed none, as no shade
+	/// there is a side's.
+	/// </summary>
+	public IReadOnlyList<(CWikiMapShade Shade, string Label)> Legend { get; }
+
 	/// <summary>The last frame's armies large enough to be written and in view, before they are placed: merged, nudged or left out.</summary>
 	public IReadOnlyList<CWikiVideoArmy> Armies { get; private set; } = Array.Empty<CWikiVideoArmy>();
 
@@ -75,11 +89,15 @@ public sealed class CWikiWarVideo
 
 	/// <param name="from">The first day's hour; <paramref name="to"/> the last's, at most the game's hour now.</param>
 	/// <param name="fps">The frames a second, which the captions' times are counted in.</param>
-	public CWikiWarVideo(CWikiRecord r, CMap map, CWikiMapView view, long from, long to, int fps, double captionSeconds = 2.6)
+	/// <param name="shading">How the land is coloured; <paramref name="overlay"/> what is drawn over it.</param>
+	public CWikiWarVideo(CWikiRecord r, CMap map, CWikiMapView view, long from, long to, int fps, double captionSeconds = 2.6,
+		EWikiMapMode shading = EWikiMapMode.Factions, EWikiVideoOverlay overlay = EWikiVideoOverlay.Numbers)
 	{
 		_r = r;
 		_w = r.Words;
 		_map = map;
+		Mode = shading;
+		Overlay = overlay;
 		From = from - from % CGameState.HoursPerDay;
 		To = Math.Min(to, r.State.TotalHours);
 		// A caption held some seconds, one waiting half as long dropped: a day a frame, the war moves on fast.
@@ -141,7 +159,7 @@ public sealed class CWikiWarVideo
 
 		_inView = CWikiMapMen.InView(map, view);
 		_inViewSet = _inView.ToHashSet();
-		Scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Factions, FactionTint = FactionTint, NeutralFade = NeutralFade };
+		Scene = new CWikiMapScene { View = view, Mode = shading, FactionTint = FactionTint, NeutralFade = NeutralFade };
 		var seas = new CWikiMapFills();
 		foreach (int id in _inView.Where(map.IsSea))
 		{
@@ -151,10 +169,10 @@ public sealed class CWikiWarVideo
 		foreach ((CWikiMapShade shade, string label) in _sides.Legend(_w))
 		{
 			Scene.Sides.Add((shade, label));
-			Scene.Legend.Add((shade, label));
 		}
-		Scene.Legend.Add((CWikiMapShade.Colour(CWikiMapColouring.Pale.R, CWikiMapColouring.Pale.G, CWikiMapColouring.Pale.B),
-			_w.Text("WIKI_VIDEO_NEUTRAL", "Neutral")));
+		// The land of no side: in the factions' legend the paper it is faded toward, after the sides; in no other mode's.
+		Scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Other), _w.Text("WIKI_VIDEO_NEUTRAL", "Neutral")));
+		Legend = Scene.LegendIn(shading).ToList();
 		foreach (CCountry country in state.Countries)
 		{
 			if (CWikiPocketMap.CountryColour(r, country.Tag.Value) is { } colour)
@@ -162,7 +180,7 @@ public sealed class CWikiWarVideo
 				Scene.Countries[country.Tag.Value] = colour;
 			}
 		}
-		_placer = new CWikiVideoLabels(view, Scene.Legend.Count, Scene.Legend.Select(l => l.Label.Length).DefaultIfEmpty(0).Max());
+		_placer = new CWikiVideoLabels(view, Legend.Count, Legend.Select(l => l.Label.Length).DefaultIfEmpty(0).Max());
 		_hour = before;
 	}
 
@@ -254,9 +272,100 @@ public sealed class CWikiWarVideo
 				}
 			}
 		}
+		if (Mode == EWikiMapMode.Mixed)
+		{
+			// The mixed mode fades a holder's colour by its province's role: the land of a side - a faction's, or of one at war
+			// - a little, as a war map's sides; the neutrals' more, as its others.
+			var roles = new CWikiMapFills();
+			foreach (int id in borders.Sides.Keys)
+			{
+				roles.Shades[id] = CWikiMapShade.Of(SideRole);
+			}
+			moment.Layers.Add(roles);
+		}
 		moment.Layers.Add(borders);
-		moment.Layers.Add(Labels());
+		switch (Overlay)
+		{
+			case EWikiVideoOverlay.Numbers:
+				moment.Layers.Add(Labels());
+				break;
+			case EWikiVideoOverlay.Counters:
+				moment.Layers.Add(Counters());
+				break;
+		}
 		return moment;
+	}
+
+	/// <summary>
+	/// The role the mixed mode is given for the land of a side (<see cref="CWikiMapColouring.SideFade"/>): one of a war map's
+	/// sides', which that mode fades a little and keeps out of the legend.
+	/// </summary>
+	public const EWikiMapRole SideRole = EWikiMapRole.EncirclerSide;
+
+	/// <summary>
+	/// The divisions a counter stands for at most, for each size mark from a division's (XX, 1) up: five a corps, as the
+	/// game's command chain takes five of the rank below, an army five corps, an army group five armies, and a theatre above.
+	/// </summary>
+	private static readonly int[] MostForSize = { 1, 5, 25, 125 };
+
+	/// <summary>The size mark of a counter standing for so many divisions (<see cref="CWikiMapMarker.Size"/>): 1 a division (XX), up to 5 (XXXXXX).</summary>
+	public static int CounterSize(int divisions)
+	{
+		for (int i = 0; i < MostForSize.Length; i++)
+		{
+			if (divisions <= MostForSize[i])
+			{
+				return i + 1;
+			}
+		}
+		return MostForSize.Length + 1;
+	}
+
+	private readonly Dictionary<int, string> _counterTypes = new();
+
+	/// <summary>
+	/// The counters (<see cref="EWikiVideoOverlay.Counters"/>): each side's divisions in a province in view, of the same
+	/// divisions the armies' figures count - a neutral's none - as one counter where they stand: in its side's colour in the
+	/// factions' mode, else its owner's - so in one province two owners of a side are two counters, drawn as one stack - the
+	/// unit type of its division with the most men, and a size mark by how many it stands for (<see cref="CounterSize"/>).
+	/// </summary>
+	private CWikiMapItems<CWikiMapMarker> Counters()
+	{
+		var stacks = new Dictionary<(int Province, int Side, string Owner), (int Divisions, long Most, int Largest)>();
+		foreach ((CWikiVideoArmies.CDivision division, long men) in _armies.InService())
+		{
+			int p = division.Province;
+			if (Camp(division.Owner) == 0 || p <= 0 || p >= _holder.Length || !_inViewSet.Contains(p))
+			{
+				continue;
+			}
+			int side = _sides.SideOf(division.Owner);
+			var key = (p, side, Mode == EWikiMapMode.Factions ? "" : division.Owner);
+			(int count, long most, int largest) = stacks.GetValueOrDefault(key);
+			stacks[key] = men > most || count == 0 ? (count + 1, men, division.Id) : (count + 1, most, largest);
+		}
+		var counters = new CWikiMapItems<CWikiMapMarker>();
+		foreach (((int p, int side, string owner), (int count, _, int largest)) in stacks
+			.OrderBy(s => s.Key.Province).ThenBy(s => s.Key.Side).ThenBy(s => s.Key.Owner, StringComparer.Ordinal))
+		{
+			if (!_counterTypes.TryGetValue(largest, out string? type))
+			{
+				_counterTypes[largest] = type = _r.CounterTypeNow(largest);
+			}
+			CWikiMapShade shade;
+			if (Mode == EWikiMapMode.Factions)
+			{
+				(byte r, byte g, byte b) = _sides.Colour(side);
+				shade = CWikiMapShade.Colour(r, g, b);
+			}
+			else
+			{
+				shade = Scene.Countries.TryGetValue(owner, out CWikiMapShade own) ? own
+					: CWikiMapShade.Colour(CWikiMapColouring.Unheld.R, CWikiMapColouring.Unheld.G, CWikiMapColouring.Unheld.B);
+			}
+			counters.Items.Add(new CWikiMapMarker { At = CWikiMapPoint.Of(_map, p), Type = type, Shade = shade, Size = CounterSize(count) });
+		}
+		return counters;
 	}
 
 	/// <summary>
