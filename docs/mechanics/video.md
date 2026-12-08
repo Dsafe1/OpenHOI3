@@ -187,8 +187,10 @@ the byte (section 7). At 4 days and 30 frames a day's frames show its 3rd, 6th, 
 shown by two or three frames in a row, and the first frame never shows an hour before the first day's. **Every table a frame is
 made from is stamped with its hour** - `province_controller`, `faction`, `war_side`, `unit_moved`, `unit_owner`, the
 months' strengths and the battles' losses - so the walk that made a day's moment makes any hour's as it is: a frame in
-a day's middle shows the war at that hour, a front at noon where it was declared at eleven. A division still jumps from
-one province to the next between two frames: drawn moving between them is a later step. What follows the frame:
+a day's middle shows the war at that hour, a front at noon where it was declared at eleven. **The frame's exact moment**
+(`CWikiVideoTiming.ExactMoment`), `from + (n + 1) × hours a frame − 1` with its fraction kept - at or before the whole hour
+the record is walked to and less than an hour before it - is what moves between hours is drawn at: the divisions'
+counters on their way (*Moving*, below), so that frames shorter than an hour still move. What follows the frame:
 - **The caption** is held its seconds - `seconds × frames a second` frames - and dropped after waiting **ten days of the
   war**, so many frames as those days take (section 5).
 - **The labels glide** `1 − 0.82^(hours a frame / 24)` of the way a frame, so as far in a day of the war as 0.18 a day
@@ -224,7 +226,9 @@ the counters, now merged.
   credit, which every frame has:
   - **Numbers** (`numbers`, the default): the armies' men, below.
   - **Counters** (`counters`): a counter for each side's divisions in a province in view, where they stand
-    (`CMap.Positions`) - the same divisions the armies' figures count, a neutral's none, at sea too - through the Wiki's
+    (`CMap.Positions`) - the same divisions the armies' figures count, a neutral's none, and none at sea, aboard a fleet
+    (until 8 December 2026 drawn there too) - and for those on their way, gliding from one province to the next
+    (*Moving*, below) - through the Wiki's
     overlay as its battle maps draw theirs: the game's own far counter through `counter.fx` where the map has one, else
     the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`). **Its height is the view's** (8 December 2026;
     `CWikiVideoCounters.Height`): 26 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
@@ -232,8 +236,9 @@ the counters, now merged.
     film's scale but no more than half the way to the nearest other, from 13 to 24 pixels - 13 over Europe, too small and
     too faint over the terrain. **Drawn bold** (`CWikiMapOverlay.Bold`): its plate 0.18 of the way to white from its
     colour, a dark edge of 0.07 of its height about it, and a soft shadow down and to the right. **A side's stacks that
-    would cover each other are one counter** (`CWikiVideoCounters.Merge`): the largest first - the earlier in the
-    provinces' order where as large - each joins the counter of its side whose place it would cover, by a counter's width
+    would cover each other are one counter** (`CWikiVideoCounters.Merge`) - the stacks standing and the counters on their
+    way alike, at the frame's moment: the largest first - the earlier in the provinces' order where as large, the
+    standing before those on their way - each joins the counter of its side whose place it would cover, by a counter's width
     (its height times the game's counter's aspect) across and its height up and down, the nearest where several, and else
     stands as one of its own; the counter is drawn at its largest stack's place, of that stack's colour and picture, its
     size mark by the divisions summed. So no two counters of a side overlap, those of two sides may (a front), and stacks
@@ -250,6 +255,58 @@ the counters, now merged.
     of an army group), 281 by 5 July.
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
     and the credit.
+
+**Moving** (8 December 2026; `CWikiVideoMotion`, `CWikiVideoLeg`): the counters move from one province to the next,
+frame by frame, rather than standing in one until the hour the record has them in the next. **A visualisation**, as the
+counters are: where a division is at the hour is exact, where it is drawn between two hours is not.
+- **A leg** is a division's move from the province it was in to the one `unit_moved` has it arrive in, at that row's
+  hour. The legs are worked out once for a film, the first time its counters are drawn: those arriving after its first
+  hour and up to 31 days after its last, the rows walked from the record's start for where each division was. Measured:
+  BlackICE's game to 1952, 901,218 legs of 1 September 1939 to 8 May 1945 in 0.3 s.
+- **Its setting out.** Where the record keeps the headings (`unit_set_out`, `playthrough.md`, section 2; a record from
+  2026-12-08): the **last heading set toward the province it arrived in** after its arrival where it was, as the record
+  has it; with none set after that arrival, the arrival itself, a march going straight on from it being no row. Else
+  **estimated**: the later of its arrival where it was and **96 hours** before this arrival
+  (`CWikiVideoMotion.EstimateHours`) - for a record from before the table, or a stay the record kept no headings over
+  (from the table's first row, `SetOutKeptFrom`), or one whose headings set none toward where it arrived - turned
+  there in the hour it arrived, which a look never sees. *Measured* on the base game's record of 1 September to 31
+  December 1939 (the savegame tool's `video ... overlay=counters`): 14,678 legs, 13,105 glided, of which 12,196 set out
+  as the record has it - 10,919 straight on from an arrival - and 909 estimated; set beside the record's 12,196, the
+  estimate would be exact for 82% and within 28 hours for 89%. A glide takes 14, 32 and 62 hours at its quarters.
+  BlackICE's 1952 save keeps no headings: every glide's setting out is estimated.
+- **How it goes** (`EWikiVideoLeg`): between two land provinces that touch (`CMap.Neighbours`, the adjacencies too),
+  **glided**; to or from the sea, **at sea** - a division aboard a fleet follows it through the sea provinces and is not
+  drawn there, gone at the hour it is in the sea and back at its landing; between two land provinces that do not touch -
+  a strategic redeployment's several provinces in an hour, which the hour's look sees only the ends of - a **hop**, glided
+  fast over the two hours before its arrival (`HopHours`), where their unit points stand at most 120 map pixels apart
+  (`HopReach`), else **jumped**: standing where it was until the hour it arrives and there from then. A long straight
+  glide across a continent would read as a march that never was, over seas and the enemy's land. In the base game's
+  record no move is between provinces that do not touch; in BlackICE's game to 1952, 4,999 of 901,218 legs, their units'
+  points 93 map pixels apart at the median and 271 at the ninth tenth - 3,008 within 120 glided, the rest jumped.
+- **Where a counter is**, at the frame's exact moment (*The frames*, above): a division on a glided leg - set out at or
+  before the moment and not yet arrived - stands on the straight line from the unit point it left (`CMap.Positions`) to
+  the next, so far along as its share of the leg's hours, **eased**: from a stand, its pace rising from nought, and into a
+  stand, falling to nought; a march going straight on through a province keeps its pace there - not eased into an
+  arrival the next leg sets out from, nor out of a setting out that is an arrival of a glided leg. `3u² − 2u³` eased at both
+  ends, `2u² − u³` at its start alone, its mirror at its end alone, `u` at neither, `u` the share of the hours. A
+  division standing - not yet set out, or arrived - is in its province's stack.
+- **One leg, one counter**: the divisions of a side - of an owner, but in the factions' shading - on one leg, from one
+  province to the same next, set out and arriving within an hour of each other (`CWikiWarVideo.SameLeg`), are one
+  counter, its picture its division with the most men's and its size mark by them all. It leaves its stack where it set out
+  - the stack's mark smaller from that frame - and joins the stack where it arrives. A side's counters that would cover
+  each other, on their way or standing, are one as above; so at a continent's scale a counter on its way may join a stack
+  it passes over and part from it again a few frames on, and two moving apart part.
+- **A march stopped** before its arrival - a heading set and then none (0), or turned back - is no leg: the record has the
+  division in its province throughout, and so does the film. **A division made, removed or changing owner** comes, goes or
+  changes colour at the frame its hour is walked to, with no glide.
+- **Drawn** as a counter standing is - bold and of the view's height - at its place with its fraction of a map pixel
+  kept (`CWikiMapMarker.Between`); the overlay (`CWikiMapOverlay`) stacks markers by their place in the picture, so a
+  counter on its way is a stack of its own.
+- **Measured** (8 December 2026, the debug build, MP4): a frame of the counters over Poland, 360 by 203 map pixels, 30
+  frames and a day a second, 13 ms on the base game's 1940 save and 23 ms on BlackICE's 1952 - 450 frames in 6 and 11 s;
+  Europe on BlackICE's at 4 days and 30 frames a second, 37 ms a frame over September 1939 (225 frames, the record's
+  walk 5 ms of it) and 48 ms over 22 June to 22 July 1941 (233 frames, 8 ms) - so the whole war over Europe, 1 September
+  1939 to 8 May 1945, 15,563 frames, some 10 to 13 minutes after the save's load.
 
 **The armies** (`CWikiVideoArmies`, `CWikiWarVideo.Labels`) - **a visualisation figure, not a Wiki figure**. The
 Wiki's rule that a figure stated is exact (`wiki.md`, section 5a, *What is exact*) holds for its pages; a video may
@@ -455,6 +512,24 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   sharp once drawn at twice its size, and the counters 23 pixels, merged and apart. **Measured** (the debug build, the game's window
   drawing beside): a film's frame 87 to 92 ms in a clip of 15 days of either view to MP4, the Europe frame drawn at
   twice its size included.
+- **Moving** (8 December 2026; section 4, *Moving*). `WikiVideoMotionTests.cs`, on a strip of three land provinces, a
+  sea, a fourth land fifty pixels on and a fifth two hundred and ten: a leg set out at the heading the record has, then
+  straight on from its arrival, eased from its stand and into its last and not through the province between; the record
+  keeping none, set out at its arrival before or 96 hours before its own, and the rule's three other cases - the last
+  heading toward it, none set after the arrival, others set but none toward it; a counter's share of the way at a mid
+  hour, and in a film of a frame every half hour drawn at the frame's exact moment, half an hour before the hour the
+  record is walked to, on the line between the unit points and quickening; two divisions on one leg one counter of two
+  and a third arriving three hours after one of its own, a stack of two once it arrives; a march stopped never leaving its
+  province; a hop between provinces that do not touch glided over its last two hours, a farther move jumped, and a
+  division at sea never drawn. `WikiVideoTests.cs`: the Polish division of its record, which arrives on the 4th, on its
+  way on the 3rd, its setting out estimated. `WikiVideoTimingTests.cs` is unchanged: the exact moment is only added.
+  **Looked at** (the debug build; frames read as PNGs from the MP4s): Poland, 10 to 24 September 1939, a day and 30
+  frames a second, the political shading and the counters, `--video-area=2900,1615,360,203`, on the base game's 1940
+  save and BlackICE master's 1952 (`--mod=BlackICE GitHub`, no headings, so estimated): four frames in a row moving
+  their counters a few pixels each, a stack's mark falling as a counter leaves it, no counter at sea; Europe on
+  BlackICE's, 22 June to 22 July 1941, 4 days and 30 frames a second, the factions' shading - before the counters on
+  their way were merged with the stacks, the eastern front a heap of hundreds of counters over each other; after, apart
+  as the stacks were.
 - **Measured** (4 December 2026, the debug build): the BlackICE master game to 1945, its record walked 1 August 1939 to
   31 December 1941 (883 days) in 2.9 s by the tool. The film of that game's 1946 save, Europe, 1 September 1939 to 1
   January 1946: 2,313 frames, 4 minutes 49 seconds at 8 a second, 30 MB of H.264 at 1920 by 1080 with no sound track,

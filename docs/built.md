@@ -745,6 +745,13 @@ history: `git show 257ed568:CLAUDE.md`.
   warning under a WebM's estimate past 500 MB; the switch's `--video-speed=` and `--video-fps=`, a command's `fps=`, the
   tool's `speed=` and `fps=`. As many frames as days is a frame a day, to the byte on BlackICE's 1952 save -
   `video.md`, sections 1, 4, 5, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
+- A map video's counters that move, 2026-12-08 (`CWikiVideoMotion`, `CWikiVideoLeg`, `EWikiVideoLeg`,
+  `CWikiVideoTiming.ExactMoment`, `CWikiMapMarker.Between`): each division's legs worked out once a film, set out as
+  `unit_set_out` has it, straight on from an arrival, or estimated 96 hours at most before the arrival; a counter glides
+  eased between the provinces' unit points at the frame's exact moment, not eased through a province a march goes on
+  through; divisions on one leg one counter; a hop between provinces that do not touch glided over two hours, a farther
+  move jumped, a division at sea not drawn; the counters on their way merged with the stacks as the stacks are. The
+  tool tells the legs and the counters' steps from frame to frame - `video.md`, sections 4 and 7; `savecheck.md`, `video`
 
 ## The diary
 

@@ -104,11 +104,17 @@ the overlay** (2026-12-08, `video.md`, section 4, *The choices*), and **the look
 map at any height, the front smoothed, the counters larger, bold and merged - seen in the client on BlackICE's 1952
 save, Poland and Europe, and to be judged in play: the factions' Axis grey near the neutrals' paper over the terrain,
 the speckle of the terrain sheet over the Soviet Union and the deserts at Europe's scale, the counters' height and
-merging, and motion between days (the next step); the size estimate for another shading or overlay; **the frames a
+merging; the size estimate for another shading or overlay; **the counters that move** (2026-12-08, `video.md`,
+section 4, *Moving*), seen in the client over Poland on both saves and over Europe on BlackICE's, to be judged in play:
+at a continent's scale a counter on its way joins a stack it passes and parts from it again, a step of a counter's
+width (more than a map pixel from the frame before for 6% of the counters of BlackICE's whole war at 4 days and 30
+frames, some of them only fast glides; 1% over Poland at a day and 30 frames), where a counter
+drawn at its group's middle, or merged only standing, might read smoother; a game with no headings recorded (BlackICE's
+save from before them) moves most of its counters at once, each leg glided over up to four days; a march stopped short
+of its next province is drawn standing, as the record has it; **the frames a
 second** (2026-12-08, `video.md`, section 4, *The frames*; 30 by default, a frame every 6.4 hours of the war) checked
 by the tests and the tool only - a film at 30 a second through the map's surface, its time a frame (some four times
-the frames of a frame a day), the labels' glide and the counters jumping from province to province between frames, to
-be seen in the client, and the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
+the frames of a frame a day) and the labels' glide to be seen in the client, and the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
 likely high); the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under

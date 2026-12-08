@@ -1240,6 +1240,21 @@ alone and `speed=8 fps=8 overlay=counters` the same text and the same four frame
 and `speed=8 fps=8` over 25 August 1939 to 1 July 1940 (`every=20`, no frames) the same text; `speed=4 fps=30`, 120
 frames of 3.2 hours, the hours 03:00, 06:00, 09:00, 12:00, 15:00, 19:00, 22:00 and the next day's 01:00 on, the front
 of 22 June 1941 30 pairs at 15:00 and 97 at 19:00, "Germany declares war on the Soviet Union" at 19:00.
+With `overlay=counters` (8 December 2026, `video.md`, section 4, *Moving*) it also tells the divisions' legs over the
+film - how many glided, jumped and to or from the sea, how many glides set out as the record has it and how many
+estimated, a glide's hours at its quarters, and the moves between provinces that do not touch and how far apart; where
+the record keeps the headings, how the 96 hours' estimate would have done beside them - each frame's counters on their
+way, and at the end **the counters' steps** (`CCounterSteps`): each counter set beside the nearest of its colour in the
+frame before - still, a map pixel or less (gliding), a step of up to 12 (a stack's counter drawn at another place as
+stacks merge and part) or farther (come, gone or jumped). The base game's 1940 save, 1 September to 31 December 1939,
+Europe, 4 days and 30 frames a second: 14,678 legs, 13,105 glided - 12,196 set out as the record has it, 10,919 of them
+straight on from an arrival, 909 estimated - none jumped, 1,573 to or from the sea; the estimate exact for 82% of the
+record's and within 28 hours for 89%; of 129,451 counters, 94.4% still or a map pixel at most from the frame before,
+4.8% a step and 0.8% farther or new. Over Poland (`area=2900,1615,360,203`), 10 to 24 September 1939, a day and 30 frames
+a second: 98.9% still or gliding, 1.1% a step. BlackICE master's 1952 save, Europe, 1 September 1939 to 8 May 1945 at 4
+days and 30 frames: 901,218 legs in 337 ms, 835,190 glided, all estimated, 1,991 jumped, 64,037 to or from the sea; 4,999
+moves between provinces that do not touch, 3,008 within 120 map pixels glided as hops; 15,563 frames walked in 114 s
+with the steps counted; of 4,447,101 counters, 92.3% still or gliding, 6.1% a step and 1.6% farther or new.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
