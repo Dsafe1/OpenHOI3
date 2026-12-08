@@ -147,6 +147,78 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal(new CWikiMapView(1024, 200, 2951, 1660), CWikiVideoPlan.Frame(new CWikiMapView(0, 0, 5000, 2000), 5000, 2000, 16.0 / 9));
 	}
 
+	/// <summary>A map of 5,000 by 2,000 pixels with two provinces drawn: one of 200 by 100 pixels, and one 600 further east and 300 north.</summary>
+	private static CWikiMapPlaces Places() => new()
+	{
+		Shapes = new[]
+		{
+			default,
+			new OpenHOI3.Content.Map.CProvinceShape(1000, 500, 1199, 599, 20000),
+			new OpenHOI3.Content.Map.CProvinceShape(1700, 800, 1799, 899, 10000),
+			default,
+		},
+		Width = 5000,
+		Height = 2000,
+	};
+
+	[Fact]
+	public void A_campaigns_or_a_wars_area_hugs_its_fighting_with_a_little_land_about_it()
+	{
+		// 200 by 100 pixels grown by 8% of 200 on each side, 232 by 132; at least 8% of the map's 2,000 rows, 160; then 16:9
+		// about its middle - where a page's map grown by a quarter would be twice as wide.
+		Assert.Equal(new CWikiMapView(958, 470, 284, 160), CWikiVideoFit.View(Places(), new[] { 1 }, 16.0 / 9));
+		// Both, 800 by 400, grown by 64 on each side: 928 by 528, then widened to 16:9.
+		Assert.Equal(new CWikiMapView(931, 436, 939, 528), CWikiVideoFit.View(Places(), new[] { 1, 2 }, 16.0 / 9));
+		// A province not drawn is no fighting; none at all, no view.
+		Assert.Equal(new CWikiMapView(958, 470, 284, 160), CWikiVideoFit.View(Places(), new[] { 1, 3 }, 16.0 / 9));
+		Assert.Null(CWikiVideoFit.View(Places(), new[] { 3 }, 16.0 / 9));
+	}
+
+	[Fact]
+	public void A_videos_region_is_zoomed_about_its_middle()
+	{
+		var view = new CWikiMapView(958, 470, 284, 160);
+		Assert.Equal(view, CWikiVideoFit.Zoomed(view, 100, 16.0 / 9, 5000, 2000, keptToRows: true));
+		// 200: half as wide and high, about the same middle; 50: twice.
+		Assert.Equal(new CWikiMapView(1029, 510, 142, 80), CWikiVideoFit.Zoomed(view, 200, 16.0 / 9, 5000, 2000, keptToRows: true));
+		Assert.Equal(new CWikiMapView(816, 390, 569, 320), CWikiVideoFit.Zoomed(view, 50, 16.0 / 9, 5000, 2000, keptToRows: true));
+		// Widened past the map: no wider than it, and then cut to the world's rows as any region is.
+		Assert.Equal(new CWikiMapView(1024, 200, 2951, 1660),
+			CWikiVideoFit.Zoomed(new CWikiMapView(1000, 300, 3000, 1688), 50, 16.0 / 9, 5000, 2000, keptToRows: true));
+	}
+
+	[Fact]
+	public void A_zoom_is_from_50_to_200_hundredths()
+	{
+		Assert.Equal(100, CWikiVideoFit.ZoomOf(null));
+		Assert.Equal(150, CWikiVideoFit.ZoomOf("150"));
+		Assert.Equal(150, CWikiVideoFit.ZoomOf(" 150% "));
+		Assert.Equal(50, CWikiVideoFit.ZoomOf("50"));
+		Assert.Equal(200, CWikiVideoFit.ZoomOf("200"));
+		Assert.Null(CWikiVideoFit.ZoomOf("49"));
+		Assert.Null(CWikiVideoFit.ZoomOf("201"));
+		Assert.Null(CWikiVideoFit.ZoomOf("1.5"));
+		Assert.Null(CWikiVideoFit.ZoomOf("-100"));
+		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), WarPage(), 5000, 2000, 16.0 / 9);
+		Assert.Equal(100, plan.Zoom);
+		plan.Output = "war.webm";
+		Assert.Null(plan.Fault(new CWikiWords(Localise)));
+		plan.Zoom = 201;
+		Assert.Contains("zoom is from 50% to 200%", plan.Fault(new CWikiWords(Localise)));
+	}
+
+	[Fact]
+	public void An_area_names_a_campaign_or_a_war_by_its_number()
+	{
+		Assert.True(CWikiVideoFit.IsSubject("campaign:5336"));
+		Assert.True(CWikiVideoFit.IsSubject("War:1"));
+		Assert.False(CWikiVideoFit.IsSubject("europe"));
+		// A record with no map frames none; a number of no war, none.
+		Assert.Null(CWikiVideoFit.Subject(Record(ended: true), "war:1", 16.0 / 9));
+		Assert.Null(CWikiVideoFit.Subject(Record(ended: true), "war:x", 16.0 / 9));
+		Assert.Null(CWikiVideoFit.Subject(Record(ended: true), "campaign:9", 16.0 / 9));
+	}
+
 	[Fact]
 	public void The_switchs_days_are_held_to_the_record_and_the_game()
 	{

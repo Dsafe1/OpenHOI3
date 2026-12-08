@@ -205,6 +205,8 @@ public sealed class WikiVideoMotionTests : IDisposable
 		CWikiMapMarker pair = Counters(frames[42]).Single(c => c.Between is not null && c.Size == 2);
 		double share = CWikiVideoLeg.Eased(10.5 / 20, true, false);
 		Assert.Equal(1, pair.At.Province);
+		// Two divisions on their way: drawn as a stack of two, their figure in its corner.
+		Assert.Equal(2, pair.Count);
 		Assert.Equal(a.X + (b.X - a.X) * share, pair.Between!.Value.X, 6);
 		// Half an hour on it has gone on, and further on than half an hour's share of a straight march: it is speeding up.
 		CWikiMapMarker later = Counters(frames[43]).Single(c => c.Between is not null && c.Size == 2);

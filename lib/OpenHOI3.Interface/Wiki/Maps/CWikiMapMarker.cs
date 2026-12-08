@@ -47,4 +47,11 @@ public sealed class CWikiMapMarker
 	/// 0 a division of one brigade (X), 1 a division (XX), up to 5 a theatre (XXXXXX).
 	/// </summary>
 	public int Size { get; init; } = 1;
+
+	/// <summary>
+	/// How many units it stands for, where one counter is drawn for several - a video's, its divisions
+	/// (<c>video.md</c>, section 4, <i>The choices</i>): more than one drawn as a stack, plates behind it and the figure in
+	/// its corner; one, a counter alone.
+	/// </summary>
+	public int Count { get; init; } = 1;
 }

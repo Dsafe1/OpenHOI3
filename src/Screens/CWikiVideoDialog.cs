@@ -289,6 +289,18 @@ public sealed class CWikiVideoDialog
 			}
 			ImGui.EndCombo();
 		}
+		// The zoom about the region's middle: closer past 100, wider under it.
+		int zoom = plan.Zoom;
+		ImGui.SetNextItemWidth(field);
+		if (ImGui.SliderInt(_w.Text("WIKI_VIDEO_ZOOM", "Zoom") + "##zoom", ref zoom, CWikiVideoFit.LeastZoom, CWikiVideoFit.MostZoom, "%d%%"))
+		{
+			plan.Zoom = Math.Clamp(zoom, CWikiVideoFit.LeastZoom, CWikiVideoFit.MostZoom);
+		}
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(_w.Text("WIKI_VIDEO_ZOOM_TIP",
+				"Closer or wider about the region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen."));
+		}
 
 		// The days.
 		string from = plan.From, to = plan.To;
@@ -591,6 +603,7 @@ public sealed class CWikiVideoDialog
 		plan.To = command.Value("to") ?? plan.To;
 		plan.DaysPerSecond = command.Number("speed") ?? plan.DaysPerSecond;
 		plan.FramesPerSecond = command.Number("fps") ?? plan.FramesPerSecond;
+		plan.Zoom = command.Number("zoom") ?? plan.Zoom;
 		if (command.Value("format") is { } format)
 		{
 			plan.Format = format == "mp4" ? EWikiVideoFormat.Mp4 : EWikiVideoFormat.Webm;
@@ -692,6 +705,7 @@ public sealed class CWikiVideoDialog
 				Output = _resultPath,
 				Area = plan.Region == CWikiVideoPlan.PageRegion ? "europe" : plan.Region,
 				View = plan.Region == CWikiVideoPlan.PageRegion ? plan.PageView : null,
+				Zoom = plan.Zoom,
 				From = plan.From,
 				To = plan.To,
 				Fps = plan.FramesPerSecond,
@@ -901,6 +915,9 @@ public sealed class CWikiVideoDialog
 					break;
 				case "speed" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed):
 					plan.DaysPerSecond = speed;
+					break;
+				case "zoom" when int.TryParse(value.TrimEnd('%'), NumberStyles.Integer, CultureInfo.InvariantCulture, out int zoom):
+					plan.Zoom = zoom;
 					break;
 				case "fps" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int fps):
 					plan.FramesPerSecond = _fps = fps;

@@ -474,20 +474,23 @@ public sealed class CWikiWarVideo
 		}
 
 		// A side's counters that would cover each other at the film's scale drawn as one, at the largest's place - standing
-		// or on its way - so that a counter on its way joins a stack it passes over and parts from it again.
-		double tall = CounterHeight / 1080.0 * Scene.View.Height;
-		List<List<int>> groups = CWikiVideoCounters.Merge(counted.ConvertAll(c => (c.X, c.Y, c.Side, c.Divisions)), tall * CounterAspect, tall);
+		// or on its way - so that a counter on its way joins a stack it passes over and parts from it again. A counter covers
+		// its plates too, which a stack's are drawn with.
+		double tall = CounterHeight / 1080.0 * Scene.View.Height, footprint = tall * CWikiVideoCounters.Footprint;
+		List<List<int>> groups = CWikiVideoCounters.Merge(counted.ConvertAll(c => (c.X, c.Y, c.Side, c.Divisions)), tall * CounterAspect + footprint, tall + footprint);
 		var counters = new CWikiMapItems<CWikiMapMarker>();
 		foreach (List<int> group in groups.OrderBy(g => g[0]))
 		{
 			var lead = counted[group[0]];
+			int divisions = group.Sum(i => counted[i].Divisions);
 			counters.Items.Add(new CWikiMapMarker
 			{
 				At = CWikiMapPoint.Of(_map, lead.Province),
 				Between = lead.Moving ? (lead.X, lead.Y) : null,
 				Type = CounterType(lead.Largest),
 				Shade = CounterShade(lead.Side, lead.Owner),
-				Size = CounterSize(group.Sum(i => counted[i].Divisions)),
+				Size = CounterSize(divisions),
+				Count = divisions,
 			});
 		}
 		return counters;

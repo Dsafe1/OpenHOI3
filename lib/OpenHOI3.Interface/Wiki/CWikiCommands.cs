@@ -97,6 +97,8 @@ public static class CWikiCommands
 					"Days a second, from 1 to 60. Left out, as the video's dialog sets it."),
 				new CWikiCommandParameter("fps", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_FPS",
 					"Frames a second, from 1 to 120: each frame a moment 24 × speed / fps hours after the last, a day where fps is the speed. Left out, as the video's dialog sets it."),
+				new CWikiCommandParameter("zoom", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_ZOOM",
+					"The region zoomed about its middle, from 50 to 200 hundredths: 150 closer, 50 twice as wide. Left out, 100, the region as it is."),
 				new CWikiCommandParameter("format", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_FORMAT",
 					"webm, or mp4 where this machine can make one. Left out, as the video's dialog sets it.", new[] { "webm", "mp4" }),
 				new CWikiCommandParameter("shading", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_SHADING",
@@ -237,12 +239,16 @@ public static class CWikiCommands
 				return null;
 			case EWikiCommandValue.Number:
 				bool number = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1;
-				if (number && ((parameter.Name == "speed" && n > CWikiVideoPlan.MostDaysPerSecond) || (parameter.Name == "fps" && n > CWikiVideoPlan.MostFramesPerSecond)))
+				if (number && ((parameter.Name == "speed" && n > CWikiVideoPlan.MostDaysPerSecond) || (parameter.Name == "fps" && n > CWikiVideoPlan.MostFramesPerSecond)
+					|| (parameter.Name == "zoom" && (n < CWikiVideoFit.LeastZoom || n > CWikiVideoFit.MostZoom))))
 				{
 					number = false;
 				}
 				return number ? null : parameter.Name switch
 				{
+					"zoom" => w.Text("WIKI_CMD_BAD_ZOOM", "zoom=$VALUE$: the zoom is from $LEAST$ to $MOST$, in hundredths.",
+						("VALUE", value), ("LEAST", CWikiVideoFit.LeastZoom.ToString(CultureInfo.InvariantCulture)),
+						("MOST", CWikiVideoFit.MostZoom.ToString(CultureInfo.InvariantCulture))),
 					"speed" => w.Text("WIKI_CMD_BAD_SPEED", "speed=$VALUE$: the speed is from 1 to $MOST$ days a second.",
 						("VALUE", value), ("MOST", CWikiVideoPlan.MostDaysPerSecond.ToString(CultureInfo.InvariantCulture))),
 					"fps" => w.Text("WIKI_CMD_BAD_FPS", "fps=$VALUE$: the frames a second are from 1 to $MOST$.",

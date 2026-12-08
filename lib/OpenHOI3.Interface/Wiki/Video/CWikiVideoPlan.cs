@@ -66,6 +66,12 @@ public sealed class CWikiVideoPlan
 	/// <summary>The film's frames a second, each a moment <c>24 × days a second / frames a second</c> hours after the last (<see cref="CWikiVideoTiming"/>).</summary>
 	public int FramesPerSecond { get; set; } = DefaultFramesPerSecond;
 
+	/// <summary>
+	/// The zoom, in hundredths, about the region's middle (<see cref="CWikiVideoFit.Zoomed"/>): 100 the region as it is, 200
+	/// half as wide, 50 twice; from <see cref="CWikiVideoFit.LeastZoom"/> to <see cref="CWikiVideoFit.MostZoom"/>.
+	/// </summary>
+	public int Zoom { get; set; } = CWikiVideoFit.DefaultZoom;
+
 	/// <summary>The film's path, or a folder's for its frames.</summary>
 	public string Output { get; set; } = "";
 
@@ -145,15 +151,24 @@ public sealed class CWikiVideoPlan
 			plan.PageView = Frame(view, mapWidth, mapHeight, aspect);
 		}
 		plan.Subject = page.Address.Kind;
+		CWikiCampaign? campaign = null;
+		int warNumber = 0;
 		(long From, long To)? span = page.Address.Kind switch
 		{
 			EWikiKind.Campaign when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
-				&& r.Campaign(id) is { Engagements.Count: > 0 } c => (c.Engagements[0].Start, c.Battles.All(r.BattleOver) ? c.Engagements.Max(e => e.End) : now),
+				&& r.Campaign(id) is { Engagements.Count: > 0 } c => ((campaign = c).Engagements[0].Start, c.Battles.All(r.BattleOver) ? c.Engagements.Max(e => e.End) : now),
 			// A war the record found over has no day it ended to film to: its page is filmed as any other.
 			EWikiKind.War when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int war) && war >= 1
-				&& war <= r.State.Wars.Count && r.WarEndUnseen(war) < 0 => WarSpan(r, war),
+				&& war <= r.State.Wars.Count && r.WarEndUnseen(war) < 0 => WarSpan(r, warNumber = war),
 			_ => null,
 		};
+		// A campaign's or a war's own area fitted to its fighting (CWikiVideoFit), not its page's map grown: the page's map is
+		// drawn for a page's picture, and a film wants the fighting filling it.
+		if (span is not null && mapHeight > 0
+			&& (campaign is not null ? CWikiVideoFit.Campaign(r, campaign, aspect) : CWikiVideoFit.War(r, warNumber, aspect)) is { } fitted)
+		{
+			plan.PageView = fitted;
+		}
 		if (span is { } s && plan.PageView is not null)
 		{
 			plan.Region = PageRegion;
@@ -299,6 +314,11 @@ public sealed class CWikiVideoPlan
 		if (FramesPerSecond < 1 || FramesPerSecond > MostFramesPerSecond)
 		{
 			return w.Text("WIKI_VIDEO_BAD_FPS", "The frames a second are from 1 to $MOST$.", ("MOST", MostFramesPerSecond.ToString(CultureInfo.InvariantCulture)));
+		}
+		if (Zoom < CWikiVideoFit.LeastZoom || Zoom > CWikiVideoFit.MostZoom)
+		{
+			return w.Text("WIKI_VIDEO_BAD_ZOOM", "The zoom is from $LEAST$% to $MOST$%.",
+				("LEAST", CWikiVideoFit.LeastZoom.ToString(CultureInfo.InvariantCulture)), ("MOST", CWikiVideoFit.MostZoom.ToString(CultureInfo.InvariantCulture)));
 		}
 		if (Region == PageRegion && PageView is null)
 		{

@@ -74,6 +74,17 @@ public static class CWikiWarMap
 	/// </summary>
 	public static List<int> Main(CWikiMapPlaces places, IReadOnlyCollection<int> ground)
 	{
+		List<List<int>> pieces = Pieces(places, ground);
+		int largest = pieces.Max(p => p.Count);
+		return pieces.Where(p => p.Count * MainShare >= largest).SelectMany(p => p).ToList();
+	}
+
+	/// <summary>
+	/// Some ground's pieces: provinces of it two steps apart or nearer, by their neighbours, one piece; in the order of each
+	/// piece's lowest province.
+	/// </summary>
+	public static List<List<int>> Pieces(CWikiMapPlaces places, IReadOnlyCollection<int> ground)
+	{
 		var set = ground.ToHashSet();
 		var done = new HashSet<int>();
 		var pieces = new List<List<int>>();
@@ -99,8 +110,47 @@ public static class CWikiWarMap
 			}
 			pieces.Add(piece);
 		}
-		int largest = pieces.Max(p => p.Count);
-		return pieces.Where(p => p.Count * MainShare >= largest).SelectMany(p => p).ToList();
+		return pieces;
+	}
+
+	/// <summary>
+	/// Where a war was fought from <paramref name="begun"/> to <paramref name="last"/>: its land battles' provinces, and every
+	/// province that passed between its sides then (<see cref="SideAt"/>, <paramref name="end"/> its end or -1) - those the
+	/// map draws.
+	/// </summary>
+	public static HashSet<int> Ground(CWikiRecord r, CWikiMapPlaces places, int war, long end, long begun, long last)
+	{
+		HashSet<int> ground = Passed(r, places, war, end, begun, last);
+		foreach (int engagement in r.EngagementsOfWar(war))
+		{
+			if (r.Eng(engagement).Kind == ECombatKind.Land && places.Drawn(r.Eng(engagement).Province))
+			{
+				ground.Add(r.Eng(engagement).Province);
+			}
+		}
+		return ground;
+	}
+
+	/// <summary>
+	/// The provinces that passed between a war's sides from <paramref name="begun"/> to <paramref name="last"/>
+	/// (<see cref="SideAt"/>, <paramref name="end"/> its end or -1) - those the map draws.
+	/// </summary>
+	public static HashSet<int> Passed(CWikiRecord r, CWikiMapPlaces places, int war, long end, long begun, long last)
+	{
+		var ground = new HashSet<int>();
+		for (int id = 1; id < r.State.Provinces.Count; id++)
+		{
+			foreach ((long hour, string from, string to) in r.ControlOf(id))
+			{
+				if (hour >= begun && hour <= last && SideAt(r, war, end, from, hour) is > 0 and int a && SideAt(r, war, end, to, hour) is > 0 and int b && a != b)
+				{
+					ground.Add(id);
+					break;
+				}
+			}
+		}
+		ground.RemoveWhere(id => !places.Drawn(id));
+		return ground;
 	}
 
 	/// <summary>
@@ -197,26 +247,7 @@ public static class CWikiWarMap
 		}
 
 		// Where it was fought: what passed between its sides while it was fought, and its land battles.
-		var ground = new HashSet<int>();
-		foreach (int engagement in r.EngagementsOfWar(war))
-		{
-			if (r.Eng(engagement).Kind == ECombatKind.Land)
-			{
-				ground.Add(r.Eng(engagement).Province);
-			}
-		}
-		for (int id = 1; id < r.State.Provinces.Count; id++)
-		{
-			foreach ((long hour, string from, string to) in r.ControlOf(id))
-			{
-				if (hour >= begun && hour <= last && Side(from, hour) is > 0 and int a && Side(to, hour) is > 0 and int b && a != b)
-				{
-					ground.Add(id);
-					break;
-				}
-			}
-		}
-		ground.RemoveWhere(id => !places.Drawn(id));
+		HashSet<int> ground = Ground(r, places, war, end, begun, last);
 		if (ground.Count == 0)
 		{
 			return null;

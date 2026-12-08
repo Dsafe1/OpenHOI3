@@ -1221,7 +1221,7 @@ some 100 s each. `playthrough` on its 1940 save: 4,615 rows of `unit_set_out` in
 208 kB; the record 0.68 MB of 12.66 MB, 127,044 rows read back in 56 ms and written again word for word. Over a save,
 `reload ... between` below.
 
-`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [mod=NAME]`
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe|campaign:N|war:N|x,y,w,h] [zoom=100] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many frames the provinces in view a side,
 the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
 type and province - each caption as it comes, the legend, and the walk's time; `frames=` paints those days' land flat
@@ -1264,6 +1264,14 @@ under way in and the most at once. BlackICE master's 1952 save, Europe, 1 Septem
 taker's province, 32 from its side's land, 23 from the middle, 460 handed over, 132 of them regions of 1,829 provinces
 - 1,536,811 texels of fields and rings, 11.7 MB; windows a median of 96 hours (the save keeps no headings, so the
 estimate's), the longest 97; 7,782 frames walked in 11.2 s, sweeps under way in 7,048 of them, at most 49 at once.
+`area=campaign:N` and `area=war:N` (8 December 2026, `video.md`, section 8, *Filled for the page*) fit the view to that
+campaign's or war's fighting as the Wiki's video dialog does, and `zoom=` zooms any view about its middle (50 to 200);
+either tells the view before and after the zoom, and a campaign its battles, the provinces it was fought over and their
+box. BlackICE master's 1952 save: the Invasion of Poland (`campaign:5336`, of war 5) 109 battles on 89 provinces,
+fought over 128 from 3,016 to 3,159 across and 1,634 to 1,774 up, framed 2934,1618 307 by 173; at `zoom=150` 205 by 115;
+the War of German Aggression (`war:5`) 2,866 by 1,612. Europe, 20 June to 5 July 1941 with the counters of 16 pixels and
+their plates' footprint (`video.md`, section 4, *The choices*): 294 counters on 20 June (39 on their way; 81 of a
+division, 145 of a corps, 50 of an army, 18 of an army group), 310 on 5 July.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's

@@ -79,10 +79,22 @@ public sealed class WikiVideoLookTests
 	[Fact]
 	public void A_counter_is_taller_in_a_close_view()
 	{
-		Assert.Equal(CWikiVideoCounters.Tallest, CWikiVideoCounters.Height(306));
-		Assert.Equal(CWikiVideoCounters.Tallest, CWikiVideoCounters.Height(CWikiVideoCounters.CloseRows));
-		Assert.Equal(23f, CWikiVideoCounters.Height(1050), 3);
-		Assert.Equal(CWikiVideoCounters.Shortest, CWikiVideoCounters.Height(3159));
+		// 17 pixels of 1080 in a campaign's view, 15 at 1,050 rows, 13 over the world: some two thirds of the 26 to 20 before.
+		Assert.Equal(17f, CWikiVideoCounters.Height(173));
+		Assert.Equal(17f, CWikiVideoCounters.Height(CWikiVideoCounters.CloseRows));
+		Assert.Equal(15f, CWikiVideoCounters.Height(1050), 3);
+		Assert.Equal(13f, CWikiVideoCounters.Height(3159));
+	}
+
+	[Fact]
+	public void A_counter_of_several_divisions_is_drawn_as_a_stack_with_their_figure()
+	{
+		// No plate and no figure for one division; a plate behind for two, two for more.
+		Assert.Equal(new[] { 0, 0, 1, 2, 2, 2 }, new[] { 0, 1, 2, 3, 12, 140 }.Select(CWikiVideoCounters.Plates));
+		Assert.Equal(new[] { "", "", "2", "12", "140" }, new[] { 0, 1, 2, 12, 140 }.Select(CWikiVideoCounters.Badge));
+		// Each plate shifted a fifth of the counter's height down and right, three pixels at the least.
+		Assert.Equal(3.4f, CWikiVideoCounters.PlateShift(17), 3);
+		Assert.Equal(3f, CWikiVideoCounters.PlateShift(13));
 	}
 
 	[Fact]

@@ -20,12 +20,13 @@ using OpenHOI3.Sim;
 /// second and <c>fps=</c> the film's frames a second, each by default the other, else 10: a frame a day unless both are
 /// given apart, and then each frame's hour is written after its date. With <c>sweeps=1</c>, the borders that move planned
 /// over the view as a film through the map's surface plans them - how many, of which seeds, the fields' texels and the
-/// planning's time - and the frames they are under way in counted.
+/// planning's time - and the frames they are under way in counted. <c>area=campaign:N</c> or <c>war:N</c> fits the view to
+/// that campaign's or war's fighting as the Wiki's video dialog does, and <c>zoom=</c> zooms it about its middle (50 to 200).
 /// </summary>
 internal static class CVideoCheck
 {
 	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] " +
-		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1]";
+		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [zoom=100]";
 
 	public static int Run(string[] args)
 	{
@@ -56,10 +57,30 @@ internal static class CVideoCheck
 			return 2;
 		}
 		string? frames = args.FirstOrDefault(a => a.StartsWith("frames=", StringComparison.Ordinal))?["frames=".Length..];
-		if (CWikiVideoArea.View(Option("area", "europe"), state, map, 16.0 / 9) is not { } view)
+		string areaName = Option("area", "europe");
+		if ((CWikiVideoFit.IsSubject(areaName) ? CWikiVideoFit.Subject(record, areaName, 16.0 / 9) : CWikiVideoArea.View(areaName, state, map, 16.0 / 9)) is not { } area)
 		{
-			Console.Error.WriteLine($"no such area; the presets: {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height");
+			Console.Error.WriteLine($"no such area; the presets: {string.Join(", ", CWikiVideoArea.Names)}, campaign:N or war:N, or x,y,width,height");
 			return 2;
+		}
+		if (CWikiVideoFit.ZoomOf(args.FirstOrDefault(a => a.StartsWith("zoom=", StringComparison.Ordinal))?["zoom=".Length..]) is not { } zoom)
+		{
+			Console.Error.WriteLine($"zoom= is from {CWikiVideoFit.LeastZoom} to {CWikiVideoFit.MostZoom}");
+			return 2;
+		}
+		bool unkept = areaName.Equals("world", StringComparison.OrdinalIgnoreCase) || areaName.Contains(',');
+		CWikiMapView view = CWikiVideoFit.Zoomed(area, zoom, 16.0 / 9, map.Width, map.Height, keptToRows: !unkept);
+		if (CWikiVideoFit.IsSubject(areaName) || zoom != CWikiVideoFit.DefaultZoom)
+		{
+			Console.WriteLine($"area {areaName}: {area}, at a zoom of {zoom}: {view}");
+		}
+		if (areaName.StartsWith(CWikiVideoFit.CampaignArea, StringComparison.OrdinalIgnoreCase)
+			&& int.TryParse(areaName[CWikiVideoFit.CampaignArea.Length..], out int campaignId) && record.Campaign(campaignId) is { } campaign
+			&& CWikiVideoFit.CampaignGround(record, campaign) is { } ground)
+		{
+			var shapes = ground.Select(id => map.Shapes[id]).ToList();
+			Console.WriteLine($"campaign {campaign.Display} of war {campaign.War}: {campaign.Battles.Count} battles, {CWikiCampaignMap.Fields(map, campaign).Count} fields, fought over " +
+				$"{ground.Count} provinces, x {shapes.Min(s => s.MinX)} to {shapes.Max(s => s.MaxX)}, y {shapes.Min(s => s.MinY)} to {shapes.Max(s => s.MaxY)}");
 		}
 		if (CWikiVideoPlan.ShadingNamed(Option("shading", "factions")) is not { } shading
 			|| CWikiVideoPlan.OverlayNamed(Option("overlay", "numbers")) is not { } overlay)

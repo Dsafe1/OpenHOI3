@@ -12,7 +12,7 @@ Wiki menu's *Share* in a game being played (section 8), or by a developer's swit
 ## 1. Making one from a save
 
     Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
-        [--video-area=europe] [--video-speed=8] [--video-fps=30] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
+        [--video-area=europe | campaign:N | war:N | x,y,w,h] [--video-zoom=100] [--video-speed=8] [--video-fps=30] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
         [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | nothing]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
@@ -42,7 +42,14 @@ refused, the refusal naming both.
   the credit in the foot's; the armies' figures are kept on the map, a hundredth of the view clear of each band
   (section 4, *Written*). Until that day `world` was cut to the middle 3,187 columns of its rows, from the Americas'
   east coast to India, and East Asia and the Pacific fell outside it. A box typed is kept as typed, bands of no map and
-  all, with no letterbox.
+  all, with no letterbox. **`campaign:N` and `war:N`** (8 December 2026; `CWikiVideoFit.Subject`) are a campaign's or a
+  war's area by its number, fitted to its fighting as the dialog fills it for its page (section 8, *Filled for the
+  page*) - so that a campaign's film is made from a save as the game makes it; a number of none, or one fought on no land
+  the map draws, is refused with 1.
+- **The zoom**, `--video-zoom=`, in hundredths from 50 to 200, 100 by default (8 December 2026; `CWikiVideoFit.Zoomed`,
+  `ZoomOf`): the area zoomed about its middle - 150 shows two thirds of its width and height, 50 twice - no wider than the
+  map, moved back onto its rows, and, but for `world` and a box typed, no taller than the world's rows. `150%` is taken
+  as `150`; out of its bounds, or no whole number, it is refused with 1 before anything is read.
 - **The speed** is the war's days a second, `--video-speed=`, from 1 to 60: 8 by default, so 1939-1945's some 2,080
   days are four and a half minutes. At 30 they are 70 seconds, too fast to read a caption.
 - **The frames a second**, `--video-fps=`, from 1 to 120: 30 by default, so a frame is 6.4 hours of the war at the
@@ -300,15 +307,25 @@ the counters, now merged.
     (*Moving*, below) - through the Wiki's
     overlay as its battle maps draw theirs: the game's own far counter through `counter.fx` where the map has one, else
     the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`). **Its height is the view's** (8 December 2026;
-    `CWikiVideoCounters.Height`): 26 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
-    line to 20 at 1,400 rows and more; 23 over BlackICE's Europe, 858 rows. Until then it was nine map pixels at the
-    film's scale but no more than half the way to the nearest other, from 13 to 24 pixels - 13 over Europe, too small and
-    too faint over the terrain. **Drawn bold** (`CWikiMapOverlay.Bold`): its plate 0.18 of the way to white from its
-    colour, a dark edge of 0.07 of its height about it, and a soft shadow down and to the right. **A side's stacks that
+    `CWikiVideoCounters.Height`): 17 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
+    line to 13 at 1,400 rows and more; 16 over BlackICE's Europe, 858 rows. From that morning until the evening of 8
+    December 2026 it was 26 to 20 pixels, 23 over Europe - a counter as large as a province in a campaign's film - and
+    before then nine map pixels at the film's scale but no more than half the way to the nearest other, from 13 to 24
+    pixels - 13 over Europe, too small and too faint over the terrain. **Drawn bold** (`CWikiMapOverlay.Bold`): its plate
+    0.18 of the way to white from its colour, a dark edge of 0.07 of its height about it, and a soft shadow down and to
+    the right. **A counter standing for several divisions is drawn as a stack** (8 December 2026; `CWikiMapMarker.Count`,
+    `CWikiVideoCounters.Plates`, `PlateShift`, `Badge`), as the game's stacked counters show their edges: behind it one
+    plate for two divisions and two for more, each shifted a fifth of its height down and to the right - three pixels of
+    1080 at the least - each a fifth darker than the one before, edged dark, the shadow under the whole stack; and in its
+    top right corner **the figure of how many**, white bold figures 0.72 of its height (ten pixels at the least) in a
+    near-black pill edged light, drawn over every counter so that it reads over any counter, plate and shading. One
+    division, standing or on its way, has no plate and no figure; a counter merged or on its way of several follows the
+    same rule. The size mark alone, a few pixels of crosses, could not be read. **A side's stacks that
     would cover each other are one counter** (`CWikiVideoCounters.Merge`) - the stacks standing and the counters on their
     way alike, at the frame's moment: the largest first - the earlier in the provinces' order where as large, the
     standing before those on their way - each joins the counter of its side whose place it would cover, by a counter's width
-    (its height times the game's counter's aspect) across and its height up and down, the nearest where several, and else
+    (its height times the game's counter's aspect) across and its height up and down, each with its two plates' shift
+    added (`CWikiVideoCounters.Footprint`), the nearest where several, and else
     stands as one of its own; the counter is drawn at its largest stack's place, of that stack's colour and picture, its
     size mark by the divisions summed. So no two counters of a side overlap, those of two sides may (a front), and stacks
     merged at a continent's scale stand apart in a campaign's view, and again on a day they move apart. In the factions'
@@ -321,7 +338,9 @@ the counters, now merged.
     not a counter a division. On the BlackICE 1952 save's Europe, 20 June 1941, in the factions' shading, 684 counters
     before stacks were merged (388 of a division, 216 of a corps, 80 of an army), 882 by 5 July; merged, as the savegame
     tool counts them with a counter 1.4 times as wide as high, 265 (71 of a division, 123 of a corps, 53 of an army, 18
-    of an army group), 281 by 5 July.
+    of an army group), 281 by 5 July - with the counters of 23 pixels, before the smaller ones and their plates; with
+    those of 16 pixels and their plates' footprint (the savegame tool, the evening of 8 December 2026), 294 (39 on their
+    way; 81 of a division, 145 of a corps, 50 of an army, 18 of an army group), 310 by 5 July.
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
     and the credit.
 
@@ -679,6 +698,11 @@ tooltip read by the last item only.
 - **Of:** the page's title, on a war's or a campaign's page while its own area is the region;
 - **the region**: the page's own map - *This campaign's area*, *This war's area*, or *Around this page's map* - where it
   has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world);
+- **the zoom** (`WIKI_VIDEO_ZOOM`, "Zoom"; 8 December 2026, section 1), a slider from 50% to 200%, 100% at first, the
+  region zoomed about its middle (`CWikiVideoPlan.Zoom`); its tooltip (`WIKI_VIDEO_ZOOM_TIP`) "Closer or wider about the
+  region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen." Filled afresh for each page, as
+  the region is; one out of bounds (typed with Ctrl+click) refused by Save, "The zoom is from 50% to 200%."
+  (`WIKI_VIDEO_BAD_ZOOM`);
 - **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *This war's days* (or *This campaign's
   days*), on such a page, putting back its own span and speed (`CWikiVideoPlan.SubjectSpan`), and *Whole playthrough*
   the record's first day and the game's; the record's span is said under them, and a film is cut to it;
@@ -738,12 +762,27 @@ tooltip read by the last item only.
 **Filled for the page.** A campaign: its area, from its first battle's start to its last's end, or to the game's day
 while one is still fought - its page's dates. A war: its area, from its declaration (`war_started`), or the record's
 first day where it was under way before, to its end (`war_ended`) or the game's day - its page's. Any other page: Europe,
-the whole playthrough, its map offered. The area is the view of the page's first map - its infobox's, else the first
-strip's or slider's in its sections - grown by **a quarter of its larger side** on each side, at least **9% of the map's
-height**, no larger than the map, and shaped to 16:9 about its middle: a campaign's map is drawn tight about its battles,
-and a film wants the land about them. A view that shaping would make taller than the world preset's rows (10% to 93% of
-the map's height) - a war fought across the world - is cut to those rows and its sides with them, about its middle,
-rather than show bands of no map above and below. The speed is 8 days a second, but a film of fewer than 96 days is slowed so that it
+the whole playthrough, its map offered.
+
+**A campaign's or a war's area hugs its fighting** (8 December 2026; `CWikiVideoFit`). Its **ground**: a campaign's, its
+land battles' provinces and every province that passed between its war's sides from its first battle's start to its
+last's end (or today), joined into pieces - provinces two steps apart or nearer, by their neighbours, one piece
+(`CWikiWarMap.Pieces`) - the pieces holding one of its battles kept, the largest and those at least a quarter of it, so
+that ground taken in the same war elsewhere at the time is left out; a war's, its land battles and the provinces passed
+between its sides over its days, its main pieces as its own map's (`CWikiWarMap.Ground`, `Main`). The view is the box of
+those provinces' shapes grown by **8% of its larger side** on each side, at least **8% of the map's height**, no wider
+than the map, and shaped to 16:9 about its middle. *Measured* on BlackICE's 1952 save (the savegame tool,
+`area=campaign:5336`): the Invasion of Poland, 109 battles on 89 provinces, fought over 128 provinces from 3,016 to 3,159
+across and 1,634 to 1,774 up, framed as 307 by 173 map pixels - the least height - from the Oder to the Bug; the War of
+German Aggression (`war:5`), fought from the Atlantic to Asia, 2,866 by 1,612. Until then the area was the page's first
+map's view grown by a quarter of its larger side on each side, at least 9% of the map's height: a campaign's map is
+drawn about its battles with a margin of its own, and a war's with half its ground's size on each side and 3:2, so a
+film showed some twice to three times the fighting's width, and a campaign's could run from the Low Countries to the
+Volga. A page with no campaign's or war's ground - any other page's map, *Around this page's map*, or a record with no
+map - still frames its first map so (`CWikiVideoPlan.Frame`): its infobox's, else the first strip's or slider's in its
+sections. A view that shaping would make taller than the world preset's rows (10% to 93% of the map's height) - a war
+fought across the world - is cut to those rows and its sides with them, about its middle, rather than show bands of no
+map above and below. The zoom (above) is applied to whichever region is chosen. The speed is 8 days a second, but a film of fewer than 96 days is slowed so that it
 lasts about 12 seconds - the days over 12, two at the least: the Polish campaign's 29 days at 2 a second, 14.5 seconds.
 The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by default, at the frames a second last
 chosen - 30 at first.
@@ -776,8 +815,9 @@ install: the record and the game are read, the map's surface lent to an off-scre
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,fps=30,format=webm,file=PATH`
 sets its boxes (`format=` is `webm`, `mp4` or `png`; `fps=` the frames a second, `shading=` `factions`, `political` or
-`mixed`, and `overlay=` `numbers`, `counters` or `nothing`, the three kept for the session as the dialog's are; a speed
-or frames a second out of bounds refused by Save as the dialog's are), and `video:days` presses *This war's days*; `video:export`
+`mixed`, and `overlay=` `numbers`, `counters` or `nothing`, the three kept for the session as the dialog's are; `zoom=`
+the zoom in hundredths, `150` or `150%`; a speed, frames a second or zoom out of bounds refused by Save as the dialog's
+are), and `video:days` presses *This war's days*; `video:export`
 presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
 leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;
@@ -788,6 +828,23 @@ video held the game - and gives up after five minutes in all, telling what still
 picture written.
 
 **Checked.**
+- The fitting and the zoom (8 December 2026), `WikiVideoPlanTests.cs`: one province's box grown by 8% of its larger side,
+  held to 8% of the map's height and widened to 16:9, two provinces' box grown and widened, a province not drawn no
+  fighting and none at all no view; a view zoomed to 200% half as wide and high about its middle, to 50% twice, past the
+  map's width held to it and cut to the world's rows; the zoom's bounds, `150%` taken as 150, and Save refusing 201; an
+  area naming a campaign or a war, none framed with no map. `WikiCommandsTests.cs`: `zoom=` taken from 50 to 200 and
+  refused at 49, 201 and a word. `WikiVideoLookTests.cs`: a counter 17 pixels in a campaign's view, 15 at 1,050 rows,
+  13 over the world; no plate and no figure for one division, one plate for two and two for more, the figure as written;
+  a plate's shift a fifth of the counter, three pixels at the least. `WikiVideoTests.cs` and `WikiVideoMotionTests.cs`:
+  a division's counter alone of one, two on one leg a stack of two.
+- **Looked at** (8 December 2026, BlackICE's 1952 save from the switch, `--video-area=campaign:5336`, the political
+  and the factions' shadings with the counters): the Invasion of Poland framed from the Oder to the Bug, Poland filling
+  the picture where a frame made in a game before showed the Low Countries to the Volga; the counters some
+  two thirds of their size before, a province several counters wide; each stack's plates and figure read at the film's
+  size, "2" to "13", and a single division's plain; at a zoom of 150, 205 by 115 map pixels; a film of 1 to 20
+  September at 2 days and 30 frames a second, 300 frames, the stacks parting and joining as they move; Europe on 22
+  June 1941, 16-pixel counters with figures to "48" along the new front, where the figures of stacks side by side
+  touch.
 - `tests/OpenHOI3.Tests/Interface/WikiVideoPlanTests.cs`: a war's page filled with its own map framed, its declaration
   to its end, slowed as it is short, and to today while it is fought; any other page with Europe and the whole
   playthrough, its map found in a fold; the framing's margin, floor and shape; the checks on what was typed; a film's

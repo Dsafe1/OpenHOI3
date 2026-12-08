@@ -3671,7 +3671,8 @@ public partial class CSession : Node
 	/// other name refused with 1; with <c>--video-from=1939-09-01</c> and
 	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
 	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
-	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-speed=8</c> the war's days a second (1 to 60),
+	/// <c>pacific</c>, <c>campaign:5336</c> or <c>war:1</c> fitted to its fighting, or <c>x,y,width,height</c> in map pixels),
+	/// <c>--video-zoom=100</c> the view zoomed about its middle (50 to 200 hundredths; 150 closer), <c>--video-speed=8</c> the war's days a second (1 to 60),
 	/// <c>--video-fps=30</c> the film's frames a second (1 to 120; as many as the days, a frame a day) - either out of
 	/// bounds refused with 1 - <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
 	/// how the land is coloured (<c>mixed</c>, <c>political</c>), <c>--video-overlay=numbers</c> what is drawn over it
@@ -4425,8 +4426,14 @@ public partial class CSession : Node
 			GD.PrintErr($"--video-fps={Argument("--video-fps=")}: the frames a second are a whole number from 1 to {OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.MostFramesPerSecond}");
 			return false;
 		}
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoFit.ZoomOf(Argument("--video-zoom=")) is not { } zoom)
+		{
+			GD.PrintErr($"--video-zoom={Argument("--video-zoom=")}: the zoom is a whole number from {OpenHOI3.Interface.Wiki.Video.CWikiVideoFit.LeastZoom} to {OpenHOI3.Interface.Wiki.Video.CWikiVideoFit.MostZoom}");
+			return false;
+		}
 		var export = new Screens.CWikiVideoExport
 		{
+			Zoom = zoom,
 			Shading = shading,
 			Overlay = overlay,
 			Counters = () => _mapView?.Counters?.WikiCounters,

@@ -6,6 +6,7 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Map;
 using OpenHOI3.Sim;
 
@@ -49,9 +50,15 @@ public sealed partial class CWikiMapOverlay : Node2D
 	/// <summary>How much lighter a bold counter's plate is: its colour this far toward white.</summary>
 	private const float BoldLighter = 0.18f;
 
+	/// <summary>How much darker each plate behind a bold stack is than the one before it: its colour this far toward black.</summary>
+	private const float PlateDarker = 0.2f;
+
 	private readonly List<Rid> _items = new();
 	private int _used;
 	private Font? _font;
+
+	/// <summary>The window's scale the overlays are drawn at, for a stack's plates' least shift.</summary>
+	private float _em = 1f;
 
 	/// <summary>Where each marker with a page stands in the picture, the one drawn last first.</summary>
 	private readonly List<(Rect2 Area, CWikiAddress Link)> _links = new();
@@ -142,8 +149,11 @@ public sealed partial class CWikiMapOverlay : Node2D
 			}
 		}
 
-		// The counters, a stack at each point, the first at the bottom; a stack's words its top one's, under its base.
+		// The counters, a stack at each point, the first at the bottom; a stack's words its top one's, under its base; and a
+		// bold counter standing for several units the figure of how many in its corner, over every counter.
+		_em = em;
 		var words = new List<(Vector2 At, string Text)>();
+		var badges = new List<(Rect2 Counter, string Text)>();
 		foreach (CWikiMapItems<CWikiMapMarker> markers in layers.OfType<CWikiMapItems<CWikiMapMarker>>())
 		{
 			foreach (var stack in markers.Items.GroupBy(m => (Place: PlaceMarker(m), m.Shade)))
@@ -160,6 +170,10 @@ public sealed partial class CWikiMapOverlay : Node2D
 					{
 						bottom = rect;
 					}
+					if (Bold && drawn[i].Count > 1)
+					{
+						badges.Add((rect, CWikiVideoCounters.Badge(drawn[i].Count)));
+					}
 					if (drawn[i].Link is { } link)
 					{
 						// A little more than it covers, so that a dot is easy to hit; a later one over an earlier.
@@ -174,8 +188,12 @@ public sealed partial class CWikiMapOverlay : Node2D
 			}
 		}
 
-		// Over all: the stacks' words, then the labels.
+		// Over all: the stacks' figures and words, then the labels.
 		Rid over = Next();
+		foreach ((Rect2 rect, string text) in badges)
+		{
+			Badge(over, rect, text, counter);
+		}
 		float small = Math.Max(10f, 0.62f * counter);
 		foreach ((Vector2 at, string text) in words)
 		{
@@ -259,11 +277,22 @@ public sealed partial class CWikiMapOverlay : Node2D
 			var rect = new Rect2(middle - new Vector2(width, height) / 2, new Vector2(width, height));
 			if (Bold)
 			{
-				// A soft shadow down and right, and a dark edge, so that it reads over the terrain at a video's size.
-				var shadow = new Rect2(rect.Position + new Vector2(0.07f, 0.1f) * height, rect.Size);
+				// A soft shadow down and right under the whole stack, its plates behind - each shifted further down and right
+				// and darker - and a dark edge about each, so that it reads over the terrain at a video's size.
+				int plates = CWikiVideoCounters.Plates(marker.Count);
+				float shift = Math.Max(CWikiVideoCounters.LeastPlateShift * _em, CWikiVideoCounters.PlateShare * height);
+				var stack = new Rect2(rect.Position, rect.Size + Vector2.One * shift * plates);
+				var shadow = new Rect2(stack.Position + new Vector2(0.07f, 0.1f) * height, stack.Size);
 				RenderingServer.CanvasItemAddRect(item, shadow.Grow(0.06f * height), new Color(0f, 0f, 0f, 0.22f));
 				RenderingServer.CanvasItemAddRect(item, shadow, new Color(0f, 0f, 0f, 0.3f));
-				RenderingServer.CanvasItemAddRect(item, rect.Grow(Math.Max(1.5f, 0.07f * height)), Ink with { A = 0.9f });
+				float edge = Math.Max(1.5f, 0.07f * height), plateEdge = Math.Max(1f, 0.05f * height);
+				for (int k = plates; k >= 1; k--)
+				{
+					var behind = new Rect2(rect.Position + Vector2.One * shift * k, rect.Size);
+					RenderingServer.CanvasItemAddRect(item, behind.Grow(plateEdge), Ink with { A = 0.95f });
+					RenderingServer.CanvasItemAddRect(item, behind, colour.Darkened(PlateDarker * k));
+				}
+				RenderingServer.CanvasItemAddRect(item, rect.Grow(edge), Ink with { A = 0.9f });
 			}
 			else
 			{
@@ -280,6 +309,15 @@ public sealed partial class CWikiMapOverlay : Node2D
 		{
 			float width = height * sprite.GetWidth() / Math.Max(1, sprite.GetHeight());
 			var rect = new Rect2(middle - new Vector2(width, height) / 2, new Vector2(width, height));
+			// A bold stack's plates behind, as the game's counter's are (above).
+			int plates = Bold ? CWikiVideoCounters.Plates(marker.Count) : 0;
+			float shift = Math.Max(CWikiVideoCounters.LeastPlateShift * _em, CWikiVideoCounters.PlateShare * height);
+			for (int k = plates; k >= 1; k--)
+			{
+				var plate = new Rect2(rect.Position + Vector2.One * shift * k, rect.Size);
+				RenderingServer.CanvasItemAddRect(item, plate.Grow(1f), Ink);
+				RenderingServer.CanvasItemAddRect(item, plate, colour.Darkened(PlateDarker * k));
+			}
 			RenderingServer.CanvasItemAddRect(item, rect.Grow(1f), Ink);
 			RenderingServer.CanvasItemAddRect(item, rect, colour);
 			sprite.DrawRect(item, rect, false);
@@ -289,6 +327,38 @@ public sealed partial class CWikiMapOverlay : Node2D
 		RenderingServer.CanvasItemAddCircle(item, middle, radius + 1.2f, Ink);
 		RenderingServer.CanvasItemAddCircle(item, middle, radius, colour);
 		return new Rect2(middle - Vector2.One * radius, Vector2.One * radius * 2);
+	}
+
+	/// <summary>
+	/// A stack's figure - how many units its counter stands for - in a dark pill edged light on the counter's top right
+	/// corner, white bold figures, so that it reads over any counter, plate and shading.
+	/// </summary>
+	private void Badge(Rid item, Rect2 counter, string text, float height)
+	{
+		if (_font is null || text.Length == 0)
+		{
+			return;
+		}
+		int size = (int)Math.Round(Math.Max(CWikiVideoCounters.LeastBadgeText * _em, CWikiVideoCounters.BadgeShare * height));
+		float wide = _font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+		float tall = size * 1.02f, across = Math.Max(tall, wide + size * 0.5f);
+		// Its middle a little in from the counter's corner: over the plate's corner, clear of the size mark at the top.
+		var centre = new Vector2(counter.End.X - 0.1f * across, counter.Position.Y + 0.05f * tall);
+		var box = new Rect2(centre - new Vector2(across, tall) / 2, new Vector2(across, tall));
+		// Opaque, so that the pill's pieces do not show where they overlap.
+		Pill(item, box.Grow(Math.Max(1f, 0.08f * tall)), new Color(0.92f, 0.92f, 0.88f));
+		Pill(item, box, new Color(0.08f, 0.08f, 0.09f));
+		float baseline = box.Position.Y + (tall + size * CapitalShare) / 2;
+		_font.DrawString(item, new Vector2(box.Position.X + (across - wide) / 2, baseline), text, HorizontalAlignment.Left, -1, size, Colors.White);
+	}
+
+	/// <summary>A rectangle with round ends, in one colour.</summary>
+	private static void Pill(Rid item, Rect2 box, Color colour)
+	{
+		float r = box.Size.Y / 2;
+		RenderingServer.CanvasItemAddRect(item, new Rect2(box.Position.X + r, box.Position.Y, Math.Max(0, box.Size.X - 2 * r), box.Size.Y), colour);
+		RenderingServer.CanvasItemAddCircle(item, new Vector2(box.Position.X + r, box.Position.Y + r), r, colour);
+		RenderingServer.CanvasItemAddCircle(item, new Vector2(box.End.X - r, box.Position.Y + r), r, colour);
 	}
 
 	/// <summary>

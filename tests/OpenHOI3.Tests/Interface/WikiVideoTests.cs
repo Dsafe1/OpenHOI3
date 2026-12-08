@@ -386,6 +386,8 @@ public sealed class WikiVideoTests : IDisposable
 		// days before - a division's counter each, in the others' amber; the one standing first.
 		(byte ar, byte ag, byte ab) = CWikiVideoSides.OthersColour;
 		Assert.Equal(new[] { (2, 1, false), (1, 1, true) }, Counters(counted[2]).Select(c => (c.At.Province, c.Size, c.Between is not null)));
+		// Each one division: drawn alone, no stack's plates and no figure.
+		Assert.All(Counters(counted[2]), c => Assert.Equal(1, c.Count));
 		Assert.All(Counters(counted[2]), c => Assert.Equal(CWikiMapShade.Colour(ar, ag, ab), c.Shade));
 		Assert.All(Counters(counted[2]), c => Assert.Equal("", c.Label));
 		// The 5th: the Polish division moved to Ciechanow on the 4th.

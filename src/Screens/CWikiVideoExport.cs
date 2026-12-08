@@ -37,8 +37,11 @@ public sealed partial class CWikiVideoExport : Node
 
 	public string Area { get; init; } = "europe";
 
-	/// <summary>A view of the map's own, in the area's stead: a campaign's or a war's, framed (<see cref="CWikiVideoPlan.Frame"/>).</summary>
+	/// <summary>A view of the map's own, in the area's stead: a campaign's or a war's, fitted to its fighting (<see cref="CWikiVideoFit"/>), or a page's map framed (<see cref="CWikiVideoPlan.Frame"/>).</summary>
 	public CWikiMapView? View { get; init; }
+
+	/// <summary>The zoom about the area's middle, in hundredths (<see cref="CWikiVideoFit.Zoomed"/>): 100 the area as it is.</summary>
+	public int Zoom { get; init; } = CWikiVideoFit.DefaultZoom;
 
 	public string From { get; init; } = "";
 	public string To { get; init; } = "";
@@ -123,10 +126,14 @@ public sealed partial class CWikiVideoExport : Node
 			? Task.Run(() => PlayLabel(directories, engineVersion))
 			: Task.FromResult<string?>(null);
 		var record = new CWikiRecord(State, words) { Map = Map };
-		if ((View ?? CWikiVideoArea.View(Area, State, Map, (double)Size.X / Size.Y)) is not { } view)
+		double aspect = (double)Size.X / Size.Y;
+		if ((View ?? (CWikiVideoFit.IsSubject(Area) ? CWikiVideoFit.Subject(record, Area, aspect) : CWikiVideoArea.View(Area, State, Map, aspect))) is not { } area)
 		{
-			return Fail($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height in map pixels");
+			return Fail($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, campaign:N or war:N fought on land, or x,y,width,height in map pixels");
 		}
+		// Zoomed about its middle (video.md, section 1): the world's and a box typed may run past the world's rows, as they do unzoomed.
+		bool unkept = View is null && (Area.Equals("world", StringComparison.OrdinalIgnoreCase) || Area.Contains(','));
+		CWikiMapView view = CWikiVideoFit.Zoomed(area, Zoom, aspect, Map.Width, Map.Height, keptToRows: !unkept);
 		(long from, long to) = CWikiVideoPlan.SwitchSpan(From, To, record.Began, State.TotalHours);
 		if (to < from)
 		{
