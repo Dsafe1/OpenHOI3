@@ -458,6 +458,14 @@ its lead saying the counts one would repeat, and its tables have the page's widt
 not drawn over its title, in the window, the editor or a page saved as HTML: the tab row and the title say what the page
 is. `CWikiPage.Kind` is kept for the page's card, its preview on hover and SaveCheck's print.
 
+**Numbers: words from zero to nine, figures from 10** (2026-12-08), as an encyclopedia writes them (Wikipedia's
+MOS:NUMERAL). A count in running text is a word to nine and a figure from 10 (`CWikiWords.Count`, `WIKI_NUMBER_0` to
+`WIKI_NUMBER_9`): "nine battles", "10 provinces", "worth 10 victory points"; until 8 December 2026 "ten" was a word too.
+**An infobox's losses are figures throughout** (`CWikiWords.CountedFigure`, the keys `KEY` and `KEY_ONE` as `Counted`
+has them): "1 warship sunk", "8 warships sunk", "6 convoy ships lost" - none still "no warships sunk" - on a campaign at
+sea's infobox, a campaign on land's warships sunk and divisions lost at sea, and a war's warships and convoy ships. A
+battle's infobox gives its men and air strength in figures and its ships still in words ("three ships", `WIKI_N_SHIPS`).
+
 **"Since" the record's first day** (2026-12-05). Where a sentence counts over time - an office's holders, a commander's
 battles, a country's losses, the bloodiest battle, the longest siege - it says "since" the record's first day
 (`CWikiRecord.Began`, written as the Wiki writes dates): "The post of Head of State of the United States has had three
@@ -839,7 +847,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   sea** last under "At sea" (`WIKI_CAMPAIGNS_AT_SEA`, as an encyclopedia's World War II box puts its "Other campaigns"
   after the theatres), a sentence of how many "The fighting at sea fell into 51 campaigns, besides 83 smaller ones."
   (`WIKI_CAMPAIGNS_AT_SEA_LEAD`) and a table - dates, who opened it, battles, battles won by each side, warships sunk
-  and convoy ships lost, each side's (`WIKI_NOTE_CAMPAIGNS_AT_SEA`, its sides named as the war's are: "... those lost by
+  and convoy ships lost to the convoy attacks counted in it ("the raids" until 8 December 2026), each side's
+  (`WIKI_NOTE_CAMPAIGNS_AT_SEA`, its sides named as the war's are: "... those lost by
   the Axis' side, then by the Allies' side", until 7 December 2026 "the Axis' side's, then the Allies' side's"); the land's own tables and their headings as they
   were, a heading of a continent only where the land was fought on more than one; its box's row "Campaigns at sea"
   (`WIKI_NAV_CAMPAIGNS_AT_SEA`) after the continents'; its course's "The X campaign opened/ended" lines take those at
@@ -1087,8 +1096,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 
     The winning side is named as a battle's camp is (`CWikiCampName.Pair`, its belligerents' columns against each
     other) at the hour the result was settled - its surrender, else its end - its victory ungraded as a battle's result
-    line words one (`WIKI_VICTORY` "$ADJ$ victory", `WIKI_VICTORY_NOUN` "Victory for $NOUN$" for a faction with no
-    adjective: "Victory for the Allies"); a civil war's two sides of one adjective by their countries' names, as its
+    line words one (`WIKI_VICTORY` "$ADJ$ victory", a faction with no adjective by its name in the adjective's place,
+    `CWikiCamp.Victor`: "Allies victory", "Axis victory"; until 8 December 2026 `WIKI_VICTORY_NOUN` "Victory for the
+    Allies"); a civil war's two sides of one adjective by their countries' names, as its
     battles are ("Nationalist Spain victory"). **The quarter**: on the two saves a side's net take of the provinces
     fought over is most often near none or most of them - 598 of 894, 26 of 31, 49 of 50, none of 15 - and a
     quarter keeps a front that swayed back and forth over a year inconclusive (BlackICE's Soviet campaign (1942–1943),
@@ -1157,7 +1167,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     and `InArea` are the rule, which an encirclement's page asks too (*Encirclement*).
   - **Its battles at sea** (7 December 2026; section 2, *Campaigns at sea*), where it has any: a row of their own under
     its battles, "Battles at sea" (`WIKI_INFO_BATTLES_AT_SEA`), its battles on land counted alone above it; its losses
-    gain each side's warships sunk in them, "457,328 men, two warships sunk" (`WIKI_N_WARSHIPS_SUNK`), only where any
+    gain each side's warships sunk in them, "457,328 men, 2 warships sunk" (`WIKI_N_WARSHIPS_SUNK`, in figures as an
+    infobox gives them; "two" until 8 December 2026), only where any
     were; a section "Naval battles" (`WIKI_SECTION_NAVAL_BATTLES`) after its major battles, every one with its dates,
     victor and warships sunk, ten shown before "Show all", behind a "[?]" the rule that joined them; its box at the foot
     split into rows "Land" and "Naval" (`WIKI_NAV_LAND`, `WIKI_NAV_NAVAL`), as the encyclopedia's Guadalcanal box is,
@@ -1165,7 +1176,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     drop them all; its list of battles and its history hold both, and "all N battles" counts both. Every other figure -
     dates, strength, men, result, map, pockets - stays its battles' on land. **Its divisions lost at sea** (7 December
     2026) are counted as a campaign at sea's are (below, `CWikiCampaignResult.LostAtSea`), over all its battles - a
-    landing's assault from the sea on its land too - a line of its losses where any were, "1,593,021 men, one division
+    landing's assault from the sea on its land too - a line of its losses where any were, "1,593,021 men, 1 division
     lost at sea, 11 warships sunk" (BlackICE's 1952 Italian campaign (1944–1945), `wiki://campaign/74799`, the Battle of
     Trieste), and a column of its casualties table (`WIKI_COL_DIVISIONS_LOST_AT_SEA`).
   - **Its sides are named by one rule** (7 December 2026, `CWikiCampaignSides`), a campaign at sea's too: a side of more
@@ -1192,29 +1203,34 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 - **Campaign at sea** (7 December 2026, `CWikiSeaCampaignPage`; section 2): its **map** in the infobox
   (`CWikiSeaCampaignMap`, section 5a); date; **location**, the sea region it is named after, else the zones holding a
   fifth of its battles or more, three at most, each a link; **result**; its battles (a link to their list) and the
-  convoy raids counted in it (`WIKI_INFO_CONVOY_RAIDS`); belligerents - the countries of its battles' camps, each by its
+  convoy attacks counted in it, "Convoy attacks" (`WIKI_INFO_CONVOY_ATTACKS`; the record's convoy raids, `convoy_raid`;
+  until 8 December 2026 "Convoy raids", `WIKI_INFO_CONVOY_RAIDS`); belligerents - the countries of its battles' camps, each by its
   side as it opened, led as a campaign on land's (a country that only lost convoy ships to its raids is in its losses,
   not among those who fought it); foremost commanders, ranked over its engagements as a battle's are - its admirals,
   and its airmen for air attacks on shipping (`CWikiRecord.LeaderFits`); **no strength row**, as an encyclopedia's
-  campaign at sea leaves it empty; losses a side a cell, "109 warships sunk", "324 convoy ships lost" where any convoy
-  was, "1,129 air strength" where any was, "two divisions lost at sea" where any was (`WIKI_N_WARSHIPS_SUNK`,
-  `WIKI_N_CONVOY_SHIPS_LOST`, `WIKI_N_DIVISIONS_LOST_AT_SEA`, a link to the list of divisions lost at sea where the side
-  lost any), each side's countries' together, a country's warships by the side it was on as each engagement began.
+  campaign at sea leaves it empty; losses a side a cell, in figures (section 4, *Numbers*), "109 warships sunk", "8
+  warships sunk", "324 convoy ships lost" where any convoy was, "1,129 air strength lost" where any was, "2 divisions lost
+  at sea" where any was (`WIKI_N_WARSHIPS_SUNK`, `WIKI_N_CONVOY_SHIPS_LOST`, `WIKI_N_AIR_STRENGTH_LOST` - "lost" as its
+  table's column says, and never turned into aircraft, which the game does not count; `WIKI_N_DIVISIONS_LOST_AT_SEA`, a
+  link to the list of divisions lost at sea where the side lost any; until 8 December 2026 `WIKI_N_AIR_STRENGTH` "1,129
+  air strength", and counts to ten in words, "eight warships sunk"), each side's countries' together, a country's warships by the side it was on as each engagement began.
   **Divisions lost at sea** (7 December 2026; `CWikiCampaignResult.LostAtSea`): the divisions of that list
   (`CWikiSeaAirLists.AtSea`) whose engagement - the record's own for the division, else the one its carrier lost its last
   ship in (`CWikiFallen`) - is one of the campaign's battles'. **Exact and nothing more**: a division the record ties to
   no engagement is counted in no campaign, never placed by its sea zone and hour, which would put it in a campaign it was
   not lost in; and no men are given for them, the game keeping no men aboard a ship (the list's own note). BlackICE's 1952
-  save: 32 lost at sea, 15 in campaigns, eight tied to no engagement - the 1940-1941 Mediterranean "one division lost at
-  sea | two divisions lost at sea"; the base game's 1942 save: two, one in a campaign (`wiki://campaign/1521`, "Naval
-  campaign off France and the United Kingdom", "one division lost at sea" on the United Kingdom's side). The lead
+  save: 32 lost at sea, 15 in campaigns, eight tied to no engagement - the 1940-1941 Mediterranean "1 division lost at
+  sea | 2 divisions lost at sea"; the base game's 1942 save: two, one in a campaign (`wiki://campaign/1521`, "Naval
+  campaign off France and the United Kingdom", "1 division lost at sea" on the United Kingdom's side). The lead
   (`WIKI_SEA_CAMPAIGN_LEAD_OVER`, `_GOING`): "The Mediterranean Sea campaign (1940–1941) was fought at sea 12 June 1940 –
   19 June 1941, in the Mediterranean Sea, between Italy, Bulgaria and Romania on one side and the United Kingdom, Greece,
-  ... on the other, part of the War of German Aggression. It comprised 424 battles at sea, and 3,791 convoy raids are
-  counted in it." and how it ended - "It ended in an Italian victory, Italy having sunk three warships for none of its
-  own.", "It ended in a victory for the Axis, the Axis' side having sunk 24 warships for ten of its own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`,
-  its victory worded mid-sentence as a battle's lead words one, `WIKI_VICTORY_MID`, `_MID_NOUN`: until 7 December 2026
-  "a Victory for the Axis"), "It ended inconclusively, the Axis' side having lost 109 warships and the United
+  ... on the other, part of the War of German Aggression. It comprised 424 battles at sea, and 3,791 convoy attacks are
+  counted in it." (`WIKI_N_CONVOY_ATTACKS_ARE`, the verb with its count - "one convoy attack is"; until 8 December 2026
+  `WIKI_N_CONVOY_RAIDS` "convoy raids", and "one convoy raid are") and how it ended - "It ended in an Italian victory,
+  Italy having sunk three warships for none of its own.", "It ended in an Axis victory, the Axis' side having sunk 24
+  warships for 10 of its own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`, its victory worded mid-sentence as a battle's lead words
+  one, `WIKI_VICTORY_MID`: until 7 December 2026 "a Victory for the Axis", until 8 December "a victory for the Axis",
+  `_MID_NOUN`), "It ended inconclusively, the Axis' side having lost 109 warships and the United
   Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`). Its course: where and when it opened
   and with which battle, its costliest battle by warships sunk, each side's battles won; its **battles**, every one in a
   table with dates, victor and warships sunk, 25 shown before "Show all"; each country's losses a side at a time -
@@ -1223,8 +1239,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - **Its result** (`CWikiCampaignResult.Judge`, `EWikiCampaignResult.Sunk`): "Ongoing" while a battle of it is fought;
     else by the **warships sunk** in its battles (`ship_sunk`, each by the side its owner was on as its engagement
     began; `CWikiCampaignResult.ShipsLost`): the side that sank more than the other **by a quarter of all sunk, and by
-    two at least** - the land's clear margin - won, "Italian victory", "Victory for the Allies", named as a campaign on
-    land's winner is; else "Inconclusive". Behind a "[?]" the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT_SEA`).
+    two at least** - the land's clear margin - won, "Italian victory", "Allies victory", named as a campaign on
+    land's winner is; else "Inconclusive". Behind a "[?]" the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT_SEA`,
+    "... Convoy ships lost to convoy attacks are not counted."; until 8 December 2026 "lost to raids").
     **Convoy ships are told and decide nothing**: raids sink far more of them than battles sink warships - BlackICE's
     1940-1941 Mediterranean 324 and 1,481 against 109 and 74 - and counting them would make nearly every campaign at
     sea the raiders' victory, where the encyclopedia's Atlantic is the Allies' for all its 3,500 merchant ships lost.
@@ -1263,7 +1280,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   one faction as the battle began - by the record's faction changes, as a war's sides are named (`CWikiWarSide.FactionAt`;
   for a country the record never saw change, the game's faction now) - by that faction, its `_ADJ` where the game's
   localisation has one ("Axis"), else by its name with every sentence naming the camps phrased around names, each its
-  own `_NOUN` key - "Decisive victory for the Allies", "The attack by the Allies opened with", "troops of Ethiopia", a
+  own `_NOUN` key - "The attack by the Allies opened with", "troops of Ethiopia", a
   heading "Allies" beside "Ethiopia", "The Allies' side lost" (`CWikiCamp`; "the" from `WIKI_THE_FACTION`; the owner's
   form `CWikiWords.Possessive`, every part a key: `WIKI_POSSESSIVE` "$NAME$'s", and `WIKI_POSSESSIVE_S` "$NAME$'" for a
   name ending in one of `WIKI_POSSESSIVE_S_ENDINGS`, "s" - until 5 December 2026 the ending was English's in code, and
@@ -1271,7 +1288,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   country of the other camp was in it too; else by the countries'
   adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (5 December 2026:
   until then any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').
-  Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. The lead's first
+  Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. **A victory
+  takes a faction's name where the adjective stands** (8 December 2026, `CWikiCamp.Victor`), as an encyclopedia words
+  one: "Axis victory", "Decisive Axis victory", "Pyrrhic Allies victory", "an Axis victory" mid-sentence, under the
+  adjective's own keys (`WIKI_VICTORY`, `_PYRRHIC`, `_DECISIVE`, `_CLOSE` and their `_MID`); until then "Decisive victory
+  for the Allies", `WIKI_VICTORY_NOUN` and its graded and `_MID` kin, which are gone. The lead's first
   paragraph names the campaign before the war, linked, as the infobox does: "..., part of the Polish campaign (Piotrkow)
   of the War of German Aggression." (6 December 2026). The lead says the
   victory with the infobox's grade, lower-cased within the sentence where it is not Pyrrhic: "It ended in a decisive
@@ -2760,7 +2781,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   game's generator or the clock, so an issue reads the same each time; a second story of the same kind in one issue takes
   the next way not yet used. Each way is a key, `WIKI_PAPER_<FAMILY>_<N>`, with its English beside it, for a mod or a
   translation to reword. Nationalities are the countries' `_ADJ` only, never made into a plural noun ("Polish troops",
-  never "Poles"); counts to ten in words, in a headline capitalised ("Three"); a battle's length its days as its dates
+  never "Poles"); counts to nine in words (to ten until 8 December 2026), in a headline capitalised ("Three"); a battle's length its days as its dates
   give them ("after a battle of nine days", "a siege of 16 days"); a commander is the winning camp's first in the battle's
   infobox, in a battle on land (`CWikiBattleCommanders`; until 7 December 2026 the one the game named its leader in most
   engagements, of the army); "the Polish capital" only where the place was a losing country's capital as the battle
