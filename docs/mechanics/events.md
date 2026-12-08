@@ -333,6 +333,26 @@ copy, as Germany with `--screen=diplomacy` and `--click`: the ticks in every row
 a click with its tooltip's two halves, and all fourteen rows shown unticked by a Ctrl+click on another. **Not
 looked at**: the alert's icon going out on screen, and two machines playing one country.
 
+**An enhanced game's decision groups and folding** (`CDecisionCategoryConfig`, `CDecisionCategoryReader`,
+`CDecisionGrouping`, `CDecisionGroupText`, `CDecisionGroupEntry`). Opt-in by declaring `openhoi_decision_group` in the
+mod's `interface/openhoi/` folder (never in `country_diplomacy.gui`, which the original reads too); without it, or in a
+faithful game, the list stays flat. Each decision assigns its category inside its own block with the single-value key
+`openhoi_category = <id>` (read in an enhanced game only; the original safely skips unknown `key = value` pairs). An
+optional `interface/openhoi/decision_categories.txt` (kept under `interface/` so neither `CFileChecksum` nor
+`CPlayChecksum` counts it) declares optional display order and default fold state (`category = { id = <id> collapsed = yes }`),
+`fallback_category`, and `group_quiet_at_bottom` (default `no`, keeping quietened decisions in their categories). Each
+decision resolves by its `openhoi_category`, then `fallback_category`, and finally its file stem; within each group the
+original's order is preserved, empty groups are omitted, and fold state is local to the client. Clicking `toggle` folds
+or unfolds the group keeping scroll position; clicking `alert` (shown only where the mod also declares
+`openhoi_decision_alert`) posts one `CQuietDecisionsCommand` for the group (or, with Ctrl held on the click event, for
+every offered decision including folded groups). An optional `count` / `count_available` text box separates the
+`(available/total)` count from `name` so long titles truncate (`fixedsize = yes`) without losing the count. When a
+group has at least one takeable, non-quietened decision (`CDecisionGroup.HasActiveAvailable`), optional mod-declared
+`toggle_available`, `name_available`, `count_available` and `available_icon` elements in `openhoi_decision_group`
+highlight it. Category titles come from `OPENHOI_DECISION_CAT_<ID>`, the optional
+bottom quiet group from `OPENHOI_DECISION_GROUP_QUIET`, and tooltips from `OPENHOI_DECISION_GROUP_ALERT_*` /
+`OPENHOI_DECISION_GROUP_TOGGLE_HINT`.
+
 ## 13. The decisions a history has taken
 
 `confirmed` (`reversing/findings/FINDINGS-startshares.md`, section 4, which gathers the record's reading of the original's

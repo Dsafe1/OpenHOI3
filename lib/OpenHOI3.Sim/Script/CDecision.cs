@@ -36,4 +36,11 @@ public sealed class CDecision
 	public CMeanTimeToHappen AiWillDo { get; } = new();
 
 	public bool Major { get; set; }
+
+	/// <summary>
+	/// The category of the decision list it is filed under, by an enhanced game's <c>openhoi_category = id</c> in its
+	/// block; null where it names none, or in a faithful game, which reports the key as any unknown one. See
+	/// <c>CDecisionCategoryConfig.Resolve</c> for the category a decision without one falls in.
+	/// </summary>
+	public string? Category { get; set; }
 }

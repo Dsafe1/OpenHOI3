@@ -31,12 +31,13 @@ public sealed class CDecisionEntry
 	private bool? _asked;
 
 	private CDecisionEntry(CGuiWindow window, CGuiContext context, CSimulation simulation, CDecision decision,
-		CCountryTag country, bool mayTake)
+		CCountryTag country, bool mayTake, bool? askedCounts)
 	{
 		Window = window;
 		_simulation = simulation;
 		_decision = decision;
 		_country = country;
+		_asked = askedCounts;
 
 		CGameState state = simulation.State;
 		CEventScope scope = CDecisions.ScopeOf(country);
@@ -74,7 +75,7 @@ public sealed class CDecisionEntry
 			_alert = tick.TryFindButton(CDecisionAlertText.ButtonName);
 			if (_alert is not null)
 			{
-				_alert.Pressed += () => AlertPressed?.Invoke(this, !Counts, Godot.Input.IsKeyPressed(Godot.Key.Ctrl));
+				_alert.Pressed += () => AlertPressed?.Invoke(this, !Counts, _alert.LastPressCtrl);
 				_alert.Tooltip = () => CDecisionAlertText.Tooltip(context.Localisation.Localise, Counts);
 				_alert.SetText(CDecisionAlertText.Mark(Counts));
 			}
@@ -104,10 +105,10 @@ public sealed class CDecisionEntry
 
 	/// <summary>Makes the row, or answers null where no file declares its window.</summary>
 	public static CDecisionEntry? Create(CGuiContext context, CSimulation simulation, CDecision decision, CCountryTag country,
-		bool mayTake)
+		bool mayTake, bool? askedCounts = null)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, WindowName);
-		return window is null ? null : new CDecisionEntry(window, context, simulation, decision, country, mayTake);
+		return window is null ? null : new CDecisionEntry(window, context, simulation, decision, country, mayTake, askedCounts);
 	}
 
 	/// <summary>
