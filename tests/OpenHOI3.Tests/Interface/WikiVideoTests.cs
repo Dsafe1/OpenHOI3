@@ -168,6 +168,59 @@ public sealed class WikiVideoTests : IDisposable
 	}
 
 	[Fact]
+	public void As_many_frames_a_second_as_days_gives_the_frames_every_video_gave_a_day_each_at_its_last_hour()
+	{
+		CMap map = Map();
+		var view = new CWikiMapView(0, 0, 6, 4);
+		foreach (int speed in new[] { 1, 2, 8 })
+		{
+			var video = new CWikiWarVideo(Record(map), map, view, Day(1), Day(8) + 23, speed, captionSeconds: 1, daysPerSecond: speed);
+			var frames = new List<CWikiVideoFrame>();
+			while (video.Next() is { } frame)
+			{
+				frames.Add(frame);
+			}
+			Assert.Equal(Enumerable.Range(1, 8).Select(d => Day(d) + 23), frames.Select(f => f.Hour));
+			// The same frames as with the days a second left out, as every caller gave them before they were their own.
+			List<CWikiVideoFrame> before = Walk(Record(map), map, speed);
+			Assert.Equal(before.Select(f => (f.Hour, f.Date, f.Caption, f.CaptionDate)), frames.Select(f => (f.Hour, f.Date, f.Caption, f.CaptionDate)));
+			Assert.Equal(before.Select(f => string.Join(" ", Borders(f).Holders.OrderBy(h => h.Key))), frames.Select(f => string.Join(" ", Borders(f).Holders.OrderBy(h => h.Key))));
+		}
+	}
+
+	[Fact]
+	public void A_frame_shorter_than_a_day_shows_the_war_at_its_own_hour()
+	{
+		CMap map = Map();
+		// A day a second at eight frames: a frame every three hours, the last of each three.
+		var video = new CWikiWarVideo(Record(map), map, new CWikiMapView(0, 0, 6, 4), Day(1), Day(8) + 23, 8, captionSeconds: 1, daysPerSecond: 1);
+		Assert.Equal(64, video.Frames);
+		var frames = new List<CWikiVideoFrame>();
+		while (video.Next() is { } frame)
+		{
+			frames.Add(frame);
+		}
+		Assert.Equal(64, frames.Count);
+		Assert.Equal(Day(1) + 2, frames[0].Hour);
+		Assert.Equal(Day(1) + 5, frames[1].Hour);
+		Assert.Equal("1 September 1939", frames[7].Date);
+		Assert.Equal(Day(1) + 23, frames[7].Hour);
+		Assert.Equal("2 September 1939", frames[8].Date);
+		// Germany declares war on the 2nd at noon: no front at eleven, the front at two.
+		CWikiVideoFrame eleven = frames.Single(f => f.Hour == Day(2) + 11), two = frames.Single(f => f.Hour == Day(2) + 14);
+		Assert.Empty(Borders(eleven).Stressed);
+		Assert.True(Borders(two).IsStressed(1, 2));
+		Assert.Equal("Germany declares war on Poland", two.Caption);
+		// Mlawa taken on the 4th at ten: Poland's at eight, Germany's at eleven.
+		Assert.Equal("POL", Borders(frames.Single(f => f.Hour == Day(4) + 8)).Holders[1]);
+		Assert.Equal("GER", Borders(frames.Single(f => f.Hour == Day(4) + 11)).Holders[1]);
+		// Each day's last frame as a frame a day shows it.
+		List<CWikiVideoFrame> daily = Walk(Record(map), map);
+		Assert.Equal(daily.Select(f => string.Join(" ", Borders(f).Holders.OrderBy(h => h.Key))),
+			frames.Where(f => f.Hour % CGameState.HoursPerDay == 23).Select(f => string.Join(" ", Borders(f).Holders.OrderBy(h => h.Key))));
+	}
+
+	[Fact]
 	public void An_armys_men_are_written_over_its_land_falling_at_its_battle_and_between_the_months_evenly()
 	{
 		CMap map = Map();

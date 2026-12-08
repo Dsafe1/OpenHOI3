@@ -80,9 +80,12 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal("Fall Weiss", plan.Title);
 		Assert.Equal("1939-09-03", plan.From);
 		Assert.Equal("1939-10-06", plan.To);
-		Assert.Equal(34, plan.Frames);
-		// 34 days: two a second, so that it lasts some seventeen seconds rather than four.
+		Assert.Equal(34, plan.Days);
+		// 34 days: two a second, so that it lasts some seventeen seconds rather than four - at 30 frames a second, 510 of them.
 		Assert.Equal(2, plan.DaysPerSecond);
+		Assert.Equal(30, plan.FramesPerSecond);
+		Assert.Equal(510, plan.Frames);
+		Assert.Equal(17, plan.Seconds);
 		Assert.Equal(new CWikiMapView(890, 435, 320, 180), plan.PageView);
 		// Kept for the dialog's "This war's days", which puts them back.
 		Assert.Equal(("1939-09-03", "1939-10-06", 2), plan.SubjectSpan);
@@ -168,6 +171,10 @@ public sealed class WikiVideoPlanTests : IDisposable
 		var w = new CWikiWords(Localise);
 		var plan = new CWikiVideoPlan { RecordFrom = Day(9, 1), RecordTo = Day(10, 10), From = "1939-09-01", To = "1939-10-10", Output = "a.mp4" };
 		Assert.Null(plan.Fault(w));
+		Assert.Equal(40, plan.Days);
+		// 8 days and 30 frames a second, 6.4 hours a frame: 39 days and the game's first hour of the 40th.
+		Assert.Equal(147, plan.Frames);
+		plan.FramesPerSecond = 8;
 		Assert.Equal(40, plan.Frames);
 		plan.From = "1939.9.5";
 		Assert.Null(plan.Fault(w));
@@ -185,7 +192,14 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal(40, plan.Frames);
 		plan.DaysPerSecond = 0;
 		Assert.Contains("days a second", plan.Fault(w));
+		Assert.Equal(0, plan.Frames);
 		plan.DaysPerSecond = 8;
+		plan.FramesPerSecond = 0;
+		Assert.Contains("frames a second are from 1 to 120", plan.Fault(w));
+		plan.FramesPerSecond = 121;
+		Assert.Contains("frames a second are from 1 to 120", plan.Fault(w));
+		plan.FramesPerSecond = 120;
+		Assert.Null(plan.Fault(w));
 		plan.Region = CWikiVideoPlan.PageRegion;
 		Assert.Contains("no map", plan.Fault(w));
 		plan.Region = "east";
@@ -292,6 +306,52 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal("48 MB", CWikiVideoEncoders.SizeText(48_400_000));
 		Assert.Equal("230 MB", CWikiVideoEncoders.SizeText(233_000_000));
 		Assert.Equal("1.2 GB", CWikiVideoEncoders.SizeText(1_240_000_000));
+	}
+
+	[Fact]
+	public void A_webm_past_half_a_gigabyte_is_warned_of_and_no_other_format_is()
+	{
+		var ffmpeg = new CWikiVideoEncoders { Ffmpeg = "ffmpeg" };
+		// 4,807 frames of 104 KB is 499.9 MB; one more is past it.
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 4_807, 30));
+		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 4_808, 30));
+		// A whole war, 2,300 days at 8 days and 30 frames a second: 8,625 frames, some 900 MB as a WebM.
+		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 8_625, 30));
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Mp4, 8_625, 30));
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Frames, 8_625, 30));
+	}
+
+	[Fact]
+	public void The_dialog_says_how_much_of_the_war_a_frame_is_and_how_long_the_film_runs()
+	{
+		var w = new CWikiWords(Localise);
+		Assert.Equal("one a day", CWikiVideoPlan.EveryText(w, 8, 8));
+		Assert.Equal("one every 6.4 hours", CWikiVideoPlan.EveryText(w, 8, 30));
+		Assert.Equal("one every 3.4 hours", CWikiVideoPlan.EveryText(w, 1, 7));
+		Assert.Equal("one every 0.4 hours", CWikiVideoPlan.EveryText(w, 1, 60));
+		Assert.Equal("one every 2 days", CWikiVideoPlan.EveryText(w, 60, 30));
+		Assert.Equal("one every 1.5 days", CWikiVideoPlan.EveryText(w, 30, 20));
+		var plan = new CWikiVideoPlan { RecordFrom = Day(9, 1), RecordTo = Day(10, 31) + 23, From = "1939-09-01", To = "1939-10-31", FramesPerSecond = 8 };
+		Assert.Equal("61 frames, one a day: 0:08 of video, 1920 by 1080, without sound.", plan.LengthText(w, 1920, 1080));
+		plan.FramesPerSecond = 30;
+		Assert.Equal("229 frames, one every 6.4 hours: 0:08 of video, 1920 by 1080, without sound.", plan.LengthText(w, 1920, 1080));
+		plan.Format = EWikiVideoFormat.Frames;
+		Assert.Equal("229 pictures, one every 6.4 hours, 1920 by 1080.", plan.LengthText(w, 1920, 1080));
+		plan.To = "the end";
+		Assert.Equal("", plan.LengthText(w, 1920, 1080));
+	}
+
+	[Fact]
+	public void A_switchs_days_or_frames_a_second_are_a_whole_number_in_bounds_or_refused()
+	{
+		Assert.Equal(30, CWikiVideoPlan.Rate(null, 30, 120));
+		Assert.Equal(8, CWikiVideoPlan.Rate("8", 30, 120));
+		Assert.Equal(120, CWikiVideoPlan.Rate("120", 30, 120));
+		Assert.Null(CWikiVideoPlan.Rate("121", 30, 120));
+		Assert.Null(CWikiVideoPlan.Rate("0", 30, 120));
+		Assert.Null(CWikiVideoPlan.Rate("-4", 30, 120));
+		Assert.Null(CWikiVideoPlan.Rate("7.5", 30, 120));
+		Assert.Null(CWikiVideoPlan.Rate("", 30, 120));
 	}
 
 	[Fact]

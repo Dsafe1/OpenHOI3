@@ -132,6 +132,8 @@ public class WikiCommandsTests
 		Assert.Contains("sort=", Bad("wiki://export/table?page=country/GER&n=1&desc=1"));
 		Assert.Contains("not a date", Bad("wiki://export/video?from=1940-13-01"));
 		Assert.Contains("1 to 60", Bad("wiki://export/video?speed=61"));
+		Assert.Contains("frames a second are from 1 to 120", Bad("wiki://export/video?fps=121"));
+		Assert.Contains("frames a second are from 1 to 120", Bad("wiki://export/video?fps=0"));
 		Assert.Contains("page=", Bad("wiki://export/video?region=page"));
 		Assert.Contains("mixed, political, factions", Bad("wiki://export/video?shading=roles"));
 		Assert.Contains("numbers, counters, nothing", Bad("wiki://export/video?overlay=both"));
@@ -144,6 +146,11 @@ public class WikiCommandsTests
 		Assert.Equal(EWikiMapMode.Political, CWikiVideoPlan.ShadingNamed(video.Value("shading")!));
 		Assert.Equal(EWikiVideoOverlay.Counters, CWikiVideoPlan.OverlayNamed(video.Value("overlay")!));
 		Assert.Null(Good("wiki://export/video").Value("shading"));
+		// The frames a second apart from the days: 120 the most.
+		CWikiCommand fast = Good("wiki://export/video?speed=4&fps=120");
+		Assert.Equal(4, fast.Number("speed"));
+		Assert.Equal(120, fast.Number("fps"));
+		Assert.Null(Good("wiki://export/video").Number("fps"));
 	}
 
 	private static CWikiTable Table(bool sortable, params string[] headers)
