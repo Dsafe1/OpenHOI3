@@ -34,8 +34,11 @@ public sealed class WikiVideoLookTests
 		// Its ends kept where the edges stop, on the view's sides.
 		Assert.Equal(new Vector2(points[0].X, points[0].Y), line[0]);
 		Assert.Equal(new Vector2(points[^1].X, points[^1].Y), line[^1]);
-		// Within, every point on the diagonal through the steps' middles: no step left.
-		foreach (Vector2 p in line.Skip(4).SkipLast(4))
+		// Within, every point on the diagonal through the steps' middles: no step left - but near the ends, which the relaxing
+		// draws toward the ends kept (CWikiVideoChains.Relaxations, a point a pass, four points after the corners' cuts).
+		int nearEnds = 4 * (CWikiVideoChains.Relaxations + 1);
+		Assert.True(line.Length > 2 * nearEnds + 10);
+		foreach (Vector2 p in line.Skip(nearEnds).SkipLast(nearEnds))
 		{
 			Assert.Equal(8.5f, p.X + p.Y, 3);
 		}
