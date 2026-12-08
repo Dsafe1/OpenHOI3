@@ -752,6 +752,15 @@ history: `git show 257ed568:CLAUDE.md`.
   through; divisions on one leg one counter; a hop between provinces that do not touch glided over two hours, a farther
   move jumped, a division at sea not drawn; the counters on their way merged with the stacks as the stacks are. The
   tool tells the legs and the counters' steps from frame to frame - `video.md`, sections 4 and 7; `savecheck.md`, `video`
+- A map video's borders that move, 2026-12-09 (`CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
+  `CWikiVideoSweepPicture`, `WikiVideoSweep.gdshader`): every change of hands of land in view a sweep - the taker's
+  colour crossing the province from the provinces its divisions came from, over the hours they marched in, each
+  taker's leg set out as its counter's (`CWikiVideoMotion`), or a region handed over swept from the taker's land after
+  it - with no fade: the map's surface drawn twice, the takers' laid over the holders' where each sweep's level reaches
+  its field, antialiased over a pixel; the front cut where the moving edge meets it and drawn along that edge, smooth;
+  every front's chains relaxed before their corners are cut (`CWikiVideoChains.Relaxations`); the two views each with
+  corners of their own (`CMapSurface.Mirror`'s `ownCorners`); the tool's `sweeps=1` - `video.md`, sections 4 and 7;
+  `mapdraw.md`, section 7; `savecheck.md`, `video`
 
 ## The diary
 

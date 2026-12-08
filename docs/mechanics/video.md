@@ -197,6 +197,75 @@ counters on their way (*Moving*, below), so that frames shorter than an hour sti
   however many frames the day takes; a frame a day 0.18 to the last bit, so that its films are the same.
 - **The dialog's length and size** are counted in frames (section 8).
 
+**Borders that move** (9 December 2026; `CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
+`src/Screens/CWikiVideoSweepPicture`, `WikiVideoSweep.gdshader`): every change of hands of land in view is drawn as a
+**sweep** - the taker's colour crossing the province from the side it came from, so that the front visibly advances.
+**No fade, no cross-fade**: every point of the land is its holder's colour before or its taker's after, the edge between
+them hard and antialiased over one pixel of the picture. Drawn wherever the film goes through the map's surface; a map
+drawn flat (no surface) still turns a province whole at its hour.
+- **What sweeps** (`CWikiVideoSweeps.FromRecord`, `Plan`): each `province_controller` row of a land province in view,
+  from three days before the film's first hour - a handover's longest window - to four days after its last, a march's,
+  so that one under way as the film begins or ends is drawn so.
+- **Taken by divisions.** The **takers** are the divisions arriving in the province (`unit_moved`) at the hour of the
+  change or the hour before; each gives the province it came from (its arrival before, else where it was made) and the
+  hour it **set out** - **its counter's leg's** (*Moving*, above; `CWikiVideoMotion`), so that the province turns as
+  the counter that takes it glides in and is whole the taker's as it arrives: `unit_set_out`'s heading where the record
+  keeps one, else its arrival before where the march went straight on, else the later of that arrival and 96 hours
+  before this one (a hop, two hours). A leg the motion keeps not - arriving before the film's first hour - is set out by
+  the same rule (`CWikiVideoMotion.SetOutOf`). The sweep's **window** runs from the earliest taker's set-out to the
+  change, at least 6 hours (`LeastHours`): the province turns while its takers march in and is the taker's as the
+  record makes it so. Measured in the research on BlackICE 1939: 132 of 134 land
+  changes of hands had a taker's division arriving that hour from a neighbouring province.
+- **Its seeds** - where the sweep starts: the province's texels beside (four ways) the provinces its takers came from,
+  several takers' together, so that two sweeps from two sides meet in the middle; a landing's the coast on the sea zone
+  it came from (*Origin*); where none of those meets it in the view - an encirclement, a taker from afar - its texels
+  beside land held by the taker's side then (one country, or one faction or war side but the others at war), so that a
+  pocket closes in from all round (*TakerLand*); and with none of that either - a drop from the air - its texel nearest
+  its middle (*Middle*).
+- **Handed over with no taker** - a peace, an annexation, a province left: the provinces of one hour and one taker that
+  meet are **one region** with one field, swept from the region's texels beside the taker's side's land (else its
+  middle) **after** the change, over `24 × (1 + log10(provinces))` hours, at most 72 (`HandoverHours`): a day for one,
+  two for ten, three for a hundred and more - BlackICE's peace deals hand over up to 2,072 provinces in one hour.
+- **The field** (`CWikiVideoSweepField.Of`): each texel's distance from the nearest seed walked inside the province or
+  region alone - the four sides, the corners (√2) and the knight's moves (√5) where both texels beside are inside, so
+  that it is round within a few percent and goes round a lake or a neck of land rather than over it; then averaged
+  three times with its neighbours inside (3 by 3), so that the lines near the seeds do not follow the raster's steps
+  along the province's edge; then stretched from 0 to 1. A part no walk reaches is 1.
+- **One after another**: a province's newer sweep starts no earlier than its older one ends, so nothing snaps; a
+  region's starts as the last of its provinces' does.
+- **A frame** (`CWikiVideoSweeps.At`) is drawn at its moment to the fraction of an hour, as the counters on their way
+  are (`CWikiVideoTiming.ExactMoment`, `CWikiWarVideo.Exact`), so the frames between two hours move the edge too. A sweep's
+  **level** is how far through its window the moment is, 0 to 1; a texel has turned where the level reaches its field.
+  The frame's own moment holds each sweeping province's holder **before** its sweep, a second moment its **taker** -
+  each moment's sides, front and land borders as any frame's (`CWikiVideoSweepFrame.After`).
+- **Drawn** (`CWikiVideoSweepPicture`): the map's surface drawn **twice**, each its own off-screen view in the near look
+  (`mapdraw.md`, section 7) - the frame's moment and the takers' - and a view of the film's size laying the second over
+  the first wherever a sweep has come (`WikiVideoSweep.gdshader`): so **a swept part is exactly the game's tint of its
+  taker over the terrain**, with the land borders the game draws for it. Read per pixel of the picture: the view's
+  texel under it, the sweep it turns with, the field between the four texel middles about it that turn with that sweep
+  (bilinear, a neighbour of another sweep left out), turned by `clamp((level − field) / fwidth(field) + 0.5, 0, 1)` - a
+  pixel's width of edge. Where no sweep is under way the second view is not drawn. Each sweep has a **ring** two texels
+  deep about it, given its nearest texel's field (`CWikiVideoSweepField.Ring`), so that the land borders along its edge
+  turn with it; a ring's texels go to the sweep under way longest where two meet, and back to one still under way when
+  the other ends. The two views each work their border junctions out on **corners of their own**
+  (`CMapSurface.Mirror(..., ownCorners: true)`), each carrying its own from one frame to its next as the game's view
+  does, not starting from the other's. **Until the rings were given back** as a sweep beside them ended, a texel there
+  kept the ended sweep's number, chose the first view, and its country dashes stood in land already swept - short red
+  lines inside the taker's colour where a border had been.
+- **The lines** (`CWikiVideoSweepLines`): every pair of provinces with a sweeping one among them is drawn from here, not
+  from who holds each whole. Its smooth chains (*The lines*, above) are cut where a sweep's edge crosses them - the
+  crossing where the sweeping side's level less its field is nought, between two points - and drawn as **the front**
+  where the two sides' holders there, as far as each sweep has come, are enemies. **The moving edge** inside each sweep
+  is the field's line at its level by marching squares over the texel middles that turn with it (a saddle settled by
+  its middle), the pieces whose middle lies in a province of the sweep, chained, relaxed and corner-cut as the chains
+  are; drawn as the front where the province's holder before and its taker are enemies, else not at all - the colour's
+  edge says it.
+- **Smoother chains** the same day (`CWikiVideoChains.Relaxations`): before its corners are cut, each inner point of a
+  chain is moved halfway to the middle of its neighbours three times, an open chain's ends kept; a province's edge
+  turning a corner every two or three texels showed as a step at a campaign's scale, two cuts of Chaikin's rounding only
+  the last texel of it. Every front of every film is drawn so, swept or not.
+- **Cost**: planned once a film, on a worker, after the record is read (section 7, *Borders that move*).
+
 **The choices** (8 December 2026; `CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
 it, the same from the dialog (section 8), the switch (section 1) and a command (`wiki.md`, section 5, *URL commands*).
 **The defaults are the factions' shading and the armies' men**, as before the choices - on the BlackICE master game's 1952
@@ -562,7 +631,34 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   in place and without it. What once held the process is not established. Since then ffmpeg's process is disposed of
   once the film is closed, and the wash's picture, 5 MB a frame, is let go at once rather than left by the thousand to
   the collector, which runs their finalizers into the engine as it closes. Should it come back, the worklist's *Loose
-  ends* says how to look.
+  ends* says how to look. **Seen again on 9 December 2026 after a making that failed**: a BlackICE export that threw
+  out of its frames (an error since mended, a holder asked of province 0) printed *FAILED* and its process did not
+  leave; one that wrote its film left as ever. Not looked into.
+- **Borders that move** (9 December 2026; section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
+  province taken from the west swept from its western edge over the march, its field 0 there and 1 at the far side and
+  rising across every row, half of it the taker's halfway through, its ring two texels deep, none before and after;
+  the field going round a lake; the window from the record - 96 hours before the arrival without `unit_set_out`, the
+  hour it set out with it - and, with the film's legs, its counter's leg's set-out and arrival; an encircled province
+  closing in from all round; two takers from two sides meeting in the middle; a landing swept from the coast; a drop
+  from its middle; a province retaken swept again only once the first sweep ends, never both under way; a window too
+  short lengthened to six hours, and a province changing hands with no taker swept for a day after; a handover of four
+  provinces of two holders one region swept from the taker's land over `HandoverHours(4)`; a ring taken back where a
+  neighbour's sweep ends first; the moving edge one line halfway across, no turn of it over 45 degrees, the line along a
+  sweeping province's northern neighbour a front over its taken half alone and none along the taker's own land.
+  `WikiVideoLookTests.cs`: the staircase's line on its diagonal but within the relaxing's reach of its ends.
+- **Looked at** (9 December 2026, the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
+  second, MP4): Poland, `--video-area=2810,1560,544,306`, 10 to 24 September 1939, in the political shading with nothing
+  over the land and in the factions' with the armies' men - 136 sweeps; the German front eating into Poland's west a
+  little every frame and the Soviet red coming in from the east after the 17th, the edges smooth curves with the front
+  drawn along them, the borders of land swept the taker's. The east, `--video-area=2900,1560,600,338`, 22 June to 6
+  July 1941, both ways - 95 sweeps; the Axis grey moving into the Soviet Union frame by frame. Frames read as PNGs,
+  enlarged: the front's curves smoother than the day before's chains (the relaxing), and short red country dashes, seen
+  inside land just swept, gone once the rings were given back. **Measured** (the debug build, the game's window not
+  drawing): 26 to 34 ms a frame in all, of which the land's colours and borders put into the surface's views 13 to 14 ms
+  - the second view's colours, borders and the sweeps' raster 6.4 to 7.2 ms of that - and the record's walk with the
+  sweeps' lines 1 ms, 6 to 7 with the armies' men; planned in 20 to 28 ms. A whole war's planning in the tool
+  (`savecheck.md`, `video`, `sweeps=1`): BlackICE's Europe, 1 September 1939 to 8 May 1945, 6,440 sweeps in 447 ms,
+  11.7 MB of fields and rings, at most 49 under way at once.
 
 ## 8. In the game
 

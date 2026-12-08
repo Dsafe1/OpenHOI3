@@ -1221,7 +1221,7 @@ some 100 s each. `playthrough` on its 1940 save: 4,615 rows of `unit_set_out` in
 208 kB; the record 0.68 MB of 12.66 MB, 127,044 rows read back in 56 ms and written again word for word. Over a save,
 `reload ... between` below.
 
-`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [mod=NAME]`
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] [shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER] [sweeps=1] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many frames the provinces in view a side,
 the front's pairs and the armies written with their places - or the counters, by size mark, the first six with their
 type and province - each caption as it comes, the legend, and the walk's time; `frames=` paints those days' land flat
@@ -1255,6 +1255,15 @@ a second: 98.9% still or gliding, 1.1% a step. BlackICE master's 1952 save, Euro
 days and 30 frames: 901,218 legs in 337 ms, 835,190 glided, all estimated, 1,991 jumped, 64,037 to or from the sea; 4,999
 moves between provinces that do not touch, 3,008 within 120 map pixels glided as hops; 15,563 frames walked in 114 s
 with the steps counted; of 4,447,101 counters, 92.3% still or gliding, 6.1% a step and 1.6% farther or new.
+With `sweeps=1` (9 December 2026, `video.md`, section 4, *Borders that move*) it plans the borders that move as a film
+through the map's surface does - over the view's raster, each taker's window its counter's leg's - and tells how many,
+by where each starts (*Origin*, *TakerLand*, *Middle*, *Handover*), the regions handed over, the texels of the fields
+and rings and their memory, the windows' median and longest, the planning's time, and at the end the frames they were
+under way in and the most at once. BlackICE master's 1952 save, Europe, 1 September 1939 to 8 May 1945 at 8 days and
+30 frames, optimised: 6,440 sweeps planned in 447 ms (952 ms with the raster, its edges and the legs) - 5,925 from the
+taker's province, 32 from its side's land, 23 from the middle, 460 handed over, 132 of them regions of 1,829 provinces
+- 1,536,811 texels of fields and rings, 11.7 MB; windows a median of 96 hours (the save keeps no headings, so the
+estimate's), the longest 97; 7,782 frames walked in 11.2 s, sweeps under way in 7,048 of them, at most 49 at once.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
