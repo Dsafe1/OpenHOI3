@@ -75,6 +75,10 @@ internal static class CVideoCheck
 		Console.WriteLine($"view {view}, {video.Frames} frames, made in {clock.ElapsedMilliseconds} ms, shading {CWikiVideoPlan.NameOf(shading)}, " +
 			$"overlay {CWikiVideoPlan.NameOf(overlay)}; sides: {string.Join(", ", video.Scene.Sides.Select((s, i) => $"{i + 1} {s.Label}"))}; " +
 			$"legend: {string.Join(", ", video.Legend.Select(l => l.Label))}");
+		if (overlay == EWikiVideoOverlay.Counters)
+		{
+			Motion(video, map);
+		}
 		if (frames is not null)
 		{
 			System.IO.Directory.CreateDirectory(frames);
@@ -82,6 +86,7 @@ internal static class CVideoCheck
 		clock.Restart();
 		int n = 0;
 		string lastCaption = "";
+		var steps = new CCounterSteps();
 		while (video.Next() is { } frame)
 		{
 			// A frame's hour after its date where frames are not days: 25 June 1941 06:00.
@@ -91,6 +96,10 @@ internal static class CVideoCheck
 				Console.WriteLine($"  {when}: caption \"{frame.Caption}\"");
 			}
 			lastCaption = frame.Caption;
+			if (overlay == EWikiVideoOverlay.Counters)
+			{
+				steps.Frame(frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items));
+			}
 			if (n++ % every == 0)
 			{
 				CWikiMapBorders borders = frame.Moment.Layers.OfType<CWikiMapBorders>().First();
@@ -100,7 +109,7 @@ internal static class CVideoCheck
 				string over = overlay switch
 				{
 					EWikiVideoOverlay.Numbers => $"armies {string.Join(" ", labels.Select(l => $"{l.Text}@{l.At.X},{l.At.Y}"))}",
-					EWikiVideoOverlay.Counters => $"{counters.Count} counters, by size mark {string.Join(" ", counters.GroupBy(c => c.Size).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"))}, " +
+					EWikiVideoOverlay.Counters => $"{counters.Count} counters ({counters.Count(c => c.Between is not null)} on their way), by size mark {string.Join(" ", counters.GroupBy(c => c.Size).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"))}, " +
 						$"the first {string.Join(" ", counters.Take(6).Select(c => $"{c.Type}/{c.Size}@{c.At.Province}"))}",
 					_ => "nothing over the land",
 				};
@@ -114,6 +123,48 @@ internal static class CVideoCheck
 			}
 		}
 		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms");
+		if (overlay == EWikiVideoOverlay.Counters)
+		{
+			Console.WriteLine(steps.Told());
+		}
 		return 0;
+	}
+
+	/// <summary>
+	/// The divisions' legs over the film (<c>video.md</c>, section 4, <i>Moving</i>): how many glide, jump or go to sea, how
+	/// many glides' setting out is the record's; and where the record keeps it, how the estimate would have done on them -
+	/// exact, and within a day and a few hours.
+	/// </summary>
+	private static void Motion(CWikiWarVideo video, CMap map)
+	{
+		var clock = Stopwatch.StartNew();
+		CWikiVideoMotion motion = video.Motion;
+		Console.WriteLine($"legs worked out in {clock.ElapsedMilliseconds} ms: {motion.Legs} legs, {motion.Glides} glided ({motion.Recorded} set out as the record has it, " +
+			$"{motion.Glides - motion.Recorded} estimated), {motion.Jumps} jumped, {motion.AtSea} to or from the sea; " +
+			(motion.SetOutKeptFrom == long.MaxValue ? "the record keeps no setting out" : $"setting out kept from {CDate.FromDayNumber((int)(motion.SetOutKeptFrom / CGameState.HoursPerDay))}"));
+		List<long> takes = motion.AllLegs.Where(l => l.Kind == EWikiVideoLeg.Glide).Select(l => l.Arrival - l.SetOut).OrderBy(h => h).ToList();
+		if (takes.Count > 0)
+		{
+			Console.WriteLine($"  a glide takes {takes[takes.Count / 4]}, {takes[takes.Count / 2]} and {takes[takes.Count * 3 / 4]} hours at its quarters; " +
+				$"{takes.Count(h => h <= 6)} take 6 hours or less");
+		}
+		List<CWikiVideoLeg> kept =motion.AllLegs.Where(l => l.Kind == EWikiVideoLeg.Glide && l.SetOutRecorded && l.Since >= motion.SetOutKeptFrom).ToList();
+		if (kept.Count > 0)
+		{
+			long Estimate(CWikiVideoLeg l) => Math.Max(l.Since, l.Arrival - CWikiVideoMotion.EstimateHours);
+			int exact = kept.Count(l => Estimate(l) == l.SetOut), near = kept.Count(l => Math.Abs(Estimate(l) - l.SetOut) <= 28);
+			int straightOn = kept.Count(l => l.SetOut == l.Since);
+			Console.WriteLine($"  of {kept.Count} glides set out as the record has it: {straightOn} straight on from an arrival; the estimate exact for {exact} " +
+				$"({100.0 * exact / kept.Count:0}%), within 28 hours for {near} ({100.0 * near / kept.Count:0}%)");
+		}
+		var hops = motion.AllLegs.Where(l => l.Kind != EWikiVideoLeg.Sea && Array.BinarySearch(map.Neighbours[l.From], l.To) < 0).ToList();
+		if (hops.Count > 0)
+		{
+			double Apart(CWikiVideoLeg l) => Math.Sqrt(Math.Pow(map.Positions[l.From].X - map.Positions[l.To].X, 2) + Math.Pow(map.Positions[l.From].Y - map.Positions[l.To].Y, 2));
+			var apart = hops.Select(Apart).OrderBy(d => d).ToList();
+			Console.WriteLine($"  {hops.Count} between land provinces that do not touch, {hops.Count(l => l.Kind == EWikiVideoLeg.Glide)} glided as hops; " +
+				$"apart {apart[apart.Count / 2]:0} map pixels at the median, {apart[apart.Count * 9 / 10]:0} at the ninth tenth; " +
+				$"apart up to 40, 80, 120, 240, 480 map pixels and more: {string.Join(" ", new[] { 40.0, 80, 120, 240, 480, double.MaxValue }.Select((d, i) => apart.Count(a => a <= d && (i == 0 || a > new[] { 0.0, 40, 80, 120, 240, 480 }[i]))))}");
+		}
 	}
 }

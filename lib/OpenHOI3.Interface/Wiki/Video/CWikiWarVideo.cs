@@ -255,6 +255,8 @@ public sealed class CWikiWarVideo
 			_captioner.Add(caption, _frame);
 		}
 		CWikiVideoCaption? shown = _captioner.At(_frame);
+		// What moves between hours is drawn at the frame's moment with its fraction kept: never past the hour walked to.
+		Exact = Math.Min(CWikiVideoTiming.ExactMoment(From, _frame, DaysPerSecond, Fps), end);
 		CWikiMapMoment moment = Moment(end);
 		_frame++;
 		return new CWikiVideoFrame(end, _w.Date(end), moment, shown?.Text ?? "", shown is null ? "" : _w.Date(shown.Hour));
@@ -310,7 +312,7 @@ public sealed class CWikiWarVideo
 				moment.Layers.Add(Labels());
 				break;
 			case EWikiVideoOverlay.Counters:
-				moment.Layers.Add(Counters());
+				moment.Layers.Add(Counters(Exact));
 				break;
 		}
 		return moment;
@@ -354,55 +356,134 @@ public sealed class CWikiWarVideo
 	/// divisions the armies' figures count - a neutral's none - as one counter where they stand: in its side's colour in the
 	/// factions' mode, else its owner's - so in one province two owners of a side are two counters, drawn as one stack - the
 	/// unit type of its division with the most men, and a size mark by how many it stands for (<see cref="CounterSize"/>).
-	/// A side's stacks whose counters would cover each other at the film's scale are one, at the largest's place, its
-	/// divisions summed (<see cref="CWikiVideoCounters.Merge"/>).
+	/// A division on its way between two provinces at <paramref name="hour"/>, the frame's exact moment, is no stack's: the
+	/// divisions of one leg are a counter of their own, gliding between the provinces' unit points
+	/// (<see cref="CWikiVideoMotion"/>); a division at sea, aboard a fleet, is not drawn. A side's counters that would cover
+	/// each other at the film's scale - standing or on their way - are one, at the largest's place, its divisions summed
+	/// (<see cref="CWikiVideoCounters.Merge"/>).
 	/// </summary>
-	private CWikiMapItems<CWikiMapMarker> Counters()
+	private CWikiMapItems<CWikiMapMarker> Counters(double hour)
 	{
 		var stacks = new Dictionary<(int Province, int Side, string Owner), (int Divisions, long Most, int Largest)>();
+		var moving = new List<(int Side, string Owner, CWikiVideoLeg Leg, long Men, int Id)>();
 		foreach ((CWikiVideoArmies.CDivision division, long men) in _armies.InService())
 		{
-			int p = division.Province;
-			if (Camp(division.Owner) == 0 || p <= 0 || p >= _holder.Length || !_inViewSet.Contains(p))
+			if (Camp(division.Owner) == 0)
 			{
 				continue;
 			}
 			int side = _sides.SideOf(division.Owner);
-			var key = (p, side, Mode == EWikiMapMode.Factions ? "" : division.Owner);
+			string owner = Mode == EWikiMapMode.Factions ? "" : division.Owner;
+			if (Motion.MovingAt(division.Id, hour) is { } leg)
+			{
+				if (_inViewSet.Contains(leg.From) || _inViewSet.Contains(leg.To))
+				{
+					moving.Add((side, owner, leg, men, division.Id));
+				}
+				continue;
+			}
+			// A division at sea is aboard a fleet, and not drawn.
+			int p = division.Province;
+			if (p <= 0 || p >= _holder.Length || !_inViewSet.Contains(p) || _map.IsSea(p))
+			{
+				continue;
+			}
+			var key = (p, side, owner);
 			(int count, long most, int largest) = stacks.GetValueOrDefault(key);
 			stacks[key] = men > most || count == 0 ? (count + 1, men, division.Id) : (count + 1, most, largest);
 		}
-		var ordered = stacks.OrderBy(s => s.Key.Province).ThenBy(s => s.Key.Side).ThenBy(s => s.Key.Owner, StringComparer.Ordinal).ToList();
-		// A side's stacks whose counters would cover each other at the film's scale drawn as one, at the largest's place.
-		double tall = CounterHeight / 1080.0 * Scene.View.Height;
-		List<List<int>> groups = CWikiVideoCounters.Merge(ordered.ConvertAll(s =>
+		// The stacks standing, in the provinces' order; then the divisions on their way (below).
+		var counted = new List<(double X, double Y, int Side, string Owner, int Divisions, int Largest, int Province, bool Moving)>();
+		foreach (var s in stacks.OrderBy(s => s.Key.Province).ThenBy(s => s.Key.Side).ThenBy(s => s.Key.Owner, StringComparer.Ordinal))
 		{
 			CMapPosition at = _map.Positions[s.Key.Province];
-			return ((double)at.X, (double)at.Y, s.Key.Side, s.Value.Divisions);
-		}), tall * CounterAspect, tall);
+			counted.Add((at.X, at.Y, s.Key.Side, s.Key.Owner, s.Value.Divisions, s.Value.Largest, s.Key.Province, false));
+		}
+
+		// The divisions on their way: those of a side - of an owner, but in the factions' shading - on one leg, set out and
+		// arriving within an hour of each other, one counter gliding from the province they left to the next.
+		moving.Sort((a, b) => a.Side != b.Side ? a.Side.CompareTo(b.Side)
+			: string.CompareOrdinal(a.Owner, b.Owner) is var o and not 0 ? o
+			: a.Leg.From != b.Leg.From ? a.Leg.From.CompareTo(b.Leg.From)
+			: a.Leg.To != b.Leg.To ? a.Leg.To.CompareTo(b.Leg.To)
+			: a.Leg.Arrival != b.Leg.Arrival ? a.Leg.Arrival.CompareTo(b.Leg.Arrival)
+			: a.Leg.SetOut != b.Leg.SetOut ? a.Leg.SetOut.CompareTo(b.Leg.SetOut)
+			: a.Id.CompareTo(b.Id));
+		for (int i = 0; i < moving.Count;)
+		{
+			var first = moving[i];
+			int end = i + 1, leader = i;
+			for (; end < moving.Count; end++)
+			{
+				var next = moving[end];
+				if (next.Side != first.Side || next.Owner != first.Owner || next.Leg.From != first.Leg.From || next.Leg.To != first.Leg.To
+					|| next.Leg.Arrival - first.Leg.Arrival > SameLeg || Math.Abs(next.Leg.SetOut - first.Leg.SetOut) > SameLeg)
+				{
+					break;
+				}
+				if (next.Men > moving[leader].Men)
+				{
+					leader = end;
+				}
+			}
+			CWikiVideoLeg leg = moving[leader].Leg;
+			CMapPosition a = _map.Positions[leg.From], b = _map.Positions[leg.To];
+			double share = leg.Share(hour);
+			counted.Add((a.X + (b.X - a.X) * share, a.Y + (b.Y - a.Y) * share, first.Side, first.Owner, end - i, moving[leader].Id, leg.From, true));
+			i = end;
+		}
+
+		// A side's counters that would cover each other at the film's scale drawn as one, at the largest's place - standing
+		// or on its way - so that a counter on its way joins a stack it passes over and parts from it again.
+		double tall = CounterHeight / 1080.0 * Scene.View.Height;
+		List<List<int>> groups = CWikiVideoCounters.Merge(counted.ConvertAll(c => (c.X, c.Y, c.Side, c.Divisions)), tall * CounterAspect, tall);
 		var counters = new CWikiMapItems<CWikiMapMarker>();
 		foreach (List<int> group in groups.OrderBy(g => g[0]))
 		{
-			((int p, int side, string owner), (_, _, int largest)) = ordered[group[0]];
-			int count = group.Sum(i => ordered[i].Value.Divisions);
-			if (!_counterTypes.TryGetValue(largest, out string? type))
+			var lead = counted[group[0]];
+			counters.Items.Add(new CWikiMapMarker
 			{
-				_counterTypes[largest] = type = _r.CounterTypeNow(largest);
-			}
-			CWikiMapShade shade;
-			if (Mode == EWikiMapMode.Factions)
-			{
-				(byte r, byte g, byte b) = _sides.Colour(side);
-				shade = CWikiMapShade.Colour(r, g, b);
-			}
-			else
-			{
-				shade = Scene.Countries.TryGetValue(owner, out CWikiMapShade own) ? own
-					: CWikiMapShade.Colour(CWikiMapColouring.Unheld.R, CWikiMapColouring.Unheld.G, CWikiMapColouring.Unheld.B);
-			}
-			counters.Items.Add(new CWikiMapMarker { At = CWikiMapPoint.Of(_map, p), Type = type, Shade = shade, Size = CounterSize(count) });
+				At = CWikiMapPoint.Of(_map, lead.Province),
+				Between = lead.Moving ? (lead.X, lead.Y) : null,
+				Type = CounterType(lead.Largest),
+				Shade = CounterShade(lead.Side, lead.Owner),
+				Size = CounterSize(group.Sum(i => counted[i].Divisions)),
+			});
 		}
 		return counters;
+	}
+
+	/// <summary>Divisions on one leg are one counter where they set out and arrive within this many hours of each other.</summary>
+	public const int SameLeg = 1;
+
+	/// <summary>The last frame's moment with its fraction of an hour kept (<see cref="CWikiVideoTiming.ExactMoment"/>), which the counters on their way are drawn at.</summary>
+	public double Exact { get; private set; }
+
+	private CWikiVideoMotion? _motion;
+
+	/// <summary>The divisions' legs over the film, worked out the first time they are asked for (<see cref="CWikiVideoMotion"/>).</summary>
+	public CWikiVideoMotion Motion => _motion ??= new CWikiVideoMotion(_r, _map, From, To);
+
+	/// <summary>A counter's picture: the unit type of its division with the most men (<see cref="CWikiRecord.CounterTypeNow"/>).</summary>
+	private string CounterType(int division)
+	{
+		if (!_counterTypes.TryGetValue(division, out string? type))
+		{
+			_counterTypes[division] = type = _r.CounterTypeNow(division);
+		}
+		return type;
+	}
+
+	/// <summary>A counter's colour: its side's in the factions' shading, else its owner's.</summary>
+	private CWikiMapShade CounterShade(int side, string owner)
+	{
+		if (Mode == EWikiMapMode.Factions)
+		{
+			(byte r, byte g, byte b) = _sides.Colour(side);
+			return CWikiMapShade.Colour(r, g, b);
+		}
+		return Scene.Countries.TryGetValue(owner, out CWikiMapShade own) ? own
+			: CWikiMapShade.Colour(CWikiMapColouring.Unheld.R, CWikiMapColouring.Unheld.G, CWikiMapColouring.Unheld.B);
 	}
 
 	/// <summary>

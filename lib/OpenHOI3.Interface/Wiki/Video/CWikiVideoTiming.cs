@@ -38,6 +38,15 @@ public static class CWikiVideoTiming
 		from + ((frame + 1L) * CGameState.HoursPerDay * daysPerSecond + fps - 1) / fps - 1;
 
 	/// <summary>
+	/// The moment frame <paramref name="frame"/> shows with its fraction of an hour kept, <c>from + (frame + 1) × hours a
+	/// frame − 1</c>: at or before <see cref="Moment"/>, the whole hour the record is walked to, and less than an hour before
+	/// it. What moves between hours - a counter on its way (<see cref="CWikiVideoMotion"/>) - is drawn at it, so that frames
+	/// shorter than an hour still move. Not cut to the video's last hour, which the caller does.
+	/// </summary>
+	public static double ExactMoment(long from, int frame, int daysPerSecond, int fps) =>
+		from + (double)((frame + 1L) * CGameState.HoursPerDay * daysPerSecond) / fps - 1;
+
+	/// <summary>
 	/// How far a label glides toward where it belongs each frame (<see cref="CWikiVideoLabels.Glide"/>): <see cref="DayGlide"/>
 	/// a day, so <c>1 − 0.82^(hours a frame / 24)</c> a frame - a day's frame its own figure, to the last bit, so that a
 	/// frame a day glides as it always did.

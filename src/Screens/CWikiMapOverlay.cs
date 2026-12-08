@@ -104,13 +104,19 @@ public sealed partial class CWikiMapOverlay : Node2D
 		Vector2 Place(CWikiMapPoint point)
 		{
 			// The point's map pixel's centre, its row counted from the view's northern edge.
-			float x = point.X - view.X + 0.5f, y = view.Y + view.Height - 1 - point.Y + 0.5f;
+			return PlaceBetween(point.X, point.Y);
+		}
+		Vector2 PlaceBetween(double px, double py)
+		{
+			float x = (float)(px - view.X + 0.5), y = (float)(view.Y + view.Height - 1 - py + 0.5);
 			return new Vector2((x - visible.Position.X) * perMap, (y - visible.Position.Y) / visible.Size.Y * size.Y);
 		}
+		// A marker on its way between two places stands where it is, with its fraction of a map pixel (video.md, section 4).
+		Vector2 PlaceMarker(CWikiMapMarker marker) => marker.Between is { } between ? PlaceBetween(between.X, between.Y) : Place(marker.At);
 		List<CWikiMapLayer> layers = scene.LayersOf(moment).ToList();
 		// A counter's height: legible in an infobox, two stacks side by side standing clear where they can.
 		List<System.Numerics.Vector2> stacks = layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items)
-			.Select(m => Place(m.At)).Distinct().Select(p => new System.Numerics.Vector2(p.X, p.Y)).ToList();
+			.Select(PlaceMarker).Distinct().Select(p => new System.Numerics.Vector2(p.X, p.Y)).ToList();
 		float counter = CounterHeight is { } fixedHeight ? fixedHeight * em : CWikiMapShapes.CounterHeight(stacks, perMap, 13f * em, 24f * em);
 
 		// Under the counters: the paths and the arrows, each kept clear of the stacks at its ends.
@@ -140,11 +146,11 @@ public sealed partial class CWikiMapOverlay : Node2D
 		var words = new List<(Vector2 At, string Text)>();
 		foreach (CWikiMapItems<CWikiMapMarker> markers in layers.OfType<CWikiMapItems<CWikiMapMarker>>())
 		{
-			foreach (var stack in markers.Items.GroupBy(m => (m.At.X, m.At.Y, m.Shade)))
+			foreach (var stack in markers.Items.GroupBy(m => (Place: PlaceMarker(m), m.Shade)))
 			{
 				List<CWikiMapMarker> all = stack.ToList();
 				List<CWikiMapMarker> drawn = all.Skip(Math.Max(0, all.Count - CWikiMapShapes.MostFanned)).ToList();
-				Vector2 place = Place(all[0].At);
+				Vector2 place = stack.Key.Place;
 				System.Numerics.Vector2[] middles = CWikiMapShapes.Fan(new System.Numerics.Vector2(place.X, place.Y), drawn.Count, counter);
 				Rect2 bottom = default;
 				for (int i = 0; i < drawn.Count; i++)

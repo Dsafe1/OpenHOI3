@@ -11,6 +11,13 @@ public sealed class CWikiMapMarker
 {
 	public CWikiMapPoint At { get; init; }
 
+	/// <summary>
+	/// Where it stands between two places, in map pixels as <see cref="At"/>'s with their fractions kept - a video's counter
+	/// on its way from one province to the next (<c>video.md</c>, section 4, <i>Moving</i>), <see cref="At"/> the province
+	/// it left; none, at <see cref="At"/>. A marker standing between places is a stack of its own.
+	/// </summary>
+	public (double X, double Y)? Between { get; init; }
+
 	public string Type { get; init; } = "";
 
 	public CWikiMapShade Shade { get; init; }
