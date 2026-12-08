@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Wiki.Video;
@@ -112,6 +113,25 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.NotNull(plan.PageView);
 		// No days of its own to put back.
 		Assert.Null(plan.SubjectSpan);
+		// The factions' shading and the armies' figures, as every film was made before they could be chosen.
+		Assert.Equal(EWikiMapMode.Factions, plan.Shading);
+		Assert.Equal(EWikiVideoOverlay.Numbers, plan.Overlay);
+	}
+
+	[Fact]
+	public void The_shading_is_one_of_the_wikis_map_modes_and_the_overlay_one_of_three_each_by_its_name()
+	{
+		Assert.Equal(CWikiMapColouring.Offered, new[] { "mixed", "POLITICAL", " factions " }.Select(name => CWikiVideoPlan.ShadingNamed(name)!.Value));
+		// The roles' mode, which a player's notes may still name, is no film's.
+		Assert.Null(CWikiVideoPlan.ShadingNamed("roles"));
+		Assert.Null(CWikiVideoPlan.ShadingNamed(""));
+		Assert.Null(CWikiVideoPlan.ShadingNamed("0"));
+		Assert.Equal(new[] { EWikiVideoOverlay.Numbers, EWikiVideoOverlay.Counters, EWikiVideoOverlay.Nothing }, CWikiVideoPlan.Overlays);
+		Assert.Equal(CWikiVideoPlan.Overlays, new[] { "numbers", "Counters", "NOTHING" }.Select(name => CWikiVideoPlan.OverlayNamed(name)!.Value));
+		Assert.Null(CWikiVideoPlan.OverlayNamed("both"));
+		Assert.Null(CWikiVideoPlan.OverlayNamed("1"));
+		Assert.Equal("political", CWikiVideoPlan.NameOf(EWikiMapMode.Political));
+		Assert.Equal("counters", CWikiVideoPlan.NameOf(EWikiVideoOverlay.Counters));
 	}
 
 	[Fact]

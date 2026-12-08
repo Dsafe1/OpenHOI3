@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Wiki.Video;
 
 namespace OpenHOI3.Tests.Interface;
 
@@ -132,6 +133,17 @@ public class WikiCommandsTests
 		Assert.Contains("not a date", Bad("wiki://export/video?from=1940-13-01"));
 		Assert.Contains("1 to 60", Bad("wiki://export/video?speed=61"));
 		Assert.Contains("page=", Bad("wiki://export/video?region=page"));
+		Assert.Contains("mixed, political, factions", Bad("wiki://export/video?shading=roles"));
+		Assert.Contains("numbers, counters, nothing", Bad("wiki://export/video?overlay=both"));
+	}
+
+	[Fact]
+	public void A_videos_command_names_its_shading_and_what_is_drawn_over_the_land()
+	{
+		CWikiCommand video = Good("wiki://export/video?shading=Political&overlay=counters");
+		Assert.Equal(EWikiMapMode.Political, CWikiVideoPlan.ShadingNamed(video.Value("shading")!));
+		Assert.Equal(EWikiVideoOverlay.Counters, CWikiVideoPlan.OverlayNamed(video.Value("overlay")!));
+		Assert.Null(Good("wiki://export/video").Value("shading"));
 	}
 
 	private static CWikiTable Table(bool sortable, params string[] headers)

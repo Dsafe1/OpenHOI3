@@ -237,6 +237,117 @@ public sealed class WikiVideoTests : IDisposable
 		Assert.Equal(((byte)170, (byte)167, (byte)216), colouring.Colour(2));
 	}
 
+	/// <summary>Every frame of the fixture's video in a shading and with an overlay, the video beside them.</summary>
+	private static (CWikiWarVideo Video, List<CWikiVideoFrame> Frames) WalkIn(CWikiRecord r, CMap map, EWikiMapMode? shading = null, EWikiVideoOverlay? overlay = null)
+	{
+		var view = new CWikiMapView(0, 0, 6, 4);
+		CWikiWarVideo video = shading is null && overlay is null
+			? new CWikiWarVideo(r, map, view, Day(1), Day(8) + 23, 2, captionSeconds: 1)
+			: new CWikiWarVideo(r, map, view, Day(1), Day(8) + 23, 2, captionSeconds: 1, shading ?? EWikiMapMode.Factions, overlay ?? EWikiVideoOverlay.Numbers);
+		var frames = new List<CWikiVideoFrame>();
+		while (video.Next() is { } frame)
+		{
+			frames.Add(frame);
+		}
+		return (video, frames);
+	}
+
+	private static (byte R, byte G, byte B) Mix((byte R, byte G, byte B) from, (byte R, byte G, byte B) to, double fade) =>
+		((byte)Math.Round(from.R + (to.R - from.R) * fade), (byte)Math.Round(from.G + (to.G - from.G) * fade), (byte)Math.Round(from.B + (to.B - from.B) * fade));
+
+	[Fact]
+	public void By_default_a_video_is_in_the_factions_shading_with_the_armies_figures_and_the_sides_legend_as_it_always_was()
+	{
+		CMap map = Map();
+		(CWikiWarVideo video, List<CWikiVideoFrame> frames) = WalkIn(Record(map), map);
+		Assert.Equal(EWikiMapMode.Factions, video.Mode);
+		Assert.Equal(EWikiMapMode.Factions, video.Scene.Mode);
+		Assert.Equal(EWikiVideoOverlay.Numbers, video.Overlay);
+		// Each frame's layers as before the choices: the borders, then the armies' figures - no fills of its own.
+		Assert.All(frames, frame => Assert.Equal(new[] { typeof(CWikiMapBorders), typeof(CWikiMapItems<CWikiMapLabel>) },
+			frame.Moment.Layers.Select(layer => layer.GetType())));
+		// The legend: each side in its colour, then the neutrals' paper - Germany and Poland at war in no faction, the others at war.
+		(byte ar, byte ag, byte ab) = CWikiVideoSides.OthersColour;
+		(byte pr, byte pg, byte pb) = CWikiMapColouring.Pale;
+		Assert.Equal(new[] { (CWikiMapShade.Colour(ar, ag, ab), "Others at war"), (CWikiMapShade.Colour(pr, pg, pb), "Neutral") }, video.Legend);
+		// The factions' tint and fade the video's own.
+		CWikiMapColouring colouring = CWikiMapColouring.Of(video.Scene, frames[2].Moment, video.Mode);
+		(byte gr, byte gg, byte gb) = CWikiMapPainter.Colour(video.Scene.Countries["GER"]);
+		Assert.Equal(Mix(CWikiVideoSides.OthersColour, (gr, gg, gb), CWikiWarVideo.FactionTint), colouring.Colour(2));
+		// The same frames, asked for by name.
+		(CWikiWarVideo named, List<CWikiVideoFrame> namedFrames) = WalkIn(Record(map), map, EWikiMapMode.Factions, EWikiVideoOverlay.Numbers);
+		Assert.Equal(video.Legend, named.Legend);
+		for (int i = 0; i < frames.Count; i++)
+		{
+			Assert.Equal(CWikiMapPainter.Paint(map.ProvinceAt, video.Scene, frames[i].Moment, video.Mode, 12, 8),
+				CWikiMapPainter.Paint(map.ProvinceAt, named.Scene, namedFrames[i].Moment, named.Mode, 12, 8));
+		}
+	}
+
+	[Fact]
+	public void The_political_shading_colours_the_land_by_its_holder_and_has_no_legend_of_sides()
+	{
+		CMap map = Map();
+		(CWikiWarVideo video, List<CWikiVideoFrame> frames) = WalkIn(Record(map), map, EWikiMapMode.Political);
+		Assert.Equal(EWikiMapMode.Political, video.Scene.Mode);
+		Assert.Empty(video.Legend);
+		// The 5th: Mlawa, Poland's, held by Germany since the 4th - in Germany's colour; Ciechanow in Poland's.
+		CWikiMapColouring colouring = CWikiMapColouring.Of(video.Scene, frames[4].Moment, video.Mode);
+		Assert.Equal(CWikiMapPainter.Colour(video.Scene.Countries["GER"]), colouring.Colour(1));
+		Assert.Equal(CWikiMapPainter.Colour(video.Scene.Countries["POL"]), colouring.Colour(3));
+		// The 1st: Mlawa still Poland's.
+		Assert.Equal(CWikiMapPainter.Colour(video.Scene.Countries["POL"]), CWikiMapColouring.Of(video.Scene, frames[0].Moment, video.Mode).Colour(1));
+		// Not the factions': Germany's land in the others' amber.
+		Assert.NotEqual(CWikiMapColouring.Of(video.Scene, frames[4].Moment, EWikiMapMode.Factions).Colour(2), colouring.Colour(2));
+	}
+
+	[Fact]
+	public void The_mixed_shading_fades_a_side_a_little_and_a_neutral_more_and_has_no_legend_of_sides()
+	{
+		CMap map = Map();
+		(CWikiWarVideo video, List<CWikiVideoFrame> frames) = WalkIn(Record(map), map, EWikiMapMode.Mixed);
+		Assert.Empty(video.Legend);
+		(byte gr, byte gg, byte gb) = CWikiMapPainter.Colour(video.Scene.Countries["GER"]);
+		(byte, byte, byte) paper = CWikiMapPainter.Colour(EWikiMapRole.Other);
+		// The 1st, at peace and in no faction: Germany's land a neutral's, faded the more.
+		Assert.Equal(Mix((gr, gg, gb), paper, CWikiMapColouring.OtherFade), CWikiMapColouring.Of(video.Scene, frames[0].Moment, video.Mode).Colour(2));
+		// The 3rd, at war: on a side, faded a little - the land of a side given a side's role.
+		Assert.Equal(CWikiMapShade.Of(CWikiWarVideo.SideRole), frames[2].Moment.Layers.OfType<CWikiMapFills>().Single().Shades[2]);
+		Assert.Equal(Mix((gr, gg, gb), paper, CWikiMapColouring.SideFade), CWikiMapColouring.Of(video.Scene, frames[2].Moment, video.Mode).Colour(2));
+	}
+
+	[Fact]
+	public void Nothing_draws_nothing_over_the_land_and_the_counters_stand_where_the_divisions_do()
+	{
+		CMap map = Map();
+		(_, List<CWikiVideoFrame> nothing) = WalkIn(Record(map), map, overlay: EWikiVideoOverlay.Nothing);
+		Assert.All(nothing, frame => Assert.Equal(new[] { typeof(CWikiMapBorders) }, frame.Moment.Layers.Select(layer => layer.GetType())));
+
+		(CWikiWarVideo video, List<CWikiVideoFrame> counted) = WalkIn(Record(map), map, overlay: EWikiVideoOverlay.Counters);
+		static List<CWikiMapMarker> Counters(CWikiVideoFrame frame) => frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items;
+		Assert.Empty(counted.SelectMany(frame => frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapLabel>>()));
+		// The 1st, at peace and in no faction: neither division is counted, as neither army's men are.
+		Assert.Empty(Counters(counted[0]));
+		// The 3rd: the German division in Soldau and the Polish one in Mlawa, a division's counter each, in the others' amber.
+		(byte ar, byte ag, byte ab) = CWikiVideoSides.OthersColour;
+		Assert.Equal(new[] { (1, 1), (2, 1) }, Counters(counted[2]).Select(c => (c.At.Province, c.Size)));
+		Assert.All(Counters(counted[2]), c => Assert.Equal(CWikiMapShade.Colour(ar, ag, ab), c.Shade));
+		Assert.All(Counters(counted[2]), c => Assert.Equal("", c.Label));
+		// The 5th: the Polish division moved to Ciechanow on the 4th.
+		Assert.Equal(new[] { 2, 3 }, Counters(counted[4]).Select(c => c.At.Province));
+
+		// In the political shading each in its owner's colour.
+		(CWikiWarVideo political, List<CWikiVideoFrame> owned) = WalkIn(Record(map), map, EWikiMapMode.Political, EWikiVideoOverlay.Counters);
+		Assert.Equal(new[] { political.Scene.Countries["POL"], political.Scene.Countries["GER"] }, Counters(owned[2]).Select(c => c.Shade));
+	}
+
+	[Fact]
+	public void A_counters_size_mark_grows_by_fives_from_a_division()
+	{
+		Assert.Equal(new[] { 1, 2, 2, 3, 3, 4, 4, 5, 5 },
+			new[] { 1, 2, 5, 6, 25, 26, 125, 126, 1000 }.Select(CWikiWarVideo.CounterSize));
+	}
+
 	[Fact]
 	public void The_lines_between_provinces_are_cut_from_the_raster_runs_joined()
 	{
