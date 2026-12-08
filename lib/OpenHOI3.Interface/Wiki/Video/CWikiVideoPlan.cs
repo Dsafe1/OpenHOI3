@@ -11,7 +11,7 @@ namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
 /// What a video made in the game is to show (<c>docs/mechanics/video.md</c>, section 8): the Wiki's export dialog's
-/// choices - the region, a preset or the page's own map; the first and last day; the days a second; the shading and what
+/// choices - the region, a preset or the page's own map; the first and last day; the days and the frames a second; the shading and what
 /// is drawn over the land; the file - and what
 /// they are filled with for a page: a campaign's or a war's area and span, or the whole playthrough. Read from the record
 /// and the page alone; nothing here draws or writes.
@@ -38,6 +38,12 @@ public sealed class CWikiVideoPlan
 
 	public const int DefaultDaysPerSecond = 8, MostDaysPerSecond = 60;
 
+	/// <summary>
+	/// The frames a second: 30 by default, so that a frame is 6.4 hours of the war at the usual 8 days a second; the dialog's
+	/// slider runs to <see cref="SliderFramesPerSecond"/>, and a figure typed to <see cref="MostFramesPerSecond"/>.
+	/// </summary>
+	public const int DefaultFramesPerSecond = 30, SliderFramesPerSecond = 60, MostFramesPerSecond = 120;
+
 	/// <summary>What the film is called: the campaign's or the war's name, or the region's; the file is named after it.</summary>
 	public string Title { get; set; } = "";
 
@@ -56,6 +62,9 @@ public sealed class CWikiVideoPlan
 	public string To { get; set; } = "";
 
 	public int DaysPerSecond { get; set; } = DefaultDaysPerSecond;
+
+	/// <summary>The film's frames a second, each a moment <c>24 × days a second / frames a second</c> hours after the last (<see cref="CWikiVideoTiming"/>).</summary>
+	public int FramesPerSecond { get; set; } = DefaultFramesPerSecond;
 
 	/// <summary>The film's path, or a folder's for its frames.</summary>
 	public string Output { get; set; } = "";
@@ -82,6 +91,16 @@ public sealed class CWikiVideoPlan
 	/// <summary>An overlay by its name - <c>numbers</c>, <c>counters</c>, <c>nothing</c>, case aside; null for none.</summary>
 	public static EWikiVideoOverlay? OverlayNamed(string name) =>
 		Overlays.Cast<EWikiVideoOverlay?>().FirstOrDefault(o => string.Equals(o.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>
+	/// A switch's days or frames a second (<c>--video-speed=</c>, <c>--video-fps=</c>): <paramref name="fallback"/> where none
+	/// is given; null - refused, as a shading of no name is - where what is given is no whole number from 1 to
+	/// <paramref name="most"/>.
+	/// </summary>
+	public static int? Rate(string? text, int fallback, int most) =>
+		text is null ? fallback
+		: int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= most ? n
+		: null;
 
 	/// <summary>A shading's name as a switch or a command writes it: <c>factions</c>.</summary>
 	public static string NameOf(EWikiMapMode shading) => shading.ToString().ToLowerInvariant();
@@ -277,6 +296,10 @@ public sealed class CWikiVideoPlan
 		{
 			return w.Text("WIKI_VIDEO_BAD_SPEED", "The speed is from 1 to $MOST$ days a second.", ("MOST", MostDaysPerSecond.ToString(CultureInfo.InvariantCulture)));
 		}
+		if (FramesPerSecond < 1 || FramesPerSecond > MostFramesPerSecond)
+		{
+			return w.Text("WIKI_VIDEO_BAD_FPS", "The frames a second are from 1 to $MOST$.", ("MOST", MostFramesPerSecond.ToString(CultureInfo.InvariantCulture)));
+		}
 		if (Region == PageRegion && PageView is null)
 		{
 			return w.Text("WIKI_VIDEO_NO_PAGE_MAP", "This page has no map to frame the video by.");
@@ -288,10 +311,71 @@ public sealed class CWikiVideoPlan
 		return null;
 	}
 
-	/// <summary>The days the plan's span holds, as cut to the record: the film's frames; 0 where its days are not dates.</summary>
-	public int Frames => Hour(From) is { } from && Hour(To) is { } to && to >= from
+	/// <summary>The days the plan's span holds, as cut to the record; 0 where its days are not dates.</summary>
+	public int Days => Hour(From) is { } from && Hour(To) is { } to && to >= from
 		? Math.Max(0, (int)CWikiRecord.Days(Math.Max(from, RecordFrom), Math.Min(to, RecordTo)))
 		: 0;
+
+	/// <summary>
+	/// The film's frames: its span, cut to the record - the first day's first hour to the last day's last, or the record's
+	/// last hour - in shares of a frame's hours (<see cref="CWikiVideoTiming.Frames"/>), as the video counts them; a day each
+	/// where the frames a second are the days. 0 where its days are not dates or its speeds out of bounds.
+	/// </summary>
+	public int Frames
+	{
+		get
+		{
+			if (Hour(From) is not { } from || Hour(To) is not { } to || to < from || DaysPerSecond < 1 || FramesPerSecond < 1)
+			{
+				return 0;
+			}
+			long first = Math.Max(from, RecordFrom), last = Math.Min(to + CGameState.HoursPerDay - 1, RecordTo);
+			return CWikiVideoTiming.Frames(first - first % CGameState.HoursPerDay, last, DaysPerSecond, FramesPerSecond);
+		}
+	}
+
+	/// <summary>The film's length in seconds, a second begun counted whole.</summary>
+	public int Seconds => (int)Math.Ceiling(Frames / (double)Math.Max(1, FramesPerSecond));
+
+	/// <summary>A length of so many seconds as <c>m:ss</c>.</summary>
+	public static string LengthOf(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+
+	/// <summary>
+	/// How much of the war a frame is, as the dialog says it: "one a day" where the frames a second are the days, "one every
+	/// 3 days", "one every 1.5 days", "one every 6.4 hours" - a tenth at most.
+	/// </summary>
+	public static string EveryText(CWikiWords w, int daysPerSecond, int fps)
+	{
+		if (daysPerSecond == fps)
+		{
+			return w.Text("WIKI_VIDEO_EVERY_DAY", "one a day");
+		}
+		double hours = CWikiVideoTiming.HoursPerFrame(daysPerSecond, fps);
+		return hours > CGameState.HoursPerDay
+			? w.Text("WIKI_VIDEO_EVERY_DAYS", "one every $N$ days", ("N", (hours / CGameState.HoursPerDay).ToString("0.#", CultureInfo.InvariantCulture)))
+			: w.Text("WIKI_VIDEO_EVERY_HOURS", "one every $N$ hours", ("N", hours.ToString("0.#", CultureInfo.InvariantCulture)));
+	}
+
+	/// <summary>
+	/// How long the film runs and what it is, under the speeds: "488 frames, one every 6.4 hours: 0:17 of video, 1920 by 1080,
+	/// without sound.", or for the pictures "488 pictures, one every 6.4 hours, 1920 by 1080."; empty where there are no frames.
+	/// </summary>
+	public string LengthText(CWikiWords w, int width, int height)
+	{
+		int frames = Frames;
+		if (frames <= 0)
+		{
+			return "";
+		}
+		string every = EveryText(w, DaysPerSecond, FramesPerSecond);
+		string across = width.ToString(CultureInfo.InvariantCulture), high = height.ToString(CultureInfo.InvariantCulture);
+		return Format == EWikiVideoFormat.Frames
+			? w.Text("WIKI_VIDEO_LENGTH_FRAMES", "$PICTURES$, $EVERY$, $WIDTH$ by $HEIGHT$.",
+				("PICTURES", w.CountedFigure(frames,"WIKI_VIDEO_PICTURES", "picture", "pictures")), ("EVERY", every), ("WIDTH", across), ("HEIGHT", high))
+			: w.Text("WIKI_VIDEO_LENGTH", "$FRAMES$, $EVERY$: $LENGTH$ of video, $WIDTH$ by $HEIGHT$, without sound.",
+				("FRAMES", w.CountedFigure(frames,"WIKI_VIDEO_FRAMES", "frame", "frames")), ("EVERY", every), ("LENGTH", LengthOf(Seconds)),
+				("WIDTH", across), ("HEIGHT", high));
+	}
 
 	/// <summary>
 	/// A file's name for a film: its title and its first and last day, <c>Polish campaign 1939-09-01 to 1939-10-06</c>, what a

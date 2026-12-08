@@ -68,10 +68,10 @@ public sealed partial class CWikiWindow
 		bool hasMap = page is not null && Interface.Wiki.Video.CWikiVideoPlan.ViewOf(page) is not null;
 		string tip = (hasMap ? page!.Address.Kind : (EWikiKind?)null) switch
 		{
-			EWikiKind.War => w.Text("WIKI_VIDEO_MENU_TIP_WAR", "The map, a day a frame, over this war's area and days, made from the record with the game paused. Region and days can be changed before saving."),
-			EWikiKind.Campaign => w.Text("WIKI_VIDEO_MENU_TIP_CAMPAIGN", "The map, a day a frame, over this campaign's area and days, made from the record with the game paused. Region and days can be changed before saving."),
-			not null => w.Text("WIKI_VIDEO_MENU_TIP_PAGE", "The map, a day a frame, over Europe and the whole playthrough, made from the record with the game paused; this page's map can be chosen as the region."),
-			null => w.Text("WIKI_VIDEO_MENU_TIP", "The map, a day a frame, over Europe and the whole playthrough, made from the record with the game paused."),
+			EWikiKind.War => w.Text("WIKI_VIDEO_MENU_TIP_WAR", "The map as a film, a frame every few hours of the war, over this war's area and days, made from the record with the game paused. Region and days can be changed before saving."),
+			EWikiKind.Campaign => w.Text("WIKI_VIDEO_MENU_TIP_CAMPAIGN", "The map as a film, a frame every few hours of the war, over this campaign's area and days, made from the record with the game paused. Region and days can be changed before saving."),
+			not null => w.Text("WIKI_VIDEO_MENU_TIP_PAGE", "The map as a film, a frame every few hours of the war, over Europe and the whole playthrough, made from the record with the game paused; this page's map can be chosen as the region."),
+			null => w.Text("WIKI_VIDEO_MENU_TIP", "The map as a film, a frame every few hours of the war, over Europe and the whole playthrough, made from the record with the game paused."),
 		};
 		ImGui.Separator();
 		ImGui.BeginDisabled(!offered);

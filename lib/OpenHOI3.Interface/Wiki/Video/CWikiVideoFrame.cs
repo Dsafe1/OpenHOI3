@@ -3,7 +3,7 @@ using OpenHOI3.Interface.Wiki.Maps;
 namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
-/// One frame of a video of the war (<c>docs/mechanics/video.md</c>): the hour it shows - a day's last - its date as the
+/// One frame of a video of the war (<c>docs/mechanics/video.md</c>): the hour it shows - a day's last where a frame is a day, else the last of its share of the war - its date as the
 /// corner writes it, the moment of the video's scene - the land's holders and sides, the front stressed, the armies' men
 /// as labels - and the caption shown, empty for none, with the day it tells of, as a caption may be shown some days after.
 /// </summary>

@@ -10,9 +10,9 @@ using OpenHOI3.Sim.Playthrough;
 namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
-/// A video of the war, a frame a day (<c>docs/mechanics/video.md</c>): the scene - a view of the map, its sides the factions
-/// and the others at war, each holder's colour - and, walked forward a day at a time, each day's moment: every province's
-/// holder at the day's end and its side (exact, <c>province_controller</c> and <see cref="CWikiVideoSides"/>), the front
+/// A video of the war, a frame every so many hours of it (<c>docs/mechanics/video.md</c>; <see cref="CWikiVideoTiming"/>):
+/// the scene - a view of the map, its sides the factions and the others at war, each holder's colour - and, walked forward
+/// a frame at a time, each frame's moment: every province's holder at the frame's hour and its side (exact, <c>province_controller</c> and <see cref="CWikiVideoSides"/>), the front
 /// stressed where enemies' land meets, each army's men written large over its land (a visualisation figure,
 /// <see cref="CWikiVideoArmies"/>) - or the divisions' counters, or nothing (<see cref="Overlay"/>) - and the caption the
 /// record's events give; the land coloured in the mode chosen (<see cref="Mode"/>), the factions' by default. Read from the
@@ -84,25 +84,38 @@ public sealed class CWikiWarVideo
 
 	public long To { get; }
 
-	/// <summary>The frames: a day each, from the day of <see cref="From"/> to the day of <see cref="To"/>.</summary>
-	public int Frames => (int)(To / CGameState.HoursPerDay - From / CGameState.HoursPerDay) + 1;
+	/// <summary>The days of the war a second of film, and the frames a second: a frame is <c>24 × days / frames</c> hours of it.</summary>
+	public int DaysPerSecond { get; }
+
+	public int Fps { get; }
+
+	/// <summary>
+	/// The frames from the first hour of <see cref="From"/>'s day to <see cref="To"/>, each a share of the war's hours
+	/// (<see cref="CWikiVideoTiming.Frames"/>): a day each where the frames a second are the days.
+	/// </summary>
+	public int Frames => CWikiVideoTiming.Frames(From, To, DaysPerSecond, Fps);
 
 	/// <param name="from">The first day's hour; <paramref name="to"/> the last's, at most the game's hour now.</param>
 	/// <param name="fps">The frames a second, which the captions' times are counted in.</param>
 	/// <param name="shading">How the land is coloured; <paramref name="overlay"/> what is drawn over it.</param>
+	/// <param name="daysPerSecond">The days of the war a second; by default as many as <paramref name="fps"/>, a frame a day.</param>
 	public CWikiWarVideo(CWikiRecord r, CMap map, CWikiMapView view, long from, long to, int fps, double captionSeconds = 2.6,
-		EWikiMapMode shading = EWikiMapMode.Factions, EWikiVideoOverlay overlay = EWikiVideoOverlay.Numbers)
+		EWikiMapMode shading = EWikiMapMode.Factions, EWikiVideoOverlay overlay = EWikiVideoOverlay.Numbers, int? daysPerSecond = null)
 	{
 		_r = r;
 		_w = r.Words;
 		_map = map;
 		Mode = shading;
 		Overlay = overlay;
+		Fps = Math.Max(1, fps);
+		DaysPerSecond = Math.Max(1, daysPerSecond ?? Fps);
 		From = from - from % CGameState.HoursPerDay;
 		To = Math.Min(to, r.State.TotalHours);
-		// A caption held some seconds, one waiting half as long dropped: a day a frame, the war moves on fast.
-		int hold = Math.Max(1, (int)Math.Round(captionSeconds * fps));
-		_captioner = new CWikiVideoCaptioner(hold, Math.Max(1, hold * 2 / 3), Math.Clamp(hold / 2, 1, MostLate));
+		// A caption held some seconds, one waiting half as long dropped, and never more than ten days of the war: the war
+		// moves on fast.
+		int hold = Math.Max(1, (int)Math.Round(captionSeconds * Fps));
+		_captioner = new CWikiVideoCaptioner(hold, Math.Max(1, hold * 2 / 3),
+			Math.Clamp(hold / 2, 1, CWikiVideoTiming.FramesIn(MostLate, DaysPerSecond, Fps)));
 		long before = From - 1;
 		_sides = new CWikiVideoSides(r, before);
 		_armies = new CWikiVideoArmies(r);
@@ -180,18 +193,25 @@ public sealed class CWikiWarVideo
 				Scene.Countries[country.Tag.Value] = colour;
 			}
 		}
-		_placer = new CWikiVideoLabels(view, Legend.Count, Legend.Select(l => l.Label.Length).DefaultIfEmpty(0).Max());
+		_placer = new CWikiVideoLabels(view, Legend.Count, Legend.Select(l => l.Label.Length).DefaultIfEmpty(0).Max())
+		{
+			Glide = CWikiVideoTiming.Glide(DaysPerSecond, Fps),
+		};
 		_hour = before;
 	}
 
-	/// <summary>The next day's frame; null past the last.</summary>
+	/// <summary>
+	/// The next frame: the state at its hour (<see cref="CWikiVideoTiming.Moment"/>), the last never past <see cref="To"/>;
+	/// null past the last. Every table the moment is made from is stamped with its hour, so a frame shows the hour it falls
+	/// on, a day's middle as well as its end; two frames shorter than an hour may show the same.
+	/// </summary>
 	public CWikiVideoFrame? Next()
 	{
 		if (_frame >= Frames)
 		{
 			return null;
 		}
-		long end = Math.Min(From + (_frame + 1L) * CGameState.HoursPerDay - 1, To);
+		long end = Math.Min(CWikiVideoTiming.Moment(From, _frame, DaysPerSecond, Fps), To);
 		var captions = new List<CWikiVideoCaption>();
 		// The wars' sides first, so that a capital taken on a war's first day is told as taken by an enemy.
 		Events(_hour, end, captions);
@@ -388,7 +408,7 @@ public sealed class CWikiWarVideo
 	/// <summary>
 	/// The armies: each side's divisions grouped by the stretch of its land they stand on - land of one side joined by land,
 	/// each of the others at war a side of its own here - and, where that land meets enemies, by the enemy whose front is nearest; a group's men summed, written large at
-	/// the middle of its divisions, gliding there from day to day.
+	/// the middle of its divisions, gliding there from frame to frame.
 	/// </summary>
 	private CWikiMapItems<CWikiMapLabel> Labels()
 	{

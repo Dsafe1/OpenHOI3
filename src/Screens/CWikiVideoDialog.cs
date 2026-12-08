@@ -16,7 +16,7 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The Wiki's map video in a game being played (<c>docs/mechanics/video.md</c>, section 8): the dialog the Save menu's
-/// one item opens - the region, a preset or the page's own map; the first and last day; the days a second; the shading
+/// one item opens - the region, a preset or the page's own map; the first and last day; the days and the frames a second; the shading
 /// and what is drawn over the land; the format, a WebM, an MP4 or PNG pictures; the file - filled for a campaign's or a
 /// war's page with its area and its days; then, once
 /// asked, the clock paused and held (<see cref="HoldsClock"/>), the video made off-screen by <see cref="CWikiVideoExport"/>
@@ -48,12 +48,14 @@ public sealed class CWikiVideoDialog
 	public Func<string, Texture2D?> Picture { get; init; } = _ => null;
 
 	/// <summary>
-	/// The shading and the overlay chosen last, kept for the session: they hang on no page, where the region, the days and
-	/// the speed are filled afresh for each page the dialog is opened on.
+	/// The shading, the overlay and the frames a second chosen last, kept for the session: they hang on no page, where the
+	/// region, the days and the days a second are filled afresh for each page the dialog is opened on.
 	/// </summary>
 	private EWikiMapMode _shading = EWikiMapMode.Factions;
 
 	private EWikiVideoOverlay _overlay = EWikiVideoOverlay.Numbers;
+
+	private int _fps = CWikiVideoPlan.DefaultFramesPerSecond;
 
 	public Func<string> UserFolder { get; init; } = () => "";
 
@@ -148,6 +150,7 @@ public sealed class CWikiVideoDialog
 		_plan.Format = _encoders.Default;
 		_plan.Shading = _shading;
 		_plan.Overlay = _overlay;
+		_plan.FramesPerSecond = _fps;
 		_outputTyped = false;
 		_fault = "";
 		Rename();
@@ -214,7 +217,7 @@ public sealed class CWikiVideoDialog
 		EWikiVideoFormat.Mp4 when _encoders.Mp4ByFfmpeg => _w.Text("WIKI_VIDEO_FORMAT_MP4_FFMPEG", "MP4 video, H.264 (ffmpeg; smaller file)"),
 		EWikiVideoFormat.Mp4 when _encoders.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_WINDOWS", "MP4 video, H.264 (Windows' encoder; smaller file)"),
 		EWikiVideoFormat.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_NONE", "MP4 video, H.264 (needs ffmpeg)"),
-		_ => _w.Text("WIKI_VIDEO_FORMAT_PNG", "PNG pictures in a folder, one a day (for editing; not a video)"),
+		_ => _w.Text("WIKI_VIDEO_FORMAT_PNG", "PNG pictures in a folder, one a frame (for editing; not a video)"),
 	};
 
 	/// <summary>A shading as the Wiki window's map modes name it (<c>CWikiWindow.DrawMapModes</c>), so that the words match.</summary>
@@ -251,8 +254,7 @@ public sealed class CWikiVideoDialog
 	};
 
 	/// <summary>A length of so many seconds as <c>m:ss</c>.</summary>
-	private static string Length(int seconds) =>
-		string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+	private static string Length(int seconds) => CWikiVideoPlan.LengthOf(seconds);
 
 	private void DrawDialog(CWikiVideoPlan plan)
 	{
@@ -324,25 +326,30 @@ public sealed class CWikiVideoDialog
 		}
 		Muted(_w.Text("WIKI_VIDEO_RECORD_SPAN", "The record runs from $FROM$ to $TO$.", ("FROM", _w.Date(plan.RecordFrom)), ("TO", _w.Date(plan.RecordTo))));
 
-		// The speed, and how long the film runs.
+		// The speed - the war's days a second - the film's frames a second, and how long it runs.
 		int speed = plan.DaysPerSecond;
 		ImGui.SetNextItemWidth(field);
 		if (ImGui.SliderInt(_w.Text("WIKI_VIDEO_SPEED", "Days a second") + "##speed", ref speed, 1, 30))
 		{
 			plan.DaysPerSecond = Math.Clamp(speed, 1, CWikiVideoPlan.MostDaysPerSecond);
 		}
+		int fps = plan.FramesPerSecond;
+		ImGui.SetNextItemWidth(field);
+		if (ImGui.SliderInt(_w.Text("WIKI_VIDEO_FPS", "Frames a second") + "##fps", ref fps, 1, CWikiVideoPlan.SliderFramesPerSecond))
+		{
+			plan.FramesPerSecond = _fps = Math.Clamp(fps, 1, CWikiVideoPlan.MostFramesPerSecond);
+		}
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(_w.Text("WIKI_VIDEO_FPS_TIP",
+				"Each frame shows the war some hours after the last: 24 × days a second ÷ frames a second. As many frames as days a second makes a frame a day. Ctrl+click to type up to $MOST$.",
+				("MOST", CWikiVideoPlan.MostFramesPerSecond.ToString(CultureInfo.InvariantCulture))));
+		}
 		int frames = plan.Frames;
 		bool pictures = plan.Format == EWikiVideoFormat.Frames;
 		if (frames > 0)
 		{
-			int seconds = (int)Math.Ceiling(frames / (double)Math.Max(1, plan.DaysPerSecond));
-			string width = FilmSize.X.ToString(CultureInfo.InvariantCulture), height = FilmSize.Y.ToString(CultureInfo.InvariantCulture);
-			Muted(pictures
-				? _w.Text("WIKI_VIDEO_LENGTH_FRAMES", "A picture a day, $FRAMES$ in all, $WIDTH$ by $HEIGHT$.",
-					("FRAMES", CWikiWords.Figure(frames)), ("WIDTH", width), ("HEIGHT", height))
-				: _w.Text("WIKI_VIDEO_LENGTH", "A frame a day, $FRAMES$ in all: $LENGTH$ of video at $SPEED$ days a second, $WIDTH$ by $HEIGHT$, without sound.",
-					("FRAMES", CWikiWords.Figure(frames)), ("LENGTH", Length(seconds)),
-					("SPEED", plan.DaysPerSecond.ToString(CultureInfo.InvariantCulture)), ("WIDTH", width), ("HEIGHT", height)));
+			Muted(plan.LengthText(_w, FilmSize.X, FilmSize.Y));
 		}
 
 		// How the land is coloured, in the words of the Wiki's own map modes, and what is drawn over it.
@@ -417,7 +424,12 @@ public sealed class CWikiVideoDialog
 		if (frames > 0)
 		{
 			Muted(_w.Text("WIKI_VIDEO_ESTIMATE", "About $SIZE$.",
-				("SIZE", CWikiVideoEncoders.SizeText(_encoders.Estimate(plan.Format, frames, plan.DaysPerSecond)))));
+				("SIZE", CWikiVideoEncoders.SizeText(_encoders.Estimate(plan.Format, frames, plan.FramesPerSecond)))));
+			// Every frame of a WebM a whole picture: at many frames a second a war's runs past a gigabyte. Said, not refused.
+			if (_encoders.WarnsLarge(plan.Format, frames, plan.FramesPerSecond))
+			{
+				Muted(_w.Text("WIKI_VIDEO_WEBM_LARGE", "A WebM keeps every frame whole, so this one is large: an MP4 would be some ten times smaller, or choose fewer frames a second."));
+			}
 		}
 
 		// The file, or the pictures' folder: a film's asked for by the system's save dialog where there is one.
@@ -578,6 +590,7 @@ public sealed class CWikiVideoDialog
 		plan.From = command.Value("from") ?? plan.From;
 		plan.To = command.Value("to") ?? plan.To;
 		plan.DaysPerSecond = command.Number("speed") ?? plan.DaysPerSecond;
+		plan.FramesPerSecond = command.Number("fps") ?? plan.FramesPerSecond;
 		if (command.Value("format") is { } format)
 		{
 			plan.Format = format == "mp4" ? EWikiVideoFormat.Mp4 : EWikiVideoFormat.Webm;
@@ -681,7 +694,8 @@ public sealed class CWikiVideoDialog
 				View = plan.Region == CWikiVideoPlan.PageRegion ? plan.PageView : null,
 				From = plan.From,
 				To = plan.To,
-				Fps = plan.DaysPerSecond,
+				Fps = plan.FramesPerSecond,
+				DaysPerSecond = plan.DaysPerSecond,
 				Size = FilmSize,
 				Shading = plan.Shading,
 				Overlay = plan.Overlay,
@@ -887,6 +901,9 @@ public sealed class CWikiVideoDialog
 					break;
 				case "speed" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed):
 					plan.DaysPerSecond = speed;
+					break;
+				case "fps" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int fps):
+					plan.FramesPerSecond = _fps = fps;
 					break;
 				case "shading" when CWikiVideoPlan.ShadingNamed(value) is { } mode:
 					plan.Shading = _shading = mode;

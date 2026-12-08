@@ -50,6 +50,16 @@ public sealed class CWikiVideoEncoders
 		_ => frames * PngBytesAFrame,
 	};
 
+	/// <summary>A WebM estimated past this many bytes is warned of in the dialog, an MP4 suggested: half a gigabyte.</summary>
+	public const long LargeWebm = 500_000_000;
+
+	/// <summary>
+	/// Whether the dialog warns that a WebM comes out large (<see cref="LargeWebm"/>): every frame of it a key frame, some
+	/// 100 KB, a whole war at 30 frames a second is past a gigabyte. Only a warning: it is made all the same.
+	/// </summary>
+	public bool WarnsLarge(EWikiVideoFormat format, int frames, int fps) =>
+		format == EWikiVideoFormat.Webm && Estimate(format, frames, fps) > LargeWebm;
+
 	/// <summary>A size in bytes as the dialog writes it: two figures that matter - "850 KB", "3.4 MB", "230 MB", "1.2 GB".</summary>
 	public static string SizeText(long bytes)
 	{

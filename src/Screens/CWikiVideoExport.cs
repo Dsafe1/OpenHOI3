@@ -42,7 +42,11 @@ public sealed partial class CWikiVideoExport : Node
 
 	public string From { get; init; } = "";
 	public string To { get; init; } = "";
-	public int Fps { get; init; } = 8;
+	/// <summary>The film's frames a second, and the war's days a second: a frame is <c>24 × days / frames</c> hours of it (<see cref="CWikiVideoTiming"/>).</summary>
+	public int Fps { get; init; } = CWikiVideoPlan.DefaultFramesPerSecond;
+
+	public int DaysPerSecond { get; init; } = CWikiVideoPlan.DefaultDaysPerSecond;
+
 	public Vector2I Size { get; init; } = new(1920, 1080);
 	public double CaptionSeconds { get; init; } = 2.6;
 
@@ -128,7 +132,7 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
 		}
-		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay);
+		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay, daysPerSecond: DaysPerSecond);
 		if (Counters() is { } counterKind)
 		{
 			video.CounterAspect = counterKind.Kind.Aspect;

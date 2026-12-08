@@ -95,6 +95,8 @@ public static class CWikiCommands
 					"The last day, 1940-06-25. Left out, the page's last, else the record's."),
 				new CWikiCommandParameter("speed", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_SPEED",
 					"Days a second, from 1 to 60. Left out, as the video's dialog sets it."),
+				new CWikiCommandParameter("fps", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_FPS",
+					"Frames a second, from 1 to 120: each frame a moment 24 × speed / fps hours after the last, a day where fps is the speed. Left out, as the video's dialog sets it."),
 				new CWikiCommandParameter("format", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_FORMAT",
 					"webm, or mp4 where this machine can make one. Left out, as the video's dialog sets it.", new[] { "webm", "mp4" }),
 				new CWikiCommandParameter("shading", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_SHADING",
@@ -104,7 +106,7 @@ public static class CWikiCommands
 					"What is drawn over the land: numbers, each army's men; counters, the divisions where they stand; or nothing. Left out, as the video's dialog sets it.",
 					CWikiVideoPlan.Overlays.Select(overlay => CWikiVideoPlan.NameOf(overlay)).ToArray()),
 			},
-			Prefix + "video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&format=webm"),
+			Prefix + "video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&fps=30&format=webm"),
 	};
 
 	/// <summary>A command by its name, case aside; null where there is none.</summary>
@@ -235,14 +237,18 @@ public static class CWikiCommands
 				return null;
 			case EWikiCommandValue.Number:
 				bool number = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1;
-				if (number && parameter.Name == "speed" && n > CWikiVideoPlan.MostDaysPerSecond)
+				if (number && ((parameter.Name == "speed" && n > CWikiVideoPlan.MostDaysPerSecond) || (parameter.Name == "fps" && n > CWikiVideoPlan.MostFramesPerSecond)))
 				{
 					number = false;
 				}
-				return number ? null : parameter.Name == "speed"
-					? w.Text("WIKI_CMD_BAD_SPEED", "speed=$VALUE$: the speed is from 1 to $MOST$ days a second.",
-						("VALUE", value), ("MOST", CWikiVideoPlan.MostDaysPerSecond.ToString(CultureInfo.InvariantCulture)))
-					: w.Text("WIKI_CMD_BAD_NUMBER", "$NAME$=$VALUE$ is not a number from 1.", ("NAME", parameter.Name), ("VALUE", value));
+				return number ? null : parameter.Name switch
+				{
+					"speed" => w.Text("WIKI_CMD_BAD_SPEED", "speed=$VALUE$: the speed is from 1 to $MOST$ days a second.",
+						("VALUE", value), ("MOST", CWikiVideoPlan.MostDaysPerSecond.ToString(CultureInfo.InvariantCulture))),
+					"fps" => w.Text("WIKI_CMD_BAD_FPS", "fps=$VALUE$: the frames a second are from 1 to $MOST$.",
+						("VALUE", value), ("MOST", CWikiVideoPlan.MostFramesPerSecond.ToString(CultureInfo.InvariantCulture))),
+					_ => w.Text("WIKI_CMD_BAD_NUMBER", "$NAME$=$VALUE$ is not a number from 1.", ("NAME", parameter.Name), ("VALUE", value)),
+				};
 			case EWikiCommandValue.Choice:
 				return parameter.Choices.Contains(value, StringComparer.OrdinalIgnoreCase) ? null
 					: w.Text("WIKI_CMD_BAD_CHOICE", "$NAME$=$VALUE$ is not one of: $CHOICES$.",

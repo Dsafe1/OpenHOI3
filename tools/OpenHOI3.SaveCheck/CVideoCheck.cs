@@ -12,15 +12,17 @@ using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Sim;
 
 /// <summary>
-/// <c>OpenHOI3.SaveCheck video &lt;install&gt; &lt;save.hoi3&gt; [from=1939.9.1] [to=1945.5.8] [area=europe] [every=7] [fps=10]
-/// [shading=factions] [overlay=numbers] [frames=FOLDER]</c>: a video of the war walked through without the client
-/// (<c>docs/mechanics/video.md</c>) - every so many days the date, the caption shown, the provinces in view a side and
+/// <c>OpenHOI3.SaveCheck video &lt;install&gt; &lt;save.hoi3&gt; [from=1939.9.1] [to=1945.5.8] [area=europe] [every=7] [speed=10]
+/// [fps=10] [shading=factions] [overlay=numbers] [frames=FOLDER]</c>: a video of the war walked through without the client
+/// (<c>docs/mechanics/video.md</c>) - every so many frames the date, the caption shown, the provinces in view a side and
 /// what is drawn over the land - the armies' figures, or the counters - with the walk's time; with <c>frames=</c>, those
-/// days' land painted flat in the shading chosen as PNGs, the overlays not drawn.
+/// frames' land painted flat in the shading chosen as PNGs, the overlays not drawn. <c>speed=</c> is the war's days a
+/// second and <c>fps=</c> the film's frames a second, each by default the other, else 10: a frame a day unless both are
+/// given apart, and then each frame's hour is written after its date.
 /// </summary>
 internal static class CVideoCheck
 {
-	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] " +
+	private const string Usage = "usage: OpenHOI3.SaveCheck video <install folder> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [speed=10] [fps=10] " +
 		"[shading=factions|political|mixed] [overlay=numbers|counters|nothing] [frames=FOLDER]";
 
 	public static int Run(string[] args)
@@ -42,7 +44,15 @@ internal static class CVideoCheck
 		var record = new CWikiRecord(state, words) { Map = map };
 		long Hour(string text, long fallback) => CDate.TryParse(text, out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : fallback;
 		long from = Hour(Option("from", ""), record.Began), to = Hour(Option("to", ""), state.TotalHours) + CGameState.HoursPerDay - 1;
-		int every = int.Parse(Option("every", "7")), fps = int.Parse(Option("fps", "10"));
+		int every = int.Parse(Option("every", "7"));
+		// Each by default the other - a frame a day - and both 10 where neither is given.
+		int? speedGiven = CWikiVideoPlan.Rate(Option("speed", Option("fps", "10")), 10, CWikiVideoPlan.MostDaysPerSecond),
+			fpsGiven = CWikiVideoPlan.Rate(Option("fps", Option("speed", "10")), 10, CWikiVideoPlan.MostFramesPerSecond);
+		if (speedGiven is not { } speed || fpsGiven is not { } fps)
+		{
+			Console.Error.WriteLine($"speed= is from 1 to {CWikiVideoPlan.MostDaysPerSecond}, fps= from 1 to {CWikiVideoPlan.MostFramesPerSecond}");
+			return 2;
+		}
 		string? frames = args.FirstOrDefault(a => a.StartsWith("frames=", StringComparison.Ordinal))?["frames=".Length..];
 		if (CWikiVideoArea.View(Option("area", "europe"), state, map, 16.0 / 9) is not { } view)
 		{
@@ -56,7 +66,12 @@ internal static class CVideoCheck
 			return 2;
 		}
 		clock.Restart();
-		var video = new CWikiWarVideo(record, map, view, from, to, fps, shading: shading, overlay: overlay);
+		var video = new CWikiWarVideo(record, map, view, from, to, fps, shading: shading, overlay: overlay, daysPerSecond: speed);
+		if (speed != fps)
+		{
+			Console.WriteLine($"{speed} days and {fps} frames a second: a frame every {CWikiVideoTiming.HoursPerFrame(speed, fps):0.##} hours, " +
+				$"{video.Frames} frames, {video.Frames / (double)fps:0.0} s of film");
+		}
 		Console.WriteLine($"view {view}, {video.Frames} frames, made in {clock.ElapsedMilliseconds} ms, shading {CWikiVideoPlan.NameOf(shading)}, " +
 			$"overlay {CWikiVideoPlan.NameOf(overlay)}; sides: {string.Join(", ", video.Scene.Sides.Select((s, i) => $"{i + 1} {s.Label}"))}; " +
 			$"legend: {string.Join(", ", video.Legend.Select(l => l.Label))}");
@@ -69,9 +84,11 @@ internal static class CVideoCheck
 		string lastCaption = "";
 		while (video.Next() is { } frame)
 		{
+			// A frame's hour after its date where frames are not days: 25 June 1941 06:00.
+			string when = speed == fps ? frame.Date : $"{frame.Date} {frame.Hour % CGameState.HoursPerDay:00}:00";
 			if (frame.Caption.Length > 0 && frame.Caption != lastCaption)
 			{
-				Console.WriteLine($"  {frame.Date}: caption \"{frame.Caption}\"");
+				Console.WriteLine($"  {when}: caption \"{frame.Caption}\"");
 			}
 			lastCaption = frame.Caption;
 			if (n++ % every == 0)
@@ -87,12 +104,12 @@ internal static class CVideoCheck
 						$"the first {string.Join(" ", counters.Take(6).Select(c => $"{c.Type}/{c.Size}@{c.At.Province}"))}",
 					_ => "nothing over the land",
 				};
-				Console.WriteLine($"{frame.Date}: sides {sides}; front {borders.Stressed.Count} pairs; {over}");
+				Console.WriteLine($"{when}: sides {sides}; front {borders.Stressed.Count} pairs; {over}");
 				if (frames is not null)
 				{
 					const int width = 960, height = 540;
 					byte[] rgba = CWikiMapPainter.Paint(map.ProvinceAt, video.Scene, frame.Moment, shading, width, height);
-					CPngFile.Write(System.IO.Path.Combine(frames, $"day-{n - 1:D5}.png"), rgba, width, height);
+					CPngFile.Write(System.IO.Path.Combine(frames, $"{(speed == fps ? "day" : "frame")}-{n - 1:D5}.png"), rgba, width, height);
 				}
 			}
 		}

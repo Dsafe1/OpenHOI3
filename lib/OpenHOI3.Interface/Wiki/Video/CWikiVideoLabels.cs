@@ -6,8 +6,8 @@ using OpenHOI3.Interface.Wiki.Maps;
 namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
-/// Where a video's armies are written, day after day (<c>docs/mechanics/video.md</c>, section 4, <i>Written</i>): the
-/// largest first, each gliding from yesterday's place, and no two ever over each other. A garrison near a larger army of its
+/// Where a video's armies are written, frame after frame (<c>docs/mechanics/video.md</c>, section 4, <i>Written</i>): the
+/// largest first, each gliding from the last frame's place, and no two ever over each other. A garrison near a larger army of its
 /// side, and two of a side whose figures would cover each other where they stand, are written as one army; one that would
 /// cover another is nudged to the nearest place free on its own land; one with none there is merged into an army of its
 /// side it would cover; failing that it is nudged to a free place nearby over the sea or its side's other land; and only
@@ -19,8 +19,14 @@ public sealed class CWikiVideoLabels
 	/// <summary>The most armies written at once, the largest first.</summary>
 	public const int MostLabels = 9;
 
-	/// <summary>How far a label moves toward where it belongs each frame, so that it glides; and how far it may jump and still be the same.</summary>
-	private const double Glide = 0.18, SameLabel = 160;
+	/// <summary>How far a label may jump from one frame to the next and still be the same.</summary>
+	private const double SameLabel = 160;
+
+	/// <summary>
+	/// How far a label moves toward where it belongs each frame, so that it glides: 0.18 where a frame is a day, less for a
+	/// shorter frame, so that it glides as far in a day of the war (<see cref="CWikiVideoTiming.Glide"/>).
+	/// </summary>
+	public double Glide { get; set; } = CWikiVideoTiming.DayGlide;
 
 	/// <summary>The places a label may be nudged to: so many steps each way, a step across and a step up in its capitals' height.</summary>
 	private const int Reach = 7;

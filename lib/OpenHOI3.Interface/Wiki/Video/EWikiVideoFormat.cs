@@ -9,6 +9,6 @@ public enum EWikiVideoFormat
 	/// <summary>An MP4 film of H.264, by ffmpeg where it is found, or by Windows' own encoder.</summary>
 	Mp4,
 
-	/// <summary>A folder of PNG pictures, one a day: no video, and only where it is chosen.</summary>
+	/// <summary>A folder of PNG pictures, one a frame: no video, and only where it is chosen.</summary>
 	Frames,
 }

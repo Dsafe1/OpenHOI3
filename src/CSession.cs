@@ -3664,15 +3664,16 @@ public partial class CSession : Node
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
 	/// docs/mechanics/gameoptions.md, section 3),
-	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a day a frame, each
-	/// side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
+	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a frame every so
+	/// many hours of the war, each side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
 	/// stopped, nothing of the game run - <c>.webm</c> written by the engine itself, <c>.mp4</c> by ffmpeg or else Windows'
 	/// own encoder (1 where neither is there), no sound, a folder (<c>frames/</c>, the slash written) a PNG a frame, and any
 	/// other name refused with 1; with <c>--video-from=1939-09-01</c> and
 	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
 	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
-	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-fps=8</c> its frames - days - a second,
-	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
+	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-speed=8</c> the war's days a second (1 to 60),
+	/// <c>--video-fps=30</c> the film's frames a second (1 to 120; as many as the days, a frame a day) - either out of
+	/// bounds refused with 1 - <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
 	/// how the land is coloured (<c>mixed</c>, <c>political</c>), <c>--video-overlay=numbers</c> what is drawn over it
 	/// (<c>counters</c>, <c>nothing</c>) - a name of neither refused with 1 - and <c>--video-ffmpeg=</c>
 	/// the ffmpeg an MP4 is made by (docs/mechanics/video.md), and
@@ -4411,6 +4412,19 @@ public partial class CSession : Node
 			GD.PrintErr($"--video-overlay={overlayName}: no such overlay - numbers, counters or nothing");
 			return false;
 		}
+		// The war's days a second and the film's frames a second, apart: a frame a day where they are the same.
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Rate(Argument("--video-speed="), OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.DefaultDaysPerSecond,
+			OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.MostDaysPerSecond) is not { } daysPerSecond)
+		{
+			GD.PrintErr($"--video-speed={Argument("--video-speed=")}: the days a second are a whole number from 1 to {OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.MostDaysPerSecond}");
+			return false;
+		}
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Rate(Argument("--video-fps="), OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.DefaultFramesPerSecond,
+			OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.MostFramesPerSecond) is not { } fps)
+		{
+			GD.PrintErr($"--video-fps={Argument("--video-fps=")}: the frames a second are a whole number from 1 to {OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.MostFramesPerSecond}");
+			return false;
+		}
 		var export = new Screens.CWikiVideoExport
 		{
 			Shading = shading,
@@ -4424,7 +4438,8 @@ public partial class CSession : Node
 			Area = Argument("--video-area=") ?? "europe",
 			From = Argument("--video-from=") ?? "",
 			To = Argument("--video-to=") ?? "",
-			Fps = int.TryParse(Argument("--video-fps="), NumberStyles.Integer, CultureInfo.InvariantCulture, out int fps) && fps > 0 ? fps : 8,
+			Fps = fps,
+			DaysPerSecond = daysPerSecond,
 			Size = size,
 			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
 			Format = format,
