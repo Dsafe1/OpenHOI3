@@ -42,7 +42,9 @@ public static class CAutosave
 	}
 
 	/// <summary>The same rotation over another set of files, the newest first: an enhanced game's extra autosaves' (<see cref="CExtraAutosaves"/>).</summary>
-	public static string Write(CGameState state, Func<string, string> localise, string folder, string[] files)
+	/// <param name="compress">Whether the save is written compressed (<see cref="CSaveFiles.Write"/>).</param>
+	public static string Write(CGameState state, Func<string, string> localise, string folder, string[] files,
+		bool compress = false)
 	{
 		Directory.CreateDirectory(folder);
 		string Path(int index) => System.IO.Path.Combine(folder, files[index]);
@@ -54,7 +56,7 @@ public static class CAutosave
 				File.Move(Path(index), Path(index + 1));
 			}
 		}
-		CSaveFiles.Write(state, localise, Path(0));
+		CSaveFiles.Write(state, localise, Path(0), compress);
 		return Path(0);
 	}
 }

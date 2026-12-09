@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -15,20 +16,19 @@ public sealed record CSaveHeader(long? Hours, CCountryTag? Player)
 	/// <summary>How much of the file is read: the head's three lines, with room to spare.</summary>
 	private const int HeadBytes = 512;
 
+	/// <summary>The head of a save's file, plain or compressed (<see cref="CSaveArchive"/>); one that cannot be read has none.</summary>
 	public static CSaveHeader Read(string path)
 	{
-		byte[] head = new byte[HeadBytes];
-		int read;
+		byte[] head;
 		try
 		{
-			using FileStream file = File.OpenRead(path);
-			read = file.Read(head, 0, head.Length);
+			head = CSaveArchive.ReadHead(path, HeadBytes);
 		}
-		catch (IOException)
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
 			return new CSaveHeader(null, null);
 		}
-		return Parse(Encoding.Latin1.GetString(head, 0, read));
+		return Parse(Encoding.Latin1.GetString(head));
 	}
 
 	/// <summary>The head of a save's text: its first three <c>key=value</c> lines.</summary>

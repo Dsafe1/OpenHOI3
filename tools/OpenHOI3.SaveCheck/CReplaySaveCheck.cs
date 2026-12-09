@@ -38,7 +38,7 @@ internal static class CReplaySaveCheck
 			.Select(text => CDate.TryParse(text, out CDate date) ? date : CDate.Zero).Where(date => date != CDate.Zero).OrderBy(date => date));
 		string? saveTo = args.FirstOrDefault(a => a.StartsWith("saveto=", StringComparison.Ordinal))?["saveto=".Length..];
 		string store = CReplayStore.Folder(Path.GetDirectoryName(savePath)!);
-		CReplayLink? link = CReplayStore.LinkOf(File.ReadAllText(savePath, System.Text.Encoding.Latin1));
+		CReplayLink? link = CReplayStore.LinkOf(OpenHOI3.Content.Saves.CSaveArchive.ReadText(savePath));
 		List<CReplaySegment>? chain = link is null ? null : CReplayStore.Chain(store, link, Console.WriteLine);
 		byte[]? start = chain is null ? null : CReplayStore.ReadStart(store, chain[0].Header.Segment ?? "");
 		if (link is null || chain is null || start is null)

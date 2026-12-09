@@ -111,7 +111,11 @@ public static class CSaveFiles
 	/// The game written to the file, truncating one there, in the original's text and bytes - Windows-1252, which the
 	/// readers hold as Latin-1. The folder is made where it is missing.
 	/// </summary>
-	public static void Write(CGameState state, Func<string, string> localise, string path)
+	/// <param name="compress">
+	/// Whether the text goes into a zip archive of one entry, as the player's <c>compress_saves</c> asks: this engine's
+	/// own, which the original cannot open (<see cref="CSaveArchive"/>). Off, the original's file.
+	/// </param>
+	public static void Write(CGameState state, Func<string, string> localise, string path, bool compress = false)
 	{
 		// Off Windows a file may be named with what Windows refuses - ':', '?' and the rest - and a save so named would not
 		// open on a Windows machine, nor travel in a replay's archive. Refused as Windows refuses it, with the error its
@@ -125,6 +129,6 @@ public static class CSaveFiles
 		{
 			Directory.CreateDirectory(folder);
 		}
-		File.WriteAllBytes(path, Encoding.Latin1.GetBytes(text));
+		CSaveArchive.Write(text, path, compress);
 	}
 }

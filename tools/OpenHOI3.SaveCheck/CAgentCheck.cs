@@ -86,8 +86,8 @@ internal static class CAgentCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
-		ClausewitzNode start = ClausewitzParser.ParseFile(args[2]);
-		ClausewitzNode later = ClausewitzParser.ParseFile(args[3]);
+		ClausewitzNode start = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
+		ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[3]);
 		using var scripts = new OpenHOI3.Lua.CAiScripts(directories, warnings.Add);
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts,

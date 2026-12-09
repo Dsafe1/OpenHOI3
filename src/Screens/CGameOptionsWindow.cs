@@ -449,6 +449,12 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_cursorsBox.Checked = _storedCursors;
 		}
+		// Compressed saves: the file's choice, or - none read - the default, on.
+		_storedCompress = own?.CompressSaves ?? CEnhancedSettings.Default.CompressSaves;
+		if (_compressBox is not null)
+		{
+			_compressBox.Checked = _storedCompress;
+		}
 		if (_portBox is not null)
 		{
 			_portBox.Text = CPortRow.Text(settings.Port);
@@ -505,7 +511,8 @@ public sealed partial class CGameOptionsWindow : Control
 	/// The rows of ours on the Game tab: the window <c>openhoi_game_options</c>, which a mod's interface files declare,
 	/// made as a part of the Game tab and its elements found by their names. An enhanced game's four rows
 	/// (<see cref="CEnhancedOptionRows"/>), each stepped by its arrows - in any other game put away - and the port's
-	/// (<see cref="CPortRow"/>), in any game. In an enhanced game a window no file declares is reported as any window
+	/// (<see cref="CPortRow"/>) and the compressed saves' box (<see cref="CCompressSavesRow"/>), in any game. In an
+	/// enhanced game a window no file declares is reported as any window
 	/// missing is; in any other it is made only where it is declared (gameoptions.md, sections 3 and 5).
 	/// </summary>
 	private void AddGameRows(CGuiWindow game)
@@ -549,9 +556,25 @@ public sealed partial class CGameOptionsWindow : Control
 			editor.MostCharacters = CPortRow.MostDigits;
 			_portBox.GivesUpKeyboard = true;
 		}
+		// Compressed saves: ticked is compressed; the box and its label say under the pointer what each way gives.
+		_compressBox = _enhancedWindow.TryFindButton(CCompressSavesRow.BoxName);
+		string tip = _context.Localisation.Localise(CCompressSavesRow.TipKey);
+		foreach (string name in new[] { CCompressSavesRow.BoxName, CCompressSavesRow.LabelName })
+		{
+			if (_enhancedWindow.TryFindElement(name) is CGuiObject element)
+			{
+				element.Tooltip = () => new CTooltip { Text = tip };
+			}
+		}
 	}
 
 	private CGuiWindow? _enhancedWindow;
+
+	/// <summary>The compressed saves' box, where a mod declares it (<see cref="CCompressSavesRow"/>).</summary>
+	private CGuiButton? _compressBox;
+
+	/// <summary>Whether the file asks for compressed saves, as read at the last opening: what Apply sets the box against.</summary>
+	private bool _storedCompress = true;
 
 	/// <summary>The port's box, where a mod declares it (<see cref="CPortRow"/>).</summary>
 	private CGuiTextBox? _portBox;
@@ -683,6 +706,9 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			shown.Enabled = cursors;
 		}
+		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
+		bool compress = _compressBox?.Checked ?? _storedCompress;
+		bool keepCompress = OwnSettingsPath.Length > 0 && compress != _storedCompress;
 		if (!CUserSettingsWriter.WriteFile(stored, stored.Path ?? SettingsPath))
 		{
 			Inform("SM_ALERT", "SM_WP");
@@ -704,8 +730,9 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors };
+			enhanced = enhanced with { GameCursors = cursors, CompressSaves = compress };
 			_storedCursors = cursors;
+			_storedCompress = compress;
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
 			{
@@ -713,14 +740,19 @@ public sealed partial class CGameOptionsWindow : Control
 				return;
 			}
 		}
-		else if (keepMode || keepScale || keepCursors)
+		else if (keepMode || keepScale || keepCursors || keepCompress)
 		{
-			// Any other game: the three keys into the file, whatever else it holds left as it is.
+			// Any other game: the four keys into the file, whatever else it holds left as it is.
 			CEnhancedSettings kept = CEnhancedSettingsFile.Read(OwnSettingsPath);
 			if (keepCursors)
 			{
 				_storedCursors = cursors;
 				kept = kept with { GameCursors = cursors };
+			}
+			if (keepCompress)
+			{
+				_storedCompress = compress;
+				kept = kept with { CompressSaves = compress };
 			}
 			if (keepMode)
 			{

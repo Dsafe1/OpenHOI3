@@ -357,7 +357,7 @@ public static class CLoadCheck
 		}
 
 		// What was read, set beside the save it was read from: a miss here is a fault of the reading.
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		int owners = 0, ownersSame = 0, laws = 0, lawsSame = 0, levels = 0, levelsSame = 0;
 		foreach (ClausewitzNode node in save.Children)
 		{
@@ -417,7 +417,7 @@ public static class CLoadCheck
 		ClausewitzNode? later = null;
 		if (args.Length > 4)
 		{
-			later = ClausewitzParser.ParseFile(args[4]);
+			later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[4]);
 			if (CSaveValues.TryHours(later.Get("date")?.Value, out long then))
 			{
 				hours = (int)(then - state.TotalHours);
@@ -556,7 +556,7 @@ public static class CLoadCheck
 		}
 		if (series is not null)
 		{
-			ClausewitzNode earlier = ClausewitzParser.ParseFile(series[0]);
+			ClausewitzNode earlier = OpenHOI3.Content.Saves.CSaveArchive.Parse(series[0]);
 			for (int step = 1; step < series.Length; step++)
 			{
 				var before = CAiOrderCheck.Snapshot(state);
@@ -564,7 +564,7 @@ public static class CLoadCheck
 				playback?.BeginHour(state, state.TotalHours + 1 + OriginalTickOffset);
 				simulation.RunHours(1);
 				simulation.Pump();
-				ClausewitzNode next = ClausewitzParser.ParseFile(series[step]);
+				ClausewitzNode next = OpenHOI3.Content.Saves.CSaveArchive.Parse(series[step]);
 				Console.WriteLine($"hour {step} of the series, {state.Date} {state.Hour}:00:");
 				if (playback is not null)
 				{

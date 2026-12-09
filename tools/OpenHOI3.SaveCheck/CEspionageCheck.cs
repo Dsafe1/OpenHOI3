@@ -62,7 +62,7 @@ internal static class CEspionageCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		string player = save.GetString("player");
 		using var scripts = new CAiScripts(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts,
@@ -73,7 +73,7 @@ internal static class CEspionageCheck
 
 		if (laterPath is not null)
 		{
-			ClausewitzNode later = ClausewitzParser.ParseFile(laterPath);
+			ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(laterPath);
 			if (!TryHour(later.GetString("date"), out long until) || until <= state.TotalHours)
 			{
 				Console.Error.WriteLine($"the later save is dated '{later.GetString("date")}', which is not after the new game's first hour");

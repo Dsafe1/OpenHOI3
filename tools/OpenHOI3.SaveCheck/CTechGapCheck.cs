@@ -42,7 +42,7 @@ internal static class CTechGapCheck
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false,
 			date: CStartSave.Date(args[2]));
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 
 		var kinds = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
 		void Count(string kind, string line)

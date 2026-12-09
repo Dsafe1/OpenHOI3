@@ -654,7 +654,8 @@ public partial class Main : Control
 		byte[] save;
 		if (parent is not null)
 		{
-			save = System.IO.File.ReadAllBytes(loadedFrom!);
+			// The save's text, a compressed save's taken out of its archive: a recording's start is kept as text.
+			save = Content.Saves.CSaveArchive.ReadBytes(loadedFrom!);
 			// The save the game goes on from kept beside the recording as its start, as a new game's is: a playback may
 			// begin here, at the load the player made, without playing what came before (docs/replay.md, section 18).
 			Content.Replays.CReplayStore.WriteStart(store, name, save);
@@ -757,7 +758,7 @@ public partial class Main : Control
 	{
 		string store = Content.Replays.CReplayStore.Folder(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(savePath))!);
 		CReplayLink? link = System.IO.File.Exists(savePath)
-			? Content.Replays.CReplayStore.LinkOf(System.IO.File.ReadAllText(savePath, System.Text.Encoding.Latin1)) : null;
+			? Content.Replays.CReplayStore.LinkOf(Content.Saves.CSaveArchive.ReadText(savePath)) : null;
 		List<Content.Replays.CReplaySegment>? chain = link is null ? null
 			: Content.Replays.CReplayStore.Chain(store, link, problem => GD.Print($"--replay: {problem}"));
 		byte[]? start = chain is null ? null : Content.Replays.CReplayStore.ReadStart(store, chain[0].Header.Segment ?? "");

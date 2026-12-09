@@ -31,7 +31,7 @@ internal static class CPlaythroughCheck
 			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck playthrough <install folder> <save.hoi3>");
 			return 2;
 		}
-		string text = File.ReadAllText(args[2], Encoding.Latin1);
+		string text = OpenHOI3.Content.Saves.CSaveArchive.ReadText(args[2]);
 		string? block = Block(text);
 		Console.WriteLine($"save {args[2]}: {text.Length / 1e6:0.00} MB; the playthrough block {(block?.Length ?? 0) / 1e6:0.00} MB" +
 			(block is null ? " - none, so not an enhanced save written since the record" : $" ({100.0 * block.Length / text.Length:0.0}% of the save)"));

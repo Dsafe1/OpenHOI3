@@ -60,7 +60,7 @@ internal static class CPoliticsCheck
 		CMap map = CMap.Load(directories, warnings.Add);
 		using var scripts = new CAiScripts(directories, warnings.Add);
 		bool saveLaws = args.Skip(3).Contains("laws=save");
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		// "seed=N": the game's seed, and with it the save's player played - what the AI's ministers draw their first
 		// hours from, the original's being its seconds since launch and its played country drawing nothing
 		// (ministers.md, section 1).

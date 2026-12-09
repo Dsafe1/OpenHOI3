@@ -83,7 +83,7 @@ internal static class CHeadlessTrial
 		foreach (string path in args.Skip(2).Where(a => a.EndsWith(".hoi3", StringComparison.OrdinalIgnoreCase)
 			&& !a.StartsWith("load=", StringComparison.Ordinal)))
 		{
-			ClausewitzNode head = ClausewitzParser.ParseFile(path);
+			ClausewitzNode head = OpenHOI3.Content.Saves.CSaveArchive.Parse(path);
 			if (TryHour(head.GetString("date"), out long hour))
 			{
 				saves.Add((hour, path));
@@ -702,7 +702,7 @@ internal static class CHeadlessTrial
 	/// <summary>Every country's figures beside a save of the same game at the hour the run has reached.</summary>
 	private static void CompareWithSave(CGameState state, string path)
 	{
-		ClausewitzNode save = ClausewitzParser.ParseFile(path);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(path);
 		Console.WriteLine();
 		Console.WriteLine($"== beside {System.IO.Path.GetFileName(path)}, {save.GetString("date")}, player {save.GetString("player")} ==");
 		var ratios = new SortedDictionary<string, List<(double Ratio, string Who, CFixedPoint Saved, CFixedPoint Ours)>>(StringComparer.Ordinal);

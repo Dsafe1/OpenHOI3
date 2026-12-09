@@ -46,8 +46,8 @@ internal static class CRevoltCheck
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false);
-		ClausewitzNode earlier = ClausewitzParser.ParseFile(args[2]);
-		ClausewitzNode later = ClausewitzParser.ParseFile(args[3]);
+		ClausewitzNode earlier = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
+		ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[3]);
 		Console.WriteLine($"earlier: {earlier.GetString("date")}   later: {later.GetString("date")}");
 
 		// Who owns and holds what, and each province's revolt risk and nationalism.

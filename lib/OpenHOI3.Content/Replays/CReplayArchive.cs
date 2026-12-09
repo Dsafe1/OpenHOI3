@@ -43,7 +43,7 @@ public static class CReplayArchive
 	public static string? Export(string savePath, string saveFolder, IReadOnlyList<string>? playFiles = null)
 	{
 		string store = CReplayStore.Folder(Path.GetDirectoryName(Path.GetFullPath(savePath))!);
-		CReplayLink? link = CReplayStore.LinkOf(File.ReadAllText(savePath, System.Text.Encoding.Latin1));
+		CReplayLink? link = CReplayStore.LinkOf(Saves.CSaveArchive.ReadText(savePath));
 		List<CReplaySegment>? chain = link is null ? null : CReplayStore.Chain(store, link);
 		if (chain is null || chain[0].Header.Segment is not { } first || !File.Exists(CReplayStore.StartPathOf(store, first)))
 		{
@@ -55,7 +55,9 @@ public static class CReplayArchive
 		using (FileStream file = File.Create(path))
 		using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
 		{
-			zip.CreateEntryFromFile(savePath, Path.GetFileName(savePath), CompressionLevel.Optimal);
+			// A compressed save goes in as it is: deflating it again gains nothing (savegame.md, section 30).
+			zip.CreateEntryFromFile(savePath, Path.GetFileName(savePath),
+				Saves.CSaveArchive.IsCompressed(savePath) ? CompressionLevel.NoCompression : CompressionLevel.Optimal);
 			// The recordings and the starts are compressed already. Every recording's start that is kept goes with it, so
 			// that the receiver can move through the replay as the player could (docs/replay.md, section 18).
 			foreach (CReplaySegment segment in chain)

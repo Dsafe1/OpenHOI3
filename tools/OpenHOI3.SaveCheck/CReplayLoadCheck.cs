@@ -88,7 +88,7 @@ internal static class CReplayLoadCheck
 			if (savePath is not null)
 			{
 				// The save the stretch was loaded from, kept as its start (docs/replay.md, section 18).
-				CReplayStore.WriteStart(store, name, File.ReadAllBytes(savePath));
+				CReplayStore.WriteStart(store, name, CSaveArchive.ReadBytes(savePath));
 			}
 			(CReplayFile file, CReplay recording) = CReplayStore.Begin(store,
 				new CReplayHeader(state.Played.ToList(), state.Seed, name, link, "replayload"));
@@ -191,7 +191,7 @@ internal static class CReplayLoadCheck
 					&& CReplayStore.ReadStart(store, through[index + 1].Header.Segment ?? "") is { } kept)
 				{
 					crossings++;
-					if (WithoutPlace(kept) == WithoutPlace(File.ReadAllBytes(crossing)))
+					if (WithoutPlace(kept) == WithoutPlace(CSaveArchive.ReadBytes(crossing)))
 					{
 						crossingsKept++;
 					}

@@ -96,7 +96,7 @@ internal static class CEspionageAiTrial
 
 		if (savePath is not null)
 		{
-			Compare(state, ClausewitzParser.ParseFile(savePath), tag);
+			Compare(state, OpenHOI3.Content.Saves.CSaveArchive.Parse(savePath), tag);
 		}
 		return 0;
 	}

@@ -47,8 +47,8 @@ internal static class CResearchCheck
 			? OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, args[2], warn: warnings.Add).State
 			: CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false);
 
-		ClausewitzNode earlier = ClausewitzParser.ParseFile(args[2]);
-		ClausewitzNode later = ClausewitzParser.ParseFile(args[3]);
+		ClausewitzNode earlier = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
+		ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[3]);
 		if (!TryDate(earlier.GetString("date"), out CDate from) || !TryDate(later.GetString("date"), out CDate to)
 			|| to.DayNumber <= from.DayNumber)
 		{

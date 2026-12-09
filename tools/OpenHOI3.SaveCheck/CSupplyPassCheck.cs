@@ -51,7 +51,7 @@ internal static class CSupplyPassCheck
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, fill: false,
 			date: CStartSave.Date(args[2]));
 		Console.WriteLine($"a new game made in {clock.ElapsedMilliseconds} ms");
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		Console.WriteLine($"savegame: date {save.GetString("date")}, player {save.GetString("player")}");
 
 		// The units as the save has them, which takes the laws they were made under.

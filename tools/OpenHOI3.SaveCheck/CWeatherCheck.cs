@@ -46,8 +46,8 @@ internal static class CWeatherCheck
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false);
 		CProvinceModifiers.Rebuild(state);
 
-		ClausewitzNode earlier = ClausewitzParser.ParseFile(args[2]);
-		ClausewitzNode later = ClausewitzParser.ParseFile(args[3]);
+		ClausewitzNode earlier = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
+		ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[3]);
 		if (!TryHour(earlier.GetString("date"), out long from) || !TryHour(later.GetString("date"), out long to) || to != from + 1)
 		{
 			Console.Error.WriteLine($"the saves are dated '{earlier.GetString("date")}' and '{later.GetString("date")}'; the second must be an hour later");
@@ -244,7 +244,7 @@ internal static class CWeatherCheck
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add);
 		Console.WriteLine($"a new game made in {clock.Elapsed.TotalSeconds:F1} s");
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		CFixedPoint pressureDefault = state.Defines[CProvinceWeather.Section, CProvinceWeather.PressureDefault];
 		Dictionary<int, ClausewitzNode> provinces = Provinces(save);
 

@@ -60,8 +60,8 @@ internal static class CMarchCheck
 			? state.Countries.SelectMany(country => country.AllUnits()).GroupBy(unit => unit.Id).ToDictionary(group => group.Key, group => group.First())
 			: new Dictionary<int, CUnit>();
 
-		ClausewitzNode earlier = ClausewitzParser.ParseFile(args[2]);
-		ClausewitzNode later = ClausewitzParser.ParseFile(args[3]);
+		ClausewitzNode earlier = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
+		ClausewitzNode later = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[3]);
 		if (!TryHour(earlier.GetString("date"), out long from) || !TryHour(later.GetString("date"), out long to) || to <= from)
 		{
 			Console.Error.WriteLine($"the saves are dated '{earlier.GetString("date")}' and '{later.GetString("date")}'; the second must be later");

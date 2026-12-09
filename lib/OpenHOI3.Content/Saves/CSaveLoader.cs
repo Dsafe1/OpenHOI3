@@ -61,7 +61,8 @@ public static class CSaveLoader
 		IEnumerable<KeyValuePair<int, string>>? standInAnswers = null)
 	{
 		warn ??= CDiagnostics.Warn;
-		ClausewitzNode root = ClausewitzParser.ParseFile(path);
+		// Plain or compressed, the same text (savegame.md, section 30).
+		ClausewitzNode root = CSaveArchive.Parse(path);
 		CGameState state = CGameStateLoader.BuildWorld(directories, map, localisation, countries, warn, aiScripts);
 		var report = new CSaveReport();
 		ClearUnread(state);

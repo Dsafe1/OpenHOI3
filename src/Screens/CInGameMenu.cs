@@ -384,7 +384,9 @@ public sealed partial class CInGameMenu : Control
 		{
 			// A recorded game marks the place: the save names it (docs/replay.md, section 10).
 			_simulation.MarkSaved();
-			CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path);
+			// Compressed or not as the player's file says now (savegame.md, section 30).
+			CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path,
+				Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories));
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException
 			or NotSupportedException)
