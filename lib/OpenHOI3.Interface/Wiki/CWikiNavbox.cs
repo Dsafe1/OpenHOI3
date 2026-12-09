@@ -218,7 +218,7 @@ public static class CWikiNavbox
 		{
 			var battles = of.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 			var shown = battles.Count <= CampaignCap ? battles
-				: (atSea ? battles.OrderByDescending(b => CWikiSeaCampaignPage.ShipsSunk(r, b)) : battles.OrderByDescending(r.LandMenLost))
+				: (atSea ? battles.OrderByDescending(b => CWikiSeaCampaignPage.ShipsSunk(r, b, c.War)) : battles.OrderByDescending(r.LandMenLost))
 					.ThenByDescending(r.BattleDays).ThenBy(b => b).Take(CampaignCap).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 			var items = Dotted(shown.Select(b => Battle(r, b)));
 			if (battles.Count > CampaignCap)

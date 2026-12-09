@@ -1023,8 +1023,8 @@ public static class CWikiWarPage
 		foreach (var c in atSea)
 		{
 			int won1 = c.Battles.Count(b => wonBy(b) == 1), won2 = c.Battles.Count(b => wonBy(b) == 2);
-			(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c.War, c.Battles);
-			(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, c.War, c.Raids);
+			(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c, c.Battles);
+			(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, c);
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),

@@ -4,8 +4,8 @@ using System.Linq;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A war's campaign (<c>docs/mechanics/wiki.md</c>, section 2): its id - the number of its first battle, which no other
-/// campaign has - its war, the leaders of the war's two sides in it, its engagements in order, its name ("Polish
+/// A war's campaign (<c>docs/mechanics/wiki.md</c>, section 2): its id - the number of its first battle, else, where that
+/// battle's first engagement is of another war, of its first engagement of this war; no other campaign's - its war, the leaders of the war's two sides in it, its engagements in order, its name ("Polish
 /// campaign", "Invasion of Poland") and the name it is shown by where two share one ("French campaign (1944–1945)"), and
 /// the land it was fought on (<see cref="CWikiCampaignGrouping"/>).
 /// </summary>

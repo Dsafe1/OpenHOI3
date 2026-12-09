@@ -59,8 +59,8 @@ public static class CWikiCampaignPage
 			}
 		}
 		// And the divisions it lost at sea, gone down with the fleets carrying them in its battles - at sea, or a landing's
-		// assault from the sea on its land.
-		var drowned = CWikiCampaignResult.LostAtSea(r, c.AllBattles).GroupBy(l => l.Owner).ToDictionary(g => g.Key, g => (long)g.Count());
+		// assault from the sea on its land - in their engagements of its war.
+		var drowned = CWikiCampaignResult.LostAtSea(r, c.War, c.AllBattles).GroupBy(l => l.Owner).ToDictionary(g => g.Key, g => (long)g.Count());
 		foreach (string tag in c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Concat(drowned.Keys)
 			.Where(t => t.Length > 0))
 		{
@@ -133,7 +133,7 @@ public static class CWikiCampaignPage
 		long lost1 = CWikiRecord.Men(side1.Sum(t => fought[t])), lost2 = CWikiRecord.Men(side2.Sum(t => fought[t]));
 		// And the divisions each side lost at sea and the warships it lost in its battles at sea, where any were, as an
 		// encyclopedia's Guadalcanal counts its ships beside its men; headed by what it tells - men alone, "Casualties".
-		(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c.War, c.SeaBattles);
+		(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c, c.SeaBattles);
 		long drowned1 = side1.Sum(t => drowned.GetValueOrDefault(t)), drowned2 = side2.Sum(t => drowned.GetValueOrDefault(t));
 		List<CWikiRun> LossLines(long men, long divisions, int ships)
 		{
@@ -255,8 +255,9 @@ public static class CWikiCampaignPage
 			naval.Text(Plain(w.Text("WIKI_CAMPAIGN_NAVAL_LEAD", "The battles at sea fought beside its land while it was fought: naval battles, and air attacks on shipping.")));
 			naval.Blocks.Add(new CWikiBlock
 			{
-				Table = CWikiSeaCampaignPage.BattleTable(r, c.SeaBattles, 10),
-				Hint = w.Text("WIKI_NOTE_CAMPAIGN_NAVAL", "A battle at sea is the campaign's where, as it began, its sea zone touched a province of the campaign's battles fought in the two months before, the campaign had ten battles on land, and it was amphibious - fought on an island, or with a landing on its land near its battles."),
+				Table = CWikiSeaCampaignPage.BattleTable(r, c.SeaBattles, c.War, 10),
+				Hint = w.Text("WIKI_NOTE_CAMPAIGN_NAVAL", "A battle at sea is the campaign's where, as it began, its sea zone touched a province of the campaign's battles fought in the two months before, the campaign had ten battles on land, and it was amphibious - fought on an island, or with a landing on its land near its battles.")
+					+ (CWikiSeaCampaignPage.TwoWarsHint(r, c.SeaBattles) is { } twoWars ? " " + twoWars : ""),
 			});
 			page.Sections.Add(naval);
 		}

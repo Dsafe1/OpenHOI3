@@ -179,7 +179,7 @@ public class WikiSeaCampaignTests
 	/// <summary>The battles of the world's scenario, by name.</summary>
 	private sealed class CScenario
 	{
-		public int Island, S1, S2, S3, S4, S5, Front, N0, N1, N2, N3, M1, M2, M3, Far, Late, Pair1, Pair2;
+		public int Island, S1, S2, S3, S4, S5, Front, N0, N1, N2, N3, M1, M2, M3, Far, Late, Pair1, Pair2, Joined, Far2, Far3;
 	}
 
 	/// <summary>
@@ -191,8 +191,11 @@ public class WikiSeaCampaignTests
 	/// a landing on France's Nice on day 14, on Italy's own land on day 35, and the Gulf of Taranto again on day 40. War 3:
 	/// the Far Sea every thirty days from day 100 to day 490. War 4: the Gulf of Taranto on days 50 and 60. With
 	/// <paramref name="sunkBeside"/>, a Greek warship sunk in the Northern Gulf on day 15, the island campaign's battle at sea.
+	/// With <paramref name="twoWars"/>, war 4 in the Far Sea too, last: on day 103 - an engagement of war 3's battle of day
+	/// 100, fought within the week - and on days 120 and 140, a French warship sunk in each of the last two and one in war
+	/// 3's engagement of day 100.
 	/// </summary>
-	private static (CGameState State, CScenario Battles) Scenario(bool sea = true, bool sunkBeside = false)
+	private static (CGameState State, CScenario Battles) Scenario(bool sea = true, bool sunkBeside = false, bool twoWars = false)
 	{
 		var world = new CWorld();
 		var b = new CScenario();
@@ -239,6 +242,15 @@ public class WikiSeaCampaignTests
 			}
 			b.Pair1 = world.Naval(4, 101, 50, "GRE", "FRA");
 			b.Pair2 = world.Naval(4, 101, 60, "GRE", "FRA");
+		}
+		if (sea && twoWars)
+		{
+			b.Joined = world.Naval(4, 103, 103, "GRE", "FRA");
+			b.Far2 = world.Naval(4, 103, 120, "GRE", "FRA");
+			b.Far3 = world.Naval(4, 103, 140, "GRE", "FRA");
+			world.Sunk(b.Far, "FRA", 100);
+			world.Sunk(b.Far2, "FRA", 120);
+			world.Sunk(b.Far3, "FRA", 140);
 		}
 		return (world.Read(700), b);
 	}
@@ -298,7 +310,7 @@ public class WikiSeaCampaignTests
 		// the one in the Open Deep on day 90 is none's, its battles over more than sixty days before.
 		var raids = r.T("convoy_raid");
 		Assert.Equal(new[] { 104 }, aegean.Raids.Select(row => raids[row, CWikiRecord.C(raids, "province")]).ToArray());
-		Assert.Equal((0, 3), CWikiCampaignResult.ConvoyLost(r, 1, aegean.Raids));
+		Assert.Equal((0, 3), CWikiCampaignResult.ConvoyLost(r, aegean));
 		// And the battle of day 100 in the Open Deep opened a group of its own, the raid ten days before notwithstanding.
 		var grouped = CWikiSeaCampaignGrouping.Of(r, 1, CWikiCampaignGrouping.Of(r, 1, r.EngagementsOfWar(1).Select(r.Eng).Where(e => e.Kind == ECombatKind.Land).ToList()),
 			r.EngagementsOfWar(1).Select(r.Eng).Where(e => e.Kind != ECombatKind.Land).ToList());
@@ -406,6 +418,95 @@ public class WikiSeaCampaignTests
 		Assert.True(CWikiSeaCampaignGrouping.Listed(3, 12));
 		Assert.False(CWikiSeaCampaignGrouping.Listed(3, 13));
 		Assert.True(CWikiSeaCampaignGrouping.Listed(10, 1_000));
+	}
+
+	[Fact]
+	public void A_campaign_opened_by_a_battle_of_two_wars_has_an_address_of_its_own_and_counts_its_own_wars_fighting()
+	{
+		(CGameState state, CScenario b) = Scenario(twoWars: true);
+		var wiki = new CWiki(Localise);
+		var r = new CWikiRecord(state, wiki.Words);
+		// War 4's fight in the Far Sea on day 103 is an engagement of war 3's battle of day 100, and opens war 4's campaign
+		// there: the battle's number is war 3's campaign's, so war 4's is told by its own engagement.
+		Assert.Equal(b.Far, r.BattleOf(b.Joined));
+		CWikiCampaign three = r.CampaignsAtSea(3, out _).Single(), four = r.CampaignsAtSea(4, out _).Single();
+		Assert.Equal(new[] { b.Far, b.Far2, b.Far3 }, four.Battles);
+		Assert.Equal((b.Far, b.Joined), (three.Id, four.Id));
+		Assert.Same(three, r.Campaign(b.Far));
+		Assert.Same(four, r.Campaign(b.Joined));
+		// Each address opens its own campaign's page and list.
+		Assert.Equal(three.Display, wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, b.Far.ToString()))!.Title);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, b.Joined.ToString()))!;
+		Assert.Equal((new CWikiAddress(EWikiKind.Campaign, b.Joined.ToString()), four.Display), (page.Address, page.Title));
+		Assert.Equal(new CWikiAddress(EWikiKind.Battles, $"campaign-{b.Joined}"), wiki.Page(state, new CWikiAddress(EWikiKind.Battles, $"campaign-{b.Joined}"))!.Address);
+
+		// War 4's result counts the two French warships sunk in its own engagements, not the one sunk in war 3's engagement of
+		// the battle they share: the same two in its result, its lead, its infobox, its casualties, its battles and its war's
+		// page.
+		CWikiCampaignResult.COutcome won = CWikiCampaignResult.Judge(r, four);
+		Assert.Equal((EWikiCampaignResult.Sunk, 1, 2, 2, 0, 0), (won.Kind, won.Winner, won.Fought, won.Gained1, won.Gained2, won.Neither));
+		Assert.Equal((0, 2), CWikiCampaignResult.ShipsLost(r, four, four.Battles));
+		Assert.Equal("Judged by the warships sunk in its battles: of the two sunk, Greece sank two and France none. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to convoy attacks are not counted.",
+			page.Infobox.Single(row => row.Label == "Result").Value!.Single(x => x.Hint is not null).Hint);
+		Assert.EndsWith("Greece having sunk two warships for none of its own.", Says(page.Lead));
+		int band = page.Infobox.FindIndex(row => row.Band && row.Label == "Losses");
+		Assert.Equal(("no warships sunk", "2 warships sunk"), (Says(page.Infobox[band + 1].Left!), Says(page.Infobox[band + 1].Right!)));
+		CWikiTable battles = page.Sections.Single(s => s.Heading == "Battles").Blocks.Single().Table!;
+		Assert.Equal(new[] { "0", "1", "1" }, battles.Rows.Select(row => Says(row.Cells[3])).ToArray());
+		Assert.NotNull(page.Sections.Single(s => s.Heading == "Battles").Blocks.Single().Hint);
+		CWikiTable atSea = wiki.Page(state, new CWikiAddress(EWikiKind.War, "4"))!.Sections.Single(s => s.Heading == "Campaigns").Blocks.Last(x => x.Table is not null).Table!;
+		Assert.Equal("0–2", Says(atSea.Rows.Single().Cells[5]));
+
+		// War 3's campaign sank none of either side's: said so - never "of the none sunk" - and the French warship sunk in its
+		// battle, of a country on neither of its sides, told apart.
+		CWikiPage far = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, three.Id.ToString()))!;
+		Assert.Equal("Judged by the warships sunk in its battles, and no warship of either side was sunk in them. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to convoy attacks are not counted. Besides, one warship was sunk of countries on neither side of the war, counted for neither.",
+			far.Infobox.Single(row => row.Label == "Result").Value!.Single(x => x.Hint is not null).Hint);
+		Assert.EndsWith("It ended inconclusively, with no warship of either side sunk.", Says(far.Lead));
+	}
+
+	[Fact]
+	public void A_campaign_too_small_to_list_for_a_while_keeps_its_notes()
+	{
+		var world = new CWorld();
+		var words = new CWikiWords(Localise);
+		// Three battles on Greece's island: all the war's, a campaign listed by the quarter rule.
+		int island = world.Land(1, 1, 1, "ITA", "GRE");
+		world.Land(1, 2, 2, "ITA", "GRE");
+		world.Land(1, 3, 3, "ITA", "GRE");
+		CGameState state = world.Read(5);
+		Assert.NotNull(new CWikiRecord(state, words).Campaign(island));
+		state.Notes.Write($"wiki://campaign/{island}", "", "The island.", false, 1);
+		state.Notes.Write($"wiki://battles/campaign-{island}", "", "Its battles.", false, 1);
+		void Kept()
+		{
+			var r = new CWikiRecord(state, words);
+			Assert.Equal(0, CWikiFormerCampaigns.MoveNotes(r));
+			Assert.Equal("The island.", state.Notes.Get($"wiki://campaign/{island}")!.Text);
+			Assert.Equal("Its battles.", state.Notes.Get($"wiki://battles/campaign-{island}")!.Text);
+			Assert.Null(state.Notes.Get("wiki://war/1"));
+		}
+		Kept();
+
+		// Ten on Italy's mainland: three of thirteen are under a quarter, and it is not listed - but it may yet be.
+		for (int day = 4; day <= 13; day++)
+		{
+			world.Land(1, 16 + day, day, "ITA", "GRE");
+		}
+		state = world.Read(15);
+		var r = new CWikiRecord(state, words);
+		Assert.Null(r.Campaign(island));
+		Assert.True(r.MayYetBeListed(island));
+		Kept();
+
+		// Seven more on the island: ten, listed again, its notes on it throughout.
+		for (int day = 16; day <= 22; day++)
+		{
+			world.Land(1, day - 12, day, "ITA", "GRE");
+		}
+		state = world.Read(25);
+		Assert.Equal(10, new CWikiRecord(state, words).Campaign(island)!.Battles.Count);
+		Kept();
 	}
 
 	[Fact]

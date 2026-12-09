@@ -243,9 +243,9 @@ internal static class CWikiCheck
 		{
 			CWikiPage? page = CWikiCampaignPage.Build(unmapped, c.Id);
 			string band = page?.Infobox.FirstOrDefault(row => row.Band && bands.Contains(row.Label))?.Label ?? "(none)";
-			var drowned = CWikiCampaignResult.LostAtSea(r, c.AllBattles);
+			var drowned = CWikiCampaignResult.LostAtSea(r, c.War, c.AllBattles);
 			drowned.ForEach(l => drownedCounted.Add(l.Id));
-			(int lost1, int lost2) = CWikiCampaignResult.DivisionsLost(r, c.War, drowned);
+			(int lost1, int lost2) = CWikiCampaignResult.DivisionsLost(r, c.War, c.Engagements[0].Start, drowned);
 			Console.WriteLine($"{indent}losses: {band}" + (drowned.Count > 0 ? $"; divisions lost at sea {lost1}-{lost2}" : ""));
 		}
 		for (int war = 1; war <= state.Wars.Count; war++)
@@ -266,7 +266,7 @@ internal static class CWikiCheck
 				// The battles at sea that joined it, by the zones fought in, most first.
 				if (c.SeaBattles.Count > 0)
 				{
-					(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, war, c.SeaBattles);
+					(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c, c.SeaBattles);
 					string zones = string.Join(", ", c.SeaBattles.GroupBy(b => r.Eng(b).Province).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
 						.Select(g => $"{CWindows1252.ToDisplay(r.Province(g.Key))} {g.Count()}"));
 					Console.WriteLine($"          joined at sea: {c.SeaBattles.Count} ({c.SeaBattles.Count(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.NavalBombing)} air attacks on shipping), warships sunk {ships1}-{ships2}: {zones}");
@@ -286,8 +286,8 @@ internal static class CWikiCheck
 				+ $"{seaBattles - joined - atSea.Sum(c => c.Battles.Count)} in {smallerAtSea} smaller; raids {atSea.Sum(c => c.Raids.Count)} of {raids} counted");
 			foreach (CWikiCampaign c in atSea)
 			{
-				(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, war, c.Battles);
-				(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, war, c.Raids);
+				(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c, c.Battles);
+				(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, c);
 				Console.WriteLine($"  sea {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
 					+ $"  [{c.First} v {c.Second}; {c.Battles.Count(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.NavalBombing)} air attacks on shipping; warships {ships1}-{ships2}, convoy ships {convoy1}-{convoy2} from {c.Raids.Count} raids]");
 				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id)?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
@@ -301,6 +301,13 @@ internal static class CWikiCheck
 		// battle in no campaign.
 		var atSeaAll = CWikiSeaAirLists.AtSea(r);
 		Console.WriteLine($"== divisions lost at sea: {atSeaAll.Count}, {drownedCounted.Count} in campaigns, {atSeaAll.Count(l => l.Engagement == 0)} tied to no engagement");
+		// Every listed campaign's address opening it, and no two of a war shown by one title (wiki.md, section 2).
+		var listed = Enumerable.Range(1, state.Wars.Count).SelectMany(r.AllCampaigns).ToList();
+		var astray = listed.Where(c => !ReferenceEquals(r.Campaign(c.Id), c)).ToList();
+		var alike = listed.GroupBy(c => (c.War, c.Display)).Where(g => g.Count() > 1).ToList();
+		Console.WriteLine($"== addresses: {listed.Count - astray.Count} of {listed.Count} listed campaigns open their own page"
+			+ string.Concat(astray.Select(c => $"; {c.Id} of war {c.War} opens {(r.Campaign(c.Id) is { } other ? $"war {other.War}'s" : "none")}")));
+		Console.WriteLine($"== titles: {alike.Count} shared within a war" + string.Concat(alike.Select(g => $"; war {g.Key.War} {CWindows1252.ToDisplay(g.Key.Display)} ({string.Join(", ", g.Select(c => c.Id))})")));
 	}
 
 	private static void Events(CWikiRecord r)

@@ -924,8 +924,12 @@ public sealed class CWikiRecord
 
 	private readonly Dictionary<int, List<CWikiCampaign>> _campaigns = new();
 
-	/// <summary>Each war's listed campaigns by each of their battles, and by their ids, for <see cref="CampaignOf"/> and <see cref="Campaign"/>.</summary>
-	private readonly Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById)> _campaignIndex = new();
+	/// <summary>
+	/// Each war's listed campaigns by each of their battles, and by their ids, for <see cref="CampaignOf"/> and
+	/// <see cref="Campaign"/>; and the ids of its campaigns too small to list, on land and at sea, each with the last hour
+	/// it may take a battle, for <see cref="MayYetBeListed"/>.
+	/// </summary>
+	private readonly Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById, Dictionary<int, long> Smaller)> _campaignIndex = new();
 
 	/// <summary>
 	/// A war's campaigns on land of ten battles or a quarter of its land battles, in the order they opened: its land battles
@@ -988,12 +992,20 @@ public sealed class CWikiRecord
 		var list = new List<CWikiCampaign>();
 		var byBattle = new Dictionary<int, CWikiCampaign>();
 		var byId = new Dictionary<int, CWikiCampaign>();
+		// The campaigns too small to list, each with the last hour it may take a battle: a year after it opened, else the hour
+		// its land's country surrendered, else the war's end.
+		var unlisted = new Dictionary<int, long>();
+		long warEnd = WarEndHour(war) is long end and >= 0 ? end : long.MaxValue;
+		foreach (CWikiCampaignGrouping.CGroup g in groups.Except(kept))
+		{
+			unlisted[CampaignId(war, g.Id)] = Math.Min(Math.Min(g.Opened + CWikiCampaignGrouping.YearHours, g.Closed), warEnd);
+		}
 		for (int i = 0; i < kept.Count; i++)
 		{
 			CWikiCampaignGrouping.CGroup g = kept[i];
 			var c = new CWikiCampaign
 			{
-				Id = g.Id, War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
+				Id = CampaignId(war, g.Id), War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
 				Battles = g.Battles, Land = g.Land, Continent = g.Continent, Invaded = names[i].Invaded, Surrendered = names[i].Surrendered,
 				SeaBattles = atSea.Joined.TryGetValue(g.Id, out var joined) ? joined : new List<int>(),
 			};
@@ -1005,6 +1017,10 @@ public sealed class CWikiRecord
 			}
 		}
 		var keptAtSea = atSea.AtSea.Where(g => CWikiSeaCampaignGrouping.Listed(g.Battles.Count, atSea.Unjoined)).ToList();
+		foreach (CWikiSeaCampaignGrouping.CSeaGroup g in atSea.AtSea.Except(keptAtSea))
+		{
+			unlisted[CampaignId(war, g.Id)] = Math.Min(g.Opened + CWikiCampaignGrouping.YearHours, warEnd);
+		}
 		CWikiSeaCampaignGrouping.CountRaids(this, war, keptAtSea);
 		var seaNames = CWikiSeaCampaignName.Of(this, war, keptAtSea);
 		var listAtSea = new List<CWikiCampaign>();
@@ -1013,7 +1029,7 @@ public sealed class CWikiRecord
 			CWikiSeaCampaignGrouping.CSeaGroup g = keptAtSea[i];
 			var c = new CWikiCampaign
 			{
-				Id = g.Id, War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = seaNames[i].Name, Display = seaNames[i].Display,
+				Id = CampaignId(war, g.Id), War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = seaNames[i].Name, Display = seaNames[i].Display,
 				Battles = g.Battles, AtSea = true, Raids = g.Raids, Sea = seaNames[i].Sea,
 			};
 			listAtSea.Add(c);
@@ -1025,9 +1041,32 @@ public sealed class CWikiRecord
 		}
 		_campaigns[war] = list;
 		_campaignsAtSea[war] = listAtSea;
-		_campaignIndex[war] = (byBattle, byId);
+		_campaignIndex[war] = (byBattle, byId, unlisted);
 		_smallerCampaigns[war] = smaller;
 		_smallerCampaignsAtSea[war] = atSea.AtSea.Count - keptAtSea.Count;
+	}
+
+	/// <summary>
+	/// A campaign's id, from the battle that opened it in a war's grouping: that battle's number where its first engagement
+	/// is of the war - every campaign's id until 9 December 2026 - else the number of the battle's first engagement of the
+	/// war. A battle can hold engagements of two wars and open a campaign in each, and its number opens the first
+	/// engagement's war's: the other's is told by its own engagement, a number no battle has and no other campaign takes.
+	/// </summary>
+	private int CampaignId(int war, int battle)
+	{
+		if (Eng(battle).War == war)
+		{
+			return battle;
+		}
+		int id = int.MaxValue;
+		foreach (int n in EngagementsOf(battle))
+		{
+			if (Eng(n).War == war && n < id)
+			{
+				id = n;
+			}
+		}
+		return id == int.MaxValue ? battle : id;
 	}
 
 	/// <summary>
@@ -1445,7 +1484,10 @@ public sealed class CWikiRecord
 		return _campaignIndex[war].ByBattle.GetValueOrDefault(battle);
 	}
 
-	/// <summary>A campaign by its id, in whichever war it was: null where none has it.</summary>
+	/// <summary>
+	/// A campaign by its id, in whichever war it was - the war of the engagement of that number, which a campaign's id always
+	/// is (<see cref="CampaignId"/>): null where no listed campaign has it.
+	/// </summary>
 	public CWikiCampaign? Campaign(int id)
 	{
 		if (!IsEngagement(id))
@@ -1459,6 +1501,22 @@ public sealed class CWikiRecord
 		}
 		Campaigns(war, out _);
 		return _campaignIndex[war].ById.GetValueOrDefault(id);
+	}
+
+	/// <summary>
+	/// Whether an id is that of a campaign too small to list now that may yet be listed: one of its war's, on land or at
+	/// sea, still able to take a battle as the record stands - opened no more than a year before, its land's country not
+	/// surrendered since, the war not over. A campaign that can take no more battles can never be listed again: a
+	/// war's battles only grow, and with them the quarter it falls short of.
+	/// </summary>
+	public bool MayYetBeListed(int id)
+	{
+		if (!IsEngagement(id) || Eng(id).War is not (> 0 and int war))
+		{
+			return false;
+		}
+		Campaigns(war, out _);
+		return _campaignIndex[war].Smaller.TryGetValue(id, out long until) && Now <= until;
 	}
 
 	/// <summary>

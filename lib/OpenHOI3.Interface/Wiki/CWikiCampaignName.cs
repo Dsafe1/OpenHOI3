@@ -16,7 +16,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// provinces, a battle a vote - "Polish campaign", where that is the country's own continent; on another, after the
 /// smallest region of the map holding three in five of its battles, "Federated Malaya campaign", else "British campaign in
 /// Asia". Two of one name are told apart by their years, "French campaign (1944–1945)"; two of the same years by the
-/// region of the province fought over most, then by that province.
+/// region of the province fought over most, then by that province, then by the day each opened.
 /// </summary>
 public static class CWikiCampaignName
 {
@@ -103,13 +103,25 @@ public static class CWikiCampaignName
 			told[i] = Apart(named[i].Name, years[i] + ", " + where);
 		}
 		shared = Shared();
+		var province = new string[told.Count];
 		for (int i = 0; i < told.Count; i++)
 		{
 			if (shared[i])
 			{
 				(string stateName, string region, _) = CWikiProvinceRegions.Of(r, places[i]);
 				string where = region.Length > 0 ? region : stateName.Length > 0 ? stateName : r.Province(places[i]);
-				told[i] = Apart(named[i].Name, years[i] + ", " + where + ", " + r.Province(places[i]));
+				province[i] = years[i] + ", " + where + ", " + r.Province(places[i]);
+				told[i] = Apart(named[i].Name, province[i]);
+			}
+		}
+		// Two still alike - the same land fought over in the same years, the same province most - by the day each opened, as
+		// two campaigns at sea are: "Polish campaign (1941, Western Poland, Plock, 26 Jun 1941)".
+		shared = Shared();
+		for (int i = 0; i < told.Count; i++)
+		{
+			if (shared[i])
+			{
+				told[i] = Apart(named[i].Name, province[i] + ", " + w.ShortDate(campaigns[i].Opened));
 			}
 		}
 		return named.Select((n, i) => (n.Name, told[i], n.Invaded, n.Surrendered)).ToList();

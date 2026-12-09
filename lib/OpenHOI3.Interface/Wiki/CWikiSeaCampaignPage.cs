@@ -141,12 +141,16 @@ public static class CWikiSeaCampaignPage
 			w.Runs("WIKI_CAMPAIGN_OPENED_AT_SEA", "It opened in $PLACE$ on $DATE$ with the $FIRST$.", ("PLACE", Join(Plain(SeaArticle(r, r.Eng(opening).Province)), Province(r, r.Eng(opening).Province))),
 				("DATE", Plain(w.Date(from))), ("FIRST", Battle(r, opening))),
 		};
-		var sunkIn = c.Battles.ToDictionary(b => b, b => ShipsSunk(r, b));
+		// Its battles' warships sunk in their engagements of its war, as its result counts them; a battle fought in two wars at
+		// once told as this war's part of it.
+		var sunkIn = c.Battles.ToDictionary(b => b, b => ShipsSunk(r, b, c.War));
 		int costliest = c.Battles.OrderByDescending(b => sunkIn[b]).ThenBy(b => b).First();
 		if (sunkIn[costliest] > 0 && c.Battles.Count > 1)
 		{
-			course.Add(w.Runs("WIKI_CAMPAIGN_COSTLIEST_AT_SEA", "Its costliest battle was the $B$, in which $N$.", ("B", Battle(r, costliest)),
-				("N", Plain(w.Counted(sunkIn[costliest], "WIKI_N_WARSHIPS_WERE_SUNK", "warship was sunk", "warships were sunk")))));
+			string sunkThere = w.Counted(sunkIn[costliest], "WIKI_N_WARSHIPS_WERE_SUNK", "warship was sunk", "warships were sunk");
+			course.Add(OfTwoWars(r, costliest)
+				? w.Runs("WIKI_CAMPAIGN_COSTLIEST_AT_SEA_OF_WAR", "Its costliest battle was the $B$, in which $N$ in the war's own fighting.", ("B", Battle(r, costliest)), ("N", Plain(sunkThere)))
+				: w.Runs("WIKI_CAMPAIGN_COSTLIEST_AT_SEA", "Its costliest battle was the $B$, in which $N$.", ("B", Battle(r, costliest)), ("N", Plain(sunkThere))));
 		}
 		int won1 = c.Battles.Count(b => SideWon(b) == 1), won2 = c.Battles.Count(b => SideWon(b) == 2);
 		if (won1 + won2 > 0)
@@ -161,7 +165,7 @@ public static class CWikiSeaCampaignPage
 
 		// Its battles, every one, in the order they began.
 		var battles = new CWikiSection(w.Text("WIKI_SECTION_BATTLES_AT_SEA", "Battles"));
-		battles.Blocks.Add(new CWikiBlock { Table = BattleTable(r, c.Battles, 25) });
+		battles.Blocks.Add(new CWikiBlock { Table = BattleTable(r, c.Battles, c.War, 25), Hint = TwoWarsHint(r, c.Battles) });
 		page.Sections.Add(battles);
 
 		// Each country's losses.
@@ -215,7 +219,10 @@ public static class CWikiSeaCampaignPage
 		}
 		if (o.Fought == 0)
 		{
-			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_NONE", "It ended inconclusively, with no warship sunk.");
+			// A warship of a country on neither side may have gone down in it all the same.
+			return o.Neither > 0
+				? w.Runs("WIKI_SEA_CAMPAIGN_ENDED_NONE_OF_SIDES", "It ended inconclusively, with no warship of either side sunk.")
+				: w.Runs("WIKI_SEA_CAMPAIGN_ENDED_NONE", "It ended inconclusively, with no warship sunk.");
 		}
 		return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_DRAWN", "It ended inconclusively, $A$ having lost $X$ and $B$ $Y$.",
 			("A", sides.Name(1)), ("X", Plain(w.Counted(o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships", none: true))),
@@ -231,7 +238,7 @@ public static class CWikiSeaCampaignPage
 	{
 		var lost = new Dictionary<string, long[]>();
 		long[] Of(string tag) => lost.TryGetValue(tag, out var l) ? l : lost[tag] = new long[Columns];
-		foreach (CWikiLoss division in CWikiCampaignResult.LostAtSea(r, c.Battles))
+		foreach (CWikiLoss division in CWikiCampaignResult.LostAtSea(r, c.War, c.Battles))
 		{
 			Of(division.Owner)[3]++;
 		}
@@ -265,15 +272,37 @@ public static class CWikiSeaCampaignPage
 		return lost;
 	}
 
-	/// <summary>The warships sunk in a battle, of either camp.</summary>
-	public static int ShipsSunk(CWikiRecord r, int battle)
+	/// <summary>
+	/// The warships sunk in a battle, of either camp, in its engagements of a war (<see cref="CWikiCampaignResult.Own"/>): a
+	/// campaign's count of it, which its result and its casualties add up.
+	/// </summary>
+	public static int ShipsSunk(CWikiRecord r, int battle, int war)
 	{
 		CPlaythroughTable sunk = r.T("ship_sunk");
-		return r.EngagementsOf(battle).Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n).Count);
+		return CWikiCampaignResult.Own(r, war, new[] { battle }).Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n).Count);
 	}
 
-	/// <summary>Battles at sea in a table: each its name, dates, victor and the warships sunk in it, in the order given; <paramref name="cap"/> rows drawn before "Show all".</summary>
-	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, int cap)
+	/// <summary>Whether a battle holds engagements of more than one war.</summary>
+	public static bool OfTwoWars(CWikiRecord r, int battle)
+	{
+		IReadOnlyList<int> list = r.EngagementsOf(battle);
+		int war = r.Eng(list[0]).War;
+		return list.Any(n => r.Eng(n).War != war);
+	}
+
+	/// <summary>
+	/// The note under a campaign's table of battles at sea where one of them was fought in two wars at once, its warships
+	/// sunk counted of the campaign's war alone; null where none was.
+	/// </summary>
+	public static string? TwoWarsHint(CWikiRecord r, IEnumerable<int> battles) => battles.Any(b => OfTwoWars(r, b))
+		? r.Words.Text("WIKI_NOTE_CAMPAIGN_BATTLES_TWO_WARS", "A battle fought in two wars at once counts the warships sunk in this war's fighting of it alone, as the campaign does.")
+		: null;
+
+	/// <summary>
+	/// Battles at sea of a war in a table: each its name, dates, victor and the warships sunk in its engagements of the war,
+	/// in the order given; <paramref name="cap"/> rows drawn before "Show all".
+	/// </summary>
+	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, int war, int cap)
 	{
 		CWikiWords w = r.Words;
 		var table = new CWikiTable { Cap = cap };
@@ -282,7 +311,7 @@ public static class CWikiSeaCampaignPage
 		foreach (int battle in battles)
 		{
 			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), CWikiBattlesPage.VictorCell(r, battle),
-				Plain(CWikiWords.Figure(ShipsSunk(r, battle))) }, false));
+				Plain(CWikiWords.Figure(ShipsSunk(r, battle, war))) }, false));
 		}
 		return table;
 	}

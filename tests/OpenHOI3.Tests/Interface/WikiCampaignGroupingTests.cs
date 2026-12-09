@@ -308,8 +308,34 @@ public class WikiCampaignGroupingTests
 		Assert.Null(state.Notes.Get("wiki://campaign/3"));
 		Assert.Equal("A list's note.", state.Notes.Get("wiki://battles/campaign-1")!.Text);
 		Assert.Equal("Still a campaign's.", state.Notes.Get("wiki://campaign/2")!.Text);
+		// The sideshow is a campaign still, too small to list but able to grow until a year after it opened: its note stays.
+		Assert.Equal("A sideshow's.", state.Notes.Get("wiki://campaign/11")!.Text);
+		Assert.Equal(0, CWikiFormerCampaigns.MoveNotes(new CWikiRecord(state, wiki.Words)));
+		// A year on it can take no battle, and can never be listed: its note goes where its address leads, its war's page.
+		state.SetClock(Day(371, 0));
+		Assert.Equal(1, CWikiFormerCampaigns.MoveNotes(new CWikiRecord(state, wiki.Words)));
 		Assert.Equal("A sideshow's.", state.Notes.Get("wiki://war/1")!.Text);
 		Assert.Equal(0, CWikiFormerCampaigns.MoveNotes(new CWikiRecord(state, wiki.Words)));
+	}
+
+	[Fact]
+	public void Two_campaigns_of_one_land_years_and_province_are_told_apart_by_the_day_each_opened()
+	{
+		var world = new CWorld();
+		// Warszawa fought over on days 1 to 3, and again on days 100 to 102, more than sixty days on: two campaigns of 1939
+		// whose province fought over most is Warszawa.
+		for (int day = 1; day <= 3; day++)
+		{
+			world.Battle(1, 2, day, "GER", "POL");
+		}
+		for (int day = 100; day <= 102; day++)
+		{
+			world.Battle(1, 2, day, "GER", "POL");
+		}
+		CGameState state = world.Read(120);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal(new[] { "Polish campaign (1939, Warszawa, Warszawa, 2 Jan 1939)", "Polish campaign (1939, Warszawa, Warszawa, 11 Apr 1939)" },
+			r.Campaigns(1, out _).Select(c => c.Display).ToArray());
 	}
 
 	[Fact]

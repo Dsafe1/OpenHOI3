@@ -10,7 +10,10 @@ namespace OpenHOI3.Interface.Wiki;
 /// them, and some in none listed. Its address opens the page of the campaign that holds that battle now
 /// (<see cref="CWikiRecord.CampaignAt"/>), else its war's (<see cref="WarOf"/>); and a note kept under it - the page's or
 /// its list of battles' - is moved to that page's, after any note of its own, as a siege's notes went to its pocket. An id
-/// that is a campaign's now is left as it is.
+/// that is a listed campaign's now is left as it is, and so is one of a campaign too small to list now that may yet be
+/// listed (<see cref="CWikiRecord.MayYetBeListed"/>): a campaign that falls under the quarter of its war's battles as
+/// another grows, and is listed again as it grows itself, keeps its notes throughout. Only a campaign that can take no
+/// more battles is never listed again, and its notes go where its address leads.
 /// </summary>
 public static class CWikiFormerCampaigns
 {
@@ -44,7 +47,7 @@ public static class CWikiFormerCampaigns
 			bool list = note.Page.StartsWith(List, StringComparison.OrdinalIgnoreCase);
 			string prefix = list ? List : note.Page.StartsWith(Page, StringComparison.OrdinalIgnoreCase) ? Page : "";
 			if (prefix.Length == 0 || !int.TryParse(note.Page[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int id)
-				|| r.Campaign(id) is not null)
+				|| r.Campaign(id) is not null || r.MayYetBeListed(id))
 			{
 				continue;
 			}
