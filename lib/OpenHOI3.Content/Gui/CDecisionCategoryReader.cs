@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using OpenHOI3.Content.Clausewitz;
-using OpenHOI3.Sim.Script;
 
-namespace OpenHOI3.Content.Script;
+namespace OpenHOI3.Content.Gui;
 
 /// <summary>
 /// Reads <c>interface/openhoi/decision_categories.txt</c>, the optional UI metadata file by which an enhanced game's
@@ -13,7 +11,8 @@ namespace OpenHOI3.Content.Script;
 /// the bottom (<see cref="CDecisionCategoryConfig"/>). Category assignment itself lives on each decision via
 /// <c>openhoi_category = &lt;id&gt;</c>. Placed under <c>interface/openhoi/</c> so neither the original nor either
 /// checksum (<see cref="Checksum.CFileChecksum"/>, <see cref="Checksum.CPlayChecksum"/>) counts it. A faithful game
-/// never reads it. What it may say:
+/// never reads it. It is read as every file of the kind is, a byte a character, so that an id is the same word here
+/// and in the decision's own file whatever the two were saved as. What it may say:
 /// <code>
 /// group_quiet_at_bottom = no
 /// fallback_category = misc
@@ -44,32 +43,24 @@ public static class CDecisionCategoryReader
 			return CDecisionCategoryConfig.Empty;
 		}
 		string path = directories.Resolve(FileName);
-		return File.Exists(path) ? Parse(ReadText(path), path, warn) : CDecisionCategoryConfig.Empty;
-	}
-
-	private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-	/// <summary>Reads a category file as UTF-8 when valid, falling back to Latin-1 for legacy-encoded mod files.</summary>
-	private static string ReadText(string path)
-	{
-		byte[] bytes = File.ReadAllBytes(path);
+		if (!File.Exists(path))
+		{
+			return CDecisionCategoryConfig.Empty;
+		}
 		try
 		{
-			return StrictUtf8.GetString(bytes);
+			return Parse(ClausewitzParser.ParseFile(path), path, warn);
 		}
-		catch (DecoderFallbackException)
+		catch (Exception e) when (e is IOException or FormatException)
 		{
-			return Encoding.Latin1.GetString(bytes);
+			warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
+			return CDecisionCategoryConfig.Empty;
 		}
 	}
 
-	/// <summary>The categories a file's text gives.</summary>
+	/// <summary>The categories a file's text gives. For tests, which have no folder.</summary>
 	public static CDecisionCategoryConfig Parse(string text, string source, Action<string> warn)
 	{
-		if (text.Length > 0 && text[0] == '\uFEFF')
-		{
-			text = text[1..];
-		}
 		return Parse(ClausewitzParser.Parse(text, source), source, warn);
 	}
 

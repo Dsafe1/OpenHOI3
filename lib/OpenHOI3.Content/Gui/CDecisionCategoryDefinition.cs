@@ -1,4 +1,4 @@
-namespace OpenHOI3.Sim.Script;
+namespace OpenHOI3.Content.Gui;
 
 /// <summary>
 /// One category's display settings in an enhanced game's decision list, as a mod's

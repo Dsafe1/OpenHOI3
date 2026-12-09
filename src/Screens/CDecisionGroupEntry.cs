@@ -11,6 +11,8 @@ public sealed class CDecisionGroupEntry
 	private CDecisionGroupEntry(CGuiWindow window, CGuiContext context, CDecisionGroup group, bool collapsed,
 		bool allowAlert, float? rowHeight)
 	{
+		// A list's rows are all the first's height apart (CGuiListBox.ShowFrom), and a header is often the first: it is
+		// made as high as a decision's row, whatever height its own declaration gives it (events.md, section 12).
 		if (rowHeight is > 0f and var height && !Mathf.IsEqualApprox(window.Size.Y, height))
 		{
 			window.Size = new Vector2(window.Size.X, height);

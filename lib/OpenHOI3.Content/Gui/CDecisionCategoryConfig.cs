@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using OpenHOI3.Sim.Script;
 
-namespace OpenHOI3.Sim.Script;
+namespace OpenHOI3.Content.Gui;
 
 /// <summary>
 /// How an enhanced game's decision list is folded into categories: the categories a mod declares, in their order,
 /// whether the decisions the player has quietened sink to a group of their own at the bottom, and the category of a
-/// decision nothing else places. A faithful game has <see cref="Empty"/>, and its list is not folded at all. Interface
-/// only: no rule of the simulation reads it.
+/// decision nothing else places. A faithful game has <see cref="Empty"/>, and its list is not folded at all. It is
+/// interface alone, held with the interface's types (<see cref="CGuiTypes.DecisionCategories"/>) as the built-in
+/// styles' file is, and no part of a game: nothing of the simulation holds or reads it.
 /// </summary>
 public sealed class CDecisionCategoryConfig
 {

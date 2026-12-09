@@ -52,6 +52,12 @@ public sealed partial class CDiplomacyView : CCountryView
 	private readonly HashSet<string> _offeredQuiet = new(StringComparer.Ordinal);
 	private CCountryTag? _decisionsPlayer;
 	private long _decisionsExecuted = long.MinValue;
+
+	/// <summary>
+	/// How long, at the least, a tick asked of a game this one follows stands before it is given up for what the game
+	/// has (<see cref="EffectiveQuiet"/>): there the order comes back from the host among everybody's, and nothing says
+	/// which of the orders run since was it.
+	/// </summary>
 	private const long RemoteQuietExpiryMs = 2000;
 
 	/// <summary>The decisions the list was last made from, each taken or not as it then was.</summary>
@@ -423,11 +429,17 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				_decisionsExecuted = Simulation.Executed;
 			}
-			bool checkOffer = again || (grouped && commandsRan);
-			bool quietChanged = grouped && !CDecisionGrouping.SameQuietState(_offered, _offeredQuiet, EffectiveQuiet());
-			if ((checkOffer && !CDecisions.SameOffer(_offered, CDecisions.Offered(State, Player.Tag))) || quietChanged)
+			// A folded list asks as soon as an order has run as well - a decision taken while the clock stands changes its
+			// group's counts - but only with that fix: without it the list is the one the screen opened with, as the
+			// original's, whatever is folded or ticked in it.
+			bool checkOffer = again || (grouped && commandsRan && State.Rules.Has(Sim.Rules.EFix.FreshScreens));
+			if (checkOffer && !CDecisions.SameOffer(_offered, CDecisions.Offered(State, Player.Tag)))
 			{
 				FillDecisions(keepScroll: grouped);
+			}
+			else if (grouped && !CDecisionGrouping.SameQuietState(_offered, _offeredQuiet, EffectiveQuiet()))
+			{
+				FillDecisions(keepScroll: true, keepOffer: true);
 			}
 		}
 		foreach (CDecisionEntry row in _decisions)
@@ -859,8 +871,15 @@ public sealed partial class CDiplomacyView : CCountryView
 		_relationList.Relayout();
 	}
 
-	/// <summary>The decision list, made when the screen opens or the decisions or their groups have changed.</summary>
-	private void FillDecisions(bool keepScroll = false)
+	/// <summary>
+	/// The decision list, made when the screen opens or the decisions or their groups have changed.
+	/// </summary>
+	/// <param name="keepOffer">
+	/// The list made of the decisions it was last made of, where only its folding or its ticks have changed: the offer is
+	/// asked again by <see cref="Refresh"/> alone, so that folding a group brings no decision in or out where the fix
+	/// <c>fresh_screens</c> is off, and asks nothing twice where it is on.
+	/// </param>
+	private void FillDecisions(bool keepScroll = false, bool keepOffer = false)
 	{
 		_decisions.Clear();
 		_decisionGroups.Clear();
@@ -869,8 +888,13 @@ public sealed partial class CDiplomacyView : CCountryView
 			_collapsedGroups.Clear();
 			_askedQuiet.Clear();
 			_decisionsPlayer = Player.Tag;
+			keepOffer = false;
 		}
-		_decisionsExecuted = Simulation.Executed;
+		if (!keepOffer)
+		{
+			// The orders run so far are those this offer has seen; a list made of the old offer has seen no more of them.
+			_decisionsExecuted = Simulation.Executed;
+		}
 		if (_decisionList is not { } list)
 		{
 			return;
@@ -883,19 +907,23 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			list.Clear();
 		}
-		_offered = CDecisions.Offered(State, Player.Tag);
+		if (!keepOffer)
+		{
+			_offered = CDecisions.Offered(State, Player.Tag);
+		}
 		if (!DecisionGroupingEnabled)
 		{
 			AddDecisionRows(list, _offered);
 			return;
 		}
 
-		HashSet<string> effectiveQuiet = EffectiveQuiet();
+		IReadOnlySet<string> effectiveQuiet = EffectiveQuiet();
 		_offeredQuiet.Clear();
 		_offeredQuiet.UnionWith(effectiveQuiet);
 		bool allowAlert = Context.Types.FindWindow(CDecisionAlertText.WindowName) is not null;
+		// A list's rows are all its first row's height apart (CGuiListBox), so a header is made as high as a decision's row.
 		float? rowHeight = Context.Types.FindWindow(CDecisionEntry.WindowName)?.Size.Y;
-		foreach (CDecisionGroup group in CDecisionGrouping.Build(State.DecisionCategories, _offered, effectiveQuiet))
+		foreach (CDecisionGroup group in CDecisionGrouping.Build(Context.Types.DecisionCategories, _offered, effectiveQuiet))
 		{
 			var key = (group.IsQuietGroup, group.Id);
 			bool collapsed = _collapsedGroups.TryGetValue(key, out bool saved) ? saved : group.DefaultCollapsed;
@@ -906,7 +934,7 @@ public sealed partial class CDiplomacyView : CCountryView
 				header.TogglePressed += entry =>
 				{
 					_collapsedGroups[(entry.Group.IsQuietGroup, entry.Group.Id)] = !entry.IsCollapsed;
-					FillDecisions(keepScroll: true);
+					FillDecisions(keepScroll: true, keepOffer: true);
 				};
 				header.AlertPressed += SetGroupDecisionAlert;
 				_decisionGroups.Add(header);
@@ -917,29 +945,53 @@ public sealed partial class CDiplomacyView : CCountryView
 				AddDecisionRows(list, group.Items);
 			}
 		}
+		if (keepOffer)
+		{
+			// Rows made of an offer asked earlier grey at once where their decision may no longer be taken, as the rows they
+			// stand for had.
+			foreach (CDecisionEntry row in _decisions)
+			{
+				row.Refresh();
+			}
+		}
 	}
 
-	private HashSet<string> EffectiveQuiet()
+	/// <summary>
+	/// The decisions left out of the alert as the list shows them: the country's, with what was just asked of them and
+	/// the game has not yet taken up laid over. What was asked stands until the game has it. It is given up for what the
+	/// game has where the game is seen not to take it up: in a game of this machine's own once an order has run since -
+	/// the queue is drained whole, so the order asked was among them - and in a game that follows another's once orders
+	/// have run since and <see cref="RemoteQuietExpiryMs"/> is over, which is the best that can be known there: a fellow
+	/// player's order for the same decision may run after this one's in one batch, and the game is then never seen as
+	/// asked. While nothing comes from the host at all the asked state stands, and does not flip back and forth.
+	/// With nothing asked it is the country's own set, and nothing is made.
+	/// </summary>
+	private IReadOnlySet<string> EffectiveQuiet()
 	{
 		IReadOnlySet<string> actual = Player.QuietDecisions;
-		if (_askedQuiet.Count > 0)
+		if (_askedQuiet.Count == 0)
 		{
-			long nowMs = System.Environment.TickCount64;
-			bool local = Simulation.ToHost is null;
-			var settled = new List<string>();
-			foreach (KeyValuePair<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> pair in _askedQuiet)
+			return actual;
+		}
+		long nowMs = System.Environment.TickCount64;
+		bool local = Simulation.ToHost is null;
+		var settled = new List<string>();
+		foreach (KeyValuePair<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> pair in _askedQuiet)
+		{
+			bool ordersRan = Simulation.Executed > pair.Value.ExecutedAtPost;
+			if (actual.Contains(pair.Key) == pair.Value.Quiet
+				|| (ordersRan && (local || nowMs - pair.Value.PostedAtMs >= RemoteQuietExpiryMs)))
 			{
-				if (actual.Contains(pair.Key) == pair.Value.Quiet
-					|| (local && Simulation.Executed > pair.Value.ExecutedAtPost)
-					|| (!local && nowMs - pair.Value.PostedAtMs >= RemoteQuietExpiryMs))
-				{
-					settled.Add(pair.Key);
-				}
+				settled.Add(pair.Key);
 			}
-			foreach (string name in settled)
-			{
-				_askedQuiet.Remove(name);
-			}
+		}
+		foreach (string name in settled)
+		{
+			_askedQuiet.Remove(name);
+		}
+		if (_askedQuiet.Count == 0)
+		{
+			return actual;
 		}
 		var effective = new HashSet<string>(actual, StringComparer.Ordinal);
 		foreach (KeyValuePair<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> pair in _askedQuiet)
@@ -1002,7 +1054,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				_askedQuiet[name] = (quiet, executedAtPost, nowMs);
 			}
-			FillDecisions(keepScroll: true);
+			FillDecisions(keepScroll: true, keepOffer: true);
 		}
 	}
 
@@ -1030,7 +1082,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			_askedQuiet[name] = (quiet, executedAtPost, nowMs);
 		}
-		FillDecisions(keepScroll: true);
+		FillDecisions(keepScroll: true, keepOffer: true);
 	}
 
 	private sealed class CGroupKeyComparer : IEqualityComparer<(bool IsQuietGroup, string Id)>

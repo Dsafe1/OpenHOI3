@@ -142,6 +142,15 @@ Begun 2026-11-21; as of 2026-11-27.
   that day). Per country, by an order, in the save; with Ctrl every decision the list shows. The tick is a window
   of the mod's `interface/openhoi` folder, so the original's row is untouched (`mechanics/events.md`, section 12;
   `savegame.md`, section 24). Nothing like it is in the original or in BiceLib.
+- ✅ **The decision list is folded into groups a mod declares** (2026-12-08, a contribution on the project's issue
+  13; amended in its review, 2026-12-09). A decision names its category in its own block, `openhoi_category = id` -
+  one value, which the original steps over - and a header of the mod's `interface/openhoi` folder,
+  `openhoi_decision_group`, stands above each group: it folds the group, counts what may be taken in it, lights where
+  one may that the alert counts, and ticks the whole group in or out of the alert by the tick's own order. The mod's
+  `interface/openhoi/decision_categories.txt` orders the groups and says which start folded. With no header declared
+  the list is the flat one. It is interface alone: what is folded is the machine's and kept nowhere, and nothing of
+  it is in a game, a save or a checksum but the key in the decisions' own files (`mechanics/events.md`, section 12).
+  Nothing like it is in the original.
 - ✅ **A fix is switched in a running game by an order** (`CSetFixCommand`, 2026-11-27, asked for that day: a page
   "in which we can enable/disable each patch individually"). The game's rules change, and with them the save's
   line and the hash's last part. **It is the host's alone** between machines - "Host only." - an `IHostOrder`,

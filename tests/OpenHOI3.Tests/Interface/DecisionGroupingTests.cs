@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Content.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim.Script;
@@ -144,7 +145,11 @@ public class DecisionGroupingTests
 		Assert.Equal("Mixed", CDecisionGroupText.CategoryTitle(localise, "Mixed_Case"));
 		Assert.Equal("Quiet File", CDecisionGroupText.CategoryTitle(localise, "quiet", isQuietGroup: false));
 		Assert.Equal("Hidden", CDecisionGroupText.CategoryTitle(localise, CDecisionGroupText.QuietCategoryId));
-		Assert.Equal("quiet", CDecisionGroupText.CategoryTitle(Unlocalised, CDecisionGroupText.QuietCategoryId));
+		// The quietened group has no word of the mod's but its key's: with none it shows the key, as any missing text.
+		Assert.Equal(CDecisionGroupText.QuietCategoryKey,
+			CDecisionGroupText.CategoryTitle(Unlocalised, CDecisionGroupText.QuietCategoryId));
+		Assert.Equal(CDecisionGroupText.QuietCategoryKey,
+			CDecisionGroupText.CategoryTitle(_ => "", CDecisionGroupText.QuietCategoryId));
 		Assert.Equal("war plans of 1939", CDecisionGroupText.CategoryTitle(Unlocalised, "_war__plans-of--1939_"));
 		Assert.Equal("economy", CDecisionGroupText.CategoryTitle(_ => "", "economy"));
 	}
@@ -166,14 +171,15 @@ public class DecisionGroupingTests
 		Assert.Equal("[+] economy (1/2)", CDecisionGroupText.HeaderLabel(Unlocalised, groups[0], collapsed: true));
 		Assert.Equal("[-] economy", CDecisionGroupText.TitleLabel(Unlocalised, groups[0], collapsed: false));
 		Assert.Equal("(1/2)", CDecisionGroupText.CountLabel(groups[0]));
-		Assert.Equal("[+] quiet (2)", CDecisionGroupText.HeaderLabel(Unlocalised, groups[1], collapsed: true));
-		Assert.Equal("[+] quiet", CDecisionGroupText.TitleLabel(Unlocalised, groups[1], collapsed: true));
+		Func<string, string> quietNamed = key => key == CDecisionGroupText.QuietCategoryKey ? "Left out" : key;
+		Assert.Equal("[+] Left out (2)", CDecisionGroupText.HeaderLabel(quietNamed, groups[1], collapsed: true));
+		Assert.Equal("[+] Left out", CDecisionGroupText.TitleLabel(quietNamed, groups[1], collapsed: true));
 		Assert.Equal("(2)", CDecisionGroupText.CountLabel(groups[1]));
 
 		CTooltip toggle = CDecisionGroupText.ToggleTooltip(Unlocalised, groups[0], collapsed: false);
 		Assert.Equal("economy (1/2)", toggle.Text);
 		Assert.Equal("", toggle.Delayed);
-		Assert.Equal("quiet (2)", CDecisionGroupText.ToggleTooltip(Unlocalised, groups[1], collapsed: true).Text);
+		Assert.Equal("Left out (2)", CDecisionGroupText.ToggleTooltip(quietNamed, groups[1], collapsed: true).Text);
 	}
 
 	[Fact]
@@ -192,7 +198,8 @@ public class DecisionGroupingTests
 		Assert.False(groups[0].IsQuietGroup);
 		Assert.True(groups[1].IsQuietGroup);
 		Assert.Equal("[-] quiet (1/1)", CDecisionGroupText.HeaderLabel(Unlocalised, groups[0], collapsed: false));
-		Assert.Equal("[+] quiet (1)", CDecisionGroupText.HeaderLabel(Unlocalised, groups[1], collapsed: true));
+		Assert.Equal($"[+] {CDecisionGroupText.QuietCategoryKey} (1)",
+			CDecisionGroupText.HeaderLabel(Unlocalised, groups[1], collapsed: true));
 	}
 
 	[Fact]

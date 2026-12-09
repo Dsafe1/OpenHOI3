@@ -57,13 +57,15 @@ public static class CDecisionGroupText
 
 	/// <summary>
 	/// A category's name: its key in the localisation - the id in capitals, then as written - or, where neither is
-	/// localised, the id with its underscores and dashes as spaces.
+	/// localised, the id with its underscores and dashes as spaces, which is the mod's own word. The group of quietened
+	/// decisions has no word of the mod's but its key's text, <see cref="QuietCategoryKey"/>, and where that is missing
+	/// it shows the key as any missing text does: the engine words nothing.
 	/// </summary>
 	public static string CategoryTitle(Func<string, string> localise, string categoryId, bool? isQuietGroup = null)
 	{
 		if (isQuietGroup ?? categoryId == QuietCategoryId)
 		{
-			return Localised(localise, QuietCategoryKey) ?? Prettify(QuietCategoryId);
+			return Localised(localise, QuietCategoryKey) ?? QuietCategoryKey;
 		}
 		string upper = CategoryKeyPrefix + categoryId.ToUpperInvariant();
 		string asWritten = CategoryKeyPrefix + categoryId;
