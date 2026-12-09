@@ -15,10 +15,11 @@ public static class CScriptLoader
 	public static CScriptProblems Load(CDirectorySettings directories, CGameState state, Action<string> warn)
 	{
 		var context = new CScriptContext(CScriptNamesReader.Read(directories, state, warn));
+		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
 		state.CasusBelliTypes = CCasusBelliTypeReader.Read(directories, context);
 		History.CWarReader.ReadGoals(directories, state);
 		state.Events = CEventReader.ReadAll(directories, context);
-		state.Decisions = CDecisionReader.ReadAll(directories, context);
+		state.Decisions = CDecisionReader.ReadAll(directories, context, enhanced);
 		state.OnActions = COnActionReader.Read(directories, context, state.Events);
 		state.VictoryConditions = CFactionAimsReader.Read(directories, state, context);
 		CLawAllowReader.Read(directories, state, context);
@@ -33,7 +34,7 @@ public static class CScriptLoader
 			factions.Add(group.Faction);
 		}
 		state.TriggeredModifiers.AddRange(CTriggeredModifierReader.Read(directories, context,
-			new Sim.Modifiers.CModifierKeys(factions, Rules.CRulesReader.IsEnhanced(directories))));
+			new Sim.Modifiers.CModifierKeys(factions, enhanced)));
 		CheckAcrossFiles(state.Events, state.Decisions, context);
 		return context.Problems;
 	}

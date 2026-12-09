@@ -333,6 +333,114 @@ copy, as Germany with `--screen=diplomacy` and `--click`: the ticks in every row
 a click with its tooltip's two halves, and all fourteen rows shown unticked by a Ctrl+click on another. **Not
 looked at**: the alert's icon going out on screen, and two machines playing one country.
 
+**An enhanced game's decision list folded into groups** (2026-12-08, a contribution on the project's issue 13:
+with dozens of decisions offered in one narrow list, a list read by topic, a part of it folded away, and a whole
+group ticked in or out of the alert at once; amended in its review, 2026-12-09). `CDecisionGrouping`,
+`CDecisionGroup`, `CDecisionGroupText`, `CDecisionGroupEntry`; `CDecisionCategoryConfig`, `CDecisionCategoryReader`.
+
+**A mod turns it on by declaring the header**, a window `openhoi_decision_group` in its `interface/openhoi`
+folder - never in `country_diplomacy.gui`, which the original reads too. With none, and in a faithful game, the
+list is the flat one above. The screen puts one header above each group, as a row of the list:
+
+| element | kind | what it is |
+| --- | --- | --- |
+| `toggle` | button | folds and unfolds the group; with no `name` it carries the header's text itself. A header with no `toggle` is never folded |
+| `name` | text | `[-] Title (2/5)`, `[+]` while folded - or the title alone where `count` is declared |
+| `count` | text, optional | `(2/5)`, how many of the group's decisions may be taken of how many it has, apart from the title so that a long title is cut (`fixedsize = yes`) and the count is not; `(3)` for the quietened group |
+| `alert` | button, optional | the whole group's tick; hidden where the mod declares no `openhoi_decision_alert` |
+| `toggle_available`, `name_available`, `count_available` | optional | shown in place of the three above while the group holds a decision that may be taken and that the alert counts (`CDecisionGroup.HasActiveAvailable`) - how a folded group says that it is worth opening |
+| `available_icon` | icon or button, optional | shown only then; a button folds as `toggle` does |
+
+    guiTypes = {
+        windowType = {
+            name = "openhoi_decision_group"
+            backGround = ""
+            position = { x = 0 y = 0 }
+            size = { x = 300 y = 20 }
+            moveable = 0
+            dontRender = ""
+            horizontalBorder = ""
+            verticalBorder = ""
+            fullScreen = no
+
+            guiButtonType = { name = "toggle" position = { x = 0 y = -8 } built_in = { style = field size = { x = 300 y = 18 } } buttonText = "" buttonFont = "Arial12_bold_black" }
+            instantTextBoxType = { name = "name" position = { x = 4 y = -5 } font = "Arial12_black" borderSize = { x = 0 y = 0 } maxWidth = 240 maxHeight = 20 text = "" orientation = "UPPER_LEFT" format = left fixedsize = yes }
+            instantTextBoxType = { name = "count" position = { x = 248 y = -5 } font = "Arial12_black" borderSize = { x = 0 y = 0 } maxWidth = 48 maxHeight = 20 text = "" orientation = "UPPER_LEFT" format = right fixedsize = yes }
+            guiButtonType = { name = "alert" position = { x = 305 y = -8 } built_in = { style = field size = { x = 18 y = 18 } } buttonText = "" buttonFont = "Arial12_bold_black" }
+        }
+    }
+
+**A header is made as high as a decision's row**, `diplomatic_decision_entry`'s declared height, whatever height
+its own declaration gives it: a list's rows all stand the first row's height apart (`interface.md`, section 2), and
+a header is often the first.
+
+**A decision names its group in its own block**, `openhoi_category = <id>` - one value, read in an enhanced game
+alone. The original steps over a `key = value` it does not know in a decision; it does not step over a block, so a
+block is reported here and gives no group. A faithful game reports the key as any it does not know. A decision that
+names none falls in the mod's `fallback_category`, and where the mod gives none in the group of its file's name
+without the extension. So a mod that declares the header and nothing else has its list folded by file.
+
+**The mod's `interface/openhoi/decision_categories.txt` orders the groups** - optional, read in an enhanced game
+alone, as every such file a byte a character, so an id is the same word here and in the decisions' files however
+both were saved:
+
+    group_quiet_at_bottom = no
+    fallback_category = misc
+    category = { id = economy }
+    category = { id = war collapsed = yes }
+
+The declared groups come first, in the file's order, then the rest by id; a group with no decision offered is left
+out; within a group the list's own order stands (above: those that may be taken first). `collapsed = yes`
+starts a group folded. An id is matched without regard to case; a category declared twice is one, at the place of
+the first; anything else in the file is reported and ignored. With `group_quiet_at_bottom = yes` the decisions the
+player has unticked leave their groups for one group at the bottom, folded at first. **The file is interface and
+no part of a game**: it is held with the interface's types (`CGuiTypes.DecisionCategories`), as the built-in
+styles' file is, and neither checksum counts it - two machines may have other groups for the same game. The key
+in a decision's block is in `decisions/`, which the checksums do count, as any change to a decision.
+
+**Folding** is the machine's own and is kept nowhere: not in the save, not sent, forgotten with the session and
+when the country played is another. The list stays scrolled where it was. A fold makes the list of the decisions it was last made of - it asks nothing.
+
+**A group's tick** shows an X where every decision of the group counts for the alert, a dash where some do and
+nothing where none does. A click unticks the whole group, or ticks it where none counted; with Ctrl, every decision
+offered, those of folded groups too - in a grouped list a row's tick with Ctrl does the same. It is the row
+tick's own order, one `CQuietDecisionsCommand` naming the decisions offered now: a decision that comes into the
+group later counts. So nothing new is in a game, a save or a recording.
+
+**What was asked shows at once, and stands until the game has it.** It is given up for what the game has once an
+order has run since - the queue is drained whole, so the order asked was among them. In a game that follows a
+host's the order comes back among everybody's and nothing says which was it: there it is given up once orders have
+run since **and two seconds are over**, so that a fellow player's order for the same decision, run after this one
+in one batch, does not leave the tick standing against the game for good. While nothing comes from the host the
+asked state stands.
+
+**When the list is made again.** With the fix `fresh_screens` a grouped list asks what is offered not only each
+hour but as soon as an order has run, so a decision taken while the clock stands leaves its group and the counts
+follow at once. **Without the fix the list is the one the screen opened with**, as the original's: a row only ever
+greys, and a group's count and its light are those of the list as it was made, a greyed row beside them or not.
+
+**The words are the mod's.** A group's title is `OPENHOI_DECISION_CAT_<ID>`, the id in capitals and then as
+written; with neither, the id itself with its underscores and dashes as spaces. The quietened group's is
+`OPENHOI_DECISION_GROUP_QUIET`, and with no text the key shows, as any missing text. The group tick's tooltip is
+`OPENHOI_DECISION_GROUP_ALERT_ON`, `_MIXED` or `_OFF`, `$COUNT$` in it the group's number of decisions, with
+`OPENHOI_DECISION_GROUP_ALERT_HINT` under the dashes - none where the first is missing; the fold button's is the
+title and count, with `OPENHOI_DECISION_GROUP_TOGGLE_HINT` under the dashes. The engine's own are the marks alone:
+`[+]`, `[-]`, the counts in brackets, and the tick's X and dash.
+
+*Checked*: `DecisionCategoryReaderTests` and `DecisionGroupingTests`; and on 2026-12-09 in the client on BlackICE
+with a scratch mod over it that declared the header - nothing of it is in BlackICE yet - as Germany with
+`--screen=diplomacy` and `--click`. With no header the flat list as before, all its rows unticked by a Ctrl+click.
+With it: the list folded by file; a group folded, and one folded twelve lines down with the list staying where it
+was; a group unticked, one of its rows ticked again and the header's dash; everything unticked by a Ctrl+click on a
+header; the highlighted header and icon of the one group with a decision to take. With a categories file and two
+tagged decision files: the declared order, a group folded from the start, ids matched without case, the
+localised titles, a row unticked gone to the bottom group, that group's key shown where it has no text, and
+`fallback_category` gathering every untagged decision. The one decision that may be taken, taken with the clock
+stopped: with `fresh_screens` the list made again at once and its counts with it; without it (a scratch
+`without = { fresh_screens }`) the row greyed, the count standing, and a fold after it bringing nothing in or out.
+**Not looked at**: two machines playing one country - the two seconds are reasoned, not seen - and a header whose
+`toggle` carries the text.
+
 ## 13. The decisions a history has taken
 
 `confirmed` (`reversing/findings/FINDINGS-startshares.md`, section 4, which gathers the record's reading of the original's

@@ -46,6 +46,19 @@ public sealed partial class CDiplomacyView : CCountryView
 	};
 
 	private readonly List<CDecisionEntry> _decisions = new();
+	private readonly List<CDecisionGroupEntry> _decisionGroups = new();
+	private readonly Dictionary<(bool IsQuietGroup, string Id), bool> _collapsedGroups = new(CGroupKeyComparer.Instance);
+	private readonly Dictionary<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> _askedQuiet = new(StringComparer.Ordinal);
+	private readonly HashSet<string> _offeredQuiet = new(StringComparer.Ordinal);
+	private CCountryTag? _decisionsPlayer;
+	private long _decisionsExecuted = long.MinValue;
+
+	/// <summary>
+	/// How long, at the least, a tick asked of a game this one follows stands before it is given up for what the game
+	/// has (<see cref="EffectiveQuiet"/>): there the order comes back from the host among everybody's, and nothing says
+	/// which of the orders run since was it.
+	/// </summary>
+	private const long RemoteQuietExpiryMs = 2000;
 
 	/// <summary>The decisions the list was last made from, each taken or not as it then was.</summary>
 	private List<(CDecision Decision, bool MayTake)> _offered = new();
@@ -113,6 +126,8 @@ public sealed partial class CDiplomacyView : CCountryView
 	public Func<int>? SelectedProvince { get; set; }
 
 	private CGameState State => Simulation.State;
+	private bool DecisionGroupingEnabled => State.Rules.Enhanced
+		&& Context.Types.FindWindow(CDecisionGroupText.WindowName) is not null;
 
 	private string Localise(string key) => Context.Localisation.Localise(key);
 
@@ -402,9 +417,30 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		// An enhanced game's fix fresh_screens: each hour the list is made again where the decisions offered are others,
 		// or one may now be taken that might not - the original's rows only ever grey, until the screen is opened again.
-		if (again && !CDecisions.SameOffer(_offered, CDecisions.Offered(Simulation.State, Player.Tag)))
+		bool grouped = DecisionGroupingEnabled;
+		if (grouped && _decisionsPlayer != Player.Tag)
 		{
 			FillDecisions();
+		}
+		else
+		{
+			bool commandsRan = Simulation.Executed != _decisionsExecuted;
+			if (commandsRan)
+			{
+				_decisionsExecuted = Simulation.Executed;
+			}
+			// A folded list asks as soon as an order has run as well - a decision taken while the clock stands changes its
+			// group's counts - but only with that fix: without it the list is the one the screen opened with, as the
+			// original's, whatever is folded or ticked in it.
+			bool checkOffer = again || (grouped && commandsRan && State.Rules.Has(Sim.Rules.EFix.FreshScreens));
+			if (checkOffer && !CDecisions.SameOffer(_offered, CDecisions.Offered(State, Player.Tag)))
+			{
+				FillDecisions(keepScroll: grouped);
+			}
+			else if (grouped && !CDecisionGrouping.SameQuietState(_offered, _offeredQuiet, EffectiveQuiet()))
+			{
+				FillDecisions(keepScroll: true, keepOffer: true);
+			}
 		}
 		foreach (CDecisionEntry row in _decisions)
 		{
@@ -415,6 +451,7 @@ public sealed partial class CDiplomacyView : CCountryView
 	protected override void Closing()
 	{
 		base.Closing();
+		_askedQuiet.Clear();
 		_request?.Invoke();
 	}
 
@@ -834,42 +871,233 @@ public sealed partial class CDiplomacyView : CCountryView
 		_relationList.Relayout();
 	}
 
-	/// <summary>The decision list, made again each time the screen is opened (<c>events.md</c>, section 12).</summary>
-	private void FillDecisions()
+	/// <summary>
+	/// The decision list, made when the screen opens or the decisions or their groups have changed.
+	/// </summary>
+	/// <param name="keepOffer">
+	/// The list made of the decisions it was last made of, where only its folding or its ticks have changed: the offer is
+	/// asked again by <see cref="Refresh"/> alone, so that folding a group brings no decision in or out where the fix
+	/// <c>fresh_screens</c> is off, and asks nothing twice where it is on.
+	/// </param>
+	private void FillDecisions(bool keepScroll = false, bool keepOffer = false)
 	{
 		_decisions.Clear();
-		if (_decisionList is null)
+		_decisionGroups.Clear();
+		if (_decisionsPlayer != Player.Tag)
+		{
+			_collapsedGroups.Clear();
+			_askedQuiet.Clear();
+			_decisionsPlayer = Player.Tag;
+			keepOffer = false;
+		}
+		if (!keepOffer)
+		{
+			// The orders run so far are those this offer has seen; a list made of the old offer has seen no more of them.
+			_decisionsExecuted = Simulation.Executed;
+		}
+		if (_decisionList is not { } list)
 		{
 			return;
 		}
-		_decisionList.Clear();
-		_offered = CDecisions.Offered(Simulation.State, Player.Tag);
-		foreach ((CDecision decision, bool mayTake) in _offered)
+		if (keepScroll)
 		{
-			if (CDecisionEntry.Create(Context, Simulation, decision, Player.Tag, mayTake) is { } row)
+			list.ClearKeepingPlace();
+		}
+		else
+		{
+			list.Clear();
+		}
+		if (!keepOffer)
+		{
+			_offered = CDecisions.Offered(State, Player.Tag);
+		}
+		if (!DecisionGroupingEnabled)
+		{
+			AddDecisionRows(list, _offered);
+			return;
+		}
+
+		IReadOnlySet<string> effectiveQuiet = EffectiveQuiet();
+		_offeredQuiet.Clear();
+		_offeredQuiet.UnionWith(effectiveQuiet);
+		bool allowAlert = Context.Types.FindWindow(CDecisionAlertText.WindowName) is not null;
+		// A list's rows are all its first row's height apart (CGuiListBox), so a header is made as high as a decision's row.
+		float? rowHeight = Context.Types.FindWindow(CDecisionEntry.WindowName)?.Size.Y;
+		foreach (CDecisionGroup group in CDecisionGrouping.Build(Context.Types.DecisionCategories, _offered, effectiveQuiet))
+		{
+			var key = (group.IsQuietGroup, group.Id);
+			bool collapsed = _collapsedGroups.TryGetValue(key, out bool saved) ? saved : group.DefaultCollapsed;
+			bool showRows = !collapsed;
+			if (CDecisionGroupEntry.Create(Context, group, collapsed, allowAlert, rowHeight) is { } header)
 			{
-				row.AlertPressed += SetDecisionAlert;
-				_decisions.Add(row);
-				_decisionList.Add(row.Window);
+				showRows = !header.IsCollapsed;
+				header.TogglePressed += entry =>
+				{
+					_collapsedGroups[(entry.Group.IsQuietGroup, entry.Group.Id)] = !entry.IsCollapsed;
+					FillDecisions(keepScroll: true, keepOffer: true);
+				};
+				header.AlertPressed += SetGroupDecisionAlert;
+				_decisionGroups.Add(header);
+				list.Add(header.Window);
+			}
+			if (showRows)
+			{
+				AddDecisionRows(list, group.Items);
+			}
+		}
+		if (keepOffer)
+		{
+			// Rows made of an offer asked earlier grey at once where their decision may no longer be taken, as the rows they
+			// stand for had.
+			foreach (CDecisionEntry row in _decisions)
+			{
+				row.Refresh();
 			}
 		}
 	}
 
 	/// <summary>
-	/// A row's alert tick pressed (an enhanced game's, <c>events.md</c>, section 12): the row's decision, or with Ctrl
-	/// every decision the list shows, counts for the "decisions available" alert or no longer does. One order for all of
-	/// them; the ticks show it at once.
+	/// The decisions left out of the alert as the list shows them: the country's, with what was just asked of them and
+	/// the game has not yet taken up laid over. What was asked stands until the game has it. It is given up for what the
+	/// game has where the game is seen not to take it up: in a game of this machine's own once an order has run since -
+	/// the queue is drained whole, so the order asked was among them - and in a game that follows another's once orders
+	/// have run since and <see cref="RemoteQuietExpiryMs"/> is over, which is the best that can be known there: a fellow
+	/// player's order for the same decision may run after this one's in one batch, and the game is then never seen as
+	/// asked. While nothing comes from the host at all the asked state stands, and does not flip back and forth.
+	/// With nothing asked it is the country's own set, and nothing is made.
+	/// </summary>
+	private IReadOnlySet<string> EffectiveQuiet()
+	{
+		IReadOnlySet<string> actual = Player.QuietDecisions;
+		if (_askedQuiet.Count == 0)
+		{
+			return actual;
+		}
+		long nowMs = System.Environment.TickCount64;
+		bool local = Simulation.ToHost is null;
+		var settled = new List<string>();
+		foreach (KeyValuePair<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> pair in _askedQuiet)
+		{
+			bool ordersRan = Simulation.Executed > pair.Value.ExecutedAtPost;
+			if (actual.Contains(pair.Key) == pair.Value.Quiet
+				|| (ordersRan && (local || nowMs - pair.Value.PostedAtMs >= RemoteQuietExpiryMs)))
+			{
+				settled.Add(pair.Key);
+			}
+		}
+		foreach (string name in settled)
+		{
+			_askedQuiet.Remove(name);
+		}
+		if (_askedQuiet.Count == 0)
+		{
+			return actual;
+		}
+		var effective = new HashSet<string>(actual, StringComparer.Ordinal);
+		foreach (KeyValuePair<string, (bool Quiet, long ExecutedAtPost, long PostedAtMs)> pair in _askedQuiet)
+		{
+			if (pair.Value.Quiet)
+			{
+				effective.Add(pair.Key);
+			}
+			else
+			{
+				effective.Remove(pair.Key);
+			}
+		}
+		return effective;
+	}
+
+	private void AddDecisionRows(CGuiListBox list, IReadOnlyList<(CDecision Decision, bool MayTake)> items)
+	{
+		foreach ((CDecision decision, bool mayTake) in items)
+		{
+			bool? askedCounts = _askedQuiet.TryGetValue(decision.Name, out var asked) ? !asked.Quiet : null;
+			if (CDecisionEntry.Create(Context, Simulation, decision, Player.Tag, mayTake, askedCounts) is { } row)
+			{
+				row.AlertPressed += SetDecisionAlert;
+				_decisions.Add(row);
+				list.Add(row.Window);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Changes whether this decision counts for the alert. With Ctrl, one order changes all rows of a flat list or
+	/// every offered decision in a grouped list. The ticks show the request at once.
 	/// </summary>
 	private void SetDecisionAlert(CDecisionEntry pressed, bool counts, bool all)
 	{
-		var rows = all ? new List<CDecisionEntry>(_decisions) : new List<CDecisionEntry> { pressed };
-		var names = new List<string>();
+		IEnumerable<CDecisionEntry> rows = all ? _decisions : new[] { pressed };
+		List<string> names = (all && DecisionGroupingEnabled
+			? _offered.Select(item => item.Decision.Name)
+			: rows.Select(row => row.DecisionName)).ToList();
+		if (names.Count == 0)
+		{
+			return;
+		}
+		bool quiet = !counts;
+		long executedAtPost = Simulation.Executed;
+		if (!Simulation.Post(new CQuietDecisionsCommand(Player.Tag, names, quiet)))
+		{
+			pressed.Refresh();
+			return;
+		}
 		foreach (CDecisionEntry row in rows)
 		{
 			row.AskAlert(counts);
-			names.Add(row.DecisionName);
 		}
-		Simulation.Post(new Sim.Commands.CQuietDecisionsCommand(Player.Tag, names, quiet: !counts));
+		if (DecisionGroupingEnabled)
+		{
+			long nowMs = System.Environment.TickCount64;
+			foreach (string name in names)
+			{
+				_askedQuiet[name] = (quiet, executedAtPost, nowMs);
+			}
+			FillDecisions(keepScroll: true, keepOffer: true);
+		}
+	}
+
+	private void SetGroupDecisionAlert(CDecisionGroupEntry entry, bool counts, bool all)
+	{
+		IReadOnlyList<(CDecision Decision, bool MayTake)> items = all ? _offered : entry.Group.Items;
+		if (items.Count == 0)
+		{
+			return;
+		}
+		bool quiet = !counts;
+		var names = new List<string>(items.Count);
+		foreach ((CDecision decision, _) in items)
+		{
+			names.Add(decision.Name);
+		}
+		long executedAtPost = Simulation.Executed;
+		if (!Simulation.Post(new CQuietDecisionsCommand(Player.Tag, names, quiet)))
+		{
+			entry.SyncAlert();
+			return;
+		}
+		long nowMs = System.Environment.TickCount64;
+		foreach (string name in names)
+		{
+			_askedQuiet[name] = (quiet, executedAtPost, nowMs);
+		}
+		FillDecisions(keepScroll: true, keepOffer: true);
+	}
+
+	private sealed class CGroupKeyComparer : IEqualityComparer<(bool IsQuietGroup, string Id)>
+	{
+		public static readonly CGroupKeyComparer Instance = new();
+
+		public bool Equals((bool IsQuietGroup, string Id) x, (bool IsQuietGroup, string Id) y)
+		{
+			return x.IsQuietGroup == y.IsQuietGroup && StringComparer.OrdinalIgnoreCase.Equals(x.Id, y.Id);
+		}
+
+		public int GetHashCode((bool IsQuietGroup, string Id) obj)
+		{
+			return HashCode.Combine(obj.IsQuietGroup, StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Id));
+		}
 	}
 
 	/// <summary>A named position of the interface files, or nought where none is declared.</summary>
