@@ -2348,6 +2348,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Compressed saves are on by default, and only a mod's interface files give the box that turns them off** (2026-12-09;
+  `mechanics/savegame.md`, section 30; `docs/compatibility.md`, entry 49). The base game declares no
+  `openhoi_game_options`, so its player keeps saves the original opens only by writing `compress_saves = no` into
+  `openhoi_settings.txt`. **BlackICE does not declare the box yet**: its `interface/openhoi/gameoptions.gui` wants
+  `openhoi_compress_saves_checkbox` and `openhoi_compress_saves_label` under the port's row, and its
+  `localisation/openhoi/options.csv` `OPENHOI_OPT_COMPRESS_SAVES` and `OPENHOI_OPT_COMPRESS_SAVES_TIP`. Not tried in
+  the client: a compressed BlackICE save loaded there, and a host's lobby sending a compressed save to another machine.
 - **The fixes `land_cold_from_threshold` and `land_heat_by_degrees` are built and not watched in play** (2026-12-07,
   branch `weather-temperature`; `enhanced.md`, *What is built*; `mechanics/landcombat.md`, section 4), from a
   friend's BlackICE tests. Tested on their figures and by the hashes, not seen in the client. **BlackICE's defines are

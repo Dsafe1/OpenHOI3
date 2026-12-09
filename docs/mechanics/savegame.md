@@ -502,7 +502,8 @@ five saves with battles - land, naval and air battles, a ground and land bombing
 
 **The save dialog** is the in-game menu's (`ingamemenu.md`, section 6): it lists the player's `save games` folder and
 the install's, writes to the player's, offers the country's name and the hour, and asks before writing over a file.
-A save is `CSaveWriter`'s text in the original's bytes, the file truncated where one stands (`CSaveFiles`).
+A save is `CSaveWriter`'s text in the original's bytes, the file truncated where one stands (`CSaveFiles`) - or, where
+the player's `compress_saves` is on, as it is by default, that text in a zip archive of one entry (section 30).
 
 **The autosave** [exe] (`reversing/findings/FINDINGS-autosave.md`):
 
@@ -1242,3 +1243,51 @@ written and read out of them as it was loaded. Neither is built (`docs/compatibi
 the Wiki window's open tabs in a block of its own, `openhoi_wiki_tabs`. The tabs are now kept nowhere - they last while
 the game is open, as before (`wiki.md`, section 5, *Tabs*). No save with the block was released; one that holds it
 loads, the block reported unread at the top (`CSaveReport.Unread`) and the rest read as ever.
+
+## 30. Compressed saves
+
+**Ours**, built 2026-12-09 (`docs/compatibility.md`, entry 49): a save may be written as a **zip archive holding one
+entry, the save's text** byte for byte, deflated. The extension stays `.hoi3`. Whether it is, is the player's
+`compress_saves` in `openhoi_settings.txt` (`gameoptions.md`, sections 3 and 5), **on by default**, in any game.
+
+- **Written** (`CSaveArchive.Write`, by `CSaveFiles.Write` and `CAutosave.Write`): the save dialog's save, the
+  autosave and the enhanced game's extra autosaves, `--save=` and the save made as a host is lost - each reading the
+  setting from the file as it writes (`CEnhancedSettingsFile.CompressSaves`), so an Apply counts from the next save. The
+  entry is named as the file is, so an archive opened by hand gives back a save of that name. The text is encoded and
+  deflated as it goes, with no second copy of it in bytes. **What is not a save stays text**: the game sent between
+  machines (`NetGameBytes`), a recording's start (`CReplayStore.WriteStart` - a compressed save loaded and recorded on
+  from is kept as its text), the detailed log the console writes, and every file the savegame tool writes.
+- **Read** (`CSaveArchive`): a file whose first four bytes are a zip's local header, `PK 03 04`, is read through its
+  one entry; **any other file is read as text, as ever**, so the original's saves and this engine's plain ones load as
+  they did. An archive of none or of several entries is no save: it is refused with `InvalidDataException`, as a file
+  that is no zip at all past its signature is. Every reader goes through it - the load (`CSaveLoader.Load`, which the
+  lobby, `--load=`, the in-game load, a game the host sends and a recording's crossing all use), the lobby's list and a
+  row's date and shield (`CSaveHeader.Read`), a save's place in its recording (`CReplayClearing.PlaceOf`,
+  `CReplayArchive.Export`, `--replay=` with a save), the start a recording keeps of the save it went on from, and every
+  command of the savegame tool that reads a save. A host's lobby sends a chosen save's file as it is, compressed or not,
+  and the machines that take it load it as any save. A replay's archive takes a compressed save in without deflating it
+  again.
+- **The level is `CompressionLevel.Optimal`**, *measured* with the tool's `compress` on 2026-12-09 (`savecheck.md`,
+  `compress`; one core, the tool's debug build, the files in the page cache). **The runtime decides it**: the client
+  runs on .NET 9, whose zlib-ng makes `Fastest` a much weaker level than .NET 8's zlib does - the tool runs on .NET 8
+  unless `DOTNET_ROLL_FORWARD=LatestMajor` puts it on 9, as the first rows were measured. The client's own save of the
+  1942 game, `Fastest` then, was 44% of its text, as the .NET 9 row says.
+
+  | save, runtime | text | Fastest | Optimal | SmallestSize |
+  | --- | --- | --- | --- | --- |
+  | BlackICE's 1960, .NET 9 | 343,710,666 bytes, writer 17.6 s, file 0.17 s | 228,012,709 (66.3%), 1.4 s | 168,053,560 (48.9%), 3.0 s | 171,909,111 (50.0%), 5.0 s |
+  | the base game's 1942, .NET 9 | 22,314,236 bytes, writer 1.8 s, file 0.01 s | 9,805,868 (43.9%), 0.07 s | 7,024,456 (31.5%), 0.16 s | 7,112,781 (31.9%), 0.29 s |
+  | BlackICE's 1960, .NET 8 | 346,657,664 bytes, writer 33.8 s, file 0.17 s | 179,994,865 (51.9%), 4.5 s | 171,355,262 (49.4%), 5.7 s | 170,763,979 (49.3%), 7.3 s |
+  | the base game's 1942, .NET 8 | 22,321,075 bytes, writer 2.2 s, file 0.01 s | 7,746,878 (34.7%), 0.19 s | 7,079,744 (31.7%), 0.28 s | 6,993,843 (31.3%), 0.66 s |
+
+  A save's time is the writer's, which compression leaves as it was, and the file's: on .NET 9 `Optimal` adds 2.8
+  seconds to the 17.8 the largest save takes plain, 16%, for under half the file, where `Fastest` adds 1.3 and keeps
+  two thirds, and `SmallestSize` is slower and larger. Read back, the entry takes under half a second of the 1960 save,
+  and **a load takes as long either way**: 47.4 seconds plain and 47.6 compressed for the 1960 save on .NET 9, 51.7
+  and 49.7 on .NET 8; 2.2 and 2.1 for the 1942. *Not established*: why one save's text, loaded and written again,
+  differs between the two runtimes - 343,710,666 bytes on 9, 346,657,664 on 8 - which is no matter of compression.
+- **Checked**: the archive's entry is the plain file to the byte at each level, in both saves; and the plain save and
+  the compressed one, each loaded and written again, give the same text (BlackICE's 1960 save under `"mod=BlackICE
+  GitHub"`, and the base game's 1942). `SaveArchiveTests`:
+  a plain and a compressed save of one game read back the same by every reader, the signature, an archive of two
+  entries refused, a recording's place read from both, the setting on by default and its round trip through the file.
