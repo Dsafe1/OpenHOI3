@@ -309,6 +309,23 @@ public class WikiHtmlTests
 		Assert.Equal("Search 1940-01-01 search-a_b_c_d", CWikiHtml.FileStem("Search", day, new CWikiAddress(EWikiKind.Search, "a/b c d")));
 	}
 
+	[Fact]
+	public void Two_filtered_views_whose_addresses_differ_past_the_cut_are_two_files()
+	{
+		var day = new CDate(1940, 1, 1);
+		var first = new CWikiAddress(EWikiKind.Oob, "GER?kind=land&name=Panzer&type=armor_brigade&under=101");
+		var second = new CWikiAddress(EWikiKind.Oob, "GER?kind=land&name=Panzer&type=armor_brigade&under=102");
+		string a = CWikiHtml.FileStem("Order of battle of Germany", day, first), b = CWikiHtml.FileStem("Order of battle of Germany", day, second);
+		Assert.NotEqual(a, b);
+		// The id cut at forty letters, then eight hex digits of the whole address's hash; the same view is the same file.
+		Assert.StartsWith("Order of battle of Germany 1940-01-01 oob-GER_kind=land&name=Panzer&type=armor_bri-", a);
+		Assert.Matches("-[0-9a-f]{8}$", a);
+		Assert.Equal(a, CWikiHtml.FileStem("Order of battle of Germany", day, first));
+		// One that fits is not hashed.
+		Assert.Equal("Order of battle of Germany 1940-01-01 oob-GER_kind=land", CWikiHtml.FileStem("Order of battle of Germany", day,
+			new CWikiAddress(EWikiKind.Oob, "GER?kind=land")));
+	}
+
 	/// <summary>A dark look's colours, as the window would hand them: every figure apart, so that each is found where it belongs.</summary>
 	private static readonly CWikiHtmlColours Dark = CWikiHtmlColours.Encyclopedia with
 	{

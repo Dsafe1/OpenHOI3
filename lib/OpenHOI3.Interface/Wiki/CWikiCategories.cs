@@ -228,9 +228,10 @@ public sealed class CWikiCategories
 		return GroupOf(key) is { } group && Title(key) is not null && Built(group).Members.TryGetValue(key, out var list) ? list : Array.Empty<CWikiAddress>();
 	}
 
-	/// <summary>The keys of the categories a page is in, in the order its line lists them.</summary>
+	/// <summary>The keys of the categories a page is in, in the order its line lists them: a view its filters make, the page's own.</summary>
 	public IReadOnlyList<string> KeysOf(CWikiAddress page)
 	{
+		page = page.Identity;
 		EGroup? group = page.Kind switch
 		{
 			EWikiKind.Battle => EGroup.Battles,

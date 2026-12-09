@@ -116,7 +116,9 @@ public static class CWikiStoryBoxes
 			return;
 		}
 		CWikiWords w = r.Words;
-		var about = among is null ? r.Stories.About(page.Address) : among.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page.Address));
+		// A view its filters make tells the page's own stories.
+		CWikiAddress subject = page.Address.Identity;
+		var about = among is null ? r.Stories.About(subject) : among.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(subject));
 		foreach (CWikiStory story in about.OrderBy(s => s.Hour))
 		{
 			// A province's changes of hands are told under its owners, over their table, not under a heading of their own.

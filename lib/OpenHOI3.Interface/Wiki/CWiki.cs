@@ -992,7 +992,8 @@ public sealed class CWiki
 		{
 			SearchIndex(state);
 		}
-		if (_shared is null || !_shared.TryGetValue(Collapsed(Folded(page.Title)), out var pages) || !pages.Contains(page.Address))
+		// A view its filters make is the page itself among the pages a name is shared by.
+		if (_shared is null || !_shared.TryGetValue(Collapsed(Folded(page.Title)), out var pages) || !pages.Contains(page.Address.Identity))
 		{
 			return;
 		}

@@ -23,7 +23,9 @@ public static class CWikiMapOffshore
 	/// The point off a land province's coast in a sea zone: the way from the province's point (<see cref="CWikiMapPoint.Of"/>)
 	/// that reaches the sea zone soonest, the first of those as near; along it, <see cref="StandOff"/> pixels out, or half
 	/// that beyond the coast where the coast is further - back toward the coast where that is not the sea zone's, a narrow
-	/// water. The sea zone's own point where it lies more than <see cref="Reach"/> pixels away every way.
+	/// water. The sea zone's own point where it lies more than <see cref="Reach"/> pixels away every way. The search runs on
+	/// across the map's seam, and the point is the copy beside the province's (<see cref="CWikiMapSeam.Nearest"/>): off a
+	/// coast by the seam it may lie past the map's edge, as a view across the seam shows it.
 	/// </summary>
 	public static CWikiMapPoint Of(CMap map, int province, int sea)
 	{
@@ -45,7 +47,8 @@ public static class CWikiMapOffshore
 		}
 		if (coast == int.MaxValue)
 		{
-			return CWikiMapPoint.Of(map, sea);
+			CWikiMapPoint own = CWikiMapPoint.Of(map, sea);
+			return own with { X = CWikiMapSeam.Nearest(own.X, from.X, map.Width) };
 		}
 		int stand = Math.Max(StandOff, coast + StandOff / 2);
 		while (stand > coast && map.ProvinceAt(from.X + (int)Math.Round(wayX * stand), from.Y + (int)Math.Round(wayY * stand)) != sea)

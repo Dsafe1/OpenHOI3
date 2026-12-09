@@ -94,8 +94,9 @@ public static class CWikiBattleMap
 				}
 				fought++;
 				int stood = PlaceAt(roads, r, unit, start);
-				// One the record makes in the hour after the engagement began - a rising's - stands where it was made.
-				if (stood == 0 && FirstPlace(roads, r, unit) == place)
+				// One the record makes in the hour after the engagement began - a rising's - stands where it was made; one
+				// made there later, deployed into the province as it was fought, was not there as it began and is not drawn.
+				if (stood == 0 && FirstPlace(roads, r, unit, start + 1) == place)
 				{
 					stood = place;
 				}
@@ -137,9 +138,13 @@ public static class CWikiBattleMap
 		long hour = at.Start;
 		int shownAttacking = r.Camp(shown.Number, Attacker);
 		// Every province an attack of the battle came from, by the camp that made it, as the engagements came: the shown
-		// one's stacks are among them. A stack at sea stands off the coast (CWikiMapOffshore), once for each sea zone.
+		// one's stacks are among them. A stack at sea stands off the coast (CWikiMapOffshore), once for each sea zone. Each
+		// is placed at its copy beside the battle's province (CWikiMapSeam.Nearest): a neighbour across the map's seam, or
+		// the water off a coast by it, past the map's edge rather than a map's width away.
+		CWikiMapPoint target = CWikiMapPoint.Of(map, place);
 		var offshorePoints = new Dictionary<int, CWikiMapPoint>();
-		CWikiMapPoint Point(int province) => !map.IsSea(province) ? CWikiMapPoint.Of(map, province)
+		CWikiMapPoint Beside(CWikiMapPoint point) => point with { X = CWikiMapSeam.Nearest(point.X, target.X, map.Width) };
+		CWikiMapPoint Point(int province) => !map.IsSea(province) ? Beside(CWikiMapPoint.Of(map, province))
 			: offshorePoints.TryGetValue(province, out CWikiMapPoint known) ? known : offshorePoints[province] = CWikiMapOffshore.Of(map, place, province);
 		var attacks = new List<(int Province, int Camp)>();
 		foreach ((int number, _, var stacks) in engagements)
@@ -154,11 +159,13 @@ public static class CWikiBattleMap
 			}
 		}
 
-		CWikiMapPoint target = CWikiMapPoint.Of(map, place);
 		List<CWikiMapPoint> sources = attacks.Select(a => Point(a.Province)).ToList();
+		// With no attack placed, the box of the province and its neighbours - the short way round where they lie across the seam.
+		var about = new[] { place }.Concat(beside).ToList();
+		bool aboutAcross = CWikiMapSeam.Cut(map.Shapes, about, map.Width) != 0;
 		CWikiMapView View(IReadOnlyList<CWikiMapPoint> also) => attacks.Count > 0
 			? Close(target, sources, map.Width, map.Height, also)
-			: CWikiMapPainter.View(map.Shapes, new[] { place }.Concat(beside), map.Width, map.Height, ViewMargin, ViewMinWidth);
+			: CWikiMapPainter.View(map.Shapes, about, map.Width, map.Height, ViewMargin, ViewMinWidth, aboutAcross);
 		CWikiMapView view = View(Array.Empty<CWikiMapPoint>());
 		if (view.Width == 0)
 		{
@@ -172,6 +179,13 @@ public static class CWikiBattleMap
 		{
 			view = View(new[] { aside });
 		}
+		// Every point as the view shows it: at the copy nearest its middle where it runs across the seam; else on the map
+		// between its edges, where a view the map's width shows it.
+		bool across = CWikiMapSeam.Crosses(view, map.Width);
+		CWikiMapPoint Shown(CWikiMapPoint point) => point with
+		{
+			X = across ? CWikiMapSeam.Nearest(point.X, view.X + view.Width / 2.0, map.Width) : (point.X % map.Width + map.Width) % map.Width,
+		};
 		List<string> camp1 = r.CampCountries(battle, Attacker), camp2 = r.CampCountries(battle, Defender);
 		string lead1 = camp1.FirstOrDefault() ?? "", lead2 = camp2.FirstOrDefault() ?? "";
 		// Each of the war's countries on the side it was on as the engagement shown began.
@@ -220,7 +234,7 @@ public static class CWikiBattleMap
 		var arrows = new CWikiMapItems<CWikiMapArrow>();
 		foreach ((int province, int camp, _, List<int> units) in shown.Stacks)
 		{
-			CWikiMapPoint point = province == place ? camp == shownAttacking ? aside : target : Point(province);
+			CWikiMapPoint point = Shown(province == place ? camp == shownAttacking ? aside : target : Point(province));
 			long? men = units.All(month.ContainsKey) ? units.Sum(u => month[u]) : null;
 			labelled |= men is not null;
 			for (int i = 0; i < units.Count; i++)
@@ -239,12 +253,12 @@ public static class CWikiBattleMap
 		{
 			arrows.Items.Add(new CWikiMapArrow
 			{
-				From = Point(province), To = target, Style = EWikiMapArrowStyle.Attack, Shade = camp == Attacker ? shade1 : shade2,
+				From = Shown(Point(province)), To = Shown(target), Style = EWikiMapArrowStyle.Attack, Shade = camp == Attacker ? shade1 : shade2,
 			});
 		}
 
 		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed };
-		CWikiMapMoment moment = CWikiPocketMap.Moment(caption, hour, CWikiMapMen.InView(map, view), map.IsSea,
+		CWikiMapMoment moment = CWikiPocketMap.Moment(caption, hour, CWikiMapPlaces.Of(map).InView(view), map.IsSea,
 			province => CWikiPocketMap.HolderAt(r, province, hour), Role, Side);
 		// The stacks' figures are the month's turn before it, which the plain caption leaves unsaid.
 		if (labelled)
@@ -267,8 +281,9 @@ public static class CWikiBattleMap
 	/// <summary>
 	/// The close-up about a battle's attacks (<see cref="ArrowCounters"/>): about the box of the points the arrows join, 3:2,
 	/// as wide as its nearest arrow asks and as every stack's room asks, the wider, at least <see cref="CloseMinWidth"/>, and
-	/// moved inside the map. <paramref name="also"/>: stacks no arrow leaves - attackers standing beside the defenders -
-	/// held in the box with the rest.
+	/// moved inside the map - or, where a point lies past an edge of it, each given at its copy beside the target, left
+	/// about the box across the map's seam. <paramref name="also"/>: stacks no arrow leaves - attackers standing beside the
+	/// defenders - held in the box with the rest.
 	/// </summary>
 	public static CWikiMapView Close(CWikiMapPoint target, IReadOnlyList<CWikiMapPoint> sources, int mapWidth, int mapHeight,
 		IReadOnlyList<CWikiMapPoint>? also = null)
@@ -300,7 +315,11 @@ public static class CWikiBattleMap
 		}
 		double centreX = (minX + maxX + 1) / 2.0, centreY = (minY + maxY + 1) / 2.0;
 		int w = Math.Max(1, (int)Math.Round(width)), h = Math.Max(1, (int)Math.Round(height));
-		int x = Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, Math.Max(0, mapWidth - w));
+		int x = (int)Math.Round(centreX - w / 2.0);
+		// A stack past an edge of the map - off a coast by the seam, or a neighbour across it, each at its copy beside the
+		// battle: the view is left about the box and runs across the seam, its corner brought inside the map
+		// (CWikiMapSeam.Crosses); else it is moved inside the map, which holds the box as well.
+		x = w < mapWidth && (minX < 0 || maxX >= mapWidth) ? (x % mapWidth + mapWidth) % mapWidth : Math.Clamp(x, 0, Math.Max(0, mapWidth - w));
 		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, Math.Max(0, mapHeight - h));
 		return new CWikiMapView(x, y, w, h);
 	}
@@ -355,11 +374,16 @@ public static class CWikiBattleMap
 		return at;
 	}
 
-	/// <summary>The first province of a unit's road, as <paramref name="roads"/> holds it: where it was made; 0 for none.</summary>
-	private static int FirstPlace(Dictionary<int, (long[] Latest, int[] Provinces)> roads, CWikiRecord r, int unit)
+	/// <summary>
+	/// The first province of a unit's road, as <paramref name="roads"/> holds it - where it was made - where the record made
+	/// it by <paramref name="until"/>; 0 for none, or one made later: a division deployed into the province days into the
+	/// engagement was not there as it began.
+	/// </summary>
+	private static int FirstPlace(Dictionary<int, (long[] Latest, int[] Provinces)> roads, CWikiRecord r, int unit, long until)
 	{
 		PlaceAt(roads, r, unit, long.MinValue);
-		return roads[unit].Provinces.Length > 0 ? roads[unit].Provinces[0] : 0;
+		var road = roads[unit];
+		return road.Provinces.Length > 0 && road.Latest[0] <= until ? road.Provinces[0] : 0;
 	}
 
 	/// <summary>

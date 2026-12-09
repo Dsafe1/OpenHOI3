@@ -125,4 +125,13 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 
 	/// <summary>The same page as it stands, without a day.</summary>
 	public CWikiAddress Present => this with { AsOfDay = 0 };
+
+	/// <summary>
+	/// The page itself, whatever view of it is shown: as it stands, without the filters its query names
+	/// (<see cref="CWikiQuery.Filters"/>) - <c>wiki://oob/GER</c> for <c>wiki://oob/GER?kind=land</c>. What is kept of a
+	/// page and not of a view - its notes and its talk, what the mods add to it, the name it shares with other pages - is
+	/// kept under this; the bar, the tab and a link keep the view's own address (<c>docs/mechanics/wiki.md</c>, section 4,
+	/// <i>Filters</i>).
+	/// </summary>
+	public CWikiAddress Identity => CWikiQuery.Filters(Kind) ? CWikiQuery.Without(Present) : Present;
 }

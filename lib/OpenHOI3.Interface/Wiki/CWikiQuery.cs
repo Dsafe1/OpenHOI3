@@ -53,6 +53,14 @@ public static class CWikiQuery
 	/// <summary>The address without its query: the page unfiltered.</summary>
 	public static CWikiAddress Without(CWikiAddress address) => address with { Id = Split(address.Id).Id };
 
+	/// <summary>
+	/// Whether a kind's id may carry a query of filters: a page of the record's whose id never holds a <c>?</c> of its own,
+	/// and that reads one (an order of battle's). Every other kind's id is read whole, a <c>?</c> in it too - a search's
+	/// text, an article's name. A page given filters of its own is named here, and its filtered views are then one page to
+	/// its notes, its talk, the mods and the hatnotes (<see cref="CWikiAddress.Identity"/>).
+	/// </summary>
+	public static bool Filters(EWikiKind kind) => kind is EWikiKind.Oob;
+
 	/// <summary>A key or value as a link escapes it read back; one that is not escaped right is taken as it is.</summary>
 	private static string Unescape(string text)
 	{

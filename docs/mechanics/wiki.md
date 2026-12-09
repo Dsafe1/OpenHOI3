@@ -2049,6 +2049,20 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     address in the tab: Back undoes it, a link or the savegame tool carries it, the tab keeps it while it shows the page,
     and nothing of it is saved with the game (tabs are not). The page's own address is its filters as read - the tag in
     capitals, a kind or a state in lower case, the keys in order (`CWikiQuery`) - so one choice is one address.
+    - **A view is the page itself to what is kept of it** (9 December 2026). The bar, the tab, Back and a link keep the
+      view's address; what belongs to the page and not to a view is kept under the page's **identity**
+      (`CWikiAddress.Identity`: the address as it stands, without its query - `wiki://oob/GER` for
+      `wiki://oob/GER?kind=land`): its talk (`CWikiNotes.TalkOf`, `wiki://talk/oob/GER`, and the key a note is kept
+      under, `CWikiNotes.Key`), the talk section of a page saved, the id a mod's article adding to it is handed
+      (`CWikiModPages.Extend`: `GER`), its categories, its stories and its place among the pages a name is shared by
+      (the "For other uses" hatnote). A talk address holding filters, `wiki://talk/oob/GER?kind=land`, is the page's own
+      talk (`CWikiNotes.Subject`). Until then each choice was another page to all of these: picking "Land" led the Talk
+      tab to an empty `wiki://talk/oob/GER?kind=land`, a note written there was kept in the save under that address and
+      seen nowhere else, and a mod's article was handed `GER?kind=land`. Which kinds read a query as filters is one rule,
+      `CWikiQuery.Filters` - an order of battle's alone; any other kind's id is read whole, a `?` in it too (a search's
+      text, an article's name) - so a page given filters later is named there and is one page to its notes at once.
+      What the window keeps by the view's address stays the view's: the folds opened, a tree centred and its chosen
+      box, a page saved (its file named by the view, section 5).
     - **Kind** (`kind=land|naval|air`, buttons): land is the divisions and every headquarters, naval the fleets, air the
       wings.
     - **Status** (`status=`, a list): `service`, in service; `gone`, any way; and the ways the chart of where its
@@ -3265,8 +3279,11 @@ count muted after it, scrolled to the chosen one as it opens (`Menu`). Then the 
 beside it once something is searched for. The parts flow onto as many lines as the body's width needs. Under them, muted,
 how much is shown, and "Reset filters" as a link; what the address held that the page could not read, in red. **Every
 choice is an address** - the page's own with its query set (`CWikiQuery`) - opened in the tab as a link is: the window
-keeps nothing but the words being typed, set again from the bar whenever another is drawn, and Enter opens the page
-searched for. A page saved as HTML has no bar; a filtered one says under its lead which filters and how much they show
+keeps nothing but the words being typed, and Enter opens the page
+searched for. The words typed are the tab's (`CWikiTab.FilterTyped`), kept over the page's identity and what its
+address searches for (9 December 2026): choosing another filter, the page made again as the game runs on, or another
+tab shown and this one again leaves them as typed; a search made or cleared sets them from the new address. Until then
+they were kept over the bar itself, a new one each time the page was made, and went at each of those. A page saved as HTML has no bar; a filtered one says under its lead which filters and how much they show
 (`CWikiFilterBar.Summary`: "Filtered - Kind: Land; Type: Armor. 176 of 2,698 units in service and 9 of 5,113 gone
 shown.", BlackICE's 1952 USA). The savegame tool writes it `[filters]`, a line a filter.
 
@@ -3544,7 +3561,10 @@ on 5 December 2026: built and tested headless only.
 Without the dialog, or where it offers them, files go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
 `Screenshots/` there (`screenshots.md`) - named after the page's title, the game's day the page was made on (the tab's,
 not today's, where its page has stood since an earlier day) and its address, `Germany 1940-01-01 country-GER.html`,
-what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most; one page saved again the
+what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most, the address's id forty
+(`CWikiHtml.IdLetters`) - one longer cut there and followed by the first eight hex digits of a SHA-256 of the whole id
+(9 December 2026), so that two views of an order of battle whose filters differ only past the cut,
+`oob-GER_kind=land&name=Panzer&type=armor_bri-…`, are two files where the second wrote over the first; one page saved again the
 same day is written over, and two of one title - the province Berlin and the commander Berlin - are two files
 (`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds both savings and the window's place (`Frame`, `DrawItems`), the menu being the window's; the window gives
@@ -4255,7 +4275,11 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   the hour - a defender that marched in as it began is in it; for a scene each unit's road is read once
   (`CWikiRecord.Road`) into arrays, each step with the latest hour of the steps up to it, and the place found by halving
   - the same answer as the walk however the road is ordered, nothing kept past the call; 6 December 2026, when placing
-  every engagement's units had made a road for each unit of each engagement) - a defender drawn only in the battle's province, an
+  every engagement's units had made a road for each unit of each engagement); one the road places nowhere yet stands
+  where the record made it **only where it made it by the hour after the engagement began** (`FirstPlace`), as it makes
+  a rising's - 9 December 2026: until then any unit made in the battle's province was drawn there whenever it was made,
+  so a division deployed into a besieged province days into the engagement stood among its defenders as it began, its
+  men in their figure) - a defender drawn only in the battle's province, an
   attacker beside it or in it (below), a unit elsewhere then not drawn; the attackers are that engagement's side 1, which may be the
   battle's second camp (a counter-attack), and the counters keep their camp's colour; a stack a province and camp, in
   the record's order; each counter its unit's type (`CounterTypeNow`) and size, in its camp's first country's colour; a
@@ -4269,7 +4293,9 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
     zone's own point, which may lie hundreds of pixels out: of 64 ways out of the province's point, the first that
     reaches the sea zone soonest, and along it `StandOff` (12) map pixels out - or half that beyond the coast where the
     coast is further - drawn back toward the coast where the line leaves the sea zone; the sea zone's point where none
-    of them reaches it within `Reach` (160). Once a sea zone in a scene.
+    of them reaches it within `Reach` (160). Once a sea zone in a scene. The ways run on across the map's seam
+    (`CMap.ProvinceAt` wraps), and the point is the copy beside the province's - west of column 0 off a coast by the
+    seam, as a view across it shows it (below).
   - *In the battle's province itself*: its counters beside the defenders, `AsideCounters` (2.5) counters east of the
     province's point at the view's counter (a point of no province, a stack of its own: a renderer stacks by place and
     colour, and the two camps at one point would be drawn over each other), the view holding them too
@@ -4300,7 +4326,15 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   `CloseMinWidth` (24) map pixels; moved inside the map. BlackICE's provinces stand some 12 map pixels apart, so its
   close-ups are about 40 wide where they were 90. With no attack placed, as before: its province and its land
   neighbours (`CMap.Neighbours`), their box a tenth more on each side, 3:2, at least 60 map pixels wide
-  (`CWikiMapPainter.View` with a margin and a least width of its own). An arrow from the south ends under the label of
+  (`CWikiMapPainter.View` with a margin and a least width of its own). **By the map's seam** (9 December 2026): every
+  stack is placed at its copy beside the battle's province (`CWikiMapSeam.Nearest`) - a neighbour across the seam, or
+  water off a coast by it, past the map's edge rather than a map's width away; where one lies past an edge, the
+  close-up is left about the box and runs across the seam, its corner brought inside the map, and every counter and
+  arrow is given at its copy nearest the view's middle, its fills those of `CWikiMapPlaces.InView`, copies across the
+  seam among them; with no attack placed, a province and neighbours lying across the seam are framed the short way
+  round (`CWikiMapSeam.Cut`). Elsewhere the view is moved inside the map as before, which holds the box as well. Until
+  then the offshore point by the seam lay outside the map's edge and the view was clamped inside it, so that the stack
+  and its arrow's tail fell outside the picture. An arrow from the south ends under the label of
   the defenders' stack - the label hangs under the stack and the arrow's head stops 0.75 counter from its middle; the
   shared `CWikiMapShapes.Arrow` is left as it is. **The caption** (6 December 2026) is the day alone: "The map of the battle as of $DATE$." (`WIKI_BATTLE_MAP_CAPTION`)
   - the day of the engagement shown, its largest or its first; it no longer says which, nor the men, nor what the
@@ -5149,6 +5183,20 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   Napoli, its arrow ashore; Wake Island's Japanese stack off the island. **Not looked at in the window**: the stacks off
   the coast at the counters' real size, and attackers beside the defenders in a province - whether two and a half
   counters keeps two wide stacks apart, and whether a small province's neighbour lies under them.
+- **A battle's map by the seam, and a defender deployed later** (9 December 2026; section 5a, *Battle*):
+  `WikiBattleMapLandingTests` - on the strip turned about the seam, Napoli in columns 0 to 9 and the sea's water
+  nearest it across the seam, the offshore point is west of column 0 in the sea, and the close-up runs across the seam,
+  both stacks and the arrow inside it at their copies a map's width east, the sea and Napoli in its fills; a second
+  Italian division made in Napoli an hour after the engagement began is drawn among its defenders, one made three days
+  in is not. Both fail without the change. **Not looked at in the window**: a battle by the seam drawn across it in the
+  infobox and in a saved page.
+- **A filtered view is the page to its notes and the mods** (9 December 2026; section 4, *Filters*):
+  `WikiFilteredIdentityTests` - `wiki://oob/GER?kind=land` keeps its address; its talk is `wiki://talk/oob/GER`; a note
+  written on `wiki://oob/GER` is on its talk page and its saved copy's talk section; one written through the view's talk
+  is kept under `wiki://oob/GER`, the one note; a talk address holding filters leads to the same; a mod's article adding
+  to an order of battle is handed `GER`. `WikiHtmlTests`: two views whose ids differ past forty letters are two files.
+  **Not looked at in the window**: the Talk tab on a filtered view, and the search box kept as typed across a filter
+  chosen, the page made again and a tab switch.
 
 ## 8. The player's own notes
 

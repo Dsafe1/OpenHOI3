@@ -13,19 +13,21 @@ namespace OpenHOI3.Screens;
 /// </summary>
 public sealed partial class CWikiWindow
 {
-	/// <summary>What is typed in a filter bar's search box, and the bar it was set from: set again when another bar is drawn.</summary>
-	private string _filterText = "";
-	private CWikiFilterBar? _filterTextOf;
-
-	/// <summary>A filter bar under the lead, its parts flowing onto as many lines as the width needs.</summary>
+	/// <summary>
+	/// A filter bar under the lead, its parts flowing onto as many lines as the width needs. What is typed in its search box
+	/// is kept by the tab (<see cref="CWikiTab.FilterTyped"/>) over the page itself and what its address searched for - not
+	/// over the bar, a new one each time the page is made: another filter chosen, the page made again as the game runs on,
+	/// another tab shown and this one again keep it; a search made or cleared sets it from the address.
+	/// </summary>
 	private void DrawFilters(CWikiFilterBar bar, float width)
 	{
 		CWikiWords w = _wiki.Words;
-		if (!ReferenceEquals(_filterTextOf, bar))
+		string over = bar.Address.Identity + "#" + bar.SearchKey + "=" + bar.SearchText;
+		if (Tab.FilterTyped.Over != over)
 		{
-			_filterTextOf = bar;
-			_filterText = bar.SearchText;
+			Tab.FilterTyped = (over, bar.SearchText);
 		}
+		string typed = Tab.FilterTyped.Text;
 		ImGui.Dummy(new Vec2(0, 4));
 		float left = ImGui.GetCursorPosX(), right = left + width;
 		bool first = true;
@@ -128,11 +130,12 @@ public sealed partial class CWikiWindow
 			Coloured(Muted, bar.SearchLabel);
 			ImGui.SameLine(0, spacing);
 			ImGui.SetNextItemWidth(boxWidth);
-			if (ImGui.InputTextWithHint("##filtersearch", bar.SearchHint, ref _filterText, 128, ImGuiInputTextFlags.EnterReturnsTrue))
+			if (ImGui.InputTextWithHint("##filtersearch", bar.SearchHint, ref typed, 128, ImGuiInputTextFlags.EnterReturnsTrue))
 			{
-				_go = bar.Searched(_filterText);
+				_go = bar.Searched(typed);
 			}
-			CImGuiText.Typed(_filterText);
+			Tab.FilterTyped = (over, typed);
+			CImGuiText.Typed(typed);
 			if (bar.SearchText.Length > 0)
 			{
 				ImGui.SameLine(0, 4 * Em);

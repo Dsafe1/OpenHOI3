@@ -74,6 +74,13 @@ public sealed class CWikiTab
 	/// <summary>A sortable table's order as its reader chose it, by page and place: the column, and whether down.</summary>
 	public Dictionary<string, (int Column, bool Down)> Sorted { get; } = new();
 
+	/// <summary>
+	/// What is typed in a filter bar's search box and what it was typed over - the page itself, unfiltered, and what its
+	/// address searched for (<see cref="CWikiWindow"/>'s <c>DrawFilters</c>): kept while another filter is chosen, the page
+	/// is made again or another tab is shown, and set again from the address where that searches for something else.
+	/// </summary>
+	public (string Over, string Text) FilterTyped { get; set; } = ("", "");
+
 	/// <summary>How far down the page stands, as last drawn.</summary>
 	public float Scroll { get; set; }
 

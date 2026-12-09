@@ -82,15 +82,25 @@ public sealed class CWikiHtml
 		return string.Create(CultureInfo.InvariantCulture, $"{safe} {date.Year:0000}-{date.Month:00}-{date.Day:00}");
 	}
 
+	/// <summary>How many letters of a page's id a file's name holds before it is cut (<see cref="FileStem(string, CDate, CWikiAddress)"/>).</summary>
+	public const int IdLetters = 40;
+
 	/// <summary>
 	/// A file's name for a page, as <see cref="FileStem(string, CDate)"/>, with the page's address after the date
 	/// (<c>Berlin 1940-01-01 leader-272</c>): two pages of one title saved on one day - the province Berlin and the
-	/// commander Berlin - are two files, and one page saved twice on a day is one.
+	/// commander Berlin - are two files, and one page saved twice on a day is one. An id longer than <see cref="IdLetters"/>
+	/// is cut there and the first eight hex digits of a SHA-256 of the whole of it follow: two views of an order of
+	/// battle whose filters differ only past the cut are two files (<c>Order of battle of Germany 1940-01-01
+	/// oob-GER_kind=land&amp;name=…-1a2b3c4d</c>).
 	/// </summary>
 	public static string FileStem(string title, CDate date, CWikiAddress address)
 	{
 		string kind = address.Kind.ToString().ToLowerInvariant();
-		string id = SafeName(address.Id, 40).Replace(' ', '_');
+		string id = SafeName(address.Id, IdLetters).Replace(' ', '_');
+		if (SafeName(address.Id, int.MaxValue).Length > IdLetters)
+		{
+			id += "-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(address.Id)), 0, 4).ToLowerInvariant();
+		}
 		return FileStem(title, date) + " " + (id.Length == 0 ? kind : kind + "-" + id);
 	}
 

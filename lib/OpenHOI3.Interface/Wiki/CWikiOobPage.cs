@@ -153,10 +153,13 @@ public static class CWikiOobPage
 			goneShown = gone.Where(g => goneMatched.Contains(g.Unit)).ToList();
 		}
 
-		// Its address the filters as read, so that each choice of the bar is one address however this one was typed.
+		// Its address the filters as read, so that each choice of the bar is one address however this one was typed: the
+		// bar, the tab and a link keep it, and what is kept of the page itself - its notes, its talk, what the mods add -
+		// the address without them (CWikiAddress.Identity).
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Oob, CWikiQuery.Join(tag, filter.Values())), Title(r, tag))
 		{
-			Kind = w.Text("WIKI_KIND_OOB", "Order of battle"),			Flag = tag,
+			Kind = w.Text("WIKI_KIND_OOB", "Order of battle"),
+			Flag = tag,
 		};
 		Lead(r, tag, country, gone, page.Lead);
 		if (filter.Any || items.Count >= FiltersFrom || filter.Unread.Count > 0)
@@ -514,7 +517,7 @@ public static class CWikiOobPage
 			Size = OpenHOI3.Interface.Map.CCounterText.Size(unit) + 1,
 			Headquarters = headquarters,
 			Tint = Tint(unit.Kind),
-			Rank =headquarters && unit.Leader is { } chief ? Tooltips.CLeaderTooltip.RankName(w.Game, chief) : "",
+			Rank = headquarters &&unit.Leader is { } chief ? Tooltips.CLeaderTooltip.RankName(w.Game, chief) : "",
 			Commander = unit.Leader is { } leader ? r.Leader(leader.Id) : "",
 			CommanderLink = unit.Leader is { } led ? new CWikiAddress(EWikiKind.Leader, led.Id.ToString()) : null,
 			Place = headquarters && unit.Location > 0 ? r.Province(unit.Location) : "",

@@ -68,9 +68,9 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// The page's notes as a page saved writes them after the Wiki's own; none on a page of notes. A page as of a past day
-	/// has the notes of the page as it stands, as its tabs show them (section 9).
+	/// has the notes of the page as it stands, as its tabs show them (section 9), and a view its filters make the page's own.
 	/// </summary>
-	private CWikiSection? TalkOfPage(CWikiPage page) => CWikiNotes.TalkSection(_wiki.Words, Notes, page.Address.Present);
+	private CWikiSection? TalkOfPage(CWikiPage page) => CWikiNotes.TalkSection(_wiki.Words, Notes, page.Address.Identity);
 
 	/// <summary>
 	/// Over a page: the "Article" and "Talk" tabs; over a page of notes, "Read", "Edit" and "View history". A page of notes
@@ -78,8 +78,8 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private bool DrawNotes(CWikiPage page)
 	{
-		// A page as of a past day has the talk of the page as it stands (section 9).
-		CWikiAddress address = page.Address.Present;
+		// A page as of a past day has the talk of the page as it stands (section 9), and a filtered view the page's own.
+		CWikiAddress address = page.Address.Identity;
 		if (address.Kind is not (EWikiKind.Talk or EWikiKind.Note))
 		{
 			if (CWikiNotes.HasTalk(address))

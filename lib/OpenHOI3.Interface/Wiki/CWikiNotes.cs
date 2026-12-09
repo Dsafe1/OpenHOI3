@@ -38,12 +38,16 @@ public static class CWikiNotes
 	/// <summary>An article's address by its name: <c>wiki://note/War plan</c>.</summary>
 	public static CWikiAddress Article(string name) => new(EWikiKind.Note, name);
 
-	/// <summary>The talk of a page: <c>wiki://talk/battle/2206</c>.</summary>
-	public static CWikiAddress TalkOf(CWikiAddress page) => new(EWikiKind.Talk, page.ToString()[CWikiAddress.Scheme.Length..]);
+	/// <summary>
+	/// The talk of a page: <c>wiki://talk/battle/2206</c>. A view of it filtered has the page's own talk, <c>wiki://talk/oob/GER</c>
+	/// for <c>wiki://oob/GER?kind=land</c> (<see cref="CWikiAddress.Identity"/>).
+	/// </summary>
+	public static CWikiAddress TalkOf(CWikiAddress page) => new(EWikiKind.Talk, page.Identity.ToString()[CWikiAddress.Scheme.Length..]);
 
 	/// <summary>
 	/// The page a talk address is the talk of; null where it names none that may have talk. The talk of a page made no
-	/// more, <c>wiki://talk/siege/12</c>, is that of the page that tells its story now, where its notes are kept.
+	/// more, <c>wiki://talk/siege/12</c>, is that of the page that tells its story now, where its notes are kept; the talk of
+	/// a view filtered, <c>wiki://talk/oob/GER?kind=land</c> as a link may hold it, is the page's own.
 	/// </summary>
 	public static CWikiAddress? Subject(CWikiAddress talk)
 	{
@@ -55,7 +59,7 @@ public static class CWikiNotes
 		{
 			page = moved.Target;
 		}
-		return HasTalk(page) ? page : null;
+		return HasTalk(page) ? page.Identity : null;
 	}
 
 	/// <summary>
@@ -66,8 +70,11 @@ public static class CWikiNotes
 		page.Kind is not (EWikiKind.Talk or EWikiKind.Note or EWikiKind.Search or EWikiKind.Redirect or EWikiKind.Disambiguation or EWikiKind.History or EWikiKind.Compare)
 		&& !(page.Kind == EWikiKind.Category && (string.Equals(page.Id, CategoryKey, StringComparison.OrdinalIgnoreCase) || PlayerCategoryName(page) is not null));
 
-	/// <summary>What a note is kept under: the address of the page it is the talk of, or of the article.</summary>
-	public static string Key(CWikiAddress page) => page.ToString();
+	/// <summary>
+	/// What a note is kept under: the address of the page it is the talk of, or of the article - the page itself, so that
+	/// the notes of an order of battle are the same on every view of it its filters make (<see cref="CWikiAddress.Identity"/>).
+	/// </summary>
+	public static string Key(CWikiAddress page) => page.Identity.ToString();
 
 	/// <summary>The note a page of notes shows - a talk page's or an article's - or null where there is none yet.</summary>
 	public static CPlayerNote? Of(CPlayerNotes notes, CWikiAddress address) => address.Kind switch

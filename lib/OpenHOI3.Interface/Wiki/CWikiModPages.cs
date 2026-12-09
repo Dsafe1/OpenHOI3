@@ -123,7 +123,8 @@ public static class CWikiModPages
 		string title = Title(w, entry.Title, entry.Name);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Article, name), title)
 		{
-			Kind = w.Text("WIKI_KIND_ARTICLE", "Article · $CATEGORY$", ("CATEGORY", GroupName(w, entry.Category))),			InfoboxTitle = title,
+			Kind = w.Text("WIKI_KIND_ARTICLE", "Article · $CATEGORY$", ("CATEGORY", GroupName(w, entry.Category))),
+			InfoboxTitle = title,
 		};
 		foreach ((string label, string value) in content.Infobox)
 		{
@@ -136,7 +137,8 @@ public static class CWikiModPages
 
 	/// <summary>
 	/// What the mods' articles add to one of the Wiki's own pages - a country's, a battle's - each section after the
-	/// page's own, or in its statistics where the article says so.
+	/// page's own, or in its statistics where the article says so. The article is handed the page's own id, never a view's:
+	/// <c>GER</c> on <c>wiki://oob/GER?kind=land</c> (<see cref="CWikiAddress.Identity"/>).
 	/// </summary>
 	public static void Extend(CWikiRecord r, IModWiki? wiki, CWikiPage page, string player)
 	{
@@ -144,11 +146,12 @@ public static class CWikiModPages
 		{
 			return;
 		}
-		string kind = page.Address.Kind.ToString().ToLowerInvariant();
+		CWikiAddress identity = page.Address.Identity;
+		string kind = identity.Kind.ToString().ToLowerInvariant();
 		// A story pattern (extends = "stories") is no addition to the stories' index: its stories are gathered once (section 6.10).
 		foreach (CModWikiEntry entry in wiki.Entries.Where(e => e.Extends == kind && kind != Stories.CWikiStoryMods.Extends))
 		{
-			if (wiki.Build(r.State, entry, player, page.Address.Id) is { } content)
+			if (wiki.Build(r.State, entry, player, identity.Id) is { } content)
 			{
 				Add(r, page, content.Sections);
 			}
