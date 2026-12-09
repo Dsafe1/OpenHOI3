@@ -39,9 +39,10 @@ public class WikiOobTests
 	/// <summary>
 	/// Germany's army as the browser holds it: a theatre over an army group over a corps of two divisions, a division and
 	/// an air wing straight under the theatre, a fleet and a division under nothing - and, with <paramref name="many"/>,
-	/// 60 more garrisons under nothing. Its record: units gone in each way, and one merged in the first days.
+	/// 60 more garrisons under nothing. Its record: units gone in each way, and one merged in the first days. The
+	/// filters' tests read it too (<see cref="WikiOobFilterTests"/>).
 	/// </summary>
-	private static (CGameState State, CWiki Wiki) Germany(bool many = false)
+	internal static (CGameState State, CWiki Wiki) Germany(bool many = false)
 	{
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Berlin", isSea: false) { Owner = Ger, Controller = Ger },
