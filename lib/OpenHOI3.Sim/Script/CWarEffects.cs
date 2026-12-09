@@ -114,7 +114,7 @@ public static class CWarEffects
 	/// <summary>
 	/// <c>war</c>: nothing where the scope is at war with TAG already or either is <c>REB</c>; otherwise a
 	/// declaration carrying the first attacker goal, carried out without asking whether it may be, and then
-	/// the other attacker goals and the defender's added.
+	/// the other attacker goals and the defender's added. A limited war unless it says <c>limited = no</c>.
 	/// </summary>
 	private static void War(CGameState state, CEffect effect, CEventScope scope)
 	{
@@ -137,7 +137,9 @@ public static class CWarEffects
 				defenderGoals.Add(defending);
 			}
 		}
-		bool limited = CEffects.Field(effect, "limited")?.IsYes ?? false;
+		// Limited unless the script says no: the original's effect starts limited, and its yes/no parser leaves any
+		// other word alone (war.md, section 9).
+		bool limited = !(CEffects.Field(effect, "limited")?.IsWord("no") ?? false);
 		CWarGoal? first = attackerGoals.Count > 0 ? attackerGoals[0] : null;
 		CDeclarations.Apply(state, actor, target, !limited, first);
 		if (CWarSides.Between(state, actor.Tag, target.Tag) is not { } war)

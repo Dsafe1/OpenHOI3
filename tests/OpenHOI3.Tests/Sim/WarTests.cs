@@ -162,6 +162,24 @@ public class WarTests
 		Assert.True(Assert.Single(C(state, Eng).PendingOffers).Value);
 	}
 
+	[Theory]
+	[InlineData("", true)]
+	[InlineData("limited = yes", true)]
+	[InlineData("limited = no", false)]
+	[InlineData("limited = maybe", true)]
+	public void The_war_effect_declares_a_limited_war_unless_it_says_limited_no(string written, bool limited)
+	{
+		CGameState state = World();
+
+		CEffects.Run(state, ScriptWorld.Effects($"war = {{ target = POL {written} }}"), CEventScope.Start(Ger));
+
+		CWar war = Assert.Single(state.Wars);
+		Assert.Equal(limited, war.IsLimited);
+		// Germany's faction comes in only to a full war; Poland's guarantor comes in to either.
+		Assert.Equal(!limited, war.Attackers.Contains(Ita));
+		Assert.Contains(Fra, war.Defenders);
+	}
+
 	[Fact]
 	public void A_declaration_with_no_real_goal_does_nothing_and_the_war_effect_needs_none()
 	{

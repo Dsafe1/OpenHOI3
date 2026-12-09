@@ -349,6 +349,14 @@ faction's name, COUNTRY the member's adjective.
   without asking whether it may be**; then, where the two are at war, the other attacker goals and every
   defender goal (actor TAG, recipient the scope) are added. No tag, or one nobody knows, is **the
   controller of the scope's province**. `call_ally` is read and does nothing.
+  **`limited` is yes unless the script writes `limited = no`**: the original's effect starts limited, and its
+  yes/no parser leaves any other word as it was. So a `war` that says nothing declares a **limited** war -
+  the declarer's faction stays out and its allies are not called (section 5) - and no `war` in Their
+  Finest Hour's events or decisions says anything. Until 2026-12-09 ours read a missing `limited` as no,
+  which brought the declarer's whole faction into every scripted war: Italy into Germany's war with
+  Poland at once, Japan into the war with the Allies and the Soviets. The original's own 1941 save has
+  "World War II" `limited=yes` with Japan in it on no side
+  (`reversing/findings/FINDINGS-effectrun.md`, section 2.4.1).
 - **`add_wargoal = TAG`** (`war_goal = { ... }`): where the scope is at war with TAG, the goal, actor the
   scope and recipient TAG, is added.
 - **`casus_belli = TAG`**: the scope is given a casus belli of the null type on TAG, every time, never on
