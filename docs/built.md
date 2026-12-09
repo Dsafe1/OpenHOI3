@@ -770,6 +770,13 @@ history: `git show 257ed568:CLAUDE.md`.
   frame to frame by the land it shares, gliding and fading; inked a darker shade of the land's colour, multiplied into it
   so the terrain shows through; straight now, placed letter by letter for a curve later. The switch's, a command's and
   the tool's `counters-and-numbers` - `video.md`, sections 1, 4, 6, 7 and 8; `wiki.md`, section 5; `savecheck.md`, `video`
+- An order of battle filtered, 2026-12-09 (`CWikiOobFilter`, a page's filter bar `CWikiFilterBar`, `CWikiQuery`): by
+  kind, status - in service, or gone and how - type of brigade, ship or group, the headquarters a unit is or was under
+  and words of its or its commander's name, combined, over the units now, the history and the chart of where its
+  divisions went; each choice counted with the others, "176 of 2,698 units in service and 9 of 5,113 gone shown"
+  (BlackICE's 1952 USA, its armour), "Reset filters"; the
+  filters the address's query (`wiki://oob/GER?kind=land&status=destroyed`), so Back, links and the tool carry them -
+  `wiki.md`, sections 3, 4 and 5; `savecheck.md`, `wiki`
 
 ## The diary
 

@@ -384,7 +384,9 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (`wiki://campaign/6876`); a list of battles (`wiki://battles/war-5`, `wiki://battles/campaign-6876`); a battle's number
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
-the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`); its commanders (`wiki://leaders/GER`);
+the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`), and
+filtered by a query after it (`wiki://oob/GER?kind=land&name=panzer`, section 4, *Filters*; `CWikiQuery` reads and writes
+one); its commanders (`wiki://leaders/GER`);
 a leader's trait by its key in `common/traits.txt` (`wiki://trait/desert_fox`, the key as written, or else case aside)
 and their index, `wiki://traits`; an event the record saw fire, by its id (`wiki://event/1101`); the record book, `wiki://records`, a year's
 records (`wiki://records/1941`) and a country's (`wiki://records/GER`); the battles between two commanders, units or
@@ -2030,6 +2032,60 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - Names are shown without the colour escapes a mod writes in them (`§Y2. Infanterie-Division§W`). It reads the
     game's units once and the record's tables by their indexes: the base game's 1942 Germany (266 units, 134 gone)
     builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
+  - **Filters** (9 December 2026; `CWikiOobFilter`, a `CWikiFilterBar` on the page - section 5, *The filter bar*), a
+    reading aid: a bar under the lead whose choices combine and apply to the order of battle now, the history of units
+    gone and the chart of where its divisions went alike; the lead stays the country's. Every unit - one in service, and
+    one of the history - is read the same way (`CWikiOobFilter.Item`), and the filters are the address's query
+    (`wiki://oob/GER?kind=land&status=destroyed&type=armor_brigade&under=4994&name=panzer`), so that a choice opens that
+    address in the tab: Back undoes it, a link or the savegame tool carries it, the tab keeps it while it shows the page,
+    and nothing of it is saved with the game (tabs are not). The page's own address is its filters as read - the tag in
+    capitals, a kind or a state in lower case, the keys in order (`CWikiQuery`) - so one choice is one address.
+    - **Kind** (`kind=land|naval|air`, buttons): land is the divisions and every headquarters, naval the fleets, air the
+      wings.
+    - **Status** (`status=`, a list): `service`, in service; `gone`, any way; and the ways the chart of where its
+      divisions went tells apart (`CWikiOobFilter.Fate`, one rule for both now): `destroyed` (lost in the field however it
+      fell), `sea` (`Sunk`, `PassengerLost`), `country` (`Annexed`, `Exiled`), `merged` (merged, disbanded, by an event, a
+      rising over, not said), `handed` (to another country for good).
+    - **Type** (`type=<key>`, a list): a type of brigade, ship or group as the unit files name it, listed by its name in
+      the game's words - its key as written where it has none - sorted by name. A unit in service passes by what it holds
+      now; one gone by every type it ever held (`CWikiRecord.BrigadesOf`, `brigade_created`'s type), so a division merged
+      away is still the infantry division it was. **A headquarters has no type**: BlackICE gives each headquarters its
+      own brigade type ("10th USAAF HQ"), which crowded the USA's list on its 1952 save before they were left out, and no
+      reader looks for one; a type filter keeps headquarters only as the tree's shape.
+    - **Under** (`under=<unit id>`, a list): what a headquarters commands at every level - a unit in service by its
+      place in the tree; one gone by the headquarters it served under last, and that one by the one in service above it,
+      else - gone too - the one it served under last, else the last the record told it under (`CWikiRecord.ParentOf`).
+      The list is the headquarters in service in the tree's order, a step in a level, each followed by those gone that
+      served under it last (the history's order: the highest kind, then by when it went), then those gone under none in
+      service - so an annexed Germany's history is still filtered by its theatres. The headquarters chosen is shown as
+      the tree's shape, not counted as one of its units.
+    - **Name** (`name=`, a box; Enter opens it, a cross clears it): words of a unit's name, or of its commander's for one
+      in service - the record does not keep who led a unit gone - case and accents aside, as search reads them
+      (`CWiki.Fold`). A headquarters whose name matches is shown with those under it that also match, not all of them.
+    - **What is shown.** A unit in service is shown where it passes every filter, and so is every headquarters above one
+      that does, to keep the tree's shape: a headquarters' fold, box and counts hold only what passes, and a fold or a
+      box of none goes. The history's folds are of the units gone that pass, a headquarters' fold where any that served
+      under it last does; a gone headquarters is an entry itself only where it passes. A unit lent out shows where it, or
+      anything lent with it, passes - never under a headquarters chosen, being another's. The chart of where its
+      divisions went is of the divisions that pass, a note under it saying so. *The army as a list* opens where 60 or
+      fewer units pass. Where nothing passes, the page says "No unit is left by these filters." A unit in service is
+      told apart as itself, not by its id: BlackICE's carrier air groups may share one - eighteen "2nd CAG" of the USA's
+      on its 1952 save, id 44227 - and the first form, by ids, showed all eighteen where one's commander was searched for.
+    - **The counts.** Each choice is counted with the other filters as they are, as a shop's are: BlackICE's 1952 USA
+      "Land (2,071)", its Germany "Armor (78)"; a list offers only the types and headquarters some unit would show under, and the one chosen.
+      Under the bar, "176 of 2,698 units in service and 9 of 5,113 gone shown" - "86 of 3,103 units shown" where all are
+      in service or all gone - and "Reset filters", the page unfiltered. A key the page has not, or a choice no filter
+      offers (`kind=sea`), is left out and told in red under the bar, the rest applied.
+    - **When there is a bar**: an order of battle of 16 units or more (`FiltersFrom`, those in service and those gone),
+      or one filtered by its address; a smaller one has none.
+    - *Measured* on BlackICE's 1952 save (9 December 2026, the savegame tool, the record read): the USA (2,698 units in
+      service, 5,113 gone) unfiltered in 112 and 126 ms (150 before the filters), Germany - annexed, 3,103 units gone -
+      in 103 and 78 ms (98 before), the page otherwise the same line for line; filtered, 60 to 95 ms - `kind=naval` 82,
+      `kind=land&type=armor_brigade` 84 (176 divisions in service, 9 gone, 369 boxes), `name=patton` 95 (his Seventh
+      Army and a wing led by Oliver Patton Echols), Germany's `kind=land&status=destroyed` 70 and `under=205` 60. The
+      first page made on a fresh record, reading the record, took 2.08 to 2.12 s before and 2.18 to 2.34 s now - the
+      types every unit gone held, read once. The page is made beside the
+      frame as any other, so a choice shows the page before until its own is made.
 
 - **Event**, `wiki://event/<id>` (`CWikiEventPage`), for every event the record saw fire that is not hidden (below):
   laid out as an encyclopedia's article on a historical event (proposed here, 4 December 2026): the event's picture in
@@ -3190,6 +3246,20 @@ lacks - that sorts nothing. Home and End, where nothing is typed, go to the page
 sections numbered, then the statistics' chapter and its sections under it, 8.1, 8.2; a click scrolls to the heading,
 where it stood when last drawn. Shut on a page of fewer than five sections and statistics, open on one of five or more,
 and as its reader left it after; none on a page of fewer than two, a main page or a mod's page.
+
+**The filter bar** (9 December 2026; `CWikiPage.Filters`, `CWikiFilterBar`, `src/Screens/CWikiWindowFilters.cs`).
+A page's filters, between its lead and its contents - an order of battle's for now (section 4, *Filters*), the model
+any page may fill. Each filter (`CWikiFilterGroup`) is its label, muted, then its choices (`CWikiFilterOption`: words,
+a count, an address, whether chosen, a depth): a row of small buttons, the chosen one marked as the map's modes are
+(`EWikiFilterStyle.Chips`), or a box naming the choice that drops down every choice, a step in by its depth with its
+count muted after it, scrolled to the chosen one as it opens (`Menu`). Then the search box with its hint, and a cross
+beside it once something is searched for. The parts flow onto as many lines as the body's width needs. Under them, muted,
+how much is shown, and "Reset filters" as a link; what the address held that the page could not read, in red. **Every
+choice is an address** - the page's own with its query set (`CWikiQuery`) - opened in the tab as a link is: the window
+keeps nothing but the words being typed, set again from the bar whenever another is drawn, and Enter opens the page
+searched for. A page saved as HTML has no bar; a filtered one says under its lead which filters and how much they show
+(`CWikiFilterBar.Summary`: "Filtered - Kind: Land; Type: Armor. 176 of 2,698 units in service and 9 of 5,113 gone
+shown.", BlackICE's 1952 USA). The savegame tool writes it `[filters]`, a line a filter.
 
 **Galleries** (4 December 2026). A table may carry a gallery (`CWikiTable.Gallery`, `CWikiGallery`): its rows drawn as
 boxes, an encyclopedia's gallery of small officeholders' infoboxes - a country's government and its laws (section 4). Called

@@ -1325,7 +1325,16 @@ fresh record; written with `charts=`, war 5's (`war-5-6.svg`) and the Winter War
 of a page as SVG standing alone, laid out as the saved page lays it out (`wiki.md`, section 5b): `war-12-1.svg`, the
 page's first chart - `rsvg-convert` makes a picture of one. An order of battle's tree (2026-12-06, `wiki.md`, section
 5b, *Tree*) is written `[chart tree: Army; N boxes in L levels; as it opens W x H, S shapes, T ms; all open W x H, S
-shapes, T ms; top > children]`, and with `charts=FOLDER` also as `<page>-<n>-open.svg`, the tree wholly open. On
+shapes, T ms; top > children]`, and with `charts=FOLDER` also as `<page>-<n>-open.svg`, the tree wholly open. A
+page's filter bar (2026-12-09, `wiki.md`, section 4, *Filters*) is written under its lead as `[filters]` and a line a
+filter - `Kind (chips): All 7,811 · Land 2,071 · *Naval* 4,820 · Air 920`, the chosen in stars, a step in a `>`, a
+list's first 12 choices and how many more (every one with `all`, each with its address with `links`) - then the
+search box, what is shown with the link back to all, and in red what of the address was not read; an order of battle
+is filtered by its address's query, `wiki://oob/USA?kind=land&type=armor_brigade` (quote it for the shell). On
+2026-12-09, BlackICE's 1952 save: the USA unfiltered 112 ms, its page otherwise the same line for line as before the
+filters, `kind=naval` 82 ms (315 of 2,698 units in service and 4,505 of 5,113 gone), `kind=land&type=armor_brigade` 84
+ms (176 and 9), `name=patton` 95 ms (two in service: his Seventh Army, and a wing led by Oliver Patton Echols - one of
+eighteen "2nd CAG" of one id, alone); Germany, annexed, `kind=land&status=destroyed` 70 ms (455 of 3,103 gone). On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
