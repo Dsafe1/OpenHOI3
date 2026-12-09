@@ -431,7 +431,8 @@ public sealed class CWiki
 			EWikiKind.Page => CWikiModPages.Page(r, pages, address.Id),
 			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
 			EWikiKind.Search => SearchPage(state, r, address.Id),
-			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
+			// Its filters are its query's, read as written: a name searched for keeps its case (CWikiOobFilter).
+			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id),
 			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),

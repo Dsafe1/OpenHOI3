@@ -624,6 +624,39 @@ internal static class CWikiCheck
 		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Italic ? "_" + r.Text + "_" : r.Text)
 		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "");
 
+	/// <summary>
+	/// A page's filter bar (<c>wiki.md</c>, section 4, <i>Filters</i>): a line a filter, its choices with their counts and
+	/// the chosen in stars - a list's first 12 and how many more, every one with <c>all</c> - then the search box, what is
+	/// shown, the way back and what of the address was not read.
+	/// </summary>
+	private static void Filters(StringBuilder text, CWikiFilterBar bar)
+	{
+		text.AppendLine("[filters]");
+		foreach (CWikiFilterGroup group in bar.Groups)
+		{
+			int shown = group.Style == EWikiFilterStyle.Chips || ShowAll ? group.Options.Count : Math.Min(12, group.Options.Count);
+			var choices = group.Options.Take(shown).Select(o => new string('>', o.Depth) + (o.Chosen ? "*" + o.Label + "*" : o.Label) + (o.Count.Length > 0 ? " " + o.Count : "")
+				+ (ShowLinks ? "|" + o.Address : "")).ToList();
+			if (group.Options.Count > shown)
+			{
+				choices.Add($"... {group.Options.Count - shown} more");
+			}
+			text.AppendLine($"  {group.Label} ({group.Style.ToString().ToLowerInvariant()}): {string.Join(" · ", choices)}");
+		}
+		if (bar.SearchKey.Length > 0)
+		{
+			text.AppendLine($"  {bar.SearchLabel}: [{(bar.SearchText.Length > 0 ? bar.SearchText : "(" + bar.SearchHint + ")")}]");
+		}
+		if (bar.Shown.Length > 0 || bar.Reset is not null)
+		{
+			text.AppendLine($"  {bar.Shown}{(bar.Reset is { } reset ? $" · <{bar.ResetLabel}|{reset}>" : "")}");
+		}
+		foreach (string fault in bar.Faults)
+		{
+			text.AppendLine($"  [red: {fault}]");
+		}
+	}
+
 	public static string Write(CWikiPage page)
 	{
 		var text = new StringBuilder();
@@ -639,6 +672,10 @@ internal static class CWikiCheck
 			Scene(text, "infobox map", infoboxMap, "  ");
 		}
 		text.AppendLine().AppendLine(Runs(page.Lead));
+		if (page.Filters is { } filters)
+		{
+			Filters(text, filters);
+		}
 		foreach ((string chapter, List<CWikiSection> sections) in new[] { ("", page.Sections), ("STATISTICS", page.Statistics), ("TRIVIA", page.Trivia) })
 		{
 			if (chapter.Length > 0 && sections.Count > 0)

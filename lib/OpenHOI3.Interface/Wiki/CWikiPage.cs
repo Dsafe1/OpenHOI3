@@ -74,6 +74,12 @@ public sealed class CWikiPage
 	/// <summary>Whether the title and the line under it (<see cref="From"/>) are drawn centred: the main page's. False for an article's, at the left.</summary>
 	public bool TitleCentred { get; init; }
 
+	/// <summary>
+	/// The page's filters, drawn under its lead and over its contents (<see cref="CWikiFilterBar"/>): an order of battle's.
+	/// Null for a page with none.
+	/// </summary>
+	public CWikiFilterBar? Filters { get; set; }
+
 	public List<CWikiSection> Sections { get; } = new();
 
 	public List<CWikiSection> Statistics { get; } = new();

@@ -44,13 +44,50 @@ public static class CWikiOobPage
 	/// </summary>
 	private readonly record struct Gone(int Unit, long Hour, EUnitRemoval Reason, int Province, string HandedTo, int Headquarters, EUnitKind Kind);
 
-	public static CWikiPage? Build(CWikiRecord r, string tag)
+	/// <summary>An order of battle of this many units or more, in service and gone, has a filter bar unfiltered; a smaller one only once filtered by its address.</summary>
+	public const int FiltersFrom = Cap + 1;
+
+	/// <summary>
+	/// What of the units now the page shows: those the filters leave (<see cref="Counts"/>), and every headquarters above
+	/// one of them, which keeps the tree's shape (<see cref="Shows"/>); every unit where nothing is filtered. Units are
+	/// told apart as themselves, not by their ids: BlackICE's carrier air groups may share one, eighteen "2nd CAG" of the
+	/// USA's on its 1952 save.
+	/// </summary>
+	private sealed class View
 	{
+		public static readonly View All = new(null, null);
+
+		private readonly HashSet<CUnit>? _matched, _shown;
+
+		public View(HashSet<CUnit>? matched, HashSet<CUnit>? shown)
+		{
+			_matched = matched;
+			_shown = shown;
+		}
+
+		public bool Filtered => _matched is not null;
+
+		/// <summary>Whether a unit is shown: one the filters leave, or a headquarters above one.</summary>
+		public bool Shows(CUnit unit) => _shown?.Contains(unit) ?? true;
+
+		/// <summary>Whether a unit is counted: one the filters leave.</summary>
+		public bool Counts(CUnit unit) => _matched?.Contains(unit) ?? true;
+	}
+
+	/// <summary>
+	/// The page at an id: a country's tag, and the filters its query names (<see cref="CWikiOobFilter"/>) -
+	/// <c>GER?kind=land&amp;type=infantry_brigade</c>.
+	/// </summary>
+	public static CWikiPage? Build(CWikiRecord r, string id)
+	{
+		(string tag, var query) = CWikiQuery.Split(id);
+		tag = tag.ToUpperInvariant();
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
 		{
 			return null;
 		}
 		CWikiWords w = r.Words;
+		var filter = CWikiOobFilter.Read(query);
 		// The browser's roots: every unit nothing commands, in the order the country keeps them.
 		var roots = new List<CUnit>();
 		int total = 0;
@@ -64,9 +101,11 @@ public static class CWikiOobPage
 		}
 		// Where each unit stands in the tree, top down: the history's groups follow it.
 		var order = new Dictionary<int, int>();
+		var now = new Dictionary<int, CUnit>();
 		void Walk(CUnit unit)
 		{
 			order[unit.Id] = order.Count;
+			now[unit.Id] = unit;
 			foreach (CUnit child in unit.Children)
 			{
 				Walk(child);
@@ -75,37 +114,75 @@ public static class CWikiOobPage
 		roots.ForEach(Walk);
 		var gone = GoneFrom(r, tag, country);
 
-		var page = new CWikiPage(Address(tag), Title(r, tag))
+		// The units as the filters read them, and those they leave.
+		List<CWikiOobFilter.Item> items = Items(r, roots, gone, now, out List<CUnit> serving);
+		View view = View.All;
+		var goneShown = gone;
+		if (filter.Any)
+		{
+			var matched = new HashSet<CUnit>(ReferenceEqualityComparer.Instance);
+			var shown = new HashSet<CUnit>(ReferenceEqualityComparer.Instance);
+			var goneMatched = new HashSet<int>();
+			for (int i = 0; i < items.Count; i++)
+			{
+				CWikiOobFilter.Item item = items[i];
+				if (!filter.Passes(item))
+				{
+					continue;
+				}
+				if (!item.InService)
+				{
+					goneMatched.Add(item.Id);
+					continue;
+				}
+				matched.Add(serving[i]);
+				for (CUnit? up = serving[i]; up is not null && shown.Add(up); up = up.Parent)
+				{
+				}
+			}
+			view = new View(matched, shown);
+			goneShown = gone.Where(g => goneMatched.Contains(g.Unit)).ToList();
+		}
+
+		// Its address the filters as read, so that each choice of the bar is one address however this one was typed.
+		var page = new CWikiPage(new CWikiAddress(EWikiKind.Oob, CWikiQuery.Join(tag, filter.Values())), Title(r, tag))
 		{
 			Kind = w.Text("WIKI_KIND_OOB", "Order of battle"),			Flag = tag,
 		};
 		Lead(r, tag, country, gone, page.Lead);
+		if (filter.Any || items.Count >= FiltersFrom || filter.Unread.Count > 0)
+		{
+			page.Filters = filter.Bar(w, page.Address, items, Headquarters(r, roots, items, now, gone), unit => Name(r, unit));
+		}
 
 		// Its order of battle now: an army's headquarters with everything under them, then the fleets and wings no
 		// headquarters commands, then what it has lent.
 		var current = new CWikiSection(w.Text("WIKI_SECTION_CURRENT_OOB", "Current order of battle"));
-		bool allOpen = total <= AllOpenUpTo;
-		var land = roots.Where(u => u.Kind is not (EUnitKind.Navy or EUnitKind.Air)).ToList();
+		int counted = view.Filtered ? serving.Count(view.Counts) : total;
+		bool allOpen = counted <= AllOpenUpTo;
+		var land = roots.Where(u => u.Kind is not (EUnitKind.Navy or EUnitKind.Air) && view.Shows(u)).ToList();
 		if (land.Count > 0)
 		{
 			current.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_OOB_ARMY", "Army") });
-			AddTree(r, tag, current.Blocks, land);
-			// The same as a list, shut: what each division holds and its strength, and words that find in page and a copy read.
-			var asList = new CWikiFold { Label = w.Text("WIKI_OOB_AS_LIST", "The army as a list"), Count = Kinds(w, 0, land.Sum(u => Count(u, EUnitKind.Division)),
-				land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air))) };
-			AddUnits(r, asList.Blocks, land, 0, allOpen);
+			AddTree(r, tag, current.Blocks, land, view);
+			// The same as a list, shut - open where a filter leaves few: what each division holds and its strength, and
+			// words that find in page and a copy read.
+			var asList = new CWikiFold { Label = w.Text("WIKI_OOB_AS_LIST", "The army as a list"), Count = Kinds(w, 0, land.Sum(u => Count(u, EUnitKind.Division, view)),
+				land.Sum(u => Count(u, EUnitKind.Navy, view)), land.Sum(u => Count(u, EUnitKind.Air, view))), Open = view.Filtered && allOpen };
+			AddUnits(r, asList.Blocks, land, 0, allOpen, view);
 			current.Blocks.Add(new CWikiBlock { Fold = asList });
 		}
 		foreach ((EUnitKind kind, string heading) in new[] { (EUnitKind.Navy, w.Text("WIKI_OOB_NAVY", "Navy")), (EUnitKind.Air, w.Text("WIKI_OOB_AIR", "Air force")) })
 		{
-			var units = roots.Where(u => u.Kind == kind).ToList();
+			var units = roots.Where(u => u.Kind == kind && view.Shows(u)).ToList();
 			if (units.Count > 0)
 			{
 				current.Blocks.Add(new CWikiBlock { Subheading = heading });
-				AddUnits(r, current.Blocks, units, 0, allOpen);
+				AddUnits(r, current.Blocks, units, 0, allOpen, view);
 			}
 		}
-		var lentOut = Lent(country);
+		// What it has lent, where the filters leave it or something lent with it; never under one of its own headquarters.
+		var lentOut = Lent(country).Where(l => !filter.Any || new[] { l.Unit }.Concat(Below(l.Unit)).Any(u => filter.Passes(FilterItem(r, u, Array.Empty<int>())))).ToList();
 		if (lentOut.Count > 0)
 		{
 			var lent = new CWikiList { Cap = Cap };
@@ -124,12 +201,131 @@ public static class CWikiOobPage
 			page.Sections.Add(current);
 		}
 
-		if (gone.Count > 0)
+		if (goneShown.Count > 0)
 		{
-			page.Sections.Add(History(r, gone, order));
+			page.Sections.Add(History(r, goneShown, gone, order));
 		}
-		AddDivisionFlow(r, page, country, gone);
+		if (filter.Any && page.Sections.Count == 0)
+		{
+			var none = new CWikiSection("");
+			none.Text(Plain(w.Text("WIKI_OOB_FILTER_NONE", "No unit is left by these filters.")));
+			page.Sections.Add(none);
+		}
+		AddDivisionFlow(r, page, country, goneShown, view, filter);
 		return page;
+	}
+
+	/// <summary>
+	/// Every unit of the page as the filters read it (<see cref="CWikiOobFilter.Item"/>): those in service in the tree's
+	/// order, then those gone in the history's. One gone is under the headquarters it served under last, and that one
+	/// under its own: the one in service above it, else - gone too - the one it served under last, else the last the
+	/// record told it under. <paramref name="serving"/> is the units in service, each at its item's place.
+	/// </summary>
+	private static List<CWikiOobFilter.Item> Items(CWikiRecord r, List<CUnit> roots, List<Gone> gone, Dictionary<int, CUnit> now, out List<CUnit> serving)
+	{
+		var items = new List<CWikiOobFilter.Item>(now.Count + gone.Count);
+		var units = new List<CUnit>();
+		var above = new List<int>();
+		void Add(CUnit unit)
+		{
+			items.Add(FilterItem(r, unit, above.ToArray()));
+			units.Add(unit);
+			above.Insert(0, unit.Id);
+			foreach (CUnit child in unit.Children)
+			{
+				Add(child);
+			}
+			above.RemoveAt(0);
+		}
+		roots.ForEach(Add);
+		serving = units;
+		var goneAt = gone.ToDictionary(g => g.Unit);
+		foreach (Gone g in gone)
+		{
+			var chain = new List<int>();
+			for (int hq = g.Headquarters; hq != 0 && !chain.Contains(hq) && chain.Count < 32;)
+			{
+				chain.Add(hq);
+				hq = now.TryGetValue(hq, out CUnit? standing) ? standing.Parent?.Id ?? 0
+					: goneAt.TryGetValue(hq, out Gone was) ? was.Headquarters
+					: r.ParentOf(hq);
+			}
+			var types = new HashSet<string>(StringComparer.Ordinal);
+			foreach (int brigade in IsHeadquarters(g.Kind) ? new List<int>() : r.BrigadesOf(g.Unit))
+			{
+				if (r.Brigade(brigade).Type is { Length: > 0 } type)
+				{
+					types.Add(type);
+				}
+			}
+			items.Add(new CWikiOobFilter.Item(g.Unit, false, g.Kind, types, CWikiOobFilter.Fate(g.Reason, g.HandedTo.Length > 0), Name(r, g.Unit), "", chain));
+		}
+		return items;
+	}
+
+	/// <summary>
+	/// A unit in service as the filters read it: the types of what it holds now - none for a headquarters, whose own
+	/// brigade is its own type in a mod that names each, and no type a reader looks for - its commander, and the
+	/// headquarters above it.
+	/// </summary>
+	private static CWikiOobFilter.Item FilterItem(CWikiRecord r, CUnit unit, IReadOnlyList<int> above) =>
+		new(unit.Id, true, unit.Kind, IsHeadquarters(unit.Kind) ? new HashSet<string>() : unit.SubUnits.Select(s => s.Type.Key).ToHashSet(StringComparer.Ordinal), 0, Name(r, unit),
+			unit.Leader is { } leader ? r.Leader(leader.Id) : "", above);
+
+	/// <summary>
+	/// The headquarters the filter of what a unit is under offers, each with how deep it stands: those in service in the
+	/// tree's order, each followed by those gone that served under it last; then those gone under none in service. Gone
+	/// ones under one are in the history's order - the highest kind first, then by when each went.
+	/// </summary>
+	private static List<(int Id, int Depth)> Headquarters(CWikiRecord r, List<CUnit> roots, List<CWikiOobFilter.Item> items, Dictionary<int, CUnit> now, List<Gone> gone)
+	{
+		var goneAt = gone.ToDictionary(g => g.Unit);
+		var goneUnder = new Dictionary<int, List<int>>();
+		var placed = new HashSet<int>();
+		foreach (CWikiOobFilter.Item item in items)
+		{
+			if (item.InService)
+			{
+				continue;
+			}
+			for (int i = 0; i < item.Above.Count && !now.ContainsKey(item.Above[i]); i++)
+			{
+				if (placed.Add(item.Above[i]))
+				{
+					int parent = i + 1 < item.Above.Count ? item.Above[i + 1] : 0;
+					(goneUnder.TryGetValue(parent, out var under) ? under : goneUnder[parent] = new List<int>()).Add(item.Above[i]);
+				}
+			}
+		}
+		var list = new List<(int Id, int Depth)>();
+		void GoneUnder(int parent, int depth)
+		{
+			if (!goneUnder.TryGetValue(parent, out var under))
+			{
+				return;
+			}
+			foreach (int hq in under.OrderBy(r.UnitKind).ThenBy(hq => goneAt.TryGetValue(hq, out var was) ? was.Hour : long.MaxValue).ThenBy(hq => hq))
+			{
+				list.Add((hq, depth));
+				GoneUnder(hq, depth + 1);
+			}
+		}
+		void Walk(CUnit unit, int depth)
+		{
+			if (!IsHeadquarters(unit.Kind))
+			{
+				return;
+			}
+			list.Add((unit.Id, depth));
+			foreach (CUnit child in unit.Children)
+			{
+				Walk(child, depth + 1);
+			}
+			GoneUnder(unit.Id, depth + 1);
+		}
+		roots.ForEach(u => Walk(u, 0));
+		GoneUnder(0, 0);
+		return list;
 	}
 
 	/// <summary>
@@ -198,18 +394,40 @@ public static class CWikiOobPage
 		return w.And(parts);
 	}
 
-	/// <summary>How many units of a kind a unit is and has under it.</summary>
-	private static int Count(CUnit unit, EUnitKind kind) => (unit.Kind == kind ? 1 : 0) + Below(unit).Count(u => u.Kind == kind);
+	/// <summary>How many units of a kind a unit is and has under it, of those the filters leave.</summary>
+	private static int Count(CUnit unit, EUnitKind kind, View view) =>
+		(unit.Kind == kind && view.Counts(unit) ? 1 : 0) + Below(unit).Count(u => u.Kind == kind && view.Counts(u));
+
+	/// <summary>The divisions, fleets and wings under a headquarters at every level, of those the filters leave.</summary>
+	private static (int Divisions, int Fleets, int Wings) Under(CUnit unit, View view)
+	{
+		int divisions = 0, fleets = 0, wings = 0;
+		foreach (CUnit below in Below(unit))
+		{
+			if (!view.Counts(below))
+			{
+				continue;
+			}
+			switch (below.Kind)
+			{
+				case EUnitKind.Division: divisions++; break;
+				case EUnitKind.Navy: fleets++; break;
+				case EUnitKind.Air: wings++; break;
+			}
+		}
+		return (divisions, fleets, wings);
+	}
 
 	/// <summary>
 	/// The army now as a tree (<see cref="CWikiTreeLayout"/>), after Niehorster's charts: the country at the top, every
 	/// headquarters and unit under nothing below it in the browser's order, and each with what it commands; then the
 	/// names too long for their boxes, numbered top down, whole.
 	/// </summary>
-	private static void AddTree(CWikiRecord r, string tag, List<CWikiBlock> into, List<CUnit> land)
+	private static void AddTree(CWikiRecord r, string tag, List<CWikiBlock> into, List<CUnit> land, View view)
 	{
 		CWikiWords w = r.Words;
 		string country = r.Country(tag);
+		int divisions = land.Sum(u => Count(u, EUnitKind.Division, view)), fleets = land.Sum(u => Count(u, EUnitKind.Navy, view)), wings = land.Sum(u => Count(u, EUnitKind.Air, view));
 		var top = new CWikiTreeNode
 		{
 			Key = 0,
@@ -217,12 +435,11 @@ public static class CWikiOobPage
 			Headquarters = true,
 			Link = new CWikiAddress(EWikiKind.Country, tag),
 			Tip = country,
-			Under = Kinds(w, 0, land.Sum(u => Count(u, EUnitKind.Division)),
-				land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air))),
+			Under = Kinds(w, 0, divisions, fleets, wings),
 		};
-		top.Children.AddRange(land.Select(u => TreeNode(r, u)));
+		top.Children.AddRange(land.Select(u => TreeNode(r, u, view)));
 		LeafWords(w, top, land);
-		CountedWords(w, top.UnderWords, land.Sum(u => Count(u, EUnitKind.Division)), land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air)));
+		CountedWords(w, top.UnderWords, divisions, fleets, wings);
 		// The names cut short, numbered as they come top down.
 		var notes = new CWikiList { Cap = Cap };
 		void Number(CWikiTreeNode node)
@@ -251,8 +468,8 @@ public static class CWikiOobPage
 		}
 	}
 
-	/// <summary>A unit as a box of the tree, with every unit under it.</summary>
-	private static CWikiTreeNode TreeNode(CWikiRecord r, CUnit unit)
+	/// <summary>A unit as a box of the tree, with every unit under it the page shows.</summary>
+	private static CWikiTreeNode TreeNode(CWikiRecord r, CUnit unit, View view)
 	{
 		CWikiWords w = r.Words;
 		bool headquarters = IsHeadquarters(unit.Kind);
@@ -261,15 +478,7 @@ public static class CWikiOobPage
 		int divisions = 0, fleets = 0, wings = 0;
 		if (headquarters)
 		{
-			foreach (CUnit beneath in Below(unit))
-			{
-				switch (beneath.Kind)
-				{
-					case EUnitKind.Division: divisions++; break;
-					case EUnitKind.Navy: fleets++; break;
-					case EUnitKind.Air: wings++; break;
-				}
-			}
+			(divisions, fleets, wings) = Under(unit, view);
 			string under = Kinds(w, 0, divisions, fleets, wings);
 			tip.Add(CWikiWords.Capital(CWikiUnitPage.KindName(w, unit.Kind)) + (under.Length > 0 ? w.Text("WIKI_OOB_TREE_COMMANDS", ", commanding $UNITS$", ("UNITS", under)) : ""));
 		}
@@ -306,11 +515,12 @@ public static class CWikiOobPage
 		};
 		if (headquarters)
 		{
-			foreach (CUnit child in unit.Children)
+			var children = unit.Children.Where(view.Shows).ToList();
+			foreach (CUnit child in children)
 			{
-				node.Children.Add(TreeNode(r, child));
+				node.Children.Add(TreeNode(r, child, view));
 			}
-			LeafWords(w, node, unit.Children);
+			LeafWords(w, node, children);
 			CountedWords(w, node.UnderWords, divisions, fleets, wings);
 		}
 		return node;
@@ -344,15 +554,15 @@ public static class CWikiOobPage
 	/// Units in the browser's order: a headquarters a fold of its own, the units between headquarters one bulleted list.
 	/// The topmost headquarters' folds open, deeper ones shut - or every one open for a small army.
 	/// </summary>
-	private static void AddUnits(CWikiRecord r, List<CWikiBlock> into, IEnumerable<CUnit> units, int depth, bool allOpen)
+	private static void AddUnits(CWikiRecord r, List<CWikiBlock> into, IEnumerable<CUnit> units, int depth, bool allOpen, View view)
 	{
 		CWikiList? run = null;
-		foreach (CUnit unit in units)
+		foreach (CUnit unit in units.Where(view.Shows))
 		{
 			if (IsHeadquarters(unit.Kind))
 			{
 				run = null;
-				into.Add(new CWikiBlock { Fold = HeadquartersFold(r, unit, depth, allOpen) });
+				into.Add(new CWikiBlock { Fold = HeadquartersFold(r, unit, depth, allOpen, view) });
 				continue;
 			}
 			if (run is null)
@@ -365,19 +575,10 @@ public static class CWikiOobPage
 	}
 
 	/// <summary>A headquarters: its name and what is under it; inside, itself as a link - what it is, who leads it, where - then its units.</summary>
-	private static CWikiFold HeadquartersFold(CWikiRecord r, CUnit unit, int depth, bool allOpen)
+	private static CWikiFold HeadquartersFold(CWikiRecord r, CUnit unit, int depth, bool allOpen, View view)
 	{
 		CWikiWords w = r.Words;
-		int divisions = 0, fleets = 0, wings = 0;
-		foreach (CUnit below in Below(unit))
-		{
-			switch (below.Kind)
-			{
-				case EUnitKind.Division: divisions++; break;
-				case EUnitKind.Navy: fleets++; break;
-				case EUnitKind.Air: wings++; break;
-			}
-		}
+		(int divisions, int fleets, int wings) = Under(unit, view);
 		var fold = new CWikiFold { Label = Name(r, unit), Count = Kinds(w, 0, divisions, fleets, wings), Open = allOpen || depth == 0 };
 		var line = Join(UnitRun(r, unit), Plain(" (" + CWikiUnitPage.KindName(w, unit.Kind) + ")"));
 		if (unit.Leader is { } leader)
@@ -389,7 +590,7 @@ public static class CWikiOobPage
 			line.AddRange(w.Runs("WIKI_OOB_AT", ", at $PLACE$", ("PLACE", Province(r, unit.Location))));
 		}
 		fold.Blocks.Add(new CWikiBlock { Paragraph = line });
-		AddUnits(r, fold.Blocks, unit.Children, depth + 1, allOpen);
+		AddUnits(r, fold.Blocks, unit.Children, depth + 1, allOpen, view);
 		return fold;
 	}
 
@@ -539,15 +740,16 @@ public static class CWikiOobPage
 	/// <summary>
 	/// The units gone, a fold for each headquarters they served under last - those still in service in the tree's order,
 	/// then those gone, the highest first - each a timeline of when and how; those under none a fold a kind, a year a
-	/// fold inside where there are many.
+	/// fold inside where there are many. <paramref name="gone"/> are those the filters leave, <paramref name="all"/> every
+	/// one, which tells how a headquarters went that they leave out.
 	/// </summary>
-	private static CWikiSection History(CWikiRecord r, List<Gone> gone, Dictionary<int, int> order)
+	private static CWikiSection History(CWikiRecord r, List<Gone> gone, List<Gone> all, Dictionary<int, int> order)
 	{
 		CWikiWords w = r.Words;
 		var section = new CWikiSection(w.Text("WIKI_SECTION_HISTORICAL_UNITS", "Historical units"));
 		section.Text(Plain(w.Text("WIKI_OOB_HISTORY_INTRO", "The units it has had that are gone, by the headquarters each served under last.")));
 		bool open = gone.Count <= HistoryOpenUpTo;
-		var goneAt = gone.ToDictionary(g => g.Unit);
+		var goneAt = all.ToDictionary(g => g.Unit);
 		var groups = gone.Where(g => g.Headquarters != 0).GroupBy(g => g.Headquarters)
 			.OrderBy(g => order.TryGetValue(g.Key, out int at) ? 0 : 1).ThenBy(g => order.GetValueOrDefault(g.Key))
 			.ThenBy(g => r.UnitKind(g.Key)).ThenBy(g => goneAt.TryGetValue(g.Key, out var was) ? was.Hour : long.MaxValue).ThenBy(g => g.Key);
@@ -746,8 +948,9 @@ public static class CWikiOobPage
 	/// service today (lent ones too), destroyed, lost at sea, lost with their country, merged or disbanded, or handed to
 	/// another country; a band each pair, as wide as its divisions. Its counts are those of the history above: a division
 	/// gone in the record's first week, or one that never held a brigade, is in neither. Only where some division is gone.
+	/// Filtered, of the divisions the filters leave, and a note under it says so.
 	/// </summary>
-	private static void AddDivisionFlow(CWikiRecord r, CWikiPage page, CCountry country, List<Gone> gone)
+	private static void AddDivisionFlow(CWikiRecord r, CWikiPage page, CCountry country, List<Gone> gone, View view, CWikiOobFilter filter)
 	{
 		CWikiWords w = r.Words;
 		var divisions = gone.Where(g => g.Kind == EUnitKind.Division).ToList();
@@ -768,20 +971,15 @@ public static class CWikiOobPage
 			(w.Text("WIKI_FLOW_IN_SERVICE", "In service"), 1), (w.Text("WIKI_FLOW_DESTROYED", "Destroyed"), 0), (w.Text("WIKI_FLOW_SEA", "Lost at sea"), 3),
 			(w.Text("WIKI_FLOW_WITH_COUNTRY", "Lost with its country"), 0), (w.Text("WIKI_FLOW_MERGED", "Merged or disbanded"), 2), (w.Text("WIKI_FLOW_HANDED", "Handed over"), 3),
 		};
-		int Fate(Gone g) => g.HandedTo.Length > 0 ? 5 : g.Reason switch
-		{
-			EUnitRemoval.Sunk or EUnitRemoval.PassengerLost => 2,
-			EUnitRemoval.Annexed or EUnitRemoval.Exiled => 3,
-			EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Script or EUnitRemoval.RebelsGone or EUnitRemoval.Unknown => 4,
-			_ => 1,
-		};
 		var pairs = new Dictionary<(string Raised, int Fate), int>();
 		foreach (Gone g in divisions)
 		{
-			var key = (Raised(g.Unit), Fate(g));
+			var key = (Raised(g.Unit), CWikiOobFilter.Fate(g.Reason, g.HandedTo.Length > 0));
 			pairs[key] = pairs.GetValueOrDefault(key) + 1;
 		}
-		foreach (CUnit unit in country.AllUnits().Concat(country.LentUnits).Where(u => u.Kind == EUnitKind.Division).DistinctBy(u => u.Id))
+		var lent = country.LentUnits.Select(u => u.Id).ToHashSet();
+		foreach (CUnit unit in country.AllUnits().Concat(country.LentUnits).Where(u => u.Kind == EUnitKind.Division).DistinctBy(u => u.Id)
+			.Where(u => !view.Filtered || (lent.Contains(u.Id) ? filter.Passes(FilterItem(r, u, Array.Empty<int>())) : view.Counts(u))))
 		{
 			var key = (Raised(unit.Id), 0);
 			pairs[key] = pairs.GetValueOrDefault(key) + 1;
@@ -809,7 +1007,8 @@ public static class CWikiOobPage
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_DIVISION_FLOW", "Where its divisions went"));
 		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_DIVISION_FLOW",
-			"Every division of the record, by when it was raised and what became of it; a band as wide as its divisions. Destroyed: lost in the field however it fell; lost at sea: sunk with its transports; lost with its country: as it was annexed or went into exile; merged or disbanded, by its country or an event. Those gone in the record's first week, or that never held a brigade, are not counted, as in the page's history.") });
+			"Every division of the record, by when it was raised and what became of it; a band as wide as its divisions. Destroyed: lost in the field however it fell; lost at sea: sunk with its transports; lost with its country: as it was annexed or went into exile; merged or disbanded, by its country or an event. Those gone in the record's first week, or that never held a brigade, are not counted, as in the page's history."),
+			Note = filter.Any ? w.Text("WIKI_OOB_FILTER_FLOW", "Of the divisions the filters above leave.") : null });
 		page.Statistics.Add(section);
 	}
 }

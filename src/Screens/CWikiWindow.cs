@@ -782,6 +782,10 @@ public sealed partial class CWikiWindow : Node
 			ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (avail - box) / 2));
 			DrawInfobox(page, box);
 		}
+		if (page.Filters is { } filters)
+		{
+			DrawFilters(filters, BodyWidth());
+		}
 		DrawContents(page);
 		int heading = 0;
 		foreach (CWikiSection section in page.Sections)

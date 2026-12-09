@@ -212,6 +212,11 @@ public sealed class CWikiHtml
 			Runs(page.Lead, prose: !page.LeadCentred);
 			_out.Append("</div>\n");
 		}
+		// A filtered page saved: which filters, and how much they show - the bar's choices are the window's to make.
+		if (page.Filters is { Reset: not null } filters)
+		{
+			_out.Append("<div class=\"note\">").Append(Escape(filters.Summary(_words))).Append("</div>\n");
+		}
 		if (page.ModPage is not null)
 		{
 			_out.Append("<div class=\"note\">")
