@@ -301,7 +301,7 @@ public sealed class CWikiVideoDialog
 		}
 		if (ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip(_w.Text("WIKI_VIDEO_ZOOM_TIP",
+			CImGuiText.SetTooltip(_w.Text("WIKI_VIDEO_ZOOM_TIP",
 				"Closer or wider about the region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen."));
 		}
 
@@ -356,7 +356,7 @@ public sealed class CWikiVideoDialog
 		}
 		if (ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip(_w.Text("WIKI_VIDEO_FPS_TIP",
+			CImGuiText.SetTooltip(_w.Text("WIKI_VIDEO_FPS_TIP",
 				"Each frame shows the war some hours after the last: 24 × days a second ÷ frames a second. As many frames as days a second makes a frame a day. Ctrl+click to type up to $MOST$.",
 				("MOST", CWikiVideoPlan.MostFramesPerSecond.ToString(CultureInfo.InvariantCulture))));
 		}
@@ -372,7 +372,7 @@ public sealed class CWikiVideoDialog
 		bool listed = ImGui.BeginCombo(_w.Text("WIKI_VIDEO_SHADING", "Shading") + "##shading", ShadingName(plan.Shading));
 		if (!listed && ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip(ShadingTip(plan.Shading));
+			CImGuiText.SetTooltip(ShadingTip(plan.Shading));
 		}
 		if (listed)
 		{
@@ -384,7 +384,7 @@ public sealed class CWikiVideoDialog
 				}
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(ShadingTip(mode));
+					CImGuiText.SetTooltip(ShadingTip(mode));
 				}
 			}
 			ImGui.EndCombo();
@@ -393,7 +393,7 @@ public sealed class CWikiVideoDialog
 		listed = ImGui.BeginCombo(_w.Text("WIKI_VIDEO_OVERLAY", "Over the land") + "##overlay", OverlayName(plan.Overlay));
 		if (!listed && ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip(OverlayTip(plan.Overlay));
+			CImGuiText.SetTooltip(OverlayTip(plan.Overlay));
 		}
 		if (listed)
 		{
@@ -405,7 +405,7 @@ public sealed class CWikiVideoDialog
 				}
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(OverlayTip(overlay));
+					CImGuiText.SetTooltip(OverlayTip(overlay));
 				}
 			}
 			ImGui.EndCombo();
@@ -431,7 +431,7 @@ public sealed class CWikiVideoDialog
 				ImGui.EndDisabled();
 				if (!can && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 				{
-					ImGui.SetTooltip(_w.Text("WIKI_VIDEO_NO_MP4", "No MP4 encoder here: choose WebM, or install ffmpeg."));
+					CImGuiText.SetTooltip(_w.Text("WIKI_VIDEO_NO_MP4", "No MP4 encoder here: choose WebM, or install ffmpeg."));
 				}
 			}
 			ImGui.EndCombo();

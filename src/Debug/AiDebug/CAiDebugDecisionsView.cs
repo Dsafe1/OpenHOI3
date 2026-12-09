@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using ImGuiNET;
 using OpenHOI3.Interface.AiDebug;
+using OpenHOI3.Screens;
 using OpenHOI3.Sim.Agents.Journal;
 using Vector4 = System.Numerics.Vector4;
 
@@ -44,7 +45,7 @@ public sealed class CAiDebugDecisionsView
 			.OrderBy(target => target.Rank).ToList();
 		if (targets.Count == 0)
 		{
-			ImGui.TextColored(Grey, "No attack this hour: no target, the frontier not at war, or no division committed.");
+			CImGuiText.TextColored(Grey, "No attack this hour: no target, the frontier not at war, or no division committed.");
 		}
 		var attacks = entries.OfType<CJournalAttack>().ToDictionary(attack => attack.Target, attack => attack);
 		var candidates = entries.OfType<CJournalCandidate>().GroupBy(candidate => candidate.Target)
@@ -73,26 +74,26 @@ public sealed class CAiDebugDecisionsView
 			{
 				continue;
 			}
-			ImGui.TextWrapped("Weight " + CAiDebugJournalText.Weight(target));
+			CImGuiText.TextWrapped("Weight " + CAiDebugJournalText.Weight(target));
 			if (attack is not null)
 			{
-				ImGui.TextWrapped(string.Create(CultureInfo.InvariantCulture,
+				CImGuiText.TextWrapped(string.Create(CultureInfo.InvariantCulture,
 					$"Stance {CAiDebugText.Stance(attack.Stance)} (plan {CAiDebugText.Stance(attack.PlanStance)}); may attack: {(attack.MayAttack ? "yes" : "no")}"
 					+ $"{(attack.Shared ? ", friends beside it in more than one block" : "")}; defenders {attack.Defenders}; odds "
 					+ $"{CAiDebugJournalText.Odds(attack.OddsBefore)} -> {CAiDebugJournalText.Odds(attack.Odds)}; attack bar "
 					+ $"{CAiDebugJournalText.Odds(attack.AttackBar)}, cancel bar {CAiDebugJournalText.Odds(attack.CancelBar)}."));
-				ImGui.TextColored(Colour(attack.Outcome), CAiDebugJournalText.Outcome(attack.Outcome));
+				CImGuiText.TextColored(Colour(attack.Outcome), CAiDebugJournalText.Outcome(attack.Outcome));
 				if (attack.Sent.Count > 0)
 				{
-					ImGui.TextWrapped("Sent in: " + CAiDebugJournalText.Units(attack.Sent, _unit));
+					CImGuiText.TextWrapped("Sent in: " + CAiDebugJournalText.Units(attack.Sent, _unit));
 				}
 				if (attack.Supporting.Count > 0)
 				{
-					ImGui.TextWrapped("Supporting: " + CAiDebugJournalText.Units(attack.Supporting, _unit));
+					CImGuiText.TextWrapped("Supporting: " + CAiDebugJournalText.Units(attack.Supporting, _unit));
 				}
 				if (attack.StoodDown.Count > 0)
 				{
-					ImGui.TextWrapped("Stood down: " + CAiDebugJournalText.Units(attack.StoodDown, _unit));
+					CImGuiText.TextWrapped("Stood down: " + CAiDebugJournalText.Units(attack.StoodDown, _unit));
 				}
 			}
 			if (candidates.TryGetValue(target.Province, out List<CJournalCandidate>? beside))
@@ -125,7 +126,7 @@ public sealed class CAiDebugDecisionsView
 		{
 			foreach (CJournalTarget target in dropped)
 			{
-				ImGui.TextWrapped(_province(target.Province) + ": " + CAiDebugJournalText.Dropped(target.Dropped));
+				CImGuiText.TextWrapped(_province(target.Province) + ": " + CAiDebugJournalText.Dropped(target.Dropped));
 			}
 			ImGui.TreePop();
 		}
@@ -161,7 +162,7 @@ public sealed class CAiDebugDecisionsView
 			if (reserve is not null)
 			{
 				string none = reserve.Surplus < 0 ? " (frontier not at war, or too few divisions: no reserve)" : "";
-				ImGui.TextWrapped(string.Create(CultureInfo.InvariantCulture,
+				CImGuiText.TextWrapped(string.Create(CultureInfo.InvariantCulture,
 					$"Strength bar (factor) {CAiDebugText.Thousandths(reserve.Factor)}; committed by the test {reserve.Committed}, held back {reserve.HeldBack}; area of operations {reserve.Area} provinces; reserve surplus {reserve.Surplus}{none}."));
 			}
 			foreach (CJournalCommitment commitment in commitments)
@@ -176,9 +177,9 @@ public sealed class CAiDebugDecisionsView
 		{
 			if (split is not null)
 			{
-				ImGui.TextWrapped(string.Create(CultureInfo.InvariantCulture,
+				CImGuiText.TextWrapped(string.Create(CultureInfo.InvariantCulture,
 					$"{split.Divisions} divisions over {split.Positions} positions: {split.Garrisons} garrisons, {split.Line} to the line. Front counted {split.Front}, enemies {split.Enemies}, strong targets {split.Strong}, with a garrison brigade {split.Brigaded}."));
-				ImGui.TextWrapped("Garrison targets: " + (split.Targets.Count == 0 ? "-" : string.Join(", ", split.Targets.Select(_province))));
+				CImGuiText.TextWrapped("Garrison targets: " + (split.Targets.Count == 0 ? "-" : string.Join(", ", split.Targets.Select(_province))));
 			}
 			foreach (CJournalGarrison garrison in garrisons)
 			{
@@ -198,7 +199,7 @@ public sealed class CAiDebugDecisionsView
 				if (line.Keys.Count > 0)
 				{
 					ImGui.Indent();
-					ImGui.TextColored(Grey, "keys: " + CAiDebugJournalText.Keys(line.Keys, line.To, _province));
+					CImGuiText.TextColored(Grey, "keys: " + CAiDebugJournalText.Keys(line.Keys, line.To, _province));
 					ImGui.Unindent();
 				}
 			}
@@ -209,11 +210,11 @@ public sealed class CAiDebugDecisionsView
 		{
 			foreach (CJournalPull pull in pulls)
 			{
-				ImGui.TextWrapped(CAiDebugJournalText.Pull(pull, _province, _unit));
+				CImGuiText.TextWrapped(CAiDebugJournalText.Pull(pull, _province, _unit));
 				if (pull.Keyed.Count > 0)
 				{
 					ImGui.Indent();
-					ImGui.TextColored(Grey, "keyed: " + CAiDebugJournalText.Keys(pull.Keyed, pull.Pulled, _unit));
+					CImGuiText.TextColored(Grey, "keyed: " + CAiDebugJournalText.Keys(pull.Keyed, pull.Pulled, _unit));
 					ImGui.Unindent();
 				}
 			}
@@ -229,7 +230,7 @@ public sealed class CAiDebugDecisionsView
 	{
 		if (entries.OfType<CJournalDispatch>().LastOrDefault() is { } dispatch)
 		{
-			ImGui.TextWrapped("Dispatch: " + CAiDebugJournalText.Dispatch(dispatch));
+			CImGuiText.TextWrapped("Dispatch: " + CAiDebugJournalText.Dispatch(dispatch));
 		}
 		List<CJournalGarrisonTarget> garrisonTargets = entries.OfType<CJournalGarrisonTarget>().ToList();
 		if (garrisonTargets.Count > 0 && ImGui.TreeNode("Garrisons filled - " + garrisonTargets.Count.ToString(CultureInfo.InvariantCulture)
@@ -287,7 +288,7 @@ public sealed class CAiDebugDecisionsView
 		{
 			foreach (CJournalParadrop paradrop in paradrops)
 			{
-				ImGui.TextWrapped(CAiDebugJournalText.Paradrop(paradrop, _province, _unit));
+				CImGuiText.TextWrapped(CAiDebugJournalText.Paradrop(paradrop, _province, _unit));
 			}
 			ImGui.TreePop();
 		}
@@ -308,7 +309,7 @@ public sealed class CAiDebugDecisionsView
 				switch (entry)
 				{
 					case CJournalSealiftArea area:
-						ImGui.TextWrapped(CAiDebugJournalText.SealiftArea(area, _province));
+						CImGuiText.TextWrapped(CAiDebugJournalText.SealiftArea(area, _province));
 						break;
 					case CJournalSealiftPick pick:
 						ImGui.Indent();
@@ -323,10 +324,10 @@ public sealed class CAiDebugDecisionsView
 						UnitLine(target.Unit, CAiDebugJournalText.SealiftTarget(target, _province), "st" + target.Target.ToString(CultureInfo.InvariantCulture));
 						break;
 					case CJournalSealiftPlan plan:
-						ImGui.TextWrapped("Plan: " + CAiDebugJournalText.SealiftPlan(plan, _province));
+						CImGuiText.TextWrapped("Plan: " + CAiDebugJournalText.SealiftPlan(plan, _province));
 						break;
 					case CJournalSealiftBoard board:
-						ImGui.TextWrapped("Boarding " + CAiDebugJournalText.SealiftBoard(board, _province, _unit));
+						CImGuiText.TextWrapped("Boarding " + CAiDebugJournalText.SealiftBoard(board, _province, _unit));
 						break;
 					case CJournalSail sail:
 						UnitLine(sail.Fleet, CAiDebugJournalText.Sail(sail, _province, _unit), "sail");
@@ -353,10 +354,10 @@ public sealed class CAiDebugDecisionsView
 			}
 			if (notes.Count > 0)
 			{
-				ImGui.TextColored(Grey, "The planner, in its own words:");
+				CImGuiText.TextColored(Grey, "The planner, in its own words:");
 				foreach (CJournalNote note in notes)
 				{
-					ImGui.TextWrapped(note.Text);
+					CImGuiText.TextWrapped(note.Text);
 				}
 			}
 			ImGui.TreePop();
@@ -377,14 +378,14 @@ public sealed class CAiDebugDecisionsView
 	{
 		if (entries.Count == 0)
 		{
-			ImGui.TextColored(Grey, "No decision about it in the days kept.");
+			CImGuiText.TextColored(Grey, "No decision about it in the days kept.");
 			return;
 		}
 		foreach (CJournalEntry entry in entries)
 		{
-			ImGui.TextColored(Grey, when(entry.Hour));
+			CImGuiText.TextColored(Grey, when(entry.Hour));
 			ImGui.SameLine();
-			ImGui.TextWrapped(CAiDebugJournalText.AboutUnit(entry, unit, _province));
+			CImGuiText.TextWrapped(CAiDebugJournalText.AboutUnit(entry, unit, _province));
 		}
 	}
 

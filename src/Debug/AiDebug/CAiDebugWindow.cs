@@ -275,7 +275,7 @@ public sealed partial class CAiDebugWindow : Node
 		}
 		if (hours.Count == 0)
 		{
-			ImGui.TextColored(Dim, "Nothing decided yet since the window opened: the land block and the attack run on the agent's full pass, "
+			CImGuiText.TextColored(Dim, "Nothing decided yet since the window opened: the land block and the attack run on the agent's full pass, "
 				+ "and at war every third hour; the commitment as its subordinates are sorted.");
 			return;
 		}
@@ -341,7 +341,7 @@ public sealed partial class CAiDebugWindow : Node
 	{
 		if (!_onHost)
 		{
-			ImGui.TextColored(Warning, "The AI runs on the host of this game: nothing of it is kept on this machine.");
+			CImGuiText.TextColored(Warning, "The AI runs on the host of this game: nothing of it is kept on this machine.");
 			return;
 		}
 		DrawCountryChoice();
@@ -357,15 +357,15 @@ public sealed partial class CAiDebugWindow : Node
 		Tip(CAiDebugText.FreezeTip);
 		if (snapshot.Played)
 		{
-			ImGui.TextColored(Warning, "A player plays this country: its agents are never bound, and the AI judges none of its units.");
+			CImGuiText.TextColored(Warning, "A player plays this country: its agents are never bound, and the AI judges none of its units.");
 		}
 		else if (!snapshot.RunsUnits)
 		{
-			ImGui.TextColored(Warning, "This country's unit AI is stopped (aipause or a revolt).");
+			CImGuiText.TextColored(Warning, "This country's unit AI is stopped (aipause or a revolt).");
 		}
 		else if (snapshot.Waiting)
 		{
-			ImGui.TextColored(Warning, "Waiting at the gate: not every theatre has its headquarters yet.");
+			CImGuiText.TextColored(Warning, "Waiting at the gate: not every theatre has its headquarters yet.");
 		}
 
 		if (ImGui.BeginTabBar("aidebug_tabs"))
@@ -525,7 +525,7 @@ public sealed partial class CAiDebugWindow : Node
 	{
 		if (_picking)
 		{
-			ImGui.TextColored(Warning, "Click a province on the map; a right click gives it up.");
+			CImGuiText.TextColored(Warning, "Click a province on the map; a right click gives it up.");
 		}
 		else if (ImGui.Button("Pick a province on the map"))
 		{
@@ -544,7 +544,7 @@ public sealed partial class CAiDebugWindow : Node
 			}
 			if (!snapshot.Units.Values.Any(unit => unit.Location == _pickedProvince))
 			{
-				ImGui.TextColored(Dim, "None of this country's land units.");
+				CImGuiText.TextColored(Dim, "None of this country's land units.");
 			}
 		}
 		ImGui.Separator();
@@ -589,7 +589,7 @@ public sealed partial class CAiDebugWindow : Node
 		Overlay("Divisions by role under the counters (L, HB, G, ?)", EAiDebugOverlay.Roles);
 		Tip(CAiDebugText.RoleLegend());
 		ImGui.Indent();
-		ImGui.TextColored(Dim, CAiDebugText.RoleLegend());
+		CImGuiText.TextColored(Dim, CAiDebugText.RoleLegend());
 		ImGui.Unindent();
 		Overlay("Objectives and the axis", EAiDebugOverlay.Objectives);
 		Overlay("Hold provinces", EAiDebugOverlay.HoldProvinces);
@@ -597,7 +597,7 @@ public sealed partial class CAiDebugWindow : Node
 		Overlay("Chosen unit: ring, way and where the AI has it bound", EAiDebugOverlay.ChosenUnit);
 		Overlay("The attack and the fallback of the hour shown in the Theatre tab", EAiDebugOverlay.Attacks);
 		ImGui.Indent();
-		ImGui.TextColored(Dim, "At each target: #rank, odds / attack bar, and launched (green), called off (orange) or not (grey).\n"
+		CImGuiText.TextColored(Dim, "At each target: #rank, odds / attack bar, and launched (green), called off (orange) or not (grey).\n"
 			+ "From each candidate: green joins and marches in, dashed blue joins and supports, grey passed over - with the test's word.\n"
 			+ "Orange from a losing battle: its defenders falling back, \"back\" and the attacker's share at the battle.");
 		ImGui.Unindent();
@@ -643,7 +643,7 @@ public sealed partial class CAiDebugWindow : Node
 	{
 		ImGui.TextUnformatted(title + " (" + provinces.Count.ToString(CultureInfo.InvariantCulture) + "):");
 		ImGui.SameLine();
-		ImGui.TextWrapped(provinces.Count == 0 ? "-" : string.Join(", ", provinces.Select(ProvinceText)));
+		CImGuiText.TextWrapped(provinces.Count == 0 ? "-" : string.Join(", ", provinces.Select(ProvinceText)));
 	}
 
 	/// <summary>A province's name and number as a line that centres the map on it when clicked.</summary>

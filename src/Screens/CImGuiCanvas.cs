@@ -17,7 +17,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	/// A text as the library's format: these four take a format in the C manner, in which a percent sign begins a
 	/// place to fill, and a page's text is no format - a percentage lost its sign and what stood behind it.
 	/// </summary>
-	private static string Plain(string text) => S(text).Replace("%", "%%");
+	private static string Plain(string text) => CImGuiText.Plain(S(text));
 
 	/// <summary>
 	/// A page's text as it is drawn: in a Chinese game read as its characters, as the interface reads the game's text
