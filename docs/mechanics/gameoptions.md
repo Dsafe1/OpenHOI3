@@ -78,6 +78,31 @@ BlackICE's row is the last of `interface/openhoi/gameoptions.gui`, 46 below the 
 field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplayer Port". Tried with `--click` on
 2026-11-30 in BlackICE's working copy: 19555 typed and applied was written to the file, and shown at the next opening.
 
+**Compressed saves, ours** - built 2026-12-09, a save written as a zip archive of its text (`savegame.md`, section
+30; `docs/compatibility.md`, entry 49). It is `compress_saves` in `openhoi_settings.txt` (section 5), **on where the
+file or the key is missing**, in any game, a faithful one too:
+
+- **A mod's interface files declare it**, in `openhoi_game_options` beside the port's row: the checkbox
+  `openhoi_compress_saves_checkbox` and its label `openhoi_compress_saves_label`, whose text is the file's own
+  (`CCompressSavesRow`). The window is made as for the port. With none declared the file alone sets it - **so a game
+  whose mod declares no box, the base game among them, compresses its saves unless the file says `compress_saves = no`**.
+- **Ticked is compressed.** Each opening ticks it from the file, or - no file - ticked.
+- **The box and its label carry the tooltip `OPENHOI_OPT_COMPRESS_SAVES_TIP`**, the mod's words - that a save is about
+  half the size, and that a compressed save opens only here, so a player who wants saves the original opens unticks it.
+  A table without the key shows it as itself.
+- **Apply writes it** where it differs from the file - in an enhanced game always, with the rest of that file - and the
+  next save goes by it: each save reads the file as it is written (`CEnhancedSettingsFile.CompressSaves`). No restart.
+  Back drops it.
+
+Tried with `--click` on 2026-12-09 in the base game, the 1942 save loaded under a stand-in mod that declares the box
+below the autosave row in a faithful game (not committed): the box ticked at the first opening with no file, unticked
+by a click and its tooltip shown under the pointer; Apply wrote `compress_saves = no` and the save dialog's save after
+it was the text; at the next opening the box was unticked, ticked and applied wrote `yes`, and the save after it was
+an archive whose entry is the text the plain save held, to the byte - 7,029,306 bytes for 22,335,646 at `Optimal`;
+that save loaded with `--load=` and a day was run on it. **BlackICE's
+`interface/openhoi/gameoptions.gui` and `localisation/openhoi/options.csv` do not declare it yet** (the worklist's
+*Loose ends*).
+
 ### Video
 
 | control | holds | the rule [exe unless marked] | takes effect |
@@ -343,7 +368,10 @@ terms: **`wiki_font_size`**, `small`, `normal` (the default) or `large`, set by 
 **`wiki_explanations`**, `yes` or `no` (the default), its menu's *Show explanations*, both written always; and
 **`wiki_window = { left top width height }`**, where the window was left and how large in the library's pixels, written
 once the player has moved or sized it and let go - not before, the window then opening at 1280 by 720, centred - and
-a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). **Apply
+a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). And since
+2026-12-09 **`compress_saves`**, `yes` (the default, a missing key too) or `no`, whether a save is written as a zip
+archive of its text, in any game, written always and set by the Game tab's box where a mod declares it (section 3;
+`savegame.md`, section 30). **Apply
 lays the four rows over the file as it stands at Apply**, read again (since 2026-12-06; `CEnhancedOptions.Apply` takes
 the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or
 the map palette wrote while the options stood open - the Wiki's look, text size, explanations and place, a mod's

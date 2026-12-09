@@ -20,6 +20,7 @@ something to be set beside; they are not what it gives today.
 | `underground` | its own |
 | `load` | its own |
 | `write` | its own |
+| `compress` | its own |
 | `checksum` | its own |
 | `modsurvey` | its own |
 | `settings` | its own |
@@ -272,6 +273,33 @@ beside the start save, its history counter the save's 5,608 and its pacts the sa
 `Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave`, the three `*_yesterday` keys held since; main's
 build beside it listed those three as in the save and not written. Run it after
 touching `CSaveWriter`, `CSaveUnitWriter`, a reader's `Write`, how a pact is numbered or anything they write.
+
+**Every command that reads a save takes a compressed one** since 2026-12-09 - a zip archive of one entry, the save's
+text (`mechanics/savegame.md`, section 30) - and reads it as the plain one; what a command writes stays text.
+
+## `compress`
+
+`OpenHOI3.SaveCheck compress <install> <savegame> [folder]` loads a save, plain or compressed, makes its text with the
+engine's writer, and writes it into the folder - the system's temporary folder where none is named - as a plain save
+and as a compressed one at each of .NET's levels, `Fastest`, `Optimal` and `SmallestSize`: each timed and sized, read
+back, and its entry's bytes set beside the plain file's. The plain save and the compressed one at the engine's level
+are then each loaded and written again, and the two texts set beside each other. It answers 1 where an entry differs
+from the plain file or the two loads write different texts. **The tool runs on .NET 8 and the client on .NET 9**, whose
+zlib-ng compresses otherwise at the same level: `DOTNET_ROLL_FORWARD=LatestMajor` before `dotnet` runs the tool on 9,
+which is what a level is to be chosen by. On 2026-12-09, before the level was `Optimal` (the loads set `Fastest`'s file
+beside the plain one):
+
+- the base game's 1942 save of a whole game, 22 MB, on .NET 9: the writer 1.8 s; plain 0.01 s; `Fastest` 9,805,868
+  bytes, 43.9%, 0.07 s; `Optimal` 7,024,456, 31.5%, 0.16 s; `SmallestSize` 31.9%, 0.29 s; every entry the plain file's
+  bytes; loaded plain in 2.2 s and compressed in 2.1 s, each written again the same text. On .NET 8: `Fastest` 34.7%,
+  0.19 s; `Optimal` 31.7%, 0.28 s; `SmallestSize` 31.3%, 0.66 s;
+- BlackICE's 1960 save, 331 MB, `"mod=BlackICE GitHub"`, on .NET 9: loaded in 48 s; the writer 17.6 s; plain 0.17 s;
+  `Fastest` 228,012,709 bytes, 66.3%, 1.4 s; `Optimal` 168,053,560, 48.9%, 3.0 s; `SmallestSize` 50.0%, 5.0 s; every
+  entry the plain file's bytes; loaded plain in 47.4 s and compressed in 47.6 s, each written again the same text. On
+  .NET 8: the writer 33.8 s; `Fastest` 51.9%, 4.5 s; `Optimal` 49.4%, 5.7 s; `SmallestSize` 49.3%, 7.3 s; loads 51.7 s
+  and 49.7 s, the same text.
+
+It reached 16 GB on the 1960 save, so through the slot alone. Run it after touching `CSaveArchive` or the level.
 
 ## `checksum`
 
