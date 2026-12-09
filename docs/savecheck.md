@@ -1348,7 +1348,14 @@ pair-and-lull grouping it replaced took 92-109 ms; the base game's 1942 save 26,
 side leaders, worked out only when a campaign's page or map asks, are not in it; for every campaign they had cost 33-72
 ms more. Under each campaign since 2026-12-07 its result as its infobox gives it, from its page made on a record with
 no map, and how it was judged - `result: German victory  [Gained: 3-0 of 7]`, the provinces each side took of those
-fought over (`wiki.md`, section 4, *Campaign*, *Its result*).
+fought over (`wiki.md`, section 4, *Campaign*, *Its result*). Last since 2026-12-09 two lines: how many listed
+campaigns' addresses open their own page, naming any that opens another war's, and how many titles two campaigns of
+one war share (`wiki.md`, section 2, *A campaign's id*, *Named*). On 2026-12-09: BlackICE's 1952 save (`final1952`,
+`"mod=BlackICE 15.1"`) "201 of 201" and "0 shared", where five of its campaigns at sea had opened the other war's page
+and their result lines had shown that page's result (77983 "Inconclusive [Sunk: sank 3-7 of 10]", now 78815 "Allies
+victory"); the base game's 1942 save (`package/review`) "49 of 49" and "0 shared", where two "Polish campaign (1941,
+Western Poland, Plock)" were alike. A campaign at sea's warships now count its own war's engagements alone: nine of
+BlackICE's count fewer (59852 "sank 69-18 of 87" to "68-18 of 86"), none of the base game's changes.
 - **The base game's 1942 save**: 24 campaigns where there were 29, 1,228 of its wars' 1,424 land battles listed where
   1,312: Invasion of Ethiopia, of Nationalist China, of Shanxi; one Spanish campaign of 103 battles (land "SPA+SPR",
   the civil war's two lands one); war 5 by continent - Europe: Invasion of Poland (105), of France (110), Dutch campaign,

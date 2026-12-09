@@ -283,7 +283,11 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   campaign in Asia" (`WIKI_CAMPAIGN_INVASION`, `WIKI_CAMPAIGN`, `WIKI_CAMPAIGN_REGION`, `WIKI_CAMPAIGN_IN`). **Two of
   one name** are told apart by their years, "French campaign (1944–1945)"; two still alike by the region of the province
   fought over most (else its state, else its name), "Japanese campaign (1938–1939, Rehe)"; then that province too,
-  "Soviet campaign (1943–1944, Western Russia, Yelnya)" (`WIKI_CAMPAIGN_APART` "$NAME$ ($WHAT$)"). A name may change as later campaigns arrive or a surrender comes, as a
+  "Soviet campaign (1943–1944, Western Russia, Yelnya)" (`WIKI_CAMPAIGN_APART` "$NAME$ ($WHAT$)"); then (9 December
+  2026) by the day each opened, as two at sea are, so that no two of a war share a title: the base game's 1942 save
+  (`package/review`) had two "Polish campaign (1941, Western Poland, Plock)" in war 5, now "(…, Plock, 26 Jun 1941)"
+  (6876) and "(…, Plock, 3 Nov 1941)" (7520); SaveCheck's `wiki campaigns` "== titles: 0 shared within a war" on it and
+  on BlackICE's 1952 save. A name may change as later campaigns arrive or a surrender comes, as a
   battle's does. **Its sides** are the war's: each side led by its country in most of the campaign's battles, each
   country on the side it was on as the battle began, the first by tag of two as many (worked out when its page or map
   first asks). Until 7 December 2026 a campaign was the land battles of one pair of leading enemies - the first country
@@ -321,6 +325,20 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   was so as the battle began: the record cut at any hour gives each battle at sea begun by then the place the whole
   record gives it (`WikiSeaCampaignTests`). A battle whose engagements are of two wars is placed in each war's grouping
   by its engagements of that war, as on land, and is its first engagement's war's.
+
+  **A campaign's id** (9 December 2026, `CWikiRecord.CampaignId`): the number of the battle that opened it - where that
+  battle's first engagement is of its war, every campaign's id until then, so no address that opened its campaign
+  changes - else the number of its **first engagement of its war** in that battle, which no battle has as its number
+  and no other campaign takes. A battle of two wars can open a campaign in each, and its number opens the first
+  engagement's war's (`CWikiRecord.Campaign` looks an id up in the war of the engagement of that number); until then
+  the other war's campaign took the same number, was listed in its war's table, box and categories, and its address
+  opened the other war's page. On BlackICE's 1952 save five of 69 campaigns at sea: war 5's 77983 is now 78815, war
+  12's 25074, 41751, 67830 and 88684 are 25217, 42065, 67963 and 89586; the old numbers open, as any battle's number
+  does, the campaign of the first engagement's war that holds that battle, else that war's page (section 3) - what they
+  opened before. SaveCheck's `wiki campaigns`
+  writes "== addresses: 201 of 201 listed campaigns open their own page" on it, and "49 of 49" on the base game's
+  1942 save, whose ids are all as they were (`WikiSeaCampaignTests`: war 4's fight in the Far Sea, an engagement of war
+  3's battle there, opens a campaign of war 4 by its own number).
 
   **Named** after the fact, the first that holds: after the **sea region** of `map/region.txt` holding three in five of
   its battles - its name localised (not the map mode's "<province> Region"), of sea zones alone, three at least, none two
@@ -422,7 +440,7 @@ campaign's or the war's, and no "Redirected from" line is shown, the old title n
 `wiki://campaign/37248`, the "Italian campaign (Gioia Tauro)" that was, opens the "Italian campaign (1942–1943)"
 (37137), which holds the First Battle of Caserta. Of the old ids, 13 of 29 on the base game's 1942 save are still
 campaigns' ids, 7 open a campaign and 9 their war; on that BlackICE save 34 of 120, 77 and 9. The notes kept under such
-an id move once (section 8).
+an id move once (section 8) - but not while the id is a campaign's too small to list that may yet be listed.
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
@@ -1215,7 +1233,26 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   at sea" where any was (`WIKI_N_WARSHIPS_SUNK`, `WIKI_N_CONVOY_SHIPS_LOST`, `WIKI_N_AIR_STRENGTH_LOST` - "lost" as its
   table's column says, and never turned into aircraft, which the game does not count; `WIKI_N_DIVISIONS_LOST_AT_SEA`, a
   link to the list of divisions lost at sea where the side lost any; until 8 December 2026 `WIKI_N_AIR_STRENGTH` "1,129
-  air strength", and counts to ten in words, "eight warships sunk"), each side's countries' together, a country's warships by the side it was on as each engagement began.
+  air strength", and counts to ten in words, "eight warships sunk"), each side's countries' together, each country on
+  the side it was on as the campaign opened.
+  **Its own war's fighting, one side rule** (9 December 2026, `CWikiCampaignResult.Own`, `SideOf`): a battle can hold
+  engagements of two wars, and is placed in each war's campaigns by its own (section 2); every figure of a campaign -
+  its result, its lead's end, its infobox's losses, its casualties table, its battles table and costliest battle, its
+  row of its war's campaigns at sea, a campaign on land's warships and divisions lost at sea - counts its battles'
+  engagements **of its war alone**, each country on the side it was on as the campaign opened (the side it first joined,
+  for one that joined after), as its belligerents are listed. Until then its result, its war's "Warships sunk" column,
+  its battles table and its divisions lost at sea walked every engagement of its battles, another war's too, each
+  country by its side as each engagement began, while its infobox and casualties counted its own war's: on BlackICE's
+  1952 save seven of 64 campaigns at sea contradicted themselves - the 1943-1944 Mediterranean (`wiki://campaign/59852`)
+  "of the 87 sunk, the Axis' side sank 69 and the Allies' side 18" over an infobox of 18 and 68 - and now all seven read
+  the same figures in every place (59852: 68 and 18 in its result, lead, infobox, casualties and war's page; 24664: 40
+  and 24; 78795: 227 and 6; 140917: 72 and 9; 89788: 13 and none; 113194: 32 and none; 131548: 6 and none). A warship
+  of a country on **neither side** sunk in its own war's engagements - one not in the war, fighting beside a side - is
+  in its battles' counts and neither side's, and its result's "[?]" tells it, "Besides, one warship was sunk of
+  countries on neither side of the war, counted for neither." (`WIKI_NOTE_CAMPAIGN_RESULT_SEA_NEITHER`), so that the
+  figures add up: 59852's battles table sums to 87 for its 86 of the two sides. A battle of the table fought in two
+  wars at once puts a note under it (`WIKI_NOTE_CAMPAIGN_BATTLES_TWO_WARS`), and the costliest battle, where it is one,
+  reads "in which 30 warships were sunk in the war's own fighting" (`WIKI_CAMPAIGN_COSTLIEST_AT_SEA_OF_WAR`).
   **Divisions lost at sea** (7 December 2026; `CWikiCampaignResult.LostAtSea`): the divisions of that list
   (`CWikiSeaAirLists.AtSea`) whose engagement - the record's own for the division, else the one its carrier lost its last
   ship in (`CWikiFallen`) - is one of the campaign's battles'. **Exact and nothing more**: a division the record ties to
@@ -1233,17 +1270,22 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   warships for 10 of its own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`, its victory worded mid-sentence as a battle's lead words
   one, `WIKI_VICTORY_MID`: until 7 December 2026 "a Victory for the Axis", until 8 December "a victory for the Axis",
   `_MID_NOUN`), "It ended inconclusively, the Axis' side having lost 109 warships and the United
-  Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`). Its course: where and when it opened
+  Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`; "... with no warship of either side
+  sunk." where one of a country on neither side was, `_ENDED_NONE_OF_SIDES`, 9 December 2026). Its course: where and when it opened
   and with which battle, its costliest battle by warships sunk, each side's battles won; its **battles**, every one in a
   table with dates, victor and warships sunk, 25 shown before "Show all"; each country's losses a side at a time -
   warships sunk, convoy ships lost, air strength lost, divisions lost at sea - every country that lost any; its box and
   its war's.
   - **Its result** (`CWikiCampaignResult.Judge`, `EWikiCampaignResult.Sunk`): "Ongoing" while a battle of it is fought;
-    else by the **warships sunk** in its battles (`ship_sunk`, each by the side its owner was on as its engagement
-    began; `CWikiCampaignResult.ShipsLost`): the side that sank more than the other **by a quarter of all sunk, and by
+    else by the **warships sunk** in its battles (`ship_sunk`, in their engagements of its war, each by the side its
+    owner was on as the campaign opened; `CWikiCampaignResult.ShipsLost`; until 9 December 2026 every engagement of its
+    battles, by the side as each began - above): the side that sank more than the other **by a quarter of all sunk, and by
     two at least** - the land's clear margin - won, "Italian victory", "Allies victory", named as a campaign on
     land's winner is; else "Inconclusive". Behind a "[?]" the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT_SEA`,
-    "... Convoy ships lost to convoy attacks are not counted."; until 8 December 2026 "lost to raids").
+    "... Convoy ships lost to convoy attacks are not counted."; until 8 December 2026 "lost to raids"); where no warship
+    of either side was sunk, "Judged by the warships sunk in its battles, and no warship of either side was sunk in
+    them. ..." (`WIKI_NOTE_CAMPAIGN_RESULT_SEA_NONE`, 9 December 2026; until then "of the none sunk, the Spanish Republic
+    sank none ...", BlackICE's 1952 `wiki://campaign/67960`).
     **Convoy ships are told and decide nothing**: raids sink far more of them than battles sink warships - BlackICE's
     1940-1941 Mediterranean 324 and 1,481 against 109 and 74 - and counting them would make nearly every campaign at
     sea the raiders' victory, where the encyclopedia's Atlantic is the Allies' for all its 3,500 merchant ships lost.
@@ -5213,7 +5255,15 @@ moved to the page its address now leads to as the save is read, merged after tha
 December 2026 that is no campaign's now - on its page or its list of battles - is moved the same way to the campaign that
 holds that battle now, else to its war's page or list (section 3), but by the Wiki, as it reads the record as it stands
 afresh (`CWikiFormerCampaigns.MoveNotes`, from `CWiki.Record`), the save's reader knowing nothing of campaigns; never as
-of a past day. A note under a campaign's id now is left.
+of a past day. A note under a campaign's id now is left - a listed campaign's, and (9 December 2026) one **too small
+to list now that may yet be listed** (`CWikiRecord.MayYetBeListed`): a campaign of its war, on land or at sea, that can
+still take a battle - opened no more than a year before, its land's country not surrendered since, the war not over. A
+campaign falls under the quarter of its war's battles as others grow and is listed again as it grows itself; until
+then its notes were moved to its war's page the first time it was unlisted, for good. Only one that can take no more
+battles can never be listed again - a war's battles only grow, and the quarter with them - and its notes go where its
+address leads, its war's page. An old id that is a small campaign's now waits the same, at most a year
+(`WikiSeaCampaignTests`: three battles on an island, listed; ten on the mainland, the island's three under a quarter;
+seven more on the island, listed again - its page's and its list's notes on it throughout).
 
 - **Talk.** Over every page of the Wiki's two tabs, as an encyclopedia's: "Article", the page, and "Talk", the player's
   notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small
