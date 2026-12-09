@@ -24,6 +24,9 @@ public sealed class CWikiTreeNode
 	/// <summary>Whether it commands: a headquarters, or the country at the top, whose children hang in a row under it.</summary>
 	public bool Headquarters { get; init; }
 
+	/// <summary>What kind of unit it is, which tints its box slightly: none for the country at the top.</summary>
+	public EWikiUnitTint Tint { get; init; }
+
 	/// <summary>Its commander's rank and name, empty where it has none; his page.</summary>
 	public string Rank { get; init; } = "";
 

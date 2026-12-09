@@ -273,8 +273,25 @@ public static class CWikiChartPainter
 			EWikiInk.Heading => (page?.Heading ?? text) with { W = (page?.Heading ?? text).W * alpha },
 			EWikiInk.Link => (page?.Link ?? ImGui.ColorConvertU32ToFloat4(Sides[1])) with { W = alpha },
 			EWikiInk.Ground => page?.Ground ?? new Vec4(ground, ground, ground, 0.06f),
+			EWikiInk.Tint => Tint(s.Colour, light),
 			_ => text,
 		};
 		return ImGui.ColorConvertFloat4ToU32(colour);
 	}
+
+	/// <summary>
+	/// The hues an order of battle's boxes are tinted with by the kind of unit each stands for (<see cref="EWikiUnitTint"/>,
+	/// from <see cref="EWikiUnitTint.Headquarters"/>): a warm gold for a headquarters (#c9a03c), green for a land unit
+	/// (#609640), blue for a fleet (#3d6fb6), sky for an air wing (#38aac8).
+	/// </summary>
+	private static readonly Vec4[] TintHues =
+	{
+		new(0xc9 / 255f, 0xa0 / 255f, 0x3c / 255f, 1f), new(0x60 / 255f, 0x96 / 255f, 0x40 / 255f, 1f), new(0x3d / 255f, 0x6f / 255f, 0xb6 / 255f, 1f), new(0x38 / 255f, 0xaa / 255f, 0xc8 / 255f, 1f),
+	};
+
+	/// <summary>
+	/// A kind's tint as the window lays it over a box's ground: its hue as a faint wash, a little stronger on a dark page,
+	/// where a wash shows less - slight either way, so that the words in the box read as they did. The saved page's too.
+	/// </summary>
+	public static Vec4 Tint(int tint, bool light) => TintHues[Math.Clamp(tint - 1, 0, TintHues.Length - 1)] with { W = light ? 0.18f : 0.24f };
 }

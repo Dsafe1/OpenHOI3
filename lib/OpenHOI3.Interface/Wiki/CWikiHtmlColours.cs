@@ -70,6 +70,15 @@ public sealed record CWikiHtmlColours
 	public required string[] Sides { get; init; }
 	public required string[] Levels { get; init; }
 
+	/// <summary>
+	/// The slight tints laid over an order of battle's boxes (<see cref="Charts.EWikiUnitTint"/>): a headquarters', a land
+	/// unit's, a fleet's and an air wing's, each a faint wash over the box's ground.
+	/// </summary>
+	public string[] Tints { get; init; } = TintsOnLight;
+
+	/// <summary>The tints on a light page, the window's hues at 18 per cent: warm gold, green, blue and sky.</summary>
+	public static readonly string[] TintsOnLight = { "rgba(201,160,60,0.18)", "rgba(96,150,64,0.18)", "rgba(61,111,182,0.18)", "rgba(56,170,200,0.18)" };
+
 	/// <summary>The sides' colours on a light page: the window's red, blue, green and amber, darker.</summary>
 	public static readonly string[] SidesOnLight = { "#d33a2c", "#3366cc", "#2f9e44", "#d99b0b" };
 

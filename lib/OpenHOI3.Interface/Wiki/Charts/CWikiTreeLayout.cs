@@ -7,8 +7,9 @@ namespace OpenHOI3.Interface.Wiki.Charts;
 /// <summary>
 /// An order of battle drawn as a tree (<see cref="EWikiChartStyle.Tree"/>; <c>wiki.md</c>, section 5b), after
 /// Niehorster's charts: the country's box at the top; under each headquarters a line across to its children, each a box
-/// with its size marked over it in crosses as the game's counter marks it, its name inside, its commander's rank and name
-/// beneath, and where it stands beside a small headquarters flag on the line down to its children. The headquarters
+/// with its size marked over it in crosses as the game's counter marks it, its name inside, its ground tinted slightly by
+/// the kind of unit it is (<see cref="CWikiTreeNode.Tint"/>; a key to the tints under the tree), its commander's rank and
+/// name beneath, and where it stands beside a small headquarters flag on the line down to its children. The headquarters
 /// under one hang in a row, a level a row across the whole tree; the units that command nothing hang under it in
 /// columns of <see cref="LeafRows"/>, more than <see cref="LeavesShown"/> of them one box saying what they are until it is
 /// opened. A name too long for two lines of its box is cut short and numbered (<see cref="CWikiTreeNode.Note"/>), its
@@ -204,6 +205,7 @@ public static class CWikiTreeLayout
 		var l = new Laying { Open = OpenByDefault(top), Chosen = chosen ?? (_ => null), Words = w, Drawing = d };
 		double width = Measure(l, top);
 		double focus = Place(l, top, Margin, 0);
+		width = Math.Max(width, TintKey(l, top, focus, width));
 		var laid = new CWikiChartDrawing(width + 2 * Margin, l.Bottom + Margin) { Focus = focus };
 		laid.Shapes.AddRange(d.Shapes);
 		return laid;
@@ -412,14 +414,17 @@ public static class CWikiTreeLayout
 		CWikiChartDrawing d = l.Drawing;
 		var lines = owner.LeafWords.Count > 0 ? owner.LeafWords : new List<string> { "" };
 		double height = BoxHeight(lines.Count), boxTop = bar + Pitch - Bar + BoxTop, at = x + BoxWidth / 2;
+		// Tinted by what they are where they are all of one kind; of several, left plain.
+		var kinds = owner.Children.Where(c => !c.Headquarters).Select(c => c.Tint).Distinct().ToList();
+		EWikiUnitTint tint = kinds.Count == 1 ? kinds[0] : EWikiUnitTint.None;
 		d.Line(EWikiInk.Heading, 1.2, at, bar, at, boxTop);
 		for (int back = 2; back >= 1; back--)
 		{
 			double off = 3 * back;
-			d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(x + off, boxTop + off, BoxWidth, height), Ink = EWikiInk.Ground });
+			Ground(d, x + off, boxTop + off, BoxWidth, height, tint);
 			Outline(d, x + off, boxTop + off, BoxWidth, height);
 		}
-		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(x, boxTop, BoxWidth, height), Ink = EWikiInk.Ground });
+		Ground(d, x, boxTop, BoxWidth, height, tint);
 		Outline(d, x, boxTop, BoxWidth, height);
 		for (int i = 0; i < lines.Count; i++)
 		{
@@ -447,7 +452,7 @@ public static class CWikiTreeLayout
 	private static void Box(CWikiChartDrawing d, CWikiTreeNode node, double left, double top, double height)
 	{
 		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(left + 2.5, top + 2.5, BoxWidth, height), Ink = EWikiInk.Heading, Alpha = 0.35 });
-		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(left, top, BoxWidth, height), Ink = EWikiInk.Ground });
+		Ground(d, left, top, BoxWidth, height, node.Tint);
 		Outline(d, left, top, BoxWidth, height);
 		List<string> lines = Lines(node.Name, out _);
 		double first = top + (height - lines.Count * Line) / 2 + 10;
@@ -497,6 +502,66 @@ public static class CWikiTreeLayout
 		}
 		// Answering the mouse a little round it: a small mark is hard to hit.
 		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Hit, Points = CWikiShape.Corners(left - 3, top - 3, Toggle + 6, Toggle + 6), Tip = tip, Toggle = key, Opens = !open });
+	}
+
+	/// <summary>A box's ground, and over it the slight tint of the kind of unit it stands for, where it has one.</summary>
+	private static void Ground(CWikiChartDrawing d, double left, double top, double width, double height, EWikiUnitTint tint)
+	{
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(left, top, width, height), Ink = EWikiInk.Ground });
+		if (tint != EWikiUnitTint.None)
+		{
+			d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(left, top, width, height), Ink = EWikiInk.Tint, Colour = (int)tint });
+		}
+	}
+
+	/// <summary>
+	/// The key to the boxes' tints under the tree, as a map's legend: a small tinted box and its words for each kind of
+	/// unit anywhere in the tree, open or shut - so that it does not change as boxes are opened - in the order
+	/// headquarters, land, naval, air; centred under the top box where there is room. Its width, which may be wider than
+	/// the tree's; nothing for a tree of no unit.
+	/// </summary>
+	private static double TintKey(Laying l, CWikiTreeNode top, double focus, double width)
+	{
+		var present = new HashSet<EWikiUnitTint>();
+		var stack = new Stack<CWikiTreeNode>(top.Children);
+		while (stack.Count > 0)
+		{
+			CWikiTreeNode node = stack.Pop();
+			present.Add(node.Tint);
+			node.Children.ForEach(stack.Push);
+		}
+		CWikiWords w = l.Words;
+		var entries = new List<(EWikiUnitTint Tint, string Label)>();
+		foreach ((EWikiUnitTint tint, string label) in new[]
+		{
+			(EWikiUnitTint.Headquarters, w.Text("WIKI_OOB_TREE_KEY_HEADQUARTERS", "Headquarters")),
+			(EWikiUnitTint.Land, w.Text("WIKI_OOB_TREE_KEY_LAND", "Land")),
+			(EWikiUnitTint.Naval, w.Text("WIKI_OOB_TREE_KEY_NAVAL", "Naval")),
+			(EWikiUnitTint.Air, w.Text("WIKI_OOB_TREE_KEY_AIR", "Air")),
+		})
+		{
+			if (present.Contains(tint))
+			{
+				entries.Add((tint, label));
+			}
+		}
+		if (entries.Count == 0)
+		{
+			return 0;
+		}
+		const double Swatch = 14, SwatchHigh = 10, After = 4, Between = 14;
+		double keyWidth = entries.Sum(e => Swatch + After + CWikiChartLayout.Wide(e.Label)) + Between * (entries.Count - 1);
+		double x = Margin + Math.Max(0, Math.Min(focus - Margin - keyWidth / 2, width - keyWidth));
+		double y = l.Bottom + 12;
+		foreach ((EWikiUnitTint tint, string label) in entries)
+		{
+			Ground(l.Drawing, x, y, Swatch, SwatchHigh, tint);
+			Outline(l.Drawing, x, y, Swatch, SwatchHigh);
+			l.Drawing.Text(x + Swatch + After, y + 9, label, EWikiInk.Axis);
+			x += Swatch + After + CWikiChartLayout.Wide(label) + Between;
+		}
+		l.Bottom = y + SwatchHigh + 4;
+		return keyWidth;
 	}
 
 	private static void Outline(CWikiChartDrawing d, double left, double top, double width, double height) =>

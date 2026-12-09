@@ -75,6 +75,7 @@ public static class CWikiChartSvg
 		EWikiInk.Heading => k.Heading,
 		EWikiInk.Link => k.Link,
 		EWikiInk.Ground => k.BoxGround,
+		EWikiInk.Tint => k.Tints[Math.Clamp(s.Colour - 1, 0, k.Tints.Length - 1)],
 		_ => k.Text,
 	};
 

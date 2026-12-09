@@ -1984,6 +1984,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
       commander's rank and name, another unit's commander's name; a headquarters' place beside a small flag on the line
       down to its children. A click on a box opens the unit, on a commander his page, on the place the province; hover
       tells the unit's kind, what it commands or its brigades by type, its strength and organisation, and who lent it.
+      **A box is tinted slightly by the kind of unit it stands for** (9 December 2026; `CWikiTreeNode.Tint`, an
+      `EWikiUnitTint` the page sets from the unit's kind, `CWikiOobPage.Tint`): a headquarters - a theatre, an army
+      group, an army or a corps - warm gold, a division green, a fleet blue, an air wing sky, so that they are told apart
+      at a glance; the country's box at the top is not tinted. A stacked box is tinted where its units are all of one
+      kind, and left plain where they are of several. Under the tree a key, as a map's legend, names the kinds the tree
+      holds anywhere, open or shut - so that it does not change as boxes open - each beside a small tinted box
+      (*Headquarters*, *Land*, *Naval*, *Air*: `WIKI_OOB_TREE_KEY_*`), centred under the top box where there is room.
+      The folds of *The army as a list* and the history are headings and bullets, not boxes, and are not tinted.
       Headquarters hang in a row under theirs, a level a row across the tree; the units that command nothing hang under
       their headquarters first, in columns of 8, and more than 6 of them stand as one stacked box ("103 divisions /
       one fleet") until opened. A plus under a headquarters opens it, a minus shuts it; shut, what is under it is
@@ -4455,6 +4463,14 @@ measures text: words are placed by an anchor, and room for them judged by an est
   of battle*). The base game's 1942 Germany, its default view 3,627 by 504 units, all open 8,356 by 878; BlackICE's
   1952 USA 701 by 286 and 153 shapes as it opens (0.1 ms; 8 ms the code's first run), all open 77,290 by 1,006 and
   37,941 shapes (2.7 ms; 25 ms the first), its page 127 ms made the second time.
+  **A unit's box is tinted by its kind** (9 December 2026): over its ground the same rectangle in `EWikiInk.Tint`, the
+  kind (`EWikiUnitTint`) in its `Colour`, which each renderer turns into a faint wash of its own - the window's hues in
+  one place (`CWikiChartPainter.Tint`: headquarters `#c9a03c`, land `#609640`, naval `#3d6fb6`, air `#38aac8`, at 18 per
+  cent on a light page and 24 on a dark one, where a wash shows less), a saved page's in `CWikiHtmlColours.Tints` (the
+  encyclopedia's the same hues at 18 per cent; a page saved from the window takes the window's for its look). The
+  names in the boxes keep their colour and read as they did. The key under the tree is laid out with it, so the
+  window and a saved page draw the same. BlackICE's 1952 `wiki://oob/USA` with it: 701 by 312 units and 173 shapes as
+  it opens, its key naming all four kinds; all open 77,290 by 1,032 and 40,523 shapes.
 
 **The painter passes over shapes outside the draw list's clip** (6 December 2026), every chart's: their bounds are
 worked out once with the kept points, so a chart as wide as the opened tree costs only what is in sight.

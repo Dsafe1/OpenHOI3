@@ -38,4 +38,10 @@ public enum EWikiInk
 
 	/// <summary>A box's ground, as the infobox's.</summary>
 	Ground,
+
+	/// <summary>
+	/// A slight tint laid over a box's ground by the kind of unit it stands for, <see cref="EWikiUnitTint"/> in
+	/// <see cref="CWikiShape.Colour"/>: an order of battle's boxes and its key.
+	/// </summary>
+	Tint,
 }

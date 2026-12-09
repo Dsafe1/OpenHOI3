@@ -345,6 +345,7 @@ public sealed partial class CWikiWindow
 			ShadeStrength = 0.07,
 			Sides = CWikiHtmlColours.WindowSides,
 			Levels = light ? CWikiHtmlColours.WindowLevelsOnLight : CWikiHtmlColours.WindowLevelsOnDark,
+			Tints = new[] { 1, 2, 3, 4 }.Select(tint => Css(CWikiChartPainter.Tint(tint, light))).ToArray(),
 		};
 	}
 

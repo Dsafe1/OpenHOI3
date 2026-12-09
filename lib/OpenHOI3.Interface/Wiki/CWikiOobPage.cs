@@ -38,6 +38,15 @@ public static class CWikiOobPage
 
 	private static bool IsHeadquarters(EUnitKind kind) => kind is EUnitKind.Theatre or EUnitKind.ArmyGroup or EUnitKind.Army or EUnitKind.Corps;
 
+	/// <summary>What tints a unit's box in the tree: a headquarters', a division's, a fleet's or an air wing's.</summary>
+	public static EWikiUnitTint Tint(EUnitKind kind) => kind switch
+	{
+		EUnitKind.Navy => EWikiUnitTint.Naval,
+		EUnitKind.Air => EWikiUnitTint.Air,
+		EUnitKind.Division => EWikiUnitTint.Land,
+		_ => EWikiUnitTint.Headquarters,
+	};
+
 	/// <summary>
 	/// A unit gone from a country: when, why, where, who had it after where it was handed over, the headquarters it
 	/// served under last (0 none) and what it was.
@@ -504,7 +513,8 @@ public static class CWikiOobPage
 			Name = name,
 			Size = OpenHOI3.Interface.Map.CCounterText.Size(unit) + 1,
 			Headquarters = headquarters,
-			Rank = headquarters && unit.Leader is { } chief ? Tooltips.CLeaderTooltip.RankName(w.Game, chief) : "",
+			Tint = Tint(unit.Kind),
+			Rank =headquarters && unit.Leader is { } chief ? Tooltips.CLeaderTooltip.RankName(w.Game, chief) : "",
 			Commander = unit.Leader is { } leader ? r.Leader(leader.Id) : "",
 			CommanderLink = unit.Leader is { } led ? new CWikiAddress(EWikiKind.Leader, led.Id.ToString()) : null,
 			Place = headquarters && unit.Location > 0 ? r.Province(unit.Location) : "",

@@ -213,6 +213,23 @@ public class WikiOobTests
 	}
 
 	[Fact]
+	public void Each_box_of_the_tree_carries_the_kind_of_unit_it_stands_for()
+	{
+		CWikiTreeNode top = Oob().Sections[0].Blocks[1].Chart!.Tree!;
+		// The country at the top is no unit; a theatre, an army group and a corps are headquarters.
+		Assert.Equal(EWikiUnitTint.None, top.Tint);
+		CWikiTreeNode okh = top.Children[0];
+		Assert.Equal(new[] { EWikiUnitTint.Headquarters, EWikiUnitTint.Land }, top.Children.Select(c => c.Tint));
+		Assert.Equal(new[] { EWikiUnitTint.Headquarters, EWikiUnitTint.Land, EWikiUnitTint.Air }, okh.Children.Select(c => c.Tint));
+		CWikiTreeNode corps = okh.Children[0].Children.Single();
+		Assert.Equal(EWikiUnitTint.Headquarters, corps.Tint);
+		Assert.All(corps.Children, division => Assert.Equal(EWikiUnitTint.Land, division.Tint));
+		// A fleet, which stands in the tree where a headquarters commands it; an army.
+		Assert.Equal(EWikiUnitTint.Naval, CWikiOobPage.Tint(EUnitKind.Navy));
+		Assert.Equal(EWikiUnitTint.Headquarters, CWikiOobPage.Tint(EUnitKind.Army));
+	}
+
+	[Fact]
 	public void A_large_army_stands_its_many_units_as_one_box_and_opens_only_its_topmost_folds()
 	{
 		CWikiSection current = Oob(many: true).Sections[0];
