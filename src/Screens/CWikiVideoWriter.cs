@@ -88,13 +88,47 @@ public sealed class CWikiVideoWriter
 	/// </summary>
 	public void Write(int number, Image picture)
 	{
-		if (_failure is null && !_queue.IsAddingCompleted)
-		{
-			_queue.Add((number, picture));
-		}
-		else
+		// Waiting no longer than MostWaitSeconds for room: an encoder that takes no more - ffmpeg stuck - stops the making.
+		if (_failure is not null || _queue.IsAddingCompleted)
 		{
 			picture.Dispose();
+			return;
+		}
+		try
+		{
+			if (!_queue.TryAdd((number, picture), TimeSpan.FromSeconds(MostWaitSeconds)))
+			{
+				_failure ??= $"frame {number} was not taken within {MostWaitSeconds} seconds";
+				picture.Dispose();
+				Kill();
+			}
+		}
+		catch (InvalidOperationException)
+		{
+			// Taking no more meanwhile: abandoned.
+			picture.Dispose();
+		}
+	}
+
+	/// <summary>
+	/// The longest the writer waits, in seconds: for room for a frame, for the frames in hand to be written once the film
+	/// is closed, and for ffmpeg to finish it. Past it the making stops - ffmpeg ended - rather than hanging.
+	/// </summary>
+	public const int MostWaitSeconds = 120;
+
+	/// <summary>ffmpeg ended, where it still runs, so that a worker blocked on its pipe is let go; its film left as far as it got.</summary>
+	private void Kill()
+	{
+		try
+		{
+			if (_process is { HasExited: false } process)
+			{
+				process.Kill(entireProcessTree: true);
+			}
+		}
+		catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+		{
+			// Ended meanwhile, or not to be ended from here.
 		}
 	}
 
@@ -114,22 +148,48 @@ public sealed class CWikiVideoWriter
 		});
 	}
 
-	/// <summary>Writes what is left and closes the film - for ffmpeg's, waits for it to finish.</summary>
+	/// <summary>
+	/// Writes what is left and closes the film - for ffmpeg's, waits for it to finish - each wait at most
+	/// <see cref="MostWaitSeconds"/>: past it ffmpeg is ended and the failure told, so that the making always ends.
+	/// </summary>
 	public async Task<bool> Finish()
 	{
 		_queue.CompleteAdding();
-		await Task.WhenAll(_workers);
+		Task workers = Task.WhenAll(_workers);
+		if (await Task.WhenAny(workers, Task.Delay(TimeSpan.FromSeconds(MostWaitSeconds))) != workers)
+		{
+			_failure ??= $"the last frames were not written within {MostWaitSeconds} seconds";
+			// ffmpeg ended, so that a worker blocked writing to it is let go; Windows' encoder or a frame being packed is left.
+			Kill();
+			await Task.WhenAny(workers, Task.Delay(TimeSpan.FromSeconds(10)));
+		}
 		CloseWebm();
 		if (_pipe is not null)
 		{
-			_pipe.Close();
+			try
+			{
+				_pipe.Close();
+			}
+			catch (IOException)
+			{
+				// ffmpeg gone: what it had is what the film has.
+			}
 		}
 		if (_process is { } process)
 		{
-			await process.WaitForExitAsync();
-			if (process.ExitCode != 0)
+			using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(MostWaitSeconds));
+			try
 			{
-				_failure ??= $"ffmpeg ended with {process.ExitCode}";
+				await process.WaitForExitAsync(limit.Token);
+				if (process.ExitCode != 0)
+				{
+					_failure ??= $"ffmpeg ended with {process.ExitCode}";
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				_failure ??= $"ffmpeg did not finish the film within {MostWaitSeconds} seconds";
+				Kill();
 			}
 			process.Dispose();
 		}

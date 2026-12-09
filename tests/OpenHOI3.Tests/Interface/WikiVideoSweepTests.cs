@@ -110,18 +110,23 @@ public sealed class WikiVideoSweepTests : IDisposable
 		Assert.True(sweeps.Margin(2, new Vector2(12.5f, 5.5f)) > 0);
 		Assert.True(sweeps.Margin(2, new Vector2(18.5f, 5.5f)) < 0);
 		Assert.True(sweeps.RasterChanged);
-		Assert.Equal(sweep.Number, sweeps.SweepAt[5 * 30 + 15]);
+		Assert.Equal(sweep.Slot, sweeps.SweepAt[5 * 30 + 15]);
 		// Its ring two texels deep on either side, its edge's field.
-		Assert.Equal(sweep.Number, sweeps.SweepAt[5 * 30 + 8]);
-		Assert.Equal(sweep.Number, sweeps.SweepAt[5 * 30 + 21]);
+		Assert.Equal(sweep.Slot, sweeps.SweepAt[5 * 30 + 8]);
+		Assert.Equal(sweep.Slot, sweeps.SweepAt[5 * 30 + 21]);
 		Assert.Equal(0, sweeps.SweepAt[5 * 30 + 7]);
 		Assert.Equal(0f, sweeps.Field[5 * 30 + 8], 2);
+		// What a picture of the raster sends again: the sweep's texels and ring, once.
+		Assert.Equal(new[] { sweep.Box }, sweeps.TakeChanged());
+		Assert.Equal((8, 0, 21, 9), sweep.Box);
 		sweeps.At(131);
 		Assert.False(sweeps.RasterChanged);
+		Assert.Empty(sweeps.TakeChanged());
 		sweeps.At(160);
 		Assert.Empty(sweeps.Active);
-		Assert.Equal(-1f, sweeps.Levels[sweep.Number]);
+		Assert.Equal(-1f, sweeps.Levels[sweep.Slot]);
 		Assert.Equal(0, sweeps.SweepAt[5 * 30 + 15]);
+		Assert.Equal(new[] { sweep.Box }, sweeps.TakeChanged());
 	}
 
 	[Fact]
@@ -314,12 +319,127 @@ public sealed class WikiVideoSweepTests : IDisposable
 		}), new[] { (50L, 2, "POL", "GER"), (90L, 3, "POL", "GER") });
 		CWikiVideoSweep two = sweeps.All.Single(s => s.Turns(2)), three = sweeps.All.Single(s => s.Turns(3));
 		sweeps.At(20);
-		Assert.Equal(two.Number, sweeps.SweepAt[2 * 30 + 19]);
-		Assert.Equal(three.Number, sweeps.SweepAt[2 * 30 + 20]);
+		Assert.Equal(two.Slot, sweeps.SweepAt[2 * 30 + 19]);
+		Assert.Equal(three.Slot, sweeps.SweepAt[2 * 30 + 20]);
 		sweeps.At(60);
-		Assert.Equal(three.Number, sweeps.SweepAt[2 * 30 + 19]);
-		Assert.Equal(three.Number, sweeps.SweepAt[2 * 30 + 18]);
+		Assert.Equal(three.Slot, sweeps.SweepAt[2 * 30 + 19]);
+		Assert.Equal(three.Slot, sweeps.SweepAt[2 * 30 + 18]);
 		Assert.Equal(0, sweeps.SweepAt[2 * 30 + 17]);
+	}
+
+	[Fact]
+	public void A_sweep_takes_the_lowest_slot_none_under_way_has_so_a_long_film_never_runs_out()
+	{
+		// Four provinces in a row, each taken from the west in turn: 2 over 0 to 50, 3 over 10 to 90 - under way together -
+		// then 4 over 90 to 120 and 5 over 120 to 150, each after the last has ended.
+		CWikiMapRaster raster = Raster(50, 6, (x, _) => 1 + x / 10);
+		var held = new Dictionary<int, string> { [1] = "GER", [2] = "POL", [3] = "POL", [4] = "POL", [5] = "POL" };
+		CWikiVideoSweeps sweeps = CWikiVideoSweeps.Plan(raster, World(raster, held, (hour, p) => (hour, p) switch
+		{
+			(50, 2) => new[] { (1, 0L) },
+			(90, 3) => new[] { (2, 10L) },
+			(120, 4) => new[] { (3, 90L) },
+			(150, 5) => new[] { (4, 120L) },
+			_ => Array.Empty<(int, long)>(),
+		}), new[] { (50L, 2, "POL", "GER"), (90L, 3, "POL", "GER"), (120L, 4, "POL", "GER"), (150L, 5, "POL", "GER") });
+		Assert.Equal(new[] { 1, 2, 3, 4 }, sweeps.All.Select(s => s.Number));
+		// 2's slot given back at 50 and 3's at 90, so 4 takes the lowest, 1, at 90; 4 gives it back at 120 as 5 begins, and
+		// 5 takes it again.
+		Assert.Equal(new[] { 1, 2, 1, 1 }, sweeps.All.Select(s => s.Slot));
+		Assert.Equal(2, sweeps.Slots);
+		Assert.Equal(3, sweeps.Levels.Length);
+		// Walked over: each texel numbered by the slot of the sweep under way in it.
+		sweeps.At(100);
+		CWikiVideoSweep four = sweeps.All[2];
+		Assert.Same(four, Assert.Single(sweeps.Active));
+		Assert.Equal(1, sweeps.SweepAt[2 * 50 + 35]);
+		Assert.Equal(0, sweeps.SweepAt[2 * 50 + 15]);
+		Assert.Equal(0, sweeps.SweepAt[2 * 50 + 25]);
+		Assert.Equal(-1f, sweeps.Levels[2]);
+		Assert.Equal((float)four.Level(100), sweeps.Levels[1]);
+		sweeps.At(130);
+		Assert.Equal(1, sweeps.SweepAt[2 * 50 + 45]);
+		Assert.Equal(0, sweeps.SweepAt[2 * 50 + 35]);
+	}
+
+	[Fact]
+	public void A_handover_told_before_its_sweep_begins_keeps_the_holder_before_until_it_does()
+	{
+		// Poland's 2 and 3 in a row east of Germany's 1. 2 handed to Germany at 95, swept 95 to 119; then 2 and 3 handed to
+		// the Soviet Union at 100 - one region, which waits for 2's first sweep to end: swept from 119.
+		CWikiMapRaster raster = Raster(30, 6, (x, _) => x < 10 ? 1 : x < 20 ? 2 : 3);
+		var held = new Dictionary<int, string> { [1] = "GER", [2] = "POL", [3] = "POL" };
+		CWikiVideoSweeps sweeps = CWikiVideoSweeps.Plan(raster, World(raster, held),
+			new[] { (95L, 2, "POL", "GER"), (100L, 2, "GER", "SOV"), (100L, 3, "POL", "SOV") });
+		CWikiVideoSweep first = sweeps.All[0], region = sweeps.All[1];
+		Assert.Equal((95.0, 119.0), (first.Start, first.End));
+		Assert.Equal(119, region.Start);
+		// A frame whose moment is 94.4 and whose holders are walked to 95: 2 is Germany's in them, but its sweep is to
+		// begin at 95 - Poland's it is drawn, not Germany's for a frame and then Poland's again.
+		sweeps.At(94.4, 95);
+		Assert.Empty(sweeps.Active);
+		Assert.Equal("POL", sweeps.Before(2));
+		Assert.Null(sweeps.Before(1));
+		// Walked to 106: 2 sweeping to Germany; 3, the Soviet Union's in the holders, Poland's until the region's sweep begins.
+		sweeps.At(105.5, 106);
+		Assert.Same(first, sweeps.Of(2));
+		Assert.Equal("POL", sweeps.Before(2));
+		Assert.Null(sweeps.Of(3));
+		Assert.Equal("POL", sweeps.Before(3));
+		Assert.Null(sweeps.After(3));
+		sweeps.At(119.5, 120);
+		Assert.Same(region, sweeps.Of(3));
+		Assert.Equal("GER", sweeps.Before(2));
+		Assert.Equal("POL", sweeps.Before(3));
+		Assert.Equal("SOV", sweeps.After(3));
+		// Ended: the holders walked to alone.
+		sweeps.At(200, 200);
+		Assert.Null(sweeps.Before(2));
+		Assert.Null(sweeps.Before(3));
+	}
+
+	[Fact]
+	public void The_least_window_is_three_frames_so_no_sweep_begins_and_ends_between_two()
+	{
+		Assert.Equal(6, CWikiVideoSweeps.LeastWindow(0));
+		Assert.Equal(6, CWikiVideoSweeps.LeastWindow(1));
+		Assert.Equal(19.2, CWikiVideoSweeps.LeastWindow(CWikiVideoTiming.HoursPerFrame(8, 30)), 6);
+		Assert.Equal(144, CWikiVideoSweeps.LeastWindow(CWikiVideoTiming.HoursPerFrame(60, 30)), 6);
+		Assert.Equal(144, CWikiVideoSweeps.LongestHandover(CWikiVideoTiming.HoursPerFrame(60, 30)), 6);
+		Assert.Equal(72, CWikiVideoSweeps.LongestHandover(CWikiVideoTiming.HoursPerFrame(8, 30)), 6);
+
+		// Province 2 taken at 100 by a division that set out the hour before, and 3 handed over at 100; at 8 days a second
+		// and 30 frames, a frame each 6.4 hours.
+		CWikiMapRaster raster = Raster(30, 6, (x, _) => x < 10 ? 1 : x < 20 ? 2 : 3);
+		var held = new Dictionary<int, string> { [1] = "GER", [2] = "POL", [3] = "POL" };
+		double hours = CWikiVideoTiming.HoursPerFrame(8, 30);
+		CWikiVideoSweeps sweeps = CWikiVideoSweeps.Plan(raster, World(raster, held, (hour, p) => (hour, p) switch
+		{
+			(100, 2) => new[] { (1, 99L) },
+			_ => Array.Empty<(int, long)>(),
+		}), new[] { (100L, 2, "POL", "GER"), (100L, 3, "POL", "GER") }, hours);
+		Assert.Equal(19.2, sweeps.Least, 6);
+		CWikiVideoSweep taken = sweeps.All.Single(s => s.Turns(2));
+		Assert.Equal((100 - 19.2, 100.0), (taken.Start, taken.End));
+		// Walked a frame at a time from every offset: each sweep part-way in two frames at the least.
+		for (double offset = 0; offset < hours; offset += 0.5)
+		{
+			CWikiVideoSweeps walked = CWikiVideoSweeps.Plan(raster, World(raster, held, (hour, p) => (hour, p) switch
+			{
+				(100, 2) => new[] { (1, 99L) },
+				_ => Array.Empty<(int, long)>(),
+			}), new[] { (100L, 2, "POL", "GER"), (100L, 3, "POL", "GER") }, hours);
+			var seen = new Dictionary<int, int>();
+			for (double at = offset; at < 200; at += hours)
+			{
+				walked.At(at);
+				foreach (CWikiVideoSweep sweep in walked.Active)
+				{
+					seen[sweep.Number] = seen.GetValueOrDefault(sweep.Number) + 1;
+				}
+			}
+			Assert.All(walked.All, s => Assert.True(seen.GetValueOrDefault(s.Number) >= 2, $"{s} at offset {offset}"));
+		}
 	}
 
 	[Fact]

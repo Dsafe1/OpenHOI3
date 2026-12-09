@@ -99,26 +99,67 @@ public sealed partial class CWikiVideoExport : Node
 	/// <summary>Stops the making after the frame in hand; what was written stays, a film closed as far as it got.</summary>
 	public void Cancel() => Cancelled = true;
 
+	/// <summary>
+	/// The longest the making waits for the game to be free (<see cref="Busy"/>) before a frame, in seconds: the hours in
+	/// flight and a page made beside the frames take some seconds at most, so a game busy longer is taken as stuck, and the
+	/// making stops rather than waiting for ever.
+	/// </summary>
+	public const double MostBusySeconds = 120;
+
+	/// <summary>The most frames the picture is given to draw a frame - the surface's copies of the borders' corners made - before the making stops.</summary>
+	public const int MostTries = 600;
+
+	/// <summary>The Wiki's words, for the reasons a making stops (<see cref="Failure"/>).</summary>
+	private CWikiWords Words => _words ??= new CWikiWords(Localise);
+
+	private CWikiWords? _words;
+
+	/// <summary>
+	/// Waits while the game is busy (<see cref="Busy"/>), at most <see cref="MostBusySeconds"/>: true where it is free,
+	/// false where the making is to stop - cancelled, the game left, or the game busy too long, which is its
+	/// <see cref="Failure"/>.
+	/// </summary>
+	private async Task<bool> Free(SceneTree tree, Func<bool> stop)
+	{
+		var waited = Stopwatch.StartNew();
+		while (Busy() && !Cancelled)
+		{
+			if (waited.Elapsed.TotalSeconds > MostBusySeconds)
+			{
+				Failure ??= Words.Text("WIKI_VIDEO_FAILED_BUSY", "the game stayed busy for $SECONDS$ seconds, and no frame could be made",
+					("SECONDS", MostBusySeconds.ToString(CultureInfo.InvariantCulture)));
+				return false;
+			}
+			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			if (stop())
+			{
+				return false;
+			}
+		}
+		return !stop();
+	}
+
 	/// <summary>Writes the video; true where every frame was written.</summary>
 	public async Task<bool> Run()
 	{
 		Name = "WikiVideo";
 		// Nothing of the game is read while hours run or a page is made beside the frames: the clock held or stopped starts
 		// no more, but those already in flight are the game's until they are collected (tick.md, section 2).
-		while (Busy())
+		if (!await Free(GetTree(), () => Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree()))
 		{
-			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
+			if (Failure is not null)
 			{
-				return false;
+				GD.PrintErr($"--export-video: {Failure}");
 			}
+			return false;
 		}
+		CWikiWords words = Words;
 		if (!CWiki.Available(State))
 		{
-			return Fail("the game keeps no record - only an enhanced game's does, with the rule to collect statistics on (wiki.md, section 1)");
+			return Fail(words.Text("WIKI_VIDEO_FAILED_NO_RECORD",
+				"the game keeps no record - only an enhanced game's does, with the rule to collect statistics on"));
 		}
 		var clock = Stopwatch.StartNew();
-		var words = new CWikiWords(Localise);
 		// The credit's play checksum worked out beside the record's reading: some seconds' hashing of the game's files. The
 		// engine's version asked here, the engine's calls being the main thread's.
 		string engineVersion = Directories is null ? "" : Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath());
@@ -129,7 +170,9 @@ public sealed partial class CWikiVideoExport : Node
 		double aspect = (double)Size.X / Size.Y;
 		if ((View ?? (CWikiVideoFit.IsSubject(Area) ? CWikiVideoFit.Subject(record, Area, aspect) : CWikiVideoArea.View(Area, State, Map, aspect))) is not { } area)
 		{
-			return Fail($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, campaign:N or war:N fought on land, or x,y,width,height in map pixels");
+			return Fail(words.Text("WIKI_VIDEO_FAILED_AREA",
+				"no such area as $AREA$ - one of $NAMES$, campaign:N or war:N fought on land, or x,y,width,height in map pixels",
+				("AREA", Area), ("NAMES", string.Join(", ", CWikiVideoArea.Names))));
 		}
 		// Zoomed about its middle (video.md, section 1): the world's and a box typed may run past the world's rows, as they do unzoomed.
 		bool unkept = View is null && (Area.Equals("world", StringComparison.OrdinalIgnoreCase) || Area.Contains(','));
@@ -137,7 +180,7 @@ public sealed partial class CWikiVideoExport : Node
 		(long from, long to) = CWikiVideoPlan.SwitchSpan(From, To, record.Began, State.TotalHours);
 		if (to < from)
 		{
-			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
+			return Fail(words.Text("WIKI_VIDEO_FAILED_NOTHING", "nothing between $FROM$ and $TO$", ("FROM", words.Date(from)), ("TO", words.Date(to))));
 		}
 		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay, daysPerSecond: DaysPerSecond);
 		if (Counters() is { } counterKind)
@@ -169,10 +212,16 @@ public sealed partial class CWikiVideoExport : Node
 		if (Surface is not null)
 		{
 			CWikiVideoSweeps sweeps = await Task.Run(() => video.Sweep(raster, edges, chains));
-			sweeping = $", {sweeps.All.Count} sweeps planned in {sweeps.PlannedIn} ms";
+			sweeping = $", {sweeps.All.Count} sweeps planned in {sweeps.PlannedIn} ms, at most {sweeps.Slots} under way at once";
 			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
 			{
 				return false;
+			}
+			// The picture numbers the sweeps under way in two bytes a texel: more at once than that would alias, so none is made.
+			if (sweeps.Slots > CWikiVideoSweeps.MostSlots)
+			{
+				return Fail(words.Text("WIKI_VIDEO_FAILED_SLOTS", "$COUNT$ sweeps under way at once, more than the $MOST$ a picture can draw",
+					("COUNT", sweeps.Slots.ToString(CultureInfo.InvariantCulture)), ("MOST", CWikiVideoSweeps.MostSlots.ToString(CultureInfo.InvariantCulture))));
 			}
 		}
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
@@ -224,7 +273,7 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
-			return Fail(failed.Message);
+			return Fail(Words.Text("WIKI_VIDEO_FAILED_OPEN", "the film could not be begun: $WHY$", ("WHY", failed.Message)));
 		}
 		SceneTree tree = GetTree();
 		var size = new Vector2(Size.X, Size.Y);
@@ -252,7 +301,7 @@ public sealed partial class CWikiVideoExport : Node
 			}
 			if (!picture.Alive)
 			{
-				Failure = "the map's surface was given back";
+				Failure ??= Words.Text("WIKI_VIDEO_FAILED_SURFACE", "the map's surface was given back");
 				return true;
 			}
 			return false;
@@ -261,16 +310,9 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			while (!Stop())
 			{
-				// Never while hours run or a page is made beside the frames: the game is theirs until they are collected.
-				while (Busy() && !Cancelled)
-				{
-					await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-					if (Stop())
-					{
-						break;
-					}
-				}
-				if (Stop())
+				// Never while hours run or a page is made beside the frames: the game is theirs until they are collected - for
+				// some seconds at most, else the making stops.
+				if (!await Free(tree, Stop))
 				{
 					break;
 				}
@@ -281,7 +323,8 @@ public sealed partial class CWikiVideoExport : Node
 				}
 				walking += step.ElapsedMilliseconds;
 				step.Restart();
-				// The first waits for the surface's copy of the borders' corners.
+				// The first waits for the surface's copy of the borders' corners - and the first swept for the second view's
+				// own; a picture never ready stops the making, as a frame read back undrawn would be the wrong size.
 				bool stopped = false;
 				for (int tries = 0; ; tries++)
 				{
@@ -293,8 +336,15 @@ public sealed partial class CWikiVideoExport : Node
 					{
 						picture.Show(video.Scene, frame.Moment, video.Mode, Size);
 					}
-					if (picture.Drawn || tries > 600)
+					if (picture.Drawn)
 					{
+						break;
+					}
+					if (tries >= MostTries)
+					{
+						Failure ??= Words.Text("WIKI_VIDEO_FAILED_UNDRAWN", "the map's surface could not draw a frame within $FRAMES$ frames",
+							("FRAMES", MostTries.ToString(CultureInfo.InvariantCulture)));
+						stopped = true;
 						break;
 					}
 					await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
@@ -343,7 +393,7 @@ public sealed partial class CWikiVideoExport : Node
 						// Copies that never came back: no frame after them, the film stops where they are missing.
 						if (!back && !Stop() || lostCopy is not null)
 						{
-							Failure ??= lostCopy ?? CopiesLost;
+							Failure ??= lostCopy is not null ? CopyWrong(lostCopy) : CopiesLost;
 							break;
 						}
 					}
@@ -356,14 +406,14 @@ public sealed partial class CWikiVideoExport : Node
 				reading += step.ElapsedMilliseconds;
 				if (readback?.Failure is { } lost)
 				{
-					Failure = lost;
+					Failure ??= CopyWrong(lost);
 					break;
 				}
 				Done = number;
 				Day = frame.Date;
 				if (writer.Failure is { } failure)
 				{
-					Failure = failure;
+					Failure ??= WriteFailed(failure);
 					break;
 				}
 				if (number % 100 == 0)
@@ -376,7 +426,7 @@ public sealed partial class CWikiVideoExport : Node
 			if (readback is not null)
 			{
 				bool back = await CopiesBack(readback, tree);
-				Failure ??= readback.Failure ?? (back || _left ? null : CopiesLost);
+				Failure ??= readback.Failure is { } wrong ? CopyWrong(wrong) : back || _left ? null : CopiesLost;
 			}
 		}
 		finally
@@ -398,10 +448,11 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		bool finished = await writer.Finish();
 		_writer = null;
+		long tiles = picture is CWikiVideoSweepPicture sent ? sent.TilesSentInAll : 0;
 		FreePicture();
 		if (writer.Failure is { } why)
 		{
-			Failure ??= why;
+			Failure ??= WriteFailed(why);
 		}
 		bool written = finished && !Cancelled && Failure is null;
 		Seconds = clock.ElapsedMilliseconds / 1000.0;
@@ -411,7 +462,7 @@ public sealed partial class CWikiVideoExport : Node
 			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {Written} frames, {Written / (double)Fps:0.0} s of film at {Fps} a second, " +
 			$"{Bytes:#,0} bytes ({Bytes / Math.Max(1, Written):#,0} a frame), " +
 			$"in {Seconds:0.0} s ({1000 * Seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, " +
-			$"the land's colours {showing / Math.Max(1, number):0.0} ms - the sweeps' {sweepMs / Math.Max(1, sweepFrames):0.0} ms in the {sweepFrames} frames they were under way in - " +
+			$"the land's colours {showing / Math.Max(1, number):0.0} ms - the sweeps' {sweepMs / Math.Max(1, sweepFrames):0.0} ms in the {sweepFrames} frames they were under way in, {tiles} tiles of their raster sent - " +
 			$"read back {reading / Math.Max(1, number)} ms)"));
 		if (Failure is not null)
 		{
@@ -438,8 +489,18 @@ public sealed partial class CWikiVideoExport : Node
 		}
 	}
 
+	/// <summary>The most frames drawn while the copies asked of the GPU come back (<see cref="CopiesBack"/>).</summary>
+	public const int MostCopyFrames = 600;
+
 	/// <summary>Why a making stopped whose copies from the GPU did not all come back.</summary>
-	private const string CopiesLost = "frames copied back from the GPU did not come back within 600 frames";
+	private string CopiesLost => Words.Text("WIKI_VIDEO_FAILED_COPIES", "frames copied back from the GPU did not come back within $FRAMES$ frames",
+		("FRAMES", MostCopyFrames.ToString(CultureInfo.InvariantCulture)));
+
+	/// <summary>Why a making stopped whose copy from the GPU came back wrong; the detail as the copy tells it.</summary>
+	private string CopyWrong(string why) => Words.Text("WIKI_VIDEO_FAILED_COPY", "a frame copied back from the GPU was wrong: $WHY$", ("WHY", why));
+
+	/// <summary>Why a making stopped whose film could not be written; the detail as the writer, the system or ffmpeg tells it.</summary>
+	private string WriteFailed(string why) => Words.Text("WIKI_VIDEO_FAILED_WRITE", "the film could not be written: $WHY$", ("WHY", why));
 
 	/// <summary>
 	/// Frames drawn until the copies asked of the GPU have come back and been handed to the writer - a few frames' worth, ten
@@ -449,7 +510,7 @@ public sealed partial class CWikiVideoExport : Node
 	/// </summary>
 	private async Task<bool> CopiesBack(CWikiVideoReadback readback, SceneTree tree)
 	{
-		for (int tries = 0; readback.Copying > 0 && tries < 600; tries++)
+		for (int tries = 0; readback.Copying > 0 && tries < MostCopyFrames; tries++)
 		{
 			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			if (_left || !IsInstanceValid(this) || !IsInsideTree())

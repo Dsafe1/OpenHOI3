@@ -109,7 +109,8 @@ internal static class CVideoCheck
 		}
 		// With sweeps=1, the borders that move planned as a film through the map's surface plans them (video.md, section 4).
 		CWikiVideoSweeps? sweeps = null;
-		int sweptFrames = 0, mostUnderWay = 0;
+		int sweptFrames = 0, mostUnderWay = 0, heldFrames = 0;
+		long heldBack = 0;
 		if (Option("sweeps", "0") == "1")
 		{
 			clock.Restart();
@@ -122,7 +123,8 @@ internal static class CVideoCheck
 				$"{string.Join(", ", sweeps.All.GroupBy(s => s.Seeds).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}"))}; " +
 				$"{sweeps.All.Count(s => s.Provinces.Length > 1)} regions of {sweeps.All.Where(s => s.Provinces.Length > 1).Sum(s => s.Provinces.Length)} provinces; " +
 				$"{texels:#,0} texels of fields and rings, {texels * 8 / 1024 / 1024.0:0.0} MB; " +
-				$"windows {(windows.Count == 0 ? "none" : $"median {windows[windows.Count / 2]:0.#} h, longest {windows[^1]:0.#} h")}");
+				$"windows {(windows.Count == 0 ? "none" : $"median {windows[windows.Count / 2]:0.#} h, shortest {windows[0]:0.#} h, longest {windows[^1]:0.#} h")} " +
+				$"(at least {sweeps.Least:0.#} h, {CWikiVideoSweeps.LeastFrames} frames); {sweeps.Slots} slots");
 		}
 		clock.Restart();
 		int n = 0;
@@ -134,6 +136,12 @@ internal static class CVideoCheck
 			{
 				sweptFrames++;
 				mostUnderWay = Math.Max(mostUnderWay, swept.Sweeps.Active.Count);
+			}
+			// The provinces whose change the frame's whole hour tells but whose sweep has not begun at its moment: kept as they were.
+			if (sweeps is not null && sweeps.Waiting > 0)
+			{
+				heldBack += sweeps.Waiting;
+				heldFrames++;
 			}
 			// A frame's hour after its date where frames are not days: 25 June 1941 06:00.
 			string when = speed == fps ? frame.Date : $"{frame.Date} {frame.Hour % CGameState.HoursPerDay:00}:00";
@@ -173,7 +181,8 @@ internal static class CVideoCheck
 			}
 		}
 		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms" +
-			(sweeps is null ? "" : $"; sweeps under way in {sweptFrames} of them, at most {mostUnderWay} at once"));
+			(sweeps is null ? "" : $"; sweeps under way in {sweptFrames} of them, at most {mostUnderWay} at once; " +
+				$"{heldBack} provinces in {heldFrames} frames kept their holder's before a sweep not yet begun"));
 		if (counted)
 		{
 			Console.WriteLine(steps.Told());

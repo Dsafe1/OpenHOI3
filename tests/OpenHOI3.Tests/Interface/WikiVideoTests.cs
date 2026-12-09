@@ -72,8 +72,9 @@ public sealed class WikiVideoTests : IDisposable
 	/// The game on 10 September 1939, as its record tells it: a German division in Soldau and a Polish one in Mlawa from the
 	/// 1st, their months' strengths on the 1st and the 9th; Germany declaring war on Poland on the 2nd at noon; Mlawa,
 	/// Poland's capital, taken by Germany on the 4th at ten; the Polish division losing 100,000 points in a land battle ended on the 5th.
+	/// With <paramref name="secondGerman"/>, a second German division in Ciechanow from the 1st.
 	/// </summary>
-	private static CWikiRecord Record(CMap map)
+	private static CWikiRecord Record(CMap map, bool secondGerman = false)
 	{
 		var state = new CGameState(new CDate(1939, 9, 10),
 			new[]
@@ -98,6 +99,11 @@ public sealed class WikiVideoTests : IDisposable
 		record.TableNamed("unit_created")!.Add(Day(1), 8, pol, (int)EUnitKind.Division, 1, 0, 0, 0);
 		record.TableNamed("unit_month")!.Add(Day(1), 7, ger, 400_000, 2, 0, -1);
 		record.TableNamed("unit_month")!.Add(Day(1), 8, pol, 500_000, 1, 0, -1);
+		if (secondGerman)
+		{
+			record.TableNamed("unit_created")!.Add(Day(1), 9, ger, (int)EUnitKind.Division, 3, 0, 0, 0);
+			record.TableNamed("unit_month")!.Add(Day(1), 9, ger, 300_000, 3, 0, -1);
+		}
 		record.TableNamed("war_started")!.Add(Day(2) + 12, 1, ger, pol);
 		record.TableNamed("war_side")!.Add(Day(2) + 12, 1, ger, 1, 1, 0, 0);
 		record.TableNamed("war_side")!.Add(Day(2) + 12, 1, pol, 0, 1, 0, 0);
@@ -107,6 +113,10 @@ public sealed class WikiVideoTests : IDisposable
 		record.TableNamed("battle_unit")!.Add(Day(5), 1, 8, pol, 2, 0, 0, 0, 0, 0, 100_000);
 		record.TableNamed("unit_month")!.Add(Day(9), 7, ger, 400_000, 2, 0, -1);
 		record.TableNamed("unit_month")!.Add(Day(9), 8, pol, 440_000, 3, 0, -1);
+		if (secondGerman)
+		{
+			record.TableNamed("unit_month")!.Add(Day(9), 9, ger, 300_000, 3, 0, -1);
+		}
 		return new CWikiRecord(state, new CWikiWords(Localise)) { Map = map };
 	}
 
@@ -383,12 +393,12 @@ public sealed class WikiVideoTests : IDisposable
 		Assert.Empty(Counters(counted[0]));
 		// The 3rd: the German division in Soldau and the Polish one on its way from Mlawa to Ciechanow, where it arrives on the
 		// 4th - the record keeps no setting out, so it is estimated as its arrival in Mlawa, the 1st, as that is less than four
-		// days before - a division's counter each, in the others' amber; the one standing first.
-		(byte ar, byte ag, byte ab) = CWikiVideoSides.OthersColour;
+		// days before - a division's counter each; the one standing first. Both others at war, in no faction, whose land is
+		// all the others' amber: each counter in its owner's own colour, so that the two enemies are told apart.
 		Assert.Equal(new[] { (2, 1, false), (1, 1, true) }, Counters(counted[2]).Select(c => (c.At.Province, c.Size, c.Between is not null)));
 		// Each one division: drawn alone, no stack's plates and no figure.
 		Assert.All(Counters(counted[2]), c => Assert.Equal(1, c.Count));
-		Assert.All(Counters(counted[2]), c => Assert.Equal(CWikiMapShade.Colour(ar, ag, ab), c.Shade));
+		Assert.Equal(new[] { video.Scene.Countries["GER"], video.Scene.Countries["POL"] }, Counters(counted[2]).Select(c => c.Shade));
 		Assert.All(Counters(counted[2]), c => Assert.Equal("", c.Label));
 		// The 5th: the Polish division moved to Ciechanow on the 4th.
 		Assert.Equal(new[] { 2, 3 }, Counters(counted[4]).Select(c => c.At.Province));
@@ -396,6 +406,56 @@ public sealed class WikiVideoTests : IDisposable
 		// In the political shading each in its owner's colour.
 		(CWikiWarVideo political, List<CWikiVideoFrame> owned) = WalkIn(Record(map), map, EWikiMapMode.Political, EWikiVideoOverlay.Counters);
 		Assert.Equal(new[] { political.Scene.Countries["GER"], political.Scene.Countries["POL"] }, Counters(owned[2]).Select(c => c.Shade));
+	}
+
+	[Fact]
+	public void Two_others_at_war_standing_together_are_two_counters_never_one()
+	{
+		// A second German division in Ciechanow from the 1st: on the 5th it stands beside the Polish one that arrived there on
+		// the 4th. Germany and Poland are both others at war, in no faction - one side by the legend, enemies all the same.
+		CMap map = Map();
+		foreach (EWikiMapMode shading in new[] { EWikiMapMode.Factions, EWikiMapMode.Political })
+		{
+			(CWikiWarVideo video, List<CWikiVideoFrame> frames) = WalkIn(Record(map, secondGerman: true), map, shading, EWikiVideoOverlay.Counters);
+			List<CWikiMapMarker> counters = frames[4].Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items;
+			// In Ciechanow a German counter and a Polish one, a division each, in their owners' colours - not one of two
+			// divisions in the others' amber.
+			List<CWikiMapMarker> there = counters.Where(c => c.At.Province == 3).ToList();
+			Assert.Equal(2, there.Count);
+			Assert.All(there, c => Assert.Equal(1, c.Count));
+			Assert.Equal(new[] { video.Scene.Countries["GER"], video.Scene.Countries["POL"] }.OrderBy(s => s.ToString()),
+				there.Select(c => c.Shade).OrderBy(s => s.ToString()));
+		}
+	}
+
+	[Fact]
+	public void A_province_handed_over_never_shows_its_taker_before_its_sweep_begins()
+	{
+		// Mlawa changes hands on the 4th at ten with no division arriving: a handover, swept from that hour. At a day a second
+		// and seven frames, a frame is 3.43 hours: the 24th's moment is 81.3 hours in, the 4th at 9:17, and its whole hour,
+		// which the holders are walked to, the 4th at ten - the change's.
+		CMap map = Map();
+		var view = new CWikiMapView(0, 0, 6, 4);
+		var video = new CWikiWarVideo(Record(map), map, view, Day(1), Day(8) + 23, 7, captionSeconds: 1, daysPerSecond: 1);
+		CWikiMapRaster raster = CWikiMapRaster.Of(map.ProvinceAt, view);
+		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
+		video.Sweep(raster, edges, new CWikiVideoChains(edges));
+		var held = new List<(double Exact, long Hour, string Holder)>();
+		while (video.Next() is { } frame)
+		{
+			held.Add((video.Exact, frame.Hour, Borders(frame).Holders[1]));
+		}
+		(double exact, long hour, string holder) = held[23];
+		Assert.Equal(Day(4) + 10, hour);
+		Assert.True(exact < hour, $"{exact}");
+		// Poland's still, as the frame before: not Germany's for a frame and then Poland's again as its sweep begins.
+		Assert.Equal("POL", holder);
+		Assert.Equal("POL", held[24].Holder);
+		// Once turned, Germany's for good.
+		int turned = held.FindIndex(h => h.Holder == "GER");
+		Assert.True(turned > 23);
+		Assert.All(held.Skip(turned), h => Assert.Equal("GER", h.Holder));
+		Assert.All(held.Take(turned), h => Assert.Equal("POL", h.Holder));
 	}
 
 	[Fact]

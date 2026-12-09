@@ -10,23 +10,37 @@ render_mode blend_disabled, unshaded;
 // The two pictures of the surface, the film's size.
 uniform sampler2D before_land : filter_nearest, repeat_disable;
 uniform sampler2D after_land : filter_nearest, repeat_disable;
-// A texel a map pixel of the view, north at the top: the sweep it turns with, red + 256 * green, 0 for none.
-uniform sampler2D sweep_of : filter_nearest, repeat_disable;
+// The view's raster in square tiles, a layer each, row by row from its north-western corner (tile_side, tiles_across),
+// so that a sweep begun or ended sends only the tiles about it. A texel a map pixel of the view, north at the top: the
+// sweep's slot it turns with, red + 256 * green, 0 for none.
+uniform sampler2DArray sweep_of : filter_nearest, repeat_disable;
 // Its field in that sweep: 0 where the taker comes from, 1 at the far side.
-uniform sampler2D field : filter_nearest, repeat_disable;
-// A texel a sweep, 256 to a row, by its number: its level now, 0 to 1, or below 0 where it is not under way.
+uniform sampler2DArray field : filter_nearest, repeat_disable;
+uniform int tile_side = 256;
+uniform int tiles_across = 1;
+// A texel a slot, 256 to a row: the level of the sweep under way in it, 0 to 1, or below 0 where none is.
 uniform sampler2D levels : filter_nearest, repeat_disable;
 uniform bool sweeping = false;
 // The part of the view the pictures show, in its texels from its north-western corner: x, y, width, height.
 uniform vec4 visible = vec4(0.0, 0.0, 1.0, 1.0);
 uniform ivec2 view_size = ivec2(1, 1);
 
+// A texel of the view in its tile's layer.
+ivec3 tiled(ivec2 t) {
+	ivec2 tile = t / tile_side;
+	return ivec3(t - tile * tile_side, tile.y * tiles_across + tile.x);
+}
+
 int sweep_at(ivec2 t) {
 	if (t.x < 0 || t.y < 0 || t.x >= view_size.x || t.y >= view_size.y) {
 		return 0;
 	}
-	vec2 e = texelFetch(sweep_of, t, 0).rg;
+	vec2 e = texelFetch(sweep_of, tiled(t), 0).rg;
 	return int(e.r * 255.0 + 0.5) + int(e.g * 255.0 + 0.5) * 256;
+}
+
+float field_at(ivec2 t) {
+	return texelFetch(field, tiled(clamp(t, ivec2(0), view_size - 1)), 0).r;
 }
 
 void fragment() {
@@ -45,11 +59,11 @@ void fragment() {
 			for (int i = 0; i < 2; i++) {
 				ivec2 t = base + ivec2(i, j);
 				float w = sweep_at(t) == here ? (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y) : 0.0;
-				sum += texelFetch(field, clamp(t, ivec2(0), view_size - 1), 0).r * w;
+				sum += field_at(t) * w;
 				weight += w;
 			}
 		}
-		float value = weight > 1e-6 ? sum / weight : texelFetch(field, clamp(ivec2(floor(at)), ivec2(0), view_size - 1), 0).r;
+		float value = weight > 1e-6 ? sum / weight : field_at(ivec2(floor(at)));
 		// Hard, over one pixel of the picture: how far the field runs in a pixel - asked of every pixel alike, as a
 		// derivative must be.
 		float pixel = clamp(fwidth(value), 1e-5, 0.25);

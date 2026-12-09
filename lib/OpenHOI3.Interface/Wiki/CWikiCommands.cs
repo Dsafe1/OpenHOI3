@@ -98,7 +98,7 @@ public static class CWikiCommands
 				new CWikiCommandParameter("fps", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_FPS",
 					"Frames a second, from 1 to 120: each frame a moment 24 × speed / fps hours after the last, a day where fps is the speed. Left out, as the video's dialog sets it."),
 				new CWikiCommandParameter("zoom", EWikiCommandValue.Number, false, "WIKI_CMD_VIDEO_ZOOM",
-					"The region zoomed about its middle, from 50 to 200 hundredths: 150 closer, 50 twice as wide. Left out, 100, the region as it is."),
+					"The region zoomed about its middle, from 50 to 200 hundredths - 150 or 150% - closer above 100, 50 twice as wide. Left out, 100, the region as it is."),
 				new CWikiCommandParameter("format", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_FORMAT",
 					"webm, or mp4 where this machine can make one. Left out, as the video's dialog sets it.", new[] { "webm", "mp4" }),
 				new CWikiCommandParameter("shading", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_SHADING",
@@ -183,6 +183,11 @@ public static class CWikiCommands
 			int equals = pair.IndexOf('=');
 			string key = Unescape(equals < 0 ? pair : pair[..equals]).Trim().ToLowerInvariant();
 			string value = Unescape(equals < 0 ? "" : pair[(equals + 1)..]).Trim();
+			// A zoom written as a share, 150%, as --video-zoom= and the dialog take it; kept as its figure.
+			if (key == "zoom" && value.EndsWith('%'))
+			{
+				value = value[..^1].TrimEnd();
+			}
 			if (info.Parameters.FirstOrDefault(p => p.Name == key) is not { } parameter)
 			{
 				fault = w.Text("WIKI_CMD_BAD_PARAMETER", "\"$NAME$\" is not a parameter of $COMMAND$. Its parameters: $CHOICES$.",

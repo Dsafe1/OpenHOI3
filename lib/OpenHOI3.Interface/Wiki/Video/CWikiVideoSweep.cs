@@ -15,6 +15,13 @@ public sealed class CWikiVideoSweep
 	/// <summary>Its number among the film's sweeps, from 1, in the order they begin.</summary>
 	public int Number { get; internal set; }
 
+	/// <summary>
+	/// Its number in the view's raster and the levels while under way (<see cref="CWikiVideoSweeps.SweepAt"/>,
+	/// <see cref="CWikiVideoSweeps.Levels"/>), from 1: the lowest no other sweep under way has as it begins, given back as it
+	/// ends - so a film's slots are as many as the most sweeps under way at once, however many sweeps it has.
+	/// </summary>
+	public int Slot { get; internal set; }
+
 	/// <summary>The provinces it turns: one, or a region handed over at one hour to one taker.</summary>
 	public required int[] Provinces { get; init; }
 

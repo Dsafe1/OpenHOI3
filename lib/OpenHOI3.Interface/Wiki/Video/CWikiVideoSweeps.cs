@@ -19,17 +19,54 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// </summary>
 public sealed class CWikiVideoSweeps
 {
-
-	/// <summary>The shortest window a sweep is given, in hours, so that none is a snap.</summary>
+	/// <summary>The shortest window a sweep is given, in hours, however short the film's frames (<see cref="LeastWindow"/>).</summary>
 	public const double LeastHours = 6;
+
+	/// <summary>The fewest frames a sweep's window spans (<see cref="LeastWindow"/>), so that none is a snap.</summary>
+	public const int LeastFrames = 3;
+
+	/// <summary>
+	/// The shortest window a sweep is given in a film of frames so many hours apart: <see cref="LeastFrames"/> frames' hours,
+	/// at least <see cref="LeastHours"/> - so that every sweep is drawn part of the way in two frames at the least, never
+	/// begun and ended between two: 19.2 hours at 8 days a second and 30 frames, 6 at a frame of two hours or less.
+	/// </summary>
+	public static double LeastWindow(double hoursPerFrame) => Math.Max(LeastHours, LeastFrames * hoursPerFrame);
 
 	/// <summary>A handover's window after the change: a day for one province, a day more for each tenfold of a region's provinces, at most three.</summary>
 	public static double HandoverHours(int provinces) => Math.Min(72, 24 * (1 + Math.Log10(Math.Max(1, provinces))));
+
+	/// <summary>The longest a handover's window is in a film of frames so many hours apart: three days, or the least window where that is longer.</summary>
+	public static double LongestHandover(double hoursPerFrame) => Math.Max(72, LeastWindow(hoursPerFrame));
+
+	/// <summary>The most sweeps a picture can number at once (<see cref="Slots"/>): two bytes a texel.</summary>
+	public const int MostSlots = 0xFFFF;
 
 	private readonly List<CWikiVideoSweep> _sweeps;
 	private readonly Dictionary<int, CWikiVideoSweep> _activeOf = new();
 	private readonly List<CWikiVideoSweep> _active = new();
 	private int _next;
+
+	/// <summary>The sweeps in the order of the record's hours, and how many of them the holders walked to have reached.</summary>
+	private readonly List<CWikiVideoSweep> _byHour;
+	private int _nextByHour;
+
+	/// <summary>
+	/// Each province's sweeps not yet begun whose change the holders walked to already show (<see cref="At"/>), the earliest
+	/// first: until the first begins the province is drawn as its holder before it (<see cref="Before"/>).
+	/// </summary>
+	private readonly Dictionary<int, List<CWikiVideoSweep>> _waiting = new();
+
+	/// <summary>The rectangles of the raster written since they were last taken (<see cref="TakeChanged"/>).</summary>
+	private readonly List<(int X0, int Y0, int X1, int Y1)> _changed = new();
+
+	/// <summary>The shortest window a sweep was given (<see cref="LeastWindow"/>).</summary>
+	public double Least { get; private init; } = LeastHours;
+
+	/// <summary>
+	/// The numbers the raster and the levels use (<see cref="CWikiVideoSweep.Slot"/>): as many as the most sweeps under way
+	/// at once, as a sweep takes the lowest no sweep under way has and gives it back as it ends.
+	/// </summary>
+	public int Slots { get; }
 
 	/// <summary>The view's raster the sweeps' texels index.</summary>
 	public CWikiMapRaster Raster { get; }
@@ -44,32 +81,45 @@ public sealed class CWikiVideoSweeps
 	public double Hour { get; private set; } = double.NegativeInfinity;
 
 	/// <summary>
-	/// Each texel's sweep under way, by its number, 0 for none: its province's, else the ring's of one beside it - the
-	/// longest under way where two rings meet. Written as a sweep begins and given up as it ends, the rings of those still
-	/// under way written again.
+	/// Each texel's sweep under way, by its slot (<see cref="CWikiVideoSweep.Slot"/>), 0 for none: its province's, else the
+	/// ring's of one beside it - the longest under way where two rings meet. Written as a sweep begins and given up as it
+	/// ends, the rings of those still under way written again.
 	/// </summary>
 	public int[] SweepAt { get; }
 
 	/// <summary>Each texel's field in the sweep it turns with (<see cref="SweepAt"/>).</summary>
 	public float[] Field { get; }
 
-	/// <summary>Each sweep's level at the hour walked to, by its number: 0 to 1 while under way, -1 before and after.</summary>
+	/// <summary>Each slot's level at the hour walked to: its sweep's, 0 to 1, while one is under way in it; -1 while none is.</summary>
 	public float[] Levels { get; }
 
-	/// <summary>Whether <see cref="SweepAt"/> and <see cref="Field"/> were written in the last walk: a sweep begun.</summary>
+	/// <summary>Whether <see cref="SweepAt"/> and <see cref="Field"/> were written in the last walk: a sweep begun or ended.</summary>
 	public bool RasterChanged { get; private set; }
 
 	/// <summary>How long the planning took, fields and all, in milliseconds.</summary>
 	public long PlannedIn { get; internal set; }
 
-	private CWikiVideoSweeps(CWikiMapRaster raster, List<CWikiVideoSweep> sweeps)
+	private CWikiVideoSweeps(CWikiMapRaster raster, List<CWikiVideoSweep> sweeps, int slots)
 	{
 		Raster = raster;
 		_sweeps = sweeps;
+		Slots = slots;
 		SweepAt = new int[raster.Ids.Length];
 		Field = new float[raster.Ids.Length];
-		Levels = new float[sweeps.Count + 1];
+		Levels = new float[slots + 1];
 		Array.Fill(Levels, -1f);
+		_byHour = sweeps.OrderBy(s => s.Hour).ThenBy(s => s.Number).ToList();
+	}
+
+	/// <summary>
+	/// The rectangles of the raster - first column and row, last column and row - whose texels were written since this was
+	/// last asked, the sweeps begun and ended meanwhile: what a picture of the raster sends again.
+	/// </summary>
+	public List<(int X0, int Y0, int X1, int Y1)> TakeChanged()
+	{
+		var changed = new List<(int, int, int, int)>(_changed);
+		_changed.Clear();
+		return changed;
 	}
 
 	/// <summary>
@@ -84,12 +134,14 @@ public sealed class CWikiVideoSweeps
 	/// over <see cref="HandoverHours"/>.</item>
 	/// </list>
 	/// A province's sweeps never overlap: a newer one starts no earlier than the older ends, so nothing snaps; and each is
-	/// at least <see cref="LeastHours"/> long.
+	/// at least <see cref="LeastWindow"/> long for frames <paramref name="hoursPerFrame"/> apart - <see cref="LeastHours"/>
+	/// where that is not given.
 	/// </summary>
 	public static CWikiVideoSweeps Plan(CWikiMapRaster raster, CWikiVideoSweepWorld world,
-		IReadOnlyList<(long Hour, int Province, string From, string To)> changes)
+		IReadOnlyList<(long Hour, int Province, string From, string To)> changes, double hoursPerFrame = 0)
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
+		double least = LeastWindow(hoursPerFrame);
 		int w = raster.Width, h = raster.Height;
 		int[] ids = raster.Ids;
 		var texelsOf = new Dictionary<int, List<int>>();
@@ -189,7 +241,7 @@ public sealed class CWikiVideoSweeps
 					continue;
 				}
 				var origins = new HashSet<int>(takers.Select(t => t.Origin));
-				double start = Math.Min(takers.Min(t => t.SetOut), hour - LeastHours);
+				double start = Math.Min(takers.Min(t => t.SetOut), hour - least);
 				List<int> seeds = Next(texels, origins.Contains);
 				var kind = EWikiVideoSweepSeeds.Origin;
 				if (seeds.Count == 0)
@@ -268,18 +320,31 @@ public sealed class CWikiVideoSweeps
 				}
 			}
 			sweep.Start = start;
-			sweep.End = Math.Max(sweep.End, start + LeastHours);
+			sweep.End = Math.Max(sweep.End, start + least);
 			foreach (int p in sweep.Provinces)
 			{
 				lastEnd[p] = sweep.End;
 			}
 		}
 		List<CWikiVideoSweep> ordered = sweeps.OrderBy(s => s.Start).ThenBy(s => s.Hour).ToList();
+		// Numbered in the order they begin; and each given the lowest slot no sweep under way has as it begins - one that
+		// ends as it begins gives its slot up first, as the walk lets the ended go before it writes the begun.
+		var busy = new PriorityQueue<int, double>();
+		var free = new PriorityQueue<int, int>();
+		int slots = 0;
 		for (int i = 0; i < ordered.Count; i++)
 		{
-			ordered[i].Number = i + 1;
+			CWikiVideoSweep sweep = ordered[i];
+			sweep.Number = i + 1;
+			while (busy.TryPeek(out int given, out double ends) && ends <= sweep.Start)
+			{
+				busy.Dequeue();
+				free.Enqueue(given, given);
+			}
+			sweep.Slot = free.TryDequeue(out int slot, out _) ? slot : ++slots;
+			busy.Enqueue(sweep.Slot, sweep.End);
 		}
-		return new CWikiVideoSweeps(raster, ordered) { PlannedIn = clock.ElapsedMilliseconds };
+		return new CWikiVideoSweeps(raster, ordered, slots) { PlannedIn = clock.ElapsedMilliseconds, Least = least };
 	}
 
 	/// <summary>
@@ -290,9 +355,11 @@ public sealed class CWikiVideoSweeps
 	/// (<paramref name="motion"/>, <see cref="CWikiVideoLeg.SetOut"/>), so that a province turns as the counter that takes
 	/// it arrives; for a leg the motion does not keep, by its rule (<see cref="CWikiVideoMotion.SetOutOf"/>):
 	/// <c>unit_set_out</c>'s heading into the province where the record keeps it, else the arrival before where the march went
-	/// straight on, else the later of that arrival and <see cref="CWikiVideoMotion.EstimateHours"/> before this one.
+	/// straight on, else the later of that arrival and <see cref="CWikiVideoMotion.EstimateHours"/> before this one. Each
+	/// window at least <see cref="LeastWindow"/> for frames <paramref name="hoursPerFrame"/> apart.
 	/// </summary>
-	public static CWikiVideoSweeps FromRecord(CWikiRecord r, CMap map, CWikiMapRaster raster, long from, long to, CWikiVideoMotion? motion = null)
+	public static CWikiVideoSweeps FromRecord(CWikiRecord r, CMap map, CWikiMapRaster raster, long from, long to, CWikiVideoMotion? motion = null,
+		double hoursPerFrame = 0)
 	{
 		static CWikiVideoLeg? Leg(IReadOnlyList<CWikiVideoLeg> legs, long arrival, int into)
 		{
@@ -306,7 +373,10 @@ public sealed class CWikiVideoSweeps
 			return null;
 		}
 		CWikiMapView view = raster.View;
-		long first = from - 72 - 1, last = Math.Min(to + CWikiVideoMotion.EstimateHours, r.State.TotalHours);
+		// A film of long frames lengthens the windows (LeastWindow): a handover's after its change, a march's before.
+		long longest = (long)Math.Ceiling(LongestHandover(hoursPerFrame));
+		long first = from - longest - 1,
+			last = Math.Min(to + Math.Max(CWikiVideoMotion.EstimateHours, (long)Math.Ceiling(LeastWindow(hoursPerFrame))), r.State.TotalHours);
 		CPlaythroughTable control = r.T("province_controller");
 		int cProvince = CWikiRecord.C(control, "province"), cFrom = CWikiRecord.C(control, "from"), cTo = CWikiRecord.C(control, "to");
 		var inView = new HashSet<int>(raster.Provinces);
@@ -448,14 +518,19 @@ public sealed class CWikiVideoSweeps
 			},
 			Takers = Takers,
 		};
-		return Plan(raster, world, changes);
+		return Plan(raster, world, changes, hoursPerFrame);
 	}
 
 	/// <summary>
 	/// Walks to an hour, later than the last: the sweeps ended by then let go, those begun written into the raster - their
-	/// texels, and their rings where no sweep under way has them - and each one's level set.
+	/// texels, and their rings where no sweep under way has them - and each one's level set. <paramref name="known"/> is
+	/// the hour the holders drawn with it are walked to, the frame's whole hour - by default <paramref name="hour"/>: a
+	/// sweep whose change is told by then but which has not begun - a handover's begins at its change, which a frame's
+	/// moment may fall up to an hour before; a region's waits for the last of its provinces' sweeps before - keeps the
+	/// province its holder's before it (<see cref="Before"/>) until it begins, so that no province shows its taker before
+	/// its sweep and then turns back.
 	/// </summary>
-	public void At(double hour)
+	public void At(double hour, double? known = null)
 	{
 		Hour = hour;
 		RasterChanged = false;
@@ -465,7 +540,7 @@ public sealed class CWikiVideoSweeps
 			if (sweep.End <= hour)
 			{
 				_active.RemoveAt(i);
-				Levels[sweep.Number] = -1;
+				Levels[sweep.Slot] = -1;
 				foreach (int p in sweep.Provinces)
 				{
 					if (_activeOf.TryGetValue(p, out CWikiVideoSweep? of) && of == sweep)
@@ -478,34 +553,55 @@ public sealed class CWikiVideoSweeps
 				{
 					foreach (int t in texels)
 					{
-						if (SweepAt[t] == sweep.Number)
+						if (SweepAt[t] == sweep.Slot)
 						{
 							SweepAt[t] = 0;
 						}
 					}
 				}
+				_changed.Add(sweep.Box);
 				RasterChanged = true;
 			}
 		}
 		for (; _next < _sweeps.Count && _sweeps[_next].Start <= hour; _next++)
 		{
 			CWikiVideoSweep sweep = _sweeps[_next];
+			StopWaiting(sweep);
 			if (sweep.End <= hour)
 			{
 				continue;
 			}
 			_active.Add(sweep);
-			Levels[sweep.Number] = (float)sweep.Level(hour);
+			Levels[sweep.Slot] = (float)sweep.Level(hour);
 			foreach (int p in sweep.Provinces)
 			{
 				_activeOf[p] = sweep;
 			}
 			for (int i = 0; i < sweep.Texels.Length; i++)
 			{
-				SweepAt[sweep.Texels[i]] = sweep.Number;
+				SweepAt[sweep.Texels[i]] = sweep.Slot;
 				Field[sweep.Texels[i]] = sweep.Field[i];
 			}
+			_changed.Add(sweep.Box);
 			RasterChanged = true;
+		}
+		// Those whose change the holders show by now that have not begun: their provinces kept as they were until they do.
+		double told = known ?? hour;
+		for (; _nextByHour < _byHour.Count && _byHour[_nextByHour].Hour <= told; _nextByHour++)
+		{
+			CWikiVideoSweep sweep = _byHour[_nextByHour];
+			if (sweep.Number - 1 < _next)
+			{
+				continue;
+			}
+			foreach (int p in sweep.Provinces)
+			{
+				if (!_waiting.TryGetValue(p, out List<CWikiVideoSweep>? list))
+				{
+					_waiting[p] = list = new List<CWikiVideoSweep>();
+				}
+				list.Add(sweep);
+			}
 		}
 		if (RasterChanged)
 		{
@@ -517,7 +613,7 @@ public sealed class CWikiVideoSweeps
 					int t = sweep.RingTexels[i];
 					if (SweepAt[t] == 0 || Levels[SweepAt[t]] < 0)
 					{
-						SweepAt[t] = sweep.Number;
+						SweepAt[t] = sweep.Slot;
 						Field[t] = sweep.RingField[i];
 					}
 				}
@@ -525,25 +621,51 @@ public sealed class CWikiVideoSweeps
 		}
 		foreach (CWikiVideoSweep sweep in _active)
 		{
-			Levels[sweep.Number] = (float)sweep.Level(hour);
+			Levels[sweep.Slot] = (float)sweep.Level(hour);
 		}
 	}
+
+	/// <summary>A sweep begun - or passed, ended before the hour walked to - no longer keeps its provinces waiting.</summary>
+	private void StopWaiting(CWikiVideoSweep sweep)
+	{
+		if (_waiting.Count == 0)
+		{
+			return;
+		}
+		foreach (int p in sweep.Provinces)
+		{
+			if (_waiting.TryGetValue(p, out List<CWikiVideoSweep>? list) && list.Remove(sweep) && list.Count == 0)
+			{
+				_waiting.Remove(p);
+			}
+		}
+	}
+
+	/// <summary>The provinces kept their holder's before a sweep not yet begun at the hour walked to (<see cref="Before"/>).</summary>
+	public int Waiting => _waiting.Count;
 
 	/// <summary>The sweep under way of a province, or null.</summary>
 	public CWikiVideoSweep? Of(int province) => _activeOf.TryGetValue(province, out CWikiVideoSweep? sweep) ? sweep : null;
 
-	/// <summary>A province's holder as the sweep under way had it before, or null where none is under way.</summary>
-	public string? Before(int province) => Of(province)?.BeforeOf(province);
+	/// <summary>
+	/// A province's holder as it is drawn before its sweep: the sweep under way's holder before it; where none is, the
+	/// holder before the first sweep not yet begun whose change the holders walked to already show (<see cref="At"/>);
+	/// else null, the holders walked to.
+	/// </summary>
+	public string? Before(int province) => Of(province)?.BeforeOf(province)
+		?? (_waiting.TryGetValue(province, out List<CWikiVideoSweep>? waiting) ? waiting[0].BeforeOf(province) : null);
 
 	/// <summary>A province's taker in the sweep under way, or null where none is.</summary>
 	public string? After(int province) => Of(province)?.After;
 
 	/// <summary>
-	/// A sweep's field at a point of the view, in texels from its north-western corner: bilinear between the texel middles
-	/// about it, only those turning with the sweep counted - as the picture's shader reads it; 1 where none about it is.
+	/// The field of the sweep under way in a slot (<see cref="CWikiVideoSweep.Slot"/>) at a point of the view, in texels
+	/// from its north-western corner: bilinear between the texel middles about it, only those turning with the sweep
+	/// counted - as the picture's shader reads it; 1 where none about it is.
 	/// </summary>
-	public float FieldAt(Vector2 at, int number)
+	public float FieldAt(Vector2 at, int slot)
 	{
+		int number = slot;
 		int w = Raster.Width, h = Raster.Height;
 		float px = at.X - 0.5f, py = at.Y - 0.5f;
 		int x0 = (int)MathF.Floor(px), y0 = (int)MathF.Floor(py);
@@ -576,5 +698,5 @@ public sealed class CWikiVideoSweeps
 	/// more; null where the province sweeps not.
 	/// </summary>
 	public float? Margin(int province, Vector2 at) =>
-		Of(province) is { } sweep ? Levels[sweep.Number] - FieldAt(at, sweep.Number) : null;
+		Of(province) is { } sweep ? Levels[sweep.Slot] - FieldAt(at, sweep.Slot) : null;
 }

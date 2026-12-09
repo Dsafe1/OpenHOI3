@@ -117,7 +117,10 @@ by the tests and the tool only - a film at 30 a second through the map's surface
 the frames of a frame a day) and the labels' glide to be seen in the client; **the borders that move** (2026-12-08, `video.md`, section 4, *Borders that move*) seen on
 BlackICE's Poland of 1939 and the east of 1941 (section 7) - left: a map drawn flat still turns a province whole, the
 Wiki window's own maps never sweep, a sweep where the record keeps `unit_set_out` not yet seen (every save looked at is
-older, its windows estimated), and a whole war's film with its sweeps not yet timed; **the armies' men lettered onto
+older, its windows estimated), and a whole war's film with its sweeps not yet timed; the review fixes of 2026-12-09
+(`video.md`, section 4: no taker's colour before its sweep, the least window three frames, slots, the raster sent in
+tiles; section 7, bounded waits) checked by the tests and the tool only - the tiled upload and the second view's wait
+to be seen in a film through the map's surface, and a failing export from a save seen to quit; **the armies' men lettered onto
 their land** (2026-12-08, `video.md`, section 4, *Lettered*) seen on BlackICE's Poland of 1939 and Europe of 1941 -
 left: the lines straight, a curve along the land's spine the next step; a line under the densest counters (the Axis
 over Germany and Poland in 1941) read only with care; the letters' cost, some 13 ms a frame over Europe, not cut; and

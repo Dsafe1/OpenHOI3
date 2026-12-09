@@ -70,12 +70,13 @@ public sealed class CWikiVideoMotion
 			}
 		}
 
-		// Each division's headings, in time order.
+		// Each division's headings, in time order, to the horizon as every table here is read: one at the horizon itself
+		// comes at or after every arrival kept, and SetOutOf passes over those, so either bound gives the same legs.
 		CPlaythroughTable setOut = r.T("unit_set_out");
 		int sUnit = CWikiRecord.C(setOut, "unit"), sProvince = CWikiRecord.C(setOut, "province");
 		SetOutKeptFrom = setOut.Count > 0 ? setOut.Hours[0] : long.MaxValue;
 		var headings = new Dictionary<int, List<(long Hour, int Province)>>();
-		for (int row = 0; row < setOut.Count && setOut.Hours[row] < horizon; row++)
+		for (int row = 0; row < setOut.Count && setOut.Hours[row] <= horizon; row++)
 		{
 			int unit = setOut[row, sUnit];
 			if (!at.ContainsKey(unit))

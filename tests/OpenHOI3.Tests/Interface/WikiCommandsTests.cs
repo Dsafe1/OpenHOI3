@@ -148,6 +148,11 @@ public class WikiCommandsTests
 		Assert.Equal(150, Good("wiki://export/video?zoom=150").Number("zoom"));
 		Assert.Equal(50, Good("wiki://export/video?zoom=50").Number("zoom"));
 		Assert.Null(Good("wiki://export/video").Number("zoom"));
+		// Written as a share, as --video-zoom= and the dialog take it: a percent sign as typed or escaped.
+		Assert.Equal(150, Good("wiki://export/video?zoom=150%").Number("zoom"));
+		Assert.Equal(150, Good("wiki://export/video?zoom=150%25").Number("zoom"));
+		Assert.Contains("zoom is from 50 to 200", Bad("wiki://export/video?zoom=250%"));
+		Assert.Contains("zoom is from 50 to 200", Bad("wiki://export/video?zoom=%"));
 	}
 
 	[Fact]

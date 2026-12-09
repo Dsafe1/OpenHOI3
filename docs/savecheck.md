@@ -1264,6 +1264,14 @@ under way in and the most at once. BlackICE master's 1952 save, Europe, 1 Septem
 taker's province, 32 from its side's land, 23 from the middle, 460 handed over, 132 of them regions of 1,829 provinces
 - 1,536,811 texels of fields and rings, 11.7 MB; windows a median of 96 hours (the save keeps no headings, so the
 estimate's), the longest 97; 7,782 frames walked in 11.2 s, sweeps under way in 7,048 of them, at most 49 at once.
+Since 9 December 2026 it also tells the shortest window and the least the frames allow (`video.md`, section 4, *The
+least window*), the slots the sweeps need (*Slots*) and how many provinces in how many frames were kept their holder's
+before a sweep not yet begun (*Never the taker before the sweep*). The base game's 1940 save, Europe, 1 September to 31
+December 1939, optimised: 232 sweeps (214 from the taker's province, 1 from its side's land, 2 from the middle, 15
+handed over, 8 regions of 187 provinces); at 8 days and 30 frames the windows 19.2 to 96 hours, 22 slots, 458 frames,
+at most 21 under way at once, 804 provinces in 10 frames kept; at 2 days and 30 frames 1,830 frames, at most 22 at
+once, 2,946 provinces in 36 frames kept; at 60 days and 30 frames every window 144 hours, 42 slots, 61 frames, at most
+36 at once, 270 provinces in 6 frames kept.
 `area=campaign:N` and `area=war:N` (8 December 2026, `video.md`, section 8, *Filled for the page*) fit the view to that
 campaign's or war's fighting as the Wiki's video dialog does, and `zoom=` zooms any view about its middle (50 to 200);
 either tells the view before and after the zoom, and a campaign its battles, the provinces it was fought over and their

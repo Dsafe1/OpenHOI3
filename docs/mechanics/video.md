@@ -20,7 +20,11 @@ A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--m
 as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the making reads nothing of the game until
 hours already running beside the frames are collected (`CWikiVideoExport.Busy`, waited for before the record is read);
 the video is written and the game quits, 0 where every frame was written, else 1 - a path refused, a failure, or the
-making thrown out of, which is printed. The quit is the ordinary one (section 7, *The quit*). While a film is made from
+making thrown out of, which is printed. The quit is the ordinary one (section 7, *The quit*); **every wait of the making
+is bounded** (9 December 2026, section 7, *Bounded waits*), so a film from a save always ends in it. The reason a making
+stops is written in the Wiki's words, each under a key of its own (`WIKI_VIDEO_FAILED_...`, section 7) - the same
+sentence the dialog shows after "Not saved:" (section 8) - with the system's or ffmpeg's own detail inside it as it
+comes. While a film is made from
 a save the game's own map is not drawn: the window's 3D is off and the map's 2D layers hidden, given back after (section
 6). Only an enhanced game with the rule to collect statistics on keeps a record (`wiki.md`, section 1); another is
 refused, the refusal naming both.
@@ -50,7 +54,8 @@ refused, the refusal naming both.
 - **The zoom**, `--video-zoom=`, in hundredths from 50 to 200, 100 by default (8 December 2026; `CWikiVideoFit.Zoomed`,
   `ZoomOf`): the area zoomed about its middle - 150 shows two thirds of its width and height, 50 twice - no wider than the
   map, moved back onto its rows, and, but for `world` and a box typed, no taller than the world's rows. `150%` is taken
-  as `150`; out of its bounds, or no whole number, it is refused with 1 before anything is read.
+  as `150`; out of its bounds, or no whole number, it is refused with 1 before anything is read. A URL command's
+  `zoom=150%` is taken alike since 9 December 2026 (`wiki.md`, section 5, *URL commands*); it was refused until then.
 - **The speed** is the war's days a second, `--video-speed=`, from 1 to 60: 8 by default, so 1939-1945's some 2,080
   days are four and a half minutes. At 30 they are 70 seconds, too fast to read a caption.
 - **The frames a second**, `--video-fps=`, from 1 to 120: 30 by default, so a frame is 6.4 hours of the war at the
@@ -214,7 +219,8 @@ them hard and antialiased over one pixel of the picture. Drawn wherever the film
 drawn flat (no surface) still turns a province whole at its hour.
 - **What sweeps** (`CWikiVideoSweeps.FromRecord`, `Plan`): each `province_controller` row of a land province in view,
   from three days before the film's first hour - a handover's longest window - to four days after its last, a march's,
-  so that one under way as the film begins or ends is drawn so.
+  so that one under way as the film begins or ends is drawn so; each the least window before and after where that is
+  longer (`LongestHandover`, below).
 - **Taken by divisions.** The **takers** are the divisions arriving in the province (`unit_moved`) at the hour of the
   change or the hour before; each gives the province it came from (its arrival before, else where it was made) and the
   hour it **set out** - **its counter's leg's** (*Moving*, above; `CWikiVideoMotion`), so that the province turns as
@@ -222,9 +228,17 @@ drawn flat (no surface) still turns a province whole at its hour.
   keeps one, else its arrival before where the march went straight on, else the later of that arrival and 96 hours
   before this one (a hop, two hours). A leg the motion keeps not - arriving before the film's first hour - is set out by
   the same rule (`CWikiVideoMotion.SetOutOf`). The sweep's **window** runs from the earliest taker's set-out to the
-  change, at least 6 hours (`LeastHours`): the province turns while its takers march in and is the taker's as the
-  record makes it so. Measured in the research on BlackICE 1939: 132 of 134 land
+  change, at least **the least window** (`LeastWindow`): the province turns while its takers march in and is the
+  taker's as the record makes it so. Measured in the research on BlackICE 1939: 132 of 134 land
   changes of hands had a taker's division arriving that hour from a neighbouring province.
+- **The least window** (9 December 2026; `CWikiVideoSweeps.LeastWindow`, `LeastFrames`): **three frames' hours**, at
+  least 6 - 19.2 hours at 8 days a second and 30 frames, 144 at 60 and 30, 6 at a frame of two hours or less. Every
+  window, a march's, a handover's and one lengthened after another (*One after another*), is at least that long, so
+  every sweep is drawn part of the way in two frames at the least. **Until then it was 6 hours** whatever the frames, and
+  a frame is 6.4 hours at the default 8 days and 30 frames: a sweep that began and ended between two frames' moments
+  was passed over by the walk, and its province turned whole at a frame - a snap, which the window was there to prevent.
+  On the base game's 1940 save over Europe, 1 September to 31 December 1939 (`savecheck.md`, `video`, `sweeps=1`), the
+  232 sweeps' windows are 19.2 to 96 hours at 8 days and 30 frames, and 144 hours each at 60 and 30.
 - **Its seeds** - where the sweep starts: the province's texels beside (four ways) the provinces its takers came from,
   several takers' together, so that two sweeps from two sides meet in the middle; a landing's the coast on the sea zone
   it came from (*Origin*); where none of those meets it in the view - an encirclement, a taker from afar - its texels
@@ -247,6 +261,23 @@ drawn flat (no surface) still turns a province whole at its hour.
   **level** is how far through its window the moment is, 0 to 1; a texel has turned where the level reaches its field.
   The frame's own moment holds each sweeping province's holder **before** its sweep, a second moment its **taker** -
   each moment's sides, front and land borders as any frame's (`CWikiVideoSweepFrame.After`).
+- **Never the taker before the sweep** (9 December 2026; `CWikiVideoSweeps.At`'s `known`, `Before`): the holders are
+  walked to the frame's whole hour and the sweeps to its moment, up to an hour before it. A sweep whose change that hour
+  tells but which has not begun - a handover's begins at its change, so a frame whose whole hour is the change's and
+  whose moment falls before it; a region waiting for one of its provinces' sweeps before (*One after another*) - keeps
+  its provinces their holder's before it, in both moments and along the lines, until it begins. **Until then** such a
+  province was drawn its taker's for a frame, or for as long as the region waited, then its holder's again as the sweep
+  began and turned it: a flash of the taker's colour. On the base game's 1940 save over Europe, 1 September to 31
+  December 1939, 804 provinces in 10 frames were kept so at 8 days a second and 30 frames, 2,946 in 36 at 2 days, 270 in
+  6 at 60 days - mostly the regions of the peace in Poland.
+- **Slots** (9 December 2026; `CWikiVideoSweep.Slot`, `CWikiVideoSweeps.Slots`): the raster and the levels number a
+  sweep under way by its slot, not by its place among the film's sweeps - the lowest no sweep under way has as it
+  begins, given back as it ends, one ending as another begins giving it up first - so a film needs as many as the most
+  sweeps under way at once: 22 on the base game's 1939 above at 8 days and 30 frames, 42 at 60 days. The picture keeps a
+  slot in two bytes a texel, 65,535 at most (`MostSlots`); a film needing more is refused before its first frame
+  (`WIKI_VIDEO_FAILED_SLOTS`), none being near it. **Until then** the sweeps were numbered through the film and clamped
+  to two bytes in the picture, so past the 65,535th sweep - a long war over a wide view - every later one aliased to the
+  last number, silently.
 - **Drawn** (`CWikiVideoSweepPicture`): the map's surface drawn **twice**, each its own off-screen view in the near look
   (`mapdraw.md`, section 7) - the frame's moment and the takers' - and a view of the film's size laying the second over
   the first wherever a sweep has come (`WikiVideoSweep.gdshader`): so **a swept part is exactly the game's tint of its
@@ -260,7 +291,15 @@ drawn flat (no surface) still turns a province whole at its hour.
   (`CMapSurface.Mirror(..., ownCorners: true)`), each carrying its own from one frame to its next as the game's view
   does, not starting from the other's. **Until the rings were given back** as a sweep beside them ended, a texel there
   kept the ended sweep's number, chose the first view, and its country dashes stood in land already swept - short red
-  lines inside the taker's colour where a border had been.
+  lines inside the taker's colour where a border had been. A frame with a sweep under way is drawn only once **both**
+  views are ready - each waits for its own copy of the corners - so the first swept frame never lays a second view not
+  yet drawn over the first (until 9 December 2026 only the first view was waited for).
+- **The raster sent in tiles** (9 December 2026; `CWikiVideoSweepPicture.TileSide`, `CWikiVideoSweeps.TakeChanged`):
+  the slots and the fields are layers of square tiles, 256 texels a side - doubled where a view would need more than
+  1,024 - sent whole with the first swept frame, then only the tiles under the rectangles of the sweeps begun and ended
+  since (`CWikiVideoSweep.Box`, its texels and ring), the frames between with no sweep under way included; the levels,
+  four bytes a slot, every frame. **Until then** the whole raster - six bytes a texel of the view, tens of megabytes
+  at a continent's or the world's - was built again and sent twice over on every frame a sweep began or ended. Not yet timed in the window.
 - **The lines** (`CWikiVideoSweepLines`): every pair of provinces with a sweeping one among them is drawn from here, not
   from who holds each whole. Its smooth chains (*The lines*, above) are cut where a sweep's edge crosses them - the
   crossing where the sweeping side's level less its field is nought, between two points - and drawn as **the front**
@@ -330,9 +369,15 @@ the counters, now merged.
     added (`CWikiVideoCounters.Footprint`), the nearest where several, and else
     stands as one of its own; the counter is drawn at its largest stack's place, of that stack's colour and picture, its
     size mark by the divisions summed. So no two counters of a side overlap, those of two sides may (a front), and stacks
-    merged at a continent's scale stand apart in a campaign's view, and again on a day they move apart. In the factions'
-    shading a counter is its side's colour, in the others its owner's - the largest stack's where owners of a side are
-    merged; its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
+    merged at a continent's scale stand apart in a campaign's view, and again on a day they move apart. **A side here is
+    a camp**, as the armies' labels group them (`CWikiWarVideo.Camp`): a faction's side, or each of the others at war
+    alone, since two of those may be enemies. In the factions' shading a counter is its side's colour, in the others its
+    owner's - the largest stack's where owners of a side are merged - and **an other at war's in its owner's colour in
+    the factions' shading too** (`CounterShade`; the amber where it has none), as all their land is the one amber and
+    two of them at war with each other would otherwise be told apart by nothing. **Until 9 December 2026** the stacks
+    were merged by the legend's side alone, so two others at war - Japan and China before either joined a faction -
+    standing within a counter of each other across the front were one counter, their divisions summed, in the amber;
+    and in the factions' shading those in one province were one stack. Its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
     the first in the record's order where as many); its **size mark** by how many divisions it stands for
     (`CWikiWarVideo.CounterSize`): one a division's, XX; up to 5 a corps', XXX; up to 25 an army's, XXXX; up to 125 an
     army group's, XXXXX; more a theatre's, XXXXXX - fives, as the game's chain of command takes five of the rank below. No
@@ -534,6 +579,20 @@ choices*; given the session's far counter and sprites, `CWikiVideoExport.Counter
 the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
+- **Bounded waits** (9 December 2026): the making never waits for ever, so a film from a save always ends and quits
+  (section 1). A frame is drawn within 600 frames (`CWikiVideoExport.MostTries`) or the making stops
+  (`WIKI_VIDEO_FAILED_UNDRAWN`) - until then it carried on past them and read back a picture never drawn, one pixel
+  square. The game busy beside the frames (`Busy`) is waited for two minutes at most (`MostBusySeconds`,
+  `WIKI_VIDEO_FAILED_BUSY`); the writer waits two minutes at most for room for a frame, for the frames in hand once the
+  film is closed and for ffmpeg to finish it (`CWikiVideoWriter.MostWaitSeconds`), and past that ffmpeg's process is
+  ended and the making fails (`WIKI_VIDEO_FAILED_WRITE`, ffmpeg's or the writer's detail inside). These were the waits
+  left after a making that failed was seen not to quit (*The quit*, below); which of them held it then is not
+  established.
+- **Why it stopped**, in the Wiki's words (`CWikiVideoExport.Failure`), each a key of its own: no record
+  (`WIKI_VIDEO_FAILED_NO_RECORD`), no such area (`..._AREA`), nothing between the days (`..._NOTHING`), the film not
+  begun (`..._OPEN`), the map's surface given back (`..._SURFACE`), copies from the GPU lost or wrong (`..._COPIES`,
+  `..._COPY`), the film not written (`..._WRITE`), too many sweeps at once (`..._SLOTS`), the two waits above. Until
+  9 December 2026 these were English written in the code, shown so after the dialog's "Not saved:".
 - **Read back without a stall** (`CWikiVideoReadback`): where the renderer has a rendering device and the view's texture
   is eight-bit RGBA at the film's size, each frame is copied back with `RenderingDevice.TextureGetDataAsync` as soon as it
   is drawn - the copy ordered before anything drawn into the texture after it - and handed to the writer when it comes,
@@ -633,7 +692,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   land its side's colour with the video's tint, and the frames the same when the defaults are named; the political
   shading's land its holder's, Mlawa Germany's once taken, and no legend; the mixed's a neutral faded 0.75 and, once at
   war, a side's 0.4, its land given the side's role, and no legend; *nothing* nothing but the borders; the counters -
-  none at peace for a country in no faction, a division's counter each in the others' amber on the war's second day,
+  none at peace for a country in no faction, a division's counter each on the war's second day - in the others' amber until 9 December 2026, in each owner's colour since,
   the Polish one moved with its division, each in its owner's colour in the political; a counter's size mark by fives.
   `WikiVideoPlanTests.cs`: a page's plan in the factions' shading with the numbers; the shadings and overlays by name,
   case aside, "roles" no film's. `WikiCommandsTests.cs`: `shading=` and `overlay=` read, a bad one answered with the
@@ -710,7 +769,8 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   the collector, which runs their finalizers into the engine as it closes. Should it come back, the worklist's *Loose
   ends* says how to look. **Seen again on 8 December 2026 after a making that failed**: a BlackICE export that threw
   out of its frames (an error since mended, a holder asked of province 0) printed *FAILED* and its process did not
-  leave; one that wrote its film left as ever. Not looked into.
+  leave; one that wrote its film left as ever. Not looked into; since 9 December 2026 every wait of the making is
+  bounded (section 7, *Bounded waits*), and whether that was the hold is not yet seen.
 - **Borders that move** (8 December 2026; section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
   province taken from the west swept from its western edge over the march, its field 0 there and 1 at the far side and
   rising across every row, half of it the taker's halfway through, its ring two texels deep, none before and after;
@@ -723,6 +783,12 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   neighbour's sweep ends first; the moving edge one line halfway across, no turn of it over 45 degrees, the line along a
   sweeping province's northern neighbour a front over its taken half alone and none along the taker's own land.
   `WikiVideoLookTests.cs`: the staircase's line on its diagonal but within the relaxing's reach of its ends.
+  9 December 2026: the rectangle a sweep sends taken once as it begins and once as it ends; slots taken lowest first
+  and given back, four sweeps in two slots; a handover told before its moment, and a region waiting for one of its
+  provinces' sweeps, kept their holder's before; the least window three frames' hours, every sweep part-way in two
+  frames from every offset. `WikiVideoTests.cs`: Mlawa handed over at a frame whose whole hour is the change's and whose
+  moment is before it Poland's, never Germany's and then Poland's again; two others at war in one province two
+  counters in their owners' colours in both shadings. `WikiCommandsTests.cs`: `zoom=150%` and `zoom=150%25` taken.
 - **Lettered** (8 December 2026; section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
   rounded to three figures and written short from a million ("1.24M", "1.00M", "10.2M", "124M"); a figure held while the
   men are within three quarters of a unit of it, never flickering about a rounding; a band of land lettered level, as

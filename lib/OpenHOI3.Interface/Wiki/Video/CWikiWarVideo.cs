@@ -258,18 +258,20 @@ public sealed class CWikiWarVideo
 		// What moves between hours is drawn at the frame's moment with its fraction kept: never past the hour walked to.
 		Exact = Math.Min(CWikiVideoTiming.ExactMoment(From, _frame, DaysPerSecond, Fps), end);
 		// The sweeps at that moment: the frame's own moment each sweeping province's holder before, a second its taker's,
-		// laid over the first as far as each sweep has come.
+		// laid over the first as far as each sweep has come. A province whose change the hour walked to tells but whose
+		// sweep has not begun - the moment up to an hour before it - is its holder's before in both, never its taker's
+		// first and then swept.
 		CWikiVideoSweepFrame? sweep = null;
 		CWikiMapMoment moment;
 		if (_sweeps is { } sweeps)
 		{
-			sweeps.At(Exact);
+			sweeps.At(Exact, end);
 			moment = Moment(end, id => sweeps.Before(id) ?? _holder[id], overlay: true);
 			if (sweeps.Active.Count > 0)
 			{
-				CWikiMapMoment after = Moment(end, id => sweeps.After(id) ?? _holder[id], overlay: false);
+				CWikiMapMoment after = Moment(end, id => sweeps.After(id) ?? sweeps.Before(id) ?? _holder[id], overlay: false);
 				(HashSet<(int, int)> pairs, List<System.Numerics.Vector2[]> fronts) = _sweepLines!.Of(sweeps,
-					id => id > 0 && id < _holder.Length && !_map.IsSea(id) ? _holder[id] : "", _sides.Enemies);
+					id => id > 0 && id < _holder.Length && !_map.IsSea(id) ? sweeps.Before(id) ?? _holder[id] : "", _sides.Enemies);
 				sweep = new CWikiVideoSweepFrame(sweeps, after, pairs, fronts);
 			}
 		}
@@ -294,7 +296,7 @@ public sealed class CWikiWarVideo
 	/// </summary>
 	public CWikiVideoSweeps Sweep(CWikiMapRaster raster, CWikiVideoEdges edges, CWikiVideoChains chains)
 	{
-		_sweeps = CWikiVideoSweeps.FromRecord(_r, _map, raster, From, To, Motion);
+		_sweeps = CWikiVideoSweeps.FromRecord(_r, _map, raster, From, To, Motion, CWikiVideoTiming.HoursPerFrame(DaysPerSecond, Fps));
 		_sweepLines = new CWikiVideoSweepLines(edges, chains);
 		return _sweeps;
 	}
@@ -394,15 +396,17 @@ public sealed class CWikiWarVideo
 	public double CounterAspect { get; set; } = 1.4;
 
 	/// <summary>
-	/// The counters (<see cref="EWikiVideoOverlay.Counters"/>): each side's divisions in a province in view, of the same
+	/// The counters (<see cref="EWikiVideoOverlay.Counters"/>): each camp's divisions in a province in view - a faction's
+	/// side, or one of the others at war alone, as the armies' labels group them (<see cref="Camp"/>) - of the same
 	/// divisions the armies' figures count - a neutral's none - as one counter where they stand: in its side's colour in the
-	/// factions' mode, else its owner's - so in one province two owners of a side are two counters, drawn as one stack - the
+	/// factions' mode, else its owner's (<see cref="CounterShade"/>) - so in one province two owners of a side are two
+	/// counters, drawn as one stack - the
 	/// unit type of its division with the most men, and a size mark by how many it stands for (<see cref="CounterSize"/>).
 	/// A division on its way between two provinces at <paramref name="hour"/>, the frame's exact moment, is no stack's: the
 	/// divisions of one leg are a counter of their own, gliding between the provinces' unit points
-	/// (<see cref="CWikiVideoMotion"/>); a division at sea, aboard a fleet, is not drawn. A side's counters that would cover
+	/// (<see cref="CWikiVideoMotion"/>); a division at sea, aboard a fleet, is not drawn. A camp's counters that would cover
 	/// each other at the film's scale - standing or on their way - are one, at the largest's place, its divisions summed
-	/// (<see cref="CWikiVideoCounters.Merge"/>).
+	/// (<see cref="CWikiVideoCounters.Merge"/>): never two camps', which may be enemies.
 	/// </summary>
 	private CWikiMapItems<CWikiMapMarker> Counters(double hour)
 	{
@@ -410,12 +414,13 @@ public sealed class CWikiWarVideo
 		var moving = new List<(int Side, string Owner, CWikiVideoLeg Leg, long Men, int Id)>();
 		foreach ((CWikiVideoArmies.CDivision division, long men) in _armies.InService())
 		{
-			if (Camp(division.Owner) == 0)
+			// Its camp, as the armies' labels have it: an other at war a camp of its own, as two of them may be enemies.
+			int side = Camp(division.Owner);
+			if (side == 0)
 			{
 				continue;
 			}
-			int side = _sides.SideOf(division.Owner);
-			string owner = Mode == EWikiMapMode.Factions ? "" : division.Owner;
+			string owner = Mode == EWikiMapMode.Factions && side < _sides.Others ? "" : division.Owner;
 			if (Motion.MovingAt(division.Id, hour) is { } leg)
 			{
 				if (_inViewSet.Contains(leg.From) || _inViewSet.Contains(leg.To))
@@ -519,16 +524,24 @@ public sealed class CWikiWarVideo
 		return type;
 	}
 
-	/// <summary>A counter's colour: its side's in the factions' shading, else its owner's.</summary>
+	/// <summary>
+	/// A counter's colour, by its camp (<see cref="Camp"/>): a faction's side's in the factions' shading; else its owner's -
+	/// in the factions' shading too for one of the others at war, whose land is all the others' amber, so that two of them
+	/// at war with each other are told apart; the amber where it has no colour of its own.
+	/// </summary>
 	private CWikiMapShade CounterShade(int side, string owner)
 	{
-		if (Mode == EWikiMapMode.Factions)
+		if (Mode == EWikiMapMode.Factions && side < _sides.Others)
 		{
 			(byte r, byte g, byte b) = _sides.Colour(side);
 			return CWikiMapShade.Colour(r, g, b);
 		}
-		return Scene.Countries.TryGetValue(owner, out CWikiMapShade own) ? own
-			: CWikiMapShade.Colour(CWikiMapColouring.Unheld.R, CWikiMapColouring.Unheld.G, CWikiMapColouring.Unheld.B);
+		if (Scene.Countries.TryGetValue(owner, out CWikiMapShade own))
+		{
+			return own;
+		}
+		(byte R, byte G, byte B) none = Mode == EWikiMapMode.Factions ? CWikiVideoSides.OthersColour : CWikiMapColouring.Unheld;
+		return CWikiMapShade.Colour(none.R, none.G, none.B);
 	}
 
 	/// <summary>

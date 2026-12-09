@@ -81,7 +81,7 @@ public sealed class CWikiVideoSweepLines
 		{
 			return (holder(province), float.NaN);
 		}
-		float margin = sweeps.Levels[sweep.Number] - sweeps.FieldAt(at, sweep.Number);
+		float margin = sweeps.Levels[sweep.Slot] - sweeps.FieldAt(at, sweep.Slot);
 		return (margin >= 0 ? sweep.After : sweep.BeforeOf(province) ?? "", margin);
 	}
 
@@ -148,7 +148,7 @@ public sealed class CWikiVideoSweepLines
 	public static List<Vector2[]> Edge(CWikiVideoSweeps sweeps, CWikiVideoSweep sweep, Func<string, string, bool> enemies)
 	{
 		var lines = new List<Vector2[]>();
-		float level = sweeps.Levels[sweep.Number];
+		float level = sweeps.Levels[sweep.Slot];
 		if (level <= 0 || level >= 1)
 		{
 			return lines;
@@ -156,7 +156,7 @@ public sealed class CWikiVideoSweepLines
 		int w = sweeps.Raster.Width;
 		int[] at = sweeps.SweepAt, ids = sweeps.Raster.Ids;
 		float[] field = sweeps.Field;
-		int n = sweep.Number;
+		int n = sweep.Slot;
 		var points = new Dictionary<long, Vector2>();
 		var joins = new Dictionary<long, List<long>>();
 		var hostile = new Dictionary<int, bool>();
