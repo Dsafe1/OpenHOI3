@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Checksum;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Rules;
 using OpenHOI3.Content.Script;
 using OpenHOI3.Sim.Script;
 
@@ -147,25 +149,36 @@ public class DecisionCategoryReaderTests
 		Assert.Equal("misc", config.Resolve(Decision("tax", "decisions/other.txt", "  ")));
 	}
 
-	[Fact]
-	public void Legacy_latin1_category_files_are_decoded_without_warnings()
+	/// <summary>
+	/// The categories' file is read as a decisions' file is, a byte a character: an id with a letter past ASCII is the
+	/// same word in both, whether the mod saved the two as Windows-1252 or as UTF-8.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void An_id_is_the_same_word_in_a_decisions_file_and_the_categories_file_however_both_were_saved(bool utf8)
 	{
-		string root = Path.Combine(Path.GetTempPath(), "openhoi3-categories-latin1-" + Guid.NewGuid().ToString("N"));
+		Encoding encoding = utf8 ? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) : Encoding.Latin1;
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-categories-bytes-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			string configPath = Path.Combine(root, CDecisionCategoryReader.FileName);
 			Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-			File.WriteAllText(configPath,
-				"category = { id = caf\u00e9 collapsed = yes }",
-				Encoding.Latin1);
+			File.WriteAllText(configPath, "category = { id = caf\u00e9 collapsed = yes }", encoding);
+			Directory.CreateDirectory(Path.Combine(root, "decisions"));
+			File.WriteAllText(Path.Combine(root, "decisions", "brew.txt"),
+				"diplomatic_decisions = { brew = { openhoi_category = caf\u00e9 } }", encoding);
 
+			CDirectorySettings directories = CDirectorySettings.At(root);
 			var warnings = new List<string>();
-			CDecisionCategoryConfig config = CDecisionCategoryReader.Read(CDirectorySettings.At(root), enhanced: true, warnings.Add);
+			CDecisionCategoryConfig config = CDecisionCategoryReader.Read(directories, enhanced: true, warnings.Add);
+			CDecision brew = Assert.Single(CDecisionReader.ReadAll(directories, ScriptFixture.Context(), enhanced: true));
 
 			Assert.Empty(warnings);
-			Assert.Equal("caf\u00e9", Assert.Single(config.Categories).Id);
-			Assert.True(config.IsDefaultCollapsed("CAF\u00c9"));
-			Assert.Equal("caf\u00e9", config.Resolve(Decision("brew", "decisions/caf\u00e9.txt")));
+			CDecisionCategoryDefinition declared = Assert.Single(config.Categories);
+			Assert.Equal(declared.Id, brew.Category);
+			Assert.Equal(declared.Id, config.Resolve(brew));
+			Assert.True(config.IsDefaultCollapsed(config.Resolve(brew)));
 		}
 		finally
 		{
@@ -201,7 +214,7 @@ public class DecisionCategoryReaderTests
 			Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
 			File.WriteAllText(configPath,
 				"group_quiet_at_bottom = yes\ncategory = { id = economy collapsed = yes }",
-				new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+				Encoding.Latin1);
 
 			Assert.Same(CDecisionCategoryConfig.Empty, CDecisionCategoryReader.Read(directories, enhanced: false, _ => { }));
 			var warnings = new List<string>();
@@ -228,14 +241,39 @@ public class DecisionCategoryReaderTests
 		}
 	}
 
+	/// <summary>
+	/// The categories are the interface's, held with its types and not by a game: read as the types are loaded, in an
+	/// enhanced game alone.
+	/// </summary>
 	[Fact]
-	public void A_utf8_bom_at_the_start_of_text_does_not_corrupt_the_first_key()
+	public void The_interfaces_types_hold_the_categories_in_an_enhanced_game_only()
 	{
-		var warnings = new List<string>();
-		CDecisionCategoryConfig config = Parse("\uFEFFgroup_quiet_at_bottom = yes\ncategory = { id = war }", warnings);
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-categories-types-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			string configPath = Path.Combine(root, CDecisionCategoryReader.FileName);
+			Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+			File.WriteAllText(configPath, "fallback_category = misc\ncategory = { id = economy }", Encoding.Latin1);
+			CDirectorySettings directories = CDirectorySettings.At(root);
 
-		Assert.Empty(warnings);
-		Assert.True(config.GroupQuietAtBottom);
-		Assert.Equal("war", Assert.Single(config.Categories).Id);
+			Assert.Same(CDecisionCategoryConfig.Empty, CGuiTypes.Load(directories, _ => { }).DecisionCategories);
+
+			string rulesPath = Path.Combine(root, CRulesReader.FileName);
+			Directory.CreateDirectory(Path.GetDirectoryName(rulesPath)!);
+			File.WriteAllText(rulesPath, "", Encoding.Latin1);
+			var warnings = new List<string>();
+			CDecisionCategoryConfig held = CGuiTypes.Load(directories, warnings.Add).DecisionCategories;
+
+			Assert.Empty(warnings);
+			Assert.Equal("misc", held.FallbackCategory);
+			Assert.Equal("economy", Assert.Single(held.Categories).Id);
+		}
+		finally
+		{
+			if (Directory.Exists(root))
+			{
+				Directory.Delete(root, recursive: true);
+			}
+		}
 	}
 }

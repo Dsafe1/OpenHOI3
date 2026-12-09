@@ -20,7 +20,6 @@ public static class CScriptLoader
 		History.CWarReader.ReadGoals(directories, state);
 		state.Events = CEventReader.ReadAll(directories, context);
 		state.Decisions = CDecisionReader.ReadAll(directories, context, enhanced);
-		state.DecisionCategories = CDecisionCategoryReader.Read(directories, enhanced, warn);
 		state.OnActions = COnActionReader.Read(directories, context, state.Events);
 		state.VictoryConditions = CFactionAimsReader.Read(directories, state, context);
 		CLawAllowReader.Read(directories, state, context);

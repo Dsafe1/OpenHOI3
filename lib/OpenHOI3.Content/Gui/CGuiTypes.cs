@@ -117,13 +117,25 @@ public sealed class CGuiTypes
 	/// <summary>The styles a <c>built_in</c> element may name: the engine's, and the mod's file over them.</summary>
 	public CBuiltInStyles BuiltInStyles { get; private set; } = new();
 
+	/// <summary>
+	/// How an enhanced game's decision list is folded into categories, from the mod's
+	/// <c>interface/openhoi/decision_categories.txt</c> (<see cref="CDecisionCategoryReader"/>); empty in a faithful game
+	/// and where no layer has the file.
+	/// </summary>
+	public CDecisionCategoryConfig DecisionCategories { get; private set; } = CDecisionCategoryConfig.Empty;
+
 	public static CGuiTypes Load(CDirectorySettings directories, Action<string>? warn = null)
 	{
 		warn ??= CDiagnostics.Problem;
-		var types = new CGuiTypes { BuiltInStyles = CBuiltInStyles.Load(directories, warn) };
+		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
+		var types = new CGuiTypes
+		{
+			BuiltInStyles = CBuiltInStyles.Load(directories, warn),
+			DecisionCategories = CDecisionCategoryReader.Read(directories, enhanced, warn),
+		};
 		// An enhanced game's own declarations after the rest, from a folder of their own (EnhancedDirectory).
 		IEnumerable<string> files = directories.ListFiles(InterfaceDirectory, "*.gui");
-		if (Rules.CRulesReader.IsEnhanced(directories))
+		if (enhanced)
 		{
 			files = files.Concat(directories.ListFiles(EnhancedDirectory, "*.gui"));
 		}
