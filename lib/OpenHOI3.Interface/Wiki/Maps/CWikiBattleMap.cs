@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Units;
@@ -12,8 +13,9 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 /// A land battle's map, the picture at the top of its infobox (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): a
 /// close-up of its province as the engagement of the most units began - each side's land shaded, each unit of that
 /// engagement as its counter in the province it stood in as it began, its defenders in the battle's province and its
-/// attackers beside it - with an arrow from each province any of the battle's attacks came from, and that engagement's
-/// men in the caption.
+/// attackers beside it, on land or aboard their fleet off the coast (<see cref="CWikiMapOffshore"/>), or in the province
+/// itself beside its defenders - with an arrow from each province any of the battle's attacks came from, a landing's or a
+/// drop's from where it set out, and that engagement's men in the caption.
 /// </summary>
 public static class CWikiBattleMap
 {
@@ -38,6 +40,16 @@ public static class CWikiBattleMap
 	public const double EdgeCounters = 1.5;
 	public const int CloseMinWidth = 24;
 
+	/// <summary>How far east of the battle's province's point its attackers standing in it are drawn, in counters' tallest.</summary>
+	public const double AsideCounters = 2.5;
+
+	/// <summary>
+	/// A stack of an engagement's units: the province they stood in as it began, their camp, and the province their attack
+	/// came from - where they stood, beside the battle's; for attackers in the battle's province, where they were landed or
+	/// dropped from, or 0, risen there; 0 for its defenders.
+	/// </summary>
+	private sealed record CStack(int Province, int Camp, int From, List<int> Units);
+
 	/// <summary>
 	/// The scene of a battle, by its number or one of its engagements', or null for one that is not on land, or where the
 	/// Wiki has no map: one moment, the first hour of the engagement in which most land units fought - the first of those
@@ -59,18 +71,21 @@ public static class CWikiBattleMap
 		}
 		CWikiWords w = r.Words;
 		var beside = new HashSet<int>(map.Neighbours[place].Where(n => n > 0 && n < map.Shapes.Count && !map.IsSea(n)));
+		var offshore = new HashSet<int>(map.Neighbours[place].Where(n => n > 0 && n < map.Shapes.Count && map.IsSea(n)));
+		CPlaythroughTable carried = r.T("unit_carried");
 
-		// Each engagement's land units, each where it stood as it began: its defenders in the battle's province, its
-		// attackers beside it - a counter-attack's camp the battle's second. One elsewhere joined it later, from a place the
-		// record does not tie to it. The engagement shown is the one of the most land units fought.
-		var engagements = new List<(int Number, int Fought, List<(int Province, int Camp, List<int> Units)> Stacks)>();
+		// Each engagement's land units, each where it stood as it began: its defenders in the battle's province; its
+		// attackers beside it - a counter-attack's camp the battle's second - on land, or at sea aboard their fleet, landing;
+		// or in the province itself, risen there or landed or dropped into it. One elsewhere joined it later, from a place
+		// the record does not tie to it. The engagement shown is the one of the most land units fought.
+		var engagements = new List<(int Number, int Fought, List<CStack> Stacks)>();
 		// The same divisions fight engagement after engagement of a battle: each unit's road is read once for the scene.
 		var roads = new Dictionary<int, (long[] Latest, int[] Provinces)>();
 		foreach (int engagement in list)
 		{
 			long start = r.Eng(engagement).Start;
 			int attacking = r.Camp(engagement, Attacker), fought = 0;
-			var stacks = new List<(int Province, int Camp, List<int> Units)>();
+			var stacks = new List<CStack>();
 			foreach ((int unit, int camp) in Fought(r, engagement))
 			{
 				if (r.UnitKind(unit) is EUnitKind.Air or EUnitKind.Navy)
@@ -79,14 +94,36 @@ public static class CWikiBattleMap
 				}
 				fought++;
 				int stood = PlaceAt(roads, r, unit, start);
-				if (camp == attacking ? !beside.Contains(stood) : stood != place)
+				// One the record makes in the hour after the engagement began - a rising's - stands where it was made.
+				if (stood == 0 && FirstPlace(roads, r, unit) == place)
+				{
+					stood = place;
+				}
+				int from;
+				if (camp != attacking)
+				{
+					if (stood != place)
+					{
+						continue;
+					}
+					from = 0;
+				}
+				else if (beside.Contains(stood) || offshore.Contains(stood))
+				{
+					from = stood;
+				}
+				else if (stood == place)
+				{
+					from = CameFrom(r, carried, unit, place, start);
+				}
+				else
 				{
 					continue;
 				}
-				int index = stacks.FindIndex(s => s.Province == stood && s.Camp == camp);
+				int index = stacks.FindIndex(s => s.Province == stood && s.Camp == camp && s.From == from);
 				if (index < 0)
 				{
-					stacks.Add((stood, camp, new List<int> { unit }));
+					stacks.Add(new CStack(stood, camp, from, new List<int> { unit }));
 				}
 				else
 				{
@@ -98,27 +135,42 @@ public static class CWikiBattleMap
 		var shown = engagements.Aggregate((most, e) => e.Fought > most.Fought ? e : most);
 		CWikiRecord.CEngagement at = r.Eng(shown.Number);
 		long hour = at.Start;
+		int shownAttacking = r.Camp(shown.Number, Attacker);
 		// Every province an attack of the battle came from, by the camp that made it, as the engagements came: the shown
-		// one's stacks are among them.
+		// one's stacks are among them. A stack at sea stands off the coast (CWikiMapOffshore), once for each sea zone.
+		var offshorePoints = new Dictionary<int, CWikiMapPoint>();
+		CWikiMapPoint Point(int province) => !map.IsSea(province) ? CWikiMapPoint.Of(map, province)
+			: offshorePoints.TryGetValue(province, out CWikiMapPoint known) ? known : offshorePoints[province] = CWikiMapOffshore.Of(map, place, province);
 		var attacks = new List<(int Province, int Camp)>();
 		foreach ((int number, _, var stacks) in engagements)
 		{
 			int attacking = r.Camp(number, Attacker);
-			foreach ((int province, int camp, _) in stacks)
+			foreach (CStack stack in stacks)
 			{
-				if (camp == attacking && !attacks.Contains((province, camp)))
+				if (stack.Camp == attacking && stack.From > 0 && !attacks.Contains((stack.From, stack.Camp)))
 				{
-					attacks.Add((province, camp));
+					attacks.Add((stack.From, stack.Camp));
 				}
 			}
 		}
 
-		CWikiMapView view = attacks.Count > 0
-			? Close(CWikiMapPoint.Of(map, place), attacks.Select(a => CWikiMapPoint.Of(map, a.Province)).ToList(), map.Width, map.Height)
+		CWikiMapPoint target = CWikiMapPoint.Of(map, place);
+		List<CWikiMapPoint> sources = attacks.Select(a => Point(a.Province)).ToList();
+		CWikiMapView View(IReadOnlyList<CWikiMapPoint> also) => attacks.Count > 0
+			? Close(target, sources, map.Width, map.Height, also)
 			: CWikiMapPainter.View(map.Shapes, new[] { place }.Concat(beside), map.Width, map.Height, ViewMargin, ViewMinWidth);
+		CWikiMapView view = View(Array.Empty<CWikiMapPoint>());
 		if (view.Width == 0)
 		{
 			return null;
+		}
+		// Attackers in the battle's province stand beside its defenders, AsideCounters counters east, as the view first
+		// framed shows a counter; the view then holds them too.
+		bool inside = shown.Stacks.Any(s => s.Camp == shownAttacking && s.Province == place);
+		CWikiMapPoint aside = CWikiMapPoint.At(target.X + (int)Math.Round(view.Width * CounterShare * AsideCounters), target.Y);
+		if (inside && attacks.Count > 0)
+		{
+			view = View(new[] { aside });
 		}
 		List<string> camp1 = r.CampCountries(battle, Attacker), camp2 = r.CampCountries(battle, Defender);
 		string lead1 = camp1.FirstOrDefault() ?? "", lead2 = camp2.FirstOrDefault() ?? "";
@@ -166,9 +218,9 @@ public static class CWikiBattleMap
 		bool labelled = false;
 		var markers = new CWikiMapItems<CWikiMapMarker>();
 		var arrows = new CWikiMapItems<CWikiMapArrow>();
-		foreach ((int province, int camp, List<int> units) in shown.Stacks)
+		foreach ((int province, int camp, _, List<int> units) in shown.Stacks)
 		{
-			CWikiMapPoint point = CWikiMapPoint.Of(map, province);
+			CWikiMapPoint point = province == place ? camp == shownAttacking ? aside : target : Point(province);
 			long? men = units.All(month.ContainsKey) ? units.Sum(u => month[u]) : null;
 			labelled |= men is not null;
 			for (int i = 0; i < units.Count; i++)
@@ -187,7 +239,7 @@ public static class CWikiBattleMap
 		{
 			arrows.Items.Add(new CWikiMapArrow
 			{
-				From = CWikiMapPoint.Of(map, province), To = CWikiMapPoint.Of(map, place), Style = EWikiMapArrowStyle.Attack, Shade = camp == Attacker ? shade1 : shade2,
+				From = Point(province), To = target, Style = EWikiMapArrowStyle.Attack, Shade = camp == Attacker ? shade1 : shade2,
 			});
 		}
 
@@ -215,17 +267,21 @@ public static class CWikiBattleMap
 	/// <summary>
 	/// The close-up about a battle's attacks (<see cref="ArrowCounters"/>): about the box of the points the arrows join, 3:2,
 	/// as wide as its nearest arrow asks and as every stack's room asks, the wider, at least <see cref="CloseMinWidth"/>, and
-	/// moved inside the map.
+	/// moved inside the map. <paramref name="also"/>: stacks no arrow leaves - attackers standing beside the defenders -
+	/// held in the box with the rest.
 	/// </summary>
-	public static CWikiMapView Close(CWikiMapPoint target, IReadOnlyList<CWikiMapPoint> sources, int mapWidth, int mapHeight)
+	public static CWikiMapView Close(CWikiMapPoint target, IReadOnlyList<CWikiMapPoint> sources, int mapWidth, int mapHeight,
+		IReadOnlyList<CWikiMapPoint>? also = null)
 	{
 		if (sources.Count == 0 || mapWidth <= 0 || mapHeight <= 0)
 		{
 			return default;
 		}
 		double nearest = sources.Min(s => Math.Sqrt((double)(s.X - target.X) * (s.X - target.X) + (double)(s.Y - target.Y) * (s.Y - target.Y)));
-		int minX = Math.Min(target.X, sources.Min(s => s.X)), maxX = Math.Max(target.X, sources.Max(s => s.X));
-		int minY = Math.Min(target.Y, sources.Min(s => s.Y)), maxY = Math.Max(target.Y, sources.Max(s => s.Y));
+		// Every stack in the box, those of no arrow (also) among them.
+		IEnumerable<CWikiMapPoint> boxed = also is null ? sources : sources.Concat(also);
+		int minX = Math.Min(target.X, boxed.Min(s => s.X)), maxX = Math.Max(target.X, boxed.Max(s => s.X));
+		int minY = Math.Min(target.Y, boxed.Min(s => s.Y)), maxY = Math.Max(target.Y, boxed.Max(s => s.Y));
 		// The stacks' room: EdgeCounters counters, each CounterShare of the width, on each side - across and up and down.
 		double edge = 2 * EdgeCounters * CounterShare;
 		double width = Math.Max(nearest / (ArrowCounters * CounterShare), CloseMinWidth);
@@ -297,6 +353,45 @@ public static class CWikiBattleMap
 			at = province;
 		}
 		return at;
+	}
+
+	/// <summary>The first province of a unit's road, as <paramref name="roads"/> holds it: where it was made; 0 for none.</summary>
+	private static int FirstPlace(Dictionary<int, (long[] Latest, int[] Provinces)> roads, CWikiRecord r, int unit)
+	{
+		PlaceAt(roads, r, unit, long.MinValue);
+		return roads[unit].Provinces.Length > 0 ? roads[unit].Provinces[0] : 0;
+	}
+
+	/// <summary>
+	/// Where an attacker standing in the battle's province as an engagement began came from: where it last stood before it
+	/// arrived there, where it got there by a landing - off a fleet onto the enemy's ground, or dropped from the air
+	/// (<c>unit_carried</c>, landing 1, in that province) - no more than a day before; 0 for one that did not, risen there or
+	/// there before the fighting.
+	/// </summary>
+	public static int CameFrom(CWikiRecord r, CPlaythroughTable carried, int unit, int place, long start)
+	{
+		int provinceColumn = CWikiRecord.C(carried, "province"), landingColumn = CWikiRecord.C(carried, "landing");
+		long landed = long.MinValue;
+		foreach (int row in carried.Where(CWikiRecord.C(carried, "unit"), unit))
+		{
+			long when = carried.Hours[row];
+			if (carried[row, landingColumn] == 1 && carried[row, provinceColumn] == place && when <= start && when >= start - CGameState.HoursPerDay)
+			{
+				landed = Math.Max(landed, when);
+			}
+		}
+		if (landed == long.MinValue)
+		{
+			return 0;
+		}
+		// Its road up to the landing, by the hour, and back over its stay in the province.
+		List<(long Hour, int Province)> road = r.Road(unit).Where(s => s.Hour <= landed).OrderBy(s => s.Hour).ToList();
+		int i = road.Count - 1;
+		while (i >= 0 && road[i].Province == place)
+		{
+			i--;
+		}
+		return i >= 0 ? road[i].Province : 0;
 	}
 
 	/// <summary>

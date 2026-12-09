@@ -2503,6 +2503,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   are keyed on `axis`, `allies` and `comintern`, a mod's own factions taking spare colours in the order met. Neither the
   game's files nor a mod's say either: an `openhoi` data file a mod could give, read beside its map, would let it name
   its own regions and colour its own factions.
+- **A battle's map places an attacker only by where it stood as an engagement began** (2026-12-09;
+  `mechanics/wiki.md`, section 5a, *Battle*). One that joined later, from land or sea further off, has no counter and no
+  arrow - 48 battles of BlackICE's 1960 save have none for that alone, and 33 more in part; the record ties no unit to
+  the hour it came in (`battle_unit` keeps no stint's start). An arrow from a drop is drawn from its airfield however
+  far, which would widen the close-up to hold it - none on that save. Attackers in the province stand two and a half
+  counters east of its defenders, never looked at in the window: whether that keeps two wide stacks apart, and whether
+  it lies over a small province's neighbour.
 - **The Wiki's indexes are made again from the whole record whenever it grows** (2026-12-04; `mechanics/wiki.md`,
   sections 5 and 7). Warmed ahead of the pages while the window is shown and the clock stopped, they still cost some
   1.3 s of steps on BlackICE's 1945 save, each holding the game and the interface up to 0.3 s; a page made while the

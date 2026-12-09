@@ -1281,7 +1281,7 @@ save, Europe, 22 June to 22 July 1941 at 4 days and 30 frames, `every=60`: six l
 "365,000" turned 24 degrees - every line at the same place and angle through the month, the figures moving ("9.02M",
 "8.54M" by 16 July); 233 frames walked in 4,772 ms, against 1,784 with `overlay=counters`.
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
@@ -1588,6 +1588,22 @@ fire took against its ships' start less their end - the largest first, twenty of
   Flotilla", RN Vittorio Veneto "43.3 of 99.9 ... Damaged; retreated", the 27th Destroyer Flotilla "8.6 of 100 ...
   Damaged; held the field"; `8854`, its twenty ships "Undamaged", the British "retreated", the Italians "held the
   field".
+
+`arrows` (2026-12-09, `wiki.md`, section 5a, *Battle*) writes how many land battles have a map, how many of those draw
+an attack's arrow, the arrows by where they come from - land beside, the sea, land further off - and how many battles
+draw attackers standing in the province beside its defenders; then the battles with no arrow by where their
+attackers' land units stood as each engagement began (made in the province as it began, there before, beside on land
+or at sea, further off on land or at sea, nowhere yet, landed or dropped in), six of each named - every one with
+`all`, and with `details` four of each with their attackers' steps of the two days before. Run on BlackICE's 1960 save
+(`"mod=BlackICE GitHub" player=USA`), Debug build, some 60 s over the 35,527 land battles:
+- **Before** the sea and the province were placed (the tool as it was first written, reading the scene of the day):
+  34,693 with an arrow, 834 with none - 561 attackers in the province, 142 at sea beside it, 48 further off on land, 31
+  at sea beside and further off, and the rest several of these; `210610`, the Fall of Napoli, among the 142.
+- **After**: 34,881 with an arrow, 646 with none; 48,310 arrows from land beside, 212 from the sea, none from a landing
+  or a drop into the province; 1,126 battles drawing attackers beside the defenders. Of the 646, 406 attackers made in
+  the province as it began or in the hour after, 159 there before, 48 further off on land, 33 several of these.
+  `wiki://battle/210610` reads "markers 1 fascist_militia_brigade, 1 usa_third_id (words: 13,895, 16,198); arrows 1",
+  view 43 x 28 where it was 60 x 40; painted with `maps=`, the American stack off the coast south-west of Napoli.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name

@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [arrows] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -63,7 +63,7 @@ internal static class CWikiCheck
 			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
 			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions" && a != "campaigns" && a != "titles" && a != "grades"
-			&& a != "ships")
+			&& a != "ships" && a != "arrows")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (args.Contains("campaigns"))
 		{
@@ -82,8 +82,14 @@ internal static class CWikiCheck
 		{
 			CWikiShipsCheck.Run(state, wiki.Words, ShowAll);
 		}
+		// arrows: how many land battles' maps draw an attack's arrow, and where the attackers of those with none stood
+		// (CWikiBattleArrowsCheck).
+		if (args.Contains("arrows"))
+		{
+			CWikiBattleArrowsCheck.Run(state, wiki.Words, map, ShowAll, ShowDetails);
+		}
 		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions") && !args.Contains("campaigns") && !args.Contains("titles")
-			&& !args.Contains("grades") && !args.Contains("ships"))
+			&& !args.Contains("grades") && !args.Contains("ships") && !args.Contains("arrows"))
 		{
 			addresses.Add(CWiki.Home);
 		}

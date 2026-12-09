@@ -777,6 +777,11 @@ history: `git show 257ed568:CLAUDE.md`.
   (BlackICE's 1952 USA, its armour), "Reset filters"; the
   filters the address's query (`wiki://oob/GER?kind=land&status=destroyed`), so Back, links and the tool carry them -
   `wiki.md`, sections 3, 4 and 5; `savecheck.md`, `wiki`
+- A battle's map from the sea, 2026-12-09 (`CWikiBattleMap`, `CWikiMapOffshore`): attackers aboard their fleet in a
+  sea zone beside the province - a landing's attack - drawn off the coast with an arrow ashore; attackers standing in
+  the province beside its defenders, with an arrow from where they set out where they were landed or dropped there; on
+  BlackICE's 1960 save the land battles with no arrow 834 of 35,527 before, 646 after - `wiki.md`, section 5a,
+  *Battle*; `savecheck.md`, `wiki ... arrows`
 
 ## The diary
 

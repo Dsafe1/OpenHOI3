@@ -1265,7 +1265,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 - **Battle**: at the top of the infobox, for a battle on land, **its map**, where an encyclopedia's battle has its picture
   (`CWikiPage.InfoboxMap`, `CWikiBattleMap`, section 5a): a close-up of its province, the counters of its engagement of
   the most land units where each stood as that engagement began (until 6 December 2026 always its first's), an arrow
-  from every attack of the battle, captioned by that engagement's day alone. Then the infobox in an
+  from every attack of the battle - from the sea off the coast where a landing's attackers stood aboard their fleet
+  (9 December 2026) - captioned by that engagement's day alone. Then the infobox in an
   encyclopedia's order - part of which campaign of which war, date, location, result,
   territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
   "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
@@ -4255,13 +4256,44 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   (`CWikiRecord.Road`) into arrays, each step with the latest hour of the steps up to it, and the place found by halving
   - the same answer as the walk however the road is ordered, nothing kept past the call; 6 December 2026, when placing
   every engagement's units had made a road for each unit of each engagement) - a defender drawn only in the battle's province, an
-  attacker only beside it, a unit elsewhere then not drawn; the attackers are that engagement's side 1, which may be the
+  attacker beside it or in it (below), a unit elsewhere then not drawn; the attackers are that engagement's side 1, which may be the
   battle's second camp (a counter-attack), and the counters keep their camp's colour; a stack a province and camp, in
   the record's order; each counter its unit's type (`CounterTypeNow`) and size, in its camp's first country's colour; a
   stack's words its men at the last month's turn by that hour, where `unit_month` counted every unit of it that day.
+  **Where an attacker stood** (9 December 2026; until then only a land neighbour counted, and a battle attacked from
+  anywhere else had no arrow and no attacker drawn - the Fall of Napoli, `wiki://battle/210610` on BlackICE's 1960
+  save, the Americans' attack from the sea, showed one Italian counter and nothing else):
+  - *On land beside it* (`CMap.Neighbours`): its counters there, the arrow from there.
+  - *At sea beside it*, aboard its fleet - a landing's attack, the passenger standing in its fleet's sea zone
+    (`CTransport.Follow`): its counters and the arrow's tail **off the coast** (`CWikiMapOffshore`), not at the sea
+    zone's own point, which may lie hundreds of pixels out: of 64 ways out of the province's point, the first that
+    reaches the sea zone soonest, and along it `StandOff` (12) map pixels out - or half that beyond the coast where the
+    coast is further - drawn back toward the coast where the line leaves the sea zone; the sea zone's point where none
+    of them reaches it within `Reach` (160). Once a sea zone in a scene.
+  - *In the battle's province itself*: its counters beside the defenders, `AsideCounters` (2.5) counters east of the
+    province's point at the view's counter (a point of no province, a stack of its own: a renderer stacks by place and
+    colour, and the two camps at one point would be drawn over each other), the view holding them too
+    (`CWikiBattleMap.Close`'s `also`). An arrow only where it got there by a landing - off a fleet onto an enemy's ground,
+    or dropped from the air (`unit_carried`, landing 1, getting off in the battle's province), no more than a day before
+    the engagement began - from where it last stood before it arrived (`CWikiBattleMap.CameFrom`: its road up to the
+    landing, back over its stay in the province): a sea zone's off the coast, a drop's from the province its air unit
+    flew it out of, however far. None for one that rose there - a revolt's, partisans', a civil war's units made in it
+    as the fighting began, which the record makes in the hour after the engagement's first and so places by where it
+    made them - or stood there before the fighting: a war begun with both in one province, a country changing sides.
+  - *Anywhere else* - further off on land or at sea - it joined an engagement later from a place the record does not
+    tie to it: not drawn, no arrow, as before.
+
+  Counted by `wiki ... arrows` (`docs/savecheck.md`) on BlackICE's 1960 save: of 35,527 land battles, 834 had no arrow,
+  and with it 646; 212 arrows from the sea in 188 battles, every one that had attackers at sea beside it; none from a
+  landing or a drop into the province, of which no attacker of any battle's shown engagement stood there; 1,126 battles
+  now draw attackers standing in the province beside its defenders. The 646 left: 406 whose attackers were made in the
+  province as it began, or in the hour after (risings, from the Spanish Civil War's first battles on), 159 whose
+  attackers stood there before (the First Battle of Kuching, Messina 1958), 48 whose attackers stood further off -
+  joining later, or a headquarters far behind - and 33 of several of these.
   **Attack arrows**: one from every province any engagement of the battle attacked from (its attackers placed beside
-  the province as it began) into the battle's, in the attacking camp's colour, each province and camp once - also where
-  that engagement's counters are not drawn. **The view**: with an attack placed, `CWikiBattleMap.Close` - about the box
+  the province as it began, on land or at sea, or landed or dropped into it from there) into the battle's, in the
+  attacking camp's colour, each province and camp once - also where that engagement's counters are not drawn. **The
+  view**: with an attack placed, `CWikiBattleMap.Close` - about the box
   of the arrows' ends (the units' places), 3:2, as wide as makes the nearest arrow `ArrowCounters` (4) counters long at
   their tallest - a counter at its tallest `CounterShare` (24/340) of the picture, the window's infobox's 24 em of 340 -
   and as wide as leaves every stack `EdgeCounters` (1.5) counters clear of each edge, the wider; at least
@@ -5107,6 +5139,16 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   plus and minus, the numbered names, whether 17 letters a line overrun a box in a wide face), the career list, the
   versus column's width, the shipwrecks' infoboxes, a campaign's infobox caption and its slider's middle step, and the
   window's place kept from a drag alone.
+- **A battle's map where its attackers stood off the land beside it** (9 December 2026; section 5a, *Battle*):
+  `WikiBattleMapLandingTests`, on a strip of Caserta, Napoli and a sea sixty pixels wide - an attack from the sea, its
+  stack and its arrow's tail twelve pixels off Napoli's point in the sea, not at the sea's own point; attackers in
+  Napoli as it began, two and a half counters east of its defenders and no arrow; landed from the sea or dropped out of
+  Caserta an hour before, beside the defenders with an arrow from off the coast or from Caserta; and one that walked
+  into Napoli the day before, none. BlackICE's 1960 save by `wiki ... arrows`: 834 land battles of 35,527 without an
+  arrow, 646 with it (section 5a). Painted by `maps=`: the Fall of Napoli's American stack off the coast south-west of
+  Napoli, its arrow ashore; Wake Island's Japanese stack off the island. **Not looked at in the window**: the stacks off
+  the coast at the counters' real size, and attackers beside the defenders in a province - whether two and a half
+  counters keeps two wide stacks apart, and whether a small province's neighbour lies under them.
 
 ## 8. The player's own notes
 
