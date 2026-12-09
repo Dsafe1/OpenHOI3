@@ -40,7 +40,7 @@ internal static class CTheatreCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		using var scripts = new OpenHOI3.Lua.CAiScripts(directories, warnings.Add);
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		string? traced = args.Skip(3).FirstOrDefault(a => a.StartsWith("trace=", StringComparison.Ordinal))?["trace=".Length..];

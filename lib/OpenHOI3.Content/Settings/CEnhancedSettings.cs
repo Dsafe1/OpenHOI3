@@ -41,12 +41,18 @@ namespace OpenHOI3.Content.Settings;
 /// Where the Wiki's window stood and how large it was, as the player last left it; null until the player has moved or
 /// sized it, and the window then opens at its own size, centred (wiki.md, section 5).
 /// </param>
+/// <param name="CompressSaves">
+/// Whether a save, an autosave or a quick save is written as a zip archive of one entry, the save's text, in any game,
+/// a faithful one too: about half the file, which the original cannot open. On with no file and no key (decided
+/// 2026-12-09); set by the game options' Game tab where a mod declares its box (gameoptions.md, section 3;
+/// savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
-	bool WikiExplanations = false, CWindowPlace? WikiWindow = null)
+	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool CompressSaves = true)
 {
 	/// <summary>The smallest the interface is drawn: half its size.</summary>
 	public const float LeastUiScale = 0.5f;

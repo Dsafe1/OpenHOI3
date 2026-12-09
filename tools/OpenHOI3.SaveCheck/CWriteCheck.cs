@@ -67,7 +67,7 @@ public static class CWriteCheck
 		if (fresh)
 		{
 			using var scripts = new OpenHOI3.Lua.CAiScripts(directories, warnings.Add);
-			ClausewitzNode start = ClausewitzParser.ParseFile(savePath);
+			ClausewitzNode start = CSaveArchive.Parse(savePath);
 			state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts,
 				played: new[] { new OpenHOI3.Sim.Countries.CCountryTag(start.GetString("player")) },
 				date: CStartSave.Date(savePath));
@@ -86,7 +86,7 @@ public static class CWriteCheck
 		System.IO.File.WriteAllBytes(path, Encoding.Latin1.GetBytes(written));
 		Console.WriteLine($"to {path}");
 
-		string original = Encoding.Latin1.GetString(System.IO.File.ReadAllBytes(savePath));
+		string original = CSaveArchive.ReadText(savePath);
 		CompareProvinceBytes(original, written, state.Provinces.Count);
 
 		ClausewitzNode saved = ClausewitzParser.Parse(original);

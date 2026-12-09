@@ -40,7 +40,7 @@ public static class CSupplyCheck
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false);
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		Console.WriteLine($"savegame: date {save.GetString("date")}, player {save.GetString("player")}");
 
 		// Who holds what, and where each capital is, as the save has them.

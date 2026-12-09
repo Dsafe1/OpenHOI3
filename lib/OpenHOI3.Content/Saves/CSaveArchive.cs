@@ -1,0 +1,127 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using OpenHOI3.Content.Clausewitz;
+
+namespace OpenHOI3.Content.Saves;
+
+/// <summary>
+/// A save's file, plain or compressed: the original's text as it is, or - this engine's own, where the player's
+/// <c>compress_saves</c> asks for it - a zip archive holding one entry, that text deflated. A file that begins with a
+/// zip's local header, <c>PK 03 04</c>, is read through its one entry; any other is read as the text, as the original
+/// reads it. Both give the same bytes, so a save loads the same either way. The extension is <c>.hoi3</c> for both.
+/// See <c>docs/mechanics/savegame.md</c>, section 30; <c>docs/compatibility.md</c>, entry 49.
+/// </summary>
+public static class CSaveArchive
+{
+	/// <summary>The first four bytes of a zip archive whose first entry follows: a local file header's signature.</summary>
+	public static ReadOnlySpan<byte> Signature => "PK\x03\x04"u8;
+
+	/// <summary>
+	/// The level a save is compressed at: <c>Optimal</c>, measured on 2026-12-09 on the client's runtime, .NET 9, whose
+	/// zlib-ng makes <c>Fastest</c> keep two thirds of a large save where this keeps under half, for 1.5 seconds more on
+	/// a 344 MB save; <c>SmallestSize</c> is slower and no smaller (savegame.md, section 30).
+	/// </summary>
+	public const CompressionLevel Level = CompressionLevel.Optimal;
+
+	/// <summary>Whether bytes a file begins with are a compressed save's.</summary>
+	public static bool IsCompressed(ReadOnlySpan<byte> head)
+	{
+		return head.StartsWith(Signature);
+	}
+
+	/// <summary>Whether the file is a compressed save; a file too short to say is not.</summary>
+	public static bool IsCompressed(string path)
+	{
+		Span<byte> head = stackalloc byte[4];
+		using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		return file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && IsCompressed(head);
+	}
+
+	/// <summary>The save's text, Windows-1252 held as Latin-1, as every reader of the original's files takes it.</summary>
+	public static string ReadText(string path)
+	{
+		return Encoding.Latin1.GetString(ReadBytes(path));
+	}
+
+	/// <summary>The save's text as its bytes: the file's own, or its one entry's where it is compressed.</summary>
+	public static byte[] ReadBytes(string path)
+	{
+		if (!IsCompressed(path))
+		{
+			return File.ReadAllBytes(path);
+		}
+		using ZipArchive zip = ZipFile.OpenRead(path);
+		ZipArchiveEntry entry = Entry(zip, path);
+		if (entry.Length > Array.MaxLength)
+		{
+			throw new InvalidDataException($"'{path}' holds a save of {entry.Length} bytes, more than can be read");
+		}
+		var bytes = new byte[entry.Length];
+		using Stream from = entry.Open();
+		from.ReadExactly(bytes);
+		return bytes;
+	}
+
+	/// <summary>
+	/// The first bytes of the save's text, at most <paramref name="most"/>: what the lobby's list and a recording's
+	/// place read of a save, without the rest of it.
+	/// </summary>
+	public static byte[] ReadHead(string path, int most)
+	{
+		using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		var head = new byte[most];
+		int read = file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+		if (!IsCompressed(head.AsSpan(0, read)))
+		{
+			return head[..read];
+		}
+		file.Position = 0;
+		using var zip = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
+		using Stream from = Entry(zip, path).Open();
+		read = from.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+		return head[..read];
+	}
+
+	/// <summary>The save read as the format's tree, its source the file's path.</summary>
+	public static ClausewitzNode Parse(string path)
+	{
+		return ClausewitzParser.Parse(ReadText(path), path);
+	}
+
+	/// <summary>
+	/// The text written to the file, truncating one there: as its Latin-1 bytes, or - <paramref name="compress"/> - as
+	/// a zip archive holding them as one entry named as the file is, deflated at <see cref="Level"/>. The compressed
+	/// text is encoded and deflated as it goes, with no copy of the whole in bytes.
+	/// </summary>
+	public static void Write(string text, string path, bool compress)
+	{
+		Write(text, path, compress, Level);
+	}
+
+	/// <summary>The same at another level: what the save check measures the levels with.</summary>
+	public static void Write(string text, string path, bool compress, CompressionLevel level)
+	{
+		if (!compress)
+		{
+			File.WriteAllBytes(path, Encoding.Latin1.GetBytes(text));
+			return;
+		}
+		using FileStream file = File.Create(path);
+		using var zip = new ZipArchive(file, ZipArchiveMode.Create);
+		using Stream to = zip.CreateEntry(Path.GetFileName(path), level).Open();
+		using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
+		writer.Write(text);
+	}
+
+	/// <summary>The one entry a compressed save holds; an archive of none or of several is no save of this engine's.</summary>
+	private static ZipArchiveEntry Entry(ZipArchive zip, string path)
+	{
+		if (zip.Entries.Count != 1)
+		{
+			throw new InvalidDataException($"'{path}' is a zip archive of {zip.Entries.Count} entries; a compressed save holds one");
+		}
+		return zip.Entries[0];
+	}
+}

@@ -64,6 +64,12 @@ if (args.Length > 0 && args[0] == "write")
 	return CWriteCheck.Run(args);
 }
 
+// A save written back plain and compressed at each level, timed and sized, and both loaded again.
+if (args.Length > 0 && args[0] == "compress")
+{
+	return CCompressCheck.Run(args);
+}
+
 // The install's quad cache, the map's meshes as the original draws them.
 if (args.Length > 0 && args[0] == "mapcache")
 {
@@ -445,7 +451,7 @@ CMap map = CMap.Load(directories, warnings.Add);
 CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, firstDays: false,
 	date: CStartSave.Date(args[1]));
 
-ClausewitzNode save = ClausewitzParser.ParseFile(args[1]);
+ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[1]);
 Console.WriteLine($"savegame: date {save.GetString("date")}, player {save.GetString("player")}");
 Console.WriteLine($"ours:     date {state.Date}.{state.Hour}, {state.Provinces.Count - 1} provinces, {state.Countries.Count} countries");
 Console.WriteLine();

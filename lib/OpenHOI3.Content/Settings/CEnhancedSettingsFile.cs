@@ -21,7 +21,9 @@ namespace OpenHOI3.Content.Settings;
 /// Wiki's window (wiki.md, section 5, Themes). And since 2026-12-06 the rest of the Wiki window's own: <c>wiki_font_size</c>,
 /// <c>small</c>, <c>normal</c> or <c>large</c>, and <c>wiki_explanations</c>, both written always and set by its menu; and
 /// <c>wiki_window</c>, where it stood and how large it was - left, top, width and height in the screen's pixels -
-/// written once the player has moved or sized it (wiki.md, section 5).
+/// written once the player has moved or sized it (wiki.md, section 5). And since 2026-12-09 <c>compress_saves</c>, a
+/// save written as a zip archive of its text or as the text, in any game - on where the key is missing - written always
+/// and set by the game options' Game tab where a mod declares its box (savegame.md, section 30).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -34,6 +36,7 @@ namespace OpenHOI3.Content.Settings;
 /// wiki_font_size = normal
 /// wiki_explanations = no
 /// wiki_window = { 320 180 1280 720 }
+/// compress_saves = yes
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -55,6 +58,7 @@ public static class CEnhancedSettingsFile
 	private const string WikiFontSizeKey = "wiki_font_size";
 	private const string WikiExplanationsKey = "wiki_explanations";
 	private const string WikiWindowKey = "wiki_window";
+	private const string CompressSavesKey = "compress_saves";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -66,6 +70,23 @@ public static class CEnhancedSettingsFile
 	public static CEnhancedSettings Read(string path, Action<string>? warn = null)
 	{
 		return File.Exists(path) ? Parse(File.ReadAllText(path, Encoding.UTF8), path, warn ?? CDiagnostics.Warn) : CEnhancedSettings.Default;
+	}
+
+	/// <summary>
+	/// Whether a save is to be written compressed, read from the file as each save is written, so that a choice the game
+	/// options apply counts from the next save on. Read quietly: what the file holds amiss was told as the program
+	/// started. A file that cannot be read leaves the default, on (savegame.md, section 30).
+	/// </summary>
+	public static bool CompressSaves(CDirectorySettings directories)
+	{
+		try
+		{
+			return Read(DefaultPath(directories), _ => { }).CompressSaves;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return CEnhancedSettings.Default.CompressSaves;
+		}
 	}
 
 	public static CEnhancedSettings Parse(string text, string source, Action<string> warn)
@@ -121,6 +142,9 @@ public static class CEnhancedSettingsFile
 				case WikiWindowKey when Place(entry) is { } place:
 					settings = settings with { WikiWindow = place };
 					break;
+				case CompressSavesKey when value is "yes" or "no":
+					settings = settings with { CompressSaves = value == "yes" };
+					break;
 				// The Wiki's switch between galleries and tables, a setting from 4 to 5 December 2026: read quietly and
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
@@ -169,6 +193,8 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{WikiWindowKey} = {{ {window.X} {window.Y} {window.Width} {window.Height} }}\n");
 		}
+		// Whether saves are written compressed, in every game.
+		text.Append(CultureInfo.InvariantCulture, $"{CompressSavesKey} = {(held.CompressSaves ? "yes" : "no")}\n");
 		return text.ToString();
 	}
 

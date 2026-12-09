@@ -72,7 +72,7 @@ internal static class CDiplomacyCheck
 		{
 			// The laws the save has, before the two days: what the original's AI moved as the game
 			// was entered - Laws(country), not run here - for a check of what that explains.
-			ClausewitzNode laws = ClausewitzParser.ParseFile(args[2]);
+			ClausewitzNode laws = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 			Dictionary<string, Dictionary<string, CLaw>> lawBook = CModifierReader.ReadLaws(directories, warnings.Add);
 			foreach (ClausewitzNode block in laws.Children)
 			{
@@ -98,7 +98,7 @@ internal static class CDiplomacyCheck
 			}
 		}
 
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		Console.WriteLine($"savegame: date {save.GetString("date")}, player {save.GetString("player")}");
 
 		int pairs = 0, relationsAgree = 0, threatsAgree = 0, countriesSeen = 0, neutralityAgrees = 0, effectiveAgrees = 0;

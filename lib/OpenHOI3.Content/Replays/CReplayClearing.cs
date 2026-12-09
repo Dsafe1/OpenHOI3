@@ -57,26 +57,25 @@ public static class CReplayClearing
 
 	/// <summary>
 	/// The place a save names, read from its top: the whole file only where the top does not settle it - a save whose
-	/// engine line is not whole in the first <see cref="HeadBytes"/>, which an enhanced save's is.
+	/// engine line is not whole in the first <see cref="HeadBytes"/>, which an enhanced save's is. A compressed save's
+	/// text is read through its entry (<see cref="Saves.CSaveArchive"/>).
 	/// </summary>
 	public static CReplayLink? PlaceOf(string savePath)
 	{
 		try
 		{
-			using var stream = new FileStream(savePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			var head = new byte[(int)Math.Min(stream.Length, HeadBytes)];
-			stream.ReadExactly(head);
+			byte[] head = Saves.CSaveArchive.ReadHead(savePath, HeadBytes);
 			string text = Encoding.Latin1.GetString(head);
-			if (head.Length == stream.Length || Settled(text))
+			if (head.Length < HeadBytes || Settled(text))
 			{
 				return CReplayStore.LinkOf(text);
 			}
 		}
-		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
 			return null;
 		}
-		return CReplayStore.LinkOf(File.ReadAllText(savePath, Encoding.Latin1));
+		return CReplayStore.LinkOf(Saves.CSaveArchive.ReadText(savePath));
 	}
 
 	/// <summary>Whether a save's top holds its engine's line whole and some of the line after it, where the place would stand.</summary>

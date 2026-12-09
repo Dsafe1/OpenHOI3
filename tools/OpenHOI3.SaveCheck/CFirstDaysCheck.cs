@@ -108,7 +108,7 @@ internal static class CFirstDaysCheck
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		// As a player gets it: the install's Lua looks at every other country's laws (politics.md, section 12).
-		ClausewitzNode save = ClausewitzParser.ParseFile(args[2]);
+		ClausewitzNode save = OpenHOI3.Content.Saves.CSaveArchive.Parse(args[2]);
 		using var scripts = new OpenHOI3.Lua.CAiScripts(directories, warnings.Add);
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		// "points=TAG,TAG": those countries' goods at the four points of the two days, as the fact base's probe

@@ -606,7 +606,8 @@ public partial class CSession : Node
 		try
 		{
 			_simulation.MarkSaved();
-			Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path);
+			Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path,
+				Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories));
 			return path;
 		}
 		catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
@@ -2378,13 +2379,15 @@ public partial class CSession : Node
 			return;
 		}
 		string folder = System.IO.Path.Combine(_directories.UserFolder, Content.Saves.CSaveFiles.FolderFor(_directories));
+		// Compressed or not as the player's file says now (savegame.md, section 30).
+		bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
 		foreach (string[] files in due)
 		{
 			try
 			{
 				// A recorded game marks the place: the save names it (docs/replay.md, section 10).
 				_simulation.MarkSaved();
-				Content.Saves.CAutosave.Write(State, _localisation.Localise, folder, files);
+				Content.Saves.CAutosave.Write(State, _localisation.Localise, folder, files, compress);
 			}
 			catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
 			{
@@ -4504,8 +4507,9 @@ public partial class CSession : Node
 			_simulation.Pump();
 		}
 		_simulation.MarkSaved();
-		Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path);
-		GD.Print($"--save: {path}" + (State.ReplayLink is { } link ? $", at {link.Text} of its recording." : "."));
+		bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
+		Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path, compress);
+		GD.Print($"--save: {path}" + (compress ? ", compressed" : "") + (State.ReplayLink is { } link ? $", at {link.Text} of its recording." : "."));
 	}
 
 	/// <summary>What the console's commands ask of the running game.</summary>
