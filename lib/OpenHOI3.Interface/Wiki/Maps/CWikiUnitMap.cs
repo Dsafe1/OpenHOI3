@@ -124,8 +124,8 @@ public static class CWikiUnitMap
 		// The overview: the whole road over the land as held at its end, where it began and ended, its battles.
 		var overview = new CWikiMapScene { View = view };
 		CWikiMapMoment moment = CWikiMapLand.Moment(r, places, inView,
-			air ? w.Text("WIKI_UNIT_MAP_CAPTION_AIR", "Its bases and battles, and the land as held on $DATE$", ("DATE", w.Date(end)))
-				: w.Text("WIKI_UNIT_MAP_CAPTION", "Its road and battles, and the land as held on $DATE$", ("DATE", w.Date(end))),
+			air ? w.Text("WIKI_UNIT_MAP_CAPTION_AIR", "Its bases and battles, $DATE$", ("DATE", w.Date(end)))
+				: w.Text("WIKI_UNIT_MAP_CAPTION", "Its road and battles, $DATE$", ("DATE", w.Date(end))),
 			end, alignment.Side);
 		var road = new CWikiMapItems<CWikiMapPath>();
 		road.Items.AddRange(places.Paths(view, steps.Select(s => s.Province).ToList(), null, Road, false));

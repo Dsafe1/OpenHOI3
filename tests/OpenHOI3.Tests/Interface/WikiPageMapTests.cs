@@ -143,7 +143,7 @@ public class WikiPageMapTests
 		Assert.NotNull(overview);
 		CWikiMapMoment moment = Assert.Single(overview!.Moments);
 		Assert.Equal(Day(50), moment.Hour);
-		Assert.Equal("Its road and battles, and the land as held on 20 February 1939", moment.Caption);
+		Assert.Equal("Its road and battles, 20 February 1939", moment.Caption);
 		CWikiMapPath road = Assert.Single(Items<CWikiMapPath>(overview, moment));
 		Assert.Equal(new[] { 1, 2, 3, 4, 5 }, road.Points.Select(p => p.Province));
 		Assert.Equal((20, 120), (road.Points[0].X, road.Points[0].Y));
@@ -307,7 +307,7 @@ public class WikiPageMapTests
 		CWikiMapScene? scene = CWikiLeaderMap.Scene(r, Places(), 300, new[] { (100, Day(0), -1L) }, -1);
 		Assert.NotNull(scene);
 		CWikiMapMoment moment = Assert.Single(scene!.Moments);
-		Assert.StartsWith("Where Guderian fought, the roads of the commands held", moment.Caption);
+		Assert.StartsWith("Where Guderian fought and the roads of the commands held, ", moment.Caption);
 		Assert.Equal(new[] { 1, 2, 3, 4, 5 }, Assert.Single(Items<CWikiMapPath>(scene, moment)).Points.Select(p => p.Province));
 		Assert.Equal(2, Items<CWikiMapMarker>(scene, moment).Count(m => m.Shade == CWikiMapBattles.Shade(CWikiMapBattles.Won)));
 		// A command taken on day 15 and left on day 25: where its unit stood as he took it, and where it went until he left.
@@ -333,7 +333,7 @@ public class WikiPageMapTests
 		CWikiRecord r = Record();
 		CWikiMapScene? scene = CWikiProvinceMap.Scene(r, Places(), 2);
 		CWikiMapMoment moment = Assert.Single(scene!.Moments);
-		Assert.Equal("Location of Bonn, and the land as held on 20 February 1939", moment.Caption);
+		Assert.Equal("Location of Bonn, 20 February 1939", moment.Caption);
 		var colouring = CWikiMapColouring.Of(scene, moment, null);
 		Assert.Equal(EWikiMapRole.Encircled, colouring.Shade(2).Role);
 		Assert.Equal(EWikiMapRole.EncirclerSide, colouring.Shade(1).Role);

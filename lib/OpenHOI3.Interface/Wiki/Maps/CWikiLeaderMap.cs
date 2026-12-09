@@ -74,8 +74,8 @@ public static class CWikiLeaderMap
 		var scene = new CWikiMapScene { View = view };
 		string name = r.Leader(id);
 		CWikiMapMoment moment = CWikiMapLand.Moment(r, places, places.InView(view), roads.Count > 0
-				? w.Text("WIKI_LEADER_MAP_CAPTION_ROADS", "Where $NAME$ fought, the roads of the commands held, and the land as held on $DATE$", ("NAME", name), ("DATE", w.Date(end)))
-				: w.Text("WIKI_LEADER_MAP_CAPTION", "Where $NAME$ fought, and the land as held on $DATE$", ("NAME", name), ("DATE", w.Date(end))),
+				? w.Text("WIKI_LEADER_MAP_CAPTION_ROADS", "Where $NAME$ fought and the roads of the commands held, $DATE$", ("NAME", name), ("DATE", w.Date(end)))
+				: w.Text("WIKI_LEADER_MAP_CAPTION", "Where $NAME$ fought, $DATE$", ("NAME", name), ("DATE", w.Date(end))),
 			end, alignment.Side);
 		if (roads.Count > 0)
 		{

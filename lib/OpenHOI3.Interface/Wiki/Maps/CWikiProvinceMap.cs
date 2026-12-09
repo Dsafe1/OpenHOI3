@@ -71,7 +71,7 @@ public static class CWikiProvinceMap
 		CWikiMapShade Shade(int province, string tag, int side) => province == id ? CWikiMapShade.Of(EWikiMapRole.Encircled) : CWikiMapLand.BySide(province, tag, side);
 		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed };
 		CWikiMapMoment moment = CWikiMapLand.Moment(r, places, places.InView(view), holder.Length > 0
-				? w.Text("WIKI_PROVINCE_MAP_CAPTION", "Location of $NAME$, and the land as held on $DATE$", ("NAME", r.Province(id)), ("DATE", w.Date(now)))
+				? w.Text("WIKI_PROVINCE_MAP_CAPTION", "Location of $NAME$, $DATE$", ("NAME", r.Province(id)), ("DATE", w.Date(now)))
 				: w.Text("WIKI_PROVINCE_MAP_CAPTION_SEA", "Location of $NAME$", ("NAME", r.Province(id))),
 			now, Side, Shade);
 		if (places.IsSea(id))

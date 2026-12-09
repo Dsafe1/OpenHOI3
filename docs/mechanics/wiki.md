@@ -4122,8 +4122,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   come. Its battles: every battle one of its `battle_unit` rows is in, with its camp. The view about its steps, its
   battles' provinces and where it was lost (`unit_removed.province`). The land toward its country - its last owner, as the
   page's infobox names it. Two scenes of one view:
-  - **The infobox's**, one moment at its service's end, or now: "Its road and battles, and the land as held on 1 January
-    1942" ("Its bases and battles" for a wing); its whole road a path in the subject's red; a white mark where it began; a
+  - **The infobox's**, one moment at its service's end, or now: "Its road and battles, 1 January 1942" ("Its bases and battles" for a wing); its whole road a path in the subject's red; a white mark where it began; a
     near-black mark where its service ended, or its counter (`CounterTypeNow`, on a plate of its country's colour) where it
     stands now; its battles' marks (`CWikiMapBattles`).
   - **The slider's**, where it stood in two places or more: a **moment at each step**, at the step's hour, captioned
@@ -4159,8 +4158,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   are one mark, their count under it where more than one ("3": exact, battles of that outcome there), linked to the
   battle's page, or the province's for several. Timed, each a yellow mark from its start until it ends; then for each
   province and outcome a mark from each one's end until the next's, the count so far under it.
-- **Commander** (`CWikiLeaderMap`; built 4 December 2026), in the infobox: "Where Mannerheim fought, the roads of the
-  commands held, and the land as held on 1 January 1940" - his battles (`CWikiRecord.LeaderBattles`, each with his camp)
+- **Commander** (`CWikiLeaderMap`; built 4 December 2026), in the infobox: "Where Mannerheim fought and the roads of the
+  commands held, 1 January 1940" - his battles (`CWikiRecord.LeaderBattles`, each with his camp)
   marked as above; each command's road (the commands as the page works them out: from the hour he was given the unit to
   the hour he left it) - where the unit stood as he took it, then each step until he left it, a wing's bases alone - in
   the subject's red; the counter of the unit he commands now where it stands; the land at his last day of service, or
@@ -4169,7 +4168,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   province and two rings of its neighbours - a land province's by land alone, so that a sea zone beside it does not bring
   in a far coast - grown 2.5 times about its middle, so that it shows where in its country it lies; the province in the
   subject's red (a sea zone too, over the sea); its holder's land today side 1, dark; the rest none, light. "Location of
-  Berlin, and the land as held on 1 January 1942"; a sea zone's "Location of the Baltic Sea".
+  Berlin, 1 January 1942" (until 9 December 2026 "..., and the land as held on ...", on all four maps); a sea zone's "Location of the Baltic Sea".
 - **Country** (`CWikiCountryMap`; built 4 December 2026): its land the subject's red, the rest toward it. Its count of land
   provinces over the record (`CWikiMapExtent`: each land province's holder as the record began - whom its first change of
   hands took it from, or its controller today where none is told - and every change of hands after, in order; an hour's
