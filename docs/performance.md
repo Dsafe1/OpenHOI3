@@ -604,3 +604,82 @@ into columns made long enough at once, and the indexes packed in one pass each.
 - The client at the top speed for a minute on the base game's 1942 save (`--perf=60`, built with `OpenHOI3Fast`): the
   file 1,876 and 723 hours in two runs, memory 789 and 942 - other games running beside it moved the figures more than
   the store did.
+
+## 13. The memory a load leaves: given back
+
+Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10 and 12: the
+editor's binary, which runs .NET 9, built with `OpenHOI3Fast`, then a minute at the top speed (`--perf=60`). The
+resident set below counts the record's mapped file (section 12) as well as the process's own memory, so the process's
+own - its anonymous pages - is given beside it.
+
+A long game's load allocates several times what it keeps, and the runtime's collector grows its heap to do it. Then it
+keeps what it freed committed until the game's own allocations have used it again: after the load the collector held
+3.1 GB from the system for a heap of 1.6 GB.
+
+**One collection after the load, behind the loading screen, gives it back** (`CMemoryReturn.GiveBack`, in
+`Main.StartSession`): every generation compacted, the large objects with them, and every free part of the heap
+decommitted - `GCCollectionMode.Aggressive`, with `GCSettings.LargeObjectHeapCompactionMode` set to compact once. It
+runs before the session's hours begin, so no worker is running. It stops every managed thread, the main thread among
+them, so the loading screen stands still for it: 1.0 s on this save, 0.2 s on the base game's 1942 save. It is skipped
+while a playback's seek crosses from save to save. The same is done on the way back to the menu
+(`Main.ShowFrontEndLoaded`), where the game left is freed by then.
+
+| BlackICE's 1960 save, the client | before | the collection |
+| --- | --- | --- |
+| the load's peak RSS | 6,751 MB | 6,067 MB |
+| RSS as the game comes up; its own of it | 6,090 MB; 3,844 MB | 4,696 MB; 2,450 MB |
+| RSS over the minute; its own of it | 5,087 to 6,751 MB; 3,844 to 4,495 MB | 3,898 to 6,067 MB; 2,450 to 3,811 MB |
+| the collection: time; the collector's committed | - | 990 ms; 3,080 to 1,645 MB |
+| from the engine's start to the map modes made | 22.1 s | 22.0 s |
+| game days in the minute | 5.2 | 5.3 |
+
+Over the minute the game's own allocations grow the heap again, by about 1.3 GB between full collections, so its own
+memory climbs back towards where it stood; it starts 1.4 GB lower and stays about 0.7 GB under. **The longest frames
+are full collections** in both columns: one of the two in each minute held the frame for 663 and 578 ms. That is
+there with the collection and without it. Before section 12, with a heap twice the size, none did.
+
+**The export**, which ships .NET 8, on the same save: the collection 1,037 ms, the collector's committed 2,980 MB to
+1,647; its own memory 2,418 MB as the game comes up and at most 3,745 MB over the minute; the load's peak RSS 5,992
+MB. Its one full collection in the minute held no frame (59 ms).
+
+**Found on the way: the game left was kept alive at the menu.** `CMusic` kept the question of which country is played,
+a closure of `Main.StartSession` that holds the whole game, after `LeaveGame`. A heap dump at the menu after a resign
+showed it as the one root of the game's state. It is let go of now with the game: the base game's 1942 save left a
+heap of 765 MB at the menu before, the front end's own and the game's, and 337 MB after.
+
+**.NET 8, which an export ships, leaves the large objects' holes.** Its aggressive collection does not compact them
+unless asked: on the export, the 1960 save's heap after it was 4,768 MB, 1,257 MB of it free space between objects,
+where .NET 9's was 3,511 MB. Asked to compact them once, .NET 8's is 3,512 MB with none free, in 1.7 s where it took
+1.6 (both figures before section 12). Two aggressive collections in a row leave the 1,257 MB as one does.
+
+**Where a setting of the collector would be read.** An export's host reads the runtime's configuration beside the
+game's assembly (`OpenHOI3.runtimeconfig.json`, which the project file's `RuntimeHostConfigurationOption` items
+write), on Windows as on Linux. The editor's binary, which every run from VS Code or the editor uses, hosts .NET by a
+configuration of its own (`GodotPlugins.runtimeconfig.json`, in the editor's folder): it reads none of the game's, and
+it takes the newest runtime installed. The runtime's variables (`DOTNET_GCConserveMemory` and the like) reach both.
+The collection needs neither: it is code, the same in both. The log line of each collection says the runtime and its
+collector's settings.
+
+**What was tried and not taken**:
+
+- **The collector set to conserve memory** (`System.GC.ConserveMemory` = 5), which compacts its oldest generation
+  where much is freed. Before section 12 it lowered the load's peak by about 1.5 GB and play by about 0.7 GB more. On
+  top of section 12, with the collection: the load's peak 5,912 MB where 6,067; its own memory in play up to 3,479 MB
+  where 3,811; but three full collections a minute where two, two of the three holding the frame for 580 and 540 ms,
+  and the load a second longer (23.2 s and 23.1 s with it, 22.0 s and 22.1 s without). Alone, it gives back nothing
+  of what the load left (3,598 MB its own as the game comes up).
+- **The older collector with segments** (`GCName` = `libclrgc.so`, `clrgc.dll` on Windows), shipped with .NET 8 and 9
+  in the shared runtime and in an export. Before section 12 it peaked lower, 9,202 MB where the regions collector
+  peaked at 10,494, but kept as much after the load, and in play its full collections held the frame for 949 and 396
+  ms in two runs. The file's name differs by system, and the runtime does not start where it is missing.
+- **A collection when the Wiki closes, or when it lets its indexes go** (section 11). With the game's hours free to
+  run, a blocking collection would hold the frame for a second where the player sees it. What the Wiki lets go of is
+  collected by the next full collection, within half a minute at the top speed, and its room is used again by the
+  game's own allocations.
+- **Not tried, for what each does by design**: server collection, which keeps a heap and its budget for each core; a
+  hard limit on the heap, which fails a load that needs more; the concurrent collection off, which makes every full
+  collection in play hold the frame.
+
+**The savegame tool** gives back after the load in `headless` and `profile`, the two commands that play on for long
+after a load. The midnight hashes of `headless` are the same with it and without: three days from the base game's
+1942 save, two from BlackICE's 1952 save.

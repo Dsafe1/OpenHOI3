@@ -152,6 +152,8 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         and what the launcher remembers (docs/launcher.md)
     Rules/              ours: common/openhoi_enhanced.txt, by which a mod turns the enhanced mode on
     Logs/               where the game's own log goes, in the player's folder's logs, and the runs kept
+    Memory/             ours: what a load used and let go of given back to the system, after a load and on the
+                        way back to the menu (docs/performance.md, section 13)
     Messages/           the message types of interface/messagetypes.txt
     Mods/               a .mod file, the mods a command line selects and their order, the layering's rules
     Replays/            the recordings kept beside a game's saves: their folder, a new game's start and the chain that leads to a save
