@@ -55,7 +55,16 @@ public sealed class CWiki
 			// What the record read before made, grown with the rows added since rather than made again (section 5).
 			if (was is not null && GrowsIndexes)
 			{
-				_record.GrowFrom(was);
+				try
+				{
+					_record.GrowFrom(was);
+				}
+				catch (Exception failed)
+				{
+					// Grown half way, it is let go whole: the record read afresh makes every index again as it is asked for.
+					OpenHOI3.Content.CDiagnostics.Warn($"Wiki: the record's indexes could not be grown, made whole again: {failed.Message}");
+					_record = new CWikiRecord(state, _words) { Map = Map };
+				}
 			}
 			// The notes on a campaign's id of before campaigns were grouped by place go to the campaign holding its battle now.
 			CWikiFormerCampaigns.MoveNotes(_record);

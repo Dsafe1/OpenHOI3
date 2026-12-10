@@ -2928,6 +2928,90 @@ public sealed class CWikiRecord
 
 	private Dictionary<int, List<(long Hour, int Province, string From)>>? _taken;
 
+	/// <summary>The rows of <c>province_controller</c> and <c>unit_created</c> <see cref="_taken"/> was read from.</summary>
+	private int _takenRows, _takenCreated;
+
+	/// <summary>
+	/// The provinces divisions took from a row of <c>province_controller</c> on: each change of hands to the country of a
+	/// division that moved into the province that hour, its country then its last handing before the hour, else its making's.
+	/// </summary>
+	private void AddTaken(Dictionary<int, List<(long Hour, int Province, string From)>> takenBy, int from)
+	{
+		CPlaythroughTable control = T("province_controller"), moved = T("unit_moved"), created = T("unit_created"), owners = T("unit_owner");
+		int movedUnit = C(moved, "unit"), movedProvince = C(moved, "province");
+		for (int row = from; row < control.Count; row++)
+		{
+			long hour = control.Hours[row];
+			int province = control[row, C(control, "province")];
+			int to = control[row, C(control, "to")];
+			(int first, int end) = moved.Between(hour, hour + 1);
+			for (int m = first; m < end; m++)
+			{
+				int mover = moved[m, movedUnit];
+				if (moved[m, movedProvince] != province || !IsDivision(mover))
+				{
+					continue;
+				}
+				// Its country then: the last it passed to before the hour, else the one it was made under.
+				int handed = owners.Where(C(owners, "unit"), mover, 0, hour + 1).LastOrDefault(-1);
+				int owner = handed >= 0 ? owners[handed, C(owners, "to")]
+					: created.Where(C(created, "unit"), mover).Select(c => created[c, C(created, "owner")]).FirstOrDefault();
+				if (owner == to)
+				{
+					if (!takenBy.TryGetValue(mover, out var list))
+					{
+						takenBy[mover] = list = new();
+					}
+					list.Add((hour, province, Text(control[row, C(control, "from")])));
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// The provinces taken grown: the changes of hands of the last hour read and every one since read again - a move or a
+	/// handing of that hour may have been told after - those of the hours before kept. Read whole where a unit told made
+	/// since was made before, which may make it a division.
+	/// </summary>
+	private void GrowTaken(CWikiRecord was)
+	{
+		var takenBy = was._taken;
+		was._taken = null;
+		CPlaythroughTable control = T("province_controller"), created = T("unit_created"), moved = T("unit_moved");
+		if (takenBy is null)
+		{
+			return;
+		}
+		int createdUnit = C(created, "unit");
+		bool again = control.Count < was._takenRows || created.Count < was._takenCreated;
+		for (int row = was._takenCreated; row < created.Count && !again; row++)
+		{
+			again = created.Where(createdUnit, created[row, createdUnit]).FirstOrDefault(row) != row;
+		}
+		if (again)
+		{
+			RemadeIndexes.Add("provinces taken");
+			return;
+		}
+		int from = was._takenRows;
+		if (from > 0)
+		{
+			long last = control.Hours[from - 1];
+			from = control.FirstAtOrAfter(last);
+			(int first, int end) = moved.Between(last, long.MaxValue);
+			for (int m = first; m < end; m++)
+			{
+				if (takenBy.TryGetValue(moved[m, C(moved, "unit")], out var list))
+				{
+					list.RemoveAll(t => t.Hour >= last);
+				}
+			}
+		}
+		AddTaken(takenBy, from);
+		(_taken, _takenRows, _takenCreated) = (takenBy, control.Count, created.Count);
+		GrownIndexes.Add("provinces taken");
+	}
+
 	/// <summary>
 	/// The provinces a division took: those whose control passed to its country in the hour it moved in
 	/// (<c>province_controller</c> beside <c>unit_moved</c>, both told in that hour), each with the hour, the province and
@@ -2940,36 +3024,9 @@ public sealed class CWikiRecord
 		{
 			// Filled, then kept: a read that throws half way leaves no half-made cache behind.
 			var takenBy = new Dictionary<int, List<(long Hour, int Province, string From)>>();
-			CPlaythroughTable control = T("province_controller"), moved = T("unit_moved"), created = T("unit_created"), owners = T("unit_owner");
-			int movedUnit = C(moved, "unit"), movedProvince = C(moved, "province");
-			for (int row = 0; row < control.Count; row++)
-			{
-				long hour = control.Hours[row];
-				int province = control[row, C(control, "province")];
-				int to = control[row, C(control, "to")];
-				(int first, int end) = moved.Between(hour, hour + 1);
-				for (int m = first; m < end; m++)
-				{
-					int mover = moved[m, movedUnit];
-					if (moved[m, movedProvince] != province || !IsDivision(mover))
-					{
-						continue;
-					}
-					// Its country then: the last it passed to before the hour, else the one it was made under.
-					int handed = owners.Where(C(owners, "unit"), mover, 0, hour + 1).LastOrDefault(-1);
-					int owner = handed >= 0 ? owners[handed, C(owners, "to")]
-						: created.Where(C(created, "unit"), mover).Select(c => created[c, C(created, "owner")]).FirstOrDefault();
-					if (owner == to)
-					{
-						if (!takenBy.TryGetValue(mover, out var list))
-						{
-							takenBy[mover] = list = new();
-						}
-						list.Add((hour, province, Text(control[row, C(control, "from")])));
-					}
-				}
-			}
-			_taken = takenBy;
+			CPlaythroughTable control = T("province_controller");
+			AddTaken(takenBy, 0);
+			(_taken, _takenRows, _takenCreated) = (takenBy, control.Count, T("unit_created").Count);
 		}
 		return _taken.TryGetValue(unit, out var taken) ? taken : new();
 	}
@@ -3356,6 +3413,7 @@ public sealed class CWikiRecord
 		GrowUnits(was);
 		GrowBrigades(was);
 		GrowDivisionKm(was);
+		GrowTaken(was);
 		GrowBattles(was);
 		GrowStrengthLost(was, kindsChanged);
 		GrowCampaigns(was);
