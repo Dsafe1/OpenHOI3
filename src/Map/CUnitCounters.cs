@@ -411,6 +411,13 @@ public partial class CUnitCounters : Node2D
 		// In the original's order of a province's stacks - standing, moving, a battle's two sides, air - so that one drawn
 		// over another is drawn later and is the one a click there finds.
 		_stacks = CMapCounters.Build(_state, Player, _showUnitNames).OrderBy(stack => stack.Kind).ToList();
+		// Where each stands, for the pointer's test of every stack each frame (StackAt): a stack's place is the map's and
+		// its province's, which no view changes.
+		_places = new Vector2[_stacks.Count];
+		for (int index = 0; index < _stacks.Count; index++)
+		{
+			_places[index] = PlaceOf(_stacks[index]);
+		}
 		// Each counter's pointer, shown and in which frame, by what changed since the last time (mapunits.md, section 2).
 		_pointers.Update(_stacks.SelectMany(stack => stack.Counters).Select(counter => counter.Unit), Player);
 		_listPlaces.Clear();
@@ -525,8 +532,14 @@ public partial class CUnitCounters : Node2D
 		return kind is null || 2f * kind.Type.Scale * _zoom < LeastCounterOnScreen ? null : kind;
 	}
 
+	/// <summary>Where each of <see cref="_stacks"/> stands, as <see cref="PlaceOf(CMapStack)"/> gives it: made with them.</summary>
+	private Vector2[] _places = System.Array.Empty<Vector2>();
+
 	/// <summary>Where a stack stands, in this node's coordinates, on the middle copy of the map.</summary>
-	private Vector2 PlaceOf(CMapStack stack, CCounterKind kind)
+	private Vector2 PlaceOf(CMapStack stack, CCounterKind kind) => PlaceOf(stack);
+
+	/// <summary>Where a stack stands, whatever its counters are drawn as: the place is the map's and the province's.</summary>
+	private Vector2 PlaceOf(CMapStack stack)
 	{
 		CMapPosition position = _map.Positions[stack.Province];
 		var place = new Vector2(position.X + 0.5f, _map.DisplayRow(position.Y) + 0.5f);
@@ -782,9 +795,10 @@ public partial class CUnitCounters : Node2D
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale); // further than any counter of a stack is from its place
 		Rect2 view = _view.Grow(reach);
 		DrawPath(kind);
-		foreach (CMapStack stack in _stacks)
+		for (int index = 0; index < _stacks.Count; index++)
 		{
-			Vector2 place = PlaceOf(stack, kind);
+			CMapStack stack = _stacks[index];
+			Vector2 place = _places[index];
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(place.X + copy * _map.Width, place.Y);
@@ -935,14 +949,17 @@ public partial class CUnitCounters : Node2D
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale);
 		float x = Mathf.PosMod(point.X, _map.Width);
 		CMapStack? found = null;
-		foreach (CMapStack stack in _stacks)
+		int width = _map.Width;
+		for (int index = 0; index < _stacks.Count; index++)
 		{
-			Vector2 place = PlaceOf(stack, kind);
-			float across = Mathf.Abs(place.X - x);
-			if (Mathf.Min(across, _map.Width - across) > reach || Mathf.Abs(place.Y - point.Y) > reach)
+			// Every stack is tested, several times a frame under the pointer: its place as made with the stacks.
+			Vector2 place = _places[index];
+			float across = System.MathF.Abs(place.X - x);
+			if (System.MathF.Min(across, width - across) > reach || System.MathF.Abs(place.Y - point.Y) > reach)
 			{
 				continue;
 			}
+			CMapStack stack = _stacks[index];
 			// The point, moved onto the copy of the map this stack's place is given on.
 			var local = new Vector2(x + Mathf.Round((place.X - x) / _map.Width) * _map.Width, point.Y);
 			List<CMapCounter> drawn = Drawn(stack);

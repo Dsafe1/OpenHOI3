@@ -73,8 +73,26 @@ public partial class CBuildingIcons : Node2D
 	/// </summary>
 	private Picture? PictureOf(string building)
 	{
-		return PictureNamed(CMapBuildings.PicturePrefix + building);
+		return Visible ? PictureOfShown(building) : null;
 	}
+
+	/// <summary>
+	/// <see cref="PictureOf"/> where the layer is known to be shown: by the building's own key, so that neither the layer
+	/// is asked again nor the billboard's name put together again for every building - the pointer's test walks them all
+	/// each frame (docs/performance.md, section 15).
+	/// </summary>
+	private Picture? PictureOfShown(string building)
+	{
+		if (!_byBuilding.TryGetValue(building, out Picture? picture))
+		{
+			picture = PictureNamed(CMapBuildings.PicturePrefix + building);
+			_byBuilding[building] = picture;
+		}
+		return picture;
+	}
+
+	/// <summary>Each building's picture by its key, as <see cref="PictureOfShown"/> found it.</summary>
+	private readonly Dictionary<string, Picture?> _byBuilding = new(StringComparer.Ordinal);
 
 	/// <summary>The billboard of that name, or null where there is none - and for everything in the far view.</summary>
 	private Picture? PictureNamed(string name)
@@ -148,11 +166,16 @@ public partial class CBuildingIcons : Node2D
 	/// <summary>The building whose picture is at a point of the map, or null: of two that overlap, the one drawn later.</summary>
 	public CMapBuilding? At(Vector2 point)
 	{
+		// Hidden - the far view - no building has a picture, and so none is at any point.
+		if (!Visible)
+		{
+			return null;
+		}
 		float x = Mathf.PosMod(point.X, _map.Width);
 		CMapBuilding? found = null;
 		foreach (CMapBuilding building in _buildings)
 		{
-			if (PictureOf(building.Building) is not { } picture)
+			if (PictureOfShown(building.Building) is not { } picture)
 			{
 				continue;
 			}
