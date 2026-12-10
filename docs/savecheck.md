@@ -856,7 +856,8 @@ America's events load `AI_CAG_buildup_39.txt` in January, twenty "2nd CAG"s each
 The 1952 save of the same game holds 14 air numbers of 19 or 20 groups each and their wings' and 4 deployments', 634
 blocks; the base game's 1942 save none, and none of the base game's files has a `unit_deployment`. Both load as they did:
 `playthrough` on the 1952 save gives the same on the builds before and after, down to one difference in writing the
-record again, in the `decision` table - which the base game's 1942 save shows too, and which is older than this.
+record again, in the `decision` table - which the base game's 1942 save shows too, and which is older than this: both
+saves are from before `decision`'s `by`, and its rows come back the same (`playthrough`, "Table by table").
 
 **`CConstruction:IsBuilding()` and `CCountry:GetCoreProvinces()`** (2026-12-06, `mechanics/lua.md`, section 4.8):
 BlackICE's `GER.lua` calls both inside its own `pcall`s and writes the failure to `lua_output.txt`, so the run's own count
@@ -1103,6 +1104,22 @@ rows, open battles, month's losses and open day - and the time of each question 
 of 1 January 1945 of a 1936 game run with `headless ... enhanced saves=`: the record 9.8 MB of 31.0 MB, 2.39 million
 rows, read back in 480 ms, written again the same, every question under a millisecond on average. The run before had
 not passed over a convoy raid's fight and was told apart by writing it again: 3,900 battles open for good.
+
+**Table by table** (2026-12-10, `CPlaythroughTableCompare`): where the block is not written again word for word, it says
+so ("not word for word", where it said "DIFFERENT") and then each table that is not, and why: the same row for row,
+its years packed of fewer columns than they are written of - an older save's, from before a column was added; the
+save's rows kept and more told at the load's hour, each of the first eight shown - a table the record's start fills
+where it holds nothing, or a game change entering made; or DIFFERENT, at the first row that is, or by its count. And
+the open part's keys gained - lacking in a save from before they were kept - and those different. It ends "every table
+comes back row for row, and every key of the open part kept", or how many do not. On that day, `written again:
+DIFFERENT` on the base game's 1942 save and BlackICE's 1952 one was `decision` alone at its first word: both saves
+are from before its `by` (5 December 2026), its years of two columns written of three, the rows the same - 48 and
+119,050. The 1942 save also had `capital_moved` (100 rows) and `pact` (530) told at the load's hour, both kept since
+after it was made, and `ships_kept`, `pacts_kept` and `reinforced` gained; the 1952 save `ships_kept`. BlackICE's 1960
+save had `decision` word for word, and six `war_side` leavings told at the load's hour - the landless countries
+entering the loaded game took off its wars, the original's rule. Every other table word for word: 52 of 55 (1942), 59
+of 60 (1952), 60 of 61 (1960). Each save written once by the `write` command and checked again: every table and key
+word for word (`mechanics/playthrough.md`, section 5).
 
 After the table of tables it tells (2026-12-03) what the record keeps of units beyond land battles: the orders kept
 (`unit_mission`) by the kind of unit, with how many are a change of province alone and how many an order's end; the
