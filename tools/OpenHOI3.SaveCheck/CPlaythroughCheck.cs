@@ -18,7 +18,7 @@ using OpenHOI3.Sim.Provinces;
 /// <c>OpenHOI3.SaveCheck playthrough &lt;install&gt; &lt;save.hoi3&gt;</c>: an enhanced save's playthrough record
 /// (<c>docs/mechanics/playthrough.md</c>) - its size in the save and table by table, the time to read it back and to load
 /// the whole save, what it holds in memory, whether it is written again exactly as it was read (its open battles and month
-/// kept), and how long each of the questions a mod's pages ask takes: the same lookups as <c>OpenHOI3.Playthrough</c>'s
+/// kept) and where not, table by table, whether its rows came back (<see cref="CPlaythroughTableCompare"/>), and how long each of the questions a mod's pages ask takes: the same lookups as <c>OpenHOI3.Playthrough</c>'s
 /// <c>Unit</c>, <c>UnitMoves</c>, <c>Battle</c>, <c>Leader</c>, <c>Country</c> and <c>Province</c>, over a sample of the
 /// game's own units, battles, leaders, countries and provinces.
 /// </summary>
@@ -90,9 +90,16 @@ internal static class CPlaythroughCheck
 		else
 		{
 			int at = Enumerable.Range(0, Math.Min(written.Length, original.Length)).FirstOrDefault(i => written[i] != original[i]);
-			Console.WriteLine($"written again: DIFFERENT, {written.Length} against {original.Length} characters, first at {at}: " +
-				$"'{Excerpt(original, at)}' became '{Excerpt(written, at)}'");
+			Console.WriteLine($"written again: not word for word, {written.Length} against {original.Length} characters, first at {at}: " +
+				$"'{Excerpt(original, at)}' became '{Excerpt(written, at)}' - table by table:");
 		}
+		// Key by key: each table word for word, row for row, or not. A save from an older engine is not written word for word -
+		// its years of fewer columns are written of them all, and keys and rows it did not keep yet are added - but its rows
+		// come back.
+		written = original = null!;
+		int notBack = CPlaythroughTableCompare.Run(block, again.Text, state.TotalHours);
+		Console.WriteLine(notBack == 0 ? "every table comes back row for row, and every key of the open part kept"
+			: $"{notBack} tables or keys do NOT come back row for row");
 		// What the hour's look at the pacts costs on this game: the look and its setting beside the last, as each hour makes it.
 		var looking = Stopwatch.StartNew();
 		const int Looks = 200;
