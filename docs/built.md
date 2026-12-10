@@ -833,6 +833,18 @@ history: `git show 257ed568:CLAUDE.md`.
   the lobby's load, Play recorded, resign and the same again 13.5 GB to 8.9; a playback across a load 8.7 GB to 8.1,
   its heap after the crossing 3.4 GB to 2.0. The recording made the same byte for byte, the hash the same -
   `performance.md`, section 14; `replay.md`, section 10.2
+- A paused frame on a long game, 2026-12-10 (`CGuiTextBox`, `CGuiButton.FollowVisibility`, `CGuiScrollbar`,
+  `CSession.Leaders`, `CBuildingIcons.At`, `CUnitCounters.StackAt`, `CProvinceNames.SetView`, `CDiplomacyView`,
+  `CProductionView`, `CDecisionEntry`, `CFactionBox`; `Debug/CFrameLog`, `CFrameSections`, `CThreadClock`): the
+  interface's elements are called each frame only where a frame has something for them to do - an edit box, a button
+  with state sounds or its own tooltip box while shown, a scrollbar held - where the engine called all of them, 4,951
+  nodes with a country screen up; what is the game's alone is worked out again only where a command has run since
+  (`CSimulation.Executed`) - the leaders' figure, the country screens' lists and lines; the pointer's tests walk plain
+  figures; the province names are drawn again only where the drawing would differ. `--perf=` with a click script's
+  `perf:name` phases measures it. BlackICE's 1960 save, paused, the main thread's work a frame: the map 3.6 ms to 2.5,
+  the pointer over it 5.2 to 3.9, panning close in 5.5 to 3.1, the production screen 13.8 to 4.2, the diplomacy
+  screen 15.5 to 4.4; allocated 340 to 1,000 KB a frame to 8 to 56. Every picture and the midnight hashes the same -
+  `performance.md`, section 15
 
 ## The diary
 

@@ -2348,6 +2348,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 15): on BlackICE's 1960
+  save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
+  calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching
+  them, the shader's per-counter uniforms made instance data, is not done. **One frame of a change is still long**,
+  as it was: a map mode chosen 40 to 55 ms (the first 250 to 330), the production screen opened 170 ms, the Wiki shut
+  550 ms, the first frame with the pointer over the map after a load 550 ms - the last three not looked into. Measured
+  on Linux alone.
 - **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 13). The
   collection is .NET's own and the same on Windows, but no Windows figure was taken. **Half the full collections in
   play hold the frame for about 0.6 s** on BlackICE's 1960 save under the editor's binary (.NET 9) since the record
