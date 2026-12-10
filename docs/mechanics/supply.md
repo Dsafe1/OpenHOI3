@@ -103,7 +103,7 @@ province out of one, splitting what it leaves in two where it must, merging two 
 holder's where the province joins them. This makes them all again, which comes to the same
 areas; what could differ is the order of an area's provinces after a merge, and with it a tie.
 
-*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 17). A long war
+*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 18). A long war
 makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
 and every province given back at a peace's midnight, the next province's day reading the network it left (section
 18). Nothing it gives has changed, and none of it is kept from one making to the next but its working arrays:
@@ -119,8 +119,8 @@ and every province given back at a peace's midnight, the next province's day rea
   average of terms each at most the most infrastructure and the largest port anywhere, so where a capital is worth
   more - a free country's, by its million - the first capital worth the most is the depot the walk of every province
   would keep, and the rest are not scored.
-- **The working arrays** - a province's most infrastructure, its step, its owner's capital area, a capital's holder,
-  its holder's place - are kept by the game from one making to the next and cleared before each
+- **The working arrays** - a province's most infrastructure, its owner's capital area, a capital's holder, its
+  holder's place - are kept by the game from one making to the next and cleared before each
   (`CSupplyScratch`): three of them were over the size the runtime keeps for its full collections.
 - **A province's step** (section 6) is kept from one making to the next beside the version of the province's modifier
   it was worked out at, and worked out again where that has moved: a step is made of the province's modifier and its

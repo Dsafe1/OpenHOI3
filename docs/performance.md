@@ -951,3 +951,61 @@ the officers' count by faction member, and the hour's wait for the slowest count
 line fill, now its own work. Air interception (`CAirIntercept.PickTarget`, a seventh of the movement) asks
 `MayStandIn` of every watched province of every interceptor, which reads provinces that change hands inside the step:
 not kept. The first three are other pieces of the day's work.
+
+## 18. The hour's other repeated work: a run of provinces made, the officers, the supply network
+
+Measured 2026-12-10, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save played as the
+United States, two days after a day's warm-up, and the base game's 1942 save, five days; a scratch program over the
+same saves for the supply network alone, digesting everything it gives. The look at the client of that day
+(section 16's) named three more costs: a decision holding a frame for a second at speed 3, the officers counted per
+faction member, and the supply network made whole some 280 times a game day.
+
+**What was done** (nothing a game plays changes):
+
+- **A province made alone keeps what its making worked out for the next** (`CProvinceMaking`, kept on
+  `CGameState.ProvinceMaking`; `modifiers.md`, section 3). The second's decision is BlackICE's
+  `omg_extra_infra_recalc` - OMG's, every seven days - which strips and hands out `extra_infra` province by province
+  over the whole map: each building effect made its province again with a making of its own, and each making walked
+  its controller's whole capital area to answer "joined to the capital?", and its own area for "an open port?". The
+  answers are kept while no owner or controller, no infrastructure or naval base built (counted per building, so
+  `extra_infra`, which no area reads, keeps them), no port's blockade and no province count has moved; a controller's
+  capital is asked again each time.
+- **The officers' count walks the lent units once a pass** (`CLentUnits`; `organisation.md`, section 1): each faction
+  member walked every other member's units for its own need and again for its brigades in service - the square of the
+  faction, some fifty strong on that save.
+- **The supply network made cheaper, the same network** (`supply.md`, section 2, *Ours: the making made cheaper*):
+  each holder's list gathered once into one array and sorted only where out of order; an area walked through each
+  province's edges in place; neighbours told apart by a mark per area, where each was looked for in the list on every
+  edge (the 1960 save's war made that a seventh of a making); a depot by asking asked once per area; a group's depot
+  found among its capitals first; its arrays kept and cleared, and each province's step kept beside its modifier's
+  version (`CSupplyScratch`); a theatre's areas gathered from its own provinces, where each theatre looked through
+  every area of the network. The tick's profile names the makings and the areas carried over as parts of their step.
+- **Coalescing was not done.** A run of hand-overs nothing between reads the network is batched already
+  (`CProvinceHands.Batch`); a peace's midnight hands land back province by province, and the next province's own day
+  reads the network the change left (`COutOfSupplyDays`, `supply.md`, section 18), so every hand-back makes it whole.
+  Nor was an incremental network: the spec's areas and ties hang on the order of a whole making (section 2's *Ours*).
+
+| headless, `profile` | before | after |
+| --- | --- | --- |
+| BlackICE 1960: `omg_extra_infra_recalc`, one order | 966 ms | **92 ms** |
+| its hour, 1960.1.2.15 | 1,244 ms | 327 ms |
+| `COfficers.Update`, ms an hour | 23.9 | **3.0** |
+| the peace's midnight, the provinces' day (`CProvinceDay.RunDaily`) | 3,665 ms | **2,749 ms** |
+| a making of the network on that day, and its areas carried over | - | 3.9 ms and 1.5 ms, 658 in two days |
+| the base game's 1942: a making of the network (scratch program) | 5.6 ms, 1,234 KB | **4.0 ms, 653 KB** |
+| a province handed back there, the network made with it, median | 4.6 ms | 3.2 ms |
+| BlackICE 1960, ms a game day, this branch alone on the build before section 16 | 13,342 | 12,208 |
+| the same with section 16's work under it | - | 7,019 |
+
+**Nothing of the game changed.** The midnight hashes with the build after, every kept answer checked at every ask
+(`checkkept`, which now covers these three): five days of the base game's 1942 save, five of BlackICE's 1952 save and
+three of its 1960 save, the peace's midnight among them, each the build's before; the 1960 save's hash after
+`profile`'s days the same; recordings of the base game's five days and of BlackICE's 1952 two days made by the build
+before played back the same by the build after. The scratch program's digest of every province's depot, distance and
+hops, every area, port, neighbour, group and region group, and every area the AI keeps, the same on the 1942 and 1960
+saves made whole and after 300 provinces handed back one by one. Tests set the kept answers beside fresh ones after
+each change that moves them (`ProvinceMakingTests`, `OrganisationTests`, `SupplyNetworkTests`). All tests pass.
+
+**What is left**: the peace's midnight is still 2.7 s, nearly all of it the network made whole for each province
+given back (3.9 ms) and the AI's areas carried over (1.5 ms). Making the network incrementally, keeping the whole
+making's orders, is the next lever.

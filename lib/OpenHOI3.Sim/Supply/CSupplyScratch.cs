@@ -8,7 +8,7 @@ namespace OpenHOI3.Sim.Supply;
 /// The arrays one making of the supply network works in and lets go of, kept by the game state from one making to the
 /// next (<see cref="CSupplyNetworks.Build"/>): a province each, five of them, and three of them over the size at which the
 /// runtime puts an array on the heap only a full collection sweeps. Made afresh some 280 times a game day in a long war,
-/// they were a large share of what started the full collections (<c>docs/performance.md</c>, section 17).
+/// they were a large share of what started the full collections (<c>docs/performance.md</c>, section 18).
 ///
 /// Nothing in it outlives a making: each array is cleared or written whole before it is read (<see cref="Take"/>), so a
 /// making with it gives what a making with new arrays would. A making that finds it in use - a screen's look beside the

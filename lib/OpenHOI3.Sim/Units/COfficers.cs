@@ -89,7 +89,7 @@ public static class COfficers
 	/// Counts every country's need again and works out its ratio, and its land brigades in service with them. The units
 	/// lent within a faction are found in one walk of every country's units for the whole pass (<see cref="CLentUnits"/>),
 	/// where each member walking every other member's grew with the square of the faction: 22 ms an hour on BlackICE's
-	/// 1960 save, its Allies some fifty strong (<c>docs/performance.md</c>, section 17). The sums are the same; only
+	/// 1960 save, its Allies some fifty strong (<c>docs/performance.md</c>, section 18). The sums are the same; only
 	/// the walk is shared.
 	/// </summary>
 	public static void Update(CGameState state)

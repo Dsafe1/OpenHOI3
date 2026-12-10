@@ -11,7 +11,7 @@ namespace OpenHOI3.Sim.Units;
 /// walking every other's.
 ///
 /// What it answers hangs on every country's units, each unit's lender and every country's faction; it is made for one pass,
-/// in which none of them changes, and kept nowhere. <c>docs/performance.md</c>, section 17.
+/// in which none of them changes, and kept nowhere. <c>docs/performance.md</c>, section 18.
 /// </summary>
 public sealed class CLentUnits
 {
