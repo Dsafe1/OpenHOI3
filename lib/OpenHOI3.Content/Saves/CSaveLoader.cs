@@ -96,8 +96,13 @@ public static class CSaveLoader
 		ClausewitzNode? reserveRebase = null;
 		bool automateTrade = false;
 
-		foreach (ClausewitzNode node in root.Children)
+		// Each entry is let go of once it is read, so the tree shrinks as the state grows (performance.md, section 10);
+		// what is read after the loop is kept by its own.
+		List<ClausewitzNode> entries = root.Children;
+		for (int index = 0; index < entries.Count; index++)
 		{
+			ClausewitzNode node = entries[index];
+			entries[index] = null!;
 			if (node.Key is null)
 			{
 				continue;
