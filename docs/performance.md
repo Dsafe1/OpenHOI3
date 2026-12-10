@@ -551,6 +551,67 @@ plain text. `ClausewitzStreamTests` reads its texts both ways, buffers from one 
 nodes in arrays would take that down, but every reader of the format (156 files) asks the node for its key, value and
 list. The record is written near the top of a save, so it is unpacked with nearly all of the tree alive beside it.
 
+## 11. The Wiki's memory while its window is shut
+
+Measured 2026-12-10 on BlackICE's 1960 save, 56 million rows of record. Headless, Release, .NET 8's workstation GC: a
+Wiki warmed step by step as the window warms it, then eight pages made - the main page, war 5, battle 222622, the USA,
+Germany, war 5's battles, campaign 222622 and Germany's order of battle - and each part let go in turn, what was alive
+measured after a full compacting collection.
+
+| what | held | made again in |
+| --- | --- | --- |
+| the battles worked out (warming's first step) | 204 MB | 1.1 to 1.5 s, 0.84 GB allocated |
+| the record book's commanders | 238 MB | 1.1 to 1.9 s, 0.44 GB |
+| its units | 92 MB | 0.4 s, 0.19 GB |
+| its countries | 83 MB | 0.5 to 0.8 s, 0.23 GB |
+| the divisions' roads | about 0 | 0.55 s |
+| the stories, ten steps | about 170 MB | 1.5 s, 0.8 GB |
+| the categories and the fallen | 3 MB | 0.06 s |
+| the search's index and its shared names | 108 MB | 0.62 s, 0.38 GB |
+| **the indexes, in all** | **880 to 920 MB** | **5.4 to 6.1 s, 3.0 GB** |
+| the eight pages kept | 84 to 92 MB | 0.1 to 1.8 s each, warm |
+| the past days' records | 14 MB | as a past page asks |
+| the revisions' days | 6 MB | as a past page asks |
+
+Before this, all of it was kept for as long as the game lasted. Now, as the window is shut, the pages but each tab's
+own and the past days' records are let go. The indexes are let go as soon as the record has grown - within the first
+hour the clock runs, when the next page would make them all again anyway - or after two minutes shut
+(`wiki.md`, section 5, *What the window holds while it is shut*). Letting them go with the pages still kept frees 970
+to 990 MB, so the pages hold none of it. Made again afterwards, the first page made cold - the main page - took 4.4 to
+5.5 s and 3.0 GB, as the first page after the clock ran always has.
+
+**The search's index allocated a string a character.** `CWiki.Fold` made each character of every name a string. It
+now lower-cases a name that is all ASCII and leaves it at that, and spells out the rest a character at a time. The
+search's step went from 786 ms to 623 and from 637 MB allocated to 376, and the whole warming from 3,214 MB to 2,951.
+
+In the client (the fast build, .NET 9, BlackICE's 1960 save, `--wikitry=` with `mem:full` and `shut:`), alive after a
+full collection, what the collector holds from the system, and the resident set, in the second of two runs:
+
+| the Wiki | alive | committed | resident |
+| --- | --- | --- | --- |
+| open, warmed, the main page | 4,376 MB | 6,997 MB | 8,913 MB |
+| and seven pages more | 4,554 MB | 6,138 MB | 7,904 MB |
+| shut 30 s: the pages let go but the tab's | 4,458 MB | 6,127 MB | 7,688 MB |
+| opened again: its page in 12 ms, nothing to warm | 4,454 MB | 6,127 MB | 7,687 MB |
+| shut 150 s: the indexes let go after 120 | 3,482 MB | 5,814 MB | 7,378 MB |
+| opened again: its page in 10 ms, warmed again in 4.4 s | 4,403 MB | 5,544 MB | 7,118 MB |
+
+So shut, the Wiki gives back about 1,070 MB of live memory: about 100 MB at once and the rest with the indexes. The
+first run gave the same live figures within 2 MB. Opened again, the tab's page is shown at once either way; after the
+indexes were let go, the warming's steps hold the game for 4.4 s in all, as after the clock ran. The resident set
+follows the collector, not what is alive: it was 11.3 GB in the first run with the window open, after the load's
+peak, and 9.2 GB with the indexes kept; with them let go, 7.0 GB after a full collection. In the second run, 8.9 GB
+open and 7.4 GB with them let go.
+
+**Not done: building the indexes beside the hours**, so that the first page after a load is warm. The indexes read the
+game as well as the record - wars, commanders, governments, units, notes - which a command changes at once with the
+clock stopped and the hours change as they run. The record's tables add rows, and their indexes, as the hours run. And
+an index made from the rows up to an hour is outgrown by the next, so the next page would make it again unless the
+pages said what they said an hour before. Run in a page's place, with the game held, it would hold a hidden window's
+interface for the five or six seconds of its steps. It would take a copy of what the indexes read of the game, taken
+between hours; the record's tables readable up to a count while rows are added; and indexes that grow with the record
+instead of being made again. The worklist's *Loose ends* has it.
+
 ## 11. The playthrough record's memory
 
 Measured 2026-12-10 on BlackICE's 1960 save, headless, Release, .NET 8's workstation GC, the save's text read as it
