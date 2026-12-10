@@ -65,6 +65,8 @@ internal static class CProfileTrial
 		state.AiInTurn = args.Contains("inturn");
 		var simulation = new CSimulation(state);
 		Console.WriteLine($"{(save is null ? "a new game" : "a saved game")} as {tag}, {state.Date}, loaded in {loading.ElapsedMilliseconds} ms");
+		// What the load let go of given back before anything is timed, as the client does (docs/performance.md, section 13).
+		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());
 
 		// warm=N: N days played before anything is measured, so that a start's first passes are left out.
 		if (args.FirstOrDefault(a => a.StartsWith("warm=", StringComparison.Ordinal)) is { } warmArgument

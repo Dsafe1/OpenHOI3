@@ -114,6 +114,9 @@ internal static class CHeadlessTrial
 				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup))
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
 				warnings.Add, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup)).State;
+		// What the making or the load let go of given back before the hours begin, as the client does (docs/performance.md,
+		// section 13).
+		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());
 		if (end <= state.Date)
 		{
 			Console.Error.WriteLine($"the run would end on {end}, not after its start on {state.Date}: give an end after it");
