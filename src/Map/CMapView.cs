@@ -1696,8 +1696,18 @@ public partial class CMapView : Node2D
 		UnitsChanged();
 	}
 
+	private static readonly int SelectionToldSection = Debug.CFrameSections.Register("selection told");
+	private static readonly int BoxSection = Debug.CFrameSections.Register("box selection");
+
 	/// <summary>The counters take up the selection and the session is told.</summary>
 	private void UnitsChanged(bool keepGroup = false)
+	{
+		var told = Debug.CFrameSections.Start();
+		TellUnitsChanged(keepGroup);
+		Debug.CFrameSections.Stop(SelectionToldSection, told);
+	}
+
+	private void TellUnitsChanged(bool keepGroup)
 	{
 		if (!keepGroup)
 		{
@@ -1767,7 +1777,8 @@ public partial class CMapView : Node2D
 		bool picture = !overInterface && hoveredUnit is null && _counters is not null
 			&& (_counters.Buildings.At(point) is not null || _counters.Markers.At(point) is not null
 				|| _counters.AirMap.AirBaseAt(point) > 0 || _counters.NavalMap.NavalBaseAt(point) > 0);
-		var scene = new CMapCursorScene(dragging, armed, _units.Units.ToList(), _selection.Count > 0,
+		// The selection itself, not a copy of it a frame: the choice only reads it.
+		var scene = new CMapCursorScene(dragging, armed, _units.Units, _selection.Count > 0,
 			_deployment is not null || _places is not null ? MayPlace : null, overInterface ? 0 : _hovered, overInterface,
 			hoveredUnit, picture);
 		if (CMapCursor.Choose(_state, player, scene) is { } cursor)
@@ -2083,9 +2094,11 @@ public partial class CMapView : Node2D
 		{
 			// The corners in the positions file's frame, where a unit's point is: y counts north, and a point stands
 			// half a pixel off the corner of its pixel.
+			var box = Debug.CFrameSections.Start();
 			CBoxSelection.Take(_state, player, _map.Positions, _map.BuildingPositions,
 				from.X - 0.5f, _map.Height - 0.5f - from.Y, to.X - 0.5f, _map.Height - 0.5f - to.Y, _map.Width, _units,
 				_map.LabelPositions);
+			Debug.CFrameSections.Stop(BoxSection, box);
 		}
 		UnitsChanged();
 	}
