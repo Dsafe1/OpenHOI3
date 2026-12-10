@@ -2348,6 +2348,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The hour on a great war's save** (2026-12-10; `performance.md`, section 16): with the unit AI's and the fleets'
+  repeated work kept, BlackICE's 1960 save plays 8.6 s a game day headless. What is left by the trace: the supply
+  network made whole as provinces change hands (a quarter of the hour, and the peace's 3.5 s midnight), what countries
+  know rebuilt whole each hour the map moves (a tenth, its radar step most of it), the officers' count by faction
+  member, and the hour's wait for the slowest country's unit-AI pass. Air interception's `MayStandIn` of every watched
+  province is a seventh of the movement and reads provinces that change hands inside the step - not kept.
 - **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 15): on BlackICE's 1960
   save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
   calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching

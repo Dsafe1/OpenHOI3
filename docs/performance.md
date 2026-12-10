@@ -868,3 +868,86 @@ BlackICE's 1960 save.
 **Not done**: the counters batched (above); the map modes' colours made beside the frame; the remaining 8 to 56 KB
 a frame (the map view's 7 KB, the top bar's and the battle plans' 2 KB each, a country screen's sliders and texts);
 and the frame log measures the main thread only - the engine's render thread, where it has one, is not in its work.
+
+## 16. Work kept in the hour's passes
+
+Measured 2026-12-10, headless, with `OpenHOI3.SaveCheck profile` built in Release (.NET 8), on BlackICE's 1960 save -
+7,999 divisions, 15 wars, a great war of about fifty countries a side - and the base game's 1942 save. The look at the
+client with the clock running, that day, found the hour on the 1960 save slow - 350 ms at the median in the client -
+and four exact prototypes that cut it. This is those four made proper code, every way each kept answer can go stale
+listed and checked, and the same pattern - a list made to ask "any?", work repeated per unit that is per country -
+looked for in the rest of the hour with a sampled trace (`dotnet-trace`'s thread time over two days of the 1960 save,
+read by the frames above each hot one).
+
+**What was done** (nothing a game plays changes):
+
+- **The lift of a country's transports, kept for its unit-AI pass** (`CUnitAiPassKept.Lift`; `agents.md`, section 12).
+  `CSealift.SumCapacity` walked every unit and brigade of the country and was asked for every agent's sealift, for
+  every unit the land block's split weighs for the sea and by the line's fill: two thirds of the unit AI's processor
+  time, growing with the square of the units. It is worked out at the pass's first ask and kept in an object the pass
+  makes as it begins and drops as it ends, read only for that country on that pass's thread. What moves it - a fleet
+  built, placed, sunk, scrapped or given away, a ship lost, a unit removed, a technology or modifier moving
+  `transport_capability` - is a command's, a battle's or a day's work, none a pass's, which may change nothing of the
+  game; a land unit boarding or landing moves nothing, the figure being what the ships carry.
+- **The war candidate, the front-worthy enemy and a unit's figures on a ground, kept the same way** - found by the
+  trace once the lift was gone. The land block's ratings (`CUnitRatings.Terrain`, under the line's fill) asked
+  `CFrontWorthy.IsWarCandidate` of every neighbour of every province weighed for every unit, each ask walking the
+  wars' sides, and read every brigade's terrain figures three times over: together a quarter of what was left of the
+  unit AI. Kept for each other country, and for each unit and terrain; moved only by a war declared or ended, a
+  diplomatic change, a prepared war, alignment, research or a brigade changed - none a pass's work.
+- **A country's naval bases, kept until the map moves** (`CNavalBaseLists`; `fleetsandair.md`, section 2.1). A fleet
+  with no base asked for them at the end of each of its hours, its faction's members' too, and each ask walked the
+  country's provinces. The prototype kept them until a province changed hands; at war that is between one fleet's
+  hour and the next, and each of fifty faction members' lists was then gathered by a walk of the map. Every country's
+  are now made in one walk of the provinces with a base built, which are gathered again only when a building's built
+  level is set: made again by a change of hands, a building set and a save's load, which sets the lists' order
+  afresh. Damage and repair move nothing; the list is of what is built.
+- **An exile's land handed over as one run** (`CExile.HandLand` in `CProvinceHands.Batch`; `war.md`, section 14), as a
+  puppet's land and an annexation's are: the supply network made once at the end where it was made after each
+  province. Nothing between the hand-overs reads it.
+- **Enemies asked of the wars with no list made** (`CCountryLists.AnyEnemy`, `HasEnemy`; `theatres.md`, section 12).
+  The theatres' war candidate made a set and a list of every enemy for each pair of countries it weighed - a third of
+  what the hours allocated on the 1960 save - and six other places made the list only to ask whether it was empty. The
+  answer is the list's: the other sides of the country's wars, each a country the game has by its tag as written
+  (`CGameState.CountryOfTag`).
+- **A building found by its role or name once a game** (`CBuildingRoles.Find`, kept in `CGameState.BuildingRoles`):
+  every naval base or air base asked for walked the buildings comparing names with case set aside - 3% of the unit AI
+  and a sixth of the fleets' base check. The buildings never change in a game.
+- Two copies made for nothing: a unit's battles copied each hour to leave the distant ones, though most units are in
+  none (`CCombats.LeaveDistant`), and every country's units copied each hour to check the fleets carrying anyone,
+  though most countries have none (`CTransport.CheckEveryOverload`).
+
+**How each is checked.** `CGameState.CheckKept` - the tool's `headless ... checkkept` - works every kept answer out
+again at every ask (the lift, the war candidate, the front-worthy enemy, a unit's ground, the naval bases) and throws
+where the two differ; the tests set each change that moves them beside a fresh walk, and a change made behind a kept
+answer's back beside the check that catches it (`SealiftKeptTests`, `FrontWorthyKeptTests`, `NavalBaseListsTests`,
+`EnemiesAskedTests`, `ExileHandLandTests`, `BuildingRolesTests`).
+
+| headless, `profile` from the save | before | after |
+| --- | --- | --- |
+| BlackICE 1960, three days: ms a game day | 12,473 | **8,614** (-31%) |
+| an ordinary hour, median / mean | 303 / 445 ms | 224 / 283 ms |
+| the unit AI (`CUnitAiPass`), ms an hour | 126.2 | **41.2** |
+| the movement (with the supply network made again as provinces fall), ms an hour | 92.3 | **67.5** |
+| the orders drained, ms an hour | 93.0 | 39.1 |
+| the exile's hour, 1960.1.3.0 | 5,180 ms | 1,258 ms |
+| the base game's 1942, three days, best of three runs each: ms a game day | 916 | 889 |
+| its unit AI / movement, ms an hour | 12.6 / 5.0 | 11.5 / 4.8 |
+
+The orders drained fell with the exile's event, whose hand-overs are an order of the hour. The base game's figures
+are within a run's noise: it has a fifth of the units and no great war, and moves the same 3% or so as the prototypes
+did.
+
+**Nothing of the game changed.** With the build after, every kept answer checked at every ask (`checkkept`): the
+midnight hashes of five days from the base game's 1942 save, five from BlackICE's 1952 save and two from BlackICE's
+1960 save the same as the build before, none thrown; the 1960 save's hash after three days of `profile` the same; a
+recording of the base game's five days made by the build before played back by the build after, every midnight the
+recording's. All tests pass.
+
+**What is left**, by the trace after these: the supply network made whole as provinces change hands (a quarter of the
+1960 hour, and nearly all of the peace's 3.5 s midnight - `COccupiedLand.Return` in the provinces' day), what
+countries know rebuilt whole each hour the map moves (`CProvinceIntel.Rebuild`, a tenth, its radar step most of it),
+the officers' count by faction member, and the hour's wait for the slowest country's unit-AI pass - the land block's
+line fill, now its own work. Air interception (`CAirIntercept.PickTarget`, a seventh of the movement) asks
+`MayStandIn` of every watched province of every interceptor, which reads provinces that change hands inside the step:
+not kept. The first three are other pieces of the day's work.

@@ -845,6 +845,17 @@ history: `git show 257ed568:CLAUDE.md`.
   the pointer over it 5.2 to 3.9, panning close in 5.5 to 3.1, the production screen 13.8 to 4.2, the diplomacy
   screen 15.5 to 4.4; allocated 340 to 1,000 KB a frame to 8 to 56. Every picture and the midnight hashes the same -
   `performance.md`, section 15
+- Work kept in the hour's passes, 2026-12-10 (`CUnitAiPassKept`, `CNavalBaseLists`, `CCountryLists.AnyEnemy` and
+  `HasEnemy`, `CGameState.BuildingRoles`, `CGameState.CheckKept`; `CExile.HandLand` in `CProvinceHands.Batch`): what a
+  country's unit-AI pass asks again and again of its own country and cannot change - the lift of its transports, whether
+  another is a war candidate or a front-worthy enemy, a unit's figures on a ground - worked out once for the pass and
+  dropped at its end; every country's naval bases made at once from the provinces with a base built, kept until a
+  province changes hands, a building is set or a save loads; an exile's land handed over as one run; enemies asked of
+  the wars with no list made; a building found by its role once a game. Every way each can go stale listed in its spec;
+  `headless ... checkkept` works each out again at every ask and throws where they part. BlackICE's 1960 save, headless:
+  12.5 s a game day to 8.6, the unit AI 126 ms an hour to 41, the movement 92 to 67, the exile's hour 5.2 s to 1.3. The
+  midnight hashes the same on the base game's 1942 save, BlackICE's 1952 and 1960 saves, a recording played back the
+  same - `performance.md`, section 16; `agents.md`, section 12; `fleetsandair.md`, section 2.1
 
 ## The diary
 
