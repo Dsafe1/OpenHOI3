@@ -52,6 +52,13 @@ section 107). This said the lender went on counting it everywhere, and from 2026
 counted it within a faction; so Japan stood at 1.400 where the original's is 1.188, and its tech minister, taking no
 leadership for officers above 1.39, asked for five more research slots.
 
+*Ours:* the hour's count finds every unit on loan in one walk of every country's units and hands each lender its own
+(`CLentUnits`, 2026-12-10), where each faction member walked every other member's units for its own - a cost that
+grew with the square of the faction, 22 ms an hour on BlackICE's 1960 save, whose Allies are some fifty strong
+(`docs/performance.md`, section 16). The units counted and the sums are the same; it is kept for the one pass and
+nowhere else, its inputs - the countries' units, each unit's lender and the factions - being still while it runs.
+`OrganisationTests` set the pass's figures beside each country's own walk.
+
 **Measured.** Taking each country's officers from the save over what its saved brigades
 call for gives the ratio every figure in section 7 is right with: 0.985 for Britain
 (11939.444 of 12110), 0.977 for Hungary, and the cap for Germany, whose history gives it
