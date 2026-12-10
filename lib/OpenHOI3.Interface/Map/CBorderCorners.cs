@@ -18,9 +18,18 @@ public static class CBorderCorners
 	public static void Refresh(CBorderCache cache, int width, int height, Func<int, int, int> province, Func<int, bool> land,
 		Func<int, int> controller)
 	{
+		Refresh(ActiveCorners(cache, width, height), width, height, province, land, controller);
+	}
+
+	/// <summary>
+	/// The passes over the corners <see cref="ActiveCorners"/> gave for the cache - which a caller that refreshes the same
+	/// cache again and again keeps, rather than list them each time (<c>docs/performance.md</c>, section 20).
+	/// </summary>
+	public static void Refresh(System.Collections.Generic.List<CBorderCorner> visited, int width, int height,
+		Func<int, int, int> province, Func<int, bool> land, Func<int, int> controller)
+	{
 		int At(int x, int y) => x >= 0 && y >= 0 && x < width && y < height ? province(x, y) : 0;
 		bool Valid(int id) => id > 0 && land(id);
-		var visited = new System.Collections.Generic.List<CBorderCorner>(Visited(cache, width, height));
 
 		// 1. The country byte: a bit for each neighbour held by another, where the map cache marks no cut that way.
 		foreach (CBorderCorner c in visited)
@@ -142,15 +151,18 @@ public static class CBorderCorners
 	}
 
 	/// <summary>The active corners a pass visits: all but the map's last column and row of them [exe].</summary>
-	private static System.Collections.Generic.IEnumerable<CBorderCorner> Visited(CBorderCache cache, int width, int height)
+	/// <summary>The corners the passes visit, in the cache's order: the active ones short of the map's last column and row.</summary>
+	public static System.Collections.Generic.List<CBorderCorner> ActiveCorners(CBorderCache cache, int width, int height)
 	{
+		var visited = new System.Collections.Generic.List<CBorderCorner>();
 		foreach (CBorderCorner corner in cache.Corners)
 		{
 			if (corner.Active && corner.X <= width - 2 && corner.Y <= height - 2)
 			{
-				yield return corner;
+				visited.Add(corner);
 			}
 		}
+		return visited;
 	}
 
 	private static void Clear(CBorderCorner corner, bool when, int bit)

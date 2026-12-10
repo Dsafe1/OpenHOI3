@@ -64,6 +64,9 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	private readonly CMapCulling _culling = new() { Enabled = !CSession.UserArguments().Contains("--nocull") };
 
+	/// <summary>The developer's <c>--stillwater</c>: the water's, the rivers' and the surf's clock held at nought.</summary>
+	private static readonly bool StillWater = CSession.UserArguments().Contains("--stillwater");
+
 	private readonly Dictionary<string, Texture2D?> _files = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Image _lookup0 = Image.CreateEmpty(LookupSize, LookupSize, false, Image.Format.Rgba8);
 	private readonly Image _lookup1 = Image.CreateEmpty(LookupSize, LookupSize, false, Image.Format.Rgba8);
@@ -797,8 +800,9 @@ public partial class CMapSurface : Node3D
 
 	private void ProcessFrame(double delta)
 	{
-		// water.fx's Time: a sawtooth from −100 to nought, a hundred seconds round [exe].
-		_clock = (_clock + delta) % 100.0;
+		// water.fx's Time: a sawtooth from −100 to nought, a hundred seconds round [exe] - held at nought with --stillwater,
+		// so that two runs' pictures can be set beside each other pixel for pixel.
+		_clock = StillWater ? 0 : (_clock + delta) % 100.0;
 		if (_camera is not null && --_prepareIn <= 0)
 		{
 			_prepareIn = PrepareGap;
@@ -2070,15 +2074,33 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
-		_borderLookup.SetData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8, BorderBytes(sameHolder, _corners));
+		// Written into the spare bytes and given to the texture only where they differ from what it holds; then the two
+		// change places. Ours, for the frame: nothing allocated, and no upload for a change of hands the borders do not show.
+		byte[] bytes = BorderBytes(sameHolder, _corners, _borderSpare);
+		if (_bordersMade && bytes.AsSpan().SequenceEqual(_borderShown))
+		{
+			return;
+		}
+		_bordersMade = true;
+		_borderSpare = _borderShown;
+		_borderShown = bytes;
+		_borderLookup.SetData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8, bytes);
 		_borderLookupTexture.Update(_borderLookup);
 	}
 
-	/// <summary>The border lookup's bytes for who holds what and the junctions' corners as they stand (<see cref="SetBorders"/>).</summary>
-	private byte[] BorderBytes(Func<int, int, bool> sameHolder, Content.Map.CBorderCache? corners)
+	/// <summary>The border lookup's bytes the texture holds, and the bytes the next are written into.</summary>
+	private byte[] _borderShown = new byte[BorderLookupSize * BorderLookupSize * 4];
+	private byte[] _borderSpare = new byte[BorderLookupSize * BorderLookupSize * 4];
+	private bool _bordersMade;
+
+	/// <summary>
+	/// The border lookup's bytes for who holds what and the junctions' corners as they stand (<see cref="SetBorders"/>),
+	/// written into <paramref name="bytes"/> from nought.
+	/// </summary>
+	private byte[] BorderBytes(Func<int, int, bool> sameHolder, Content.Map.CBorderCache? corners, byte[] bytes)
 	{
 		const int Texels = BorderLookupSize * BorderLookupSize;
-		var bytes = new byte[Texels * 4];
+		Array.Clear(bytes);
 		int last = Math.Min(_map.ProvinceCount, Texels / BorderTexels);
 		int written = 0;
 		for (int id = 1; id < last; id++)
@@ -2404,31 +2426,37 @@ public partial class CMapSurface : Node3D
 	/// The province colour lookups made again from the map mode's colours - the first colour and the second, a palette of
 	/// 256 a row - and with them the sea's rasters; in style 0 the first lookup is the province's state instead: red the fog
 	/// (<c>FINDINGS-mapdraw.md</c>, B.2).
+	///
+	/// Ours, for the frame's sake (<c>docs/performance.md</c>, section 20): every buffer is kept from one colouring to the
+	/// next, and a texture is given its bytes again only where they changed - the sea's rasters and the fog written again
+	/// only at the texels of the provinces whose colour or fog changed, which come out byte for byte as a whole writing.
 	/// </summary>
-	public void SetColours(Image palette, Image stripes, Func<int, float> knownWell)
+	/// <param name="palette">The first colours, RGBA8 with 256 texels a row as the lookups are: a province's four bytes at id × 4.</param>
+	/// <param name="stripes">The second colours, likewise. Both are copied: the caller may write into them again.</param>
+	public void SetColours(byte[] palette, byte[] stripes, Func<int, float> knownWell)
 	{
 		if (!IsInsideTree())
 		{
 			return;
 		}
-		// Both palettes are RGBA8 with 256 texels a row, as the lookups are, so a province's four bytes stand at id × 4 in each.
-		_colours = palette.GetData();
-		_seconds = stripes.GetData();
-		_knownWell = knownWell;
-		int count = Math.Min(_map.ProvinceCount, Math.Min(LookupSize * LookupSize, Math.Min(_colours.Length, _seconds.Length) / 4));
-		var first = new uint[_map.ProvinceCount];
-		var second = new uint[_map.ProvinceCount];
-		for (int id = 1; id < count; id++)
+		if (_colours.Length != palette.Length)
 		{
-			int at = id * 4;
-			// Word for word, alpha and all (B.2).
-			first[id] = (uint)_colours[at + 3] << 24 | (uint)_colours[at] << 16 | (uint)_colours[at + 1] << 8 | _colours[at + 2];
-			second[id] = (uint)_seconds[at + 3] << 24 | (uint)_seconds[at] << 16 | (uint)_seconds[at + 1] << 8 | _seconds[at + 2];
+			_colours = new byte[palette.Length];
 		}
+		if (_seconds.Length != stripes.Length)
+		{
+			_seconds = new byte[stripes.Length];
+		}
+		Buffer.BlockCopy(palette, 0, _colours, 0, palette.Length);
+		Buffer.BlockCopy(stripes, 0, _seconds, 0, stripes.Length);
+		_knownWell = knownWell;
 		WriteLookups();
-		BuildSeaRasters(first, second);
+		BuildSeaRasters();
 		BuildFog(knownWell);
 	}
+
+	/// <summary>The provinces the lookups are written for, from 1: as many as the palettes and the lookups both hold.</summary>
+	private int ColouredCount => Math.Min(_map.ProvinceCount, Math.Min(LookupSize * LookupSize, Math.Min(_colours.Length, _seconds.Length) / 4));
 
 	private byte[] _colours = Array.Empty<byte>();
 	private byte[] _seconds = Array.Empty<byte>();
@@ -2457,9 +2485,19 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	private void WriteLookups()
 	{
-		int count = Math.Min(_map.ProvinceCount, Math.Min(LookupSize * LookupSize, Math.Min(_colours.Length, _seconds.Length) / 4));
-		var bytes0 = new byte[LookupSize * LookupSize * 4];
-		var bytes1 = new byte[LookupSize * LookupSize * 4];
+		int count = ColouredCount;
+		// A count other than the last's - another palette - starts from bytes all nought, as each writing once did.
+		bool whole = count != _lookupCount;
+		if (whole)
+		{
+			_lookupCount = count;
+			Array.Clear(_lookupBytes0);
+			Array.Clear(_lookupBytes1);
+		}
+		byte[] bytes0 = _lookupBytes0;
+		byte[] bytes1 = _lookupBytes1;
+		bool changed0 = false;
+		bool changed1 = false;
 		static byte Lift(byte value) => value >= 230 ? (byte)255 : (byte)(value + 25);
 		for (int id = 1; id < count; id++)
 		{
@@ -2467,33 +2505,52 @@ public partial class CMapSurface : Node3D
 			bool selected = _selected(id);
 			if (_style == 0)
 			{
-				bytes0[at] = _knownWell(id) >= 1f ? (byte)255 : (byte)128;
-				bytes0[at + 1] = selected ? (byte)25 : (byte)0;
-				bytes1[at] = _seconds[at];
-				bytes1[at + 1] = selected ? (byte)25 : (byte)0;
-				bytes1[at + 2] = _seconds[at + 2];
-			}
-			else
-			{
-				for (int c = 0; c < 3; c++)
-				{
-					bytes0[at + c] = selected ? Lift(_colours[at + c]) : _colours[at + c];
-					bytes1[at + c] = selected ? Lift(_seconds[at + c]) : _seconds[at + c];
-				}
-				// The colour's alpha as written - the air window's "nothing" nought, the air and naval modes' a half - but full
-				// where selected.
-				bytes0[at + 3] = selected ? (byte)255 : _colours[at + 3];
-				bytes1[at + 3] = selected ? (byte)255 : _seconds[at + 3];
+				byte lit = selected ? (byte)25 : (byte)0;
+				changed0 |= Set(bytes0, at, _knownWell(id) >= 1f ? (byte)255 : (byte)128, lit, 0, 255);
+				changed1 |= Set(bytes1, at, _seconds[at], lit, _seconds[at + 2], 255);
 				continue;
 			}
-			bytes0[at + 3] = 255;
-			bytes1[at + 3] = 255;
+			// The colour's alpha as written - the air window's "nothing" nought, the air and naval modes' a half - but full
+			// where selected.
+			changed0 |= selected
+				? Set(bytes0, at, Lift(_colours[at]), Lift(_colours[at + 1]), Lift(_colours[at + 2]), 255)
+				: Set(bytes0, at, _colours[at], _colours[at + 1], _colours[at + 2], _colours[at + 3]);
+			changed1 |= selected
+				? Set(bytes1, at, Lift(_seconds[at]), Lift(_seconds[at + 1]), Lift(_seconds[at + 2]), 255)
+				: Set(bytes1, at, _seconds[at], _seconds[at + 1], _seconds[at + 2], _seconds[at + 3]);
 		}
-		_lookup0.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, bytes0);
-		_lookup1.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, bytes1);
-		_lookup0Texture.Update(_lookup0);
-		_lookup1Texture.Update(_lookup1);
+		if (changed0 || whole || !_lookupsMade)
+		{
+			_lookup0.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, bytes0);
+			_lookup0Texture.Update(_lookup0);
+		}
+		if (changed1 || whole || !_lookupsMade)
+		{
+			_lookup1.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, bytes1);
+			_lookup1Texture.Update(_lookup1);
+		}
+		_lookupsMade = true;
 	}
+
+	/// <summary>A texel's four bytes set, answering whether any was other than that.</summary>
+	private static bool Set(byte[] bytes, int at, byte r, byte g, byte b, byte a)
+	{
+		if (bytes[at] == r && bytes[at + 1] == g && bytes[at + 2] == b && bytes[at + 3] == a)
+		{
+			return false;
+		}
+		bytes[at] = r;
+		bytes[at + 1] = g;
+		bytes[at + 2] = b;
+		bytes[at + 3] = a;
+		return true;
+	}
+
+	/// <summary>The lookups' bytes as their images were last given them, written again in place.</summary>
+	private readonly byte[] _lookupBytes0 = new byte[LookupSize * LookupSize * 4];
+	private readonly byte[] _lookupBytes1 = new byte[LookupSize * LookupSize * 4];
+	private int _lookupCount = -1;
+	private bool _lookupsMade;
 
 
 	/// <summary>The province each texel of the sea's rasters is, read nearest; made once, the map never changing.</summary>
@@ -2507,23 +2564,106 @@ public partial class CMapSurface : Node3D
 
 	private const ushort Near = ushort.MaxValue;
 
-	/// <summary>The sea's two rasters: each texel the province under it, read nearest, grey off any province [exe].</summary>
-	private void BuildSeaRasters(uint[] first, uint[] second)
+	/// <summary>
+	/// The sea's two rasters: each texel the province under it, read nearest, grey off any province [exe]. Each province's
+	/// colour is the palette's word for word, alpha and all (B.2), nought past the provinces the lookups hold. Ours: a raster
+	/// is written again only at the texels of the provinces whose colour changed, and given to its texture only then.
+	/// </summary>
+	private void BuildSeaRasters()
 	{
-		_seaSamples ??= SeaSamples();
-		var bytes0 = new byte[RasterSize * RasterSize * 4];
-		var bytes1 = new byte[RasterSize * RasterSize * 4];
-		for (int at = 0; at < _seaSamples.Length; at++)
+		int provinces = _map.ProvinceCount;
+		if (_seaSamples is null)
 		{
-			int id = _seaSamples[at];
-			Put(bytes0, at, id > 0 && id < first.Length ? first[id] : OffProvince);
-			Put(bytes1, at, id > 0 && id < second.Length ? second[id] : OffProvince);
+			_seaSamples = SeaSamples();
+			_seaTexels = CProvinceTexels.Of(_seaSamples, 1, provinces);
 		}
-		_sea0.SetData(RasterSize, RasterSize, false, Image.Format.Rgba8, bytes0);
-		_sea1.SetData(RasterSize, RasterSize, false, Image.Format.Rgba8, bytes1);
-		_sea0Texture.Update(_sea0);
-		_sea1Texture.Update(_sea1);
+		if (_seaFirst.Length != provinces)
+		{
+			_seaFirst = new uint[provinces];
+			_seaSecond = new uint[provinces];
+			_seaMade = false;
+		}
+		int count = ColouredCount;
+		_changedFirst.Clear();
+		_changedSecond.Clear();
+		for (int id = 1; id < provinces; id++)
+		{
+			int at = id * 4;
+			uint first = id < count ? (uint)_colours[at + 3] << 24 | (uint)_colours[at] << 16 | (uint)_colours[at + 1] << 8 | _colours[at + 2] : 0;
+			uint second = id < count ? (uint)_seconds[at + 3] << 24 | (uint)_seconds[at] << 16 | (uint)_seconds[at + 1] << 8 | _seconds[at + 2] : 0;
+			if (first != _seaFirst[id])
+			{
+				_seaFirst[id] = first;
+				_changedFirst.Add(id);
+			}
+			if (second != _seaSecond[id])
+			{
+				_seaSecond[id] = second;
+				_changedSecond.Add(id);
+			}
+		}
+		if (WriteSeaRaster(_seaBytes0, _seaFirst, _changedFirst))
+		{
+			_sea0.SetData(RasterSize, RasterSize, false, Image.Format.Rgba8, _seaBytes0);
+			_sea0Texture.Update(_sea0);
+		}
+		if (WriteSeaRaster(_seaBytes1, _seaSecond, _changedSecond))
+		{
+			_sea1.SetData(RasterSize, RasterSize, false, Image.Format.Rgba8, _seaBytes1);
+			_sea1Texture.Update(_sea1);
+		}
+		_seaMade = true;
 	}
+
+	/// <summary>
+	/// One sea raster written for its provinces' colours: whole the first time, or where many changed; else only the
+	/// changed provinces' texels. Answers whether anything was written.
+	/// </summary>
+	private bool WriteSeaRaster(byte[] bytes, uint[] colours, List<int> changed)
+	{
+		ushort[] samples = _seaSamples!;
+		if (!_seaMade || changed.Count * WholeAbove > colours.Length)
+		{
+			for (int at = 0; at < samples.Length; at++)
+			{
+				int id = samples[at];
+				Put(bytes, at, id > 0 && id < colours.Length ? colours[id] : OffProvince);
+			}
+			return true;
+		}
+		CProvinceTexels texels = _seaTexels!;
+		foreach (int id in changed)
+		{
+			uint colour = colours[id];
+			foreach (int at in texels.Of(id))
+			{
+				Put(bytes, at, colour);
+			}
+		}
+		return changed.Count > 0;
+	}
+
+	/// <summary>Where more than one province in this many changed, a raster is written whole rather than province by province.</summary>
+	private const int WholeAbove = 4;
+
+	/// <summary>What the sea's rasters, the fog and their textures were last made from, and their bytes, kept.</summary>
+	private uint[] _seaFirst = Array.Empty<uint>();
+	private uint[] _seaSecond = Array.Empty<uint>();
+	private readonly List<int> _changedFirst = new();
+	private readonly List<int> _changedSecond = new();
+	private readonly byte[] _seaBytes0 = new byte[RasterSize * RasterSize * 4];
+	private readonly byte[] _seaBytes1 = new byte[RasterSize * RasterSize * 4];
+	private bool _seaMade;
+	private CProvinceTexels? _seaTexels;
+	private float[] _fogWorth = Array.Empty<float>();
+	private readonly List<int> _changedWorth = new();
+	private readonly byte[] _fogBytes = new byte[RasterSize * RasterSize];
+	private bool _fogMade;
+	private CProvinceTexels? _fogTexels;
+
+	/// <summary>Where each column and each row of the fog falls between the map's pixels, made with its samples.</summary>
+	private float[] _fogFx = Array.Empty<float>();
+	private float[] _fogFy = Array.Empty<float>();
 
 	private ushort[] SeaSamples()
 	{
@@ -2555,33 +2695,79 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	private void BuildFog(Func<int, float> knownWell)
 	{
-		_fogSamples ??= FogSamples();
-		var worth = new float[_map.ProvinceCount];
-		for (int id = 1; id < worth.Length; id++)
+		int provinces = _map.ProvinceCount;
+		if (_fogSamples is null)
 		{
-			worth[id] = knownWell(id) >= 1f ? 1f : 0.6f;
-		}
-		float Of(ushort sample) => sample == Near ? 1f : sample < worth.Length ? worth[sample] : 0f;
-		var bytes = new byte[RasterSize * RasterSize];
-		for (int y = 0; y < RasterSize; y++)
-		{
-			float yf = (float)y * _map.Height / RasterSize;
-			float fy = yf - MathF.Floor(yf);
-			for (int x = 0; x < RasterSize; x++)
+			_fogSamples = FogSamples();
+			_fogTexels = CProvinceTexels.Of(_fogSamples, 4, provinces);
+			_fogFx = new float[RasterSize];
+			_fogFy = new float[RasterSize];
+			for (int i = 0; i < RasterSize; i++)
 			{
-				float xf = (float)x * _map.Width / RasterSize;
-				float fx = xf - MathF.Floor(xf);
-				int at = (y * RasterSize + x) * 4;
-				float a = Of(_fogSamples[at]);
-				float b = Of(_fogSamples[at + 1]);
-				float c = Of(_fogSamples[at + 2]);
-				float d = Of(_fogSamples[at + 3]);
-				float value = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-				bytes[y * RasterSize + x] = (byte)(255f * value);
+				float xf = (float)i * _map.Width / RasterSize;
+				_fogFx[i] = xf - MathF.Floor(xf);
+				float yf = (float)i * _map.Height / RasterSize;
+				_fogFy[i] = yf - MathF.Floor(yf);
 			}
 		}
-		_fog.SetData(RasterSize, RasterSize, false, Image.Format.L8, bytes);
+		if (_fogWorth.Length != provinces)
+		{
+			_fogWorth = new float[provinces];
+			_fogMade = false;
+		}
+		// Nought for no province, as the worth of province 0 is never set.
+		_changedWorth.Clear();
+		for (int id = 1; id < provinces; id++)
+		{
+			float worth = knownWell(id) >= 1f ? 1f : 0.6f;
+			if (worth != _fogWorth[id])
+			{
+				_fogWorth[id] = worth;
+				_changedWorth.Add(id);
+			}
+		}
+		if (!_fogMade || _changedWorth.Count * WholeAbove > provinces)
+		{
+			for (int at = 0; at < RasterSize * RasterSize; at++)
+			{
+				_fogBytes[at] = FogTexel(at);
+			}
+		}
+		else if (_changedWorth.Count > 0)
+		{
+			CProvinceTexels texels = _fogTexels!;
+			foreach (int id in _changedWorth)
+			{
+				foreach (int at in texels.Of(id))
+				{
+					_fogBytes[at] = FogTexel(at);
+				}
+			}
+		}
+		else
+		{
+			return;
+		}
+		_fogMade = true;
+		_fog.SetData(RasterSize, RasterSize, false, Image.Format.L8, _fogBytes);
 		_fogTexture.Update(_fog);
+	}
+
+	/// <summary>One texel of the fog from its four samples and the worth of the provinces each is.</summary>
+	private byte FogTexel(int texel)
+	{
+		float[] worth = _fogWorth;
+		ushort[] samples = _fogSamples!;
+		float Of(ushort sample) => sample == Near ? 1f : sample < worth.Length ? worth[sample] : 0f;
+		float fx = _fogFx[texel % RasterSize];
+		float fy = _fogFy[texel / RasterSize];
+		int at = texel * 4;
+		float a = Of(samples[at]);
+		float b = Of(samples[at + 1]);
+		float c = Of(samples[at + 2]);
+		float d = Of(samples[at + 3]);
+		float value = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+		return (byte)(255f * value);
 	}
 
 	private ushort[] FogSamples()
