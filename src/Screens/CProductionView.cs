@@ -450,6 +450,14 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
+		// The routes and their lines are the game's alone: asked again only where a command has run since - an hour is one -
+		// or another country is shown (docs/performance.md, section 15).
+		if (_tradesExecuted == Simulation.Executed && ReferenceEquals(_tradesCountry, country))
+		{
+			return;
+		}
+		_tradesExecuted = Simulation.Executed;
+		_tradesCountry = country;
 		List<Sim.Trade.CTradeRoute> routes = CTradeListText.Routes(state, country.Tag);
 		// With the fix also when the routes are others though as many: one ended as another began.
 		if (_tradesOf != country.Tag || routes.Count != _trades.Count
@@ -485,6 +493,15 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
+		// Each theatre's headquarters is found by a walk of every unit of the country, by the list and by each row: the rows
+		// are counted and filled again only where a command has run since - an hour is one - or another country is shown
+		// (docs/performance.md, section 15).
+		if (_needsExecuted == Simulation.Executed && ReferenceEquals(_needsCountry, country))
+		{
+			return;
+		}
+		_needsExecuted = Simulation.Executed;
+		_needsCountry = country;
 		List<Sim.Theatres.CTheatre> theatres = country.Strategy.Theatres.Where(theatre => Sim.Theatres.CTheatres.Headquarters(state, theatre) is not null).ToList();
 		if (theatres.Count != _needRows.Count)
 		{
@@ -513,6 +530,35 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
+		// The rows are the game's alone: listed and filled again only where a command has run since - an hour is one - or
+		// another country is shown; each row's pictures asked of the engine are hundreds of calls a frame on a long game's
+		// convoys (docs/performance.md, section 15).
+		if (_convoysExecuted != Simulation.Executed || !ReferenceEquals(_convoysCountry, country))
+		{
+			_convoysExecuted = Simulation.Executed;
+			_convoysCountry = country;
+			ListConvoys(state, country);
+		}
+		_convoyDialogs.Update();
+	}
+
+	/// <summary>How many commands had run, and whose screen it was, when the convoys' rows and the AI's needs were last made.</summary>
+	private long _convoysExecuted = -1;
+	private CCountry? _convoysCountry;
+	private long _needsExecuted = -1;
+	private CCountry? _needsCountry;
+	private long _queueExecuted = -1;
+	private CCountry? _queueCountry;
+	private long _tradesExecuted = -1;
+	private CCountry? _tradesCountry;
+
+	/// <summary>The convoys' list made again only where its length has changed, and its rows filled.</summary>
+	private void ListConvoys(CGameState state, CCountry country)
+	{
+		if (_convoyList is null || _convoyDialogs is null)
+		{
+			return;
+		}
 		List<Sim.Convoys.CConvoy> convoys = CConvoyWindowText.Rows(state, country);
 		if (convoys.Count != _convoyRows.Count)
 		{
@@ -532,7 +578,6 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			row.Update();
 		}
-		_convoyDialogs.Update();
 	}
 
 	/// <summary>A line's cancel button: another confirmation each press, as in the original.</summary>
@@ -574,6 +619,14 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
+		// The lines are the game's alone: compared and filled again only where a command has run since - an hour is one - or
+		// another country is shown (docs/performance.md, section 15).
+		if (_queueExecuted == Simulation.Executed && ReferenceEquals(_queueCountry, country))
+		{
+			return;
+		}
+		_queueExecuted = Simulation.Executed;
+		_queueCountry = country;
 		if (!_queue.Select(line => line.Construction).SequenceEqual(country.Constructions))
 		{
 			// A line still in the queue keeps its row, and only a new line is made: what shows is what making them all

@@ -29,6 +29,7 @@ public sealed class CFactionBox
 	private readonly CGuiOverlappingBox? _members;
 	private readonly CGuiIcon? _bar;
 	private List<CCountry> _shown = new();
+	private long _refreshedAt = -1;
 
 	private CFactionBox(CGuiWindow window, CGuiContext context, CGameState state, CIdeologyGroup faction)
 	{
@@ -81,8 +82,20 @@ public sealed class CFactionBox
 	/// The bar - the faction's share in whole percent, cut - and the members, made again
 	/// where they are not the ones shown.
 	/// </summary>
-	public void Refresh()
+	/// <param name="executed">
+	/// How many commands have run (<c>CSimulation.Executed</c>), where the box is refreshed each frame: nothing is worked out
+	/// again where none has since the last time, the game being the same (docs/performance.md, section 15).
+	/// </param>
+	public void Refresh(long? executed = null)
 	{
+		if (executed is { } count)
+		{
+			if (count == _refreshedAt)
+			{
+				return;
+			}
+			_refreshedAt = count;
+		}
 		_bar?.SetProgress((int)(OpenHOI3.Sim.Wars.CFactionProgress.Share(_state, _faction.Faction) / 1000));
 		List<CCountry> members = CCountryLists.FactionMembers(_state, _faction.Faction);
 		if (_members is null || members.SequenceEqual(_shown))
