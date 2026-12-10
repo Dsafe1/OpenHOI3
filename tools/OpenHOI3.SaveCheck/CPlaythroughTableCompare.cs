@@ -150,7 +150,7 @@ internal static class CPlaythroughTableCompare
 		var columns = new List<int>();
 		foreach (ClausewitzNode year in node?.Children.Where(child => child.IsBlock) ?? Enumerable.Empty<ClausewitzNode>())
 		{
-			byte[]? bytes = year.Children.ElementAtOrDefault(2)?.Value is { } letters ? CSaveStatistics.Bytes(letters) : null;
+			byte[]? bytes = year.Children.ElementAtOrDefault(2) is { } letters ? CSaveStatistics.Bytes(letters) : null;
 			if (bytes is null || !CPlaythroughBlock.Unpack(bytes, table, record.Texts))
 			{
 				throw new InvalidDataException($"{name}: a year that does not read");

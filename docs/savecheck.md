@@ -1116,8 +1116,8 @@ DIFFERENT` on the base game's 1942 save and BlackICE's 1952 one was `decision` a
 are from before its `by` (5 December 2026), its years of two columns written of three, the rows the same - 48 and
 119,050. The 1942 save also had `capital_moved` (100 rows) and `pact` (530) told at the load's hour, both kept since
 after it was made, and `ships_kept`, `pacts_kept` and `reinforced` gained; the 1952 save `ships_kept`. BlackICE's 1960
-save had `decision` word for word, and six `war_side` leavings told at the load's hour - the landless countries
-entering the loaded game took off its wars, the original's rule. Every other table word for word: 52 of 55 (1942), 59
+save had `decision` word for word, and six `war_side` leavings told at the load's hour - Canada, Honduras and El
+Salvador, owning no land, each taken off wars 8 and 12 as the loaded game was entered, the original's rule. Every other table word for word: 52 of 55 (1942), 59
 of 60 (1952), 60 of 61 (1960). Each save written once by the `write` command and checked again: every table and key
 word for word (`mechanics/playthrough.md`, section 5).
 
