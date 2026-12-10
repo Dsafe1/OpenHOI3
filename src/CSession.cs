@@ -292,6 +292,8 @@ public partial class CSession : Node
 			drawn.CounterScale = Settings.CounterScale;
 			drawn.HierarchyShown = Settings.RenderHierarchy;
 			drawn.ShowUnitNames = UnitNamesShown(Settings);
+			// The selected units' ways are laid again only where a command has run since, or the selection changed.
+			drawn.Executed = () => _simulation.Executed;
 		}
 		CMapCache cache = _mapCache ??= CMapView.OpenCache(_directories, Map);
 		_quadTiles ??= CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
