@@ -220,6 +220,7 @@ public class OrganisationTests
 		Brigade(Infantry(), Unit(sweden)).Unit!.Lender = england.Tag;          // held outside any faction
 		Brigade(Infantry(), Unit(france), reserve: true).Unit!.Lender = england.Tag;
 		CGameState state = State(all);
+		state.CheckKept = true;                                       // each country's own walk set beside the pass's
 
 		COfficers.Update(state);
 

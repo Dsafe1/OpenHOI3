@@ -631,10 +631,21 @@ public static class CSupplyNetworks
 			if (most > _mostWithoutCapital)
 			{
 				group.Depot = mostAt;
+				// Where what is kept is checked (CGameState.CheckKept), every province scored after all.
+				if (_state.CheckKept && BestOfAll(group) != mostAt)
+				{
+					throw new InvalidOperationException($"a group's depot {mostAt} by its capitals, {BestOfAll(group)} scored whole");
+				}
 				return;
 			}
+			group.Depot = BestOfAll(group);
+		}
 
+		/// <summary>The province worth most of every province of the group's areas, the earlier of two alike; 0 for none above nought.</summary>
+		private int BestOfAll(CSupplyGroup group)
+		{
 			long best = 0;
+			int depot = 0;
 			foreach (CSupplyArea area in group.Areas)
 			{
 				if (area.Provinces.Count == 0)
@@ -648,10 +659,11 @@ public static class CSupplyNetworks
 					if (worth > best)
 					{
 						best = worth;
-						group.Depot = id;
+						depot = id;
 					}
 				}
 			}
+			return depot;
 		}
 
 		/// <summary>What a province of a group is worth as its depot (<c>supply.md</c>, section 4).</summary>
@@ -714,6 +726,10 @@ public static class CSupplyNetworks
 					if (found[area.Number] < 0)
 					{
 						found[area.Number] = Find(holder, province, new List<CSupplyArea>(), null);
+					}
+					else if (_state.CheckKept && Find(holder, province, new List<CSupplyArea>(), null) != found[area.Number])
+					{
+						throw new InvalidOperationException($"province {province.Id}: its depot by asking differs from its area's first");
 					}
 					_network.SetDepot(province.Id, found[area.Number]);
 				}
@@ -854,6 +870,10 @@ public static class CSupplyNetworks
 			{
 				_step[id] = step = CSupplyFigures.Step(province);
 				_stepVersion[id] = version;
+			}
+			else if (_state.CheckKept && CSupplyFigures.Step(province) != step)
+			{
+				throw new InvalidOperationException($"province {id}: step {step} kept, {CSupplyFigures.Step(province)} worked out again");
 			}
 			return step;
 		}

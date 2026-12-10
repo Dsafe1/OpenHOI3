@@ -11,7 +11,7 @@ namespace OpenHOI3.Tests.Sim;
 /// What one province made alone keeps for the next (<see cref="CProvinceMaking"/>): a province made with the kept making
 /// comes out as one made with its own, after every change the kept making is worked out from - and the kept making is
 /// let go after each of them, and kept after anything else. <c>docs/mechanics/modifiers.md</c>, section 3, and
-/// <c>docs/performance.md</c>, section 16.
+/// <c>docs/performance.md</c>, section 17.
 /// </summary>
 public class ProvinceMakingTests
 {
@@ -72,6 +72,32 @@ public class ProvinceMakingTests
 			});
 		CProvinceModifiers.Rebuild(state);
 		return (state, germany);
+	}
+
+	[Fact]
+	public void TheCheckOfWhatIsKeptFindsNothingAfterEveryChange()
+	{
+		// With the check on, every province made sets the kept answers beside ones worked out again and throws where they
+		// differ (CGameState.CheckKept): each kind of change in turn, each province made after it.
+		(CGameState state, CCountry germany) = World();
+		state.CheckKept = true;
+		var changes = new System.Action[]
+		{
+			() => state.Province(2).Blockaded = true,
+			() => state.Province(2).SetBuildingLevel(NavalBase, CFixedPoint.Zero),
+			() => state.Province(2).SetBuildingLevel(Infra, CFixedPoint.One),
+			() => state.Province(3).Controller = Fra,
+			() => germany.ActingCapital = 5,
+			() => state.Province(3).SetBuildingLevel(Industry, CFixedPoint.FromInt(3)),
+		};
+		foreach (System.Action change in changes)
+		{
+			change();
+			foreach (CProvince province in state.Provinces)
+			{
+				CProvinceModifiers.RebuildOne(state, province);
+			}
+		}
 	}
 
 	/// <summary>A province's modifier as made: its sources by name, then every value.</summary>

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Modifiers;
@@ -87,7 +89,7 @@ public static class COfficers
 	/// Counts every country's need again and works out its ratio, and its land brigades in service with them. The units
 	/// lent within a faction are found in one walk of every country's units for the whole pass (<see cref="CLentUnits"/>),
 	/// where each member walking every other member's grew with the square of the faction: 22 ms an hour on BlackICE's
-	/// 1960 save, its Allies some fifty strong (<c>docs/performance.md</c>, section 16). The sums are the same; only
+	/// 1960 save, its Allies some fifty strong (<c>docs/performance.md</c>, section 17). The sums are the same; only
 	/// the walk is shared.
 	/// </summary>
 	public static void Update(CGameState state)
@@ -97,6 +99,16 @@ public static class COfficers
 		foreach (CCountry country in state.Countries)
 		{
 			lent.Of(country, lentOut);
+			if (state.CheckKept)
+			{
+				// The country's own walk of the other members' units, set beside the shared one (CGameState.CheckKept).
+				List<CUnit> walked = LentOut(country, state);
+				if (!walked.SequenceEqual(lentOut))
+				{
+					throw new InvalidOperationException($"{country.Tag}'s units lent within its faction: {lentOut.Count} found "
+						+ $"in the pass's walk, {walked.Count} in its own");
+				}
+			}
 			country.OfficersNeeded = Needed(country, lentOut);
 			country.LandBrigadesInService = LandBrigadesInService(country, lentOut);
 			country.OfficerRatio = Ratio(state, country.Officers, country.OfficersNeeded);

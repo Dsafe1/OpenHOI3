@@ -125,10 +125,10 @@ public static class CProvinceModifiers
 		}
 
 		// 2. Overseas, and blockaded inside it.
-		if (!province.IsSea && !context.IsJoined(province) && IsOnAnotherContinent(state, province))
+		if (!province.IsSea && !Joined(context, province) && IsOnAnotherContinent(state, province))
 		{
 			Add(province, context.Overseas);
-			if (!IsPort(state, province) && !AreaHasOpenPort(state, province, context.OpenPorts))
+			if (!IsPort(state, province) && !OpenPort(context, province))
 			{
 				Add(province, context.Blockaded);
 			}
@@ -186,6 +186,33 @@ public static class CProvinceModifiers
 		{
 			Add(province, CCountryModifiers.Scaled(revoltRisk, new CFixedPoint(shown)));
 		}
+	}
+
+	/// <summary>
+	/// Whether the province is joined to its controller's capital, as the making has it - and, where what is kept is
+	/// checked (<see cref="CGameState.CheckKept"/>), worked out again by a making of its own and set beside it.
+	/// </summary>
+	private static bool Joined(CProvinceMaking context, CProvince province)
+	{
+		bool joined = context.IsJoined(province);
+		if (context.State.CheckKept && new CProvinceMaking(context.State, context.CountriesMade).IsJoined(province) != joined)
+		{
+			throw new InvalidOperationException($"province {province.Id}: joined to its controller's capital {joined} as kept, "
+				+ $"{!joined} worked out again");
+		}
+		return joined;
+	}
+
+	/// <summary>Whether the province's area has an open port, as the making has it - checked as <see cref="Joined"/> is.</summary>
+	private static bool OpenPort(CProvinceMaking context, CProvince province)
+	{
+		bool open = AreaHasOpenPort(context.State, province, context.OpenPorts);
+		if (context.State.CheckKept && AreaHasOpenPort(context.State, province, new Dictionary<int, bool>()) != open)
+		{
+			throw new InvalidOperationException($"province {province.Id}: an open port in its area {open} as kept, "
+				+ $"{!open} worked out again");
+		}
+		return open;
 	}
 
 	/// <summary>Adds a source to the province's modifier and keeps it as one.</summary>
