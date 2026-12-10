@@ -3324,7 +3324,9 @@ while hours run holds as it is: the reader is the game's one reader while it run
   700, the stories 50 where 0.8 to 1.2 s, a country's 180 where 460. On BlackICE's save of 1952 (32.4 million rows),
   the fast build, 5 December 2026: some 3.4 s in all, the commanders' record book again the longest step, about 0.76 s
   (section 4, *A unit's side in a battle is its owner's*); after it the main page in about 310 ms, a battle's 70 to
-  280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4).
+  280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4). Since 10 December
+  2026 the indexes grow with the record (below), so after the clock ran the steps are a few hundred milliseconds in all
+  on BlackICE's 1960 save, and the whole making is paid once a game, as the window is first opened.
 - **What the window holds while it is shut** (10 December 2026; until then it kept all of it for as long as the game
   lasted). Measured on BlackICE's 1960 save (56 million rows), warm, eight pages made: the record's indexes some 920 MB,
   made in 17 warming steps of 5.4 to 6.1 s in all and 3.0 GB allocated, the longest step - the battles, or the
@@ -3334,16 +3336,20 @@ while hours run holds as it is: the reader is the game's one reader while it run
   - **As the window is shut** (`CWikiWindow.LetGoAsShut`, seen on the first frame it is not shown, however it was shut):
     the pages kept are let go but each tab's own, which it shows again at once as it is opened - the links' previews
     and the pages gone back from; the past days' records (`CWiki.LetGoPast`); the search's list.
-  - **The indexes** (`CWiki.LetGo`: the record read, every index it keeps, the warming's place, the categories, the
-    search's index, its shared names and battles' bare names, the revisions' days) **are let go as soon as the record
-    has grown since they were made** (`CWiki.Outgrown`) - an hour's rows, so within the first hour the clock runs -
-    when the next page would read the record afresh and make them all again anyway, so letting them go costs nothing;
-    **and otherwise after two minutes shut** (`IndexesKeptMs`): a window shut to give an order with the clock stopped
-    and opened again shows its pages, its search and its links' cards warm, and one left shut gives the memory back.
-    Only while no hours run and no page or warming is being made. Opened again after, its tab's page is shown at once
-    and the record is warmed again step by step as after the clock ran. In the client, on that save: some 100 MB of
-    live memory given back as it is shut and 975 MB more with the indexes; opened again, the page in 10 to 12 ms and
-    the warming done 4.4 s later (`performance.md`, section 11).
+  - **The indexes are kept, shut or not, for as long as the game lasts** (since the indexes grew with the record, 10
+    December 2026, below): the next page grows them with the rows the hours added meanwhile. ~~**The indexes**
+    (`CWiki.LetGo`: the record read, every index it keeps, the warming's place, the categories, the search's index, its
+    shared names and battles' bare names, the revisions' days) **are let go as soon as the record has grown since they
+    were made** (`CWiki.Outgrown`) - an hour's rows, so within the first hour the clock runs - when the next page would
+    read the record afresh and make them all again anyway, so letting them go costs nothing; **and otherwise after two
+    minutes shut** (`IndexesKeptMs`): a window shut to give an order with the clock stopped and opened again shows its
+    pages, its search and its links' cards warm, and one left shut gives the memory back. Only while no hours run and no
+    page or warming is being made. Opened again after, its tab's page is shown at once and the record is warmed again
+    step by step as after the clock ran. In the client, on that save: some 100 MB of live memory given back as it is
+    shut and 975 MB more with the indexes; opened again, the page in 10 to 12 ms and the warming done 4.4 s later
+    (`performance.md`, section 11).~~ Withdrawn the same day: letting them go made the next page read them whole again,
+    five or six seconds, where growing them costs a fraction of a second (`performance.md`, section 17). `CWiki.LetGo`
+    is still there, for a test or a tool.
   - **On leaving the game** - the menu, another game loaded - all of it goes with the session, whose child the window
     is; nothing static holds the Wiki.
   - What a page says is the same: every page is made from the record as it stands, and a hatnote's names are made
@@ -3353,13 +3359,91 @@ while hours run holds as it is: the reader is the game's one reader while it run
     with every map frame painted, before the change and after it, and made again after the indexes were let go.
   - **Building them in the background** after a load, so that the first page is warm, is not done. The indexes read the
     game as well as the record - wars, commanders, governments, units, notes - which a command changes at once with the
-    clock stopped and the hours change as they run; the record's tables add rows and their indexes as the hours run; and
-    an index made from the rows up to an hour is outgrown by the next, read afresh by the next page, unless the pages
-    were to say what they said an hour before. Run in a page's place - the game held - it would hold a hidden window's
-    interface for the five or six seconds the steps take. It would take a copy of what the indexes read of the game,
-    taken between hours; the record's tables read up to a count while rows are added; and indexes that grow with the
-    record instead of being made again (the worklist's *Loose ends*).
+    clock stopped and the hours change as they run. Run in a page's place - the game held - it would hold a hidden
+    window's interface for the five or six seconds the steps take. Once made, they grow with the record (below), so the
+    cost is paid once a game, at the first opening of the window.
   - `--wikitry=` has `mem`, `mem:full` and `shut:30` to measure it in the client (*Trying it*, below).
+- **The indexes grown with the record** (10 December 2026; until then every one was made again from the whole record once
+  it had grown, every hour). A record read again after the record grew (`CWiki.Record`) takes over the indexes of the
+  one before and grows them (`CWikiRecord.GrowFrom`) where what they then hold is what they would hold made whole from the
+  record as it stands; every other index is made again as a page asks for it, as for any record read. The record before
+  gives them up and holds none after. Never as of a past day. `CWikiRecord.GrownIndexes` and `RemadeIndexes` say which
+  grew and which were made again, for the tools; a growth that throws half way lets the record go whole
+  (`CWiki.Record`).
+  - **Each index, by what it reads.**
+    - *Grown from the rows added alone* - a fold over a table's rows in their order, each row added in turn: the changes
+      of hands by province; the units' kinds, names and divisions, and the units that held a brigade or ship; the
+      brigades' and ships' names, read whole where a brigade made since was known before, by a making or a sinking; the
+      divisions' roads, read whole where a division made since was told made or moved before; the commanders the record
+      names (the record book's); how each unit left (the stories'); the landings and the capital ships sunk (the titles').
+    - *Partly: the settled part kept, the rest made again* -
+      - **the battles** (`GrowBattles`): every engagement begun before the first one still being fought as they were read
+        had ended, so it stays as read, in the battle it was placed in, with its camps. The engagements from that one on
+        are taken out - last first, so that the dictionaries keep their order - and placed again with those begun since,
+        each place's battles set back to how they stood before it (`CWikiBattleGrowth`): those ended since from their
+        rows, those still fought from the game. The countries the game gave an engagement still fought are let go and
+        given again; the rows of `battle_country` told since are added. The camps of every battle touched are worked out
+        again; whether a battle is over is kept once it is, its camps' countries and what it cost on land for those
+        untouched; the sides and camps of `battle_unit`'s rows of the engagements placed again worked out again. Read whole
+        instead where a row since would change an engagement that had ended - its end told again, a country of it told,
+        a change of hands at or before its start - a number told twice, or the provinces that are cities changed.
+      - **the titles** (`CWikiBattleTitles.Grown`): a place is named again where a battle of it was touched, one was not
+        over as they were named, or a change of hands, a landing or a capital ship sunk was told there since, or a ship
+        made since in a fleet that fought there at sea; every other place keeps its titles. Named whole where the
+        capitals, the provinces' cores or worth, or the hour capitals were first kept from have changed.
+      - **the strength lost by engagement**: the engagements the game's losses were added to summed again from their
+        rows, every row since added.
+      - **the record book** (`CWikiRecordBook.Grown`): a battle's bouts are kept where it was settled as the book was
+        made - over, and two days past its end, the ground taken in them its attackers' victory - and untouched since;
+        every other battle's bouts are made again as the whole book makes them, a battle at a time (its commanders as
+        `LeaderBattles` finds the battle among each one's), and each one's bouts put in order again. The commanders with a
+        bout are in the order of their ids, the units in that of their first rows, the countries in that of the battle
+        each is first met in - put in that order again where one moved. Made whole where a commander's service, which
+        says whose battles he fought, has changed, or a unit's kind.
+      - **the stories' facts** (`CWikiStoryFacts.Grown`): each unit's land battles read again for the units with a row
+        of a battle touched or added since; the victors kept for the battles the book kept.
+      - **the campaigns of a war settled**: one that ended a year and a landing's reach before, none of whose engagements
+        were touched, with no side or raid told since and the capitals and provinces as they were, keeps its campaigns,
+        bound to the record read now. Every other war's are made again as a page asks.
+      - **four of the story patterns and the unusual battles** keep what they found (`CWikiStoryGrowth`): the rebuilt
+        divisions each division's high point, low and recovery, found again for those with a month, a brigade's move or
+        a land battle told since; the returns and the unbeaten runs each division's finding, found again for those whose
+        land battles were read again, that fought in a battle the book made again, that were told made or gone since -
+        and, the returns, whose provinces taken may have changed; the clean sweeps each commander's, found again for those
+        whose bouts the book made again, a sweep's story kept as told where the battles it names kept their titles (the
+        titles say which they renamed); the unusual battles each battle's facts, told again for a battle not settled as
+        they were told, the counts of each fact and set of facts moved where they came out otherwise, and the battles
+        with a set no other has looked for among the holders of the sets held by 256 or fewer - sifted whole where a set's
+        holders were lost. Every other story found is told again from the record as it stands, so that a name in it - a
+        battle's title moves - is the name now.
+      - **the search's index** is made again, each name's folding taken from the index before where the name is the
+        same, a few places on at most; a set of pages made only for a name a second page has.
+    - *Whole: they read the game as it stands, or everything* - the game's open battles and their losses so far, the
+      engagements still fought with a commander named, each war's engagements, its losses, sides and belligerents, a
+      commander's battles and what he inflicted, the units in service, the other story patterns (the giant killers, the
+      ships afloat, the capitals, the sieges, the pockets and the campaigns' divisions),
+      the categories, the fallen, the year's leaders, rivals and pairs of the book, and the pages themselves. Each is
+      made again as a page asks; the warming makes those it makes.
+  - **Grown as the next page asks, not on the hours.** Grown on the worker in an hour's place, after every hour, it
+    would add what an hour's growing costs to every hour while the window is shut; grown as the next page or warming
+    step asks, it costs that once, for every hour since, and never while the Wiki is unused. Measured below.
+  - **What a page says is the same.** `WikiRecordGrowTests` grows a Wiki's indexes a step of rows at a time - an
+    engagement begun and still fought, ended, joined within its lull by another, a change of hands, a new place fought
+    twice, a month with nothing of battle - and sets every page and every index beside a Wiki that reads the record
+    whole; and a row that changes an engagement that had ended makes the battles read whole, the same again. The
+    scratch program `wikigrow` beside the savegame tool (`performance.md`, section 17) does the same on a save played on: the base
+    game's 1942 save, grown after 1, 5, 24, 72, 168, 336 and 720 hours, and BlackICE's 1960 save after 1, 23 and 696:
+    every page the same, and what every index holds - the battles with their titles, ends, victors, camps and costs, each
+    row's side and camp, the book's every bout, the roads, the provinces taken, the campaigns of every war, every story
+    and the unusual battles, the search's index and its shared names and five searches - the same.
+  - **Nothing of a record before is held.** A campaign bound to the record read now worked out its leaders, at first,
+    through a closure over the campaign it was bound from, which held the record before and so every one before it:
+    on the base game's save, 48 hours grown one at a time kept 48 records alive. Its battles are taken alone now; none
+    is kept, and what a grown Wiki holds is what one made afresh holds (`performance.md`, section 17).
+  - *Not the original's, and built so*: a ship made after a battle at sea in a fleet that fought it counts among the
+    fleet's ships as the battle began (`CWikiRecord.UnitOfBrigadeAt` takes the fleet it was made in for any hour before
+    it moved), so such a battle may lose its "Action" title as the fleet is built up. Grown or whole, the titles say
+    the same; the growth names the fleet's battles at sea again for it.
 - `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
