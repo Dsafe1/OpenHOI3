@@ -843,6 +843,17 @@ between countries that antagonise each other; the Lua without an error and nothi
 on BlackICE saves of 31 January 1938 and 14 June 1941, two hours, the same log telling each German province near by one
 reading of the threat and not the other: 36 and 43, beside Lithuania, Czechoslovakia, Switzerland, Sweden and Finland.
 
+**A `load_oob` file's waiting units numbered block by block** (2026-12-10, `mechanics/units.md`, "A file of units as a
+game runs"): `headless <install> 1939.4.1 load=<BlackICE's headless save of 1 January 1939> "mod=BlackICE GitHub"
+saves=FOLDER quarterly=q`, three months in about a minute, on the build before and after, each save then read for unit
+and brigade blocks written with the same `{ id type }` pair (a scratch script, not kept in the tree). Britain's and
+America's events load `AI_CAG_buildup_39.txt` in January, twenty "2nd CAG"s each: before, the 40 air groups and their
+40 wings stood under 4 numbers, twenty to a number - the save of 1 January 1939 had none; after, under 80, none shared.
+The 1952 save of the same game holds 14 air numbers of 19 or 20 groups each and their wings' and 4 deployments', 634
+blocks; the base game's 1942 save none, and none of the base game's files has a `unit_deployment`. Both load as they did:
+`playthrough` on the 1952 save gives the same on the builds before and after, down to one difference in writing the
+record again, in the `decision` table - which the base game's 1942 save shows too, and which is older than this.
+
 **`CConstruction:IsBuilding()` and `CCountry:GetCoreProvinces()`** (2026-12-06, `mechanics/lua.md`, section 4.8):
 BlackICE's `GER.lua` calls both inside its own `pcall`s and writes the failure to `lua_output.txt`, so the run's own count
 of Lua errors is 0 with or without them - **read that file, not the count**. It is written to the working folder, which

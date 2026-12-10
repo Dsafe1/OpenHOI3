@@ -535,6 +535,16 @@ openhoi_playthrough=
   word** (`CPlaythroughCheck`, section 8).
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
   known or a year not read is reported (`CSaveReport.Unread`) and left out.
+- **The record knows a unit by its number, and takes a number for one unit.** Until 10 December 2026 a `load_oob` file
+  that writes one `unit_deployment` block over and over gave every copy the same number (`units.md`, "A file of units
+  as a game runs") - BlackICE's `AI_CAG_buildup` files, twenty "2nd CAG"s a number - and each hour's look set every
+  copy beside the one look the record keeps of the number, which the last copy met had left: every copy led, placed
+  or standing otherwise than that one was told again, hour after hour, as given a leader, a superior and a province.
+  In BlackICE's game to 1960, 14 numbers of up to 20 units each gave 22.6 million rows, four in ten of the record's:
+  99.7% of `unit_leader`'s 19.9 million and 58% of `unit_parent`'s - and the Wiki's page at such a number showed one of
+  the copies. **A save written before then is loaded as it is**: its game keeps the shared numbers, and its record its
+  rows, since nothing tells which copy a row was of - so the copies go on being told so in that game. A new game, and
+  a file loaded after the fix into an old one, give each copy a number of its own.
 
 ## 6. What a page reads
 
