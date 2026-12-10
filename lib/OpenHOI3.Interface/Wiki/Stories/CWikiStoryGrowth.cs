@@ -22,4 +22,7 @@ public sealed class CWikiStoryGrowth
 
 	/// <summary>What the pattern keeps of this sifting, for a record read later to sift from: set by the pattern.</summary>
 	public object? Now { get; set; }
+
+	/// <summary>Whether the pattern grew what it kept rather than sifting whole: set by the pattern, for the tools' look.</summary>
+	public bool Grew { get; set; }
 }

@@ -35,6 +35,7 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		var kept = new CWikiSweepKept { Book = book.Token };
 		if (growth.Was is CWikiSweepKept was && ReferenceEquals(was.Book, book.GrownFrom) && book.ChangedLeaders is { } changed)
 		{
+			growth.Grew = true;
 			foreach ((int winner, var sweeps) in was.Found)
 			{
 				if (!changed.Contains(winner))
