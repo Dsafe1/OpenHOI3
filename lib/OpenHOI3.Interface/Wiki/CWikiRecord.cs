@@ -885,7 +885,8 @@ public sealed class CWikiRecord
 		var growth = new CWikiBattleGrowth
 		{
 			Hour = Now, Started = started.Count, Ended = ended.Count, Countries = countries.Count, Control = T("province_controller").Count,
-			Units = T("battle_unit").Count, Created = T("unit_created").Count, Cities = CitiesFigure(),
+			Units = T("battle_unit").Count, Created = T("unit_created").Count, Sides = T("war_side").Count, Raids = T("convoy_raid").Count,
+			Cities = CitiesFigure(),
 		};
 		var ends = new Dictionary<int, int>();
 		int endedBattle = C(ended, "battle");
@@ -1102,14 +1103,14 @@ public sealed class CWikiRecord
 
 	// ---- Campaigns -------------------------------------------------------------------------------------------------
 
-	private readonly Dictionary<int, List<CWikiCampaign>> _campaigns = new();
+	private Dictionary<int, List<CWikiCampaign>> _campaigns = new();
 
 	/// <summary>
 	/// Each war's listed campaigns by each of their battles, and by their ids, for <see cref="CampaignOf"/> and
 	/// <see cref="Campaign"/>; and the ids of its campaigns too small to list, on land and at sea, each with the last hour
 	/// it may take a battle, for <see cref="MayYetBeListed"/>.
 	/// </summary>
-	private readonly Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById, Dictionary<int, long> Smaller)> _campaignIndex = new();
+	private Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById, Dictionary<int, long> Smaller)> _campaignIndex = new();
 
 	/// <summary>
 	/// A war's campaigns on land of ten battles or a quarter of its land battles, in the order they opened: its land battles
@@ -1141,8 +1142,8 @@ public sealed class CWikiRecord
 	/// <summary>A war's listed campaigns on land, then at sea.</summary>
 	public IEnumerable<CWikiCampaign> AllCampaigns(int war) => Campaigns(war, out _).Concat(CampaignsAtSea(war, out _));
 
-	private readonly Dictionary<int, List<CWikiCampaign>> _campaignsAtSea = new();
-	private readonly Dictionary<int, int> _smallerCampaignsAtSea = new();
+	private Dictionary<int, List<CWikiCampaign>> _campaignsAtSea = new();
+	private Dictionary<int, int> _smallerCampaignsAtSea = new();
 
 	private int[]? _landPieces;
 
@@ -1155,6 +1156,10 @@ public sealed class CWikiRecord
 		if (_campaigns.ContainsKey(war))
 		{
 			return;
+		}
+		if (_campaigns.Count == 0)
+		{
+			(_campaignsCapitals, _campaignsProvinces) = (CapitalsFigure(), CWikiBattleTitles.ProvincesFigure(this));
 		}
 		var engagements = EngagementsOfWar(war).Select(Eng).ToList();
 		var land = engagements.Where(e => e.Kind == ECombatKind.Land).ToList();
@@ -3283,7 +3288,7 @@ public sealed class CWikiRecord
 	public Random? Rotation { get; set; }
 
 	/// <summary>How many sideshows <see cref="Campaigns"/> left out of each war it has made the campaigns of.</summary>
-	private readonly Dictionary<int, int> _smallerCampaigns = new();
+	private Dictionary<int, int> _smallerCampaigns = new();
 
 	private int[]? _movedToStart, _movedToRows;
 	private int _movedToCount;
@@ -3353,10 +3358,95 @@ public sealed class CWikiRecord
 		GrowDivisionKm(was);
 		GrowBattles(was);
 		GrowStrengthLost(was, kindsChanged);
+		GrowCampaigns(was);
 		GrowBook(was, kindsChanged);
 		GrowStories(was, kindsChanged);
-		(_battlesTouched, _placedAgain) = (null, null);
+		(_battlesTouched, _placedAgain, _warsTouched, _battlesBefore) = (null, null, null, null);
 	}
+
+	/// <summary>The wars of the engagements <see cref="GrowBattles"/> touched, as read before and now, while a record is grown.</summary>
+	private HashSet<int>? _warsTouched;
+
+	/// <summary>What the battles grown were read from before (<see cref="GrowBattles"/>), while a record is grown.</summary>
+	private CWikiBattleGrowth? _battlesBefore;
+
+	/// <summary>
+	/// The campaigns of each war settled taken over, each bound to this record: a war that ended a year and the reach of a
+	/// landing before the battles were read, none of whose engagements were touched since, with no row of its sides or its
+	/// convoys' raids told since, the capitals and the provinces' cores and worth as they were - what its campaigns'
+	/// grouping and names read. Every other war's campaigns are made again as a page asks for them.
+	/// </summary>
+	private void GrowCampaigns(CWikiRecord was)
+	{
+		var campaigns = was._campaigns;
+		var atSea = was._campaignsAtSea;
+		var index = was._campaignIndex;
+		(var smaller, var smallerAtSea) = (was._smallerCampaigns, was._smallerCampaignsAtSea);
+		(long capitals, long provinces) = (was._campaignsCapitals, was._campaignsProvinces);
+		was.ForgetCampaigns();
+		if (_warsTouched is not { } touched || _battlesBefore is not { } before || campaigns.Count == 0 || capitals != CapitalsFigure()
+			|| provinces != CWikiBattleTitles.ProvincesFigure(this))
+		{
+			return;
+		}
+		long hour = before.Hour;
+		CPlaythroughTable sides = T("war_side"), raids = T("convoy_raid");
+		var told = new HashSet<int>();
+		for (int row = before.Sides; row < sides.Count; row++)
+		{
+			told.Add(sides[row, C(sides, "war")]);
+		}
+		for (int row = before.Raids; row < raids.Count; row++)
+		{
+			told.Add(raids[row, C(raids, "war")]);
+		}
+		int kept = 0;
+		foreach (int war in campaigns.Keys)
+		{
+			long end = WarEndHour(war);
+			if (end < 0 || end + CWikiCampaignGrouping.YearHours + CWikiSeaCampaignGrouping.LandingBeforeHours >= hour || touched.Contains(war) || told.Contains(war))
+			{
+				continue;
+			}
+			var bound = new Dictionary<CWikiCampaign, CWikiCampaign>();
+			CWikiCampaign Bind(CWikiCampaign c) => bound.TryGetValue(c, out var b) ? b : bound[c] = new CWikiCampaign
+			{
+				Id = c.Id, War = c.War, Leaders = () => SideLeaders(war, c.Battles), Engagements = c.Engagements, Name = c.Name, Display = c.Display,
+				Land = c.Land, Continent = c.Continent, Invaded = c.Invaded, Surrendered = c.Surrendered, Battles = c.Battles, AtSea = c.AtSea,
+				SeaBattles = c.SeaBattles, Raids = c.Raids, Sea = c.Sea,
+			};
+			_campaigns[war] = campaigns[war].Select(Bind).ToList();
+			_campaignsAtSea[war] = atSea[war].Select(Bind).ToList();
+			var (byBattle, byId, unlisted) = index[war];
+			_campaignIndex[war] = (byBattle.ToDictionary(p => p.Key, p => Bind(p.Value)), byId.ToDictionary(p => p.Key, p => Bind(p.Value)), unlisted);
+			_smallerCampaigns[war] = smaller[war];
+			_smallerCampaignsAtSea[war] = smallerAtSea[war];
+			kept++;
+		}
+		(_campaignsCapitals, _campaignsProvinces) = (capitals, provinces);
+		GrownIndexes.Add($"campaigns ({kept} of {campaigns.Count} wars kept)");
+	}
+
+	/// <summary>A figure of every country's capital as it stands, which a campaign's name reads (<see cref="CWikiCampaignName"/>).</summary>
+	private long CapitalsFigure()
+	{
+		long figure = State.Countries.Count;
+		foreach (var country in State.Countries)
+		{
+			figure = figure * 31 + country.Capital;
+		}
+		return figure;
+	}
+
+	/// <summary>The campaigns let go, each war's made again as a page asks.</summary>
+	private void ForgetCampaigns()
+	{
+		(_campaigns, _campaignsAtSea, _campaignIndex) = (new(), new(), new());
+		(_smallerCampaigns, _smallerCampaignsAtSea) = (new(), new());
+	}
+
+	/// <summary>The capitals and the provinces' cores and worth as the first campaigns were made (<see cref="GrowCampaigns"/>).</summary>
+	private long _campaignsCapitals, _campaignsProvinces;
 
 	/// <summary>The engagements <see cref="GrowBattles"/> placed again, while a record is grown.</summary>
 	private HashSet<int>? _placedAgain;
@@ -3540,6 +3630,7 @@ public sealed class CWikiRecord
 		else
 		{
 			GrownIndexes.Add("battles");
+			_battlesBefore = g;
 		}
 	}
 
@@ -3586,14 +3677,17 @@ public sealed class CWikiRecord
 			}
 		}
 
-		// The battles touched: those of the engagements placed again, and of those a unit's row has been added to since.
+		// The battles touched: those of the engagements placed again, and of those a unit's row has been added to since; and
+		// the wars of their engagements, as read before and now.
 		var touched = new HashSet<int>();
+		var wars = new HashSet<int>();
 		for (int row = g.Started - 1; row >= g.OpenFrom; row--)
 		{
 			// Taken out last first, so that the dictionaries hold the rest in the order they were added.
 			int n = started[row, c.Battle];
 			int battle = _battleOf[n];
 			touched.Add(battle);
+			wars.Add(engagements[n].War);
 			engagements.Remove(n);
 			_battleOf.Remove(n);
 			List<int> list = _battles[battle];
@@ -3628,7 +3722,7 @@ public sealed class CWikiRecord
 		var growth = new CWikiBattleGrowth
 		{
 			Hour = Now, Started = started.Count, Ended = ended.Count, Countries = countries.Count, Control = control.Count,
-			Units = units.Count, Created = T("unit_created").Count, Cities = g.Cities, SettledUntil = g.SettledUntil, BattlesOfPlace = g.BattlesOfPlace,
+			Units = units.Count, Created = T("unit_created").Count, Sides = T("war_side").Count, Raids = T("convoy_raid").Count, Cities = g.Cities, SettledUntil = g.SettledUntil, BattlesOfPlace = g.BattlesOfPlace,
 		};
 		var open = Record.OpenBattles(State).ToDictionary(b => b.Battle);
 		foreach (var battle in open.Values)
@@ -3717,6 +3811,17 @@ public sealed class CWikiRecord
 		GrowRowSides(units, tail, g);
 		touched.UnionWith(unitsTouched);
 		(_battlesTouched, _placedAgain) = (touched, tail);
+		foreach (int battle in touched)
+		{
+			if (_battles.TryGetValue(battle, out List<int>? list))
+			{
+				foreach (int n in list)
+				{
+					wars.Add(engagements[n].War);
+				}
+			}
+		}
+		_warsTouched = wars;
 
 		_titles = wasTitles?.Grown(this, growth.BattlesOfPlace.Values, touched, g.Control);
 		(_titles is not null ? GrownIndexes : RemadeIndexes).Add("titles");

@@ -20,6 +20,9 @@ internal sealed class CWikiBattleGrowth
 	/// <summary>The rows of <c>unit_created</c> there were: a unit told made after with rows of battle before has another kind.</summary>
 	public int Created;
 
+	/// <summary>The rows of <c>war_side</c> and <c>convoy_raid</c> there were: a war told of since has its campaigns made again.</summary>
+	public int Sides, Raids;
+
 	/// <summary>The hour they were read at: an engagement still being fought ended then, as far as they told.</summary>
 	public long Hour;
 
