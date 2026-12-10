@@ -32,6 +32,23 @@ public sealed class CWikiStories
 
 	private CWikiStoryFacts Facts => _facts ??= new CWikiStoryFacts(_r);
 
+	/// <summary>
+	/// The stories of a record read later: the facts the patterns share grown (<see cref="CWikiStoryFacts.Grown"/>), every
+	/// pattern sifted again from them as it is asked for - and the mods' stories gathered again.
+	/// </summary>
+	internal CWikiStories Grown(CWikiRecord r, IReadOnlySet<int> touched, IReadOnlySet<int> placedAgain, System.Func<int, bool>? kept)
+	{
+		CWikiStoryFacts? facts = _facts?.Grown(r, touched, placedAgain, kept);
+		return new CWikiStories(r) { _facts = facts, _was = facts?.Redone is not null ? _kept : null, _touched = touched, _redone = facts?.Redone };
+	}
+
+	/// <summary>What each pattern kept of its sifting (<see cref="CWikiStoryGrowth.Now"/>), and of the sifting before this one's.</summary>
+	private readonly Dictionary<CWikiStoryPattern, object?> _kept = new();
+	private Dictionary<CWikiStoryPattern, object?>? _was;
+
+	/// <summary>The battles touched and the units whose land battles were read again since the sifting before (<see cref="CWikiStoryGrowth"/>).</summary>
+	private IReadOnlySet<int>? _touched, _redone;
+
 	/// <summary>Each of the engine's patterns with its stories, sifted on first asking.</summary>
 	public IReadOnlyDictionary<CWikiStoryPattern, List<CWikiStory>> Found
 	{
@@ -100,7 +117,12 @@ public sealed class CWikiStories
 	{
 		if (!_sifted.TryGetValue(pattern, out var stories))
 		{
-			_sifted[pattern] = stories = pattern.Find(_r, Facts);
+			var growth = new CWikiStoryGrowth { Was = _was?.GetValueOrDefault(pattern), Touched = _touched, Redone = _redone };
+			_sifted[pattern] = stories = pattern.Find(_r, Facts, growth);
+			if (!_r.Past)
+			{
+				_kept[pattern] = growth.Now;
+			}
 		}
 		return stories;
 	}

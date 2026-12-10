@@ -26,53 +26,105 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 
 	public override bool OnSubjectPages => false;
 
-	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts) => Find(r, facts, new CWikiStoryGrowth());
+
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiStoryGrowth growth)
 	{
-		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
-		var found = new List<CWikiStory>();
-		foreach (int winner in book.Leaders().OrderBy(l => l))
+		// Each winner's sweeps: those of the commanders whose bouts the book made again found again, the rest as they were.
+		var kept = new CWikiSweepKept { Book = book.Token };
+		if (growth.Was is CWikiSweepKept was && ReferenceEquals(was.Book, book.GrownFrom) && book.ChangedLeaders is { } changed)
 		{
-			// One who won fewer battles than a sweep's meetings has none: his opponents are not counted.
-			if (book.LeaderBouts(winner).Count(b => b.Result > 0) < LeastMeetings)
+			foreach ((int winner, var sweeps) in was.Found)
 			{
-				continue;
-			}
-			string id = winner.ToString(CultureInfo.InvariantCulture);
-			foreach (CWikiRival o in CWikiRivals.Opponents(book, 'L', id).Where(o => o.Met >= LeastMeetings && o.Won == o.Met))
-			{
-				int loser = int.Parse(o.Id, CultureInfo.InvariantCulture);
-				var battles = book.LeaderBouts(winner).Where(b => book.LeadersIn(b.Battle).TryGetValue(loser, out int camp) && camp != b.Camp)
-					.OrderBy(b => b.Start).ToList();
-				if (battles.Count == 0)
+				if (!changed.Contains(winner))
 				{
-					continue;
+					kept.Found[winner] = sweeps;
 				}
-				var story = new CWikiStory(this, $"{winner}-{loser}", w.Text("WIKI_STORY_SWEEP_TITLE", "$A$ against $B$", ("A", r.Leader(winner)), ("B", r.Leader(loser))))
+			}
+			foreach (int winner in changed)
+			{
+				if (Sweeps(book, winner) is { Count: > 0 } sweeps)
 				{
-					Hour = battles[^1].End,
-				};
-				story.Hook.AddRange(w.Runs("WIKI_STORY_SWEEP_HOOK", "$A$ beat $B$ $TOLD$", ("A", Leader(r, winner)), ("B", Leader(r, loser)),
-					("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SWEEP_TOLD", "in all $N$ of their meetings in battle", ("N", w.Count(o.Met)))))));
-				int from = CWikiRecord.DateOf(battles[0].Start).Year, to = CWikiRecord.DateOf(battles[^1].End).Year;
-				story.Telling.Add(w.Runs(from == to ? "WIKI_STORY_SWEEP_1_YEAR" : "WIKI_STORY_SWEEP_1",
-					from == to ? "$A$ and $B$ met in $N$ battles in $FROM$, and $A2$'s side won every one: the first was the $FIRST$, the last the $LAST$."
-						: "$A$ and $B$ met in $N$ battles between $FROM$ and $TO$, and $A2$'s side won every one: the first was the $FIRST$, the last the $LAST$.",
-					("A", Leader(r, winner)), ("B", Leader(r, loser)), ("N", Plain(w.Count(o.Met))), ("FROM", Plain(from.ToString(CultureInfo.InvariantCulture))),
-					("TO", Plain(to.ToString(CultureInfo.InvariantCulture))), ("A2", Plain(r.Leader(winner))), ("FIRST", Battle(r, battles[0].Battle)),
-					("LAST", Battle(r, battles[^1].Battle))));
-				var section = new CWikiSection(w.Text("WIKI_STORY_SWEEP_MEETINGS", "Their battles"));
-				section.Text(new List<CWikiRun> { new(w.Text("WIKI_VERSUS_TITLE", "Battles between $A$ and $B$", ("A", r.Leader(winner)), ("B", r.Leader(loser))),
-					CWikiVersusPage.Address('L', id, o.Id)) });
-				story.Sections.Add(section);
-				story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_WINNER", "Won every time"), Value = Leader(r, winner) });
-				story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_OPPONENT", "Opponent"), Value = Leader(r, loser) });
-				story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_MEETINGS", "Meetings"), Value = Plain(CWikiWords.Figure(o.Met)) });
-				story.Subjects.Add(new CWikiAddress(EWikiKind.Leader, id));
-				story.Subjects.Add(new CWikiAddress(EWikiKind.Leader, o.Id));
-				found.Add(story);
+					kept.Found[winner] = sweeps;
+				}
+			}
+		}
+		else
+		{
+			foreach (int winner in book.Leaders().OrderBy(l => l))
+			{
+				if (Sweeps(book, winner) is { Count: > 0 } sweeps)
+				{
+					kept.Found[winner] = sweeps;
+				}
+			}
+		}
+		growth.Now = r.Past ? null : kept;
+		var found = new List<CWikiStory>();
+		foreach ((int winner, var sweeps) in kept.Found)
+		{
+			foreach ((string loser, int met) in sweeps)
+			{
+				if (Tell(r, book, winner, loser, met) is { } story)
+				{
+					found.Add(story);
+				}
 			}
 		}
 		return found.OrderBy(s => s.Hour).ToList();
+	}
+
+	/// <summary>A commander's opponents he beat every time they met, four times or more, in the order of his rivals.</summary>
+	private static List<(string Loser, int Met)> Sweeps(CWikiRecordBook book, int winner)
+	{
+		var sweeps = new List<(string, int)>();
+		// One who won fewer battles than a sweep's meetings has none: his opponents are not counted.
+		if (book.LeaderBouts(winner).Count(b => b.Result > 0) < LeastMeetings)
+		{
+			return sweeps;
+		}
+		string id = winner.ToString(CultureInfo.InvariantCulture);
+		foreach (CWikiRival o in CWikiRivals.Opponents(book, 'L', id).Where(o => o.Met >= LeastMeetings && o.Won == o.Met))
+		{
+			sweeps.Add((o.Id, o.Met));
+		}
+		return sweeps;
+	}
+
+	private CWikiStory? Tell(CWikiRecord r, CWikiRecordBook book, int winner, string lost, int met)
+	{
+		CWikiWords w = r.Words;
+		string id = winner.ToString(CultureInfo.InvariantCulture);
+		int loser = int.Parse(lost, CultureInfo.InvariantCulture);
+		var battles = book.LeaderBouts(winner).Where(b => book.LeadersIn(b.Battle).TryGetValue(loser, out int camp) && camp != b.Camp)
+			.OrderBy(b => b.Start).ToList();
+		if (battles.Count == 0)
+		{
+			return null;
+		}
+		var story = new CWikiStory(this, $"{winner}-{loser}", w.Text("WIKI_STORY_SWEEP_TITLE", "$A$ against $B$", ("A", r.Leader(winner)), ("B", r.Leader(loser))))
+		{
+			Hour = battles[^1].End,
+		};
+		story.Hook.AddRange(w.Runs("WIKI_STORY_SWEEP_HOOK", "$A$ beat $B$ $TOLD$", ("A", Leader(r, winner)), ("B", Leader(r, loser)),
+			("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SWEEP_TOLD", "in all $N$ of their meetings in battle", ("N", w.Count(met)))))));
+		int from = CWikiRecord.DateOf(battles[0].Start).Year, to = CWikiRecord.DateOf(battles[^1].End).Year;
+		story.Telling.Add(w.Runs(from == to ? "WIKI_STORY_SWEEP_1_YEAR" : "WIKI_STORY_SWEEP_1",
+			from == to ? "$A$ and $B$ met in $N$ battles in $FROM$, and $A2$'s side won every one: the first was the $FIRST$, the last the $LAST$."
+				: "$A$ and $B$ met in $N$ battles between $FROM$ and $TO$, and $A2$'s side won every one: the first was the $FIRST$, the last the $LAST$.",
+			("A", Leader(r, winner)), ("B", Leader(r, loser)), ("N", Plain(w.Count(met))), ("FROM", Plain(from.ToString(CultureInfo.InvariantCulture))),
+			("TO", Plain(to.ToString(CultureInfo.InvariantCulture))), ("A2", Plain(r.Leader(winner))), ("FIRST", Battle(r, battles[0].Battle)),
+			("LAST", Battle(r, battles[^1].Battle))));
+		var section = new CWikiSection(w.Text("WIKI_STORY_SWEEP_MEETINGS", "Their battles"));
+		section.Text(new List<CWikiRun> { new(w.Text("WIKI_VERSUS_TITLE", "Battles between $A$ and $B$", ("A", r.Leader(winner)), ("B", r.Leader(loser))),
+			CWikiVersusPage.Address('L', id, lost)) });
+		story.Sections.Add(section);
+		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_WINNER", "Won every time"), Value = Leader(r, winner) });
+		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_OPPONENT", "Opponent"), Value = Leader(r, loser) });
+		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_MEETINGS", "Meetings"), Value = Plain(CWikiWords.Figure(met)) });
+		story.Subjects.Add(new CWikiAddress(EWikiKind.Leader, id));
+		story.Subjects.Add(new CWikiAddress(EWikiKind.Leader, lost));
+		return story;
 	}
 }

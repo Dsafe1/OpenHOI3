@@ -531,6 +531,22 @@ public sealed class CWikiRecordBook
 
 	// ---- Grown with the record (docs/mechanics/wiki.md, section 5, The indexes grown with the record) -----------------
 
+	/// <summary>The battles a book grown made again (<see cref="Grown"/>): those touched and those not settled before; null for a book made whole.</summary>
+	internal HashSet<int>? Again { get; private set; }
+
+	/// <summary>What tells this book from another, and the book it was grown from: what is kept of a book is grown with the book it was kept of.</summary>
+	internal object Token { get; } = new();
+	internal object? GrownFrom { get; private init; }
+
+	/// <summary>The commanders whose bouts a grown book made again (<see cref="Grown"/>); null for a book whose commanders were counted whole.</summary>
+	internal HashSet<int>? ChangedLeaders { get; private set; }
+
+	/// <summary>The part of this book a record read later could not grow it by, for the tools' look; null where none failed.</summary>
+	internal string? NotGrown { get; private set; }
+
+	/// <summary>Whether a grown book kept a battle as it was: settled as the book before was made, and untouched since.</summary>
+	internal bool Kept(int battle) => Again is { } again && !again.Contains(battle) && _ends.ContainsKey(battle);
+
 	/// <summary>The commanders named in the rows of <c>battle_ended</c> and <c>battle_unit</c>, and how many of each were read.</summary>
 	private HashSet<int>? _leaderIds;
 	private int _leaderIdsEnded, _leaderIdsFought;
@@ -557,9 +573,10 @@ public sealed class CWikiRecordBook
 	/// <param name="touched">The battles whose engagements were placed again or begun since, or whose units' rows grew.</param>
 	internal CWikiRecordBook? Grown(CWikiRecord r, IReadOnlySet<int> touched, long hour)
 	{
-		var book = new CWikiRecordBook(r);
+		var book = new CWikiRecordBook(r) { GrownFrom = Token };
 		// The battles whose bouts are made again: those touched, and those not settled as this book was made.
 		var again = new HashSet<int>(touched);
+		book.Again = again;
 		foreach ((int battle, var end) in _ends)
 		{
 			if (!Settled(end, hour))
@@ -588,6 +605,7 @@ public sealed class CWikiRecordBook
 		}
 		if (_leaders is not null && !book.GrowLeaders(this, again))
 		{
+			NotGrown = "commanders";
 			return null;
 		}
 		if (_units is not null)
@@ -596,6 +614,7 @@ public sealed class CWikiRecordBook
 		}
 		if (_countries is not null && !book.GrowCountries(this, again))
 		{
+			NotGrown = "countries";
 			return null;
 		}
 		return book;
@@ -603,7 +622,7 @@ public sealed class CWikiRecordBook
 
 	/// <summary>The bouts of a battle made again for everyone who has one, and those of the battles made again let go.</summary>
 	/// <param name="holders">Those who may hold a bout of a battle made again; null for anyone.</param>
-	private static void Replace<TKey>(Dictionary<TKey, List<CWikiBout>> all, IEnumerable<(TKey Key, CWikiBout Bout)> made, HashSet<int> again,
+	private static HashSet<TKey> Replace<TKey>(Dictionary<TKey, List<CWikiBout>> all, IEnumerable<(TKey Key, CWikiBout Bout)> made, HashSet<int> again,
 		IEnumerable<TKey>? holders) where TKey : notnull
 	{
 		var changed = new HashSet<TKey>();
@@ -627,6 +646,7 @@ public sealed class CWikiRecordBook
 		{
 			all[key].Sort(ByBegun);
 		}
+		return changed;
 	}
 
 	/// <summary>
@@ -692,7 +712,7 @@ public sealed class CWikiRecordBook
 				leadersIn[battle] = new Dictionary<int, int>(camps);
 			}
 		}
-		Replace(leaders, made, again, holders);
+		ChangedLeaders = Replace(leaders, made, again, holders);
 		// The commanders with a bout, in the order of their ids.
 		var before = leaders.Keys.ToList();
 		var now = leaders.Where(p => p.Value.Count > 0).Select(p => p.Key).Order().ToList();
@@ -875,19 +895,17 @@ public sealed class CWikiRecordBook
 	}
 
 	/// <summary>
-	/// The countries' bouts grown: each battle made again counted as <see cref="BuildCountries"/> counts it. False where a
-	/// country would be met first in a battle made again - new to the book, or its first battle among those - whose place
-	/// among the countries, the order the battles are taken in, the whole book would give otherwise.
+	/// The countries' bouts grown: each battle made again counted as <see cref="BuildCountries"/> counts it. Where a country
+	/// is now met first in another battle - new to the book, met in a battle made again before its first, or its first among
+	/// those made again - the countries are put in order again as the whole book puts them, by the battle each is first met
+	/// in, the battles taken in the order they began on the record, and within one battle in the order of its camps'.
 	/// </summary>
 	private bool GrowCountries(CWikiRecordBook was, HashSet<int> again)
 	{
 		Dictionary<string, List<CWikiBout>> countries = was._countries!;
 		Dictionary<string, int> first = was._countryFirst!;
-		if (first.Values.Any(again.Contains))
-		{
-			return false;
-		}
 		var made = new List<(string, CWikiBout)>();
+		var met = new Dictionary<string, int>();
 		foreach (int battle in again)
 		{
 			if (!R.IsBattle(battle))
@@ -896,15 +914,45 @@ public sealed class CWikiRecordBook
 			}
 			foreach ((string tag, CWikiBout bout) in CountryBoutsOf(battle))
 			{
-				// New to the book, or met now in a battle begun before the one it was first met in.
-				if (!first.TryGetValue(tag, out int met) || R.BattleRow(battle) < R.BattleRow(met))
-				{
-					return false;
-				}
 				made.Add((tag, bout));
+				if (!met.TryGetValue(tag, out int was1) || R.BattleRow(battle) < R.BattleRow(was1))
+				{
+					met[tag] = battle;
+				}
 			}
 		}
 		Replace(countries, made, again, null);
+		// Each country's first battle where it may have moved: a battle made again, or before its first.
+		bool moved = false;
+		foreach (string tag in countries.Keys)
+		{
+			bool lost = first.TryGetValue(tag, out int known) && again.Contains(known);
+			if (!lost && !met.ContainsKey(tag) && first.ContainsKey(tag) || countries[tag].Count == 0)
+			{
+				continue;
+			}
+			int now = lost || !first.ContainsKey(tag)
+				? countries[tag].Select(b => b.Battle).MinBy(R.BattleRow)
+				: R.BattleRow(met[tag]) < R.BattleRow(known) ? met[tag] : known;
+			if (!first.TryGetValue(tag, out int had) || had != now)
+			{
+				first[tag] = now;
+				moved = true;
+			}
+		}
+		if (moved || countries.Values.Any(list => list.Count == 0))
+		{
+			// In the order the whole book meets them.
+			var ordered = new Dictionary<string, List<CWikiBout>>();
+			var firsts = new Dictionary<string, int>();
+			foreach (string tag in countries.Where(p => p.Value.Count > 0).Select(p => p.Key)
+				.OrderBy(t => R.BattleRow(first[t])).ThenBy(t => CountryBoutsOf(first[t]).FindIndex(b => b.Tag == t)))
+			{
+				ordered[tag] = countries[tag];
+				firsts[tag] = first[tag];
+			}
+			(countries, first) = (ordered, firsts);
+		}
 		(_countries, _countryFirst) = (countries, first);
 		return true;
 	}
