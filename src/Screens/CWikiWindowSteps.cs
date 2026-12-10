@@ -42,7 +42,11 @@ public sealed partial class CWikiWindow
 	/// <c>shot:PATH</c> saves a picture of the screen as it stands, <c>wait:10</c> holds the next step ten seconds of real
 	/// time - a map scrolled out of sight for a while, for <c>--perf=</c> - and <c>mapstep:2</c> sets the page's first map
 	/// stepped through, a slider's or a switch's, to its second moment, <c>mapstep:play</c> playing it from the first;
-	/// <c>frame:full</c>, <c>frame:min</c> and <c>frame:normal</c> leave the window as its title bar's buttons would.
+	/// <c>frame:full</c>, <c>frame:min</c> and <c>frame:normal</c> leave the window as its title bar's buttons would,
+	/// <c>mem</c> writes the memory held - <c>mem:full</c> after a full collection, what is alive - and <c>shut:30</c> shuts
+	/// the window as its close button does and opens it again thirty seconds of real time later as the top bar's button
+	/// does, the memory written as it is shut, after a full collection just before it is opened, and once its page is shown
+	/// and once the record is warmed again, each with how long it took (<c>docs/mechanics/wiki.md</c>, section 5).
 	/// </summary>
 	private void Try()
 	{
@@ -126,6 +130,14 @@ public sealed partial class CWikiWindow
 				Flip("p" + part);
 				_drawing = null;
 				break;
+			case "mem":
+				GD.Print($"Wiki try: memory {Memory(rest == "full")}");
+				break;
+			case "shut" when double.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out double shut):
+				GD.Print($"Wiki try: shut, memory {Memory(full: false)}");
+				_shown = false;
+				_openAgainAt = Time.GetTicksMsec() + (ulong)Math.Max(0, shut * 1000);
+				break;
 			case "perf":
 				_perfFrames = 60;
 				_perfMost = _perfSum = 0;
@@ -205,5 +217,63 @@ public sealed partial class CWikiWindow
 		{
 			GD.Print($"Wiki try: the page drew in {_perfSum / 60:0.00} ms a frame, at most {_perfMost:0.00} ms.");
 		}
+	}
+
+	/// <summary>When <c>shut:</c> opens the window again, in the engine's milliseconds; 0 with none due.</summary>
+	private ulong _openAgainAt;
+
+	/// <summary>When <c>shut:</c> opened the window again, and whether its page and its warming have been seen done since.</summary>
+	private ulong _openedAgainAt;
+	private bool _openedPageSeen, _openedWarmSeen;
+
+	/// <summary>
+	/// Each frame, for <c>shut:</c>: shut, the window opened again once its time is up, the memory written first; shown,
+	/// how long its page and then the record's warming took since, each written once.
+	/// </summary>
+	private void TryShut()
+	{
+		if (!_shown && _openAgainAt != 0 && Time.GetTicksMsec() >= _openAgainAt && !_gameBusy())
+		{
+			_openAgainAt = 0;
+			GD.Print($"Wiki try: about to open again, memory {Memory(full: true)}");
+			_openedAgainAt = Time.GetTicksMsec();
+			_openedPageSeen = _openedWarmSeen = false;
+			Toggle();
+			return;
+		}
+		if (!_shown || _openedAgainAt == 0)
+		{
+			return;
+		}
+		ulong took = Time.GetTicksMsec() - _openedAgainAt;
+		// The page shown is the window's own: seen whether or not a step of warming holds the game meanwhile.
+		if (!_openedPageSeen && !Tab.Stale)
+		{
+			_openedPageSeen = true;
+			GD.Print($"Wiki try: opened again, its page shown after {took} ms, memory {Memory(full: false)}");
+		}
+		if (_openedPageSeen && !_openedWarmSeen && !_gameBusy() && !_warming && _making is null && !_wiki.WarmWanted(_simulation.State))
+		{
+			_openedWarmSeen = true;
+			_openedAgainAt = 0;
+			GD.Print($"Wiki try: opened again, the record warmed after {took} ms, memory {Memory(full: false)}");
+		}
+	}
+
+	/// <summary>The memory held, for <c>mem</c> and <c>shut:</c>: the managed heap, what the collector has taken from the system, and the process's resident set - with <paramref name="full"/>, after a full collection.</summary>
+	private static string Memory(bool full)
+	{
+		const double Mb = 1024 * 1024;
+		long rss = System.Environment.WorkingSet;
+		string before = "";
+		if (full)
+		{
+			var clock = Stopwatch.StartNew();
+			GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+			before = $"resident before the collection {rss / Mb:0} MB, the collection {clock.ElapsedMilliseconds} ms; ";
+			rss = System.Environment.WorkingSet;
+		}
+		GCMemoryInfo info = GC.GetGCMemoryInfo();
+		return $"{before}managed {GC.GetTotalMemory(false) / Mb:0} MB, committed {info.TotalCommittedBytes / Mb:0} MB, resident {rss / Mb:0} MB";
 	}
 }
