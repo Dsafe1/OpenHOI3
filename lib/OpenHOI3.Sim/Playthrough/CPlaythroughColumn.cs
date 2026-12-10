@@ -62,6 +62,16 @@ public sealed class CPlaythroughColumn
 		}
 	}
 
+	/// <summary>The column made so many rows long, the rows added not yet set: an index's rows, laid down by <see cref="Set"/>.</summary>
+	internal void Extend(int rows)
+	{
+		Reserve(rows);
+		Count = Math.Max(Count, rows);
+	}
+
+	/// <summary>A row's figure set where the column is already long enough.</summary>
+	internal void Set(int row, int value) => _values[row] = value;
+
 	/// <summary>The rows from so many on taken off again: a year's block found damaged as it is read adds nothing.</summary>
 	public void Truncate(int rows)
 	{

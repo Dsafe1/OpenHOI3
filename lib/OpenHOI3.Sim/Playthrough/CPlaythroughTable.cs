@@ -27,7 +27,7 @@ public sealed class CPlaythroughTable
 	public CPlaythroughColumn Hours { get; } = new();
 
 	private readonly CPlaythroughColumn[] _columns;
-	private readonly Dictionary<int, CPlaythroughColumn>?[] _indexes;
+	private readonly CPlaythroughIndex?[] _indexes;
 
 	/// <param name="name">The table's name.</param>
 	/// <param name="columns">The columns after the hour, apart by spaces: a name, after <c>$</c> where it is a text and
@@ -40,7 +40,7 @@ public sealed class CPlaythroughTable
 		IsText = new bool[parts.Length];
 		IsIndexed = new bool[parts.Length];
 		_columns = new CPlaythroughColumn[parts.Length];
-		_indexes = new Dictionary<int, CPlaythroughColumn>?[parts.Length];
+		_indexes = new CPlaythroughIndex?[parts.Length];
 		for (int i = 0; i < parts.Length; i++)
 		{
 			string part = parts[i];
@@ -48,7 +48,7 @@ public sealed class CPlaythroughTable
 			IsText[i] = part.Contains('$');
 			Columns[i] = part.TrimStart('*', '$');
 			_columns[i] = new CPlaythroughColumn();
-			_indexes[i] = IsIndexed[i] ? new Dictionary<int, CPlaythroughColumn>() : null;
+			_indexes[i] = IsIndexed[i] ? new CPlaythroughIndex(_columns[i]) : null;
 		}
 	}
 
@@ -84,7 +84,7 @@ public sealed class CPlaythroughTable
 		{
 			_columns[column].Add(figures[column]);
 		}
-		Indexed(row);
+		Indexed();
 	}
 
 	/// <summary>A column itself, for a year's block read straight into it (<see cref="CPlaythroughBlock"/>).</summary>
@@ -117,30 +117,15 @@ public sealed class CPlaythroughTable
 		}
 	}
 
-	/// <summary>The rows from <paramref name="first"/> on, in the columns already, added to the indexes.</summary>
-	internal void Indexed(int first)
+	/// <summary>
+	/// The rows in the columns added to the indexes: a row added at the end of those beside the packed, or - a save's years
+	/// read in, which leave the indexes behind - the whole packed in one go (<see cref="CPlaythroughIndex.Catch"/>).
+	/// </summary>
+	internal void Indexed()
 	{
-		for (int column = 0; column < _columns.Length; column++)
+		foreach (CPlaythroughIndex? index in _indexes)
 		{
-			if (_indexes[column] is not { } index)
-			{
-				continue;
-			}
-			CPlaythroughColumn values = _columns[column];
-			for (int row = first; row < values.Count; row++)
-			{
-				int figure = values[row];
-				if (figure == 0)
-				{
-					continue;
-				}
-				if (!index.TryGetValue(figure, out CPlaythroughColumn? rows))
-				{
-					rows = new CPlaythroughColumn(4);
-					index[figure] = rows;
-				}
-				rows.Add(row);
-			}
+			index?.Catch(Hours.Count);
 		}
 	}
 
@@ -173,27 +158,7 @@ public sealed class CPlaythroughTable
 		var found = new List<int>();
 		if (_indexes[column] is { } index)
 		{
-			if (!index.TryGetValue(value, out CPlaythroughColumn? rows))
-			{
-				return found;
-			}
-			for (int i = 0; i < rows.Count; i++)
-			{
-				int row = rows[i];
-				if (row >= Count)
-				{
-					break;
-				}
-				long hour = Hours[row];
-				if (hour >= toHour)
-				{
-					break;
-				}
-				if (hour >= fromHour)
-				{
-					found.Add(row);
-				}
-			}
+			index.Rows(value, Hours, Count, fromHour, toHour, found);
 			return found;
 		}
 		for (int row = FirstAtOrAfter(fromHour); row < Count && Hours[row] < toHour; row++)
@@ -240,13 +205,7 @@ public sealed class CPlaythroughTable
 		for (int column = 0; column < _columns.Length; column++)
 		{
 			_columns[column].TrimExcess();
-			if (_indexes[column] is { } index)
-			{
-				foreach (CPlaythroughColumn rows in index.Values)
-				{
-					rows.TrimExcess();
-				}
-			}
+			_indexes[column]?.Catch(Hours.Count);
 		}
 	}
 
@@ -256,17 +215,13 @@ public sealed class CPlaythroughTable
 		long bytes = Hours.MemoryBytes;
 		for (int column = 0; column < _columns.Length; column++)
 		{
-			bytes += _columns[column].MemoryBytes;
-			if (_indexes[column] is { } index)
-			{
-				foreach (CPlaythroughColumn rows in index.Values)
-				{
-					bytes += rows.MemoryBytes + 48;
-				}
-			}
+			bytes += _columns[column].MemoryBytes + (_indexes[column]?.MemoryBytes() ?? 0);
 		}
 		return bytes;
 	}
+
+	/// <summary>An indexed column's index, or null: for the tools' look at what it holds.</summary>
+	public CPlaythroughIndex? IndexOf(int column) => _indexes[column];
 
 	/// <summary>The rows a table cut at an hour shows (<see cref="Upto"/>); -1 for a table of its own, which shows all of them.</summary>
 	private readonly int _cut = -1;
