@@ -33,32 +33,138 @@ public sealed class CWikiStoryFacts
 			var all = new Dictionary<int, List<(int Battle, int Camp)>>();
 			var seen = new HashSet<(int Unit, int Battle)>();
 			CPlaythroughTable units = _r.T("battle_unit");
-			int cBattle = CWikiRecord.C(units, "battle"), cUnit = CWikiRecord.C(units, "unit"), cSide = CWikiRecord.C(units, "side");
 			for (int row = 0; row < units.Count; row++)
 			{
-				int engagement = units[row, cBattle], side = units[row, cSide];
-				if (side is not (1 or 2) || !_r.IsEngagement(engagement) || _r.Eng(engagement).Kind != ECombatKind.Land)
-				{
-					continue;
-				}
-				int battle = _r.BattleOf(engagement), u = units[row, cUnit];
-				if (!seen.Add((u, battle)))
-				{
-					continue;
-				}
-				if (!all.TryGetValue(u, out var list))
-				{
-					all[u] = list = new();
-				}
-				list.Add((battle, _r.UnitCamp(units, row)));
+				AddLandBattle(all, seen, units, row);
 			}
 			foreach (var list in all.Values)
 			{
-				list.Sort((a, b) => _r.Eng(a.Battle).Start.CompareTo(_r.Eng(b.Battle).Start));
+				SortByStart(list);
 			}
-			_landBattles = all;
+			(_landBattles, _landRows) = (all, units.Count);
 		}
 		return _landBattles.TryGetValue(unit, out var found) ? found : new List<(int Battle, int Camp)>();
+	}
+
+	/// <summary>The units whose land battles were read again as these facts were grown (<see cref="Grown"/>); null where they were not grown.</summary>
+	public IReadOnlySet<int>? Redone { get; private set; }
+
+	/// <summary>The rows of <c>battle_unit</c> <see cref="_landBattles"/> was read from.</summary>
+	private int _landRows;
+
+	/// <summary>A row of <c>battle_unit</c> added to its unit's land battles: on a side, of a land engagement, its battle once.</summary>
+	private void AddLandBattle(Dictionary<int, List<(int Battle, int Camp)>> all, HashSet<(int Unit, int Battle)> seen, CPlaythroughTable units, int row)
+	{
+		int engagement = units[row, CWikiRecord.C(units, "battle")], side = units[row, CWikiRecord.C(units, "side")];
+		if (side is not (1 or 2) || !_r.IsEngagement(engagement) || _r.Eng(engagement).Kind != ECombatKind.Land)
+		{
+			return;
+		}
+		int battle = _r.BattleOf(engagement), u = units[row, CWikiRecord.C(units, "unit")];
+		if (!seen.Add((u, battle)))
+		{
+			return;
+		}
+		if (!all.TryGetValue(u, out var list))
+		{
+			all[u] = list = new();
+		}
+		list.Add((battle, _r.UnitCamp(units, row)));
+	}
+
+	private void SortByStart(List<(int Battle, int Camp)> list) => list.Sort((a, b) => _r.Eng(a.Battle).Start.CompareTo(_r.Eng(b.Battle).Start));
+
+	/// <summary>
+	/// The facts of a record read later, from these: the land battles of each unit with a row of a battle touched since, or
+	/// added since, read again from its rows in order, as read whole - every other unit's stay, its battles and camps as they
+	/// were; a unit met first since put after the others; how each unit left, the rows since added; the victors kept of the
+	/// battles settled. What the patterns make of them is made again.
+	/// </summary>
+	/// <param name="touched">The battles whose engagements were placed again or begun since, or whose units' rows grew.</param>
+	/// <param name="placedAgain">The engagements placed again: their units' rows may now be of other battles.</param>
+	/// <param name="kept">Whether a battle's victor holds as it was; null for none.</param>
+	internal CWikiStoryFacts Grown(CWikiRecord r, IReadOnlySet<int> touched, IReadOnlySet<int> placedAgain, System.Func<int, bool>? kept)
+	{
+		var facts = new CWikiStoryFacts(r);
+		CPlaythroughTable units = r.T("battle_unit");
+		if (_landBattles is { } all && units.Count >= _landRows)
+		{
+			int cBattle = CWikiRecord.C(units, "battle"), cUnit = CWikiRecord.C(units, "unit");
+			var redo = new HashSet<int>();
+			// The units met first since, in the order of their first rows, and every unit of a row since.
+			for (int row = _landRows; row < units.Count; row++)
+			{
+				redo.Add(units[row, cUnit]);
+			}
+			foreach (int n in placedAgain.Concat(touched.Where(r.IsBattle).SelectMany(r.EngagementsOf)))
+			{
+				foreach (int row in units.Where(cBattle, n))
+				{
+					redo.Add(units[row, cUnit]);
+				}
+			}
+			var seen = new HashSet<(int Unit, int Battle)>();
+			var fresh = new Dictionary<int, List<(int Battle, int Camp)>>();
+			for (int row = _landRows; row < units.Count; row++)
+			{
+				int unit = units[row, cUnit];
+				if (!all.ContainsKey(unit) && !fresh.ContainsKey(unit))
+				{
+					// Its place among the units, where its first row on a side of a land engagement puts it.
+					var one = new Dictionary<int, List<(int Battle, int Camp)>>();
+					facts.AddLandBattle(one, new HashSet<(int, int)>(), units, row);
+					if (one.Count > 0)
+					{
+						all[unit] = new List<(int Battle, int Camp)>();
+						fresh[unit] = all[unit];
+					}
+				}
+			}
+			foreach (int unit in redo)
+			{
+				var one = new Dictionary<int, List<(int Battle, int Camp)>>();
+				seen.Clear();
+				foreach (int row in units.Where(cUnit, unit))
+				{
+					facts.AddLandBattle(one, seen, units, row);
+				}
+				if (one.TryGetValue(unit, out var list))
+				{
+					facts.SortByStart(list);
+					if (all.ContainsKey(unit))
+					{
+						all[unit] = list;
+					}
+				}
+				else if (all.TryGetValue(unit, out var held) && held.Count > 0)
+				{
+					// A unit whose every land battle is gone has no place among them read whole: read them whole.
+					all = null;
+					break;
+				}
+			}
+			if (all is not null)
+			{
+				(facts._landBattles, facts._landRows, facts.Redone) = (all, units.Count, redo);
+			}
+		}
+		CPlaythroughTable removed = r.T("unit_removed");
+		if (_removed is { } gone && removed.Count >= _removedRows)
+		{
+			AddRemoved(gone, removed, _removedRows);
+			(facts._removed, facts._removedRows) = (gone, removed.Count);
+		}
+		if (kept is not null)
+		{
+			foreach ((int battle, int victor) in _victors)
+			{
+				if (kept(battle))
+				{
+					facts._victors[battle] = victor;
+				}
+			}
+		}
+		return facts;
 	}
 
 	/// <summary>The units that fought on land, as <see cref="LandBattles"/> has them.</summary>
@@ -112,14 +218,23 @@ public sealed class CWikiStoryFacts
 		{
 			var removed = new Dictionary<int, (long Hour, EUnitRemoval Reason, int Province)>();
 			CPlaythroughTable table = _r.T("unit_removed");
-			int cUnit = CWikiRecord.C(table, "unit"), cReason = CWikiRecord.C(table, "reason"), cProvince = CWikiRecord.C(table, "province");
-			for (int row = 0; row < table.Count; row++)
-			{
-				removed[table[row, cUnit]] = (table.Hours[row], (EUnitRemoval)table[row, cReason], table[row, cProvince]);
-			}
-			_removed = removed;
+			AddRemoved(removed, table, 0);
+			(_removed, _removedRows) = (removed, table.Count);
 		}
 		return _removed.TryGetValue(unit, out var gone) ? gone : null;
+	}
+
+	/// <summary>The rows of <c>unit_removed</c> <see cref="_removed"/> was read from.</summary>
+	private int _removedRows;
+
+	/// <summary>How each unit left, from a row of <c>unit_removed</c> on: its last row's.</summary>
+	private static void AddRemoved(Dictionary<int, (long Hour, EUnitRemoval Reason, int Province)> removed, CPlaythroughTable table, int from)
+	{
+		int cUnit = CWikiRecord.C(table, "unit"), cReason = CWikiRecord.C(table, "reason"), cProvince = CWikiRecord.C(table, "province");
+		for (int row = from; row < table.Count; row++)
+		{
+			removed[table[row, cUnit]] = (table.Hours[row], (EUnitRemoval)table[row, cReason], table[row, cProvince]);
+		}
 	}
 
 	/// <summary>"the 7. Panzer-Division", a unit's name linked, with the article a division's name takes in a sentence.</summary>

@@ -3354,7 +3354,27 @@ public sealed class CWikiRecord
 		GrowBattles(was);
 		GrowStrengthLost(was, kindsChanged);
 		GrowBook(was, kindsChanged);
-		_battlesTouched = null;
+		GrowStories(was, kindsChanged);
+		(_battlesTouched, _placedAgain) = (null, null);
+	}
+
+	/// <summary>The engagements <see cref="GrowBattles"/> placed again, while a record is grown.</summary>
+	private HashSet<int>? _placedAgain;
+
+	/// <summary>
+	/// The stories: what their patterns share grown where the battles grew and no unit's kind changed
+	/// (<see cref="Stories.CWikiStories.Grown"/>), every pattern sifted again as it is asked for.
+	/// </summary>
+	private void GrowStories(CWikiRecord was, bool kindsChanged)
+	{
+		Stories.CWikiStories? stories = was._stories;
+		was._stories = null;
+		if (stories is null || _battlesTouched is not { } touched || _placedAgain is not { } placed || kindsChanged)
+		{
+			return;
+		}
+		_stories = stories.Grown(this, touched, placed, _book is { Again: not null } book ? book.Kept : null);
+		GrownIndexes.Add("stories' facts");
 	}
 
 	/// <summary>The battles <see cref="GrowBattles"/> placed again, began or added units' rows to, while a record is grown.</summary>
@@ -3400,7 +3420,7 @@ public sealed class CWikiRecord
 		}
 		if (_battlesTouched is not { } touched || kindsChanged || book.Grown(this, touched, hour) is not { } grown)
 		{
-			RemadeIndexes.Add("record book");
+			RemadeIndexes.Add(book.NotGrown is { } part ? $"record book ({part})" : "record book");
 			return;
 		}
 		(_book, _bookNow) = (grown, Now);
@@ -3696,7 +3716,7 @@ public sealed class CWikiRecord
 		}
 		GrowRowSides(units, tail, g);
 		touched.UnionWith(unitsTouched);
-		_battlesTouched = touched;
+		(_battlesTouched, _placedAgain) = (touched, tail);
 
 		_titles = wasTitles?.Grown(this, growth.BattlesOfPlace.Values, touched, g.Control);
 		(_titles is not null ? GrownIndexes : RemadeIndexes).Add("titles");

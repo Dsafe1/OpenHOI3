@@ -26,6 +26,13 @@ public abstract class CWikiStoryPattern
 	public abstract List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts);
 
 	/// <summary>
+	/// Every match in the record, as <see cref="Find(CWikiRecord, CWikiStoryFacts)"/> finds them, found again only where the
+	/// changes since the sifting kept in <paramref name="growth"/> reach, and what this sifting keeps put in it
+	/// (<see cref="CWikiStoryGrowth"/>). A pattern that keeps nothing sifts the record whole.
+	/// </summary>
+	public virtual List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiStoryGrowth growth) => Find(r, facts);
+
+	/// <summary>
 	/// The kinds of page its stories are about (<see cref="CWikiStory.Subjects"/>), so that a page of another kind does not
 	/// sift it for the stories it tells; null for any kind. A story naming a page of a kind not listed would go untold on
 	/// it - <c>WikiStoriesTests</c> checks the engine's.
