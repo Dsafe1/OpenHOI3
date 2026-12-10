@@ -1160,11 +1160,17 @@ looked into here.
 days all reached. Pictures of the base game's 1942 save played as Germany after 48 hours run by a click script, with
 `--stillwater` (the water's clock held, so that two runs can be set beside each other) - Berlin, Berlin close,
 Smolensk, Smolensk in the supply mode, the far view - are the same pixel for pixel, 1788 by 1056 each. (A window of
-another width gives another picture: a pair is taken in one tiling of the screen.)
-A run with checks not committed wrote every texture whole by the old code beside every colouring, and made the
-counters on the frame's thread beside every read it took: 166 colourings and 573 reads on the base game's save, 215
-and 95 on BlackICE's, the fog written province by province among them, and all the same byte for byte.
+another width gives another picture: a pair is taken in one tiling of the screen.) After 240 hours, close over
+Moscow, the political mode's pair differs only in the tooltip of where the real pointer stood and an alert's blinking
+button, and the supply mode's - coloured again each day, so that some tens to hundreds of provinces change colour at a
+time - only in the alert's button. A run with checks not committed wrote every texture whole by the old code beside
+every colouring, and made the counters on the frame's thread beside every read it took: 166 colourings and 573 reads
+on the base game's save at the top speed, 215 and 95 on BlackICE's, and in that supply mode's 240 hours 34 colourings,
+30 of them writing the sea's rasters province by province, the fog likewise - all the same byte for byte. **Most
+recolourings change no colour**: in the political mode one colouring in 215 on BlackICE's save, one in 22 on the base
+game's over ten days, changed a province's colour - a change of hands is mostly one the map shows no differently.
 
-**Not done**: the orders an hour posts are still drained on the frame's thread below the top speed, and make the
-counters again there (section 19's subject); the day's `Collect` (above); the counters' drawing, 7,500 draw calls
-(section 15).
+**The orders drained beside the frame** (section 19) are read after too: a drain that ran anything is followed by the
+same reading on its thread, so the frame after it takes the counters as it does after an hour.
+
+**Not done**: the day's `Collect` (above); the counters' drawing, 7,500 draw calls (section 15).
