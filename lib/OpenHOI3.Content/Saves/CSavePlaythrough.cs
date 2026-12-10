@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -474,6 +475,7 @@ public static class CSavePlaythrough
 		bool reinforcedWhole = false;
 		var reinforced = new List<(string, int, long, long, long)>();
 		long? pactsKept = null;
+		var buffer = new CPlaythroughBlockBuffer();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
@@ -734,11 +736,28 @@ public static class CSavePlaythrough
 						report.Unread(Key, child.Key);
 						break;
 					}
-					foreach (ClausewitzNode year in child.Children.Where(entry => entry.Key == YearKey && entry.IsBlock))
+					// The table's room made at once for the rows its years say they hold - each count held to eight rows a
+					// letter, past anything a year packs to, so that a damaged one cannot ask for more - and each year's
+					// letters decoded and inflated through the same buffers, straight into the columns (playthrough.md, section 4).
+					long declared = 0;
+					foreach (ClausewitzNode year in child.Children)
 					{
-						List<ClausewitzNode> words = year.Children;
-						if (words.Count < 3 || CSaveStatistics.Bytes(words[2]) is not { } bytes
-							|| !CPlaythroughBlock.Unpack(bytes, table, playthrough.Texts))
+						if (year.Key == YearKey && year.IsBlock && year.Children.Count >= 3 && LettersLength(year.Children[2]) is int letters
+							&& int.TryParse(year.Children[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count)
+							&& count > 0 && count <= 8L * letters)
+						{
+							declared += count;
+						}
+					}
+					table.Reserve((int)Math.Min(declared, int.MaxValue / 2));
+					foreach (ClausewitzNode year in child.Children)
+					{
+						if (year.Key != YearKey || !year.IsBlock)
+						{
+							continue;
+						}
+						if (year.Children.Count < 3 || BlockBytes(year.Children[2], buffer) is not int length
+							|| !CPlaythroughBlock.Unpack(buffer.Packed, length, table, playthrough.Texts, buffer))
 						{
 							report.Unread(Key, $"{child.Key}, a year");
 						}
@@ -769,6 +788,62 @@ public static class CSavePlaythrough
 		// A save from before the hour was kept: read from its rows, its record's first hour where it kept pacts but told none standing.
 		long began = playthrough.Tables.Where(t => t.Count > 0).Select(t => (long)t.Hours[0]).DefaultIfEmpty(-1).Min();
 		playthrough.Pacts.Reopen(pactsKept ?? playthrough.Pacts.KeptFromRows(began));
+	}
+
+	/// <summary>
+	/// A year's letters (<see cref="CSaveStatistics.Letters"/>: base64 with - and _ for its + and /, no = at its end)
+	/// decoded into the buffer's packed room, with no string made of them: the number of bytes, or null where they are no
+	/// such word - as <see cref="CSaveStatistics.Bytes(ClausewitzNode)"/> reads them, a + or / and up to two = at the end
+	/// taken as well. Read from the letters' own bytes where the reader kept the word so
+	/// (<see cref="ClausewitzNode.TryGetValueBytes"/>), as it keeps every long one: its value would be a string made anew.
+	/// </summary>
+	private static int? BlockBytes(ClausewitzNode word, CPlaythroughBlockBuffer buffer)
+	{
+		if (word.TryGetValueBytes(out ReadOnlySpan<byte> bytes))
+		{
+			return BlockBytes(bytes, buffer);
+		}
+		if (word.Value is not { } letters)
+		{
+			return null;
+		}
+		byte[] latin = new byte[letters.Length];
+		for (int i = 0; i < letters.Length; i++)
+		{
+			if (letters[i] > 0xFF)
+			{
+				return null;
+			}
+			latin[i] = (byte)letters[i];
+		}
+		return BlockBytes(latin, buffer);
+	}
+
+	/// <summary>The length of a word's letters, with no string made of them where the reader kept their bytes; null for a block.</summary>
+	private static int? LettersLength(ClausewitzNode word) =>
+		word.TryGetValueBytes(out ReadOnlySpan<byte> bytes) ? bytes.Length : word.Value?.Length;
+
+	private static int? BlockBytes(ReadOnlySpan<byte> letters, CPlaythroughBlockBuffer buffer)
+	{
+		int length = letters.Length;
+		int padded = (length + 3) & ~3;
+		byte[] room = buffer.PackedRoom(padded);
+		for (int i = 0; i < length; i++)
+		{
+			byte letter = letters[i];
+			if (letter > 0x7F)
+			{
+				return null;
+			}
+			room[i] = letter switch { (byte)'-' => (byte)'+', (byte)'_' => (byte)'/', _ => letter };
+		}
+		for (int i = length; i < padded; i++)
+		{
+			room[i] = (byte)'=';
+		}
+		return System.Buffers.Text.Base64.DecodeFromUtf8InPlace(room.AsSpan(0, padded), out int written) == System.Buffers.OperationStatus.Done
+			? written
+			: null;
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)
