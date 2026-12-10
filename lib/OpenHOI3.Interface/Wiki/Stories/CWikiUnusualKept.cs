@@ -19,7 +19,10 @@ internal sealed class CWikiUnusualKept
 	public Dictionary<string, List<int>> Holders { get; } = new();
 
 	/// <summary>How many battles holding a set are kept: a set held by more is no rarity, and falls back to as many only rarely.</summary>
-	public const int HoldersKept = 64;
+	public const int HoldersKept = 256;
+
+	/// <summary>The hour the battles were told at: one settled by then holds its facts for good.</summary>
+	public long Hour;
 
 	public Dictionary<string, int> Terrains { get; } = new();
 }

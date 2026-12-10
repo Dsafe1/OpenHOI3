@@ -22,15 +22,21 @@ public static class CWikiUnusual
 
 	/// <summary>
 	/// The unusual battles, as <see cref="Find(CWikiRecord, CWikiStoryFacts)"/> finds them, from what a sifting before kept
-	/// (<paramref name="was"/>): a battle's facts kept where it was settled then and untouched since (<paramref name="kept"/>),
+	/// (<paramref name="was"/>): a battle's facts kept where it was settled then and untouched since,
 	/// every other battle over now told again; the counts of each fact and each set of facts moved by them; and the battles
 	/// with a set no other has found among those holding a set held once. Sifted whole where that cannot be told so.
 	/// </summary>
-	internal static List<(int Battle, List<CWikiRun> Words, int Of)> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiUnusualKept? was, System.Func<int, bool>? kept,
+	/// <param name="touched">The battles whose engagements were placed again or begun since, or whose units' rows grew; null where unknown.</param>
+	internal static List<(int Battle, List<CWikiRun> Words, int Of)> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiUnusualKept? was, IReadOnlySet<int>? touched,
 		out CWikiUnusualKept now)
 	{
 		var battles = r.AllBattles().Where(b => r.Eng(b).Kind == ECombatKind.Land && r.BattleOver(b)).OrderBy(b => b).ToList();
-		now = was is not null && kept is not null && Grow(r, facts, was, kept, battles) ? was : Whole(r, facts, battles);
+		// A battle's facts hold for good where it was settled as they were told - over, and two days past its end, the ground
+		// taken in them its attackers' victory - and none of its engagements or units' rows was touched since.
+		long hour = was?.Hour ?? 0;
+		bool Kept(int b) => !touched!.Contains(b) && r.BattleOverAt(b) <= hour && r.BattleEnd(b) + 48 < hour;
+		now = was is not null && touched is not null && Grow(r, facts, was, Kept, battles) ? was : Whole(r, facts, battles);
+		now.Hour = r.Now;
 		var found = new List<(int Battle, List<CFact> Set, double Expected)>();
 		var sets = now.Sets;
 		var single = now.Single;

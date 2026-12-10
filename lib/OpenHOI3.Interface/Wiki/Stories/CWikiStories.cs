@@ -47,7 +47,7 @@ public sealed class CWikiStories
 		return new CWikiStories(r)
 		{
 			_facts = facts, _was = grown ? _kept : null, _touched = touched, _redone = facts?.Redone,
-			_wasUnusual = grown && kept is not null ? _unusualKept : null, _keptBattle = kept, _again = again, _takenChanged = taken, _renamed = renamed,
+			_wasUnusual = grown ? _unusualKept : null, _again = again, _takenChanged = taken, _renamed = renamed,
 		};
 	}
 
@@ -126,7 +126,7 @@ public sealed class CWikiStories
 		{
 			if (_unusual is null)
 			{
-				_unusual = CWikiUnusual.Find(_r, Facts, _wasUnusual, _keptBattle, out CWikiUnusualKept now);
+				_unusual = CWikiUnusual.Find(_r, Facts, _wasUnusual, _touched, out CWikiUnusualKept now);
 				if (_wasUnusual is not null && ReferenceEquals(now, _wasUnusual))
 				{
 					GrownPatterns.Add(UnusualKey);
@@ -144,8 +144,6 @@ public sealed class CWikiStories
 	/// <summary>What the unusual battles' sifting kept, and that of the sifting before this one's (<see cref="CWikiUnusualKept"/>).</summary>
 	private CWikiUnusualKept? _unusualKept, _wasUnusual;
 
-	/// <summary>Whether a battle was kept as it was by the record book grown with these stories; null where none was.</summary>
-	private System.Func<int, bool>? _keptBattle;
 
 	private readonly Dictionary<CWikiStoryPattern, List<CWikiStory>> _sifted = new();
 
