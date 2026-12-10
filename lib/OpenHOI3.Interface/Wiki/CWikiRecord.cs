@@ -3480,12 +3480,19 @@ public sealed class CWikiRecord
 				continue;
 			}
 			var bound = new Dictionary<CWikiCampaign, CWikiCampaign>();
-			CWikiCampaign Bind(CWikiCampaign c) => bound.TryGetValue(c, out var b) ? b : bound[c] = new CWikiCampaign
+			CWikiCampaign Bind(CWikiCampaign c) => bound.TryGetValue(c, out var b) ? b : bound[c] = Bound(c);
+			// Its leaders worked out by this record from its battles alone: a campaign of the record before, held by the
+			// closure, would hold that record and every one before it.
+			CWikiCampaign Bound(CWikiCampaign c)
 			{
-				Id = c.Id, War = c.War, Leaders = () => SideLeaders(war, c.Battles), Engagements = c.Engagements, Name = c.Name, Display = c.Display,
-				Land = c.Land, Continent = c.Continent, Invaded = c.Invaded, Surrendered = c.Surrendered, Battles = c.Battles, AtSea = c.AtSea,
-				SeaBattles = c.SeaBattles, Raids = c.Raids, Sea = c.Sea,
-			};
+				List<int> battles = c.Battles;
+				return new CWikiCampaign
+				{
+					Id = c.Id, War = c.War, Leaders = () => SideLeaders(war, battles), Engagements = c.Engagements, Name = c.Name, Display = c.Display,
+					Land = c.Land, Continent = c.Continent, Invaded = c.Invaded, Surrendered = c.Surrendered, Battles = c.Battles, AtSea = c.AtSea,
+					SeaBattles = c.SeaBattles, Raids = c.Raids, Sea = c.Sea,
+				};
+			}
 			_campaigns[war] = campaigns[war].Select(Bind).ToList();
 			_campaignsAtSea[war] = atSea[war].Select(Bind).ToList();
 			var (byBattle, byId, unlisted) = index[war];
