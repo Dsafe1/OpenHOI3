@@ -572,7 +572,8 @@ public static class COrderOfBattleReader
 	/// A <c>load_oob</c> file's <c>unit_deployment</c> blocks: each a finished unit put on the country's list of units
 	/// waiting to be placed - the deploy menu's - read as a save's are, for the original reads such a file through its
 	/// country's own save keys (<c>docs/mechanics/units.md</c>, "A file of units as a game runs"). Their numbers are
-	/// the next after the game's last, in the order met (<see cref="Saves.CSaveIds.After"/>); their names are taken.
+	/// the next after the game's last, in the order met, each block's its own (<see cref="Saves.CSaveIds.After"/>); their
+	/// names are taken.
 	/// </summary>
 	private static void ReadWaiting(CGameState state, CCountry country, List<ClausewitzNode> blocks, string file,
 		Action<string> warn)
@@ -583,6 +584,8 @@ public static class COrderOfBattleReader
 		int before = country.Deployments.Count;
 		foreach (ClausewitzNode block in blocks)
 		{
+			// Each block's units are its own, though a file writes one block many times over with the same pairs.
+			ids.NextBlock();
 			Saves.CSaveLines.ReadUnitDeployment(country, block, ids, units, report);
 		}
 		state.LastUnitId = Math.Max(state.LastUnitId, ids.Highest);
