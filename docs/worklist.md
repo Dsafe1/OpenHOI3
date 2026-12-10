@@ -3673,6 +3673,14 @@ None of these blocks the list above.
   million entries. Struct nodes in arrays, or no tree for the provinces and the units, would take it down, but all 156
   files that read the format would have to change. The record is unpacked near the top of the save, with all of the
   tree alive beside it.
+- **The Wiki's indexes are made again whole** (2026-12-10, `wiki.md`, section 5, *What the window holds while it is
+  shut*; `performance.md`, section 11): since that day they are let go once the record grows or the window has been shut
+  two minutes, but every page after the clock ran still makes them from the whole record - 5.4 to 6.1 s in steps and
+  3.0 GB allocated on BlackICE's 1960 save. Indexes that grow with the record, from the rows they were made up to,
+  would make that the hour's rows; with a copy of what they read of the game taken between hours, and the record's
+  tables read up to a count while rows are added, they could then also be made beside the hours, so that the first page
+  after a load or a run of the clock is warm. The largest steps are the battles (0.9 to 1.5 s, 0.8 GB) and the
+  commanders' record book (1.1 to 1.9 s, 0.4 GB).
 - **The playthrough record in a file of its game's own** (2026-12-10, `playthrough.md`, section 4.3) **is to be tried by
   hand in the client**: exit to the menu, load another game and quit, each leaving `~/.cache/OpenHOI3/record` empty
   (on Windows `%LOCALAPPDATA%\OpenHOI3\record`, where the file is named while the game runs). Checked headless and by a

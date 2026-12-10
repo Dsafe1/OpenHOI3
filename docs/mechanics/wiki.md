@@ -3325,6 +3325,41 @@ while hours run holds as it is: the reader is the game's one reader while it run
   the fast build, 5 December 2026: some 3.4 s in all, the commanders' record book again the longest step, about 0.76 s
   (section 4, *A unit's side in a battle is its owner's*); after it the main page in about 310 ms, a battle's 70 to
   280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4).
+- **What the window holds while it is shut** (10 December 2026; until then it kept all of it for as long as the game
+  lasted). Measured on BlackICE's 1960 save (56 million rows), warm, eight pages made: the record's indexes some 920 MB,
+  made in 17 warming steps of 5.4 to 6.1 s in all and 3.0 GB allocated, the longest step - the battles, or the
+  commanders' record book - 1.1 to 1.9 s; the search's index and its shared names 91 MB of them, the categories 35. The
+  eight pages kept 84 to 92 MB, each made again warm in 0.1 to 1.8 s; the records of past days 14 MB and the revisions'
+  days 6. Pages do not hold the record: letting the indexes go with the pages still kept frees 970 to 990 MB.
+  - **As the window is shut** (`CWikiWindow.LetGoAsShut`, seen on the first frame it is not shown, however it was shut):
+    the pages kept are let go but each tab's own, which it shows again at once as it is opened - the links' previews
+    and the pages gone back from; the past days' records (`CWiki.LetGoPast`); the search's list.
+  - **The indexes** (`CWiki.LetGo`: the record read, every index it keeps, the warming's place, the categories, the
+    search's index, its shared names and battles' bare names, the revisions' days) **are let go as soon as the record
+    has grown since they were made** (`CWiki.Outgrown`) - an hour's rows, so within the first hour the clock runs -
+    when the next page would read the record afresh and make them all again anyway, so letting them go costs nothing;
+    **and otherwise after two minutes shut** (`IndexesKeptMs`): a window shut to give an order with the clock stopped
+    and opened again shows its pages, its search and its links' cards warm, and one left shut gives the memory back.
+    Only while no hours run and no page or warming is being made. Opened again after, its tab's page is shown at once
+    and the record is warmed again step by step as after the clock ran. In the client, on that save: some 100 MB of
+    live memory given back as it is shut and 975 MB more with the indexes; opened again, the page in 10 to 12 ms and
+    the warming done 4.4 s later (`performance.md`, section 11).
+  - **On leaving the game** - the menu, another game loaded - all of it goes with the session, whose child the window
+    is; nothing static holds the Wiki.
+  - What a page says is the same: every page is made from the record as it stands, and a hatnote's names are made
+    afresh where none are held, as the warming makes them (`WikiRecordWarmTests`). On the 1960 save, ten pages - the
+    main page, war 5, battle 222622, the USA, Germany, war 5's battles, campaign 222622, Germany's order of battle, the
+    countries and the record book - and on the base game's 1942 save thirteen, came out the same, text and saved HTML
+    with every map frame painted, before the change and after it, and made again after the indexes were let go.
+  - **Building them in the background** after a load, so that the first page is warm, is not done. The indexes read the
+    game as well as the record - wars, commanders, governments, units, notes - which a command changes at once with the
+    clock stopped and the hours change as they run; the record's tables add rows and their indexes as the hours run; and
+    an index made from the rows up to an hour is outgrown by the next, read afresh by the next page, unless the pages
+    were to say what they said an hour before. Run in a page's place - the game held - it would hold a hidden window's
+    interface for the five or six seconds the steps take. It would take a copy of what the indexes read of the game,
+    taken between hours; the record's tables read up to a count while rows are added; and indexes that grow with the
+    record instead of being made again (the worklist's *Loose ends*).
+  - `--wikitry=` has `mem`, `mem:full` and `shut:30` to measure it in the client (*Trying it*, below).
 - `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
@@ -3548,7 +3583,10 @@ took to draw over the next 60 frames, `save:html` and `save:png` save the page a
 the mixed; another name does nothing), `mapstep:2` and `mapstep:play` step the page's first map slider or
 switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
 hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations", `frame:full`, `frame:min` and `frame:normal`
-leave the window as its title bar's buttons would. With
+leave the window as its title bar's buttons would, `mem` writes the memory held and `mem:full` the same after a full
+collection, and `shut:30` shuts the window as its cross does and opens it again thirty seconds of real time later,
+writing the memory as it shuts, after a full collection before it opens, and how long its page and then the record's
+warming took once open (10 December 2026, *What the window holds while it is shut*, above). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:

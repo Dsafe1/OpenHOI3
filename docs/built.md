@@ -809,6 +809,12 @@ history: `git show 257ed568:CLAUDE.md`.
   known - nothing in a save says who took a decision. Every table of those two and the 1960 save comes back row for
   row, and each save written once comes back word for word - `playthrough.md`, sections 5 and 8; `savecheck.md`,
   `playthrough`
+- The Wiki gives back its memory while its window is shut, 2026-12-10 (`CWiki.LetGo`, `CWiki.LetGoPast`,
+  `CWiki.Outgrown`, `CWikiWindow.LetGoAsShut`, `CWikiWindow.KeepWhileShut`): as it is shut, the pages kept but each
+  tab's own and the past days' records; the record's indexes as soon as the record has grown, or after two minutes
+  shut. On BlackICE's 1960 save, in the client, some 1 GB of managed memory given back; the search's index's names
+  folded without a string a character, 637 MB allocated to 376. `--wikitry=` `mem` and `shut:30`. Every page the same -
+  `wiki.md`, section 5, *What the window holds while it is shut*; `performance.md`, section 11
 - The playthrough record's memory, 2026-12-10 (`CPlaythroughBlockBuffer`, `CPlaythroughIndex`, `CPlaythroughColumn`,
   `CPlaythroughStore`, `CPlaythroughFileStore`, `CPlaythroughStoreFolder`): a save's record read in one pass straight
   into its columns; each index four packed columns where it was a list a value; and the columns and indexes in
