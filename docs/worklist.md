@@ -2575,12 +2575,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   far, which would widen the close-up to hold it - none on that save. Attackers in the province stand two and a half
   counters east of its defenders, never looked at in the window: whether that keeps two wide stacks apart, and whether
   it lies over a small province's neighbour.
-- **The Wiki's indexes are made again from the whole record whenever it grows** (2026-12-04; `mechanics/wiki.md`,
-  sections 5 and 7). Warmed ahead of the pages while the window is shown and the clock stopped, they still cost some
-  1.3 s of steps on BlackICE's 1945 save, each holding the game and the interface up to 0.3 s; a page made while the
-  clock runs, or the first after the window is opened, pays them. Growing them with the record was left: an open
-  engagement, a battle's end and the names numbered at a place change as rows come. Not warmed: a past day's record,
-  which a comparison of two new days still builds twice, about 0.9 s.
+- **The Wiki's indexes grow with the record, but not all of them** (2026-12-10; `mechanics/wiki.md`, section 5, *The
+  indexes grown with the record*; `performance.md`, section 17). The battles, their titles, the record book, the
+  units' and brigades' names, the roads, the provinces taken, the stories' facts, four patterns and the unusual
+  battles, the campaigns of settled wars and the search's foldings grow; still made again whole after the record grows:
+  the campaigns of a war still fought (the largest step left on a long game with a war going on), the other six story
+  patterns, the categories and the fallen, and each war's losses and sides as its page asks; and the titles of a place
+  with a battle not yet over are named again whole, its every battle. The first page after the clock ran still takes
+  about 1.2 s on BlackICE's 1960 save, the growing itself some 0.6 s of it. The first making of
+  them all after a load still costs five or six seconds on BlackICE's 1960 save, once a game. Not warmed: a past day's
+  record, which a comparison of two new days still builds twice, about 0.9 s.
 
 - **Which window stands over which is built for the event's window, the popup and the country screens only**
   (2026-12-03; `mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The

@@ -863,6 +863,18 @@ history: `git show 257ed568:CLAUDE.md`.
   12.5 s a game day to 8.6, the unit AI 126 ms an hour to 41, the movement 92 to 67, the exile's hour 5.2 s to 1.3. The
   midnight hashes the same on the base game's 1942 save, BlackICE's 1952 and 1960 saves, a recording played back the
   same - `performance.md`, section 15; `agents.md`, section 12; `fleetsandair.md`, section 2.1
+- The Wiki's indexes grown with the record, 2026-12-10 (`CWikiRecord.GrowFrom`, `CWikiBattleGrowth`,
+  `CWikiBattleTitles.Grown`, `CWikiRecordBook.Grown`, `CWikiStoryFacts.Grown`, `CWikiStoryGrowth`, `CWikiUnusual`): a
+  record read again after the record grew takes over the indexes of the one before and grows them where what they then
+  hold is what they would hold read whole - the units' and brigades' names and kinds, the changes of hands, the roads,
+  the provinces taken, by the rows added; the battles from the first engagement still being fought on, their titles
+  place by place, the strength lost, the record book battle by battle, the stories' facts, four patterns and the
+  unusual battles subject by subject, the campaigns of wars settled, the search's foldings - and makes the rest again;
+  read whole wherever a new row or the game could change what is kept. The window keeps the indexes while it is shut
+  (the two minutes' letting go of the same day withdrawn). BlackICE's 1960 save, headless: the first page after the
+  clock ran an hour, a day or a month 4.4 to 4.8 s to 1.1 to 1.4, the warming after it 0.85 s to 0.29 to 0.36; grown on
+  the hours instead it would cost 0.5 s an hour, so it is not. Every page the same, text and saved HTML, and every
+  index - `wiki.md`, section 5, *The indexes grown with the record*; `performance.md`, section 17
 - The hour's other repeated work, 2026-12-10 (`CProvinceMaking`, `CLentUnits`, `CSupplyScratch`, `CSupplyArea.Number`,
   `CHandChanges.BuiltCountOf`, `BlockadeCount`): a province made alone keeps what its making worked out - joined to
   the capital, an open port in its area - for the next, while nothing those come from has moved; the officers' count
