@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -79,98 +80,139 @@ public static class CPlaythroughBlock
 	/// the row above it, or the first before the table's last row. A block of fewer columns - an older save's,
 	/// written before columns were added at the table's end - is read with nought in the columns it lacks.
 	/// </summary>
-	public static bool Unpack(byte[] block, CPlaythroughTable table, CPlaythroughTexts texts)
+	public static bool Unpack(byte[] block, CPlaythroughTable table, CPlaythroughTexts texts) =>
+		Unpack(block, block.Length, table, texts, null);
+
+	/// <summary>
+	/// The same of the first <paramref name="length"/> bytes of <paramref name="block"/>, inflated into a buffer kept for
+	/// the next (<paramref name="buffer"/>, or one of its own) and read from there straight into the table's columns -
+	/// no row an array, no year's figures held twice (<c>playthrough.md</c>, section 4).
+	/// </summary>
+	public static bool Unpack(byte[] block, int length, CPlaythroughTable table, CPlaythroughTexts texts, CPlaythroughBlockBuffer? buffer)
 	{
-		if (block.Length == 0 || block[0] != Version)
+		if (table.IsCut)
+		{
+			throw new InvalidOperationException($"{table.Name}: a table cut at an hour is read only");
+		}
+		if (length == 0 || block[0] != Version)
 		{
 			return false;
 		}
+		buffer ??= new CPlaythroughBlockBuffer();
+		int plainLength;
 		try
 		{
-			using var deflate = new DeflateStream(new MemoryStream(block, 1, block.Length - 1), CompressionMode.Decompress);
-			using var plain = new MemoryStream();
-			deflate.CopyTo(plain);
-			plain.Position = 0;
-			// Every count is held to what the bytes left can hold - a row a byte at least for its hour and each column, a text
-			// or a letter a byte each - so that a damaged one leaves the year out rather than asking for more than there is.
-			long rowCount = ReadNumber(plain);
-			long columnCount = ReadNumber(plain);
-			// Fewer columns than the table has is an older save's block, written before columns were added at the table's
-			// end: its rows are read with nought in those (playthrough.md, section 5). More is a newer engine's, not read.
-			if (columnCount > table.Columns.Length || columnCount < 1 || rowCount < 0 || rowCount > Left(plain) / (columnCount + 1))
-			{
-				return false;
-			}
-			int rows = (int)rowCount, columns = (int)columnCount;
-			long textCount = ReadNumber(plain);
-			if (textCount < 0 || textCount > Left(plain))
-			{
-				return false;
-			}
-			var numbers = new int[textCount + 1];
-			for (int i = 1; i < numbers.Length; i++)
-			{
-				long length = ReadNumber(plain);
-				if (length < 0 || length > Left(plain))
-				{
-					return false;
-				}
-				var bytes = new byte[length];
-				plain.ReadExactly(bytes);
-				numbers[i] = texts.Of(Encoding.Latin1.GetString(bytes));
-			}
-			// The hours in order, as they were written - none before the one above it, the first none before the table's
-			// last row - and none past what a column holds: the search by hour (FirstAtOrAfter) asks them sorted.
-			var hours = new long[rows];
-			long hour = 0;
-			for (int row = 0; row < rows; row++)
-			{
-				long step = ReadNumber(plain);
-				if (step < 0 || step > int.MaxValue - hour)
-				{
-					return false;
-				}
-				hour += step;
-				hours[row] = hour;
-			}
-			if (rows > 0 && table.Count > 0 && hours[0] < table.Hours[table.Count - 1])
-			{
-				return false;
-			}
-			var figures = new int[columns][];
-			for (int column = 0; column < columns; column++)
-			{
-				figures[column] = new int[rows];
-				for (int row = 0; row < rows; row++)
-				{
-					long figure = ReadNumber(plain);
-					if (figure is < int.MinValue or > int.MaxValue || (table.IsText[column] && (figure < 0 || figure >= numbers.Length)))
-					{
-						return false;
-					}
-					figures[column][row] = table.IsText[column] && figure != 0 ? numbers[figure] : (int)figure;
-				}
-			}
-			for (int row = 0; row < rows; row++)
-			{
-				var figuresOfRow = new int[table.Columns.Length];
-				for (int column = 0; column < columns; column++)
-				{
-					figuresOfRow[column] = figures[column][row];
-				}
-				table.Add(hours[row], figuresOfRow);
-			}
-			return true;
+			plainLength = Inflate(block, length, buffer);
 		}
-		catch (System.Exception failed) when (failed is InvalidDataException or EndOfStreamException or System.IndexOutOfRangeException
-			or System.OverflowException or System.ArgumentException)
+		catch (InvalidDataException)
 		{
 			return false;
+		}
+		int before = table.Count;
+		if (Read(buffer.Plain.AsSpan(0, plainLength), table, texts))
+		{
+			table.Indexed(before);
+			return true;
+		}
+		table.Truncate(before);
+		return false;
+	}
+
+	/// <summary>A block's plain form, inflated into the buffer's room, grown where it is not enough: its length.</summary>
+	private static int Inflate(byte[] block, int length, CPlaythroughBlockBuffer buffer)
+	{
+		using var deflate = new DeflateStream(new MemoryStream(block, 1, length - 1, writable: false), CompressionMode.Decompress);
+		byte[] plain = buffer.Room(Math.Max(4096, 4 * length));
+		int filled = 0;
+		while (true)
+		{
+			if (filled == plain.Length)
+			{
+				plain = buffer.Room(2 * plain.Length, filled);
+			}
+			int read = deflate.Read(plain, filled, plain.Length - filled);
+			if (read == 0)
+			{
+				return filled;
+			}
+			filled += read;
 		}
 	}
 
-	/// <summary>The bytes of a block's plain form not yet read.</summary>
-	private static long Left(MemoryStream plain) => plain.Length - plain.Position;
+	/// <summary>A block's plain form read into the end of a table's columns; false where it is damaged, the rows read left for the caller to take off.</summary>
+	private static bool Read(ReadOnlySpan<byte> plain, CPlaythroughTable table, CPlaythroughTexts texts)
+	{
+		int at = 0;
+		// Every count is held to what the bytes left can hold - a row a byte at least for its hour and each column, a text
+		// or a letter a byte each - so that a damaged one leaves the year out rather than asking for more than there is.
+		if (!Number(plain, ref at, out long rowCount) || !Number(plain, ref at, out long columnCount))
+		{
+			return false;
+		}
+		// Fewer columns than the table has is an older save's block, written before columns were added at the table's
+		// end: its rows are read with nought in those (playthrough.md, section 5). More is a newer engine's, not read.
+		if (columnCount > table.Columns.Length || columnCount < 1 || rowCount < 0 || rowCount > (plain.Length - at) / (columnCount + 1))
+		{
+			return false;
+		}
+		int rows = (int)rowCount, columns = (int)columnCount;
+		if (!Number(plain, ref at, out long textCount) || textCount < 0 || textCount > plain.Length - at)
+		{
+			return false;
+		}
+		var numbers = new int[textCount + 1];
+		for (int i = 1; i < numbers.Length; i++)
+		{
+			if (!Number(plain, ref at, out long length) || length < 0 || length > plain.Length - at)
+			{
+				return false;
+			}
+			numbers[i] = texts.Of(Encoding.Latin1.GetString(plain.Slice(at, (int)length)));
+			at += (int)length;
+		}
+		// The hours in order, as they were written - none before the one above it, the first none before the table's
+		// last row - and none past what a column holds: the search by hour (FirstAtOrAfter) asks them sorted.
+		int first = table.Count;
+		table.Reserve(rows);
+		CPlaythroughColumn hours = table.Hours;
+		long hour = 0;
+		for (int row = 0; row < rows; row++)
+		{
+			if (!Number(plain, ref at, out long step) || step < 0 || step > int.MaxValue - hour)
+			{
+				return false;
+			}
+			hour += step;
+			hours.Add((int)hour);
+		}
+		if (rows > 0 && first > 0 && hours[first] < hours[first - 1])
+		{
+			return false;
+		}
+		for (int column = 0; column < table.Columns.Length; column++)
+		{
+			CPlaythroughColumn values = table.ColumnAt(column);
+			if (column >= columns)
+			{
+				for (int row = 0; row < rows; row++)
+				{
+					values.Add(0);
+				}
+				continue;
+			}
+			bool isText = table.IsText[column];
+			for (int row = 0; row < rows; row++)
+			{
+				if (!Number(plain, ref at, out long figure) || figure is < int.MinValue or > int.MaxValue
+					|| (isText && (figure < 0 || figure >= numbers.Length)))
+				{
+					return false;
+				}
+				values.Add(isText && figure != 0 ? numbers[figure] : (int)figure);
+			}
+		}
+		return true;
+	}
 
 	private static void WriteNumber(Stream stream, long value)
 	{
@@ -183,22 +225,25 @@ public static class CPlaythroughBlock
 		stream.WriteByte((byte)bits);
 	}
 
-	private static long ReadNumber(Stream stream)
+	/// <summary>A zigzag varint at <paramref name="at"/>, moved past it; false where the bytes end first.</summary>
+	private static bool Number(ReadOnlySpan<byte> plain, ref int at, out long value)
 	{
 		ulong bits = 0;
 		for (int shift = 0; ; shift += 7)
 		{
-			int next = stream.ReadByte();
-			if (next < 0)
+			if (at >= plain.Length)
 			{
-				throw new EndOfStreamException();
+				value = 0;
+				return false;
 			}
+			int next = plain[at++];
 			bits |= (ulong)(next & 0x7F) << shift;
 			if ((next & 0x80) == 0)
 			{
 				break;
 			}
 		}
-		return (long)(bits >> 1) ^ -(long)(bits & 1);
+		value = (long)(bits >> 1) ^ -(long)(bits & 1);
+		return true;
 	}
 }

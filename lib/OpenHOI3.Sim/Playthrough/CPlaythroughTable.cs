@@ -82,10 +82,58 @@ public sealed class CPlaythroughTable
 		Hours.Add((int)hour);
 		for (int column = 0; column < figures.Length; column++)
 		{
-			int figure = figures[column];
-			_columns[column].Add(figure);
-			if (_indexes[column] is { } index && figure != 0)
+			_columns[column].Add(figures[column]);
+		}
+		Indexed(row);
+	}
+
+	/// <summary>A column itself, for a year's block read straight into it (<see cref="CPlaythroughBlock"/>).</summary>
+	internal CPlaythroughColumn ColumnAt(int column) => _columns[column];
+
+	/// <summary>Whether this is a table cut at an hour (<see cref="Upto"/>), which is read only.</summary>
+	internal bool IsCut => _cut >= 0;
+
+	/// <summary>Room made at once for so many rows more: a save's are counted before they are read (<c>playthrough.md</c>, section 4).</summary>
+	public void Reserve(int rows)
+	{
+		if (_cut >= 0 || rows <= 0)
+		{
+			return;
+		}
+		Hours.Reserve(Hours.Count + rows);
+		foreach (CPlaythroughColumn column in _columns)
+		{
+			column.Reserve(column.Count + rows);
+		}
+	}
+
+	/// <summary>The rows from so many on taken off the columns: a block read straight into them, found damaged, adds nothing.</summary>
+	internal void Truncate(int rows)
+	{
+		Hours.Truncate(rows);
+		foreach (CPlaythroughColumn column in _columns)
+		{
+			column.Truncate(rows);
+		}
+	}
+
+	/// <summary>The rows from <paramref name="first"/> on, in the columns already, added to the indexes.</summary>
+	internal void Indexed(int first)
+	{
+		for (int column = 0; column < _columns.Length; column++)
+		{
+			if (_indexes[column] is not { } index)
 			{
+				continue;
+			}
+			CPlaythroughColumn values = _columns[column];
+			for (int row = first; row < values.Count; row++)
+			{
+				int figure = values[row];
+				if (figure == 0)
+				{
+					continue;
+				}
 				if (!index.TryGetValue(figure, out CPlaythroughColumn? rows))
 				{
 					rows = new CPlaythroughColumn(4);

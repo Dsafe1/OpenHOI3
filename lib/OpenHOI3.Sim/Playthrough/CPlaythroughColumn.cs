@@ -50,6 +50,27 @@ public sealed class CPlaythroughColumn
 		}
 	}
 
+	/// <summary>
+	/// Room for at least so many rows, made at once and exactly: a save's rows are counted before they are read
+	/// (<c>playthrough.md</c>, section 4), so the column is never grown and copied as they come in.
+	/// </summary>
+	public void Reserve(int rows)
+	{
+		if (rows > _values.Length)
+		{
+			Array.Resize(ref _values, rows);
+		}
+	}
+
+	/// <summary>The rows from so many on taken off again: a year's block found damaged as it is read adds nothing.</summary>
+	public void Truncate(int rows)
+	{
+		if (rows < Count)
+		{
+			Count = Math.Max(0, rows);
+		}
+	}
+
 	public void Clear()
 	{
 		_values = new int[_capacity];
