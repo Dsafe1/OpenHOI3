@@ -167,6 +167,52 @@ public sealed class CWikiStoryFacts
 		return facts;
 	}
 
+	/// <summary>
+	/// The units a sifting kept per unit finds again (<see cref="CWikiStoryGrowth"/>): those whose land battles were read
+	/// again, those with a row of a battle the book made again - whose being over or victor may have changed - those told
+	/// made or gone since, and the <paramref name="more"/> a pattern names; null where any of it is not known, for every unit.
+	/// </summary>
+	internal HashSet<int>? Again(CWikiStoryGrowth growth, int createdFrom, int removedFrom, IEnumerable<int>? more = null)
+	{
+		if (growth.Redone is not { } redone || growth.Again is not { } again)
+		{
+			return null;
+		}
+		CPlaythroughTable units = _r.T("battle_unit"), created = _r.T("unit_created"), removed = _r.T("unit_removed");
+		if (created.Count < createdFrom || removed.Count < removedFrom)
+		{
+			return null;
+		}
+		var set = new HashSet<int>(redone);
+		int cBattle = CWikiRecord.C(units, "battle"), cUnit = CWikiRecord.C(units, "unit");
+		foreach (int battle in again)
+		{
+			if (_r.IsBattle(battle))
+			{
+				foreach (int n in _r.EngagementsOf(battle))
+				{
+					foreach (int row in units.Where(cBattle, n))
+					{
+						set.Add(units[row, cUnit]);
+					}
+				}
+			}
+		}
+		for (int row = createdFrom; row < created.Count; row++)
+		{
+			set.Add(created[row, CWikiRecord.C(created, "unit")]);
+		}
+		for (int row = removedFrom; row < removed.Count; row++)
+		{
+			set.Add(removed[row, CWikiRecord.C(removed, "unit")]);
+		}
+		if (more is not null)
+		{
+			set.UnionWith(more);
+		}
+		return set;
+	}
+
 	/// <summary>The units that fought on land, as <see cref="LandBattles"/> has them.</summary>
 	public IEnumerable<int> LandUnits()
 	{

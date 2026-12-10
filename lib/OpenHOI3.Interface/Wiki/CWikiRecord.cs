@@ -2928,6 +2928,13 @@ public sealed class CWikiRecord
 
 	private Dictionary<int, List<(long Hour, int Province, string From)>>? _taken;
 
+	/// <summary>
+	/// The units whose provinces taken may have changed as they grew (<see cref="GrowTaken"/>) - every unit that moved in
+	/// the hours read again - and whether they grew, while a record is grown.
+	/// </summary>
+	private readonly HashSet<int> _takenChanged = new();
+	private bool _takenGrown;
+
 	/// <summary>The rows of <c>province_controller</c> and <c>unit_created</c> <see cref="_taken"/> was read from.</summary>
 	private int _takenRows, _takenCreated;
 
@@ -3001,7 +3008,9 @@ public sealed class CWikiRecord
 			(int first, int end) = moved.Between(last, long.MaxValue);
 			for (int m = first; m < end; m++)
 			{
-				if (takenBy.TryGetValue(moved[m, C(moved, "unit")], out var list))
+				int unit = moved[m, C(moved, "unit")];
+				_takenChanged.Add(unit);
+				if (takenBy.TryGetValue(unit, out var list))
 				{
 					list.RemoveAll(t => t.Hour >= last);
 				}
@@ -3009,6 +3018,7 @@ public sealed class CWikiRecord
 		}
 		AddTaken(takenBy, from);
 		(_taken, _takenRows, _takenCreated) = (takenBy, control.Count, created.Count);
+		_takenGrown = true;
 		GrownIndexes.Add("provinces taken");
 	}
 
@@ -3419,8 +3429,11 @@ public sealed class CWikiRecord
 		GrowCampaigns(was);
 		GrowBook(was, kindsChanged);
 		GrowStories(was, kindsChanged);
-		(_battlesTouched, _placedAgain, _warsTouched, _battlesBefore) = (null, null, null, null);
+		(_battlesTouched, _placedAgain, _warsTouched, _battlesBefore, _renamed) = (null, null, null, null, null);
 	}
+
+	/// <summary>The battles whose titles changed as the titles grew, while a record is grown; null where they were named whole.</summary>
+	private HashSet<int>? _renamed;
 
 	/// <summary>The wars of the engagements <see cref="GrowBattles"/> touched, as read before and now, while a record is grown.</summary>
 	private HashSet<int>? _warsTouched;
@@ -3521,7 +3534,8 @@ public sealed class CWikiRecord
 		{
 			return;
 		}
-		_stories = stories.Grown(this, touched, placed, _book is { Again: not null } book ? book.Kept : null);
+		_stories = stories.Grown(this, touched, placed, _book is { Again: not null } book ? book.Kept : null, _book?.Again,
+			_takenGrown ? _takenChanged : null, _renamed);
 		GrownIndexes.Add("stories' facts");
 	}
 
@@ -3566,7 +3580,8 @@ public sealed class CWikiRecord
 		{
 			return;
 		}
-		if (_battlesTouched is not { } touched || kindsChanged || book.Grown(this, touched, hour) is not { } grown)
+		long placedFrom = _battlesBefore is { } before && before.OpenFrom < T("battle_started").Count ? T("battle_started").Hours[before.OpenFrom] : long.MaxValue;
+		if (_battlesTouched is not { } touched || kindsChanged || book.Grown(this, touched, hour, placedFrom) is not { } grown)
 		{
 			RemadeIndexes.Add(book.NotGrown is { } part ? $"record book ({part})" : "record book");
 			return;
@@ -3882,6 +3897,7 @@ public sealed class CWikiRecord
 		_warsTouched = wars;
 
 		_titles = wasTitles?.Grown(this, growth.BattlesOfPlace.Values, touched, g.Control);
+		_renamed = _titles?.Renamed;
 		(_titles is not null ? GrownIndexes : RemadeIndexes).Add("titles");
 		_titles ??= new CWikiBattleTitles(this, growth.BattlesOfPlace.Values);
 		_battleGrowth = growth;

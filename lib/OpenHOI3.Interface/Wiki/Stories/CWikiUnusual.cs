@@ -34,7 +34,7 @@ public static class CWikiUnusual
 		var found = new List<(int Battle, List<CFact> Set, double Expected)>();
 		var sets = now.Sets;
 		var single = now.Single;
-		foreach (int b in now.Holders.Where(p => sets[p.Key] == 1).Select(p => p.Value.A).Distinct())
+		foreach (int b in now.Holders.Where(p => sets[p.Key] == 1).Select(p => p.Value[0]).Distinct())
 		{
 			var list = now.Told[b];
 			// The fewest facts no other battle shares - two at least, one alone being a rarity of the ground, not of the battle.
@@ -94,7 +94,7 @@ public static class CWikiUnusual
 
 	/// <summary>
 	/// The battles over told again where they were not kept, and those over since told; false where a set's holders were
-	/// lost - one held by three battles or more before is held by two now, and which two is not known.
+	/// lost - one held by more battles than are kept before is held by as many as are now, and which they are is not known.
 	/// </summary>
 	private static bool Grow(CWikiRecord r, CWikiStoryFacts facts, CWikiUnusualKept was, System.Func<int, bool> kept, List<int> battles)
 	{
@@ -116,7 +116,7 @@ public static class CWikiUnusual
 		return true;
 	}
 
-	/// <summary>A battle's facts counted: each fact, and each set of them, its holders kept while two or fewer hold it.</summary>
+	/// <summary>A battle's facts counted: each fact, and each set of them, its holders kept while few hold it (<see cref="CWikiUnusualKept.HoldersKept"/>).</summary>
 	private static void Add(CWikiUnusualKept kept, int b, List<CFact> list)
 	{
 		kept.Told[b] = list;
@@ -131,11 +131,11 @@ public static class CWikiUnusual
 			kept.Sets[key] = count;
 			if (count == 1)
 			{
-				kept.Holders[key] = (b, -1);
+				kept.Holders[key] = new List<int> { b };
 			}
-			else if (count == 2)
+			else if (count <= CWikiUnusualKept.HoldersKept)
 			{
-				kept.Holders[key] = (kept.Holders[key].A, b);
+				kept.Holders[key].Add(b);
 			}
 			else
 			{
@@ -144,7 +144,7 @@ public static class CWikiUnusual
 		}
 	}
 
-	/// <summary>A battle's facts taken out of the counts; false where a set held by three or more is held by two now, whose holders are not known.</summary>
+	/// <summary>A battle's facts taken out of the counts; false where a set held by more than are kept is held by as many as are now, whose holders are not known.</summary>
 	private static bool Remove(CWikiUnusualKept kept, int b)
 	{
 		List<CFact> list = kept.Told[b];
@@ -167,14 +167,13 @@ public static class CWikiUnusual
 				continue;
 			}
 			kept.Sets[key] = count;
-			if (count == 2)
+			if (count == CWikiUnusualKept.HoldersKept)
 			{
 				return false;
 			}
-			if (count == 1)
+			if (count < CWikiUnusualKept.HoldersKept)
 			{
-				(int a, int c) = kept.Holders[key];
-				kept.Holders[key] = (a == b ? c : a, -1);
+				kept.Holders[key].Remove(b);
 			}
 		}
 		return true;

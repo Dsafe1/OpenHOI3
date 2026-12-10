@@ -20,6 +20,19 @@ public sealed class CWikiStoryGrowth
 	/// <summary>The units whose land battles (<see cref="CWikiStoryFacts.LandBattles"/>) were read again; null for every unit.</summary>
 	public IReadOnlySet<int>? Redone { get; init; }
 
+	/// <summary>
+	/// The battles the record book made again (<see cref="CWikiRecordBook.Again"/>): those touched, and those not settled -
+	/// over, and two days past their end - as the sifting before was made, whose being over or victor may have changed since;
+	/// null where it was not grown.
+	/// </summary>
+	public IReadOnlySet<int>? Again { get; init; }
+
+	/// <summary>The units whose provinces taken (<see cref="CWikiRecord.ProvincesTaken"/>) may have changed; null for every unit.</summary>
+	public IReadOnlySet<int>? Taken { get; init; }
+
+	/// <summary>The battles whose titles changed since the sifting before; null where the titles were named whole.</summary>
+	public IReadOnlySet<int>? Renamed { get; init; }
+
 	/// <summary>What the pattern keeps of this sifting, for a record read later to sift from: set by the pattern.</summary>
 	public object? Now { get; set; }
 

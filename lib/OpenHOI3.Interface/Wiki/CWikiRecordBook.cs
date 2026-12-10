@@ -534,6 +534,9 @@ public sealed class CWikiRecordBook
 	/// <summary>The battles a book grown made again (<see cref="Grown"/>): those touched and those not settled before; null for a book made whole.</summary>
 	internal HashSet<int>? Again { get; private set; }
 
+	/// <summary>The earliest a bout of a battle a grown book made again began (<see cref="Grown"/>).</summary>
+	private long _since = long.MinValue;
+
 	/// <summary>What tells this book from another, and the book it was grown from: what is kept of a book is grown with the book it was kept of.</summary>
 	internal object Token { get; } = new();
 	internal object? GrownFrom { get; private init; }
@@ -571,7 +574,8 @@ public sealed class CWikiRecordBook
 	/// made again, whose place among the countries would move.
 	/// </summary>
 	/// <param name="touched">The battles whose engagements were placed again or begun since, or whose units' rows grew.</param>
-	internal CWikiRecordBook? Grown(CWikiRecord r, IReadOnlySet<int> touched, long hour)
+	/// <param name="placedFrom">The hour the first engagement placed again began: every battle no longer one began then or after.</param>
+	internal CWikiRecordBook? Grown(CWikiRecord r, IReadOnlySet<int> touched, long hour, long placedFrom = long.MinValue)
 	{
 		var book = new CWikiRecordBook(r) { GrownFrom = Token };
 		// The battles whose bouts are made again: those touched, and those not settled as this book was made.
@@ -612,6 +616,8 @@ public sealed class CWikiRecordBook
 		{
 			book.GrowUnits(this, again);
 		}
+		// The earliest a bout of a battle made again can have begun: a country's are looked for from there on alone.
+		book._since = again.Select(b => r.IsEngagement(b) ? r.Eng(b).Start : placedFrom).DefaultIfEmpty(long.MaxValue).Min();
 		if (_countries is not null && !book.GrowCountries(this, again))
 		{
 			NotGrown = "countries";
@@ -622,14 +628,42 @@ public sealed class CWikiRecordBook
 
 	/// <summary>The bouts of a battle made again for everyone who has one, and those of the battles made again let go.</summary>
 	/// <param name="holders">Those who may hold a bout of a battle made again; null for anyone.</param>
+	/// <param name="since">The earliest a bout of a battle made again began: a list in order is looked through from there on.</param>
 	private static HashSet<TKey> Replace<TKey>(Dictionary<TKey, List<CWikiBout>> all, IEnumerable<(TKey Key, CWikiBout Bout)> made, HashSet<int> again,
-		IEnumerable<TKey>? holders) where TKey : notnull
+		IEnumerable<TKey>? holders, long since = long.MinValue) where TKey : notnull
 	{
 		var changed = new HashSet<TKey>();
 		foreach (TKey key in holders ?? all.Keys)
 		{
-			if (all.TryGetValue(key, out var bouts) && !changed.Contains(key) && bouts.RemoveAll(b => again.Contains(b.Battle)) > 0)
+			if (!all.TryGetValue(key, out var bouts) || changed.Contains(key))
 			{
+				continue;
+			}
+			// The bouts are in the order their battles began: those begun before the earliest made again are kept as they are.
+			int from = 0, to = bouts.Count;
+			while (from < to)
+			{
+				int middle = (from + to) >>> 1;
+				if (bouts[middle].Start < since)
+				{
+					from = middle + 1;
+				}
+				else
+				{
+					to = middle;
+				}
+			}
+			int at = from;
+			for (int i = from; i < bouts.Count; i++)
+			{
+				if (!again.Contains(bouts[i].Battle))
+				{
+					bouts[at++] = bouts[i];
+				}
+			}
+			if (at < bouts.Count)
+			{
+				bouts.RemoveRange(at, bouts.Count - at);
 				changed.Add(key);
 			}
 		}
@@ -921,7 +955,7 @@ public sealed class CWikiRecordBook
 				}
 			}
 		}
-		Replace(countries, made, again, null);
+		Replace(countries, made, again, null, _since);
 		// Each country's first battle where it may have moved: a battle made again, or before its first.
 		bool moved = false;
 		foreach (string tag in countries.Keys)

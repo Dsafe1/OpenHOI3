@@ -187,6 +187,13 @@ public sealed class CWikiBattleTitles
 			if (again.Contains(PlaceOf(first)) || provinces.Contains(first.Province))
 			{
 				grown.Name(battles);
+				foreach (int battle in battles)
+				{
+					if (_titles.GetValueOrDefault(battle) is not { } was || !Same(was, grown._titles[battle]))
+					{
+						grown.Renamed.Add(battle);
+					}
+				}
 			}
 			else
 			{
@@ -198,6 +205,12 @@ public sealed class CWikiBattleTitles
 		}
 		return grown;
 	}
+
+	/// <summary>The battles named again whose title or former names changed as these titles were grown (<see cref="Grown"/>).</summary>
+	public HashSet<int> Renamed { get; } = new();
+
+	private static bool Same(CTitle a, CTitle b) => a.Form == b.Form && a.Bare == b.Bare && a.Named == b.Named && a.Number == b.Number
+		&& a.Title == b.Title && a.Former.SequenceEqual(b.Former);
 
 	/// <summary>
 	/// The landings taken over, those told since added, their provinces among <paramref name="provinces"/>; false where a unit

@@ -20,46 +20,49 @@ public sealed class CWikiReturnPattern : CWikiStoryPattern
 	public override string Definition(CWikiWords w) => w.Text("WIKI_STORIES_RETURN_DEF",
 		"A division that fought on the losing side of a land battle whose province passed to the attackers during it or within two days, and that thirty days or more later moved into that province in the hour it passed to the division's country - as a division's page counts the provinces it took. The days are counted between the two changes of hands, and a division's first return to a place is told.");
 
-	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts) => Find(r, facts, new CWikiStoryGrowth());
+
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiStoryGrowth growth)
 	{
-		var found = new List<(CWikiStory Story, long Days)>();
-		foreach (int unit in facts.LandUnits().Where(r.IsDivision))
+		var kept = growth.Was as CWikiReturnKept;
+		HashSet<int>? again = kept is null || growth.Taken is not { } taken ? null : facts.Again(growth, kept.Created, kept.Removed, taken);
+		if (kept is null || again is null)
 		{
-			var taken = r.ProvincesTaken(unit);
-			if (taken.Count == 0)
+			kept = new CWikiReturnKept();
+			foreach (int unit in facts.LandUnits().Where(r.IsDivision))
 			{
-				continue;
+				if (Detect(r, facts, unit) is { Count: > 0 } returns)
+				{
+					kept.Found[unit] = returns;
+				}
 			}
-			var told = new HashSet<int>();
-			foreach ((int battle, int camp) in facts.LandBattles(unit))
+		}
+		else
+		{
+			growth.Grew = true;
+			foreach (int unit in again)
 			{
-				var first = r.Eng(battle);
-				if (camp != 2 || told.Contains(first.Province) || !r.BattleOver(battle) || facts.Victor(battle) != 1)
+				if (r.IsDivision(unit) && Detect(r, facts, unit) is { Count: > 0 } returns)
 				{
-					continue;
+					kept.Found[unit] = returns;
 				}
-				// The hour the province passed to the attackers, as the victor is judged.
-				var attackers = new HashSet<string>(r.CampCountries(battle, 1));
-				long end = r.BattleEnd(battle);
-				var control = r.ControlOf(first.Province);
-				int lost = control.FindIndex(c => c.Hour >= first.Start && c.Hour <= end + 48 && attackers.Contains(c.To));
-				if (lost < 0)
+				else
 				{
-					continue;
+					kept.Found.Remove(unit);
 				}
-				int back = taken.FindIndex(t => t.Province == first.Province && t.Hour > control[lost].Hour);
-				if (back < 0)
+			}
+		}
+		(kept.Created, kept.Removed) = (r.T("unit_created").Count, r.T("unit_removed").Count);
+		growth.Now = r.Past ? null : kept;
+		var found = new List<(CWikiStory Story, long Days)>();
+		foreach (int unit in facts.LandUnits())
+		{
+			if (kept.Found.TryGetValue(unit, out var returns))
+			{
+				foreach (var t in returns)
 				{
-					continue;
+					found.Add((Tell(r, unit, t.Battle, t.LostAt, t.LostTo, t.BackAt, t.BackFrom, t.Owner, t.Days), t.Days));
 				}
-				long days = CWikiRecord.DaysBetween(control[lost].Hour, taken[back].Hour);
-				if (days < LeastDays)
-				{
-					continue;
-				}
-				told.Add(first.Province);
-				string owner = control.Where(c => c.Hour == taken[back].Hour).Select(c => c.To).LastOrDefault() ?? "";
-				found.Add((Tell(r, unit, battle, control[lost].Hour, control[lost].To, taken[back].Hour, taken[back].From, owner, days), days));
 			}
 		}
 		// The three longest waits are ranked among them all, where three or more are told and none shares its wait.
@@ -82,6 +85,49 @@ public sealed class CWikiReturnPattern : CWikiStoryPattern
 			}
 		}
 		return found.Select(f => f.Story).OrderBy(s => s.Hour).ToList();
+	}
+
+	/// <summary>A division's returns, in the order of its land battles: each the first to a place it had lost.</summary>
+	private static List<(int Battle, long LostAt, string LostTo, long BackAt, string BackFrom, string Owner, long Days)> Detect(CWikiRecord r, CWikiStoryFacts facts, int unit)
+	{
+		var found = new List<(int Battle, long LostAt, string LostTo, long BackAt, string BackFrom, string Owner, long Days)>();
+		var taken = r.ProvincesTaken(unit);
+		if (taken.Count == 0)
+		{
+			return found;
+		}
+		var told = new HashSet<int>();
+		foreach ((int battle, int camp) in facts.LandBattles(unit))
+		{
+			var first = r.Eng(battle);
+			if (camp != 2 || told.Contains(first.Province) || !r.BattleOver(battle) || facts.Victor(battle) != 1)
+			{
+				continue;
+			}
+			// The hour the province passed to the attackers, as the victor is judged.
+			var attackers = new HashSet<string>(r.CampCountries(battle, 1));
+			long end = r.BattleEnd(battle);
+			var control = r.ControlOf(first.Province);
+			int lost = control.FindIndex(c => c.Hour >= first.Start && c.Hour <= end + 48 && attackers.Contains(c.To));
+			if (lost < 0)
+			{
+				continue;
+			}
+			int back = taken.FindIndex(t => t.Province == first.Province && t.Hour > control[lost].Hour);
+			if (back < 0)
+			{
+				continue;
+			}
+			long days = CWikiRecord.DaysBetween(control[lost].Hour, taken[back].Hour);
+			if (days < LeastDays)
+			{
+				continue;
+			}
+			told.Add(first.Province);
+			string owner = control.Where(c => c.Hour == taken[back].Hour).Select(c => c.To).LastOrDefault() ?? "";
+			found.Add((battle, control[lost].Hour, control[lost].To, taken[back].Hour, taken[back].From, owner, days));
+		}
+		return found;
 	}
 
 	private CWikiStory Tell(CWikiRecord r, int unit, int battle, long lostAt, string lostTo, long backAt, string backFrom, string owner, long days)
