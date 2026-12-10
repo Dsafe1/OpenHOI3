@@ -591,17 +591,21 @@ public partial class Main : Control
 		{
 			frontEnd.QueueFree();
 		}
+		// What the rest asks of the front end, read now: the front end is let go of here, and the worlds it made with it,
+		// so that nothing of them is held while the game is loaded again to be recorded (docs/performance.md).
+		string? hostAs = frontEnd.HostAs;
+		string? loadedFrom = frontEnd.LoadedSavePath;
+		// The files the front end read, as their checksum was worked out beside the menu (docs/replay.md, section 17).
+		string? files = frontEnd.PlayHash;
+		frontEnd = null!;
 		// A game the lobby's rule says to record is recorded beside its saves from here (docs/replay.md, section 10).
 		CReplayFile? recording = null;
-		if (_net is null && frontEnd.HostAs is null && game.State.Rules.Enhanced && game.State.GamePlay.RecordReplay
+		if (_net is null && hostAs is null && game.State.Rules.Enhanced && game.State.GamePlay.RecordReplay
 			&& game.State.Played.Count > 0)
 		{
-			string? loadedFrom = frontEnd.LoadedSavePath;
-			// The files the front end read, as their checksum was worked out beside the menu (docs/replay.md, section 17).
-			string? files = frontEnd.PlayHash;
-			(game, recording) = await screen.Work("", () => BeginRecording(game, loadedFrom, files));
+			recording = await screen.Work("", () => BeginRecording(ref game, loadedFrom, files));
 		}
-		if (frontEnd.HostAs is not null && game.State.Played.Count > 0)
+		if (hostAs is not null && game.State.Played.Count > 0)
 		{
 			// Host brought the lobby up (frontend.md, section 8): the game is hosted from its first frame. The machines
 			// in the lobby wait to join it with the countries they chose, and are sent it at that frame
@@ -657,26 +661,30 @@ public partial class Main : Control
 	/// place in a recording that is still there goes on from it; any other begins a recording of its own. Touches no
 	/// engine object.
 	/// </summary>
+	/// <param name="game">
+	/// The game Play made, given up once its save is in hand - its Lua closed, and nothing of it held here or by the
+	/// caller - so that it and the game loaded again are never held at once, which for a big save was most of the
+	/// load's peak (docs/performance.md); the game recorded in its place on the way out.
+	/// </param>
 	/// <param name="playChecksum">
 	/// The play checksum of the files the game was made from, in hexadecimal, kept in the recording's header; worked out
 	/// here where none is given (docs/replay.md, section 17).
 	/// </param>
-	private (FrontEnd.CPreparedGame Game, CReplayFile File) BeginRecording(FrontEnd.CPreparedGame game, string? loadedFrom,
-		string? playChecksum = null)
+	private CReplayFile BeginRecording(ref FrontEnd.CPreparedGame game, string? loadedFrom, string? playChecksum = null)
 	{
 		if (playChecksum is null)
 		{
 			PlayChecksum();
 			playChecksum = _playHash ?? "";
 		}
-		Sim.CGameState made = game.State;
+		Sim.CGameState? made = game.State;
 		string store = ReplayStore;
 		CCountryTag chosen = made.Played.First();
 		List<int> options = FrontEnd.CLobbyOptions.Values(made.GamePlay, made.Automation);
 		CReplayLink? parent = loadedFrom is not null && made.ReplayLink is { } link
 			&& System.IO.File.Exists(Content.Replays.CReplayStore.PathOf(store, link.Segment)) ? link : null;
 		string name = Content.Replays.CReplayStore.NewName();
-		byte[] save;
+		byte[]? save;
 		if (parent is not null)
 		{
 			// The save's text, a compressed save's taken out of its archive: a recording's start is kept as text.
@@ -698,7 +706,24 @@ public partial class Main : Control
 			Content.Replays.CReplayStore.WriteStart(store, name, save);
 		}
 		var scripts = new OpenHOI3.Lua.CAiScripts(_directories);
-		Sim.CGameState state = LoadRecorded(save, parent is null ? chosen : null, game.Localisation, game.Map, scripts);
+		// The game made given up, and the save's bytes with it once on disk, before the save is loaded again: its Lua, and
+		// its playthrough record and the record's file (playthrough.md, section 4.3) - the game read again is the one played.
+		game.AiScripts.Dispose();
+		made.Playthrough.Dispose();
+		game = game with { State = null!, AiScripts = null! };
+		made = null;
+		string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"openhoi3_replay_{System.Environment.ProcessId}.hoi3");
+		System.IO.File.WriteAllBytes(path, save);
+		save = null;
+		Sim.CGameState state;
+		try
+		{
+			state = LoadRecorded(path, parent is null ? chosen : null, game.Localisation, game.Map, scripts);
+		}
+		finally
+		{
+			System.IO.File.Delete(path);
+		}
 		FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
 		if (parent is not null)
 		{
@@ -706,15 +731,13 @@ public partial class Main : Control
 		}
 		// The save read again carries the rule it was written with: the record follows the lobby's, as Play made it.
 		state.Playthrough.FollowRule(state);
-		game.AiScripts.Dispose();
-		// The game read again is the one played: the first one's record, and its file, let go now (playthrough.md, section 4.3).
-		made.Playthrough.Dispose();
 		state.ReplayLink = parent;
 		(CReplayFile file, CReplay recording) = Content.Replays.CReplayStore.Begin(store,
 			new CReplayHeader(state.Played.ToList(), state.Seed, name, parent, MadeWith(), options, PlayChecksum: playChecksum));
 		state.Replay = recording;
 		GD.Print($"Replay: recording {name}" + (parent is null ? ", from a start of its own." : $", on from {parent.Text}."));
-		return (game with { State = state, AiScripts = scripts }, file);
+		game = game with { State = state, AiScripts = scripts };
+		return file;
 	}
 
 	/// <summary>
@@ -746,21 +769,12 @@ public partial class Main : Control
 		return file;
 	}
 
-	/// <summary>A save's bytes loaded as a game, played by <paramref name="played"/> or else by the save's own player.</summary>
-	private Sim.CGameState LoadRecorded(byte[] save, CCountryTag? played, CLocalisation localisation, Content.Map.CMap map,
+	/// <summary>A save's file loaded as a game, played by <paramref name="played"/> or else by the save's own player.</summary>
+	private Sim.CGameState LoadRecorded(string path, CCountryTag? played, CLocalisation localisation, Content.Map.CMap map,
 		OpenHOI3.Lua.CAiScripts scripts)
 	{
-		string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"openhoi3_replay_{System.Environment.ProcessId}.hoi3");
-		System.IO.File.WriteAllBytes(path, save);
-		try
-		{
-			Content.Definitions.CCountries countries = Content.Definitions.CCountries.Load(_directories, localisation);
-			return Content.Saves.CSaveLoader.Load(_directories, map, localisation, countries, path, played, scripts).State;
-		}
-		finally
-		{
-			System.IO.File.Delete(path);
-		}
+		Content.Definitions.CCountries countries = Content.Definitions.CCountries.Load(_directories, localisation);
+		return Content.Saves.CSaveLoader.Load(_directories, map, localisation, countries, path, played, scripts).State;
 	}
 
 	/// <summary>The recordings a playback of a save goes through, and which of them is being played.</summary>
@@ -1210,19 +1224,21 @@ public partial class Main : Control
 		}
 		var prepared = new FrontEnd.CPreparedGame(made.State, made.Map, made.Localisation, gui, made.AiScripts);
 		CReplayFile? file = made.ReplayFile;
+		// The game is the prepared one's from here: nothing else holds it while it may be loaded again to be recorded.
+		made = null!;
 		// --recordreplay: the game recorded beside its saves, as the lobby's rule has it (docs/replay.md, section 10).
-		if (_net is Multiplayer.CNetHost switchedHost && CSession.UserArguments().Contains("--recordreplay") && made.State.Rules.Enhanced)
+		if (_net is Multiplayer.CNetHost switchedHost && CSession.UserArguments().Contains("--recordreplay") && prepared.State.Rules.Enhanced)
 		{
 			// Hosted by --host: recorded as the lobby's rule has a hosted game recorded.
 			switchedHost.RecordWanted = true;
 		}
-		if (file is null && _net is null && CSession.UserArguments().Contains("--recordreplay") && made.State.Played.Count > 0)
+		if (file is null && _net is null && CSession.UserArguments().Contains("--recordreplay") && prepared.State.Played.Count > 0)
 		{
-			if (made.State.Rules.Enhanced)
+			if (prepared.State.Rules.Enhanced)
 			{
-				made.State.GamePlay.RecordReplay = true;
+				prepared.State.GamePlay.RecordReplay = true;
 				string? loadedFrom = CSession.Argument("--load=");
-				(prepared, file) = await screen.Work("", () => BeginRecording(prepared, loadedFrom));
+				file = await screen.Work("", () => BeginRecording(ref prepared, loadedFrom));
 			}
 			else
 			{
@@ -1379,12 +1395,24 @@ public partial class Main : Control
 			_frontEnd = null;
 			RemoveChild(frontEnd);
 			frontEnd.QueueFree();
+			frontEnd = null;
 		}
+		// The player's notes are this machine's, and stay as they were: a game sent carries none (docs/mechanics/wiki.md, section 8).
+		// So too in a playback, by intent: crossing into its next recording or seeking keeps the notes it has - the first save's
+		// and what the viewer wrote since - not those of the save loaded on the way. A replay is watched in one session, and
+		// its notes are the viewer's, not each recording's (docs/replay.md, section 18).
+		Sim.Notes.CPlayerNotes? notes = left?.Read.State.Notes;
 		if (old is not null)
 		{
 			RemoveChild(old);
 			old.QueueFree();
 			_session = null;
+			// The game given way to is held by nothing here while the next is loaded - of a big game, two at once are most
+			// of the load's peak (docs/performance.md): what is kept of it is what was read to make it, and the music,
+			// which plays on, picks no song until it is given the game loaded.
+			old = null;
+			left = (left!.Value.Read with { State = null!, AiScripts = null! }, left.Value.Carry);
+			_music.LoadingInPlace();
 		}
 		CLocalisation localisation = left?.Read.Localisation ?? screen.Localisation
 			?? await screen.Work("", () => CLocalisation.Load(_directories, _language));
@@ -1406,11 +1434,8 @@ public partial class Main : Control
 				}
 			}
 			System.IO.File.Delete(path);
-			// The player's notes are this machine's, and stay as they were: a game sent carries none (docs/mechanics/wiki.md, section 8).
-			// So too in a playback, by intent: crossing into its next recording or seeking keeps the notes it has - the first save's
-			// and what the viewer wrote since - not those of the save loaded on the way. A replay is watched in one session, and
-			// its notes are the viewer's, not each recording's (docs/replay.md, section 18).
-			if (left?.Read.State.Notes is { } notes)
+			// The notes of the game played, kept (above).
+			if (notes is not null)
 			{
 				state.Notes = notes;
 			}
@@ -1424,6 +1449,7 @@ public partial class Main : Control
 		}
 		await StartSession(screen, new FrontEnd.CPreparedGame(made.State, made.Map, localisation, gui!, made.Scripts,
 			left?.Read.Cache, left?.Read.Tiles), left?.Carry, takenFile, switched);
+		_music.LoadedInPlace(made.State);
 	}
 
 	/// <summary>
@@ -1517,11 +1543,18 @@ public partial class Main : Control
 		// The game's first frame: the title theme stopped and a song picked, in whichever country is played then.
 		if (songs is not null)
 		{
-			_music.EnterGame(game.State, () => _session?.Player, songs);
+			_music.EnterGame(game.State, PlayedCountry, songs);
 		}
 		_sounds.Enabled = true;
 		session.Begin();
 	}
+
+	/// <summary>
+	/// The country played in the session there is, which the music picks its songs for: a method of its own, as a lambda
+	/// here shared the closure that holds the game made, and the music kept that game alive after it was left - through
+	/// the next load, two games at once (docs/performance.md).
+	/// </summary>
+	private Sim.Countries.CCountry? PlayedCountry() => _session?.Player;
 
 	/// <summary>
 	/// Runs a loading sequence, which nothing awaits: a failure in it is shown and logged rather than lost, since the

@@ -2067,6 +2067,14 @@ public partial class CSession : Node
 		State.DisplayScripts = null;
 		_displayScripts?.Dispose();
 		_displayScripts = null;
+		// The interface outlives the session - the front end after it and the next game are given it again
+		// (CFrontEndContent) - so what asks this session's windows is taken off it: left, it kept the session and its game
+		// alive through the next load, two games at once (docs/performance.md), and the next session, which sets its own
+		// only where none is set, asked this one's.
+		if (_gui is not null)
+		{
+			_gui.TypingElsewhere = null;
+		}
 		if (_handedOver)
 		{
 			return;
