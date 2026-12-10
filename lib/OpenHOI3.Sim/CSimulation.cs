@@ -192,9 +192,10 @@ public sealed class CSimulation
 	public double LastRunMilliseconds { get; private set; }
 
 	/// <summary>
-	/// Ours: a reader of the game run on the hours' own thread once the hours beside the frame are done and before they are
-	/// collected - while the game is still the worker's and nothing else reads it - for what the frame that collects them
-	/// would otherwise work out on its own thread: the map's counters (<c>docs/mechanics/tick.md</c>, section 2). It may only
+	/// Ours: a reader of the game run on the hours' own thread once the hours beside the frame are done - or a drain beside
+	/// it that ran anything (<see cref="BeginDraining"/>) - and before they are collected, while the game is still the
+	/// worker's and nothing else reads it, for what the frame that collects them would otherwise work out on its own
+	/// thread: the map's counters (<c>docs/mechanics/tick.md</c>, section 2). It may only
 	/// read the game, posting nothing, and is to catch what it throws. It runs alone, after the last hour as the frame's own
 	/// reading would, so nothing a replay or another machine could see moves. Null runs nothing.
 	/// </summary>
@@ -307,8 +308,17 @@ public sealed class CSimulation
 		{
 			_runningThread = Environment.CurrentManagedThreadId;
 			var spent = Stopwatch.StartNew();
-			IdlePump();
+			int executed = IdlePump();
 			LastRunMilliseconds = spent.Elapsed.TotalMilliseconds;
+			// What ran changed the game as an hour does, and the frame that collects it would work the counters out again.
+			if (executed > 0)
+			{
+				ReadAfterHours();
+			}
+			else
+			{
+				LastAfterHoursMilliseconds = 0;
+			}
 			return 0;
 		});
 	}

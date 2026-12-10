@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 
@@ -66,5 +67,29 @@ public class SimulationAfterHoursTests
 		Assert.Equal(1, simulation.Finish());
 		Assert.Equal(0, read);
 		Assert.Equal(0, simulation.LastAfterHoursMilliseconds);
+	}
+
+	private sealed class Order : CCommand
+	{
+		public override void Execute(CGameState state)
+		{
+		}
+	}
+
+	[Fact]
+	public void A_drain_beside_the_frame_that_ran_an_order_is_read_after_too()
+	{
+		CSimulation simulation = Running();
+		var seen = new List<(long Executed, bool Busy)>();
+		simulation.AfterHoursBeside = () => seen.Add((simulation.Executed, simulation.IsBusy));
+
+		// No hour due, an order queued: the queue is drained beside the frame, and what it ran is read after it.
+		simulation.Post(new Order());
+		simulation.BeginAdvance(0.05);
+		simulation.Finish();
+
+		(long executed, bool busy) = Assert.Single(seen);
+		Assert.Equal(simulation.Executed, executed);
+		Assert.True(busy);
 	}
 }
