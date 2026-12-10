@@ -211,7 +211,12 @@ public sealed partial class CWikiVideoExport : Node
 		string sweeping = "";
 		if (Surface is not null)
 		{
-			CWikiVideoSweeps sweeps = await Task.Run(() => video.Sweep(raster, edges, chains));
+			// Held for the worker, which the game's leaving does not wait for: its record let go only as it ends (playthrough.md, section 4.3).
+			CWikiVideoSweeps sweeps;
+			using (State.Playthrough.Lease())
+			{
+				sweeps = await Task.Run(() => video.Sweep(raster, edges, chains));
+			}
 			sweeping = $", {sweeps.All.Count} sweeps planned in {sweeps.PlannedIn} ms, at most {sweeps.Slots} under way at once";
 			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
 			{

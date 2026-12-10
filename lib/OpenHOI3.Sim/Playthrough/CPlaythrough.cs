@@ -20,13 +20,19 @@ namespace OpenHOI3.Sim.Playthrough;
 /// a battle's end, a convoy raided, an annexation, an event fired and a decision taken. Every machine records the same,
 /// from the same game.
 /// </summary>
-public sealed class CPlaythrough
+public sealed class CPlaythrough : IDisposable
 {
 	public CPlaythroughTexts Texts { get; } = new();
 
 	/// <summary>Every table, in the order the save writes them.</summary>
 	public IReadOnlyList<CPlaythroughTable> Tables => _tables;
 	private readonly List<CPlaythroughTable> _tables = new();
+
+	/// <summary>
+	/// Where the tables' columns and indexes are: the game's own file in the client, memory elsewhere
+	/// (<see cref="CPlaythroughStore.ForNewRecord"/>; <c>playthrough.md</c>, section 4.3).
+	/// </summary>
+	public CPlaythroughStore Store { get; }
 
 	// Units and brigades.
 	private readonly CPlaythroughTable _unitCreated, _unitRemoved, _unitRenamed, _unitOwner, _unitMoved, _unitParent, _unitLeader, _unitSetOut;
@@ -41,8 +47,10 @@ public sealed class CPlaythrough
 	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _eventAnswer, _decision;
 	private readonly CPlaythroughTable _frontMonth, _frontProvince;
 
-	public CPlaythrough()
+	/// <param name="store">Where the tables are kept: the process's choice where none is given.</param>
+	public CPlaythrough(CPlaythroughStore? store = null)
 	{
+		Store = store ?? CPlaythroughStore.ForNewRecord();
 		_unitCreated = Table("unit_created", "*unit *$owner kind province $type $name parent");
 		_unitRemoved = Table("unit_removed", "*unit *$owner province reason *leader");
 		_unitRenamed = Table("unit_renamed", "*unit $name");
@@ -120,9 +128,79 @@ public sealed class CPlaythrough
 
 	private CPlaythroughTable Table(string name, string columns)
 	{
-		var table = new CPlaythroughTable(name, columns);
+		var table = new CPlaythroughTable(name, columns, Store);
 		_tables.Add(table);
 		return table;
+	}
+
+	/// <summary>
+	/// The record let go with its game (<c>playthrough.md</c>, section 4.3): every table cleared, so that a column asked
+	/// after it has no rows rather than reading a file no longer mapped, and its store's file closed and deleted. The game
+	/// records nothing after it.
+	/// </summary>
+	public void Dispose()
+	{
+		lock (_leaseLock)
+		{
+			if (_leases > 0)
+			{
+				// A reader off the game's threads still reading: let go as it ends.
+				_disposeWanted = true;
+				return;
+			}
+		}
+		foreach (CPlaythroughTable table in _tables)
+		{
+			table.Clear();
+		}
+		Store.Dispose();
+	}
+
+	/// <summary>
+	/// The record held for a reader on a thread of its own, which the game's leaving does not wait for - a film's sweeps
+	/// planned on a worker (<c>video.md</c>): let go by <see cref="Dispose"/> only once every such reader has ended.
+	/// </summary>
+	public IDisposable Lease()
+	{
+		lock (_leaseLock)
+		{
+			_leases++;
+		}
+		return new CLease(this);
+	}
+
+	private readonly object _leaseLock = new();
+	private int _leases;
+	private bool _disposeWanted;
+
+	/// <summary>A reader's hold on the record (<see cref="Lease"/>).</summary>
+	private sealed class CLease : IDisposable
+	{
+		private CPlaythrough? _record;
+
+		public CLease(CPlaythrough record)
+		{
+			_record = record;
+		}
+
+		public void Dispose()
+		{
+			CPlaythrough? record = System.Threading.Interlocked.Exchange(ref _record, null);
+			if (record is null)
+			{
+				return;
+			}
+			bool letGo;
+			lock (record._leaseLock)
+			{
+				record._leases--;
+				letGo = record._leases == 0 && record._disposeWanted;
+			}
+			if (letGo)
+			{
+				record.Dispose();
+			}
+		}
 	}
 
 	/// <summary>A table by its name, or null.</summary>

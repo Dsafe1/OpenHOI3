@@ -3,8 +3,8 @@ using OpenHOI3.Sim.Playthrough;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// The record's columns hold a save's rows exactly once it is read (<see cref="CPlaythroughTable.TrimExcess"/>), and past
-/// <see cref="CPlaythroughColumn.GrowsByAQuarter"/> rows grow by a quarter, not double (<c>playthrough.md</c>, section 4).
+/// The record's columns hold a save's rows exactly once it is read (<see cref="CPlaythroughTable.TrimExcess"/>), and grow by
+/// chunks of <see cref="CPlaythroughColumn.ChunkRows"/> rows, never copied whole (<c>playthrough.md</c>, sections 4 and 4.3).
 /// </summary>
 public class PlaythroughColumnTrimTests
 {
@@ -27,20 +27,41 @@ public class PlaythroughColumnTrimTests
 	}
 
 	[Fact]
-	public void An_empty_column_keeps_its_room_and_a_large_one_grows_by_a_quarter()
+	public void An_empty_column_keeps_its_room_and_a_large_one_grows_by_whole_chunks()
 	{
-		var empty = new CPlaythroughColumn(4);
+		var empty = new CPlaythroughColumn();
 		empty.TrimExcess();
 		empty.Add(1);
 		Assert.Equal(1, empty[0]);
 
-		var large = new CPlaythroughColumn(CPlaythroughColumn.GrowsByAQuarter);
-		for (int i = 0; i <= CPlaythroughColumn.GrowsByAQuarter; i++)
+		var large = new CPlaythroughColumn();
+		for (int i = 0; i <= 2 * CPlaythroughColumn.ChunkRows; i++)
 		{
 			large.Add(i);
 		}
-		Assert.Equal(4L * (CPlaythroughColumn.GrowsByAQuarter + CPlaythroughColumn.GrowsByAQuarter / 4), large.MemoryBytes);
-		Assert.Equal(CPlaythroughColumn.GrowsByAQuarter, large[CPlaythroughColumn.GrowsByAQuarter]);
+		Assert.Equal(4L * 3 * CPlaythroughColumn.ChunkRows, large.MemoryBytes);
+		Assert.Equal(CPlaythroughColumn.ChunkRows, large[CPlaythroughColumn.ChunkRows]);
+		Assert.Equal(2 * CPlaythroughColumn.ChunkRows, large[2 * CPlaythroughColumn.ChunkRows]);
+		large.TrimExcess();
+		Assert.Equal(4L * (2 * CPlaythroughColumn.ChunkRows + 1), large.MemoryBytes);
+		for (int i = 0; i <= 2 * CPlaythroughColumn.ChunkRows; i += 997)
+		{
+			Assert.Equal(i, large[i]);
+		}
+	}
+
+	[Fact]
+	public void A_row_past_the_last_is_none_and_a_column_reserved_holds_what_it_was_asked()
+	{
+		var column = new CPlaythroughColumn();
+		column.Reserve(CPlaythroughColumn.ChunkRows + 5);
+		Assert.Equal(4L * (CPlaythroughColumn.ChunkRows + 5), column.MemoryBytes);
+		column.Add(9);
+		Assert.Equal(9, column[0]);
+		Assert.Throws<System.IndexOutOfRangeException>(() => column[1]);
+		Assert.Throws<System.IndexOutOfRangeException>(() => column[-1]);
+		column.Clear();
+		Assert.Throws<System.IndexOutOfRangeException>(() => column[0]);
 	}
 
 	[Fact]

@@ -296,6 +296,9 @@ internal static class CReloadCheck
 		"CSubUnitStats._morale", "CSubUnitStats._officers", "CSubUnitStats._maxStrength", "CSubUnit._levelsAddedAt",
 		"CSubUnit._levelsHeld", "CAdjusters._byKey", "CCountryFacts.BuiltChanges", "CTrigger.Answerer",
 		"CTrigger.Keyword", "CGameState.HeldProvinces", "CGameState.ClosedWaters", "CDefines.Version", "CGameState.UndergroundsStanding", "CSubUnit._levelsInOrder",
+		// The playthrough record's chunks and indexes, by address and by how far each was packed: the two games' records
+		// are set beside each other row for row by their own (Playthrough, below).
+		"CPlaythrough.Store", "CPlaythroughTable._columns", "CPlaythroughTable._indexes", "CPlaythroughTable.Hours",
 		"CUnit.CombatAttack", "CUnit.CombatModifiers", "CUnit.DefencesUsed",
 		"CSubUnit.CombatAttack", "CSubUnit.CombatDefence", "CSubUnit.CombatModifiers",
 	};

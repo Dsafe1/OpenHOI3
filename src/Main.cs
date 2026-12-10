@@ -198,6 +198,7 @@ public partial class Main : Control
 		GD.Print("OpenHOI3 starting.");
 		MouseFilter = MouseFilterEnum.Ignore;
 		ChooseLua();
+		ChooseRecordStore();
 		if (CSession.UserArguments().FirstOrDefault(a => a.StartsWith(Debug.CShaderCompileCheck.Switch)) is { } shaderCheck)
 		{
 			Debug.CShaderCompileCheck.Run(shaderCheck[Debug.CShaderCompileCheck.Switch.Length..], GetTree());
@@ -304,6 +305,24 @@ public partial class Main : Control
 			GD.PushError($"{lua} names no interpreter; it may be --lua=luajit or --lua=5.1.4. LuaJIT runs the scripts.");
 		}
 		GD.Print($"Lua: {OpenHOI3.Lua.Native.CLuaInterpreter.Description}");
+	}
+
+	/// <summary>
+	/// Where a game's playthrough record is kept, for the whole run: a file of each game's own in the user's cache folder,
+	/// or memory with <c>OPENHOI3_RECORD=memory</c> (docs/mechanics/playthrough.md, section 4.3) - and the files a game
+	/// that died left there deleted. Before any game is made.
+	/// </summary>
+	private static void ChooseRecordStore()
+	{
+		string? folder = Sim.Playthrough.CPlaythroughStoreFolder.Chosen(fileByDefault: true);
+		Sim.Playthrough.CPlaythroughStore.Folder = folder;
+		if (folder is null)
+		{
+			GD.Print("Playthrough record: in memory.");
+			return;
+		}
+		int swept = Sim.Playthrough.CPlaythroughStoreFolder.Sweep(folder);
+		GD.Print($"Playthrough record: a file of each game's own in {folder}" + (swept > 0 ? $"; {swept} left by a game that ended unclosed deleted." : "."));
 	}
 
 	/// <summary>
@@ -682,6 +701,8 @@ public partial class Main : Control
 		// The save read again carries the rule it was written with: the record follows the lobby's, as Play made it.
 		state.Playthrough.FollowRule(state);
 		game.AiScripts.Dispose();
+		// The game read again is the one played: the first one's record, and its file, let go now (playthrough.md, section 4.3).
+		made.Playthrough.Dispose();
 		state.ReplayLink = parent;
 		(CReplayFile file, CReplay recording) = Content.Replays.CReplayStore.Begin(store,
 			new CReplayHeader(state.Played.ToList(), state.Seed, name, parent, MadeWith(), options, PlayChecksum: playChecksum));
