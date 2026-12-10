@@ -107,6 +107,11 @@ public static class CWikiUnusual
 		var over = new HashSet<int>(battles);
 		foreach (int b in was.Told.Keys.Where(b => !kept(b) || !over.Contains(b)).ToList())
 		{
+			// Told again the same - most are - it moves no count.
+			if (over.Contains(b) && FactsOf(r, facts, b, was.Terrains).SequenceEqual(was.Told[b]))
+			{
+				continue;
+			}
 			if (!Remove(was, b))
 			{
 				return false;
