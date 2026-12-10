@@ -96,6 +96,14 @@ public sealed partial class CDiplomacyView : CCountryView
 	private CGuiWindow? _info;
 	private CGuiListBox? _statusList;
 	private List<string> _statusShown = new();
+
+	/// <summary>How many commands had run, and which country was chosen, when the status lines were last worked out.</summary>
+	private long _statusExecuted = -1;
+	private CCountry? _statusChosen;
+
+	/// <summary>The same for the war goals' two boxes.</summary>
+	private long _goalsExecuted = -1;
+	private CCountry? _goalsChosen;
 	private CGuiWindow? _relationWindow;
 	private CGuiListBox? _relationList;
 	private bool _relationFlag = true;
@@ -364,6 +372,10 @@ public sealed partial class CDiplomacyView : CCountryView
 		FillDecisions();
 	}
 
+	/// <summary>Which countries own a province, as <see cref="CRelations.Owning"/> gave it when so many commands had run.</summary>
+	private bool[]? _owns;
+	private long _ownsExecuted;
+
 	protected override void Refresh()
 	{
 		if (_automateTrade is not null)
@@ -372,7 +384,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		foreach (CFactionBox box in _factionBoxes)
 		{
-			box.Refresh();
+			box.Refresh(Simulation.Executed);
 		}
 		long now = State.TotalHours;
 		if (now > _nextMarkers)
@@ -381,8 +393,14 @@ public sealed partial class CDiplomacyView : CCountryView
 			_nextMarkers = now + State.Defines[CAlignment.Section, CAlignment.Interval].Raw / 1000 * 24;
 		}
 
-		// A row whose country owns no province any more is taken off the list.
-		bool[] owns = CRelations.Owning(State);
+		// A row whose country owns no province any more is taken off the list. Who owns any is a walk of every province,
+		// made again only where a command has run since (docs/performance.md, section 15).
+		if (_owns is null || _ownsExecuted != Simulation.Executed)
+		{
+			_owns = CRelations.Owning(State);
+			_ownsExecuted = Simulation.Executed;
+		}
+		bool[] owns = _owns;
 		if (_countries.RemoveAll(country => !owns[country.Index]) > 0)
 		{
 			MakeRows(_countries);
@@ -730,6 +748,12 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			return;
 		}
+		if (_goalsExecuted == Simulation.Executed && ReferenceEquals(_goalsChosen, _chosen))
+		{
+			return;
+		}
+		_goalsExecuted = Simulation.Executed;
+		_goalsChosen = _chosen;
 		List<CWarGoal> by = CDiplomacyPanelLists.GoalsBy(State, _chosen);
 		List<CWarGoal> at = CDiplomacyPanelLists.GoalsAt(State, _chosen);
 		if (by.SequenceEqual(_goalsByShown) && at.SequenceEqual(_goalsAtShown))
@@ -805,6 +829,14 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			return;
 		}
+		// The lines are the game's and the chosen country's alone: worked out again only where a command has run since, or
+		// another country is chosen (docs/performance.md, section 15).
+		if (_statusExecuted == Simulation.Executed && ReferenceEquals(_statusChosen, _chosen))
+		{
+			return;
+		}
+		_statusExecuted = Simulation.Executed;
+		_statusChosen = _chosen;
 		List<string> lines = CDiplomacyScreenText.StatusLines(Localise, State, _chosen);
 		if (lines.SequenceEqual(_statusShown))
 		{

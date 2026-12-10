@@ -131,13 +131,24 @@ public sealed class CDecisionEntry
 		{
 			return;
 		}
+		// Asked again only where a command has run since both last held - an hour is one: the game is the same otherwise, and
+		// so is the answer (docs/performance.md, section 15).
+		if (_simulation.Executed == _heldAt)
+		{
+			return;
+		}
 		CGameState state = _simulation.State;
 		CEventScope scope = CDecisions.ScopeOf(_country);
 		if (!CConditions.Holds(state, _decision.Allow, scope) || !CConditions.Holds(state, _decision.Potential, scope))
 		{
 			_select.Disabled = true;
+			return;
 		}
+		_heldAt = _simulation.Executed;
 	}
+
+	/// <summary>How many commands had run when <c>allow</c> and <c>potential</c> were last asked and both held.</summary>
+	private long _heldAt = -1;
 
 	/// <summary>The button does not ask <c>allow</c>; the command does when it runs.</summary>
 	private void Take()
