@@ -343,9 +343,13 @@ public partial class CTopBar : Control
 	/// Every frame, as the original does. A text box set to what it already shows does
 	/// nothing, so only what changed is drawn again.
 	/// </summary>
+	private static readonly int FrameSection = Debug.CFrameSections.Register("top bar");
+
 	public override void _Process(double delta)
 	{
+		var started = Debug.CFrameSections.Start();
 		Refresh();
+		Debug.CFrameSections.Stop(FrameSection, started);
 	}
 
 	private void Refresh()

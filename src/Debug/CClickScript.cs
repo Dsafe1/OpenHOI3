@@ -14,14 +14,18 @@ public sealed class CClickScript
 	private readonly Node _host;
 	private readonly System.Func<bool> _runHour;
 	private readonly System.Action<string>? _save;
+	private readonly System.Action<string>? _perf;
 
 	/// <param name="runHour">Runs one hour, answering whether the game may go on; null where there is no game.</param>
 	/// <param name="save">Saves the game under a name; null where there is no game.</param>
-	public CClickScript(Node host, System.Func<bool>? runHour = null, System.Action<string>? save = null)
+	/// <param name="perf">Starts a phase of <c>--perf=</c>'s measuring under a name; null where nothing is measured.</param>
+	public CClickScript(Node host, System.Func<bool>? runHour = null, System.Action<string>? save = null,
+		System.Action<string>? perf = null)
 	{
 		_host = host;
 		_runHour = runHour ?? (() => false);
 		_save = save;
+		_perf = perf;
 	}
 
 	/// <summary>
@@ -44,6 +48,13 @@ public sealed class CClickScript
 			{
 				_save?.Invoke(entry["save:".Length..]);
 				await Frames(2);
+				continue;
+			}
+			// perf:name starts a phase of --perf='s measuring under that name, the last one written; perf:end ends the
+			// last and quits (CFrameLog).
+			if (entry.StartsWith("perf:", System.StringComparison.Ordinal))
+			{
+				_perf?.Invoke(entry["perf:".Length..]);
 				continue;
 			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set

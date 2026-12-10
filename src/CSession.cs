@@ -2128,7 +2128,16 @@ public partial class CSession : Node
 		}
 	}
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("session");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame(delta);
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame(double delta)
 	{
 		long frameStart = Stopwatch.GetTimestamp();
 		_owedSeconds += delta;
@@ -3673,7 +3682,11 @@ public partial class CSession : Node
 	/// <c>--aidebug</c> opens the AI debugger from the first frame and <c>--aidebug=GER</c> opens it on that country, Shift and
 	/// 5 showing and hiding it afterwards (docs/aidebug.md, section 1),
 	/// <c>--perf=60</c> writes once a second where a frame's time goes - the game's hours,
-	/// the session's own work, the drawing - and quits after sixty seconds with the sums,
+	/// the session's own work, the drawing - and quits after sixty seconds with the sums, the screen's refresh not waited
+	/// on; with it a <c>--click=</c> script's <c>perf:still</c> measures a phase so named until the next, written as the
+	/// median, 95th and 99th hundredths and the worst of the frame, the main thread's work, the drawing and each part of the
+	/// frame timed (<c>Debug/CFrameSections</c>), with what each allocates, and <c>perf:end</c> writes the last and quits
+	/// (docs/performance.md, section 15),
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
 	/// docs/mechanics/gameoptions.md, section 3),
@@ -3747,7 +3760,7 @@ public partial class CSession : Node
 				if (double.TryParse(argument["--perf=".Length..], NumberStyles.Float, CultureInfo.InvariantCulture,
 					out double seconds))
 				{
-					_frameLog = new Debug.CFrameLog(seconds, GetViewport().GetViewportRid());
+					_frameLog = new Debug.CFrameLog(seconds, GetViewport().GetViewportRid(), GetTree());
 				}
 			}
 			else if (argument == "--run")
@@ -4503,7 +4516,24 @@ public partial class CSession : Node
 		{
 			WriteHeldAutosaves(whetherShownOrNot: true);
 			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
-		}, SaveBySwitch).Run(points);
+		}, SaveBySwitch, PerfPhase).Run(points);
+	}
+
+	/// <summary>A <c>--click=</c> script's <c>perf:name</c>: a phase of <c>--perf=</c>'s measuring, and at <c>end</c> the sums and quit.</summary>
+	private void PerfPhase(string name)
+	{
+		if (_frameLog is not { } log)
+		{
+			return;
+		}
+		if (name == "end")
+		{
+			log.WriteSummary();
+			_frameLog = null;
+			GetTree().Quit();
+			return;
+		}
+		log.Phase(name);
 	}
 
 	/// <summary>Saves the game now under that name in the folder of saves, as the menu's Save Game does: <c>--save=</c>'s.</summary>

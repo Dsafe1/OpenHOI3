@@ -2181,7 +2181,16 @@ public partial class CMapView : Node2D
 		or Key.Pageup or Key.Pagedown or Key.Delete or Key.Escape or Key.Tab or Key.Pause or Key.Shift or Key.Ctrl
 		or (>= Key.F1 and <= Key.F24);
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("map view");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame(delta);
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame(double delta)
 	{
 		Vector2 before = _camera.Position;
 		if (!_pulled)

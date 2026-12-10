@@ -786,7 +786,16 @@ public partial class CMapSurface : Node3D
 		}
 	}
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("surface");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame(delta);
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame(double delta)
 	{
 		// water.fx's Time: a sawtooth from −100 to nought, a hundred seconds round [exe].
 		_clock = (_clock + delta) % 100.0;

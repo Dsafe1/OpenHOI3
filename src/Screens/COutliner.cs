@@ -168,7 +168,16 @@ public partial class COutliner : Control
 	/// <summary>Whether its button is to be shown: not while a screen covers it.</summary>
 	public bool IsCovered => _covered;
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("outliner");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame();
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame()
 	{
 		if (!Visible || _list is null)
 		{
