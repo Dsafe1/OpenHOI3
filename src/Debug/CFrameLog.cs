@@ -31,11 +31,35 @@ public sealed class CFrameLog
 	private double _workFrom = -1;
 	private double _work;
 
+	// Prototype for the unpaused measuring: what turned since the last frame, the collector's pauses, every run of hours.
+	private bool _dayTurned;
+	private bool _monthTurned;
+	private System.TimeSpan _pauseBefore = System.GC.GetTotalPauseDuration();
+	private readonly List<(double Ms, int Hours, bool Day)> _runs = new();
+	private readonly List<double> _lengths = new();
+	private readonly List<double> _works = new();
+	private readonly List<double> _gcPauses = new();
+	private int _hitches;
+	private double _secondPause;
+	private int _secondFull;
+
+	private readonly CGcEventLog _gcEvents;
+
+	public void MarkDay() => _dayTurned = true;
+	public void MarkMonth() => _monthTurned = true;
+
 	public CFrameLog(double seconds, Rid viewport, SceneTree tree)
 	{
 		_seconds = seconds;
 		_viewport = viewport;
 		_tree = tree;
+		GD.Print($"--perf runtime {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}, server GC "
+			+ $"{System.Runtime.GCSettings.IsServerGC}, latency {System.Runtime.GCSettings.LatencyMode}, concurrent "
+			+ $"{System.AppContext.GetData("System.GC.Concurrent") ?? "(unset)"}, conserve {System.AppContext.GetData("System.GC.ConserveMemory") ?? "(unset)"}, "
+			+ $"heap {System.GC.GetGCMemoryInfo().HeapSizeBytes / 1048576} MB, committed {System.GC.GetGCMemoryInfo().TotalCommittedBytes / 1048576} MB, "
+			+ $"processors {System.Environment.ProcessorCount}, process {System.Environment.ProcessId}, LOH threshold "
+			+ $"{System.AppContext.GetData("GCLOHThreshold") ?? System.Environment.GetEnvironmentVariable("DOTNET_GCLOHThreshold") ?? "(default)"}");
+		_gcEvents = new CGcEventLog();
 		RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
 		CFrameSections.Enabled = true;
 		// The frame's length is its work's, not the screen's: a frame shorter than the screen's refresh is measured too.
@@ -93,6 +117,48 @@ public sealed class CFrameLog
 			sample.Collections[generation] = count - _collectionsBefore[generation];
 			_collectionsBefore[generation] = count;
 		}
+		System.TimeSpan pause = System.GC.GetTotalPauseDuration();
+		double pauseMs = (pause - _pauseBefore).TotalMilliseconds;
+		_pauseBefore = pause;
+		_secondPause += pauseMs;
+		_secondFull += sample.Collections[2];
+		if (hours > 0)
+		{
+			_runs.Add((simulation, hours, _dayTurned));
+			if (_censusAtStart is null)
+			{
+				TakeCensus();
+			}
+		}
+		_lengths.Add(length);
+		_works.Add(process);
+		_gcPauses.Add(pauseMs);
+		if (sample.Collections[2] > 0)
+		{
+			GD.Print("--perf gc2 " + Collection(System.GCKind.FullBlocking) + " | " + Collection(System.GCKind.Background)
+				+ $" | latency {System.Runtime.GCSettings.LatencyMode}");
+		}
+		if (length > 50 || hours > 0)
+		{
+			if (length > 50)
+			{
+				_hitches++;
+			}
+			var parts = new System.Text.StringBuilder();
+			for (int section = 0; section < sample.Sections.Length; section++)
+			{
+				if (sample.Sections[section] >= 1)
+				{
+					parts.Append($" [{CFrameSections.Name(section)}] {sample.Sections[section]:0.0}ms/{sample.SectionKilobytes[section]:0}KB");
+				}
+			}
+			GD.Print($"--perf {(length > 50 ? "hitch" : "hourframe")} at {at / 1000:0.00}s: {length:0.0} ms, work {process:0.0} (process {_stretches.Process:0.0}, "
+				+ $"draw {_stretches.Draw:0.0}, rest {_stretches.Others:0.0}), gc pause {pauseMs:0.0} ms, collections "
+				+ $"{sample.Collections[0]}/{sample.Collections[1]}/{sample.Collections[2]}, hours {hours}"
+				+ (_dayTurned ? ", a day turned" : "") + (_monthTurned ? ", a month turned" : "")
+				+ $", allocated {sample.Allocated / 1024} KB," + parts);
+		}
+		_dayTurned = _monthTurned = false;
 		if (_phase is not null)
 		{
 			_samples.Add(sample);
@@ -105,7 +171,9 @@ public sealed class CFrameLog
 		if (_phase is null && now - _lastWritten >= 1)
 		{
 			// What the engine drew in the last frame, by its own count: what the drawing's CPU time is spent on.
-			GD.Print("--perf " + _second.Line(now - _lastWritten) + "; " + Drawn() + "; " + Memory());
+			GD.Print("--perf " + _second.Line(now - _lastWritten) + $"; gc pause {_secondPause:0} ms, full {_secondFull}; " + Drawn() + "; " + Memory());
+			_secondPause = 0;
+			_secondFull = 0;
 			_second.Clear();
 			_lastWritten = now;
 		}
@@ -165,6 +233,42 @@ public sealed class CFrameLog
 	/// How many nodes the engine calls each frame, by their kind, the most first: every one is a call into the scripts
 	/// whether it does anything or not.
 	/// </summary>
+	private Dictionary<string, int>? _censusAtStart;
+
+	/// <summary>Every node by its parent's name and its own kind: what grows over a run.</summary>
+	private Dictionary<string, int> Census()
+	{
+		var kinds = new Dictionary<string, int>();
+		var waiting = new Stack<Node>();
+		waiting.Push(_tree.Root);
+		while (waiting.Count > 0)
+		{
+			Node node = waiting.Pop();
+			string kind = (node.GetParent()?.Name ?? "") + "/" + node.GetType().Name;
+			kinds[kind] = kinds.GetValueOrDefault(kind) + 1;
+			foreach (Node child in node.GetChildren(includeInternal: true))
+			{
+				waiting.Push(child);
+			}
+		}
+		return kinds;
+	}
+
+	public void TakeCensus()
+	{
+		Dictionary<string, int> now = Census();
+		if (_censusAtStart is null)
+		{
+			_censusAtStart = now;
+			return;
+		}
+		Dictionary<string, int> before = _censusAtStart;
+		GD.Print("--perf nodes grown: " + string.Join(", ", now.Keys.Union(before.Keys)
+			.Select(key => (key, grown: now.GetValueOrDefault(key) - before.GetValueOrDefault(key)))
+			.Where(pair => pair.grown != 0).OrderByDescending(pair => System.Math.Abs(pair.grown)).Take(15)
+			.Select(pair => $"{pair.key} {pair.grown:+0;-0} (now {now.GetValueOrDefault(pair.key)})")));
+	}
+
 	private string Processing()
 	{
 		var kinds = new Dictionary<string, int>();
@@ -222,6 +326,36 @@ public sealed class CFrameLog
 			Phase("end");
 		}
 		GD.Print("--perf in all: " + _whole.Line(_wall.Elapsed.TotalSeconds));
+		TakeCensus();
+		static string Spread(IEnumerable<double> values)
+		{
+			double[] sorted = values.OrderBy(value => value).ToArray();
+			if (sorted.Length == 0)
+			{
+				return "-";
+			}
+			double At(double share) => sorted[System.Math.Min(sorted.Length - 1, (int)(share * sorted.Length))];
+			return $"{At(0.5):0.0}/{At(0.95):0.0}/{At(0.99):0.0}/{sorted[^1]:0.0} (n {sorted.Length})";
+		}
+		GD.Print($"--perf frames median/p95/p99/worst ms: length {Spread(_lengths)}, work {Spread(_works)}, gc pause "
+			+ $"{Spread(_gcPauses)}; over 50 ms {_hitches}, over 33 ms {_lengths.Count(l => l > 33)}, over 100 ms {_lengths.Count(l => l > 100)}");
+		GD.Print($"--perf runs of hours: plain {Spread(_runs.Where(r => !r.Day).Select(r => r.Ms))}, ms an hour plain "
+			+ $"{Spread(_runs.Where(r => !r.Day).Select(r => r.Ms / r.Hours))}, turning a day {Spread(_runs.Where(r => r.Day).Select(r => r.Ms))}, "
+			+ $"hours {_runs.Sum(r => r.Hours)}, collector's total pause {System.GC.GetTotalPauseDuration().TotalMilliseconds:0} ms, "
+			+ $"allocated {System.GC.GetTotalAllocatedBytes() / 1048576} MB in all, full collections {System.GC.CollectionCount(2)}");
+	}
+
+	private static string Collection(System.GCKind kind)
+	{
+		System.GCMemoryInfo info = System.GC.GetGCMemoryInfo(kind);
+		if (info.Index == 0)
+		{
+			return $"{kind}: none";
+		}
+		string pauses = string.Join("+", info.PauseDurations.ToArray().Select(p => p.TotalMilliseconds.ToString("0.0")));
+		return $"{kind} #{info.Index} gen{info.Generation}: pauses {pauses} ms, compacted {info.Compacted}, concurrent {info.Concurrent}, "
+			+ $"heap {info.HeapSizeBytes / 1048576} MB, promoted {info.PromotedBytes / 1048576} MB, fragmented {info.FragmentedBytes / 1048576} MB, "
+			+ $"committed {info.TotalCommittedBytes / 1048576} MB, pause share {info.PauseTimePercentage:0.0}%";
 	}
 
 	private sealed class Sample

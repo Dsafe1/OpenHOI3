@@ -406,11 +406,24 @@ public partial class CUnitCounters : Node2D
 	private bool _showUnitNames;
 
 	/// <summary>Works out again which units are where. Call it when one has been placed, made or moved.</summary>
+	private static readonly int RefreshSection = Debug.CFrameSections.Register("counters refresh");
+	private static readonly int BuildingsSection = Debug.CFrameSections.Register("buildings refresh");
+	private static readonly int CountersBuildSection = Debug.CFrameSections.Register("counters build");
+
 	public void Refresh()
+	{
+		var started = Debug.CFrameSections.Start();
+		RefreshCore();
+		Debug.CFrameSections.Stop(RefreshSection, started);
+	}
+
+	private void RefreshCore()
 	{
 		// In the original's order of a province's stacks - standing, moving, a battle's two sides, air - so that one drawn
 		// over another is drawn later and is the one a click there finds.
+		var build = Debug.CFrameSections.Start();
 		_stacks = CMapCounters.Build(_state, Player, _showUnitNames).OrderBy(stack => stack.Kind).ToList();
+		Debug.CFrameSections.Stop(CountersBuildSection, build);
 		// Where each stands, for the pointer's test of every stack each frame (StackAt): a stack's place is the map's and
 		// its province's, which no view changes.
 		_places = new Vector2[_stacks.Count];
@@ -435,8 +448,10 @@ public partial class CUnitCounters : Node2D
 			SelectionChanged();
 			SelectionLost?.Invoke();
 		}
+		var buildings = Debug.CFrameSections.Start();
 		_buildings.Refresh();
 		_markers.Refresh();
+		Debug.CFrameSections.Stop(BuildingsSection, buildings);
 		Redraw.Request();
 	}
 
