@@ -513,7 +513,16 @@ public partial class CGuiIcon : CGuiObject
 		_rect.Texture = texture is null || isBar ? null : Frame(texture, _frame, _sprite?.FrameCount ?? 1);
 	}
 
+	private static readonly int DrawSection = Debug.CFrameSections.Register("icons drawn");
+
 	public override void _Draw()
+	{
+		var started = Debug.CFrameSections.Start();
+		DrawIcon();
+		Debug.CFrameSections.Stop(DrawSection, started);
+	}
+
+	private void DrawIcon()
 	{
 		if (_sprite is { IsPieChart: true })
 		{
