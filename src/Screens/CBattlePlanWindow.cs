@@ -588,7 +588,16 @@ public partial class CBattlePlanWindow : Control
 	/// <summary>Raised each frame with whether plans are drawn and whether the window is up, for the bar's buttons.</summary>
 	public event Action<bool, bool>? ButtonsShown;
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("battle plans");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame(delta);
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame(double delta)
 	{
 		DrawOnMap(delta);
 		ButtonsShown?.Invoke(ShowOnMap, IsOpen);

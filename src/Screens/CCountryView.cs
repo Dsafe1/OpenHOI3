@@ -238,12 +238,16 @@ public abstract partial class CCountryView : Control
 	{
 		if (Visible && Window is not null)
 		{
+			var started = Debug.CFrameSections.Start();
 			ShowSkin();
 			Refresh();
 			UpdateAutomationLine();
 			Tick(delta);
+			Debug.CFrameSections.Stop(FrameSection, started);
 		}
 	}
+
+	private static readonly int FrameSection = Debug.CFrameSections.Register("country screen");
 
 	/// <summary>
 	/// The picture behind the screen is the country's own when the install has one:

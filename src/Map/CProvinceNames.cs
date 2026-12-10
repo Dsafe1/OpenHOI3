@@ -188,7 +188,16 @@ public partial class CProvinceNames : Node2D
 	/// <summary>The font file the names are written in where their own font has no descriptor: the base game's.</summary>
 	private const string FallbackFont = "kart_font";
 
+	private static readonly int DrawSection = Debug.CFrameSections.Register("province names drawn");
+
 	public override void _Draw()
+	{
+		var started = Debug.CFrameSections.Start();
+		DrawLayer();
+		Debug.CFrameSections.Stop(DrawSection, started);
+	}
+
+	private void DrawLayer()
 	{
 		if (!_shown || Font() is not { } font)
 		{

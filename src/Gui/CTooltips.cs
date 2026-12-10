@@ -80,7 +80,16 @@ public partial class CTooltips : CanvasLayer
 		}
 	}
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("tooltips");
+
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessFrame(delta);
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void ProcessFrame(double delta)
 	{
 		if (_box is null)
 		{

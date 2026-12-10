@@ -760,7 +760,16 @@ public partial class CUnitCounters : Node2D
 		return new Rect2(middle.X - half * kind.Aspect, middle.Y - half, 2f * half * kind.Aspect, 2f * half);
 	}
 
+	private static readonly int DrawSection = Debug.CFrameSections.Register("counters drawn");
+
 	public override void _Draw()
+	{
+		var started = Debug.CFrameSections.Start();
+		DrawLayer();
+		Debug.CFrameSections.Stop(DrawSection, started);
+	}
+
+	private void DrawLayer()
 	{
 		ClearItems();
 		_arrows.Clear();
