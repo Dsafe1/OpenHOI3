@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Collections.Generic;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Modifiers;
@@ -21,8 +21,14 @@ public static class COfficers
 	/// </summary>
 	public static CFixedPoint Needed(CCountry country, CGameState? state = null)
 	{
+		return Needed(country, LentOut(country, state));
+	}
+
+	/// <summary>The same, with the units it has lent within its faction found already (<see cref="LentOut(CCountry, CGameState?)"/>).</summary>
+	private static CFixedPoint Needed(CCountry country, List<CUnit> lentOut)
+	{
 		CFixedPoint needed = CFixedPoint.Zero;
-		foreach (CUnit unit in Counted(country, state))
+		foreach (CUnit unit in Counted(country, lentOut))
 		{
 			foreach (CSubUnit subUnit in unit.SubUnits)
 			{
@@ -60,8 +66,13 @@ public static class COfficers
 	/// </summary>
 	public static int LandBrigadesInService(CCountry country, CGameState? state = null)
 	{
+		return LandBrigadesInService(country, LentOut(country, state));
+	}
+
+	private static int LandBrigadesInService(CCountry country, List<CUnit> lentOut)
+	{
 		int count = 0;
-		foreach (CUnit unit in Counted(country, state))
+		foreach (CUnit unit in Counted(country, lentOut))
 		{
 			count += InService(country, unit);
 		}
@@ -72,13 +83,22 @@ public static class COfficers
 		return count;
 	}
 
-	/// <summary>Counts every country's need again and works out its ratio, and its land brigades in service with them.</summary>
+	/// <summary>
+	/// Counts every country's need again and works out its ratio, and its land brigades in service with them. The units
+	/// lent within a faction are found in one walk of every country's units for the whole pass (<see cref="CLentUnits"/>),
+	/// where each member walking every other member's grew with the square of the faction: 22 ms an hour on BlackICE's
+	/// 1960 save, its Allies some fifty strong (<c>docs/performance.md</c>, section 16). The sums are the same; only
+	/// the walk is shared.
+	/// </summary>
 	public static void Update(CGameState state)
 	{
+		var lent = new CLentUnits(state);
+		var lentOut = new List<CUnit>();
 		foreach (CCountry country in state.Countries)
 		{
-			country.OfficersNeeded = Needed(country, state);
-			country.LandBrigadesInService = LandBrigadesInService(country, state);
+			lent.Of(country, lentOut);
+			country.OfficersNeeded = Needed(country, lentOut);
+			country.LandBrigadesInService = LandBrigadesInService(country, lentOut);
 			country.OfficerRatio = Ratio(state, country.Officers, country.OfficersNeeded);
 		}
 	}
@@ -91,7 +111,7 @@ public static class COfficers
 	/// three new armies' headquarters bring the need back; Japan, having lent 52 units to Manchukuo and Mengkukuo by July
 	/// 1941, counts their 18,090 (reversing/findings/FINDINGS-liveread.md, sections 79 and 107).
 	/// </summary>
-	private static System.Collections.Generic.IEnumerable<CUnit> Counted(CCountry country, CGameState? state)
+	private static IEnumerable<CUnit> Counted(CCountry country, List<CUnit> lentOut)
 	{
 		foreach (CUnit unit in country.AllUnits())
 		{
@@ -100,9 +120,22 @@ public static class COfficers
 				yield return unit;
 			}
 		}
+		foreach (CUnit unit in lentOut)
+		{
+			yield return unit;
+		}
+	}
+
+	/// <summary>
+	/// The units a country has lent to another member of its own faction, member by member in the order of the countries
+	/// and each member's units in the order of its walk; none without a faction, or without the game to look in.
+	/// </summary>
+	private static List<CUnit> LentOut(CCountry country, CGameState? state)
+	{
+		var lentOut = new List<CUnit>();
 		if (state is null || country.Faction.Length == 0)
 		{
-			yield break;
+			return lentOut;
 		}
 		foreach (CCountry member in state.Countries)
 		{
@@ -114,10 +147,11 @@ public static class COfficers
 			{
 				if (unit.Lender == country.Tag)
 				{
-					yield return unit;
+					lentOut.Add(unit);
 				}
 			}
 		}
+		return lentOut;
 	}
 
 	private static int InService(CCountry country, CUnit unit)

@@ -193,6 +193,46 @@ public class OrganisationTests
 		Assert.Equal(CFixedPoint.Zero, outsider.OfficersNeeded);
 	}
 
+	[Fact]
+	public void TheUpdatesOneWalkOfTheLentUnitsCountsAsEachCountrysOwnWalkWould()
+	{
+		// The update finds every lent unit in one walk for all countries (CLentUnits); each country asked alone walks every
+		// other member's units. Lenders in two factions, one lending outside its faction, one lending to itself, one unit
+		// held outside any faction, a reserve brigade unmobilised: every country's need and brigades in service the same.
+		CCountry germany = Germany();
+		germany.Faction = "axis";
+		var slovakia = new CCountry { Tag = new CCountryTag("SLO"), Name = "Slovakia", DefinitionFile = "", Faction = "axis" };
+		var italy = new CCountry { Tag = new CCountryTag("ITA"), Name = "Italy", DefinitionFile = "", Faction = "axis" };
+		var england = new CCountry { Tag = Eng, Name = "England", DefinitionFile = "", Faction = "allies" };
+		var france = new CCountry { Tag = new CCountryTag("FRA"), Name = "France", DefinitionFile = "", Faction = "allies" };
+		var sweden = new CCountry { Tag = new CCountryTag("SWE"), Name = "Sweden", DefinitionFile = "" };
+		CCountry[] all = { germany, slovakia, italy, england, france, sweden };
+		foreach (CCountry country in all)
+		{
+			Brigade(Infantry(), Unit(country));
+		}
+		Brigade(Infantry(), Unit(slovakia)).Unit!.Lender = germany.Tag;
+		Brigade(Infantry(), Unit(italy)).Unit!.Lender = germany.Tag;
+		Brigade(Infantry(), Unit(italy)).Unit!.Lender = slovakia.Tag;
+		Brigade(Infantry(), Unit(england)).Unit!.Lender = germany.Tag;         // outside the lender's faction
+		Brigade(Infantry(), Unit(france)).Unit!.Lender = england.Tag;
+		Brigade(Infantry(), Unit(germany)).Unit!.Lender = germany.Tag;         // to itself: neither its own nor lent out
+		Brigade(Infantry(), Unit(sweden)).Unit!.Lender = england.Tag;          // held outside any faction
+		Brigade(Infantry(), Unit(france), reserve: true).Unit!.Lender = england.Tag;
+		CGameState state = State(all);
+
+		COfficers.Update(state);
+
+		foreach (CCountry country in all)
+		{
+			Assert.Equal(COfficers.Needed(country, state), country.OfficersNeeded);
+			Assert.Equal(COfficers.LandBrigadesInService(country, state), country.LandBrigadesInService);
+		}
+		Assert.Equal(CFixedPoint.FromInt(300), germany.OfficersNeeded);
+		Assert.Equal(CFixedPoint.FromInt(300), england.OfficersNeeded);
+		Assert.Equal(2, england.LandBrigadesInService);              // its own, and the one France holds in service
+	}
+
 	// ---- the most organisation a brigade may have
 
 	[Fact]
