@@ -196,6 +196,7 @@ public partial class Main : Control
 		Debug.CCrashLog.Install();
 
 		GD.Print("OpenHOI3 starting.");
+		GD.Print(Content.Memory.CGcSettings.Line());
 		MouseFilter = MouseFilterEnum.Ignore;
 		ChooseLua();
 		ChooseRecordStore();

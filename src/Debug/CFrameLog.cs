@@ -62,7 +62,7 @@ public sealed class CFrameLog
 			+ $"{System.AppContext.GetData("System.GC.Concurrent") ?? "(unset)"}, conserve {System.AppContext.GetData("System.GC.ConserveMemory") ?? "(unset)"}, "
 			+ $"heap {System.GC.GetGCMemoryInfo().HeapSizeBytes / 1048576} MB, committed {System.GC.GetGCMemoryInfo().TotalCommittedBytes / 1048576} MB, "
 			+ $"processors {System.Environment.ProcessorCount}, process {System.Environment.ProcessId}, LOH threshold "
-			+ $"{System.AppContext.GetData("GCLOHThreshold") ?? System.Environment.GetEnvironmentVariable("DOTNET_GCLOHThreshold") ?? "(default)"}");
+			+ (Content.Memory.CGcSettings.TakesWantedThreshold() ? "the game's, 2 MB" : "not the game's"));
 		_gcEvents = new CGcEventLog();
 		RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
 		CFrameSections.Enabled = true;
@@ -94,8 +94,11 @@ public sealed class CFrameLog
 	/// <summary>Whether the time asked for has gone by.</summary>
 	public bool IsDone => _wall.Elapsed.TotalSeconds >= _seconds;
 
-	/// <summary>One frame: its length, the game's share and the session's other work in milliseconds, and the hours run.</summary>
-	public void Frame(double delta, double simulation, double session, int hours)
+	/// <summary>
+	/// One frame: its length, the game's share and the session's other work in milliseconds, and the hours run - with what
+	/// was read of the game on the hours' own thread after them (<c>CSimulation.AfterHoursBeside</c>).
+	/// </summary>
+	public void Frame(double delta, double simulation, double session, int hours, double readBeside = 0)
 	{
 		double renderCpu = RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewport)
 			+ RenderingServer.GetFrameSetupTimeCpu();
@@ -160,6 +163,7 @@ public sealed class CFrameLog
 			GD.Print($"--perf {(length > 50 ? "hitch" : "hourframe")} at {at / 1000:0.00}s: {length:0.0} ms, work {process:0.0} (process {_stretches.Process:0.0}, "
 				+ $"draw {_stretches.Draw:0.0}, rest {_stretches.Others:0.0}), gc pause {pauseMs:0.0} ms, collections "
 				+ $"{sample.Collections[0]}/{sample.Collections[1]}/{sample.Collections[2]}, hours {hours}"
+				+ (hours > 0 ? $", read beside {readBeside:0.0} ms" : "")
 				+ (_dayTurned ? ", a day turned" : "") + (_monthTurned ? ", a month turned" : "")
 				+ $", allocated {sample.Allocated / 1024} KB," + parts);
 		}

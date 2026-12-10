@@ -37,4 +37,15 @@
     <ProjectReference Include="lib/OpenHOI3.Lua/OpenHOI3.Lua.csproj" />
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The collector's large-object threshold at 2 MB, where the runtime's own is 85,000 bytes: the hours' many arrays of a
+      hundred kilobytes - the supply network's, made again at every change of hands - no longer start the background full
+      collections a large allocation waits on (docs/performance.md, section 20). Written into OpenHOI3.runtimeconfig.json,
+      which an export's host reads; the editor's binary reads its own configuration and takes it only from the variable
+      DOTNET_GCLOHThreshold, which the VS Code launches give it. Keep it equal to CGcSettings.WantedLargeObjectThreshold.
+    -->
+    <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="2097152" />
+  </ItemGroup>
 </Project>
