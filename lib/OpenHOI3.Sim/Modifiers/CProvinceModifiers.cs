@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Countries;
-using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Occupation;
 using OpenHOI3.Sim.Provinces;
@@ -53,17 +52,27 @@ public static class CProvinceModifiers
 
 	private static void Rebuild(CGameState state, bool countriesMade)
 	{
-		var context = new Context(state) { CountriesMade = countriesMade };
+		var context = new CProvinceMaking(state, countriesMade);
 		foreach (CProvince province in state.Provinces)
 		{
 			Make(context, province);
 		}
 	}
 
-	/// <summary>One province made again, where something that feeds it has changed.</summary>
+	/// <summary>
+	/// One province made again, where something that feeds it has changed: with what the last province made alone worked
+	/// out, where nothing that was worked out from has moved since (<see cref="CProvinceMaking.Kept"/>) - which answers as a
+	/// making of its own would.
+	/// </summary>
 	public static void RebuildOne(CGameState state, CProvince province)
 	{
-		Make(new Context(state), province);
+		Make(CProvinceMaking.Kept(state), province);
+	}
+
+	/// <summary>The same with a making of its own, kept nowhere: what the kept one is tested against.</summary>
+	public static void RebuildOneAfresh(CGameState state, CProvince province)
+	{
+		Make(new CProvinceMaking(state), province);
 	}
 
 	/// <summary>The hour's look at every province: one a building of which has moved is made again.</summary>
@@ -79,7 +88,7 @@ public static class CProvinceModifiers
 	/// </summary>
 	public static void RebuildMoved(CGameState state, Func<CProvince, bool> before)
 	{
-		Context? context = null;
+		CProvinceMaking? context = null;
 		foreach (CProvince province in state.Provinces)
 		{
 			if (before(province))
@@ -88,73 +97,12 @@ public static class CProvinceModifiers
 			}
 			if (province.BuildingMoved)
 			{
-				Make(context ??= new Context(state), province);
+				Make(context ??= new CProvinceMaking(state), province);
 			}
 		}
 	}
 
-	/// <summary>What one making of provinces works out once and asks again: the areas found, and the modifiers by name.</summary>
-	private sealed class Context
-	{
-		private readonly Dictionary<CCountryTag, HashSet<int>> _joined = new();
-
-		public Context(CGameState state)
-		{
-			State = state;
-			Overseas = state.FindStaticModifier(CProvinceModifiers.Overseas);
-			NonCore = state.FindStaticModifier(CProvinceModifiers.NonCore);
-			Blockaded = state.FindStaticModifier(CProvinceModifiers.Blockaded);
-			Coastal = state.FindStaticModifier(CProvinceModifiers.Coastal);
-			NonCoastal = state.FindStaticModifier(CProvinceModifiers.NonCoastal);
-			CoastalSea = state.FindStaticModifier(CProvinceModifiers.CoastalSea);
-			NoAdjacent = state.FindStaticModifier(NoAdjacentControlled);
-			Land = state.FindStaticModifier(LandProvince);
-			Sea = state.FindStaticModifier(SeaZone);
-			Manpower = state.FindStaticModifier(CProvinceModifiers.Manpower);
-			Nationalism = state.FindStaticModifier(CProvinceModifiers.Nationalism);
-			RevoltRisk = state.FindStaticModifier(CProvinceModifiers.RevoltRisk);
-		}
-
-		public CGameState State { get; }
-
-		/// <summary>False for <see cref="RebuildAsEntered"/>: no country's modifier is in the revolt risk.</summary>
-		public bool CountriesMade { get; init; } = true;
-
-		public CModifier? Overseas { get; }
-		public CModifier? NonCore { get; }
-		public CModifier? Blockaded { get; }
-		public CModifier? Coastal { get; }
-		public CModifier? NonCoastal { get; }
-		public CModifier? CoastalSea { get; }
-		public CModifier? NoAdjacent { get; }
-		public CModifier? Land { get; }
-		public CModifier? Sea { get; }
-		public CModifier? Manpower { get; }
-		public CModifier? Nationalism { get; }
-		public CModifier? RevoltRisk { get; }
-
-		/// <summary>
-		/// Whether each area found has an open port, by its provinces: the area is walked alone and not taken from the
-		/// supply network, whose cache this must not fill while a game is being made.
-		/// </summary>
-		public Dictionary<int, bool> OpenPorts { get; } = new();
-
-		/// <summary>Whether the province is in the area of its controller's capital, the controller's area found once.</summary>
-		public bool IsJoined(CProvince province)
-		{
-			if (State.Country(province.Controller) is not { } controller)
-			{
-				return false;
-			}
-			if (!_joined.TryGetValue(controller.Tag, out HashSet<int>? joined))
-			{
-				_joined[controller.Tag] = joined = new HashSet<int>(CResources.ProvincesJoinedToCapital(State, controller));
-			}
-			return joined.Contains(province.Id);
-		}
-	}
-
-	private static void Make(Context context, CProvince province)
+	private static void Make(CProvinceMaking context, CProvince province)
 	{
 		CGameState state = context.State;
 		CModifier total = province.Modifier;

@@ -377,7 +377,7 @@ public sealed class CProvince
 		_buildingLevels[building.Index] = level;
 		_buildingMaxLevels[building.Index] = level;
 		// What is built here counts in the game's changes (CCountryFacts asks whether a country has a harbour).
-		_handChanges?.AddBuilt();
+		_handChanges?.AddBuilt(building.Index);
 	}
 
 	/// <summary>
@@ -421,9 +421,22 @@ public sealed class CProvince
 	/// <summary>
 	/// Whether its port is blockaded: an enemy unit, neither fighting nor falling back, in the port's sea province as its
 	/// controller was last set - worked out then and at no other time, and not saved (<c>docs/mechanics/modifiers.md</c>,
-	/// section 3; <see cref="CBlockade"/>).
+	/// section 3; <see cref="CBlockade"/>). A change counts in the game's <see cref="CHandChanges.BlockadeCount"/>.
 	/// </summary>
-	public bool Blockaded { get; set; }
+	public bool Blockaded
+	{
+		get => _blockaded;
+		set
+		{
+			if (_blockaded != value)
+			{
+				_blockaded = value;
+				_handChanges?.AddBlockade();
+			}
+		}
+	}
+
+	private bool _blockaded;
 
 	/// <summary>
 	/// The <c>radar_level</c> of its modifier as its radar was last told to its controller's list of radar provinces,

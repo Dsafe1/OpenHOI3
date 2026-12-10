@@ -1104,6 +1104,19 @@ public sealed class CGameState
 	/// </summary>
 	public int BuiltChanges => _handChanges.BuiltCount;
 
+	/// <summary>How many times one building's built level has been set in a province of this game, as <see cref="BuiltChanges"/> counts.</summary>
+	public int BuiltChangesOf(CBuilding? building) => building is null ? 0 : _handChanges.BuiltCountOf(building.Index);
+
+	/// <summary>How many times a province's port has been found blockaded or no longer, counted as <see cref="ControlChanges"/> is.</summary>
+	public int BlockadeChanges => _handChanges.BlockadeCount;
+
+	/// <summary>
+	/// What making a province's modifier works out once and asks again - the area of each controller's capital, the areas
+	/// with an open port - kept from one making of a province to the next while nothing it was worked out from has moved
+	/// (<see cref="Modifiers.CProvinceMaking"/>). Derived, and never saved.
+	/// </summary>
+	public Modifiers.CProvinceMaking? ProvinceMaking { get; set; }
+
 	private Supply.CSupplyScratch? _supplyScratch;
 
 	/// <summary>The supply network's working arrays kept from its last making, taken for the next; null where none is free.</summary>
