@@ -1174,3 +1174,85 @@ game's over ten days, changed a province's colour - a change of hands is mostly 
 same reading on its thread, so the frame after it takes the counters as it does after an hour.
 
 **Not done**: the day's `Collect` (above); the counters' drawing, 7,500 draw calls (section 15).
+
+## 21. Many units selected, paused
+
+Measured 2026-12-10 in the client, with its window (1788 x 1056), on BlackICE's save of 1960 played as the United
+States, the clock paused: the editor's binary (.NET 9) built with `OpenHOI3Fast`, on 41e076d0 and on it with this
+section's changes. Selecting many units at once made the game lag. A `--click=` script with `perf:` phases
+(section 15), from `--centre=9714`: standing still, the pointer moved over forty points of the map, the arrows held
+right and left - first with nothing selected, then after **a box over most of the screen, which takes 419 land units**,
+most of them on the move and the first a theatre's headquarters; then the selection let go, the same box again, and a
+box a quarter of the size.
+
+**Where it went, before.** Not the drawing of the ways, as might be thought, but what was made of the selection:
+
+- **The multi-unit panel made a row for every selected unit** at each change of the selection - the single panel's
+  header, `unitpanel`, some thirty elements and its leader's portrait - and kept them all, shown or not: the frame of
+  the box took **513 ms and allocated 62 MB**, the second box 441 ms, letting it go 127 ms. Each row's name is an edit
+  box, which is processed every frame (section 15): 426 nodes processed where there were 51.
+- **The panel's buttons and its rows were written every frame** from the game - its lists of units to detach and to put
+  under a new headquarters made again, every row's figures and bars.
+- **The hierarchy's lines of the first selected unit were worked out from its tree every frame** - here a theatre's
+  headquarters over hundreds of units, each asked whether its leader reaches it - and set beside the surface's, which
+  made nothing of them unless they differed. With the panel, 1.3 ms and 160 KB a frame of a still map.
+- **Each redraw of the counters - each frame of panning - laid every selected unit's way again**, an `ArrayMesh` each,
+  and every stack drawn walked the whole selection for the unit on its top (`CUnitCounters.Drawn`): the counters'
+  drawing 3.1 ms and 1.1 MB a redraw, where it was 0.4 ms with nothing selected.
+- **Whether a unit is selected was a walk of the list**, which the box asks of every unit of the country.
+
+**What was changed** (`selection.md` section 9, `movement.md` section 7, `mapunits.md` section 8):
+
+- **A row is made only while it is in view** - 22 at 1080 lines - as the selection changes or the slider brings it in,
+  and let go as it goes out (`CMultiUnitPanel.LayoutRows`). The rows in view and the panel's line and buttons are
+  written again only where a command has run since or the selection changed (`CSimulation.Executed`, as in section
+  15); the checkboxes, which a click ticks at once, are still set each frame.
+- **The selected units' ways have a drawer of their own** (`CUnitCounters._paths`), over the plans' arrows and under
+  the counters as they were drawn in one, and are laid again only where the selection changed, the counters were made
+  again or a command has run - not as the map pans. Each province's top unit is found once from the selection
+  (`CUnitCounters.Cursors`).
+- **The hierarchy's lines are worked out again only where a command has run**, or the unit, the setting, whether the
+  layer is seen or the surface changed (`CHierarchyLayer`); every change to a unit's tree, place or leader is a
+  command.
+- **The selection keeps a set beside its list** (`CSelection`), and the cursor's choice reads the list where it copied
+  it each frame.
+- The frame log has four more parts: `selection told` (the selection's change, the panels made with it), `box
+  selection`, `unit rows made` and `hierarchy lines`.
+
+**After**, the same script, median / 95th hundredth / worst of the frame in ms, and the memory allocated a frame
+(median); the worst frames of 30 to 50 ms in the still phases are young collections:
+
+| BlackICE 1960, paused | before | after | KB a frame |
+| --- | --- | --- | --- |
+| nothing selected, standing still | 2.78 / 3.16 / 52 | 2.77 / 3.18 / 53 | 40 to 40 |
+| nothing selected, panning | 4.51 / 4.97 / 44 | 4.50 / 4.89 / 46 | 112 to 112 |
+| the box of 419 units: its phase, the worst its frame | 4.37 / 5.00 / 513 | 3.11 / 4.02 / 65 | 198 to 8 |
+| 419 selected, standing still | 4.34 / 4.71 / 43 | 3.10 / 3.47 / 30 | 198 to 8 |
+| 419 selected, the pointer over the map | 4.39 / 7.00 / 50 | 3.16 / 4.40 / 37 | 198 to 8 |
+| 419 selected, panning | 9.39 / 16.92 / 94 | 4.75 / 6.48 / 32 | 1,680 to 88 |
+| the selection let go | 2.63 / 3.03 / 127 | 2.61 / 2.98 / 29 | 8 to 8 |
+| the same box again | 4.47 / 5.13 / 441 | 3.09 / 3.45 / 38 | 206 to 8 |
+| a box a quarter the size | 3.88 / 4.36 / 362 | 3.03 / 3.51 / 48 | 32 to 8 |
+| that selected, standing still | 3.89 / 4.28 / 54 | 3.03 / 3.36 / 28 | 32 to 8 |
+| that selected, panning | 8.32 / 11.35 / 66 | 4.67 / 5.09 / 33 | 1,257 to 88 |
+
+The main thread's work outside the drawing, standing still with the 419 selected: 1.82 ms to 0.61, where it is 0.57
+with nothing selected; the frame of the box allocates 21 MB where it allocated 62. **The base game's 1942 save**, played
+as Germany from `--centre=1536` (Smolensk) with the same script, a box over the front - 72 land units:
+standing still 3.06 to 2.88 ms, panning 4.99 / 5.54 / 49 to 4.08 / 4.41 / 26, the box's frame 144 to 60 ms and the
+second box's 128 to 39.
+
+What is left of a box's frame, 40 to 65 ms: the rows in view made, about 1 ms each and 2 to 4 ms where the leader's
+portrait is read the first time (`unit rows made`, 22 to 39 ms); the 419 ways laid once (10 ms); the hierarchy's lines
+once (7 ms). Making a row again for a unit still selected - a Shift and a click adding a stack - is not avoided: every
+row is made again at a change of the selection, as before. The drawing is 2.4 ms with the 419 selected where it is 2.1
+with none, the ways and the rows a thousand draw calls more.
+
+**Nothing on screen changed, and nothing of the game.** Pictures with `--stillwater`, before and after, each after the
+same box: BlackICE's 1960 save as it stands, a notch of the wheel out, the rows scrolled seven notches down, and after
+50 hours with the 419 ordered to a province; the base game's 1942 save after the box, and after 72 hours with the 72
+ordered. With the hierarchy's lines on, the pairs differ only along them, whose arrowheads run by the frames' own
+time; with them switched off (H), only in the selected counters' rings, which pulse by the clock's seconds
+(`CCounterKind.SetPulse`) - every arrow, every counter and the rows the same pixel for pixel, the rows also after the
+hours. The midnight hashes of those two runs, three days on the base game's save and two on BlackICE's, the same
+before and after. No command was added or changed.

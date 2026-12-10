@@ -121,7 +121,8 @@ as fit: `(screen height - unitlist_start.y) / unitlist_offset.y - 1`, 22 at 1080
 rows move right by `unitlist_offset.x` and `multiunit_slider` stands at their left, `unitlist_offset.y` times that many
 high; the first row shown is `trunc((rows - fit) x value / 100)` of the slider's value, its end buttons stepping 1 of
 its 100, and **the mouse wheel over the rows moves exactly one row**. The rows are laid out and filled again every
-frame. `confirmed`
+frame. `confirmed` (*Ours*: made only while in view, and filled again only where something can have changed - section
+9.)
 
 A row has three buttons:
 
@@ -264,6 +265,13 @@ same on every machine. `confirmed`
   superior is selected again.
 - The checkboxes post the support command with the new state for each differing unit, where the original posts a
   toggle; the end is the same.
+- **A row is made only while it is in view** - as the selection changes, as the slider or the wheel brings it in - and
+  let go as it goes out, where the original keeps one for every selected unit; and the rows and the panel's buttons are
+  written again only where a command has run since or the selection changed, where the original writes them each
+  frame. Every change to the game is a command, so what they show is the same; a box of 419 units was half a second
+  and 62 MB made the other way (`docs/performance.md`, section 21). The checkboxes are still set each frame, which puts
+  back a box clicked where no unit's flag changed. A row's name and lent mark are read as the row is made, as before,
+  so a row scrolled into view shows them as they are then.
 
 ## 10. Not built
 

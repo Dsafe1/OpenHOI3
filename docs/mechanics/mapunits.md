@@ -557,7 +557,11 @@ lines and highlight" and that "they can be toggled with h":
   than `counter_distance`, or with `alwaysCounters` on - and never from higher than 500.
   *Ours:* whenever a unit is selected; the near view here is always counters (section 7).
 - **The lines are made again** when a unit of the hierarchy is in another province, or the
-  selection or the order of battle changes. *Ours:* each frame, from the units as they are.
+  selection or the order of battle changes. *Ours:* from the units as they are, again where a
+  command has run since - every change to a unit, its place or its leader's reach is one, an hour
+  among them - or the unit, the setting, whether the layer is seen or the surface changed; until
+  2026-12-10 each frame, which for a theatre's headquarters was a walk of hundreds of units a frame
+  (`docs/performance.md`, section 21).
 
 **The rings.** Apart from the lines, and whether or not they are switched on: `confirmed`
 
