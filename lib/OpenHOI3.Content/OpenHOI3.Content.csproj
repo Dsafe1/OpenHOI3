@@ -17,4 +17,9 @@
     <ProjectReference Include="../OpenHOI3.Sim/OpenHOI3.Sim.csproj" />
   </ItemGroup>
 
+  <!-- The tests read the format's reader in chunks of a few characters, against the reader it replaced. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenHOI3.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -736,7 +736,7 @@ public static class CSavePlaythrough
 					}
 					foreach (ClausewitzNode year in child.Children.Where(entry => entry.Key == YearKey && entry.IsBlock))
 					{
-						List<string> words = year.Children.Select(entry => entry.Value ?? "").ToList();
+						List<ClausewitzNode> words = year.Children;
 						if (words.Count < 3 || CSaveStatistics.Bytes(words[2]) is not { } bytes
 							|| !CPlaythroughBlock.Unpack(bytes, table, playthrough.Texts))
 						{

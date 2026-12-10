@@ -68,7 +68,8 @@ public static class CSaveCombatReports
 	{
 		foreach (ClausewitzNode year in node.Children.Where(child => child.Key == YearKey && child.IsBlock))
 		{
-			List<string> words = year.Children.Select(child => child.Value ?? "").ToList();
+			// The letters read from the node, which may hold them as bytes (CSaveStatistics.Bytes).
+			List<ClausewitzNode> words = year.Children;
 			if (words.Count < 3 || CSaveStatistics.Bytes(words[2]) is not { } bytes || CCombatReportBlock.Unpack(bytes) is not { } reports)
 			{
 				report.Unread("top", BlockKey);

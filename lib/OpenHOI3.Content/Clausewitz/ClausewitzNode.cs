@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Text;
+using System.Threading;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Content.Clausewitz;
@@ -17,8 +19,30 @@ namespace OpenHOI3.Content.Clausewitz;
 /// </summary>
 public sealed class ClausewitzNode
 {
+	/// <summary>
+	/// The value: its text, or - where the reader met a bare word longer than <see cref="ClausewitzTokenizer.BytesFrom"/>
+	/// characters, such as a save's base64 - that text's Latin-1 bytes, half the room a string takes; null for a block.
+	/// </summary>
+	private readonly object? _value;
+
+	/// <summary>The entries, made when the first is added or asked for: a scalar - most of a save's nodes - never has a list.</summary>
+	private List<ClausewitzNode>? _children;
+
 	public string? Key { get; init; }
-	public string? Value { get; init; }
+
+	/// <summary>The value's text; for one held as bytes, made from them each time it is asked for and not kept.</summary>
+	public string? Value
+	{
+		get => _value as string ?? (_value is byte[] bytes ? Encoding.Latin1.GetString(bytes) : null);
+		init => _value = value;
+	}
+
+	/// <summary>The reader's: a value as it comes, its text or a long word's bytes.</summary>
+	internal object? ValueOrBytes
+	{
+		get => _value;
+		init => _value = value;
+	}
 
 	/// <summary>Whether the value was written in quotes, which an interface file's <c>format</c> cares about.</summary>
 	public bool IsQuoted { get; init; }
@@ -29,13 +53,52 @@ public sealed class ClausewitzNode
 	/// </summary>
 	public int Line { get; init; }
 
-	public List<ClausewitzNode> Children { get; } = new();
+	public List<ClausewitzNode> Children
+	{
+		get
+		{
+			List<ClausewitzNode>? children = _children;
+			if (children is null)
+			{
+				// Trees of the install are read from several threads: two first askings must give one list.
+				var made = new List<ClausewitzNode>();
+				children = Interlocked.CompareExchange(ref _children, made, null) ?? made;
+			}
+			return children;
+		}
+	}
 
-	public bool IsBlock => Value is null;
+	/// <summary>The reader's: a block's entries, given whole once it is closed.</summary>
+	internal void SetChildren(List<ClausewitzNode> children)
+	{
+		_children = children;
+	}
+
+	public bool IsBlock => _value is null;
+
+	/// <summary>
+	/// The value as Latin-1 bytes where the reader kept it so - a bare word longer than
+	/// <see cref="ClausewitzTokenizer.BytesFrom"/> characters - without making its text; false for any other value, whose
+	/// <see cref="Value"/> is the text. What a save's base64 is decoded from (<c>CSaveStatistics.Bytes</c>).
+	/// </summary>
+	public bool TryGetValueBytes(out ReadOnlySpan<byte> bytes)
+	{
+		if (_value is byte[] held)
+		{
+			bytes = held;
+			return true;
+		}
+		bytes = default;
+		return false;
+	}
 
 	public ClausewitzNode? Get(string key)
 	{
-		foreach (ClausewitzNode child in Children)
+		if (_children is not { } children)
+		{
+			return null;
+		}
+		foreach (ClausewitzNode child in children)
 		{
 			if (string.Equals(child.Key, key, StringComparison.OrdinalIgnoreCase))
 			{
@@ -47,7 +110,11 @@ public sealed class ClausewitzNode
 
 	public IEnumerable<ClausewitzNode> All(string key)
 	{
-		foreach (ClausewitzNode child in Children)
+		if (_children is not { } children)
+		{
+			yield break;
+		}
+		foreach (ClausewitzNode child in children)
 		{
 			if (string.Equals(child.Key, key, StringComparison.OrdinalIgnoreCase))
 			{

@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -88,9 +89,10 @@ public static class CSaveStatistics
 			var years = new List<(int Year, int Days, long[][] Rows)>();
 			foreach (ClausewitzNode entry in block.All(YearKey))
 			{
-				List<string> words = entry.Children.Select(word => word.Value ?? "").ToList();
-				if (words.Count == 3 && int.TryParse(words[0], NumberStyles.None, CultureInfo.InvariantCulture, out int year)
-					&& int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out int days)
+				// The letters read from the node, which may hold them as bytes (Bytes).
+				List<ClausewitzNode> words = entry.Children;
+				if (words.Count == 3 && int.TryParse(words[0].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int year)
+					&& int.TryParse(words[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int days)
 					&& days >= 1 && days <= CStatistics.DaysInYear && Bytes(words[2]) is { } bytes
 					&& CStatisticsBlock.Unpack(bytes) is { } rows && rows.Length == places.Length)
 				{
@@ -147,6 +149,38 @@ public static class CSaveStatistics
 	public static string Letters(byte[] bytes)
 	{
 		return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+	}
+
+	/// <summary>
+	/// The bytes of a word of the tree, or none where it is no such word: read straight from the letters' own bytes where
+	/// the reader kept a long word so (<see cref="ClausewitzNode.TryGetValueBytes"/>), with no text made of them - the same
+	/// bytes, and the same none, as <see cref="Bytes(string)"/> of its value; a block's value is taken as empty.
+	/// </summary>
+	public static byte[]? Bytes(ClausewitzNode word)
+	{
+		if (!word.TryGetValueBytes(out ReadOnlySpan<byte> letters))
+		{
+			return Bytes(word.Value ?? "");
+		}
+		// As the text's: - and _ back to + and /, = to a whole number of fours, then the runtime's own base64.
+		int padded = letters.Length + (4 - letters.Length % 4) % 4;
+		char[] chars = ArrayPool<char>.Shared.Rent(padded);
+		byte[] decoded = ArrayPool<byte>.Shared.Rent(padded / 4 * 3);
+		try
+		{
+			for (int index = 0; index < letters.Length; index++)
+			{
+				byte letter = letters[index];
+				chars[index] = letter == '-' ? '+' : letter == '_' ? '/' : (char)letter;
+			}
+			chars.AsSpan(letters.Length, padded - letters.Length).Fill('=');
+			return Convert.TryFromBase64Chars(chars.AsSpan(0, padded), decoded, out int written) ? decoded.AsSpan(0, written).ToArray() : null;
+		}
+		finally
+		{
+			ArrayPool<char>.Shared.Return(chars);
+			ArrayPool<byte>.Shared.Return(decoded);
+		}
 	}
 
 	/// <summary>The bytes of such a word, or none where it is no such word.</summary>
