@@ -683,3 +683,63 @@ collector's settings.
 **The savegame tool** gives back after the load in `headless` and `profile`, the two commands that play on for long
 after a load. The midnight hashes of `headless` are the same with it and without: three days from the base game's
 1942 save, two from BlackICE's 1952 save.
+
+## 14. One game held at a time through a load
+
+Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10, 12 and 13: the
+editor's binary (.NET 9) built with `OpenHOI3Fast`, the process's peak resident set (`VmHWM`) over the whole run.
+**Wherever the client loads a game while it still holds another, it held both through the load**, and a load's peak
+is several times what it keeps (section 13). Four such places, each found by counting the game states alive at every
+load's start after a full collection, and the roots of those that should have been gone read from a heap dump:
+
+- **A game recorded beside its saves** (`replay.md`, section 10.2) is loaded a second time, from the save it was
+  written as or the save it goes on from. `Main.BeginRecording` held the first game - and Play's front end, with its
+  world - until the second was made. Now, once the save's bytes are in hand, the first game's Lua and record are
+  closed and nothing holds it: `BeginRecording` takes the game by reference and gives it back as the game loaded,
+  Play reads what it needs of the front end and lets it go, and `--load` with `--recordreplay` lets go of the
+  switches' game the same way.
+- **The map's surface** outlives every view of the map (`CMapSurfaceKeeper`) and kept the last view as its holder,
+  with the questions that view had given it - which provinces are known well, which selected, which trees snowed -
+  and through them the view's game. The lobby's view kept the save it showed alive through that second load. A view
+  freed now lets go of the surface, the surface keeping the answers its questions gave as figures, so what it draws
+  meanwhile is the same (`CMapSurface.LetGo`).
+- **The game left at the menu**: the interface outlives the session (the front end and the next game are given it
+  again), and the session set on it the question of whether one of its windows is being typed into
+  (`CGuiContext.TypingElsewhere`) and never took it off. It kept the session and its game alive through the next load
+  - after section 13's mending of the music, which was the other root - and the next session, which sets its own only
+  where none is set, asked the dead one's Wiki. The session takes it off as it leaves.
+- **A game loaded in the place of the one played** - a playback crossing into its next recording or seeking back, a
+  game between machines brought into step (`Main.LoadNetGame`): the session given way to, what it left for the next
+  and the music held the old game through the load. Now the notes it carries over are taken first, and nothing else
+  of the old game is kept; the music plays on and picks no song until it is given the game loaded, which it now is -
+  until then it went on asking the old game for the rest of the session (`music.md`, *Ours*). The music's question of
+  who plays no longer shares a closure with the game made (`Main.PlayedCountry`).
+
+Also: the front end's content no longer keeps the world it made after handing it to the front end
+(`CFrontEndContent.TakeWorld`), so a save loaded in the lobby lets the start's world go.
+
+| BlackICE's 1960 save, the client, peak RSS | before | after |
+| --- | --- | --- |
+| `--load` alone | 6,062 MB | 6,053 MB |
+| `--load` with `--recordreplay` | 10,017 MB | 7,812 MB |
+| the same, a day run after it | 9,852 MB | 7,800 MB |
+| the lobby: the save loaded and Play with the rule to record, resign, the save loaded again and Play | 13,515 MB | 8,948 MB |
+| a playback across one load (`--replay=` of a chain of two recordings, a day each) | 8,733 MB | 8,080 MB |
+
+Counted at each load's start in the lobby's run: before, the first recorded load found the start's world and the
+lobby's game alive beside it, and the second round three games - the game left, the new lobby's world and its game;
+after, none but the lobby's world as a save is loaded into it. At the menu after the resign the heap was 1,983 MB
+before and 685 MB after. In the playback, the heap after the crossing's load was 3,380 MB before and 1,997 after, and
+the resident set as it played on 6.9 GB and 5.5. Before section 12 the same recording load peaked at 20,504 MB, and
+9,467 MB with this.
+
+**What is played is the same**: the recording begun from the 1960 save with `--recordreplay` and played a day, before
+and after, is the same file byte for byte but for its random name, its start the same save, and the midnight's hash
+the same. `--load` alone is unchanged, its peak within the noise.
+
+**Left**: a game between machines brought into step still holds the old game through the load - the host's and the
+client's link keep the session they played (`CNetHost`, `CNetClient`, `CNetGame.SaveNow`); it was not run, as two
+windows cannot be. The lobby keeps the world it shows while a save is loaded into it, which the lobby falls back to
+where the load fails: its heap was 324 MB larger as the second round's save load began than as the menu's world
+began to be made. A playback writes the save it crosses into to the system's temporary folder, which is memory where
+that is a `tmpfs`.

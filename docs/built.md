@@ -824,6 +824,15 @@ history: `git show 257ed568:CLAUDE.md`.
   left is no longer kept alive at the menu by the music's question of who plays (`CMusic.LeaveGame`): the base game's
   heap there 765 MB to 337. The savegame tool gives back after the load in `headless` and `profile`. Midnight hashes
   the same in the client and the tool - `performance.md`, section 13
+- One game held at a time through a load, 2026-12-10 (`Main.BeginRecording`, `Main.LoadNetGame`, `CMapSurface.LetGo`,
+  `CMusic.LoadingInPlace`, `CFrontEndContent.TakeWorld`): a game recorded beside its saves lets go of the game Play
+  made, and of the front end, before it is loaded again; a map view freed lets go of the surface that outlives it,
+  which kept its game; the session takes its question off the interface as it leaves, which kept the game left alive
+  at the menu; a playback crossing a load or seeking holds nothing of the old game but its notes, and the music picks
+  in the game loaded. BlackICE's 1960 save in the client: `--load` with `--recordreplay` peaked at 10.0 GB, 7.8 now;
+  the lobby's load, Play recorded, resign and the same again 13.5 GB to 8.9; a playback across a load 8.7 GB to 8.1,
+  its heap after the crossing 3.4 GB to 2.0. The recording made the same byte for byte, the hash the same -
+  `performance.md`, section 14; `replay.md`, section 10.2
 
 ## The diary
 

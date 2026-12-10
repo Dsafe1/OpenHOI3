@@ -3633,10 +3633,19 @@ None of these blocks the list above.
 - **The playthrough record in a file of its game's own** (2026-12-10, `playthrough.md`, section 4.3) **is to be tried by
   hand in the client**: exit to the menu, load another game and quit, each leaving `~/.cache/OpenHOI3/record` empty
   (on Windows `%LOCALAPPDATA%\OpenHOI3\record`, where the file is named while the game runs). Checked headless and by a
-  scripted load, a page of the Wiki and a quit; Windows and macOS not run at all - on macOS the file grows with holes,
+  scripted load, a page of the Wiki and a quit; and on Linux on 2026-12-10 by a scripted lobby - BlackICE's 1960 save
+  loaded in the lobby and played with the Wiki open, the game resigned to the menu, the 1952 save loaded and played
+  with the Wiki open, the program quit: the process held one record file at a time, deleted as it was made; the first
+  was gone at the menu, the resident set 6.4 GB in the first game and 2.1 to 3.4 GB at the menu, and the second game's
+  Wiki told the 1952 game's figures. The buttons themselves not pressed; Windows and macOS not run at all - on macOS the file grows with holes,
   so a full disk would kill the game as a page is written, where Linux and Windows take the room first. Not looked
   into: whether 16-bit columns pay (about 120 MB of the 1960 record's figures, section 4.2), and how the page cache
   fares on a machine short of memory, where the file's pages are written out and read back.
+- **Two games held at once in a game between machines brought into step** (2026-12-10, `performance.md`, section 14):
+  a playback crossing a load no longer holds the old game, but a host or a client loading the game sent still does -
+  its link keeps the session it played (`CNetHost`'s and `CNetClient`'s session, `CNetGame.SaveNow`) until the new one
+  binds. Not run: it takes two windows. And the lobby keeps the world it shows while a save is loaded into it, to fall
+  back to where the load fails.
 
 A replacement for the engine still leaves a few things of the original's out. These are settled
 decisions rather than things merely unbuilt, so nothing should be designed around them

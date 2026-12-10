@@ -394,7 +394,12 @@ playback can make again: what the lobby made a new game from - its bookmark, its
 lobby option adds - is all in the save, and the mod's Lua holds nothing of the front end's making of worlds. The price
 is the tooltip's: **a recorded new game is saved and loaded once as it begins, and a save played on is loaded twice**.
 A recorded new game is therefore the game a player gets by saving at the first hour and loading - not the game an
-unrecorded Play gives.
+unrecorded Play gives. **The two are never held at once** (since 2026-12-10): once the save's bytes are in hand -
+written, or read from the save's file - the game Play made is let go of, its Lua and its record closed, and the front
+end and its world with it, before the save is loaded again. Before, the first was held through the second load: on
+BlackICE's 1960 save that load peaked at 10.0 GB where an unrecorded one peaks at 6.1, and 7.8 since
+(`performance.md`, section 14). What is recorded is the same, byte for byte: the first game was never read after its
+save was written.
 
 ### 10.3 Playing back
 
