@@ -259,6 +259,29 @@ and at the month at worst. Likewise `add_core` and `remove_core` wait for the mo
 `non_core` moves, and **a modifier an event gave is dropped only when the province is made
 again**, so it outlives its end until then - and `has_province_modifier` still sees it.
 
+**Ours: what a making works out once, kept from one province to the next** (2026-12-10, `CProvinceMaking`). Two
+steps ask the map rather than the province: step 2's "joined to its controller's capital" walks the capital's whole
+area, and "an open port in its area" walks the province's area. A making of every province works each out once per
+controller and once per area. A province made alone now keeps the answers on the game state for the next one made
+alone (`CGameState.ProvinceMaking`), where each made its own: BlackICE's `omg_extra_infra_recalc`, which strips and
+hands out `extra_infra` province by province over the whole map, walked every controller's capital area once for each
+province it built in - 0.93 s of one order on its 1960 save (`docs/performance.md`, section 16). The answers are let go
+when anything they are worked out from has moved, and that is all of:
+
+- an owner or a controller anywhere (`CGameState.ControlChanges`);
+- the infrastructure built anywhere, by the building areas are cut by (`CSupplyFigures.Roads`), or the naval base, by
+  the building with the role (`CGameState.BuiltChangesOf`, a count by building) - any other building built keeps them,
+  so `extra_infra`, whose infrastructure no area reads (`supply.md`, section 2), does;
+- a port's blockade found or lifted (`CGameState.BlockadeChanges`);
+- the number of provinces;
+- a controller's acting capital, kept beside its area and asked again each time.
+
+Everything else the two answers read - the edges, the ports' seas, the buildings and the static modifiers - is fixed
+for a game. The full making each month and as a game is entered keeps nothing and is untouched; so is the hour's look,
+which keeps one making through its walk as before. `ProvinceMakingTests` set a province made with the kept answers
+beside one made with its own after each of those changes, and check the answers are let go after each and kept after
+anything else. Nothing of it is saved: a loaded game works the answers out again the first time it is asked.
+
 ## 4. A country's modifier
 
 The country has a rebuild of the same shape, called after anything that could change the

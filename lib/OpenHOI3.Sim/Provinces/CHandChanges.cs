@@ -22,9 +22,35 @@ public sealed class CHandChanges
 		Count++;
 	}
 
-	internal void AddBuilt()
+	private int[] _builtOf = System.Array.Empty<int>();
+
+	/// <summary>A building's built level set in a province: counted in <see cref="BuiltCount"/> and in the building's own.</summary>
+	internal void AddBuilt(int building)
 	{
 		BuiltCount++;
+		if (building >= _builtOf.Length)
+		{
+			System.Array.Resize(ref _builtOf, building + 1);
+		}
+		_builtOf[building]++;
+	}
+
+	/// <summary>
+	/// How many times one building's built level has been set in a province, by the building's index: what is kept from one
+	/// building alone - the roads an area is cut by, the naval base a port needs - watches it, where every other building
+	/// moving would only throw it away (<see cref="Modifiers.CProvinceMaking"/>).
+	/// </summary>
+	public int BuiltCountOf(int building)
+	{
+		return building >= 0 && building < _builtOf.Length ? _builtOf[building] : 0;
+	}
+
+	/// <summary>How many times a province's port has been found blockaded or no longer blockaded. It moves no <see cref="Count"/>.</summary>
+	public int BlockadeCount { get; private set; }
+
+	internal void AddBlockade()
+	{
+		BlockadeCount++;
 	}
 
 	/// <summary>How many times a province's underground has been given an owner or lost it. It moves no <see cref="Count"/>.</summary>
