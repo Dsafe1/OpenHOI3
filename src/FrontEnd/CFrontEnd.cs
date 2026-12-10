@@ -204,7 +204,7 @@ public partial class CFrontEnd : Node
 		_gui = _content.Gui;
 		_mapCache = _content.Cache;
 		_quadTiles = _content.Tiles;
-		World = _content.World;
+		World = _content.TakeWorld();
 		SaveLoaded = false;
 		ShowOnMap(World);
 		Bookmarks = _content.Bookmarks;

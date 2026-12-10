@@ -760,6 +760,16 @@ public partial class CMapView : Node2D
 		GetViewport().SizeChanged += ViewResized;
 	}
 
+	public override void _Notification(int what)
+	{
+		// A view freed lets go of the surface it drew through, which outlives it (CMapSurfaceKeeper), and of what it gave
+		// the surface to ask of its game (CMapSurface.LetGo).
+		if (what == NotificationPredelete)
+		{
+			_held?.LetGo(this);
+		}
+	}
+
 	public override void _ExitTree()
 	{
 		if (GetViewport() is { } viewport)

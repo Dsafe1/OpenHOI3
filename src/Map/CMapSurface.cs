@@ -623,6 +623,42 @@ public partial class CMapSurface : Node3D
 	public object? Holder { get; set; }
 
 	/// <summary>
+	/// The view holding the surface freed: what it gave the surface to ask of its game - which provinces are known well,
+	/// which selected, which trees snowed - kept as the answers it gave, so that the surface, which outlives its views, holds
+	/// neither the view nor its game. Held, they kept the game alive until the next view took the surface - through a
+	/// recorded game's second load, or a load after the main menu, two games at once (docs/performance.md). What is drawn
+	/// meanwhile is the same.
+	/// </summary>
+	public void LetGo(object holder)
+	{
+		if (!ReferenceEquals(Holder, holder))
+		{
+			return;
+		}
+		Holder = null;
+		int count = _map.ProvinceCount;
+		var known = new float[count];
+		var selected = new bool[count];
+		bool[]? snowed = _treeSnow is null ? null : new bool[count];
+		for (int id = 0; id < count; id++)
+		{
+			// The lookups ask from the first province on; the trees from any.
+			known[id] = id > 0 ? _knownWell(id) : 1f;
+			selected[id] = id > 0 && _selected(id);
+			if (snowed is not null)
+			{
+				snowed[id] = _treeSnow!(id);
+			}
+		}
+		_knownWell = id => (uint)id < (uint)count ? known[id] : 1f;
+		_selected = id => (uint)id < (uint)count && selected[id];
+		if (snowed is not null)
+		{
+			_treeSnow = id => (uint)id < (uint)count && snowed[id];
+		}
+	}
+
+	/// <summary>
 	/// The surface given to another view of the same map: what the last view drew on it wiped - the selection, the
 	/// hierarchy's lines, the fronts, the air bases' rings, the click's marks, the battle plans and the trees' snow - every
 	/// layer shown again, and

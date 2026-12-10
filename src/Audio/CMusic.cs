@@ -79,20 +79,46 @@ public partial class CMusic : Node
 	{
 		Stop();
 		_game = state;
+		_loadingInPlace = false;
 		_played = played;
 		_songs = songs;
 		_enteredAt = Time.GetTicksMsec();
 		_lastFallback = -1;
 	}
 
+	/// <summary>
+	/// A game about to be loaded in the place of the one played - a playback across a load, a game between machines brought
+	/// into step: what plays plays on and no song is picked meanwhile, and the game given way to is not held while the next
+	/// loads (docs/performance.md).
+	/// </summary>
+	public void LoadingInPlace()
+	{
+		_loadingInPlace = _game is not null;
+		_game = null;
+	}
+
+	/// <summary>That game loaded: the songs picked in it from now on, as they were in the one before.</summary>
+	public void LoadedInPlace(CGameState state)
+	{
+		if (_loadingInPlace)
+		{
+			_loadingInPlace = false;
+			_game = state;
+		}
+	}
+
+	/// <summary>Whether a game is being loaded in the place of one the music was picking in.</summary>
+	private bool _loadingInPlace;
+
 	/// <summary>A game left by any road: the music stopped, and no song picked until the next game.</summary>
 	public void LeaveGame()
 	{
-		if (_game is null)
+		if (_game is null && !_loadingInPlace)
 		{
 			return;
 		}
 		_game = null;
+		_loadingInPlace = false;
 		// The played country's question and the songs let go of with the game: the question is a closure of the session's
 		// start, which holds the whole game, and kept here it kept the game left alive at the menu (docs/performance.md,
 		// section 13).

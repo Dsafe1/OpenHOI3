@@ -29,7 +29,19 @@ public sealed class CFrontEndContent
 	public CMap Map { get; private init; } = null!;
 	public CAiScripts AiScripts { get; private init; } = null!;
 	public CGuiContext Gui { get; private init; } = null!;
-	public CGameState World { get; private init; } = null!;
+	public CGameState World { get; private set; } = null!;
+
+	/// <summary>
+	/// The world, handed to the front end that shows it and held here no longer: a save loaded or a bookmark chosen in its
+	/// place lets it go, rather than its being kept for the front end's life (docs/performance.md).
+	/// </summary>
+	public CGameState TakeWorld()
+	{
+		CGameState world = World;
+		World = null!;
+		return world;
+	}
+
 	public IReadOnlyList<CBookmark> Bookmarks { get; private init; } = System.Array.Empty<CBookmark>();
 	public CMapCache Cache { get; private init; } = null!;
 	public IReadOnlyList<CQuadTile> Tiles { get; private init; } = null!;
