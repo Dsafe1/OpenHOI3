@@ -819,6 +819,12 @@ from that save, and two from BlackICE's 1952 save.
 
 ## `headless`
 
+**`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
+front-worthy enemies and units' figures on a ground, the naval bases kept until the map moves - out again at every ask
+and throws where the kept one differs (`CGameState.CheckKept`; `performance.md`, section 16). That day, `load=` with
+`hash checkkept`: five days of the base game's 1942 save, five of BlackICE's 1952 save and two of its 1960 save, none
+thrown and every midnight the build's before. It plays as fast as the code before the keeping.
+
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten
 days from 1 September 1939 with Germany's journal, without it and on main's build before it, the ten midnights the same;
