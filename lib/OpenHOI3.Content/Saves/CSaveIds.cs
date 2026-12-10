@@ -75,15 +75,33 @@ public sealed class CSaveIds
 	/// <summary>Where every pair is given a new number after this one, in the order met; -1 for a save's numbering.</summary>
 	private int _freshAfter = -1;
 
+	/// <summary>How many new numbers a file read into a game under way has given so far.</summary>
+	private int _freshGiven;
+
 	/// <summary>
 	/// Numbers for a file read into a game under way - a <c>load_oob</c> file written in a save's form: every pair, of
-	/// whatever type, takes the next number after the game's last, in the order it is met, the same pair the same number.
-	/// *Ours*: the original keeps the file's own pairs, which may be a live unit's (<c>units.md</c>, "A file of units as
-	/// a game runs").
+	/// whatever type, takes the next number after the game's last, in the order it is met, the same pair the same number
+	/// within one block (<see cref="NextBlock"/>). *Ours*: the original keeps the file's own pairs, which may be a live
+	/// unit's, and are one another's where a file writes a block many times over (<c>units.md</c>, "A file of units as a
+	/// game runs"; <c>docs/compatibility.md</c>, entry 50).
 	/// </summary>
 	public static CSaveIds After(int last)
 	{
 		return new CSaveIds { _freshAfter = last, Highest = last };
+	}
+
+	/// <summary>
+	/// A new block of a file read into a game under way: the pairs met in it take numbers of their own, whatever an earlier
+	/// block of the file gave the same pair - BlackICE's <c>AI_CAG_buildup</c> files write one air group twenty times over,
+	/// every copy with the same pairs, and twenty units under one number are twenty that a command, the playthrough record
+	/// and the Wiki cannot tell apart. Nothing for a save's numbering.
+	/// </summary>
+	public void NextBlock()
+	{
+		if (_freshAfter >= 0)
+		{
+			_others.Clear();
+		}
 	}
 
 	public int Of(int serial, int type)
@@ -97,7 +115,7 @@ public sealed class CSaveIds
 		{
 			if (!_others.TryGetValue((serial, type), out id))
 			{
-				id = _freshAfter + 1 + _others.Count;
+				id = _freshAfter + 1 + _freshGiven++;
 				_others[(serial, type)] = id;
 			}
 		}

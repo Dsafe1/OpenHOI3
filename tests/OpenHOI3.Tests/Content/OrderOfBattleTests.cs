@@ -917,6 +917,69 @@ public class OrderOfBattleTests : IDisposable
 	}
 
 	[Fact]
+	public void UnitsWaitingInAFileThatWritesOneBlockOverAndOverEachTakeNumbersOfTheirOwn()
+	{
+		Dictionary<string, CSubUnitType> types = Types();
+		Dictionary<string, CTechnology> technologies = Technologies(types);
+		CCountries countries = ReadModels(types, technologies);
+		CCountry a = countries.Find("AAA")!;
+		var provinces = new List<OpenHOI3.Sim.Provinces.CProvince>();
+		for (int id = 0; id < 10; id++)
+		{
+			provinces.Add(new OpenHOI3.Sim.Provinces.CProvince(id, $"p{id}", isSea: false));
+		}
+		var state = new CGameState(new CDate(1939, 1, 1), provinces, countries.Declared, technologies: technologies.Values)
+		{
+			SubUnitTypes = types,
+			LastUnitId = 40,
+		};
+		// BlackICE's AI_CAG_buildup files write one air group twenty times, every copy with the same pairs; three here.
+		const string block = """
+			unit_deployment=
+			{
+				id=
+				{
+					id=2353
+					type=4713
+				}
+				air=
+				{
+					id=
+					{
+						id=2352
+						type=4713
+					}
+					name="2nd CAG"
+					wing=
+					{
+						id=
+						{
+							id=2355
+							type=4713
+						}
+						name="2nd CAG"
+						type="deck_wing"
+						strength=100
+					}
+				}
+			}
+
+			""";
+		Write("history/units/cags.txt", block + block + block);
+
+		COrderOfBattleReader.ReadInto(Directories, state, a, "cags.txt", _warnings.Add);
+
+		// Three units, each with numbers of its own in the order met - the group, its wing, the deployment - where until
+		// 2026-12-10 the three shared the first's, and a command, the record and the Wiki could not tell them apart.
+		Assert.Equal(3, a.Deployments.Count);
+		Assert.Equal(new[] { 41, 44, 47 }, a.Deployments.Select(unit => unit.Id));
+		Assert.Equal(new[] { 42, 45, 48 }, a.Deployments.Select(unit => unit.SubUnits[0].Id));
+		Assert.Equal(new[] { 43, 46, 49 }, a.Deployments.Select(unit => unit.DeploymentId));
+		Assert.Equal(49, state.LastUnitId);
+		Assert.All(a.Deployments, unit => Assert.Equal("2nd CAG", unit.Name));
+	}
+
+	[Fact]
 	public void ABuildingsLineAndAConvoysInAFileReadAsAGameRunsGoOnTheQueuesEndAsTheFileHasThem()
 	{
 		Dictionary<string, CSubUnitType> types = Types();
