@@ -2348,6 +2348,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 13). The
+  collection is .NET's own and the same on Windows, but no Windows figure was taken. **Half the full collections in
+  play hold the frame for about 0.6 s** on BlackICE's 1960 save under the editor's binary (.NET 9) since the record
+  went to its file (section 12), with the collection after the load and without it; the export's one run (.NET 8)
+  showed none. Why they block, where the larger heap's did not, is not found.
 - **A save from before 2026-12-10 keeps units that share a number** - BlackICE's games, the copies of a `load_oob`
   file's `unit_deployment`, twenty "2nd CAG"s a number (`units.md`, "A file of units as a game runs";
   `docs/compatibility.md`, entry 50) - and loads with them: a command naming one finds the first, and the record goes

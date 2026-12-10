@@ -817,6 +817,13 @@ history: `git show 257ed568:CLAUDE.md`.
   the whole load's peak RSS 7.2 GB to 4.2, the managed heap after it 3.2 GB to 1.4, the record's 1.6 GB in the file.
   Every row, every index's answer, every page of the Wiki and every save written the same, the hash the same -
   `playthrough.md`, sections 4.1 to 4.3 and 8; `performance.md`, section 12
+- The memory a load leaves given back, 2026-12-10 (`CMemoryReturn`): one aggressive collection, the large objects
+  compacted with it, behind the loading screen once a game is made or loaded, before its hours begin, and again on the
+  way back to the menu. BlackICE's 1960 save in the client: the process's own memory as the game comes up 3.8 GB to
+  2.5, and over a minute at the top speed at most 4.5 GB to 3.8, for a second more under the loading screen. The game
+  left is no longer kept alive at the menu by the music's question of who plays (`CMusic.LeaveGame`): the base game's
+  heap there 765 MB to 337. The savegame tool gives back after the load in `headless` and `profile`. Midnight hashes
+  the same in the client and the tool - `performance.md`, section 13
 
 ## The diary
 

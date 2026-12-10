@@ -812,6 +812,11 @@ hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an o
 35 ms, 0.84 s a day with no step at midnight; ours on that save, headless, 62 ms an hour (74 before). Run it after
 anything that may have made the hour slower.
 
+Since 2026-12-10 `profile` and `headless` give back what the game's making or load let go of before the first hour,
+and say on a line what that took and left (`CMemoryReturn`; `docs/performance.md`, section 13): the base game's 1942
+save, 0.1 s, the collector's committed 411 MB to 217. The midnight hashes are the same with it and without: three days
+from that save, and two from BlackICE's 1952 save.
+
 ## `headless`
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
