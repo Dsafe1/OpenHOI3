@@ -84,10 +84,25 @@ public static class CSaveArchive
 		return head[..read];
 	}
 
-	/// <summary>The save read as the format's tree, its source the file's path.</summary>
+	/// <summary>
+	/// The save read as the format's tree, its source the file's path: streamed from the file, or from its one entry where
+	/// it is compressed, and never held whole as bytes or text (<c>docs/performance.md</c>, section 10).
+	/// </summary>
 	public static ClausewitzNode Parse(string path)
 	{
-		return ClausewitzParser.Parse(ReadText(path), path);
+		// The stream's own buffer serves the zip's small reads; the reader's chunks of a plain save pass by it.
+		using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+		Span<byte> head = stackalloc byte[4];
+		bool compressed = file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && IsCompressed(head);
+		file.Position = 0;
+		if (!compressed)
+		{
+			return ClausewitzParser.Parse(file, path, file.Length);
+		}
+		using var zip = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
+		ZipArchiveEntry entry = Entry(zip, path);
+		using Stream from = entry.Open();
+		return ClausewitzParser.Parse(from, path, entry.Length);
 	}
 
 	/// <summary>
