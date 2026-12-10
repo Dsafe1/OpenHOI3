@@ -70,12 +70,17 @@ public static class CSupplyNetworks
 				return state.SupplyLook ??= Build(state);
 			}
 			bool had = state.SupplyNetwork is not null;
+			long start = System.Diagnostics.Stopwatch.GetTimestamp();
 			network = Build(state);
 			state.SupplyNetwork = network;
 			state.SupplyNetworksMade++;
+			long built = System.Diagnostics.Stopwatch.GetTimestamp();
+			state.Profile?.Add(CTickProfile.PartPrefix + "the supply network made", built - start);
 			if (had)
 			{
 				Theatres.CAreaRemap.Remap(state, network);
+				state.Profile?.Add(CTickProfile.PartPrefix + "the supply network's areas remapped",
+					System.Diagnostics.Stopwatch.GetTimestamp() - built);
 			}
 		}
 		return network;
@@ -133,12 +138,14 @@ public static class CSupplyNetworks
 	public static CSupplyNetwork Build(CGameState state)
 	{
 		var network = new CSupplyNetwork(state.Provinces.Count) { ControlChanges = state.ControlChanges };
-		var build = new CBuild(state, network);
+		CSupplyScratch scratch = CSupplyScratch.Take(state);
+		var build = new CBuild(state, network, scratch);
 		build.MakeAreas();
 		build.MakeGroups();
 		build.MakeRegionGroups();
 		build.GiveDepots();
 		build.MeasureDistances();
+		scratch.GiveBack(state);
 		return network;
 	}
 
@@ -153,24 +160,37 @@ public static class CSupplyNetworks
 		private readonly Dictionary<CCountryTag, List<CSupplyArea>> _areasOf = new();
 
 		/// <summary>For each province, the area its owner's capital is in, or null: asked for every province near every other.</summary>
-		private CSupplyArea?[] _ownersCapitalArea = Array.Empty<CSupplyArea?>();
+		private readonly CSupplyArea?[] _ownersCapitalArea;
 
 		/// <summary>For a province that is its holder's acting capital, that holder; null for any other.</summary>
-		private CCountry?[] _capitalHolder = Array.Empty<CCountry?>();
+		private readonly CCountry?[] _capitalHolder;
 
 		/// <summary>Each province's step once it has been asked for; nought until then, a step being one at least.</summary>
 		private readonly int[] _step;
 
-		private readonly Stack<(int Province, int Edge)> _walk = new();
-		private readonly Stack<(CSupplyArea Area, int Neighbour)> _waiting = new();
-		private readonly Queue<int> _spreading = new();
+		/// <summary>The version of each province's modifier its kept step was worked out at.</summary>
+		private readonly int[] _stepVersion;
 
-		public CBuild(CGameState state, CSupplyNetwork network)
+		/// <summary>Each province's holder's place among the countries where it may be in an area, else -1.</summary>
+		private readonly int[] _holderOf;
+
+		private readonly Stack<(int Province, int Edge)> _walk;
+		private readonly Stack<(CSupplyArea Area, int Neighbour)> _waiting;
+		private readonly Queue<int> _spreading;
+
+		public CBuild(CGameState state, CSupplyNetwork network, CSupplyScratch scratch)
 		{
 			_state = state;
 			_network = network;
-			_mostInfrastructure = new long[state.Provinces.Count];
-			_step = new int[state.Provinces.Count];
+			_mostInfrastructure = scratch.MostInfrastructure;
+			_step = scratch.Steps;
+			_stepVersion = scratch.StepVersions;
+			_ownersCapitalArea = scratch.OwnersCapitalArea;
+			_capitalHolder = scratch.CapitalHolder;
+			_holderOf = scratch.HolderOf;
+			_walk = scratch.Walk;
+			_waiting = scratch.Waiting;
+			_spreading = scratch.Spreading;
 			CBuilding? roads = CSupplyFigures.Roads(state);
 			foreach (CProvince province in state.Provinces)
 			{
@@ -187,7 +207,21 @@ public static class CSupplyNetworks
 					_industry = building;
 				}
 			}
+			long mostRoads = 0;
+			long mostPort = 0;
+			foreach (CProvince province in state.Provinces)
+			{
+				mostRoads = Math.Max(mostRoads, _mostInfrastructure[province.Id]);
+				mostPort = Math.Max(mostPort, PortLevel(province));
+			}
+			_mostWithoutCapital = mostRoads + mostPort;
 		}
+
+		/// <summary>
+		/// The most a province that is no capital can be worth as a depot: the most infrastructure and the largest port
+		/// anywhere, none below nought - each term of its average being one province's infrastructure and, or not, its port.
+		/// </summary>
+		private readonly long _mostWithoutCapital;
 
 		// --- areas ---
 
@@ -195,6 +229,23 @@ public static class CSupplyNetworks
 		private bool Counts(CProvince province)
 		{
 			return province.Controller is not null && _mostInfrastructure[province.Id] > LeastInfrastructure;
+		}
+
+		/// <summary>A country's list's order, <see cref="CCountryLists.SortByControlOrder"/>'s: its place, then its number.</summary>
+		private static readonly IComparer<CProvince> ByControlOrder = Comparer<CProvince>.Create(
+			static (a, b) => a.ControlOrder != b.ControlOrder ? a.ControlOrder.CompareTo(b.ControlOrder) : a.Id.CompareTo(b.Id));
+
+		/// <summary>Whether provinces gathered in the order of their numbers are in their list's order already: no place falls.</summary>
+		private static bool InControlOrder(ArraySegment<CProvince> provinces)
+		{
+			for (int at = 1; at < provinces.Count; at++)
+			{
+				if (provinces[at].ControlOrder < provinces[at - 1].ControlOrder)
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		private long PortLevel(CProvince province)
@@ -230,35 +281,63 @@ public static class CSupplyNetworks
 		{
 			// What each country holds, in the order of its list of the provinces it controls - as it took them, which at a new
 			// game of 1936 is the order of the provinces' numbers (supply.md, section 2).
-			var held = new Dictionary<CCountryTag, List<CProvince>>();
+			// Only the provinces an area can start from: one that cannot be in any is passed over by the walk below wherever
+			// it stands in its holder's list. They are gathered country by country into one array, each country's in the
+			// order of the provinces' numbers, then put in its list's order - where a country's places are in that order
+			// already, as a loaded game's and most of a new game's are, nothing is sorted. Each country's list grown one by
+			// one and sorted every time was a third of a making.
+			IReadOnlyList<CCountry> countries = _state.Countries;
+			var placeOf = new Dictionary<CCountryTag, int>(countries.Count);
+			for (int at = 0; at < countries.Count; at++)
+			{
+				placeOf.TryAdd(countries[at].Tag, at);
+			}
+			int[] holderOf = _holderOf;
+			var starts = new int[countries.Count + 1];
 			foreach (CProvince province in _state.Provinces)
 			{
-				if (province.Id > 0 && province.Controller is { } holder)
+				int place = -1;
+				if (province.Controller is { } holder && Counts(province) && placeOf.TryGetValue(holder, out int found))
 				{
-					if (!held.TryGetValue(holder, out List<CProvince>? list))
+					place = found;
+					if (province.Id > 0)
 					{
-						held[holder] = list = new List<CProvince>();
+						starts[place + 1]++;
 					}
-					list.Add(province);
+				}
+				holderOf[province.Id] = place;
+			}
+			for (int at = 0; at < countries.Count; at++)
+			{
+				starts[at + 1] += starts[at];
+			}
+			var held = new CProvince[starts[countries.Count]];
+			int[] next = (int[])starts.Clone();
+			foreach (CProvince province in _state.Provinces)
+			{
+				if (province.Id > 0 && holderOf[province.Id] is int place and >= 0)
+				{
+					held[next[place]++] = province;
 				}
 			}
 
-			foreach (CCountry country in _state.Countries)
+			for (int at = 0; at < countries.Count; at++)
 			{
+				CCountry country = countries[at];
 				var areas = new List<CSupplyArea>();
 				_areasOf[country.Tag] = areas;
-				if (!held.TryGetValue(country.Tag, out List<CProvince>? provinces))
+				var provinces = new ArraySegment<CProvince>(held, starts[at], starts[at + 1] - starts[at]);
+				if (!InControlOrder(provinces))
 				{
-					continue;
+					Array.Sort(held, starts[at], provinces.Count, ByControlOrder);
 				}
-				CCountryLists.SortByControlOrder(provinces);
 				foreach (CProvince province in provinces)
 				{
 					int id = province.Id;
 					if (_network.AreaOf(id) is null && Counts(province))
 					{
-						var area = new CSupplyArea(country.Tag);
-						Flood(area, id);
+						var area = new CSupplyArea(country.Tag) { Number = _network.Areas.Count };
+						Flood(area, id, at);
 						areas.Add(area);
 						_network.Areas.Add(area);
 					}
@@ -269,9 +348,12 @@ public static class CSupplyNetworks
 			{
 				FindPorts(area);
 			}
+			// For each area, the area whose neighbours were last being found when it was met, plus one: an area already
+			// among them is met again on every edge it shares, and its list was looked through each time.
+			var met = new int[_network.Areas.Count];
 			foreach (CSupplyArea area in _network.Areas)
 			{
-				FindNeighbours(area);
+				FindNeighbours(area, met);
 			}
 		}
 
@@ -280,25 +362,29 @@ public static class CSupplyNetworks
 		/// country holds that counts and is in none yet, each with its own neighbours
 		/// before the next: the order the original's own walk leaves them in.
 		/// </summary>
-		private void Flood(CSupplyArea area, int start)
+		private void Flood(CSupplyArea area, int start, int place)
 		{
+			// A province's edges are gone through in place up to the first that takes a neighbour in, where the walk was put
+			// back on the stack for every edge; the order is the same. Every province taken has the start's holder, and a
+			// province has that holder and counts exactly where it stands at the holder's place (_holderOf).
 			Stack<(int Province, int Edge)> walk = _walk;
 			Take(area, start);
 			walk.Push((start, 0));
 			while (walk.Count > 0)
 			{
 				(int id, int at) = walk.Pop();
-				CProvince province = _state.Province(id);
-				if (at >= province.Edges.Length)
+				CProvinceEdge[] edges = _state.Province(id).Edges;
+				while (at < edges.Length)
 				{
-					continue;
-				}
-				walk.Push((id, at + 1));
-				CProvince next = _state.Province(province.Edges[at].To);
-				if (next.Controller == province.Controller && _network.AreaOf(next.Id) is null && Counts(next))
-				{
-					Take(area, next.Id);
-					walk.Push((next.Id, 0));
+					int next = _state.Province(edges[at].To).Id;
+					at++;
+					if (_holderOf[next] == place && _network.AreaOf(next) is null)
+					{
+						Take(area, next);
+						walk.Push((id, at));
+						walk.Push((next, 0));
+						break;
+					}
 				}
 			}
 		}
@@ -344,15 +430,16 @@ public static class CSupplyNetworks
 			}
 		}
 
-		private void FindNeighbours(CSupplyArea area)
+		private void FindNeighbours(CSupplyArea area, int[] met)
 		{
+			int mark = area.Number + 1;
 			foreach (int id in area.Provinces)
 			{
 				foreach (CProvinceEdge edge in _state.Province(id).Edges)
 				{
-					if (_network.AreaOf(edge.To) is { } other && !ReferenceEquals(other, area)
-						&& !area.Neighbours.Contains(other))
+					if (_network.AreaOf(edge.To) is { } other && !ReferenceEquals(other, area) && met[other.Number] != mark)
 					{
+						met[other.Number] = mark;
 						area.Neighbours.Add(other);
 					}
 				}
@@ -365,8 +452,8 @@ public static class CSupplyNetworks
 		{
 			// What picking a depot asks of every province near every province, found once: the areas are made by now.
 			int count = _state.Provinces.Count;
+			// The two province arrays come cleared (CSupplyScratch.Take).
 			var capitalAreas = new CSupplyArea?[_state.Countries.Count];
-			_capitalHolder = new CCountry?[count];
 			foreach (CCountry country in _state.Countries)
 			{
 				capitalAreas[country.Index] = CapitalArea(country.Tag);
@@ -376,7 +463,6 @@ public static class CSupplyNetworks
 					_capitalHolder[capital] = country;
 				}
 			}
-			_ownersCapitalArea = new CSupplyArea?[count];
 			foreach (CProvince province in _state.Provinces)
 			{
 				if (_state.Country(province.Owner) is { } owner)
@@ -512,6 +598,42 @@ public static class CSupplyNetworks
 				return;
 			}
 
+			// The capitals first. A province that is no capital is worth an average of terms each of which is at most the
+			// most infrastructure and the largest port anywhere (_mostWithoutCapital); where a capital is worth more than
+			// that, as a free country's is by its million, nothing else can come near it, and the depot is the first capital
+			// worth the most - the one the walk of every province below would keep. Every province of a large group was
+			// scored against every province near it to find what its capital had decided.
+			long most = long.MinValue;
+			int mostAt = 0;
+			foreach (CSupplyArea area in group.Areas)
+			{
+				CSupplyArea? home = null;
+				bool homeFound = false;
+				foreach (int id in area.Provinces)
+				{
+					if (_capitalHolder[id] is null)
+					{
+						continue;
+					}
+					if (!homeFound)
+					{
+						home = CapitalArea(_state.Province(area.Provinces[0]).Owner);
+						homeFound = true;
+					}
+					long worth = Worth(group, area, home, id);
+					if (worth > most)
+					{
+						most = worth;
+						mostAt = id;
+					}
+				}
+			}
+			if (most > _mostWithoutCapital)
+			{
+				group.Depot = mostAt;
+				return;
+			}
+
 			long best = 0;
 			foreach (CSupplyArea area in group.Areas)
 			{
@@ -522,34 +644,7 @@ public static class CSupplyNetworks
 				CSupplyArea? home = CapitalArea(_state.Province(area.Provinces[0]).Owner);
 				foreach (int id in area.Provinces)
 				{
-					CProvince province = _state.Province(id);
-					long port = PortLevel(province);
-					long worth = _mostInfrastructure[id];
-					if (!ReferenceEquals(area, home))
-					{
-						worth += port;
-					}
-
-					IReadOnlyList<int> ring = CNearProvinces.Of(_state, province);
-					for (int at = 0; at < ring.Count; at++)
-					{
-						int near = ring[at];
-						if (_network.AreaOf(near) is not { } theirs || !ReferenceEquals(theirs.Group, group))
-						{
-							continue;
-						}
-						worth += _mostInfrastructure[near];
-						if (!ReferenceEquals(theirs, _ownersCapitalArea[near]))
-						{
-							worth += port;
-						}
-					}
-					worth /= ring.Count + 1;
-
-					if (_capitalHolder[id] is { } holder)
-					{
-						worth += CapitalTerm(_state, holder);
-					}
+					long worth = Worth(group, area, home, id);
 					if (worth > best)
 					{
 						best = worth;
@@ -559,10 +654,50 @@ public static class CSupplyNetworks
 			}
 		}
 
+		/// <summary>What a province of a group is worth as its depot (<c>supply.md</c>, section 4).</summary>
+		private long Worth(CSupplyGroup group, CSupplyArea area, CSupplyArea? home, int id)
+		{
+			CProvince province = _state.Province(id);
+			long port = PortLevel(province);
+			long worth = _mostInfrastructure[id];
+			if (!ReferenceEquals(area, home))
+			{
+				worth += port;
+			}
+
+			IReadOnlyList<int> ring = CNearProvinces.Of(_state, province);
+			for (int at = 0; at < ring.Count; at++)
+			{
+				int near = ring[at];
+				if (_network.AreaOf(near) is not { } theirs || !ReferenceEquals(theirs.Group, group))
+				{
+					continue;
+				}
+				worth += _mostInfrastructure[near];
+				if (!ReferenceEquals(theirs, _ownersCapitalArea[near]))
+				{
+					worth += port;
+				}
+			}
+			worth /= ring.Count + 1;
+
+			if (_capitalHolder[id] is { } holder)
+			{
+				worth += CapitalTerm(_state, holder);
+			}
+			return worth;
+		}
+
 		// --- depots ---
 
 		public void GiveDepots()
 		{
+			// What the asking gave each area, by its number, once it has been asked about one of its provinces: every province
+			// of an area has its holder, and the asking reads nothing else of the province it starts from but its owner, which
+			// is known by then to be somebody, and its holder - so it answers every province of the area alike. Asked again
+			// for each, a large area with no depot of its own was walked once for each of its provinces.
+			var found = new int[_network.Areas.Count];
+			Array.Fill(found, -1);
 			foreach (CProvince province in _state.Provinces)
 			{
 				if (province.Owner is null || _network.AreaOf(province.Id) is not { } area)
@@ -576,7 +711,11 @@ public static class CSupplyNetworks
 				}
 				else if (_state.Country(province.Controller) is { } holder)
 				{
-					_network.SetDepot(province.Id, Find(holder, province, new List<CSupplyArea>(), null));
+					if (found[area.Number] < 0)
+					{
+						found[area.Number] = Find(holder, province, new List<CSupplyArea>(), null);
+					}
+					_network.SetDepot(province.Id, found[area.Number]);
 				}
 			}
 		}
@@ -702,13 +841,19 @@ public static class CSupplyNetworks
 			}
 		}
 
-		/// <summary>A province's step (<see cref="CSupplyFigures.Step"/>), worked out the first time it is asked for in this making.</summary>
+		/// <summary>
+		/// A province's step (<see cref="CSupplyFigures.Step"/>): the one kept from an earlier making where its modifier has
+		/// not changed since (<see cref="CSupplyScratch.Steps"/>), else worked out and kept.
+		/// </summary>
 		private int StepOf(CProvince province)
 		{
-			int step = _step[province.Id];
-			if (step == 0)
+			int id = province.Id;
+			int version = province.Modifier.Version;
+			int step = _step[id];
+			if (step == 0 || _stepVersion[id] != version)
 			{
-				_step[province.Id] = step = CSupplyFigures.Step(province);
+				_step[id] = step = CSupplyFigures.Step(province);
+				_stepVersion[id] = version;
 			}
 			return step;
 		}
@@ -730,8 +875,14 @@ public static class CSupplyNetworks
 				int hops = _network.HopsOf(from);
 				foreach (CProvinceEdge edge in _state.Province(from).Edges)
 				{
+					// Only a province drawing on this depot is crossed, which is asked first: a step is the same whenever it
+					// is first worked out, so asking it of none of the others changes nothing.
+					if (_network.DepotOf(edge.To) != depot)
+					{
+						continue;
+					}
 					int further = distance + StepOf(_state.Province(edge.To));
-					if (further < _network.DistanceOf(edge.To) && _network.DepotOf(edge.To) == depot)
+					if (further < _network.DistanceOf(edge.To))
 					{
 						_network.SetDistance(edge.To, further, hops + 1);
 						waiting.Enqueue(edge.To);

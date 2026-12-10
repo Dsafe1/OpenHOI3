@@ -103,6 +103,38 @@ province out of one, splitting what it leaves in two where it must, merging two 
 holder's where the province joins them. This makes them all again, which comes to the same
 areas; what could differ is the order of an area's provinces after a merge, and with it a tie.
 
+*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 16). A long war
+makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
+and every province given back at a peace's midnight, the next province's day reading the network it left (section
+18). Nothing it gives has changed, and none of it is kept from one making to the next but its working arrays:
+
+- **Each holder's list** is gathered for the provinces an area can start from only, into one array by country, and
+  sorted into its places only where they are out of the provinces' order (the order's ties fall on the number, so
+  any sort gives the one order).
+- **An area's neighbours** are told apart by a mark per area (`CSupplyArea.Number`, its place in the network), where
+  each was looked for in the list met so far, on every edge.
+- **A province's depot by asking** (section 5) is asked once for each area: the asking reads nothing of the province
+  it starts from but that it has an owner and its holder, which every province of an area shares.
+- **A group's depot** (section 4) is found among its capitals first: a province that is no capital is worth an
+  average of terms each at most the most infrastructure and the largest port anywhere, so where a capital is worth
+  more - a free country's, by its million - the first capital worth the most is the depot the walk of every province
+  would keep, and the rest are not scored.
+- **The working arrays** - a province's most infrastructure, its step, its owner's capital area, a capital's holder,
+  its holder's place - are kept by the game from one making to the next and cleared before each
+  (`CSupplyScratch`): three of them were over the size the runtime keeps for its full collections.
+- **A province's step** (section 6) is kept from one making to the next beside the version of the province's modifier
+  it was worked out at, and worked out again where that has moved: a step is made of the province's modifier and its
+  size alone, and the modifier's version moves on with every change to it.
+- **An area is walked** going through each province's edges in place, a province's holder told by its place among the
+  countries worked out once for the making, where the walk put itself back on its stack for every edge.
+- **A theatre's areas** (`theatres.md`, section 12), made again with every network, are gathered from its own
+  provinces and sorted by their places, where every area of the network was looked for in a set for each theatre.
+
+The savegame tool's runs and a scratch program that digests every depot, distance, area, port, neighbour and group, and
+every area the AI keeps, set the network beside the build before - the same on the base game's 1942 save and on
+BlackICE's 1960 save, made whole and after hundreds of provinces handed back one by one; `SupplyNetworkTests` set a
+making in the kept arrays beside one in new arrays after a run of changes of hands and of a capital.
+
 ## 3. Sides and groups
 
 `confirmed`. An account of the original, 2026-10-09, before any of it was read: "puppets are part
