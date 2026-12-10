@@ -130,6 +130,41 @@ public class WikiRecordWarmTests
 		Assert.True(warm.WarmWanted(state));
 	}
 
+	[Fact]
+	public void What_it_lets_go_of_as_its_window_is_shut_is_made_again_the_same()
+	{
+		CGameState state = Game();
+		var wiki = new CWiki(key => key) { Rotation = null };
+		Assert.False(wiki.HoldsRecord);
+		while (wiki.WarmWanted(state))
+		{
+			wiki.Warm(state);
+		}
+		string[] texts = { "wiki://main", "wiki://battle/101", "wiki://war/1", "wiki://country/GER", "wiki://lists", "wiki://country/GER@1939-09-15" };
+		var before = texts.Select(text => wiki.Page(state, CWikiAddress.Parse(text)!.Value, "GER")).ToList();
+		var found = wiki.Search(state, "kutno");
+		Assert.True(wiki.HoldsRecord);
+		Assert.False(wiki.Outgrown(state));
+
+		wiki.LetGo();
+		Assert.False(wiki.HoldsRecord);
+		Assert.True(wiki.WarmWanted(state));
+		Assert.Equal(found, wiki.Search(state, "kutno"));
+		for (int i = 0; i < texts.Length; i++)
+		{
+			CWikiPage? again = wiki.Page(state, CWikiAddress.Parse(texts[i])!.Value, "GER");
+			Assert.Equal(before[i] is null, again is null);
+			if (again is not null)
+			{
+				Assert.Equal(Said(before[i]!), Said(again));
+			}
+		}
+
+		// Grown by an hour's rows, the record held is one no page reads again.
+		state.Playthrough.TableNamed("battle_started")!.Add(At(10, 1), 104, (int)ECombatKind.Land, 3, 1_000, 1_000, 0, 0, 0, 0, 0, 0, 0, 0);
+		Assert.True(wiki.Outgrown(state));
+	}
+
 	/// <summary>A page's words, its title and every run of its sections and infobox, links with them.</summary>
 	private static string Said(CWikiPage page) => page.Title + "\n" + string.Join("\n", page.Hatnotes.Select(note => string.Concat(note.Select(Run))))
 		+ "\n" + string.Join("\n", page.Infobox.Select(row =>

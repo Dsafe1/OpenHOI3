@@ -1360,4 +1360,52 @@ public sealed class CWiki
 
 	private CWikiRecord? _revisionsOf;
 	private readonly Dictionary<CWikiAddress, List<int>> _revisions = new();
+
+	// ---- What it holds while its window is shut (section 5) ----------------------------------------------------------
+
+	/// <summary>Whether it holds anything made from the record: the record read and its indexes, the search's, a past day's.</summary>
+	public bool HoldsRecord => _record is not null || _index is not null || _past.Count > 0;
+
+	/// <summary>
+	/// Whether the record it holds is one no page will read again: of another game, or grown since it was read - a page
+	/// asked for reads it afresh (<see cref="Record"/>), and so would the search's index. Reads the game: asked only while
+	/// no hours run.
+	/// </summary>
+	public bool Outgrown(CGameState state) => _record is not null
+		&& (!ReferenceEquals(_record.State, state) || _record.Rows != state.Playthrough.Rows);
+
+	/// <summary>
+	/// Lets go of the records cut at past hours (section 9) and their categories: each made again as a past page asks for
+	/// it. As the window is shut.
+	/// </summary>
+	public void LetGoPast()
+	{
+		_past.Clear();
+		_pastCategories.Clear();
+	}
+
+	/// <summary>
+	/// Lets go of everything made from the record - the record read and every index it keeps, its warming, the categories,
+	/// the search's index and names shared, the past days' records and the revisions - to be made again by the next page,
+	/// search or warming as after the record grew. What a page says is the same: every page is made from the record as it
+	/// stands (<see cref="Record"/>), and the names a hatnote reads are made afresh where none are held
+	/// (<see cref="AddOtherUses"/>), as the warming makes them. Not while a page is being made.
+	/// </summary>
+	public void LetGo()
+	{
+		_record = null;
+		_warmed = null;
+		_warmSteps = 0;
+		_warmDone = false;
+		_categories = null;
+		_index = null;
+		_indexRecord = null;
+		_indexLive = 0;
+		_indexGrown = 0;
+		_shared = null;
+		_bare = null;
+		_revisionsOf = null;
+		_revisions.Clear();
+		LetGoPast();
+	}
 }

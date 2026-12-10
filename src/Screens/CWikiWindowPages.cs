@@ -96,6 +96,61 @@ public sealed partial class CWikiWindow
 		}
 	}
 
+	// ---- What the window holds while it is shut (docs/mechanics/wiki.md, section 5) ------------------------------------
+
+	/// <summary>Whether the window was shown at the last frame: its shutting seen as it happens, however it was shut.</summary>
+	private bool _wasShown;
+
+	/// <summary>When it was last shut, in the engine's milliseconds.</summary>
+	private ulong _shutAt;
+
+	/// <summary>
+	/// How long the record's indexes are kept with the window shut and the record not grown since: two minutes, within
+	/// which a window shut to give an order and opened again shows its pages at once, its search and its links' cards
+	/// warm. Past it, or as soon as an hour has grown the record - when the next page would read the record afresh and
+	/// make them all again anyway - they are let go (<see cref="CWiki.LetGo"/>).
+	/// </summary>
+	private const ulong IndexesKeptMs = 120_000;
+
+	/// <summary>
+	/// Each frame, before anything is taken or made: as the window is shut, what is cheap to make again let go
+	/// (<see cref="LetGoAsShut"/>); and while it stays shut, the record's indexes let go once they would not be read
+	/// again or have been kept long enough (<see cref="IndexesKeptMs"/>) - only while no hours run and no page or warming
+	/// is under way, nothing then reading them on another thread.
+	/// </summary>
+	private void KeepWhileShut()
+	{
+		if (_shown)
+		{
+			_wasShown = true;
+			return;
+		}
+		ulong now = Time.GetTicksMsec();
+		if (_wasShown)
+		{
+			_wasShown = false;
+			_shutAt = now;
+			LetGoAsShut();
+		}
+		if (_making is null && !_warming && !_gameBusy() && _wiki.HoldsRecord
+			&& (now - _shutAt >= IndexesKeptMs || _wiki.Outgrown(_simulation.State)))
+		{
+			_wiki.LetGo();
+		}
+	}
+
+	/// <summary>
+	/// As the window is shut: the pages kept let go but each tab's own - those it shows again at once as it is opened -
+	/// the links' previews and the pages gone back from among them; the past days' records; the search's list.
+	/// </summary>
+	private void LetGoAsShut()
+	{
+		_built.RemoveAll(b => !_tabs.Any(tab => tab.Current.Equals(b.Address) && ReferenceEquals(tab.Page, b.Page)));
+		_previewOnly.RemoveWhere(address => !_built.Any(b => b.Address.Equals(address)));
+		_found.Clear();
+		_wiki.LetGoPast();
+	}
+
 	/// <summary>
 	/// The page the window wants made beside the frame now, or null: its tab's, where that is still to be made, else a
 	/// link's preview held under the mouse - neither where it is kept or failed today, or is one of the mods' own.
@@ -407,6 +462,8 @@ public sealed partial class CWikiWindow
 		// A page made beside the frames before, its reader collected: taken first, shown or not.
 		TakeMade();
 		TakeWarmed();
+		KeepWhileShut();
+		TryShut();
 		_previewWanted = null;
 		// Set again as a note's box is drawn and typed into: one no longer drawn takes no keys.
 		_noteTyping = false;
