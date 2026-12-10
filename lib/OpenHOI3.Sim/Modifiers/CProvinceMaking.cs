@@ -14,7 +14,7 @@ namespace OpenHOI3.Sim.Modifiers;
 /// (<see cref="CGameState.ProvinceMaking"/>) for the next, which a run of them - a decision's effects building in every
 /// province, a day's provinces made one by one - would otherwise each work out again: BlackICE's
 /// <c>omg_extra_infra_recalc</c> walked every controller's capital area once for each of thousands of provinces, 0.93 s in
-/// one order (<c>docs/performance.md</c>, section 16). It is kept while nothing it was worked out from has moved, and that
+/// one order (<c>docs/performance.md</c>, section 17). It is kept while nothing it was worked out from has moved, and that
 /// is all of:
 ///
 /// <list type="bullet">

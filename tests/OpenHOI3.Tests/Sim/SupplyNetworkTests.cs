@@ -666,6 +666,7 @@ public class SupplyNetworkTests
 		world.Country(Ita, roma, faction: "axis");
 		CGameState state = world.State();
 		state.Province(kiel).ControlOrder = CProvince.InGameControlOrder;
+		state.CheckKept = true;                              // every kept step and shortcut set beside the whole work
 		return (state, posen, kiel);
 	}
 
