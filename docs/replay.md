@@ -220,7 +220,10 @@ recording is its own wire. Three things were added for it, none of which a recor
 - **a drain with no hour** is kept (`CReplayDrain`, written `q`) wherever a drain of the queue outside an hour ran
   anything in a game being recorded - a paused frame's, a tool's `Pump`. A playback from the start drains as far before
   the next hour in any case; a follower would otherwise not run an order given while the clock stood until the clock
-  ran again;
+  ran again. Since 2026-12-10 the client runs such a drain beside the frame, as an hour (`tick.md`, section 2): the same
+  drain at the same turn, kept the same - a recording of the base game's 1942 save at speed 3 made before that and one
+  made after each played back 12 midnights of 12 the same, the two the same entry for entry but for the turns, which
+  count every frame's empty drain;
 - **`CSimulation.Follow`** (`CReplay.FollowBetweenHours`) takes the posts and drains that have come and no further, and
   **`HourHasCome`** says whether an hour's tick is next - a follower takes what was ordered first, then runs the hour
   when it has come;

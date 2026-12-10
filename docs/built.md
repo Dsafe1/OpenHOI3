@@ -864,6 +864,16 @@ history: `git show 257ed568:CLAUDE.md`.
   an hour to 3.0; the peace's midnight's provinces' day 3.7 s to 2.7; a making of the network on the base game's 1942
   save 5.6 ms to 4.0. `checkkept` covers all three. Midnight hashes and replays the same - `modifiers.md`, section 3;
   `organisation.md`, section 1; `supply.md`, section 2; `performance.md`, section 18
+- The orders an hour posts drained beside the frame, 2026-12-10 (`CSimulation.BeginDraining`, `IsDraining`,
+  `OrdersHaveCome`, `CReplay.HasOrdersNext`, `CNetClient.StartHours`; `Debug/CFrameLog`): below the top speed, where
+  no hour is due and anything is queued - the last hour's orders of the AI's, a player's - the queue is drained on the
+  worker as an hour is, the game held for it until it is collected, where it was drained on the frame's thread after
+  the frame was drawn; the same drain at the same place in the order and turn, recorded the same; a client runs what
+  came between hours on the worker too. BlackICE's 1960 save at speed 3: the drain's main-thread time 1,616 ms in
+  240 s to 7, frames over 50 ms 119 to 68, those with no hour 74 to 10; at speed 2 two frames held a second each by
+  an AI decision's drain, 1,016 and 1,058 ms, now run on the worker with the worst frame a full collection's 602 ms,
+  and frames over 50 ms 112 to 35. The midnight hashes the same on the 1960 save at speeds 3 and 2 and on the 1942
+  save, recordings made before and after played back the same - `tick.md`, section 2; `performance.md`, section 19
 
 ## The diary
 
