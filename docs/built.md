@@ -856,6 +856,14 @@ history: `git show 257ed568:CLAUDE.md`.
   12.5 s a game day to 8.6, the unit AI 126 ms an hour to 41, the movement 92 to 67, the exile's hour 5.2 s to 1.3. The
   midnight hashes the same on the base game's 1942 save, BlackICE's 1952 and 1960 saves, a recording played back the
   same - `performance.md`, section 16; `agents.md`, section 12; `fleetsandair.md`, section 2.1
+- The hour's other repeated work, 2026-12-10 (`CProvinceMaking`, `CLentUnits`, `CSupplyScratch`, `CSupplyArea.Number`,
+  `CHandChanges.BuiltCountOf`, `BlockadeCount`): a province made alone keeps what its making worked out - joined to
+  the capital, an open port in its area - for the next, while nothing those come from has moved; the officers' count
+  walks the lent units once a pass; the supply network made with less work and the same result. BlackICE's 1960 save:
+  `omg_extra_infra_recalc`, the decision that held a frame for a second at speed 3, 966 ms to 92; the officers 23.9 ms
+  an hour to 3.0; the peace's midnight's provinces' day 3.7 s to 2.7; a making of the network on the base game's 1942
+  save 5.6 ms to 4.0. `checkkept` covers all three. Midnight hashes and replays the same - `modifiers.md`, section 3;
+  `organisation.md`, section 1; `supply.md`, section 2; `performance.md`, section 18
 
 ## The diary
 

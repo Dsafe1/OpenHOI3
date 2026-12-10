@@ -11,7 +11,7 @@ namespace OpenHOI3.Tests.Sim;
 /// What one province made alone keeps for the next (<see cref="CProvinceMaking"/>): a province made with the kept making
 /// comes out as one made with its own, after every change the kept making is worked out from - and the kept making is
 /// let go after each of them, and kept after anything else. <c>docs/mechanics/modifiers.md</c>, section 3, and
-/// <c>docs/performance.md</c>, section 17.
+/// <c>docs/performance.md</c>, section 18.
 /// </summary>
 public class ProvinceMakingTests
 {
