@@ -354,6 +354,12 @@ public sealed class CReplay
 	public bool HasHourNext => Peek() is CReplayTick;
 
 	/// <summary>
+	/// Following a game as it runs: whether the recording has next what <see cref="FollowBetweenHours"/> runs - a post, a
+	/// drain, a save's mark or a step the game called between hours.
+	/// </summary>
+	public bool HasOrdersNext => Peek() is CReplayPost or CReplayDrain or CReplaySaved or CReplayStep;
+
+	/// <summary>
 	/// Replaying, before an hour's tick is posted: the commands posted from outside before it, each after draining the
 	/// queue as often as it had been drained when it was posted, and then the queue drained as far as it had been when the
 	/// tick was posted.

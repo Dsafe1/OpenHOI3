@@ -2149,13 +2149,18 @@ public partial class CSession : Node
 		Debug.CFrameSections.Stop(AutosaveSection, autosaveStart);
 		// The hours run beside the last frames, where they are done: what they told is told now, on this thread.
 		var collectStart = Debug.CFrameSections.Start();
+		bool draining = _simulation.IsDraining;
 		int hours = CollectHours(finish: false);
-		if (hours > 0)
+		if (hours > 0 || draining && !_simulation.IsBusy)
 		{
 			Debug.CFrameSections.Stop(CollectSection, collectStart);
 		}
 		double simulation = hours > 0 ? _simulation.LastRunMilliseconds : 0;
 		bool busy = _simulation.IsBusy;
+		if (draining && !busy)
+		{
+			_frameLog?.DrainCollected(_simulation.LastRunMilliseconds);
+		}
 		// The clock stood still while the Wiki made a page beside the frames: the time it took is not owed to it, so no
 		// hour comes the sooner for it (docs/mechanics/tick.md, section 2).
 		if (_readingBeside)
@@ -3049,8 +3054,8 @@ public partial class CSession : Node
 	/// <summary>
 	/// After a frame is drawn, with nothing running and the replay not run out: the hours the time owed makes due started
 	/// beside the frames that follow (<see cref="CSimulation.BeginAdvance"/>) - drawn first, so that nothing drawing this
-	/// frame reads the game while they run - or, with none due, the orders given run here. A page the Wiki wants made
-	/// goes first, in the hours' place (<see cref="CSimulation.BeginReading"/>).
+	/// frame reads the game while they run - or, with none due, the orders queued drained beside those frames the same way.
+	/// A page the Wiki wants made goes first, in the hours' place (<see cref="CSimulation.BeginReading"/>).
 	/// </summary>
 	private void StartHours()
 	{
@@ -3097,8 +3102,13 @@ public partial class CSession : Node
 		}
 		double owed = _owedSeconds;
 		_owedSeconds = 0;
+		var startStart = Debug.CFrameSections.Start();
 		UnlessTheReplayEnds(() => _simulation.BeginAdvance(owed));
+		Debug.CFrameSections.Stop(StartSection, startStart);
 	}
+
+	/// <summary>The hours started after the frame is drawn - and, with none due, the queue drained (docs/performance.md, section 16).</summary>
+	private static readonly int StartSection = Debug.CFrameSections.Register("start hours");
 
 	/// <summary>
 	/// The hours run beside the frame collected where they are done - with <paramref name="finish"/>, waited for - and how

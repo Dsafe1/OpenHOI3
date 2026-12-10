@@ -102,6 +102,12 @@ public sealed class CClientSession
 	public bool HourReady => !Parted && _simulation.State.TotalHours < _wholeHour && _simulation.HourHasCome;
 
 	/// <summary>
+	/// Whether what came of the orders given between hours waits to be run - a post, a drain, a save's mark - so that a
+	/// <see cref="Step"/> would run something with no hour.
+	/// </summary>
+	public bool OrdersHaveCome => !Parted && _simulation.OrdersHaveCome;
+
+	/// <summary>
 	/// Once a frame: what has come of the orders given between hours is run, and then the hours that have come, as many
 	/// as <paramref name="mostHours"/> - a machine that is behind catches up by running more of them a frame. Answers the
 	/// hours run.

@@ -40,6 +40,10 @@ public sealed class CFrameLog
 	private readonly List<double> _works = new();
 	private readonly List<double> _gcPauses = new();
 	private int _hitches;
+	private double[] _sectionTotals = System.Array.Empty<double>();
+	private double[] _sectionWorst = System.Array.Empty<double>();
+	private int[] _sectionCalls = System.Array.Empty<int>();
+	private readonly List<double> _drainsBeside = new();
 	private double _secondPause;
 	private int _secondFull;
 
@@ -110,6 +114,7 @@ public sealed class CFrameLog
 			Allocated = allocated - _allocatedBefore,
 		};
 		(sample.Sections, sample.SectionKilobytes, sample.SectionCalls) = CFrameSections.Take();
+		AddToSectionTotals(sample);
 		_allocatedBefore = allocated;
 		for (int generation = 0; generation < 3; generation++)
 		{
@@ -318,6 +323,34 @@ public sealed class CFrameLog
 		return $"memory: managed {managed:0} MB ({System.GC.CollectionCount(2)} full collections), engine {engine:0} MB, video {video:0} MB (textures {textures:0}), {objects:0} objects, {nodes:0} nodes";
 	}
 
+	/// <summary>A frame's named parts added to the run's: each part's milliseconds, its calls and its worst frame.</summary>
+	private void AddToSectionTotals(Sample sample)
+	{
+		int count = sample.Sections.Length;
+		if (_sectionTotals.Length < count)
+		{
+			System.Array.Resize(ref _sectionTotals, count);
+			System.Array.Resize(ref _sectionWorst, count);
+			System.Array.Resize(ref _sectionCalls, count);
+		}
+		for (int section = 0; section < count; section++)
+		{
+			_sectionTotals[section] += sample.Sections[section];
+			_sectionWorst[section] = System.Math.Max(_sectionWorst[section], sample.Sections[section]);
+			_sectionCalls[section] += sample.SectionCalls[section];
+		}
+	}
+
+	/// <summary>A drain of the queue run beside the frame and collected (<c>CSimulation.BeginAdvance</c>): its time on the worker.</summary>
+	public void DrainCollected(double milliseconds)
+	{
+		_drainsBeside.Add(milliseconds);
+		if (milliseconds >= 50)
+		{
+			GD.Print($"--perf drain beside at {_wall.Elapsed.TotalSeconds:0.00}s: {milliseconds:0.0} ms on the worker");
+		}
+	}
+
 	/// <summary>The whole run's sums.</summary>
 	public void WriteSummary()
 	{
@@ -343,6 +376,16 @@ public sealed class CFrameLog
 			+ $"{Spread(_runs.Where(r => !r.Day).Select(r => r.Ms / r.Hours))}, turning a day {Spread(_runs.Where(r => r.Day).Select(r => r.Ms))}, "
 			+ $"hours {_runs.Sum(r => r.Hours)}, collector's total pause {System.GC.GetTotalPauseDuration().TotalMilliseconds:0} ms, "
 			+ $"allocated {System.GC.GetTotalAllocatedBytes() / 1048576} MB in all, full collections {System.GC.CollectionCount(2)}");
+		var sections = new System.Text.StringBuilder();
+		for (int section = 0; section < _sectionTotals.Length; section++)
+		{
+			if (_sectionTotals[section] >= 1)
+			{
+				sections.Append($" [{CFrameSections.Name(section)}] {_sectionTotals[section]:0} ms, {_sectionCalls[section]} calls, worst frame {_sectionWorst[section]:0.0};");
+			}
+		}
+		GD.Print("--perf the main thread's parts in all:" + sections);
+		GD.Print($"--perf drains beside the frame: {Spread(_drainsBeside)}, {_drainsBeside.Sum():0} ms in all on the worker");
 	}
 
 	private static string Collection(System.GCKind kind)
