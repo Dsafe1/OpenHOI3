@@ -2366,6 +2366,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   as it was: a map mode chosen 40 to 55 ms (the first 250 to 330), the production screen opened 170 ms, the Wiki shut
   550 ms, the first frame with the pointer over the map after a load 550 ms - the last three not looked into. Measured
   on Linux alone.
+- **A box of many units is still one frame of 40 to 65 ms** (2026-12-10; `performance.md`, section 21), where it was
+  half a second: the multi-unit panel's rows in view made, about 1 ms each and up to 4 where a leader's portrait is
+  read the first time, and every row made again at any change of the selection - a Shift and a click adding a stack
+  remakes the 22 in view. Keeping the rows of the units still selected would end that; not done, as a row's name and
+  lent mark are read as it is made. Measured on Linux alone.
 - **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 13). The
   collection is .NET's own and the same on Windows, but no Windows figure was taken. ~~**Half the full collections in
   play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 20): a large

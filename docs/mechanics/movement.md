@@ -565,7 +565,10 @@ with what is left over carried into the next leg as the march itself carries it.
   had made one more cut at the very end, which the reading shows the original does not.
   *Ours:* the arrow lies on the canvas where the 2D view puts it, where the original's stands
   0.48 over land and 0.78 at sea, flat; and it is drawn at three copies of the map, the
-  original's at two.
+  original's at two. *Ours* as well: the selected units' arrows are laid again only where the
+  selection changed, the counters were made again or a command has run - an hour among them -
+  and kept as they are while the map is panned or zoomed, where every redraw laid them all
+  (`docs/performance.md`, section 21); what an arrow shows hangs on nothing else.
 - **An attack and a retreat have arrows of their own**, drawn the same way with another
   picture: `retreatArrow` for a unit falling back, which is asked first, and `attackArrow`
   **where an enemy of the unit's country holds the next province of its way** - whether or

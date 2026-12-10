@@ -889,6 +889,13 @@ history: `git show 257ed568:CLAUDE.md`.
   for good - the runtime shut down and called `exit` on its own thread under the running engine - which is how a game of
   two hours on BlackICE's 1960 save was lost: sent the signal, closed, killed. So on `main` too; the window's close and
   the menu's Quit never hung - `ingamemenu.md`, section 7
+- Many units selected without the lag, 2026-12-10 (`CMultiUnitPanel`, `CUnitCounters`, `CHierarchyLayer`,
+  `CSelection`): the multi-unit panel makes a row only while it is in view and writes its rows and buttons again only
+  where a command has run or the selection changed; the selected units' ways have a drawer of their own, laid again only
+  where the selection, the counters or the game changed and not as the map pans; the hierarchy's lines are worked out
+  again only where a command has run; the selection keeps a set. BlackICE's 1960 save, paused, a box of 419 units: its
+  frame 513 ms to 65, letting it go 127 to 29, a still frame 4.3 ms to 3.1, a frame panning 9.4 to 4.8 (1.7 MB
+  allocated to 88 KB). The pictures and the midnight hashes the same - `performance.md`, section 21
 
 ## The diary
 
