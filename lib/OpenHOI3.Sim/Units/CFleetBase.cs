@@ -51,8 +51,10 @@ public static class CFleetBase
 		}
 		CProvince at = state.Province(fleet.Location);
 		long best = OwnStart;
-		foreach (CProvince province in NavalBases(state, owner.Tag))
+		IReadOnlyList<CProvince> own = NavalBases(state, owner.Tag);
+		for (int i = 0; i < own.Count; i++)
 		{
+			CProvince province = own[i];
 			long distance = state.NavalDistances.Between(province, at) * CFixedPoint.Scale;
 			if (distance < best)
 			{
@@ -65,8 +67,10 @@ public static class CFleetBase
 			best = FactionStart;
 			foreach (CCountry member in CCountryLists.FactionMembers(state, owner.Faction))
 			{
-				foreach (CProvince province in NavalBases(state, member.Tag))
+				IReadOnlyList<CProvince> theirs = NavalBases(state, member.Tag);
+				for (int i = 0; i < theirs.Count; i++)
 				{
+					CProvince province = theirs[i];
 					long distance = state.NavalDistances.Between(province, at) * CFixedPoint.Scale;
 					if (distance < best)
 					{
@@ -84,17 +88,12 @@ public static class CFleetBase
 		}
 	}
 
-	/// <summary>A country's naval bases: the provinces it controls with a naval base built, in the order it took them.</summary>
-	public static List<CProvince> NavalBases(CGameState state, CCountryTag country)
+	/// <summary>
+	/// A country's naval bases: the provinces it controls with a naval base built, in the order it took them - kept until a
+	/// province changes hands or a building's built level is set (<see cref="CNavalBaseLists"/>).
+	/// </summary>
+	public static IReadOnlyList<CProvince> NavalBases(CGameState state, CCountryTag country)
 	{
-		var bases = new List<CProvince>();
-		foreach (CProvince province in CCountryLists.Controlled(state, country))
-		{
-			if (CMovementRules.BuildingLevel(state, province, CMovementRules.NavalBase) > CFixedPoint.Zero)
-			{
-				bases.Add(province);
-			}
-		}
-		return bases;
+		return CNavalBaseLists.Of(state, country);
 	}
 }

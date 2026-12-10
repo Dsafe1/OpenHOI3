@@ -391,8 +391,10 @@ public static class CSaveLoader
 		// Its place in its controller's list: a save keeps no such order, so a loaded game's lists are in the order of the
 		// provinces' numbers, the same place for every province ('CProvince.ControlOrder'; ours, not read).
 		province.ControlOrder = 0;
-		// A place set without a change of hands: the controlled lists kept until one are made again.
+		// A place set without a change of hands: the controlled lists kept until one are made again, and the naval bases
+		// kept in their order (CNavalBaseLists).
 		state.ControlledLists = null;
+		state.NavalBaseLists = null;
 		// Its underground's country, and what an underground here does - build up strength where none is written, as the
 		// original leaves that one out (undergrounds.md, section 6).
 		province.UndergroundOwner = Tag(node.Get("underground_owner")?.Value);

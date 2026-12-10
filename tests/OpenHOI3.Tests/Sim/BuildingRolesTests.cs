@@ -52,4 +52,21 @@ public class BuildingRolesTests
 		Assert.Same(airBase, CBuildingRoles.Find(state, CMovementRules.AirBase));
 		Assert.Null(CBuildingRoles.Find(state, "nothing"));
 	}
+
+	[Fact]
+	public void What_a_game_keeps_of_each_name_is_what_the_buildings_give_asked_again_in_any_case()
+	{
+		var naval = new CBuilding(0, "naval_base", 10, "naval_capacity", CFixedPoint.One);
+		var infra = new CBuilding(1, "Infra", 10, "infrastructure", CFixedPoint.One);
+		var fake = new CBuilding(2, "fake_air_base", 10, "air_capacity", CFixedPoint.One);
+		CGameState state = State(naval, infra, fake);
+
+		foreach (string key in new[] { "naval_base", "NAVAL_BASE", "infra", "INFRA", "air_base", "Air_Base", "nothing", "anti_air" })
+		{
+			for (int ask = 0; ask < 2; ask++)
+			{
+				Assert.Same(CBuildingRoles.Find(state.Buildings, key), CBuildingRoles.Find(state, key));
+			}
+		}
+	}
 }

@@ -292,7 +292,25 @@ public static class CUnitAiPass
 		}
 	}
 
+	/// <summary>
+	/// A country's pass, with what it works out once kept for it alone (<see cref="CUnitAiPassKept"/>): made as it begins
+	/// and dropped as it ends, whether it ends well or not, so no pass reads a figure kept by another or by an earlier hour.
+	/// </summary>
 	private static void Run(CGameState state, CCountry country, int hour)
+	{
+		CUnitAi ai = country.UnitAi;
+		ai.Kept = new CUnitAiPassKept(country, state.CheckKept);
+		try
+		{
+			RunKept(state, country, hour);
+		}
+		finally
+		{
+			ai.Kept = null;
+		}
+	}
+
+	private static void RunKept(CGameState state, CCountry country, int hour)
 	{
 		CUnitAi ai = country.UnitAi;
 		if (ai.LastPassHour == state.TotalHours)

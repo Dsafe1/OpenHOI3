@@ -462,7 +462,7 @@ public static class CPlanWants
 		{
 			scale = PeaceScale;
 		}
-		else if (CCountryLists.Enemies(state, country).Count > 0)
+		else if (CCountryLists.HasEnemy(state, country))
 		{
 			scale = AtWarScale;
 		}
@@ -484,7 +484,7 @@ public static class CPlanWants
 	private static long BaseSize(CGameState state, CCountry country, CUnit unit, IReadOnlyList<int> area, bool useArea, long scale)
 	{
 		long size = useArea ? area.Count * scale * 9 / Whole : LevelBrigades(unit) * scale / Whole;
-		if (CCountryLists.Enemies(state, country).Count == 0)
+		if (!CCountryLists.HasEnemy(state, country))
 		{
 			size = Math.Min(size, country.TotalIc * Whole * PeaceMultiple(state, country));
 		}

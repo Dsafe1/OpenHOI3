@@ -23,7 +23,17 @@ public static class CFrontWorthy
 	private static readonly string[] JapaneseTargets =
 		{ "CHC", "CHI", "CGX", "CSX", "KOR", "MAN", "MEN", "SIK", "CXB", "CYN" };
 
+	/// <summary>
+	/// Whether the other is a front-worthy enemy of the country's. Inside the country's own unit-AI pass, worked out once a
+	/// pass for each other country (<see cref="Agents.CUnitAiPassKept.FrontWorthy"/>).
+	/// </summary>
 	public static bool Is(CGameState state, CCountry country, CCountryTag other)
+	{
+		return Agents.CUnitAiPassKept.For(country) is { } kept ? kept.FrontWorthy(state, other) : IsNow(state, country, other);
+	}
+
+	/// <summary><see cref="Is"/> worked out afresh.</summary>
+	public static bool IsNow(CGameState state, CCountry country, CCountryTag other)
 	{
 		if (other == country.Tag)
 		{
@@ -85,9 +95,16 @@ public static class CFrontWorthy
 
 	/// <summary>
 	/// The original's <c>IsWarCandidate</c>: an enemy; or not a friend (without military access) and either at war with a
-	/// country of the other's faction or the target of a prepared war.
+	/// country of the other's faction or the target of a prepared war. Inside the country's own unit-AI pass, worked out
+	/// once a pass for each other country (<see cref="Agents.CUnitAiPassKept.WarCandidate"/>).
 	/// </summary>
 	public static bool IsWarCandidate(CGameState state, CCountry country, CCountryTag other)
+	{
+		return Agents.CUnitAiPassKept.For(country) is { } kept ? kept.WarCandidate(state, other) : IsWarCandidateNow(state, country, other);
+	}
+
+	/// <summary><see cref="IsWarCandidate"/> worked out afresh.</summary>
+	public static bool IsWarCandidateNow(CGameState state, CCountry country, CCountryTag other)
 	{
 		if (CCountryLists.IsEnemy(state, country, other))
 		{
@@ -97,14 +114,13 @@ public static class CFrontWorthy
 		{
 			return false;
 		}
+		// Asked of the wars with no list of enemies made: the theatres ask it of every pair of countries.
 		if (state.Country(other) is { Faction.Length: > 0 } them)
 		{
-			foreach (CCountry enemy in CCountryLists.Enemies(state, country))
+			string faction = them.Faction;
+			if (CCountryLists.AnyEnemy(state, country, enemy => enemy.Faction == faction))
 			{
-				if (enemy.Faction == them.Faction)
-				{
-					return true;
-				}
+				return true;
 			}
 		}
 		return CWarTargets.IsPreparingWarWith(state, country, other);
@@ -127,12 +143,9 @@ public static class CFrontWorthy
 		{
 			return true;
 		}
-		foreach (CCountry enemy in CCountryLists.Enemies(state, country))
+		if (CCountryLists.AnyEnemy(state, country, static enemy => enemy.Faction.Length > 0))
 		{
-			if (enemy.Faction.Length > 0)
-			{
-				return false;
-			}
+			return false;
 		}
 		if (theirFaction.Length > 0 && CStrategyFigures.GroupOfFaction(state, theirFaction) is { } group
 			&& !group.Name.Equals(Democracy, StringComparison.OrdinalIgnoreCase))

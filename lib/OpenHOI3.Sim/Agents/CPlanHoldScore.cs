@@ -33,7 +33,7 @@ public static class CPlanHoldScore
 		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		bool isDepot = network.DepotOf(province.Id) == province.Id;
-		bool atPeace = CCountryLists.Enemies(state, country).Count == 0;
+		bool atPeace = !CCountryLists.HasEnemy(state, country);
 		long sum = 0;
 		long count = 0;
 		foreach (CProvinceEdge edge in province.Edges)

@@ -800,7 +800,11 @@ strength held to its most and its organisation to its figure for it, and its hig
 Nothing is told. Built 2026-11-18 (`CExile.Leave`, `CUnits.ConvertType`).
 
 `form_government_in_exile` with a FROM first hands the land the scope holds on FROM's capital's continent, or
-beside FROM's ground, to FROM where FROM is at war with its owner, and otherwise back to the owner.
+beside FROM's ground, to FROM where FROM is at war with its owner, and otherwise back to the owner. Ours: the provinces
+are handed over as one run (`CProvinceHands.Batch`, as a puppet's land and an annexation's are; 2026-12-10), the supply
+network made once at its end where no agent answered a change in it - nothing between the hand-overs reads it, the
+provinces chosen before the first and the host's wars asked of the wars alone. Made after each, the event on BlackICE's
+1960 save that hands an exile's land over took 3.9 s of a 4.5 s hour (`docs/performance.md`, section 16).
 
 **The history's line** (`CExileStatusChange::Apply`, `FINDINGS-laterstart.md`; built 2026-11-15) is made as the lobby
 replays the history, so at a later start every exile of its date has gone into exile before the new game is set up - its

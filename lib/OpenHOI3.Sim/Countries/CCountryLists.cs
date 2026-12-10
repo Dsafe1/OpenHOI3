@@ -71,6 +71,45 @@ public static class CCountryLists
 		return false;
 	}
 
+	/// <summary>
+	/// Whether any of <see cref="Enemies"/> passes the test - the same answer, with no set or list made: the other sides of
+	/// its own wars, each a country the game has, asked in their order until one passes. The test has to be one of the
+	/// country alone, for the order differs from the list's and a country may be met twice.
+	/// </summary>
+	public static bool AnyEnemy(CGameState state, CCountry country, Func<CCountry, bool> test)
+	{
+		foreach (CWar war in state.Wars)
+		{
+			if (war.Attackers.Contains(country.Tag) && AnyOf(state, war.Defenders, test))
+			{
+				return true;
+			}
+			if (war.Defenders.Contains(country.Tag) && AnyOf(state, war.Attackers, test))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Whether <see cref="Enemies"/> would list anybody, with no list made.</summary>
+	public static bool HasEnemy(CGameState state, CCountry country)
+	{
+		return AnyEnemy(state, country, static _ => true);
+	}
+
+	private static bool AnyOf(CGameState state, List<CCountryTag> side, Func<CCountry, bool> test)
+	{
+		foreach (CCountryTag tag in side)
+		{
+			if (state.CountryOfTag(tag) is { } other && test(other))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>The countries at war with the country.</summary>
 	public static List<CCountry> Enemies(CGameState state, CCountry country)
 	{

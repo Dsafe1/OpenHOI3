@@ -22,6 +22,12 @@ public sealed class CUnitAi
 	/// </summary>
 	public long LastPassHour { get; set; } = -1;
 
+	/// <summary>
+	/// While its pass runs, what the pass works out once and keeps to its end (<see cref="CUnitAiPassKept"/>); null at any
+	/// other time. Ours, for speed alone: never saved.
+	/// </summary>
+	public CUnitAiPassKept? Kept { get; internal set; }
+
 	/// <summary>Its pass has run to its end once: the original's <c>unit_pass_done</c>, which the balancing of divisions waits for.</summary>
 	public bool UnitPassDone { get; set; }
 

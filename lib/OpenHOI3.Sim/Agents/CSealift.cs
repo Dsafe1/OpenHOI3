@@ -169,6 +169,14 @@ public static class CSealift
 	/// <summary>Each unit's carrying, whole units cut: the original's <c>UnitList_SumTransportCapacity</c>.</summary>
 	public static long SumCapacity(CCountry country)
 	{
+		// Worked out once for the country's unit-AI pass, which asks it for every agent and every unit weighed for the sea
+		// and cannot change it (CUnitAiPassKept.Lift).
+		return CUnitAiPassKept.For(country) is { } kept ? kept.Lift() : SumCapacityNow(country);
+	}
+
+	/// <summary><see cref="SumCapacity"/> worked out afresh: every unit of the country walked.</summary>
+	public static long SumCapacityNow(CCountry country)
+	{
 		long sum = 0;
 		foreach (CUnit unit in country.AllUnits())
 		{
