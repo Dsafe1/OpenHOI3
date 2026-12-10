@@ -17,6 +17,7 @@ public sealed class CFrameLog
 {
 	private readonly double _seconds;
 	private readonly Rid _viewport;
+	private readonly SceneTree _tree;
 	private readonly Stopwatch _wall = Stopwatch.StartNew();
 	private readonly Part _second = new();
 	private readonly Part _whole = new();
@@ -34,6 +35,7 @@ public sealed class CFrameLog
 	{
 		_seconds = seconds;
 		_viewport = viewport;
+		_tree = tree;
 		RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
 		CFrameSections.Enabled = true;
 		// The frame's length is its work's, not the screen's: a frame shorter than the screen's refresh is measured too.
@@ -41,16 +43,25 @@ public sealed class CFrameLog
 		// The main thread's own time on a processor from one process step's start to the next: the frame's work - the
 		// input, the nodes' processing, the drawing's submission - without its waits. The engine's own monitor of the
 		// process step is the worst of the last second.
+		// Its three stretches: the process step, every node's and the engine's own (to the drawing's start); the drawing; and
+		// the rest - the input, the messages deferred, the screen's swap.
 		tree.ProcessFrame += () =>
 		{
 			double now = CThreadClock.Milliseconds();
 			if (_workFrom >= 0)
 			{
 				_work = now - _workFrom;
+				_stretches = (_drawFrom - _workFrom, _drawTo - _drawFrom, now - _drawTo);
 			}
 			_workFrom = now;
 		};
+		RenderingServer.FramePreDraw += () => _drawFrom = CThreadClock.Milliseconds();
+		RenderingServer.FramePostDraw += () => _drawTo = CThreadClock.Milliseconds();
 	}
+
+	private double _drawFrom;
+	private double _drawTo;
+	private (double Process, double Draw, double Others) _stretches;
 
 	/// <summary>Whether the time asked for has gone by.</summary>
 	public bool IsDone => _wall.Elapsed.TotalSeconds >= _seconds;
@@ -71,9 +82,10 @@ public sealed class CFrameLog
 		var sample = new Sample
 		{
 			Length = length, Process = process, Session = session, RenderCpu = renderCpu, RenderGpu = renderGpu,
+			Stretches = _stretches,
 			Allocated = allocated - _allocatedBefore,
 		};
-		(sample.Sections, sample.SectionKilobytes) = CFrameSections.Take();
+		(sample.Sections, sample.SectionKilobytes, sample.SectionCalls) = CFrameSections.Take();
 		_allocatedBefore = allocated;
 		for (int generation = 0; generation < 3; generation++)
 		{
@@ -127,7 +139,9 @@ public sealed class CFrameLog
 		}
 		var line = new System.Text.StringBuilder();
 		line.Append($"--perf phase {name}: {_samples.Count} frames; median/p95/p99/worst ms: frame {Spread(_samples.Select(s => s.Length))}")
-			.Append($", work {Spread(_samples.Select(s => s.Process))}, session {Spread(_samples.Select(s => s.Session))}")
+			.Append($", work {Spread(_samples.Select(s => s.Process))} (process step {Spread(_samples.Select(s => s.Stretches.Process))}")
+			.Append($", drawing {Spread(_samples.Select(s => s.Stretches.Draw))}, rest {Spread(_samples.Select(s => s.Stretches.Others))})")
+			.Append($", session {Spread(_samples.Select(s => s.Session))}")
 			.Append($", draw cpu {Spread(_samples.Select(s => s.RenderCpu))}, gpu {Spread(_samples.Select(s => s.RenderGpu))}");
 		for (int section = 0; section < CFrameSections.Count; section++)
 		{
@@ -135,14 +149,44 @@ public sealed class CFrameLog
 			if (_samples.Any(s => s.Sections.Length > index && s.Sections[index] > 0))
 			{
 				double kilobytes = _samples.Average(s => s.SectionKilobytes.Length > index ? s.SectionKilobytes[index] : 0);
-				line.Append($", [{CFrameSections.Name(section)}] {Spread(_samples.Select(s => s.Sections.Length > index ? s.Sections[index] : 0))} {kilobytes:0.0} KB");
+				double calls = _samples.Average(s => s.SectionCalls.Length > index ? s.SectionCalls[index] : 0);
+				line.Append($", [{CFrameSections.Name(section)}] {Spread(_samples.Select(s => s.Sections.Length > index ? s.Sections[index] : 0))} {kilobytes:0.0} KB {calls:0.#} calls");
 			}
 		}
 		line.Append($"; allocated KB a frame {Spread(_samples.Select(s => s.Allocated / 1024.0))}")
 			.Append($" ({_samples.Sum(s => s.Allocated) / 1048576.0:0.0} MB in all)")
 			.Append($"; collections {_samples.Sum(s => s.Collections[0])}/{_samples.Sum(s => s.Collections[1])}/{_samples.Sum(s => s.Collections[2])}")
-			.Append("; " + Drawn());
+			.Append("; " + Drawn())
+			.Append("; " + Processing());
 		GD.Print(line.ToString());
+	}
+
+	/// <summary>
+	/// How many nodes the engine calls each frame, by their kind, the most first: every one is a call into the scripts
+	/// whether it does anything or not.
+	/// </summary>
+	private string Processing()
+	{
+		var kinds = new Dictionary<string, int>();
+		var waiting = new Stack<Node>();
+		waiting.Push(_tree.Root);
+		int all = 0;
+		while (waiting.Count > 0)
+		{
+			Node node = waiting.Pop();
+			if (node.IsProcessing())
+			{
+				all++;
+				string kind = node.GetType().Name;
+				kinds[kind] = kinds.GetValueOrDefault(kind) + 1;
+			}
+			foreach (Node child in node.GetChildren(includeInternal: true))
+			{
+				waiting.Push(child);
+			}
+		}
+		return $"{all} nodes processed: " + string.Join(", ", kinds.OrderByDescending(pair => pair.Value).Take(6)
+			.Select(pair => $"{pair.Key} {pair.Value}"));
 	}
 
 	private static string Drawn()
@@ -184,6 +228,7 @@ public sealed class CFrameLog
 	{
 		public double Length;
 		public double Process;
+		public (double Process, double Draw, double Others) Stretches;
 		public double Session;
 		public double RenderCpu;
 		public double RenderGpu;
@@ -191,6 +236,7 @@ public sealed class CFrameLog
 		public readonly int[] Collections = new int[3];
 		public double[] Sections = System.Array.Empty<double>();
 		public double[] SectionKilobytes = System.Array.Empty<double>();
+		public int[] SectionCalls = System.Array.Empty<int>();
 	}
 
 	private sealed class Part
