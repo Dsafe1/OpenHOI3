@@ -410,23 +410,40 @@ public partial class CUnitCounters : Node2D
 	private static readonly int BuildingsSection = Debug.CFrameSections.Register("buildings refresh");
 	private static readonly int CountersBuildSection = Debug.CFrameSections.Register("counters build");
 
-	public void Refresh()
+	public void Refresh() => Refresh(null);
+
+	/// <summary>
+	/// <see cref="Refresh()"/> from what was read of the game beside the frame where it fits the game as it is now - nothing
+	/// run since, the same player and names (<see cref="CMapUnitsRead.Fits"/>) - else from the game itself.
+	/// </summary>
+	/// <param name="read">What was read, or null; <paramref name="executed"/> the commands the game has run.</param>
+	public void Refresh(CMapUnitsRead? read, long executed = -1)
 	{
 		var started = Debug.CFrameSections.Start();
-		RefreshCore();
+		RefreshCore(read is not null && read.Fits(_state, executed, Player, _showUnitNames) ? read : null);
 		Debug.CFrameSections.Stop(RefreshSection, started);
 	}
 
-	private void RefreshCore()
+	/// <summary>
+	/// The counters and buildings read from the game now, which may only be read meanwhile: on the hours' own thread after
+	/// the hours beside the frame (<c>CSimulation.AfterHoursBeside</c>). Touches nothing of the engine's.
+	/// </summary>
+	public CMapUnitsRead ReadUnits(long executed) => CMapUnitsRead.Read(_state, _map, executed, Player, _showUnitNames);
+
+	private void RefreshCore(CMapUnitsRead? read)
 	{
 		// In the original's order of a province's stacks - standing, moving, a battle's two sides, air - so that one drawn
-		// over another is drawn later and is the one a click there finds.
+		// over another is drawn later and is the one a click there finds (CMapUnitsRead.Read).
 		var build = Debug.CFrameSections.Start();
-		_stacks = CMapCounters.Build(_state, Player, _showUnitNames).OrderBy(stack => stack.Kind).ToList();
+		read ??= CMapUnitsRead.Read(_state, _map, -1, Player, _showUnitNames);
+		_stacks = read.Stacks;
 		Debug.CFrameSections.Stop(CountersBuildSection, build);
 		// Where each stands, for the pointer's test of every stack each frame (StackAt): a stack's place is the map's and
-		// its province's, which no view changes.
-		_places = new Vector2[_stacks.Count];
+		// its province's, which no view changes. Its array kept where the count is the same.
+		if (_places.Length != _stacks.Count)
+		{
+			_places = new Vector2[_stacks.Count];
+		}
 		for (int index = 0; index < _stacks.Count; index++)
 		{
 			_places[index] = PlaceOf(_stacks[index]);
@@ -449,7 +466,7 @@ public partial class CUnitCounters : Node2D
 			SelectionLost?.Invoke();
 		}
 		var buildings = Debug.CFrameSections.Start();
-		_buildings.Refresh();
+		_buildings.Refresh(read.Buildings, read.Capitals);
 		_markers.Refresh();
 		Debug.CFrameSections.Stop(BuildingsSection, buildings);
 		Redraw.Request();

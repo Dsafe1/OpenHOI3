@@ -1459,6 +1459,7 @@ public partial class CSession : Node
 		_simulation.DayPassed += () => _unitsMoved = true;
 		_simulation.DayPassed += DecideAutosave;
 		_simulation.HourPassed += () => _hourPassed = true;
+		_simulation.AfterHoursBeside = ReadAfterHours;
 		_mapView.UnitSelected += unit =>
 		{
 			_orders?.Close();                                   // it was for the unit selected before
@@ -2205,7 +2206,8 @@ public partial class CSession : Node
 		CheckTheGamesEnd();
 		if (_frameLog is { } log)
 		{
-			log.Frame(delta, simulation, Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds, hours);
+			log.Frame(delta, simulation, Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds, hours,
+				hours > 0 ? _simulation.LastAfterHoursMilliseconds : 0);
 			if (log.IsDone)
 			{
 				log.WriteSummary();
@@ -2529,6 +2531,11 @@ public partial class CSession : Node
 	/// <summary>What a frame does after the game's hours: the counters, the map's colours and the province shown.</summary>
 	private void ProcessAfterHours()
 	{
+		if (_unitsReadFailed is { } failed)
+		{
+			_unitsReadFailed = null;
+			GD.PushError($"map: the counters could not be read beside the frame, so the frame works them out: {failed}");
+		}
 		// The outliner steps aside while a country screen is up (outliner.md, section 1), and the minimap is hidden
 		// (minimap.md, section 1).
 		bool covered = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
@@ -2628,7 +2635,7 @@ public partial class CSession : Node
 		{
 			_fogOfWarShown = State.FogOfWar;
 			_mapView.RefreshColours();
-			_mapView.Counters?.Refresh();
+			_unitsMoved = true;
 		}
 		// The supply map mode is coloured by the day's carrying, so again each day.
 		long day = State.TotalHours / CGameState.HoursPerDay;
@@ -2650,8 +2657,8 @@ public partial class CSession : Node
 			// And the country names' factions, which no change of hands marks.
 			_mapView.RefreshNames();
 			// And the counters and buildings by the day's intelligence, which decides what of each the player sees
-			// (mapunits.md, section 3).
-			_mapView.Counters?.Refresh();
+			// (mapunits.md, section 3): below, once, where they were worked out twice in the frame a day turned.
+			_unitsMoved = true;
 		}
 		// Its colours, when one of the player's fighter missions has started or gone.
 		if (_mapView.Mode == CMapView.MapMode.Air)
@@ -2683,8 +2690,41 @@ public partial class CSession : Node
 		{
 			_unitsMoved = false;
 			_waiting = waiting;
-			_mapView.Counters?.Refresh();
+			// From what was read beside the frame after the hours, where nothing has run since (CMapUnitsRead.Fits).
+			_mapView.Counters?.Refresh(_unitsRead, _simulation.Executed);
 			ShowProvince(_shownProvince);
+		}
+		_unitsRead = null;
+	}
+
+	/// <summary>
+	/// The counters and buildings read on the hours' own thread after the last hours beside the frame, for the frame that
+	/// collects them to take rather than work out (<see cref="CSimulation.AfterHoursBeside"/>); null once taken or passed by.
+	/// </summary>
+	private CMapUnitsRead? _unitsRead;
+
+	/// <summary>What went wrong reading them beside the frame, said on this thread; null where nothing did.</summary>
+	private string? _unitsReadFailed;
+
+	/// <summary>
+	/// On the hours' own thread, after the hours and before they are collected: the counters and buildings read for the
+	/// frame. It reads only the game and the counters' own settings, touching nothing of the engine's; what it throws is
+	/// kept and said by the frame, which then works them out itself.
+	/// </summary>
+	private void ReadAfterHours()
+	{
+		_unitsRead = null;
+		if (_mapView.Counters is not { } counters)
+		{
+			return;
+		}
+		try
+		{
+			_unitsRead = counters.ReadUnits(_simulation.Executed);
+		}
+		catch (System.Exception failed)
+		{
+			_unitsReadFailed = failed.ToString();
 		}
 	}
 
@@ -3640,7 +3680,9 @@ public partial class CSession : Node
 	/// launcher's own <c>-mod=</c> - the main menu included, a game or none (read before anything is, by <c>Main</c>, not
 	/// here; <c>docs/mechanics/mods.md</c>, section 3),
 	/// <c>--nocull</c> draws every mesh of the map's surface, the camera seeing it or not, to set beside the culled picture
-	/// (read as the surface is made; <c>docs/mechanics/mapdraw.md</c>, section 6),
+	/// (read as the surface is made; <c>docs/mechanics/mapdraw.md</c>, section 6), <c>--stillwater</c> holds the water's, the
+	/// rivers' and the surf's clock at nought, so that two runs' pictures can be set beside each other pixel for pixel
+	/// (<c>docs/performance.md</c>, section 20),
 	/// <c>--lua=5.1.4</c> runs the install's Lua on the original's Lua 5.1.4 and not on LuaJIT, for the comparisons that want
 	/// a table's <c>pairs</c> in the original's order (read before anything is, by <c>Main</c>; <c>docs/mechanics/lua.md</c>, section 1),
 	/// <c>--install=C:\Games\Hearts of Iron 3</c> plays that install, wherever the engine stands - how the launcher starts it
