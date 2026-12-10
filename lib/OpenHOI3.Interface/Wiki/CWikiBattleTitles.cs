@@ -83,7 +83,7 @@ public sealed class CWikiBattleTitles
 	private static long PlaceOf(CWikiRecord.CEngagement first) => (long)first.Kind << 32 | (uint)first.Province;
 
 	/// <summary>A figure of what a title reads of the provinces as they stand: their cores, which make a Liberation, and their worth, a Fall's.</summary>
-	private static long ProvincesFigure(CWikiRecord r)
+	internal static long ProvincesFigure(CWikiRecord r)
 	{
 		long figure = r.State.Provinces.Count;
 		for (int p = 1; p < r.State.Provinces.Count; p++)

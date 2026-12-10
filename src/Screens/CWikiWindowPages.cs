@@ -56,8 +56,8 @@ public sealed partial class CWikiWindow
 	/// reader the session runs beside the frames in the hours' place, the game held for it as for a page - only while the
 	/// window is shown and the clock stopped, so that the first page after the hours played costs what one made warm does.
 	/// Shown and stopped only: a hidden window's warming would hold the game, the interface with it, just as the player
-	/// stops the clock to give orders; and with the clock running the record grows each hour and what was made is thrown
-	/// away. Null with none to make.
+	/// stops the clock to give orders; and with the clock running the record grows each hour, and the next page grows what
+	/// was made with it. Null with none to make.
 	/// </summary>
 	private Action? TakeWarming()
 	{
@@ -101,22 +101,13 @@ public sealed partial class CWikiWindow
 	/// <summary>Whether the window was shown at the last frame: its shutting seen as it happens, however it was shut.</summary>
 	private bool _wasShown;
 
-	/// <summary>When it was last shut, in the engine's milliseconds.</summary>
-	private ulong _shutAt;
-
-	/// <summary>
-	/// How long the record's indexes are kept with the window shut and the record not grown since: two minutes, within
-	/// which a window shut to give an order and opened again shows its pages at once, its search and its links' cards
-	/// warm. Past it, or as soon as an hour has grown the record - when the next page would read the record afresh and
-	/// make them all again anyway - they are let go (<see cref="CWiki.LetGo"/>).
-	/// </summary>
-	private const ulong IndexesKeptMs = 120_000;
-
 	/// <summary>
 	/// Each frame, before anything is taken or made: as the window is shut, what is cheap to make again let go
-	/// (<see cref="LetGoAsShut"/>); and while it stays shut, the record's indexes let go once they would not be read
-	/// again or have been kept long enough (<see cref="IndexesKeptMs"/>) - only while no hours run and no page or warming
-	/// is under way, nothing then reading them on another thread.
+	/// (<see cref="LetGoAsShut"/>). The record's indexes are kept, shut or not, for as long as the game lasts: the next page
+	/// grows them with the rows the hours added meanwhile (<c>CWikiRecord.GrowFrom</c>), where letting them go - as was
+	/// done after two minutes shut, or as soon as the record grew, until the indexes grew (10 December 2026) - would make
+	/// it read them whole again, five or six seconds on a long BlackICE game (<c>docs/mechanics/wiki.md</c>, section 5,
+	/// <i>What the window holds while it is shut</i>).
 	/// </summary>
 	private void KeepWhileShut()
 	{
@@ -125,17 +116,10 @@ public sealed partial class CWikiWindow
 			_wasShown = true;
 			return;
 		}
-		ulong now = Time.GetTicksMsec();
 		if (_wasShown)
 		{
 			_wasShown = false;
-			_shutAt = now;
 			LetGoAsShut();
-		}
-		if (_making is null && !_warming && !_gameBusy() && _wiki.HoldsRecord
-			&& (now - _shutAt >= IndexesKeptMs || _wiki.Outgrown(_simulation.State)))
-		{
-			_wiki.LetGo();
 		}
 	}
 

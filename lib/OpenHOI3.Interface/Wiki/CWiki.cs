@@ -749,11 +749,31 @@ public sealed class CWiki
 		// is typed: in BlackICE the AI raises units of nothing every hour, and the index made again after every hour stalled
 		// the frame by most of a second a letter while the clock ran.
 		r = Record(state);
-		var index = new List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>();
+		// The index made before, whose names are mostly this one's in the same order: a name's folding taken from it where
+		// it is the same name, a few places on at most, rather than folded again.
+		var before = _index;
+		int at = 0;
+		string FoldedAgain(string name)
+		{
+			if (before is not null)
+			{
+				for (int j = at; j < before.Count && j < at + 8; j++)
+				{
+					if (string.Equals(before[j].Name, name, StringComparison.Ordinal))
+					{
+						at = j + 1;
+						return before[j].Folded;
+					}
+				}
+			}
+			return Folded(name);
+		}
+		var index = new List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>(
+			before?.Count + 1024 ?? 0);
 		CWikiWords w = _words;
 		string countryHeading = w.Text("WIKI_COL_COUNTRY", "Country");
 		void Add(CWikiAddress address, string name, string kind, string heading, int weight, string detail = "", string detailHeading = "", bool capped = false) =>
-			index.Add((address, name, Folded(name), kind, detail, heading, detailHeading, weight, capped));
+			index.Add((address, name, FoldedAgain(name), kind, detail, heading, detailHeading, weight, capped));
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
 			Add(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war), w.Text("WIKI_SEARCH_WAR", "War"), w.Text("WIKI_SEARCH_WARS", "Wars"), 7);
@@ -972,6 +992,9 @@ public sealed class CWiki
 	/// </summary>
 	private static Dictionary<string, HashSet<CWikiAddress>> Shared(List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)> index)
 	{
+		// Each name's first page, and a set made only for a name a second page has: most names are one page's, and a set
+		// for each of a long game's million names was a fifth of the index's making.
+		var first = new Dictionary<string, CWikiAddress>(index.Count);
 		var pages = new Dictionary<string, HashSet<CWikiAddress>>();
 		foreach (var e in index)
 		{
@@ -981,17 +1004,27 @@ public sealed class CWiki
 			}
 			string name = Collapsed(e.Folded);
 			CWikiAddress page = e.Address.Redirected() is { } redirect ? redirect.Target : e.Address;
-			(pages.TryGetValue(name, out var those) ? those : pages[name] = new HashSet<CWikiAddress>()).Add(page);
-		}
-		foreach (string single in pages.Where(p => p.Value.Count < 2).Select(p => p.Key).ToList())
-		{
-			pages.Remove(single);
+			if (first.TryAdd(name, page))
+			{
+				continue;
+			}
+			if (pages.TryGetValue(name, out var those))
+			{
+				those.Add(page);
+			}
+			else if (!first[name].Equals(page))
+			{
+				pages[name] = new HashSet<CWikiAddress> { first[name], page };
+			}
 		}
 		return pages;
 	}
 
 	/// <summary>A folded name with its spaces as one and none at either end, as a search compares a name typed whole.</summary>
-	private static string Collapsed(string folded) => string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+	private static string Collapsed(string folded) =>
+		// Most names have no space to take out: kept as they are, not split and joined again.
+		folded.Length == 0 || folded[0] != ' ' && folded[^1] != ' ' && !folded.Contains("  ", StringComparison.Ordinal)
+			? folded : string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
 	/// <summary>The names two pages or more have, made with the search's index (<see cref="Shared"/>).</summary>
 	private Dictionary<string, HashSet<CWikiAddress>>? _shared;
