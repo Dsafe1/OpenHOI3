@@ -522,6 +522,12 @@ public partial class Main : Control
 		});
 		_frontEnd = frontEnd;
 		await screen.Settled();
+		// The game left given back, behind the loading screen: its session is freed by now, and nothing of it is reached
+		// (docs/performance.md, section 13).
+		if (known is not null)
+		{
+			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+		}
 		screen.QueueFree();
 		// The front end's own cursor, normal, set as it becomes the screen (cursors.md, section 2).
 		_cursors.Show(Content.Cursors.ECursor.Normal);
@@ -1500,6 +1506,13 @@ public partial class Main : Control
 			}
 		}, steps: 1);
 		await session.PrepareMapModes(screen);
+		// What the load used and let go of given back, behind the loading screen and before the session's hours begin: the
+		// collection stops every managed thread for a second or two after a long game's load (docs/performance.md, section 13).
+		// Not while a playback's seek crosses from save to save, which loads one after another and would wait for each.
+		if (_seekTarget is null)
+		{
+			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+		}
 		screen.QueueFree();
 		// The game's first frame: the title theme stopped and a song picked, in whichever country is played then.
 		if (songs is not null)
