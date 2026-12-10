@@ -38,7 +38,9 @@ public sealed class CMovePointers
 	/// </summary>
 	public void Update(IEnumerable<CUnit> units, CCountryTag? player)
 	{
-		var present = new HashSet<int>();
+		// Kept from one call to the next, as a call comes with every hour: no set of every unit made each time.
+		HashSet<int> present = _present;
+		present.Clear();
 		foreach (CUnit unit in units)
 		{
 			present.Add(unit.Id);
@@ -70,7 +72,8 @@ public sealed class CMovePointers
 			seen.Destination = destination;
 			seen.Battles = battles;
 		}
-		var gone = new List<int>();
+		List<int> gone = _gone;
+		gone.Clear();
 		foreach (int id in _seen.Keys)
 		{
 			if (!present.Contains(id))
@@ -83,6 +86,9 @@ public sealed class CMovePointers
 			_seen.Remove(id);
 		}
 	}
+
+	private readonly HashSet<int> _present = new();
+	private readonly List<int> _gone = new();
 
 	/// <summary>On joining a battle: red for a support attack in a battle a unit of the player's is in, else none.</summary>
 	public static int? Fighting(CUnit unit, CCountryTag? player)

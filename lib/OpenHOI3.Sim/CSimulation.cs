@@ -192,6 +192,31 @@ public sealed class CSimulation
 	public double LastRunMilliseconds { get; private set; }
 
 	/// <summary>
+	/// Ours: a reader of the game run on the hours' own thread once the hours beside the frame are done and before they are
+	/// collected - while the game is still the worker's and nothing else reads it - for what the frame that collects them
+	/// would otherwise work out on its own thread: the map's counters (<c>docs/mechanics/tick.md</c>, section 2). It may only
+	/// read the game, posting nothing, and is to catch what it throws. It runs alone, after the last hour as the frame's own
+	/// reading would, so nothing a replay or another machine could see moves. Null runs nothing.
+	/// </summary>
+	public Action? AfterHoursBeside { get; set; }
+
+	/// <summary>How long <see cref="AfterHoursBeside"/> took after the last hours beside the frame, in milliseconds.</summary>
+	public double LastAfterHoursMilliseconds { get; private set; }
+
+	/// <summary>The reader after the hours, timed, where there is one.</summary>
+	private void ReadAfterHours()
+	{
+		if (AfterHoursBeside is not { } read)
+		{
+			LastAfterHoursMilliseconds = 0;
+			return;
+		}
+		long began = Stopwatch.GetTimestamp();
+		read();
+		LastAfterHoursMilliseconds = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+	}
+
+	/// <summary>
 	/// Set before the hours beside the frame start and cleared as they are collected, before what they told is told: what
 	/// the worker raises before the task is even stored is deferred, and what is told after them happens at once.
 	/// </summary>
@@ -262,6 +287,7 @@ public sealed class CSimulation
 				}
 			}
 			LastRunMilliseconds = spent.Elapsed.TotalMilliseconds;
+			ReadAfterHours();
 			return hours;
 		});
 	}
@@ -313,6 +339,10 @@ public sealed class CSimulation
 			var spent = Stopwatch.StartNew();
 			int ran = hours();
 			LastRunMilliseconds = spent.Elapsed.TotalMilliseconds;
+			if (ran > 0)
+			{
+				ReadAfterHours();
+			}
 			return ran;
 		});
 	}
@@ -456,6 +486,7 @@ public sealed class CSimulation
 		YearPassed = null;
 		HourGate = null;
 		ToHost = null;
+		AfterHoursBeside = null;
 	}
 
 	/// <summary>A recorded player's command, posted where it was: for <see cref="Replay.CReplay"/> alone.</summary>

@@ -56,8 +56,14 @@ public partial class CBuildingIcons : Node2D
 	/// <summary>Works out again which buildings there are, which bases have something in them and where the capitals are.</summary>
 	public void Refresh()
 	{
-		_buildings = CMapBuildings.Build(_state, _map, Player);
-		_capitals = CMapCapitals.Build(_state, _map);
+		Refresh(CMapBuildings.Build(_state, _map, Player), CMapCapitals.Build(_state, _map));
+	}
+
+	/// <summary>The buildings and capitals as already worked out for the player (<see cref="CMapUnitsRead"/>).</summary>
+	public void Refresh(List<CMapBuilding> buildings, List<CMapCapital> capitals)
+	{
+		_buildings = buildings;
+		_capitals = capitals;
 		QueueRedraw();
 	}
 
