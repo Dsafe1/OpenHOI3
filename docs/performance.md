@@ -1009,3 +1009,82 @@ each change that moves them (`ProvinceMakingTests`, `OrganisationTests`, `Supply
 **What is left**: the peace's midnight is still 2.7 s, nearly all of it the network made whole for each province
 given back (3.9 ms) and the AI's areas carried over (1.5 ms). Making the network incrementally, keeping the whole
 making's orders, is the next lever.
+
+## 19. The orders an hour posts, drained beside the frame
+
+Measured 2026-12-10 in the client with its window (2556 x 1056), the editor's binary (.NET 9) built with
+`OpenHOI3Fast`, on BlackICE's save of 1960 played as the United States and on the base game's save of 1942 played as
+Germany, `--perf=240 --speed=N --hash`, each build once on one base - the code before the work of sections 16 and
+18, whose faster hours bring fewer drains behind slow hours. The machine was shared with other agents' runs.
+
+**What was wrong.** Below the top speed most frames bring no hour. The frame after an hour found that hour's orders
+in the queue - the AI's, about 430 an hour on the 1960 save - and drained them on its own thread after it was drawn
+(`CSimulation.BeginAdvance`, the drain with no hour). Then the counters were made again for what the orders changed,
+in the frame after. The two together made most of a middle speed's long frames that had no hour in them. The
+same day's measuring of the running game measured 3.8 s of the main thread in 140 s at speed 3, with faster hours,
+and one AI decision that held a frame for 1.06 s.
+
+**Why the top speed never had it.** An hour is due there every frame, so the orders an hour posts are drained in
+the next hour's own drain, ahead of its tick, already on the worker. Its one drain with no hour is a host's waiting
+for a machine behind (`HourGate`).
+
+**What was changed** (`tick.md`, section 2): where no hour is due and anything is queued, the drain is started on
+the worker (`CSimulation.BeginDraining`) and the game is held for it as for an hour until it is collected. It is the
+same drain, at the same place in the order and turn, recorded the same; a drain with nothing to run, which only
+counts a turn, stays on the frame's thread. A client of a game between machines runs what came between hours on
+the worker too (`CNetClient.StartHours`). The frame log now sums each part of the main thread's work over the run
+(`the main thread's parts in all`), times `BeginAdvance` as `start hours`, and counts the drains collected and
+their time on the worker.
+
+| BlackICE 1960, speed 3 (half a second an hour), 240 s | before | after |
+| --- | --- | --- |
+| hours run | 426 | 417 |
+| frame length, median / p95 / p99 / worst ms | 2.7 / 3.3 / 23.4 / 606 | 2.7 / 3.6 / 24.7 / 566 |
+| the main thread's work a frame, median / p95 / p99 ms | 2.6 / 3.1 / 21.5 | 2.6 / 3.1 / 20.8 |
+| frames over 33 / 50 / 100 ms | 705 / 119 / 23 | 476 / 68 / 25 |
+| frames over 50 ms with no hour in them | 74 | 10 |
+| of them with the drain at 5 ms or more | 37 | 0 |
+| the drain on the main thread (`start hours`): in all, worst frame | 1,616 ms, 42.6 ms | 7 ms, 0.1 ms |
+| drains on the worker: count, median / p95 / worst, in all | - | 309, 4.7 / 17.8 / 50.3 ms, 1,720 ms |
+
+The frames over 100 ms are not the drain, before or after. About 17 are midnights, where the collecting tells the
+day's events, about 85 ms. Four or five are full collections, whose large-object wait holds the map's colours or
+the map view - a large allocation made to wait for a background collection. Two came while other runs loaded the
+machine. No AI decision of a second came at speed 3; it came at speed 2, below. The base game's 1942 save at speed 3,
+150 s: the drain on the main thread 139 ms in all, worst 8.1 ms, to 16 ms and 0.2; 299 drains on the worker, the
+longest 6.2 ms; frames over 50 ms 3 to 2.
+
+| BlackICE 1960, speed 2 (a second an hour), 240 s | before | after |
+| --- | --- | --- |
+| hours run | 235 | 235 |
+| frame length, median / p95 / p99 / worst ms | 2.8 / 3.3 / 10.9 / **1,058** | 2.8 / 3.3 / 19.3 / 602 |
+| the main thread's work a frame, p99 / worst ms | 6.2 / 1,068 | 7.6 / 338 |
+| frames over 33 / 50 / 100 ms | 485 / 112 / 14 | 307 / 35 / 13 |
+| frames over 50 ms with no hour in them | 73 | 4 |
+| of them with the drain at 5 ms or more | 53 | 0 |
+| the drain on the main thread (`start hours`): in all, worst frame | 3,898 ms, 994 ms | 11 ms, 0.1 ms |
+| drains on the worker: count, median / p95 / worst, in all | - | 313, 5.7 / 17.0 / 1,024 ms, 4,089 ms |
+
+**The second's frames are gone.** Twice in the run, at 41 s and at 236 s, one drain took a second and allocated 1 GB:
+an AI decision whose effects make every province's modifiers again. Before, each held a frame for 1,016 and 1,058
+ms. After, the same two drains, at the same moments, took 1,015 and 1,024 ms on the worker, and the frames went on,
+the map moving under the camera, the interface held for that second as for a slow hour. The worst frame after is a
+full collection's (602 ms, the map's colours waiting on it). The p99 of the frame rose from 10.9 to 19.3 ms in this
+pair, at speed 3 from 23.4 to 24.7; why was not looked into, one run each. The midnight hashes are the same, 9 of 9.
+
+**Nothing of the game changed**: the midnight hashes the same, 17 of 17 on the 1960 save at speed 3 and 12 of 12 on
+the 1942 save at speed 3; a recording made before the change and one made after, both of the 1942 save at speed 3,
+each played back by the new build 12 midnights of 12 the same as the run that recorded it, and the two recordings
+the same entry for entry but for the turn numbers, which count the empty drains of every frame and so the frames;
+the tests, with `SimulationDrainBesideFrameTests` (a game drained beside the frame against one drained in line: the
+same commands at the same turns and the same recording) and a case of `TwoMachinesTests`.
+
+**Not done**:
+
+- **The counters' second making after the drain.** Once the drain is collected, `Executed` has moved, and the
+  counters are made again on the frame's thread, about 20 ms: a frame of 20 to 30 ms after each hour below the top
+  speed. That is a part of the counters' own work.
+- **What a drain tells** - a message, a popup - is still made on the frame's thread as it is collected, as an
+  hour's is.
+- **The client's part has not been tried live with two machines.** A headless client does not get past its
+  loading, and two windows are not run at once here. `TwoMachinesTests` holds it.

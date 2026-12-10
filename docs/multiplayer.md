@@ -346,11 +346,13 @@ to each session, and loads the game it says to.
   before and is dropped, and what the host sends a client between the game's last piece and its session being made
   is kept for that session.
 - **A session takes its player from what the host gave** (`CNetGame.Country`), not from the state's first played
-  country. **A client runs no clock**: each frame that has the game to itself it takes the lines that came and
-  runs what came of the orders given between hours; after the frame is drawn the hours that are whole are started
-  **beside the frames that follow, as a game of one's are** (`CSimulation.BeginFollowing`), one after another for
-  `BackToBackSeconds`, and no line is taken while they run. A host's frame takes its clients' lines and tells them
-  of the clock while no hour runs beside it.
+  country. **A client runs no clock**: each frame that has the game to itself it takes the lines that came; after
+  the frame is drawn what came of the orders given between hours, and then the hours that are whole, are started
+  **beside the frames that follow, as a game of one's are** (`CSimulation.BeginFollowing`), the hours one after
+  another for `BackToBackSeconds`, and no line is taken while they run. Until 2026-12-10 what came between hours -
+  the host's drains with no hour, the AI's orders of its last hour among them - ran on the frame's thread as the
+  lines were taken, as the host's own drain did (`tick.md`, section 2). A host's frame takes its clients' lines and
+  tells them of the clock while no hour runs beside it.
 - **The console changes nothing between machines, and of the developer switches only those that look are taken**
   (`CSession.NetSwitches`), with the host's `--run`: a command of the console that would change the game answers
   "Not available in this game." - as it now does in a replay, where it had said it was done. *Ours.*

@@ -104,6 +104,35 @@ after it is collected, the game no longer held - so between machines, orders fro
 and the mods' part reads the game after them (the maintainer's review: this said "the game still as it was"). Between machines a host making a page holds its hours, and so
 its clients', as a slow hour of its would.
 
+*Ours, decided 2026-12-10: the queue drained with no hour runs beside the frame too.* Below the top speed most
+frames bring no hour, and the frame after an hour found that hour's orders waiting in the queue - the AI's, about
+430 an hour on BlackICE's 1960 save - and drained them on its own thread after it was drawn (`BeginAdvance`'s drain
+with no hour). That stood the frames still for 13 ms an hour on average, and for over a second where one AI
+decision rebuilt every province's modifiers. So where the clock says no hour is due **and anything is queued**, the
+drain is started on the worker in the hour's place (`CSimulation.BeginDraining`), and the game is held for it as
+for an hour until it is collected - `IsBusy`, the HUD, the tooltips and the map's layers held, the events held, a
+command posted waiting, what it tells told as it is collected - which counts it as no hour. **It is the same drain
+at the same place in the order**: one turn, started where the frame's thread would have run it, nothing posted
+between its start and its end; what is posted meanwhile joins the queue as it is collected, as it joined after a
+drain on the frame's thread; a recorded game is told the queue was drained (`CReplayDrain`) as before; and the
+clock is owed the frames it ran beside, as it is an hour's. A drain with nothing queued, which only counts a turn,
+stays on the frame's thread. A paused game's orders are drained beside the frame too: a click's order is collected
+in the frame after, as a rule, where it ran after the frame it was given in. **A client** of a game between machines
+runs what came of the orders given between hours - the host's drains with no hour, the AI's orders among them -
+beside its frames too, and the hours that have come after it in the same run (`CNetClient.StartHours`,
+`CSimulation.OrdersHaveCome`), where it ran them on its frame's thread as the lines were taken.
+
+**At the top speed nothing changed, and nothing was on the frame's thread**: an hour is due every frame there (its
+threshold is a ten-thousandth of a second), so the orders an hour posts are drained in the next hour's own drain,
+ahead of its tick, on the worker - in the same run where the hours go on back to back. Its only drain with no
+hour is a host's waiting for a machine behind (`HourGate`), which goes beside the frame now as well. **The two
+shapes are older than this**: below the top speed an hour's orders run in a drain of their own, and what they post
+runs in the next drain, before the next hour's tick; at the top speed they share the next hour's drain, and what
+they post runs after its tick. At a middle speed an hour that takes longer than the speed's threshold makes the next
+one due at once, and takes the second shape - so which shape a pair of hours takes hangs on the real time. A
+recording keeps the drains (`docs/replay.md`, section 8), and a replay and a machine that follows run what the
+recorded game ran either way. Measured in `docs/performance.md`, section 16.
+
 ## 3. What an hour does
 
 One hour, in this order. `confirmed` throughout unless marked.
