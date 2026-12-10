@@ -2648,8 +2648,13 @@ public partial class CSession : Node
 		}
 		// With show_unit_names off a near counter carries its leader's name, and the original writes it again the moment a
 		// leader is put on or taken off (mapunits.md, section 2): so a change of leader counts, paused or not.
-		if (_mapView.Counters is { ShowUnitNames: false })
+		// The figure walks every unit of the game: it is worked out only where a command has run since it last was - an hour
+		// is one - as nothing else changes a leader (docs/performance.md, section 15).
+		if (_mapView.Counters is { ShowUnitNames: false }
+			&& (_simulation.Executed != _leadersExecuted || !ReferenceEquals(State, _leadersState)))
 		{
+			_leadersExecuted = _simulation.Executed;
+			_leadersState = State;
 			long leaders = Leaders();
 			if (leaders != _leaders)
 			{
@@ -2667,6 +2672,10 @@ public partial class CSession : Node
 	}
 
 	private long _leaders;
+
+	/// <summary>How many commands had run, and in which game, when <see cref="Leaders"/> was last worked out.</summary>
+	private long _leadersExecuted = -1;
+	private CGameState? _leadersState;
 
 	/// <summary>How many commands had run when the counters last looked (<c>CSimulation.Executed</c>).</summary>
 	private long _executedSeen;
