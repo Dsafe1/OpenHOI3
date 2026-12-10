@@ -3623,6 +3623,11 @@ None of these blocks the list above.
   again on 2026-11-21, all eight start saves: Denmark, Poland and Greece agree at 1936, France's and Belgium's exile pools agree
   at both 1941 dates, Ireland differs by 0.006 or nothing - and one figure of that kind is left, China's 1.800 too many at 1939.9.1
   and 1940.5.10 (771.250 in both saves), a headquarters' fifteen days under its laws, not explained.
+- **What the save's tree still costs** (2026-12-10, `performance.md`, section 10): the reader streams since that day,
+  and the 1960 save's tree is 866 MB, where it was 1,649 MB. About 400 MB of that is a 48-byte node for each of the 8.7
+  million entries. Struct nodes in arrays, or no tree for the provinces and the units, would take it down, but all 156
+  files that read the format would have to change. The record is unpacked near the top of the save, with all of the
+  tree alive beside it.
 
 A replacement for the engine still leaves a few things of the original's out. These are settled
 decisions rather than things merely unbuilt, so nothing should be designed around them
