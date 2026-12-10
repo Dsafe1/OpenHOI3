@@ -743,3 +743,128 @@ windows cannot be. The lobby keeps the world it shows while a save is loaded int
 where the load fails: its heap was 324 MB larger as the second round's save load began than as the menu's world
 began to be made. A playback writes the save it crosses into to the system's temporary folder, which is memory where
 that is a `tmpfs`.
+
+## 15. A paused frame on a long game
+
+Measured 2026-12-10 in the client, with its window (2556 x 1056), on BlackICE's save of 1960 played as the United
+States, the clock paused throughout: the editor's binary (.NET 9) built with `OpenHOI3Fast`, on top of sections 10 to
+14. The same frames felt slow on that save even paused - the map, the pointer over it, the country screens.
+
+**How it is measured.** `--perf=` with a `--click=` script whose `perf:name` steps cut it into phases
+(`src/Debug/CFrameLog`, `CFrameSections`; the switch's text above `RunDeveloperArguments`). Each phase is written as
+the median, 95th and 99th hundredths and the worst of: the frame's length; **the main thread's work**, its own time
+on a processor from one process step to the next (Linux's thread clock), split at the drawing's start and end into
+the process step, the drawing and the rest; the engine's own measure of the drawing on the processor and the GPU;
+and the parts of a frame timed by name - the session, the map view, the surface, the counters and the province names
+drawn, the tooltips, the top bar, the outliner, the battle plans, a country screen, the interface's text boxes and
+buttons - each with its calls and what it allocates. At a phase's end the memory allocated a frame, the collections
+made, the engine's draw calls and the nodes it calls each frame, by kind. `--perf` turns the screen's refresh off:
+with it on, at 180 Hz, a frame of 5.6 ms work took two refreshes, 11.1 ms, which the first runs mistook for the work.
+The scenarios: standing still over the whole world, a continent and Europe close in, panning with the arrows close
+and far, zooming in and out with the wheel, the pointer moved over the map with its tooltips, a province selected,
+each of the sixteen map mode buttons, the Wiki opened, open and shut, the production screen and the diplomacy screen.
+`dotnet-trace`'s thread-time sampling named the suspects; its shares were not taken as figures, as it samples a
+thread at its safe points and over-counts managed code - a screen it gave two thirds of a frame took a tenth.
+
+**Where a paused frame went, before.** It was the CPU's, on the main thread: the GPU took 0.4 to 0.9 ms of any frame.
+The drawing's submission took 2.1 ms with the map's counters in view (7,486 draw calls), 3.6 ms over the whole world
+(1,952 calls - the surface's far view, no counter); the process step the rest:
+
+| BlackICE 1960, before, median ms | work | process step | drawing |
+| --- | --- | --- | --- |
+| the map standing still, the opening view | 3.6 | 1.5 | 2.1 |
+| close in over Europe, the pointer on the map | 4.1 | 2.0 | 2.1 |
+| panning close in | 5.5 | 3.4 | 2.1 |
+| the production screen up | 13.8 | 9.8 | 4.0 |
+| the diplomacy screen up | 15.5 | 11.4 | 4.1 |
+
+Its parts:
+
+- **The engine's call of every interface element each frame.** Godot calls `_Process` of every node that has one, shown
+  or not, and turns it on as the node is ready: every text box, button and scrollbar of every window, the shut
+  screens' rows among them - 383 nodes on the map, **4,951 with a country screen up**, the production screen's convoy
+  rows and the diplomacy screen's countries - and almost none had anything to do. The calls into C# alone were most of
+  the country screens' process step. The base game's production screen: 1,754 such calls, 6.2 ms of work where the
+  map took 2.8.
+- **The leaders' figure** (`CSession.Leaders`): with `show_unit_names` off, every unit of every country walked each
+  frame, paused too, allocating its walks - about 1 ms and 330 KB a frame.
+- **The pointer's tests**: the map's tooltip and its cursor ask which building's picture and which stack is under the
+  pointer, several times a frame, over every building and stack of the game - each building asking the layer whether
+  it was shown through the engine and putting its billboard's name together. 0.3 to 0.5 ms and 300 KB a frame.
+- **The country screens' own refresh**, every frame as the original's: each decision's `allow` and `potential`, who
+  owns a province (a walk of every province), the status lines, the war goals, the faction boxes; the production
+  queue, the trades, the convoys' rows asking the engine for each icon's visibility, every theatre's headquarters
+  found by a walk of the units. 0.5 to 0.9 ms and 150 to 250 KB a frame.
+- **The province names close in**: a thousand names drawn again letter by letter every frame, and the view's tiles
+  found with a set made of every pixel's column. About 1 ms and 300 KB a frame panning.
+- **The collector**: 340 to 1,000 KB allocated a frame - 15 to 33 young collections in each phase of 5 to 10 s, and a
+  frame of 30 to 60 ms at the 99th hundredth where one went into the second generation.
+
+**What was changed** (each its own commit; nothing of the game's is touched):
+
+- A text box is processed only where it is an edit box; a button only where it has state sounds or its own tooltip
+  box, and only while shown - hiding, it does once what its hidden frames did; a scrollbar only while an end button is
+  held (`CGuiTextBox._Ready`, `CGuiButton.FollowVisibility`, `CGuiScrollbar.Press`). 51 nodes processed on the map, 56
+  with a country screen up.
+- What is the game's alone is worked out again only **where a command has run since** - `CSimulation.Executed`,
+  which counts every command the game runs, an hour among them, and so every change to the game (*Settled
+  decisions*): the leaders' figure (and on another game), the decisions' conditions, who owns a province, the status
+  lines, the war goals, the faction boxes, the production queue, the trades, the convoys and the AI's needs, each
+  also where another country is chosen or shown. What follows the player's hand - the sliders, the buttons, the
+  dialogs - is refreshed each frame as before.
+- The pointer's tests: the layer asked once, each building's picture kept by its key, each stack's place kept as the
+  stacks are made (`CBuildingIcons.At`, `CUnitCounters.StackAt`).
+- The province names drawn again only where a name takes or frees a slot, one is still fading in or the camera has
+  moved, and the tiles found a tile's width at a time into kept sets (`CProvinceNames.SetView`).
+
+**After**, the same runs, median / 95th hundredth / worst of the main thread's work in ms, and the memory allocated a
+frame:
+
+| BlackICE 1960 | before | after | KB a frame |
+| --- | --- | --- | --- |
+| standing still, the opening view | 3.6 / 5.2 / 16 | 2.5 / 3.9 / 14 | 344 to 8 |
+| standing still, the whole world | 5.1 / 5.2 / 42 | 3.9 / 4.2 / 47 | 665 to 8 |
+| standing still, a continent | 3.6 / 4.3 / 33 | 2.4 / 2.7 / 30 | 665 to 8 |
+| standing still, close over Europe | 4.1 / 4.5 / 30 | 2.5 / 2.6 / 30 | 665 to 8 |
+| panning close in | 5.5 / 6.0 / 31 | 3.1 / 4.2 / 30 | 1,017 to 16 |
+| panning, a continent | 4.3 / 4.6 / 29 | 3.0 / 3.3 / 30 | 665 to 8 |
+| zooming in and out | 5.2 / 6.3 / 29 | 3.9 / 4.7 / 33 | 665 to 8 |
+| the pointer over the map, tooltips | 5.2 / 5.6 / 68 | 3.9 / 4.1 / 67 | 665 to 8 |
+| a province selected | 5.4 / 5.8 / 38 | 4.0 / 4.1 / 48 | 689 to 40 |
+| a map mode, each of the sixteen | 5.2 to 5.9 / 5.5 to 6.0 | 4.1 to 4.8 / 4.4 to 5.0 | 40 |
+| the Wiki open | 5.4 / 5.5 / 50 | 4.3 / 4.4 / 45 | 64 |
+| the Wiki shut after | 5.2 / 13.8 / 537 | 4.1 / 4.3 / 552 | 40 to 32 |
+| the production screen | 13.8 / 16.1 / 200 | 4.2 / 4.5 / 176 | 128 to 16 |
+| the diplomacy screen | 15.5 / 15.8 / 61 | 4.4 / 4.5 / 52 | 256 to 56 |
+
+The young collections in those phases 0 to 2 where they were 15 to 33. The process step is 0.2 to 0.8 ms of any of
+them now; the rest is the drawing. **The base game's 1942 save**, which has a fifth of the units: standing still 2.8
+ms to 2.4, the production screen 6.2 to 2.4, close in over Berlin 3.2 to 2.1 and panning there 4.1 to 2.9 - what
+grew with the game's size was the screens' rows, the units walked and the stacks and buildings tested, and none of it
+is a frame's now.
+
+**Nothing on screen changed**: the pictures of the opening view, the whole world, a continent, close in, the terrain
+and supply modes, the pointer's tooltip far and close, the production and diplomacy screens and the province names
+close in, standing and after a notch of the wheel, taken before and after, are the same pixel for pixel but where the
+water and the rivers move by the clock (`water.fx`'s and the rivers' time, a different instant in each run), which two
+runs of the same build differ in as much. **Nothing of the game changed**: the midnight hashes of two days played on
+from the base game's 1942 save after the same pointer, screens and clicks, the same before and after, and a day from
+BlackICE's 1960 save.
+
+**What is still slow, and why**:
+
+- **The drawing**, 2.1 to 4.1 ms of every frame, the engine's own: the surface's far view over the whole world, 1,952
+  draw calls, is the dearest; the counters are 7,500 draw calls in the opening view, a canvas item and a material for
+  each counter's plate, its pointer and its figures (`CUnitCounters.DrawStack`). Drawing them as one mesh or a
+  `MultiMesh` would cut the calls; the counter's shader takes its colours, mark and ring per counter as uniforms, which
+  would have to become instance data.
+- **One frame of a change**, the same before and after: a map mode chosen, 40 to 55 ms (its colours made again), the
+  first of them 250 to 330 ms; the production screen opened, about 170 ms; the Wiki shut, 550 ms; the first frame with
+  the pointer over the map after the load, about 550 ms. Each is one frame as the thing happens, not a frame of every
+  second; why the last three take so long was not looked into.
+- **The collector's young collections**, 30 to 50 ms when one comes - one or two in a phase of 5 to 10 s now, where
+  there were 15 to 33; the full collections' hold of section 13 is untouched.
+
+**Not done**: the counters batched (above); the map modes' colours made beside the frame; the remaining 8 to 56 KB
+a frame (the map view's 7 KB, the top bar's and the battle plans' 2 KB each, a country screen's sliders and texts);
+and the frame log measures the main thread only - the engine's render thread, where it has one, is not in its work.
