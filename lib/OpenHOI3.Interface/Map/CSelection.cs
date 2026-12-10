@@ -14,6 +14,12 @@ public sealed class CSelection
 {
 	private readonly List<CUnit> _units = new();
 
+	/// <summary>
+	/// The same units as a set, kept with the list, so that whether a unit is selected is asked at once: a box over a
+	/// front asks it of every unit of the country, and the counters of every stack drawn (docs/performance.md, section 21).
+	/// </summary>
+	private readonly HashSet<CUnit> _set = new(ReferenceEqualityComparer.Instance);
+
 	public IReadOnlyList<CUnit> Units => _units;
 
 	public int Count => _units.Count;
@@ -42,7 +48,7 @@ public sealed class CSelection
 
 	public bool Contains(CUnit unit)
 	{
-		return _units.Contains(unit);
+		return _set.Contains(unit);
 	}
 
 	/// <summary>Whether a unit may join: the player's, not selected yet, and of the first one's kind.</summary>
@@ -59,6 +65,7 @@ public sealed class CSelection
 			return false;
 		}
 		_units.Add(unit);
+		_set.Add(unit);
 		return true;
 	}
 
@@ -68,7 +75,7 @@ public sealed class CSelection
 	/// </summary>
 	public void Force(CUnit unit)
 	{
-		if (!Contains(unit))
+		if (_set.Add(unit))
 		{
 			_units.Add(unit);
 		}
@@ -76,12 +83,13 @@ public sealed class CSelection
 
 	public bool Remove(CUnit unit)
 	{
-		return _units.Remove(unit);
+		return _set.Remove(unit) && _units.Remove(unit);
 	}
 
 	public void Clear()
 	{
 		_units.Clear();
+		_set.Clear();
 	}
 
 	/// <summary>
@@ -99,7 +107,7 @@ public sealed class CSelection
 			{
 				continue;
 			}
-			if (!child.IsRemoved && !Contains(child))
+			if (!child.IsRemoved && _set.Add(child))
 			{
 				_units.Add(child);
 			}
@@ -110,6 +118,12 @@ public sealed class CSelection
 	/// <summary>Takes out every unit that no longer is, and answers whether any went.</summary>
 	public bool RemoveWhere(Predicate<CUnit> gone)
 	{
-		return _units.RemoveAll(gone) > 0;
+		if (_units.RemoveAll(gone) == 0)
+		{
+			return false;
+		}
+		_set.Clear();
+		_set.UnionWith(_units);
+		return true;
 	}
 }

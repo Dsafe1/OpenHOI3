@@ -158,6 +158,43 @@ public class SelectionTests
 	}
 
 	[Fact]
+	public void WhetherAUnitIsSelectedFollowsEveryChangeOfTheList()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit army = Unit(state, germany, EUnitKind.Army, Berlin);
+		CUnit corps = Unit(state, germany, EUnitKind.Corps, Berlin);
+		CUnit division = Unit(state, germany, EUnitKind.Division, Berlin);
+		CUnit foreign = Unit(state, poland, EUnitKind.Division, Berlin);
+		Command(army, corps);
+		Command(corps, division);
+		var selection = new CSelection();
+		CUnit[] all = { army, corps, division, foreign };
+		void Agrees() => Assert.Equal(all.Where(unit => selection.Units.Contains(unit)), all.Where(selection.Contains));
+
+		selection.Add(army, Ger);
+		selection.AddCommand(army);
+		Agrees();
+		Assert.Equal(new[] { army, corps, division }, selection.Units);
+		// Taken out twice: the second time nothing goes.
+		Assert.True(selection.Remove(corps));
+		Assert.False(selection.Remove(corps));
+		Agrees();
+		// Forced in whatever its owner, once.
+		selection.Force(foreign);
+		selection.Force(foreign);
+		Agrees();
+		Assert.Equal(new[] { army, division, foreign }, selection.Units);
+		Assert.False(selection.RemoveWhere(unit => unit == corps));
+		Assert.True(selection.RemoveWhere(unit => unit.Owner == Pol));
+		Agrees();
+		Assert.False(selection.Contains(foreign));
+		selection.Clear();
+		Agrees();
+		Assert.True(selection.Add(corps, Ger));
+		Agrees();
+	}
+
+	[Fact]
 	public void ADragIsTwoMapUnitsOrMore()
 	{
 		Assert.False(CBoxSelection.IsDrag(10f, 10f, 11.9f, 10f));

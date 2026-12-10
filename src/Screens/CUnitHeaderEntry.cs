@@ -164,11 +164,14 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		Update();
 	}
 
+	/// <summary>The window the header is: the single panel's and each row of several selected units.</summary>
+	public const string WindowName = "unitpanel";
+
 	/// <param name="row">A row of the list of several selected units, whose "select this" button is up.</param>
 	public static CUnitHeaderEntry? Create(CGuiContext context, CGameState state, CCountry owner, CUnit unit, CCountryTag? player,
 		bool row = false)
 	{
-		CGuiWindow? window = CGuiWindow.CreateEntry(context, "unitpanel");
+		CGuiWindow? window = CGuiWindow.CreateEntry(context, WindowName);
 		return window is null ? null : new CUnitHeaderEntry(window, context, state, owner, unit, player, row);
 	}
 

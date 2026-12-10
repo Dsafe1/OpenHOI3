@@ -17,8 +17,9 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// The panel of several selected units: the original's <c>multi_unitpanel</c> at its file's place, and under it a row
 /// for each unit in the order selected - the single panel's header, <c>unitpanel</c> - from <c>unitlist_start</c>,
-/// <c>unitlist_offset</c> apart, as many as fit, with a slider beside them where there are more. Laid out and written
-/// again every frame. See <c>docs/mechanics/selection.md</c>, section 5.
+/// <c>unitlist_offset</c> apart, as many as fit, with a slider beside them where there are more. Laid out every
+/// frame, and written again where a command has run or the selection changed; a row is made only while it is in view.
+/// See <c>docs/mechanics/selection.md</c>, section 5.
 /// </summary>
 public partial class CMultiUnitPanel : Control
 {
@@ -51,8 +52,26 @@ public partial class CMultiUnitPanel : Control
 	private Vector2 _offset = new(16f, 40f);
 
 	private readonly List<CUnit> _units = new();
-	private readonly List<CUnitHeaderEntry> _rows = new();
+
+	/// <summary>The units given a row, in the order selected: each selected unit whose owner is a country.</summary>
 	private readonly List<CUnit> _rowUnits = new();
+
+	/// <summary>
+	/// The rows made, each for a unit of <see cref="_rowUnits"/> in view: a row is made as its unit comes into view and
+	/// freed as it goes out of it, where every unit's row was made at each change of the selection and kept, shown or
+	/// not - five hundred milliseconds and sixty megabytes for a box of four hundred units, and an edit box processed a
+	/// frame for each (docs/performance.md, section 21). Made again, all of them, when the selection changes, as before.
+	/// </summary>
+	private readonly Dictionary<CUnit, CUnitHeaderEntry> _rows = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>
+	/// The commands the game had run when the panel's buttons and its rows were last written from it, and the game; a
+	/// change of the selection sets <see cref="_written"/> false. All of it is the game's and the selection's alone, so it
+	/// is written again only where a command has run since (docs/performance.md, sections 15 and 21).
+	/// </summary>
+	private long _writtenExecuted = long.MinValue;
+	private CGameState? _writtenState;
+	private bool _written;
 
 	/// <summary>The rows marked with Shift, whose units alone are selected when Shift is let go.</summary>
 	private readonly List<CUnit> _kept = new();
@@ -243,12 +262,14 @@ public partial class CMultiUnitPanel : Control
 			_units.AddRange(units);
 		}
 		Visible = _units.Count >= 2 && _window is not null;
-		_kept.RemoveAll(unit => !_units.Contains(unit));
+		var selected = new HashSet<CUnit>(_units, ReferenceEqualityComparer.Instance);
+		_kept.RemoveAll(unit => !selected.Contains(unit));
 		if (!_rowUnits.SequenceEqual(_units))
 		{
 			CloseUpgrades();
 			RebuildRows();
 		}
+		_written = false;
 		if (Visible)
 		{
 			Update();
@@ -416,15 +437,34 @@ public partial class CMultiUnitPanel : Control
 
 	private void Update()
 	{
-		Func<string, string> localise = _context.Localisation.Localise;
 		CGameState state = _simulation.State;
-		if (_detachAll is not null)
-		{
-			_detachAll.Disabled = _player is null || CAttachText.Detachable(_units).Count == 0;
-		}
 		if (_disbandAsked is { IsOpen: true } && _units.Count != _disbandCount)
 		{
 			_disbandAsked.Close();
+		}
+		// The checkboxes follow the hand as well: a click ticks one at once, and the next frame puts it back where no unit's
+		// flag changed.
+		Tick(_priority, EUnitSupport.Priority);
+		Tick(_reinforce, EUnitSupport.Reinforcement);
+		Tick(_upgrade, EUnitSupport.Upgrade);
+		bool write = !_written || _simulation.Executed != _writtenExecuted || !ReferenceEquals(state, _writtenState);
+		if (write)
+		{
+			_written = true;
+			_writtenExecuted = _simulation.Executed;
+			_writtenState = state;
+			WriteButtons(state);
+		}
+		LayoutRows(write);
+	}
+
+	/// <summary>The panel's line and its buttons, the game's and the selection's alone.</summary>
+	private void WriteButtons(CGameState state)
+	{
+		Func<string, string> localise = _context.Localisation.Localise;
+		if (_detachAll is not null)
+		{
+			_detachAll.Disabled = _player is null || CAttachText.Detachable(_units).Count == 0;
 		}
 		if (_higher is not null)
 		{
@@ -438,9 +478,6 @@ public partial class CMultiUnitPanel : Control
 				_desc.Text = text;
 			}
 		}
-		Tick(_priority, EUnitSupport.Priority);
-		Tick(_reinforce, EUnitSupport.Reinforcement);
-		Tick(_upgrade, EUnitSupport.Upgrade);
 		bool carry = CMultiUnitText.CarryShown(_units);
 		Carry(_load, carry, CMultiUnitText.FleetFor(state, _units) is not null);
 		Carry(_loadPlanes, carry, CMultiUnitText.PlaneFor(state, _units) is not null);
@@ -461,7 +498,6 @@ public partial class CMultiUnitPanel : Control
 				_merge.Disabled = false;
 			}
 		}
-		LayoutRows();
 	}
 
 	/// <summary>Ticked where any selected unit has the flag: there is no mixed state.</summary>
@@ -493,10 +529,12 @@ public partial class CMultiUnitPanel : Control
 	/// The rows from <c>unitlist_start</c>, as many as fit; with more, moved right for the slider at their left, and
 	/// the first shown by the slider's value.
 	/// </summary>
-	private void LayoutRows()
+	/// <param name="write">Whether the game or the selection changed since the rows were last written: each row in view is
+	/// then written again, as one is made; else only laid out.</param>
+	private void LayoutRows(bool write)
 	{
 		int fit = RowsThatFit();
-		int rows = _rows.Count;
+		int rows = _rowUnits.Count;
 		float x = 0f;
 		int first = 0;
 		if (rows > fit && fit > 0)
@@ -510,22 +548,54 @@ public partial class CMultiUnitPanel : Control
 		{
 			_slider.Visible = false;
 		}
-		int shown = 0;
-		for (int index = 0; index < rows; index++)
+		// The rows gone out of view are let go; those come into it made.
+		int last = Math.Min(rows, first + Math.Max(fit, 0));
+		if (_rows.Count > 0)
 		{
-			CUnitHeaderEntry row = _rows[index];
-			bool up = index >= first && index < first + fit;
-			row.Window.Visible = up;
-			if (!up)
+			_inView.Clear();
+			for (int index = first; index < last; index++)
+			{
+				_inView.Add(_rowUnits[index]);
+			}
+			_gone.Clear();
+			foreach (KeyValuePair<CUnit, CUnitHeaderEntry> made in _rows)
+			{
+				if (!_inView.Contains(made.Key))
+				{
+					_gone.Add(made.Key);
+				}
+			}
+			foreach (CUnit unit in _gone)
+			{
+				_rows.Remove(unit, out CUnitHeaderEntry? row);
+				row!.Window.QueueFree();
+			}
+		}
+		int shown = 0;
+		for (int index = first; index < last; index++)
+		{
+			CUnit unit = _rowUnits[index];
+			// A row made now is written as it is made.
+			if (_rows.TryGetValue(unit, out CUnitHeaderEntry? row))
+			{
+				if (write)
+				{
+					row.Update();
+				}
+			}
+			else if ((row = MakeRow(unit)) is null)
 			{
 				continue;
 			}
 			row.Window.MoveTo(new Vector2(_start.X + x, _start.Y + shown * _offset.Y));
-			row.SetKept(_kept.Contains(_rowUnits[index]));
-			row.Update();
+			row.SetKept(_kept.Contains(unit));
 			shown++;
 		}
 	}
+
+	/// <summary>The units whose rows are in view, and those whose rows went out of it, made again at each laying out.</summary>
+	private readonly HashSet<CUnit> _inView = new(ReferenceEqualityComparer.Instance);
+	private readonly List<CUnit> _gone = new();
 
 	/// <summary>The slider beside the rows, made again when the number of rows that fit changes.</summary>
 	private CGuiScrollbar Slider(int fit)
@@ -547,30 +617,66 @@ public partial class CMultiUnitPanel : Control
 		return _slider;
 	}
 
+	/// <summary>
+	/// Every row let go, and the units given one listed: each selected unit whose owner is a country, none where the
+	/// interface declares no row. The rows themselves are made as they come into view (<see cref="LayoutRows"/>).
+	/// </summary>
 	private void RebuildRows()
 	{
-		foreach (CUnitHeaderEntry row in _rows)
+		foreach (CUnitHeaderEntry row in _rows.Values)
 		{
 			row.Window.QueueFree();
 		}
 		_rows.Clear();
 		_rowUnits.Clear();
+		if (_units.Count == 0)
+		{
+			return;
+		}
+		if (_context.Types.FindWindow(CUnitHeaderEntry.WindowName) is null)
+		{
+			Content.CDiagnostics.Problem($"interface: no file declares a window named '{CUnitHeaderEntry.WindowName}'");
+			return;
+		}
 		CGameState state = _simulation.State;
 		foreach (CUnit unit in _units)
 		{
-			if (state.Country(unit.Owner) is not { } owner
-				|| CUnitHeaderEntry.Create(_context, state, owner, unit, _player?.Tag, row: true) is not { } row)
+			if (state.Country(unit.Owner) is not null)
 			{
-				continue;
+				_rowUnits.Add(unit);
 			}
-			row.Deselected += () => _pending.Add(selection => selection.Remove(unit));
-			row.OnlyPressed += () => OnlyPressed(unit, row);
-			row.LeaderPressed += () => LeaderWanted?.Invoke(unit);
-			row.Window.Visible = false;
-			AddChild(row.Window);
-			_rows.Add(row);
-			_rowUnits.Add(unit);
 		}
+	}
+
+	/// <summary>A unit's row, made as it comes into view, under the upgrades window where that is up among the rows.</summary>
+	private static readonly int RowsMadeSection = Debug.CFrameSections.Register("unit rows made");
+
+	private CUnitHeaderEntry? MakeRow(CUnit unit)
+	{
+		var started = Debug.CFrameSections.Start();
+		CUnitHeaderEntry? row = MakeRowCore(unit);
+		Debug.CFrameSections.Stop(RowsMadeSection, started);
+		return row;
+	}
+
+	private CUnitHeaderEntry? MakeRowCore(CUnit unit)
+	{
+		CGameState state = _simulation.State;
+		if (state.Country(unit.Owner) is not { } owner
+			|| CUnitHeaderEntry.Create(_context, state, owner, unit, _player?.Tag, row: true) is not { } row)
+		{
+			return null;
+		}
+		row.Deselected += () => _pending.Add(selection => selection.Remove(unit));
+		row.OnlyPressed += () => OnlyPressed(unit, row);
+		row.LeaderPressed += () => LeaderWanted?.Invoke(unit);
+		AddChild(row.Window);
+		if (_upgradesWindow is { } upgrades && upgrades.GetParent() == this)
+		{
+			MoveChild(row.Window, upgrades.GetIndex());
+		}
+		_rows[unit] = row;
+		return row;
 	}
 
 	/// <summary>
