@@ -503,3 +503,50 @@ past 2,147,483,647 draws held a negative count, and its load moved the generator
 then rolled otherwise than one played on. That BlackICE game passes it during 1943 (1.87 billion on 1 January, 0.79
 billion more in 1942). Since 2026-12-04 `count` is written whole, on the user's word: the original throws it away, so
 a save with a larger figure loads there as any other (`compatibility.md`, entry 15).
+
+## 10. The save's text read as it streams
+
+Measured 2026-12-10 on BlackICE's 1960 save, 331 MB, headless, Release, .NET 8's workstation GC. A load read the save's
+bytes whole, made them a string of twice their size, cut that into a list of tokens and built the tree from it: the
+tree alone 1,649 MB, 8.7 million nodes, each with a list of entries whether it had any or not, every key and value a
+string of its own - 382 MB of them the record's base64, two bytes a letter. The parse peaked at 3.8 GB of RSS and
+allocated 4.6 GB.
+
+Since then the reader takes the text a token at a time (`ClausewitzTokenizer`; `mechanics/clausewitz.md`, section 1):
+from the file, or from a compressed save's zip entry, through a buffer of 65,536 characters, with one token of
+look-ahead. Nothing holds the whole text. A block's entries are listed once it closes, in a list of their number. A
+scalar has no list. A word of up to 32 characters is one string for all its repeats. A bare word over 1,024
+characters is kept as its bytes, and the statistics', the combat reports' and the record's years are decoded from
+them with no string made (`CSaveStatistics.Bytes(ClausewitzNode)`). The same reader serves every file of the install.
+
+The loader also lets go of each of the save's top-level entries once it has read it (`CSaveLoader.Load`). The tree
+then shrinks as the state grows, and what is read after the loop is kept by its own reference.
+
+| the 1960 save | before | the reader streams | and lets go |
+| --- | --- | --- | --- |
+| the parse alone: time | 2.79 s | 1.62 s | |
+| its peak RSS | 3,815 MB | 1,117 MB | |
+| its peak managed | 3,089 MB | 860 MB | |
+| allocated | 4,606 MB | 1,190 MB | |
+| the tree, live | 1,649 MB | 866 MB | |
+| the whole load (`CSaveLoader.Load`): time | 24.3 s | 23.6 s | 23.0 s |
+| its peak RSS | 8,590 MB | 7,262 MB | 6,658 MB |
+| its peak managed | 7,199 MB | 7,031 MB | 6,186 MB |
+| allocated | 25.3 GB | 20.0 GB | 20.0 GB |
+| live after it | 3,373 MB | 3,283 MB | 3,283 MB |
+
+The live state after a load is 90 MB smaller because the strings it keeps from the tree are now shared. The base
+game's 1942 save, 21 MB: the parse 356 ms to 285, its peak RSS 453 MB to 169, the tree 165 MB to 85; the load's peak
+RSS 868 MB to 515. Every text file of the install parsed one after another - 60,540 files, 252 MB, mods included - 2.3 s
+to 1.25 s, allocating 5.1 GB to 1.46 GB. A new game's start - inputs, world and two days, the median of five - the
+base game's 3.74 s to 3.64 s, BlackICE's (of three) 8.2 s to 7.9 s, with the same hash and the same reports.
+
+**Nothing read changes**: on the 1960 save and on the base game's, the state's hash after the load is the same and its
+reports are the same, line for line - 350,394 of them for the 1960 save. The base game's 1942 save and BlackICE's 1952
+save are written back byte for byte as before (`savecheck.md`, `write`). Their records come back the same as before
+(`playthrough`), the `decision` table's known difference included. A compressed save loads to the same hash as its
+plain text. `ClausewitzStreamTests` reads its texts both ways, buffers from one character up.
+
+**What is left of the peak**: the tree is still a node of 48 bytes for each entry, about 400 MB of the 866. Struct
+nodes in arrays would take that down, but every reader of the format (156 files) asks the node for its key, value and
+list. The record is written near the top of a save, so it is unpacked with nearly all of the tree alive beside it.

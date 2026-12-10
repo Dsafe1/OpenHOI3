@@ -273,6 +273,10 @@ beside the start save, its history counter the save's 5,608 and its pacts the sa
 `Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave`, the three `*_yesterday` keys held since; main's
 build beside it listed those three as in the save and not written. Run it after
 touching `CSaveWriter`, `CSaveUnitWriter`, a reader's `Write`, how a pact is numbered or anything they write.
+On 2026-12-10, after the text format's reader came to stream (`performance.md`, section 10), the build before and the
+build after wrote the base game's 1942 save and BlackICE's 1952 save back byte for byte the same - 244,561,323 bytes
+for 1952 - and printed the same comparison. `playthrough` gave the same on both builds: the record's rows, and its
+known `decision` difference.
 
 **Every command that reads a save takes a compressed one** since 2026-12-09 - a zip archive of one entry, the save's
 text (`mechanics/savegame.md`, section 30) - and reads it as the plain one; what a command writes stays text.

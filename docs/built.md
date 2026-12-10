@@ -792,6 +792,14 @@ history: `git show 257ed568:CLAUDE.md`.
   through its entry and any other as text; the Game tab's box where a mod declares it, with its tooltip. BlackICE's
   1960 save 344 MB of text to 168, for 3 seconds more on the client's .NET 9 - `savegame.md`, section 30; `gameoptions.md`, sections 3 and 5;
   `docs/compatibility.md`, entry 49; `savecheck.md`, `compress`
+- The text format read as it streams, 2026-12-10 (`ClausewitzTokenizer`, `ClausewitzParser`, `CSaveArchive.Parse`):
+  a token at a time from a file or a compressed save's entry, through a buffer, with no whole text and no list of
+  tokens. A block's entries are listed when it closes. A scalar has no list. Short words are shared, and long bare
+  words - the base64 - are kept as bytes and decoded from them (`CSaveStatistics.Bytes(ClausewitzNode)`). BlackICE's
+  1960 save: the tree 1,649 MB to 866, the parse's peak RSS 3.8 GB to 1.1 and its allocation 4.6 GB to 1.2; the
+  install's files parsed in half the time. The loader lets go of each top-level entry once read, and the whole load's
+  peak RSS is 8.6 GB to 6.7. Every tree and report the same as the reader before it, which the tests
+  keep as their reference - `clausewitz.md`, section 1; `performance.md`, section 10
 
 ## The diary
 

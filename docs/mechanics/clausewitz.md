@@ -10,6 +10,25 @@ Words, quoted strings, `=`, `{` and `}`; `#` to the end of the line is a comment
 `key = { ... }` a block, a block of bare words a list (`color = { 1 2 3 }`), and a block with no key holds its own
 entries. A stray `}` at the top of a file is passed over.
 
+White space is what .NET's `char.IsWhiteSpace` says, so in Windows-1252 also the bytes 0x85 and 0xA0. A word ends at
+white space, `=`, a brace or `#`; a quote inside a word is part of it. In a quoted string a backslash escapes only a
+second backslash or a quote - `"gfx\mapitems\\x.tga"` names the file with both its separators - and a string with no
+closing quote runs to the file's end. `key = }` takes the brace as the value, and `key =` at the end of a file is no
+pair. A token's line is the line it starts on.
+
+**Read as it streams** since 2026-12-10 (`ClausewitzTokenizer`; `docs/performance.md`, section 10): a file, a save or
+a save's zip entry is read through a buffer of 65,536 characters and one token of look-ahead, and never held whole as
+bytes, text or a list of tokens. A block's entries go into a list of their own number once it closes; a scalar has no
+list until one is asked for. A word of up to 32 characters is one string for its repeats in the file, through a table
+of a slot for every 64 bytes of the file, from 256 to 262,144, that forgets a word when another falls in its slot. A
+bare word over 1,024 characters - a save's base64 - is kept as its Latin-1 bytes, half a string's room: its `Value`
+is made from them each time it is asked for, and `TryGetValueBytes` hands them over without a string, which is how
+`CSaveStatistics.Bytes(ClausewitzNode)` decodes the statistics', the combat reports' and the playthrough record's years.
+None of it changes what is read: every tree and every report the same as the reader before it, which read the whole
+text into a string and a list of tokens - `ClausewitzStreamTests` reads hand-written texts and 400 random ones with both,
+from a string and from bytes, with buffers from one character up so every token falls across a buffer's end. *Ours*:
+a save past a thousand million characters, which the string could not hold, now loads.
+
 ## 2. A key with no `=`
 
 The original reads an object's pairs through one routine, `ParseReadKeyValue`, which every object's loader calls before
