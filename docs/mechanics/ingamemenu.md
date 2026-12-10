@@ -171,6 +171,29 @@ not to the map - and Enter does not save: `save` has no shortcut.
 - **`cancel`** (`ESCAPE`) goes back to the six buttons, not to the map.
 - No tooltips, and nothing greys `save` or `cancel`.
 
+## 7. Quitting otherwise: the window's close and the termination signal
+
+The program ends three ways, and all three end it as Quit does: **the menu's Quit**, **the window's close button** - and
+whatever asks a window to close, a window manager's shortcut - and **the termination signal** on Linux and macOS,
+SIGTERM: `kill`'s, `timeout`'s, a logout's, a service manager's stop. Each ends Godot's scene tree, so every node leaves
+it, and the session's leaving (`CSession._ExitTree`) **waits for what runs beside the frame** - the hours, or in their
+place the queue's orders drained or the Wiki making a page, and the map's counters read after them, all one task
+(`CSimulation.Finish`; `tick.md`, section 2) -
+writes the player's settings, closes the AI's Lua and the replay's
+file and lets go of the playthrough record, its file with it (`playthrough.md`, section 4.3). **Nothing is saved**, as
+Quit saves nothing (section 3).
+
+**The termination signal is answered by the client** (`Main.AnswerTermination`, since 2026-12-10): it asks the main
+thread to quit, and the program goes on to the end above. **A second signal**, should the first's quitting not end,
+**ends the program at once**. Unanswered, the .NET runtime answered it, and froze the program for good: the runtime shut
+itself down and called `exit` from a thread of its own while the engine's main thread ran on, so the engine's static
+names were destroyed under the frame being drawn - `ERROR: BUG: Unreferenced static string to 0: luminance_buffers` in
+the log - and the main thread's next call into the runtime waited for ever. The window stayed, drawing nothing, its close
+button doing nothing more, and the runtime's diagnostics port was gone. Nothing had ever answered the signal; closing the
+window and the menu's Quit were never touched by it.
+
+On Windows a window's program is sent no such signal, and nothing is answered.
+
 ## What looks wrong and is built so
 
 1. Having opened any of the menu's windows, closing the menu leaves the game paused (section 2).
@@ -186,6 +209,8 @@ not to the map - and Enter does not save: `save` has no shortcut.
 - Saves of one second are listed by name, where the original's sort leaves them in no fixed order; and the `save
   games` folder is made where it is missing (`savegame.md`, *Ours*).
 - The keys that are not a button's - the clock's and the map's - are held while the menu is up (section 1).
+- The termination signal quits as the menu's Quit does, and a second ends the program at once (section 7): the
+  original, a Windows program, is sent none.
 
 ## Not established
 

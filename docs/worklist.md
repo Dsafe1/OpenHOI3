@@ -2348,6 +2348,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Quitting** (2026-12-10; `ingamemenu.md`, section 7): the termination signal now quits as the window's close does;
+  it froze the client before. A tool or an agent that stops a game should still prefer closing its window. Windows'
+  own ways of ending a program - a logout, the task manager's End task - were not tried.
 - **The hour on a great war's save** (2026-12-10; `performance.md`, section 16): with the unit AI's and the fleets'
   repeated work kept, BlackICE's 1960 save plays 8.6 s a game day headless, 7.0 s with section 18's (the officers'
   count once a pass, a province made alone keeping its making, a cheaper supply network). What is left by the trace:
