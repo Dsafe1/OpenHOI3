@@ -192,6 +192,18 @@ public partial class CGuiTextBox : CGuiObject
 		CGuiFont font = _font;
 		Editor = new CEditText(font.Width, type.MaxWidth - 2f * type.BorderSize.X, font.Effect) { Text = _text };
 		MouseFilter = MouseFilterEnum.Stop;
+		SetProcess(true);
+	}
+
+	/// <summary>
+	/// Only an edit box is called each frame - its caret is the frame's: a box with no editor never has the keyboard, and
+	/// the engine's call each frame of every box of every window, shut or not, was the most of a paused frame on a long
+	/// game's screens (docs/performance.md, section 15). The engine turns processing on as the box is ready, for the
+	/// <c>_Process</c> it has.
+	/// </summary>
+	public override void _Ready()
+	{
+		SetProcess(Editor is not null);
 	}
 
 	/// <summary>The keyboard given to the box by code, as the original's request is granted at the end of its frame.</summary>
@@ -321,6 +333,13 @@ public partial class CGuiTextBox : CGuiObject
 	private bool _hadKeyboard;
 
 	public override void _Process(double delta)
+	{
+		var started = Debug.CFrameSections.Start();
+		ProcessBox(delta);
+		Debug.CFrameSections.Stop(ProcessSection, started);
+	}
+
+	private void ProcessBox(double delta)
 	{
 		// The keyboard come or gone - another box took it - the caret is drawn or taken away.
 		if (HasKeyboard != _hadKeyboard)
@@ -566,7 +585,17 @@ public partial class CGuiTextBox : CGuiObject
 		return CTextLayoutLineBreak.Break(font.Shown(paragraph), type.MaxWidth, text => CTextIcons.Measure(text, font.Width));
 	}
 
+	private static readonly int DrawSection = Debug.CFrameSections.Register("text boxes drawn");
+	private static readonly int ProcessSection = Debug.CFrameSections.Register("text boxes processed");
+
 	public override void _Draw()
+	{
+		var started = Debug.CFrameSections.Start();
+		DrawBox();
+		Debug.CFrameSections.Stop(DrawSection, started);
+	}
+
+	private void DrawBox()
 	{
 		if (_font is null)
 		{

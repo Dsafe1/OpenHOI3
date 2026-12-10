@@ -344,6 +344,7 @@ public partial class CGuiScrollbar : CGuiObject
 				_dragging = false;
 				_heldEnd = 0;
 				_heldFor.Reset();
+				SetProcess(false);
 				ShowLook();
 				if (had)
 				{
@@ -394,7 +395,17 @@ public partial class CGuiScrollbar : CGuiObject
 	{
 		_heldEnd = direction;
 		_heldFor.Reset();
+		SetProcess(true);
 		Step(direction);
+	}
+
+	/// <summary>
+	/// Called each frame only while an end button is held, which is all a frame does here (docs/performance.md, section 15):
+	/// the engine turns processing on as the bar is ready, for the <c>_Process</c> it has.
+	/// </summary>
+	public override void _Ready()
+	{
+		SetProcess(_heldEnd != 0);
 	}
 
 	private void Step(int direction)
