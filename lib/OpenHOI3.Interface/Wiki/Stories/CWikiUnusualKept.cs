@@ -4,7 +4,7 @@ namespace OpenHOI3.Interface.Wiki.Stories;
 
 /// <summary>
 /// What <see cref="CWikiUnusual"/> keeps of a sifting for a record read later: each battle over told with its facts, how
-/// many battles hold each fact and each set of facts, the one or two battles holding a set held by two or fewer, and the
+/// many battles hold each fact and each set of facts, the battles holding a set held by few, and the
 /// grounds numbered as they were met.
 /// </summary>
 internal sealed class CWikiUnusualKept
@@ -15,7 +15,11 @@ internal sealed class CWikiUnusualKept
 
 	public Dictionary<string, int> Sets { get; } = new();
 
-	public Dictionary<string, (int A, int B)> Holders { get; } = new();
+	/// <summary>The battles holding each set held by <see cref="HoldersKept"/> or fewer, in the order they were counted.</summary>
+	public Dictionary<string, List<int>> Holders { get; } = new();
+
+	/// <summary>How many battles holding a set are kept: a set held by more is no rarity, and falls back to as many only rarely.</summary>
+	public const int HoldersKept = 64;
 
 	public Dictionary<string, int> Terrains { get; } = new();
 }

@@ -36,14 +36,18 @@ public sealed class CWikiStories
 	/// The stories of a record read later: the facts the patterns share grown (<see cref="CWikiStoryFacts.Grown"/>), every
 	/// pattern sifted again from them as it is asked for - and the mods' stories gathered again.
 	/// </summary>
-	internal CWikiStories Grown(CWikiRecord r, IReadOnlySet<int> touched, IReadOnlySet<int> placedAgain, System.Func<int, bool>? kept)
+	/// <param name="again">The battles the record book made again, those touched and those not settled before; null where it was not grown.</param>
+	/// <param name="taken">The units whose provinces taken may have changed; null for every unit.</param>
+	/// <param name="renamed">The battles whose titles changed; null where the titles were named whole.</param>
+	internal CWikiStories Grown(CWikiRecord r, IReadOnlySet<int> touched, IReadOnlySet<int> placedAgain, System.Func<int, bool>? kept,
+		IReadOnlySet<int>? again, IReadOnlySet<int>? taken, IReadOnlySet<int>? renamed)
 	{
 		CWikiStoryFacts? facts = _facts?.Grown(r, touched, placedAgain, kept);
 		bool grown = facts?.Redone is not null;
 		return new CWikiStories(r)
 		{
 			_facts = facts, _was = grown ? _kept : null, _touched = touched, _redone = facts?.Redone,
-			_wasUnusual = grown && kept is not null ? _unusualKept : null, _keptBattle = kept,
+			_wasUnusual = grown && kept is not null ? _unusualKept : null, _keptBattle = kept, _again = again, _takenChanged = taken, _renamed = renamed,
 		};
 	}
 
@@ -53,6 +57,9 @@ public sealed class CWikiStories
 
 	/// <summary>The battles touched and the units whose land battles were read again since the sifting before (<see cref="CWikiStoryGrowth"/>).</summary>
 	private IReadOnlySet<int>? _touched, _redone;
+
+	/// <summary>The battles the book made again, and the units whose provinces taken may have changed (<see cref="CWikiStoryGrowth"/>).</summary>
+	private IReadOnlySet<int>? _again, _takenChanged, _renamed;
 
 	/// <summary>Each of the engine's patterns with its stories, sifted on first asking.</summary>
 	public IReadOnlyDictionary<CWikiStoryPattern, List<CWikiStory>> Found
@@ -147,7 +154,7 @@ public sealed class CWikiStories
 	{
 		if (!_sifted.TryGetValue(pattern, out var stories))
 		{
-			var growth = new CWikiStoryGrowth { Was = _was?.GetValueOrDefault(pattern), Touched = _touched, Redone = _redone };
+			var growth = new CWikiStoryGrowth { Was = _was?.GetValueOrDefault(pattern), Touched = _touched, Redone = _redone, Again = _again, Taken = _takenChanged, Renamed = _renamed };
 			_sifted[pattern] = stories = pattern.Find(_r, Facts, growth);
 			if (!_r.Past)
 			{

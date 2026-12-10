@@ -33,6 +33,7 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		CWikiRecordBook book = r.Book;
 		// Each winner's sweeps: those of the commanders whose bouts the book made again found again, the rest as they were.
 		var kept = new CWikiSweepKept { Book = book.Token };
+		Dictionary<(int, string), (CWikiStory Story, int First, int Last)>? told = null;
 		if (growth.Was is CWikiSweepKept was && ReferenceEquals(was.Book, book.GrownFrom) && book.ChangedLeaders is { } changed)
 		{
 			growth.Grew = true;
@@ -41,6 +42,15 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 				if (!changed.Contains(winner))
 				{
 					kept.Found[winner] = sweeps;
+				}
+			}
+			// A story of a commander whose bouts stand as they were, naming battles whose titles stand, is told as it was.
+			if (growth.Renamed is { } renamed)
+			{
+				told = was.Told;
+				foreach (var key in told.Keys.Where(k => changed.Contains(k.Item1) || renamed.Contains(told[k].First) || renamed.Contains(told[k].Last)).ToList())
+				{
+					told.Remove(key);
 				}
 			}
 			foreach (int winner in changed)
@@ -67,9 +77,15 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		{
 			foreach ((string loser, int met) in sweeps)
 			{
-				if (Tell(r, book, winner, loser, met) is { } story)
+				if (told?.GetValueOrDefault((winner, loser)) is { Story: not null } known)
+				{
+					found.Add(known.Story);
+					kept.Told[(winner, loser)] = known;
+				}
+				else if (Tell(r, book, winner, loser, met, out int first, out int last) is { } story)
 				{
 					found.Add(story);
+					kept.Told[(winner, loser)] = (story, first, last);
 				}
 			}
 		}
@@ -93,8 +109,10 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		return sweeps;
 	}
 
-	private CWikiStory? Tell(CWikiRecord r, CWikiRecordBook book, int winner, string lost, int met)
+	/// <summary>A sweep's story, and the first and last battles it names; null where the two met in none.</summary>
+	private CWikiStory? Tell(CWikiRecord r, CWikiRecordBook book, int winner, string lost, int met, out int first, out int last)
 	{
+		(first, last) = (0, 0);
 		CWikiWords w = r.Words;
 		string id = winner.ToString(CultureInfo.InvariantCulture);
 		int loser = int.Parse(lost, CultureInfo.InvariantCulture);
@@ -104,6 +122,7 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		{
 			return null;
 		}
+		(first, last) = (battles[0].Battle, battles[^1].Battle);
 		var story = new CWikiStory(this, $"{winner}-{loser}", w.Text("WIKI_STORY_SWEEP_TITLE", "$A$ against $B$", ("A", r.Leader(winner)), ("B", r.Leader(loser))))
 		{
 			Hour = battles[^1].End,

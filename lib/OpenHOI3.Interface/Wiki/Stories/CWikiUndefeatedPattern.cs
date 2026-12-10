@@ -27,28 +27,75 @@ public sealed class CWikiUndefeatedPattern : CWikiStoryPattern
 
 	private static bool Destroyed(EUnitRemoval reason) => reason is EUnitRemoval.NoRetreat or EUnitRemoval.Shattered or EUnitRemoval.CutOff;
 
-	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts) => Find(r, facts, new CWikiStoryGrowth());
+
+	/// <summary>What a division is, as this pattern tells it: none, its last battle after an unbeaten run, or a run still going.</summary>
+	private const byte None = 0, LastBattle = 1, Running = 2;
+
+	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiStoryGrowth growth)
 	{
-		var found = new List<CWikiStory>();
-		foreach (int unit in facts.LandUnits().Where(r.IsDivision))
+		var kept = growth.Was as CWikiUnitsKept;
+		HashSet<int>? again = kept is null ? null : facts.Again(growth, kept.Created, kept.Removed);
+		if (kept is null || again is null)
 		{
-			var battles = facts.LandBattles(unit).Where(b => r.BattleOver(b.Battle)).ToList();
-			var gone = facts.Removed(unit);
-			if (gone is { } g && Destroyed(g.Reason) && battles.Count >= LeastBattles)
+			kept = new CWikiUnitsKept();
+			foreach (int unit in facts.LandUnits().Where(r.IsDivision))
 			{
-				var last = battles[^1];
-				if (facts.Lost(last.Battle, last.Camp) && g.Hour >= r.Eng(last.Battle).Start
-					&& battles.Take(battles.Count - 1).All(b => !facts.Lost(b.Battle, b.Camp)))
+				if (Detect(r, facts, unit) is var found and not None)
 				{
-					found.Add(Last(r, facts, unit, battles, g.Hour, g.Reason));
+					kept.Found[unit] = found;
 				}
 			}
-			else if (gone is null && battles.Count >= LeastRun && battles.All(b => !facts.Lost(b.Battle, b.Camp)))
+		}
+		else
+		{
+			growth.Grew = true;
+			foreach (int unit in again)
 			{
-				found.Add(Run(r, facts, unit, battles));
+				if (r.IsDivision(unit) && Detect(r, facts, unit) is var found and not None)
+				{
+					kept.Found[unit] = found;
+				}
+				else
+				{
+					kept.Found.Remove(unit);
+				}
 			}
 		}
-		return found.OrderBy(s => s.Hour).ToList();
+		(kept.Created, kept.Removed) = (r.T("unit_created").Count, r.T("unit_removed").Count);
+		growth.Now = r.Past ? null : kept;
+		var stories = new List<CWikiStory>();
+		foreach (int unit in facts.LandUnits())
+		{
+			if (kept.Found.TryGetValue(unit, out byte found))
+			{
+				var battles = facts.LandBattles(unit).Where(b => r.BattleOver(b.Battle)).ToList();
+				stories.Add(found == LastBattle ? Last(r, facts, unit, battles, facts.Removed(unit)!.Value.Hour, facts.Removed(unit)!.Value.Reason)
+					: Run(r, facts, unit, battles));
+			}
+		}
+		return stories.OrderBy(s => s.Hour).ToList();
+	}
+
+	/// <summary>A division's story, if it has one: its last battle lost after five or more unbeaten and then destroyed, or a run still going.</summary>
+	private static byte Detect(CWikiRecord r, CWikiStoryFacts facts, int unit)
+	{
+		var battles = facts.LandBattles(unit).Where(b => r.BattleOver(b.Battle)).ToList();
+		var gone = facts.Removed(unit);
+		if (gone is { } g && Destroyed(g.Reason) && battles.Count >= LeastBattles)
+		{
+			var last = battles[^1];
+			if (facts.Lost(last.Battle, last.Camp) && g.Hour >= r.Eng(last.Battle).Start
+				&& battles.Take(battles.Count - 1).All(b => !facts.Lost(b.Battle, b.Camp)))
+			{
+				return LastBattle;
+			}
+		}
+		else if (gone is null && battles.Count >= LeastRun && battles.All(b => !facts.Lost(b.Battle, b.Camp)))
+		{
+			return Running;
+		}
+		return None;
 	}
 
 	private CWikiStory Last(CWikiRecord r, CWikiStoryFacts facts, int unit, List<(int Battle, int Camp)> battles, long goneAt, EUnitRemoval reason)
