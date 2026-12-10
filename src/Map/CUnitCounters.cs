@@ -55,6 +55,47 @@ public partial class CUnitCounters : Node2D
 	private CPathArrows _arrows = null!;
 
 	/// <summary>
+	/// The selected units' ways, a drawer of their own over the plans' arrows (<see cref="_arrows"/>) and under the
+	/// counters, as they were drawn after them in one. Laid again only where they may have changed
+	/// (<see cref="PathsStale"/>), not at each redraw: a box over a front selects hundreds of units on the move, and
+	/// laying their arrows was most of every frame that panned (docs/performance.md, section 21).
+	/// </summary>
+	private CPathArrows _paths = null!;
+
+	/// <summary>The node <see cref="_paths"/> hang under: hidden where no counter is drawn, as no way is then.</summary>
+	private Node2D _pathLayer = null!;
+
+	/// <summary>Whether the ways are to be laid again at the next drawing: the selection or the game changed.</summary>
+	private bool _pathsStale = true;
+
+	/// <summary>The commands the game had run when the ways were last laid (<see cref="Executed"/>).</summary>
+	private long _pathsExecuted = long.MinValue;
+
+	/// <summary>
+	/// The commands the game has run, <c>CSimulation.Executed</c>: every change to the game is one, an hour among them, so
+	/// that a unit's way, where it stands and how much of the way it has walked are as they were while it has not moved.
+	/// Null in a tool, where the ways are laid at every drawing. The hierarchy's lines are given it too.
+	/// </summary>
+	public Func<long>? Executed
+	{
+		get => _executed;
+		set
+		{
+			_executed = value;
+			_hierarchy.Executed = value;
+		}
+	}
+
+	private Func<long>? _executed;
+
+	/// <summary>
+	/// Each province's cursor - the place in its list of the unit selected last in it (<see cref="Drawn"/>) - worked out
+	/// once from the selection and the provinces' lists, where each stack drawn walked the whole selection; null when
+	/// either has changed.
+	/// </summary>
+	private Dictionary<int, int>? _cursors;
+
+	/// <summary>
 	/// The convoy arrows' own drawer, hung under the buildings: in the original a convoy arrow lies half a unit over the
 	/// surface and a naval base's picture stands over it (<c>docs/mechanics/convoyarrows.md</c>, section 2).
 	/// </summary>
@@ -96,6 +137,7 @@ public partial class CUnitCounters : Node2D
 		CArrowTypes arrows)
 	{
 		_arrows = new CPathArrows(gui, arrows);
+		_paths = new CPathArrows(gui, arrows);
 		_convoyDrawer = new CPathArrows(gui, arrows);
 		_pointerMaterial = CBillboardMaterial.Make(gui, billboards);
 		_pointer = billboards.Find(CBillboardTypes.CounterArrow);
@@ -147,6 +189,9 @@ public partial class CUnitCounters : Node2D
 		var arrowLayer = new Node2D { Name = "Arrows" };
 		AddChild(arrowLayer);
 		_arrows.SetParent(arrowLayer);
+		_pathLayer = new Node2D { Name = "Paths" };
+		AddChild(_pathLayer);
+		_paths.SetParent(_pathLayer);
 
 		// The counters themselves, over the lines.
 		_plates = new Node2D { Name = "Plates" };
@@ -362,6 +407,8 @@ public partial class CUnitCounters : Node2D
 	{
 		_selectedSet.Clear();
 		_selectedSet.UnionWith(_selection.Units);
+		_cursors = null;
+		_pathsStale = true;
 		// The lines of the hierarchy are the first selected land unit's alone (selection.md, section 4).
 		_hierarchy.Unit = _selection.Units.FirstOrDefault(unit => CSelection.KindOf(unit) == ESelectionKind.Land);
 		// The air map mode's rings are dimmed by what is selected.
@@ -458,6 +505,8 @@ public partial class CUnitCounters : Node2D
 				_listPlaces[counter.Unit] = (stack.Province, counter.ListIndex);
 			}
 		}
+		_cursors = null;
+		_pathsStale = true;
 		// A fleet in port and an air unit at its base have no counter and stay selected
 		// all the same, and so does a land unit gone aboard; a unit that is no longer anywhere does not.
 		if (_selection.Count > 0 && _selection.RemoveWhere(unit => unit.IsRemoved || !CMapCounters.IsSomewhere(_state, unit)))
@@ -512,6 +561,8 @@ public partial class CUnitCounters : Node2D
 		_items.Clear();
 		_itemsUsed = 0;
 		_arrows.Free();
+		_paths.Free();
+		_pathsStale = true;
 		_convoyDrawer.Free();
 	}
 
@@ -621,6 +672,15 @@ public partial class CUnitCounters : Node2D
 	/// </summary>
 	private void DrawPath(CCounterKind kind)
 	{
+		_pathLayer.Visible = true;
+		long executed = Executed?.Invoke() ?? long.MinValue;
+		if (!_pathsStale && Executed is not null && executed == _pathsExecuted)
+		{
+			return;
+		}
+		_pathsStale = false;
+		_pathsExecuted = executed;
+		_paths.Clear();
 		// Every selected unit on the move shows its way (selection.md, section 4).
 		foreach (CUnit unit in _selection.Units)
 		{
@@ -723,7 +783,7 @@ public partial class CUnitCounters : Node2D
 
 	private void DrawPath(CCounterKind kind, CUnit unit)
 	{
-		Texture2D? arrowTexture = _arrows.Texture(CMapArrows.TypeOf(_state, unit));
+		Texture2D? arrowTexture = _paths.Texture(CMapArrows.TypeOf(_state, unit));
 		if (arrowTexture is null)
 		{
 			return;
@@ -744,7 +804,7 @@ public partial class CUnitCounters : Node2D
 
 		// The share of the whole way walked: the effect fills every cut up to the first not yet reached.
 		float walked = CMovement.WalkedShare(_state, unit) / (float)CFixedPoint.Scale;
-		_arrows.Draw(CArrowBand.Build(points), arrowTexture, walked, _map.Width);
+		_paths.Draw(CArrowBand.Build(points), arrowTexture, walked, _map.Width);
 	}
 
 	private Vector2 PointOf(int province)
@@ -776,14 +836,7 @@ public partial class CUnitCounters : Node2D
 	{
 		_drawn.Clear();
 		// The original's cursor is the place of the unit selected last in the province; the selection's order stands for it.
-		int cursor = 0;
-		foreach (CUnit selected in _selection.Units)
-		{
-			if (_listPlaces.TryGetValue(selected, out (int Province, int Index) place) && place.Province == stack.Province)
-			{
-				cursor = place.Index;
-			}
-		}
+		int cursor = Cursors().GetValueOrDefault(stack.Province);
 		// A stack the player knows too little of shows one counter, not fanned (mapunits.md, section 3).
 		int room = stack.Fanned ? CCounterLayout.Drawn(stack.Counters.Count) : 1;
 		foreach (CMapCounter counter in CMapCounters.TopDown(stack, cursor))
@@ -795,6 +848,27 @@ public partial class CUnitCounters : Node2D
 			_drawn.Insert(0, counter);
 		}
 		return _drawn;
+	}
+
+	/// <summary>
+	/// Each province's cursor, by the selection in its order - the last selected unit in a province giving its place in
+	/// the province's list - made again after the selection or the counters change (<see cref="_cursors"/>).
+	/// </summary>
+	private Dictionary<int, int> Cursors()
+	{
+		if (_cursors is not null)
+		{
+			return _cursors;
+		}
+		_cursors = new Dictionary<int, int>();
+		foreach (CUnit selected in _selection.Units)
+		{
+			if (_listPlaces.TryGetValue(selected, out (int Province, int Index) place))
+			{
+				_cursors[place.Province] = place.Index;
+			}
+		}
+		return _cursors;
 	}
 
 	private Rect2 RectOf(CCounterKind kind, CMapCounter counter, Vector2 place, int drawn)
@@ -822,6 +896,7 @@ public partial class CUnitCounters : Node2D
 		DrawPlanArrows();
 		if (Kind() is not { } kind)
 		{
+			_pathLayer.Visible = false;
 			return;
 		}
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale); // further than any counter of a stack is from its place

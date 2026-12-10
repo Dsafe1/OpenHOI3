@@ -38,6 +38,17 @@ public partial class CHierarchyLayer : Node2D
 	private readonly Vector2[] _picture = new Vector2[4];
 	private readonly Color[] _colours = new Color[4];
 
+	/// <summary>
+	/// The commands the game has run, <c>CSimulation.Executed</c>, which every change to a unit's tree, its place and its
+	/// leader's reach is: the surface's lines are worked out again only where it moved, or the unit, the setting, whether
+	/// the layer is seen or the surface changed - where they were worked out every frame, a walk of the whole tree of a
+	/// theatre's headquarters (docs/performance.md, section 21). Null in a tool: every frame.
+	/// </summary>
+	public Func<long>? Executed { get; set; }
+
+	/// <summary>What the surface's lines were last worked out for (<see cref="Executed"/>).</summary>
+	private (CUnit? Unit, bool Drawn, long Executed, CMapSurface? Surface)? _linesFor;
+
 	public void Setup(CMap map, CGameState state, CGuiContext gui)
 	{
 		_map = map;
@@ -80,6 +91,8 @@ public partial class CHierarchyLayer : Node2D
 	/// </summary>
 	public CMapSurface? Surface { get; set; }
 
+	private static readonly int LinesSection = Debug.CFrameSections.Register("hierarchy lines");
+
 	public override void _Process(double delta)
 	{
 		// The lines are made from the unit's tree, which is the hours' while they run beside the frame: the last stay.
@@ -88,12 +101,16 @@ public partial class CHierarchyLayer : Node2D
 			return;
 		}
 		bool drawn = _unit is not null && _shown && _texture is not null && IsVisibleInTree();
-		if (Surface is { } surface)
+		if (Surface is { } surface && (Executed is null
+			|| _linesFor != (_unit, drawn, Executed(), surface)))
 		{
+			var started = Debug.CFrameSections.Start();
+			_linesFor = Executed is null ? null : (_unit, drawn, Executed(), surface);
 			// In the map's own coordinates, y north, a unit point as the original takes it.
 			surface.SetHierarchy(drawn
 				? CHierarchyLines.Build(_unit!, MapPointOf, _map.Width, unit => CCommandReach.IsOutOfRange(_state, unit))
 				: new List<CHierarchyLine>());
+			Debug.CFrameSections.Stop(LinesSection, started);
 		}
 		if (!drawn)
 		{
