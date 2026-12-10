@@ -227,6 +227,7 @@ public static class CTheatreProvinces
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		var areas = new HashSet<CSupplyArea>();
 		theatre.Ports.Clear();
+		theatre.Areas.Clear();
 		CBuilding? navalBase = CTheatreFigures.NavalBase(state);
 		foreach (int id in theatre.AllProvinces)
 		{
@@ -234,7 +235,10 @@ public static class CTheatreProvinces
 			{
 				continue;
 			}
-			areas.Add(area);
+			if (areas.Add(area))
+			{
+				theatre.Areas.Add(area);
+			}
 			long level = CTheatreFigures.WholeLevel(state.Province(id), navalBase);
 			if (level <= 0)
 			{
@@ -247,14 +251,9 @@ public static class CTheatreProvinces
 			}
 			theatre.Ports.Insert(at, id);
 		}
-		theatre.Areas.Clear();
-		foreach (CSupplyArea area in network.Areas)
-		{
-			if (areas.Contains(area))
-			{
-				theatre.Areas.Add(area);
-			}
-		}
+		// In the network's order of its areas: sorted by their places in it, where every area of the network was walked
+		// for each theatre of each country at each making of the network.
+		theatre.Areas.Sort(static (a, b) => a.Number.CompareTo(b.Number));
 	}
 
 	/// <summary>Whether the province has an edge, not an impassable one, to one of the theatre's provinces.</summary>

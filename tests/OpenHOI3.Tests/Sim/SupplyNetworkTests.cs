@@ -620,6 +620,131 @@ public class SupplyNetworkTests
 		Assert.NotSame(second, CSupplyNetworks.Refresh(state, force: true));
 	}
 
+	[Fact]
+	public void A_holders_areas_are_found_in_the_order_it_took_its_land_and_not_by_the_provinces_numbers()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int gap = Land(null);
+		int danzig = Land(Ger);
+		Join(berlin, gap, danzig);
+		Country(Ger, berlin);
+		CGameState state = State();
+		state.Province(berlin).ControlOrder = 5;
+		state.Province(danzig).ControlOrder = 2;
+
+		CSupplyNetwork network = CSupplyNetworks.Build(state);
+
+		Assert.Equal(new[] { danzig }, network.Areas[0].Provinces);
+		Assert.Equal(new[] { berlin }, network.Areas[1].Provinces);
+		Assert.Equal(new[] { 0, 1 }, new[] { network.Areas[0].Number, network.Areas[1].Number });
+	}
+
+	/// <summary>
+	/// A world of two sides, puppets, ports and pockets, made in a fresh fixture: what the making with the kept arrays is
+	/// set beside.
+	/// </summary>
+	private static (CGameState State, int Posen, int Kiel) Mixed()
+	{
+		var world = new SupplyNetworkTests();
+		int berlin = world.Land(Ger, industry: 5);
+		int kiel = world.Land(Ger, port: 3);
+		int posen = world.Land(Pol);
+		int warsaw = world.Land(Pol, industry: 5);
+		int gdynia = world.Land(Pol, port: 2);
+		int gap = world.Land(null);
+		int pocket = world.Land(Pol, infra: 4);
+		int hsinking = world.Land(Man, port: 1);
+		int harbin = world.Land(Man);
+		int roma = world.Land(Ita, industry: 2);
+		int napoli = world.Land(Ita, port: 5, span: 70);
+		world.Join(berlin, kiel, posen, warsaw, gdynia, gap, pocket, hsinking);
+		world.Join(hsinking, harbin, roma, napoli);
+		world.Join(berlin, posen);
+		world.Country(Ger, berlin);
+		world.Country(Pol, warsaw);
+		world.Country(Man, hsinking, overlord: Ita);
+		world.Country(Ita, roma, faction: "axis");
+		CGameState state = world.State();
+		state.Province(kiel).ControlOrder = CProvince.InGameControlOrder;
+		return (state, posen, kiel);
+	}
+
+	/// <summary>Everything a making gives, written out: each province's depot and distance, each area and group in order.</summary>
+	private static string Written(CSupplyNetwork network)
+	{
+		var text = new System.Text.StringBuilder();
+		for (int id = 0; id < network.ProvinceCount; id++)
+		{
+			text.Append($"{id}:{network.DepotOf(id)}/{network.DistanceOf(id)}/{network.HopsOf(id)}/{network.AreaOf(id)?.Number} ");
+		}
+		foreach (CSupplyArea area in network.Areas)
+		{
+			text.Append($"| {area.Number} {area.Controller} [{string.Join(",", area.Provinces)}] ports [{string.Join(",", area.Ports)}] ");
+			text.Append($"beside [{string.Join(",", area.Neighbours.ConvertAll(other => other.Number))}] {area.IsLandlocked} {area.MayHoldDepot} ");
+			text.Append($"group {network.Groups.IndexOf(area.Group!)} region {area.RegionGroup?.Order}");
+		}
+		foreach (CSupplyGroup group in network.Groups)
+		{
+			text.Append($"| depot {group.Depot} [{string.Join(",", group.Areas.ConvertAll(area => area.Number))}]");
+		}
+		return text.ToString();
+	}
+
+	[Fact]
+	public void A_theatres_areas_are_in_the_networks_order_whatever_order_its_provinces_are_in()
+	{
+		(CGameState state, int posen, int kiel) = Mixed();
+		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+		var theatre = new OpenHOI3.Sim.Theatres.CTheatre(1, Pol);
+		for (int id = state.Provinces.Count - 1; id > 0; id--)
+		{
+			theatre.AllProvinces.Add(id);
+		}
+
+		OpenHOI3.Sim.Theatres.CTheatreProvinces.RebuildAreas(state, theatre);
+
+		var expected = network.Areas.FindAll(area => area.Provinces.Exists(theatre.AllProvinces.Contains));
+		Assert.Equal(expected, theatre.Areas);
+		Assert.True(theatre.Areas.Count > 3);
+		Assert.Contains(network.AreaOf(posen), theatre.Areas);
+		Assert.Contains(network.AreaOf(kiel), theatre.Areas);
+	}
+
+	[Fact]
+	public void A_making_with_the_arrays_kept_from_the_last_gives_what_a_making_with_new_ones_gives()
+	{
+		// One game makes its network, then a province changes hands and it makes it again in the arrays it kept; another
+		// game, the same with the change already made, makes its first. Each change of the kind a war makes, one after
+		// another.
+		(CGameState kept, int posen, int kiel) = Mixed();
+		CSupplyNetworks.Build(kept);
+		var changes = new System.Action<CGameState>[]
+		{
+			state => state.Province(posen).Controller = Ger,
+			state => state.Province(kiel).Controller = Pol,
+			state => state.Province(posen).Controller = Pol,
+			state => state.Country(Ger)!.ActingCapital = kiel,
+			// Roads worn, with nothing changing hands: a step kept from the last making is worked out again.
+			state => state.Province(posen).Modifier.Set(CSupplyFigures.Infrastructure, new CFixedPoint(250)),
+			state => state.Province(kiel).Modifier.Set(CSupplyFigures.Infrastructure, new CFixedPoint(400)),
+		};
+		var distances = new List<string>();
+		for (int made = 0; made < changes.Length; made++)
+		{
+			changes[made](kept);
+			(CGameState fresh, _, _) = Mixed();
+			for (int at = 0; at <= made; at++)
+			{
+				changes[at](fresh);
+			}
+			string written = Written(CSupplyNetworks.Build(kept));
+			Assert.Equal(Written(CSupplyNetworks.Build(fresh)), written);
+			distances.Add(written);
+		}
+		Assert.NotEqual(distances[^2], distances[^1]);           // the roads moved the distances
+		Assert.NotEqual(distances[^3], distances[^2]);
+	}
+
 	// --- days out of supply (supply.md, section 18) ---
 
 	[Fact]

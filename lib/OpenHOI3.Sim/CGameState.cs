@@ -1104,6 +1104,14 @@ public sealed class CGameState
 	/// </summary>
 	public int BuiltChanges => _handChanges.BuiltCount;
 
+	private Supply.CSupplyScratch? _supplyScratch;
+
+	/// <summary>The supply network's working arrays kept from its last making, taken for the next; null where none is free.</summary>
+	internal Supply.CSupplyScratch? TakeSupplyScratch() => System.Threading.Interlocked.Exchange(ref _supplyScratch, null);
+
+	/// <summary>The supply network's working arrays given back after a making (<see cref="Supply.CSupplyScratch"/>).</summary>
+	internal void GiveBackSupplyScratch(Supply.CSupplyScratch scratch) => System.Threading.Volatile.Write(ref _supplyScratch, scratch);
+
 	/// <summary>How many times a province's underground has been given an owner or lost it, counted as <see cref="ControlChanges"/> is.</summary>
 	public int UndergroundChanges => _handChanges.UndergroundCount;
 

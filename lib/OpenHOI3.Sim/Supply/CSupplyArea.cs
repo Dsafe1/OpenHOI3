@@ -15,6 +15,12 @@ public sealed class CSupplyArea
 		Controller = controller;
 	}
 
+	/// <summary>
+	/// Its place in its network's <see cref="CSupplyNetwork.Areas"/>, the order the areas were found in; -1 for an area of
+	/// no network. What a walk that has to keep that order sorts by, instead of looking for each area in the whole list.
+	/// </summary>
+	public int Number { get; internal set; } = -1;
+
 	/// <summary>Who holds every province of it.</summary>
 	public CCountryTag Controller { get; }
 
