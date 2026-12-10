@@ -15,6 +15,9 @@
 				"${workspaceFolder}"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -34,6 +37,9 @@
 				"${input:units}"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -52,6 +58,9 @@
 				"--mod=${input:mod}"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -72,6 +81,9 @@
 				"${input:arguments}"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -91,6 +103,9 @@
 				"--country=${input:country}"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -106,6 +121,9 @@
 				"--headless"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		},
@@ -121,6 +139,9 @@
 				"-e"
 			],
 			"cwd": "${workspaceFolder}",
+			// The collector's large-object threshold the game asks for, which the editor's binary takes only from here
+			// (docs/performance.md, section 20).
+			"env": { "DOTNET_GCLOHThreshold": "0x200000" },
 			"console": "internalConsole",
 			"stopAtEntry": false
 		}
