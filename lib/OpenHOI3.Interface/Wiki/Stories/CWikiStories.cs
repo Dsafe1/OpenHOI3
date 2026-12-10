@@ -127,9 +127,9 @@ public sealed class CWikiStories
 			if (_unusual is null)
 			{
 				_unusual = CWikiUnusual.Find(_r, Facts, _wasUnusual, _touched, out CWikiUnusualKept now);
-				if (_wasUnusual is not null && ReferenceEquals(now, _wasUnusual))
+				if (_wasUnusual is not null)
 				{
-					GrownPatterns.Add(UnusualKey);
+					GrownPatterns.Add(ReferenceEquals(now, _wasUnusual) ? UnusualKey : UnusualKey + " (sifted whole)");
 				}
 				_unusualKept = _r.Past ? null : now;
 				_wasUnusual = null;
