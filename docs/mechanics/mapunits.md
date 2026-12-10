@@ -304,6 +304,17 @@ level as the unit enters a province, where here it is worked out as the counters
 when units move, and each day after the day's intelligence. Built since 2026-11-07: until then there
 was no fog of war, and every stack showed up to six.
 
+*Ours, 2026-12-10: where the counters are worked out* (`CMapUnitsRead`, `CSimulation.AfterHoursBeside`;
+`docs/performance.md`, section 20). Every hour runs a command, so after every hour the stacks, the map's buildings and
+the capitals' markers are made again - 15 to 20 ms of the frame's thread on BlackICE's 1960 save, a frame of 40 to 55
+ms twice a second at the top speed. They are read now on the hours' own thread, once the hours beside the frame are
+done and before they are collected, while the game is still the worker's and nothing else reads it, and handed to the
+frame as plain lists; the frame takes them only where no command has run since and they were read for the same player
+and the same `show_unit_names` (`CMapUnitsRead.Fits`), and otherwise works them out itself as before - a paused order,
+hours a script runs in line, a mode or a player changed. What is read is what the frame would have read at the same
+point of the game, by the same code, so the counters are the same; the reading only reads, and runs alone after the
+last hour, so nothing of the game moves. The frame that turns a day makes them once, where it made them twice.
+
 **Within a stack the higher rank is on top.** Confirmed on 2026-10-09: "Correct." - and
 read since, 2026-11-14 (`reversing/findings/FINDINGS-mapstacks.md`, sections 2 and 3,
 `confirmed`). A province keeps its units with a counter in one list, sorted as each comes in:

@@ -2364,10 +2364,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   550 ms, the first frame with the pointer over the map after a load 550 ms - the last three not looked into. Measured
   on Linux alone.
 - **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 13). The
-  collection is .NET's own and the same on Windows, but no Windows figure was taken. **Half the full collections in
-  play hold the frame for about 0.6 s** on BlackICE's 1960 save under the editor's binary (.NET 9) since the record
-  went to its file (section 12), with the collection after the load and without it; the export's one run (.NET 8)
-  showed none. Why they block, where the larger heap's did not, is not found.
+  collection is .NET's own and the same on Windows, but no Windows figure was taken. ~~**Half the full collections in
+  play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 20): a large
+  allocation of the frame's thread waits for a background full collection, and the map's recolouring made 10.8 MB of
+  them every hour; with the buffers kept, none of the full collections in 240 s held a frame.
+- **The frame after a day is still 90 to 200 ms on BlackICE's 1960 save** (2026-12-10; `performance.md`, section 20):
+  `Collect` telling what the day's hours told, at once, on the frame's thread - not looked into. Every other frame that
+  collects hours is 12 ms at the median, 20 at the 95th hundredth. **The threshold of 2 MB is not taken by the
+  editor's binary without `DOTNET_GCLOHThreshold`** - set in every VS Code launch, said at the start of the log where
+  missing; the buffers carry the fix without it. An export's was checked on Linux alone, by a headless start.
 - **A save from before 2026-12-10 keeps units that share a number** - BlackICE's games, the copies of a `load_oob`
   file's `unit_deployment`, twenty "2nd CAG"s a number (`units.md`, "A file of units as a game runs";
   `docs/compatibility.md`, entry 50) - and loads with them: a command naming one finds the first, and the record goes

@@ -133,6 +133,16 @@ one due at once, and takes the second shape - so which shape a pair of hours tak
 recording keeps the drains (`docs/replay.md`, section 8), and a replay and a machine that follows run what the
 recorded game ran either way. Measured in `docs/performance.md`, section 16.
 
+*Ours, decided 2026-12-10: a reader after the hours* (`CSimulation.AfterHoursBeside`). What the frame that collects
+hours would work out from the game before anything else runs - the map's counters, buildings and capitals
+(`mapunits.md`, section 3) - is read on the hours' own thread once they are done, in the same task, before they are
+collected: the game is still the worker's, nothing else reads it, and nothing has run since the last hour. It may only
+read, posts nothing and runs alone, after the last hour as the frame's own reading would, so a replay and another
+machine see nothing move; a client following its host reads after the hours it ran. What it read is taken by the frame
+only where no command has run since (`CSimulation.Executed`); it throws nothing out of the task - a throw is kept and
+said by the frame, which then works the counters out itself. It lengthens the run by its own time, about what the frame
+spent: at the top speed the next hour started only after that frame anyway (`docs/performance.md`, section 20).
+
 ## 3. What an hour does
 
 One hour, in this order. `confirmed` throughout unless marked.
