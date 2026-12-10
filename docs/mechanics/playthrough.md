@@ -532,7 +532,24 @@ openhoi_playthrough=
   texts are packed and need none. The unit's own `name="..."` elsewhere in the save is written as the original writes
   it, unescaped.
 - So a game saved and loaded records on as it would have, and **a record read and written again is the same, word for
-  word** (`CPlaythroughCheck`, section 8).
+  word** (`CPlaythroughCheck`, section 8) - a record this engine wrote. **A save from an older engine comes back row
+  for row, not word for word**, the first time it is written again (10 December 2026, `PlaythroughRoundTripTests`):
+  - its years of fewer columns are written of all the table's, nought in those they lacked - `decision`'s years from
+    before its `by` (5 December 2026) are two columns read and three written. The rows are the same;
+  - a key of the open part it lacked is written - `ships_kept`, `pacts_kept`, `reinforced` - as what reading its
+    absence meant;
+  - a table the record starts by filling, where it holds nothing, is filled at the load's hour - `capital_moved`'s
+    capitals standing (section 2) and the pacts standing as `pacts_kept` begins, in a save from before either was kept;
+  - and entering a loaded game takes the countries owning no land off its wars (`CWarSides.RemoveLandless`, the
+    original's rule), which `war_side` tells at the load's hour (`TellLeftAtEntry`, section 2) - a game change, not a
+    record's, and only at the first load after a country lost its last province: the save written then holds the sides
+    as entering left them.
+
+  Written again once, such a save then comes back word for word. **Who took an older save's decision is not repaired**:
+  its `by` stays 0, not known. Nothing in the save says who ran a country at the hour of a decision - a person may have
+  played any country for any part of the game, and `event_answer`'s `by`, kept a day longer, says who answered an event,
+  which for a person's country whose windows are hidden is the AI too - so any figure put there would be a guess
+  (`EDecisionTaker.Unknown` says so). `event_answer`'s years from before 4 December 2026 are read and written so too.
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
   known or a year not read is reported (`CSaveReport.Unread`) and left out.
 - **The record knows a unit by its number, and takes a number for one unit.** Until 10 December 2026 a `load_oob` file
@@ -852,6 +869,16 @@ every read of the game (`modwindows.md`):
   word; in the first hour after the load the one row straight on is told by both, and the loaded game's 115 more are
   its own AI's - the two games part in the first hour, as every reload does (above), `unit_moved` and `unit_mission`
   with them.
+- **Every table back row for row**, 2026-12-10 (section 5). `tests/OpenHOI3.Tests/Sim/PlaythroughRoundTripTests.cs`:
+  three rows in two years of every table, texts and figures of both signs, written, read back row for row and written
+  again word for word; and an older save's `decision` year of two columns read with its `by` 0, written of three, and
+  word for word from then on. `OpenHOI3.SaveCheck playthrough` now tells the record table by table
+  (`docs/savecheck.md`): the base game's 1942 save and BlackICE's 1952 one, whose `decision` was reported "written
+  again: DIFFERENT", have every table's rows back - `decision`'s 48 and 119,050 rows the same, its years packed of two
+  columns and written of three; the 1942 save `capital_moved`'s 100 rows and `pact`'s 530 told at the load's hour, and
+  `ships_kept` (both), `pacts_kept` and `reinforced` (1942) gained. BlackICE's 1960 save, its `decision` word for word,
+  six `war_side` leavings told at the load's hour, the landless countries entering took off its wars. Each written
+  once by this engine and checked again: every table and key word for word.
 
 ## Not established
 

@@ -800,6 +800,14 @@ history: `git show 257ed568:CLAUDE.md`.
   install's files parsed in half the time. The loader lets go of each top-level entry once read, and the whole load's
   peak RSS is 8.6 GB to 6.7. Every tree and report the same as the reader before it, which the tests
   keep as their reference - `clausewitz.md`, section 1; `performance.md`, section 10
+- The playthrough record checked table by table, 2026-12-10 (`CPlaythroughTableCompare`, `PlaythroughRoundTripTests`):
+  the savegame tool's `playthrough` tells each table that is not written again word for word as the same row for row
+  - an older save's years of fewer columns written of all - as its rows kept and more told at the load's hour, or as
+  different, and the open part's keys gained or different. Its "DIFFERENT" on `decision` was an older save's two
+  columns written of three: the base game's 1942 and BlackICE's 1952 saves are from before its `by`, which stays 0, not
+  known - nothing in a save says who took a decision. Every table of those two and the 1960 save comes back row for
+  row, and each save written once comes back word for word - `playthrough.md`, sections 5 and 8; `savecheck.md`,
+  `playthrough`
 
 ## The diary
 

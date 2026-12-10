@@ -2348,11 +2348,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **The playthrough record of a save is not written again word for word: its `decision` table differs** (found
-  2026-12-10 beside the numbering of a `load_oob` file's waiting units; `savecheck.md`, `headless`). `playthrough` on
-  BlackICE's 1952 save and the base game's 1942 save, on the build before that change and after: `written again:
-  DIFFERENT`, first in `decision`'s 1936 year, 114,001,837 characters against 114,000,418 and 5,437,892 against
-  5,433,750 - where `playthrough.md`, section 5, has the record read and written again the same. Not looked into.
 - **A save from before 2026-12-10 keeps units that share a number** - BlackICE's games, the copies of a `load_oob`
   file's `unit_deployment`, twenty "2nd CAG"s a number (`units.md`, "A file of units as a game runs";
   `docs/compatibility.md`, entry 50) - and loads with them: a command naming one finds the first, and the record goes
