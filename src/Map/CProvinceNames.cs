@@ -83,6 +83,7 @@ public partial class CProvinceNames : Node2D
 	{
 		_clock += delta;
 		float height = screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f));
+		int heldBefore = _heldChanges;
 		if (height < TileHeight)
 		{
 			HashSet<int> visible = VisibleTiles(centre, zoom, screen);
@@ -93,10 +94,14 @@ public partial class CProvinceNames : Node2D
 				{
 					foreach (int province in _tileProvinces[tile])
 					{
-						_held.Remove(province);
+						if (_held.Remove(province))
+						{
+							_heldChanges++;
+						}
 					}
 				}
 			}
+			_spareTiles = _visible;
 			_visible = visible;
 		}
 		bool shown = height < NameHeight;
@@ -104,12 +109,31 @@ public partial class CProvinceNames : Node2D
 		{
 			TakeSlots();
 		}
-		if (shown || shown != _shown)
+		// Drawn again where anything drawn would differ: the names shown or their slots, a name still fading in, the view
+		// moved - which copy of the map a name is drawn on goes by it. Every frame, a long game's frame drew a thousand names
+		// letter by letter the same as the last (docs/performance.md, section 15).
+		Vector2 camera = GetViewport().GetCamera2D()?.GetScreenCenterPosition() ?? Vector2.Zero;
+		if (shown != _shown || shown && (_heldChanges != heldBefore || _fading || camera != _drawnFrom))
 		{
 			_shown = shown;
 			QueueRedraw();
 		}
 	}
+
+	/// <summary>How often a name has taken or given back a slot: a change of what is drawn.</summary>
+	private int _heldChanges;
+
+	/// <summary>Whether the last drawing had a name not yet faded in fully, so that the next differs.</summary>
+	private bool _fading;
+
+	/// <summary>Where the camera stood as the names were last drawn.</summary>
+	private Vector2 _drawnFrom = new(float.NaN, float.NaN);
+
+	/// <summary>The set of tiles the view had before the last, filled again for the next (<see cref="VisibleTiles"/>).</summary>
+	private HashSet<int> _spareTiles = new();
+
+	/// <summary>The columns of tiles under the view, made again each frame.</summary>
+	private readonly HashSet<int> _columnsSeen = new();
 
 	/// <summary>Each tile in view, in the tiles' order, its names taking free slots until none is left [exe].</summary>
 	private void TakeSlots()
@@ -133,11 +157,15 @@ public partial class CProvinceNames : Node2D
 				// The name as it is drawn, before its letters are taken one by one (CGuiFonts.Shown).
 				string name = _fonts.Shown(province < _state.Provinces.Count ? _state.Provinces[province].Name : "");
 				_held[province] = (_clock, CProvinceNameLayout.Lay(name, font.Descriptor, _map.ProvinceLabels[province]));
+				_heldChanges++;
 			}
 		}
 	}
 
-	/// <summary>The tiles under the view, the map wrapping east and west, x a column and y counted from the south.</summary>
+	/// <summary>
+	/// The tiles under the view, the map wrapping east and west, x a column and y counted from the south: the column of
+	/// every pixel across the view, found a tile's width at a time, into the set the view before the last had.
+	/// </summary>
 	private HashSet<int> VisibleTiles(Vector2 centre, float zoom, Vector2 screen)
 	{
 		float halfWidth = screen.X / zoom / 2f, halfHeight = screen.Y / zoom / 2f;
@@ -145,16 +173,19 @@ public partial class CProvinceNames : Node2D
 		int rows = _tileProvinces.Length / _columns;
 		int rowFrom = Math.Max(0, (int)MathF.Floor((worldZ - halfHeight) / CQuadTile.Size));
 		int rowTo = Math.Min(rows - 1, (int)MathF.Floor((worldZ + halfHeight) / CQuadTile.Size));
-		var columns = new HashSet<int>();
-		for (int x = (int)MathF.Floor(worldX - halfWidth); x <= (int)MathF.Ceiling(worldX + halfWidth); x++)
+		HashSet<int> columns = _columnsSeen;
+		columns.Clear();
+		int width = _map.Width;
+		int last = (int)MathF.Ceiling(worldX + halfWidth);
+		for (int x = (int)MathF.Floor(worldX - halfWidth); x <= last && columns.Count < _columns;)
 		{
-			columns.Add(((x % _map.Width) + _map.Width) % _map.Width / CQuadTile.Size);
-			if (columns.Count >= _columns)
-			{
-				break;
-			}
+			int across = ((x % width) + width) % width;
+			columns.Add(across / CQuadTile.Size);
+			// The next pixel in another column: the next tile's edge, or the map's own where it wraps.
+			x += Math.Min(CQuadTile.Size - across % CQuadTile.Size, width - across);
 		}
-		var tiles = new HashSet<int>();
+		HashSet<int> tiles = _spareTiles;
+		tiles.Clear();
 		for (int row = rowFrom; row <= rowTo; row++)
 		{
 			foreach (int column in columns)
@@ -199,15 +230,18 @@ public partial class CProvinceNames : Node2D
 
 	private void DrawLayer()
 	{
+		Vector2 view = GetViewport().GetCamera2D()?.GetScreenCenterPosition() ?? Vector2.Zero;
+		_drawnFrom = view;
+		_fading = false;
 		if (!_shown || Font() is not { } font)
 		{
 			return;
 		}
-		Vector2 view = GetViewport().GetCamera2D()?.GetScreenCenterPosition() ?? Vector2.Zero;
 		foreach ((int province, (double start, List<CMapNameLetter> letters)) in _held)
 		{
 			// Alpha nought is not drawn: a name first shows the frame after it took its slot [exe].
 			int alpha = (int)Math.Min(255, Math.Truncate((_clock - start) * FadeRate));
+			_fading |= alpha < 255;
 			if (alpha <= 0 || letters.Count == 0)
 			{
 				continue;
