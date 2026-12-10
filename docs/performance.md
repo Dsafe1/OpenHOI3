@@ -1088,3 +1088,83 @@ same commands at the same turns and the same recording) and a case of `TwoMachin
   hour's is.
 - **The client's part has not been tried live with two machines.** A headless client does not get past its
   loading, and two windows are not run at once here. `TwoMachinesTests` holds it.
+
+## 20. The frame after an hour, and the freezes of a full collection
+
+Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960 played as the United States at the top
+speed for 240 s (`--perf=240 --speed=4 --hash`): the editor's binary (.NET 9) built with `OpenHOI3Fast`, on bf0aaa28
+and on bf0aaa28 with this section's changes - the same build of everything else. The research before it is
+`memwork/unpaused-report.md` of that day's work; its figures are this section's "before" again.
+
+**What froze the frame.** About every 40 s at the top speed a background full collection runs for about half a second,
+started by the growth of the large-object heap (`AllocLarge`). While one runs, an allocation on that heap waits for its
+end - and every collected hour made the frame's thread allocate about 10.8 MB of large arrays in the map's recolouring
+(the sea's two rasters, the fog, the lookups, the palettes read back) and more in the counters' rebuild and the
+borders'. So nearly every full collection caught the frame's thread in one and held the frame 0.5 to 0.6 s: 4 of the 5
+in the run below, each in `map colours`. **The frame after every hour** was 40 ms at the median besides: the counters
+made again (`CMapCounters.Build`, 15 ms) and the map recoloured (8 ms).
+
+**What was changed** (`mapdraw.md` section 5, `mapnames.md` section 4, `mapunits.md` section 3, `tick.md` section 2):
+
+- **The map's colouring keeps its buffers** and gives a texture its bytes only where they changed: the palettes written
+  into bytes of the view's own as `Image.SetPixel` writes them, the lookups compared texel by texel, each sea raster and
+  the fog written again only at the texels of the provinces whose colour or worth changed (`CProvinceTexels`), the
+  border lookup into one of two kept buffers and uploaded only where it differs, the borders' corners listed once, a
+  country's far-view name flooded again only where its land or capital changed. Nothing of it allocates an array an
+  hour. Most recolourings turn out to change nothing at all - one in 215 in a run of this save changed a province's
+  colour; the others come from a change of hands that leaves the colours as they were - and those now upload nothing.
+- **The counters, the map's buildings and the capitals are read on the hours' own thread** after the hours, before they
+  are collected (`CSimulation.AfterHoursBeside`, `CMapUnitsRead`), and the frame takes them where nothing has run since;
+  the frame that turns a day makes them once, where it made them twice. The reading takes 19 ms at the median on the
+  worker (p95 31) - time the frame spent before, on the same path: at the top speed the next hour started only after
+  that frame anyway.
+- **The collector's large-object threshold at 2 MB** (`OpenHOI3.csproj`), so that the hours' arrays of a hundred
+  kilobytes - the supply network's, made again at every change of hands - are young objects and no longer grow the
+  large-object heap. Where it is read:
+
+  | how the game is run | reads | the threshold |
+  | --- | --- | --- |
+  | an export (Windows or Linux), started by hand or by the launcher | `OpenHOI3.runtimeconfig.json` beside its assembly, which the project file's `RuntimeHostConfigurationOption` writes | the game's: checked on a Linux export, and gone with the entry taken out of the file |
+  | the editor's binary - every run from VS Code or the editor | its own `GodotPlugins.runtimeconfig.json`, none of the game's | only from the variable `DOTNET_GCLOHThreshold=0x200000`, which every launch and Godot task in `.vscode` now sets; a run without it is said at the start of the log |
+  | the launcher | nothing of its own: it starts an export by its command line alone (`launcher.md`, section 5) | the export's |
+
+  The runtime gives the threshold out by no other means, so `CGcSettings` asks it by an array a little under 2 MB:
+  young under the game's threshold, large under the runtime's own 85,000 bytes. The first line after "OpenHOI3 starting."
+  says which.
+
+**After**, the same 240 s, median / 95th hundredth / worst in ms:
+
+| BlackICE 1960, top speed | before | after | after, threshold 2 MB |
+| --- | --- | --- | --- |
+| hours run; game days a minute | 460; 4.8 | 476; 5.0 | 485; 5.0 |
+| full collections (background); frames they held over 100 ms | 5; 4 (547 to 584 ms) | 2; none | 2; none |
+| what started them | the large-object heap (`AllocLarge`) | small objects (`AllocSmall`) | small objects |
+| the worst frame | 584 | 196 (a day turned: 187 of it collecting what the hours told) | 204 (a day turned: 196 of it collecting) |
+| frames over 33 / 50 / 100 ms | 509 / 85 / 23 | 68 / 46 / 10 | 65 / 48 / 8 |
+| a frame that collects hours | 39.7 / 139.3 | 11.9 / 21.7 | 11.7 / 20.3 |
+| the frame's work after the hours | 30.7 / 49.3 / 578 | 3.5 / 4.2 / 18.5 | 3.4 / 4.1 / 14.8 |
+| of it, the counters made again | 21.0 / 38.5 | 1.8 / 2.1 | 1.8 / 2.1 |
+| of it, the map recoloured | 8.3 / 10.5, 10.8 MB | under 1 ms, 3 KB | under 1 ms, 3 KB |
+| allocated by the frame's thread after the hours | 17.8 MB | 142 KB | 141 KB |
+| frames a second; the collector's pauses in all | 307; 9.0 s | 303; 9.4 s | 329; 7.9 s |
+
+The full collections still come, about every 100 s, and still last about 0.6 s on the collector's thread, but nothing
+on the frame's thread waits for them. **The buffers carry the fix on their own**: without the threshold the frame's
+thread no longer makes a large allocation, and the collections that came were started by small objects even so. The
+threshold adds a little - the collector's pauses 9.4 s to 7.9 s, 303 frames a second to 329 - so it is kept, and a
+run under the editor's binary without the variable plays as the middle column. The frames over 100 ms left are a day turned: what the hours told collected at
+once (`Collect`'s deferred tellings, 90 to 190 ms at a new day on this save), with a young collection on top - not
+looked into here.
+
+**Nothing on screen changed, and nothing of the game.** The midnight hashes of the three runs are the same for all 19
+days all reached. Pictures of the base game's 1942 save played as Germany after 48 hours run by a click script, with
+`--stillwater` (the water's clock held, so that two runs can be set beside each other) - Berlin, Berlin close,
+Smolensk, Smolensk in the supply mode, the far view - are the same pixel for pixel, 1788 by 1056 each. (A window of
+another width gives another picture: a pair is taken in one tiling of the screen.)
+A run with checks not committed wrote every texture whole by the old code beside every colouring, and made the
+counters on the frame's thread beside every read it took: 166 colourings and 573 reads on the base game's save, 215
+and 95 on BlackICE's, the fog written province by province among them, and all the same byte for byte.
+
+**Not done**: the orders an hour posts are still drained on the frame's thread below the top speed, and make the
+counters again there (section 19's subject); the day's `Collect` (above); the counters' drawing, 7,500 draw calls
+(section 15).

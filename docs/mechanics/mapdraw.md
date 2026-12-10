@@ -306,6 +306,20 @@ shaders as nought (`fleetsandair.md`, section 4). Until 2026-11-14 every alpha w
 1.0 where the province is simulated and the player knows it at 2 or more, 0.6 simulated and less, nought not simulated, and
 a sea pixel 1.0 within 3 pixels of a simulated province [exe].
 
+*Ours, 2026-12-10: written again only where they changed* (`CMapSurface.SetColours`, `CProvinceTexels`;
+`docs/performance.md`, section 20). A colouring comes with every hour that changes hands in a war, and each wrote the five
+textures whole into new arrays - 10.8 MB an hour on the frame's thread, which a background full collection made wait half
+a second. Now every buffer is kept: the map view writes the palettes' bytes in place as `Image.SetPixel` would - a
+channel times 255, cut, not rounded - and gives them to the images only where a province's colour changed; the lookups
+are given to their textures only where a byte changed; each sea raster is written again only at the texels of the
+provinces whose word changed, and the fog only at the texels whose four samples read a province whose worth changed - a
+texel listed once under each province it reads, made once from the samples, as the map never changes - or whole where
+more than a quarter of the provinces changed, and a texture is given its bytes only where something was written. Each
+texel is worked out by the same code either way, so the textures come out byte for byte as a whole writing gives them:
+checked by writing them whole beside every colouring of a run, and by pictures of fixed views before and after. The
+border lookup (section 4) is written into one of two kept buffers and given to its texture only where it differs from
+the other, and the corners its passes visit are listed once.
+
 *Ours*: Godot's depth is reversed - one near - and its rendering device's clip y runs down the screen, so the translation
 turns Direct3D's clip depth with `z = w − z` and its y over after the vertex shader (`shaders.md`, section 3.5).
 

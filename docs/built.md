@@ -874,6 +874,16 @@ history: `git show 257ed568:CLAUDE.md`.
   an AI decision's drain, 1,016 and 1,058 ms, now run on the worker with the worst frame a full collection's 602 ms,
   and frames over 50 ms 112 to 35. The midnight hashes the same on the 1960 save at speeds 3 and 2 and on the 1942
   save, recordings made before and after played back the same - `tick.md`, section 2; `performance.md`, section 19
+- The frame after an hour, and the freezes of a full collection, 2026-12-10 (`CMapSurface.SetColours`,
+  `CProvinceTexels`, `CMapView.PutColour`, `CCountryMapNames.PieceOf`, `CBorderCorners.ActiveCorners`,
+  `CSimulation.AfterHoursBeside`, `CMapUnitsRead`, `CGcSettings`): the map's recolouring keeps its buffers and writes a
+  texture again only where a province's colour or fog changed; the counters, the map's buildings and the capitals are
+  read on the hours' own thread after the hours and taken by the frame where nothing has run since; the collector's
+  large-object threshold is 2 MB in an export's configuration and by `DOTNET_GCLOHThreshold` under the editor's binary;
+  `--stillwater` holds the water's clock for pictures. BlackICE's 1960 save at the top speed for 240 s: frames held by
+  a full collection 4 (547 to 584 ms) to none, the worst frame 584 ms to 196 (a day's), a frame that collects hours
+  39.7 ms to 11.9 at the median, the frame's work after the hours 30.7 to 3.5, allocated on the frame's thread after
+  them 17.8 MB to 142 KB. The midnight hashes and the pictures the same - `performance.md`, section 20
 
 ## The diary
 
