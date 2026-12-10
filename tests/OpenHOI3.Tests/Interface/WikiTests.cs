@@ -274,6 +274,10 @@ public class WikiTests
 	{
 		Assert.Equal("lodz", CWiki.Fold("Łódź"));
 		Assert.Equal("koln", CWiki.Fold("KÖLN"));
+		// Plain ASCII is lower-cased alone; ß, Æ, Œ and the like are spelt out.
+		Assert.Equal("1. panzer-division (\"gross\") #12", CWiki.Fold("1. Panzer-Division (\"GROSS\") #12"));
+		Assert.Equal("strasse aegir oeuvre oslo", CWiki.Fold("Straße Ægir Œuvre Øslo"));
+		Assert.Equal("", CWiki.Fold(""));
 		(CGameState state, CWiki wiki) = Mlawa();
 		Assert.Contains(wiki.Search(state, "battle MLAWA"), f => f.Address.Equals(new CWikiAddress(EWikiKind.Battle, "1")));
 		Assert.Contains(wiki.Search(state, "mlawa"), f => f.Address.Equals(new CWikiAddress(EWikiKind.Province, "1")));

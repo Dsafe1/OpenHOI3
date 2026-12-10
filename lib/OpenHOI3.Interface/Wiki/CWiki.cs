@@ -600,14 +600,32 @@ public sealed class CWiki
 	/// </summary>
 	public static string Fold(string text)
 	{
-		var plain = new System.Text.StringBuilder(text.Length);
-		foreach (char c in CWindows1252.ToDisplay(text).ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+		string shown = CWindows1252.ToDisplay(text);
+		// Plain ASCII - most names - has no accent to take off and no letter to spell out: lower case is all its folding.
+		// Folded a character at a time, each made a string, the search's index of a long BlackICE game allocated some
+		// hundreds of megabytes (wiki.md, section 5).
+		if (System.Text.Ascii.IsValid(shown))
+		{
+			return shown.ToLowerInvariant();
+		}
+		var plain = new System.Text.StringBuilder(shown.Length);
+		foreach (char c in shown.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
 		{
 			if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark)
 			{
 				continue;
 			}
-			plain.Append(c switch { 'ł' => "l", 'ø' => "o", 'ß' => "ss", 'æ' => "ae", 'œ' => "oe", 'đ' => "d", 'ı' => "i", _ => c.ToString() });
+			switch (c)
+			{
+				case 'ł': plain.Append('l'); break;
+				case 'ø': plain.Append('o'); break;
+				case 'ß': plain.Append("ss"); break;
+				case 'æ': plain.Append("ae"); break;
+				case 'œ': plain.Append("oe"); break;
+				case 'đ': plain.Append('d'); break;
+				case 'ı': plain.Append('i'); break;
+				default: plain.Append(c); break;
+			}
 		}
 		return plain.ToString();
 	}
