@@ -22,7 +22,10 @@ public sealed class CPlaythroughIndex
 	private readonly CPlaythroughColumn _values;
 
 	/// <summary>The packed rows, those before <see cref="_packedTo"/>: the values, where each one's begin, and the rows.</summary>
-	private CPlaythroughColumn _keys = new(0), _starts = new(0), _rows = new(0);
+	private readonly CPlaythroughColumn _keys, _starts, _rows;
+
+	/// <summary>The slots a value's place among the packed is found by (<see cref="Slotted"/>).</summary>
+	private readonly CPlaythroughColumn _slots;
 	private int _packedTo;
 
 	/// <summary>The rows from <see cref="_packedTo"/> up to <see cref="_indexedTo"/>, by value.</summary>
@@ -38,9 +41,14 @@ public sealed class CPlaythroughIndex
 		public int[]? More;
 	}
 
+	/// <param name="values">The column indexed, whose store the index's own columns are kept in.</param>
 	public CPlaythroughIndex(CPlaythroughColumn values)
 	{
 		_values = values;
+		_keys = new CPlaythroughColumn(values.Store);
+		_starts = new CPlaythroughColumn(values.Store);
+		_rows = new CPlaythroughColumn(values.Store);
+		_slots = new CPlaythroughColumn(values.Store);
 	}
 
 	/// <summary>
@@ -155,25 +163,61 @@ public sealed class CPlaythroughIndex
 	/// <summary>A value's place among the packed, found by halving, or -1.</summary>
 	private int Place(int value)
 	{
-		int low = 0, high = _keys.Count - 1;
-		while (low <= high)
+		if (_slots.Count == 0)
 		{
-			int middle = (low + high) >>> 1;
-			int key = _keys[middle];
-			if (key < value)
+			return -1;
+		}
+		int mask = _slots.Count - 1;
+		for (int slot = Slot(value, mask); ; slot = (slot + 1) & mask)
+		{
+			int held = _slots[slot];
+			if (held == 0)
 			{
-				low = middle + 1;
+				return -1;
 			}
-			else if (key > value)
+			if (_keys[held - 1] == value)
 			{
-				high = middle - 1;
-			}
-			else
-			{
-				return middle;
+				return held - 1;
 			}
 		}
-		return -1;
+	}
+
+	/// <summary>A value's first slot among <paramref name="mask"/> + 1: its bits mixed, so that numbers in a row spread.</summary>
+	private static int Slot(int value, int mask) => (int)(((uint)value * 0x9E3779B1u) >> 7) & mask;
+
+	/// <summary>
+	/// The slots each value's place is found by, a power of two of them at least twice the values: in each, nought or the
+	/// place plus one, a value in the first free slot from its own on - one look or two, where halving among a million
+	/// values took twenty.
+	/// </summary>
+	private void Slotted()
+	{
+		_slots.Clear();
+		int values = _keys.Count;
+		if (values == 0)
+		{
+			return;
+		}
+		int size = 4;
+		while (size < 2 * values)
+		{
+			size <<= 1;
+		}
+		_slots.Extend(size);
+		for (int slot = 0; slot < size; slot++)
+		{
+			_slots.Set(slot, 0);
+		}
+		int mask = size - 1;
+		for (int place = 0; place < values; place++)
+		{
+			int slot = Slot(_keys[place], mask);
+			while (_slots[slot] != 0)
+			{
+				slot = (slot + 1) & mask;
+			}
+			_slots.Set(slot, place + 1);
+		}
 	}
 
 	/// <summary>
@@ -193,10 +237,12 @@ public sealed class CPlaythroughIndex
 				max = Math.Max(max, value);
 			}
 		}
-		var keys = new CPlaythroughColumn(0);
-		var starts = new CPlaythroughColumn(0);
-		var rows = new CPlaythroughColumn(0);
-		rows.Reserve(filled);
+		// The packed before given back first, so that the packed anew takes the same room: the file does not grow by an
+		// index packed again.
+		CPlaythroughColumn keys = _keys, starts = _starts, rows = _rows;
+		keys.Clear();
+		starts.Clear();
+		rows.Clear();
 		rows.Extend(filled);
 		long range = filled == 0 ? 0 : (long)max - min + 1;
 		if (filled > 0 && range <= 4L * filled + (1 << 20))
@@ -284,9 +330,7 @@ public sealed class CPlaythroughIndex
 		{
 			starts.Add(0);
 		}
-		_keys = keys;
-		_starts = starts;
-		_rows = rows;
+		Slotted();
 		_packedTo = count;
 		_indexedTo = count;
 		_late.Clear();
@@ -297,9 +341,10 @@ public sealed class CPlaythroughIndex
 	/// <summary>Everything forgotten, as the column is cleared.</summary>
 	public void Clear()
 	{
-		_keys = new CPlaythroughColumn(0);
-		_starts = new CPlaythroughColumn(0);
-		_rows = new CPlaythroughColumn(0);
+		_keys.Clear();
+		_starts.Clear();
+		_rows.Clear();
+		_slots.Clear();
 		_packedTo = 0;
 		_indexedTo = 0;
 		_late.Clear();
@@ -320,10 +365,10 @@ public sealed class CPlaythroughIndex
 		}
 	}
 
-	/// <summary>What the index holds in memory: its three columns, and the rows beside them with their dictionary.</summary>
+	/// <summary>What the index holds in memory: its four columns, and the rows beside them with their dictionary.</summary>
 	public long MemoryBytes()
 	{
-		long bytes = _keys.MemoryBytes + _starts.MemoryBytes + _rows.MemoryBytes;
+		long bytes = _keys.MemoryBytes + _starts.MemoryBytes + _rows.MemoryBytes + _slots.MemoryBytes;
 		bytes += 28L * _late.Count;
 		foreach (CLate late in _late.Values)
 		{

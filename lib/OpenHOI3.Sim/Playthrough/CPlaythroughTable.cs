@@ -24,7 +24,7 @@ public sealed class CPlaythroughTable
 	public bool[] IsIndexed { get; }
 
 	/// <summary>Each row's hour since the calendar's start (<see cref="CGameState.TotalHours"/>).</summary>
-	public CPlaythroughColumn Hours { get; } = new();
+	public CPlaythroughColumn Hours { get; }
 
 	private readonly CPlaythroughColumn[] _columns;
 	private readonly CPlaythroughIndex?[] _indexes;
@@ -32,9 +32,11 @@ public sealed class CPlaythroughTable
 	/// <param name="name">The table's name.</param>
 	/// <param name="columns">The columns after the hour, apart by spaces: a name, after <c>$</c> where it is a text and
 	/// <c>*</c> where it is indexed - <c>"*unit *$owner province"</c>.</param>
-	public CPlaythroughTable(string name, string columns)
+	/// <param name="store">Where its columns and indexes are (<c>playthrough.md</c>, section 4.3): memory where none is given.</param>
+	public CPlaythroughTable(string name, string columns, CPlaythroughStore? store = null)
 	{
 		Name = name;
+		Hours = new CPlaythroughColumn(store);
 		string[] parts = columns.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		Columns = new string[parts.Length];
 		IsText = new bool[parts.Length];
@@ -47,7 +49,7 @@ public sealed class CPlaythroughTable
 			IsIndexed[i] = part.Contains('*');
 			IsText[i] = part.Contains('$');
 			Columns[i] = part.TrimStart('*', '$');
-			_columns[i] = new CPlaythroughColumn();
+			_columns[i] = new CPlaythroughColumn(store);
 			_indexes[i] = IsIndexed[i] ? new CPlaythroughIndex(_columns[i]) : null;
 		}
 	}
@@ -58,7 +60,11 @@ public sealed class CPlaythroughTable
 	public int ColumnOf(string name) => Array.IndexOf(Columns, name);
 
 	/// <summary>A row's figure in a column.</summary>
-	public int this[int row, int column] => _columns[column][row];
+	public int this[int row, int column]
+	{
+		[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+		get => _columns[column][row];
+	}
 
 	/// <summary>
 	/// A row recorded at an hour: one figure for each column, in order - or for the first columns, the rest nought, as an

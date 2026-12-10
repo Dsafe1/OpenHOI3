@@ -2075,6 +2075,8 @@ public partial class CSession : Node
 		_aiScripts = null;
 		_replayFile?.Dispose();
 		_replayFile = null;
+		// The game's playthrough record goes with it: its file closed and deleted (playthrough.md, section 4.3).
+		State.Playthrough.Dispose();
 	}
 
 	/// <summary>

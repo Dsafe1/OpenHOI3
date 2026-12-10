@@ -10,6 +10,9 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <RootNamespace>OpenHOI3.Sim</RootNamespace>
+    <!-- The playthrough record's columns read their chunks by address, in memory or in a mapped file
+         (docs/mechanics/playthrough.md, section 4.3). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 </Project>

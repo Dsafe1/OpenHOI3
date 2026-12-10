@@ -40,6 +40,10 @@ if (args.LastOrDefault(argument => argument.StartsWith("lua=", StringComparison.
 	args = args.Where(argument => !argument.StartsWith("lua=", StringComparison.Ordinal)).ToArray();
 }
 
+// The playthrough record in memory, as the tests keep it, unless OPENHOI3_RECORD=file puts each game's in a file of its
+// own as the client does (docs/mechanics/playthrough.md, section 4.3).
+OpenHOI3.Sim.Playthrough.CPlaythroughStore.Folder = OpenHOI3.Sim.Playthrough.CPlaythroughStoreFolder.Chosen(fileByDefault: false);
+
 // Research is checked against two later saves of one game: see CResearchCheck.
 if (args.Length > 0 && args[0] == "research")
 {
