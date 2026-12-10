@@ -26,8 +26,9 @@ public sealed class CWikiRebuiltPattern : CWikiStoryPattern
 	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiStoryGrowth growth)
 	{
 		CPlaythroughTable months = r.T("unit_month"), moved = r.T("brigade_moved"), created = r.T("unit_created");
-		CWikiRebuiltKept kept = growth.Was is CWikiRebuiltKept was && growth.Redone is { } redone && Grow(r, facts, was, redone)
-			? was : Whole(r, facts);
+		bool grew = growth.Was is CWikiRebuiltKept was && growth.Redone is { } redone && Grow(r, facts, was, redone);
+		CWikiRebuiltKept kept = grew ? (CWikiRebuiltKept)growth.Was! : Whole(r, facts);
+		growth.Grew = grew;
 		(kept.Months, kept.Moved, kept.Created) = (months.Count, moved.Count, created.Count);
 		growth.Now = r.Past ? null : kept;
 		var found = new List<CWikiStory>();

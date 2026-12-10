@@ -15,71 +15,28 @@ namespace OpenHOI3.Interface.Wiki.Stories;
 public static class CWikiUnusual
 {
 	/// <summary>A fact of a battle: its kind - 0 the victor, 1 the ground, 2 the weather, 3 the hour - and its value.</summary>
-	private readonly record struct CFact(int Kind, int Value);
+	internal readonly record struct CFact(int Kind, int Value);
 
 	/// <summary>The unusual battles, the most unusual first: each battle and the facts no other battle shares, as words ("won by its attackers in the mountains, in snow, at night").</summary>
-	public static List<(int Battle, List<CWikiRun> Words, int Of)> Find(CWikiRecord r, CWikiStoryFacts facts)
+	public static List<(int Battle, List<CWikiRun> Words, int Of)> Find(CWikiRecord r, CWikiStoryFacts facts) => Find(r, facts, null, null, out _);
+
+	/// <summary>
+	/// The unusual battles, as <see cref="Find(CWikiRecord, CWikiStoryFacts)"/> finds them, from what a sifting before kept
+	/// (<paramref name="was"/>): a battle's facts kept where it was settled then and untouched since (<paramref name="kept"/>),
+	/// every other battle over now told again; the counts of each fact and each set of facts moved by them; and the battles
+	/// with a set no other has found among those holding a set held once. Sifted whole where that cannot be told so.
+	/// </summary>
+	internal static List<(int Battle, List<CWikiRun> Words, int Of)> Find(CWikiRecord r, CWikiStoryFacts facts, CWikiUnusualKept? was, System.Func<int, bool>? kept,
+		out CWikiUnusualKept now)
 	{
 		var battles = r.AllBattles().Where(b => r.Eng(b).Kind == ECombatKind.Land && r.BattleOver(b)).OrderBy(b => b).ToList();
-		var terrains = new Dictionary<string, int>();
-		var told = new Dictionary<int, List<CFact>>();
-		foreach (int b in battles)
-		{
-			var first = r.Eng(b);
-			var list = new List<CFact>();
-			int victor = facts.Victor(b);
-			if (victor != 0)
-			{
-				list.Add(new CFact(0, victor));
-			}
-			string? terrain = first.Province > 0 && first.Province < r.State.Provinces.Count ? r.State.Province(first.Province).Terrain?.Name : null;
-			if (terrain is not null && r.TerrainPhrase(first.Province).Length > 0)
-			{
-				if (!terrains.TryGetValue(terrain, out int t))
-				{
-					terrains[terrain] = t = terrains.Count;
-				}
-				list.Add(new CFact(1, t));
-			}
-			if (first.Weather is >= 4 and <= 7)
-			{
-				list.Add(new CFact(2, first.Weather));
-			}
-			if (first.Night == 1)
-			{
-				list.Add(new CFact(3, 1));
-			}
-			told[b] = list;
-		}
-		var single = new Dictionary<CFact, int>();
-		foreach (var list in told.Values)
-		{
-			foreach (CFact f in list)
-			{
-				single[f] = single.GetValueOrDefault(f) + 1;
-			}
-		}
-		// How many battles hold each set of facts, every subset of each battle's counted.
-		var sets = new Dictionary<string, int>();
-		static string KeyOf(IEnumerable<CFact> set) => string.Join(",", set.Select(f => f.Kind + ":" + f.Value));
-		static IEnumerable<List<CFact>> Subsets(List<CFact> list)
-		{
-			for (int mask = 1; mask < 1 << list.Count; mask++)
-			{
-				yield return Enumerable.Range(0, list.Count).Where(i => (mask & (1 << i)) != 0).Select(i => list[i]).ToList();
-			}
-		}
-		foreach (var list in told.Values)
-		{
-			foreach (var set in Subsets(list))
-			{
-				string key = KeyOf(set);
-				sets[key] = sets.GetValueOrDefault(key) + 1;
-			}
-		}
+		now = was is not null && kept is not null && Grow(r, facts, was, kept, battles) ? was : Whole(r, facts, battles);
 		var found = new List<(int Battle, List<CFact> Set, double Expected)>();
-		foreach ((int b, var list) in told)
+		var sets = now.Sets;
+		var single = now.Single;
+		foreach (int b in now.Holders.Where(p => sets[p.Key] == 1).Select(p => p.Value.A).Distinct())
 		{
+			var list = now.Told[b];
 			// The fewest facts no other battle shares - two at least, one alone being a rarity of the ground, not of the battle.
 			var unique = Subsets(list).Where(s => s.Count >= 2 && sets[KeyOf(s)] == 1).OrderBy(s => s.Count)
 				.ThenByDescending(s => s.Aggregate(1.0, (p, f) => p * single[f] / battles.Count)).FirstOrDefault();
@@ -94,7 +51,145 @@ public static class CWikiUnusual
 			.Select(f => (f.Battle, Words(r, f.Battle, f.Set), battles.Count)).ToList();
 	}
 
-	/// <summary>The facts in words, in a sentence's order: who won, the ground, the weather, the hour.</summary>
+	/// <summary>A battle's facts: its victor, the ground it was fought on where a page names it, a sky of rain or snow, the night.</summary>
+	private static List<CFact> FactsOf(CWikiRecord r, CWikiStoryFacts facts, int b, Dictionary<string, int> terrains)
+	{
+		var first = r.Eng(b);
+		var list = new List<CFact>();
+		int victor = facts.Victor(b);
+		if (victor != 0)
+		{
+			list.Add(new CFact(0, victor));
+		}
+		string? terrain = first.Province > 0 && first.Province < r.State.Provinces.Count ? r.State.Province(first.Province).Terrain?.Name : null;
+		if (terrain is not null && r.TerrainPhrase(first.Province).Length > 0)
+		{
+			if (!terrains.TryGetValue(terrain, out int t))
+			{
+				terrains[terrain] = t = terrains.Count;
+			}
+			list.Add(new CFact(1, t));
+		}
+		if (first.Weather is >= 4 and <= 7)
+		{
+			list.Add(new CFact(2, first.Weather));
+		}
+		if (first.Night == 1)
+		{
+			list.Add(new CFact(3, 1));
+		}
+		return list;
+	}
+
+	/// <summary>Every battle over told, in the order of their numbers: its facts, and every set of them counted.</summary>
+	private static CWikiUnusualKept Whole(CWikiRecord r, CWikiStoryFacts facts, List<int> battles)
+	{
+		var kept = new CWikiUnusualKept();
+		foreach (int b in battles)
+		{
+			Add(kept, b, FactsOf(r, facts, b, kept.Terrains));
+		}
+		return kept;
+	}
+
+	/// <summary>
+	/// The battles over told again where they were not kept, and those over since told; false where a set's holders were
+	/// lost - one held by three battles or more before is held by two now, and which two is not known.
+	/// </summary>
+	private static bool Grow(CWikiRecord r, CWikiStoryFacts facts, CWikiUnusualKept was, System.Func<int, bool> kept, List<int> battles)
+	{
+		var over = new HashSet<int>(battles);
+		foreach (int b in was.Told.Keys.Where(b => !kept(b) || !over.Contains(b)).ToList())
+		{
+			if (!Remove(was, b))
+			{
+				return false;
+			}
+		}
+		foreach (int b in battles)
+		{
+			if (!was.Told.ContainsKey(b))
+			{
+				Add(was, b, FactsOf(r, facts, b, was.Terrains));
+			}
+		}
+		return true;
+	}
+
+	/// <summary>A battle's facts counted: each fact, and each set of them, its holders kept while two or fewer hold it.</summary>
+	private static void Add(CWikiUnusualKept kept, int b, List<CFact> list)
+	{
+		kept.Told[b] = list;
+		foreach (CFact f in list)
+		{
+			kept.Single[f] = kept.Single.GetValueOrDefault(f) + 1;
+		}
+		foreach (var set in Subsets(list))
+		{
+			string key = KeyOf(set);
+			int count = kept.Sets.GetValueOrDefault(key) + 1;
+			kept.Sets[key] = count;
+			if (count == 1)
+			{
+				kept.Holders[key] = (b, -1);
+			}
+			else if (count == 2)
+			{
+				kept.Holders[key] = (kept.Holders[key].A, b);
+			}
+			else
+			{
+				kept.Holders.Remove(key);
+			}
+		}
+	}
+
+	/// <summary>A battle's facts taken out of the counts; false where a set held by three or more is held by two now, whose holders are not known.</summary>
+	private static bool Remove(CWikiUnusualKept kept, int b)
+	{
+		List<CFact> list = kept.Told[b];
+		kept.Told.Remove(b);
+		foreach (CFact f in list)
+		{
+			if (--kept.Single[f] == 0)
+			{
+				kept.Single.Remove(f);
+			}
+		}
+		foreach (var set in Subsets(list))
+		{
+			string key = KeyOf(set);
+			int count = kept.Sets[key] - 1;
+			if (count == 0)
+			{
+				kept.Sets.Remove(key);
+				kept.Holders.Remove(key);
+				continue;
+			}
+			kept.Sets[key] = count;
+			if (count == 2)
+			{
+				return false;
+			}
+			if (count == 1)
+			{
+				(int a, int c) = kept.Holders[key];
+				kept.Holders[key] = (a == b ? c : a, -1);
+			}
+		}
+		return true;
+	}
+
+	internal static string KeyOf(IEnumerable<CFact> set) => string.Join(",", set.Select(f => f.Kind + ":" + f.Value));
+
+	private static IEnumerable<List<CFact>> Subsets(List<CFact> list)
+	{
+		for (int mask = 1; mask < 1 << list.Count; mask++)
+		{
+			yield return Enumerable.Range(0, list.Count).Where(i => (mask & (1 << i)) != 0).Select(i => list[i]).ToList();
+		}
+	}
+
 	private static List<CWikiRun> Words(CWikiRecord r, int battle, List<CFact> set)
 	{
 		CWikiWords w = r.Words;

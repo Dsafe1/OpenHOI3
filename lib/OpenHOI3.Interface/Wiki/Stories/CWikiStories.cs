@@ -39,7 +39,12 @@ public sealed class CWikiStories
 	internal CWikiStories Grown(CWikiRecord r, IReadOnlySet<int> touched, IReadOnlySet<int> placedAgain, System.Func<int, bool>? kept)
 	{
 		CWikiStoryFacts? facts = _facts?.Grown(r, touched, placedAgain, kept);
-		return new CWikiStories(r) { _facts = facts, _was = facts?.Redone is not null ? _kept : null, _touched = touched, _redone = facts?.Redone };
+		bool grown = facts?.Redone is not null;
+		return new CWikiStories(r)
+		{
+			_facts = facts, _was = grown ? _kept : null, _touched = touched, _redone = facts?.Redone,
+			_wasUnusual = grown && kept is not null ? _unusualKept : null, _keptBattle = kept,
+		};
 	}
 
 	/// <summary>What each pattern kept of its sifting (<see cref="CWikiStoryGrowth.Now"/>), and of the sifting before this one's.</summary>
@@ -108,7 +113,32 @@ public sealed class CWikiStories
 			.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page));
 
 	/// <summary>The unusual battles, sifted on first asking (<see cref="CWikiUnusual"/>).</summary>
-	public List<(int Battle, List<CWikiRun> Words, int Of)> Unusual => _unusual ??= CWikiUnusual.Find(_r, Facts);
+	public List<(int Battle, List<CWikiRun> Words, int Of)> Unusual
+	{
+		get
+		{
+			if (_unusual is null)
+			{
+				_unusual = CWikiUnusual.Find(_r, Facts, _wasUnusual, _keptBattle, out CWikiUnusualKept now);
+				if (_wasUnusual is not null && ReferenceEquals(now, _wasUnusual))
+				{
+					GrownPatterns.Add(UnusualKey);
+				}
+				_unusualKept = _r.Past ? null : now;
+				_wasUnusual = null;
+			}
+			return _unusual;
+		}
+	}
+
+	/// <summary>The patterns, and the unusual battles, that grew what their sifting before kept, for the tools' look.</summary>
+	public List<string> GrownPatterns { get; } = new();
+
+	/// <summary>What the unusual battles' sifting kept, and that of the sifting before this one's (<see cref="CWikiUnusualKept"/>).</summary>
+	private CWikiUnusualKept? _unusualKept, _wasUnusual;
+
+	/// <summary>Whether a battle was kept as it was by the record book grown with these stories; null where none was.</summary>
+	private System.Func<int, bool>? _keptBattle;
 
 	private readonly Dictionary<CWikiStoryPattern, List<CWikiStory>> _sifted = new();
 
@@ -122,6 +152,10 @@ public sealed class CWikiStories
 			if (!_r.Past)
 			{
 				_kept[pattern] = growth.Now;
+			}
+			if (growth.Grew)
+			{
+				GrownPatterns.Add(pattern.Key);
 			}
 		}
 		return stories;
