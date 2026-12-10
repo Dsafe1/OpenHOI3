@@ -48,10 +48,183 @@ public sealed class CWikiBattleTitles
 	public CWikiBattleTitles(CWikiRecord r, IEnumerable<List<int>> places)
 	{
 		_r = r;
+		_capitalsKept = CWikiCapitals.KeptSince(r);
+		_provinces = ProvincesFigure(r);
+		_shipsRows = r.T("brigade_created").Count;
 		foreach (List<int> battles in places)
 		{
 			Name(battles);
 		}
+	}
+
+	private CWikiBattleTitles(CWikiRecord r)
+	{
+		_r = r;
+	}
+
+	// ---- Grown with the record (docs/mechanics/wiki.md, section 5, The indexes grown with the record) -----------------
+
+	/// <summary>The places one of whose battles was not over as the titles were worked out: its title may move with the hour.</summary>
+	private readonly HashSet<long> _openPlaces = new();
+
+	/// <summary>What the titles read beyond the battles: the hour capitals were first kept from, and a figure of the provinces' cores and worth.</summary>
+	private long _capitalsKept, _provinces;
+
+	/// <summary>The rows of <c>unit_carried</c> and <c>ship_sunk</c> the landings and the capital ships sunk were read from.</summary>
+	private int _landingsRows, _capitalSunkRows;
+
+	/// <summary>
+	/// The rows of <c>brigade_created</c> there were: a ship made since in a fleet counts among those it had as a battle of
+	/// its began (<see cref="IsAction"/>, <see cref="CWikiRecord.UnitOfBrigadeAt"/>), so its battles at sea are named again.
+	/// </summary>
+	private int _shipsRows;
+
+	/// <summary>A place's key: its kind of fighting in the high half, its province in the low.</summary>
+	private static long PlaceOf(CWikiRecord.CEngagement first) => (long)first.Kind << 32 | (uint)first.Province;
+
+	/// <summary>A figure of what a title reads of the provinces as they stand: their cores, which make a Liberation, and their worth, a Fall's.</summary>
+	private static long ProvincesFigure(CWikiRecord r)
+	{
+		long figure = r.State.Provinces.Count;
+		for (int p = 1; p < r.State.Provinces.Count; p++)
+		{
+			var province = r.State.Province(p);
+			figure = figure * 31 + province.Points;
+			foreach (var core in province.Cores)
+			{
+				figure = figure * 37 + core.Value.GetHashCode(StringComparison.Ordinal);
+			}
+		}
+		return figure;
+	}
+
+	/// <summary>
+	/// The titles of a record read later, from these: each place untouched kept as it was named - all its battles over then,
+	/// none of them touched, no change of hands, landing or capital ship sunk told there since - and every other place named
+	/// again from its battles as they stand. Null where what the titles read of the game has changed - the capitals, the
+	/// provinces' cores and worth, the hour capitals were first kept from - so that they are worked out whole again.
+	/// </summary>
+	/// <param name="places">Each place's battles, as they stand.</param>
+	/// <param name="touched">The battles whose engagements were placed again or begun since.</param>
+	/// <param name="control">The rows of <c>province_controller</c> there were as these were worked out.</param>
+	internal CWikiBattleTitles? Grown(CWikiRecord r, IEnumerable<List<int>> places, IReadOnlySet<int> touched, int control)
+	{
+		if (CWikiCapitals.KeptSince(r) != _capitalsKept || ProvincesFigure(r) != _provinces
+			|| _capitalsNow is not null && !_capitalsNow.SetEquals(r.State.Countries.Select(c => c.Capital).Where(p => p > 0)))
+		{
+			return null;
+		}
+		var grown = new CWikiBattleTitles(r)
+		{
+			_capitalsKept = _capitalsKept, _provinces = _provinces, _capitalsNow = _capitalsNow, _originalCapitals = _originalCapitals,
+			_shipsRows = r.T("brigade_created").Count,
+		};
+		foreach ((long key, string name) in _bases)
+		{
+			grown._bases[key] = name;
+		}
+		var again = new HashSet<long>(_openPlaces);
+		foreach (int battle in touched)
+		{
+			if (r.IsEngagement(battle))
+			{
+				again.Add(PlaceOf(r.Eng(battle)));
+			}
+		}
+		// A change of hands, a landing or a capital ship sunk told since, at its place.
+		var provinces = new HashSet<int>();
+		CPlaythroughTable controller = r.T("province_controller");
+		int controllerProvince = CWikiRecord.C(controller, "province");
+		for (int row = control; row < controller.Count; row++)
+		{
+			provinces.Add(controller[row, controllerProvince]);
+		}
+		if (_landings is { } landings && grown.GrowLandings(landings, _landingsRows, _landingsCreated, provinces))
+		{
+			grown._landings = landings;
+		}
+		else if (_landings is not null)
+		{
+			// Read whole again, every landing's place named again.
+			foreach (int province in grown.Landings().Keys)
+			{
+				provinces.Add(province);
+			}
+		}
+		if (_capitalSunk is { } capitalSunk)
+		{
+			grown._capitalSunk = capitalSunk;
+			grown._capitalSunkRows = _capitalSunkRows;
+			foreach (int engagement in grown.AddCapitalSunk())
+			{
+				if (r.IsEngagement(engagement))
+				{
+					again.Add(PlaceOf(r.Eng(engagement)));
+				}
+			}
+		}
+		// A ship made since in a fleet: its fleet's battles at sea.
+		CPlaythroughTable ships = r.T("brigade_created"), fought = r.T("battle_unit");
+		int shipUnit = CWikiRecord.C(ships, "unit"), foughtUnit = CWikiRecord.C(fought, "unit"), foughtBattle = CWikiRecord.C(fought, "battle");
+		var fleets = new HashSet<int>();
+		for (int row = _shipsRows; row < ships.Count; row++)
+		{
+			int fleet = ships[row, shipUnit];
+			if (r.UnitKind(fleet) == EUnitKind.Navy && fleets.Add(fleet))
+			{
+				foreach (int at in fought.Where(foughtUnit, fleet))
+				{
+					if (r.IsEngagement(fought[at, foughtBattle]) && r.Eng(fought[at, foughtBattle]).Kind == ECombatKind.Naval)
+					{
+						again.Add(PlaceOf(r.Eng(fought[at, foughtBattle])));
+					}
+				}
+			}
+		}
+		foreach (List<int> battles in places)
+		{
+			CWikiRecord.CEngagement first = r.Eng(battles[0]);
+			if (again.Contains(PlaceOf(first)) || provinces.Contains(first.Province))
+			{
+				grown.Name(battles);
+			}
+			else
+			{
+				foreach (int battle in battles)
+				{
+					grown._titles[battle] = _titles[battle];
+				}
+			}
+		}
+		return grown;
+	}
+
+	/// <summary>
+	/// The landings taken over, those told since added, their provinces among <paramref name="provinces"/>; false where a unit
+	/// told made since had landed before - its owner, unknown then, says otherwise now - so they are read whole again.
+	/// </summary>
+	private bool GrowLandings(Dictionary<int, List<(long Hour, string Owner)>> landings, int from, int createdFrom, HashSet<int> provinces)
+	{
+		CWikiRecord r = _r;
+		CPlaythroughTable carried = r.T("unit_carried"), created = r.T("unit_created");
+		if (carried.Count < from || created.Count < createdFrom)
+		{
+			return false;
+		}
+		// A unit told made since that was carried before - its owner - or carried others before - a fleet's kind.
+		int createdUnit = CWikiRecord.C(created, "unit"), carriedUnit = CWikiRecord.C(carried, "unit"), carriedCarrier = CWikiRecord.C(carried, "carrier");
+		for (int row = createdFrom; row < created.Count; row++)
+		{
+			int unit = created[row, createdUnit];
+			if (created.Where(createdUnit, unit).FirstOrDefault(row) == row
+				&& (carried.Where(carriedUnit, unit).FirstOrDefault(int.MaxValue) < from || carried.Where(carriedCarrier, unit).FirstOrDefault(int.MaxValue) < from))
+			{
+				return false;
+			}
+		}
+		_landings = landings;
+		AddLandings(landings, from, provinces);
+		return true;
 	}
 
 	/// <summary>A battle's title, or null for a number that is no battle's.</summary>
@@ -261,30 +434,61 @@ public sealed class CWikiBattleTitles
 	{
 		if (_landings is null)
 		{
-			CWikiRecord r = _r;
 			var landings = new Dictionary<int, List<(long, string)>>();
-			CPlaythroughTable carried = r.T("unit_carried"), created = r.T("unit_created");
-			int unit = CWikiRecord.C(carried, "unit"), carrier = CWikiRecord.C(carried, "carrier"), boarded = CWikiRecord.C(carried, "boarded"),
-				province = CWikiRecord.C(carried, "province"), landing = CWikiRecord.C(carried, "landing");
-			int createdUnit = CWikiRecord.C(created, "unit"), owner = CWikiRecord.C(created, "owner");
-			for (int row = 0; row < carried.Count; row++)
-			{
-				if (carried[row, boarded] != 0 || carried[row, landing] != 1 || r.UnitKind(carried[row, carrier]) != EUnitKind.Navy)
-				{
-					continue;
-				}
-				int made = created.Where(createdUnit, carried[row, unit]).FirstOrDefault(-1);
-				string tag = made < 0 ? "" : r.Text(created[made, owner]);
-				int p = carried[row, province];
-				if (!landings.TryGetValue(p, out var list))
-				{
-					landings[p] = list = new List<(long, string)>();
-				}
-				list.Add((carried.Hours[row], tag));
-			}
+			(_landingsRows, _landingsCreated) = (0, _r.T("unit_created").Count);
+			AddLandings(landings, 0, null);
 			_landings = landings;
 		}
 		return _landings;
+	}
+
+	/// <summary>The landings from a row of <c>unit_carried</c> on added, each province landed at among <paramref name="provinces"/>.</summary>
+	private void AddLandings(Dictionary<int, List<(long Hour, string Owner)>> landings, int from, HashSet<int>? provinces)
+	{
+		CWikiRecord r = _r;
+		CPlaythroughTable carried = r.T("unit_carried"), created = r.T("unit_created");
+		int unit = CWikiRecord.C(carried, "unit"), carrier = CWikiRecord.C(carried, "carrier"), boarded = CWikiRecord.C(carried, "boarded"),
+			province = CWikiRecord.C(carried, "province"), landing = CWikiRecord.C(carried, "landing");
+		int createdUnit = CWikiRecord.C(created, "unit"), owner = CWikiRecord.C(created, "owner");
+		for (int row = from; row < carried.Count; row++)
+		{
+			if (carried[row, boarded] != 0 || carried[row, landing] != 1 || r.UnitKind(carried[row, carrier]) != EUnitKind.Navy)
+			{
+				continue;
+			}
+			int made = created.Where(createdUnit, carried[row, unit]).FirstOrDefault(-1);
+			string tag = made < 0 ? "" : r.Text(created[made, owner]);
+			int p = carried[row, province];
+			if (!landings.TryGetValue(p, out var list))
+			{
+				landings[p] = list = new List<(long, string)>();
+			}
+			list.Add((carried.Hours[row], tag));
+			provinces?.Add(p);
+		}
+		(_landingsRows, _landingsCreated) = (carried.Count, created.Count);
+	}
+
+	/// <summary>The rows of <c>unit_created</c> there were as the landings were read: a unit told made since may own a landing read before.</summary>
+	private int _landingsCreated;
+
+	/// <summary>The engagements a capital ship was sunk in, from the rows of <c>ship_sunk</c> not read yet added; those added.</summary>
+	private List<int> AddCapitalSunk()
+	{
+		CWikiRecord r = _r;
+		CPlaythroughTable sunk = r.T("ship_sunk");
+		int sunkBattle = CWikiRecord.C(sunk, "battle"), type = CWikiRecord.C(sunk, "type");
+		var added = new List<int>();
+		for (int row = _capitalSunkRows; row < sunk.Count; row++)
+		{
+			if (sunk[row, sunkBattle] != 0 && r.CapitalShip(r.Text(sunk[row, type])) == true)
+			{
+				_capitalSunk!.Add(sunk[row, sunkBattle]);
+				added.Add(sunk[row, sunkBattle]);
+			}
+		}
+		_capitalSunkRows = sunk.Count;
+		return added;
 	}
 
 	/// <summary>
@@ -307,16 +511,8 @@ public sealed class CWikiBattleTitles
 		CPlaythroughTable sunk = r.T("ship_sunk");
 		if (_capitalSunk is null)
 		{
-			var capitalSunk = new HashSet<int>();
-			int sunkBattle = CWikiRecord.C(sunk, "battle"), type = CWikiRecord.C(sunk, "type");
-			for (int row = 0; row < sunk.Count; row++)
-			{
-				if (sunk[row, sunkBattle] != 0 && r.CapitalShip(r.Text(sunk[row, type])) == true)
-				{
-					capitalSunk.Add(sunk[row, sunkBattle]);
-				}
-			}
-			_capitalSunk = capitalSunk;
+			(_capitalSunk, _capitalSunkRows) = (new HashSet<int>(), 0);
+			AddCapitalSunk();
 		}
 		if (_capitalSunk.Contains(e.Number))
 		{
@@ -391,6 +587,11 @@ public sealed class CWikiBattleTitles
 	/// </summary>
 	private void Name(List<int> battles)
 	{
+		// A place with a battle not over yet: its titles move with the hour, and are named again as the record grows.
+		if (battles.Any(b => _r.BattleOverAt(b) > _r.Now))
+		{
+			_openPlaces.Add(PlaceOf(_r.Eng(battles[0])));
+		}
 		var lines = battles.Select(Timeline).ToList();
 		var had = battles.Select(_ => new List<string>()).ToArray();
 		var now = new (string Named, int Number, string Title)[battles.Count];

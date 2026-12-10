@@ -96,6 +96,7 @@ public sealed class CWikiRecordBook
 				ids.Add(fought[row, leaderColumn]);
 			}
 		}
+		(_leaderIds, _leaderIdsEnded, _leaderIdsFought, _leaderServices) = (ids, ended.Count, fought.Count, LeaderServices(R.State));
 		// Each land engagement's camps' strength dealt and lost, summed once for every commander in it.
 		var sums = new Dictionary<(int Engagement, int Camp), (long Dealt, long Lost)>();
 		int battleColumn = CWikiRecord.C(fought, "battle");
@@ -217,7 +218,11 @@ public sealed class CWikiRecordBook
 		}
 		_unitsIn = unitsIn;
 		_units = units.ToDictionary(p => p.Key, p => p.Value.Values.OrderBy(x => x.Start).ThenBy(x => x.Battle).ToList());
+		_unitsRows = fought.Count;
 	}
+
+	/// <summary>The rows of <c>battle_unit</c> the units' bouts were counted from.</summary>
+	private int _unitsRows;
 
 	/// <summary>A unit's bouts, by when each battle began.</summary>
 	public IReadOnlyList<CWikiBout> UnitBouts(int unit)
@@ -259,39 +264,55 @@ public sealed class CWikiRecordBook
 			return;
 		}
 		var countries = new Dictionary<string, List<CWikiBout>>();
+		var first = new Dictionary<string, int>();
 		foreach (int battle in R.AllBattles())
 		{
-			List<string> one = R.CampCountries(battle, 1), two = R.CampCountries(battle, 2);
-			IReadOnlyList<int> engagements = R.EngagementsOf(battle);
-			// Strength summed exact over the battle's engagements and a camp's countries, rounded to men once.
-			long Strength(string tag) => engagements.Sum(n => R.StrengthLostIn(n, tag));
-			long strength1 = one.Sum(Strength), strength2 = two.Sum(Strength);
-			foreach ((List<string> camp, List<string> other, int number) in new[] { (one, two, 1), (two, one, 2) })
+			foreach ((string tag, CWikiBout bout) in CountryBoutsOf(battle))
 			{
-				foreach (string tag in camp)
+				if (!countries.TryGetValue(tag, out var list))
 				{
-					if (other.Contains(tag))
-					{
-						continue;
-					}
-					CWikiBout bout = Bout(battle, number);
-					bout.LostRaw = Strength(tag);
-					bout.EnemyRaw = number == 1 ? strength2 : strength1;
-					bout.MenLost = CWikiRecord.Men(bout.LostRaw);
-					bout.EnemyMen = CWikiRecord.Men(bout.EnemyRaw);
-					if (!countries.TryGetValue(tag, out var list))
-					{
-						countries[tag] = list = new List<CWikiBout>();
-					}
-					list.Add(bout);
+					countries[tag] = list = new List<CWikiBout>();
+					first[tag] = battle;
 				}
+				list.Add(bout);
 			}
 		}
 		foreach (var list in countries.Values)
 		{
-			list.Sort((x, y) => x.Start != y.Start ? x.Start.CompareTo(y.Start) : x.Battle.CompareTo(y.Battle));
+			list.Sort(ByBegun);
 		}
-		_countries = countries;
+		(_countries, _countryFirst) = (countries, first);
+	}
+
+	/// <summary>Bouts by when each battle began, then by the battle: a country, a commander or a unit has one bout a battle.</summary>
+	private static int ByBegun(CWikiBout x, CWikiBout y) => x.Start != y.Start ? x.Start.CompareTo(y.Start) : x.Battle.CompareTo(y.Battle);
+
+	/// <summary>A battle's bouts of each country that stood in one of its camps, in the order of its camps' countries.</summary>
+	private List<(string Tag, CWikiBout Bout)> CountryBoutsOf(int battle)
+	{
+		var bouts = new List<(string, CWikiBout)>();
+		List<string> one = R.CampCountries(battle, 1), two = R.CampCountries(battle, 2);
+		IReadOnlyList<int> engagements = R.EngagementsOf(battle);
+		// Strength summed exact over the battle's engagements and a camp's countries, rounded to men once.
+		long Strength(string tag) => engagements.Sum(n => R.StrengthLostIn(n, tag));
+		long strength1 = one.Sum(Strength), strength2 = two.Sum(Strength);
+		foreach ((List<string> camp, List<string> other, int number) in new[] { (one, two, 1), (two, one, 2) })
+		{
+			foreach (string tag in camp)
+			{
+				if (other.Contains(tag))
+				{
+					continue;
+				}
+				CWikiBout bout = Bout(battle, number);
+				bout.LostRaw = Strength(tag);
+				bout.EnemyRaw = number == 1 ? strength2 : strength1;
+				bout.MenLost = CWikiRecord.Men(bout.LostRaw);
+				bout.EnemyMen = CWikiRecord.Men(bout.EnemyRaw);
+				bouts.Add((tag, bout));
+			}
+		}
+		return bouts;
 	}
 
 	/// <summary>A country's bouts, by when each battle began.</summary>
@@ -506,5 +527,385 @@ public sealed class CWikiRecordBook
 	}
 
 	/// <summary>Each battle's end and whether it is over, as its bouts take them.</summary>
-	private readonly Dictionary<int, (long End, bool Over)> _ends = new();
+	private Dictionary<int, (long End, bool Over)> _ends = new();
+
+	// ---- Grown with the record (docs/mechanics/wiki.md, section 5, The indexes grown with the record) -----------------
+
+	/// <summary>The commanders named in the rows of <c>battle_ended</c> and <c>battle_unit</c>, and how many of each were read.</summary>
+	private HashSet<int>? _leaderIds;
+	private int _leaderIdsEnded, _leaderIdsFought;
+
+	/// <summary>The battle each country was first met in, as the battles are taken in order: what puts the countries in order.</summary>
+	private Dictionary<string, int>? _countryFirst;
+
+	/// <summary>
+	/// Whether a battle's bouts hold for good as they stood at an hour: it was over, and two days had passed since it ended -
+	/// the ground taken in them is the attackers' victory (<see cref="CWikiRecord.Victor"/>). Its rows, camps and countries
+	/// stay as they were unless rows are added for it, which a record read later tells (<see cref="Grown"/>).
+	/// </summary>
+	private static bool Settled((long End, bool Over) end, long hour) => end.Over && end.End + 48 < hour;
+
+	/// <summary>
+	/// The book of a record read later, from this one's: every bout of a battle settled as this one was made
+	/// (<see cref="Settled"/>) and untouched since - none of its engagements placed again, no row of a unit added to it -
+	/// taken over as it is; every other battle's bouts made again from the record as it stands, as the whole book would
+	/// make them, and each commander's, unit's and country's bouts put in order again. What is made of the bouts - the
+	/// year's leaders, the rivals, the pairs of countries - is made again as it is asked for. Null where it cannot be told
+	/// so: a country or a commander's service the bouts were counted by has changed, or a country is first met in a battle
+	/// made again, whose place among the countries would move.
+	/// </summary>
+	/// <param name="touched">The battles whose engagements were placed again or begun since, or whose units' rows grew.</param>
+	internal CWikiRecordBook? Grown(CWikiRecord r, IReadOnlySet<int> touched, long hour)
+	{
+		var book = new CWikiRecordBook(r);
+		// The battles whose bouts are made again: those touched, and those not settled as this book was made.
+		var again = new HashSet<int>(touched);
+		foreach ((int battle, var end) in _ends)
+		{
+			if (!Settled(end, hour))
+			{
+				again.Add(battle);
+			}
+		}
+		// What is kept of each battle settled: its end and its victor.
+		foreach ((int battle, var end) in _ends)
+		{
+			if (!again.Contains(battle))
+			{
+				book._ends[battle] = end;
+			}
+		}
+		if (_victors is { } victors)
+		{
+			book._victors = new Dictionary<int, int>();
+			foreach ((int battle, int victor) in victors)
+			{
+				if (!again.Contains(battle))
+				{
+					book._victors[battle] = victor;
+				}
+			}
+		}
+		if (_leaders is not null && !book.GrowLeaders(this, again))
+		{
+			return null;
+		}
+		if (_units is not null)
+		{
+			book.GrowUnits(this, again);
+		}
+		if (_countries is not null && !book.GrowCountries(this, again))
+		{
+			return null;
+		}
+		return book;
+	}
+
+	/// <summary>The bouts of a battle made again for everyone who has one, and those of the battles made again let go.</summary>
+	/// <param name="holders">Those who may hold a bout of a battle made again; null for anyone.</param>
+	private static void Replace<TKey>(Dictionary<TKey, List<CWikiBout>> all, IEnumerable<(TKey Key, CWikiBout Bout)> made, HashSet<int> again,
+		IEnumerable<TKey>? holders) where TKey : notnull
+	{
+		var changed = new HashSet<TKey>();
+		foreach (TKey key in holders ?? all.Keys)
+		{
+			if (all.TryGetValue(key, out var bouts) && !changed.Contains(key) && bouts.RemoveAll(b => again.Contains(b.Battle)) > 0)
+			{
+				changed.Add(key);
+			}
+		}
+		foreach ((TKey key, CWikiBout bout) in made)
+		{
+			if (!all.TryGetValue(key, out var list))
+			{
+				all[key] = list = new List<CWikiBout>();
+			}
+			list.Add(bout);
+			changed.Add(key);
+		}
+		foreach (TKey key in changed)
+		{
+			all[key].Sort(ByBegun);
+		}
+	}
+
+	/// <summary>
+	/// The commanders' bouts grown: the commanders named in the rows added since gathered; each battle made again counted as
+	/// <see cref="CWikiRecord.LeaderBattles"/> counts a commander's (<see cref="LeadersOf"/>); then the commanders with a
+	/// bout taken in the order of their ids, as the whole book takes them. False where a commander's service, which says
+	/// whose battles he fought, has changed.
+	/// </summary>
+	private bool GrowLeaders(CWikiRecordBook was, HashSet<int> again)
+	{
+		if (was._leaderIds is not { } ids || was._leaderServices != LeaderServices(R.State))
+		{
+			return false;
+		}
+		CPlaythroughTable ended = R.T("battle_ended"), fought = R.T("battle_unit");
+		if (ended.Count < was._leaderIdsEnded || fought.Count < was._leaderIdsFought)
+		{
+			return false;
+		}
+		foreach (string column in new[] { "attacker_leader", "defender_leader" })
+		{
+			int c = CWikiRecord.C(ended, column);
+			for (int row = was._leaderIdsEnded; row < ended.Count; row++)
+			{
+				if (ended[row, c] != 0)
+				{
+					ids.Add(ended[row, c]);
+				}
+			}
+		}
+		int leaderColumn = CWikiRecord.C(fought, "leader");
+		for (int row = was._leaderIdsFought; row < fought.Count; row++)
+		{
+			if (fought[row, leaderColumn] != 0)
+			{
+				ids.Add(fought[row, leaderColumn]);
+			}
+		}
+		(_leaderIds, _leaderIdsEnded, _leaderIdsFought, _leaderServices) = (ids, ended.Count, fought.Count, was._leaderServices);
+
+		Dictionary<int, List<CWikiBout>> leaders = was._leaders!;
+		Dictionary<int, Dictionary<int, int>> leadersIn = was._leadersIn!;
+		var made = new List<(int, CWikiBout)>();
+		var holders = new List<int>();
+		foreach (int battle in again)
+		{
+			if (leadersIn.Remove(battle, out var held))
+			{
+				holders.AddRange(held.Keys);
+			}
+			if (!R.IsBattle(battle))
+			{
+				continue;
+			}
+			var camps = new SortedDictionary<int, int>();
+			foreach ((int id, CWikiBout bout) in LeadersOf(battle, ids))
+			{
+				made.Add((id, bout));
+				camps[id] = bout.Camp;
+			}
+			if (camps.Count > 0)
+			{
+				leadersIn[battle] = new Dictionary<int, int>(camps);
+			}
+		}
+		Replace(leaders, made, again, holders);
+		// The commanders with a bout, in the order of their ids.
+		var before = leaders.Keys.ToList();
+		var now = leaders.Where(p => p.Value.Count > 0).Select(p => p.Key).Order().ToList();
+		if (!before.SequenceEqual(now))
+		{
+			var ordered = new Dictionary<int, List<CWikiBout>>(now.Count);
+			foreach (int id in now)
+			{
+				ordered[id] = leaders[id];
+			}
+			leaders = ordered;
+		}
+		(_leaders, _leadersIn) = (leaders, leadersIn);
+		return true;
+	}
+
+	/// <summary>A figure of each commander's service, which says which battles are his (<see cref="CWikiRecord.LeaderFits"/>).</summary>
+	private static long LeaderServices(OpenHOI3.Sim.CGameState state)
+	{
+		long figure = state.Leaders.Count;
+		foreach ((int id, CLeader leader) in state.Leaders)
+		{
+			figure += (long)id * 2_654_435_761L ^ (long)leader.Type;
+		}
+		return figure;
+	}
+
+	/// <summary>The figure of the commanders' services as the commanders' bouts were counted (<see cref="LeaderServices"/>).</summary>
+	private long _leaderServices;
+
+	/// <summary>
+	/// A battle's commanders, each with his bout, in the order of their ids: as <see cref="CWikiRecord.LeaderBattles"/> finds
+	/// the battle among each one's - a side led, by <c>battle_ended</c>'s rows as attacker then as defender, then a unit of
+	/// his fighting, by <c>battle_unit</c>'s, then an engagement still being fought, by its number, each where he fits its
+	/// kind, his camp the first of these - and as <see cref="BuildLeaders"/> sums his camp's strength dealt and lost in the
+	/// land engagements he was in. One named only in an engagement still being fought counts only where the record names
+	/// him somewhere.
+	/// </summary>
+	private List<(int Id, CWikiBout Bout)> LeadersOf(int battle, HashSet<int> ids)
+	{
+		CPlaythroughTable ended = R.T("battle_ended"), fought = R.T("battle_unit");
+		int endedBattle = CWikiRecord.C(ended, "battle"), foughtBattle = CWikiRecord.C(fought, "battle"), foughtLeader = CWikiRecord.C(fought, "leader"),
+			foughtUnit = CWikiRecord.C(fought, "unit");
+		var found = new Dictionary<int, (int Camp, HashSet<int> Engagements)>();
+		void Count(int leader, int engagement, int camp)
+		{
+			if (!found.TryGetValue(leader, out var was))
+			{
+				found[leader] = was = (camp, new HashSet<int>());
+			}
+			was.Engagements.Add(engagement);
+		}
+		IReadOnlyList<int> engagements = R.EngagementsOf(battle);
+		var endedRows = engagements.SelectMany(n => ended.Where(endedBattle, n)).Order().ToList();
+		foreach ((string column, int side) in new[] { ("attacker_leader", 1), ("defender_leader", 2) })
+		{
+			int c = CWikiRecord.C(ended, column);
+			foreach (int row in endedRows)
+			{
+				int leader = ended[row, c];
+				CWikiRecord.CEngagement e = R.Eng(ended[row, endedBattle]);
+				if (leader != 0 && R.LeaderFits(leader, e.Kind))
+				{
+					Count(leader, e.Number, R.Camp(e.Number, side));
+				}
+			}
+		}
+		var foughtRows = engagements.SelectMany(n => fought.Where(foughtBattle, n)).Order().ToList();
+		foreach (int row in foughtRows)
+		{
+			int leader = fought[row, foughtLeader], engagement = fought[row, foughtBattle];
+			if (leader != 0 && R.LeaderFits(leader, R.Eng(engagement).Kind))
+			{
+				Count(leader, engagement, R.UnitCamp(fought, row));
+			}
+		}
+		foreach (int n in engagements.Order())
+		{
+			CWikiRecord.CEngagement e = R.Eng(n);
+			if (!e.Ongoing)
+			{
+				continue;
+			}
+			foreach ((int named, int side) in new[] { (e.AttackerLeader, 1), (e.DefenderLeader, 2) })
+			{
+				if (named != 0 && ids.Contains(named) && R.LeaderFits(named, e.Kind))
+				{
+					Count(named, n, R.Camp(n, side));
+				}
+			}
+		}
+		// Each land engagement's camps' strength dealt and lost.
+		var sums = new Dictionary<(int Engagement, int Camp), (long Dealt, long Lost)>();
+		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
+		foreach (int row in foughtRows)
+		{
+			int engagement = fought[row, foughtBattle];
+			if (R.Eng(engagement).Kind != ECombatKind.Land)
+			{
+				continue;
+			}
+			var key = (engagement, R.UnitCamp(fought, row));
+			(long dealt, long lost) = sums.GetValueOrDefault(key);
+			sums[key] = (dealt + fought[row, dealtColumn], lost + fought[row, lostColumn]);
+		}
+		var bouts = new List<(int, CWikiBout)>();
+		foreach (int id in found.Keys.Order())
+		{
+			(int camp, HashSet<int> those) = found[id];
+			CWikiBout bout = Bout(battle, camp);
+			foreach (int engagement in those)
+			{
+				if (sums.TryGetValue((engagement, camp), out var s))
+				{
+					bout.DealtRaw += s.Dealt;
+					bout.LostRaw += s.Lost;
+				}
+			}
+			bouts.Add((id, bout));
+		}
+		return bouts;
+	}
+
+	/// <summary>
+	/// The units' bouts grown: each battle made again counted from its units' rows in the order they were recorded, a
+	/// unit's camp its first row's, as <see cref="BuildUnits"/> counts them; a unit met first in the rows added since put
+	/// after the others, where the whole book, taking every row in order, puts it.
+	/// </summary>
+	private void GrowUnits(CWikiRecordBook was, HashSet<int> again)
+	{
+		Dictionary<int, List<CWikiBout>> units = was._units!;
+		Dictionary<int, Dictionary<int, int>> unitsIn = was._unitsIn!;
+		CPlaythroughTable fought = R.T("battle_unit");
+		int battleColumn = CWikiRecord.C(fought, "battle"), unitColumn = CWikiRecord.C(fought, "unit");
+		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
+		// The units met first since, in the order of their first rows.
+		for (int row = was._unitsRows; row < fought.Count; row++)
+		{
+			if (R.IsEngagement(fought[row, battleColumn]))
+			{
+				units.TryAdd(fought[row, unitColumn], new List<CWikiBout>());
+			}
+		}
+		var made = new List<(int, CWikiBout)>();
+		var holders = new List<int>();
+		foreach (int battle in again)
+		{
+			if (unitsIn.Remove(battle, out var held))
+			{
+				holders.AddRange(held.Keys);
+			}
+			if (!R.IsBattle(battle))
+			{
+				continue;
+			}
+			var mine = new Dictionary<int, CWikiBout>();
+			var camps = new Dictionary<int, int>();
+			foreach (int row in R.EngagementsOf(battle).SelectMany(n => fought.Where(battleColumn, n)).Order())
+			{
+				int engagement = fought[row, battleColumn], unit = fought[row, unitColumn];
+				if (!mine.TryGetValue(unit, out CWikiBout? bout))
+				{
+					mine[unit] = bout = Bout(battle, R.UnitCamp(fought, row));
+					camps[unit] = bout.Camp;
+					made.Add((unit, bout));
+				}
+				bout.LostRaw += fought[row, lostColumn];
+				if (R.Eng(engagement).Kind == ECombatKind.Land)
+				{
+					bout.DealtRaw += fought[row, dealtColumn];
+				}
+			}
+			if (camps.Count > 0)
+			{
+				unitsIn[battle] = camps;
+			}
+		}
+		Replace(units, made, again, holders);
+		(_units, _unitsIn, _unitsRows) = (units, unitsIn, fought.Count);
+	}
+
+	/// <summary>
+	/// The countries' bouts grown: each battle made again counted as <see cref="BuildCountries"/> counts it. False where a
+	/// country would be met first in a battle made again - new to the book, or its first battle among those - whose place
+	/// among the countries, the order the battles are taken in, the whole book would give otherwise.
+	/// </summary>
+	private bool GrowCountries(CWikiRecordBook was, HashSet<int> again)
+	{
+		Dictionary<string, List<CWikiBout>> countries = was._countries!;
+		Dictionary<string, int> first = was._countryFirst!;
+		if (first.Values.Any(again.Contains))
+		{
+			return false;
+		}
+		var made = new List<(string, CWikiBout)>();
+		foreach (int battle in again)
+		{
+			if (!R.IsBattle(battle))
+			{
+				continue;
+			}
+			foreach ((string tag, CWikiBout bout) in CountryBoutsOf(battle))
+			{
+				// New to the book, or met now in a battle begun before the one it was first met in.
+				if (!first.TryGetValue(tag, out int met) || R.BattleRow(battle) < R.BattleRow(met))
+				{
+					return false;
+				}
+				made.Add((tag, bout));
+			}
+		}
+		Replace(countries, made, again, null);
+		(_countries, _countryFirst) = (countries, first);
+		return true;
+	}
 }
