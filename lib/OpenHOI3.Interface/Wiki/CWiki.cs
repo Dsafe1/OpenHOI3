@@ -50,12 +50,24 @@ public sealed class CWiki
 	{
 		if (_record is null || !ReferenceEquals(_record.State, state) || (fresh && _record.Rows != state.Playthrough.Rows))
 		{
+			CWikiRecord? was = _record;
 			_record = new CWikiRecord(state, _words) { Map = Map };
+			// What the record read before made, grown with the rows added since rather than made again (section 5).
+			if (was is not null && GrowsIndexes)
+			{
+				_record.GrowFrom(was);
+			}
 			// The notes on a campaign's id of before campaigns were grouped by place go to the campaign holding its battle now.
 			CWikiFormerCampaigns.MoveNotes(_record);
 		}
 		return _record;
 	}
+
+	/// <summary>
+	/// Whether a record read again after it grew takes over and grows the indexes of the one before (<see cref="CWikiRecord.GrowFrom"/>):
+	/// on, but for a test or a tool setting pages made so beside pages made from the record read whole.
+	/// </summary>
+	public bool GrowsIndexes { get; set; } = true;
 
 	/// <summary>The record <see cref="Warm"/> last worked on, how many of its steps are done, and whether all are.</summary>
 	private CWikiRecord? _warmed;
