@@ -109,9 +109,9 @@ public static class CPlaythroughBlock
 			return false;
 		}
 		int before = table.Count;
+		// The rows' indexes are left behind, to be packed in one go when they are next asked for (playthrough.md, section 4.2).
 		if (Read(buffer.Plain.AsSpan(0, plainLength), table, texts))
 		{
-			table.Indexed(before);
 			return true;
 		}
 		table.Truncate(before);
