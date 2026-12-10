@@ -177,13 +177,14 @@ public static class CUnitRatings
 		{
 			return 0;
 		}
-		long attack = Mean(unit, terrain.Name, "attack");
-		long movement = Mean(unit, terrain.Name, "movement");
+		// Inside the country's own pass the unit's figures on a ground are worked out once (CUnitAiPassKept.Ground): the
+		// line's fill rates each unit for every position it weighs.
+		CUnitAiPassKept? kept = CUnitAiPassKept.For(country);
+		(long attack, long movement, long figure) = kept is not null ? kept.Ground(unit, terrain) : Ground(unit, terrain);
 		if (attacking)
 		{
 			return attack + movement;
 		}
-		long figure = Mean(unit, terrain.Name, "defence");
 		bool theirGround = state.Rules.Has(Rules.EFix.AiTerrainNeighbour);
 		long? best = null;
 		foreach (CProvinceEdge edge in province.Edges)
@@ -199,11 +200,22 @@ public static class CUnitRatings
 				{
 					return figure + attack + movement;
 				}
-				long into = beside.Terrain is { } ground ? Mean(unit, ground.Name, "attack") + Mean(unit, ground.Name, "movement") : 0;
+				long into = 0;
+				if (beside.Terrain is { } ground)
+				{
+					(long theirAttack, long theirMovement, _) = kept is not null ? kept.Ground(unit, ground) : Ground(unit, ground);
+					into = theirAttack + theirMovement;
+				}
 				best = best is { } so ? System.Math.Max(so, into) : into;
 			}
 		}
 		return figure + (best ?? 0);
+	}
+
+	/// <summary>The unit's attack, movement and defence on a ground, each the mean of its brigades' terrain figures.</summary>
+	public static (long Attack, long Movement, long Defence) Ground(CUnit unit, CTerrain terrain)
+	{
+		return (Mean(unit, terrain.Name, "attack"), Mean(unit, terrain.Name, "movement"), Mean(unit, terrain.Name, "defence"));
 	}
 
 	private static long Mean(CUnit unit, string adjuster, string key)

@@ -127,6 +127,24 @@ no longer paid 0.325 supplies and 0.363 fuel a day for it - which over the 502 p
 Britain 163 supplies and 182 fuel above the save (`supply.md`, section 16). Britain's stockpile is the save's since, to
 0.065.
 
+**Ours: a country's naval bases are kept until the map moves** (`CNavalBaseLists`, 2026-12-10; `docs/performance.md`,
+section 16). A fleet with no base asked for them at the end of each of its hours, and its faction's members' too, and
+each ask walked the country's provinces: two fifths of the movement's hour on BlackICE's 1960 save, where provinces
+change hands between one fleet's hour and the next and a faction has fifty members. Every country's are made at once
+from the provinces with a naval base built - each put on its controller's list, each list in its places' order and the
+province's number between equals, which is the controlled list's order with the rest left out - and made again by
+everything that can move them:
+
+- a province changing hands - a battle's, a peace's, an effect's, a surrender's, the day's return of occupied land -
+  which moves `ControlChanges`; a base captured is one of these;
+- a save's load, which sets the places in the controlled lists afresh and drops these with those lists (`CSaveLoader`);
+- a naval base's built level set - built, finished by a building line, given or taken by an effect, destroyed - which
+  moves `BuiltChanges`, and alone makes the provinces with a base gathered again.
+
+A base damaged or repaired moves nothing: what is built counts here, not what works. Nor is a fleet's own base, where it
+lies or an enemy at its base among them; the check reads those afresh. `headless ... checkkept` works the list out again at
+every ask and throws where the two differ.
+
 ## 3. Range, and the distances by sea
 
 A unit's **range** is the shortest `range` among its ships or wings, with their

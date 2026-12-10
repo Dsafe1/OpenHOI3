@@ -41,7 +41,7 @@ public static class CProvinceHoldValue
 	/// <summary>What the value asks of the country alone, worked out once for a run of provinces.</summary>
 	public static CHoldContext Context(CGameState state, CCountry country)
 	{
-		return new CHoldContext(state, CCountryLists.Enemies(state, country).Count == 0, IsFull(state, country));
+		return new CHoldContext(state, !CCountryLists.HasEnemy(state, country), IsFull(state, country));
 	}
 
 	public static long Of(CGameState state, CCountry country, CAgent agent, CProvince province, bool hold,
@@ -128,7 +128,7 @@ public static class CProvinceHoldValue
 	/// <summary>Everything counts but for the United States at war while Britain stands and its own cores are nearly whole.</summary>
 	private static bool IsFull(CGameState state, CCountry country)
 	{
-		if (country.Tag.Value != "USA" || CCountryLists.Enemies(state, country).Count == 0)
+		if (country.Tag.Value != "USA" || !CCountryLists.HasEnemy(state, country))
 		{
 			return true;
 		}

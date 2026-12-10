@@ -173,14 +173,20 @@ public static class CExile
 				handed.Add(province);
 			}
 		}
-		foreach (CProvince province in handed)
+		// One run of hand-overs, the supply network made once at its end where no agent answered a change in it
+		// (CProvinceHands.Batch): nothing between them reads the network - which provinces go was chosen above, and whether
+		// the host is at war with an owner asks the wars alone. Made after each, a land of hundreds of provinces took seconds.
+		using (CProvinceHands.Batch(state))
 		{
-			if (province.Owner is not { } owner)
+			foreach (CProvince province in handed)
 			{
-				continue;
+				if (province.Owner is not { } owner)
+				{
+					continue;
+				}
+				bool toHost = CCountryLists.AtWar(state, host.Tag, owner) || host.Tag.Value == "REB" || owner.Value == "REB";
+				CProvinceHands.SetController(state, province, toHost ? host.Tag : owner);
 			}
-			bool toHost = CCountryLists.AtWar(state, host.Tag, owner) || host.Tag.Value == "REB" || owner.Value == "REB";
-			CProvinceHands.SetController(state, province, toHost ? host.Tag : owner);
 		}
 	}
 

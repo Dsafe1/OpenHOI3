@@ -193,6 +193,14 @@ public sealed class CGameState
 	/// <summary>The kinds of building there are, in the order the file declares them.</summary>
 	public IReadOnlyList<CBuilding> Buildings { get; }
 
+	/// <summary>
+	/// The building each name a rule asks for means, as <see cref="CBuildingRoles.Find(CGameState, string)"/> found it the
+	/// first time: worked out of <see cref="Buildings"/> alone, which never change in a game. Asked side by side by the AI's
+	/// passes, so kept for several threads. Never saved.
+	/// </summary>
+	internal System.Collections.Concurrent.ConcurrentDictionary<string, CBuilding?> BuildingRoles { get; } =
+		new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Every country, in the order they were declared. Some rules depend on that order.</summary>
 	public IReadOnlyList<CCountry> Countries => _countriesInOrder;
 
@@ -831,6 +839,14 @@ public sealed class CGameState
 	public bool AiFirstLate { get; set; }
 
 	/// <summary>
+	/// Whether what is kept to save work - what a unit-AI pass keeps (<c>Agents.CUnitAiPassKept</c>), the naval bases kept
+	/// until the map moves (<c>Units.CNavalBaseLists</c>) - is worked
+	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
+	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, section 16).
+	/// </summary>
+	public bool CheckKept { get; set; }
+
+	/// <summary>
 	/// The changes of law the install's Lua posted as a new game was set up, waiting on the queue until the game's two
 	/// first days are run; empty at any other time (<c>docs/mechanics/politics.md</c>, section 12).
 	/// </summary>
@@ -1156,6 +1172,9 @@ public sealed class CGameState
 
 	/// <summary>The provinces each country controls in its list's order, kept by <see cref="Countries.CControlledLists"/>.</summary>
 	public Countries.CControlledLists? ControlledLists { get; set; }
+
+	/// <summary>Each country's naval bases, kept by <see cref="Units.CNavalBaseLists"/> beside the controlled lists while nothing is built.</summary>
+	public Units.CNavalBaseLists? NavalBaseLists { get; set; }
 
 	/// <summary>
 	/// What every roll of this game starts from. An hour's rolls depend on it, on the
@@ -1508,6 +1527,15 @@ public sealed class CGameState
 			return exact;
 		}
 		return _countries.TryGetValue(known.Value, out CCountry? country) ? country : null;
+	}
+
+	/// <summary>
+	/// The one of <see cref="Countries"/> whose tag is this one as written, or null - not asked again by name with case
+	/// set aside, as <see cref="Country"/> is: what a walk of the countries comparing tags would find.
+	/// </summary>
+	public CCountry? CountryOfTag(CCountryTag tag)
+	{
+		return _countriesByTag.GetValueOrDefault(tag);
 	}
 
 	/// <summary>

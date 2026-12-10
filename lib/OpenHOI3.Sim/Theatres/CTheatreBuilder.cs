@@ -331,7 +331,7 @@ public static class CTheatreBuilder
 	private static void Merge(CGameState state, CCountry country, List<CTheatre> made)
 	{
 		int limit = MostTheatres;
-		if (state.Played.Contains(country.Tag) && CCountryLists.Enemies(state, country).Count > 0
+		if (state.Played.Contains(country.Tag) && CCountryLists.HasEnemy(state, country)
 			&& country.Strategy.Theatres.Count >= 1)
 		{
 			limit = country.Strategy.Theatres.Count;

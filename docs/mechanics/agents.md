@@ -779,6 +779,25 @@ country's units (`expeditions.md`, section 6), are not touched.
   1941 bookmark, Sweden played). **What is left is one country's own hour**: the passes are uneven, Germany's 77 ms
   in one hour of a day and under a millisecond in most, the Soviet Union's 40 ms in another, and an hour is as long
   as its longest pass - which running countries side by side cannot shorten.
+- **What a pass asks again and again of its own country, and cannot change, is worked out once for the pass**
+  (`CUnitAiPassKept`, 2026-12-10; `docs/performance.md`, section 16): made as the pass begins, dropped as it ends, and
+  read only for the pass's own country on the pass's own thread - a pass beside it asking of that country works the
+  figure out itself. Outside a pass every one is worked out at every ask, as before. What moves any of them is a
+  command's, a battle's, a day's or another step's work, never a unit-AI pass's, which may change nothing of the game.
+  `headless ... checkkept` works each out again at every ask and throws where the two differ. Kept so:
+  - **the lift of the country's transports** (`CSealift.SumCapacity`, the original's `UnitList_SumTransportCapacity`):
+    asked for every agent's sealift, for every unit the land block's split weighs for the sea (`IsLiftable`) and by the
+    line's fill, each ask walked every unit and brigade of the country - two thirds of the unit AI's time on BlackICE's
+    1960 save, growing with the square of the units. Moved by a fleet built, placed, sunk, scrapped or given away, a
+    ship lost, a unit removed, a technology or modifier moving `transport_capability`; a land unit going aboard or
+    ashore moves nothing, the figure being what the ships carry;
+  - **whether another country is a war candidate, and whether a front-worthy enemy** (`CFrontWorthy.IsWarCandidate`
+    and `Is`; `theatres.md`, section 4), for each other country: the land block's ratings ask them of every neighbour
+    of every province weighed for every unit. Moved by a war declared or ended, a country joining or leaving one, an
+    alliance, a faction, an overlord, military access, a prepared war, alignment and Germany's land - none a pass's;
+  - **a unit's attack, movement and defence on a ground** (`CUnitRatings.Ground`), for each unit and terrain: the line's
+    fill rates each unit for every position it weighs, and each rating read every brigade's figures three times over.
+    Moved by research, an upgrade, a brigade added, lost or changed.
 - **The first of equals by the order things were made**, as in `theatres.md`.
 - **A fleet's way to port at war** is any port, the original's route test at war not read.
 - **A group of one wing is passed over for the split only**, and may still look for another to join: the reading has it

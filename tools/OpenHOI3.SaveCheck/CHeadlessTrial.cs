@@ -37,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -135,6 +135,9 @@ internal static class CHeadlessTrial
 		// firstlate: in turn too, with the unit AI's first countries' passes as late as they can be - the same again.
 		state.AiFirstLate = args.Contains("firstlate");
 		state.AiInTurn = args.Contains("inturn") || state.AiFirstLate;
+		// checkkept: what is kept to save work worked out again at every ask and set beside the kept, a difference thrown
+		// (CGameState.CheckKept; docs/performance.md, section 16).
+		state.CheckKept = args.Contains("checkkept");
 		// statistics: every country's figures kept each day, and the record's size told at the end.
 		state.Statistics.Forced = args.Contains("statistics");
 		// seed=N: another game of the same start. watch=TAG,TAG: those countries' hold on their land each midnight.

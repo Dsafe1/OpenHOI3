@@ -290,7 +290,7 @@ internal static class CReloadCheck
 		"CGameState.SupplyNetworksMade", "CGameState.PositionsMade",
 		"CGameState._navalDistances", "CGameState.RouteScratch", "CProvince.NearProvinces", "CGameState.AirBaseHolders",
 		"CGameState._handChanges", "CProvince._handChanges", "CGameState._controlledCounts", "CGameState._controlledCountsAt",
-		"CGameState.IntelFingerprint", "CCountryFacts.ControlChanges", "COwnedCounts.ControlChanges", "CGameState.PlanTypeOrder", "CGameState.ContinentNames", "CGameState.PlanGroups", "CGameState.ControlledLists", "CModifier._slots", "CModifier._view",
+		"CGameState.IntelFingerprint", "CCountryFacts.ControlChanges", "COwnedCounts.ControlChanges", "CGameState.PlanTypeOrder", "CGameState.ContinentNames", "CGameState.PlanGroups", "CGameState.ControlledLists", "CGameState.NavalBaseLists", "CGameState.BuildingRoles", "CModifier._slots", "CModifier._view",
 		"CSupplyNetwork.ControlChanges",
 		"CModifier.Version", "CSubUnitLevels.Version", "CSubUnitStats._takenAt", "CSubUnitStats._defaultOrganisation",
 		"CSubUnitStats._morale", "CSubUnitStats._officers", "CSubUnitStats._maxStrength", "CSubUnit._levelsAddedAt",

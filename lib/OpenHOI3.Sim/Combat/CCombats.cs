@@ -698,6 +698,11 @@ public static class CCombats
 	/// </summary>
 	public static void LeaveDistant(CGameState state, CUnit unit)
 	{
+		// Asked of every unit every hour, and most are in no battle: no copy made of an empty list.
+		if (unit.Combats.Count == 0)
+		{
+			return;
+		}
 		foreach (CCombat combat in new List<CCombat>(unit.Combats))
 		{
 			if (combat.Province != unit.Location && state.Province(combat.Province).EdgeTo(unit.Location) is null)

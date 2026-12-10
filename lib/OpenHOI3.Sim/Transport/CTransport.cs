@@ -190,14 +190,34 @@ public static class CTransport
 	{
 		foreach (CCountry country in state.Countries)
 		{
+			// A country with no fleet carrying anyone is passed over before its units are copied - nothing is checked of it,
+			// and the walk below, made only where one is, finds the units as they were.
+			if (!CarriesAnyone(country))
+			{
+				continue;
+			}
 			foreach (CUnit unit in new List<CUnit>(country.AllUnits()))
 			{
-				if (unit.Kind == EUnitKind.Navy && unit.Passengers.Count > 0 && !unit.IsRemoved)
+				if (IsCarrying(unit))
 				{
 					CheckOverload(state, unit);
 				}
 			}
 		}
+	}
+
+	private static bool IsCarrying(CUnit unit) => unit.Kind == EUnitKind.Navy && unit.Passengers.Count > 0 && !unit.IsRemoved;
+
+	private static bool CarriesAnyone(CCountry country)
+	{
+		foreach (CUnit unit in country.AllUnits())
+		{
+			if (IsCarrying(unit))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

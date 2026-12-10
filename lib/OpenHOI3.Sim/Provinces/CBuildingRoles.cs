@@ -24,9 +24,12 @@ public static class CBuildingRoles
 
 	/// <summary>
 	/// The building a rule asking for <paramref name="key"/> means: for one of the five roles' names the building that has
-	/// the role, otherwise the building of that name. Null where there is none.
+	/// the role, otherwise the building of that name. Null where there is none. Found once for each name in a game and kept
+	/// (<see cref="CGameState.BuildingRoles"/>): the buildings never change, and every naval base or air base asked for
+	/// walked them all comparing names, the most of it under a fleet's base check and the movement's port tests.
 	/// </summary>
-	public static CBuilding? Find(CGameState state, string key) => Find(state.Buildings, key);
+	public static CBuilding? Find(CGameState state, string key) =>
+		state.BuildingRoles.GetOrAdd(key, static (name, buildings) => Find(buildings, name), state.Buildings);
 
 	/// <summary>The same over the buildings as the file declares them, for a reading done before there is a game.</summary>
 	public static CBuilding? Find(IReadOnlyList<CBuilding> buildings, string key)
