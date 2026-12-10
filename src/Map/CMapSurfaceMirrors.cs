@@ -327,7 +327,8 @@ public partial class CMapSurface
 			CBorderCorners.Refresh(corners, _map.Width, _map.Height, _map.ProvinceAt, id => id > 0 && id < _map.ProvinceCount && !_map.IsSea(id),
 				holder);
 		}
-		using (Image image = Image.CreateFromData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8, BorderBytes(sameHolder, corners)))
+		using (Image image = Image.CreateFromData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8,
+			BorderBytes(sameHolder, corners, new byte[BorderLookupSize * BorderLookupSize * 4])))
 		{
 			mirror.BorderLookup.Update(image);
 		}

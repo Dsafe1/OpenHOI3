@@ -72,7 +72,8 @@ public partial class CCountryMapNames : Node2D
 	/// </summary>
 	public void Refresh()
 	{
-		var owning = new HashSet<CCountryTag>();
+		HashSet<CCountryTag> owning = _owning;
+		owning.Clear();
 		foreach (CProvince province in _state.Provinces)
 		{
 			if (province.Owner is { } owner)
@@ -80,6 +81,9 @@ public partial class CCountryMapNames : Node2D
 				owning.Add(owner);
 			}
 		}
+		MarkControlChanged();
+		_shown.Clear();
+		_shown.AddRange(_wanted.Select(wanted => (wanted.Key, wanted.Value.Signature)));
 		_wanted.Clear();
 		foreach (CCountry country in _state.Countries)
 		{
@@ -87,15 +91,11 @@ public partial class CCountryMapNames : Node2D
 			{
 				continue;
 			}
-			HashSet<int> piece = CCountryMapNameLayout.Piece(_world, country.Capital, country.Index + 1);
+			(HashSet<int> piece, HashCode pieceHash) = PieceOf(country);
 			int icon = CAlignment.FactionGroup(_state, country)?.FactionIcon ?? 0;
 			// An icon past the table reads past the original's table (FINDINGS-farmap.md, B.1); here it takes no faction's font.
 			int font = icon >= 0 && icon < FontNames.Length ? icon : 0;
-			var hash = new HashCode();
-			foreach (int id in piece.OrderBy(id => id))
-			{
-				hash.Add(id);
-			}
+			HashCode hash = pieceHash;
 			hash.Add(font);
 			hash.Add(country.Name);
 			_wanted[country.Tag] = (hash.ToHashCode(), font, piece, country.Name);
@@ -104,8 +104,71 @@ public partial class CCountryMapNames : Node2D
 		{
 			_names.Remove(gone);
 		}
-		Redraw.Request();
+		// Drawn again only where a name is wanted or laid otherwise than it was drawn: the same names in the same order on
+		// the same land draw the same picture.
+		if (!_shown.SequenceEqual(_wanted.Select(wanted => (wanted.Key, wanted.Value.Signature))))
+		{
+			Redraw.Request();
+		}
 	}
+
+	/// <summary>
+	/// Ours, for the frame (<c>docs/performance.md</c>, section 20): a country's piece of land and the hash of its provinces
+	/// in order, kept until its capital, or the controller of a province it controlled or controls now, changes - what the
+	/// flood from its capital reads (<see cref="CCountryMapNameLayout.Piece"/>) - rather than flooded again for every
+	/// country at every colouring of the map.
+	/// </summary>
+	private (HashSet<int> Piece, HashCode Hash) PieceOf(CCountry country)
+	{
+		int index = country.Index + 1;
+		if (_pieces.TryGetValue(country.Tag, out var kept) && kept.Capital == country.Capital && kept.Index == index
+			&& !_controlChanged.Contains(index))
+		{
+			return (kept.Piece, kept.Hash);
+		}
+		HashSet<int> piece = CCountryMapNameLayout.Piece(_world, country.Capital, index);
+		var hash = new HashCode();
+		foreach (int id in piece.OrderBy(id => id))
+		{
+			hash.Add(id);
+		}
+		_pieces[country.Tag] = (country.Capital, index, piece, hash);
+		return (piece, hash);
+	}
+
+	/// <summary>
+	/// The controllers of the land as the flood reads them, set beside those of the last refresh: every country that lost or
+	/// gained a province since marked, its piece to be flooded again. The first refresh marks nothing, there being no piece
+	/// kept.
+	/// </summary>
+	private void MarkControlChanged()
+	{
+		_controlChanged.Clear();
+		int count = _state.Provinces.Count;
+		if (_controllers.Length != count)
+		{
+			_controllers = new int[count];
+			_pieces.Clear();
+		}
+		for (int id = 1; id < count; id++)
+		{
+			int controller = _world.Controller(id);
+			if (controller != _controllers[id])
+			{
+				_controlChanged.Add(_controllers[id]);
+				_controlChanged.Add(controller);
+				_controllers[id] = controller;
+			}
+		}
+	}
+
+	private readonly HashSet<CCountryTag> _owning = new();
+	private readonly Dictionary<CCountryTag, (int Capital, int Index, HashSet<int> Piece, HashCode Hash)> _pieces = new();
+	private readonly HashSet<int> _controlChanged = new();
+	private int[] _controllers = Array.Empty<int>();
+
+	/// <summary>The names wanted, and their signatures, as they were before this refresh: whether to draw again.</summary>
+	private readonly List<(CCountryTag Tag, int Signature)> _shown = new();
 
 	private (CGuiFont? Font, CFontDescriptor? Descriptor, Color Ink) Font(int index)
 	{

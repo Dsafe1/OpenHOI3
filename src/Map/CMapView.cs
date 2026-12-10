@@ -154,6 +154,18 @@ public partial class CMapView : Node2D
 	private ImageTexture _paletteTexture = null!;
 	private Image _stripeImage = null!;
 	private ImageTexture _stripeTexture = null!;
+
+	/// <summary>
+	/// The two palettes' bytes as their images were last given them - RGBA8, a province's four at id × 4 - kept from one
+	/// colouring to the next: written in place and handed to the images and the surface whole, so that no colouring
+	/// allocates them or reads them back out of the images (<c>docs/performance.md</c>, section 20).
+	/// </summary>
+	private byte[] _paletteBytes = Array.Empty<byte>();
+	private byte[] _stripeBytes = Array.Empty<byte>();
+	private int _paletteRows;
+
+	/// <summary>Whether the images have been given the bytes once: before that they are given them whatever changed.</summary>
+	private bool _paletteSet;
 	private Image _selectionImage = null!;
 	private ImageTexture _selectionTexture = null!;
 	private CTextureManager? _textures;
@@ -229,6 +241,7 @@ public partial class CMapView : Node2D
 		// The borders' corners are this view's own: their bytes carry over from one change of hands to the next. A copy of
 		// those read from the cache once (CMapSurfaceKeeper.Corners).
 		_corners = keeper.Corners(cache, _map);
+		_activeCorners = null;
 		if (tiles.Count == 0)
 		{
 			GD.PushWarning("map: no quad cache read, so the surface is drawn flat");
@@ -312,6 +325,9 @@ public partial class CMapView : Node2D
 		}
 	}
 	private CBorderCache? _corners;
+
+	/// <summary>The corners the borders' passes visit, listed once for the cache (<see cref="CBorderCorners.ActiveCorners"/>).</summary>
+	private List<CBorderCorner>? _activeCorners;
 	private ushort[]? _pixels;
 	private int[]? _controllers;
 	private bool[]? _land;
@@ -356,7 +372,8 @@ public partial class CMapView : Node2D
 			_bordersAt = _state.ControlChanges;
 			ushort[] pixels = _pixels ??= _map.Raster.ToArray();
 			int width = _map.Width;
-			CBorderCorners.Refresh(_corners, _map.Width, _map.Height, (x, y) => pixels[y * width + x],
+			_activeCorners ??= CBorderCorners.ActiveCorners(_corners, _map.Width, _map.Height);
+			CBorderCorners.Refresh(_activeCorners, _map.Width, _map.Height, (x, y) => pixels[y * width + x],
 				id => id > 0 && id < land.Length && land[id], id => id < controllers.Length ? controllers[id] : 0);
 		}
 		_surface.SetBorders((a, b) => controllers[a] == controllers[b]);
@@ -710,6 +727,9 @@ public partial class CMapView : Node2D
 		Material = _material;
 
 		int rows = (_map.ProvinceCount + PaletteWidth - 1) / PaletteWidth;
+		_paletteRows = rows;
+		_paletteBytes = new byte[PaletteWidth * rows * 4];
+		_stripeBytes = new byte[PaletteWidth * rows * 4];
 		_paletteImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.Rgba8);
 		_paletteTexture = ImageTexture.CreateFromImage(_paletteImage);
 		_material.SetShaderParameter("palette", _paletteTexture);
@@ -947,6 +967,7 @@ public partial class CMapView : Node2D
 		{
 			CustomScale = customScale;
 		}
+		bool changed = false;
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
 			CProvince province = _state.Provinces[id];
@@ -1079,17 +1100,52 @@ public partial class CMapView : Node2D
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
 			}
-			_paletteImage.SetPixel(id % PaletteWidth, id / PaletteWidth, colour);
-			_stripeImage.SetPixel(id % PaletteWidth, id / PaletteWidth, stripe ?? colour);
+			changed |= PutColour(_paletteBytes, id, colour);
+			changed |= PutColour(_stripeBytes, id, stripe ?? colour);
 		}
-		_paletteTexture.Update(_paletteImage);
-		_stripeTexture.Update(_stripeImage);
+		// The images and their textures are given the bytes only where a province's colour is not what it was.
+		if (changed || !_paletteSet)
+		{
+			_paletteSet = true;
+			_paletteImage.SetData(PaletteWidth, _paletteRows, false, Image.Format.Rgba8, _paletteBytes);
+			_stripeImage.SetData(PaletteWidth, _paletteRows, false, Image.Format.Rgba8, _stripeBytes);
+			_paletteTexture.Update(_paletteImage);
+			_stripeTexture.Update(_stripeImage);
+		}
 		// The AI debugger's colours are a developer's and drawn unfogged: an AI country's theatre lies mostly where the
 		// player knows little.
-		_surface?.SetColours(_paletteImage, _stripeImage, OverrideColours is null ? KnownWell : _ => 1f);
+		var surface = Debug.CFrameSections.Start();
+		_surface?.SetColours(_paletteBytes, _stripeBytes, OverrideColours is null ? KnownWell : _ => 1f);
+		Debug.CFrameSections.Stop(SurfaceColoursSection, surface);
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.
 		_bordersDirty = true;
-		_names?.Refresh();
+		RefreshNames();
+	}
+
+	private static readonly int SurfaceColoursSection = Debug.CFrameSections.Register("surface colours");
+	private static readonly int BordersSection = Debug.CFrameSections.Register("borders refresh");
+
+	/// <summary>
+	/// A province's colour written into a palette's bytes as the engine's <c>Image.SetPixel</c> writes an RGBA8 texel - each
+	/// channel times 255, kept between 0 and 255 and cut to a whole byte, not rounded - answering whether any of its four
+	/// bytes changed.
+	/// </summary>
+	private static bool PutColour(byte[] bytes, int id, Color colour)
+	{
+		int at = id * 4;
+		byte r = (byte)Math.Clamp(colour.R * 255.0, 0.0, 255.0);
+		byte g = (byte)Math.Clamp(colour.G * 255.0, 0.0, 255.0);
+		byte b = (byte)Math.Clamp(colour.B * 255.0, 0.0, 255.0);
+		byte a = (byte)Math.Clamp(colour.A * 255.0, 0.0, 255.0);
+		if (bytes[at] == r && bytes[at + 1] == g && bytes[at + 2] == b && bytes[at + 3] == a)
+		{
+			return false;
+		}
+		bytes[at] = r;
+		bytes[at + 1] = g;
+		bytes[at + 2] = b;
+		bytes[at + 3] = a;
+		return true;
 	}
 
 	/// <summary>
@@ -2252,7 +2308,9 @@ public partial class CMapView : Node2D
 		{
 			_bordersDirty = false;
 			_sinceBorders = 0;
+			var borders = Debug.CFrameSections.Start();
 			RefreshBorders();
+			Debug.CFrameSections.Stop(BordersSection, borders);
 		}
 	}
 
