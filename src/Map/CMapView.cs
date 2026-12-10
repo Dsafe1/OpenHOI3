@@ -379,9 +379,13 @@ public partial class CMapView : Node2D
 	public bool InFarView => _map.Level(GetViewportRect().Size.Y / _camera.Zoom.Y / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f))) > 0;
 
 	/// <summary>Works out again which country names rest on what: once a day, for a faction joined or left.</summary>
+	private static readonly int NamesSection = Debug.CFrameSections.Register("names refresh");
+
 	public void RefreshNames()
 	{
+		var started = Debug.CFrameSections.Start();
 		_names?.Refresh();
+		Debug.CFrameSections.Stop(NamesSection, started);
 	}
 
 	/// <summary>The units on the map, or null when it was given none to draw.</summary>
@@ -916,7 +920,16 @@ public partial class CMapView : Node2D
 	/// on land, and one colour for all the sea. Call it again whenever what the mode
 	/// shows changes.
 	/// </summary>
+	private static readonly int ColoursSection = Debug.CFrameSections.Register("map colours");
+
 	public void RefreshColours()
+	{
+		var started = Debug.CFrameSections.Start();
+		RefreshColoursCore();
+		Debug.CFrameSections.Stop(ColoursSection, started);
+	}
+
+	private void RefreshColoursCore()
 	{
 		Dictionary<int, (CColor Ground, CColor Stripes)>? air = _mode == MapMode.Air && _airArea is null
 			? CAirMapColours.Build(_state, Player)

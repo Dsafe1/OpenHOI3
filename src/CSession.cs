@@ -2129,6 +2129,9 @@ public partial class CSession : Node
 	}
 
 	private static readonly int FrameSection = Debug.CFrameSections.Register("session");
+	private static readonly int AutosaveSection = Debug.CFrameSections.Register("autosave");
+	private static readonly int CollectSection = Debug.CFrameSections.Register("collect hours");
+	private static readonly int AfterSection = Debug.CFrameSections.Register("after hours");
 
 	public override void _Process(double delta)
 	{
@@ -2141,9 +2144,16 @@ public partial class CSession : Node
 	{
 		long frameStart = Stopwatch.GetTimestamp();
 		_owedSeconds += delta;
+		var autosaveStart = Debug.CFrameSections.Start();
 		WriteHeldAutosaves();
+		Debug.CFrameSections.Stop(AutosaveSection, autosaveStart);
 		// The hours run beside the last frames, where they are done: what they told is told now, on this thread.
+		var collectStart = Debug.CFrameSections.Start();
 		int hours = CollectHours(finish: false);
+		if (hours > 0)
+		{
+			Debug.CFrameSections.Stop(CollectSection, collectStart);
+		}
 		double simulation = hours > 0 ? _simulation.LastRunMilliseconds : 0;
 		bool busy = _simulation.IsBusy;
 		// The clock stood still while the Wiki made a page beside the frames: the time it took is not owed to it, so no
@@ -2184,7 +2194,9 @@ public partial class CSession : Node
 		{
 			ShowProvince(_shownProvince);                       // its figures move with the days
 		}
+		var afterStart = Debug.CFrameSections.Start();
 		ProcessAfterHours();
+		Debug.CFrameSections.Stop(AfterSection, afterStart);
 		CheckTheGamesEnd();
 		if (_frameLog is { } log)
 		{
@@ -3770,7 +3782,15 @@ public partial class CSession : Node
 					out double seconds))
 				{
 					_frameLog = new Debug.CFrameLog(seconds, GetViewport().GetViewportRid(), GetTree());
+					_simulation.DayPassed += () => _frameLog?.MarkDay();
+					_simulation.MonthPassed += () => _frameLog?.MarkMonth();
 				}
+			}
+			else if (argument.StartsWith("--speed=", System.StringComparison.Ordinal)
+				&& int.TryParse(argument["--speed=".Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed))
+			{
+				// Prototype for measuring: the clock started at that speed, 0 the slowest.
+				_simulation.Pace.Set(paused: false, System.Math.Clamp(speed, 0, CClock.SpeedCount - 1));
 			}
 			else if (argument == "--run")
 			{
