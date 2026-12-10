@@ -227,10 +227,8 @@ public sealed class CNetClient : CNetGame
 	{
 		// Before the lines are taken: the host's answer to a parted game is another game, which lets go of this one.
 		DumpWhereParted();
+		// What came of the orders given between hours, and the hours, are run beside the frames after this is drawn.
 		Drain();
-		// What came of the orders given between hours runs here, at once; the hours are started after the frame is drawn.
-		_session?.Step(mostHours: 0);
-		DumpWhereParted();
 		return 0;
 	}
 
@@ -250,7 +248,11 @@ public sealed class CNetClient : CNetGame
 
 	public override void StartHours()
 	{
-		if (_session is not { HourReady: true } session || _simulation is not { IsBusy: false } simulation)
+		// What came of the orders given between hours - the host's drains, the AI's orders of its last hour among them - is
+		// run beside the frames that follow as the host's own drain was (CSimulation.BeginAdvance), and the hours that have
+		// come after it (CClientSession.Step); with neither, nothing starts.
+		if (_session is not { } session || _simulation is not { IsBusy: false } simulation
+			|| !session.HourReady && !session.OrdersHaveCome)
 		{
 			return;
 		}

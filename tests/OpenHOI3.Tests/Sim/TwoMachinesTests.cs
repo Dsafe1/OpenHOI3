@@ -64,6 +64,35 @@ public class TwoMachinesTests
 	}
 
 	[Fact]
+	public void AHostsDrainBesideItsFrameReachesTheClientAsOrdersToRunBesideItsOwn()
+	{
+		var pair = new CPair();
+		bool before = pair.Host.FogOfWar;
+		Assert.False(pair.ClientRun.OrdersHaveCome);
+
+		// The host's clock standing, its order is drained beside its frame (CSimulation.BeginAdvance) and recorded so.
+		pair.HostRun.Post(new CFogOfWarCommand(!before));
+		pair.HostRun.BeginAdvance(0);
+		Assert.True(pair.HostRun.IsDraining);
+		pair.HostRun.Finish();
+		Assert.Equal(!before, pair.Host.FogOfWar);
+
+		// The client sees orders and no hour next, and runs them beside its own frame (CNetClient.StartHours).
+		Assert.True(pair.ClientRun.OrdersHaveCome);
+		Assert.False(pair.ClientRun.HourHasCome);
+		pair.ClientRun.BeginFollowing(() =>
+		{
+			pair.ClientRun.Follow();
+			return 0;
+		});
+		pair.ClientRun.Finish();
+
+		Assert.Equal(!before, pair.Client.FogOfWar);
+		Assert.False(pair.ClientRun.OrdersHaveCome);
+		Assert.Equal(pair.HostRun.Turn, pair.ClientRun.Turn);
+	}
+
+	[Fact]
 	public void AnOrderOfTheHostsOwnPlayerReachesTheClientToo()
 	{
 		var pair = new CPair();

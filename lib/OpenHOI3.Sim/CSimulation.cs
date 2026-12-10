@@ -163,6 +163,12 @@ public sealed class CSimulation
 	public bool HourHasCome => State.Replay is { IsReplaying: true, HasHourNext: true };
 
 	/// <summary>
+	/// For a game following another's: whether what came of the orders given between hours is next - a post, a drain, a
+	/// save's mark, a step the game called - so that <see cref="Follow"/> has something to run.
+	/// </summary>
+	public bool OrdersHaveCome => State.Replay is { IsReplaying: true, HasOrdersNext: true };
+
+	/// <summary>
 	/// The queue drained with no hour begun. Where that ran anything in a game being recorded, the recording is told how
 	/// far the queue has been drained, so that a game following along runs it now and not at the next hour.
 	/// </summary>
@@ -176,10 +182,13 @@ public sealed class CSimulation
 		return executed;
 	}
 
-	/// <summary>Whether hours are being run beside the frame: nothing outside may read or change the state until collected.</summary>
+	/// <summary>
+	/// Whether hours - or a drain of the queue, or a reader - are being run beside the frame: nothing outside may read or
+	/// change the state until collected.
+	/// </summary>
 	public bool IsBusy => _beside;
 
-	/// <summary>How long the last hours run beside the frame took, on their thread: what a frame's log counts as the game's.</summary>
+	/// <summary>How long the last hours - or drain - run beside the frame took, on their thread: what a frame's log counts as the game's.</summary>
 	public double LastRunMilliseconds { get; private set; }
 
 	/// <summary>
@@ -202,11 +211,12 @@ public sealed class CSimulation
 
 	/// <summary>
 	/// For a client running hours beside its frames, once a frame while nothing runs, with the real time since it last
-	/// started one: the hour the clock says is due started on a worker, or, with none due, what is queued run here.
-	/// <see cref="Collect"/> takes it when it is done. At the top speed the worker runs the hours after it too, one after
-	/// another for <see cref="BackToBackSeconds"/>, where the original runs one a frame - stopping after an hour that tells
-	/// what may stop the clock, turns a day or ends the game, so that what the frame does with those hours it does at the
-	/// hour it would have: a message's pause, the autosave of a new day, the end (<c>docs/mechanics/tick.md</c>, section 2).
+	/// started one: the hour the clock says is due started on a worker - or, with none due, the queue drained, on a worker
+	/// where anything is queued and here where nothing is. <see cref="Collect"/> takes it when it is done. At the top speed
+	/// the worker runs the hours after it too, one after another for <see cref="BackToBackSeconds"/>, where the original
+	/// runs one a frame - stopping after an hour that tells what may stop the clock, turns a day or ends the game, so that
+	/// what the frame does with those hours it does at the hour it would have: a message's pause, the autosave of a new
+	/// day, the end (<c>docs/mechanics/tick.md</c>, section 2).
 	/// </summary>
 	public void BeginAdvance(double realSeconds)
 	{
@@ -218,7 +228,17 @@ public sealed class CSimulation
 		{
 			if (State.Replay is not { IsReplaying: true })
 			{
-				IdlePump();
+				// What is queued - the last hour's orders of the AI's, a player's - is drained beside the frames that follow,
+				// the game held for it as for an hour: the same drain at the same place in the order, on another thread. A
+				// drain with nothing to run only counts a turn, and is run here (docs/mechanics/tick.md, section 2).
+				if (_queue.Count > 0)
+				{
+					BeginDraining();
+				}
+				else
+				{
+					IdlePump();
+				}
 			}
 			return;
 		}
@@ -245,6 +265,33 @@ public sealed class CSimulation
 			return hours;
 		});
 	}
+
+	/// <summary>
+	/// The queue drained on a worker with no hour begun, in the place of <see cref="BeginAdvance"/>'s drain on the frame's
+	/// thread: as hours are, it is held as it is until <see cref="Collect"/> takes it - <see cref="IsBusy"/>, a command posted
+	/// meanwhile waiting, what it tells told as it is collected - which counts it as no hour. Where it ran anything in a game
+	/// being recorded the recording is told, as on the frame's thread (<see cref="IdlePump"/>).
+	/// </summary>
+	private void BeginDraining()
+	{
+		_beside = true;
+		_toldBeside = false;
+		IsDraining = true;
+		_running = Task.Run(() =>
+		{
+			_runningThread = Environment.CurrentManagedThreadId;
+			var spent = Stopwatch.StartNew();
+			IdlePump();
+			LastRunMilliseconds = spent.Elapsed.TotalMilliseconds;
+			return 0;
+		});
+	}
+
+	/// <summary>
+	/// Whether what runs beside the frame is the queue drained with no hour (<see cref="BeginAdvance"/>), until it is
+	/// collected: for a frame's log to count it apart from hours.
+	/// </summary>
+	public bool IsDraining { get; private set; }
 
 	/// <summary>
 	/// For a game following another's as it runs - a client's: the hours that have come run beside the frame as a game
@@ -290,6 +337,7 @@ public sealed class CSimulation
 		_running = null;
 		_runningThread = 0;
 		_beside = false;
+		IsDraining = false;
 		try
 		{
 			return running.GetAwaiter().GetResult();
