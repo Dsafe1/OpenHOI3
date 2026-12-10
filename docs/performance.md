@@ -550,3 +550,57 @@ plain text. `ClausewitzStreamTests` reads its texts both ways, buffers from one 
 **What is left of the peak**: the tree is still a node of 48 bytes for each entry, about 400 MB of the 866. Struct
 nodes in arrays would take that down, but every reader of the format (156 files) asks the node for its key, value and
 list. The record is written near the top of a save, so it is unpacked with nearly all of the tree alive beside it.
+
+## 12. The playthrough record's memory
+
+Measured 2026-12-10 on BlackICE's 1960 save, headless, Release, .NET 8's workstation GC, the save's text read as it
+streams (section 10) in both builds; the record is 56 million rows in 65 tables (`mechanics/playthrough.md`, section 4).
+Three changes, each its own commit: the record read from the save in one pass straight into its columns (4.1); each
+index packed into four columns where it was a list a value (4.2); and the columns and indexes in chunks of 16,384 rows,
+in the client in a file of the game's own, mapped (4.3).
+
+| the 1960 save | before | after, the record in memory | after, in its file (the client's) |
+| --- | --- | --- | --- |
+| the record read alone (`CSavePlaythrough.Read`): time | 9.7 s | 2.8 s | 2.6 s |
+| its allocation | 14,713 MB | 1,699 MB | 177 MB |
+| the process's peak RSS meanwhile | 8,494 MB | 2,873 MB | 2,894 MB, 1,575 of it the file's |
+| the managed heap the record holds | 1,959 MB | 1,617 MB | 98 MB |
+| the whole load (`CSaveLoader.Load`): time | 22.2 s | 16.9 s | 17.6 s |
+| its peak RSS | 7,232 MB | 4,274 MB | 4,246 MB |
+| its peak managed | 6,957 MB | 3,773 MB | 2,014 MB |
+| allocated | 19.7 GB | 6.7 GB | 5.2 GB |
+| live after it | 3,237 MB | 2,897 MB | 1,378 MB |
+| RSS after it, a full collection made | 6,983 MB | 4,185 MB | 4,180 MB: 2,587 the process's own, 1,576 the file's |
+| after eight Wiki pages twice: live | 4,196 MB | 3,857 MB | 2,337 MB |
+| and RSS | 6,061 MB | 4,809 MB | 4,819 MB: 3,201 own |
+
+The file is 1,600 MB. **Its pages count in the resident set while they are touched**, as file pages: the RSS after a
+load is no smaller with the file than with memory. What differs is whose they are - the system writes a file's pages
+out and takes them back when memory is wanted, where the process's own could only go to swap - and the managed heap,
+1.5 GB smaller, which the collector no longer walks or keeps room for.
+
+**Where the before's time and memory went**: each year's bytes an array of its own (before the reader streamed, its
+letters were first copied as strings three times); each block inflated into a stream that doubled, then every figure
+copied into arrays of the year's; every row an array of its own; every column grown by a quarter at a time past 65,536
+rows, so copied some twenty-five times; and 4.52 million lists - a million of them of one row - each grown from four. After: the letters decoded and inflated through two buffers kept from year to year, the rows read straight
+into columns made long enough at once, and the indexes packed in one pass each.
+
+**What it costs**:
+
+- **The Wiki's pages**, cold and warm - `main`, `war/5`, `battle/222622`, `country/USA`, `country/GER`,
+  `battles/war-5`, `campaign/222622`, `oob/GER` - are the same pages, their HTML hashed alike, in the same times but
+  one: the first visit of `battle/222622`, 0.86 s before, took 1.5 to 1.6 s after, in memory and with the file alike.
+  **It is the collector, not the record**: the smaller heap reaches its budget sooner, and a background collection of
+  the whole heap falls inside that page, where before it fell later. With a full collection made before each page,
+  the cold pages take 5.6 s, 1.79, 0.86, 0.72, 0.51, 0.26, 0.20 and 0.14 before and 5.8, 1.80, 0.85, 0.71, 0.49,
+  0.24, 0.20 and 0.11 with the file; the warm ones within 40 ms of each other.
+- **The record's own reads**: a million questions of an index by a value 147 to 153 ms before; 147 to 153 found by
+  halving among the sorted, which is why the values are found by their slots (4.2): 76 to 97 ms. A column read through
+  is 1 to 2 ms a million rows in both, ten million rows read at random 62 to 77 ms before and 74 to 87 after.
+- **The game's speed at the top speed, headless** (`savecheck.md`, `profile`): BlackICE's 1960 save three days, 12.3 s
+  a day before, 11.9 with the file and 13.8 in memory; the base game's 1942 save ten days, twice round, 690 and 918 ms
+  a day before, 691 and 699 with the file, 704 and 754 in memory - the machine shared with other runs, and no
+  difference above its noise. The state's hash the same at the end of every run.
+- The client at the top speed for a minute on the base game's 1942 save (`--perf=60`, built with `OpenHOI3Fast`): the
+  file 1,876 and 723 hours in two runs, memory 789 and 942 - other games running beside it moved the figures more than
+  the store did.

@@ -808,6 +808,15 @@ history: `git show 257ed568:CLAUDE.md`.
   known - nothing in a save says who took a decision. Every table of those two and the 1960 save comes back row for
   row, and each save written once comes back word for word - `playthrough.md`, sections 5 and 8; `savecheck.md`,
   `playthrough`
+- The playthrough record's memory, 2026-12-10 (`CPlaythroughBlockBuffer`, `CPlaythroughIndex`, `CPlaythroughColumn`,
+  `CPlaythroughStore`, `CPlaythroughFileStore`, `CPlaythroughStoreFolder`): a save's record read in one pass straight
+  into its columns; each index four packed columns where it was a list a value; and the columns and indexes in
+  chunks of 16,384 rows, kept in the client in a file of each game's own in the user's cache folder, mapped, made at
+  the record's first row and gone with the game - the tests and the tool keep them in memory, `OPENHOI3_RECORD`
+  chooses. BlackICE's 1960 save: the record read in 2.6 s where it took 9.7, allocating 177 MB where it took 14.7 GB;
+  the whole load's peak RSS 7.2 GB to 4.2, the managed heap after it 3.2 GB to 1.4, the record's 1.6 GB in the file.
+  Every row, every index's answer, every page of the Wiki and every save written the same, the hash the same -
+  `playthrough.md`, sections 4.1 to 4.3 and 8; `performance.md`, section 12
 
 ## The diary
 
