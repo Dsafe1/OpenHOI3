@@ -884,6 +884,11 @@ history: `git show 257ed568:CLAUDE.md`.
   a full collection 4 (547 to 584 ms) to none, the worst frame 584 ms to 196 (a day's), a frame that collects hours
   39.7 ms to 11.9 at the median, the frame's work after the hours 30.7 to 3.5, allocated on the frame's thread after
   them 17.8 MB to 142 KB. The midnight hashes and the pictures the same - `performance.md`, section 20
+- The termination signal quits, 2026-12-10 (`Main.AnswerTermination`): SIGTERM asks the main thread to quit as the
+  window's close button does, and a second ends the program at once. Left to the .NET runtime, it had frozen the client
+  for good - the runtime shut down and called `exit` on its own thread under the running engine - which is how a game of
+  two hours on BlackICE's 1960 save was lost: sent the signal, closed, killed. So on `main` too; the window's close and
+  the menu's Quit never hung - `ingamemenu.md`, section 7
 
 ## The diary
 

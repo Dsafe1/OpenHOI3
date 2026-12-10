@@ -170,6 +170,55 @@ public partial class Main : Control
 		}
 	}
 
+	/// <summary>
+	/// The termination signal answered as the window's close button is: kept, never disposed, so that one sent while the
+	/// program is already ending is answered the same (<see cref="AnswerTermination"/>).
+	/// </summary>
+	private System.Runtime.InteropServices.PosixSignalRegistration? _termination;
+
+	/// <summary>How many termination signals have come: the first quits as the window's close does, a second ends at once.</summary>
+	private int _terminations;
+
+	/// <summary>
+	/// SIGTERM - <c>kill</c>'s signal, a session's logout, a service manager's stop - asks the program to quit, as closing
+	/// its window does (docs/mechanics/ingamemenu.md, section 7). Left to the .NET runtime, which answers it by shutting
+	/// itself down and calling <c>exit</c> on a thread of its own while the engine's main thread runs on, the program froze:
+	/// the engine's static names were destroyed under the frame being drawn, the main thread's next call into the runtime
+	/// waited for ever, and the window stayed, its close button doing nothing. The answer is on the runtime's signal thread
+	/// and only asks the main thread to quit; a second signal, should the first's quitting not end, ends the program at
+	/// once. Not on Windows, which sends a window's program no such signal.
+	/// </summary>
+	private void AnswerTermination()
+	{
+		if (System.OperatingSystem.IsWindows())
+		{
+			return;
+		}
+		_termination = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+			System.Runtime.InteropServices.PosixSignal.SIGTERM, context =>
+			{
+				// The runtime's own answer never runs: it is what froze the program.
+				context.Cancel = true;
+				if (System.Threading.Interlocked.Increment(ref _terminations) > 1)
+				{
+					System.Diagnostics.Process.GetCurrentProcess().Kill();
+					return;
+				}
+				Callable.From(QuitOnTermination).CallDeferred();
+			});
+	}
+
+	/// <summary>The main thread's part of a termination signal: the program quit, as the window's close button quits it.</summary>
+	private void QuitOnTermination()
+	{
+		if (!IsInstanceValid(this) || !IsInsideTree())
+		{
+			return;
+		}
+		GD.Print("Termination signal: quitting.");
+		GetTree().Quit();
+	}
+
 	/// <summary>The kept surface given back to the engine as the program ends.</summary>
 	public override void _ExitTree()
 	{
@@ -197,6 +246,7 @@ public partial class Main : Control
 
 		GD.Print("OpenHOI3 starting.");
 		GD.Print(Content.Memory.CGcSettings.Line());
+		AnswerTermination();
 		MouseFilter = MouseFilterEnum.Ignore;
 		ChooseLua();
 		ChooseRecordStore();
