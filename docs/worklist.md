@@ -2496,7 +2496,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - *The large-object heap's fragmentation*: 0.9 to 2.0 GB of a 3.0 to 3.4 GB large-object heap in every run, most
     likely the record's columns doubling as a save is read. Since measured, the columns are cut to their size after a
     save is read and grow by a quarter past 65,536 rows (`CPlaythroughTable.TrimExcess`; the record of BlackICE's 1945
-    save 709 MB to 484); whether that ends the fragmentation on the 1950 save is not measured.
+    save 709 MB to 484); whether that ends the fragmentation on the 1950 save is not measured. Since 2026-12-10 no
+    column is one large array: they are chunks of 64 KB, in the client in a file of the game's own
+    (`playthrough.md`, section 4.3), so the record makes no large object at all.
   - *Frames of 30 to 146 ms* at the top speed: one of 30 to 60 ms most seconds and one of 125 to 146 every few
     seconds, in both builds. One of 120 ms was the message popup's making (`CMessagePopup._Ready`, 60 ms of it in
     `CGuiTextBox.Relayout` and `Font.GetStringSize`) with `CollectHours` and `ProcessAfterHours`; the rest coincide
@@ -3623,6 +3625,13 @@ None of these blocks the list above.
   million entries. Struct nodes in arrays, or no tree for the provinces and the units, would take it down, but all 156
   files that read the format would have to change. The record is unpacked near the top of the save, with all of the
   tree alive beside it.
+- **The playthrough record in a file of its game's own** (2026-12-10, `playthrough.md`, section 4.3) **is to be tried by
+  hand in the client**: exit to the menu, load another game and quit, each leaving `~/.cache/OpenHOI3/record` empty
+  (on Windows `%LOCALAPPDATA%\OpenHOI3\record`, where the file is named while the game runs). Checked headless and by a
+  scripted load, a page of the Wiki and a quit; Windows and macOS not run at all - on macOS the file grows with holes,
+  so a full disk would kill the game as a page is written, where Linux and Windows take the room first. Not looked
+  into: whether 16-bit columns pay (about 120 MB of the 1960 record's figures, section 4.2), and how the page cache
+  fares on a machine short of memory, where the file's pages are written out and read back.
 
 A replacement for the engine still leaves a few things of the original's out. These are settled
 decisions rather than things merely unbuilt, so nothing should be designed around them

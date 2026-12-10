@@ -384,14 +384,115 @@ column, the rows of each value. The rows are recorded in time order, so the rows
 halving (`FirstAtOrAfter`), and "the rows of unit 1234 between 1941 and 1943" is a lookup in the unit column's index.
 Nothing scans the record for a question that has an index. Section 8 has what a 1936-1945 game's takes.
 
-A column doubles as it fills up to 65,536 rows (`CPlaythroughColumn.GrowsByAQuarter`) and grows by a quarter past that,
-and **once a save's rows are read in, every column and index list is cut to hold them exactly**
-(`CPlaythroughTable.TrimExcess`). Until 4 December 2026 every column doubled and nothing was cut: on BlackICE's save of
-1 January 1945, 15.5 million rows, the record's columns and indexes took 709 MB, `battle_factor`'s 304,800 rows in
-columns of 524,288 and `unit_leader`'s 4.5 million rows 207 MB; cut, they take 484 MB, `unit_leader` 125, and the
-process after the load 1,652 MB where it was 1,874 (measured 4 December 2026). Growing by a quarter, the first rows
-played after a load do not double a column again. What the columns hold is the same; only the room past the last row
-changes.
+Until 4 December 2026 every column doubled and nothing was cut: on BlackICE's save of 1 January 1945, 15.5 million rows,
+the record's columns and indexes took 709 MB, `battle_factor`'s 304,800 rows in columns of 524,288 and `unit_leader`'s
+4.5 million rows 207 MB; cut to hold their rows exactly once a save was read (`CPlaythroughTable.TrimExcess`), 484 MB,
+`unit_leader` 125, and the process after the load 1,652 MB where it was 1,874 (measured 4 December 2026). On 10 December
+2026 the record of BlackICE's game of 1 January 1960 - 56 million rows in 65 tables - held 1,903 MB of the process's
+3,349 MB after its load: its figures 1,026 MB, its indexes' lists 704 MB in 4.52 million objects and their dictionaries
+164 MB; and reading it from the save took 8.1 s and allocated 15.7 GB. Three changes of that day, below, each of them
+leaving every row, every answer and every save written the same (section 8, *The record's memory*).
+
+### 4.1 Read from a save in one pass
+
+`CSavePlaythrough.Read` counts each table's rows from its years' second words before reading any - each year's count
+held to eight rows a letter of its block, more than any year packs to, so that a damaged count cannot ask for more - and
+makes the table's room for them at once (`CPlaythroughTable.Reserve`). Each year's letters are decoded into a byte buffer
+kept from one year to the next, with no string made of them, and inflated into a second (`CPlaythroughBlockBuffer`), and
+the plain form is read from there straight into the columns (`CPlaythroughBlock.Unpack`): no row an array, no year's
+figures held twice. A year found damaged as it is read - a count past its bytes, a figure past a column, an hour out of
+order - is taken off the columns again (`Truncate`) and adds nothing, as before. Its texts, met before the damage, stay
+among the record's texts, as they did: a save writes a block's texts from its rows alone.
+
+### 4.2 The indexes, packed
+
+An indexed column's index (`CPlaythroughIndex`) is four columns - its values sorted, where each value's rows begin, the
+rows, each value's together in row order, and the slots a value is found by - where it was a dictionary of a list for
+each value: the record of 1960 has 4.52 million values, a million of them in `unit_created` and `unit_removed` with a
+single row each. A value is found by its slots - a power of two of them, at least twice the values, each nought or a
+value's place plus one, a value in the first free slot from the one its bits give - in one look or two, where halving among
+the sorted took twenty for a million: a million questions of the 1960 record 76 to 97 ms, by halving 150, by the lists'
+dictionaries 150 (`performance.md`, section 12). **Its rows
+are the same rows in the same order** as the lists gave (`Where`); where a question starts at an hour, its first row
+there is found by halving, the rows being in time order, where the lists were walked from their first.
+
+- **Packed from the column, in one pass of counting and one of laying down**: counted in an array over the values' range
+  where that is no wider than four times the rows and a million - unit numbers, provinces, battles, leaders, texts -
+  else in a dictionary, and sorted. The array is lent by the runtime's pool, as every index of the record is packed one
+  after another as a save is read; the pool keeps it for the next a while.
+- **The rows recorded since it was packed are kept beside it**, by value - a value's first row held in place, its others
+  in an array - **until they pass an eighth of the packed** (and 65,536 at the fewest): then the whole is packed again
+  from the column, on the thread recording. A game played on from a load packs `unit_leader`'s index again after some
+  two and a half million rows, years of play; a new game's first indexes after 65,536 rows.
+- **A save's rows are indexed in one go**, as the first question or row after them asks the index: the years are read
+  into the columns alone, and the tables are packed as the read ends (`TrimExcess`).
+- **The hour a question starts at** is asked of the rows' hours, in order: every table's rows are in time order, which the
+  read holds them to (section 5) - checked on the 1960 save, no row of its 56 million before the one above it.
+- **Narrower figures were looked at and not built.** Of the 1960 record's 348 columns, 175 hold only figures that fit 16
+  bits, and would save 120 MB of its 1,026 MB of figures (measured 10 December 2026) - for a column that must be
+  widened, and copied, the first time a larger figure comes, and an indexer that asks which width each column is.
+  With the figures in the game's file (section 4.3) it would save disk, not memory.
+
+### 4.3 In a file of the game's own
+
+A column is a run of **chunks of 16,384 rows** (`CPlaythroughColumn.ChunkRows`, 64 KB): every chunk but the last whole, a
+row found by its chunk - its number shifted down 14 - and its place in it. A chunk's address never moves while its column
+holds it. Where the chunks are is the record's **store** (`CPlaythroughStore`), chosen as the record is made:
+
+- **In memory** (`CPlaythroughMemoryStore`): each chunk an array on the pinned heap; a column's last chunk starts small
+  and doubles up to a whole one, and is cut to its rows once a save is read. The tests' and the savegame tool's store,
+  and the client's with `OPENHOI3_RECORD=memory` in its environment.
+- **In a file** (`CPlaythroughFileStore`), **the client's**: a file of the game's own, mapped into the process in pieces
+  of 64 MB (1,024 chunks), each mapped once and never moved, so that the file grows a piece at a time as rows are
+  recorded and no chunk handed out moves; a chunk given back - an index packed again, a table cleared - is handed out
+  again before the file grows. Every chunk is a whole one: the pages of one never written are neither read nor kept.
+  The tool's with `OPENHOI3_RECORD=file`.
+  - **A piece's room on the disk is taken as it is added** - on Linux by asking the system for it (`posix_fallocate`),
+    on Windows by the file's growing - because a mapped file grown with holes fails only as a page is first written,
+    and then by killing the process. **Where the file cannot be made or grown** - no room on the disk, no folder to be
+    had - the record's chunks from there on are taken from memory, as the memory store's, and the game goes on
+    (`CPlaythroughFileStore.Failure` says why). On macOS the file is grown with holes: not checked there.
+- **The columns and the indexes alike** are in it. The rows recorded beside a packed index, the texts and the open part
+  (section 5) stay in memory: they are small, and they change.
+
+**Where the file is** (`CPlaythroughStoreFolder.Default`): `$XDG_CACHE_HOME/OpenHOI3/record` on Linux -
+`~/.cache/OpenHOI3/record` where that is not set - `%LOCALAPPDATA%\OpenHOI3\record` on Windows and
+`~/Library/Caches/OpenHOI3/record` on macOS. A cache folder, because the file is made again from the save and may be
+deleted at any time, and a cache is neither synchronised nor backed up: Windows may keep Documents in OneDrive, which
+would upload a file of a gigabyte rewritten as the game plays. Not the system's temporary folder, which many Linux
+systems hold in memory - what the file is there to spare - and never beside the install, which is read only.
+
+**Its life is its game's.**
+
+- Made at the record's first chunk, so a game that records nothing - a faithful one, one with the rule off, a world made
+  for the front end - makes none. Named `record-<process>-<random>.store`, so two games, of one process or two, never
+  share one.
+- **On Linux and macOS its name is removed as soon as it is made**: the file lives on, unnamed, while the game holds it
+  open, and is gone with the process however that ends - a crash, a kill - so nothing is left behind there. **On
+  Windows**, which cannot remove the name of a file held open, it is held unshared and opened to be deleted as it is
+  closed, which the system does too should the process die.
+- **Closed with its game**: when the session that played it ends - exit to the menu, another game loaded, the game quit
+  (`CSession._ExitTree`, with the AI's Lua; a session that hands its game on to another closes nothing) - and when the
+  recording of a replay reads the save again and lets go of the first game (`Main.BeginRecording`). A game let go
+  otherwise - read for a look and dropped - closes its file when the collector takes it.
+- **What a crash leaves behind, the next start deletes**: as the client starts, every `record-*.store` in the folder that
+  can be opened unshared is no running game's, and is deleted (`CPlaythroughStoreFolder.Sweep`); a running game's, held,
+  is passed by. Only a file the system could not delete - the power gone, on Windows - is ever there to find.
+- The record let go clears every table first, so that a column asked after it says it has no rows where it would
+  otherwise read memory no longer mapped. **A reader on a thread the game's leaving does not wait for** - a film's sweeps
+  planned on a worker (`video.md`) - holds the record (`CPlaythrough.Lease`), and the record is let go only as the last
+  such reader ends; every other reader runs in the hours' place, and the session's end waits for it.
+
+**The rules hold as they were.** The record is written by the hours' worker - or the load - and read only while no hours
+run (`wiki.md`, *Pages made beside the frame*; section 6): one thread at a time, so the store takes no lock, and a chunk
+written is read by the next reader after the hand-over between them. Nothing in the game reads the record, so the
+state's hash, replays and games between machines are untouched; every machine keeps a file of its own, as it kept its
+own memory. **A save writes the record from the columns as before**, so it holds the whole of it and is read on any
+machine; the file is never read by another game.
+
+**What it costs and gives** - measured on the save of 1960, section 8, *The record's memory*. A file's pages are the
+system's: those touched count in the process's resident set as file pages, and when memory is wanted the system writes
+them to the file and takes them back, where the process's own memory could only go to swap.
 
 ## 5. In the save
 
@@ -879,6 +980,23 @@ every read of the game (`modwindows.md`):
   `ships_kept` (both), `pacts_kept` and `reinforced` (1942) gained. BlackICE's 1960 save, its `decision` word for word,
   six `war_side` leavings told at the load's hour, the landless countries entering took off its wars. Each written
   once by this engine and checked again: every table and key word for word.
+- **The record's memory**, 2026-12-10 (section 4; *measured*, BlackICE's 1960 save, `performance.md`, section 12). Read
+  alone, 9.7 s and 14.7 GB allocated before, 2.8 s and 1.7 GB in memory, 2.6 s and 177 MB in the file; the managed heap
+  it holds 1,959 MB before, 1,617 MB in memory - its indexes 868 MB of lists and dictionaries before - and 98 MB with
+  the file, whose 1,600 MB hold the rest. The whole load's peak RSS 7.2 GB to 4.2, live after it 3.2 GB to 1.4.
+  **Nothing changes**, each of the three steps checked by itself and together, the file and memory alike: every
+  table's every row the same - a checksum over the 56 million rows - and every indexed column's answers for the values
+  of every 997th row, in all its rows and between two hours, the same, on the 1960 save and the base game's 1942 save;
+  no row of the 1960 record before the row above it, so that a question's first hour is found by halving; the base
+  game's 1942 save and BlackICE's 1952 one written again byte for byte as before (`savecheck.md`, `write`); the
+  `playthrough` check of the 1942 and 1960 saves, with the file, every table back row for row as on the build before
+  (52 and 60 word for word); `reload <install> 1936.3.1 3 enhanced between` with the file, the same 58 of 65 tables row
+  for row and the same seven parting at the same rows; eight pages of the Wiki on the 1960 save, and six on the 1942,
+  the same HTML; the state's hash at the end of `profile` the same, three days of the 1960 save and ten of the 1942.
+  `tests/OpenHOI3.Tests/Sim/PlaythroughIndexTests.cs` sets the index beside a scan of the column, as rows come, are
+  packed and packed again, in a table cut at an hour and after a save's years; `PlaythroughFileStoreTests.cs` a table
+  in a file beside one in memory through chunks given back and taken again, a record let go leaving no file and its
+  columns no rows, one held by a reader let go as the reader ends, and the sweep.
 
 ## Not established
 

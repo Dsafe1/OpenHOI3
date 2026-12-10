@@ -1121,6 +1121,14 @@ Salvador, owning no land, each taken off wars 8 and 12 as the loaded game was en
 of 60 (1952), 60 of 61 (1960). Each save written once by the `write` command and checked again: every table and key
 word for word (`mechanics/playthrough.md`, section 5).
 
+**Every command keeps the record in memory**, as the tests do, where the client keeps each game's in a file of its own
+(`mechanics/playthrough.md`, section 4.3): `OPENHOI3_RECORD=file` in the environment runs any command with the file, as
+the client does, and `OPENHOI3_RECORD=memory` runs the client with memory. On 2026-12-10, with the record's chunks and
+packed indexes: `write` of the vanilla 1942 save, with the file and with memory, and of BlackICE's 1952 save with the
+file, wrote the same bytes as the build before; `reload <install> 1936.3.1 3 enhanced between` with the file, 58 of 65
+tables row for row and the same seven parting at the same rows as the build before - the paths that differ two fewer
+as loaded, the record's own columns and indexes, which `reload` now leaves to its own comparison (`CReloadCheck.Skipped`).
+
 After the table of tables it tells (2026-12-03) what the record keeps of units beyond land battles: the orders kept
 (`unit_mission`) by the kind of unit, with how many are a change of province alone and how many an order's end; the
 rows of damage dealt by the kind of battle, and the three units dealing most in each - pages worth looking at; the
