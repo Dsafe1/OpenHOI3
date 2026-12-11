@@ -15,6 +15,7 @@ Wiki menu's *Share* in a game being played (section 8), or by a developer's swit
     Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
         [--video-area=europe | campaign:N | war:N | x,y,w,h] [--video-zoom=100] [--video-speed=8] [--video-fps=30] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
         [--video-shading=factions | political | mixed] [--video-overlay=numbers | counters | counters-and-numbers | nothing]
+        [--video-preset=normal | quality | low | discord] [--video-estimate | --video-estimate-only] [--video-discord-limit=BYTES]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
 as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the making reads nothing of the game until
@@ -103,6 +104,36 @@ refused, the refusal naming both.
   - **Any other name is refused**, with 1: `war.mkv`, `war.gif`, `frames` with no slash. Until 4 December 2026 `.mkv`,
     `.mov`, `.avi` and a VP9 `.webm` were made by ffmpeg and any other name became a folder of PNGs - a film's name
     typed with no ffmpeg among them, silently.
+
+- **The presets** (11 December 2026; `EWikiVideoPreset`, `CWikiVideoPresets`), for an MP4 by ffmpeg only - a WebM,
+  the pictures and Windows' encoder have none: `--video-preset=` `normal` (the default), `quality`, `low` or `discord`,
+  case aside; any other name refused with 1. Sizes and times on the Poland clip are in section 7, *The presets,
+  measured*.
+  - **Normal**: CRF 19, x264's `medium`, 1920 by 1080 - the MP4 as it was before the presets, **the same to the byte**:
+    the same arguments (`WikiVideoPresetTests`), and the Poland clip made by the build before and after, 7,906,005
+    bytes each, alike under `cmp`.
+  - **Quality**: drawn at twice the width and height, 3840 by 2160 (`CWikiVideoPresets.Drawn`; the overlays scale with
+    the picture's height, as `--video-size=` always made them), CRF 20, `slow`. The counters' marks, the borders and the
+    lettering stay sharp zoomed in; the land's own texture gains nothing past 1.5 times (1.5 and 2 times looked at
+    side by side), but the counters do.
+  - **Low**: 1920 by 1080, CRF 26, `veryslow`: some 40% of Normal's file, the land's grain and the large lettering a
+    little softer. CRF 28 was looked at too: its lettering smeared.
+  - **Discord** (`CWikiVideoDiscord`): a file under 20,000,000 bytes whatever its length. Its bit rate is 92% of that,
+    less 16 bytes a frame of index, over the length; the film's height and frames a second go down a ladder - 1080 at
+    30, 900 at 30, 720 at 30, 24 and 15, 540 at 15 and 12, 432 at 12, 360 at 10, never more than asked - to the first
+    step leaving 0.035 bits a pixel a frame (looked at on Poland: 0.02 at 720 lines blurred the counters, 0.035 kept
+    them). The frames are drawn at 1920 by 1080 and the step's frames a second, put losslessly into
+    `<file>.discord-part.mkv` beside the file at the step's size (Lanczos), and that packed by two passes of x264 `slow`
+    at the rate, the first pass's log beside it too; the file is measured, and one at the limit or over packed again at
+    a rate lowered by its overshoot and a tenth more, three times at most - else the making fails and says so. The part
+    and the logs are taken away however it ends; cancelled, nothing is made, a Discord film being packed only from every
+    frame. **Offered only where Low's estimate is over nine tenths of the limit** (section 8, *The estimate*; the
+    estimate came out up to 9% under the film): asked where Low already fits - greyed in the dialog, or by a command or
+    the switch - it is made as Low. `--video-discord-limit=` lowers the limit, in bytes, to try the packing on a short
+    film.
+
+  `--video-estimate` prints the estimate by samples (section 8, *The estimate*) before the film is made, and
+  `--video-estimate-only` prints it and makes none; the Discord preset always samples first, Low's estimate deciding it.
 
   The writer, the dialog, the switch and the " (2)" below all ask the one rule (`CWikiVideoPlan.FormatOf`). **The
   switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
@@ -753,8 +784,34 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   October 1939, 61 frames at 8 a second, 7.6 s): the **WebM** 6,338,799 bytes, **104 KB a frame**, 47 ms a frame -
   the four threads packing the WebPs beside the drawing, which is what a frame costs anyway; the **MP4** by ffmpeg
   689,928 bytes, **11 KB a frame**, 51 ms; the **PNGs** 66.9 MB, **1.1 MB a frame**, 57 ms. A minute of WebM at 8 a
-  second is so some 50 MB, of ffmpeg's MP4 about 5 MB (12 to 13 KB a frame over a whole war, above). The dialog's
-  estimate is these figures times the frames (`CWikiVideoEncoders`).
+  second is so some 50 MB, of ffmpeg's MP4 about 5 MB (12 to 13 KB a frame over a whole war, above). Until 11
+  December 2026 the dialog's estimate was these figures times the frames; it was far out - BlackICE's Poland at 30
+  frames a second came to 35 KB an MP4 frame, three times the figure, and a PNG to 4.5 MB - and is now the encoder's
+  own (section 8, *The estimate*), the WebM's and the pictures' not estimated at all.
+- **The presets, measured** (11 December 2026, the debug build, BlackICE's 1952 save from the switch; the Poland clip:
+  `--video-area=campaign:5336`, 10 to 24 September 1939, 2 days and 30 frames a second, political shading, counters and
+  numbers, 225 frames, 7.5 s):
+
+  | preset | film | bytes | made in | estimate by samples |
+  | --- | --- | --- | --- | --- |
+  | Normal | 1920 by 1080 | 7,906,005 | 13.1 s | 7,220,680 (-8.7%) |
+  | Quality | 3840 by 2160 | 18,119,369 | 20.5 s | 16,569,342 (-8.6%) |
+  | Low | 1920 by 1080 | 3,340,346 | 14.2 s | 3,174,631 (-5.0%) |
+  | Discord, limit lowered to 2,000,000 | 1600 by 900, 30 a second | 1,739,522 | 13.2 s | - |
+
+  The Discord trial (`--video-discord-limit=2000000`): Low's estimate 3.17 MB was over it, the ladder's 900 lines left
+  0.045 bits a pixel at 1,958,826 bits a second, and the file came out at 87% of the limit in one packing. Europe, 15 June
+  to 15 August 1941 at 4 days and 30 frames a second, the same shading and overlay, 465 frames: Normal 9,258,579 bytes,
+  estimated 8,644,254 (-6.6%). Sampling took 1.6 to 3.4 s. Low's estimate from frames drawn at Quality's size came out
+  at 2.30 MB against 3.17 MB from its own, so Quality's and Low's samples are drawn apart (`CWikiVideoSampling.Samplings`).
+  The clips and a still of each, cropped close at frame 150, were kept outside the repository.
+  `WikiVideoPresetTests.cs`: the presets by name and Normal the default; Normal's arguments the list they were, Quality's
+  and Low's other only in CRF and speed; Discord offered past nine tenths of the limit and made as Low under it; the
+  ladder's film for 7.5 s and for 519 s (960 by 540 at 15), its bit rate, retry and fit, a lower limit carried; its part's
+  and passes' arguments; the windows of a short and a long span; the estimate from key and other frames, a cut counted
+  at its rate, a span sampled whole its own file; Quality's samples drawn apart from Low's; an MP4's frames read from
+  `stsz` and `stss` in either order, a fixed size, no `stss`, and nothing from a file that is none or cut short.
+  `WikiCommandsTests.cs`: `preset=` read, a bad one answered with the four.
 - **The WebM played** (4 December 2026, that file): ffprobe reads it as `matroska,webm`, VP8, 1920 by 1080, 8 frames a
   second, 7.625 s; `ffmpeg -v error -i x.webm -f null -` decodes its 61 frames with no error, and a frame sought at 5 s
   decodes; mpv plays it through and from 4 s; headless Chromium 158 says `canPlayType` "probably", loads it at 1920 by
@@ -877,15 +934,41 @@ tooltip read by the last item only.
   smaller file)*, or *(Windows' encoder; smaller file)*, or, with neither, greyed as *MP4 video, H.264 (needs ffmpeg)*;
   and *PNG pictures in a folder, one a frame (for editing; not a video)* ("one a day" until the frames a second). It starts on the MP4 where ffmpeg makes it,
   else on the WebM - Windows' encoder, not yet run on Windows, only where it is chosen (`CWikiVideoEncoders.Default`).
-  Under it **about how large it comes out** - "About 6.3 MB." for the WebM of 61 days - from the frames and each format's bytes a frame
-  measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures - measured
-  in the factions' shading with the numbers; another shading or overlay is estimated the same, not measured. **Measured
-  at a frame a day**: a WebM's and the pictures' frames are each whole, so their figure a frame holds at any frames a
-  second; an MP4's frames hold only what changed, and frames a few hours apart change less than a day's, so at 30 a
-  second its estimate is likely high - not measured. **A WebM estimated past 500 MB** (`CWikiVideoEncoders.LargeWebm`,
-  `WarnsLarge`) has a muted line under the estimate (`WIKI_VIDEO_WEBM_LARGE`): "A WebM keeps every frame whole, so this
-  one is large: an MP4 would be some ten times smaller, or choose fewer frames a second." - a whole war at 8 days and 30
-  frames a second is some 8,600 frames, 900 MB of WebM. Said, never refused;
+  For an MP4 by ffmpeg, **the compression** under it (`WIKI_VIDEO_PRESET`, "Compression"; 11 December 2026, section 1,
+  *The presets*): *Quality*, *Normal*, *Low* and *Discord (under 20 MB)*, each with a tooltip of what it gives and what
+  it costs (`WIKI_VIDEO_PRESET_..._TIP`), kept for the session as the shading is, *Normal* at first; *Discord* greyed
+  where Low's estimate already fits, its tooltip "Low already fits under Discord's 20 MB - about 3.2 MB - and looks
+  better: choose Low." (`WIKI_VIDEO_PRESET_DISCORD_FITS`), and offered while Low's estimate is not known yet. With
+  Quality the length's line names 3840 by 2160; with Discord a line says its film, "For Discord: 960 by 540, 15 frames a
+  second, 280 kilobits a second." (`WIKI_VIDEO_DISCORD_FILM`). While a Discord film is packed after its frames the
+  making's window says "Packing for Discord: pass 1 of 2." (`WIKI_VIDEO_DISCORD_PASS`, `_AGAIN` for a second packing),
+  and one cancelled "Cancelled: a film for Discord is packed only once every frame is drawn, so nothing was made."
+  (`WIKI_VIDEO_CANCELLED_DISCORD`).
+
+  **The estimate** (11 December 2026; `CWikiVideoEstimator`, `CWikiVideoSampling`, `CMp4Frames`): for an MP4 by ffmpeg,
+  "About 7.2 MB." for the preset chosen, measured by the encoder itself. Once the dialog's choices have stood still 0.6
+  s and no hours run, eight windows of half a second's frames (4 to 30), spread evenly over the span - the whole span as
+  one where it is no more than eight windows' worth - are walked from the record, their sweeps planned, drawn off-screen
+  as the film's frames are and piped to one ffmpeg packing them with the chosen preset's settings and Low's at once,
+  each window a short MP4 in the system's temporary folder; each frame's bytes and kind are read from the MP4's index
+  (`stsz`, `stss`) and the files let go. The film's bytes are its key frames - one every 250 frames, x264's own
+  interval, and as many more as the windows made beside their first - at the windows' key frames' mean, the rest at
+  their other frames' mean, and 16 bytes a frame of index; a span sampled whole is its own file's bytes. Quality's
+  windows are drawn at its size and Low's apart at the film's. Meanwhile the dialog draws on and says "Estimating the
+  size: packing a few moments of the film…" (`WIKI_VIDEO_ESTIMATING`), and **the clock is held** - the record must not
+  change under the windows - and given back as it was after (`CPace.PauseByItself`, `ResumeAfter`); choices changed,
+  the dialog closed, another format chosen or Save pressed stop the samples. Each preset's estimate is kept for the
+  session by the choices it hangs on - region, page's view, zoom, days, speeds, shading and overlay - so going back to
+  them, or to a preset already sampled beside another, asks nothing (in the client on BlackICE's Poland: Normal's and
+  Low's in 16 s, then Low, Discord and Normal again at once). One that fails says so (`WIKI_VIDEO_ESTIMATE_FAILED`). Discord's own estimate is its
+  aim, 92% of 20 MB; Windows' encoder's is its bit rate. **A WebM's and the pictures' sizes are not estimated**: a frame
+  of either is a whole picture, its bytes as far apart as the land it shows - 64 KB to 104 KB a WebM frame measured
+  (section 7), a PNG 1.1 MB on the vanilla map and 4.5 MB on BlackICE's Poland - too wide to choose by. **A WebM of
+  more than 7,800 frames** (`CWikiVideoEncoders.LargeWebmFrames`, `WarnsLarge`) - half a gigabyte at the least frame
+  measured - has a muted line (`WIKI_VIDEO_WEBM_LARGE`): "A WebM keeps every frame whole, so this many frames make a file
+  of hundreds of megabytes or more: an MP4 is many times smaller, or choose fewer frames a second." - a whole war at 8
+  days and 30 frames a second is some 8,600 frames. Said, never refused. Until 11 December 2026 every format had a
+  figure a frame times the frames (section 7), and the WebM was warned of past 500 MB by it;
 - **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
   the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm` - a film with no
   title `Video` (`WIKI_VIDEO_FILE_STEM`), as the save dialog's name where none is typed - " (2)" and on
@@ -963,7 +1046,9 @@ install: the record and the game are read, the map's surface lent to an off-scre
 sets its boxes (`format=` is `webm`, `mp4` or `png`; `fps=` the frames a second, `shading=` `factions`, `political` or
 `mixed`, and `overlay=` `numbers`, `counters`, `counters-and-numbers` or `nothing`, the three kept for the session as the dialog's are; `zoom=`
 the zoom in hundredths, `150` or `150%`; a speed, frames a second or zoom out of bounds refused by Save as the dialog's
-are), and `video:days` presses *This war's days*; `video:export`
+are; `preset=` `quality`, `normal`, `low` or `discord`, kept for the session), and `video:days` presses *This war's
+days*; `video:estimate` prints the estimates the dialog holds for its choices, "not yet" while their samples are drawn
+(the steps wait while they are, as the clock is held); `video:export`
 presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
 leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;

@@ -915,6 +915,14 @@ history: `git show 257ed568:CLAUDE.md`.
   again only where a command has run; the selection keeps a set. BlackICE's 1960 save, paused, a box of 419 units: its
   frame 513 ms to 65, letting it go 127 to 29, a still frame 4.3 ms to 3.1, a frame panning 9.4 to 4.8 (1.7 MB
   allocated to 88 KB). The pictures and the midnight hashes the same - `performance.md`, section 19
+- A map video's MP4 presets and its size estimated by the encoder, 2026-12-11 (`EWikiVideoPreset`, `CWikiVideoPresets`,
+  `CWikiVideoDiscord`, `CWikiVideoSampling`, `CMp4Frames`, `CWikiVideoEstimator`): *Quality* drawn at 3840 by 2160
+  and packed at CRF 20, *Normal* the MP4 as before to the byte, *Low* CRF 26 `veryslow` at some 40% of it, and
+  *Discord* under 20 MB - a bit rate from the length, smaller and fewer frames down a ladder, two passes, the file
+  measured and packed again where over - offered where Low's estimate does not fit; the dialog's list, the switch's
+  `--video-preset=`, a command's `preset=`. The estimate eight half-second windows drawn and packed with the chosen
+  preset's settings, the clock held meanwhile, came out 5% to 9% under the films made; the WebM's and the pictures'
+  estimates, far out, gone - `video.md`, sections 1, 7 and 8; `wiki.md`, section 5
 - A desktop's title bar on the library's windows, 2026-12-12 (`CImGuiWindowFrame`, `CWindowFrame`): the Wiki's, the mod
   window's and the AI debugger's without the collapse arrow, and left of the close box a button that leaves the bar
   alone and one that puts the window over the whole screen, a double click on the bar doing as that one does; one
