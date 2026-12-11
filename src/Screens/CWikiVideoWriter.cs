@@ -43,16 +43,32 @@ public sealed class CWikiVideoWriter
 	private int _nextFrame;
 	private readonly object _film = new();
 
+	/// <summary>The MP4's preset by ffmpeg, and for Discord's its film (<see cref="CWikiVideoDiscord"/>): its frames first put in a part of their own beside the file.</summary>
+	private readonly EWikiVideoPreset _preset;
+	private readonly CWikiVideoDiscord? _discord;
+
+	/// <summary>An estimate's samples' ffmpeg arguments, given whole; null for a film.</summary>
+	private readonly IReadOnlyList<string>? _arguments;
+
 	/// <summary>
 	/// A writer to <paramref name="output"/> in <paramref name="format"/>, an MP4 by ffmpeg where <paramref name="ffmpeg"/> is
-	/// its path, else by Windows' encoder.
+	/// its path, at <paramref name="preset"/> - for Discord's, <paramref name="discord"/> - else by Windows' encoder; or, for an
+	/// estimate's samples, ffmpeg told <paramref name="arguments"/> whole (<see cref="CWikiVideoSampling.Arguments"/>).
 	/// </summary>
-	public CWikiVideoWriter(string output, int fps, EWikiVideoFormat format, string? ffmpeg)
+	public CWikiVideoWriter(string output, int fps, EWikiVideoFormat format, string? ffmpeg,
+		EWikiVideoPreset preset = EWikiVideoPreset.Normal, CWikiVideoDiscord? discord = null, IReadOnlyList<string>? arguments = null)
 	{
+		_arguments = arguments;
 		_output = output;
 		_fps = fps;
 		_format = format;
 		_ffmpeg = ffmpeg;
+		_preset = format == EWikiVideoFormat.Mp4 && ffmpeg is not null ? preset : EWikiVideoPreset.Normal;
+		_discord = _preset == EWikiVideoPreset.Discord ? discord : null;
+		if (_preset == EWikiVideoPreset.Discord && _discord is null)
+		{
+			throw new ArgumentException("the Discord preset needs its film's size", nameof(discord));
+		}
 		if (format == EWikiVideoFormat.Frames)
 		{
 			Directory.CreateDirectory(output);
@@ -126,7 +142,7 @@ public sealed class CWikiVideoWriter
 				process.Kill(entireProcessTree: true);
 			}
 		}
-		catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+		catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException)
 		{
 			// Ended meanwhile, or not to be ended from here.
 		}
@@ -143,16 +159,147 @@ public sealed class CWikiVideoWriter
 		{
 			CloseWebm();
 			_pipe?.Close();
+			if (_discord is not null)
+			{
+				// A Discord film is packed only from every frame: its part is no film, and is let go once ffmpeg has closed it.
+				_process?.WaitForExit(MostWaitSeconds * 1000);
+				DropParts();
+			}
 			// ffmpeg goes on closing the film; only this side's handles on it are let go.
 			_process?.Dispose();
 		});
+	}
+
+	/// <summary>Which of the Discord film's two passes runs, 0 for none, and how many times it has been packed (<see cref="CWikiVideoDiscord.Retry"/>).</summary>
+	public int Pass => Volatile.Read(ref _pass);
+
+	public int Tries => Volatile.Read(ref _tries);
+
+	private int _pass, _tries;
+
+	/// <summary>The Discord film's bit rate at its last packing, in bits a second; 0 for any other.</summary>
+	public long BitRate { get; private set; }
+
+	/// <summary>The Discord film's part and the first pass's logs taken away, whatever is left of them.</summary>
+	private void DropParts()
+	{
+		string log = CWikiVideoDiscord.PassLog(_output);
+		foreach (string path in new[] { CWikiVideoDiscord.PartPath(_output), log + "-0.log", log + "-0.log.mbtree", log + "-0.log.temp", log + "-0.log.mbtree.temp" })
+		{
+			try
+			{
+				if (File.Exists(path))
+				{
+					File.Delete(path);
+				}
+			}
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+			{
+				// Left: a part nobody plays, its name saying what it is.
+			}
+		}
+	}
+
+	/// <summary>
+	/// The Discord film packed from its part (<see cref="CWikiVideoDiscord"/>): two passes at the rate its length allows,
+	/// packed again lower while it comes out at the limit or over, at most <see cref="CWikiVideoDiscord.MostTries"/>
+	/// times; each pass bounded by the frames, a tenth of a second each beside <see cref="MostWaitSeconds"/>.
+	/// </summary>
+	private async Task Pack()
+	{
+		int frames = Written;
+		double seconds = frames / (double)Math.Max(1, _fps);
+		long target = _discord!.Target;
+		long rate = CWikiVideoDiscord.BitRate(seconds, frames, target);
+		var bound = TimeSpan.FromSeconds(MostWaitSeconds + frames / 10.0);
+		for (int attempt = 1; attempt <= CWikiVideoDiscord.MostTries && _failure is null; attempt++)
+		{
+			Volatile.Write(ref _tries, attempt);
+			BitRate = rate;
+			if (File.Exists(_output))
+			{
+				// This making's own file of the last try, over the limit.
+				File.Delete(_output);
+			}
+			for (int pass = 1; pass <= 2 && _failure is null; pass++)
+			{
+				Volatile.Write(ref _pass, pass);
+				var start = new ProcessStartInfo(_ffmpeg ?? "ffmpeg") { UseShellExecute = false, RedirectStandardInput = true };
+				foreach (string argument in CWikiVideoDiscord.PassArguments(CWikiVideoDiscord.PartPath(_output), CWikiVideoDiscord.PassLog(_output), rate, pass, _output))
+				{
+					start.ArgumentList.Add(argument);
+				}
+				using Process process = Process.Start(start) ?? throw new InvalidOperationException($"could not start {_ffmpeg}");
+				_process = process;
+				// Nothing for it on its input: ffmpeg asks there, and is told no.
+				process.StandardInput.Close();
+				using var limit = new CancellationTokenSource(bound);
+				try
+				{
+					await process.WaitForExitAsync(limit.Token);
+					if (process.ExitCode != 0)
+					{
+						_failure ??= $"ffmpeg's pass {pass} for Discord ended with {process.ExitCode}";
+					}
+				}
+				catch (OperationCanceledException)
+				{
+					_failure ??= $"ffmpeg's pass {pass} for Discord did not finish within {(int)bound.TotalSeconds} seconds";
+					Kill();
+				}
+				_process = null;
+			}
+			Volatile.Write(ref _pass, 0);
+			if (_failure is not null)
+			{
+				break;
+			}
+			long made = new FileInfo(_output).Length;
+			if (CWikiVideoDiscord.Fits(made, target))
+			{
+				return;
+			}
+			if (attempt == CWikiVideoDiscord.MostTries)
+			{
+				_failure = $"the file came out at {made:#,0} bytes after {attempt} tries, not under {target:#,0}";
+				break;
+			}
+			rate = CWikiVideoDiscord.Retry(rate, made, target);
+		}
 	}
 
 	/// <summary>
 	/// Writes what is left and closes the film - for ffmpeg's, waits for it to finish - each wait at most
 	/// <see cref="MostWaitSeconds"/>: past it ffmpeg is ended and the failure told, so that the making always ends.
 	/// </summary>
-	public async Task<bool> Finish()
+	public async Task<bool> Finish(bool pack = true)
+	{
+		bool done = await Close();
+		if (_discord is null)
+		{
+			return done;
+		}
+		// The Discord film packed from its part, only where every frame was put in it: cancelled, nothing is made.
+		try
+		{
+			if (done && pack && Written > 0)
+			{
+				await Pack();
+			}
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+		{
+			_failure ??= e.Message;
+		}
+		finally
+		{
+			DropParts();
+		}
+		return _failure is null;
+	}
+
+	/// <summary>What is left written and the film - for Discord's, its part - closed (<see cref="Finish"/>).</summary>
+	private async Task<bool> Close()
 	{
 		_queue.CompleteAdding();
 		Task workers = Task.WhenAll(_workers);
@@ -192,6 +339,7 @@ public sealed class CWikiVideoWriter
 				Kill();
 			}
 			process.Dispose();
+			_process = null;
 		}
 		return _failure is null;
 	}
@@ -369,7 +517,10 @@ public sealed class CWikiVideoWriter
 				RedirectStandardInput = true,
 				UseShellExecute = false,
 			};
-			foreach (string argument in CWikiVideoPlan.FfmpegArguments(_output, width, height, _fps))
+			IReadOnlyList<string> arguments = _arguments ?? (_discord is { } discord
+				? discord.PartArguments(CWikiVideoDiscord.PartPath(_output), width, height)
+				: CWikiVideoPlan.FfmpegArguments(_output, width, height, _fps, _preset));
+			foreach (string argument in arguments)
 			{
 				start.ArgumentList.Add(argument);
 			}

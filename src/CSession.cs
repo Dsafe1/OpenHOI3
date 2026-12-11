@@ -3780,7 +3780,10 @@ public partial class CSession : Node
 	/// <c>--video-fps=30</c> the film's frames a second (1 to 120; as many as the days, a frame a day) - either out of
 	/// bounds refused with 1 - <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held, <c>--video-shading=factions</c>
 	/// how the land is coloured (<c>mixed</c>, <c>political</c>), <c>--video-overlay=numbers</c> what is drawn over it
-	/// (<c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) - a name of none refused with 1 - and <c>--video-ffmpeg=</c>
+	/// (<c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) - a name of none refused with 1 - <c>--video-preset=normal</c>
+	/// an MP4's compression (<c>quality</c>, <c>low</c>, <c>discord</c>; a name of none refused with 1), <c>--video-estimate</c>
+	/// printing its size estimated by samples first and <c>--video-estimate-only</c> making no film, <c>--video-discord-limit=</c>
+	/// a lower limit than Discord's, in bytes, to try its packing, and <c>--video-ffmpeg=</c>
 	/// the ffmpeg an MP4 is made by (docs/mechanics/video.md), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits - with 3 and no picture where the
 	/// Wiki's steps or a video of its own still hold the game after five minutes.
@@ -4548,8 +4551,31 @@ public partial class CSession : Node
 			GD.PrintErr($"--video-zoom={Argument("--video-zoom=")}: the zoom is a whole number from {OpenHOI3.Interface.Wiki.Video.CWikiVideoFit.LeastZoom} to {OpenHOI3.Interface.Wiki.Video.CWikiVideoFit.MostZoom}");
 			return false;
 		}
-		var export = new Screens.CWikiVideoExport
+		// The MP4's preset (video.md, section 1, The presets), and the estimate by samples where asked or where Discord's
+		// hangs on Low's: Discord where Low already fits is made as Low, as the dialog greys it.
+		string presetName = Argument("--video-preset=") ?? "normal";
+		if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPresets.Named(presetName) is not { } askedPreset)
 		{
+			GD.PrintErr($"--video-preset={presetName}: no such preset - quality, normal, low or discord");
+			return false;
+		}
+		bool byFfmpeg = format == OpenHOI3.Interface.Wiki.Video.EWikiVideoFormat.Mp4 && encoders.Mp4ByFfmpeg;
+		OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset preset = byFfmpeg ? askedPreset : OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Normal;
+		bool estimateOnly = UserArguments().Contains("--video-estimate-only");
+		// A lower limit than Discord's, in bytes, to try the packing on a short film (video.md, section 1, The presets).
+		long discordLimit = long.TryParse(Argument("--video-discord-limit="), NumberStyles.None, CultureInfo.InvariantCulture, out long limitAsked) && limitAsked > 0
+			? limitAsked : OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord.Limit;
+		double caption = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6;
+		Screens.CWikiVideoExport Export(OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset made, int framesASecond,
+			OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord? film = null, IReadOnlyList<OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset>? samples = null,
+			string sampleFolder = "") => new()
+		{
+			Preset = made,
+			Discord = film,
+			SamplePresets = samples,
+			SampleFolder = sampleFolder,
+			// The credit's checksum for a film; an estimate's samples are not kept.
+			Directories = samples is null ? _directories : null,
 			Zoom = zoom,
 			Shading = shading,
 			Overlay = overlay,
@@ -4562,15 +4588,63 @@ public partial class CSession : Node
 			Area = Argument("--video-area=") ?? "europe",
 			From = Argument("--video-from=") ?? "",
 			To = Argument("--video-to=") ?? "",
-			Fps = fps,
+			Fps = framesASecond,
 			DaysPerSecond = daysPerSecond,
-			Size = size,
-			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
+			Size = new Vector2I(OpenHOI3.Interface.Wiki.Video.CWikiVideoPresets.Drawn(made, size.X, size.Y).Width,
+				OpenHOI3.Interface.Wiki.Video.CWikiVideoPresets.Drawn(made, size.X, size.Y).Height),
+			FilmSize = size,
+			CaptionSeconds = caption,
 			Format = format,
 			Ffmpeg = encoders.Ffmpeg,
 			Busy = () => GameBusy,
-			Directories = _directories,
 		};
+		OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord? discord = null;
+		if (byFfmpeg && (preset == OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Discord || estimateOnly || UserArguments().Contains("--video-estimate")))
+		{
+			string folder = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(output)) ?? ".",
+				".openhoi-estimate-" + System.Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+			long low = 0;
+			int frames = 0;
+			foreach (IReadOnlyList<OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset> sampled in OpenHOI3.Interface.Wiki.Video.CWikiVideoSampling.Samplings(preset))
+			{
+				Screens.CWikiVideoExport sampler = Export(sampled[0], fps, samples: sampled, sampleFolder: folder);
+				AddChild(sampler);
+				bool sampledAll;
+				try
+				{
+					sampledAll = await sampler.Run();
+				}
+				finally
+				{
+					sampler.QueueFree();
+					Screens.CWikiVideoEstimator.DropFolder(folder);
+				}
+				if (!sampledAll)
+				{
+					return false;
+				}
+				frames = sampler.Frames;
+				if (sampler.Sampled.TryGetValue(OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Low, out List<OpenHOI3.Interface.Wiki.Video.CMp4Frames>? lows))
+				{
+					low = OpenHOI3.Interface.Wiki.Video.CWikiVideoSampling.Estimate(lows, frames);
+				}
+			}
+			preset = OpenHOI3.Interface.Wiki.Video.CWikiVideoPresets.Made(preset, low, discordLimit);
+			if (preset == OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Discord)
+			{
+				discord = OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord.For(frames / (double)fps, fps, size.X, size.Y, discordLimit);
+				GD.Print($"--export-video: discord: low about {low:#,0} bytes, over the limit: the film {discord.Width}x{discord.Height} at {discord.Fps} a second");
+			}
+			else if (askedPreset == OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Discord)
+			{
+				GD.Print($"--export-video: discord: low about {low:#,0} bytes already fits: made as low");
+			}
+			if (estimateOnly)
+			{
+				return true;
+			}
+		}
+		Screens.CWikiVideoExport export = Export(preset, discord?.Fps ?? fps, discord);
 		AddChild(export);
 		// Nobody plays while a film is made from a save: the game's own map is not drawn beside each frame, its 3D world
 		// nor its 2D layers. The film's off-screen view has a world of its own and draws on (video.md, section 6).
