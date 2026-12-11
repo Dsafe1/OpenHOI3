@@ -2360,6 +2360,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A map video's estimate by samples** (2026-12-11; `video.md`, sections 1, 7 and 8): it runs 5% to 9% under the
+  film made, so Discord is offered from nine tenths of the limit; the reason - the windows' P frames after a forced
+  key frame, or x264's look-ahead on short films - is not established. Sampling takes some 14 s on BlackICE's Poland
+  and 28 s for Quality, most of it the off-screen picture made again for each of the eight windows; one picture for
+  all would cut it. Discord's ladder threshold (0.035 bits a pixel) was looked at on Poland only, and no whole war was
+  made with it - its two passes over some 15,000 frames are bounded at a tenth of a second a frame.
 - **Quitting** (2026-12-10; `ingamemenu.md`, section 7): the termination signal now quits as the window's close does;
   it froze the client before. A tool or an agent that stops a game should still prefer closing its window. Windows'
   own ways of ending a program - a logout, the task manager's End task - were not tried.
