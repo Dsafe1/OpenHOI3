@@ -310,8 +310,9 @@ public static class CAlertPass
 	}
 
 	/// <summary>
-	/// Alert 6: each group whose list, walked from the file's end, has after the current law one the country may have. The
-	/// first such is offered, whether or not it is better.
+	/// Alert 6: each group whose list, walked from the file's end, has before the current law one the country may have - a
+	/// law later in the file. The first such is offered: the last law of the file the country may have. A group the
+	/// country holds no law of is walked whole.
 	/// </summary>
 	private static CAlertShown? PossibleLaw(Func<string, string> localise, CGameState state, CCountry player)
 	{
@@ -322,12 +323,8 @@ public static class CAlertPass
 		var list = new StringBuilder();
 		foreach (CLawGroup group in state.LawGroups.Where(group => group.Laws.Count > 0))
 		{
-			if (!player.Laws.TryGetValue(group.Name, out CLaw? current))
-			{
-				continue;
-			}
-			int place = group.Laws.LastIndexOf(current);
-			for (int index = place - 1; index >= 0; index--)
+			int place = player.Laws.TryGetValue(group.Name, out CLaw? current) ? group.Laws.IndexOf(current) : -1;
+			for (int index = group.Laws.Count - 1; index > place; index--)
 			{
 				CLaw law = group.Laws[index];
 				if (CLaws.IsAllowed(state, player, law))

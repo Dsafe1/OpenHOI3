@@ -20,7 +20,7 @@ The tests run in this order [exe], which is the order alerts that come up in one
 | 3 | `alert_revoltrisk_in_provinces` | never: nothing shows it [exe] | | |
 | 4 | `alert_can_invite_to_faction` | the player leads a real faction, and another country that owns land, is in no real faction, is within `FACTION_JOIN_DIST`, is not at war with the faction and has effective neutrality at or below `INVITE_FACTION_NEUTRALITY` [defines] | `Name (@TAG)`, `, ` and ` AND ` | diplomacy |
 | 5 | `alert_resource_panic` | a good is falling with fewer than 30.001 days of it and more than -1.001 [exe]: stockpile over the day's fall, in thousandths and cut | `RES_OUT_IN_X_DAYS`, its days that figure's whole part and one | nothing |
-| 6 | `alert_possible_law` | a law group holds, earlier in the file than the current law, one whose `allow` holds: the nearest such, a line a group | `POSSIBLE_LAW` with the name, the change's cost to one place, and the group | politics |
+| 6 | `alert_possible_law` | a law group holds, later in the file than the current law, one whose `allow` holds: the last in the file such, a line a group; a group the country holds no law of offers its last allowed law (corrected 2026-12-11, `reversing/findings/FINDINGS-alerts.md`: until then the nearest law earlier in the file) | `POSSIBLE_LAW` with the name, the change's cost to one place, and the group | politics |
 | 7 | `alert_free_tech_slots` | research's share of leadership, in thousandths, exceeds a point for each line of the queue | none | technology |
 | 8 | `alert_wasted_ic` | a whole IC is spare in all (section 5) | `POSSIBLE_WASTED` for each share with any | production |
 | 9 | `alert_tech_far_ahead` | something in the queue is due over a year ahead | `TECH_AHEAD`, the name and its folder in brackets, by the years ahead | technology |
@@ -67,7 +67,9 @@ Every click closes the orders window and any other side menu, and lets go of the
 `enhanced.md` lists these.
 
 1. Alert 3 is complete in the original, list and all, and nothing shows it. It is not built.
-2. A law "more efficient" is only one earlier in the file whose `allow` holds; nothing asks whether it is better.
+2. ~~A law "more efficient" is only one earlier in the file whose `allow` holds; nothing asks whether it is better.~~
+   A misreading, corrected 2026-12-11: the original offers the last law of the file whose `allow` holds, later than the
+   current - the file's order is the order of better, as everywhere else the laws are walked.
 3. A pact is listed three months before it may be broken at all, as "may be broken on".
 4. ~~The wasted IC figure on the top bar is another sum, of what shares were given over what they spent.~~ That was ours and not the original's: the bar shows this same sum (`topbar.md`, section 3), since 2026-11-29 here too.
 

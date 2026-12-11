@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Alerts;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -123,21 +124,32 @@ public class AlertPassTests
 	}
 
 	[Fact]
-	public void A_law_earlier_in_the_file_is_offered_and_one_later_is_not()
+	public void The_last_law_of_the_file_later_than_the_current_is_offered_and_none_earlier()
 	{
 		(CGameState state, CCountry england, _) = World();
 		var group = new CLawGroup("civil_law", 1);
 		var early = new CLaw("civil_law", new OpenHOI3.Sim.Modifiers.CModifier("early"));
 		var current = new CLaw("civil_law", new OpenHOI3.Sim.Modifiers.CModifier("current"));
-		var late = new CLaw("civil_law", new OpenHOI3.Sim.Modifiers.CModifier("late"));
-		group.Laws.AddRange(new[] { early, current, late });
+		var next = new CLaw("civil_law", new OpenHOI3.Sim.Modifiers.CModifier("next"));
+		var best = new CLaw("civil_law", new OpenHOI3.Sim.Modifiers.CModifier("best"));
+		group.Laws.AddRange(new[] { early, current, next, best });
 		var withGroups = new CGameState(new CDate(1936, 1, 1), state.Provinces.ToArray(), new[] { england }) { LawGroups = new[] { group } };
 		withGroups.Defines.Set("diplomacy", "NAP_EXPIRY_ALERT_MONTHS_AHEAD", CFixedPoint.Zero);
+		string List(string key) => key switch { "alert_possible_law_delayed" => "$LIST$", "POSSIBLE_LAW" => "$LAW$", _ => key };
+		CTooltip? Offered() => CAlertPass.Run(List, withGroups, england).SingleOrDefault(shown => shown.Alert == EAlert.PossibleLaw)?.Tooltip;
+
+		// The walk from the file's end meets the best law first: it is offered, not the nearest one up.
 		england.Laws["civil_law"] = current;
-		CAlertShown alert = CAlertPass.Run(Word, withGroups, england).Single(shown => shown.Alert == EAlert.PossibleLaw);
-		Assert.Equal("alert_possible_law_instant", alert.Tooltip.Text);
-		england.Laws["civil_law"] = early;
-		Assert.DoesNotContain(EAlert.PossibleLaw, Up(withGroups, england));
+		Assert.Equal("alert_possible_law_instant", Offered()!.Text);
+		Assert.Equal("best\n", Offered()!.Delayed);
+
+		// Nothing earlier in the file is ever offered: at the last law the alert is down.
+		england.Laws["civil_law"] = best;
+		Assert.Null(Offered());
+
+		// A group the country holds no law of is walked whole.
+		england.Laws.Remove("civil_law");
+		Assert.Equal("best\n", Offered()!.Delayed);
 	}
 
 	[Fact]
