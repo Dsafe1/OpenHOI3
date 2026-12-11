@@ -10,9 +10,9 @@ namespace OpenHOI3.Interface.Wiki.Stories;
 /// </summary>
 public static class CWikiStoryPage
 {
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
-		if (r.Stories.Story(id) is not { } story)
+		if (r.Stories.Story(id) is not { } story || (access is { FullAccess: false } && !access.IsStoryVisible(story)))
 		{
 			return null;
 		}

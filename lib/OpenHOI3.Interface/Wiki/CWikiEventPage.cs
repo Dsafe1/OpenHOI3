@@ -179,14 +179,20 @@ public static class CWikiEventPage
 
 	// ---- The page ---------------------------------------------------------------------------------------------------
 
-	public static CWikiPage? Build(CWikiRecord r, string text)
+	public static CWikiPage? Build(CWikiRecord r, string text, CWikiAccess? access = null)
 	{
 		if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int id) || !HasPage(r, id))
 		{
 			return null;
 		}
 		CEvent e = r.EventOf(id)!;
-		List<CWikiEventFiring> firings = r.EventFirings()[id];
+		List<CWikiEventFiring> firings = access is null || access.FullAccess
+			? r.EventFirings()[id]
+			: r.EventFirings()[id].Where(access.IsEventFiringVisible).ToList();
+		if (firings.Count == 0)
+		{
+			return null;
+		}
 		CWikiWords w = r.Words;
 		string title = Title(r, e, firings);
 		List<int> provinces = firings.Select(f => f.Province).Where(p => p > 0 && p < r.State.Provinces.Count).Distinct().ToList();

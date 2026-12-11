@@ -79,21 +79,48 @@ public static class CWikiPaperPage
 	}
 
 	/// <summary>The country page's row naming its paper, a link to the latest issue; none for a country with none.</summary>
-	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country)
+	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country, CWikiAccess? access = null)
 	{
 		string tag = country.Tag.Value;
 		if (Run(r, tag) is not { } run || run.Last < run.First)
 		{
 			return null;
 		}
+		int last = run.Last;
+		if (access is not null && !access.HasFullCountryAccess(tag))
+		{
+			last = LatestReadableDay(run, tag, access);
+			if (last < run.First)
+			{
+				return null;
+			}
+		}
 		return new CWikiInfoRow
 		{
 			Label = r.Words.Text("WIKI_INFO_PAPER", "Newspaper"),
-			Value = new List<CWikiRun> { new(Masthead(r, tag, new CWikiPaperIssue(tag, run.Last).To - 1), new CWikiPaperIssue(tag, run.Last).Address) },
+			Value = new List<CWikiRun> { new(Masthead(r, tag, new CWikiPaperIssue(tag, last).To - 1), new CWikiPaperIssue(tag, last).Address) },
 		};
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	private static int LatestReadableDay((int First, int Last) run, string tag, CWikiAccess access)
+	{
+		int cap = Math.Min(run.Last, access.KnownUpToDay(tag));
+		if (cap < run.First)
+		{
+			return run.First - 1;
+		}
+		int step = CWikiPaperIssue.DaysCovered;
+		int latest = run.First + (cap - run.First) / step * step;
+		while (latest >= run.First && !access.IsPaperIssueReadable(tag, latest))
+		{
+			latest -= step;
+		}
+		return latest;
+	}
+
+	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
+
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
 	{
 		CWikiWords w = r.Words;
 		int slash = id.IndexOf('/');
@@ -116,7 +143,58 @@ public static class CWikiPaperPage
 			waiting.Lead.AddRange(Plain(w.Text("WIKI_PAPER_NOT_YET", "The first issue is dated $DATE$.", ("DATE", w.Date(CDate.FromDayNumber(run.First))))));
 			return waiting;
 		}
-		int day = slash < 0 ? run.Last : Math.Clamp(CWikiPaperIssue.Covering(asked.DayNumber), run.First, run.Last);
+
+		bool restricted = access is not null && !access.HasFullCountryAccess(tag);
+		(int First, int Last) navRun = run;
+		int day;
+		if (restricted)
+		{
+			int latestReadable = LatestReadableDay(run, tag, access!);
+			if (slash < 0)
+			{
+				if (latestReadable < run.First)
+				{
+					var none = new CWikiPage(new CWikiAddress(EWikiKind.Paper, tag), Masthead(r, tag, r.Now))
+					{
+						Kind = w.Text("WIKI_KIND_PAPER", "Newspaper"), Flag = tag, From = Country(r, tag),
+					};
+					none.Lead.AddRange(Plain(w.Text("WIKI_PAPER_INTEL_NONE", "No issues of this newspaper have been obtained by intelligence yet.")));
+					return none;
+				}
+				day = latestReadable;
+			}
+			else
+			{
+				day = Math.Clamp(CWikiPaperIssue.Covering(asked.DayNumber), run.First, run.Last);
+				if (!access!.IsPaperIssueReadable(tag, day))
+				{
+					var unobtained = new CWikiPage(new CWikiPaperIssue(tag, day).Address, Masthead(r, tag, r.Now))
+					{
+						Kind = w.Text("WIKI_KIND_PAPER", "Newspaper"), Flag = tag, From = Country(r, tag),
+					};
+					if (latestReadable >= run.First)
+					{
+						unobtained.Lead.AddRange(w.Runs("WIKI_PAPER_INTEL_UNOBTAINED_LINK",
+							"The issue for $DATE$ has not yet been obtained by intelligence. The latest obtained issue is $LATEST$.",
+							("DATE", Plain(w.Date(CDate.FromDayNumber(day)))),
+							("LATEST", new List<CWikiRun> { new(w.Date(CDate.FromDayNumber(latestReadable)), new CWikiPaperIssue(tag, latestReadable).Address) })));
+					}
+					else
+					{
+						unobtained.Lead.AddRange(Plain(w.Text("WIKI_PAPER_INTEL_UNOBTAINED",
+							"The issue for $DATE$ has not yet been obtained by intelligence.",
+							("DATE", w.Date(CDate.FromDayNumber(day))))));
+					}
+					return unobtained;
+				}
+			}
+			navRun = (run.First, latestReadable);
+		}
+		else
+		{
+			day = slash < 0 ? run.Last : Math.Clamp(CWikiPaperIssue.Covering(asked.DayNumber), run.First, run.Last);
+		}
+
 		var issue = new CWikiPaperIssue(tag, day);
 		string masthead = Masthead(r, tag, issue.To - 1);
 		int number = (day - run.First) / CWikiPaperIssue.DaysCovered + 1;
@@ -130,7 +208,13 @@ public static class CWikiPaperPage
 			From = Join(Country(r, tag), Plain(w.Text("WIKI_PAPER_FROM", " · No. $N$ · $DAYS$", ("N", CWikiWords.Figure(number)),
 				("DAYS", since >= issue.To - CGameState.HoursPerDay ? w.Date(since) : w.Span(since, issue.To - 1))))),
 		};
-		page.Hatnotes.Add(Navigation(w, issue, run));
+		if (restricted && navRun.Last < run.Last)
+		{
+			page.Hatnotes.Add(Plain(w.Text("WIKI_PAPER_INTEL_HORIZON",
+				"Intelligence has obtained issues of this newspaper up to $DATE$.",
+				("DATE", w.Date(CDate.FromDayNumber(navRun.Last))))));
+		}
+		page.Hatnotes.Add(Navigation(w, issue, navRun));
 
 		var slant = new CWikiPaperSlant(r, tag);
 		var writer = new CWikiPaperWriter(r, slant, issue);

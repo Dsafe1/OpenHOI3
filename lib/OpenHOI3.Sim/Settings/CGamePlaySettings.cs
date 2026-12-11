@@ -39,6 +39,13 @@ public sealed class CGamePlaySettings
 	/// </summary>
 	public bool RecordReplay { get; set; }
 
+	/// <summary>
+	/// An enhanced game's rule, the lobby's choice: what the Wiki shows of foreign countries and units
+	/// (<see cref="EWikiIntelRule"/>). <see cref="EWikiIntelRule.Open"/> unless changed, so an existing save without the
+	/// rule's key shows the whole record as before.
+	/// </summary>
+	public EWikiIntelRule WikiIntel { get; set; } = EWikiIntelRule.Open;
+
 	/// <summary>Both set to another's.</summary>
 	public void CopyFrom(CGamePlaySettings other)
 	{
@@ -47,5 +54,6 @@ public sealed class CGamePlaySettings
 		CollectStatistics = other.CollectStatistics;
 		AllowOtherFiles = other.AllowOtherFiles;
 		RecordReplay = other.RecordReplay;
+		WikiIntel = other.WikiIntel;
 	}
 }

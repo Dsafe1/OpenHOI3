@@ -39,14 +39,16 @@ public static class CWikiLeadersPage
 		};
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string tag)
+	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess? access = null)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
 		{
 			return null;
 		}
 		CWikiWords w = r.Words;
-		List<CLeader> leaders = Of(r, tag);
+		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
+		List<CLeader> leaders = full ? Of(r, tag) : Of(r, tag).Where(l => access!.IsLeaderVisible(l.Id)).ToList();
 		var active = new HashSet<CLeader>(country.ActiveLeaders);
 		CPlaythroughTable leftTable = r.T("leader_left");
 		var page = new CWikiPage(Address(tag), Title(r, tag))
@@ -80,19 +82,26 @@ public static class CWikiLeadersPage
 			// The best first, as one looks for a commander: in service before not, then by skill, then by what he may reach.
 			foreach (CLeader leader in these.OrderByDescending(l => active.Contains(l) || l.Unit is not null).ThenByDescending(l => l.Skill).ThenByDescending(l => l.MaxSkill))
 			{
-				var battles = r.LeaderBattles(leader.Id);
+				var battles = access is { FullAccess: false }
+					? r.LeaderBattles(leader.Id).Where(p => access.IsBattleVisible(p.Key)).ToDictionary(p => p.Key, p => p.Value)
+					: r.LeaderBattles(leader.Id);
 				int won = battles.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
 				bool rising = leader.Skill < leader.MaxSkill && leader.Skill < CLeaders.MostSkill;
 				long toNext = rising ? CLeaderTooltip.ExperienceShare(leader, r.State.Rules.Enhanced) : -1;
 				string traits = string.Join(", ", leader.Traits.Select(t => w.TraitName(t.Key)));
-				bool left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), leader.Id).Count > 0;
+				bool left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), leader.Id).Any(row => full || leftTable.Hours[row] <= horizon);
 				// What he commands, a link; else, muted, why nothing: in service with no command, not yet or no longer in service.
 				List<CWikiRun> command;
 				string commandKey;
-				if (leader.Unit is { } unit)
+				if (leader.Unit is { } unit && (full || access!.UnitSpotLevel(unit) >= 7))
 				{
 					command = Unit(r, unit.Id);
 					commandKey = r.UnitName(unit.Id);
+				}
+				else if (!full)
+				{
+					command = new() { new CWikiRun("–", Muted: true) };
+					commandKey = "\uffff";
 				}
 				else
 				{

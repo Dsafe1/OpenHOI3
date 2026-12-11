@@ -19,7 +19,7 @@ public static class CWikiWallPage
 	public static string Title(CWikiRecord r, int war) =>
 		r.Words.Text("WIKI_WALL_TITLE", "Memorial wall of the $WAR$", ("WAR", r.WarName(war)));
 
-	public static CWikiPage? Build(CWikiRecord r, int war)
+	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
 		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
@@ -27,7 +27,9 @@ public static class CWikiWallPage
 			return null;
 		}
 		CWikiFallen fallen = r.Fallen;
-		var losses = fallen.OfWar(war);
+		var losses = access is null || access.FullAccess || access.IsWarEnded(war)
+			? fallen.OfWar(war)
+			: fallen.OfWar(war).Where(l => CWikiMemorialPage.IsLossVisible(access, l)).ToList();
 		var page = new CWikiPage(Address(war), Title(r, war))
 		{
 			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),		};
@@ -95,10 +97,13 @@ public static class CWikiWallPage
 	/// The war page's line to its wall, where it lost anything: "Main article: Memorial wall of the …" at the head of its
 	/// casualties, else a section of its own.
 	/// </summary>
-	public static void AddLink(CWikiRecord r, CWikiPage page, int war)
+	public static void AddLink(CWikiRecord r, CWikiPage page, int war, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
-		if (r.Fallen.OfWar(war).Count == 0)
+		int count = access is null || access.FullAccess || access.IsWarEnded(war)
+			? r.Fallen.OfWar(war).Count
+			: r.Fallen.OfWar(war).Count(l => CWikiMemorialPage.IsLossVisible(access, l));
+		if (count == 0)
 		{
 			return;
 		}

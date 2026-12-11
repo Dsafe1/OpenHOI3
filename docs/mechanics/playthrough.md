@@ -139,7 +139,9 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   it feels from the country it fears most (`MostThreatening`) and that country, the most threat any country feels from
   it, its officer ratio and its IC's six shares - and each party's popularity (`party_month`, a party of none no row);
   every theatre's fronts with the enemy each faces and their provinces; the month's strength lost, by unit and cause;
-  and the month's replacements, by country and kind of unit (`country_reinforced`, below).
+  the month's replacements, by country and kind of unit (`country_reinforced`, below); and each land-owning country's
+  intelligence snapshot (`intel_month`) towards every other land-owning country it shares intelligence with or holds at
+  least one whole spy in.
 - **Where the game tells it**, because reading once an hour cannot see it:
   - a unit taken out of the game, and **why** - every caller of `CCombatRetreat.RemoveFromGame` and
     `CPendingUnitRemovals` passes an `EUnitRemoval` (merged, disbanded, no retreat, shattered, sunk, passenger lost, cut
@@ -376,6 +378,7 @@ stockpile's goods are whole units.
 | `exile` | `*$country entered` | a government gone into exile (1) or come home (0). From 2026-12-04 |
 | `battle_ship` | `*battle *ship *unit *$owner side fate strength_start strength_end organisation_start organisation_end strength_taken organisation_taken` | a ship in a battle at sea (section 2, *each ship in a battle at sea*): its fleet as last settled, its owner and side (1 attacker, 2 defender) as first settled; fate `EShipFate` - 0 there at the end, 1 gone with its fleet before the end, 2 sunk, 3 gone from its fleet afloat; its strength and organisation before its first settling and after its last, in thousandths; what the battle's settling took off it, summed. Written as its fleet leaves the battle, by ship, and at the battle's end for the rest, by ship. A ship whose fleet leaves and comes back has two rows. From 2026-12-07 - a battle at sea before, or open in a save from before, has none |
 | `unit_set_out` | `*unit province` | a land unit's heading - its path's first province - changed in an hour it arrived nowhere, or as it is made (section 2): province 0 is a stop. An arrival is `unit_moved`'s alone, and a march going straight on from it no row here. From 2026-12-08 - a record from before has none |
+| `intel_month` | `*$country *$target spies factor allied` | written at the month's turn for each pair of land-owning countries where `allied` is 1 (`CProvinceIntel.SharesIntel`) or `spies >= 1000` (at least one whole spy, in thousandths): `factor` is `CCountryIntel.Factor(state, country, target)` in thousandths. Read by the Wiki's monotonic intelligence horizon (`wiki.md`, section 10); excluded from the simulation hash and play checksum like every table here, and round-trips through `CSavePlaythrough`. From 2026-12-12 - older saves have none |
 
 ## 4. In memory
 

@@ -16,6 +16,9 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	/// <summary>The main page.</summary>
 	public static readonly CWikiAddress Main = new(EWikiKind.Main, "");
 
+	/// <summary>Recent intelligence discoveries and updates: <c>wiki://discoveries</c>.</summary>
+	public static readonly CWikiAddress Discoveries = new(EWikiKind.Discoveries, "");
+
 	/// <summary>
 	/// The kinds by their names, case aside, and nothing else: <c>Enum.TryParse</c> takes a number (<c>12</c> is the list of
 	/// countries), a signed one (<c>+5</c>) and names apart by commas (<c>main,pages</c>, the two values joined), and a
@@ -57,7 +60,7 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		}
 		int slash = t.IndexOf('/');
 		// The main page needs no id: wiki://main.
-		if (slash < 0 && Kinds.TryGetValue(t, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists or EWikiKind.Traits or EWikiKind.Shipwrecks or EWikiKind.Records or EWikiKind.Stories or EWikiKind.Special or EWikiKind.Decisions)
+		if (slash < 0 && Kinds.TryGetValue(t, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists or EWikiKind.Traits or EWikiKind.Shipwrecks or EWikiKind.Records or EWikiKind.Stories or EWikiKind.Special or EWikiKind.Decisions or EWikiKind.Discoveries)
 		{
 			return new CWikiAddress(alone, "");
 		}

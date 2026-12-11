@@ -56,7 +56,7 @@ public sealed partial class CWikiWindow
 		if (_randomOwed && !_gameBusy())
 		{
 			_randomOwed = false;
-			if (_wiki.RandomArticle(_simulation.State, _random) is { } address)
+			if (_wiki.RandomArticle(_simulation.State, _random, _player) is { } address)
 			{
 				Navigate(address, remember: true);
 			}

@@ -43,6 +43,19 @@ public sealed class CWiki
 	public static bool Available(CGameState state) => CPlaythrough.IsRecording(state);
 
 	/// <summary>
+	/// Whether the Wiki is read from the end-of-game screen, where every rule of what may be known is lifted and the whole
+	/// record is shown (<see cref="CWikiAccess.FullAccess"/>).
+	/// </summary>
+	public bool EndGame { get; set; }
+
+	/// <summary>
+	/// What the country played may see under the game's rule on the Wiki's intelligence (<see cref="CWikiAccess"/>), read
+	/// from the record as it stands. Reads the game: asked only while no hours run.
+	/// </summary>
+	public CWikiAccess Access(CGameState state, string player = "", bool endGame = false) =>
+		new(state, Record(state), player, endGame || EndGame);
+
+	/// <summary>
 	/// The record as the pages read it: read again when a page is asked for and the record has grown since; a search
 	/// takes what was read last, so typing does not read it again.
 	/// </summary>
@@ -179,10 +192,10 @@ public sealed class CWiki
 	private static bool ModsOwn(CWikiAddress address) => address.Kind is EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article || ModStories(address);
 
 	/// <summary>A mod's list of stories: the mods' stories gathered first where no page made before gathered them.</summary>
-	private static CWikiPage? ModStoriesPage(CWikiRecord r, OpenHOI3.Content.Windows.IModWiki? wiki, string id, string player)
+	private static CWikiPage? ModStoriesPage(CWikiRecord r, OpenHOI3.Content.Windows.IModWiki? wiki, string id, string player, CWikiAccess access)
 	{
 		Stories.CWikiStoryMods.Gather(r, wiki, player);
-		return Stories.CWikiStoriesPage.Build(r, id);
+		return Stories.CWikiStoriesPage.Build(r, id, access);
 	}
 
 	/// <summary>Whether an address is a mod's list of stories, <c>wiki://stories/mod-…</c>.</summary>
@@ -193,7 +206,7 @@ public sealed class CWiki
 	/// screens' Lua state, which is that thread's. Nothing of the game is read.
 	/// </summary>
 	public CWikiMaking Prepare(CGameState state, CWikiAddress address, string player = "") =>
-		new(state, address, player, ModPages?.Invoke(), ModWiki?.Invoke());
+		new(state, address, player, ModPages?.Invoke(), ModWiki?.Invoke()) { EndGame = EndGame };
 
 	/// <summary>
 	/// The page made, but for what the mods' articles add (<see cref="Finish"/>): on any thread, the game held for it - no
@@ -247,12 +260,19 @@ public sealed class CWiki
 			CWikiRecord r = Record(state);
 			making.Record = r;
 			r.Rotation = Rotation;
-			CWikiPage? page = Build(state, r, address, player);
+			// What the country played may not see is no page (CWikiAccess): a unit never spotted, a battle not yet known.
+			var access = new CWikiAccess(state, r, player, making.EndGame || EndGame);
+			if (!access.IsAddressVisible(address))
+			{
+				making.Page = null;
+				return;
+			}
+			CWikiPage? page = Build(state, r, address, player, access);
 			int otherUses = 0;
 			// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
 			if (address.Redirected() is { } redirect)
 			{
-				page = Build(state, r, redirect.Target, player);
+				page = Build(state, r, redirect.Target, player, access);
 				string? from = page is null ? null
 					: FormerNamesOf(r, page.Address).Contains(redirect.From) ? redirect.From
 					: CWikiAddress.IsFormerPage(redirect.From, page.Address) ? FormerPageName(r, page.Address)
@@ -269,7 +289,7 @@ public sealed class CWiki
 				// Not in a preview, which shows no hatnote, and would make the search's index again under the mouse.
 				if (!making.Preview)
 				{
-					AddOtherUses(state, page, otherUses);
+					AddOtherUses(state, page, otherUses, access);
 				}
 				// An infobox row with nothing to say - a country the record could not name - is left out, never drawn empty.
 				page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
@@ -283,7 +303,7 @@ public sealed class CWiki
 				// A preview shows none of the stories told on the page: none sifted for it.
 				if (!making.Preview)
 				{
-					Stories.CWikiStoryBoxes.AddTo(r, page);
+					Stories.CWikiStoryBoxes.AddTo(r, page, access);
 				}
 				page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, player) : null;
 				if (NotesInBody)
@@ -428,76 +448,77 @@ public sealed class CWiki
 	}
 
 	/// <summary>The page at an address as its kind builds it, without what every page has added after.</summary>
-	private CWikiPage? Build(CGameState state, CWikiRecord r, CWikiAddress address, string player)
+	private CWikiPage? Build(CGameState state, CWikiRecord r, CWikiAddress address, string player, CWikiAccess access)
 	{
 		bool number = int.TryParse(address.Id, out int id);
 		(var pages, var wiki) = Mods();
 		return address.Kind switch
 		{
-			EWikiKind.War when number => CWikiWarPage.Build(r, id),
-			EWikiKind.Battle when number => CWikiBattlePage.Build(r, id),
-			EWikiKind.Leader when number => CWikiLeaderPage.Build(r, id),
-			EWikiKind.Unit when number => CWikiUnitPage.Build(r, id),
-			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Main => CWikiMainPage.Build(r, player),
+			EWikiKind.War when number => CWikiWarPage.Build(r, id, access),
+			EWikiKind.Battle when number => CWikiBattlePage.Build(r, id, access),
+			EWikiKind.Leader when number => CWikiLeaderPage.Build(r, id, access),
+			EWikiKind.Unit when number => CWikiUnitPage.Build(r, id, access),
+			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant(), access, hour => PastRecord(state, hour)),
+			EWikiKind.Main => CWikiMainPage.Build(r, player, access),
 			// A campaign's id of before campaigns were grouped by place whose battle no listed campaign holds now: its war's page.
-			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id) ?? (CWikiFormerCampaigns.WarOf(r, id) is > 0 and int war ? CWikiWarPage.Build(r, war) : null),
-			EWikiKind.Battles => CWikiBattlesPage.Build(r, address.Id),
-			EWikiKind.Province when number => CWikiProvincePage.Build(r, id),
-			EWikiKind.Ship when number => CWikiShipPage.Build(r, id),
-			EWikiKind.Pocket when number => CWikiPocketPage.Build(r, id),
-			EWikiKind.Minister => CWikiMinisterPage.Build(r, address.Id),
-			EWikiKind.Countries => CWikiCountriesPage.Build(r, player),
+			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id, access) ?? (CWikiFormerCampaigns.WarOf(r, id) is > 0 and int war ? CWikiWarPage.Build(r, war, access) : null),
+			EWikiKind.Battles => CWikiBattlesPage.Build(r, address.Id, access),
+			EWikiKind.Province when number => CWikiProvincePage.Build(r, id, access),
+			EWikiKind.Ship when number => CWikiShipPage.Build(r, id, access),
+			EWikiKind.Pocket when number => CWikiPocketPage.Build(r, id, access),
+			EWikiKind.Minister => CWikiMinisterPage.Build(r, address.Id, access),
+			EWikiKind.Countries => CWikiCountriesPage.Build(r, player, access),
 			EWikiKind.Pages => CWikiModPages.Index(r, pages, wiki, address.Id),
 			EWikiKind.Page => CWikiModPages.Page(r, pages, address.Id),
 			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
-			EWikiKind.Search => SearchPage(state, r, address.Id),
+			EWikiKind.Search => SearchPage(state, r, address.Id, player, access),
 			// Its filters are its query's, read as written: a name searched for keeps its case (CWikiOobFilter).
-			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id),
-			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name),
+			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id, access),
+			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant(), access),
+			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id, player, access), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category when CWikiNotes.PlayerCategoryName(address) is { } yours => CWikiNotes.PlayerCategoryPage(r, yours),
-			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
-			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id) ?? CWikiListPage.Build(Categories(r), address.Id),
-			EWikiKind.Lists => CWikiModPage.AddToIndex(r, CWikiListPage.Index(Categories(r)), LaidMods),
-			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
+			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id, access),
+			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id, access) ?? CWikiListPage.Build(Categories(r), address.Id, access),
+			EWikiKind.Lists => CWikiModPage.AddToIndex(r, CWikiListPage.Index(Categories(r), access), LaidMods),
+			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id, access),
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
-			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
-			EWikiKind.Decision => CWikiDecisionPage.Build(r, address.Id),
-			EWikiKind.Decisions when address.Id.Length == 0 => CWikiDecisionPage.BuildList(r),
+			EWikiKind.Event => CWikiEventPage.Build(r, address.Id, access),
+			EWikiKind.Decision => CWikiDecisionPage.Build(r, address.Id, access),
+			EWikiKind.Decisions when address.Id.Length == 0 => CWikiDecisionPage.BuildList(r, access),
+			EWikiKind.Discoveries when address.Id.Length == 0 => CWikiDiscoveriesPage.Build(r, access),
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id, TextSource(state, player, 0), _draft),
-			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => TalkTitle(state, r, subject, player), TextSource(state, player, 0), _draft),
-			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
-			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id),
-			EWikiKind.Records => CWikiRecordsPage.Build(r, address.Id),
-			EWikiKind.Versus => CWikiVersusPage.Build(r, address.Id),
-			EWikiKind.Office => CWikiOfficePage.Build(r, address.Id),
-			EWikiKind.Cabinet => CWikiCabinetPage.Build(r, address.Id),
-			EWikiKind.Topic => CWikiTopics.Build(r, address.Id),
+			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => TalkTitle(state, r, subject, player, access), TextSource(state, player, 0), _draft),
+			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant(), access),
+			EWikiKind.Wall when number => CWikiWallPage.Build(r, id, access),
+			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id, access),
+			EWikiKind.Records => CWikiRecordsPage.Build(r, address.Id, access),
+			EWikiKind.Versus => CWikiVersusPage.Build(r, address.Id, access),
+			EWikiKind.Office => CWikiOfficePage.Build(r, address.Id, access),
+			EWikiKind.Cabinet => CWikiCabinetPage.Build(r, address.Id, access),
+			EWikiKind.Topic => CWikiTopics.Build(r, address.Id, access),
 			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
 			EWikiKind.Special when address.Id.Length == 0 => CWikiSpecialPage.Build(r, EngineFacts, LaidMods),
-			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
-			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
-			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
+			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id, access),
+			EWikiKind.Day => CWikiDayPage.Build(r, address.Id, access),
+			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id, access),
 			// A mod's list: its stories gathered first, on the frame's thread (MadeBeside), where no page made before did.
-			EWikiKind.Stories when ModStories(address) => ModStoriesPage(r, wiki, address.Id, player),
-			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id),
+			EWikiKind.Stories when ModStories(address) => ModStoriesPage(r, wiki, address.Id, player, access),
+			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id, access),
 			// A page of notes' revisions, one revision, two compared (section 8.1); every other page's history by months (section 9).
-			EWikiKind.History when CWikiNoteHistory.Revision(address.Id) is { } revision => NoteRevision(state, r, revision.Page, revision.Number, player),
+			EWikiKind.History when CWikiNoteHistory.Revision(address.Id) is { } revision => NoteRevision(state, r, revision.Page, revision.Number, player, access),
 			EWikiKind.History when CWikiNoteHistory.Notes(address.Id) is { } notes => CWikiNoteHistory.HistoryPage(_words, state.Notes, notes, state.Date),
-			EWikiKind.History => CWikiHistoryPage.Build(r, address.Id, subject => Build(state, r, subject, player)?.Title),
-			EWikiKind.Compare when CWikiNoteHistory.Compared(address.Id) is { } compared => NoteCompare(state, r, address, compared, player),
-			EWikiKind.Compare => ComparePage(state, address, player),
+			EWikiKind.History => CWikiHistoryPage.Build(r, address.Id, subject => Build(state, r, subject, player, access)?.Title, access),
+			EWikiKind.Compare when CWikiNoteHistory.Compared(address.Id) is { } compared => NoteCompare(state, r, address, compared, player, access),
+			EWikiKind.Compare => ComparePage(state, address, player, access),
 			_ => null,
 		};
 	}
 
 	/// <summary>The title of the page a talk page is of: a mod's article's from its entry, its Lua not run for it - Make runs none.</summary>
-	private string? TalkTitle(CGameState state, CWikiRecord r, CWikiAddress subject, string player) => subject.Kind == EWikiKind.Article
-		? CWikiModPages.ArticleTitle(_words, Mods().Wiki, subject.Id) : Build(state, r, subject, player)?.Title;
+	private string? TalkTitle(CGameState state, CWikiRecord r, CWikiAddress subject, string player, CWikiAccess access) => subject.Kind == EWikiKind.Article
+		? CWikiModPages.ArticleTitle(_words, Mods().Wiki, subject.Id) : Build(state, r, subject, player, access)?.Title;
 
 	/// <summary>
 	/// What a page of the player's notes reads its markup with (section 8.1): the pages its templates pull, made here as any
@@ -517,7 +538,7 @@ public sealed class CWiki
 		var saved = _gathered;
 		try
 		{
-			var making = new CWikiMaking(state, address, player, saved?.Pages, saved?.Wiki) { Preview = true };
+			var making = new CWikiMaking(state, address, player, saved?.Pages, saved?.Wiki) { Preview = true, EndGame = EndGame };
 			Make(making);
 			return making.Page;
 		}
@@ -531,7 +552,7 @@ public sealed class CWiki
 	/// A revision of a page of notes as it read (section 8.1): its text made into the page, its templates as of the day it
 	/// was saved where that is before today. Null where the page or the revision is not kept.
 	/// </summary>
-	private CWikiPage? NoteRevision(CGameState state, CWikiRecord r, CWikiAddress notes, int number, string player)
+	private CWikiPage? NoteRevision(CGameState state, CWikiRecord r, CWikiAddress notes, int number, string player, CWikiAccess access)
 	{
 		if (CWikiNoteHistory.KeyOf(notes) is not { } key || state.Notes.Get(key) is not { } note
 			|| state.Notes.Revisions(key) is not { Count: > 0 } revisions || revisions.FirstOrDefault(x => x.Number == number) is not { } revision)
@@ -540,12 +561,12 @@ public sealed class CWiki
 		}
 		CWikiTextSource source = TextSource(state, player, revision.Day < state.Date.DayNumber ? revision.Day : 0);
 		CWikiPage? made = note.Article ? CWikiNotes.ArticlePage(r, note.Title, source, revision.Text)
-			: CWikiNotes.TalkPage(r, notes, subject => TalkTitle(state, r, subject, player), source, revision.Text);
+			: CWikiNotes.TalkPage(r, notes, subject => TalkTitle(state, r, subject, player, access), source, revision.Text);
 		return made is null ? null : CWikiNoteHistory.Revised(_words, made, notes, revision, revisions[^1]);
 	}
 
 	/// <summary>Two revisions of a page of notes set side by side, line by line, as two days of a page are (section 9).</summary>
-	private CWikiPage? NoteCompare(CGameState state, CWikiRecord r, CWikiAddress self, (int From, int To, CWikiAddress Page) compared, string player)
+	private CWikiPage? NoteCompare(CGameState state, CWikiRecord r, CWikiAddress self, (int From, int To, CWikiAddress Page) compared, string player, CWikiAccess access)
 	{
 		if (CWikiNoteHistory.KeyOf(compared.Page) is not { } key)
 		{
@@ -553,7 +574,7 @@ public sealed class CWiki
 		}
 		var revisions = state.Notes.Revisions(key);
 		if (revisions.FirstOrDefault(x => x.Number == compared.From) is not { } from || revisions.FirstOrDefault(x => x.Number == compared.To) is not { } to
-			|| NoteRevision(state, r, compared.Page, from.Number, player) is not { } before || NoteRevision(state, r, compared.Page, to.Number, player) is not { } after)
+			|| NoteRevision(state, r, compared.Page, from.Number, player, access) is not { } before || NoteRevision(state, r, compared.Page, to.Number, player, access) is not { } after)
 		{
 			return null;
 		}
@@ -564,11 +585,11 @@ public sealed class CWiki
 	/// The pages named a text exactly, accents and case aside, best first - one reached by a former name as the page it
 	/// leads to, each page once: what a disambiguation page lists.
 	/// </summary>
-	private List<(CWikiAddress Address, string Name, string Kind, string Heading)> Namesakes(CGameState state, string text)
+	private List<(CWikiAddress Address, string Name, string Kind, string Heading)> Namesakes(CGameState state, string text, string player, CWikiAccess access)
 	{
 		CWikiRecord r = Record(state, fresh: false);
 		var namesakes = new List<(CWikiAddress Address, string Name, string Kind, string Heading)>();
-		foreach (var f in Find(state, text).Where(f => f.Score >= Exact && f.Address.Kind != EWikiKind.Disambiguation))
+		foreach (var f in Find(state, text, player, access).Where(f => f.Score >= Exact && f.Address.Kind != EWikiKind.Disambiguation))
 		{
 			if (f.Address.Redirected() is { } redirect)
 			{
@@ -587,6 +608,10 @@ public sealed class CWiki
 		{
 			foreach (CWikiAddress page in bare)
 			{
+				if (!access.FullAccess && !access.IsAddressVisible(page))
+				{
+					continue;
+				}
 				namesakes.Add((page, r.BattleName(int.Parse(page.Id, System.Globalization.CultureInfo.InvariantCulture)), _words.Text("WIKI_SEARCH_BATTLE", "Battle"),
 					_words.Text("WIKI_SEARCH_BATTLES", "Battles")));
 			}
@@ -605,8 +630,8 @@ public sealed class CWiki
 	/// campaigns, countries, battles, leaders, provinces, units and ships the record holds; at most <paramref name="most"/>.
 	/// A name that is the text typed comes first, and one that begins with the first word before one that only holds it.
 	/// </summary>
-	public List<(CWikiAddress Address, string Name, string Kind)> Search(CGameState state, string text, int most = 20) =>
-		Find(state, text).Take(most).Select(f => (f.Address, _words.Read(f.Name), _words.Read(f.Detail.Length > 0 ? f.Kind + ", " + f.Detail : f.Kind))).ToList();
+	public List<(CWikiAddress Address, string Name, string Kind)> Search(CGameState state, string text, int most = 20, string player = "") =>
+		Find(state, text, player).Take(most).Select(f => (f.Address, _words.Read(f.Name), _words.Read(f.Detail.Length > 0 ? f.Kind + ", " + f.Detail : f.Kind))).ToList();
 
 	/// <summary>
 	/// A text folded for search (<see cref="Fold"/>), read first as it is drawn: in a Chinese game a name held as its bytes
@@ -656,7 +681,7 @@ public sealed class CWiki
 	/// line of the address box's list and plural for a section of the results page; what tells it from its namesakes
 	/// (a battle's year, a commander's country) and that column's heading; its kind's weight, and its score.
 	/// </summary>
-	private List<(CWikiAddress Address, string Name, string Kind, string Detail, string Heading, string DetailHeading, int Weight, int Score)> Find(CGameState state, string text)
+	private List<(CWikiAddress Address, string Name, string Kind, string Detail, string Heading, string DetailHeading, int Weight, int Score)> Find(CGameState state, string text, string player = "", CWikiAccess? access = null)
 	{
 		string[] words = Folded(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		var found = new List<(CWikiAddress Address, string Name, string Kind, string Detail, string Heading, string DetailHeading, int Weight, int Score)>();
@@ -666,9 +691,14 @@ public sealed class CWiki
 		}
 		string whole = string.Join(' ', words);
 		CWikiWords w = _words;
+		// The record after the index: the one it was made from, where making it read the record again.
+		var index = SearchIndex(state);
+		CWikiRecord r = Record(state, fresh: false);
+		access ??= new CWikiAccess(state, r, player, EndGame);
+		bool restricted = !access.FullAccess;
 		void Consider(CWikiAddress address, string name, string folded, string kind, string heading, int weight, string detail, string detailHeading)
 		{
-			if (words.All(folded.Contains))
+			if (words.All(folded.Contains) && (!restricted || access.IsAddressVisible(address)))
 			{
 				// The name typed whole comes before any that only holds it: "Berlin" the province before the battles of Berlin.
 				bool exact = string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries)) == whole;
@@ -676,9 +706,6 @@ public sealed class CWiki
 					weight * 10 + (folded.StartsWith(words[0], StringComparison.Ordinal) ? 5 : 0) + (exact ? Exact : 0)));
 			}
 		}
-		// The record after the index: the one it was made from, where making it read the record again.
-		var index = SearchIndex(state);
-		CWikiRecord r = Record(state, fresh: false);
 		foreach (var e in index)
 		{
 			if (e.Weight == ModPagesHere)
@@ -695,7 +722,7 @@ public sealed class CWiki
 			else if (e.Weight == CategoryHere)
 			{
 				// Its key in the detail until it matches: then its members, counted.
-				if (words.All(e.Folded.Contains) && Categories(r).Members(e.Detail) is { Count: > 0 } members)
+				if (words.All(e.Folded.Contains) && Categories(r).Members(e.Detail, access) is { Count: > 0 } members)
 				{
 					Consider(e.Address, e.Name, e.Folded, e.Kind, e.Heading, 2, w.Counted(members.Count, "WIKI_N_PAGES", "page", "pages"), e.DetailHeading);
 				}
@@ -723,7 +750,7 @@ public sealed class CWiki
 		// "Battle of Kharkov", where the battles of that name at its place are told apart by their years.
 		var exactly = found.Where(f => f.Score >= Exact).ToList();
 		List<CWikiAddress> bare = _bare?.GetValueOrDefault(whole).Pages ?? new List<CWikiAddress>();
-		int named = exactly.Count + bare.Count(page => !exactly.Any(f => (f.Address.Redirected()?.Target ?? f.Address) == page));
+		int named = exactly.Count + bare.Count(page => (!restricted || access.IsAddressVisible(page)) && !exactly.Any(f => (f.Address.Redirected()?.Target ?? f.Address) == page));
 		if (named > 1)
 		{
 			string name = exactly.Count > 0 ? exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name : _bare![whole].Name;
@@ -849,6 +876,7 @@ public sealed class CWiki
 		}
 		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		Add(CWikiCountriesPage.Address, CWikiCountriesPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		Add(CWikiDiscoveriesPage.Address, CWikiDiscoveriesPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		// The record book and its years' pages, as lists.
 		Add(CWikiRecordsPage.Address(""), CWikiRecordsPage.IndexTitle(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		for (int year = CWikiYearPage.Years(r).First; year <= CWikiYearPage.Years(r).Last; year++)
@@ -1054,7 +1082,7 @@ public sealed class CWiki
 	/// page; only where none was made yet for this game is it made here. Names only come, so a set made days before misses
 	/// at most a hatnote for a name shared since, and never gives a wrong one.
 	/// </summary>
-	private void AddOtherUses(CGameState state, CWikiPage page, int at)
+	private void AddOtherUses(CGameState state, CWikiPage page, int at, CWikiAccess access)
 	{
 		if (page.Title.Length == 0 || page.Hatnotes.Any(note => note.Any(run => run.Link is { Kind: EWikiKind.Disambiguation })))
 		{
@@ -1066,6 +1094,10 @@ public sealed class CWiki
 		}
 		// A view its filters make is the page itself among the pages a name is shared by.
 		if (_shared is null || !_shared.TryGetValue(Collapsed(Folded(page.Title)), out var pages) || !pages.Contains(page.Address.Identity))
+		{
+			return;
+		}
+		if (!access.FullAccess && !pages.Any(p => !p.Equals(page.Address.Identity) && access.IsAddressVisible(p)))
 		{
 			return;
 		}
@@ -1127,10 +1159,10 @@ public sealed class CWiki
 	/// found, at most <see cref="SearchPageMost"/>, a section of each kind - the weightiest kind first - each a table of
 	/// their names and what tells them apart. A text that names nothing has a page that says so.
 	/// </summary>
-	private CWikiPage SearchPage(CGameState state, CWikiRecord r, string text)
+	private CWikiPage SearchPage(CGameState state, CWikiRecord r, string text, string player, CWikiAccess access)
 	{
 		CWikiWords w = _words;
-		var found = Find(state, text);
+		var found = Find(state, text, player, access);
 		string typed = text.Trim();
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Search, typed), w.Text("WIKI_SEARCH_TITLE", "Search results"))
 		{
@@ -1206,11 +1238,13 @@ public sealed class CWiki
 	/// the search's index that <see cref="CWikiRandom.Takes"/> - drawn on <paramref name="random"/>, the window's own
 	/// generator, never the game's. Null where there is none. Reads the game: only while no hours run.
 	/// </summary>
-	public CWikiAddress? RandomArticle(CGameState state, Random random)
+	public CWikiAddress? RandomArticle(CGameState state, Random random, string player = "")
 	{
 		var index = SearchIndex(state, refresh: true);
 		CWikiRecord r = Record(state, fresh: false);
-		var pool = index.Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address)).Select(e => e.Address).Distinct().ToList();
+		var access = new CWikiAccess(state, r, player, EndGame);
+		var pool = index.Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address) && (access.FullAccess || access.IsAddressVisible(e.Address)))
+			.Select(e => e.Address).Distinct().ToList();
 		return pool.Count == 0 ? null : pool[random.Next(pool.Count)];
 	}
 
@@ -1265,19 +1299,35 @@ public sealed class CWiki
 	/// before today's, as it stands by a past page's rules - and set side by side. None for a day the record does not
 	/// hold: the earlier before it began, or the later after today.
 	/// </summary>
-	private CWikiPage? ComparePage(CGameState state, CWikiAddress address, string player)
+	private CWikiPage? ComparePage(CGameState state, CWikiAddress address, string player, CWikiAccess access)
 	{
 		if (CWikiComparePage.Parse(address.Id) is not (int from, int to, CWikiAddress subject)
 			|| to > state.Date.DayNumber || CWikiAsOf.Hour(from) < PastRecord(state, CWikiAsOf.Hour(from)).Began)
 		{
 			return null;
 		}
+		if (!access.IsAddressVisible(subject))
+		{
+			return null;
+		}
+		if (!access.FullAccess)
+		{
+			string ownerTag = CWikiHistoryPage.OwnerTag(access.Record, subject, access);
+			if (ownerTag.Length > 0 && !access.HasFullCountryAccess(ownerTag))
+			{
+				int maxDay = access.KnownUpToDay(ownerTag);
+				if (maxDay <= 0 || from > maxDay || to > maxDay)
+				{
+					return null;
+				}
+			}
+		}
 		var saved = _gathered;
 		try
 		{
 			CWikiPage? Made(int day)
 			{
-				var making = new CWikiMaking(state, subject with { AsOfDay = day }, player, saved?.Pages, saved?.Wiki);
+				var making = new CWikiMaking(state, subject with { AsOfDay = day }, player, saved?.Pages, saved?.Wiki) { EndGame = EndGame };
 				Make(making);
 				return making.Page;
 			}
@@ -1316,7 +1366,34 @@ public sealed class CWiki
 		CGameState state = making.State;
 		CWikiAddress address = making.Address;
 		CWikiAddress present = address.Present;
-		long hour = CWikiAsOf.Hour(address.AsOfDay);
+		CWikiRecord fullRecord = Record(state);
+		var access = new CWikiAccess(state, fullRecord, making.Player, making.EndGame || EndGame);
+		if (!access.IsAddressVisible(present))
+		{
+			making.Page = null;
+			return;
+		}
+		int effectiveDay = address.AsOfDay;
+		if (!access.FullAccess)
+		{
+			CWikiAddress target = present.Redirected() is { } redir ? redir.Target : present;
+			string ownerTag = CWikiHistoryPage.OwnerTag(fullRecord, target, access);
+			if (ownerTag.Length > 0 && !access.HasFullCountryAccess(ownerTag))
+			{
+				int maxDay = access.KnownUpToDay(ownerTag);
+				if (maxDay <= 0)
+				{
+					making.Built = present;
+					MakeAt(making, present);
+					return;
+				}
+				if (effectiveDay > maxDay)
+				{
+					effectiveDay = maxDay;
+				}
+			}
+		}
+		long hour = CWikiAsOf.Hour(effectiveDay);
 		if (_todayAsPast && hour >= state.TotalHours && CWikiAsOf.Kept(address.Kind))
 		{
 			// A comparison's today: the record cut at the hour now, a past page's rules.
@@ -1341,11 +1418,11 @@ public sealed class CWiki
 		making.Record = r;
 		r.Rotation = Rotation;
 		CWikiAddress built = present.Redirected() is { } redirect ? redirect.Target : present;
-		making.Built = built with { AsOfDay = address.AsOfDay };
+		making.Built = built with { AsOfDay = effectiveDay };
 		CWikiPage? page;
 		try
 		{
-			page = hour < r.Began ? null : Build(state, r, built, making.Player);
+			page = hour < r.Began ? null : Build(state, r, built, making.Player, access);
 		}
 		catch (Exception e) when (e is KeyNotFoundException or ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidOperationException)
 		{
@@ -1362,7 +1439,7 @@ public sealed class CWiki
 				return;
 			}
 			making.Record = r;
-			making.Page = CWikiAsOf.NotYet(_words, address with { Id = built.Id, Kind = built.Kind }, now.Title, hour);
+			making.Page = CWikiAsOf.NotYet(_words, address with { Id = built.Id, Kind = built.Kind, AsOfDay = effectiveDay }, now.Title, hour);
 			return;
 		}
 		page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
@@ -1372,15 +1449,15 @@ public sealed class CWiki
 		// A preview shows none of the stories told on the page: none sifted for it, as for a page as it stands.
 		if (!making.Preview)
 		{
-			Stories.CWikiStoryBoxes.AddTo(r, page);
+			Stories.CWikiStoryBoxes.AddTo(r, page, access);
 		}
 		page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, making.Player) : null;
-		page.Address = page.Address with { AsOfDay = address.AsOfDay };
-		CWikiAsOf.Date(page, address.AsOfDay);
+		page.Address = page.Address with { AsOfDay = effectiveDay };
+		CWikiAsOf.Date(page, effectiveDay);
 		page.Hatnotes.Insert(0, CWikiAsOf.Note(_words));
 		if (!_todayAsPast)
 		{
-			page.Revision = CWikiAsOf.Revision(_words, page.Address.Present, address.AsOfDay, Revisions(state, page.Address.Present), state.Date);
+			page.Revision = CWikiAsOf.Revision(_words, page.Address.Present, effectiveDay, Revisions(state, page.Address.Present, access), state.Date);
 		}
 		if (NotesInBody)
 		{
@@ -1396,9 +1473,13 @@ public sealed class CWiki
 	/// The days of a page's revisions as its history lists them (<see cref="CWikiHistoryPage.Revisions"/>), from the record
 	/// as it stands: kept by page until the record is read again, a past page's header asking for them as it is made.
 	/// </summary>
-	private List<int> Revisions(CGameState state, CWikiAddress page)
+	private List<int> Revisions(CGameState state, CWikiAddress page, CWikiAccess? access = null)
 	{
 		CWikiRecord full = Record(state);
+		if (access is { FullAccess: false })
+		{
+			return CWikiHistoryPage.Revisions(full, page, access);
+		}
 		if (!ReferenceEquals(_revisionsOf, full))
 		{
 			_revisionsOf = full;

@@ -163,7 +163,7 @@ public sealed partial class CWikiWindow
 			}
 		}
 		_found = _address.StartsWith(CWikiAddress.Scheme, StringComparison.OrdinalIgnoreCase) || _gameBusy() || _address.Trim().Length == 0
-			? new() : _wiki.Search(_simulation.State, _address, 10);
+			? new() : _wiki.Search(_simulation.State, _address, 10, _player);
 	}
 
 	/// <summary>Enter in the address box, or Go: the address's page, else the name chosen or of that name, else the search's results.</summary>

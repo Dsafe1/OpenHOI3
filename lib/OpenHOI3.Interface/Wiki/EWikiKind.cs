@@ -177,4 +177,7 @@ public enum EWikiKind
 
 	/// <summary>Every decision with a title taken, a sortable table: <c>wiki://decisions</c>.</summary>
 	Decisions,
+
+	/// <summary>Recent intelligence discoveries and updates: <c>wiki://discoveries</c>.</summary>
+	Discoveries,
 }

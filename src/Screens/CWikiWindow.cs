@@ -67,6 +67,43 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The game's day as last read while no hours ran: what the pages kept are of.</summary>
 	private int _today = -1;
 
+	/// <summary>Whether the Wiki is opened from the end-of-game screen, unlocking every intelligence restriction.</summary>
+	private bool _endGame;
+
+	/// <summary>The intelligence visibility key the cached pages (<see cref="_built"/>) were made under.</summary>
+	private CWikiAccessKey? _builtAccessKey;
+
+	/// <summary>Whether the Wiki is opened from the end-of-game screen (<see cref="CWiki.EndGame"/>).</summary>
+	public bool EndGame
+	{
+		get => _endGame;
+		set
+		{
+			if (_endGame != value)
+			{
+				_endGame = value;
+				if (_wiki is not null)
+				{
+					_wiki.EndGame = value;
+				}
+				InvalidateAccessCache();
+			}
+		}
+	}
+
+	/// <summary>Clears cached pages, failures and search results when visibility changes (e.g. fog of war, spy cheat, espionage or end-of-game).</summary>
+	private void InvalidateAccessCache()
+	{
+		_built.Clear();
+		_previewOnly.Clear();
+		_failures.Clear();
+		_found.Clear();
+		foreach (CWikiTab tab in _tabs)
+		{
+			tab.Stale = true;
+		}
+	}
+
 	/// <summary>Centres the map on a province: the session's map, given when the window is made.</summary>
 	public Action<int>? ShowOnMap { get; set; }
 
@@ -285,7 +322,7 @@ public sealed partial class CWikiWindow : Node
 		_simulation = simulation;
 		_player = player;
 		// In a Chinese game every text the Wiki hands out is read as it is drawn (CImGuiText; interface.md, section 6).
-		_wiki = new CWiki(localise, CImGuiText.Reading);
+		_wiki = new CWiki(localise, CImGuiText.Reading) { EndGame = _endGame };
 		_videoLocalise = localise;
 		_texture = texture;
 		_canvas.Texture = texture;

@@ -134,7 +134,7 @@ internal static class CWikiCheck
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
 			var clock = Stopwatch.StartNew();
-			var found = wiki.Search(state, search["search=".Length..]);
+			var found = wiki.Search(state, search["search=".Length..], player: player);
 			Console.WriteLine($"==== search '{search["search=".Length..]}' ({clock.ElapsedMilliseconds} ms)");
 			foreach ((CWikiAddress address, string name, string kind) in found)
 			{

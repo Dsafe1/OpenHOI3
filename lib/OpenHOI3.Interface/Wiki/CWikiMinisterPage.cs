@@ -64,7 +64,7 @@ public static class CWikiMinisterPage
 		return government;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
 		if (Find(r, id) is not { } found)
 		{
@@ -73,7 +73,17 @@ public static class CWikiMinisterPage
 		(CCountry country, CMinister minister) = found;
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
+		if (access is { FullAccess: false } && !access.IsMinisterVisible(tag, minister.Id))
+		{
+			return null;
+		}
+		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		var offices = Offices(r, country, minister);
+		if (!full)
+		{
+			offices = offices.Where(o => o.To < 0 || o.From < 0 || o.From <= horizon).ToList();
+		}
 		// An ideology is a noun in some mods' words ("National Socialism") and an adjective in others': named, not described.
 		string ideology = minister.Ideology.Length > 0 ? w.Game(minister.Ideology) : "";
 		bool FromStart(long from) => from < 0 || r.AtStart(from);
@@ -105,11 +115,11 @@ public static class CWikiMinisterPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PERSONALITY", "Personality"),
 				Value = Plain(Screens.CPoliticsScreenText.Personality(w.Game, minister, post)) });
 			// Who held it before him and after, as an office-holder's infobox has it.
-			if (Holder(r, country, post, from, before: true) is { } before && before[0].Link is not null)
+			if (Holder(r, country, post, from, before: true, access) is { } before && before[0].Link is not null)
 			{
 				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PRECEDED_BY", "Preceded by"), Value = before });
 			}
-			if (Holder(r, country, post, to, before: false) is { } after && after[0].Link is not null)
+			if (Holder(r, country, post, to, before: false, access) is { } after && after[0].Link is not null)
 			{
 				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUCCEEDED_BY", "Succeeded by"), Value = after });
 			}
@@ -152,7 +162,7 @@ public static class CWikiMinisterPage
 			foreach ((string post, long from, long to) in offices)
 			{
 				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), Plain(Cell(from, to)), Plain(Screens.CPoliticsScreenText.Personality(w.Game, minister, post)),
-					Holder(r, country, post, from, before: true), Holder(r, country, post, to, before: false) }, false));
+					Holder(r, country, post, from, before: true, access), Holder(r, country, post, to, before: false, access) }, false));
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_OFFICES", "Offices"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
@@ -173,13 +183,16 @@ public static class CWikiMinisterPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		CWikiArmaments.AddToMinister(r, page, country, minister);
-		CWikiSuccession.AddMinister(r, page, country, minister);
+		if (full)
+		{
+			CWikiArmaments.AddToMinister(r, page, country, minister);
+			CWikiSuccession.AddMinister(r, page, country, minister);
+		}
 		return page;
 	}
 
 	/// <summary>Who held a post just before an hour (the one he followed) or took it at that hour (the one after him): a link, or a dash.</summary>
-	private static List<CWikiRun> Holder(CWikiRecord r, CCountry country, string post, long hour, bool before)
+	private static List<CWikiRun> Holder(CWikiRecord r, CCountry country, string post, long hour, bool before, CWikiAccess? access = null)
 	{
 		if (hour < 0)
 		{
@@ -188,6 +201,10 @@ public static class CWikiMinisterPage
 		// The post's terms as its list of holders has them: the one that ended as his began, or began as his ended.
 		var terms = CWikiOffices.Holders(r, country, post);
 		CWikiTerm? next = before ? terms.LastOrDefault(t => t.To == hour) : terms.FirstOrDefault(t => t.From == hour);
-		return next is null ? Plain("–") : Minister(r, country.Tag.Value, next.Minister);
+		if (next is null || (access is { FullAccess: false } && !access.IsMinisterVisible(country.Tag.Value, next.Minister)))
+		{
+			return Plain("–");
+		}
+		return Minister(r, country.Tag.Value, next.Minister);
 	}
 }

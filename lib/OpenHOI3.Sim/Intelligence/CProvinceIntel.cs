@@ -176,6 +176,17 @@ public static class CProvinceIntel
 	}
 
 	/// <summary>
+	/// Whether two countries share province and strategic intelligence: the same country, allied, puppet and master, or
+	/// members of the same real faction.
+	/// </summary>
+	public static bool SharesIntel(CGameState state, CCountry a, CCountry b) =>
+		a == b
+		|| CCountryLists.HasAlliance(state, a.Tag, b.Tag)
+		|| b.Overlord == a.Tag
+		|| a.Overlord == b.Tag
+		|| (a.Faction.Length > 0 && a.Faction == b.Faction);
+
+	/// <summary>
 	/// Each country's list, by its index: every country it is allied to, its master and its puppets, and the members of
 	/// its real faction. Itself is not on it.
 	/// </summary>
@@ -191,8 +202,7 @@ public static class CProvinceIntel
 				{
 					continue;
 				}
-				if (CCountryLists.HasAlliance(state, country.Tag, other.Tag) || other.Overlord == country.Tag || country.Overlord == other.Tag
-					|| (country.Faction.Length > 0 && country.Faction == other.Faction))
+				if (SharesIntel(state, country, other))
 				{
 					list.Add(other.Index);
 				}

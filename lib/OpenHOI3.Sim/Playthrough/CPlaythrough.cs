@@ -45,7 +45,7 @@ public sealed class CPlaythrough : IDisposable
 	private readonly CPlaythroughTable _provinceController, _provinceOwner, _theatreMonth, _partyMonth;
 
 	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _eventAnswer, _decision;
-	private readonly CPlaythroughTable _frontMonth, _frontProvince;
+	private readonly CPlaythroughTable _frontMonth, _frontProvince, _intelMonth;
 
 	/// <param name="store">Where the tables are kept: the process's choice where none is given.</param>
 	public CPlaythrough(CPlaythroughStore? store = null)
@@ -115,6 +115,7 @@ public sealed class CPlaythrough : IDisposable
 		Ships = new CPlaythroughShipDamage(Table, Texts);
 		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2; 2026-12-08).
 		_unitSetOut = Table("unit_set_out", "*unit province");
+		_intelMonth = Table("intel_month", "*$country *$target spies factor allied");
 	}
 
 	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
@@ -1412,6 +1413,20 @@ public sealed class CPlaythrough : IDisposable
 					if (ideology.Index > 0 && ideology.Name.Length > 0 && popularity != 0)
 					{
 						_partyMonth.Add(hour, tag, Texts.Of(ideology.Name), Whole(popularity));
+					}
+				}
+				foreach (CCountry other in state.Countries)
+				{
+					if (other == country || Countries.CCountryLists.OwnedCount(state, other.Tag) <= 0)
+					{
+						continue;
+					}
+					bool allied = Intelligence.CProvinceIntel.SharesIntel(state, country, other);
+					int spies = country.Espionage.Length > other.Index ? Whole(CGameState.Presence(country, other).Level) : 0;
+					if (allied || spies >= 1000)
+					{
+						int factor = country.Espionage.Length > other.Index ? Whole(Intelligence.CCountryIntel.Factor(state, country, other)) : 0;
+						_intelMonth.Add(hour, tag, Tag(other.Tag), spies, factor, allied ? 1 : 0);
 					}
 				}
 			}

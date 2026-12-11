@@ -33,17 +33,19 @@ public static class CWikiRecordsPage
 	public static string CountryTitle(CWikiRecord r, string tag) => r.Words.Text("WIKI_RECORDS_COUNTRY_TITLE", "Records of $COUNTRY$",
 		("COUNTRY", r.TakesThe(tag) ? r.Words.Text("WIKI_THE", "the") + " " + r.Country(tag) : r.Country(tag)));
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
+
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
 	{
 		if (id.Length == 0)
 		{
-			return Index(r);
+			return Index(r, access);
 		}
 		if (id.Length == 4 && int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int year))
 		{
-			return Year(r, year);
+			return Year(r, year, access);
 		}
-		return Country(r, id.ToUpperInvariant());
+		return Country(r, id.ToUpperInvariant(), access);
 	}
 
 	private static CWikiPage Page(CWikiRecord r, string id, string title)
@@ -57,13 +59,14 @@ public static class CWikiRecordsPage
 
 	// ---- A year's leaders ---------------------------------------------------------------------------------------------
 
-	private static CWikiPage? Year(CWikiRecord r, int year)
+	private static CWikiPage? Year(CWikiRecord r, int year, CWikiAccess? access)
 	{
 		(int first, int last) = CWikiYearPage.Years(r);
 		if (year < first || year > last)
 		{
 			return null;
 		}
+		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
 		string label = year.ToString(CultureInfo.InvariantCulture);
@@ -86,7 +89,7 @@ public static class CWikiRecordsPage
 		{
 			page.Hatnotes.Add(near);
 		}
-		int battles = r.AllBattles().Count(b => book.YearOf(b) == year);
+		int battles = r.AllBattles().Count(b => book.YearOf(b) == year && (!restricted || access!.IsBattleVisible(b)));
 		page.Lead.AddRange(Plain(battles == 0
 			? w.Text("WIKI_RECORDS_YEAR_NONE", "No battle began in $YEAR$.", ("YEAR", label))
 			: w.Text(year == last ? "WIKI_RECORDS_YEAR_LEAD_NOW" : "WIKI_RECORDS_YEAR_LEAD",
@@ -110,7 +113,56 @@ public static class CWikiRecordsPage
 		};
 		foreach ((char kind, int group, string heading, bool men) in groups)
 		{
-			var lines = book.YearLines(kind, group, year);
+			List<(string Id, CWikiCareerYear Line)> lines;
+			if (!restricted)
+			{
+				lines = book.YearLines(kind, group, year).ToList();
+			}
+			else if (kind == 'L')
+			{
+				lines = new List<(string, CWikiCareerYear)>();
+				foreach (int id in book.Leaders())
+				{
+					if (!access!.IsLeaderVisible(id) || !r.State.Leaders.TryGetValue(id, out var l) || (int)l.Type != group)
+					{
+						continue;
+					}
+					var bouts = book.LeaderBouts(id).Where(b => book.YearOf(b.Battle) == year && access.BattleAccess(b.Battle) == EWikiBattleAccess.Full).ToList();
+					if (bouts.Count > 0)
+					{
+						lines.Add((id.ToString(CultureInfo.InvariantCulture), book.Whole(bouts, leader: true, men: true)));
+					}
+				}
+			}
+			else if (kind == 'U')
+			{
+				lines = new List<(string, CWikiCareerYear)>();
+				foreach (int id in book.Units())
+				{
+					if (!access!.IsUnitKnown(id) || book.GroupOf(id) != group)
+					{
+						continue;
+					}
+					bool fullOwner = access.HasFullCountryAccess(UnitCountry(r, id));
+					var bouts = book.UnitBouts(id).Where(b => book.YearOf(b.Battle) == year && (fullOwner || access.BattleAccess(b.Battle) == EWikiBattleAccess.Full)).ToList();
+					if (bouts.Count > 0)
+					{
+						lines.Add((id.ToString(CultureInfo.InvariantCulture), book.Whole(bouts, leader: false, men: true)));
+					}
+				}
+			}
+			else
+			{
+				lines = new List<(string, CWikiCareerYear)>();
+				foreach (string tag in book.Countries())
+				{
+					var bouts = book.CountryBouts(tag).Where(b => book.YearOf(b.Battle) == year && access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full).ToList();
+					if (bouts.Count > 0)
+					{
+						lines.Add((tag, Whole(bouts)));
+					}
+				}
+			}
 			if (lines.Count == 0)
 			{
 				continue;
@@ -216,8 +268,9 @@ public static class CWikiRecordsPage
 
 	// ---- The index ----------------------------------------------------------------------------------------------------
 
-	private static CWikiPage Index(CWikiRecord r)
+	private static CWikiPage Index(CWikiRecord r, CWikiAccess? access)
 	{
+		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
 		CWikiPage page = Page(r, "", IndexTitle(w));
@@ -238,20 +291,28 @@ public static class CWikiRecordsPage
 		years.Text(links);
 		page.Sections.Add(years);
 
+		IReadOnlyList<CWikiBout> LeaderBouts(int id) => restricted
+			? book.LeaderBouts(id).Where(b => access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full).ToList()
+			: book.LeaderBouts(id);
+		IReadOnlyList<CWikiBout> UnitBouts(int id) => restricted
+			? book.UnitBouts(id).Where(b => access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full || access.HasFullCountryAccess(UnitCountry(r, id))).ToList()
+			: book.UnitBouts(id);
+
 		// The whole playthrough's leaders, each career's whole as its page counts it.
 		var careers = new CWikiSection(w.Text("WIKI_RECORDS_CAREERS_SINCE", "Since $START$", ("START", w.Date(r.Began))));
-		var leaders = book.Leaders().Select(id => (Id: id, Whole: book.Whole(book.LeaderBouts(id), leader: true, men: true))).ToList();
+		var leaders = book.Leaders().Where(id => !restricted || access!.IsLeaderVisible(id))
+			.Select(id => (Id: id, Whole: book.Whole(LeaderBouts(id), leader: true, men: true))).ToList();
 		Board(r, careers, 'L', w.Text("WIKI_RECORDS_LEADERS_WON", "Commanders: most battles won"),
 			leaders.Select(l => (l.Id.ToString(CultureInfo.InvariantCulture), (long)l.Whole.Won, l.Whole.Battles)).ToList(), w.Text("WIKI_COL_WON", "Won"));
-		var units = book.Units().Where(u => book.GroupOf(u) == CWikiRecordBook.LandUnits)
-			.Select(id => (Id: id, Whole: book.Whole(book.UnitBouts(id), leader: false, men: true))).ToList();
+		var units = book.Units().Where(u => book.GroupOf(u) == CWikiRecordBook.LandUnits && (!restricted || access!.IsUnitKnown(u)))
+			.Select(id => (Id: id, Whole: book.Whole(UnitBouts(id), leader: false, men: true))).ToList();
 		Board(r, careers, 'U', w.Text("WIKI_RECORDS_UNITS_WON", "Army units: most battles won"),
 			units.Select(u => (u.Id.ToString(CultureInfo.InvariantCulture), (long)u.Whole.Won, u.Whole.Battles)).ToList(), w.Text("WIKI_COL_WON", "Won"));
 		Board(r, careers, 'U', w.Text("WIKI_RECORDS_UNITS_MEN", "Army units: most enemy men lost"),
 			units.Select(u => (u.Id.ToString(CultureInfo.InvariantCulture), u.Whole.EnemyMen, u.Whole.Battles)).ToList(), w.Text("WIKI_COL_ENEMY_MEN_LOST", "Enemy men lost"));
 		// The longest runs of victories, a commander's or a unit's, the present ones marked.
-		var runs = book.Leaders().Select(id => ('L', id, CWikiRecordBook.Streaks(book.LeaderBouts(id))))
-			.Concat(book.Units().Select(id => ('U', id, CWikiRecordBook.Streaks(book.UnitBouts(id)))))
+		var runs = book.Leaders().Where(id => !restricted || access!.IsLeaderVisible(id)).Select(id => ('L', id, CWikiRecordBook.Streaks(LeaderBouts(id))))
+			.Concat(book.Units().Where(id => !restricted || access!.IsUnitKnown(id)).Select(id => ('U', id, CWikiRecordBook.Streaks(UnitBouts(id)))))
 			.SelectMany(x => x.Item3.Where(s => s.Winning && s.Length >= CWikiCareer.StreakTold).Select(s => (Kind: x.Item1, Id: x.Item2, Streak: s)))
 			.OrderByDescending(x => x.Streak.Length).ThenBy(x => r.Eng(x.Streak.First).Start).ThenBy(x => x.Id).ToList();
 		if (runs.Count > 0)
@@ -289,7 +350,10 @@ public static class CWikiRecordsPage
 		}
 
 		// Each country's records, those that fought the most battles first.
-		var countries = book.Countries().Select(tag => (Tag: tag, Battles: book.CountryBouts(tag).Count)).OrderByDescending(c => c.Battles)
+		var countries = book.Countries()
+			.Select(tag => (Tag: tag, Battles: restricted ? book.CountryBouts(tag).Count(b => access!.IsBattleVisible(b.Battle)) : book.CountryBouts(tag).Count))
+			.Where(c => c.Battles > 0)
+			.OrderByDescending(c => c.Battles)
 			.ThenBy(c => r.Country(c.Tag), StringComparer.InvariantCulture).ToList();
 		if (countries.Count > 0)
 		{
@@ -308,15 +372,18 @@ public static class CWikiRecordsPage
 
 	// ---- A country's records ------------------------------------------------------------------------------------------
 
-	private static CWikiPage? Country(CWikiRecord r, string tag)
+	private static CWikiPage? Country(CWikiRecord r, string tag, CWikiAccess? access)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is null)
 		{
 			return null;
 		}
+		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
-		IReadOnlyList<CWikiBout> bouts = book.CountryBouts(tag);
+		IReadOnlyList<CWikiBout> bouts = restricted
+			? book.CountryBouts(tag).Where(b => access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full).ToList()
+			: book.CountryBouts(tag);
 		CWikiPage page = Page(r, tag, CountryTitle(r, tag));
 		page.Hatnotes.Add(w.Runs("WIKI_RECORDS_COUNTRY_HATNOTE", "For the country, see $C$.", ("C", CWikiLinks.Country(r, tag))));
 		if (bouts.Count == 0)
@@ -333,9 +400,12 @@ public static class CWikiRecordsPage
 		var table = new CWikiTable { Fit = true };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_YEAR", "Year"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
 			(w.Text("WIKI_COL_LOST", "Lost"), true), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true), (w.Text("WIKI_COL_ENEMY_MEN_LOST", "Enemy men lost"), true) });
-		foreach (CWikiCareerYear y in book.CountryYears(tag))
+		IEnumerable<CWikiCareerYear> countryYears = restricted
+			? bouts.GroupBy(b => book.YearOf(b.Battle)).OrderBy(g => g.Key).Select(g => Whole(g.ToList(), g.Key))
+			: book.CountryYears(tag);
+		foreach (CWikiCareerYear y in countryYears)
 		{
-			var best = book.Best('C', 0, y.Year);
+			(int Battles, int Won, long EnemyMen) best = restricted ? (-1, -1, -1L) : book.Best('C', 0, y.Year);
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				new() { new CWikiRun(y.Year.ToString(CultureInfo.InvariantCulture), Address(y.Year.ToString(CultureInfo.InvariantCulture))) },
@@ -391,14 +461,15 @@ public static class CWikiRecordsPage
 					s.EndedBy == 0 && !gone ? w.OpenSpan(r.Eng(s.First).Start, cell: true) : w.ShortSpan(r.Eng(s.First).Start, r.BattleEnd(s.Last)));
 			}
 		}
-		var leaders = book.Leaders().Where(id => LeaderCountry(r, id) == tag).Select(id => (Id: id, Whole: book.Whole(book.LeaderBouts(id), leader: true, men: true))).ToList();
+		var leaders = book.Leaders().Where(id => LeaderCountry(r, id) == tag && (!restricted || access!.IsLeaderVisible(id)))
+			.Select(id => (Id: id, Whole: book.Whole(restricted ? book.LeaderBouts(id).Where(b => access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full).ToList() : book.LeaderBouts(id), leader: true, men: true))).ToList();
 		if (leaders.Where(l => l.Whole.Won > 0).OrderByDescending(l => l.Whole.Won).ThenBy(l => l.Id).FirstOrDefault() is { Id: > 0 } mostWon)
 		{
 			Row(w.Text("WIKI_RECORD_COMMANDER_WON", "Most battles won by a commander"), Leader(r, mostWon.Id),
 				Of(mostWon.Whole.Won, "WIKI_N_BATTLES", "battle", "battles"), "");
 		}
-		var units = book.Units().Where(id => book.GroupOf(id) == CWikiRecordBook.LandUnits && UnitCountry(r, id) == tag)
-			.Select(id => (Id: id, Whole: book.Whole(book.UnitBouts(id), leader: false, men: true))).ToList();
+		var units = book.Units().Where(id => book.GroupOf(id) == CWikiRecordBook.LandUnits && UnitCountry(r, id) == tag && (!restricted || access!.IsUnitKnown(id)))
+			.Select(id => (Id: id, Whole: book.Whole(restricted ? book.UnitBouts(id).Where(b => access!.BattleAccess(b.Battle) == EWikiBattleAccess.Full || access.HasFullCountryAccess(tag)).ToList() : book.UnitBouts(id), leader: false, men: true))).ToList();
 		if (units.Where(u => u.Whole.EnemyMen > 0).OrderByDescending(u => u.Whole.EnemyMen).ThenBy(u => u.Id).FirstOrDefault() is { Id: > 0 } mostMen)
 		{
 			Row(w.Text("WIKI_RECORD_UNIT_MEN", "Most enemy men lost to a unit's fire"), Unit(r, mostMen.Id),
@@ -415,9 +486,9 @@ public static class CWikiRecordsPage
 	}
 
 	/// <summary>A country's battles whole: their count, won and lost, and the men either camp lost, summed exact and rounded once.</summary>
-	private static CWikiCareerYear Whole(IReadOnlyList<CWikiBout> bouts) => new()
+	private static CWikiCareerYear Whole(IReadOnlyList<CWikiBout> bouts, int year = 0) => new()
 	{
-		Year = 0, Battles = bouts.Count, Won = bouts.Count(b => b.Result > 0), Lost = bouts.Count(b => b.Result < 0),
+		Year = year, Battles = bouts.Count, Won = bouts.Count(b => b.Result > 0), Lost = bouts.Count(b => b.Result < 0),
 		MenLost = CWikiRecord.Men(bouts.Sum(b => b.LostRaw)), EnemyMen = CWikiRecord.Men(bouts.Sum(b => b.EnemyRaw)),
 	};
 }

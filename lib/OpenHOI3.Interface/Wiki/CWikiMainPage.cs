@@ -31,29 +31,70 @@ public static class CWikiMainPage
 
 	private const long DidYouKnowLeast = 2;
 
-	public static CWikiPage Build(CWikiRecord r, string player)
+	public static CWikiPage Build(CWikiRecord r, string player) => Build(r, player, null);
+
+	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess? access)
 	{
+		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
 		CPlaythroughTable ended = r.T("battle_ended"), created = r.T("unit_created"), units = r.T("battle_unit"), wars = r.T("war_started"),
 			warsEnded = r.T("war_ended"), annexed = r.T("annexed"), pockets = r.T("pocket_started");
-		var battles = r.AllBattles().ToList();
+		var battles = restricted ? r.AllBattles().Where(access!.IsBattleVisible).ToList() : r.AllBattles().ToList();
 		var leaders = new Dictionary<int, int>();
+		int endedBattleCol = CWikiRecord.C(ended, "battle");
+		int attLeaderCol = CWikiRecord.C(ended, "attacker_leader");
+		int defLeaderCol = CWikiRecord.C(ended, "defender_leader");
 		for (int row = 0; row < ended.Count; row++)
 		{
-			foreach (string column in new[] { "attacker_leader", "defender_leader" })
+			if (restricted)
 			{
-				int l = ended[row, CWikiRecord.C(ended, column)];
-				if (l != 0)
+				int eng = ended[row, endedBattleCol];
+				if (!r.IsEngagement(eng) || access!.BattleAccess(r.BattleOf(eng)) != EWikiBattleAccess.Full)
+				{
+					continue;
+				}
+			}
+			foreach (int col in new[] { attLeaderCol, defLeaderCol })
+			{
+				int l = ended[row, col];
+				if (l != 0 && (!restricted || access!.IsLeaderVisible(l)))
 				{
 					leaders[l] = leaders.GetValueOrDefault(l) + 1;
 				}
 			}
 		}
 		var unitBattles = new Dictionary<int, int>();
+		int buUnitCol = CWikiRecord.C(units, "unit");
+		int buBattleCol = CWikiRecord.C(units, "battle");
 		for (int row = 0; row < units.Count; row++)
 		{
-			int u = units[row, CWikiRecord.C(units, "unit")];
+			int u = units[row, buUnitCol];
+			if (restricted)
+			{
+				int eng = units[row, buBattleCol];
+				if (!access!.IsUnitKnown(u) || !r.IsEngagement(eng) || access.BattleAccess(r.BattleOf(eng)) != EWikiBattleAccess.Full)
+				{
+					continue;
+				}
+			}
 			unitBattles[u] = unitBattles.GetValueOrDefault(u) + 1;
+		}
+		int unitCount;
+		if (!restricted)
+		{
+			unitCount = created.Count;
+		}
+		else
+		{
+			unitCount = 0;
+			int crUnitCol = CWikiRecord.C(created, "unit");
+			for (int row = 0; row < created.Count; row++)
+			{
+				if (access!.IsUnitKnown(created[row, crUnitCol]))
+				{
+					unitCount++;
+				}
+			}
 		}
 
 		var page = new CWikiPage(CWikiAddress.Main, w.Text("WIKI_MAIN_TITLE", "Welcome to the Wiki"))
@@ -69,7 +110,7 @@ public static class CWikiMainPage
 		page.Lead.AddRange(w.Runs("WIKI_MAIN_LEAD", "$W$ · $B$ · $L$ · $U$ · $C$",
 			("W", Plain(w.Counted(CWikiAsOf.Wars(r), "WIKI_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true))),
 			("L", Plain(w.Counted(leaders.Count, "WIKI_N_COMMANDERS_IN_BATTLE", "commander who led in battle", "commanders who led in battle", none: true))),
-			("U", Plain(w.Counted(created.Count, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true)))));
+			("U", Plain(w.Counted(unitCount, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true)))));
 		page.Lead.AddRange(Plain("\n" + w.Date(r.Today)));
 		if (player.Length > 0)
 		{
@@ -88,7 +129,8 @@ public static class CWikiMainPage
 		// The featured battle: the bloodiest on land, if it was more than a skirmish. Battles still being fought have no
 		// end to tell: the featured battle, the news and the longest are of those over.
 		var finished = battles.Where(r.BattleOver).ToList();
-		int featured = finished.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).FirstOrDefault();
+		var fullFinished = restricted ? finished.Where(b => access!.BattleAccess(b) == EWikiBattleAccess.Full).ToList() : finished;
+		int featured = fullFinished.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).FirstOrDefault();
 		if (featured != 0 && r.EngagementsOf(featured).Count < FeaturedEngagements && r.LandMenLost(featured) < FeaturedMen)
 		{
 			featured = 0;
@@ -129,25 +171,27 @@ public static class CWikiMainPage
 		}
 		static long Second(IEnumerable<long> figures) => figures.OrderByDescending(f => f).Skip(1).DefaultIfEmpty(-1).First();
 		string that = w.Text("WIKI_DYK_THAT", "that");
-		if (pockets.Count > 0)
+		var visiblePocketRows = Enumerable.Range(0, pockets.Count)
+			.Where(row => !restricted || access!.IsPocketVisible(pockets[row, CWikiRecord.C(pockets, "pocket")])).ToList();
+		if (visiblePocketRows.Count > 0)
 		{
 			int men = CWikiRecord.C(pockets, "men");
-			int big = Enumerable.Range(0, pockets.Count).OrderByDescending(row => pockets[row, men]).First();
+			int big = visiblePocketRows.OrderByDescending(row => pockets[row, men]).First();
 			if (featured == 0 || pockets[big, CWikiRecord.C(pockets, "province")] != r.Eng(featured).Province)
 			{
-				Know(pockets[big, men], Second(Enumerable.Range(0, pockets.Count).Select(row => (long)pockets[row, men])),
+				Know(pockets[big, men], Second(visiblePocketRows.Select(row => (long)pockets[row, men])),
 					Join(Plain(w.Text("WIKI_DYK_POCKET", "… that the largest encirclement, the ")),
 						new List<CWikiRun> { new(CWikiPocketPage.Name(r, big), new CWikiAddress(EWikiKind.Pocket, pockets[big, CWikiRecord.C(pockets, "pocket")].ToString())) },
 						Plain(w.Text("WIKI_DYK_POCKET_2", ", trapped $N$ men?", ("N", CWikiWords.Figure(pockets[big, men]))))));
 			}
 		}
-		if (finished.Count > 0)
+		if (fullFinished.Count > 0)
 		{
 			long Days(int b) => r.BattleDays(b);
-			int longest = finished.OrderByDescending(Days).First();
+			int longest = fullFinished.OrderByDescending(Days).First();
 			if (longest != featured)
 			{
-				Know(Days(longest), Second(finished.Select(Days)), Join(Plain(w.Text("WIKI_DYK_LONGEST", "… that the ")), Battle(r, longest),
+				Know(Days(longest), Second(fullFinished.Select(Days)), Join(Plain(w.Text("WIKI_DYK_LONGEST", "… that the ")), Battle(r, longest),
 					Plain(w.Text("WIKI_DYK_LONGEST_SINCE", " lasted $N$, the longest since $START$?", ("N", w.Counted(Days(longest), "WIKI_N_DAYS", "day", "days")), ("START", w.Date(r.Began))))));
 			}
 		}
@@ -163,7 +207,9 @@ public static class CWikiMainPage
 			Know(top.Value, Second(unitBattles.Values.Select(v => (long)v)), Join(Plain("… " + that + " "), Unit(r, top.Key),
 				Plain(w.Text("WIKI_DYK_UNIT", " fought in $N$, more than any other unit?", ("N", w.Counted(top.Value, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))))));
 		}
-		var marched = r.DivisionKm();
+		var marched = restricted
+			? r.DivisionKm().Where(p => access!.IsUnitKnown(p.Key) && access.HasFullCountryAccess(access.UnitOwner(p.Key))).ToDictionary(p => p.Key, p => p.Value)
+			: r.DivisionKm();
 		if (marched.Count > 0)
 		{
 			static long Km(double km) => (long)Math.Round(km / 100) * 100;
@@ -174,15 +220,28 @@ public static class CWikiMainPage
 		CPlaythroughTable raids = r.T("convoy_raid");
 		if (raids.Count > 0)
 		{
-			var raiders = Enumerable.Range(0, raids.Count).GroupBy(row => raids[row, CWikiRecord.C(raids, "unit")])
+			var raiders = Enumerable.Range(0, raids.Count)
+				.Where(row =>
+				{
+					if (!restricted) return true;
+					int u = raids[row, CWikiRecord.C(raids, "unit")];
+					if (!access!.IsUnitKnown(u)) return false;
+					string raiderTag = r.Text(raids[row, CWikiRecord.C(raids, "raider")]);
+					string convoyTag = r.Text(raids[row, CWikiRecord.C(raids, "convoy")]);
+					return access.HasFullCountryAccess(raiderTag) || access.HasFullCountryAccess(convoyTag) || raids.Hours[row] <= access.KnownUpToHour(raiderTag);
+				})
+				.GroupBy(row => raids[row, CWikiRecord.C(raids, "unit")])
 				.Select(g => (Unit: g.Key, Sunk: (long)g.Sum(row => raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")]
 					+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")]))).OrderByDescending(x => x.Sunk).ToList();
-			var raider = raiders[0];
-			Know(raider.Sunk, Second(raiders.Select(x => x.Sunk)), Join(Plain("… " + that + " "), Unit(r, raider.Unit),
-				Plain(w.Text("WIKI_DYK_RAIDER", " sank $N$, escorts and transports, more than any other raider?", ("N", w.Counted(raider.Sunk, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"))))));
+			if (raiders.Count > 0)
+			{
+				var raider = raiders[0];
+				Know(raider.Sunk, Second(raiders.Select(x => x.Sunk)), Join(Plain("… " + that + " "), Unit(r, raider.Unit),
+					Plain(w.Text("WIKI_DYK_RAIDER", " sank $N$, escorts and transports, more than any other raider?", ("N", w.Counted(raider.Sunk, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"))))));
+			}
 		}
 		// The stories' hooks first, drawn afresh each time the page is made (section 4b).
-		know.Items.InsertRange(0, Stories.CWikiStoryBoxes.Hooks(r, StoryHooks));
+		know.Items.InsertRange(0, restricted ? FilteredStoryHooks(r, access!, StoryHooks) : Stories.CWikiStoryBoxes.Hooks(r, StoryHooks));
 		if (know.Items.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_MAIN_DID_YOU_KNOW", "Did you know…")) { Featured = true };
@@ -227,7 +286,8 @@ public static class CWikiMainPage
 		var news = new List<(long Hour, List<CWikiRun> Runs)>();
 		long since = r.Now - NewsHours;
 		long Ended(int b) => r.EngagementsOf(b).Max(e => r.Eng(e).End);
-		foreach (int b in finished.Where(b => r.Eng(b).Kind == ECombatKind.Land && Ended(b) >= since).OrderByDescending(r.LandMenLost).Take(6))
+		foreach (int b in finished.Where(b => r.Eng(b).Kind == ECombatKind.Land && Ended(b) >= since)
+			.OrderByDescending(b => restricted ? CWikiBattlesPage.DisplayedCost(r, b, r.LandMenLost(b), access).SortKey : r.LandMenLost(b)).Take(6))
 		{
 			int victor = r.Victor(b);
 			news.Add((Ended(b), victor != 0
@@ -255,7 +315,8 @@ public static class CWikiMainPage
 			inTheNews.Text(Plain(w.Text("WIKI_MAIN_NO_NEWS", "Nothing of note in the last two months.")));
 		}
 		right.Add(inTheNews);
-		if (Stories.CWikiStoryBoxes.Developing(r) is { } developing)
+		CWikiSection? developing = restricted ? FilteredDeveloping(r, access!) : Stories.CWikiStoryBoxes.Developing(r);
+		if (developing is not null)
 		{
 			right.Add(developing);
 		}
@@ -264,6 +325,10 @@ public static class CWikiMainPage
 		var today = r.Today;
 		var onThisDay = battles.Where(b =>
 			{
+				if (restricted && access!.BattleAccess(b) != EWikiBattleAccess.Full)
+				{
+					return false;
+				}
 				var d = CWikiRecord.DateOf(r.Eng(b).Start);
 				return d.Month == today.Month && d.Day == today.Day && d.Year < today.Year && r.Eng(b).Kind == ECombatKind.Land && r.LandMenLost(b) >= OnThisDayMen;
 			})
@@ -281,13 +346,54 @@ public static class CWikiMainPage
 		// The great powers by industry, then the way to every country and the player's.
 		var table = new CWikiTable { Fit = true };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_ALLIANCE", "Alliance"), false), (w.Text("WIKI_COL_IC", "IC"), true) });
-		foreach (var c in r.Past ? Enumerable.Empty<OpenHOI3.Sim.Countries.CCountry>() : r.State.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
-			.OrderByDescending(c => c.TotalIc).Take(8))
+		if (!r.Past)
 		{
-			table.Rows.Add((new List<List<CWikiRun>>
+			CPlaythroughTable countryMonths = r.T("country_month");
+			(long Key, string Text) PowerIc(OpenHOI3.Sim.Countries.CCountry c)
 			{
-				Country(r, c.Tag.Value), c.Faction.Length > 0 ? Plain(w.Game(c.Faction)) : new() { new CWikiRun("–", Muted: true) }, Plain(CWikiWords.Figure(c.TotalIc)),
-			}, false));
+				string tag = c.Tag.Value;
+				if (!restricted || access!.HasFullCountryAccess(tag))
+				{
+					return (c.TotalIc, CWikiWords.Figure(c.TotalIc));
+				}
+				long? est = access.EstimatedFigure(tag, c.TotalIc, 101);
+				if (est is long v)
+				{
+					return (v, "~" + CWikiWords.Figure(v));
+				}
+				long horizon = access.KnownUpToHour(tag);
+				if (horizon >= 0)
+				{
+					int code = r.Record.Texts.Find(tag);
+					if (code != 0)
+					{
+						int last = countryMonths.Where(CWikiRecord.C(countryMonths, "country"), code, 0, horizon + 1).LastOrDefault(-1);
+						if (last >= 0)
+						{
+							long ic = countryMonths[last, CWikiRecord.C(countryMonths, "ic")];
+							return (ic, CWikiWords.Figure(ic));
+						}
+					}
+				}
+				return (-1L, "?");
+			}
+			var powerRows = r.State.Countries
+				.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
+				.Select(c =>
+				{
+					(long key, string text) = PowerIc(c);
+					return (Country: c, Key: key, Text: text);
+				})
+				.OrderByDescending(x => x.Key)
+				.ThenBy(x => r.Country(x.Country.Tag.Value))
+				.Take(8);
+			foreach (var x in powerRows)
+			{
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					Country(r, x.Country.Tag.Value), x.Country.Faction.Length > 0 ? Plain(w.Game(x.Country.Faction)) : new() { new CWikiRun("–", Muted: true) }, Plain(x.Text),
+				}, false));
+			}
 		}
 		string? counted = r.Past ? PastPowers(r, table) : null;
 		// A past day before any month was counted has no powers to rank: the links alone, under a heading that says so.
@@ -308,6 +414,18 @@ public static class CWikiMainPage
 		powers.Text(Join(new List<CWikiRun> { new(w.Text("WIKI_MAIN_LISTS", "Lists of records"), new CWikiAddress(EWikiKind.Lists, "")) },
 			Plain(w.Text("WIKI_MAIN_YEARS", " · Years: ")), CWikiYearPage.YearLinks(r)));
 		right.Add(powers);
+
+		if (restricted && CWikiDiscoveriesPage.MainPageBox(r, access!) is { } intelBox)
+		{
+			if (right.Count > 0)
+			{
+				right.Insert(0, intelBox);
+			}
+			else
+			{
+				left.Insert(0, intelBox);
+			}
+		}
 
 		// Two columns, as an encyclopedia's front page: the featured battle, did-you-know and the wars on the left; the
 		// news, this day and the powers on the right.
@@ -351,6 +469,49 @@ public static class CWikiMainPage
 
 	/// <summary>How many of "Did you know"'s items are the stories' hooks, before the records of the playthrough.</summary>
 	private const int StoryHooks = 3;
+
+	private static List<List<CWikiRun>> FilteredStoryHooks(CWikiRecord r, CWikiAccess access, int most)
+	{
+		CWikiWords w = r.Words;
+		Random? draw = r.Rotation;
+		var pools = r.Stories.All
+			.Select(p => p.Stories.Where(s => s.Hook.Count > 0 && access.IsStoryVisible(s)).Select(s => s.Hook).ToList())
+			.Where(p => p.Count > 0)
+			.ToList();
+		if (draw is not null)
+		{
+			pools = pools.OrderBy(_ => draw.Next()).ToList();
+		}
+		var hooks = new List<List<CWikiRun>>();
+		foreach (var pool in pools.Take(most))
+		{
+			var hook = draw is not null ? pool[draw.Next(pool.Count)] : pool[^1];
+			hooks.Add(Join(Plain(w.Text("WIKI_DYK_THAT_LEAD", "… that ")), hook, Plain("?")));
+		}
+		return hooks;
+	}
+
+	private static CWikiSection? FilteredDeveloping(CWikiRecord r, CWikiAccess access)
+	{
+		CWikiWords w = r.Words;
+		string[] first = { "pockets", "sieges" };
+		var open = r.Stories.All
+			.OrderBy(p => Array.IndexOf(first, p.Pattern.Key) is int i && i >= 0 ? i : first.Length)
+			.SelectMany(p => p.Stories
+				.Where(s => s.Open && s.Developing is not null && access.IsStoryVisible(s))
+				.OrderByDescending(s => s.Weight)
+				.Take(Stories.CWikiStoryBoxes.DevelopingOfOne))
+			.ToList();
+		if (open.Count == 0)
+		{
+			return null;
+		}
+		var section = new CWikiSection(w.Text("WIKI_MAIN_DEVELOPING", "Developing stories"));
+		var list = new CWikiList();
+		list.Items.AddRange(open.Take(Stories.CWikiStoryBoxes.DevelopingMost).Select(s => s.Developing!));
+		section.Blocks.Add(new CWikiBlock { List = list });
+		return section;
+	}
 
 	/// <summary>
 	/// The great powers as of a past day: by the industry of the record's last month counted by then, each with its

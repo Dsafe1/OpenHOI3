@@ -5903,6 +5903,71 @@ stands and the record does not is left out, never guessed back.
 - A "from" of 0 in a record that has the column is a post empty or a law group unheld before the change; an older
   save's 0 is a "from" not kept. The two cannot be told apart, and both read "Not recorded".
 
+## 10. Intelligence, fog of war and information discovery (2026-12-12)
+
+**Ours**: an optional lobby rule that replaces the Wiki's omniscient view with an espionage- and fog-of-war-gated view
+built on the game's native `CCountryIntel` and `CProvinceIntel` systems, with zero impact on the simulation hash or
+play checksum (`CWikiAccess`, `CWikiDiscoveriesPage`).
+
+- **Lobby rule (`wiki_intel`)**: `CGamePlaySettings.WikiIntel` (`EWikiIntelRule`: `Open` 0, `FogOfWar` 1,
+  `Discovery` 2), synced in multiplayer by `CLobbyOptions` and saved in `openhoi_statistics` (`CSaveStatistics`) as
+  `wiki_intel=fow` or `wiki_intel=discovery` (omitted when `Open`). Legacy saves without the key default to `Open`.
+- **Full-access checks & bypasses (`CWikiAccess`)**: `CWikiRecord` stays omniscient and shared; `CWikiAccess` filters
+  each view for `(state, record, player, endGame)`.
+  - Allied / full live access uses the shared `CProvinceIntel.SharesIntel(state, a, b)` (self, same faction, bilateral
+    alliance, overlord, or puppet), plus captured archives: countries annexed without later restoration (`annexed`), or
+    surrendered (`surrender`) to the player or an ally.
+  - **Automatic bypasses**: observer mode (`player == ""`), the end-of-game screen (`CWiki.EndGame`), and `EWikiIntelRule.Open`
+    grant full access (`FullAccess`); `debug spy` (`State.SpyCheat`) lifts all strategic/country lag and estimate
+    fuzzing; `debug fow` (`!State.FogOfWar`) lifts all tactical province and unit spotting gates.
+- **Espionage lag curve & monotonic horizon**:
+  - In `Discovery` mode, foreign countries without full access use `CCountryIntel.Factor(state, us, them) / 1000.0` (so
+    `EFix.MinisterIntel` applies) and `CCountryIntel.HasNone` (`< 1` whole spy). Lag in days (`CWikiAccess.LagDays`) is
+    `365` when `HasNone` or `F <= 0`, and `round(14 + 351 * (1 - clamp(F, 0, 1))^1.6)` otherwise (14 days at `F >= 1`).
+  - `KnownUpToDay` / `KnownUpToDayAt` takes the monotonic maximum over the player's monthly `intel_month` snapshots
+    (`playthrough.md`, section 3) and the live espionage factor, so losing spies or leaving an alliance freezes new
+    intelligence rather than erasing previously confirmed months; older saves without `intel_month` fall back to the
+    stateless baseline (`today - lag`).
+  - In `FogOfWar` mode, there is no time-lag declassification: foreign confirmed history extends only to the last allied
+    month unless allied, `SpyCheat`, or declassified.
+  - When a war ends (`war_ended`), the war's records declassify (`lag = 0`); annexation or surrender to the player's
+    side declassifies that country's archives.
+- **Page-by-page filtering**:
+  - **Country (`CWikiCountryPage`)**: dual view — the infobox shows live espionage estimates via `CEspionageEstimates`
+    (`AtLeast` with monthly `MonthKey`, `?` under `HasNone`, exact under full access or `debug spy`), while the confirmed
+    body, history, research, charts and statistics are built from `CWikiAsOf` sliced at `KnownUpToDay(tag)`, with a
+    hatnote stating the confirmed date.
+  - **Order of battle, units & ships (`CWikiOobPage`, `CWikiUnitPage`, `CWikiShipPage`)**: foreign OOBs show the union of
+    currently spotted units (`UnitSpotLevel >= 2`, combining `ProvinceIntel` and active `CIntelGrant`s, masked at the
+    map's `2 / 3 / 5 / 7` thresholds), units encountered in participant battles (`battle_unit` and live combats), and
+    lagged historical units (`unit_created <= KnownUpToHour`). Live location and strength are gated by `UnitSpotLevel`;
+    movement roads and monthly strength are cut at the horizon.
+  - **Province (`CWikiProvincePage`)**: live installations (forts, radar, air/naval bases, industry, AA, infrastructure)
+    are shown only when `ProvinceIntel(id) >= 6` (lifted by `debug fow`); battles, pockets and history are filtered.
+  - **Battles, wars & campaigns (`CWikiBattlePage`, `CWikiWarPage`, `CWikiCampaignPage`)**: participant battles (player
+    or ally on either side) are visible immediately (`ParticipantLive`: enemy commanders gated at `ProvinceIntel >= 5`
+    and strength at `>= 7`); finished major battles (Fall, Liberation, Siege, or `LandMenLost >= 10,000`) appear as
+    `PublicSummary` world news; foreign skirmishes stay hidden while ongoing unless `ProvinceIntel >= 2` and reveal once
+    `battleEnd <= KnownUpToHour` or the war ends.
+  - **Newspaper (`CWikiPaperPage`)**: own and allied papers are live; foreign issues are readable only up to
+    `KnownUpToDay(tag)`.
+  - **Past dates & compare (`@AsOfDay`, `CWikiHistoryPage`, `CWikiComparePage`)**: explicit `@date` requests are clamped
+    via `ClampDay` to `KnownUpToDay`; history lists only confirmed months.
+  - **Search, lists, notes & exports**: `CWiki.Search`, `CWikiCountriesPage`, `CWikiListPage`, `CWikiRecordsPage`,
+    `CWikiCategories`, `CWikiMainPage`, `CWiki.Pulled` templates, and in-game exports filter through `CWikiAccess`;
+    cross-country tables compute each country's known or estimated values before sorting so rankings cannot leak.
+  - **Cache invalidation (`CWikiWindow`, `CWikiAccessKey`)**: cached pages, search results and tabs invalidate whenever
+    `CWikiAccessKey` changes (rule, player, end-game flag, `FogOfWar`, `SpyCheat`, calendar day, and `IntelHash` over
+    spy levels, allies, active grants and declassifications), while `CWikiRecord` stays shared.
+- **Intelligence briefing (`wiki://discoveries`, `CWikiDiscoveriesPage`) & Main Page box**:
+  - `wiki://discoveries` (`EWikiKind.Discoveries`) covers the last 14 days (falling back to 30 days if quiet) in three
+    reverse-chronological sections: **Updated country dossiers** (with `CWikiComparePage` diff links
+    `wiki://compare/<oldDay>/<nowDay>/country/<TAG>`), **Newly spotted & identified units** (recent military espionage
+    grants and first combat contacts, respecting `2 / 3 / 5 / 7` masking), and **Declassified wars & captured archives**
+    (`war_ended`, `annexed`, `surrender`).
+  - On `wiki://main`, `CWikiDiscoveriesPage.MainPageBox` adds a compact **"Recent intelligence"** box whenever
+    `Rule != Open` and a country is played (not end-of-game), linking to `wiki://discoveries`.
+
 ## Not established
 
 - A unit's side on its map is reckoned toward its last owner over its whole service (section 5a, *What is exact*): one

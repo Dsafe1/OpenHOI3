@@ -169,7 +169,12 @@ and paper looked at. **A battle at sea's ships, 2026-12-07** (`built.md`): read 
 opposing forces' ship lines under each fleet (a type greyed after each name), the order of battle's wider table of
 six to eight columns and its two notes are to be looked at in the window, on `wiki://battle/8478` of BlackICE's 1952
 save and on one of a hundred ships or more (`88133`). Neither the infobox nor a ship's page reads `battle_ship` yet:
-"two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it.
+"two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it. **Wiki
+intelligence, fog of war and information discovery, 2026-12-12** (`wiki.md`, section 10; `playthrough.md`, section 3):
+lobby rule `wiki_intel` (`Open`, `FogOfWar`, `Discovery`), `CWikiAccess` filtering across pages, search, lists,
+templates and exports, monthly `intel_month` snapshots, and `wiki://discoveries` with Main Page "Recent intelligence"
+box - **to be tried by hand** in the lobby and in play under `FogOfWar` and `Discovery` (toggling `debug fow` / `debug
+spy`, checking foreign country dossiers, OOB masking, and `wiki://discoveries` Compare links).
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
