@@ -16,7 +16,7 @@ public sealed class CSelection
 
 	/// <summary>
 	/// The same units as a set, kept with the list, so that whether a unit is selected is asked at once: a box over a
-	/// front asks it of every unit of the country, and the counters of every stack drawn (docs/performance.md, section 21).
+	/// front asks it of every unit of the country, and the counters of every stack drawn (docs/performance.md, section 19).
 	/// </summary>
 	private readonly HashSet<CUnit> _set = new(ReferenceEqualityComparer.Instance);
 

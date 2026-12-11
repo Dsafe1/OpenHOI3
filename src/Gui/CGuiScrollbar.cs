@@ -400,7 +400,7 @@ public partial class CGuiScrollbar : CGuiObject
 	}
 
 	/// <summary>
-	/// Called each frame only while an end button is held, which is all a frame does here (docs/performance.md, section 15):
+	/// Called each frame only while an end button is held, which is all a frame does here (docs/performance.md, section 14):
 	/// the engine turns processing on as the bar is ready, for the <c>_Process</c> it has.
 	/// </summary>
 	public override void _Ready()

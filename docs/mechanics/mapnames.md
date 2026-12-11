@@ -83,7 +83,7 @@ of controller, faction, vassal or annexation]. *Ours*: a name rests on its piece
 view asks after them as it recolours - every change of hands - and once a day, for the factions, and only a changed one is
 laid out again. A change of capital alone does mark nothing in the original (*inferred* there), and here it changes the
 piece and so the name. *Ours, 2026-12-10, for the frame* (`CCountryMapNames.PieceOf`; `docs/performance.md`, section
-20): a country's piece and the hash of its provinces are kept until its capital changes or a province it controlled or
+18): a country's piece and the hash of its provinces are kept until its capital changes or a province it controlled or
 now controls changes controller - all the flood from its capital reads - where every country's was flooded again at every
 colouring; and the names are drawn again only where the names wanted, their order or a signature changed.
 

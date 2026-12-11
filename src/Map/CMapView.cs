@@ -158,7 +158,7 @@ public partial class CMapView : Node2D
 	/// <summary>
 	/// The two palettes' bytes as their images were last given them - RGBA8, a province's four at id × 4 - kept from one
 	/// colouring to the next: written in place and handed to the images and the surface whole, so that no colouring
-	/// allocates them or reads them back out of the images (<c>docs/performance.md</c>, section 20).
+	/// allocates them or reads them back out of the images (<c>docs/performance.md</c>, section 18).
 	/// </summary>
 	private byte[] _paletteBytes = Array.Empty<byte>();
 	private byte[] _stripeBytes = Array.Empty<byte>();

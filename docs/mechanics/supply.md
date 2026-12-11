@@ -103,7 +103,7 @@ province out of one, splitting what it leaves in two where it must, merging two 
 holder's where the province joins them. This makes them all again, which comes to the same
 areas; what could differ is the order of an area's provinces after a merge, and with it a tie.
 
-*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 18). A long war
+*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 16). A long war
 makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
 and every province given back at a peace's midnight, the next province's day reading the network it left (section
 18). Nothing it gives has changed, and none of it is kept from one making to the next but its working arrays:

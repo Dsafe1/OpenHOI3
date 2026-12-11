@@ -5,7 +5,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// Each province's texels of a generated map texture (<see cref="CProvinceTexels"/>): what lets the sea's rasters and the fog
-/// be written again only where a province changed, and come out as a whole writing would (docs/performance.md, section 20).
+/// be written again only where a province changed, and come out as a whole writing would (docs/performance.md, section 18).
 /// </summary>
 public class ProvinceTexelsTests
 {

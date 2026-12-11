@@ -11,7 +11,7 @@ using Xunit;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// A country's naval bases kept until the map moves (<c>CNavalBaseLists</c>; <c>docs/performance.md</c>, section 16): after
+/// A country's naval bases kept until the map moves (<c>CNavalBaseLists</c>; <c>docs/performance.md</c>, section 15): after
 /// every change that can move them - a base built, destroyed or finished, a province taken, given back or captured with
 /// its base, a save's load setting the controlled lists' order afresh - the kept list is the one worked out from the map
 /// alone, and a base damaged leaves it as it was.

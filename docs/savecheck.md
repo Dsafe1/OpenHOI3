@@ -813,7 +813,7 @@ hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an o
 anything that may have made the hour slower.
 
 Since 2026-12-10 `profile` and `headless` give back what the game's making or load let go of before the first hour,
-and say on a line what that took and left (`CMemoryReturn`; `docs/performance.md`, section 13): the base game's 1942
+and say on a line what that took and left (`CMemoryReturn`; `docs/performance.md`, section 12): the base game's 1942
 save, 0.1 s, the collector's committed 411 MB to 217. The midnight hashes are the same with it and without: three days
 from that save, and two from BlackICE's 1952 save.
 
@@ -821,11 +821,11 @@ from that save, and two from BlackICE's 1952 save.
 
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
 front-worthy enemies and units' figures on a ground, the naval bases kept until the map moves - out again at every ask
-and throws where the kept one differs (`CGameState.CheckKept`; `performance.md`, section 16). That day, `load=` with
+and throws where the kept one differs (`CGameState.CheckKept`; `performance.md`, section 15). That day, `load=` with
 `hash checkkept`: five days of the base game's 1942 save, five of BlackICE's 1952 save and two of its 1960 save, none
 thrown and every midnight the build's before. It plays as fast as the code before the keeping. Since the same day it
 also checks what a province made alone keeps, the officers' walk of lent units and the supply network's kept steps and
-shortcuts (`performance.md`, section 18): the base game's 1942 save five days, BlackICE's 1952 save five and its 1960
+shortcuts (`performance.md`, section 16): the base game's 1942 save five days, BlackICE's 1952 save five and its 1960
 save three, the peace's midnight among them, none thrown and every midnight the build's before.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and

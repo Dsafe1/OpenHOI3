@@ -8,7 +8,7 @@ namespace OpenHOI3.Content.Memory;
 /// Ours: the memory a load has used and let go of given back to the system. A load of a long game allocates several times
 /// what it keeps, and the runtime's collector, having grown its heap for it, keeps what it freed committed - nearly twice
 /// what is live, until the game's own allocations have used it again. One collection that compacts every generation and
-/// decommits what it leaves free gives it back (<c>docs/performance.md</c>, section 13).
+/// decommits what it leaves free gives it back (<c>docs/performance.md</c>, section 12).
 ///
 /// It stops every managed thread while it runs - a second after the longest loads - so it is asked for only where
 /// nothing is played: behind the loading screen, before a session's hours begin, and in the tools after a load. It

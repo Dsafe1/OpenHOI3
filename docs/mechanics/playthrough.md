@@ -412,7 +412,7 @@ each value: the record of 1960 has 4.52 million values, a million of them in `un
 single row each. A value is found by its slots - a power of two of them, at least twice the values, each nought or a
 value's place plus one, a value in the first free slot from the one its bits give - in one look or two, where halving among
 the sorted took twenty for a million: a million questions of the 1960 record 76 to 97 ms, by halving 150, by the lists'
-dictionaries 150 (`performance.md`, section 12). **Its rows
+dictionaries 150 (`performance.md`, section 11). **Its rows
 are the same rows in the same order** as the lists gave (`Where`); where a question starts at an hour, its first row
 there is found by halving, the rows being in time order, where the lists were walked from their first.
 
@@ -980,7 +980,7 @@ every read of the game (`modwindows.md`):
   `ships_kept` (both), `pacts_kept` and `reinforced` (1942) gained. BlackICE's 1960 save, its `decision` word for word,
   six `war_side` leavings told at the load's hour, the landless countries entering took off its wars. Each written
   once by this engine and checked again: every table and key word for word.
-- **The record's memory**, 2026-12-10 (section 4; *measured*, BlackICE's 1960 save, `performance.md`, section 12). Read
+- **The record's memory**, 2026-12-10 (section 4; *measured*, BlackICE's 1960 save, `performance.md`, section 11). Read
   alone, 9.7 s and 14.7 GB allocated before, 2.8 s and 1.7 GB in memory, 2.6 s and 177 MB in the file; the managed heap
   it holds 1,959 MB before, 1,617 MB in memory - its indexes 868 MB of lists and dictionaries before - and 98 MB with
   the file, whose 1,600 MB hold the rest. The whole load's peak RSS 7.2 GB to 4.2, live after it 3.2 GB to 1.4.

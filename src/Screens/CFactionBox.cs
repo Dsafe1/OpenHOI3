@@ -84,7 +84,7 @@ public sealed class CFactionBox
 	/// </summary>
 	/// <param name="executed">
 	/// How many commands have run (<c>CSimulation.Executed</c>), where the box is refreshed each frame: nothing is worked out
-	/// again where none has since the last time, the game being the same (docs/performance.md, section 15).
+	/// again where none has since the last time, the game being the same (docs/performance.md, section 14).
 	/// </param>
 	public void Refresh(long? executed = null)
 	{

@@ -5,7 +5,7 @@ namespace OpenHOI3.Content.Memory;
 /// <summary>
 /// Ours: whether the runtime's collector took the large-object threshold the game asks for - from the runtime's
 /// configuration beside the game's assembly, which an export's host reads, or from the variable
-/// <c>DOTNET_GCLOHThreshold</c>, the only way the editor's binary takes it (<c>docs/performance.md</c>, section 20).
+/// <c>DOTNET_GCLOHThreshold</c>, the only way the editor's binary takes it (<c>docs/performance.md</c>, section 18).
 /// </summary>
 public static class CGcSettings
 {
@@ -29,6 +29,6 @@ public static class CGcSettings
 			? $"The collector's large-object threshold is the game's, {WantedLargeObjectThreshold} bytes."
 			: $"The collector's large-object threshold is not the game's {WantedLargeObjectThreshold} bytes: "
 				+ $"DOTNET_GCLOHThreshold=0x{WantedLargeObjectThreshold:X} in the environment gives it where the game's "
-				+ "configuration is not read, as under the editor's binary (docs/performance.md, section 20).";
+				+ "configuration is not read, as under the editor's binary (docs/performance.md, section 18).";
 	}
 }

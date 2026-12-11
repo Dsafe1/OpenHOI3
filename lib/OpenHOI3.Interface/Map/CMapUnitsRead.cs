@@ -11,7 +11,7 @@ namespace OpenHOI3.Interface.Map;
 /// command had run - on the hours' own thread after the hours beside the frame, while the game is still the worker's
 /// (<c>CSimulation.AfterHoursBeside</c>) - and handed to the frame as plain data. The frame takes it only where nothing
 /// has run since and it was made for the same player and names, so what it draws is what it would have worked out itself
-/// (<c>docs/mechanics/mapunits.md</c>, section 3; <c>docs/performance.md</c>, section 20).
+/// (<c>docs/mechanics/mapunits.md</c>, section 3; <c>docs/performance.md</c>, section 18).
 /// </summary>
 public sealed class CMapUnitsRead
 {

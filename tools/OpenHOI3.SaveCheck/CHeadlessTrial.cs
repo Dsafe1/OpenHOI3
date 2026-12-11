@@ -115,7 +115,7 @@ internal static class CHeadlessTrial
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
 				warnings.Add, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup)).State;
 		// What the making or the load let go of given back before the hours begin, as the client does (docs/performance.md,
-		// section 13).
+		// section 12).
 		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());
 		if (end <= state.Date)
 		{
@@ -136,7 +136,7 @@ internal static class CHeadlessTrial
 		state.AiFirstLate = args.Contains("firstlate");
 		state.AiInTurn = args.Contains("inturn") || state.AiFirstLate;
 		// checkkept: what is kept to save work worked out again at every ask and set beside the kept, a difference thrown
-		// (CGameState.CheckKept; docs/performance.md, section 16).
+		// (CGameState.CheckKept; docs/performance.md, section 15).
 		state.CheckKept = args.Contains("checkkept");
 		// statistics: every country's figures kept each day, and the record's size told at the end.
 		state.Statistics.Forced = args.Contains("statistics");

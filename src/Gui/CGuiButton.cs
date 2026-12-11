@@ -223,7 +223,7 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>
 	/// Whether the button has anything to do each frame: its state sounds or its own tooltip box. One with neither is never
 	/// called; one with either only while it is shown - the engine's call each frame of every button of every window, shut
-	/// or not, was the most of a paused frame on a long game's screens (docs/performance.md, section 15).
+	/// or not, was the most of a paused frame on a long game's screens (docs/performance.md, section 14).
 	/// </summary>
 	private bool WantsFrames => _tooltipBox is not null || _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
 

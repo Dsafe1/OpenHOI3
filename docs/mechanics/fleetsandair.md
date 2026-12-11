@@ -128,7 +128,7 @@ Britain 163 supplies and 182 fuel above the save (`supply.md`, section 16). Brit
 0.065.
 
 **Ours: a country's naval bases are kept until the map moves** (`CNavalBaseLists`, 2026-12-10; `docs/performance.md`,
-section 16). A fleet with no base asked for them at the end of each of its hours, and its faction's members' too, and
+section 15). A fleet with no base asked for them at the end of each of its hours, and its faction's members' too, and
 each ask walked the country's provinces: two fifths of the movement's hour on BlackICE's 1960 save, where provinces
 change hands between one fleet's hour and the next and a faction has fifty members. Every country's are made at once
 from the provinces with a naval base built - each put on its controller's list, each list in its places' order and the

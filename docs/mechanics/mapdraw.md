@@ -307,7 +307,7 @@ shaders as nought (`fleetsandair.md`, section 4). Until 2026-11-14 every alpha w
 a sea pixel 1.0 within 3 pixels of a simulated province [exe].
 
 *Ours, 2026-12-10: written again only where they changed* (`CMapSurface.SetColours`, `CProvinceTexels`;
-`docs/performance.md`, section 20). A colouring comes with every hour that changes hands in a war, and each wrote the five
+`docs/performance.md`, section 18). A colouring comes with every hour that changes hands in a war, and each wrote the five
 textures whole into new arrays - 10.8 MB an hour on the frame's thread, which a background full collection made wait half
 a second. Now every buffer is kept: the map view writes the palettes' bytes in place as `Image.SetPixel` would - a
 channel times 255, cut, not rounded - and gives them to the images only where a province's colour changed; the lookups

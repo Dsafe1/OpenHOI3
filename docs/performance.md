@@ -551,7 +551,7 @@ plain text. `ClausewitzStreamTests` reads its texts both ways, buffers from one 
 nodes in arrays would take that down, but every reader of the format (156 files) asks the node for its key, value and
 list. The record is written near the top of a save, so it is unpacked with nearly all of the tree alive beside it.
 
-## 12. The playthrough record's memory
+## 11. The playthrough record's memory
 
 Measured 2026-12-10 on BlackICE's 1960 save, headless, Release, .NET 8's workstation GC, the save's text read as it
 streams (section 10) in both builds; the record is 56 million rows in 65 tables (`mechanics/playthrough.md`, section 4).
@@ -605,11 +605,11 @@ into columns made long enough at once, and the indexes packed in one pass each.
   file 1,876 and 723 hours in two runs, memory 789 and 942 - other games running beside it moved the figures more than
   the store did.
 
-## 13. The memory a load leaves: given back
+## 12. The memory a load leaves: given back
 
-Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10 and 12: the
+Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10 and 11: the
 editor's binary, which runs .NET 9, built with `OpenHOI3Fast`, then a minute at the top speed (`--perf=60`). The
-resident set below counts the record's mapped file (section 12) as well as the process's own memory, so the process's
+resident set below counts the record's mapped file (section 11) as well as the process's own memory, so the process's
 own - its anonymous pages - is given beside it.
 
 A long game's load allocates several times what it keeps, and the runtime's collector grows its heap to do it. Then it
@@ -636,7 +636,7 @@ while a playback's seek crosses from save to save. The same is done on the way b
 Over the minute the game's own allocations grow the heap again, by about 1.3 GB between full collections, so its own
 memory climbs back towards where it stood; it starts 1.4 GB lower and stays about 0.7 GB under. **The longest frames
 are full collections** in both columns: one of the two in each minute held the frame for 663 and 578 ms. That is
-there with the collection and without it. Before section 12, with a heap twice the size, none did.
+there with the collection and without it. Before section 11, with a heap twice the size, none did.
 
 **The export**, which ships .NET 8, on the same save: the collection 1,037 ms, the collector's committed 2,980 MB to
 1,647; its own memory 2,418 MB as the game comes up and at most 3,745 MB over the minute; the load's peak RSS 5,992
@@ -650,7 +650,7 @@ heap of 765 MB at the menu before, the front end's own and the game's, and 337 M
 **.NET 8, which an export ships, leaves the large objects' holes.** Its aggressive collection does not compact them
 unless asked: on the export, the 1960 save's heap after it was 4,768 MB, 1,257 MB of it free space between objects,
 where .NET 9's was 3,511 MB. Asked to compact them once, .NET 8's is 3,512 MB with none free, in 1.7 s where it took
-1.6 (both figures before section 12). Two aggressive collections in a row leave the 1,257 MB as one does.
+1.6 (both figures before section 11). Two aggressive collections in a row leave the 1,257 MB as one does.
 
 **Where a setting of the collector would be read.** An export's host reads the runtime's configuration beside the
 game's assembly (`OpenHOI3.runtimeconfig.json`, which the project file's `RuntimeHostConfigurationOption` items
@@ -663,16 +663,16 @@ collector's settings.
 **What was tried and not taken**:
 
 - **The collector set to conserve memory** (`System.GC.ConserveMemory` = 5), which compacts its oldest generation
-  where much is freed. Before section 12 it lowered the load's peak by about 1.5 GB and play by about 0.7 GB more. On
-  top of section 12, with the collection: the load's peak 5,912 MB where 6,067; its own memory in play up to 3,479 MB
+  where much is freed. Before section 11 it lowered the load's peak by about 1.5 GB and play by about 0.7 GB more. On
+  top of section 11, with the collection: the load's peak 5,912 MB where 6,067; its own memory in play up to 3,479 MB
   where 3,811; but three full collections a minute where two, two of the three holding the frame for 580 and 540 ms,
   and the load a second longer (23.2 s and 23.1 s with it, 22.0 s and 22.1 s without). Alone, it gives back nothing
   of what the load left (3,598 MB its own as the game comes up).
 - **The older collector with segments** (`GCName` = `libclrgc.so`, `clrgc.dll` on Windows), shipped with .NET 8 and 9
-  in the shared runtime and in an export. Before section 12 it peaked lower, 9,202 MB where the regions collector
+  in the shared runtime and in an export. Before section 11 it peaked lower, 9,202 MB where the regions collector
   peaked at 10,494, but kept as much after the load, and in play its full collections held the frame for 949 and 396
   ms in two runs. The file's name differs by system, and the runtime does not start where it is missing.
-- **A collection when the Wiki closes, or when it lets its indexes go** (section 11). With the game's hours free to
+- **A collection when the Wiki closes, or when it lets its indexes go**. With the game's hours free to
   run, a blocking collection would hold the frame for a second where the player sees it. What the Wiki lets go of is
   collected by the next full collection, within half a minute at the top speed, and its room is used again by the
   game's own allocations.
@@ -684,12 +684,12 @@ collector's settings.
 after a load. The midnight hashes of `headless` are the same with it and without: three days from the base game's
 1942 save, two from BlackICE's 1952 save.
 
-## 14. One game held at a time through a load
+## 13. One game held at a time through a load
 
-Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10, 12 and 13: the
+Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960, on top of sections 10, 11 and 12: the
 editor's binary (.NET 9) built with `OpenHOI3Fast`, the process's peak resident set (`VmHWM`) over the whole run.
 **Wherever the client loads a game while it still holds another, it held both through the load**, and a load's peak
-is several times what it keeps (section 13). Four such places, each found by counting the game states alive at every
+is several times what it keeps (section 12). Four such places, each found by counting the game states alive at every
 load's start after a full collection, and the roots of those that should have been gone read from a heap dump:
 
 - **A game recorded beside its saves** (`replay.md`, section 10.2) is loaded a second time, from the save it was
@@ -706,7 +706,7 @@ load's start after a full collection, and the roots of those that should have be
 - **The game left at the menu**: the interface outlives the session (the front end and the next game are given it
   again), and the session set on it the question of whether one of its windows is being typed into
   (`CGuiContext.TypingElsewhere`) and never took it off. It kept the session and its game alive through the next load
-  - after section 13's mending of the music, which was the other root - and the next session, which sets its own only
+  - after section 12's mending of the music, which was the other root - and the next session, which sets its own only
   where none is set, asked the dead one's Wiki. The session takes it off as it leaves.
 - **A game loaded in the place of the one played** - a playback crossing into its next recording or seeking back, a
   game between machines brought into step (`Main.LoadNetGame`): the session given way to, what it left for the next
@@ -730,7 +730,7 @@ Counted at each load's start in the lobby's run: before, the first recorded load
 lobby's game alive beside it, and the second round three games - the game left, the new lobby's world and its game;
 after, none but the lobby's world as a save is loaded into it. At the menu after the resign the heap was 1,983 MB
 before and 685 MB after. In the playback, the heap after the crossing's load was 3,380 MB before and 1,997 after, and
-the resident set as it played on 6.9 GB and 5.5. Before section 12 the same recording load peaked at 20,504 MB, and
+the resident set as it played on 6.9 GB and 5.5. Before section 11 the same recording load peaked at 20,504 MB, and
 9,467 MB with this.
 
 **What is played is the same**: the recording begun from the 1960 save with `--recordreplay` and played a day, before
@@ -744,11 +744,11 @@ where the load fails: its heap was 324 MB larger as the second round's save load
 began to be made. A playback writes the save it crosses into to the system's temporary folder, which is memory where
 that is a `tmpfs`.
 
-## 15. A paused frame on a long game
+## 14. A paused frame on a long game
 
 Measured 2026-12-10 in the client, with its window (2556 x 1056), on BlackICE's save of 1960 played as the United
 States, the clock paused throughout: the editor's binary (.NET 9) built with `OpenHOI3Fast`, on top of sections 10 to
-14. The same frames felt slow on that save even paused - the map, the pointer over it, the country screens.
+13. The same frames felt slow on that save even paused - the map, the pointer over it, the country screens.
 
 **How it is measured.** `--perf=` with a `--click=` script whose `perf:name` steps cut it into phases
 (`src/Debug/CFrameLog`, `CFrameSections`; the switch's text above `RunDeveloperArguments`). Each phase is written as
@@ -863,13 +863,13 @@ BlackICE's 1960 save.
   the pointer over the map after the load, about 550 ms. Each is one frame as the thing happens, not a frame of every
   second; why the last three take so long was not looked into.
 - **The collector's young collections**, 30 to 50 ms when one comes - one or two in a phase of 5 to 10 s now, where
-  there were 15 to 33; the full collections' hold of section 13 is untouched.
+  there were 15 to 33; the full collections' hold of section 12 is untouched.
 
 **Not done**: the counters batched (above); the map modes' colours made beside the frame; the remaining 8 to 56 KB
 a frame (the map view's 7 KB, the top bar's and the battle plans' 2 KB each, a country screen's sliders and texts);
 and the frame log measures the main thread only - the engine's render thread, where it has one, is not in its work.
 
-## 16. Work kept in the hour's passes
+## 15. Work kept in the hour's passes
 
 Measured 2026-12-10, headless, with `OpenHOI3.SaveCheck profile` built in Release (.NET 8), on BlackICE's 1960 save -
 7,999 divisions, 15 wars, a great war of about fifty countries a side - and the base game's 1942 save. The look at the
@@ -952,12 +952,12 @@ line fill, now its own work. Air interception (`CAirIntercept.PickTarget`, a sev
 `MayStandIn` of every watched province of every interceptor, which reads provinces that change hands inside the step:
 not kept. The first three are other pieces of the day's work.
 
-## 18. The hour's other repeated work: a run of provinces made, the officers, the supply network
+## 16. The hour's other repeated work: a run of provinces made, the officers, the supply network
 
 Measured 2026-12-10, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save played as the
 United States, two days after a day's warm-up, and the base game's 1942 save, five days; a scratch program over the
 same saves for the supply network alone, digesting everything it gives. The look at the client of that day
-(section 16's) named three more costs: a decision holding a frame for a second at speed 3, the officers counted per
+(section 15's) named three more costs: a decision holding a frame for a second at speed 3, the officers counted per
 faction member, and the supply network made whole some 280 times a game day.
 
 **What was done** (nothing a game plays changes):
@@ -994,8 +994,8 @@ faction member, and the supply network made whole some 280 times a game day.
 | a making of the network on that day, and its areas carried over | - | 3.9 ms and 1.5 ms, 658 in two days |
 | the base game's 1942: a making of the network (scratch program) | 5.6 ms, 1,234 KB | **4.0 ms, 653 KB** |
 | a province handed back there, the network made with it, median | 4.6 ms | 3.2 ms |
-| BlackICE 1960, ms a game day, this branch alone on the build before section 16 | 13,342 | 12,208 |
-| the same with section 16's work under it | - | 7,019 |
+| BlackICE 1960, ms a game day, this branch alone on the build before section 15 | 13,342 | 12,208 |
+| the same with section 15's work under it | - | 7,019 |
 
 **Nothing of the game changed.** The midnight hashes with the build after, every kept answer checked at every ask
 (`checkkept`, which now covers these three): five days of the base game's 1942 save, five of BlackICE's 1952 save and
@@ -1010,12 +1010,12 @@ each change that moves them (`ProvinceMakingTests`, `OrganisationTests`, `Supply
 given back (3.9 ms) and the AI's areas carried over (1.5 ms). Making the network incrementally, keeping the whole
 making's orders, is the next lever.
 
-## 19. The orders an hour posts, drained beside the frame
+## 17. The orders an hour posts, drained beside the frame
 
 Measured 2026-12-10 in the client with its window (2556 x 1056), the editor's binary (.NET 9) built with
 `OpenHOI3Fast`, on BlackICE's save of 1960 played as the United States and on the base game's save of 1942 played as
-Germany, `--perf=240 --speed=N --hash`, each build once on one base - the code before the work of sections 16 and
-18, whose faster hours bring fewer drains behind slow hours. The machine was shared with other agents' runs.
+Germany, `--perf=240 --speed=N --hash`, each build once on one base - the code before the work of sections 15 and
+16, whose faster hours bring fewer drains behind slow hours. The machine was shared with other agents' runs.
 
 **What was wrong.** Below the top speed most frames bring no hour. The frame after an hour found that hour's orders
 in the queue - the AI's, about 430 an hour on the 1960 save - and drained them on its own thread after it was drawn
@@ -1089,7 +1089,7 @@ same commands at the same turns and the same recording) and a case of `TwoMachin
 - **The client's part has not been tried live with two machines.** A headless client does not get past its
   loading, and two windows are not run at once here. `TwoMachinesTests` holds it.
 
-## 20. The frame after an hour, and the freezes of a full collection
+## 18. The frame after an hour, and the freezes of a full collection
 
 Measured 2026-12-10 in the client, with its window, on BlackICE's save of 1960 played as the United States at the top
 speed for 240 s (`--perf=240 --speed=4 --hash`): the editor's binary (.NET 9) built with `OpenHOI3Fast`, on bf0aaa28
@@ -1170,17 +1170,17 @@ on the base game's save at the top speed, 215 and 95 on BlackICE's, and in that 
 recolourings change no colour**: in the political mode one colouring in 215 on BlackICE's save, one in 22 on the base
 game's over ten days, changed a province's colour - a change of hands is mostly one the map shows no differently.
 
-**The orders drained beside the frame** (section 19) are read after too: a drain that ran anything is followed by the
+**The orders drained beside the frame** (section 17) are read after too: a drain that ran anything is followed by the
 same reading on its thread, so the frame after it takes the counters as it does after an hour.
 
-**Not done**: the day's `Collect` (above); the counters' drawing, 7,500 draw calls (section 15).
+**Not done**: the day's `Collect` (above); the counters' drawing, 7,500 draw calls (section 14).
 
-## 21. Many units selected, paused
+## 19. Many units selected, paused
 
 Measured 2026-12-10 in the client, with its window (1788 x 1056), on BlackICE's save of 1960 played as the United
 States, the clock paused: the editor's binary (.NET 9) built with `OpenHOI3Fast`, on 41e076d0 and on it with this
 section's changes. Selecting many units at once made the game lag. A `--click=` script with `perf:` phases
-(section 15), from `--centre=9714`: standing still, the pointer moved over forty points of the map, the arrows held
+(section 14), from `--centre=9714`: standing still, the pointer moved over forty points of the map, the arrows held
 right and left - first with nothing selected, then after **a box over most of the screen, which takes 419 land units**,
 most of them on the move and the first a theatre's headquarters; then the selection let go, the same box again, and a
 box a quarter of the size.
@@ -1190,7 +1190,7 @@ box a quarter of the size.
 - **The multi-unit panel made a row for every selected unit** at each change of the selection - the single panel's
   header, `unitpanel`, some thirty elements and its leader's portrait - and kept them all, shown or not: the frame of
   the box took **513 ms and allocated 62 MB**, the second box 441 ms, letting it go 127 ms. Each row's name is an edit
-  box, which is processed every frame (section 15): 426 nodes processed where there were 51.
+  box, which is processed every frame (section 14): 426 nodes processed where there were 51.
 - **The panel's buttons and its rows were written every frame** from the game - its lists of units to detach and to put
   under a new headquarters made again, every row's figures and bars.
 - **The hierarchy's lines of the first selected unit were worked out from its tree every frame** - here a theatre's
@@ -1206,7 +1206,7 @@ box a quarter of the size.
 - **A row is made only while it is in view** - 22 at 1080 lines - as the selection changes or the slider brings it in,
   and let go as it goes out (`CMultiUnitPanel.LayoutRows`). The rows in view and the panel's line and buttons are
   written again only where a command has run since or the selection changed (`CSimulation.Executed`, as in section
-  15); the checkboxes, which a click ticks at once, are still set each frame.
+  14); the checkboxes, which a click ticks at once, are still set each frame.
 - **The selected units' ways have a drawer of their own** (`CUnitCounters._paths`), over the plans' arrows and under
   the counters as they were drawn in one, and are laid again only where the selection changed, the counters were made
   again or a command has run - not as the map pans. Each province's top unit is found once from the selection

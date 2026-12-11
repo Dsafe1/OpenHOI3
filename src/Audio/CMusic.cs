@@ -121,7 +121,7 @@ public partial class CMusic : Node
 		_loadingInPlace = false;
 		// The played country's question and the songs let go of with the game: the question is a closure of the session's
 		// start, which holds the whole game, and kept here it kept the game left alive at the menu (docs/performance.md,
-		// section 13).
+		// section 12).
 		_played = () => null;
 		_songs = Array.Empty<CSong>();
 		Stop();

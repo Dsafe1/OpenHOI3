@@ -55,7 +55,7 @@ leadership for officers above 1.39, asked for five more research slots.
 *Ours:* the hour's count finds every unit on loan in one walk of every country's units and hands each lender its own
 (`CLentUnits`, 2026-12-10), where each faction member walked every other member's units for its own - a cost that
 grew with the square of the faction, 22 ms an hour on BlackICE's 1960 save, whose Allies are some fifty strong
-(`docs/performance.md`, section 18). The units counted and the sums are the same; it is kept for the one pass and
+(`docs/performance.md`, section 16). The units counted and the sums are the same; it is kept for the one pass and
 nowhere else, its inputs - the countries' units, each unit's lender and the factions - being still while it runs.
 `OrganisationTests` set the pass's figures beside each country's own walk.
 

@@ -2675,7 +2675,7 @@ public partial class CSession : Node
 		// With show_unit_names off a near counter carries its leader's name, and the original writes it again the moment a
 		// leader is put on or taken off (mapunits.md, section 2): so a change of leader counts, paused or not.
 		// The figure walks every unit of the game: it is worked out only where a command has run since it last was - an hour
-		// is one - as nothing else changes a leader (docs/performance.md, section 15).
+		// is one - as nothing else changes a leader (docs/performance.md, section 14).
 		if (_mapView.Counters is { ShowUnitNames: false }
 			&& (_simulation.Executed != _leadersExecuted || !ReferenceEquals(State, _leadersState)))
 		{
@@ -3149,7 +3149,7 @@ public partial class CSession : Node
 		Debug.CFrameSections.Stop(StartSection, startStart);
 	}
 
-	/// <summary>The hours started after the frame is drawn - and, with none due, the queue drained (docs/performance.md, section 16).</summary>
+	/// <summary>The hours started after the frame is drawn - and, with none due, the queue drained (docs/performance.md, section 15).</summary>
 	private static readonly int StartSection = Debug.CFrameSections.Register("start hours");
 
 	/// <summary>
@@ -3684,7 +3684,7 @@ public partial class CSession : Node
 	/// <c>--nocull</c> draws every mesh of the map's surface, the camera seeing it or not, to set beside the culled picture
 	/// (read as the surface is made; <c>docs/mechanics/mapdraw.md</c>, section 6), <c>--stillwater</c> holds the water's, the
 	/// rivers' and the surf's clock at nought, so that two runs' pictures can be set beside each other pixel for pixel
-	/// (<c>docs/performance.md</c>, section 20),
+	/// (<c>docs/performance.md</c>, section 18),
 	/// <c>--lua=5.1.4</c> runs the install's Lua on the original's Lua 5.1.4 and not on LuaJIT, for the comparisons that want
 	/// a table's <c>pairs</c> in the original's order (read before anything is, by <c>Main</c>; <c>docs/mechanics/lua.md</c>, section 1),
 	/// <c>--install=C:\Games\Hearts of Iron 3</c> plays that install, wherever the engine stands - how the launcher starts it
@@ -3761,7 +3761,7 @@ public partial class CSession : Node
 	/// on; with it a <c>--click=</c> script's <c>perf:still</c> measures a phase so named until the next, written as the
 	/// median, 95th and 99th hundredths and the worst of the frame, the main thread's work, the drawing and each part of the
 	/// frame timed (<c>Debug/CFrameSections</c>), with what each allocates, and <c>perf:end</c> writes the last and quits
-	/// (docs/performance.md, section 15),
+	/// (docs/performance.md, section 14),
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
 	/// docs/mechanics/gameoptions.md, section 3),

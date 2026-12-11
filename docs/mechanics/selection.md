@@ -269,7 +269,7 @@ same on every machine. `confirmed`
   let go as it goes out, where the original keeps one for every selected unit; and the rows and the panel's buttons are
   written again only where a command has run since or the selection changed, where the original writes them each
   frame. Every change to the game is a command, so what they show is the same; a box of 419 units was half a second
-  and 62 MB made the other way (`docs/performance.md`, section 21). The checkboxes are still set each frame, which puts
+  and 62 MB made the other way (`docs/performance.md`, section 19). The checkboxes are still set each frame, which puts
   back a box clicked where no unit's flag changed. A row's name and lent mark are read as the row is made, as before,
   so a row scrolled into view shows them as they are then.
 
