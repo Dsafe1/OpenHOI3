@@ -169,6 +169,15 @@ public class WikiCommandsTests
 		Assert.Null(Good("wiki://export/video").Number("fps"));
 	}
 
+	[Fact]
+	public void A_videos_command_names_its_preset()
+	{
+		Assert.Equal(EWikiVideoPreset.Discord, CWikiVideoPresets.Named(Good("wiki://export/video?format=mp4&preset=discord").Value("preset")!));
+		Assert.Equal(EWikiVideoPreset.Quality, CWikiVideoPresets.Named(Good("wiki://export/video?preset=quality").Value("preset")!));
+		Assert.Null(Good("wiki://export/video").Value("preset"));
+		Assert.Contains("quality, normal, low, discord", Bad("wiki://export/video?preset=best"));
+	}
+
 	private static CWikiTable Table(bool sortable, params string[] headers)
 	{
 		var table = new CWikiTable { Sortable = sortable, Gallery = headers[0] == "Face" ? new CWikiGallery() : null };

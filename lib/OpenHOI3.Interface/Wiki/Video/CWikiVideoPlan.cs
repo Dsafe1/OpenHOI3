@@ -87,6 +87,15 @@ public sealed class CWikiVideoPlan
 	/// <summary>What is drawn over the land: the armies' men by default, the divisions' counters, or nothing.</summary>
 	public EWikiVideoOverlay Overlay { get; set; } = EWikiVideoOverlay.Numbers;
 
+	/// <summary>How an MP4 by ffmpeg is compressed (<see cref="CWikiVideoPresets"/>): <see cref="EWikiVideoPreset.Normal"/> by default.</summary>
+	public EWikiVideoPreset Preset { get; set; } = EWikiVideoPreset.Normal;
+
+	/// <summary>The film's length in seconds as its frames make it, not rounded: what the Discord preset's bit rate is worked out from.</summary>
+	public double ExactSeconds => Frames / (double)Math.Max(1, FramesPerSecond);
+
+	/// <summary>The Discord preset's film for this plan at <paramref name="width"/> by <paramref name="height"/> (<see cref="CWikiVideoDiscord.For"/>).</summary>
+	public CWikiVideoDiscord Discord(int width, int height) => CWikiVideoDiscord.For(ExactSeconds, FramesPerSecond, width, height);
+
 	/// <summary>The overlays a video is offered with, in the dialog's order, the default first.</summary>
 	public static readonly IReadOnlyList<EWikiVideoOverlay> Overlays = new[]
 	{
@@ -661,16 +670,49 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// What ffmpeg is told for an MP4 of frames piped to it raw, an argument each: never to write over a file there
-	/// (<c>-n</c>), H.264 at CRF 19 with its index at the front, and no sound.
+	/// (<c>-n</c>), H.264 with its index at the front, and no sound - at CRF 19 and x264's <c>medium</c> for the
+	/// <see cref="EWikiVideoPreset.Normal"/> preset, as every MP4 was made before the presets, or at the preset's own
+	/// (<see cref="CWikiVideoPresets.Crf"/>, <see cref="CWikiVideoPresets.Speed"/>). The Discord preset's film is made
+	/// otherwise (<see cref="CWikiVideoDiscord"/>).
 	/// </summary>
-	public static List<string> FfmpegArguments(string output, int width, int height, int fps) => new()
+	public static List<string> FfmpegArguments(string output, int width, int height, int fps, EWikiVideoPreset preset = EWikiVideoPreset.Normal)
 	{
-		"-hide_banner", "-loglevel", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgba",
+		List<string> arguments = FfmpegInput(width, height, fps, over: false);
+		arguments.AddRange(FfmpegOutput(output, preset));
+		return arguments;
+	}
+
+	/// <summary>
+	/// ffmpeg's arguments for its input, the frames piped to it raw as RGBA of <paramref name="width"/> by
+	/// <paramref name="height"/>: never writing over a file there (<c>-n</c>), or, for the estimate's own samples, over them
+	/// (<paramref name="over"/>, <c>-y</c>).
+	/// </summary>
+	public static List<string> FfmpegInput(int width, int height, int fps, bool over) => new()
+	{
+		"-hide_banner", "-loglevel", "error", over ? "-y" : "-n", "-f", "rawvideo", "-pix_fmt", "rgba",
 		"-s", string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"),
-		"-r", fps.ToString(CultureInfo.InvariantCulture), "-i", "-", "-an",
-		"-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-		output,
+		"-r", fps.ToString(CultureInfo.InvariantCulture), "-i", "-",
 	};
+
+	/// <summary>
+	/// ffmpeg's arguments for an output of a preset packed by quality: no sound, H.264 at its CRF and speed, its index at
+	/// the front - made <paramref name="scaledTo"/> first, by Lanczos, where given.
+	/// </summary>
+	public static List<string> FfmpegOutput(string output, EWikiVideoPreset preset, (int Width, int Height)? scaledTo = null)
+	{
+		var arguments = new List<string> { "-an" };
+		if (scaledTo is { } size)
+		{
+			arguments.AddRange(new[] { "-vf", string.Create(CultureInfo.InvariantCulture, $"scale={size.Width}:{size.Height}:flags=lanczos") });
+		}
+		arguments.AddRange(new[]
+		{
+			"-c:v", "libx264", "-preset", CWikiVideoPresets.Speed(preset), "-crf", CWikiVideoPresets.Crf(preset).ToString(CultureInfo.InvariantCulture),
+			"-pix_fmt", "yuv420p", "-movflags", "+faststart",
+			output,
+		});
+		return arguments;
+	}
 
 	/// <summary>
 	/// Where <c>--export-video=</c> writes, by the dialog's guards: null for a path inside the install, which is never

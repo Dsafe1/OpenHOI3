@@ -107,6 +107,9 @@ public static class CWikiCommands
 				new CWikiCommandParameter("overlay", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_OVERLAY",
 					"What is drawn over the land: numbers, each army's men; counters, the divisions where they stand; counters-and-numbers, the counters with each army's men lettered onto its land under them; or nothing. Left out, as the video's dialog sets it.",
 					CWikiVideoPlan.Overlays.Select(overlay => CWikiVideoPlan.NameOf(overlay)).ToArray()),
+				new CWikiCommandParameter("preset", EWikiCommandValue.Choice, false, "WIKI_CMD_VIDEO_PRESET",
+					"How an MP4 is compressed: quality, drawn twice as large and sharper; normal; low, a smaller file a little softer; or discord, under 20 MB, made as low where low already fits. Left out, as the video's dialog sets it.",
+					CWikiVideoPresets.Offered.Select(preset => CWikiVideoPresets.NameOf(preset)).ToArray()),
 			},
 			Prefix + "video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&fps=30&format=webm"),
 	};

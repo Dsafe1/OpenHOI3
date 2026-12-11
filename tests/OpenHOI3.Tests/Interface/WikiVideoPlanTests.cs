@@ -364,17 +364,10 @@ public sealed class WikiVideoPlanTests : IDisposable
 	}
 
 	[Fact]
-	public void The_size_is_estimated_from_each_formats_measured_frame()
+	public void Windows_encoder_is_estimated_by_its_bit_rate_and_sizes_are_written_in_two_figures()
 	{
-		var ffmpeg = new CWikiVideoEncoders { Ffmpeg = "ffmpeg" };
-		var windows = new CWikiVideoEncoders { MediaFoundation = true };
-		Assert.Equal(2_000 * CWikiVideoEncoders.WebmBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Webm, 2_000, 8));
-		Assert.Equal(2_000 * CWikiVideoEncoders.FfmpegBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
-		Assert.Equal(2_000 * CWikiVideoEncoders.PngBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Frames, 2_000, 8));
-		// Windows' encoder by its bit rate: 250 seconds at 2 megabits.
-		Assert.Equal(62_500_000, windows.Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
-		// With nothing to make it, the MP4 offered greyed is estimated as ffmpeg's would be.
-		Assert.Equal(2_000 * CWikiVideoEncoders.FfmpegBytesAFrame, new CWikiVideoEncoders().Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
+		// Windows' encoder by its bit rate: 250 seconds at 2 megabits. ffmpeg's is sampled (WikiVideoPresetTests).
+		Assert.Equal(62_500_000, CWikiVideoEncoders.MediaFoundationEstimate(2_000, 8));
 
 		Assert.Equal("850 KB", CWikiVideoEncoders.SizeText(850_000));
 		Assert.Equal("3.4 MB", CWikiVideoEncoders.SizeText(3_400_000));
@@ -384,16 +377,16 @@ public sealed class WikiVideoPlanTests : IDisposable
 	}
 
 	[Fact]
-	public void A_webm_past_half_a_gigabyte_is_warned_of_and_no_other_format_is()
+	public void A_webm_of_many_frames_is_warned_of_and_no_other_format_is()
 	{
 		var ffmpeg = new CWikiVideoEncoders { Ffmpeg = "ffmpeg" };
-		// 4,807 frames of 104 KB is 499.9 MB; one more is past it.
-		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 4_807, 30));
-		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 4_808, 30));
-		// A whole war, 2,300 days at 8 days and 30 frames a second: 8,625 frames, some 900 MB as a WebM.
-		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 8_625, 30));
-		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Mp4, 8_625, 30));
-		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Frames, 8_625, 30));
+		// Past 7,800 frames: at the least a frame was measured at, 64 KB, half a gigabyte.
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 7_800));
+		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 7_801));
+		// A whole war, 2,300 days at 8 days and 30 frames a second: 8,625 frames.
+		Assert.True(ffmpeg.WarnsLarge(EWikiVideoFormat.Webm, 8_625));
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Mp4, 8_625));
+		Assert.False(ffmpeg.WarnsLarge(EWikiVideoFormat.Frames, 8_625));
 	}
 
 	[Fact]

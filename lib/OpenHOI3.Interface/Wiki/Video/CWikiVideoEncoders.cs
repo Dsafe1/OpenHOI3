@@ -35,30 +35,28 @@ public sealed class CWikiVideoEncoders
 	public const int MediaFoundationBitRate = 2_000_000;
 
 	/// <summary>
-	/// About how many bytes a frame of 1920 by 1080 comes to, measured on films of the war (<c>video.md</c>, section 7): a
-	/// WebM's key frame (104 KB in the vanilla autumn of 1939), an MP4's frame by ffmpeg (11 KB there, 12 to 13 KB over a
-	/// whole war), a PNG picture (1.1 MB).
+	/// About how large Windows' encoder makes a film of so many frames at <paramref name="fps"/> frames a second: by its bit
+	/// rate (<see cref="MediaFoundationBitRate"/>). ffmpeg's is estimated by packing samples of the film
+	/// (<see cref="CWikiVideoSampling"/>); a WebM's and the pictures' are not estimated - a frame of either is a whole
+	/// picture, its bytes as wide apart as the land it shows (<c>video.md</c>, section 7).
 	/// </summary>
-	public const long WebmBytesAFrame = 104_000, FfmpegBytesAFrame = 12_000, PngBytesAFrame = 1_100_000;
-
-	/// <summary>About how large a video of so many frames comes out, at <paramref name="fps"/> frames a second.</summary>
-	public long Estimate(EWikiVideoFormat format, int frames, int fps) => format switch
-	{
-		EWikiVideoFormat.Webm => frames * WebmBytesAFrame,
-		EWikiVideoFormat.Mp4 when MediaFoundation && !Mp4ByFfmpeg =>(long)Math.Ceiling(frames / (double)Math.Max(1, fps)) * MediaFoundationBitRate / 8,
-		EWikiVideoFormat.Mp4 => frames * FfmpegBytesAFrame,
-		_ => frames * PngBytesAFrame,
-	};
-
-	/// <summary>A WebM estimated past this many bytes is warned of in the dialog, an MP4 suggested: half a gigabyte.</summary>
-	public const long LargeWebm = 500_000_000;
+	public static long MediaFoundationEstimate(int frames, int fps) =>
+		(long)Math.Ceiling(frames / (double)Math.Max(1, fps)) * MediaFoundationBitRate / 8;
 
 	/// <summary>
-	/// Whether the dialog warns that a WebM comes out large (<see cref="LargeWebm"/>): every frame of it a key frame, some
-	/// 100 KB, a whole war at 30 frames a second is past a gigabyte. Only a warning: it is made all the same.
+	/// The fewest bytes a WebM's frame of 1920 by 1080 was measured at, the Horn of Africa's (<c>video.md</c>, section 7):
+	/// every frame a whole picture, so a film of so many frames is at least so many times it.
 	/// </summary>
-	public bool WarnsLarge(EWikiVideoFormat format, int frames, int fps) =>
-		format == EWikiVideoFormat.Webm && Estimate(format, frames, fps) > LargeWebm;
+	public const long LeastWebmBytesAFrame = 64_000;
+
+	/// <summary>A WebM of more frames than this is warned of in the dialog: at <see cref="LeastWebmBytesAFrame"/> a frame, half a gigabyte at the least.</summary>
+	public const int LargeWebmFrames = 7_800;
+
+	/// <summary>
+	/// Whether the dialog warns that a WebM comes out large: more than <see cref="LargeWebmFrames"/> frames - a whole war at
+	/// 8 days and 30 frames a second is some 8,600. Only a warning: it is made all the same.
+	/// </summary>
+	public bool WarnsLarge(EWikiVideoFormat format, int frames) => format == EWikiVideoFormat.Webm && frames > LargeWebmFrames;
 
 	/// <summary>A size in bytes as the dialog writes it: two figures that matter - "850 KB", "3.4 MB", "230 MB", "1.2 GB".</summary>
 	public static string SizeText(long bytes)
