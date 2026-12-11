@@ -15,8 +15,29 @@ public static class CLobbyRulesText
 	public const string ReplayKey = "OPENHOI_RULE_RECORD_REPLAY";
 	public const string ReplayTipKey = "OPENHOI_RULE_RECORD_REPLAY_TIP";
 
+	public const string WikiIntelKey = "OPENHOI_RULE_WIKI_INTEL";
+	public const string WikiIntelTipKey = "OPENHOI_RULE_WIKI_INTEL_TIP";
+	public const string WikiIntelOpenKey = "OPENHOI_WIKI_INTEL_OPEN";
+	public const string WikiIntelFowKey = "OPENHOI_WIKI_INTEL_FOW";
+	public const string WikiIntelDiscoveryKey = "OPENHOI_WIKI_INTEL_DISCOVERY";
+
 	public const string Title = "Game rules";
 	public const string Replay = "Record a replay";
+	public const string WikiIntel = "Wiki intelligence";
+	public const string WikiIntelOpen = "Open";
+	public const string WikiIntelFow = "Fog of War";
+	public const string WikiIntelDiscovery = "Discovery";
+
+	public const string WikiIntelTip = "Controls what the Wiki shows of foreign countries and units: Open shows the whole record, "
+		+ "Fog of War shows only your side and what you see now, and Discovery reveals foreign history over time and through espionage.";
+
+	/// <summary>The name of a <see cref="OpenHOI3.Sim.Settings.EWikiIntelRule"/> mode, localised where a table has its key.</summary>
+	public static string WikiIntelMode(Func<string, string> localise, OpenHOI3.Sim.Settings.EWikiIntelRule rule) => rule switch
+	{
+		OpenHOI3.Sim.Settings.EWikiIntelRule.FogOfWar => Text(localise, WikiIntelFowKey, WikiIntelFow),
+		OpenHOI3.Sim.Settings.EWikiIntelRule.Discovery => Text(localise, WikiIntelDiscoveryKey, WikiIntelDiscovery),
+		_ => Text(localise, WikiIntelOpenKey, WikiIntelOpen),
+	};
 
 	public const string ReplayTip = "Records the game beside its saves, so that it can be played back from its start "
 		+ "to any of its saves.\nA recorded game is saved and loaded once as it begins, and loaded twice when a save "

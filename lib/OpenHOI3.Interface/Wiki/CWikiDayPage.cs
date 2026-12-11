@@ -44,9 +44,10 @@ public static class CWikiDayPage
 		return CDate.FromDayNumber(date.DayNumber) == date ? date.DayNumber : null;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
+		bool restricted = access is { FullAccess: false };
 		const long H = CGameState.HoursPerDay;
 		int first = (int)(r.Began / H), last = r.Today.DayNumber;
 		if (DayOf(id) is not int day || day < first || day > last)
@@ -143,10 +144,11 @@ public static class CWikiDayPage
 		// Campaigns opened, encirclements formed and ended.
 		for (int war = 1; war <= r.State.Wars.Count; war++)
 		{
-			foreach (CWikiCampaign c in r.AllCampaigns(war).Where(c => In(c.Engagements[0].Start)))
+			foreach (CWikiCampaign c in r.AllCampaigns(war).Where(c => In(c.Engagements[0].Start) && (!restricted || access!.IsCampaignVisible(c.Id))))
 			{
+				int firstBattle = restricted ? c.Battles.FirstOrDefault(access!.IsBattleVisible, c.Battles[0]) : c.Battles[0];
 				entries.Add((c.Engagements[0].Start, w.Runs("WIKI_YEAR_CAMPAIGN", "The $CAMPAIGN$ opened with the $BATTLE$.",
-					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, c)), ("BATTLE", Battle(r, c.Battles[0])))));
+					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, c)), ("BATTLE", Battle(r, firstBattle)))));
 			}
 		}
 		CPlaythroughTable pockets = r.T("pocket_started"), pocketEnds = r.T("pocket_ended");
@@ -154,18 +156,23 @@ public static class CWikiDayPage
 		for (int row = 0; row < pockets.Count; row++)
 		{
 			long at = pockets[row, CWikiRecord.C(pockets, "formed")];
-			if (!In(at))
+			int pocketId = pockets[row, CWikiRecord.C(pockets, "pocket")];
+			if (!In(at) || (restricted && !access!.IsPocketVisible(pocketId)))
 			{
 				continue;
 			}
 			formed++;
 			entries.Add((at, Capitalised(w.Runs("WIKI_DAY_POCKET", "$N$ of $C$ were encircled in the $POCKET$.",
 				("N", Plain(w.Counted(pockets[row, CWikiRecord.C(pockets, "men")], "WIKI_N_MEN", "man", "men"))), ("C", Prose(r, r.Text(pockets[row, CWikiRecord.C(pockets, "country")]))),
-				("POCKET", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString(CultureInfo.InvariantCulture))) })))));
+				("POCKET", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocketId.ToString(CultureInfo.InvariantCulture))) })))));
 		}
 		foreach (int row in Rows(pocketEnds))
 		{
 			int pocket = pocketEnds[row, CWikiRecord.C(pocketEnds, "pocket")];
+			if (restricted && !access!.IsPocketVisible(pocket))
+			{
+				continue;
+			}
 			int start = pockets.Where(CWikiRecord.C(pockets, "pocket"), pocket).FirstOrDefault(-1);
 			if (start < 0)
 			{
@@ -182,21 +189,32 @@ public static class CWikiDayPage
 		foreach (var group in Rows(events).Where(row => CWikiEventPage.HasPage(r, events[row, CWikiRecord.C(events, "event")]))
 			.GroupBy(row => events[row, CWikiRecord.C(events, "event")]))
 		{
+			var thatDay = r.EventFirings().TryGetValue(group.Key, out var all)
+				? all.Where(f => In(f.Hour) && (!restricted || access!.IsEventFiringVisible(f))).ToList()
+				: new List<CWikiEventFiring>();
+			if (restricted && thatDay.Count == 0)
+			{
+				continue;
+			}
 			fired++;
-			var who = group.Select(row => r.Text(events[row, CWikiRecord.C(events, "country")])).Where(t => t.Length > 0).Distinct().Select(t => Prose(r, t)).ToList();
+			var who = (restricted ? thatDay.Select(f => f.Country) : group.Select(row => r.Text(events[row, CWikiRecord.C(events, "country")])))
+				.Where(t => t.Length > 0).Distinct().Select(t => Prose(r, t)).ToList();
 			// Its title as that day's firings word it, where they agree; as its page names it otherwise.
-			var thatDay = r.EventFirings().TryGetValue(group.Key, out var all) ? all.Where(f => In(f.Hour)).ToList() : new List<CWikiEventFiring>();
 			var named = r.EventOf(group.Key) is { } declared && thatDay.Count > 0
 				? new List<CWikiRun> { new(CWikiEventPage.Title(r, declared, thatDay), CWikiEventPage.Address(group.Key)) }
 				: CWikiEventPage.Link(r, group.Key);
-			entries.Add((events.Hours[group.First()], who.Count == 0
+			long eventHour = thatDay.Count > 0 ? thatDay[0].Hour : events.Hours[group.First()];
+			entries.Add((eventHour, who.Count == 0
 				? w.Runs("WIKI_DAY_EVENT", "The event $E$ fired.", ("E", named))
 				: w.Runs("WIKI_DAY_EVENT_FOR", "The event $E$ fired for $C$.", ("E", named), ("C", List(w, who)))));
 		}
 
 		// Decisions taken, with pages of their own; the countries that took one that day one entry.
 		CPlaythroughTable decisions = r.T("decision");
-		foreach (var group in Rows(decisions).GroupBy(row => r.Text(decisions[row, CWikiRecord.C(decisions, "decision")]))
+		foreach (var group in Rows(decisions)
+			.Where(row => !restricted || (r.Text(decisions[row, CWikiRecord.C(decisions, "country")]) is var dTag && dTag.Length > 0
+				&& (access!.HasFullCountryAccess(dTag) || decisions.Hours[row] <= access.KnownUpToHour(dTag))))
+			.GroupBy(row => r.Text(decisions[row, CWikiRecord.C(decisions, "decision")]))
 			.Where(g => CWikiDecisionPage.HasPage(r, g.Key)))
 		{
 			var who = group.Select(row => r.Text(decisions[row, CWikiRecord.C(decisions, "country")])).Where(t => t.Length > 0).Distinct().Select(t => Prose(r, t)).ToList();
@@ -207,23 +225,37 @@ public static class CWikiDayPage
 		}
 
 		// Commanders who entered or left service; promotions are the year's page's.
+		bool LeaderRowVisible(int leaderId, long hour)
+		{
+			if (!restricted)
+			{
+				return true;
+			}
+			if (!access!.IsLeaderVisible(leaderId))
+			{
+				return false;
+			}
+			string owner = CWikiAsOf.LeaderCountry(r, leaderId);
+			return owner.Length == 0 || access.HasFullCountryAccess(owner) || hour <= access.KnownUpToHour(owner);
+		}
 		CPlaythroughTable rank = r.T("leader_rank"), left = r.T("leader_left");
-		var entered = Rows(rank).Where(row => rank[row, CWikiRecord.C(rank, "from")] == 0 && !r.AtStart(rank.Hours[row])).ToList();
+		var entered = Rows(rank).Where(row => rank[row, CWikiRecord.C(rank, "from")] == 0 && !r.AtStart(rank.Hours[row])
+			&& LeaderRowVisible(rank[row, CWikiRecord.C(rank, "leader")], rank.Hours[row])).ToList();
 		if (entered.Count > 0)
 		{
 			entries.Add((rank.Hours[entered[0]], w.Runs("WIKI_DAY_ENTERED", "Entered service: $WHO$.",
 				("WHO", Some(w, entered.Select(row => Leader(r, rank[row, CWikiRecord.C(rank, "leader")])))))));
 		}
-		var gone = Rows(left).ToList();
+		var gone = Rows(left).Where(row => LeaderRowVisible(left[row, CWikiRecord.C(left, "leader")], left.Hours[row])).ToList();
 		if (gone.Count > 0)
 		{
 			entries.Add((left.Hours[gone[0]], w.Runs("WIKI_YEAR_LEFT", "Left service: $WHO$.", ("WHO", Some(w, gone.Select(row => Leader(r, left[row, CWikiRecord.C(left, "leader")])))))));
 		}
 
 		// The battles begun and ended: those whose first engagement began that day, and those whose last ended on it.
-		var begun = r.AllBattles().Where(b => In(r.Eng(b).Start)).ToList();
-		var over = r.AllBattles().Where(b => r.BattleOver(b) && In(r.BattleEnd(b))).ToList();
-		long menLost = CWikiRecord.Men(begun.Sum(r.LandStrengthLost));
+		var begun = r.AllBattles().Where(b => In(r.Eng(b).Start) && (!restricted || access!.IsBattleVisible(b))).ToList();
+		var over = r.AllBattles().Where(b => r.BattleOver(b) && In(r.BattleEnd(b)) && (!restricted || access!.IsBattleVisible(b))).ToList();
+		long menLost = CWikiRecord.Men(begun.Where(b => !restricted || access!.BattleAccess(b) != EWikiBattleAccess.PublicSummary).Sum(r.LandStrengthLost));
 
 		// The provinces that changed hands, by who took them from whom.
 		CPlaythroughTable control = r.T("province_controller");
@@ -236,7 +268,9 @@ public static class CWikiDayPage
 		// nor the AI's units of nothing.
 		CPlaythroughTable removed = r.T("unit_removed");
 		var lost = Rows(removed).Where(row => CWikiFallen.Lost((EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")])
-			&& r.HeldAny(removed[row, CWikiRecord.C(removed, "unit")])).ToList();
+			&& r.HeldAny(removed[row, CWikiRecord.C(removed, "unit")])
+			&& (!restricted || (access!.IsUnitKnown(removed[row, CWikiRecord.C(removed, "unit")])
+				&& (r.Text(removed[row, CWikiRecord.C(removed, "owner")]) is var owner && (owner.Length == 0 || access.HasFullCountryAccess(owner) || removed.Hours[row] <= access.KnownUpToHour(owner)))))).ToList();
 
 		// The lead: the day among the playthrough's, then what it saw - each clause only where it says something.
 		page.Lead.AddRange(Plain(today
@@ -285,7 +319,7 @@ public static class CWikiDayPage
 		}
 
 		AddEvents(r, page, entries);
-		AddBattles(r, page, begun, over, menLost);
+		AddBattles(r, page, begun, over, menLost, access);
 		AddHands(r, page, hands, changed, today);
 		AddLost(r, page, lost, removed);
 		return page;
@@ -308,9 +342,10 @@ public static class CWikiDayPage
 	}
 
 	/// <summary>The battles begun on the day and those ended on it, each a table.</summary>
-	private static void AddBattles(CWikiRecord r, CWikiPage page, List<int> begun, List<int> over, long menLost)
+	private static void AddBattles(CWikiRecord r, CWikiPage page, List<int> begun, List<int> over, long menLost, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
+		bool SummaryOnly(int b) => access is { FullAccess: false } && access.BattleAccess(b) == EWikiBattleAccess.PublicSummary;
 		// Battles: begun, the bloodiest first, and ended.
 		if (begun.Count + over.Count > 0)
 		{
@@ -324,7 +359,7 @@ public static class CWikiDayPage
 				{
 					table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(CWikiWords.Capital(CWikiWarPage.KindName(w, r.Eng(b).Kind))),
 						CWikiWarPage.FlagCell(r, r.CampCountries(b, 1).FirstOrDefault() ?? ""), CWikiWarPage.FlagCell(r, r.CampCountries(b, 2).FirstOrDefault() ?? ""),
-						Plain(r.BattleDates(b)), Plain(r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
+						Plain(r.BattleDates(b)), Plain(!SummaryOnly(b) && r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
 				}
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_DAY_BEGUN", "Begun ($N$)", ("N", CWikiWords.Figure(begun.Count))), Table = table,
 					Hint = menLost > 0 ? w.Text("WIKI_NOTE_DAY_BEGUN", "Men lost: on land, in all the battle's engagements to date; a point of a brigade's strength is a hundred men.") : null });
@@ -339,7 +374,7 @@ public static class CWikiDayPage
 					int victor = r.Victor(b);
 					table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(r.BattleDates(b)),
 						victor == 0 ? Plain(w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : CWikiWarPage.FlagCell(r, r.CampCountries(b, victor).FirstOrDefault() ?? ""),
-						Plain(r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
+						Plain(!SummaryOnly(b) && r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
 				}
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_DAY_ENDED", "Ended ($N$)", ("N", CWikiWords.Figure(over.Count))), Table = table });
 			}

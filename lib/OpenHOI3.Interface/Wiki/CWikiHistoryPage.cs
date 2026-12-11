@@ -23,9 +23,9 @@ public static class CWikiHistoryPage
 	/// <summary>Whether a page has a history to list: one of a kind kept for past days.</summary>
 	public static bool Has(CWikiAddress page) => CWikiAsOf.Kept(page.Kind) && page.Kind != EWikiKind.Redirect;
 
-	public static CWikiPage? Build(CWikiRecord r, string id, Func<CWikiAddress, string?> title)
+	public static CWikiPage? Build(CWikiRecord r, string id, Func<CWikiAddress, string?> title, CWikiAccess? access = null)
 	{
-		if (Subject(id) is not { } subject || title(subject) is not { } name)
+		if (Subject(id) is not { } subject || (access is { FullAccess: false } && !access.IsAddressVisible(subject)) || title(subject) is not { } name)
 		{
 			return null;
 		}
@@ -33,7 +33,9 @@ public static class CWikiHistoryPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.History, id), w.Text("WIKI_HISTORY_TITLE", "$NAME$: Revision history", ("NAME", name)))
 		{
 			Kind = w.Text("WIKI_KIND_HISTORY", "Page history"),		};
-		SortedDictionary<int, int> months = Months(r, subject);
+		int today = r.Today.DayNumber;
+		int capDay = CapDay(r, subject, access, today);
+		SortedDictionary<int, int> months = capDay <= 0 ? new SortedDictionary<int, int>() : Months(r, subject, access);
 		var back = new List<CWikiRun> { new(name, subject) };
 		if (months.Count == 0)
 		{
@@ -44,24 +46,27 @@ public static class CWikiHistoryPage
 			("PAGE", back), ("N", Plain(w.Counted(months.Count, "WIKI_N_MONTHS", "month", "months")))));
 		var table = new CWikiTable { Fit = true, Cap = 25 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_MONTH", "Month"), false), (w.Text("WIKI_COL_ENTRIES", "Entries"), true), (w.Text("WIKI_COL_COMPARE", "Compare"), false) });
-		int today = r.Today.DayNumber;
 		var list = months.Keys.ToList();
 		for (int i = list.Count - 1; i >= 0; i--)
 		{
-			int end = Math.Min(EndOf(list[i]), today);
+			int end = Math.Min(EndOf(list[i]), capDay);
 			var at = subject with { AsOfDay = end >= today ? 0 : end };
 			var compare = new List<CWikiRun>();
 			if (i > 0)
 			{
-				compare.Add(new CWikiRun(w.Text("WIKI_HISTORY_PREV", "prev"), CWikiComparePage.Address(EndOf(list[i - 1]), end, subject)));
+				int prevEnd = Math.Min(EndOf(list[i - 1]), capDay);
+				if (prevEnd < end)
+				{
+					compare.Add(new CWikiRun(w.Text("WIKI_HISTORY_PREV", "prev"), CWikiComparePage.Address(prevEnd, end, subject)));
+				}
 			}
-			if (end < today)
+			if (end < capDay)
 			{
 				if (compare.Count > 0)
 				{
 					compare.Add(CWikiRun.Plain(" · "));
 				}
-				compare.Add(new CWikiRun(w.Text("WIKI_HISTORY_CUR", "cur"), CWikiComparePage.Address(end, today, subject)));
+				compare.Add(new CWikiRun(w.Text("WIKI_HISTORY_CUR", "cur"), CWikiComparePage.Address(end, capDay, subject)));
 			}
 			long first = CWikiRecord.MonthStart(list[i]);
 			table.Rows.Add((new List<List<CWikiRun>>
@@ -77,11 +82,37 @@ public static class CWikiHistoryPage
 		return page;
 	}
 
+	/// <summary>The country tag owning <paramref name="subject"/> when its history is subject to a country intelligence horizon, else empty.</summary>
+	internal static string OwnerTag(CWikiRecord r, CWikiAddress subject, CWikiAccess access)
+	{
+		int.TryParse(subject.Id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int id);
+		return subject.Kind switch
+		{
+			EWikiKind.Country or EWikiKind.Leaders or EWikiKind.Memorial => subject.Id.Trim().ToUpperInvariant(),
+			EWikiKind.Oob => CWikiQuery.Split(subject.Id).Id.Trim().ToUpperInvariant(),
+			EWikiKind.Paper => (subject.Id.IndexOf('/') is int slash and >= 0 ? subject.Id[..slash] : subject.Id).Trim().ToUpperInvariant(),
+			EWikiKind.Unit when id > 0 => access.UnitOwner(id),
+			EWikiKind.Ship when id > 0 => access.ShipOwner(id),
+			EWikiKind.Leader when id > 0 => CWikiAsOf.LeaderCountry(r, id),
+			_ => "",
+		};
+	}
+
+	private static int CapDay(CWikiRecord r, CWikiAddress subject, CWikiAccess? access, int today)
+	{
+		if (access is null || access.FullAccess)
+		{
+			return today;
+		}
+		string owner = OwnerTag(r, subject, access);
+		return owner.Length > 0 && !access.HasFullCountryAccess(owner) ? access.KnownUpToDay(owner) : today;
+	}
+
 	/// <summary>The months the record told something of a page's subject in, counted from year 0 (year × 12 + month - 1), and its rows in each.</summary>
-	private static SortedDictionary<int, int> Months(CWikiRecord r, CWikiAddress subject)
+	private static SortedDictionary<int, int> Months(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
 	{
 		var months = new SortedDictionary<int, int>();
-		foreach (long hour in Hours(r, subject))
+		foreach (long hour in Hours(r, subject, access))
 		{
 			CDate date = CWikiRecord.DateOf(hour);
 			int month = date.Year * 12 + date.Month - 1;
@@ -94,10 +125,15 @@ public static class CWikiHistoryPage
 	/// The days of a page's revisions, the earliest first, as its history lists them: the last day of each month the record
 	/// told something of its subject in, the current month's today. Read from the record as it stands.
 	/// </summary>
-	public static List<int> Revisions(CWikiRecord r, CWikiAddress subject)
+	public static List<int> Revisions(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
 	{
 		int today = r.Today.DayNumber;
-		return Months(r, subject.Present).Keys.Select(month => Math.Min(EndOf(month), today)).Distinct().ToList();
+		int capDay = CapDay(r, subject.Present, access, today);
+		if (capDay <= 0)
+		{
+			return new List<int>();
+		}
+		return Months(r, subject.Present, access).Keys.Select(month => Math.Min(EndOf(month), capDay)).Distinct().ToList();
 	}
 
 	/// <summary>
@@ -117,14 +153,32 @@ public static class CWikiHistoryPage
 	/// it; the main page's every row.
 	/// The monthly counts are left out (<see cref="Monthly"/>).
 	/// </summary>
-	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject) => Rows(r, subject).Select(x => x.Hour);
+	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null) => Rows(r, subject, access).Select(x => x.Hour);
 
 	/// <summary>
 	/// The rows <see cref="Hours"/> counts, each once: its table (a wall's: none) and its place in it - a story's those of
 	/// the pages it is about, a row naming two of them counted once.
 	/// </summary>
-	private static IEnumerable<(object? Table, int Row, long Hour)> Rows(CWikiRecord r, CWikiAddress subject)
+	private static IEnumerable<(object? Table, int Row, long Hour)> Rows(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
 	{
+		bool restricted = access is { FullAccess: false };
+		long capHour = long.MaxValue;
+		if (restricted)
+		{
+			if (!access!.IsAddressVisible(subject))
+			{
+				yield break;
+			}
+			string owner = OwnerTag(r, subject, access);
+			if (owner.Length > 0 && !access.HasFullCountryAccess(owner))
+			{
+				capHour = access.KnownUpToHour(owner);
+				if (capHour < 0)
+				{
+					yield break;
+				}
+			}
+		}
 		int.TryParse(subject.Id, out int id);
 		var values = new HashSet<int>();
 		string[] columns;
@@ -149,11 +203,15 @@ public static class CWikiHistoryPage
 				columns = new[] { "war" };
 				break;
 			case EWikiKind.Battle when r.IsEngagement(id):
+				if (restricted && !access!.IsBattleVisible(id))
+				{
+					yield break;
+				}
 				values.UnionWith(r.EngagementsOf(r.BattleOf(id)));
 				columns = new[] { "battle" };
 				break;
 			case EWikiKind.Campaign when r.CampaignAt(id) is { } campaign:
-				values.UnionWith(campaign.AllBattles.SelectMany(r.EngagementsOf));
+				values.UnionWith((restricted ? campaign.AllBattles.Where(access!.IsBattleVisible) : campaign.AllBattles).SelectMany(r.EngagementsOf));
 				columns = new[] { "battle" };
 				break;
 			case EWikiKind.Province:
@@ -170,19 +228,22 @@ public static class CWikiHistoryPage
 				break;
 			// A list of a war's battles: its battles' engagements, as a battle's page; a campaign's, as the campaign's.
 			case EWikiKind.Battles when subject.Id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(subject.Id[4..], out int war):
-				values.UnionWith(r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().SelectMany(r.EngagementsOf));
+			{
+				var warBattles = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct();
+				values.UnionWith((restricted ? warBattles.Where(access!.IsBattleVisible) : warBattles).SelectMany(r.EngagementsOf));
 				columns = new[] { "battle" };
 				break;
+			}
 			case EWikiKind.Battles when subject.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(subject.Id[9..], out int c)
 				&& r.CampaignAt(c) is { } listed:
-				values.UnionWith(listed.AllBattles.SelectMany(r.EngagementsOf));
+				values.UnionWith((restricted ? listed.AllBattles.Where(access!.IsBattleVisible) : listed.AllBattles).SelectMany(r.EngagementsOf));
 				columns = new[] { "battle" };
 				break;
 			// A story: the rows of the pages it is about.
 			case EWikiKind.Story:
-				if (r.Stories.Story(subject.Id) is { } story)
+				if (r.Stories.Story(subject.Id) is { } story && (!restricted || access!.IsStoryVisible(story)))
 				{
-					foreach (var row in story.Subjects.Where(s => s.Kind != EWikiKind.Story).Distinct().SelectMany(s => Rows(r, s)).DistinctBy(x => (x.Table, x.Row)))
+					foreach (var row in story.Subjects.Where(s => s.Kind != EWikiKind.Story).Distinct().SelectMany(s => Rows(r, s, access)).DistinctBy(x => (x.Table, x.Row)))
 					{
 						yield return row;
 					}
@@ -192,9 +253,14 @@ public static class CWikiHistoryPage
 			case EWikiKind.Wall:
 			{
 				var losses = r.Fallen.OfWar(id);
+				bool warEnded = !restricted || access!.IsWarEnded(id);
 				for (int i = 0; i < losses.Count; i++)
 				{
-					yield return (null, i, losses[i].Hour);
+					CWikiLoss loss = losses[i];
+					if (warEnded || CWikiMemorialPage.IsLossVisible(access!, loss))
+					{
+						yield return (null, i, loss.Hour);
+					}
 				}
 				yield break;
 			}
@@ -242,8 +308,17 @@ public static class CWikiHistoryPage
 					rows.UnionWith(table.Where(column, value));
 				}
 			}
+			int battleCol = restricted && subject.Kind == EWikiKind.War ? Array.IndexOf(table.Columns, "battle") : -1;
 			foreach (int row in rows)
 			{
+				if (table.Hours[row] > capHour)
+				{
+					continue;
+				}
+				if (battleCol >= 0 && table[row, battleCol] is int b and > 0 && !access!.IsBattleVisible(b))
+				{
+					continue;
+				}
 				yield return (table, row, table.Hours[row]);
 			}
 		}

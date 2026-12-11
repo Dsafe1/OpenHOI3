@@ -13,11 +13,11 @@ public static class CWikiTopics
 
 	public static CWikiAddress Address(string key) => new(EWikiKind.Topic, key);
 
-	public static CWikiPage? Build(CWikiRecord r, string key) => key.ToLowerInvariant() switch
+	public static CWikiPage? Build(CWikiRecord r, string key, CWikiAccess? access = null) => key.ToLowerInvariant() switch
 	{
-		"mobilisation" => CWikiMobilisationPage.Build(r),
-		"neutrals" => CWikiNeutralsPage.Build(r),
-		"production" => CWikiProductionPage.Build(r),
+		"mobilisation" => CWikiMobilisationPage.Build(r, access),
+		"neutrals" => CWikiNeutralsPage.Build(r, access),
+		"production" => CWikiProductionPage.Build(r, access),
 		_ => null,
 	};
 

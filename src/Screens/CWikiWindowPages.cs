@@ -480,6 +480,15 @@ public sealed partial class CWikiWindow
 		{
 			// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
 			_today = _simulation.State.Date.DayNumber;
+			if (_shown || _built.Count > 0)
+			{
+				CWikiAccessKey key = _wiki.Access(_simulation.State, _player, _endGame).Key;
+				if (_builtAccessKey is not { } keptKey || keptKey != key)
+				{
+					_builtAccessKey = key;
+					InvalidateAccessCache();
+				}
+			}
 			// A mod's page, here or in its own window, asks for a page of the Wiki's: the Wiki opens at it. Only a Lua state
 			// already made is asked - a page that asked was drawn, and drawing it made the state - and only while no hours
 			// run, Show going on to make the page; the ask waits in the state until then.

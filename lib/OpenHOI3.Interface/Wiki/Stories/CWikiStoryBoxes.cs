@@ -23,12 +23,15 @@ public static class CWikiStoryBoxes
 	/// of them - the patterns and the story of each drawn by <see cref="CWikiRecord.Rotation"/>, or, with none, the first
 	/// patterns' latest stories.
 	/// </summary>
-	public static List<List<CWikiRun>> Hooks(CWikiRecord r, int most)
+	public static List<List<CWikiRun>> Hooks(CWikiRecord r, int most, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
+		bool restricted = access is { FullAccess: false };
 		Random? draw = r.Rotation;
-		var pools = r.Stories.All.Select(p => p.Stories.Where(s => s.Hook.Count > 0).Select(s => s.Hook).ToList()).Where(p => p.Count > 0).ToList();
-		if (Unusual(r) is { } odd)
+		var pools = r.Stories.All
+			.Select(p => p.Stories.Where(s => s.Hook.Count > 0 && (!restricted || access!.IsStoryVisible(s))).Select(s => s.Hook).ToList())
+			.Where(p => p.Count > 0).ToList();
+		if (Unusual(r, access) is { } odd)
 		{
 			pools.Add(new List<List<CWikiRun>> { odd });
 		}
@@ -46,9 +49,11 @@ public static class CWikiStoryBoxes
 	}
 
 	/// <summary>One unusual battle's hook, the most unusual: "the Battle of X was the only one of the 1,528 land battles won by its attackers in the mountains, in snow".</summary>
-	private static List<CWikiRun>? Unusual(CWikiRecord r)
+	private static List<CWikiRun>? Unusual(CWikiRecord r, CWikiAccess? access = null)
 	{
-		var unusual = r.Stories.Unusual;
+		var unusual = access is { FullAccess: false }
+			? r.Stories.Unusual.Where(u => access.IsBattleVisible(u.Battle)).ToList()
+			: r.Stories.Unusual;
 		if (unusual.Count == 0)
 		{
 			return null;
@@ -63,12 +68,13 @@ public static class CWikiStoryBoxes
 	/// The developing stories, a box: those still open with a line, of each pattern the greatest first, the encirclements
 	/// and sieges first; at most <paramref name="most"/> (0 for every one); none where there is nothing open.
 	/// </summary>
-	public static CWikiSection? Developing(CWikiRecord r, int most = DevelopingMost)
+	public static CWikiSection? Developing(CWikiRecord r, int most = DevelopingMost, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
+		bool restricted = access is { FullAccess: false };
 		string[] first = { "pockets", "sieges" };
 		var open = r.Stories.All.OrderBy(p => Array.IndexOf(first, p.Pattern.Key) is int i && i >= 0 ? i : first.Length)
-			.SelectMany(p => p.Stories.Where(s => s.Open && s.Developing is not null).OrderByDescending(s => s.Weight).Take(most > 0 ? DevelopingOfOne : IndexOfOne))
+			.SelectMany(p => p.Stories.Where(s => s.Open && s.Developing is not null && (!restricted || access!.IsStoryVisible(s))).OrderByDescending(s => s.Weight).Take(most > 0 ? DevelopingOfOne : IndexOfOne))
 			.ToList();
 		if (open.Count == 0)
 		{
@@ -90,7 +96,10 @@ public static class CWikiStoryBoxes
 	/// The stories a page is about, a section each after its own, its heading the story's title: a line to the story's page
 	/// where it has one, the story told, and its pattern's rule in a note.
 	/// </summary>
-	public static void AddTo(CWikiRecord r, CWikiPage page) => AddTo(r, page, null);
+	public static void AddTo(CWikiRecord r, CWikiPage page) => AddTo(r, page, (IEnumerable<CWikiStory>?)null, null);
+
+	/// <summary>The stories a page is about, filtered by <paramref name="access"/>.</summary>
+	public static void AddTo(CWikiRecord r, CWikiPage page, CWikiAccess? access) => AddTo(r, page, (IEnumerable<CWikiStory>?)null, access);
 
 	/// <summary>A province's history section and the place of its owners' subheading in it; null where it has none.</summary>
 	private static (CWikiSection Section, int At)? OwnersOf(CWikiPage page, CWikiWords w)
@@ -108,7 +117,7 @@ public static class CWikiStoryBoxes
 	}
 
 	/// <summary>The stories a page is about, of <paramref name="among"/> alone where given: a mod's, gathered as the page is finished.</summary>
-	public static void AddTo(CWikiRecord r, CWikiPage page, IEnumerable<CWikiStory>? among)
+	public static void AddTo(CWikiRecord r, CWikiPage page, IEnumerable<CWikiStory>? among, CWikiAccess? access = null)
 	{
 		if (page.Address.Kind is not (EWikiKind.Unit or EWikiKind.Battle or EWikiKind.Province or EWikiKind.Ship or EWikiKind.Leader
 			or EWikiKind.Country or EWikiKind.War or EWikiKind.Pocket or EWikiKind.Campaign))
@@ -119,6 +128,10 @@ public static class CWikiStoryBoxes
 		// A view its filters make tells the page's own stories.
 		CWikiAddress subject = page.Address.Identity;
 		var about = among is null ? r.Stories.About(subject) : among.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(subject));
+		if (access is { FullAccess: false })
+		{
+			about = about.Where(access.IsStoryVisible);
+		}
 		foreach (CWikiStory story in about.OrderBy(s => s.Hour))
 		{
 			// A province's changes of hands are told under its owners, over their table, not under a heading of their own.

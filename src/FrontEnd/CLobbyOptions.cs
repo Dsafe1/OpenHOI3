@@ -32,6 +32,9 @@ public partial class CLobbyOptions : Control
 	/// <summary>An enhanced game's rule: whether it is recorded beside its saves (docs/replay.md, section 10).</summary>
 	public const string ReplayButton = "record_replay";
 
+	/// <summary>An enhanced game's rule: what the Wiki shows of foreign countries and units.</summary>
+	public const string WikiIntelButton = "wiki_intel";
+
 	/// <summary>
 	/// The mod's window with the button that plays back the game a loaded save came of, shown only where there is one
 	/// to play (docs/replay.md, section 11).
@@ -181,6 +184,32 @@ public partial class CLobbyOptions : Control
 			{
 				replayLabel.Text = CLobbyRulesText.Text(Localise, CLobbyRulesText.ReplayKey, CLobbyRulesText.Replay);
 			}
+			if (_rules.TryFindButton(WikiIntelButton) is { } wikiIntel)
+			{
+				wikiIntel.Pressed += () =>
+				{
+					play.WikiIntel = play.WikiIntel switch
+					{
+						EWikiIntelRule.Open => EWikiIntelRule.FogOfWar,
+						EWikiIntelRule.FogOfWar => EWikiIntelRule.Discovery,
+						_ => EWikiIntelRule.Open,
+					};
+					Refresh();
+					Changed?.Invoke(CLobbyOptionsText.Changed(
+						key => key == CLobbyRulesText.WikiIntelKey
+							? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiIntel) : Localise(key),
+						CLobbyRulesText.WikiIntelKey, CLobbyRulesText.WikiIntelMode(Localise, play.WikiIntel)));
+				};
+			}
+			if (_rules.TryFindButton(WikiIntelButton + "_help") is { } wikiIntelHelp)
+			{
+				string wikiIntelTip = CLobbyRulesText.Text(Localise, CLobbyRulesText.WikiIntelTipKey, CLobbyRulesText.WikiIntelTip);
+				wikiIntelHelp.Tooltip = () => new Interface.Tooltips.CTooltip { Text = wikiIntelTip };
+			}
+			if (_rules.TryFindElement(WikiIntelButton + "_label") is CGuiTextBox wikiIntelLabel)
+			{
+				wikiIntelLabel.Text = CLobbyRulesText.Text(Localise, CLobbyRulesText.WikiIntelKey, CLobbyRulesText.WikiIntel);
+			}
 			if (_rules.TryFindButton(OtherFilesButton + "_help") is { } otherHelp)
 			{
 				string otherTip = CLobbyRulesText.Text(Localise, CLobbyRulesText.OtherFilesTipKey, CLobbyRulesText.OtherFilesTip);
@@ -246,6 +275,10 @@ public partial class CLobbyOptions : Control
 			{
 				replay.Disabled = value;
 			}
+			if (_rules?.TryFindButton(WikiIntelButton) is { } wikiIntel)
+			{
+				wikiIntel.Disabled = value;
+			}
 			if (_window is null)
 			{
 				return;
@@ -286,6 +319,8 @@ public partial class CLobbyOptions : Control
 		values.Add(play.AllowOtherFiles ? 1 : 0);
 		// And whether the game is recorded.
 		values.Add(play.RecordReplay ? 1 : 0);
+		// And what the Wiki shows of foreign countries and units.
+		values.Add((int)play.WikiIntel);
 		return values;
 	}
 
@@ -317,6 +352,10 @@ public partial class CLobbyOptions : Control
 		if (values.Count > 4 + CLobbyOptionsText.Areas.Count)
 		{
 			play.RecordReplay = values[4 + CLobbyOptionsText.Areas.Count] != 0;
+		}
+		if (values.Count > 5 + CLobbyOptionsText.Areas.Count && values[5 + CLobbyOptionsText.Areas.Count] is >= 0 and <= 2)
+		{
+			play.WikiIntel = (EWikiIntelRule)values[5 + CLobbyOptionsText.Areas.Count];
 		}
 	}
 
@@ -354,8 +393,11 @@ public partial class CLobbyOptions : Control
 		_laidOutFor = between;
 		Control?[] other = { _rules.TryFindButton(OtherFilesButton), _rules.TryFindElement(OtherFilesButton + "_label"),
 			_rules.TryFindButton(OtherFilesButton + "_help") };
-		Control?[] below = { _rules.TryFindButton(ReplayButton), _rules.TryFindElement(ReplayButton + "_label"),
-			_rules.TryFindButton(ReplayButton + "_help") };
+		Control?[][] rows =
+		{
+			new Control?[] { _rules.TryFindButton(ReplayButton), _rules.TryFindElement(ReplayButton + "_label"), _rules.TryFindButton(ReplayButton + "_help") },
+			new Control?[] { _rules.TryFindButton(WikiIntelButton), _rules.TryFindElement(WikiIntelButton + "_label"), _rules.TryFindButton(WikiIntelButton + "_help") },
+		};
 		Control? background = _rules.TryFindElement("background");
 		foreach (Control? element in other)
 		{
@@ -364,13 +406,30 @@ public partial class CLobbyOptions : Control
 				element.Visible = between;
 			}
 		}
-		// How far the rows below move: from their own row to the one taken out.
-		float step = other[0] is { } first && below[0] is { } next ? Home(next).Y - Home(first).Y : 0f;
-		foreach (Control? element in below)
+		// How far the rows below move: from the first row below to the one taken out.
+		float step = 0f;
+		if (other[0] is { } first)
 		{
-			if (element is not null)
+			foreach (Control?[] row in rows)
 			{
-				element.Position = Home(element) - new Vector2(0, between ? 0f : step);
+				if (row[0] is { } next && Home(next).Y > Home(first).Y)
+				{
+					float gap = Home(next).Y - Home(first).Y;
+					step = step == 0f ? gap : Math.Min(step, gap);
+				}
+			}
+			foreach (Control?[] row in rows)
+			{
+				if (row[0] is { } next && Home(next).Y > Home(first).Y)
+				{
+					foreach (Control? element in row)
+					{
+						if (element is not null)
+						{
+							element.Position = Home(element) - new Vector2(0, between ? 0f : step);
+						}
+					}
+				}
 			}
 		}
 		if (background is not null)
@@ -498,6 +557,11 @@ public partial class CLobbyOptions : Control
 		{
 			replay.SetText(_frontEnd.ChosenPlay.RecordReplay ? "X" : "");
 			replay.Disabled = _readOnly;
+		}
+		if (_rules?.TryFindButton(WikiIntelButton) is { } wikiIntel)
+		{
+			wikiIntel.SetText(CLobbyRulesText.WikiIntelMode(Localise, _frontEnd.ChosenPlay.WikiIntel));
+			wikiIntel.Disabled = _readOnly;
 		}
 		if (_replay is not null)
 		{

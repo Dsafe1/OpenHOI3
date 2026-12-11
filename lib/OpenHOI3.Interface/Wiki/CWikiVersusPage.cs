@@ -39,7 +39,7 @@ public static class CWikiVersusPage
 		return (kind, one, other);
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
 		if (Parse(id) is not (char kind, string one, string other))
 		{
@@ -50,9 +50,24 @@ public static class CWikiVersusPage
 		{
 			return null;
 		}
+		if (access is { FullAccess: false })
+		{
+			if (kind == 'L' && (!access.IsLeaderVisible(int.Parse(one, CultureInfo.InvariantCulture)) || !access.IsLeaderVisible(int.Parse(other, CultureInfo.InvariantCulture))))
+			{
+				return null;
+			}
+			if (kind == 'U' && (!access.IsUnitKnown(int.Parse(one, CultureInfo.InvariantCulture)) || !access.IsUnitKnown(int.Parse(other, CultureInfo.InvariantCulture))))
+			{
+				return null;
+			}
+		}
 		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
 		List<CWikiBout> met = CWikiRivals.Between(book, kind, one, other);
+		if (access is { FullAccess: false })
+		{
+			met = met.Where(x => access.IsBattleVisible(x.Battle)).ToList();
+		}
 		// Two units that never met: a page only where each has fought, both being units the record knows.
 		if (kind == 'U' && met.Count == 0 && (book.UnitBouts(int.Parse(one, CultureInfo.InvariantCulture)).Count == 0
 			|| book.UnitBouts(int.Parse(other, CultureInfo.InvariantCulture)).Count == 0))
@@ -137,12 +152,14 @@ public static class CWikiVersusPage
 			if (men)
 			{
 				// A battle still being fought has no figure: what it cost is known once it ends.
+				bool summaryOnly = access is { FullAccess: false } && access.BattleAccess(x.Battle) == EWikiBattleAccess.PublicSummary;
 				CWikiBout? y = theirs.GetValueOrDefault(x.Battle);
-				long mine = x.Over ? Lost(kind, x) : 0, yours = x.Over && y is not null ? Lost(kind, y) : 0;
-				totalOne += x.Over ? Raw(kind, x) : 0;
-				totalOther += x.Over && y is not null ? Raw(kind, y) : 0;
-				cells.Add(x.Over ? Plain(CWikiWords.Figure(mine) + "–" + CWikiWords.Figure(yours)) : new() { new CWikiRun("–", Muted: true) });
-				keys.Add(x.Over ? mine + yours : -1);
+				bool showMen = x.Over && !summaryOnly;
+				long mine = showMen ? Lost(kind, x) : 0, yours = showMen && y is not null ? Lost(kind, y) : 0;
+				totalOne += showMen ? Raw(kind, x) : 0;
+				totalOther += showMen && y is not null ? Raw(kind, y) : 0;
+				cells.Add(showMen ? Plain(CWikiWords.Figure(mine) + "–" + CWikiWords.Figure(yours)) : new() { new CWikiRun("–", Muted: true) });
+				keys.Add(showMen ? mine + yours : -1);
 			}
 			table.Rows.Add((cells, false));
 			table.Keys.Add(keys.ToArray());

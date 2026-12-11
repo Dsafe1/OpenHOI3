@@ -51,7 +51,7 @@ public static class CWikiCabinetPage
 	public static List<CWikiRun> Link(CWikiRecord r, CCountry country, int number) =>
 		new() { new CWikiRun(Name(r, country, number), Address(country.Tag.Value, number)) };
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
 		int dash = id.LastIndexOf('-');
 		if (dash <= 0 || !int.TryParse(id[(dash + 1)..], out int number) || r.State.Country(new CCountryTag(id[..dash].ToUpperInvariant())) is not { } country)
@@ -65,6 +65,12 @@ public static class CWikiCabinetPage
 		}
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
+		if (access is { FullAccess: false } && !access.IsCabinetVisible(tag, number))
+		{
+			return null;
+		}
+		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		CWikiTerm cabinet = cabinets[number - 1];
 		long from = cabinet.From, to = cabinet.To;
 		string title = Name(r, country, number);
@@ -98,7 +104,7 @@ public static class CWikiCabinetPage
 		foreach (string post in CWikiOffices.Posts(r, country))
 		{
 			var terms = CWikiOffices.Holders(r, country, post);
-			composition.AddRange(terms.Where(During).Select(t => (post, t)));
+			composition.AddRange(terms.Where(t => During(t) && (full || t.To < 0 || t.From < 0 || t.From <= horizon)).Select(t => (post, t)));
 			// A post whose start is not known, in a cabinet that sat from before its first known holder.
 			unknown |= terms.Count > 0 && terms[0].From >= 0 && (from < 0 || from < terms[0].From) && !CWikiOffices.FromStart(r, terms[0].From);
 		}
@@ -108,11 +114,13 @@ public static class CWikiCabinetPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_IDEOLOGIES", "Ideologies"), Value = Plain(string.Join("\n", ideologies)) });
 		}
-		if (number > 1)
+		bool hasPrev = number > 1 && (full || access!.IsCabinetVisible(tag, number - 1));
+		bool hasNext = number < cabinets.Count && (full || access!.IsCabinetVisible(tag, number + 1));
+		if (hasPrev)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PREDECESSOR", "Predecessor"), Value = Link(r, country, number - 1) });
 		}
-		if (number < cabinets.Count)
+		if (hasNext)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUCCESSOR", "Successor"), Value = Link(r, country, number + 1) });
 		}
@@ -145,21 +153,21 @@ public static class CWikiCabinetPage
 		}
 
 		AddComposition(r, page, country, composition, unknown);
-		AddChanges(r, page, country, from, to);
-		AddInOffice(r, page, country, from, to);
-		AddFigures(r, page, country, from, to);
+		AddChanges(r, page, country, from, to, horizon);
+		AddInOffice(r, page, country, from, to, horizon);
+		AddFigures(r, page, country, from, to, horizon);
 
 		// At its foot, the cabinets before and after it, then the country's offices.
 		page.Footer.Add(new CWikiBlock
 		{
 			Table = CWikiSuccession.Box(new[]
 			{
-				(CWikiSuccession.Before(w, number > 1 ? Link(r, country, number - 1) : null),
+				(CWikiSuccession.Before(w, hasPrev ? Link(r, country, number - 1) : null),
 					CWikiSuccession.What(Plain(w.Text("WIKI_GOVERNMENT_OF", "Government of $COUNTRY$", ("COUNTRY", countryName))), CWikiSuccession.Term(r, from, to)),
-					CWikiSuccession.After(w, number < cabinets.Count ? Link(r, country, number + 1) : null, to < 0)),
+					CWikiSuccession.After(w, hasNext ? Link(r, country, number + 1) : null, to < 0)),
 			}),
 		});
-		CWikiOfficePage.AddNavbox(r, page, country, null);
+		CWikiOfficePage.AddNavbox(r, page, country, null, access);
 		return page;
 	}
 
@@ -167,7 +175,7 @@ public static class CWikiCabinetPage
 	/// The country page's section of its cabinets, after its government: one told in a sentence, more a table - each cabinet,
 	/// formed, dissolved and its days. Nothing for a country that has held no land.
 	/// </summary>
-	public static void AddToCountry(CWikiRecord r, CWikiPage page, CCountry country)
+	public static void AddToCountry(CWikiRecord r, CWikiPage page, CCountry country, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
 		if (!CWikiLaws.HeldLand(r, country))
@@ -176,23 +184,26 @@ public static class CWikiCabinetPage
 		}
 		// One cabinet is the government the section before tells: it is linked from the box at the page's foot.
 		var cabinets = Cabinets(r, country);
-		if (cabinets.Count < 2)
+		string tag = country.Tag.Value;
+		var shown = Enumerable.Range(0, cabinets.Count)
+			.Where(i => access is null || access.FullAccess || access.IsCabinetVisible(tag, i + 1))
+			.ToList();
+		if (shown.Count < 2)
 		{
 			return;
 		}
-		string tag = country.Tag.Value;
 		string subject = r.TakesThe(tag) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(tag) : r.Country(tag);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CABINETS", "Cabinets"));
 		// A country no longer in being is told in the past.
 		section.Text(Plain(CWikiCountryPage.Exists(r, tag)
 			? w.Text("WIKI_CABINETS_N_SINCE", "$NAME$ has had $N$ since $START$, one for each head of government's term; the posts of each are on its page.",
-				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))
+				("NAME", subject), ("N", w.Counted(shown.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))
 			: w.Text("WIKI_CABINETS_N_PAST_SINCE", "From $START$, $NAME$ had $N$, one for each head of government's term; the posts of each are on its page.",
-				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))));
+				("NAME", subject), ("N", w.Counted(shown.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))));
 		var table = new CWikiTable { Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CABINET", "Cabinet"), false), (w.Text("WIKI_COL_FORMED", "Formed"), false),
 			(w.Text("WIKI_COL_DISSOLVED", "Dissolved"), false), (w.Text("WIKI_COL_DAYS", "Days"), true) });
-		for (int i = 0; i < cabinets.Count; i++)
+		foreach (int i in shown)
 		{
 			long? days = CWikiOffices.Days(r, cabinets[i]);
 			table.Rows.Add((new List<List<CWikiRun>> { Link(r, country, i + 1), Plain(CWikiOffices.FromCell(r, cabinets[i].From)),
@@ -233,18 +244,19 @@ public static class CWikiCabinetPage
 	}
 
 	/// <summary>The posts that changed hands while it sat, a day an entry: "Franz Seldte succeeded Hjalmar Schacht as Armament Minister."</summary>
-	private static void AddChanges(CWikiRecord r, CWikiPage page, CCountry country, long from, long to)
+	private static void AddChanges(CWikiRecord r, CWikiPage page, CCountry country, long from, long to, long horizon)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
 		CPlaythroughTable ministers = r.T("minister");
 		int code = r.Record.Texts.Find(tag);
-		if (code == 0)
+		if (code == 0 || horizon < 0)
 		{
 			return;
 		}
 		var rows = ministers.Where(CWikiRecord.C(ministers, "country"), code)
-			.Where(row => ministers.Hours[row] > from && (to < 0 || ministers.Hours[row] < to) && !CWikiOffices.FromStart(r, ministers.Hours[row])
+			.Where(row => ministers.Hours[row] > from && (to < 0 || ministers.Hours[row] < to) && ministers.Hours[row] <= horizon
+				&& !CWikiOffices.FromStart(r, ministers.Hours[row])
 				&& CWikiLifetime.Own(r, tag, ministers.Hours[row])
 				&& !string.Equals(r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiCountryPage.HeadOfGovernmentPost, StringComparison.OrdinalIgnoreCase)
 				&& ministers[row, CWikiRecord.C(ministers, "minister")] != 0)
@@ -275,7 +287,7 @@ public static class CWikiCabinetPage
 	}
 
 	/// <summary>What happened while it sat: the laws adopted and the wars entered and left, by day.</summary>
-	private static void AddInOffice(CWikiRecord r, CWikiPage page, CCountry country, long from, long to)
+	private static void AddInOffice(CWikiRecord r, CWikiPage page, CCountry country, long from, long to, long horizon)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
@@ -298,7 +310,7 @@ public static class CWikiCabinetPage
 			}
 		}
 		CPlaythroughTable laws = r.T("law");
-		foreach (int row in laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => Within(laws.Hours[row]) && CWikiLifetime.Own(r, tag, laws.Hours[row])))
+		foreach (int row in laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => Within(laws.Hours[row]) && laws.Hours[row] <= horizon && CWikiLifetime.Own(r, tag, laws.Hours[row])))
 		{
 			string law = w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")])), group = w.Game(r.Text(laws[row, CWikiRecord.C(laws, "group")]));
 			int was = laws[row, CWikiRecord.C(laws, "from")];
@@ -324,17 +336,17 @@ public static class CWikiCabinetPage
 	/// The country's figures in the first and the last month counted while it sat - its industry, its men under arms and
 	/// its manpower, as the record counted them on the first of those months; nothing for a cabinet that saw fewer than two.
 	/// </summary>
-	private static void AddFigures(CWikiRecord r, CWikiPage page, CCountry country, long from, long to)
+	private static void AddFigures(CWikiRecord r, CWikiPage page, CCountry country, long from, long to, long horizon)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
 		int code = r.Record.Texts.Find(tag);
-		if (code == 0)
+		if (code == 0 || horizon < 0)
 		{
 			return;
 		}
 		CPlaythroughTable months = r.T("country_month"), unitMonths = r.T("unit_month");
-		var rows = months.Where(CWikiRecord.C(months, "country"), code).Where(row => months.Hours[row] >= from && (to < 0 || months.Hours[row] <= to)).ToList();
+		var rows = months.Where(CWikiRecord.C(months, "country"), code).Where(row => months.Hours[row] >= from && (to < 0 || months.Hours[row] <= to) && months.Hours[row] <= horizon).ToList();
 		if (rows.Count < 2)
 		{
 			return;

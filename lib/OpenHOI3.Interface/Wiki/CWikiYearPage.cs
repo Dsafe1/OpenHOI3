@@ -49,10 +49,11 @@ public static class CWikiYearPage
 		return runs;
 	}
 
-	public static CWikiPage? Build(CWikiCategories categories, string id)
+	public static CWikiPage? Build(CWikiCategories categories, string id, CWikiAccess? access = null)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
+		bool restricted = access is { FullAccess: false };
 		(int first, int last) = Years(r);
 		if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int year) || year < first || year > last)
 		{
@@ -146,18 +147,19 @@ public static class CWikiYearPage
 		// The campaigns opened, each with its first battle.
 		for (int war = 1; war <= r.State.Wars.Count; war++)
 		{
-			foreach (CWikiCampaign c in r.AllCampaigns(war).Where(c => In(c.Engagements[0].Start)))
+			foreach (CWikiCampaign c in r.AllCampaigns(war).Where(c => In(c.Engagements[0].Start) && (!restricted || access!.IsCampaignVisible(c.Id))))
 			{
+				int firstBattle = restricted ? c.Battles.FirstOrDefault(access!.IsBattleVisible, c.Battles[0]) : c.Battles[0];
 				entries.Add((c.Engagements[0].Start, Fighting, w.Runs("WIKI_YEAR_CAMPAIGN", "The $CAMPAIGN$ opened with the $BATTLE$.",
-					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, c)), ("BATTLE", Battle(r, c.Battles[0])))));
+					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, c)), ("BATTLE", Battle(r, firstBattle)))));
 			}
 		}
 
 		// The year's battles: those begun in it. Its bloodiest on land are told at their first day.
-		var battles = r.AllBattles().Where(b => In(r.Eng(b).Start)).ToList();
+		var battles = r.AllBattles().Where(b => In(r.Eng(b).Start) && (!restricted || access!.IsBattleVisible(b))).ToList();
 		var land = battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).ToList();
-		long menLost = CWikiRecord.Men(land.Sum(r.LandStrengthLost));
-		var bloodiest = land.Where(b => r.LandMenLost(b) > 0).OrderByDescending(r.LandMenLost).ThenBy(b => b).Take(Bloodiest).ToList();
+		long menLost = CWikiRecord.Men(land.Where(b => !restricted || access!.BattleAccess(b) != EWikiBattleAccess.PublicSummary).Sum(r.LandStrengthLost));
+		var bloodiest = land.Where(b => r.LandMenLost(b) > 0 && (!restricted || access!.BattleAccess(b) != EWikiBattleAccess.PublicSummary)).OrderByDescending(r.LandMenLost).ThenBy(b => b).Take(Bloodiest).ToList();
 		foreach (int b in bloodiest)
 		{
 			entries.Add((r.Eng(b).Start, Fighting, w.Runs(r.BattleOver(b) ? "WIKI_YEAR_BATTLE" : "WIKI_YEAR_BATTLE_GOING",
@@ -167,7 +169,8 @@ public static class CWikiYearPage
 
 		// The largest encirclements formed in it.
 		CPlaythroughTable pockets = r.T("pocket_started");
-		var formed = Enumerable.Range(0, pockets.Count).Where(row => In(pockets[row, CWikiRecord.C(pockets, "formed")])).ToList();
+		var formed = Enumerable.Range(0, pockets.Count).Where(row => In(pockets[row, CWikiRecord.C(pockets, "formed")])
+			&& (!restricted || access!.IsPocketVisible(pockets[row, CWikiRecord.C(pockets, "pocket")]))).ToList();
 		foreach (int row in formed.OrderByDescending(row => pockets[row, CWikiRecord.C(pockets, "men")]).ThenBy(row => row).Take(Largest))
 		{
 			var pocket = new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString(CultureInfo.InvariantCulture));
@@ -179,7 +182,8 @@ public static class CWikiYearPage
 		// Firsts in technology: a level no country held at the start or had reached before (CWikiFirsts), of what the research
 		// screen shows; a country's firsts of a day one entry.
 		var firsts = new List<(long Hour, string Tag, string Said)>();
-		foreach (CWikiFirsts.CFirst made in CWikiFirsts.All(r).Where(f => In(f.Hour) && CWikiCountryPage.Shown(r, f.Technology)))
+		foreach (CWikiFirsts.CFirst made in CWikiFirsts.All(r).Where(f => In(f.Hour) && CWikiCountryPage.Shown(r, f.Technology)
+			&& (!restricted || access!.HasFullCountryAccess(f.Tag) || f.Hour <= access.KnownUpToHour(f.Tag))))
 		{
 			var declared = r.State.Technologies[made.Technology];
 			firsts.Add((made.Hour, made.Tag, w.Game(declared.Name) + (declared.MaxLevel == 1 ? "" : " " + made.Level)));
@@ -192,20 +196,35 @@ public static class CWikiYearPage
 		}
 
 		// Commanders promoted and gone, a day's one entry each.
+		bool LeaderRowVisible(int leaderId, long hour)
+		{
+			if (!restricted)
+			{
+				return true;
+			}
+			if (!access!.IsLeaderVisible(leaderId))
+			{
+				return false;
+			}
+			string owner = CWikiAsOf.LeaderCountry(r, leaderId);
+			return owner.Length == 0 || access.HasFullCountryAccess(owner) || hour <= access.KnownUpToHour(owner);
+		}
 		CPlaythroughTable rank = r.T("leader_rank"), left = r.T("leader_left");
 		string RankName(int leader, int number) => r.State.Leaders.TryGetValue(leader, out var l)
 			? w.Game((l.Type switch { ELeaderType.Sea => "SEA_RANK", ELeaderType.Air => "AIR_RANK", _ => "LAND_RANK" }) + number) : "";
 		// Not the ranks the game's first week sets, as its first days shape the forces: those are no promotions.
 		long settled = r.Began + 7 * CGameState.HoursPerDay;
 		var promoted = Enumerable.Range(0, rank.Count).Where(row => In(rank.Hours[row]) && rank.Hours[row] >= settled && rank[row, CWikiRecord.C(rank, "from")] > 0
-			&& rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")]).ToList();
+			&& rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")]
+			&& LeaderRowVisible(rank[row, CWikiRecord.C(rank, "leader")], rank.Hours[row])).ToList();
 		foreach (var day in promoted.GroupBy(row => Day(rank.Hours[row])))
 		{
 			var who = day.Select(row => (Leader: rank[row, CWikiRecord.C(rank, "leader")], To: rank[row, CWikiRecord.C(rank, "to")]))
 				.Select(x => Join(Leader(r, x.Leader), Plain(w.Text("WIKI_YEAR_TO_RANK", " (to $RANK$)", ("RANK", RankName(x.Leader, x.To)))))).ToList();
 			entries.Add((rank.Hours[day.First()], Service, w.Runs("WIKI_YEAR_PROMOTED", "Promoted: $WHO$.", ("WHO", Some(w, who)))));
 		}
-		var gone = Enumerable.Range(0, left.Count).Where(row => In(left.Hours[row])).ToList();
+		var gone = Enumerable.Range(0, left.Count).Where(row => In(left.Hours[row])
+			&& LeaderRowVisible(left[row, CWikiRecord.C(left, "leader")], left.Hours[row])).ToList();
 		foreach (var day in gone.GroupBy(row => Day(left.Hours[row])))
 		{
 			var who = day.Select(row => Leader(r, left[row, CWikiRecord.C(left, "leader")])).ToList();
@@ -286,10 +305,11 @@ public static class CWikiYearPage
 		var see = new CWikiList();
 		foreach (string key in new[] { "battles-", "wars-", "annexed-", "lost-", "sunk-", "left-", "events-", "decisions-" }.Select(k => k + label))
 		{
-			if (categories.Members(key).Count > 0)
+			int count = categories.Members(key, access).Count;
+			if (count > 0)
 			{
 				see.Items.Add(new List<CWikiRun> { new(categories.Title(key)!, new CWikiAddress(EWikiKind.Category, key)),
-					new(" (" + CWikiWords.Figure(categories.Members(key).Count) + ")", Muted: true) });
+					new(" (" + CWikiWords.Figure(count) + ")", Muted: true) });
 			}
 		}
 		if (see.Items.Count > 0)

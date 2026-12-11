@@ -64,14 +64,20 @@ public static class CWikiDecisionPage
 
 	// ---- The page ---------------------------------------------------------------------------------------------------
 
-	public static CWikiPage? Build(CWikiRecord r, string name)
+	public static CWikiPage? Build(CWikiRecord r, string name, CWikiAccess? access = null)
 	{
 		if (!HasPage(r, name))
 		{
 			return null;
 		}
 		CDecision decision = r.DecisionOf(name)!;
-		List<CWikiDecisionTaking> takings = r.DecisionTakings()[name];
+		List<CWikiDecisionTaking> takings = access is null || access.FullAccess
+			? r.DecisionTakings()[name]
+			: r.DecisionTakings()[name].Where(access.IsDecisionTakingVisible).ToList();
+		if (takings.Count == 0)
+		{
+			return null;
+		}
 		List<string> countries = Countries(takings);
 		string title = Name(r, name);
 		var page = new CWikiPage(Address(name), title)
@@ -265,7 +271,7 @@ public static class CWikiDecisionPage
 	/// A country's "Decisions" section: the decisions with a title it took, a row each - its first taking, how often, who
 	/// took it where the record kept that for every taking - and those with none counted in a line. None where it took none.
 	/// </summary>
-	public static CWikiSection? CountrySection(CWikiRecord r, string tag)
+	public static CWikiSection? CountrySection(CWikiRecord r, string tag, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
 		var titled = new List<(string Name, List<CWikiDecisionTaking> Takings)>();
@@ -273,7 +279,7 @@ public static class CWikiDecisionPage
 		long untitledTimes = 0;
 		foreach ((string name, List<CWikiDecisionTaking> all) in r.DecisionTakings())
 		{
-			List<CWikiDecisionTaking> its = all.Where(t => t.Country == tag).ToList();
+			List<CWikiDecisionTaking> its = all.Where(t => t.Country == tag && (access is null || access.FullAccess || access.IsDecisionTakingVisible(t))).ToList();
 			if (its.Count == 0)
 			{
 				continue;
@@ -343,19 +349,26 @@ public static class CWikiDecisionPage
 	/// The list of every decision with a title taken, <c>wiki://decisions</c>: a sortable table - the decision, its countries,
 	/// its first and last taking, how often, whether it is a major one - and those with no title counted in a line.
 	/// </summary>
-	public static CWikiPage BuildList(CWikiRecord r)
+	public static CWikiPage BuildList(CWikiRecord r, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(ListAddress, w.Text("WIKI_DECISIONS_TITLE", "List of decisions taken"));
-		List<(string Name, List<CWikiDecisionTaking> Takings)> paged = Paged(r);
+		bool filter = access is { FullAccess: false };
+		List<(string Name, List<CWikiDecisionTaking> Takings)> paged = filter
+			? Paged(r).Select(p => (p.Name, Takings: p.Takings.Where(access!.IsDecisionTakingVisible).ToList())).Where(p => p.Takings.Count > 0).ToList()
+			: Paged(r);
 		int untitled = 0;
 		long untitledTimes = 0;
 		foreach ((string name, List<CWikiDecisionTaking> takings) in r.DecisionTakings())
 		{
 			if (!HasPage(r, name))
 			{
-				untitled++;
-				untitledTimes += takings.Count;
+				int count = filter ? takings.Count(access!.IsDecisionTakingVisible) : takings.Count;
+				if (count > 0)
+				{
+					untitled++;
+					untitledTimes += count;
+				}
 			}
 		}
 		long times = paged.Sum(p => (long)p.Takings.Count);

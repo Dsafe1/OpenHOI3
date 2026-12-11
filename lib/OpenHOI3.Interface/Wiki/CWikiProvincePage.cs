@@ -22,13 +22,17 @@ public static class CWikiProvincePage
 	/// <summary>A history of this many entries or fewer has every year open; a longer one only its latest.</summary>
 	private const int AllOpen = 80;
 
-	public static CWikiPage? Build(CWikiRecord r, int id)
+	public static CWikiPage? Build(CWikiRecord r, int id) => Build(r, id, null);
+
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access)
 	{
 		if (id <= 0 || id >= r.State.Provinces.Count)
 		{
 			return null;
 		}
 		CWikiWords w = r.Words;
+		bool restricted = access is not null && !access.FullAccess;
+		bool canSeeBuildings = !restricted || r.Past || access!.CanSeeProvinceBuildings(id);
 		var province = r.State.Province(id);
 		string name = r.Province(id);
 		string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
@@ -38,7 +42,8 @@ public static class CWikiProvincePage
 			owner = CWikiAsOf.Held(r, "province_owner", "province", id, "to", "from") is { } heldBy ? r.Text(heldBy) : owner;
 			controller = CWikiAsOf.Held(r, "province_controller", "province", id, "to", "from") is { } controlledBy ? r.Text(controlledBy) : controller;
 		}
-		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
+		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id && (!restricted || access!.IsBattleVisible(b)))
+			.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var control = r.ControlOf(id);
 		CPlaythroughTable removed = r.T("unit_removed"), pockets = r.T("pocket_started");
 
@@ -95,15 +100,31 @@ public static class CWikiProvincePage
 			: CNumberText.Trimmed(province.BuildingMaxLevel(building));
 		var shown = new HashSet<CBuilding>();
 		string[] infobox = { "industry", "infra", "air_base", "naval_base", "land_fort", "coastal_fort", "anti_air", "radar_station" };
-		foreach (string key in infobox)
+		if (!r.Past && !canSeeBuildings)
 		{
-			if (!r.Past && CBuildingRoles.Find(r.State, key) is { } building && shown.Add(building) && province.BuildingMaxLevel(building) > CFixedPoint.Zero
-				&& (w.Has(building.Key) || w.Has(key)))
+			if (!province.IsSea)
 			{
-				page.Infobox.Add(new CWikiInfoRow { Label = w.Game(w.Has(building.Key) ? building.Key : key), Value = Plain(Level(building)) });
+				page.Infobox.Add(new CWikiInfoRow
+				{
+					Label = w.Text("WIKI_INFO_BUILDINGS", "Buildings"),
+					Value = new List<CWikiRun> { new(w.Text("WIKI_BUILDINGS_FOG", "Unknown (fog of war)"), Muted: true) },
+				});
 			}
 		}
-		var others = r.Past ? new List<CBuilding>() : r.State.Buildings.Where(b => !shown.Contains(b) && !infobox.Contains(b.Key) && b.ShowForProvince && w.Has(b.Key) && province.BuildingMaxLevel(b) > CFixedPoint.Zero).ToList();
+		else
+		{
+			foreach (string key in infobox)
+			{
+				if (!r.Past && CBuildingRoles.Find(r.State, key) is { } building && shown.Add(building) && province.BuildingMaxLevel(building) > CFixedPoint.Zero
+					&& (w.Has(building.Key) || w.Has(key)))
+				{
+					page.Infobox.Add(new CWikiInfoRow { Label = w.Game(w.Has(building.Key) ? building.Key : key), Value = Plain(Level(building)) });
+				}
+			}
+		}
+		var others = r.Past || !canSeeBuildings
+			? new List<CBuilding>()
+			: r.State.Buildings.Where(b => !shown.Contains(b) && !infobox.Contains(b.Key) && b.ShowForProvince && w.Has(b.Key) && province.BuildingMaxLevel(b) > CFixedPoint.Zero).ToList();
 		var resources = Screens.CProvinceViewText.Resources.Where(g => province.MaxProducing[g.Goods] > CFixedPoint.Zero)
 			.Select(g => w.Text("WIKI_RESOURCE", "$NAME$ $N$", ("NAME", w.Game(g.Name)), ("N", CNumberText.Trimmed(province.MaxProducing[g.Goods])))).ToList();
 		if (resources.Count > 0)
@@ -173,8 +194,11 @@ public static class CWikiProvincePage
 				keys.AddRange(new System.IComparable[] { r.Country(a), r.Country(d), v });
 				if (land)
 				{
-					long men = r.LandMenLost(battle);
-					cells.Add(Plain(r.Eng(battle).Kind == ECombatKind.Land && !r.LossesOpen(battle) ? CWikiWords.Figure(men) : "–"));
+					bool hideLosses = restricted && access!.BattleAccess(battle) == EWikiBattleAccess.PublicSummary;
+					long men = hideLosses ? 0L : r.LandMenLost(battle);
+					cells.Add(hideLosses
+						? new List<CWikiRun> { new("?", Muted: true) }
+						: Plain(r.Eng(battle).Kind == ECombatKind.Land && !r.LossesOpen(battle) ? CWikiWords.Figure(men) : "–"));
 					keys.Add(men);
 				}
 				table.Rows.Add((cells, false));
@@ -196,16 +220,28 @@ public static class CWikiProvincePage
 		}
 		foreach (int row in pockets.Where(CWikiRecord.C(pockets, "province"), id))
 		{
+			int pocketId = pockets[row, CWikiRecord.C(pockets, "pocket")];
+			if (restricted && !access!.IsPocketVisible(pocketId))
+			{
+				continue;
+			}
 			history.Add((pockets[row, CWikiRecord.C(pockets, "formed")], 1, w.Runs("WIKI_POCKET_FORMED", "The $POCKET$ formed", ("POCKET", new List<CWikiRun>
-				{ new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString())) })), null));
+				{ new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocketId.ToString())) })), null));
 		}
 		for (int row = 0; row < removed.Count; row++)
 		{
 			var why = (EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")];
 			if (removed[row, CWikiRecord.C(removed, "province")] == id && why is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Unknown))
 			{
+				int unitId = removed[row, CWikiRecord.C(removed, "unit")];
+				string unitOwner = r.Text(removed[row, CWikiRecord.C(removed, "owner")]);
+				if (restricted && (!access!.IsUnitKnown(unitId)
+					|| (!access.HasFullCountryAccess(unitOwner) && removed.Hours[row] > access.KnownUpToHour(unitOwner) && !access.CanSeeProvinceBuildings(id))))
+				{
+					continue;
+				}
 				string said = CWikiUnitPage.Why(w, why);
-				history.Add((removed.Hours[row], 2, Join(Unit(r, removed[row, CWikiRecord.C(removed, "unit")]),
+				history.Add((removed.Hours[row], 2, Join(Unit(r, unitId),
 					Plain(" " + (said.Length > 0 ? char.ToLowerInvariant(said[0]) + said[1..] : ""))), null));
 			}
 		}
@@ -217,7 +253,7 @@ public static class CWikiProvincePage
 				continue;
 			}
 			var declared = r.EventOf(fired)!;
-			foreach (CWikiEventFiring f in firings.Where(f => f.Province == id))
+			foreach (CWikiEventFiring f in firings.Where(f => f.Province == id && (!restricted || access!.IsEventFiringVisible(f))))
 			{
 				var said = Join(Country(r, f.Country), Plain(f.Country.Length > 0 ? ": " : ""),
 					new List<CWikiRun> { new(CWikiEventPage.TitleAt(r, declared, f), CWikiEventPage.Address(fired)) });
@@ -252,10 +288,19 @@ public static class CWikiProvincePage
 				section.Blocks.Add(new CWikiBlock { Fold = fold });
 			}
 		}
-		CWikiProvinceHistory.Add(r, page, id, historySection);
-		if (CWikiPlaceLosses.Airfield(r, id) is { } airfield)
+		bool fullProvinceHistory = !restricted || access!.State.SpyCheat || canSeeBuildings
+			|| (controller.Length > 0 && access.HasFullCountryAccess(controller));
+		if (fullProvinceHistory)
 		{
-			CWikiProvinceHistory.Under(historySection, airfield);
+			CWikiProvinceHistory.Add(r, page, id, historySection);
+			if (CWikiPlaceLosses.Airfield(r, id) is { } airfield)
+			{
+				CWikiProvinceHistory.Under(historySection, airfield);
+			}
+		}
+		else if (!province.IsSea && control.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CHANGED_HANDS", "Changed hands"), Value = Plain(CWikiWords.Capital(w.Times(control.Count))) });
 		}
 		if (historySection.Blocks.Count > 0)
 		{
@@ -274,7 +319,10 @@ public static class CWikiProvincePage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Statistics.Add(section);
 		}
-		CWikiPlaceLosses.AddSeaLosses(r, page, id);
+		if (!restricted || access!.State.SpyCheat || access.ProvinceIntel(id) >= 2)
+		{
+			CWikiPlaceLosses.AddSeaLosses(r, page, id);
+		}
 		return page;
 	}
 }

@@ -56,4 +56,7 @@ public sealed class CWikiMaking
 	/// (<c>wiki.md</c>, section 8.1) - in the stead of the text kept; null for the page as it stands. Nothing is written.
 	/// </summary>
 	public string? Draft { get; set; }
+
+	/// <summary>Whether the page is made for the end-of-game screen, where every country's record is open.</summary>
+	public bool EndGame { get; init; }
 }

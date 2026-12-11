@@ -929,6 +929,19 @@ history: `git show 257ed568:CLAUDE.md`.
   window over the screen at a time, the others in front of it, the map not scrolling under it; the place kept never the
   bar's or the screen's. Drawn and its buttons pressed in scripted runs, the real pointer to be tried by hand -
   `modwindows.md`, section 7, *The title bar*; `wiki.md`, section 5; `aidebug.md`, section 3
+- Wiki intelligence, fog of war and information discovery, 2026-12-12 (`EWikiIntelRule`, `CGamePlaySettings.WikiIntel`,
+  `CProvinceIntel.SharesIntel`, `CWikiAccess`, `CWikiAccessKey`, `CWikiDiscoveriesPage`; `intel_month`): lobby game rule
+  `wiki_intel` (`Open`, `FogOfWar`, `Discovery`), synced by `CLobbyOptions` and saved in `openhoi_statistics`
+  (`wiki_intel=fow` / `discovery`, defaulting to `Open` on legacy saves). Full live access for self, allies/faction/
+  puppets (`SharesIntel`), captured archives, observer mode, end-of-game screen (`CWiki.EndGame`), and `debug spy`
+  (`State.SpyCheat`), with `debug fow` (`!State.FogOfWar`) lifting tactical province and unit spotting. Foreign
+  countries in `Discovery` mode combine live `CEspionageEstimates` in the infobox with `CWikiAsOf` confirmed bodies
+  lagged by `CCountryIntel.Factor` (`365` to `14` days) and monotonic monthly `intel_month` snapshots (excluded from
+  the simulation hash/checksum), plus war-end and annexation declassification; OOB, unit, ship, province (`>= 6`
+  buildings), battle, newspaper, search, list, template, `@AsOfDay`/`Compare` and export views filter through
+  `CWikiAccess`, with `CWikiWindow` invalidating on `CWikiAccessKey`. Adds the `wiki://discoveries` briefing and Main
+  Page "Recent intelligence" box with `CWikiComparePage` diff links - `wiki.md`, section 10; `playthrough.md`,
+  sections 2 and 3
 
 ## The diary
 

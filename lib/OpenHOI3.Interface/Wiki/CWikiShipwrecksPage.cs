@@ -23,11 +23,11 @@ public static class CWikiShipwrecksPage
 	public static string MonthTitle(CWikiWords w, int year, int month) =>
 		w.Text("WIKI_SHIPWRECKS_TITLE", "List of shipwrecks in $MONTH$ $YEAR$", ("MONTH", w.Month(month)), ("YEAR", year.ToString(CultureInfo.InvariantCulture)));
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
 	{
 		if (id.Length == 0)
 		{
-			return BuildIndex(r);
+			return BuildIndex(r, access);
 		}
 		string[] parts = id.Split('-');
 		if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int year)
@@ -43,12 +43,12 @@ public static class CWikiShipwrecksPage
 		}
 		CWikiWords w = r.Words;
 		CWikiFallen fallen = r.Fallen;
-		var sunk = Ships(r).Where(l => CWikiRecord.DateOf(l.Hour) is var d && d.Year == year && d.Month == month).ToList();
+		var sunk = Ships(r, access).Where(l => CWikiRecord.DateOf(l.Hour) is var d && d.Year == year && d.Month == month).ToList();
 		var page = new CWikiPage(Month(year, month), MonthTitle(w, year, month))
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		// The months either side that lost any ship, as a year's page names its neighbours.
-		var months = Months(r);
+		var months = Months(r, access);
 		int at = months.FindIndex(m => (m.Year, m.Month).CompareTo((year, month)) >= 0);
 		var hatnote = new List<CWikiRun>();
 		int before = at < 0 ? months.Count - 1 : at - 1;
@@ -207,16 +207,18 @@ public static class CWikiShipwrecksPage
 	/// Every warship sunk, in the order they went - not one gone with its fleet as its country was annexed, its government
 	/// went into exile or it had no port left, which the memorial counts lost and no list of shipwrecks does.
 	/// </summary>
-	public static List<CWikiLoss> Ships(CWikiRecord r) => r.Fallen.All.Where(l => l.IsSunk).ToList();
+	public static List<CWikiLoss> Ships(CWikiRecord r, CWikiAccess? access = null) => access is null || access.FullAccess
+		? r.Fallen.All.Where(l => l.IsSunk).ToList()
+		: r.Fallen.All.Where(l => l.IsSunk && CWikiMemorialPage.IsLossVisible(access, l)).ToList();
 
 	/// <summary>The months a ship was sunk in, in order.</summary>
-	public static List<(int Year, int Month)> Months(CWikiRecord r) =>
-		Ships(r).Select(l => CWikiRecord.DateOf(l.Hour)).Select(d => (d.Year, d.Month)).Distinct().ToList();
+	public static List<(int Year, int Month)> Months(CWikiRecord r, CWikiAccess? access = null) =>
+		Ships(r, access).Select(l => CWikiRecord.DateOf(l.Hour)).Select(d => (d.Year, d.Month)).Distinct().ToList();
 
-	private static CWikiPage BuildIndex(CWikiRecord r)
+	private static CWikiPage BuildIndex(CWikiRecord r, CWikiAccess? access = null)
 	{
 		CWikiWords w = r.Words;
-		var ships = Ships(r);
+		var ships = Ships(r, access);
 		var page = new CWikiPage(Index, IndexTitle(w))
 		{
 			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
@@ -258,7 +260,7 @@ public static class CWikiShipwrecksPage
 						Plain(" (" + CWikiWords.Figure(byMonth[0].Count()) + ")")) });
 			}
 		}
-		foreach (var year in Months(r).GroupBy(m => m.Year))
+		foreach (var year in Months(r, access).GroupBy(m => m.Year))
 		{
 			var section = new CWikiSection(year.Key.ToString(CultureInfo.InvariantCulture));
 			var list = new CWikiList { Inline = true };
@@ -270,7 +272,10 @@ public static class CWikiShipwrecksPage
 			section.Blocks.Add(new CWikiBlock { List = list });
 			page.Sections.Add(section);
 		}
-		CWikiNavalTrivia.Add(r, page);
+		if (access is null || access.FullAccess)
+		{
+			CWikiNavalTrivia.Add(r, page);
+		}
 		return page;
 	}
 }

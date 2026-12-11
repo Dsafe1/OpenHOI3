@@ -739,6 +739,7 @@ public partial class CSession : Node
 		if (_wikiView is not null)
 		{
 			_wikiView.ShowOnMap = null;
+			_wikiView.EndGame = true;
 		}
 		_endGame = new FrontEnd.CEndGameScreen();
 		_endGame.Setup(_gui, State, Player, _wikiView is null ? null : () => OpenWiki(Interface.Wiki.CWikiAddress.Main));
