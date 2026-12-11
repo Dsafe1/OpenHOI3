@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -70,6 +71,17 @@ public sealed partial class CWikiVideoExport : Node
 	public EWikiVideoFormat Format { get; init; } = EWikiVideoFormat.Webm;
 
 	public string? Ffmpeg { get; init; }
+
+	/// <summary>
+	/// The MP4's preset by ffmpeg (<see cref="EWikiVideoPreset"/>), and for Discord's its film - its size and frames a second,
+	/// <see cref="Size"/> and <see cref="Fps"/> being what is drawn. Normal by default.
+	/// </summary>
+	public EWikiVideoPreset Preset { get; init; } = EWikiVideoPreset.Normal;
+
+	public CWikiVideoDiscord? Discord { get; init; }
+
+	/// <summary>While the Discord film is packed after its frames: the pass running, 1 or 2, and the try; (0, 0) otherwise.</summary>
+	public (int Pass, int Try) Packing => _writer is { } writer ? (writer.Pass, writer.Tries) : (0, 0);
 
 	/// <summary>The bytes written, once done: the film's, or the pictures' together.</summary>
 	public long Bytes { get; private set; }
@@ -182,16 +194,11 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			return Fail(words.Text("WIKI_VIDEO_FAILED_NOTHING", "nothing between $FROM$ and $TO$", ("FROM", words.Date(from)), ("TO", words.Date(to))));
 		}
-		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay, daysPerSecond: DaysPerSecond);
-		if (Counters() is { } counterKind)
+		if (SamplePresets is { } presets)
 		{
-			video.CounterAspect = counterKind.Kind.Aspect;
+			return await Sample(record, view, from, to, presets, clock);
 		}
-		// The world's whole width, letterboxed: its bands kept clear of the armies' figures and drawn by the titles.
-		if (View is null)
-		{
-			video.Bands = CWikiVideoArea.Bands(Area, view, Map.Height);
-		}
+		CWikiWarVideo video = NewVideo(record, view, from, to);
 		Frames = video.Frames;
 		// What made the film, in its bottom right corner: the engine as the main menu names it and the mod played.
 		video.Credit = CWikiVideoCredit.Text(words, engineVersion, await play,
@@ -257,8 +264,130 @@ public sealed partial class CWikiVideoExport : Node
 		}
 	}
 
+	/// <summary>The film's walk over the record from the hour <paramref name="from"/> to <paramref name="to"/>, its counters shaped and the world's bands set.</summary>
+	private CWikiWarVideo NewVideo(CWikiRecord record, CWikiMapView view, long from, long to)
+	{
+		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds, Shading, Overlay, daysPerSecond: DaysPerSecond);
+		if (Counters() is { } counterKind)
+		{
+			video.CounterAspect = counterKind.Kind.Aspect;
+		}
+		// The world's whole width, letterboxed: its bands kept clear of the armies' figures and drawn by the titles.
+		if (View is null)
+		{
+			video.Bands = CWikiVideoArea.Bands(Area, view, Map.Height);
+		}
+		return video;
+	}
+
+	/// <summary>
+	/// An estimate's samples rather than a film (<see cref="CWikiVideoSampling"/>): the presets each window is packed with
+	/// at once, into <see cref="SampleFolder"/>; null for a film. <see cref="Size"/> is what is drawn, <see cref="FilmSize"/>
+	/// the film's own.
+	/// </summary>
+	public IReadOnlyList<EWikiVideoPreset>? SamplePresets { get; init; }
+
+	public string SampleFolder { get; init; } = "";
+
+	public Vector2I FilmSize { get; init; } = new(1920, 1080);
+
+	/// <summary>What the samples gave, once made: each preset's windows' frames; and the film's frames they stand for (<see cref="Frames"/>).</summary>
+	public Dictionary<EWikiVideoPreset, List<CMp4Frames>> Sampled { get; } = new();
+
+	/// <summary>
+	/// The estimate's samples: the record's raster read once, then each window (<see cref="CWikiVideoSampling.Windows"/>)
+	/// walked, its sweeps planned and its frames drawn as the film's are, packed by ffmpeg with every preset at once, and
+	/// each film's frames read back and let go. True where every window was made.
+	/// </summary>
+	private async Task<bool> Sample(CWikiRecord record, CWikiMapView view, long from, long to, IReadOnlyList<EWikiVideoPreset> presets, Stopwatch clock)
+	{
+		CWikiWords words = Words;
+		var whole = Stopwatch.StartNew();
+		long walked = 0;
+		Frames = CWikiVideoTiming.Frames(from - from % CGameState.HoursPerDay, to, DaysPerSecond, Fps);
+		IReadOnlyList<(long From, long To)> windows = CWikiVideoSampling.Windows(from, to, DaysPerSecond, Fps);
+		string credit = CWikiVideoCredit.Text(words, "", null, null);
+		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
+		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
+		var chains = new CWikiVideoChains(edges);
+		Directory.CreateDirectory(SampleFolder);
+		foreach (EWikiVideoPreset preset in presets)
+		{
+			Sampled[preset] = new List<CMp4Frames>();
+		}
+		for (int i = 0; i < windows.Count; i++)
+		{
+			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree() || !await Free(GetTree(), () => Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree()))
+			{
+				return false;
+			}
+			long before = whole.ElapsedMilliseconds;
+			CWikiWarVideo video = NewVideo(record, view, windows[i].From, windows[i].To);
+			walked += whole.ElapsedMilliseconds - before;
+			video.Credit = credit;
+			video.Raster = raster;
+			if (Surface is not null)
+			{
+				CWikiVideoSweeps sweeps;
+				using (State.Playthrough.Lease())
+				{
+					sweeps = await Task.Run(() => video.Sweep(raster, edges, chains));
+				}
+				if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
+				{
+					return false;
+				}
+				if (sweeps.Slots > CWikiVideoSweeps.MostSlots)
+				{
+					return Fail(words.Text("WIKI_VIDEO_FAILED_SLOTS", "$COUNT$ sweeps under way at once, more than the $MOST$ a picture can draw",
+						("COUNT", sweeps.Slots.ToString(CultureInfo.InvariantCulture)), ("MOST", CWikiVideoSweeps.MostSlots.ToString(CultureInfo.InvariantCulture))));
+				}
+			}
+			IWikiMapPicture picture = _picture = Surface is not null
+				? new CWikiVideoSweepPicture(this, Surface, Map, view)
+				: new CWikiMapCanvas(this, GD.Load<Shader>(ShaderPath), raster);
+			int window = i;
+			bool made;
+			try
+			{
+				made = await Make(picture, video, edges, chains, clock, () => new CWikiVideoWriter(SampleFolder, Fps, EWikiVideoFormat.Mp4, Ffmpeg,
+					arguments: CWikiVideoSampling.Arguments(SampleFolder, window, Size.X, Size.Y, Fps, FilmSize.X, FilmSize.Y, presets)));
+			}
+			finally
+			{
+				if (_writer is { } writer)
+				{
+					_writer = null;
+					writer.Abandon();
+				}
+				FreePicture();
+			}
+			if (!made)
+			{
+				return false;
+			}
+			foreach (EWikiVideoPreset preset in presets)
+			{
+				string path = CWikiVideoSampling.SamplePath(SampleFolder, window, preset);
+				if (CMp4Frames.Read(File.ReadAllBytes(path)) is not { } frames)
+				{
+					return Fail(WriteFailed($"{path} holds no frames"));
+				}
+				Sampled[preset].Add(frames);
+				File.Delete(path);
+			}
+		}
+		Seconds = whole.ElapsedMilliseconds / 1000.0;
+		string estimates = string.Join(", ", presets.Select(p =>
+			string.Create(CultureInfo.InvariantCulture, $"{CWikiVideoPresets.NameOf(p)} about {CWikiVideoSampling.Estimate(Sampled[p], Frames):#,0} bytes")));
+		GD.Print(string.Create(CultureInfo.InvariantCulture,
+			$"--export-video: sampled {windows.Count} windows of {Frames} frames, drawn {Size.X}x{Size.Y}, in {Seconds:0.0} s (the record walked to each window {walked / 1000.0:0.0} s): {estimates}"));
+		return true;
+	}
+
 	/// <summary>The frames drawn through the picture and written, from the writer's start to the film's close.</summary>
-	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiVideoEdges edges, CWikiVideoChains chains, Stopwatch clock)
+	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiVideoEdges edges, CWikiVideoChains chains, Stopwatch clock,
+		Func<CWikiVideoWriter>? newWriter = null)
 	{
 		// The land's colours are the surface's own, tinted over its terrain as the game's political map tints them; the
 		// countries' borders the surface's too, but where the map is drawn flat.
@@ -274,7 +403,7 @@ public sealed partial class CWikiVideoExport : Node
 		CWikiVideoWriter writer;
 		try
 		{
-			writer = _writer = new CWikiVideoWriter(Output, Fps, Format, Ffmpeg);
+			writer = _writer = newWriter?.Invoke() ?? new CWikiVideoWriter(Output, Fps, Format, Ffmpeg, Preset, Discord);
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
@@ -451,7 +580,7 @@ public sealed partial class CWikiVideoExport : Node
 			FreePicture();
 			return false;
 		}
-		bool finished = await writer.Finish();
+		bool finished = await writer.Finish(pack: !Cancelled);
 		_writer = null;
 		long tiles = picture is CWikiVideoSweepPicture sent ? sent.TilesSentInAll : 0;
 		FreePicture();
@@ -462,7 +591,22 @@ public sealed partial class CWikiVideoExport : Node
 		bool written = finished && !Cancelled && Failure is null;
 		Seconds = clock.ElapsedMilliseconds / 1000.0;
 		Written = writer.Written;
+		// A sample's films are read by the caller (Sample); the making's sums are told for a film alone.
+		if (newWriter is not null)
+		{
+			if (Failure is not null)
+			{
+				GD.PrintErr($"--export-video: {Failure}");
+			}
+			return written;
+		}
 		Bytes = BytesOf(Output);
+		if (Format == EWikiVideoFormat.Mp4 && Ffmpeg is not null)
+		{
+			GD.Print(Discord is { } discord
+				? string.Create(CultureInfo.InvariantCulture, $"--export-video: preset discord, drawn {Size.X}x{Size.Y}, film {discord.Width}x{discord.Height} at {discord.Fps} a second, {writer.BitRate:#,0} bits a second, packed {writer.Tries} times")
+				: string.Create(CultureInfo.InvariantCulture, $"--export-video: preset {CWikiVideoPresets.NameOf(Preset)}, {Size.X}x{Size.Y}, CRF {CWikiVideoPresets.Crf(Preset)}, x264 {CWikiVideoPresets.Speed(Preset)}"));
+		}
 		GD.Print(string.Create(CultureInfo.InvariantCulture,
 			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {Written} frames, {Written / (double)Fps:0.0} s of film at {Fps} a second, " +
 			$"{Bytes:#,0} bytes ({Bytes / Math.Max(1, Written):#,0} a frame), " +

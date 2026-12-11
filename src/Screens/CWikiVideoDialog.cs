@@ -60,6 +60,9 @@ public sealed class CWikiVideoDialog
 
 	private int _fps = CWikiVideoPlan.DefaultFramesPerSecond;
 
+	/// <summary>The MP4's preset chosen last, kept for the session as the shading is.</summary>
+	private EWikiVideoPreset _preset = EWikiVideoPreset.Normal;
+
 	public Func<string> UserFolder { get; init; } = () => "";
 
 	public Func<string> InstallFolder { get; init; } = () => "";
@@ -93,6 +96,8 @@ public sealed class CWikiVideoDialog
 	private string _result = "";
 	private string _resultPath = "";
 	private EWikiVideoFormat _resultFormat;
+	private EWikiVideoPreset _resultPreset;
+	private CWikiVideoDiscord? _resultDiscord;
 	private bool _resultShown;
 	private string _title = "";
 
@@ -109,7 +114,16 @@ public sealed class CWikiVideoDialog
 	}
 
 	/// <summary>Whether a video is asked for or being made: the session runs no hour meanwhile, the clock paused.</summary>
-	public bool HoldsClock => _pending || _running is { IsCompleted: false };
+	public bool HoldsClock => Making || _estimator?.Holds == true;
+
+	/// <summary>Whether a video is asked for or being made - not the estimate's samples, which give way to it.</summary>
+	private bool Making => _pending || _running is { IsCompleted: false };
+
+	/// <summary>The MP4's estimate by samples (<see cref="CWikiVideoEstimator"/>), made with the dialog's first opening.</summary>
+	private CWikiVideoEstimator? _estimator;
+
+	private CWikiVideoEstimator Estimator => _estimator ??= new CWikiVideoEstimator(_owner, _pace(), (plan, presets, folder) =>
+		NewExport(plan, folder, EWikiVideoFormat.Mp4, presets[0], null, presets, folder));
 
 	/// <summary>
 	/// Whether the menu may offer a video: a game of one, the Wiki's map known. A game between several machines is not paused
@@ -133,7 +147,7 @@ public sealed class CWikiVideoDialog
 	/// </summary>
 	public void Open(CWikiPage? page)
 	{
-		if (HoldsClock || _map() is not { } map)
+		if (Making || _map() is not { } map)
 		{
 			return;
 		}
@@ -154,6 +168,7 @@ public sealed class CWikiVideoDialog
 		_plan.Shading = _shading;
 		_plan.Overlay = _overlay;
 		_plan.FramesPerSecond = _fps;
+		_plan.Preset = _preset;
 		_outputTyped = false;
 		_fault = "";
 		Rename();
@@ -172,6 +187,11 @@ public sealed class CWikiVideoDialog
 		if (_open && _plan is not null)
 		{
 			DrawDialog(_plan);
+		}
+		// The estimate's samples stopped with the dialog closed or another format chosen: they would hold the clock for nothing.
+		if (_estimator is { Holds: true } estimator && (!_open || _plan?.Format != EWikiVideoFormat.Mp4))
+		{
+			estimator.Stop();
 		}
 		Advance();
 		if (_pending || _export is not null || _resultShown)
@@ -258,6 +278,60 @@ public sealed class CWikiVideoDialog
 		EWikiVideoOverlay.Nothing => _w.Text("WIKI_VIDEO_OVERLAY_NOTHING_TIP", "The land, its borders and the front alone, with the date, the caption and the legend."),
 		_ => _w.Text("WIKI_VIDEO_OVERLAY_NUMBERS_TIP", "Each army's men written large over its land."),
 	};
+
+	private string PresetName(EWikiVideoPreset preset) => preset switch
+	{
+		EWikiVideoPreset.Quality => _w.Text("WIKI_VIDEO_PRESET_QUALITY", "Quality"),
+		EWikiVideoPreset.Low => _w.Text("WIKI_VIDEO_PRESET_LOW", "Low"),
+		EWikiVideoPreset.Discord => _w.Text("WIKI_VIDEO_PRESET_DISCORD", "Discord (under 20 MB)"),
+		_ => _w.Text("WIKI_VIDEO_PRESET_NORMAL", "Normal"),
+	};
+
+	/// <summary>A preset's tooltip: what it gives and what it costs.</summary>
+	private string PresetTip(EWikiVideoPreset preset) => preset switch
+	{
+		EWikiVideoPreset.Quality => _w.Text("WIKI_VIDEO_PRESET_QUALITY_TIP",
+			"Drawn at twice the width and height, 3840 by 2160, and packed finer: the map, the counters and the lettering stay sharp when you zoom in or watch full screen on a large display. About two and a third times the normal file, and half as long again to make."),
+		EWikiVideoPreset.Low => _w.Text("WIKI_VIDEO_PRESET_LOW_TIP",
+			"The same 1920 by 1080, packed harder: under half the normal file. The land's grain and the large lettering are a little softer; the counters, borders and words stay clear."),
+		EWikiVideoPreset.Discord => _w.Text("WIKI_VIDEO_PRESET_DISCORD_TIP",
+			"Made to come in under Discord's 20 MB whatever the length: the bit rate is worked out from the length, packed in two passes, and the picture made smaller and the frames fewer where the length asks it. A long film comes out soft. The file is checked once made, and packed again smaller if it does not fit."),
+		_ => _w.Text("WIKI_VIDEO_PRESET_NORMAL_TIP", "1920 by 1080, packed as every MP4 here has been: a clear picture at a moderate size."),
+	};
+
+	/// <summary>The preset list under the format: Discord greyed where Low already fits, and its tooltip saying so.</summary>
+	private void DrawPresets(CWikiVideoPlan plan, float field, long? low)
+	{
+		// Offered until Low's estimate says it already fits.
+		bool discord = CWikiVideoPresets.DiscordOffered(low ?? long.MaxValue);
+		EWikiVideoPreset made = CWikiVideoPresets.Made(plan.Preset, low ?? long.MaxValue);
+		ImGui.SetNextItemWidth(field);
+		bool listed = ImGui.BeginCombo(_w.Text("WIKI_VIDEO_PRESET", "Compression") + "##preset", PresetName(made));
+		if (!listed && ImGui.IsItemHovered())
+		{
+			CImGuiText.SetTooltip(PresetTip(made));
+		}
+		if (!listed)
+		{
+			return;
+		}
+		foreach (EWikiVideoPreset preset in CWikiVideoPresets.Offered)
+		{
+			bool can = preset != EWikiVideoPreset.Discord || discord;
+			ImGui.BeginDisabled(!can);
+			if (ImGui.Selectable(PresetName(preset) + "##preset" + preset, plan.Preset == preset) && can)
+			{
+				plan.Preset = _preset = preset;
+			}
+			ImGui.EndDisabled();
+			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+			{
+				CImGuiText.SetTooltip(can ? PresetTip(preset) : _w.Text("WIKI_VIDEO_PRESET_DISCORD_FITS",
+					"Low already fits under Discord's 20 MB - about $SIZE$ - and looks better: choose Low.", ("SIZE", CWikiVideoEncoders.SizeText(low ?? 0))));
+			}
+		}
+		ImGui.EndCombo();
+	}
 
 	/// <summary>A length of so many seconds as <c>m:ss</c>.</summary>
 	private static string Length(int seconds) => CWikiVideoPlan.LengthOf(seconds);
@@ -369,7 +443,11 @@ public sealed class CWikiVideoDialog
 		bool pictures = plan.Format == EWikiVideoFormat.Frames;
 		if (frames > 0)
 		{
-			Muted(plan.LengthText(_w, FilmSize.X, FilmSize.Y));
+			// The size drawn: the Quality preset's twice the film's.
+			(int across, int high) = plan.Format == EWikiVideoFormat.Mp4 && _encoders.Mp4ByFfmpeg
+				? CWikiVideoPresets.Drawn(plan.Preset, FilmSize.X, FilmSize.Y)
+				: (FilmSize.X, FilmSize.Y);
+			Muted(plan.LengthText(_w, across, high));
 		}
 
 		// How the land is coloured, in the words of the Wiki's own map modes, and what is drawn over it.
@@ -441,14 +519,60 @@ public sealed class CWikiVideoDialog
 			}
 			ImGui.EndCombo();
 		}
+		// An MP4 by ffmpeg: its preset, and the film each makes.
+		bool presets = plan.Format == EWikiVideoFormat.Mp4 && _encoders.Mp4ByFfmpeg;
+		// Measured by the encoder on samples of the film (CWikiVideoEstimator): Low's beside the chosen one's, which says
+		// whether Discord is offered. Unknown while the samples are drawn - Discord offered meanwhile.
+		long? low = null;
+		if (presets && frames > 0 && !Making)
+		{
+			low = Estimator.Estimate(plan, EWikiVideoPreset.Low, ImGui.GetIO().DeltaTime, _gameBusy());
+		}
+		if (presets)
+		{
+			DrawPresets(plan, field, low);
+		}
 		if (frames > 0)
 		{
-			Muted(_w.Text("WIKI_VIDEO_ESTIMATE", "About $SIZE$.",
-				("SIZE", CWikiVideoEncoders.SizeText(_encoders.Estimate(plan.Format, frames, plan.FramesPerSecond)))));
-			// Every frame of a WebM a whole picture: at many frames a second a war's runs past a gigabyte. Said, not refused.
-			if (_encoders.WarnsLarge(plan.Format, frames, plan.FramesPerSecond))
+			EWikiVideoPreset made = CWikiVideoPresets.Made(plan.Preset, low ?? long.MaxValue);
+			if (presets && made == EWikiVideoPreset.Discord)
 			{
-				Muted(_w.Text("WIKI_VIDEO_WEBM_LARGE", "A WebM keeps every frame whole, so this one is large: an MP4 would be some ten times smaller, or choose fewer frames a second."));
+				CWikiVideoDiscord discord = plan.Discord(FilmSize.X, FilmSize.Y);
+				Muted(_w.Text("WIKI_VIDEO_DISCORD_FILM", "For Discord: $WIDTH$ by $HEIGHT$, $FPS$ frames a second, $RATE$ kilobits a second.",
+					("WIDTH", discord.Width.ToString(CultureInfo.InvariantCulture)), ("HEIGHT", discord.Height.ToString(CultureInfo.InvariantCulture)),
+					("FPS", discord.Fps.ToString(CultureInfo.InvariantCulture)),
+					("RATE", CWikiWords.Figure(CWikiVideoDiscord.BitRate(plan.ExactSeconds, (int)Math.Ceiling(plan.ExactSeconds * discord.Fps)) / 1000))));
+			}
+			// A WebM's and the pictures' sizes are not estimated: a frame of either is a whole picture, its bytes as far apart
+			// as the land it shows (video.md, section 7) - too wide to choose by.
+			if (presets)
+			{
+				long? bytes = made == EWikiVideoPreset.Discord ? (long)(CWikiVideoDiscord.Limit * CWikiVideoDiscord.Aim)
+					: made == EWikiVideoPreset.Low ? low
+					: _estimator?.Known(plan, made);
+				if (bytes is { } about)
+				{
+					Muted(_w.Text("WIKI_VIDEO_ESTIMATE", "About $SIZE$.", ("SIZE", CWikiVideoEncoders.SizeText(about))));
+				}
+				else if (_estimator?.Failure is { } failed && _estimator.Known(plan, EWikiVideoPreset.Low) is null && !_estimator.Holds)
+				{
+					Muted(_w.Text("WIKI_VIDEO_ESTIMATE_FAILED", "The size could not be estimated: $WHY$", ("WHY", failed)));
+				}
+				else
+				{
+					Muted(_w.Text("WIKI_VIDEO_ESTIMATING", "Estimating the size: packing a few moments of the film…"));
+				}
+			}
+			else if (plan.Format == EWikiVideoFormat.Mp4)
+			{
+				// Windows' encoder, by its bit rate.
+				Muted(_w.Text("WIKI_VIDEO_ESTIMATE", "About $SIZE$.",
+					("SIZE", CWikiVideoEncoders.SizeText(CWikiVideoEncoders.MediaFoundationEstimate(frames, plan.FramesPerSecond)))));
+			}
+			// Every frame of a WebM a whole picture: a war's runs to gigabytes. Said, not refused.
+			if (_encoders.WarnsLarge(plan.Format, frames))
+			{
+				Muted(_w.Text("WIKI_VIDEO_WEBM_LARGE", "A WebM keeps every frame whole, so this many frames make a file of hundreds of megabytes or more: an MP4 is many times smaller, or choose fewer frames a second."));
 			}
 		}
 
@@ -483,7 +607,7 @@ public sealed class CWikiVideoDialog
 		}
 
 		ImGui.Separator();
-		ImGui.BeginDisabled(HoldsClock);
+		ImGui.BeginDisabled(Making);
 		if (ImGui.Button((AsksWhere(plan) ? _w.Text("WIKI_VIDEO_EXPORT_ASK", "Save…") : _w.Text("WIKI_VIDEO_EXPORT", "Save")) + "##export"))
 		{
 			Save(plan);
@@ -561,7 +685,7 @@ public sealed class CWikiVideoDialog
 		Ask!.AskWhere(_w.Text("WIKI_ASK_VIDEO", "Save the video"), stem.Length > 0 ? stem : _w.Text("WIKI_VIDEO_FILE_STEM", "Video"), types, path =>
 		{
 			// One asked twice, its first answer already being made, is not made again.
-			if (HoldsClock)
+			if (Making)
 			{
 				return;
 			}
@@ -586,7 +710,7 @@ public sealed class CWikiVideoDialog
 	/// </summary>
 	public string? Command(CWikiPage? page, CWikiCommand command, bool byMod = false)
 	{
-		if (HoldsClock)
+		if (Making)
 		{
 			return _w.Text("WIKI_VIDEO_BUSY", "A video is being made.");
 		}
@@ -623,6 +747,10 @@ public sealed class CWikiVideoDialog
 		if (command.Value("overlay") is { } over && CWikiVideoPlan.OverlayNamed(over) is { } overlay)
 		{
 			plan.Overlay = overlay;
+		}
+		if (command.Value("preset") is { } presetName && CWikiVideoPresets.Named(presetName) is { } preset)
+		{
+			plan.Preset = preset;
 		}
 		Rename();
 		return Save(plan, byMod);
@@ -689,12 +817,62 @@ public sealed class CWikiVideoDialog
 		_title = plan.Title;
 		_resultPath = output;
 		_resultFormat = format;
+		// The estimate's samples give way; the preset made as the dialog shows it - Discord as Low where Low already fits,
+		// and as asked where Low's estimate is not known yet.
+		_estimator?.Stop();
+		_resultPreset = format == EWikiVideoFormat.Mp4 && _encoders.Mp4ByFfmpeg
+			? CWikiVideoPresets.Made(plan.Preset, _estimator?.Known(plan, EWikiVideoPreset.Low) ?? long.MaxValue)
+			: EWikiVideoPreset.Normal;
+		_resultDiscord = _resultPreset == EWikiVideoPreset.Discord ? plan.Discord(FilmSize.X, FilmSize.Y) : null;
 		_result = "";
 		_resultShown = false;
 		_pace().Pause();
 		_pending = true;
 		_open = false;
 		_planToRun = plan;
+	}
+
+	/// <summary>
+	/// The making node for a plan: its film, at <paramref name="preset"/> where ffmpeg makes the MP4 - drawn at the preset's
+	/// size, and for Discord's at its film's frames a second - or, with <paramref name="samples"/>, the estimate's samples
+	/// packed into <paramref name="folder"/>.
+	/// </summary>
+	private CWikiVideoExport NewExport(CWikiVideoPlan plan, string output, EWikiVideoFormat format, EWikiVideoPreset preset,
+		CWikiVideoDiscord? discord, System.Collections.Generic.IReadOnlyList<EWikiVideoPreset>? samples, string folder)
+	{
+		bool byFfmpeg = format == EWikiVideoFormat.Mp4 && _encoders.Mp4ByFfmpeg;
+		preset = byFfmpeg ? preset : EWikiVideoPreset.Normal;
+		(int width, int height) = CWikiVideoPresets.Drawn(preset, FilmSize.X, FilmSize.Y);
+		return new CWikiVideoExport
+		{
+			State = _state(),
+			Map = _map()!,
+			Localise = _localise,
+			Surface = Surface(),
+			Output = output,
+			Area = plan.Region == CWikiVideoPlan.PageRegion ? "europe" : plan.Region,
+			View = plan.Region == CWikiVideoPlan.PageRegion ? plan.PageView : null,
+			Zoom = plan.Zoom,
+			From = plan.From,
+			To = plan.To,
+			Fps = discord?.Fps ?? plan.FramesPerSecond,
+			DaysPerSecond = plan.DaysPerSecond,
+			Size = new Vector2I(width, height),
+			FilmSize = FilmSize,
+			Shading = plan.Shading,
+			Overlay = plan.Overlay,
+			Counters = Counters,
+			Picture = Picture,
+			Format = format,
+			Ffmpeg = _encoders.Ffmpeg,
+			Busy = _gameBusy,
+			Preset = preset,
+			Discord = discord,
+			SamplePresets = samples,
+			SampleFolder = folder,
+			// The credit's checksum for a film; an estimate's samples are not kept.
+			Directories = samples is null ? Directories() : null,
+		};
 	}
 
 	/// <summary>The making begun once the hours in flight are collected, and taken in once it has ended.</summary>
@@ -704,30 +882,7 @@ public sealed class CWikiVideoDialog
 		{
 			_pending = false;
 			_planToRun = null;
-			_export = new CWikiVideoExport
-			{
-				State = _state(),
-				Map = map,
-				Localise = _localise,
-				Surface = Surface(),
-				Output = _resultPath,
-				Area = plan.Region == CWikiVideoPlan.PageRegion ? "europe" : plan.Region,
-				View = plan.Region == CWikiVideoPlan.PageRegion ? plan.PageView : null,
-				Zoom = plan.Zoom,
-				From = plan.From,
-				To = plan.To,
-				Fps = plan.FramesPerSecond,
-				DaysPerSecond = plan.DaysPerSecond,
-				Size = FilmSize,
-				Shading = plan.Shading,
-				Overlay = plan.Overlay,
-				Counters = Counters,
-				Picture = Picture,
-				Format = _resultFormat,
-				Ffmpeg = _encoders.Ffmpeg,
-				Busy = _gameBusy,
-				Directories = Directories(),
-			};
+			_export = NewExport(plan, _resultPath, _resultFormat, _resultPreset, _resultDiscord, null, "");
 			_owner.AddChild(_export);
 			_running = _export.Run();
 		}
@@ -742,6 +897,9 @@ public sealed class CWikiVideoDialog
 						("PICTURES", _w.Counted(export.Written, "WIKI_VIDEO_PICTURES", "picture", "pictures")), ("PATH", path), ("SIZE", size))
 					: _w.Text("WIKI_VIDEO_WRITTEN", "Saved: $PATH$ ($LENGTH$, $SIZE$)",
 						("PATH", path), ("LENGTH", Length((int)Math.Ceiling(export.Written / (double)Math.Max(1, export.Fps)))), ("SIZE", size))
+				// A Discord film is packed only from every frame: cancelled, nothing is made.
+				: export.Cancelled && export.Discord is not null
+					? _w.Text("WIKI_VIDEO_CANCELLED_DISCORD", "Cancelled: a film for Discord is packed only once every frame is drawn, so nothing was made.")
 				// Cancelled before a frame was written, nothing is there to name.
 				: export.Cancelled && !CWikiVideoPlan.Made(path)
 					? _w.Text("WIKI_VIDEO_CANCELLED_NOTHING", "Cancelled before its first frame: nothing was made.")
@@ -807,6 +965,13 @@ public sealed class CWikiVideoDialog
 			{
 				Muted(export.Day);
 			}
+			// The Discord film packed after its frames: two passes, again smaller where it did not fit.
+			if (export.Packing is { Pass: > 0 } packing)
+			{
+				Muted(packing.Try > 1
+					? _w.Text("WIKI_VIDEO_DISCORD_AGAIN", "Packing for Discord again, smaller: pass $PASS$ of 2.", ("PASS", packing.Pass.ToString(CultureInfo.InvariantCulture)))
+					: _w.Text("WIKI_VIDEO_DISCORD_PASS", "Packing for Discord: pass $PASS$ of 2.", ("PASS", packing.Pass.ToString(CultureInfo.InvariantCulture))));
+			}
 		}
 		else
 		{
@@ -859,6 +1024,15 @@ public sealed class CWikiVideoDialog
 		if (rest == "cancel")
 		{
 			Cancel();
+			return;
+		}
+		if (rest == "estimate" && _plan is { } estimated)
+		{
+			// The estimate as the dialog holds it now, each preset sampled - "not yet" while its samples are drawn.
+			foreach (EWikiVideoPreset preset in CWikiVideoSampling.Sampled(estimated.Preset))
+			{
+				GD.Print($"Wiki try: video: estimate {CWikiVideoPresets.NameOf(preset)}: {(_estimator?.Known(estimated, preset) is { } bytes ? bytes.ToString("#,0", CultureInfo.InvariantCulture) + " bytes" : "not yet")}");
+			}
 			return;
 		}
 		if (rest == "leave")
@@ -936,6 +1110,9 @@ public sealed class CWikiVideoDialog
 					break;
 				case "overlay" when CWikiVideoPlan.OverlayNamed(value) is { } overlay:
 					plan.Overlay = _overlay = overlay;
+					break;
+				case "preset" when CWikiVideoPresets.Named(value) is { } preset:
+					plan.Preset = _preset = preset;
 					break;
 				case "format":
 					plan.Format = value switch { "mp4" => EWikiVideoFormat.Mp4, "png" => EWikiVideoFormat.Frames, _ => EWikiVideoFormat.Webm };
