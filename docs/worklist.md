@@ -2351,7 +2351,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **Quitting** (2026-12-10; `ingamemenu.md`, section 7): the termination signal now quits as the window's close does;
   it froze the client before. A tool or an agent that stops a game should still prefer closing its window. Windows'
   own ways of ending a program - a logout, the task manager's End task - were not tried.
-- **The hour on a great war's save** (2026-12-10; `performance.md`, section 16): with the unit AI's and the fleets'
+- **The hour on a great war's save** (2026-12-10; `performance.md`, section 15): with the unit AI's and the fleets'
   repeated work kept, BlackICE's 1960 save plays 8.6 s a game day headless, 7.0 s with section 18's (the officers'
   count once a pass, a province made alone keeping its making, a cheaper supply network). What is left by the trace:
   the supply network still made whole as provinces change hands - 3.9 ms a making and 1.5 ms carrying the AI's areas
@@ -2359,24 +2359,24 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   keeps a whole making's orders is the lever (`supply.md`, section 2) - what countries know rebuilt whole each hour
   the map moves (a tenth, its radar step most of it), and the hour's wait for the slowest country's unit-AI pass. Air interception's `MayStandIn` of every watched
   province is a seventh of the movement and reads provinces that change hands inside the step - not kept.
-- **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 15): on BlackICE's 1960
+- **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 14): on BlackICE's 1960
   save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
   calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching
   them, the shader's per-counter uniforms made instance data, is not done. **One frame of a change is still long**,
   as it was: a map mode chosen 40 to 55 ms (the first 250 to 330), the production screen opened 170 ms, the Wiki shut
   550 ms, the first frame with the pointer over the map after a load 550 ms - the last three not looked into. Measured
   on Linux alone.
-- **A box of many units is still one frame of 40 to 65 ms** (2026-12-10; `performance.md`, section 21), where it was
+- **A box of many units is still one frame of 40 to 65 ms** (2026-12-10; `performance.md`, section 19), where it was
   half a second: the multi-unit panel's rows in view made, about 1 ms each and up to 4 where a leader's portrait is
   read the first time, and every row made again at any change of the selection - a Shift and a click adding a stack
   remakes the 22 in view. Keeping the rows of the units still selected would end that; not done, as a row's name and
   lent mark are read as it is made. Measured on Linux alone.
-- **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 13). The
+- **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 12). The
   collection is .NET's own and the same on Windows, but no Windows figure was taken. ~~**Half the full collections in
-  play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 20): a large
+  play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 18): a large
   allocation of the frame's thread waits for a background full collection, and the map's recolouring made 10.8 MB of
   them every hour; with the buffers kept, none of the full collections in 240 s held a frame.
-- **The frame after a day is still 90 to 200 ms on BlackICE's 1960 save** (2026-12-10; `performance.md`, section 20):
+- **The frame after a day is still 90 to 200 ms on BlackICE's 1960 save** (2026-12-10; `performance.md`, section 18):
   `Collect` telling what the day's hours told, at once, on the frame's thread - not looked into. Every other frame that
   collects hours is 12 ms at the median, 20 at the 95th hundredth. **The threshold of 2 MB is not taken by the
   editor's binary without `DOTNET_GCLOHThreshold`** - set in every VS Code launch, said at the start of the log where
@@ -3669,7 +3669,7 @@ None of these blocks the list above.
   so a full disk would kill the game as a page is written, where Linux and Windows take the room first. Not looked
   into: whether 16-bit columns pay (about 120 MB of the 1960 record's figures, section 4.2), and how the page cache
   fares on a machine short of memory, where the file's pages are written out and read back.
-- **Two games held at once in a game between machines brought into step** (2026-12-10, `performance.md`, section 14):
+- **Two games held at once in a game between machines brought into step** (2026-12-10, `performance.md`, section 13):
   a playback crossing a load no longer holds the old game, but a host or a client loading the game sent still does -
   its link keeps the session it played (`CNetHost`'s and `CNetClient`'s session, `CNetGame.SaveNow`) until the new one
   binds. Not run: it takes two windows. And the lobby keeps the world it shows while a save is loaded into it, to fall

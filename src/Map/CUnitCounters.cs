@@ -58,7 +58,7 @@ public partial class CUnitCounters : Node2D
 	/// The selected units' ways, a drawer of their own over the plans' arrows (<see cref="_arrows"/>) and under the
 	/// counters, as they were drawn after them in one. Laid again only where they may have changed
 	/// (<see cref="PathsStale"/>), not at each redraw: a box over a front selects hundreds of units on the move, and
-	/// laying their arrows was most of every frame that panned (docs/performance.md, section 21).
+	/// laying their arrows was most of every frame that panned (docs/performance.md, section 19).
 	/// </summary>
 	private CPathArrows _paths = null!;
 

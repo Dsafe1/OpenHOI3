@@ -35,7 +35,7 @@
 			"label": "Play OpenHOI3",
 			"type": "process",
 			"command": "${config:godotTools.editorPath.godot4}",
-			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 20).
+			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 18).
 			"options": { "env": { "DOTNET_GCLOHThreshold": "0x200000" } },
 			"args": [
 				"--path",
@@ -62,7 +62,7 @@
 			"label": "Play OpenHOI3 (fast)",
 			"type": "process",
 			"command": "${config:godotTools.editorPath.godot4}",
-			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 20).
+			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 18).
 			"options": { "env": { "DOTNET_GCLOHThreshold": "0x200000" } },
 			"args": [
 				"--path",
@@ -77,7 +77,7 @@
 			"label": "Play OpenHOI3 (headless)",
 			"type": "process",
 			"command": "${config:godotTools.editorPath.godot4}",
-			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 20).
+			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 18).
 			"options": { "env": { "DOTNET_GCLOHThreshold": "0x200000" } },
 			"args": [
 				"--path",
@@ -91,7 +91,7 @@
 			"label": "Open Godot Editor",
 			"type": "process",
 			"command": "${config:godotTools.editorPath.godot4}",
-			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 20).
+			// The collector's large-object threshold, as launch.json gives it (docs/performance.md, section 18).
 			"options": { "env": { "DOTNET_GCLOHThreshold": "0x200000" } },
 			"args": [
 				"--path",

@@ -780,7 +780,7 @@ country's units (`expeditions.md`, section 6), are not touched.
   in one hour of a day and under a millisecond in most, the Soviet Union's 40 ms in another, and an hour is as long
   as its longest pass - which running countries side by side cannot shorten.
 - **What a pass asks again and again of its own country, and cannot change, is worked out once for the pass**
-  (`CUnitAiPassKept`, 2026-12-10; `docs/performance.md`, section 16): made as the pass begins, dropped as it ends, and
+  (`CUnitAiPassKept`, 2026-12-10; `docs/performance.md`, section 15): made as the pass begins, dropped as it ends, and
   read only for the pass's own country on the pass's own thread - a pass beside it asking of that country works the
   figure out itself. Outside a pass every one is worked out at every ask, as before. What moves any of them is a
   command's, a battle's, a day's or another step's work, never a unit-AI pass's, which may change nothing of the game.

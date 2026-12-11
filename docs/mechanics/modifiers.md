@@ -265,7 +265,7 @@ area, and "an open port in its area" walks the province's area. A making of ever
 controller and once per area. A province made alone now keeps the answers on the game state for the next one made
 alone (`CGameState.ProvinceMaking`), where each made its own: BlackICE's `omg_extra_infra_recalc`, which strips and
 hands out `extra_infra` province by province over the whole map, walked every controller's capital area once for each
-province it built in - 0.93 s of one order on its 1960 save (`docs/performance.md`, section 18). The answers are let go
+province it built in - 0.93 s of one order on its 1960 save (`docs/performance.md`, section 16). The answers are let go
 when anything they are worked out from has moved, and that is all of:
 
 - an owner or a controller anywhere (`CGameState.ControlChanges`);

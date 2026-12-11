@@ -265,7 +265,7 @@ read. `docs/enhanced.md`, *A whole game's replay*.
 - **The war candidate's enemies (section 4) are asked of the wars**, the other side of each of the country's wars in
   turn, with no list of them made (`CCountryLists.AnyEnemy`, 2026-12-10): the answer is the list's, and the list made for
   every pair of countries the theatres weighed was a third of what the hours allocated on BlackICE's 1960 save, whose
-  great war has about fifty countries a side (`docs/performance.md`, section 16). Inside a country's unit-AI pass both
+  great war has about fifty countries a side (`docs/performance.md`, section 15). Inside a country's unit-AI pass both
   section 4's answers are worked out once a pass for each other country and kept to its end (`agents.md`, section 12).
 - **"The first of equals" by the order things were made** where the original goes by memory address: the area a hot
   front faces (3.3), a theatre's areas and its largest (6), and the theatre most of a province's neighbours are in (8).

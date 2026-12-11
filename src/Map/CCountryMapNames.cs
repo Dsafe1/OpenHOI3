@@ -113,7 +113,7 @@ public partial class CCountryMapNames : Node2D
 	}
 
 	/// <summary>
-	/// Ours, for the frame (<c>docs/performance.md</c>, section 20): a country's piece of land and the hash of its provinces
+	/// Ours, for the frame (<c>docs/performance.md</c>, section 18): a country's piece of land and the hash of its provinces
 	/// in order, kept until its capital, or the controller of a province it controlled or controls now, changes - what the
 	/// flood from its capital reads (<see cref="CCountryMapNameLayout.Piece"/>) - rather than flooded again for every
 	/// country at every colouring of the map.

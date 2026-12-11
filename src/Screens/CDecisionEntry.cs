@@ -132,7 +132,7 @@ public sealed class CDecisionEntry
 			return;
 		}
 		// Asked again only where a command has run since both last held - an hour is one: the game is the same otherwise, and
-		// so is the answer (docs/performance.md, section 15).
+		// so is the answer (docs/performance.md, section 14).
 		if (_simulation.Executed == _heldAt)
 		{
 			return;

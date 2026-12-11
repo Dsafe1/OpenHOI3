@@ -198,7 +198,7 @@ public partial class CGuiTextBox : CGuiObject
 	/// <summary>
 	/// Only an edit box is called each frame - its caret is the frame's: a box with no editor never has the keyboard, and
 	/// the engine's call each frame of every box of every window, shut or not, was the most of a paused frame on a long
-	/// game's screens (docs/performance.md, section 15). The engine turns processing on as the box is ready, for the
+	/// game's screens (docs/performance.md, section 14). The engine turns processing on as the box is ready, for the
 	/// <c>_Process</c> it has.
 	/// </summary>
 	public override void _Ready()

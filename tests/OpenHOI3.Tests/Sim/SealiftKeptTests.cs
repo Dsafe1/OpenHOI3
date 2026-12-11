@@ -11,7 +11,7 @@ namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
 /// The lift of a country's transports kept for its unit-AI pass (<c>CUnitAiPassKept</c>; <c>docs/performance.md</c>,
-/// section 16): the same figure as worked out afresh, kept only while a pass runs, and every change that moves it seen by
+/// section 15): the same figure as worked out afresh, kept only while a pass runs, and every change that moves it seen by
 /// the next pass and by any ask outside one.
 /// </summary>
 public sealed class SealiftKeptTests

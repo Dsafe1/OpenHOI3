@@ -2427,7 +2427,7 @@ public partial class CMapSurface : Node3D
 	/// 256 a row - and with them the sea's rasters; in style 0 the first lookup is the province's state instead: red the fog
 	/// (<c>FINDINGS-mapdraw.md</c>, B.2).
 	///
-	/// Ours, for the frame's sake (<c>docs/performance.md</c>, section 20): every buffer is kept from one colouring to the
+	/// Ours, for the frame's sake (<c>docs/performance.md</c>, section 18): every buffer is kept from one colouring to the
 	/// next, and a texture is given its bytes again only where they changed - the sea's rasters and the fog written again
 	/// only at the texels of the provinces whose colour or fog changed, which come out byte for byte as a whole writing.
 	/// </summary>

@@ -305,7 +305,7 @@ when units move, and each day after the day's intelligence. Built since 2026-11-
 was no fog of war, and every stack showed up to six.
 
 *Ours, 2026-12-10: where the counters are worked out* (`CMapUnitsRead`, `CSimulation.AfterHoursBeside`;
-`docs/performance.md`, section 20). Every hour runs a command, so after every hour the stacks, the map's buildings and
+`docs/performance.md`, section 18). Every hour runs a command, so after every hour the stacks, the map's buildings and
 the capitals' markers are made again - 15 to 20 ms of the frame's thread on BlackICE's 1960 save, a frame of 40 to 55
 ms twice a second at the top speed. They are read now on the hours' own thread, once the hours beside the frame are
 done and before they are collected, while the game is still the worker's and nothing else reads it, and handed to the
@@ -561,7 +561,7 @@ lines and highlight" and that "they can be toggled with h":
   command has run since - every change to a unit, its place or its leader's reach is one, an hour
   among them - or the unit, the setting, whether the layer is seen or the surface changed; until
   2026-12-10 each frame, which for a theatre's headquarters was a walk of hundreds of units a frame
-  (`docs/performance.md`, section 21).
+  (`docs/performance.md`, section 19).
 
 **The rings.** Apart from the lines, and whether or not they are switched on: `confirmed`
 

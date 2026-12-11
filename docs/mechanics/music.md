@@ -113,7 +113,7 @@ nought. It follows the settings as they change, the game options window's slider
 - A game loaded in the place of the one played - a playback crossing a load or seeking, a game between machines
   brought into step - leaves what plays playing too, and no song is picked while it loads; from its first frame the
   songs' chances are asked of the game loaded (`CMusic.LoadingInPlace`). Until 2026-12-10 they were asked of the game
-  given way to for the rest of the session, which was held for it (`performance.md`, section 14).
+  given way to for the rest of the session, which was held for it (`performance.md`, section 13).
 
 ## Not established
 

@@ -60,14 +60,14 @@ public partial class CMultiUnitPanel : Control
 	/// The rows made, each for a unit of <see cref="_rowUnits"/> in view: a row is made as its unit comes into view and
 	/// freed as it goes out of it, where every unit's row was made at each change of the selection and kept, shown or
 	/// not - five hundred milliseconds and sixty megabytes for a box of four hundred units, and an edit box processed a
-	/// frame for each (docs/performance.md, section 21). Made again, all of them, when the selection changes, as before.
+	/// frame for each (docs/performance.md, section 19). Made again, all of them, when the selection changes, as before.
 	/// </summary>
 	private readonly Dictionary<CUnit, CUnitHeaderEntry> _rows = new(ReferenceEqualityComparer.Instance);
 
 	/// <summary>
 	/// The commands the game had run when the panel's buttons and its rows were last written from it, and the game; a
 	/// change of the selection sets <see cref="_written"/> false. All of it is the game's and the selection's alone, so it
-	/// is written again only where a command has run since (docs/performance.md, sections 15 and 21).
+	/// is written again only where a command has run since (docs/performance.md, sections 14 and 19).
 	/// </summary>
 	private long _writtenExecuted = long.MinValue;
 	private CGameState? _writtenState;

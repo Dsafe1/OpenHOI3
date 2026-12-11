@@ -42,7 +42,7 @@ public partial class CHierarchyLayer : Node2D
 	/// The commands the game has run, <c>CSimulation.Executed</c>, which every change to a unit's tree, its place and its
 	/// leader's reach is: the surface's lines are worked out again only where it moved, or the unit, the setting, whether
 	/// the layer is seen or the surface changed - where they were worked out every frame, a walk of the whole tree of a
-	/// theatre's headquarters (docs/performance.md, section 21). Null in a tool: every frame.
+	/// theatre's headquarters (docs/performance.md, section 19). Null in a tool: every frame.
 	/// </summary>
 	public Func<long>? Executed { get; set; }
 

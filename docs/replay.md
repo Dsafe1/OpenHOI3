@@ -401,7 +401,7 @@ unrecorded Play gives. **The two are never held at once** (since 2026-12-10): on
 written, or read from the save's file - the game Play made is let go of, its Lua and its record closed, and the front
 end and its world with it, before the save is loaded again. Before, the first was held through the second load: on
 BlackICE's 1960 save that load peaked at 10.0 GB where an unrecorded one peaks at 6.1, and 7.8 since
-(`performance.md`, section 14). What is recorded is the same, byte for byte: the first game was never read after its
+(`performance.md`, section 13). What is recorded is the same, byte for byte: the first game was never read after its
 save was written.
 
 ### 10.3 Playing back

@@ -394,7 +394,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 
 		// A row whose country owns no province any more is taken off the list. Who owns any is a walk of every province,
-		// made again only where a command has run since (docs/performance.md, section 15).
+		// made again only where a command has run since (docs/performance.md, section 14).
 		if (_owns is null || _ownsExecuted != Simulation.Executed)
 		{
 			_owns = CRelations.Owning(State);
@@ -830,7 +830,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			return;
 		}
 		// The lines are the game's and the chosen country's alone: worked out again only where a command has run since, or
-		// another country is chosen (docs/performance.md, section 15).
+		// another country is chosen (docs/performance.md, section 14).
 		if (_statusExecuted == Simulation.Executed && ReferenceEquals(_statusChosen, _chosen))
 		{
 			return;

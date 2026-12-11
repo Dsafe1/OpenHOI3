@@ -12,7 +12,7 @@ namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
 /// A war candidate and a front-worthy enemy kept for a unit-AI pass (<c>CUnitAiPassKept</c>; <c>docs/performance.md</c>,
-/// section 16): the answers the pass keeps are the ones worked out afresh, and a war declared after them - what no pass
+/// section 15): the answers the pass keeps are the ones worked out afresh, and a war declared after them - what no pass
 /// does - is caught by the check.
 /// </summary>
 public sealed class FrontWorthyKeptTests

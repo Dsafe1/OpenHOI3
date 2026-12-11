@@ -111,7 +111,7 @@ public partial class CProvinceNames : Node2D
 		}
 		// Drawn again where anything drawn would differ: the names shown or their slots, a name still fading in, the view
 		// moved - which copy of the map a name is drawn on goes by it. Every frame, a long game's frame drew a thousand names
-		// letter by letter the same as the last (docs/performance.md, section 15).
+		// letter by letter the same as the last (docs/performance.md, section 14).
 		Vector2 camera = GetViewport().GetCamera2D()?.GetScreenCenterPosition() ?? Vector2.Zero;
 		if (shown != _shown || shown && (_heldChanges != heldBefore || _fading || camera != _drawnFrom))
 		{

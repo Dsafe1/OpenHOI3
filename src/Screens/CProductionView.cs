@@ -451,7 +451,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			return;
 		}
 		// The routes and their lines are the game's alone: asked again only where a command has run since - an hour is one -
-		// or another country is shown (docs/performance.md, section 15).
+		// or another country is shown (docs/performance.md, section 14).
 		if (_tradesExecuted == Simulation.Executed && ReferenceEquals(_tradesCountry, country))
 		{
 			return;
@@ -495,7 +495,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		// Each theatre's headquarters is found by a walk of every unit of the country, by the list and by each row: the rows
 		// are counted and filled again only where a command has run since - an hour is one - or another country is shown
-		// (docs/performance.md, section 15).
+		// (docs/performance.md, section 14).
 		if (_needsExecuted == Simulation.Executed && ReferenceEquals(_needsCountry, country))
 		{
 			return;
@@ -532,7 +532,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		// The rows are the game's alone: listed and filled again only where a command has run since - an hour is one - or
 		// another country is shown; each row's pictures asked of the engine are hundreds of calls a frame on a long game's
-		// convoys (docs/performance.md, section 15).
+		// convoys (docs/performance.md, section 14).
 		if (_convoysExecuted != Simulation.Executed || !ReferenceEquals(_convoysCountry, country))
 		{
 			_convoysExecuted = Simulation.Executed;
@@ -620,7 +620,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			return;
 		}
 		// The lines are the game's alone: compared and filled again only where a command has run since - an hour is one - or
-		// another country is shown (docs/performance.md, section 15).
+		// another country is shown (docs/performance.md, section 14).
 		if (_queueExecuted == Simulation.Executed && ReferenceEquals(_queueCountry, country))
 		{
 			return;

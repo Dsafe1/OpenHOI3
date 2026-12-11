@@ -5,7 +5,7 @@ namespace OpenHOI3.Interface.Map;
 /// <summary>
 /// Ours: for each province, the texels of a generated map texture that read it - so that where a few provinces' colours
 /// or fog change, only their texels are written again (<c>docs/mechanics/mapdraw.md</c>, section 5; <c>docs/performance.md</c>,
-/// section 20). Made once from the texture's samples, the map never changing: each texel reads <c>stride</c> samples, a
+/// section 18). Made once from the texture's samples, the map never changing: each texel reads <c>stride</c> samples, a
 /// province's number each, and is listed once under each province among them, in the texels' order.
 /// </summary>
 public sealed class CProvinceTexels

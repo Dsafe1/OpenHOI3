@@ -844,7 +844,7 @@ public sealed class CGameState
 	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), and the supply
 	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>) - is worked
 	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
-	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 16 and 18).
+	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15 and 16).
 	/// </summary>
 	public bool CheckKept { get; set; }
 

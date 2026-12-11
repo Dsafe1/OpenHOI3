@@ -85,7 +85,7 @@ public partial class CBuildingIcons : Node2D
 	/// <summary>
 	/// <see cref="PictureOf"/> where the layer is known to be shown: by the building's own key, so that neither the layer
 	/// is asked again nor the billboard's name put together again for every building - the pointer's test walks them all
-	/// each frame (docs/performance.md, section 15).
+	/// each frame (docs/performance.md, section 14).
 	/// </summary>
 	private Picture? PictureOfShown(string building)
 	{

@@ -816,14 +816,14 @@ history: `git show 257ed568:CLAUDE.md`.
   chooses. BlackICE's 1960 save: the record read in 2.6 s where it took 9.7, allocating 177 MB where it took 14.7 GB;
   the whole load's peak RSS 7.2 GB to 4.2, the managed heap after it 3.2 GB to 1.4, the record's 1.6 GB in the file.
   Every row, every index's answer, every page of the Wiki and every save written the same, the hash the same -
-  `playthrough.md`, sections 4.1 to 4.3 and 8; `performance.md`, section 12
+  `playthrough.md`, sections 4.1 to 4.3 and 8; `performance.md`, section 11
 - The memory a load leaves given back, 2026-12-10 (`CMemoryReturn`): one aggressive collection, the large objects
   compacted with it, behind the loading screen once a game is made or loaded, before its hours begin, and again on the
   way back to the menu. BlackICE's 1960 save in the client: the process's own memory as the game comes up 3.8 GB to
   2.5, and over a minute at the top speed at most 4.5 GB to 3.8, for a second more under the loading screen. The game
   left is no longer kept alive at the menu by the music's question of who plays (`CMusic.LeaveGame`): the base game's
   heap there 765 MB to 337. The savegame tool gives back after the load in `headless` and `profile`. Midnight hashes
-  the same in the client and the tool - `performance.md`, section 13
+  the same in the client and the tool - `performance.md`, section 12
 - One game held at a time through a load, 2026-12-10 (`Main.BeginRecording`, `Main.LoadNetGame`, `CMapSurface.LetGo`,
   `CMusic.LoadingInPlace`, `CFrontEndContent.TakeWorld`): a game recorded beside its saves lets go of the game Play
   made, and of the front end, before it is loaded again; a map view freed lets go of the surface that outlives it,
@@ -832,7 +832,7 @@ history: `git show 257ed568:CLAUDE.md`.
   in the game loaded. BlackICE's 1960 save in the client: `--load` with `--recordreplay` peaked at 10.0 GB, 7.8 now;
   the lobby's load, Play recorded, resign and the same again 13.5 GB to 8.9; a playback across a load 8.7 GB to 8.1,
   its heap after the crossing 3.4 GB to 2.0. The recording made the same byte for byte, the hash the same -
-  `performance.md`, section 14; `replay.md`, section 10.2
+  `performance.md`, section 13; `replay.md`, section 10.2
 - A paused frame on a long game, 2026-12-10 (`CGuiTextBox`, `CGuiButton.FollowVisibility`, `CGuiScrollbar`,
   `CSession.Leaders`, `CBuildingIcons.At`, `CUnitCounters.StackAt`, `CProvinceNames.SetView`, `CDiplomacyView`,
   `CProductionView`, `CDecisionEntry`, `CFactionBox`; `Debug/CFrameLog`, `CFrameSections`, `CThreadClock`): the
@@ -844,7 +844,7 @@ history: `git show 257ed568:CLAUDE.md`.
   `perf:name` phases measures it. BlackICE's 1960 save, paused, the main thread's work a frame: the map 3.6 ms to 2.5,
   the pointer over it 5.2 to 3.9, panning close in 5.5 to 3.1, the production screen 13.8 to 4.2, the diplomacy
   screen 15.5 to 4.4; allocated 340 to 1,000 KB a frame to 8 to 56. Every picture and the midnight hashes the same -
-  `performance.md`, section 15
+  `performance.md`, section 14
 - Work kept in the hour's passes, 2026-12-10 (`CUnitAiPassKept`, `CNavalBaseLists`, `CCountryLists.AnyEnemy` and
   `HasEnemy`, `CGameState.BuildingRoles`, `CGameState.CheckKept`; `CExile.HandLand` in `CProvinceHands.Batch`): what a
   country's unit-AI pass asks again and again of its own country and cannot change - the lift of its transports, whether
@@ -855,7 +855,7 @@ history: `git show 257ed568:CLAUDE.md`.
   `headless ... checkkept` works each out again at every ask and throws where they part. BlackICE's 1960 save, headless:
   12.5 s a game day to 8.6, the unit AI 126 ms an hour to 41, the movement 92 to 67, the exile's hour 5.2 s to 1.3. The
   midnight hashes the same on the base game's 1942 save, BlackICE's 1952 and 1960 saves, a recording played back the
-  same - `performance.md`, section 16; `agents.md`, section 12; `fleetsandair.md`, section 2.1
+  same - `performance.md`, section 15; `agents.md`, section 12; `fleetsandair.md`, section 2.1
 - The hour's other repeated work, 2026-12-10 (`CProvinceMaking`, `CLentUnits`, `CSupplyScratch`, `CSupplyArea.Number`,
   `CHandChanges.BuiltCountOf`, `BlockadeCount`): a province made alone keeps what its making worked out - joined to
   the capital, an open port in its area - for the next, while nothing those come from has moved; the officers' count
@@ -863,7 +863,7 @@ history: `git show 257ed568:CLAUDE.md`.
   `omg_extra_infra_recalc`, the decision that held a frame for a second at speed 3, 966 ms to 92; the officers 23.9 ms
   an hour to 3.0; the peace's midnight's provinces' day 3.7 s to 2.7; a making of the network on the base game's 1942
   save 5.6 ms to 4.0. `checkkept` covers all three. Midnight hashes and replays the same - `modifiers.md`, section 3;
-  `organisation.md`, section 1; `supply.md`, section 2; `performance.md`, section 18
+  `organisation.md`, section 1; `supply.md`, section 2; `performance.md`, section 16
 - The orders an hour posts drained beside the frame, 2026-12-10 (`CSimulation.BeginDraining`, `IsDraining`,
   `OrdersHaveCome`, `CReplay.HasOrdersNext`, `CNetClient.StartHours`; `Debug/CFrameLog`): below the top speed, where
   no hour is due and anything is queued - the last hour's orders of the AI's, a player's - the queue is drained on the
@@ -873,7 +873,7 @@ history: `git show 257ed568:CLAUDE.md`.
   240 s to 7, frames over 50 ms 119 to 68, those with no hour 74 to 10; at speed 2 two frames held a second each by
   an AI decision's drain, 1,016 and 1,058 ms, now run on the worker with the worst frame a full collection's 602 ms,
   and frames over 50 ms 112 to 35. The midnight hashes the same on the 1960 save at speeds 3 and 2 and on the 1942
-  save, recordings made before and after played back the same - `tick.md`, section 2; `performance.md`, section 19
+  save, recordings made before and after played back the same - `tick.md`, section 2; `performance.md`, section 17
 - The frame after an hour, and the freezes of a full collection, 2026-12-10 (`CMapSurface.SetColours`,
   `CProvinceTexels`, `CMapView.PutColour`, `CCountryMapNames.PieceOf`, `CBorderCorners.ActiveCorners`,
   `CSimulation.AfterHoursBeside`, `CMapUnitsRead`, `CGcSettings`): the map's recolouring keeps its buffers and writes a
@@ -883,7 +883,7 @@ history: `git show 257ed568:CLAUDE.md`.
   `--stillwater` holds the water's clock for pictures. BlackICE's 1960 save at the top speed for 240 s: frames held by
   a full collection 4 (547 to 584 ms) to none, the worst frame 584 ms to 196 (a day's), a frame that collects hours
   39.7 ms to 11.9 at the median, the frame's work after the hours 30.7 to 3.5, allocated on the frame's thread after
-  them 17.8 MB to 142 KB. The midnight hashes and the pictures the same - `performance.md`, section 20
+  them 17.8 MB to 142 KB. The midnight hashes and the pictures the same - `performance.md`, section 18
 - The termination signal quits, 2026-12-10 (`Main.AnswerTermination`): SIGTERM asks the main thread to quit as the
   window's close button does, and a second ends the program at once. Left to the .NET runtime, it had frozen the client
   for good - the runtime shut down and called `exit` on its own thread under the running engine - which is how a game of
@@ -895,7 +895,7 @@ history: `git show 257ed568:CLAUDE.md`.
   where the selection, the counters or the game changed and not as the map pans; the hierarchy's lines are worked out
   again only where a command has run; the selection keeps a set. BlackICE's 1960 save, paused, a box of 419 units: its
   frame 513 ms to 65, letting it go 127 to 29, a still frame 4.3 ms to 3.1, a frame panning 9.4 to 4.8 (1.7 MB
-  allocated to 88 KB). The pictures and the midnight hashes the same - `performance.md`, section 21
+  allocated to 88 KB). The pictures and the midnight hashes the same - `performance.md`, section 19
 
 ## The diary
 

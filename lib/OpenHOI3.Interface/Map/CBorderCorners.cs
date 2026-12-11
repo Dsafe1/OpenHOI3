@@ -23,7 +23,7 @@ public static class CBorderCorners
 
 	/// <summary>
 	/// The passes over the corners <see cref="ActiveCorners"/> gave for the cache - which a caller that refreshes the same
-	/// cache again and again keeps, rather than list them each time (<c>docs/performance.md</c>, section 20).
+	/// cache again and again keeps, rather than list them each time (<c>docs/performance.md</c>, section 18).
 	/// </summary>
 	public static void Refresh(System.Collections.Generic.List<CBorderCorner> visited, int width, int height,
 		Func<int, int, int> province, Func<int, bool> land, Func<int, int> controller)

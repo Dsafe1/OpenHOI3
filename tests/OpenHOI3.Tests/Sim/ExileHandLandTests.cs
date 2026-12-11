@@ -10,7 +10,7 @@ namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
 /// <c>form_government_in_exile</c>'s handing over as one run (<c>CExile.HandLand</c>; <c>war.md</c>, section 14;
-/// <c>docs/performance.md</c>, section 16): each province goes where it went one at a time, and the supply network is made
+/// <c>docs/performance.md</c>, section 15): each province goes where it went one at a time, and the supply network is made
 /// once at the run's end, as the last change would have left it - not once for each province.
 /// </summary>
 public sealed class ExileHandLandTests

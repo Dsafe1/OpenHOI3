@@ -131,7 +131,7 @@ runs in the next drain, before the next hour's tick; at the top speed they share
 they post runs after its tick. At a middle speed an hour that takes longer than the speed's threshold makes the next
 one due at once, and takes the second shape - so which shape a pair of hours takes hangs on the real time. A
 recording keeps the drains (`docs/replay.md`, section 8), and a replay and a machine that follows run what the
-recorded game ran either way. Measured in `docs/performance.md`, section 16.
+recorded game ran either way. Measured in `docs/performance.md`, section 15.
 
 *Ours, decided 2026-12-10: a reader after the hours* (`CSimulation.AfterHoursBeside`). What the frame that collects
 hours would work out from the game before anything else runs - the map's counters, buildings and capitals
@@ -142,7 +142,7 @@ machine see nothing move; a client following its host reads after the hours it r
 ran anything (above) is read after in the same way. What it read is taken by the frame
 only where no command has run since (`CSimulation.Executed`); it throws nothing out of the task - a throw is kept and
 said by the frame, which then works the counters out itself. It lengthens the run by its own time, about what the frame
-spent: at the top speed the next hour started only after that frame anyway (`docs/performance.md`, section 20).
+spent: at the top speed the next hour started only after that frame anyway (`docs/performance.md`, section 18).
 
 ## 3. What an hour does
 

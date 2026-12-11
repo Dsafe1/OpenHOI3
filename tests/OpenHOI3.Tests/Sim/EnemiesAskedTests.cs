@@ -10,7 +10,7 @@ namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
 /// The enemies asked of the wars with no list made (<c>CCountryLists.AnyEnemy</c>, <c>HasEnemy</c>; <c>docs/performance.md</c>,
-/// section 16): the same answer as <c>Enemies</c> gives, in every shape of war - none, one, a country on both sides of one,
+/// section 15): the same answer as <c>Enemies</c> gives, in every shape of war - none, one, a country on both sides of one,
 /// a side naming a tag the game has not got or has under another case, a country met in two wars.
 /// </summary>
 public sealed class EnemiesAskedTests

@@ -574,7 +574,7 @@ public partial class Main : Control
 		_frontEnd = frontEnd;
 		await screen.Settled();
 		// The game left given back, behind the loading screen: its session is freed by now, and nothing of it is reached
-		// (docs/performance.md, section 13).
+		// (docs/performance.md, section 12).
 		if (known is not null)
 		{
 			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
@@ -1584,7 +1584,7 @@ public partial class Main : Control
 		}, steps: 1);
 		await session.PrepareMapModes(screen);
 		// What the load used and let go of given back, behind the loading screen and before the session's hours begin: the
-		// collection stops every managed thread for a second or two after a long game's load (docs/performance.md, section 13).
+		// collection stops every managed thread for a second or two after a long game's load (docs/performance.md, section 12).
 		// Not while a playback's seek crosses from save to save, which loads one after another and would wait for each.
 		if (_seekTarget is null)
 		{

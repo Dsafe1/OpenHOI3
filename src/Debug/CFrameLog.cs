@@ -11,7 +11,7 @@ namespace OpenHOI3.Debug;
 /// figures are of an earlier frame, as the engine measures them. A <c>--click=</c> script's <c>perf:name</c> step starts a
 /// phase of that name, and at its end the phase's frames are written as a distribution - the median, the 95th and 99th
 /// hundredths and the worst - of the frame, the engine's process step, the drawing, the session's sections
-/// (<see cref="CFrameSections"/>), the memory allocated and the collections made (docs/performance.md, section 15).
+/// (<see cref="CFrameSections"/>), the memory allocated and the collections made (docs/performance.md, section 14).
 /// </summary>
 public sealed class CFrameLog
 {
