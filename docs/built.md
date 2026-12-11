@@ -814,7 +814,7 @@ history: `git show 257ed568:CLAUDE.md`.
   tab's own and the past days' records; the record's indexes as soon as the record has grown, or after two minutes
   shut. On BlackICE's 1960 save, in the client, some 1 GB of managed memory given back; the search's index's names
   folded without a string a character, 637 MB allocated to 376. `--wikitry=` `mem` and `shut:30`. Every page the same -
-  `wiki.md`, section 5, *What the window holds while it is shut*; `performance.md`, section 11
+  `wiki.md`, section 5, *What the window holds while it is shut*; `performance.md`, section 20
 - The playthrough record's memory, 2026-12-10 (`CPlaythroughBlockBuffer`, `CPlaythroughIndex`, `CPlaythroughColumn`,
   `CPlaythroughStore`, `CPlaythroughFileStore`, `CPlaythroughStoreFolder`): a save's record read in one pass straight
   into its columns; each index four packed columns where it was a list a value; and the columns and indexes in
@@ -874,7 +874,7 @@ history: `git show 257ed568:CLAUDE.md`.
   (the two minutes' letting go of the same day withdrawn). BlackICE's 1960 save, headless: the first page after the
   clock ran an hour, a day or a month 4.4 to 4.8 s to 1.1 to 1.4, the warming after it 0.85 s to 0.29 to 0.36; grown on
   the hours instead it would cost 0.5 s an hour, so it is not. Every page the same, text and saved HTML, and every
-  index - `wiki.md`, section 5, *The indexes grown with the record*; `performance.md`, section 17
+  index - `wiki.md`, section 5, *The indexes grown with the record*; `performance.md`, section 21
 - The hour's other repeated work, 2026-12-10 (`CProvinceMaking`, `CLentUnits`, `CSupplyScratch`, `CSupplyArea.Number`,
   `CHandChanges.BuiltCountOf`, `BlockadeCount`): a province made alone keeps what its making worked out - joined to
   the capital, an open port in its area - for the next, while nothing those come from has moved; the officers' count

@@ -3347,8 +3347,8 @@ while hours run holds as it is: the reader is the game's one reader while it run
     page or warming is being made. Opened again after, its tab's page is shown at once and the record is warmed again
     step by step as after the clock ran. In the client, on that save: some 100 MB of live memory given back as it is
     shut and 975 MB more with the indexes; opened again, the page in 10 to 12 ms and the warming done 4.4 s later
-    (`performance.md`, section 11).~~ Withdrawn the same day: letting them go made the next page read them whole again,
-    five or six seconds, where growing them costs a fraction of a second (`performance.md`, section 17). `CWiki.LetGo`
+    (`performance.md`, section 20).~~ Withdrawn the same day: letting them go made the next page read them whole again,
+    five or six seconds, where growing them costs a fraction of a second (`performance.md`, section 21). `CWiki.LetGo`
     is still there, for a test or a tool.
   - **On leaving the game** - the menu, another game loaded - all of it goes with the session, whose child the window
     is; nothing static holds the Wiki.
@@ -3431,7 +3431,7 @@ while hours run holds as it is: the reader is the game's one reader while it run
     engagement begun and still fought, ended, joined within its lull by another, a change of hands, a new place fought
     twice, a month with nothing of battle - and sets every page and every index beside a Wiki that reads the record
     whole; and a row that changes an engagement that had ended makes the battles read whole, the same again. The
-    scratch program `wikigrow` beside the savegame tool (`performance.md`, section 17) does the same on a save played on: the base
+    scratch program `wikigrow` beside the savegame tool (`performance.md`, section 21) does the same on a save played on: the base
     game's 1942 save, grown after 1, 5, 24, 72, 168, 336 and 720 hours, and BlackICE's 1960 save after 1, 23 and 696:
     every page the same, and what every index holds - the battles with their titles, ends, victors, camps and costs, each
     row's side and camp, the book's every bout, the roads, the provinces taken, the campaigns of every war, every story
@@ -3439,7 +3439,7 @@ while hours run holds as it is: the reader is the game's one reader while it run
   - **Nothing of a record before is held.** A campaign bound to the record read now worked out its leaders, at first,
     through a closure over the campaign it was bound from, which held the record before and so every one before it:
     on the base game's save, 48 hours grown one at a time kept 48 records alive. Its battles are taken alone now; none
-    is kept, and what a grown Wiki holds is what one made afresh holds (`performance.md`, section 17).
+    is kept, and what a grown Wiki holds is what one made afresh holds (`performance.md`, section 21).
   - *Not the original's, and built so*: a ship made after a battle at sea in a fleet that fought it counts among the
     fleet's ships as the battle began (`CWikiRecord.UnitOfBrigadeAt` takes the fleet it was made in for any hour before
     it moved), so such a battle may lose its "Action" title as the fleet is built up. Grown or whole, the titles say

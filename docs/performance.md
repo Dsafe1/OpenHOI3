@@ -551,67 +551,6 @@ plain text. `ClausewitzStreamTests` reads its texts both ways, buffers from one 
 nodes in arrays would take that down, but every reader of the format (156 files) asks the node for its key, value and
 list. The record is written near the top of a save, so it is unpacked with nearly all of the tree alive beside it.
 
-## 11. The Wiki's memory while its window is shut
-
-Measured 2026-12-10 on BlackICE's 1960 save, 56 million rows of record. Headless, Release, .NET 8's workstation GC: a
-Wiki warmed step by step as the window warms it, then eight pages made - the main page, war 5, battle 222622, the USA,
-Germany, war 5's battles, campaign 222622 and Germany's order of battle - and each part let go in turn, what was alive
-measured after a full compacting collection.
-
-| what | held | made again in |
-| --- | --- | --- |
-| the battles worked out (warming's first step) | 204 MB | 1.1 to 1.5 s, 0.84 GB allocated |
-| the record book's commanders | 238 MB | 1.1 to 1.9 s, 0.44 GB |
-| its units | 92 MB | 0.4 s, 0.19 GB |
-| its countries | 83 MB | 0.5 to 0.8 s, 0.23 GB |
-| the divisions' roads | about 0 | 0.55 s |
-| the stories, ten steps | about 170 MB | 1.5 s, 0.8 GB |
-| the categories and the fallen | 3 MB | 0.06 s |
-| the search's index and its shared names | 108 MB | 0.62 s, 0.38 GB |
-| **the indexes, in all** | **880 to 920 MB** | **5.4 to 6.1 s, 3.0 GB** |
-| the eight pages kept | 84 to 92 MB | 0.1 to 1.8 s each, warm |
-| the past days' records | 14 MB | as a past page asks |
-| the revisions' days | 6 MB | as a past page asks |
-
-Before this, all of it was kept for as long as the game lasted. Now, as the window is shut, the pages but each tab's
-own and the past days' records are let go. The indexes are let go as soon as the record has grown - within the first
-hour the clock runs, when the next page would make them all again anyway - or after two minutes shut
-(`wiki.md`, section 5, *What the window holds while it is shut*). Letting them go with the pages still kept frees 970
-to 990 MB, so the pages hold none of it. Made again afterwards, the first page made cold - the main page - took 4.4 to
-5.5 s and 3.0 GB, as the first page after the clock ran always has.
-
-**The search's index allocated a string a character.** `CWiki.Fold` made each character of every name a string. It
-now lower-cases a name that is all ASCII and leaves it at that, and spells out the rest a character at a time. The
-search's step went from 786 ms to 623 and from 637 MB allocated to 376, and the whole warming from 3,214 MB to 2,951.
-
-In the client (the fast build, .NET 9, BlackICE's 1960 save, `--wikitry=` with `mem:full` and `shut:`), alive after a
-full collection, what the collector holds from the system, and the resident set, in the second of two runs:
-
-| the Wiki | alive | committed | resident |
-| --- | --- | --- | --- |
-| open, warmed, the main page | 4,376 MB | 6,997 MB | 8,913 MB |
-| and seven pages more | 4,554 MB | 6,138 MB | 7,904 MB |
-| shut 30 s: the pages let go but the tab's | 4,458 MB | 6,127 MB | 7,688 MB |
-| opened again: its page in 12 ms, nothing to warm | 4,454 MB | 6,127 MB | 7,687 MB |
-| shut 150 s: the indexes let go after 120 | 3,482 MB | 5,814 MB | 7,378 MB |
-| opened again: its page in 10 ms, warmed again in 4.4 s | 4,403 MB | 5,544 MB | 7,118 MB |
-
-So shut, the Wiki gives back about 1,070 MB of live memory: about 100 MB at once and the rest with the indexes. The
-first run gave the same live figures within 2 MB. Opened again, the tab's page is shown at once either way; after the
-indexes were let go, the warming's steps hold the game for 4.4 s in all, as after the clock ran. The resident set
-follows the collector, not what is alive: it was 11.3 GB in the first run with the window open, after the load's
-peak, and 9.2 GB with the indexes kept; with them let go, 7.0 GB after a full collection. In the second run, 8.9 GB
-open and 7.4 GB with them let go.
-
-**Not done: building the indexes beside the hours**, so that the first page after a load is warm. The indexes read the
-game as well as the record - wars, commanders, governments, units, notes - which a command changes at once with the
-clock stopped and the hours change as they run. The record's tables add rows, and their indexes, as the hours run. And
-an index made from the rows up to an hour is outgrown by the next, so the next page would make it again unless the
-pages said what they said an hour before. Run in a page's place, with the game held, it would hold a hidden window's
-interface for the five or six seconds of its steps. It would take a copy of what the indexes read of the game, taken
-between hours; the record's tables readable up to a count while rows are added; and indexes that grow with the record
-instead of being made again. The worklist's *Loose ends* has it.
-
 ## 11. The playthrough record's memory
 
 Measured 2026-12-10 on BlackICE's 1960 save, headless, Release, .NET 8's workstation GC, the save's text read as it
@@ -733,7 +672,7 @@ collector's settings.
   in the shared runtime and in an export. Before section 11 it peaked lower, 9,202 MB where the regions collector
   peaked at 10,494, but kept as much after the load, and in play its full collections held the frame for 949 and 396
   ms in two runs. The file's name differs by system, and the runtime does not start where it is missing.
-- **A collection when the Wiki closes, or when it lets its indexes go**. With the game's hours free to
+- **A collection when the Wiki closes, or when it lets its indexes go** (section 20). With the game's hours free to
   run, a blocking collection would hold the frame for a second where the player sees it. What the Wiki lets go of is
   collected by the next full collection, within half a minute at the top speed, and its room is used again by the
   game's own allocations.
@@ -809,7 +748,7 @@ that is a `tmpfs`.
 
 Measured 2026-12-10 in the client, with its window (2556 x 1056), on BlackICE's save of 1960 played as the United
 States, the clock paused throughout: the editor's binary (.NET 9) built with `OpenHOI3Fast`, on top of sections 10 to
-13. The same frames felt slow on that save even paused - the map, the pointer over it, the country screens.
+13 and 20. The same frames felt slow on that save even paused - the map, the pointer over it, the country screens.
 
 **How it is measured.** `--perf=` with a `--click=` script whose `perf:name` steps cut it into phases
 (`src/Debug/CFrameLog`, `CFrameSections`; the switch's text above `RunDeveloperArguments`). Each phase is written as
@@ -1012,66 +951,6 @@ the officers' count by faction member, and the hour's wait for the slowest count
 line fill, now its own work. Air interception (`CAirIntercept.PickTarget`, a seventh of the movement) asks
 `MayStandIn` of every watched province of every interceptor, which reads provinces that change hands inside the step:
 not kept. The first three are other pieces of the day's work.
-
-## 17. The Wiki's indexes grown with the record
-
-Measured 2026-12-10, headless, Release (.NET 8), with a scratch program beside the savegame tool (`wikigrow`): BlackICE's
-1960 save (56 million rows of record) loaded, the Wiki warmed as the window warms it and ten pages made - the main page,
-war 5, battle 222622, the USA, Germany, war 5's battles, campaign 222622, Germany's order of battle, the countries and
-the record book - then the clock run 1 hour, 23 more and 696 more, and after each the main page made on the same Wiki,
-as the window makes its tab's page on opening, then the rest of the warming. Before, every index was made again from
-the whole record once it had grown (`wiki.md`, section 5, *The record warmed ahead of the pages*); now each is grown,
-or made again only where it reads the game or everything (`wiki.md`, section 5, *The indexes grown with the record*).
-
-| after the clock ran | first page before | first page now | the rest of the warming before | now |
-| --- | --- | --- | --- | --- |
-| 1 hour (1,340 rows) | 4,445 ms, 2,619 MB allocated | 1,392 ms, 743 MB | 847 ms, 581 MB | 360 ms, 171 MB |
-| 1 day (9,174 rows) | 4,782 ms, 2,619 MB | 1,108 ms, 744 MB | 828 ms, 581 MB | 300 ms, 171 MB |
-| 1 month (319,538 rows) | 4,541 ms, 2,625 MB | 1,132 ms, 766 MB | 857 ms, 583 MB | 292 ms, 208 MB |
-
-So the window opened after the clock ran shows its page in 1.1 to 1.4 s where it took 4.4 to 4.8, and is warm 0.3 s
-later where it took 0.85 more - about 1.5 s where it was 5.3; the first hour after a load is the slowest, its growing's
-code run for the first time. The base game's 1942 save, a month of growth at a time: the
-main page in 20 to 90 ms, the rest of the warming 60 to 90 ms, where the whole warming was about 0.5 s. The first
-making after a load is unchanged, 5.6 to 7.4 s on the 1960 save: it is paid once a game, as the window is first opened
-with the clock stopped.
-
-**What the first page still costs**, from a sampled trace (`dotnet-trace`) of the first pages after an hour and a day:
-the growing itself about 0.6 s - the battles placed again from the first one still fought and their titles named again
-at each place with a battle not over (0.26 s), the record book's battles made again (0.25 s), the stories' facts
-(0.1 s) - and the story patterns still sifted whole, above all the campaigns of the wars still fought (about 0.24 s,
-`MakeCampaigns`). Telling every clean sweep again took 0.19 s more until the stories of commanders whose bouts and
-battles' titles stand were kept as told, and the unusual battles 0.25 s until they were grown. The rest of the warming is the search's index, made again with its foldings
-taken from the one before: 0.23 to 0.31 s where it was 0.48 to 0.50.
-
-**Grown as the next page asks, not on the hours.** Grown after every hour - the record read again and every index grown
-with that hour's rows, as a reader in the hour's place would - it costs 520 to 540 ms at the median and 1.3 to 1.4 s at
-most on the 1960 save, where the hour itself is 250 to 360 ms at the median headless: it would more than double every
-hour while the Wiki is shut. Grown as the next page asks, the same work is done once for every hour since, and not at
-all while the Wiki is unused; a month's growth costs about what an hour's does, most of it the battles still being
-fought and the places they are fought at.
-
-**The memory**: the indexes are kept while the window is shut, as they were before 10 December 2026 (section 11). On
-the 1960 save, after 24 hours grown one at a time and a month more, the grown Wiki held 780 MB; a Wiki made afresh
-then, warmed and its main page made, holds 922 MB. What the growth keeps beside the indexes - the places' battles as
-they stood at the first engagement still fought, what each pattern found, the unusual battles' counts - is within
-that. A first version kept every record read since the Wiki was opened alive, a campaign bound to the new record
-holding the one it was bound from: 48 records on the base game's save after 48 hours grown, none now
-(`wiki.md`, section 5, *Nothing of a record before is held*).
-
-**Nothing on any page changed.** After each of the three runs of the clock on the 1960 save, and after 1, 5, 24, 72,
-168, 336 and 720 hours on the base game's 1942 save, every page above made by the Wiki that grew its indexes and by a
-Wiki made afresh came out the same - the tool's text with every detail and the saved HTML with every map frame painted
-(the base game's: the main page, wars 1 and 5, war 5's battles, Germany, Britain, the Soviet Union, the countries, the
-record book, Germany's order of battle, the stories, the lists and a unit) - and so did what every index holds: every
-battle with its engagements, camps, title, former names, end, victor, camps' countries and cost; every row's side and
-camp; every bout of the book's commanders, units and countries and each battle's commanders and units; the divisions'
-roads and the provinces they took; every war's campaigns; every story of every pattern and the unusual battles; the
-search's index, its shared names and five searches. `WikiRecordGrowTests` does the same in the tests.
-
-**Not done**: the campaigns of a war still being fought grown (its battles grouped again by place and time, named
-again); the other story patterns (giant killers, ships afloat, capitals, sieges, pockets and the campaigns' divisions)
-sifted from what they found; the titles of a place with a battle not yet over named only from that battle on.
 
 ## 16. The hour's other repeated work: a run of provinces made, the officers, the supply network
 
@@ -1377,3 +1256,124 @@ time; with them switched off (H), only in the selected counters' rings, which pu
 (`CCounterKind.SetPulse`) - every arrow, every counter and the rows the same pixel for pixel, the rows also after the
 hours. The midnight hashes of those two runs, three days on the base game's save and two on BlackICE's, the same
 before and after. No command was added or changed.
+
+## 20. The Wiki's memory while its window is shut
+
+Measured 2026-12-10 on BlackICE's 1960 save, 56 million rows of record. Headless, Release, .NET 8's workstation GC: a
+Wiki warmed step by step as the window warms it, then eight pages made - the main page, war 5, battle 222622, the USA,
+Germany, war 5's battles, campaign 222622 and Germany's order of battle - and each part let go in turn, what was alive
+measured after a full compacting collection.
+
+| what | held | made again in |
+| --- | --- | --- |
+| the battles worked out (warming's first step) | 204 MB | 1.1 to 1.5 s, 0.84 GB allocated |
+| the record book's commanders | 238 MB | 1.1 to 1.9 s, 0.44 GB |
+| its units | 92 MB | 0.4 s, 0.19 GB |
+| its countries | 83 MB | 0.5 to 0.8 s, 0.23 GB |
+| the divisions' roads | about 0 | 0.55 s |
+| the stories, ten steps | about 170 MB | 1.5 s, 0.8 GB |
+| the categories and the fallen | 3 MB | 0.06 s |
+| the search's index and its shared names | 108 MB | 0.62 s, 0.38 GB |
+| **the indexes, in all** | **880 to 920 MB** | **5.4 to 6.1 s, 3.0 GB** |
+| the eight pages kept | 84 to 92 MB | 0.1 to 1.8 s each, warm |
+| the past days' records | 14 MB | as a past page asks |
+| the revisions' days | 6 MB | as a past page asks |
+
+Before this, all of it was kept for as long as the game lasted. Now, as the window is shut, the pages but each tab's
+own and the past days' records are let go. The indexes are let go as soon as the record has grown - within the first
+hour the clock runs, when the next page would make them all again anyway - or after two minutes shut
+(`wiki.md`, section 5, *What the window holds while it is shut*). Letting them go with the pages still kept frees 970
+to 990 MB, so the pages hold none of it. Made again afterwards, the first page made cold - the main page - took 4.4 to
+5.5 s and 3.0 GB, as the first page after the clock ran always has.
+
+**The search's index allocated a string a character.** `CWiki.Fold` made each character of every name a string. It
+now lower-cases a name that is all ASCII and leaves it at that, and spells out the rest a character at a time. The
+search's step went from 786 ms to 623 and from 637 MB allocated to 376, and the whole warming from 3,214 MB to 2,951.
+
+In the client (the fast build, .NET 9, BlackICE's 1960 save, `--wikitry=` with `mem:full` and `shut:`), alive after a
+full collection, what the collector holds from the system, and the resident set, in the second of two runs:
+
+| the Wiki | alive | committed | resident |
+| --- | --- | --- | --- |
+| open, warmed, the main page | 4,376 MB | 6,997 MB | 8,913 MB |
+| and seven pages more | 4,554 MB | 6,138 MB | 7,904 MB |
+| shut 30 s: the pages let go but the tab's | 4,458 MB | 6,127 MB | 7,688 MB |
+| opened again: its page in 12 ms, nothing to warm | 4,454 MB | 6,127 MB | 7,687 MB |
+| shut 150 s: the indexes let go after 120 | 3,482 MB | 5,814 MB | 7,378 MB |
+| opened again: its page in 10 ms, warmed again in 4.4 s | 4,403 MB | 5,544 MB | 7,118 MB |
+
+So shut, the Wiki gives back about 1,070 MB of live memory: about 100 MB at once and the rest with the indexes. The
+first run gave the same live figures within 2 MB. Opened again, the tab's page is shown at once either way; after the
+indexes were let go, the warming's steps hold the game for 4.4 s in all, as after the clock ran. The resident set
+follows the collector, not what is alive: it was 11.3 GB in the first run with the window open, after the load's
+peak, and 9.2 GB with the indexes kept; with them let go, 7.0 GB after a full collection. In the second run, 8.9 GB
+open and 7.4 GB with them let go.
+
+**Not done: building the indexes beside the hours**, so that the first page after a load is warm. The indexes read the
+game as well as the record - wars, commanders, governments, units, notes - which a command changes at once with the
+clock stopped and the hours change as they run. The record's tables add rows, and their indexes, as the hours run. And
+an index made from the rows up to an hour is outgrown by the next, so the next page would make it again unless the
+pages said what they said an hour before. Run in a page's place, with the game held, it would hold a hidden window's
+interface for the five or six seconds of its steps. It would take a copy of what the indexes read of the game, taken
+between hours; the record's tables readable up to a count while rows are added; and indexes that grow with the record
+instead of being made again. The worklist's *Loose ends* has it.
+
+## 21. The Wiki's indexes grown with the record
+
+Measured 2026-12-10, headless, Release (.NET 8), with a scratch program beside the savegame tool (`wikigrow`): BlackICE's
+1960 save (56 million rows of record) loaded, the Wiki warmed as the window warms it and ten pages made - the main page,
+war 5, battle 222622, the USA, Germany, war 5's battles, campaign 222622, Germany's order of battle, the countries and
+the record book - then the clock run 1 hour, 23 more and 696 more, and after each the main page made on the same Wiki,
+as the window makes its tab's page on opening, then the rest of the warming. Before, every index was made again from
+the whole record once it had grown (`wiki.md`, section 5, *The record warmed ahead of the pages*); now each is grown,
+or made again only where it reads the game or everything (`wiki.md`, section 5, *The indexes grown with the record*).
+
+| after the clock ran | first page before | first page now | the rest of the warming before | now |
+| --- | --- | --- | --- | --- |
+| 1 hour (1,340 rows) | 4,445 ms, 2,619 MB allocated | 1,392 ms, 743 MB | 847 ms, 581 MB | 360 ms, 171 MB |
+| 1 day (9,174 rows) | 4,782 ms, 2,619 MB | 1,108 ms, 744 MB | 828 ms, 581 MB | 300 ms, 171 MB |
+| 1 month (319,538 rows) | 4,541 ms, 2,625 MB | 1,132 ms, 766 MB | 857 ms, 583 MB | 292 ms, 208 MB |
+
+So the window opened after the clock ran shows its page in 1.1 to 1.4 s where it took 4.4 to 4.8, and is warm 0.3 s
+later where it took 0.85 more - about 1.5 s where it was 5.3; the first hour after a load is the slowest, its growing's
+code run for the first time. The base game's 1942 save, a month of growth at a time: the
+main page in 20 to 90 ms, the rest of the warming 60 to 90 ms, where the whole warming was about 0.5 s. The first
+making after a load is unchanged, 5.6 to 7.4 s on the 1960 save: it is paid once a game, as the window is first opened
+with the clock stopped.
+
+**What the first page still costs**, from a sampled trace (`dotnet-trace`) of the first pages after an hour and a day:
+the growing itself about 0.6 s - the battles placed again from the first one still fought and their titles named again
+at each place with a battle not over (0.26 s), the record book's battles made again (0.25 s), the stories' facts
+(0.1 s) - and the story patterns still sifted whole, above all the campaigns of the wars still fought (about 0.24 s,
+`MakeCampaigns`). Telling every clean sweep again took 0.19 s more until the stories of commanders whose bouts and
+battles' titles stand were kept as told, and the unusual battles 0.25 s until they were grown. The rest of the warming is the search's index, made again with its foldings
+taken from the one before: 0.23 to 0.31 s where it was 0.48 to 0.50.
+
+**Grown as the next page asks, not on the hours.** Grown after every hour - the record read again and every index grown
+with that hour's rows, as a reader in the hour's place would - it costs 520 to 540 ms at the median and 1.3 to 1.4 s at
+most on the 1960 save, where the hour itself is 250 to 360 ms at the median headless: it would more than double every
+hour while the Wiki is shut. Grown as the next page asks, the same work is done once for every hour since, and not at
+all while the Wiki is unused; a month's growth costs about what an hour's does, most of it the battles still being
+fought and the places they are fought at.
+
+**The memory**: the indexes are kept while the window is shut, as they were before 10 December 2026 (section 20). On
+the 1960 save, after 24 hours grown one at a time and a month more, the grown Wiki held 780 MB; a Wiki made afresh
+then, warmed and its main page made, holds 922 MB. What the growth keeps beside the indexes - the places' battles as
+they stood at the first engagement still fought, what each pattern found, the unusual battles' counts - is within
+that. A first version kept every record read since the Wiki was opened alive, a campaign bound to the new record
+holding the one it was bound from: 48 records on the base game's save after 48 hours grown, none now
+(`wiki.md`, section 5, *Nothing of a record before is held*).
+
+**Nothing on any page changed.** After each of the three runs of the clock on the 1960 save, and after 1, 5, 24, 72,
+168, 336 and 720 hours on the base game's 1942 save, every page above made by the Wiki that grew its indexes and by a
+Wiki made afresh came out the same - the tool's text with every detail and the saved HTML with every map frame painted
+(the base game's: the main page, wars 1 and 5, war 5's battles, Germany, Britain, the Soviet Union, the countries, the
+record book, Germany's order of battle, the stories, the lists and a unit) - and so did what every index holds: every
+battle with its engagements, camps, title, former names, end, victor, camps' countries and cost; every row's side and
+camp; every bout of the book's commanders, units and countries and each battle's commanders and units; the divisions'
+roads and the provinces they took; every war's campaigns; every story of every pattern and the unusual battles; the
+search's index, its shared names and five searches. `WikiRecordGrowTests` does the same in the tests.
+
+**Not done**: the campaigns of a war still being fought grown (its battles grouped again by place and time, named
+again); the other story patterns (giant killers, ships afloat, capitals, sieges, pockets and the campaigns' divisions)
+sifted from what they found; the titles of a place with a battle not yet over named only from that battle on.
