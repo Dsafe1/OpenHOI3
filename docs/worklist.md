@@ -2576,7 +2576,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   counters east of its defenders, never looked at in the window: whether that keeps two wide stacks apart, and whether
   it lies over a small province's neighbour.
 - **The Wiki's indexes grow with the record, but not all of them** (2026-12-10; `mechanics/wiki.md`, section 5, *The
-  indexes grown with the record*; `performance.md`, section 17). The battles, their titles, the record book, the
+  indexes grown with the record*; `performance.md`, section 21). The battles, their titles, the record book, the
   units' and brigades' names, the roads, the provinces taken, the stories' facts, four patterns and the unusual
   battles, the campaigns of settled wars and the search's foldings grow; still made again whole after the record grows:
   the campaigns of a war still fought (the largest step left on a long game with a war going on), the other six story
@@ -3678,7 +3678,7 @@ None of these blocks the list above.
   files that read the format would have to change. The record is unpacked near the top of the save, with all of the
   tree alive beside it.
 - **The Wiki's indexes are made again whole** (2026-12-10, `wiki.md`, section 5, *What the window holds while it is
-  shut*; `performance.md`, section 11): since that day they are let go once the record grows or the window has been shut
+  shut*; `performance.md`, section 20): since that day they are let go once the record grows or the window has been shut
   two minutes, but every page after the clock ran still makes them from the whole record - 5.4 to 6.1 s in steps and
   3.0 GB allocated on BlackICE's 1960 save. Indexes that grow with the record, from the rows they were made up to,
   would make that the hour's rows; with a copy of what they read of the game taken between hours, and the record's
