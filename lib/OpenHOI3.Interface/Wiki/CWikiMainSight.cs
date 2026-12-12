@@ -80,10 +80,13 @@ public sealed class CWikiMainSight
 	public CWikiRecord At(CWikiAddress subject) => At(Day(subject));
 
 	/// <summary>
-	/// Whether a story of the page's record is told on the main page: always, open; restricted, only where every subject of
-	/// it - and the page it leads to in its stead, an encirclement's or a siege's - is told as the record stands
-	/// (<see cref="Day"/> 0). A story about anything foreign is left off - its revision of that day would be the stories
-	/// sifted again at the day, a second and a half each on a long game - and so is one that names no subject.
+	/// Whether a story of the page's record is told on the main page: always, open; restricted, where the story's own page
+	/// is live, by the rule of a page of several subjects (<see cref="CWikiAccess.SeenDay"/>): one of its subjects - or the
+	/// page it leads to in its stead, an encirclement's or a siege's - is told as the record stands (<see cref="Day"/> 0),
+	/// the reader's own or an ally's, or a battle or a pocket its side took part in. So the reader's own battle that names
+	/// the enemy's commander is told. A story with no such subject is foreign, and left off - its revision of its
+	/// best-known subject's day would be the stories sifted again at that day, a second and a half each on a long game -
+	/// and so is one that names no subject.
 	/// </summary>
 	public bool Tells(Stories.CWikiStory story)
 	{
@@ -91,20 +94,14 @@ public sealed class CWikiMainSight
 		{
 			return true;
 		}
-		bool any = false;
 		foreach (CWikiAddress subject in story.Link is { } link ? story.Subjects.Append(link) : story.Subjects)
 		{
-			if (subject.Kind == EWikiKind.Story)
+			if (subject.Kind != EWikiKind.Story && Day(subject) == 0)
 			{
-				continue;
+				return true;
 			}
-			if (Day(subject) != 0)
-			{
-				return false;
-			}
-			any = true;
 		}
-		return any;
+		return false;
 	}
 
 	/// <summary>The address of a battle, an engagement's or its own.</summary>

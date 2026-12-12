@@ -651,7 +651,7 @@ public sealed class CWiki
 			EWikiKind.Topic => CWikiTopics.Build(r, address.Id),
 			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
 			EWikiKind.Special when address.Id.Length == 0 => CWikiSpecialPage.Build(r, EngineFacts, LaidMods),
-			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
+			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id, MainSight(r)),
 			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
 			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
 			// A mod's list: its stories gathered first, on the frame's thread (MadeBeside), where no page made before did.
