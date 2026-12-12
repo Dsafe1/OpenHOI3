@@ -993,6 +993,16 @@ history: `git show 257ed568:CLAUDE.md`.
   save as the United Kingdom and BlackICE's 1952 save as Germany, each foreign entry's figures set beside its page of its
   day, the hash untouched; 4.8 to 5.0 s first in an hour on BlackICE, from 8.4 (`savecheck.md`, `wiki`) - `wiki.md`,
   section 10, *The main page*
+- The Wiki's fog of war looked at daily, with each revision's source and the day it was collected, 2026-12-12
+  (`CPlaythroughIntel`, `intel_change`; `CWikiAccess.KnownSource`, `Collected`, `SeenSource`; `EWikiIntelSource`;
+  `CWiki.IntelHeader`): the record looks at what each country knows of each other at every day's turn and writes a row
+  only where a pair's spies, factor or alliance changed, each holding to the next - spies placed and taken away within a
+  month keep what they unlocked; `intel_month`, its monthly rows of the day before, passed over in a save. Each known day
+  names the term that won - Espionage, Time, Diplomacy, or live by Records opened - and the first day it was reached,
+  worked out from the rows and the lag with nothing more kept. A foreign page's latest revision says "This is the latest
+  revision available to our intelligence." and "Source: Espionage [collected: …]" in place of the past page's caveat;
+  the briefing and its box name each entry's source and day collected, ordered and windowed by it, and leave diplomacy
+  out - `wiki.md`, section 10; `playthrough.md`, section 3; `savecheck.md`, `wiki`
 
 ## The diary
 

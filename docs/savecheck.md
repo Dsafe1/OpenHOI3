@@ -1432,7 +1432,17 @@ the reader sees it at, its first day and whether it may be opened. **The main pa
 1942 save as the United Kingdom and BlackICE's 1952 save as Germany, `intel=on`, each foreign entry set beside its page
 of its day by `wiki://…@day` with `intel=off` - industry, a march, a battle's title and cost, a battle's length the
 same; `intel=off` the page byte for byte as the tool built before the change wrote it; the hash untouched; BlackICE's
-main page 4.8 to 5.0 s (`wiki.md`, section 10, *Checked*).
+main page 4.8 to 5.0 s (`wiki.md`, section 10, *Checked*). **Daily rows, sources and days collected, 2026-12-12**:
+under `intel=on` the tool writes each lagged country's source and day collected, the page's source and day collected
+after its day, and `intel_change`'s rows beside those a row a month for each pair would have made over the same days, with
+the record's rows and bytes. The vanilla 1942 save as the United Kingdom: Finland "Source: Espionage [collected: 1
+January 1942]", the Soviet Union "Time", the list of countries "…as of 1 January 1941.", the briefing's 53 newer
+revisions and 33 new pages each with its source and day, ordered by it; the hash untouched. BlackICE's 1952 save as
+Germany the same (Bulgaria Espionage, Sweden Time); a quarter played on from it with `headless … 1952.4.1 load=… enhanced
+hash saves=… quarterly=q`, its save of 1 April: `intel_change` 3,210 rows - some 1,900 the first day, then about 14 a
+day - where a row a month would have been 5,752; the record 32,373,323 rows before the quarter and 33,235,110 after
+(957 and 979 MB in memory), the table 0.01% of it; Bulgaria, the Soviet Union and Sweden rendered, the hash untouched.
+The midnights of ten days recorded and not (`noplaythrough`) the same on both saves.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
 `links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the
