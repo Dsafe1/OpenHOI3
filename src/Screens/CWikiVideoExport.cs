@@ -108,8 +108,15 @@ public sealed partial class CWikiVideoExport : Node
 
 	private CWikiVideoWriter? _writer;
 
-	/// <summary>Stops the making after the frame in hand; what was written stays, a film closed as far as it got.</summary>
-	public void Cancel() => Cancelled = true;
+	/// <summary>
+	/// Stops the making after the frame in hand; what was written stays, a film closed as far as it got - but a Discord
+	/// film's, which is packed only from every frame: its packing is stopped where it runs, and nothing is made.
+	/// </summary>
+	public void Cancel()
+	{
+		Cancelled = true;
+		_writer?.CancelPacking();
+	}
 
 	/// <summary>
 	/// The longest the making waits for the game to be free (<see cref="Busy"/>) before a frame, in seconds: the hours in
@@ -580,7 +587,8 @@ public sealed partial class CWikiVideoExport : Node
 			FreePicture();
 			return false;
 		}
-		bool finished = await writer.Finish(pack: !Cancelled);
+		// A Discord film is packed only from every frame: not one cancelled, and not one whose making failed half way.
+		bool finished = await writer.Finish(pack: !Cancelled && Failure is null);
 		_writer = null;
 		long tiles = picture is CWikiVideoSweepPicture sent ? sent.TilesSentInAll : 0;
 		FreePicture();
