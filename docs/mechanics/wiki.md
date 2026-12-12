@@ -3335,7 +3335,11 @@ while hours run holds as it is: the reader is the game's one reader while it run
   days 6. Pages do not hold the record: letting the indexes go with the pages still kept frees 970 to 990 MB.
   - **As the window is shut** (`CWikiWindow.LetGoAsShut`, seen on the first frame it is not shown, however it was shut):
     the pages kept are let go but each tab's own, which it shows again at once as it is opened - the links' previews
-    and the pages gone back from; the past days' records (`CWiki.LetGoPast`); the search's list.
+    and the pages gone back from; the past days' records (`CWiki.LetGoPast`); the search's list. **Not while a page is
+    being made or the record warmed beside the frames** (since 12 December 2026): the reader asks the Wiki meanwhile - a
+    past day's page takes that day's record from the list let go here - and nothing else may ask it then
+    (`CWiki.Make`); a window shut meanwhile lets go on the first frame the reader has been collected
+    (`KeepWhileShut`). Until then it let go at once, on the frame's thread, under the reader.
   - **The indexes are kept, shut or not, for as long as the game lasts** (since the indexes grew with the record, 10
     December 2026, below): the next page grows them with the rows the hours added meanwhile. ~~**The indexes**
     (`CWiki.LetGo`: the record read, every index it keeps, the warming's place, the categories, the search's index, its
