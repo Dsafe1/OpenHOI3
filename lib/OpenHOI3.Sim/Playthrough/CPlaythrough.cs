@@ -1415,6 +1415,9 @@ public sealed class CPlaythrough : IDisposable
 						_partyMonth.Add(hour, tag, Texts.Of(ideology.Name), Whole(popularity));
 					}
 				}
+				// What it knows of each other country holding land (wiki.md, section 10): a row only where the Wiki can ever
+				// read one - an ally's, or a whole spy's whose factor is above nought. A factor of nought or below lags the
+				// country's records the full year every reader is behind anyway, so its row would move no day the Wiki gives.
 				foreach (CCountry other in state.Countries)
 				{
 					if (other == country || Countries.CCountryLists.OwnedCount(state, other.Tag) <= 0)
@@ -1422,10 +1425,11 @@ public sealed class CPlaythrough : IDisposable
 						continue;
 					}
 					bool allied = Intelligence.CProvinceIntel.SharesIntel(state, country, other);
-					int spies = country.Espionage.Length > other.Index ? Whole(CGameState.Presence(country, other).Level) : 0;
-					if (allied || spies >= 1000)
+					bool spied = country.Espionage.Length > other.Index;
+					int spies = spied ? Whole(CGameState.Presence(country, other).Level) : 0;
+					int factor = spied && (allied || spies >= 1000) ? Whole(Intelligence.CCountryIntel.Factor(state, country, other)) : 0;
+					if (allied || (spies >= 1000 && factor > 0))
 					{
-						int factor = country.Espionage.Length > other.Index ? Whole(Intelligence.CCountryIntel.Factor(state, country, other)) : 0;
 						_intelMonth.Add(hour, tag, Tag(other.Tag), spies, factor, allied ? 1 : 0);
 					}
 				}

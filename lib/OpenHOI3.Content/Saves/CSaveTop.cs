@@ -3,6 +3,7 @@ using System.Linq;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Script;
+using OpenHOI3.Sim.Settings;
 using OpenHOI3.Sim.Wars;
 using OpenHOI3.Sim.Weather;
 
@@ -34,8 +35,19 @@ public static class CSaveTop
 	public const string ReplayKey = "openhoi_replay";
 
 	/// <summary>
-	/// The two keys of ours an enhanced game's save holds beside the original's: its rules and the engine that wrote it.
-	/// A faithful game writes neither, its save being the original's key for key.
+	/// An enhanced save's own key for the Wiki's rule of what may be known (<see cref="CGamePlaySettings.WikiIntel"/>;
+	/// <c>wiki.md</c>, section 10): <c>fow</c> or <c>discovery</c>, written only where the rule hides anything. A save without
+	/// it - an older one's, or one of the open rule - is read as open.
+	/// </summary>
+	public const string WikiIntelKey = "openhoi_wiki_intel";
+
+	/// <summary>The words of <see cref="WikiIntelKey"/>, by rule; the open rule has none, being written as no key.</summary>
+	private const string FogOfWarWord = "fow", DiscoveryWord = "discovery";
+
+	/// <summary>
+	/// The keys of ours an enhanced game's save holds beside the original's: its rules and the engine that wrote it, then
+	/// its place in a recording and the Wiki's rule where it has them. A faithful game writes none, its save being the
+	/// original's key for key.
 	/// </summary>
 	public static void WriteRules(CSaveTextWriter writer, CGameState state)
 	{
@@ -48,6 +60,10 @@ public static class CSaveTop
 		if (state.ReplayLink is { } link)
 		{
 			writer.Quoted(ReplayKey, link.Text);
+		}
+		if (state.GamePlay.WikiIntel != EWikiIntelRule.Open)
+		{
+			writer.Word(WikiIntelKey, state.GamePlay.WikiIntel == EWikiIntelRule.FogOfWar ? FogOfWarWord : DiscoveryWord);
 		}
 	}
 
@@ -94,6 +110,18 @@ public static class CSaveTop
 				return true;
 			case EngineKey when !node.IsBlock:
 				state.SavedByEngine = node.Value ?? "";
+				return true;
+			case WikiIntelKey when !node.IsBlock:
+				state.GamePlay.WikiIntel = node.Value switch
+				{
+					FogOfWarWord => EWikiIntelRule.FogOfWar,
+					DiscoveryWord => EWikiIntelRule.Discovery,
+					_ => EWikiIntelRule.Open,
+				};
+				if (node.Value is not (FogOfWarWord or DiscoveryWord))
+				{
+					report.Unread("top", $"{WikiIntelKey}, '{node.Value}'");
+				}
 				return true;
 			// The next numbers, which the original's counters hold.
 			case "rebel" when !node.IsBlock:
