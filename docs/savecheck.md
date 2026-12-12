@@ -67,6 +67,7 @@ something to be set beside; they are not what it gives today.
 | `reload` | its own |
 | `playthrough` | its own |
 | `wiki` | under `playthrough` |
+| `wikigrow` | under `playthrough` |
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
@@ -1380,6 +1381,29 @@ save, Europe, 22 June to 22 July 1941 at 4 days and 30 frames, `every=60`: six l
 "696,000" turned 60 degrees, the Axis in Libya's "677,000", Finland's front "617,000" at the least, 12.8, and Spain's
 "365,000" turned 24 degrees - every line at the same place and angle through the month, the figures moving ("9.02M",
 "8.54M" by 16 July); 233 frames walked in 4,772 ms, against 1,784 with `overlay=counters`.
+
+`OpenHOI3.SaveCheck wikigrow <install> <save.hoi3> [pages=N] [steps=H,H,...] [player=TAG] [mod=NAME] [address ...]`
+(2026-12-12, `CWikiGrowCheck`) asks **whether a Wiki that grows its indexes with the record says what one that reads
+the record whole says** (`wiki.md`, section 5, *The indexes grown with the record*). The save is loaded and played on,
+nobody playing, in steps of the hours given (`1,23,24,168` where none are); after each step every page of a crawl -
+from the main page, the lists, the majors and each war, with the newest battles and a spread of the older, 300 pages
+where `pages=` gives no other figure, or the addresses given - is made by a Wiki read whole there and then, and set
+beside the same page of a second one read whole (a control), of a Wiki that has lived since the load and never grows an
+index (a control of a Wiki's age), and of three that have lived since the load and grow: one warmed and asked every page
+at every step, one asked at every other step, one never warmed and asked a seventh of the pages. A page is everything
+public it holds, to any depth - runs, tables, maps' frames, charts. It tells how many pages differ from the step
+before, so that the comparison is seen to see a difference; which indexes each grown Wiki grew and which it made whole
+again; the search's answers to eight words; and the pages again after `LetGoPast` and `LetGo`. It answers 0 where
+nothing differs. **Each Wiki that has lived has its search's index made for the game as it stands before its pages
+are**: a page's "other uses" note reads the names two pages share as that index was last made, by design
+(`CWiki.AddOtherUses`), and without that a Wiki whose index is some days old says a note fewer than one read whole -
+which is its age's, and the control that never grows says the same. On 2026-12-12, on four quarterly saves of a
+BlackICE game played headless from 1936 (`mod=BlackICE GitHub`, 300 pages each): 1 July 1936 in six steps to 8
+September, 1 October 1939 in eight to 11 November, 1 July 1941 in six to 24 July and 1 October 1943 in six to 13
+October - **no difference in any comparison**, with 115 to 139 of the 300 pages differing from the step before at the
+second step. The same four on the branch as it came, 500 to 600 pages and up to seventeen steps and 99 days, by the
+scratch program this was made from: the same but for one page in two of the runs, a unit's and a battle's, each
+lacking its "other uses" note in the grown Wiki and in the aged control alike.
 
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's

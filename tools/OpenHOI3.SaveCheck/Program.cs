@@ -412,6 +412,12 @@ if (args.Length > 0 && args[0] == "wiki")
 	return CWikiCheck.Run(args);
 }
 
+// Whether a Wiki that grows its indexes with the record says what one that reads it whole says (docs/mechanics/wiki.md, section 5).
+if (args.Length > 0 && args[0] == "wikigrow")
+{
+	return CWikiGrowCheck.Run(args);
+}
+
 // An enhanced save's playthrough record: its size, reading it back, written again the same, and its questions timed
 // (docs/mechanics/playthrough.md).
 if (args.Length > 0 && args[0] == "playthrough")
