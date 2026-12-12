@@ -34,8 +34,8 @@ internal static class CWikiCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
-		// intel=on|off: the Wiki read with its fog of war on or off (wiki.md, section 10), whatever the save says; the old
-		// fow and discovery are on, another word off.
+		// intel=on|off: the Wiki read with its fog of war on or off (wiki.md, section 10), whatever the save says; another
+		// word off.
 		bool intelled = false;
 		if (args.FirstOrDefault(a => a.StartsWith("intel=", StringComparison.Ordinal)) is { } intel)
 		{
@@ -129,6 +129,10 @@ internal static class CWikiCheck
 			string Named(IEnumerable<CWikiAddress> found) => found.Select(a => a.ToString()).FirstOrDefault() ?? "none";
 			Console.WriteLine($"  not fought, seen at a past day: {Named(foreign.Where(reader.Visible))}; not fought, not yet open: {Named(foreign.Where(a => !reader.Visible(a)))}");
 		}
+		if (args.Contains("typed") && args.Any(a => a.StartsWith("search=", StringComparison.Ordinal)) && addresses.Count > 0)
+		{
+			Typed(wiki, state, args.First(a => a.StartsWith("search=", StringComparison.Ordinal))["search=".Length..], player, "before the pages");
+		}
 		foreach (CWikiAddress address in addresses)
 		{
 			var clock = Stopwatch.StartNew();
@@ -179,22 +183,11 @@ internal static class CWikiCheck
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
 			// typed: the text searched as it is typed, a letter at a time from the second, each keystroke timed - the index
-			// made first, as the window warms it before the box is typed into.
+			// made first, as the window warms it before the box is typed into; with pages asked for, typed before them too,
+			// so that what reading them costs the search is the difference.
 			if (args.Contains("typed"))
 			{
-				string text = search["search=".Length..];
-				var warm = Stopwatch.StartNew();
-				wiki.WarmSearch(state);
-				Console.WriteLine($"==== index made ({warm.ElapsedMilliseconds} ms)");
-				long all = 0;
-				for (int length = 2; length <= text.Length; length++)
-				{
-					var key = Stopwatch.StartNew();
-					int count = wiki.Search(state, text[..length], player: player).Count;
-					all += key.ElapsedMilliseconds;
-					Console.WriteLine($"  '{text[..length]}': {count} found, {key.ElapsedMilliseconds} ms");
-				}
-				Console.WriteLine($"==== typed '{text}': {all} ms in all");
+				Typed(wiki, state, search["search=".Length..], player, "after the pages");
 			}
 			var clock = Stopwatch.StartNew();
 			var found = wiki.Search(state, search["search=".Length..], player: player);
@@ -205,6 +198,26 @@ internal static class CWikiCheck
 			}
 		}
 		return 0;
+	}
+
+	/// <summary>
+	/// <c>typed</c>: <paramref name="text"/> searched as it is typed, a letter at a time from the second, each keystroke
+	/// timed - the index warmed first, as the window warms it before the box is typed into.
+	/// </summary>
+	private static void Typed(CWiki wiki, CGameState state, string text, string player, string when)
+	{
+		var warm = Stopwatch.StartNew();
+		wiki.WarmSearch(state);
+		Console.WriteLine($"==== index made ({warm.ElapsedMilliseconds} ms)");
+		long all = 0;
+		for (int length = 2; length <= text.Length; length++)
+		{
+			var key = Stopwatch.StartNew();
+			int count = wiki.Search(state, text[..length], player: player).Count;
+			all += key.ElapsedMilliseconds;
+			Console.WriteLine($"  '{text[..length]}': {count} found, {key.ElapsedMilliseconds} ms");
+		}
+		Console.WriteLine($"==== typed '{text}' {when}: {all} ms in all");
 	}
 
 	/// <summary>

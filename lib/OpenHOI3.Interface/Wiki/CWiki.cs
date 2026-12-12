@@ -558,7 +558,7 @@ public sealed class CWiki
 		if (r.Past)
 		{
 			// Each past record kept has its own: a comparison's two days are read in turn, page after page.
-			_pastCategories.RemoveAll(c => !ReferenceEquals(c.Record, r) && !_past.Any(p => ReferenceEquals(p, c.Record)));
+			_pastCategories.RemoveAll(c => !ReferenceEquals(c.Record, r) && !_past.Any(p => ReferenceEquals(p, c.Record)) && !ReferenceEquals(c.Record, _worldPast));
 			if (_pastCategories.FirstOrDefault(c => ReferenceEquals(c.Record, r)) is not { } kept)
 			{
 				_pastCategories.Add(kept = new CWikiCategories(r));
@@ -846,7 +846,7 @@ public sealed class CWiki
 		// category's page shows them, of the day every country is known to (section 10).
 		CWikiAccess access = Access(state, r, player, EndGame);
 		CWikiCategories categories = access.FullAccess || access.WorldDay >= access.Today ? Categories(r)
-			: Categories(PastRecord(state, CWikiAsOf.Hour(access.WorldDay)));
+			: Categories(PastRecord(state, CWikiAsOf.Hour(access.WorldDay), world: true));
 		void Consider(CWikiAddress address, string name, string folded, string kind, string heading, int weight, string detail, string detailHeading)
 		{
 			if (words.All(folded.Contains) && access.Visible(address))
@@ -1417,11 +1417,27 @@ public sealed class CWiki
 	private const int PastKept = 3;
 
 	/// <summary>
-	/// The record cut at a past hour: kept for the last few hours read, and made again where the record as it stands has
-	/// grown, as the present's is (<see cref="Record"/>).
+	/// The record cut at the world's day under the Wiki's fog of war (section 10), which the search reads a category's
+	/// members from at every keystroke: kept apart from the few others, so that reading the pages of several foreign
+	/// countries, each of a day of its own, does not make it again under the next letter typed. Null where none is read.
 	/// </summary>
-	private CWikiRecord PastRecord(CGameState state, long hour)
+	private CWikiRecord? _worldPast;
+
+	/// <summary>
+	/// The record cut at a past hour: kept for the last few hours read, and made again where the record as it stands has
+	/// grown, as the present's is (<see cref="Record"/>). <paramref name="world"/>: the world's day's, held as
+	/// <see cref="_worldPast"/> until another day is the world's; any read of the same hour is answered by it.
+	/// </summary>
+	private CWikiRecord PastRecord(CGameState state, long hour, bool world = false)
 	{
+		if (_worldPast is { } held && (!ReferenceEquals(held.State, state) || held.Rows != state.Playthrough.Rows))
+		{
+			_worldPast = null;
+		}
+		if (_worldPast is { } pinned && pinned.AsOf == hour)
+		{
+			return pinned;
+		}
 		_past.RemoveAll(p => !ReferenceEquals(p.State, state) || p.Rows != state.Playthrough.Rows);
 		CWikiRecord? kept = _past.FirstOrDefault(p => p.AsOf == hour);
 		if (kept is not null)
@@ -1431,10 +1447,15 @@ public sealed class CWiki
 		else
 		{
 			kept = new CWikiRecord(state, _words, hour) { Map = Map };
-			if (_past.Count >= PastKept)
+			if (_past.Count >= PastKept && !world)
 			{
 				_past.RemoveAt(0);
 			}
+		}
+		if (world)
+		{
+			_worldPast = kept;
+			return kept;
 		}
 		_past.Add(kept);
 		return kept;
@@ -1621,7 +1642,7 @@ public sealed class CWiki
 	// ---- What it holds while its window is shut (section 5) ----------------------------------------------------------
 
 	/// <summary>Whether it holds anything made from the record: the record read and its indexes, the search's, a past day's.</summary>
-	public bool HoldsRecord => _record is not null || _index is not null || _past.Count > 0;
+	public bool HoldsRecord => _record is not null || _index is not null || _past.Count > 0 || _worldPast is not null;
 
 	/// <summary>
 	/// Whether the record it holds is one no page will read again: of another game, or grown since it was read - a page
@@ -1638,6 +1659,7 @@ public sealed class CWiki
 	public void LetGoPast()
 	{
 		_past.Clear();
+		_worldPast = null;
 		_pastCategories.Clear();
 	}
 
