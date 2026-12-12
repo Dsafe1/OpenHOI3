@@ -716,8 +716,17 @@ public partial class CFrontEnd : Node
 	{
 		var clock = Stopwatch.StartNew();
 		CGameState before = World;
+		bool fromSave = SaveLoaded;
 		World = BuildWorldAt(hours);
 		SaveLoaded = false;
+		// The Wiki's fog of war is a game's own, and a save's says what that game was played by - off, for one made
+		// before the rule. Looked at in the lobby and left for a new game, its word is not the new game's: back to what
+		// a new world has, on, where it stayed off and a mod with no control of it showed nothing of that.
+		if (fromSave && ChosenPlay.WikiIntel != World.GamePlay.WikiIntel)
+		{
+			ChosenPlay.WikiIntel = World.GamePlay.WikiIntel;
+			_lobbyOptions?.Refresh();
+		}
 		ShowOnMap(World);
 		LetGo(before);
 		GD.Print($"World made at {World.Date}.{World.Hour} in {clock.ElapsedMilliseconds} ms.");

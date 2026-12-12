@@ -183,8 +183,18 @@ day since the review's fixes (section 10, *A page about the world tells every fi
 paper holds each story to its day and a story with one live subject is told; the other pages about the world were
 looked over, not proven free of every read of today. **The lobby's Wiki behaviour** (Normal, No fog of war,
 Disabled; fog of war on in a new game, off for a save without the key) is BlackICE's to take in, a patch on its branch
-`openhoi-wiki-behavior` (`blackice.md`, *Open*); **to be tried in the window**: the button stepping through the three
-in BlackICE's lobby and Play starting with the rules it shows. **Since the same day** the record
+`openhoi-wiki-behavior` (`blackice.md`, *Open*), laid on the mod's working copy on 12 December 2026 and not yet
+committed there; **to be tried in the window**: the button stepping through the three
+in BlackICE's lobby and Play starting with the rules it shows, and a new game begun after a save was looked at in the
+lobby starting with the fog on again (`CFrontEnd.MakeWorldAt`). **After the review of the same day** (`mechanics/wiki.md`,
+section 10, *The pages beside the rule* and *Not established*): a sea zone, a country page's figures beside the
+world's, the notes' figures, a disambiguation's entries, a talk page's title and "For other uses" are held to the rule,
+a war is not live for one member annexed, and the day a country is known to no longer goes back for a release, a
+former ally's victory or spies in a government in exile - each read and tested, the sea zone, the figures beside the
+world and the notes' figures also seen on BlackICE's 1943 save with the savegame tool; none looked at in the window.
+Left: a unit's hatnote among its namesakes, the main page of a past day's box, a minister changed with the clock
+stopped, and the cost of the main page under the rule. **Nothing tests that the loader reads a save without the key
+as fog off** but a test that calls `CSaveTop.BeforeRead` itself: no test loads a save through `CSaveLoader`. **Since the same day** the record
 looks every day and writes `intel_change` only where a pair changed; a foreign page's latest revision has two lines, its
 source and the day it was collected, in place of the past page's caveat; the briefing lists by the day collected and
 leaves diplomacy out. *To be decided*: whether the past page's caveat is worded otherwise on an earlier revision opened
