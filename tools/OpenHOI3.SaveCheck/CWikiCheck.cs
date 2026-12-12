@@ -35,8 +35,10 @@ internal static class CWikiCheck
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
 		// intel=fow|discovery: the Wiki read under that rule of what may be known (wiki.md, section 10), whatever the save says.
+		bool intelled = false;
 		if (args.FirstOrDefault(a => a.StartsWith("intel=", StringComparison.Ordinal)) is { } intel)
 		{
+			intelled = true;
 			state.GamePlay.WikiIntel = intel["intel=".Length..] switch
 			{
 				"fow" => OpenHOI3.Sim.Settings.EWikiIntelRule.FogOfWar,
@@ -45,6 +47,11 @@ internal static class CWikiCheck
 			};
 		}
 		var wiki = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods };
+		if (intelled)
+		{
+			// Its main page set beside an open reader's: no "Did you know" drawn by chance.
+			wiki.Rotation = null;
+		}
 		// The page about the Wiki says what the tool knows: built from the sources, its Lua, and - only where that page is
 		// asked for, its files being read for it - the original's file checksum. No Godot and no play checksum.
 		wiki.EngineFacts = new CWikiEngineFacts(EngineVersion: "", Lua: OpenHOI3.Lua.Native.CLuaInterpreter.Description,
@@ -104,11 +111,34 @@ internal static class CWikiCheck
 		{
 			addresses.Add(CWiki.Home);
 		}
+		// intel=: the game's hash before the pages, set beside its hash after them - the Wiki reads the game and changes nothing.
+		ulong hashBefore = intelled ? OpenHOI3.Sim.Replay.CStateHash.Whole(OpenHOI3.Sim.Replay.CStateHash.Of(state)) : 0;
+		if (intelled)
+		{
+			// The countries the reader knows to less than a year back, by its spies or its months', and those live to it.
+			CWikiAccess reader = wiki.Access(state, player);
+			var lagged = state.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(state, c.Tag) > 0)
+				.Select(c => (Tag: c.Tag.Value, Live: reader.IsLive(c.Tag.Value), Lag: reader.LagOf(c.Tag.Value), Spy: reader.LiveSpyFactor(c.Tag.Value))).ToList();
+			Console.WriteLine($"==== intel for {player} under {reader.Rule}: live {string.Join(" ", lagged.Where(c => c.Live).Select(c => c.Tag))}");
+			Console.WriteLine("  known to less than a year back: " + string.Join(", ", lagged.Where(c => !c.Live && c.Lag < CWikiAccess.PublicLagDays)
+				.Select(c => $"{c.Tag} {c.Lag} days (factor {c.Spy.Factor:0.###}{(c.Spy.HasNone ? ", no whole spy" : "")})")));
+			// The latest battle the reader's side did not fight that it sees at a past day, and the latest it may not open yet.
+			var record = new CWikiRecord(state, wiki.Words);
+			var foreign = record.AllBattles().Where(b => !reader.IsParticipant(b))
+				.Select(b => new CWikiAddress(EWikiKind.Battle, b.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+				.Where(a => reader.SeenDay(a) > 0).OrderByDescending(a => reader.FirstHour(a)).ToList();
+			string Named(IEnumerable<CWikiAddress> found) => found.Select(a => a.ToString()).FirstOrDefault() ?? "none";
+			Console.WriteLine($"  not fought, seen at a past day: {Named(foreign.Where(reader.Visible))}; not fought, not yet open: {Named(foreign.Where(a => !reader.Visible(a)))}");
+		}
 		foreach (CWikiAddress address in addresses)
 		{
 			var clock = Stopwatch.StartNew();
 			CWikiPage? page = wiki.Page(state, address, player);
 			Console.WriteLine($"==== {address} ({clock.ElapsedMilliseconds} ms)");
+			if (intelled)
+			{
+				Intel(state, map, directories, localisation, wiki, address, page, player);
+			}
 			Console.WriteLine(page is null ? "(no such page)" : Write(page));
 			if (page is not null && find is not null)
 			{
@@ -133,6 +163,11 @@ internal static class CWikiCheck
 			{
 				WriteCharts(wiki, page, address, charts);
 			}
+		}
+		if (intelled)
+		{
+			ulong hashAfter = OpenHOI3.Sim.Replay.CStateHash.Whole(OpenHOI3.Sim.Replay.CStateHash.Of(state));
+			Console.WriteLine($"==== state hash {hashBefore:X16} before the pages, {hashAfter:X16} after: {(hashBefore == hashAfter ? "untouched" : "CHANGED")}");
 		}
 		if (args.Contains("events"))
 		{
@@ -270,9 +305,9 @@ internal static class CWikiCheck
 		var drownedCounted = new HashSet<int>();
 		void Losses(CWikiCampaign c, string indent)
 		{
-			CWikiPage? page = CWikiCampaignPage.Build(unmapped, c.Id, CWikiAccess.Open(unmapped.State, unmapped));
+			CWikiPage? page = CWikiCampaignPage.Build(unmapped, c.Id);
 			string band = page?.Infobox.FirstOrDefault(row => row.Band && bands.Contains(row.Label))?.Label ?? "(none)";
-			var drowned = CWikiCampaignResult.LostAtSea(r, c.War, c.AllBattles, CWikiAccess.Open(r.State, r));
+			var drowned = CWikiCampaignResult.LostAtSea(r, c.War, c.AllBattles);
 			drowned.ForEach(l => drownedCounted.Add(l.Id));
 			(int lost1, int lost2) = CWikiCampaignResult.DivisionsLost(r, c.War, c.Engagements[0].Start, drowned);
 			Console.WriteLine($"{indent}losses: {band}" + (drowned.Count > 0 ? $"; divisions lost at sea {lost1}-{lost2}" : ""));
@@ -287,7 +322,7 @@ internal static class CWikiCheck
 				Console.WriteLine($"  {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
 					+ $"  [{c.Land}/{c.Continent}, {c.First} v {c.Second}]");
 				// Its result, and for one judged by the ground each side's take of the provinces fought over.
-				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id, CWikiAccess.Open(unmapped.State, unmapped))?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
+				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id)?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
 				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
 				Console.WriteLine($"          result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
 					+ (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive ? $": {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
@@ -319,7 +354,7 @@ internal static class CWikiCheck
 				(int convoy1, int convoy2) = CWikiCampaignResult.ConvoyLost(r, c);
 				Console.WriteLine($"  sea {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
 					+ $"  [{c.First} v {c.Second}; {c.Battles.Count(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.NavalBombing)} air attacks on shipping; warships {ships1}-{ships2}, convoy ships {convoy1}-{convoy2} from {c.Raids.Count} raids]");
-				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id, CWikiAccess.Open(unmapped.State, unmapped))?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
+				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id)?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
 				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
 				Console.WriteLine($"  sea     result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
 					+ (o.Kind is EWikiCampaignResult.Sunk or EWikiCampaignResult.Inconclusive ? $": sank {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
@@ -328,7 +363,7 @@ internal static class CWikiCheck
 		}
 		// The divisions lost at sea that no listed campaign counts: those the record ties to no engagement, and those of a
 		// battle in no campaign.
-		var atSeaAll = CWikiSeaAirLists.AtSea(r, CWikiAccess.Open(r.State, r));
+		var atSeaAll = CWikiSeaAirLists.AtSea(r);
 		Console.WriteLine($"== divisions lost at sea: {atSeaAll.Count}, {drownedCounted.Count} in campaigns, {atSeaAll.Count(l => l.Engagement == 0)} tied to no engagement");
 		// Every listed campaign's address opening it, and no two of a war shown by one title (wiki.md, section 2).
 		var listed = Enumerable.Range(1, state.Wars.Count).SelectMany(r.AllCampaigns).ToList();
@@ -337,6 +372,42 @@ internal static class CWikiCheck
 		Console.WriteLine($"== addresses: {listed.Count - astray.Count} of {listed.Count} listed campaigns open their own page"
 			+ string.Concat(astray.Select(c => $"; {c.Id} of war {c.War} opens {(r.Campaign(c.Id) is { } other ? $"war {other.War}'s" : "none")}")));
 		Console.WriteLine($"== titles: {alike.Count} shared within a war" + string.Concat(alike.Select(g => $"; war {g.Key.War} {CWindows1252.ToDisplay(g.Key.Display)} ({string.Join(", ", g.Select(c => c.Id))})")));
+	}
+
+	/// <summary>
+	/// intel=: the day the reader sees a page at under the rule (wiki.md, section 10) - its countries' days and lags - and
+	/// whether the page shown is, line for line, the page an open reader reads as of that day.
+	/// </summary>
+	private static void Intel(CGameState state, CMap map, CDirectorySettings directories, CLocalisation localisation, CWiki wiki, CWikiAddress address,
+		CWikiPage? page, string player)
+	{
+		CWikiAccess access = wiki.Access(state, player);
+		int seen = access.SeenDay(address), shown = access.ShownDay(address);
+		string When(int day) => day == 0 ? "live" : $"{CDate.FromDayNumber(day)} ({access.Today - day} days back)";
+		Console.WriteLine($"  intel: {access.Rule} for {player}; seen {When(seen)}; shown {When(shown)}; visible {access.Visible(address)}; world day {When(access.WorldDay >= access.Today ? 0 : access.WorldDay)}");
+		if (page is null || shown == 0)
+		{
+			return;
+		}
+		var rule = state.GamePlay.WikiIntel;
+		state.GamePlay.WikiIntel = OpenHOI3.Sim.Settings.EWikiIntelRule.Open;
+		try
+		{
+			var open = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods, Rotation = null };
+			CWikiPage? revision = open.Page(state, address with { AsOfDay = shown }, player);
+			// The main page's box of the briefing is the restricted reader's alone.
+			string briefing = wiki.Words.Text("WIKI_MAIN_INTELLIGENCE", "Recent intelligence");
+			var mine = CWikiPageText.Lines(page, wiki.Words).Where(line => line.Part != briefing).ToList();
+			var theirs = revision is null ? new List<(string Part, string Line)>() : CWikiPageText.Lines(revision, open.Words);
+			int differ = mine.Zip(theirs).TakeWhile(x => x.First == x.Second).Count();
+			Console.WriteLine(revision is not null && mine.SequenceEqual(theirs)
+				? $"  intel: the page is its revision as of {CDate.FromDayNumber(shown)}, line for line ({mine.Count} lines), title '{page.Title}' / '{revision.Title}'"
+				: $"  intel: DIFFERS from its revision as of {CDate.FromDayNumber(shown)} at line {differ}: '{(differ < mine.Count ? mine[differ].Line : "")}' / '{(differ < theirs.Count ? theirs[differ].Line : "")}'");
+		}
+		finally
+		{
+			state.GamePlay.WikiIntel = rule;
+		}
 	}
 
 	private static void Events(CWikiRecord r)
