@@ -91,16 +91,19 @@ public sealed class CBuildQueueEntry
 
 	public CConstruction Construction { get; }
 
-	public static CBuildQueueEntry? Create(CGuiContext context, CGameState state, CConstruction construction, string targetName = "")
+	/// <param name="queue">The country whose queue it is, which prices it unless the line names another.</param>
+	public static CBuildQueueEntry? Create(CGuiContext context, CGameState state, CCountry queue, CConstruction construction,
+		string targetName = "")
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "queue_entry");
 		if (window is null)
 		{
 			return null;
 		}
-		// The line answers by which of its elements is under the mouse.
+		// The line answers by which of its elements is under the mouse; in an enhanced game, with how it was priced.
+		Func<string, float> measure = CTooltipBox.MeasureFor(context);
 		window.SetTooltips(element => CProductionTooltips.QueueLine(context.Localisation.Localise, construction, element,
-			tag => state.Country(tag)?.Name ?? tag.Value));
+			tag => state.Country(tag)?.Name ?? tag.Value, state, queue, measure));
 		CCountry? licensor = CBuildQueueText.Licensor(construction) is { } tag ? state.Country(tag) : null;
 		return new CBuildQueueEntry(window, construction, targetName, licensor);
 	}

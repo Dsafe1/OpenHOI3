@@ -272,6 +272,36 @@ section 3).
   section 5 says it is - `allow_escorts = yes`, which the technology files are now read for.
 - **A text box lets the mouse through** to what is under it, as before: over `series_info` it is the
   line's background that answers, which is the speed and not the brigades.
+- **How a line's cost and days were come to**, an enhanced game's, asked for by the user on 2026-12-12
+  (`CProductionCostText`). Under the speed - wherever a line answers with it - a blank line, the heading
+  `OPENHOI_PRODUCTION_COST_HEAD` and a table with a column of IC a day and one of days, worked as
+  `buildqueue.md`, section 2, has it: for each brigade - its type's name over its rows where the unit has several - the
+  type's own `build_cost_ic` and `build_time` at the levels it is built with; then each term of the bracket, as what it
+  adds: the levels, a hundredth each; what technology does to the type, where it does anything; the practical, with the
+  country's level of it, always; industrial efficiency and its technology, where not nought; what the most discount,
+  0.99, gives back where the three come to more; and for the days alone the training law. Then what the bracket comes
+  to, the build speed of the type's kind, the least the days may be, a twentieth, where that bites, the reserves' share
+  for the IC alone, and what the brigade costs a day and takes. A unit of several ends with what it costs and takes, and
+  a line saying how; every line with the IC one of the unit comes to in all, `OPENHOI_PRODUCTION_COST_TOTAL`. The
+  result is the queue's own pricing (`CBuildQueue.PriceUnit`, `CBuildCosts`), so it is today's: **a line is priced again
+  only on certain days**, and where its figures are not today's, `OPENHOI_PRODUCTION_COST_STALE` says what it still
+  holds. The other three kinds of line, each by its own price:
+  - **a brigade's change of type** (`upgrades.md`, section 3): the new brigade's rows and the old type's, plain and at
+    the new brigade's levels, each under its name; then `OPENHOI_PRODUCTION_COST_CREDIT`, what is taken off for the old -
+    the share of its IC a day by the cost define and the strength the brigade had, the share of its days by the time
+    define - and `OPENHOI_PRODUCTION_COST_CHANGE`, what the change costs and takes, its days with their thousandths;
+  - **a building** (`buildinglines.md`, section 3): its own `cost` and `time`, the discount's rows in its
+    `on_completion` category, the multiplier and the result;
+  - **a convoy** (`convoylines.md`, section 2): the two defines of transports or escorts, the country's technology and
+    the multiplier where it has any, the least, 0.01, where that bites, and the result. A convoy's line is priced once,
+    when it is ordered, so where today's figures differ `OPENHOI_PRODUCTION_COST_ONCE` says what it was ordered at.
+
+  Twenty-three keys `OPENHOI_PRODUCTION_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's
+  switching the block on; the columns made with spaces in the tooltip's font (`CTextTable`). Each kind's result is its
+  own pricing's (`CBuildQueue.PriceUnit` and `PriceUpgradeOf`, `CBuildingLines.PriceOf`, `CConvoyLines`). Display only.
+  Seen on 2026-12-12 with BlackICE, by scripted hovers: Germany's Admiral Hipper, 3.05 IC and 371.75 days at x1.418 and
+  x1.768, 4.324 IC for 657 days; a convoy, 3 IC for 40 days; industry in Eisenach, 5.4 IC and 240 days at x1.058, 5.713
+  for 253 - each as its line shows. A change of type is tested and was not looked at on screen.
 - ~~**The trade list's and the convoy list's lines, and the AI's needs**, are not read and are empty~~ - built since:
   `trade.md`, `convoywindows.md`, `theatresscreen.md`.
 

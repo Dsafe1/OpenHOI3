@@ -181,10 +181,18 @@ public static class CBuildingLines
 		{
 			return;
 		}
+		(line.Cost, line.Duration) = PriceOf(country, building);
+	}
+
+	/// <summary>
+	/// What a line of the building costs a day and how many whole days one takes, for the country as it is now, without
+	/// setting either: what <see cref="Price"/> gives. The production screen's tooltip shows how it was come to.
+	/// </summary>
+	public static (CFixedPoint Cost, CFixedPoint Duration) PriceOf(CCountry country, CBuilding building)
+	{
 		long discount = CBuildCosts.CategoryDiscount(country, building.OnCompletion);
-		line.Cost = new CFixedPoint(building.Cost.Raw * (Whole - discount) / Whole);
 		long days = building.Time.Raw * (Whole - discount) / Whole / Whole;
-		line.Duration = CFixedPoint.FromInt((int)days);
+		return (new CFixedPoint(building.Cost.Raw * (Whole - discount) / Whole), CFixedPoint.FromInt((int)days));
 	}
 
 	/// <summary>

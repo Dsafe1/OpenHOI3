@@ -1048,6 +1048,15 @@ history: `git show 257ed568:CLAUDE.md`.
   the key, made before the rule, loads with it off. The lobby's line between machines made in the library and tested.
   BlackICE's row a patch for its maintainer (`blackice.md`, *Open*). The vanilla 1942 save written back with
   `openhoi_wiki_intel=no`; not tried in the window - `wiki.md`, section 10
+- How a production line's cost and days were worked out, in its tooltip, 2026-12-12 (`CProductionCostText`,
+  `CBuildQueue.PriceUnit` and `PriceUpgradeOf`, `CBuildingLines.PriceOf`, `CBuildCosts.PracticalDiscount`): an enhanced
+  game's, under the speed of every line in the queue, each by its own price - a unit's brigades with their own figures,
+  every term of the bracket, the multipliers and the result for each brigade and the unit; a change of type's new and
+  old brigade and what is taken off for the old; a building's figures and discount; a convoy's defines and technology -
+  then the IC in all, and what a line priced on older figures still holds; twenty-three keys of the mod's, the heading's
+  switching it on. The queue's own pricing gives the results, so they cannot part from the line's. Tested on the Graf
+  Spee's 7.020 IC and 383 days, the cap, the least, the reserves, the speed and each other kind; seen with scripted
+  hovers on BlackICE's Admiral Hipper, a convoy and industry in Eisenach - `productionscreen.md`, section 8
 
 ## The diary
 

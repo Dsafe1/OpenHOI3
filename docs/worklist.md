@@ -2389,6 +2389,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
+  for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
+  brigades and a brigade's change of type are tested and not yet looked at on screen.
 - **A map video's estimate by samples** (2026-12-11; `video.md`, sections 1, 7 and 8): it runs 5% to 9% under the
   film made, so Discord is offered from nine tenths of the limit; the reason - the windows' P frames after a forced
   key frame, or x264's look-ahead on short films - is not established. Sampling takes some 14 s on BlackICE's Poland

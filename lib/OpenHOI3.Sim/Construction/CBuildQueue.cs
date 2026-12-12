@@ -125,6 +125,19 @@ public static class CBuildQueue
 			PriceUpgrade(country, construction, upgrade);
 			return;
 		}
+		(CFixedPoint cost, CFixedPoint duration) = PriceUnit(country, construction);
+		construction.Duration = duration;
+		construction.Cost = cost;
+		construction.PracticalFactor = CFixedPoint.One;
+	}
+
+	/// <summary>
+	/// What a line that builds a new unit costs a day and how many days one of its unit takes, for the country as it is
+	/// now, without setting either: what <see cref="Recalculate"/> gives such a line. The production screen's tooltip
+	/// shows how it was come to.
+	/// </summary>
+	public static (CFixedPoint Cost, CFixedPoint Duration) PriceUnit(CCountry country, CConstruction construction)
+	{
 		long cost = 0;
 		long duration = 0;
 		bool several = construction.Brigades.Count > 1;
@@ -140,9 +153,7 @@ public static class CBuildQueue
 		{
 			cost = cost * CFixedPoint.Scale / duration;
 		}
-		construction.Duration = new CFixedPoint(duration);
-		construction.Cost = new CFixedPoint(cost);
-		construction.PracticalFactor = CFixedPoint.One;
+		return (new CFixedPoint(cost), new CFixedPoint(duration));
 	}
 
 	/// <summary>
@@ -151,6 +162,17 @@ public static class CBuildQueue
 	/// <c>docs/mechanics/upgrades.md</c>, section 3.
 	/// </summary>
 	private static void PriceUpgrade(CCountry country, CConstruction construction, CBrigadeUpgradeOrder upgrade)
+	{
+		(construction.Cost, construction.Duration, construction.PracticalFactor) = PriceUpgradeOf(country, construction, upgrade);
+	}
+
+	/// <summary>
+	/// What a change of type costs a day, how many days it takes and how much of its practical it teaches, for the country
+	/// as it is now, without setting any: what <see cref="Recalculate"/> gives such a line. The production screen's tooltip
+	/// shows how it was come to.
+	/// </summary>
+	public static (CFixedPoint Cost, CFixedPoint Duration, CFixedPoint Practical) PriceUpgradeOf(CCountry country,
+		CConstruction construction, CBrigadeUpgradeOrder upgrade)
 	{
 		CSubUnit built = AsBuilt(construction.Brigades[0], construction.IsReserve, out long levels);
 		CSubUnit old = AsBuilt(new CBrigadeOrder(upgrade.From), construction.IsReserve, out long _);
@@ -173,9 +195,7 @@ public static class CBuildQueue
 		{
 			days = 0;
 		}
-		construction.Cost = new CFixedPoint(cost);
-		construction.Duration = new CFixedPoint(days);
-		construction.PracticalFactor = new CFixedPoint(practical);
+		return (new CFixedPoint(cost), new CFixedPoint(days), new CFixedPoint(practical));
 	}
 
 	/// <summary>

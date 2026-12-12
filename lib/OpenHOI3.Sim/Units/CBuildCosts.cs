@@ -26,10 +26,10 @@ public static class CBuildCosts
 	private const long PerPointOver = 50;
 
 	/// <summary>Nothing is ever more than this much cheaper.</summary>
-	private const long MostDiscount = 990;
+	public const long MostDiscount = 990;
 
 	/// <summary>And nothing is built in less than a twentieth of its time.</summary>
-	private const long LeastTime = 50;
+	public const long LeastTime = 50;
 
 	/// <summary>
 	/// How much cheaper and quicker a country builds what a practical covers, in
@@ -38,26 +38,32 @@ public static class CBuildCosts
 	/// </summary>
 	public static long CategoryDiscount(CCountry country, string category)
 	{
-		long discount = 0;
-		// A type that names no practical has none to be measured against.
-		if (category.Length != 0)
-		{
-			long counted = Math.Max(0, country.Ability(category).Raw) - AbilityExpected;
-			if (counted < 0)
-			{
-				discount = counted * PerPointShort / CFixedPoint.Scale;
-			}
-			else
-			{
-				if (counted > CFixedPoint.Scale)
-				{
-					counted = CResearch.RoughSquareRoot(counted);
-				}
-				discount = counted * PerPointOver / CFixedPoint.Scale;
-			}
-		}
-		discount += country.Modifier[IndustrialEfficiency].Raw + country.Technology[TechnologyEfficiency].Raw;
+		long discount = PracticalDiscount(country, category)
+			+ country.Modifier[IndustrialEfficiency].Raw + country.Technology[TechnologyEfficiency].Raw;
 		return Math.Min(discount, MostDiscount);
+	}
+
+	/// <summary>
+	/// The practical's part of <see cref="CategoryDiscount"/>, before the efficiency terms are added and the whole is
+	/// held to <see cref="MostDiscount"/>: nothing for a type that names no practical.
+	/// </summary>
+	public static long PracticalDiscount(CCountry country, string category)
+	{
+		// A type that names no practical has none to be measured against.
+		if (category.Length == 0)
+		{
+			return 0;
+		}
+		long counted = Math.Max(0, country.Ability(category).Raw) - AbilityExpected;
+		if (counted < 0)
+		{
+			return counted * PerPointShort / CFixedPoint.Scale;
+		}
+		if (counted > CFixedPoint.Scale)
+		{
+			counted = CResearch.RoughSquareRoot(counted);
+		}
+		return counted * PerPointOver / CFixedPoint.Scale;
 	}
 
 	/// <summary>The modifier that speeds or slows the building of a kind of unit.</summary>
@@ -97,7 +103,7 @@ public static class CBuildCosts
 	}
 
 	/// <summary>A hundredth dearer and slower for each level the build queue counts.</summary>
-	private const long PerLevel = 10;
+	public const long PerLevel = 10;
 
 	/// <summary>
 	/// The days the country would take to build this brigade as it is now equipped, in

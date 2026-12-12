@@ -215,10 +215,14 @@ public static class CProductionTooltips
 
 	/// <summary>
 	/// A line of the build queue, by which of its elements is under the mouse: what its buttons
-	/// do, the brigades it builds with their experience, or how fast it goes.
+	/// do, the brigades it builds with their experience, or how fast it goes - and in an enhanced game, under the speed,
+	/// how its cost and days were come to (<see cref="CProductionCostText"/>).
 	/// </summary>
+	/// <param name="state">The game, and <paramref name="queue"/> the country whose queue it is: both, or the cost's block is left out.</param>
+	/// <param name="measure">How wide a text is in the tooltip's font, for the cost's columns.</param>
 	public static CTooltip QueueLine(Func<string, string> localise, CConstruction construction, string element,
-		Func<Sim.Countries.CCountryTag, string>? countryName = null)
+		Func<Sim.Countries.CCountryTag, string>? countryName = null, CGameState? state = null, CCountry? queue = null,
+		Func<string, float>? measure = null)
 	{
 		switch (element.ToLowerInvariant())
 		{
@@ -255,7 +259,9 @@ public static class CProductionTooltips
 						? CBrigadeTooltips.UpgradeLine(localise, construction.Brigades[0]).Delayed : "",
 				};
 			default:
-				return new CTooltip { Text = Speed(localise, construction) };
+				string cost = state is null || queue is null ? ""
+					: CProductionCostText.Block(localise, state, CBuildQueue.For(state, queue, construction), construction, measure);
+				return new CTooltip { Text = Speed(localise, construction) + cost };
 		}
 	}
 

@@ -646,7 +646,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 					_queue.Add(kept);
 					continue;
 				}
-				if (CBuildQueueEntry.Create(Context, Simulation.State, construction, targetName) is not { } line)
+				if (CBuildQueueEntry.Create(Context, Simulation.State, country, construction, targetName) is not { } line)
 				{
 					break;
 				}
