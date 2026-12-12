@@ -102,8 +102,8 @@ public sealed partial class CWikiWindow
 	private bool _wasShown;
 
 	/// <summary>
-	/// Each frame, before anything is taken or made: as the window is shut, what is cheap to make again let go
-	/// (<see cref="LetGoAsShut"/>). The record's indexes are kept, shut or not, for as long as the game lasts: the next page
+	/// Each frame, before anything is taken or made: as the window is shut - or, shut while its reader worked, once that
+	/// is collected - what is cheap to make again let go (<see cref="LetGoAsShut"/>). The record's indexes are kept, shut or not, for as long as the game lasts: the next page
 	/// grows them with the rows the hours added meanwhile (<c>CWikiRecord.GrowFrom</c>), where letting them go - as was
 	/// done after two minutes shut, or as soon as the record grew, until the indexes grew (10 December 2026) - would make
 	/// it read them whole again, five or six seconds on a long BlackICE game (<c>docs/mechanics/wiki.md</c>, section 5,
@@ -118,6 +118,13 @@ public sealed partial class CWikiWindow
 		}
 		if (_wasShown)
 		{
+			// Not while a page is being made or the record warmed beside the frames: the reader asks the Wiki meanwhile -
+			// a past day's page takes that day's record from the list let go here - and nothing else may ask it then
+			// (CWiki.Make). Let go at the first frame the reader has been collected (TakeMade, TakeWarmed, just before).
+			if (_making is not null || _warming)
+			{
+				return;
+			}
 			_wasShown = false;
 			LetGoAsShut();
 		}
