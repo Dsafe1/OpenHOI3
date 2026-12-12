@@ -21,7 +21,6 @@ public static class CSaveStatistics
 	public const string Key = "openhoi_statistics";
 
 	private const string CollectKey = "collect";
-	private const string WikiIntelKey = "wiki_intel";
 	private const string SeriesKey = "series";
 	private const string FirstKey = "first";
 	private const string YearKey = "y";
@@ -35,10 +34,6 @@ public static class CSaveStatistics
 		CStatistics statistics = state.Statistics;
 		writer.Begin(Key);
 		writer.Bool(CollectKey, state.GamePlay.CollectStatistics);
-		if (state.GamePlay.WikiIntel != Sim.Settings.EWikiIntelRule.Open)
-		{
-			writer.Word(WikiIntelKey, state.GamePlay.WikiIntel == Sim.Settings.EWikiIntelRule.FogOfWar ? "fow" : "discovery");
-		}
 		if (statistics.Countries.Count > 0)
 		{
 			writer.Words(SeriesKey, statistics.Series(state).Names.Select(name => "\"" + name + "\""));
@@ -68,21 +63,11 @@ public static class CSaveStatistics
 		CStatisticSeries series = statistics.Series(state);
 		// Where each saved series stands today: a save of another list of ideologies has other series.
 		int[]? places = null;
-		state.GamePlay.WikiIntel = Sim.Settings.EWikiIntelRule.Open;
 		foreach (ClausewitzNode child in node.Children)
 		{
 			if (child.Key == CollectKey && !child.IsBlock)
 			{
 				state.GamePlay.CollectStatistics = child.Value == "yes";
-			}
-			else if (child.Key == WikiIntelKey && !child.IsBlock)
-			{
-				state.GamePlay.WikiIntel = child.Value switch
-				{
-					"fow" => Sim.Settings.EWikiIntelRule.FogOfWar,
-					"discovery" => Sim.Settings.EWikiIntelRule.Discovery,
-					_ => Sim.Settings.EWikiIntelRule.Open,
-				};
 			}
 			else if (child.Key == SeriesKey && child.IsBlock)
 			{
