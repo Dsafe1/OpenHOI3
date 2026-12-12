@@ -20,7 +20,7 @@ public static class CWikiCategoryPage
 	/// <summary>How many rows a member table draws before "Show all".</summary>
 	public const int Shown = 25;
 
-	public static CWikiPage? Build(CWikiCategories categories, string key, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiCategories categories, string key, CWikiAccess access)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
@@ -54,8 +54,8 @@ public static class CWikiCategoryPage
 	/// Members of one kind in a sortable table, in the order given: each kind's row (<see cref="Row"/>), with a rank and a
 	/// figure before and after it for a list article; <paramref name="slim"/> its name and what places it alone.
 	/// </summary>
-	public static CWikiTable Table(CWikiCategories categories, IReadOnlyList<CWikiAddress> members, bool slim,
-		string? figureHeading = null, IReadOnlyList<long>? figures = null, CWikiAccess? access = null)
+	public static CWikiTable Table(CWikiCategories categories, IReadOnlyList<CWikiAddress> members, bool slim, CWikiAccess access,
+		string? figureHeading = null, IReadOnlyList<long>? figures = null)
 	{
 		CWikiWords w = categories.Record.Words;
 		var table = new CWikiTable { Sortable = true, Cap = Shown };
@@ -116,7 +116,7 @@ public static class CWikiCategoryPage
 	}
 
 	/// <summary>A member's row - its cells and the keys its columns sort by - as <see cref="Columns"/> heads it.</summary>
-	private static (List<List<CWikiRun>> Cells, List<IComparable> Keys) Row(CWikiCategories categories, CWikiAddress member, bool slim, CWikiAccess? access = null)
+	private static (List<List<CWikiRun>> Cells, List<IComparable> Keys) Row(CWikiCategories categories, CWikiAddress member, bool slim, CWikiAccess access)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;

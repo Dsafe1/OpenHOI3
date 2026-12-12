@@ -351,8 +351,8 @@ public class WikiBattleTitleTests
 		world.Fought(action, 101, Day(10, 8));
 		CGameState state = world.Read(300);
 		var categories = new CWikiCategories(new CWikiRecord(state, new CWikiWords(Localise)));
-		Assert.Contains(new CWikiAddress(EWikiKind.Battle, capture.ToString()), categories.Members("captures"));
-		Assert.Contains(new CWikiAddress(EWikiKind.Battle, action.ToString()), categories.Members("actions"));
+		Assert.Contains(new CWikiAddress(EWikiKind.Battle, capture.ToString()), categories.Members("captures", CWikiAccess.Open(state, categories.Record)));
+		Assert.Contains(new CWikiAddress(EWikiKind.Battle, action.ToString()), categories.Members("actions", CWikiAccess.Open(state, categories.Record)));
 		Assert.Equal("Captures of towns", categories.Title("captures"));
 		Assert.Equal("Naval actions", categories.Title("actions"));
 	}

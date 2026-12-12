@@ -44,7 +44,7 @@ public static class CWikiDayPage
 		return CDate.FromDayNumber(date.DayNumber) == date ? date.DayNumber : null;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };
@@ -342,7 +342,7 @@ public static class CWikiDayPage
 	}
 
 	/// <summary>The battles begun on the day and those ended on it, each a table.</summary>
-	private static void AddBattles(CWikiRecord r, CWikiPage page, List<int> begun, List<int> over, long menLost, CWikiAccess? access = null)
+	private static void AddBattles(CWikiRecord r, CWikiPage page, List<int> begun, List<int> over, long menLost, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool SummaryOnly(int b) => access is { FullAccess: false } && access.BattleAccess(b) == EWikiBattleAccess.PublicSummary;

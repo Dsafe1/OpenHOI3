@@ -51,7 +51,7 @@ public static class CWikiCabinetPage
 	public static List<CWikiRun> Link(CWikiRecord r, CCountry country, int number) =>
 		new() { new CWikiRun(Name(r, country, number), Address(country.Tag.Value, number)) };
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		int dash = id.LastIndexOf('-');
 		if (dash <= 0 || !int.TryParse(id[(dash + 1)..], out int number) || r.State.Country(new CCountryTag(id[..dash].ToUpperInvariant())) is not { } country)
@@ -65,11 +65,11 @@ public static class CWikiCabinetPage
 		}
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
-		if (access is { FullAccess: false } && !access.IsCabinetVisible(tag, number))
+		if (!access.FullAccess && !access.IsCabinetVisible(tag, number))
 		{
 			return null;
 		}
-		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		bool full = access.FullAccess || access.HasFullCountryAccess(tag);
 		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		CWikiTerm cabinet = cabinets[number - 1];
 		long from = cabinet.From, to = cabinet.To;
@@ -175,7 +175,7 @@ public static class CWikiCabinetPage
 	/// The country page's section of its cabinets, after its government: one told in a sentence, more a table - each cabinet,
 	/// formed, dissolved and its days. Nothing for a country that has held no land.
 	/// </summary>
-	public static void AddToCountry(CWikiRecord r, CWikiPage page, CCountry country, CWikiAccess? access = null)
+	public static void AddToCountry(CWikiRecord r, CWikiPage page, CCountry country, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		if (!CWikiLaws.HeldLand(r, country))
@@ -186,7 +186,7 @@ public static class CWikiCabinetPage
 		var cabinets = Cabinets(r, country);
 		string tag = country.Tag.Value;
 		var shown = Enumerable.Range(0, cabinets.Count)
-			.Where(i => access is null || access.FullAccess || access.IsCabinetVisible(tag, i + 1))
+			.Where(i => access.FullAccess || access.IsCabinetVisible(tag, i + 1))
 			.ToList();
 		if (shown.Count < 2)
 		{

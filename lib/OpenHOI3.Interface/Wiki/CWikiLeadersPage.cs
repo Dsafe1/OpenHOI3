@@ -39,7 +39,7 @@ public static class CWikiLeadersPage
 		};
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess access)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
 		{

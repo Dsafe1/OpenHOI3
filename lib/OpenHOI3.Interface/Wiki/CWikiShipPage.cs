@@ -13,9 +13,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiShipPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("brigade_created"), moved = r.T("brigade_moved"), sunk = r.T("ship_sunk"), units = r.T("battle_unit");

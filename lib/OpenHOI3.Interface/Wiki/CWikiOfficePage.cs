@@ -12,7 +12,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiOfficePage
 {
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (CWikiOffices.Find(r, id) is not { } found)
 		{
@@ -21,7 +21,7 @@ public static class CWikiOfficePage
 		(CCountry country, string post) = found;
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
-		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		bool full = access.FullAccess || access.HasFullCountryAccess(tag);
 		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		var allTerms = CWikiOffices.Holders(r, country, post);
 		var indexedTerms = Enumerable.Range(0, allTerms.Count)
@@ -144,7 +144,7 @@ public static class CWikiOfficePage
 	private static string Name(CCountry country, int minister) => country.Ministers.TryGetValue(minister, out CMinister? m) ? m.Name : $"#{minister}";
 
 	/// <summary>The country's posts, a box at the foot of each: the government's offices, this one in bold.</summary>
-	public static void AddNavbox(CWikiRecord r, CWikiPage page, CCountry country, string? current, CWikiAccess? access = null)
+	public static void AddNavbox(CWikiRecord r, CWikiPage page, CCountry country, string? current, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
@@ -162,7 +162,7 @@ public static class CWikiOfficePage
 		table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_NAV_OFFICES", "Offices")), CWikiNavbox.Dotted(items) }, false));
 		int count = CWikiCabinetPage.Count(r, country);
 		var visibleCabinets = Enumerable.Range(1, count)
-			.Where(n => access is null || access.FullAccess || access.IsCabinetVisible(tag, n))
+			.Where(n => access.FullAccess || access.IsCabinetVisible(tag, n))
 			.ToList();
 		if (visibleCabinets.Count > 0)
 		{

@@ -24,7 +24,7 @@ public static class CWikiMobilisationPage
 
 	public static string Title(CWikiWords w) => w.Text("WIKI_TOPIC_MOBILISATION", "Mobilisation race");
 
-	public static CWikiPage? Build(CWikiRecord r, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };

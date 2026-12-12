@@ -32,9 +32,8 @@ public static class CWikiSeaAirLists
 	};
 
 	/// <summary>A list's page, or null for a key that is none of these - which the records' lists then answer.</summary>
-	public static CWikiPage? Build(CWikiRecord r, string key) => Build(r, key, null);
 
-	public static CWikiPage? Build(CWikiRecord r, string key, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, string key, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		if (Title(w, key) is not { } title)
@@ -64,7 +63,7 @@ public static class CWikiSeaAirLists
 	}
 
 	/// <summary>The lists' index's section of these: "At sea and in the air", a line each, and the lists of shipwrecks.</summary>
-	public static void AddIndexSection(CWikiRecord r, CWikiPage page, CWikiAccess? access = null)
+	public static void AddIndexSection(CWikiRecord r, CWikiPage page, CWikiAccess access)
 	{
 		var list = new CWikiList();
 		list.Items.AddRange(IndexItems(r, access));
@@ -74,7 +73,7 @@ public static class CWikiSeaAirLists
 	}
 
 	/// <summary>Each list's line in the lists' index, with who leads it where it ranks.</summary>
-	public static IEnumerable<List<CWikiRun>> IndexItems(CWikiRecord r, CWikiAccess? access = null)
+	public static IEnumerable<List<CWikiRun>> IndexItems(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		foreach (string key in Keys)
@@ -115,13 +114,13 @@ public static class CWikiSeaAirLists
 	/// The divisions lost with the fleet carrying them: their reason "lost with the ships or aircraft carrying it", and the
 	/// carrier a fleet - or, where the record tells no carrier (a record from before passages were kept), lost in a sea zone.
 	/// </summary>
-	public static List<CWikiLoss> AtSea(CWikiRecord r, CWikiAccess? access = null) => r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Division && l.Reason == EUnitRemoval.PassengerLost
+	public static List<CWikiLoss> AtSea(CWikiRecord r, CWikiAccess access) => r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Division && l.Reason == EUnitRemoval.PassengerLost
 		&& (l.Carrier != 0 ? r.UnitKind(l.Carrier) == EUnitKind.Navy : l.Province > 0 && l.Province < r.State.Provinces.Count && r.State.Province(l.Province).IsSea)
 		&& (access is not { FullAccess: false }
 			|| (access.IsUnitKnown(l.Id) && (access.HasFullCountryAccess(l.Owner) || l.Hour <= access.KnownUpToHour(l.Owner) || (l.Engagement != 0 && access.IsBattleVisible(l.Engagement))))))
 		.ToList();
 
-	private static void LostAtSea(CWikiRecord r, CWikiPage page, CWikiAccess? access)
+	private static void LostAtSea(CWikiRecord r, CWikiPage page, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var lost = AtSea(r, access);
@@ -181,7 +180,7 @@ public static class CWikiSeaAirLists
 	/// Each sea zone's losses: warships sunk there (in a battle fought there, or a raider's ship sunk raiding there), convoy
 	/// ships its raids sank, its raids and its battles - the greatest by ships sunk first.
 	/// </summary>
-	public static List<(int Zone, long Warships, long Convoy, int Raids, int Battles)> SeaZoneRows(CWikiRecord r, CWikiAccess? access = null)
+	public static List<(int Zone, long Warships, long Convoy, int Raids, int Battles)> SeaZoneRows(CWikiRecord r, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		var rows = new Dictionary<int, (long Warships, long Convoy, int Raids, int Battles)>();
@@ -229,7 +228,7 @@ public static class CWikiSeaAirLists
 			.ThenBy(p => p.Key).Select(p => (p.Key, p.Value.Warships, p.Value.Convoy, p.Value.Raids, p.Value.Battles)).Take(CWikiCategories.Most).ToList();
 	}
 
-	private static void SeaZones(CWikiRecord r, CWikiPage page, CWikiAccess? access)
+	private static void SeaZones(CWikiRecord r, CWikiPage page, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var zones = SeaZoneRows(r, access);
@@ -260,7 +259,7 @@ public static class CWikiSeaAirLists
 	// ---- Air wings by warships sunk ------------------------------------------------------------------------------------
 
 	/// <summary>Each air wing's warships sunk - by its groups, in battle or out of one - the most first.</summary>
-	public static List<(int Wing, long Sunk)> Killers(CWikiRecord r, CWikiAccess? access = null)
+	public static List<(int Wing, long Sunk)> Killers(CWikiRecord r, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		var sunk = new Dictionary<int, long>();
@@ -275,7 +274,7 @@ public static class CWikiSeaAirLists
 		return sunk.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Select(p => (p.Key, p.Value)).Take(CWikiCategories.Most).ToList();
 	}
 
-	private static void ShipKillers(CWikiRecord r, CWikiPage page, CWikiAccess? access)
+	private static void ShipKillers(CWikiRecord r, CWikiPage page, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var killers = Killers(r, access);
@@ -339,7 +338,7 @@ public static class CWikiSeaAirLists
 	/// Each air wing's air strength shot down, in thousandths of a point, as its page's "Shot down" counts it: what its fire
 	/// took off the enemy in fights where all it could hit was aircraft - air battles, and its guns under a bombing.
 	/// </summary>
-	public static Dictionary<int, long> ShotDown(CWikiRecord r, CWikiAccess? access = null)
+	public static Dictionary<int, long> ShotDown(CWikiRecord r, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		var shot = new Dictionary<int, long>();
@@ -373,7 +372,7 @@ public static class CWikiSeaAirLists
 		return shot;
 	}
 
-	private static void Aces(CWikiRecord r, CWikiPage page, CWikiAccess? access)
+	private static void Aces(CWikiRecord r, CWikiPage page, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var shot = ShotDown(r, access);

@@ -171,12 +171,13 @@ public static class CWikiCampaignResult
 	/// The divisions lost at sea in some battles of a war: each a division gone down with the fleet carrying it
 	/// (<see cref="CWikiSeaAirLists.AtSea"/>) whose engagement - its own, else the one its carrier lost its last ship in - is
 	/// one of theirs of that war (<see cref="Own"/>). Exact: a division the record ties to no engagement is counted in no
-	/// campaign, never placed by its zone and hour.
+	/// campaign, never placed by its zone and hour. Only those <paramref name="access"/> lets the reader know
+	/// of (<see cref="CWikiSeaAirLists.AtSea"/>).
 	/// </summary>
-	public static List<CWikiLoss> LostAtSea(CWikiRecord r, int war, IEnumerable<int> battles)
+	public static List<CWikiLoss> LostAtSea(CWikiRecord r, int war, IEnumerable<int> battles, CWikiAccess access)
 	{
 		var engagements = new HashSet<int>(Own(r, war, battles));
-		return engagements.Count == 0 ? new() : CWikiSeaAirLists.AtSea(r).Where(l => l.Engagement != 0 && engagements.Contains(l.Engagement)).ToList();
+		return engagements.Count == 0 ? new() : CWikiSeaAirLists.AtSea(r, access).Where(l => l.Engagement != 0 && engagements.Contains(l.Engagement)).ToList();
 	}
 
 	/// <summary>

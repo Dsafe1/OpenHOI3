@@ -15,7 +15,7 @@ public static class CWikiStoriesPage
 	/// <summary>How many of a pattern's stories the index shows before "Show all".</summary>
 	private const int IndexCap = 10;
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (id.Length == 0)
 		{
@@ -28,7 +28,7 @@ public static class CWikiStoriesPage
 		return r.Stories.Pattern(id) is { } pattern ? One(r, pattern, access) : null;
 	}
 
-	private static CWikiPage Index(CWikiRecord r, CWikiAccess? access = null)
+	private static CWikiPage Index(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };
@@ -43,7 +43,7 @@ public static class CWikiStoriesPage
 		page.Lead.AddRange(w.Runs("WIKI_STORIES_LEAD",
 			"The Wiki looks through the record for the kinds of thing people retell about a war: a division rebuilt from near destruction, a place retaken by the division that lost it, a capital that kept changing hands. Each kind is a pattern with a fixed rule, printed under its list, and every figure a story gives is the record's. $N$ match so far.",
 			("N", Plain(CWikiWords.Capital(w.Counted(told, "WIKI_N_STORIES", "story", "stories", none: true))))));
-		if (CWikiStoryBoxes.Developing(r, 0, access) is { } developing)
+		if (CWikiStoryBoxes.Developing(r, access, 0) is { } developing)
 		{
 			page.Sections.Add(developing);
 		}
@@ -65,7 +65,7 @@ public static class CWikiStoriesPage
 		return page;
 	}
 
-	private static CWikiPage One(CWikiRecord r, CWikiStoryPattern pattern, CWikiAccess? access = null)
+	private static CWikiPage One(CWikiRecord r, CWikiStoryPattern pattern, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };
@@ -125,7 +125,7 @@ public static class CWikiStoriesPage
 		return table;
 	}
 
-	private static CWikiPage Unusual(CWikiRecord r, CWikiAccess? access = null)
+	private static CWikiPage Unusual(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };

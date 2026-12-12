@@ -17,9 +17,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiUnitPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("unit_created"), removed = r.T("unit_removed"), leaders = r.T("unit_leader"), parents = r.T("unit_parent");

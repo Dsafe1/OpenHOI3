@@ -39,7 +39,7 @@ public static class CWikiVersusPage
 		return (kind, one, other);
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (Parse(id) is not (char kind, string one, string other))
 		{

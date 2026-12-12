@@ -81,7 +81,7 @@ public static class CWikiSuccession
 			page.Footer.Add(new CWikiBlock { Table = Box(rows) });
 		}
 		// Then the box of the country's offices and cabinets.
-		CWikiOfficePage.AddNavbox(r, page, country, null);
+		CWikiOfficePage.AddNavbox(r, page, country, null, CWikiAccess.Open(r.State, r));
 	}
 
 	/// <summary>

@@ -64,7 +64,7 @@ public static class CWikiDecisionPage
 
 	// ---- The page ---------------------------------------------------------------------------------------------------
 
-	public static CWikiPage? Build(CWikiRecord r, string name, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string name, CWikiAccess access)
 	{
 		if (!HasPage(r, name))
 		{
@@ -271,7 +271,7 @@ public static class CWikiDecisionPage
 	/// A country's "Decisions" section: the decisions with a title it took, a row each - its first taking, how often, who
 	/// took it where the record kept that for every taking - and those with none counted in a line. None where it took none.
 	/// </summary>
-	public static CWikiSection? CountrySection(CWikiRecord r, string tag, CWikiAccess? access = null)
+	public static CWikiSection? CountrySection(CWikiRecord r, string tag, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var titled = new List<(string Name, List<CWikiDecisionTaking> Takings)>();
@@ -349,7 +349,7 @@ public static class CWikiDecisionPage
 	/// The list of every decision with a title taken, <c>wiki://decisions</c>: a sortable table - the decision, its countries,
 	/// its first and last taking, how often, whether it is a major one - and those with no title counted in a line.
 	/// </summary>
-	public static CWikiPage BuildList(CWikiRecord r, CWikiAccess? access = null)
+	public static CWikiPage BuildList(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(ListAddress, w.Text("WIKI_DECISIONS_TITLE", "List of decisions taken"));

@@ -49,7 +49,7 @@ public static class CWikiYearPage
 		return runs;
 	}
 
-	public static CWikiPage? Build(CWikiCategories categories, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiCategories categories, string id, CWikiAccess access)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;

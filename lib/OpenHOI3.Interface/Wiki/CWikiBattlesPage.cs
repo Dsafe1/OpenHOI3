@@ -18,9 +18,7 @@ public static class CWikiBattlesPage
 	/// <summary>How many rows of a kind's table are drawn before "Show all".</summary>
 	private const int Shown = 25;
 
-	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		List<int> battles;
@@ -189,7 +187,7 @@ public static class CWikiBattlesPage
 	/// The bloodiest battles of a war or a campaign, a section of their body as both have it: each with its dates, its
 	/// victor and the men lost, and a link to the list of every battle. Null where no battle on land cost a man.
 	/// </summary>
-	public static CWikiSection? MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count, CWikiAccess? access = null)
+	public static CWikiSection? MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var visible = access is { FullAccess: false } ? battles.Where(access.IsBattleVisible) : battles;
@@ -215,7 +213,7 @@ public static class CWikiBattlesPage
 	}
 
 	/// <summary>Battles in a table as a war's major battles are: its name, dates, victor - flag and country - and men lost.</summary>
-	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, CWikiAccess? access = null)
+	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var table = new CWikiTable();
@@ -230,7 +228,7 @@ public static class CWikiBattlesPage
 	}
 
 	/// <summary>A battle's displayed loss figure and sort key under <paramref name="access"/>.</summary>
-	public static (long SortKey, string Text) DisplayedCost(CWikiRecord r, int battle, long trueCost, CWikiAccess? access)
+	public static (long SortKey, string Text) DisplayedCost(CWikiRecord r, int battle, long trueCost, CWikiAccess access)
 	{
 		EWikiBattleAccess mode = access?.BattleAccess(battle) ?? EWikiBattleAccess.Full;
 		if (mode == EWikiBattleAccess.Full || access is null || access.FullAccess)
