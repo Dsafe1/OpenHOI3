@@ -32,7 +32,9 @@ refused, the refusal naming both.
 
 - **From and to**: the first and last day (`1939-09-01` or `1939.9.1`). By default 1 September 1939 - or the game's
   day, for a save from before it - and the game's day; neither earlier than the record nor later than the game
-  (`CWikiVideoPlan.SwitchSpan`).
+  (`CWikiVideoPlan.SwitchSpan`). Where the Wiki's rule on intelligence restricts the country played, never later than a
+  year before the game's day, and refused with 1 where the record is younger than that (section 8, *Under the Wiki's
+  rule on intelligence*).
 - **The area** (`CWikiVideoArea`): a preset, or `x,y,width,height` in map pixels with y counting north. A preset is the
   box of some countries' capitals grown on each side by a share of it, so that a mod whose map is drawn otherwise - as
   BlackICE's own `provinces.bmp` is - still gets Europe: `europe` (the United Kingdom, Portugal, Norway, Finland, the
@@ -899,10 +901,33 @@ video…* (`WIKI_VIDEO_MENU`), which opens the dialog filled for the page (*Fill
 says what it opens with - "The map as a film, a frame every few hours of the war, over this war's area and days, made from the record with the game
 paused. Region and days can be changed before saving." on a war's page with a map, the same with "this campaign's" on
 a campaign's, "over Europe and the whole playthrough … ; this page's map can be chosen as the region" on another page
-with a map, and the plain Europe sentence on the rest - and while it is greyed, why: a video being made, or a game
-between several machines, which a film would stop for everyone. Until 4 December 2026 there were two items, *Export
-this war (or campaign) as a video* and *Export a video of a region…*, opening the same dialog filled two ways, the
-tooltip read by the last item only.
+with a map, and the plain Europe sentence on the rest - and while it is greyed, why: a video being made, a game
+between several machines, which a film would stop for everyone, or nothing a restricted reader may be shown (below).
+Until 4 December 2026 there were two items, *Export this war (or campaign) as a video* and *Export a video of a
+region…*, opening the same dialog filled two ways, the tooltip read by the last item only.
+
+**Under the Wiki's rule on intelligence** (12 December 2026; `wiki.md`, section 10). A film draws every division and every
+change of hands from the record, whoever's; so where the rule restricts the reader - *Fog of war* or *Discovery*, a
+country played, not the end-of-game screen (`CWikiAccess.FullAccess`) - a film ends **a year before the game's day**, the
+longest the espionage's lag holds foreign history back, and shows only what the reader would know in full.
+- The last hour is that day's last (`CWikiVideoPlan.LastHourFor`, `RestrictedDays`, 365 days, the game's year): on
+  10 October 1940, 10 October 1939 to its 23rd hour. The plan's `RecordTo` is cut to it, so the day boxes' *Whole
+  playthrough* and a war's or a campaign's own days end there, and a day typed past it is cut to it as a day past the
+  record's end is. A war or a campaign begun after it is filmed as any other page, over Europe.
+- The dialog says it where the record's span was said: "The record runs from $FROM$; the game's rule on the Wiki's
+  intelligence shows a video of it only up to $TO$, a year before today." (`WIKI_VIDEO_RECORD_SPAN_INTEL`).
+- **With nothing left to show** - a record younger than a year, the cut before its first day (`CWikiVideoPlan.HasDays`) -
+  the menu's item is greyed, its tooltip "The game's rule on the Wiki's intelligence shows a video of the war only up to
+  a year before today, and the record is not yet a year old." (`WIKI_VIDEO_NO_DAYS_INTEL`), the dialog is not opened,
+  and a URL command's `video` answers with the same sentence.
+- The making is cut again whatever asks for it: `CWikiVideoExport.Until`, a required property, is the plan's for the
+  dialog, a command and the estimate's samples, and for `--export-video` worked out for the save's country played (none
+  for a game nobody plays); one with nothing to show fails, "the game's rule on the Wiki's intelligence shows a video only
+  up to $DATE$, a year before the game's day, and the record begins after it" (`WIKI_VIDEO_FAILED_INTEL`), and one cut
+  prints the day it ends by.
+- **What is not cut**: the area of a war's or a campaign's own fighting (`CWikiVideoFit`) is fitted to all of it, after
+  the cut too; and the sweeps of a change of hands are planned up to `CWikiVideoMotion.EstimateHours` (four days) past
+  the film's last hour, so a border moving on the last frames may be drawn from up to four days beyond the cut.
 
 **The dialog**, *Map video* (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
 - **Of:** the page's title, on a war's or a campaign's page while its own area is the region;
