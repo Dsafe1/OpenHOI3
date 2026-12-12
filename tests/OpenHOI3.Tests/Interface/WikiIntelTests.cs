@@ -716,6 +716,160 @@ public class WikiIntelTests
 		Assert.Equal(Lines(n.Wiki, main), Lines(n.Wiki, n.Wiki.Page(n.State, CWikiAddress.Main, "GER")!));
 	}
 
+	// ---- 2b. The world's pages, the reader's paper and the main page's stories -------------------------------------
+
+	/// <summary>
+	/// The year's game (<see cref="Year"/>) with what moved after its first month: each country's industry counted on days
+	/// 31 and 300, the Soviet Union joining the Comintern on day 100, Warsaw passing to it on day 200 - Poland holding no
+	/// land since - and today's figures other again: Germany 180, the Soviet Union 210, Poland 45.
+	/// </summary>
+	private static CYear Moved()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		foreach ((long day, int ger, int sov, int pol) in new[] { (31L, 120, 150, 40), (300L, 170, 250, 45) })
+		{
+			RecordCountryMonth(state, Ger, y.Start + day * 24, ger);
+			RecordCountryMonth(state, Sov, y.Start + day * 24, sov);
+			RecordCountryMonth(state, Pol, y.Start + day * 24, pol);
+		}
+		CPlaythroughTexts texts = state.Playthrough.Texts;
+		state.Playthrough.TableNamed("faction")!.Add(y.Start + 100L * 24, texts.Of("SOV"), texts.Of(""), texts.Of("comintern"));
+		state.Playthrough.TableNamed("province_owner")!.Add(y.Start + 200L * 24, 4, texts.Of("POL"), texts.Of("SOV"), 0);
+		state.Province(4).Owner = Sov;
+		state.Province(4).Controller = Sov;
+		return y;
+	}
+
+	/// <summary>A table's cell under a heading, in the row of a country.</summary>
+	private static string Cell(CWikiTable table, string country, string heading) =>
+		Says(table.Rows.Single(row => Says(row.Cells[0]) == country).Cells[table.Columns.FindIndex(c => c.Item1 == heading)]);
+
+	private static CWikiTable Only(CWikiPage page, string heading) => Section(page, heading).Blocks.Single(b => b.Table is not null).Table!;
+
+	[Fact]
+	public void A_list_about_the_world_gives_every_figure_as_of_its_day_never_todays()
+	{
+		CYear y = Moved();
+		CGameState state = y.State;
+		CWikiWords w = y.Wiki.Words;
+		string day31 = w.Date(y.Start + 31L * 24);
+		var countries = new CWikiAddress(EWikiKind.Countries, "");
+
+		// No spy anywhere: the world's day a year back, day 35. Each country's industry its count of day 31, the column
+		// dated; the Soviet Union in no alliance yet; Poland still holding Warsaw - not today's 210, Comintern and no land.
+		CWikiPage list = y.Wiki.Page(state, countries, "GER")!;
+		Assert.Equal(state.Date.DayNumber - 365, list.Address.AsOfDay);
+		CWikiTable standing = Only(list, "Standing (3)");
+		string ic = "IC (" + day31 + ")";
+		Assert.Equal("150", Cell(standing, "Soviet Union", ic));
+		Assert.Equal("120", Cell(standing, "Germany", ic));
+		Assert.Equal("40", Cell(standing, "Poland", ic));
+		Assert.Equal("–", Cell(standing, "Soviet Union", "Alliance"));
+		// Ordered by those figures, not today's.
+		Assert.Equal(new[] { "Soviet Union", "Germany", "Poland" }, standing.Rows.Select(row => Says(row.Cells[0])).Take(3).ToArray());
+		// Every line of it is the cut record's: no figure of today on the page.
+		Assert.DoesNotContain(Lines(y.Wiki, list), line => line.Contains("210", StringComparison.Ordinal) || line.Contains("Comintern", StringComparison.Ordinal));
+
+		// The neutrals, a page about the world too: the Soviet Union in no alliance, Poland holding land.
+		CWikiPage neutrals = y.Wiki.Page(state, CWikiTopics.Address("neutrals"), "GER")!;
+		CWikiTable peace = Only(neutrals, "Never at war");
+		Assert.Equal("–", Cell(peace, "Soviet Union", "Alliance"));
+		Assert.Equal("Holds land", Cell(peace, "Poland", "Status"));
+
+		// Ten spies in each: the world's day a fortnight back, day 386. The industry of day 300, Poland landless, the
+		// Soviet Union in the Comintern; a category of countries - the border war's belligerents - its industry the same.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		SetSpies(state, Ger, Pol, wholeSpies: 10);
+		NextHour(state);
+		list = y.Wiki.Page(state, countries, "GER")!;
+		Assert.Equal(state.Date.DayNumber - 14, list.Address.AsOfDay);
+		string day300 = "IC (" + w.Date(y.Start + 300L * 24) + ")";
+		standing = Only(list, "Standing (2)");
+		Assert.Equal("250", Cell(standing, "Soviet Union", day300));
+		Assert.Equal("Comintern", Cell(standing, "Soviet Union", "Alliance"));
+		Assert.Contains(Only(list, "Annexed or landless (1)").Rows, row => Says(row.Cells[0]) == "Poland");
+		CWikiPage category = y.Wiki.Page(state, new CWikiAddress(EWikiKind.Category, "belligerents-war-1"), "GER")!;
+		CWikiTable members = category.Sections.SelectMany(s => s.Blocks).Single(b => b.Table is not null).Table!;
+		Assert.Equal("250", Cell(members, "Soviet Union", day300));
+		Assert.DoesNotContain(Lines(y.Wiki, category), line => line.Contains("210", StringComparison.Ordinal));
+
+		// Under the open rule, the game's figures of today, the column undated.
+		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
+		CWikiPage open = y.Wiki.Page(state, countries, "GER")!;
+		Assert.Equal("210", Cell(Only(open, "Standing (2)"), "Soviet Union", "IC"));
+	}
+
+	[Fact]
+	public void The_readers_own_paper_prints_each_story_at_its_own_day_or_leaves_it_off()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		var r = new CWikiRecord(state, y.Wiki.Words);
+		int over = (int)(Math.Max(r.BattleOverAt(y.SovPol), r.BattleOverAt(y.GerSov)) / CGameState.HoursPerDay);
+		CWikiAddress issue = new CWikiPaperIssue("GER", CWikiPaperIssue.Covering(over)).Address;
+		var sovPol = new CWikiAddress(EWikiKind.Battle, y.SovPol.ToString());
+		var gerSov = new CWikiAddress(EWikiKind.Battle, y.GerSov.ToString());
+		// Open: the week's two battles, the reader's and the one between two foreign countries.
+		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
+		CWikiPage open = y.Wiki.Page(state, issue, "GER")!;
+		Assert.Contains(Links(open), link => link.Present == sovPol);
+		Assert.Contains(Links(open), link => link.Present == gerSov);
+
+		// Fog of war, no spy: the paper is the reader's own and live, but the Soviet-Polish battle is known only to day 35 -
+		// left off, its words with it; Germany's own battle printed.
+		state.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
+		NextHour(state);
+		Assert.Equal(0, y.Wiki.Access(state, "GER").SeenDay(issue));
+		CWikiPage fog = y.Wiki.Page(state, issue, "GER")!;
+		Assert.DoesNotContain(Links(fog), link => link.Present == sovPol);
+		Assert.DoesNotContain(Lines(y.Wiki, fog), line => line.Contains("Warsaw", StringComparison.Ordinal));
+		Assert.Contains(Links(fog), link => link.Present == gerSov);
+
+		// Ten spies in the Soviet Union: its day after the battle, which is printed again.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		NextHour(state);
+		Assert.Contains(Links(y.Wiki.Page(state, issue, "GER")!), link => link.Present == sovPol);
+	}
+
+	/// <summary>A pattern of stories for the test alone, which finds none: the stories are made by hand.</summary>
+	private sealed class CTold : OpenHOI3.Interface.Wiki.Stories.CWikiStoryPattern
+	{
+		public override string Key => "test-told";
+
+		public override string Name(CWikiWords w) => "Told";
+
+		public override string Definition(CWikiWords w) => "A story made by the test.";
+
+		public override List<OpenHOI3.Interface.Wiki.Stories.CWikiStory> Find(CWikiRecord r, OpenHOI3.Interface.Wiki.Stories.CWikiStoryFacts facts) => new();
+	}
+
+	[Fact]
+	public void A_story_on_the_main_page_is_told_where_one_of_its_subjects_is_live_and_left_off_where_none_is()
+	{
+		CYear y = Year();
+		CWikiAccess access = y.Wiki.Access(y.State, "GER");
+		CWikiMainSight sight = CWikiMainSight.For(access.Record, access);
+		OpenHOI3.Interface.Wiki.Stories.CWikiStory Story(params CWikiAddress[] subjects)
+		{
+			var story = new OpenHOI3.Interface.Wiki.Stories.CWikiStory(new CTold(), string.Join("-", subjects.Select(s => s.Id)), "A story");
+			story.Subjects.AddRange(subjects);
+			return story;
+		}
+		var gerSov = new CWikiAddress(EWikiKind.Battle, y.GerSov.ToString());
+		var sovPol = new CWikiAddress(EWikiKind.Battle, y.SovPol.ToString());
+		var rifle = new CWikiAddress(EWikiKind.Unit, y.Rifle.Id.ToString());
+		// The reader's own battle, naming the enemy's division known only to a year back: told, as the battle's page is live.
+		Assert.True(sight.Tells(Story(gerSov, rifle)));
+		Assert.True(sight.Tells(Story(new CWikiAddress(EWikiKind.Country, "GER"), new CWikiAddress(EWikiKind.Country, "SOV"))));
+		// Foreign alone - a battle of two foreign countries, a foreign division - left off; and one that names nothing.
+		Assert.False(sight.Tells(Story(sovPol, rifle)));
+		Assert.False(sight.Tells(Story(rifle)));
+		Assert.False(sight.Tells(Story()));
+		// Open: every story told.
+		Assert.True(CWikiMainSight.Open(access.Record).Tells(Story(sovPol)));
+	}
+
 	// ---- 3. The briefing ---------------------------------------------------------------------------------------------
 
 	[Fact]
@@ -952,19 +1106,23 @@ public class WikiIntelTests
 	}
 
 	[Fact]
-	public void The_switch_names_the_rule_on_or_off_and_reads_the_old_modes_as_on()
+	public void The_switch_names_the_rule_on_or_off()
 	{
 		Assert.Equal("on", CWikiIntelRuleNames.Name(EWikiIntelRule.FogOfWar));
 		Assert.Equal("off", CWikiIntelRuleNames.Name(EWikiIntelRule.Open));
-		foreach (string on in new[] { "on", "ON", " yes ", "fow", "fogofwar", "discovery" })
+		foreach (string on in new[] { "on", "ON", " yes " })
 		{
 			Assert.Equal(EWikiIntelRule.FogOfWar, CWikiIntelRuleNames.Named(on));
 		}
-		foreach (string off in new[] { "off", "no", "open" })
+		foreach (string off in new[] { "off", "no" })
 		{
 			Assert.Equal(EWikiIntelRule.Open, CWikiIntelRuleNames.Named(off));
 		}
-		Assert.Null(CWikiIntelRuleNames.Named("everything"));
+		// The names of the modes the rule had on the unreleased branch it was made on are no names.
+		foreach (string none in new[] { "everything", "fow", "discovery", "open" })
+		{
+			Assert.Null(CWikiIntelRuleNames.Named(none));
+		}
 	}
 
 	[Fact]
@@ -991,17 +1149,8 @@ public class WikiIntelTests
 		Assert.Equal(EWikiIntelRule.Open, new CGamePlaySettings().WikiIntel);
 		Assert.Equal(EWikiIntelRule.Open, LoadTop(oldSave, old).GamePlay.WikiIntel);
 
-		// The word the rule was written as for a day inside the statistics record is passed over: open.
-		string dayOld = oldSave.Replace("collect=yes", "collect=yes\r\n\twiki_intel=discovery", StringComparison.Ordinal);
-		Assert.Contains("wiki_intel=discovery", dayOld, StringComparison.Ordinal);
-		Assert.Equal(EWikiIntelRule.Open, LoadTop(dayOld, old).GamePlay.WikiIntel);
-
-		// no is off; the words of the old modes, fow and discovery, written by saves of an unreleased branch, are on - none
-		// of them reported.
-		foreach ((string word, EWikiIntelRule read) in new[]
-		{
-			("no", EWikiIntelRule.Open), ("fow", EWikiIntelRule.FogOfWar), ("discovery", EWikiIntelRule.FogOfWar),
-		})
+		// yes is on and no is off, neither reported.
+		foreach ((string word, EWikiIntelRule read) in new[] { ("no", EWikiIntelRule.Open), ("yes", EWikiIntelRule.FogOfWar) })
 		{
 			(CGameState given, _) = CreateWorld(rule: read == EWikiIntelRule.Open ? EWikiIntelRule.FogOfWar : EWikiIntelRule.Open);
 			var heard = new CSaveReport();
@@ -1132,11 +1281,18 @@ public class WikiIntelTests
 		CWikiPage older = y.Wiki.Page(state, sov with { AsOfDay = y.StartDay + 10 }, "GER")!;
 		Assert.Contains(older.Hatnotes, note => Says(note).StartsWith("Some figures", StringComparison.Ordinal));
 		Assert.DoesNotContain(older.Hatnotes, note => Says(note).Contains("latest revision available", StringComparison.Ordinal));
-		// A page with no revision header says its day in the first line.
+		// A list, a kind not kept for past days, has the same two lines and a revision header of its day: no older or
+		// newer revision offered, its latest the page the reader sees.
 		CWikiPage list = y.Wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
-		Assert.Null(list.Revision);
-		Assert.Equal("This is the latest revision available to our intelligence, as of " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)) + ".",
-			Says(list.Hatnotes[0]));
+		Assert.Equal(new[]
+		{
+			"This is the latest revision available to our intelligence.",
+			"Source: Time [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today)) + "]",
+		}, list.Hatnotes.Select(Says).ToArray());
+		Assert.Equal("Revision as of " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)), Says(list.Revision!.Title));
+		Assert.Equal(new[] { "← Older revision", " | ", "Latest revision (" + y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)) + ")", " | ", "Newer revision →" },
+			list.Revision.Steps.Select(step => step.Text).ToArray());
+		Assert.DoesNotContain(list.Revision.Steps, step => step.Link is { AsOfDay: > 0 });
 		// An ally's page is live: no header.
 		CWikiPage ita = y.Wiki.Page(state, new CWikiAddress(EWikiKind.Country, "ITA"), "GER")!;
 		Assert.DoesNotContain(ita.Hatnotes, note => Says(note).Contains("our intelligence", StringComparison.Ordinal));
