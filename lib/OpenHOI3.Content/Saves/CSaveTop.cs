@@ -37,8 +37,7 @@ public static class CSaveTop
 	/// <summary>
 	/// An enhanced save's own key for the Wiki's rule of what may be known (<see cref="CGamePlaySettings.WikiIntel"/>;
 	/// <c>wiki.md</c>, section 10): <c>yes</c>, written only where its fog of war is on. A save without it - an older one's,
-	/// or one with the fog off - is read as off; so is <c>no</c>. The words of the three modes the rule had for a day on an
-	/// unreleased branch, <c>fow</c> and <c>discovery</c>, are read as on.
+	/// or one with the fog off - is read as off; so is <c>no</c>.
 	/// </summary>
 	public const string WikiIntelKey = "openhoi_wiki_intel";
 
@@ -110,7 +109,7 @@ public static class CSaveTop
 				state.SavedByEngine = node.Value ?? "";
 				return true;
 			case WikiIntelKey when !node.IsBlock:
-				// yes and no, and the old modes' words (CWikiIntelRuleNames); another word is reported and read as off.
+				// yes or no (CWikiIntelRuleNames); another word is reported and read as off.
 				if (CWikiIntelRuleNames.Named(node.Value ?? "") is { } intel)
 				{
 					state.GamePlay.WikiIntel = intel;

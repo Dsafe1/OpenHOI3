@@ -3711,7 +3711,7 @@ public partial class CSession : Node
 	/// <c>--recordreplay</c> records an enhanced game beside its saves as the lobby's rule does (both read by
 	/// <c>Main</c>; <c>docs/replay.md</c>, section 10) and <c>--save=name</c> saves the game now under that name,
 	/// <c>--wiki-intel=on</c> or <c>off</c> turns an enhanced game's Wiki fog of war on or off, as the lobby's
-	/// <c>wiki_intel</c> tick does and over a save's - the old <c>fow</c> and <c>discovery</c> read as on, another name left aside
+	/// <c>wiki_intel</c> tick does and over a save's - <c>yes</c> and <c>no</c> too, another name left aside
 	/// (read by <c>Main</c> as the game is made; <c>docs/mechanics/wiki.md</c>, section 10),
 	/// <c>--hash</c> prints the game's hash each midnight,
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),

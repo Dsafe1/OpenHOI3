@@ -48,8 +48,6 @@ public static class CSavePlaythrough
 	private const string OpenLeadersKey = "open_leaders";
 	private const string OpenFactsKey = "open_facts";
 
-	/// <summary>The table of monthly rows <c>intel_change</c> took the place of, in saves of an unreleased branch: passed over.</summary>
-	private const string DroppedIntelMonthKey = "intel_month";
 	private const string OpenBattleLossesKey = "open_battle_losses";
 	private const string BattleKey = "b";
 	private const string NextPocketKey = "next_pocket";
@@ -732,10 +730,6 @@ public static class CSavePlaythrough
 					{
 						facts.Add((f[i], f[i + 1], f[i + 2].Length == 1 ? f[i + 2][0] : CPlaythrough.DayUnknown, f[i + 3]));
 					}
-					break;
-				case DroppedIntelMonthKey when child.IsBlock:
-					// What each country knew of each other, a row a month, written for a day before the daily rows of changes
-					// (2026-12-12): dropped, not read into intel_change, whose rows each hold till the next (wiki.md, section 10).
 					break;
 				default:
 					if (!child.IsBlock || playthrough.TableNamed(child.Key) is not { } table)
