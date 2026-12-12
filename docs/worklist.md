@@ -174,7 +174,11 @@ intelligence, fog of war and information discovery, 2026-12-12** (`wiki.md`, sec
 lobby rule `wiki_intel` (`Open`, `FogOfWar`, `Discovery`), `CWikiAccess` filtering across pages, search, lists,
 templates and exports, monthly `intel_month` snapshots, and `wiki://discoveries` with Main Page "Recent intelligence"
 box - **to be tried by hand** in the lobby and in play under `FogOfWar` and `Discovery` (toggling `debug fow` / `debug
-spy`, checking foreign country dossiers, OOB masking, and `wiki://discoveries` Compare links).
+spy`, checking foreign country dossiers, OOB masking, and `wiki://discoveries` Compare links). Its figures since the
+same day the espionage screen's or none (the IC alone has one), a war's side counted only whole, one view shared:
+to be looked at in the window - a foreign country's infobox with a spy there and without, a war's casualties with an
+enemy side not held. *Not settled*: a battle seen as a public summary still gives its opposing forces, analysis, sky and grade whole
+(`CWikiBattlePage`, the sections under `!participantLive`) while its infobox gives `?` - which one the rule means.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

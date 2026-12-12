@@ -1409,11 +1409,17 @@ second step. The same four on the branch as it came, 500 to 600 pages and up to 
 scratch program this was made from: the same but for one page in two of the runs, a unit's and a battle's, each
 lacking its "other uses" note in the grown Wiki and in the aged control alike.
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG] [intel=fow|discovery] [typed]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
-save's played country, else Germany.
+save's played country, else Germany. `intel=fow` or `intel=discovery` reads them under that rule of the Wiki's
+(`wiki.md`, section 10), whatever the save holds; `typed`, with `search=`, searches the text as it is typed, a letter
+at a time from the second, each keystroke timed after the index is made. **2026-12-12**, BlackICE's 1952 save as
+Germany, `intel=discovery typed "search=panzer division"`, the tool's Release build: before the view was shared, the
+first keystroke 576 ms and each after 27 to 35 ms (1,030 ms for the fourteen); after, 524 ms and 5 to 7 ms (635 ms in
+all, one keystroke of 36) - the open rule's 469 ms and 5 to 7 ms (561 ms). The first keystroke is the index's own,
+under any rule.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
 `links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the
