@@ -5906,20 +5906,25 @@ stands and the record does not is left out, never guessed back.
 ## 10. What a player may know: the rule on the Wiki's intelligence (2026-12-12)
 
 **Ours**: the Wiki shows the whole record to anyone by default, as it did before this rule. A game may instead show
-the country played only what it would know - its own side in full, of the rest what it sees and fights, and foreign
-history as its spies learn it. The record itself is unchanged and shared: only what a page reads of it is cut, so
-**nothing of it changes play** - the state's hash, the play checksum and the record row for row are as without it.
+the country played **every page about a foreign country as it was on an earlier day** - the Wiki's own revision of that
+page on that day (section 9), complete and exact for it - and its own side's pages live. Nothing is estimated, nothing
+is hidden figure by figure: a page is a whole revision, and **newer revisions are released as the game goes on**, so a
+foreign country's history fills in behind the present. The record itself is unchanged and shared: only the day a page
+is read at moves, so **nothing of it changes play** - the state's hash, the play checksum and the record row for row
+are as without it.
 
-**The rule** is an enhanced game's (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): `Open` (0), the whole record;
+Until the evening of 12 December 2026 the rule worked figure by figure instead: a foreign country's IC was the espionage
+screen's and its army "?", a camp of a battle the reader did not see read "?", a war's side not wholly known had no
+losses, units were shown or masked by their spotting, a commander's traits by when they were earned, and pages were
+filtered entry by entry. All of that is gone (`SpiedIc`, the "last confirmed" figures, "men not known", the "?" camps,
+`WarLossesFiltered`, `BattleAccess` and `EWikiBattleAccess`, `IsUnitKnown`, `IsShipKnown`, `UnitSpotLevel`, the spotting
+levels and `PublicBattleMen`, and every builder's `CWikiAccess` parameter): the builders are as they were before the
+rule, and the rule lives in one place, the day a page is read at.
+
+**The rule** is an enhanced game's (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): `Open` (0), every page live;
 `FogOfWar` (1); `Discovery` (2). It is Open unless chosen, and a save keeps it as a key of its top of its own -
 `openhoi_wiki_intel=fow` or `=discovery` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31), none for Open, so a save
-of before has the whole record. Between machines it is the host's (`multiplayer.md`, section 14).
-
-**The rule's figures, in one place** (`CWikiAccess`'s constants): `PublicLagDays` 365, the lag with no spy and the
-public floor; `LeastLagDays` 14, at a factor of 1; `LagExponent` 1.6; `PublicBattleMen` 10,000, the men a finished
-battle costs on land to be world news; and the spotting levels `SpottedLevel` 2 (a land unit, a battle's or an
-encirclement's province), `FleetSpottedLevel` 5, `BuildingsLevel` 6 and `CommanderLevel` 7. Ours, every one: the
-original has no such rule.
+of before has every page live. Between machines it is the host's (`multiplayer.md`, section 14).
 
 **Where it is chosen.** In the lobby, by a button of the mod's (`CLobbyOptions`), in the window of rules the mod
 declares, `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`, as it declares `record_replay` (`replay.md`,
@@ -5941,116 +5946,177 @@ submod, is written out in `blackice.md` (*Open*). **The developer's switch** is 
 `discovery` (`fogofwar` too), read by `Main` as a switched game is made and set over a save's; a name of none, or a
 game that is not enhanced, is left aside and said (`CWikiIntelRuleNames`).
 
-**Who reads under it** (`CWikiAccess`, made for a reader: the game, the record, the country played and whether the
-end-of-game screen asks). **Full access** - the whole record, as under Open - for the rule Open, for a reader playing
-no country (an observer, a headless game), and on the end-of-game screen, whose lifting `CSession` puts back as the
-screen is left. **One view is shared** (`CWiki.Access`): the one made last answers every page, search keystroke and
-random article while the record read, the hour, the rule, the country, the end of the game and the console's two
-flags are the same (`CWikiAccess.Answers`), so what it works out - a battle's access, a unit's being known - is worked
-out once; a unit's having fought beside the reader's side (`WasUnitFought`) is read through `battle_unit`'s index of
-units, each answer kept. Otherwise:
-- **Full access to a country** (`HasFullCountryAccess`): the reader's own, one sharing its intelligence
-  (`CProvinceIntel.SharesIntel`: the same faction, an alliance, an overlord or a puppet), and one whose archives fell
-  to it - annexed by the reader or an ally without being restored since (`annexed`), or surrendered to them
-  (`surrender`). `debug spy` (`SpyCheat`) gives every country.
-- **Another country is known to a day** (`KnownUpToDay`, `KnownUpToHour`). Under *Discovery*, the latest of: a year
-  back, whatever the spies; each month's `intel_month` row of the reader's (`playthrough.md`, section 3) less the lag
-  its spies gave then; and today less the lag its spies give now. The lag is `PublicLagDays` with less than one whole
-  spy (`CCountryIntel.HasNone`) or no factor, else
-  `round(LeastLagDays + (PublicLagDays - LeastLagDays) × (1 − F)^LagExponent)` days for the espionage factor `F`
-  (`CCountryIntel.Factor`, thousandths made whole, `EFix.MinisterIntel` in it), clamped to 0 and 1 - 14 days at `F` 1,
-  364 at a thousandth (`LagDays`). The months are kept, so a country known to a day stays known to it after the spies
-  are lost or an alliance ends; a month's row is written only where it can move that day - an ally's, or a whole
-  spy's whose factor is above nought. A save without `intel_month` has the today and the year alone. Under *Fog of
-  war* a country is known only to the last month it was the reader's ally. Nothing is known before the record began.
-- **A war ended** (`war_ended`) is declassified whole: its page and its parts read the record as under full access.
-- **Units and provinces are seen as the map sees them** (`UnitSpotLevel`, `ProvinceIntel`, with the `CIntelGrant`s of
-  espionage): a unit is known while spotted, once met in a battle of the reader's side (`battle_unit`, or a combat
-  now), or once its making is within what is known of its country; its name, kind and strength by the map's steps of
-  2, 3, 5 and 7. `debug fow` lifts the spotting.
+**Every page live** (`CWikiAccess.FullAccess`) under the rule Open, for a reader playing no country (an observer, a
+headless game), on the end-of-game screen - whose lifting `CSession` puts back as the screen is left - and with the
+console's `debug spy` (`SpyCheat`). Otherwise the reader is the country played, and:
 
-**Every builder asks it.** Each page's builder and each list or section one calls takes the reader's `CWikiAccess`, a
-required parameter with no default and no overload without it, so a call that forgets it does not compile. A caller
-that means the whole record says so with `CWikiAccess.Open(state, record)`: a country page's confirmed history, read
-from a record already cut to the day its country is known to; the parts of an ended war; the titles the search
-indexes, filtered when found; a sea campaign's losses, filtered as shown; the save check. A forgotten reader, found
-when the parameter became required, is now the reader's: a list's table, a sea zone's losses on its province's page,
-the main page's hooks and developing stories, a war's link to its memorial, the mods' stories on a page, and a page's
-revisions.
+**The day a country is known to** (`CWikiAccess.KnownDay`). A country is **live** - known to today - where it is the
+reader's own, shares its intelligence (`CProvinceIntel.SharesIntel`: the same faction, an alliance, an overlord or a
+puppet), or its archives fell: annexed and given no land since (`annexed`), or surrendered to the reader or an ally
+(`surrender`) (`IsLive`, `IsAllied`, `IsDeclassifiedCountry`). Any other is known to today less its lag:
 
-**Page by page.**
-- **A country** (`CWikiCountryPage`): of one known only to a day, the body - history, research, charts, statistics -
-  is read from the record as of that day (`CWikiAsOf`), with a hatnote saying which; nothing confirmed, nothing of it.
-  Its infobox's industry today is the espionage screen's figure (`CWikiAccess.SpiedIc`, below), else the last
-  confirmed month's, dated ("195 IC (6 January 1939)"), else `?`; its army, which the screen does not estimate, the
-  last confirmed month's, dated, or `?` with nothing confirmed.
-- **Figures: the espionage screen's, or none.** A foreign country's figure today is given only where the original's
-  espionage screen gives it (`CEspionageEstimates`; `espionagescreen.md`, section 4), and as the screen gives it. Of
-  what the Wiki's pages show, that is **the IC alone**: the screen writes it exact, the third of its `ic_number` box's
-  figures, with one whole spy there (or `debug spy`), and `?/?/?` without - so `SpiedIc` is the country's `TotalIc` or
-  nothing. Its other estimates - counter-intelligence, the seven stocks, dissent, national unity, diplomatic influence,
-  manpower, leadership, free spies and research - are of figures no page shows live, and the screen estimates nothing
-  of an army, a battle, a war or a fleet. So **left out**, said as `?` or "not known" or the row or sentence not given:
-  a foreign army's men today (the country's infobox), the strength and the men and air strength lost of a camp the
-  reader may not see (a battle's infobox, its engagements' table, its opening sentence, which then names no figures), a
-  battle's cost in a list where the whole battle is not seen (`CWikiBattlesPage.DisplayedCost`), and a war's side whose
-  losses are not all held (below). Nothing is perturbed or drawn: a settled battle's page reads the same from month to
-  month until what the reader holds changes. The IC is the one figure that moves, and only as the country's own does.
-- **An order of battle, a unit, a ship** (`CWikiOobPage`, `CWikiUnitPage`, `CWikiShipPage`): a foreign country's
-  units the reader knows, each masked by its spotting; its place and strength now only while spotted, its moves and
-  months cut at the day known.
-- **A province** (`CWikiProvincePage`): its installations now only at `ProvinceIntel` 6 or more; its battles,
-  pockets and history as the reader may know them; a sea zone's losses of the ships it knows.
-- **A battle, a campaign, a war** (`CWikiBattlePage`, `CWikiCampaignPage`, `CWikiWarPage`; `BattleAccess`): one of
-  the reader's side is seen as it is fought, its enemy's commanders at `ProvinceIntel` 5 and their strength at 7; a
-  finished great one - a fall, a liberation, a siege, or `PublicBattleMen` lost on land - as world news
-  (`PublicSummary`); any other foreign one only while seen (`ProvinceIntel` 2) or once its end is within what is known,
-  or its war ended.
-  **A war's losses** (`CWikiWarPage`): a country's are given whole where its records are held (`HasFullCountryAccess`),
-  else not at all; a side is **counted** only where every country of it is. A side not counted has `?` in the infobox,
-  no row in the casualties table - and so no "Both sides" row - and no line on the casualties charts
-  (`CWikiWarLossChart`, the line of both sides with it); the table's note says the other side's losses are not known,
-  and who lost most and what went down at sea are told only with both sides counted. The men under arms stop at the
-  month before the first that holds a division the reader may not know of, and the war on the convoys is told only
-  where every raid of it is known. A sum of what is known of a side is never given as its losses.
-  **A campaign at sea** (`CWikiSeaCampaignPage`), while its war goes on: its battles the reader may know of - counted,
-  listed, opened and told - their commanders it may see, and a side's losses only where every country on it is known
-  in full (its records held, or the campaign over by the day they are known to), else "Not known"
-  (`WIKI_LOSSES_NOT_KNOWN`), never a part of them.
-- **A commander's traits.** A foreign commander's trait earned in play (`leader_trait`) is his to the reader only once
-  the hour it was earned is within what is known of his country; one his history gave him is his while he is seen
-  (`IsLeaderVisible`). So read **the trait's page** (`CWikiTraitPage.HolderKnown`, `EarningKnown`) - who has it and who
-  earned it when - **the index of traits** (`CWikiTraitsPage`), its held and earned counts, **the trait's category**
-  (`CWikiCategories.Members`), and **his own page's infobox**, as his career's steps were already cut.
-- **A newspaper** (`CWikiPaperPage`): the reader's side's every issue; a foreign one's to the day known.
-- **A past day, a comparison, a history** (`@AsOfDay`, `CWikiComparePage`, `CWikiHistoryPage`): a day asked for is cut
-  to the day known (`ClampDay`); a history lists the months known.
-- **Search, lists, categories, the main page, notes' templates**: each lists what the reader may see, a table's
-  ranks counted from what it may see, so that a place in a list says nothing of what is hidden. An address it may not
-  see is no page (`IsAddressVisible`).
-- **The intelligence briefing**, `wiki://discoveries` (`CWikiDiscoveriesPage`), and the main page's box of it under a
-  rule that restricts: the last fortnight's - a month's where it was quiet - dossiers updated (with a link comparing
-  them), units spotted or met, and wars and archives declassified.
+    lag(F) = 365 days                                  with less than one whole spy there, or F <= 0
+    lag(F) = round(14 + 351 × (1 − clamp(F, 0, 1))^1.6) days   otherwise
 
-**The pages made are kept by the reader** (`CWikiAccessKey`, `CWikiAccess.KeyOf`: the rule, the country, the
-end-of-game screen, `debug fow`, `debug spy` and the day): a change makes the window's pages, its search and its tabs
-again, while `CWikiRecord` stays shared. The key reads nothing of the record or the world, and the window makes it again
-only when one of those moves - not each frame; under Open, at the end of the game or for an observer it is one key
-that never changes, so the open rule costs nothing. The window keeps its pages by the day under every rule, so a change
-within the day - an alliance, a spy trained - shows on the next.
+`F` is the reader's espionage factor towards it (`CCountryIntel.Factor`, in thousandths made whole): its spies there over
+ten, less the country's `counter_intelligence` - its ideology's and government's modifiers and its ministers' traits -
+and, under the fix `minister_intel`, plus the reader's `offmap_political_intel` and, at peace, `peace_offmap_intel`
+(`intelligence.md`, section 1). The figures are `CWikiAccess.PublicLagDays` 365, `LeastLagDays` 14 and `LagExponent`
+1.6, ours every one: the original has no such rule. Typical cases, each lag the formula's (checked by
+`The_lag_follows_the_formula_at_its_edges_and_in_the_typical_cases`):
+
+| The reader's spies there | F | Lag |
+| --- | --- | --- |
+| none, or one or two in the Soviet Union (counter-intelligence 0.25) | ≤ 0 | 365 days |
+| one in the United Kingdom or the USA (an open society, −0.25) | 0.35 | 190 days |
+| five in a neutral with none, or six in Germany (0.1) | 0.5 | 130 days |
+| ten in the Soviet Union with an efficient sociopath besides (0.35 in all) | 0.65 | 79 days |
+| ten in the Soviet Union | 0.75 | 52 days |
+| ten in Germany | 0.9 | 23 days |
+| ten in the United Kingdom, the USA or a neutral | ≥ 1 | 14 days |
+| an ally, a faction's member, a puppet, an overlord, a country annexed, `debug spy` | | live |
+
+Under *Discovery* the day is the latest of: today less the lag the spies give now; each month's `intel_month` row of the
+reader's (`playthrough.md`, section 3) less the lag its spies gave then - the month's day itself where it was then an
+ally; and a year back. The months are kept, so **the day never goes back**: a country known to a day stays known to it
+after its spies are lost or an alliance ends. Under *Fog of war* spies give nothing: a year back, or the last month the
+country was an ally. **Never before the record's first day**, whose world - the game's own history - every reader knows:
+in a game younger than a year a foreign page is its revision of the first day. A save without `intel_month` has the
+spies of today and the year alone.
+
+**The day a page is seen at** (`CWikiAccess.SeenDay`, the one place it is worked out): the page's subject gives its
+countries and whether the reader's side took part in it, and the page is seen at **the earliest of their days** - the
+latest day every one of them is known to - or live where all are live:
+- a country, its order of battle, commanders, memorial, newspaper, politicians, cabinets and offices: that country;
+- a unit or a ship: its owner; a commander: his country; a province: its owner and controller - live where the
+  reader's side owns or holds it;
+- a battle, a campaign, an encirclement: every country of its camps - **live where the reader or an ally fought in it**,
+  as the original's own battle reports are to those who fought, or where its war ended;
+- a war, its memorial and its list of battles: every country that was ever on a side - live where the reader or an
+  ally was, or where it ended (`war_ended`: its archives open);
+- a story, a comparison of two subjects: each subject;
+- a page about the world - the main page, the lists and categories, a year, a day, the record book, the traits, events
+  and decisions, politics, the lists of stories - **every country** holding land or in exile, the rebels aside: the
+  world's day (`WorldDay`), a year back wherever one country has no spy of the reader's;
+- the search, the player's notes and talk, the mods' pages and the briefing: live, each listing only what the reader
+  may open (below); a page's history and a comparison: its subject's day (below).
+
+Why the earliest: a page is one revision, exact for one day, and a battle between the Soviet Union and Poland told as of
+the Soviet Union's day would tell what Poland's day does not yet hold. The participant's rule is the exception the
+original itself makes - the side that fought a battle reads its report - and it makes the reader's own war, its
+battles and its pockets live, enemy figures with them, as they were shown before the rule.
+
+**The page shown** (`CWiki.MakeRestricted`): a live page is made as it stands, or as of the day its address asks for, as
+for any reader. Any other is **made at the day the reader sees it at** (`ShownDay`: that day, or an earlier one its
+address asks for - `wiki://country/SOV@1939-09-01` is that day's, `@1942-01-01` the reader's) by the past pages' own path
+(section 9): the record cut at the day's last hour, the page's links to kept kinds led to that day, the caveat hatnote,
+and above it a hatnote of its own, "What your intelligence holds of this page is as of 1 January 1941: a newer revision
+is released as the game goes on." (`WIKI_INTEL_AS_OF`). Its revision header (section 9, *The window*) is the past page's,
+its latest the reader's day: "Latest revision (1 January 1941)" leads to the page the reader sees, no newer revision is
+offered, and on the reader's day the newer step is plain, "Newer revision →" (`WIKI_REVISION_NEWEST`). A kind not kept for
+past days (section 9) is made from the cut record too, under that hatnote and with no revision header - a list, a
+category, the record book - except **those that tell only how things stand now** (`CWikiAccess.PresentOnly`): a
+country's order of battle and its commanders, its politicians, cabinets and offices. Of a country not live those are
+not shown: the page has its title and "This page tells only how things stand now, and your intelligence holds the
+Soviet Union only as of 1 January 1941: it is not shown." (`WIKI_INTEL_NOT_SHOWN`), the country a link to its page. A
+subject the record did not hold yet on the day - a battle after it, a unit raised since - is **no page**: not the past
+pages' "not yet written", which would give its title.
+
+**What may be opened agrees with the days** (`CWikiAccess.Visible`): a page is there to open where its subject is held
+by the day it would be shown at - its first hour (`FirstHour`: a battle's first engagement, a campaign's first battle, a
+war's start, a unit's or a ship's making, an encirclement's forming, a story's hour, an event's first firing, a
+decision's first taking, a year's or a day's first hour) no later than the day's last - and it is not a present-only
+page of a country not live. Held to it:
+- **every link** of every page a restricted reader is shown (`CWikiRelink.Each`): one to a page it may not open keeps
+  its words and loses its link - the battle page of the reader's own war names the Soviet division it fought, but does
+  not link it while the Soviet Union is known to a day before its raising;
+- **the search** (`CWiki.Find`): its results, the battles a bare name tells apart, and a category's count of pages,
+  read from the categories of the world's day as the category's page shows them; the disambiguation pages from it;
+- **a hatnote's "For other uses"**: only where another page of the name may be opened;
+- **the random article**: drawn only from pages the reader may open;
+- **a comparison** (`ComparePage`): its later day no later than its subject's day, and none where its earlier day is
+  not before it; **a page's history**: made from the record cut at its subject's day, so its months, its revisions and
+  "cur" stop there; **the revision header**: its revisions those before the reader's day.
+
+A link's title is the name the page gives it where it was made; a page opened through it is titled as of its own day,
+which may differ by its numbering - "the Battle of Pinerolo" before the second was fought (*Not established*).
+
+**The intelligence briefing**, `wiki://discoveries` (`CWikiDiscoveriesPage`), and its box at the top of the main page's
+right column under a rule that restricts: what the last fortnight released to the reader - the last month's where the
+fortnight released nothing (`WindowDays` 14, `QuietWindowDays` 30). Three tables, every figure a count of the record's
+rows:
+- *Newer revisions*: each country not live known to a later day than at the fortnight's start - the day it is known to
+  now, the span released and what the record told of it in the span (technologies, laws, changes of minister, events,
+  decisions, wars joined or left), and "Compare", the country's page as known at the start beside its page now
+  (`wiki://compare/<then>/<now>/country/<TAG>`; none where the earlier day is before the record);
+- *Pages to read for the first time*: each war, battle and unit not live whose subject began after the day the reader
+  saw it at at the fortnight's start and by the day it sees it at now, the latest first, at most 200;
+- *Records opened whole*: a war ended, a country annexed, one surrendered to the reader's side, in the span.
+The box lists six of them, a record opened first, then a newer revision with its comparison, then a new page, and
+"Full intelligence briefing…". Under the open rule the page says every page is shown as it stands, and the main page
+has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
+a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
+
+**One view is shared** (`CWiki.Access`): the one made last answers every page, search keystroke, link and random article
+while the record read, the hour, the rule, the country, the end of the game and `debug spy` are the same
+(`CWikiAccess.Answers`), so what it works out - a country's day, a page's - is worked out once. **The pages made are kept
+by the reader** (`CWikiAccessKey`, `CWikiAccess.KeyOf`: the rule, the country and the day): a change makes the window's
+pages, its search and its tabs again, while `CWikiRecord` stays shared. The key reads nothing of the record or the world,
+and the window makes it again only when the rule, the day, `debug spy` or the end of the game moves - not each frame;
+where every page is live it is one key that never changes, so the open rule costs nothing. The window keeps its pages by
+the day under every rule, so a change within the day - an alliance, a spy trained - shows on the next.
 
 **A map video and the other savings.** A film draws every division from the record, so under a rule that restricts
 the reader it ends a year before the game's day, and is not offered where that leaves nothing (`video.md`, section 8)
 - the dialog, a URL command's `video` and `--export-video` alike. A saved page, its picture, its card and a table's
-CSV are made from the page as it is shown, which is the reader's already; they read nothing more of the game.
+CSV are made from the page as it is shown, which is the reader's already.
 
-**Not filtered yet.**
-- A campaign at sea's map (`CWikiSeaCampaignMap`) and the seas its lead names are drawn from all its battles.
-- The area a film fits a war's or a campaign's fighting to (`CWikiVideoFit`) is of all of it, after the cut too, and a
-  sweep on a film's last frames may be planned from up to four days past it (`video.md`, section 8).
-- The mods' stories on the main page and their list are the mod's to choose; a mod is handed the country played.
-- `CWiki.Page` and its kin take the country played with a default of none - an observer, who sees everything - for
-  the save check and the tests; the window passes its player always.
+**Checked** (12 December 2026, `OpenHOI3.SaveCheck wiki ... intel=`, which writes for each address the day the reader
+sees it at and whether the page is, line for line, the page an open reader reads as of that day - `CWikiPageText`'s
+lines, the briefing's box aside - and the game's hash before and after; `savecheck.md`, `wiki`):
+- The vanilla 1942 save (1 January 1942) as the United Kingdom, which holds one spy in Finland (factor 0.35, 190 days).
+  Under *Discovery*: the main page as of 1 January 1941 (the world's day), Finland as of 25 June 1941, the Soviet Union
+  as of 1 January 1941, the Battle of Kutno (Germany and Poland, 1939) as of 1 January 1941 - each its revision of that
+  day line for line; the United Kingdom, the USA (an ally), Kastoria (fought by the reader's side) and the wars it is
+  in, or that ended (5, 6), live; the First Battle of Molodeczno and the 2nd War of German Aggression (September 1941)
+  not to be opened, and a search for "Molodeczno" finds the province alone; the Soviet order of battle not shown.
+  Under *Fog of war* Finland too as of 1 January 1941. Under *Open* every page live. The hash untouched under each.
+- BlackICE's 1952 save (1 January 1952) as Germany, with spies in thirteen countries: Bulgaria as of 15 December 1951
+  (17 days), the Soviet Union as of 11 September 1951 (112), Sweden as of 1 January 1951, the Second Bombing of Tokyo
+  (June 1951), the United Kingdom's on Japan, as of 25 June 1951 (the earlier of their days: the United Kingdom's 169
+  days back, Japan's 190) - each its
+  revision line for line, the Soviet Union's 3,151 lines; a battle of 1951 between countries known to before it not to
+  be opened; Germany's own battles and wars live. As the United Kingdom: the USA live, the Soviet Union as of 1 January
+  1951. Under *Fog of war* Bulgaria and the Soviet Union as of 1 January 1951. The hash untouched under each.
+- **The open rule as without it**: 27 addresses of every kind on the vanilla 1942 save - the main page, countries,
+  battles, wars, an order of battle, a province, lists, a year, a day, a memorial, commanders, two past pages, a history,
+  a comparison, the stories, the shipwrecks - and a search, with `links`, written by the tool built before the rule
+  (`a3e4a565`) and by this one: the same but for the main page's "Did you know", drawn by chance.
+- **Speed**: on BlackICE's 1952 save the restricted main page took 8.4 s, the first page of the world's day reading the
+  record cut there as a past page's first does (section 9); a foreign country's page of a new day 1.5 s, a battle's
+  0.3 s to 1.5 s.
+- `WikiIntelTests`: the lag at its edges and in the table's cases; a day never before the record's first and never
+  going back; a foreign country's page its own revision at the reader's day line for line, with no spy and with ten,
+  its header and hatnote; the reader's own and an ally's pages live, a foreign order of battle not shown; a battle of two
+  foreign countries at the earlier of their days, none before it began, one the reader fought live, one of an ended war
+  live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
+  the open rule as without it, the end of the game and `debug spy` live; the briefing's three tables and the main page's
+  box; the shared view and the window's key; the rule's save key and `intel_month` through a save.
+
+**Not established.**
+- The main page and every list are a year old wherever one country holds no spy of the reader's - the multi-country
+  rule applied to the world. A world page of the reader's own side's news would need a rule of its own.
+- A page made from the record cut at a day is a past page with every past page's gaps (section 9, *What has no past is
+  left out*); and a kind not kept for past days, made so for a restricted reader, still reads the game as it stands in
+  places - a category's countries their IC now in their lines, a trait's holders their traits now, an event's province
+  its owner now. They are small; which to cut is open.
+- A war or a battle of the reader's side is live, enemy figures with it; a war the reader's ally of today fought on the
+  other side - Italy, Hungary and Romania in BlackICE's 1952 save, Allies since - is live for the United Kingdom too.
+- A page's title in a link or a search's result is the name it has where the link was made, not always the title of its
+  revision (a battle's numbering).
+- The mods' articles and the mods' stories read the game as they stand: a mod is handed the country played, and what it
+  shows is its own. A chart's shapes keep their links.
+- Not tried in the window: the client's Wiki under a restricted rule, past pages from a link with no day.
 
 ## Not established
 
