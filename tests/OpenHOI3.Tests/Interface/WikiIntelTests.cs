@@ -142,6 +142,12 @@ public class WikiIntelTests
 		CGameState.Presence(us, them).Level = wholeSpies * 1000;
 	}
 
+	/// <summary>
+	/// The clock an hour on: what the test changed in the hour - spies, a grant - is read by a new view of the Wiki's, the one
+	/// shared until then answering for its own hour (<see cref="CWikiAccess.Answers"/>).
+	/// </summary>
+	private static void NextHour(CGameState state) => state.SetClock(state.TotalHours + 1);
+
 	private static void SetCounterIntel(CGameState state, CCountryTag tag, double value)
 	{
 		CCountry c = state.Country(tag)!;
@@ -455,6 +461,7 @@ public class WikiIntelTests
 
 		// With 10 spies: lag is 14 days -> horizon is day 46 (between day 5 early tech and day 55 recent tech).
 		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		NextHour(state);
 		CWikiAccess spyAccess = wiki.Access(state, "GER");
 		int horizon = spyAccess.KnownUpToDay("SOV");
 		int earlyDay = new CDate(1939, 1, 1).DayNumber + 5;
@@ -463,11 +470,10 @@ public class WikiIntelTests
 
 		CWikiPage spyPage = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!;
 		Assert.Contains(spyPage.Hatnotes, h => Says(h).Contains("Confirmed records for Soviet Union are available up to", StringComparison.Ordinal));
-		// Infobox shows (est.) figures.
-		string icText = Says(spyPage.Infobox.Single(r => r.Label == "Industry").Value!);
-		string armyText = Says(spyPage.Infobox.Single(r => r.Label == "Army").Value!);
-		Assert.Contains("(est.)", icText, StringComparison.Ordinal);
-		Assert.Contains("(est.)", armyText, StringComparison.Ordinal);
+		// The industry is the espionage screen's, exact with a spy there; the army, which the screen does not estimate, the
+		// last confirmed month's, dated - never a figure made up.
+		Assert.Equal("210 IC (today)", Says(spyPage.Infobox.Single(r => r.Label == "Industry").Value!));
+		Assert.Equal("3,000 men (6 January 1939)", Says(spyPage.Infobox.Single(r => r.Label == "Army").Value!));
 
 		// Research / confirmed history includes day 5 tech and omits day 55 tech.
 		string fullText = string.Join("\n", CWikiPageText.Lines(spyPage, wiki.Words).Select(l => l.Line));
@@ -507,6 +513,7 @@ public class WikiIntelTests
 
 		// Spotting level 2 via CIntelGrant -> Unidentified contact (no kind, no name, strength "?").
 		CIntelGrants.Grant(hiddenDiv, Ger, days: 30, level: 2);
+		NextHour(state);
 		CWikiPage level2 = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, hiddenDiv.Id.ToString()), "GER")!;
 		Assert.Equal("Unidentified contact", level2.Title);
 		Assert.DoesNotContain(level2.Infobox, r => r.Label == "Type");
@@ -515,6 +522,7 @@ public class WikiIntelTests
 
 		// Spotting level 3-4 -> Kind shown ("Unidentified division"), name still hidden, strength "?".
 		CIntelGrants.Grant(hiddenDiv, Ger, days: 30, level: 4);
+		NextHour(state);
 		CWikiPage level4 = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, hiddenDiv.Id.ToString()), "GER")!;
 		Assert.Equal("Unidentified division", level4.Title);
 		Assert.Equal("Division", Says(level4.Infobox.Single(r => r.Label == "Type").Value!));
@@ -522,6 +530,7 @@ public class WikiIntelTests
 
 		// Spotting level 5-6 -> Name shown on unit page and OOB, strength still "?" on OOB, commander hidden.
 		CIntelGrants.Grant(hiddenDiv, Ger, days: 30, level: 6);
+		NextHour(state);
 		CWikiPage level6 = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, hiddenDiv.Id.ToString()), "GER")!;
 		Assert.Equal("Secret Shock Division", level6.Title);
 		Assert.DoesNotContain(level6.Infobox, r => r.Label == "Commanders");
@@ -532,12 +541,14 @@ public class WikiIntelTests
 
 		// Spotting level 7-9 -> Full live details (name, commander, brigades).
 		CIntelGrants.Grant(hiddenDiv, Ger, days: 30, level: 8);
+		NextHour(state);
 		CWikiPage level8 = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, hiddenDiv.Id.ToString()), "GER")!;
 		Assert.Equal("Secret Shock Division", level8.Title);
 		Assert.Contains(level8.Infobox, r => r.Label == "Commanders" && Says(r.Value!).Contains("Zhukov", StringComparison.Ordinal));
 
 		// Ship spotting: spotting the fleet at level 5 reveals the ship page.
 		CIntelGrants.Grant(hiddenFleet, Ger, days: 30, level: 5);
+		NextHour(state);
 		Assert.True(wiki.Access(state, "GER").IsShipKnown(hiddenShip.Id));
 		Assert.NotNull(wiki.Page(state, new CWikiAddress(EWikiKind.Ship, hiddenShip.Id.ToString()), "GER"));
 	}
@@ -763,42 +774,239 @@ public class WikiIntelTests
 		Assert.Equal(CWikiAddress.Discoveries, recentBox.Blocks[1].Paragraph!.Single().Link);
 	}
 
-	// ---- 9. Save/Load round-trip of WikiIntel rule -------------------------------------------------------------------
+	// ---- 9. The rule's key of the save, and intel_month through a save ---------------------------------------------
+
+	/// <summary>A save read into a fresh game as the loader reads its top: every block in its order.</summary>
+	private static CGameState LoadTop(string save, CGameState saved, EWikiIntelRule freshRule = EWikiIntelRule.Open)
+	{
+		(CGameState loaded, _) = CreateWorld(rule: freshRule);
+		loaded.SetClock(saved.TotalHours);
+		loaded.Playthrough.Clear();
+		var report = new CSaveReport();
+		foreach (ClausewitzNode node in ClausewitzParser.Parse(save).Children)
+		{
+			CSaveTop.Read(loaded, node, report);
+		}
+		return loaded;
+	}
 
 	[Fact]
-	public void Save_and_load_round_trips_wiki_intel_rule_and_defaults_to_open_when_absent()
+	public void The_rule_is_a_key_of_the_save_top_and_a_save_without_it_loads_open()
 	{
 		foreach (EWikiIntelRule rule in new[] { EWikiIntelRule.Open, EWikiIntelRule.FogOfWar, EWikiIntelRule.Discovery })
 		{
 			(CGameState source, _) = CreateWorld(rule: rule);
-			var writer = new CSaveTextWriter();
-			CSaveStatistics.Write(writer, source);
+			string save = CSaveWriter.Write(source);
+			ClausewitzNode top = ClausewitzParser.Parse(save);
+			ClausewitzNode? key = top.Children.SingleOrDefault(n => n.Key == CSaveTop.WikiIntelKey);
+			Assert.Equal(rule switch { EWikiIntelRule.FogOfWar => "fow", EWikiIntelRule.Discovery => "discovery", _ => null }, key?.Value);
+			// No longer inside the statistics record.
+			Assert.DoesNotContain(top.Get(CSaveStatistics.Key)!.Children, n => n.Key == "wiki_intel");
 
-			if (rule == EWikiIntelRule.Open)
-			{
-				Assert.DoesNotContain("wiki_intel=", writer.Text, StringComparison.Ordinal);
-			}
-			else if (rule == EWikiIntelRule.FogOfWar)
-			{
-				Assert.Contains("wiki_intel=fow", writer.Text, StringComparison.Ordinal);
-			}
-			else
-			{
-				Assert.Contains("wiki_intel=discovery", writer.Text, StringComparison.Ordinal);
-			}
-
-			(CGameState loaded, _) = CreateWorld(rule: EWikiIntelRule.Discovery);
-			var report = new CSaveReport();
-			ClausewitzNode node = ClausewitzParser.Parse(writer.Text).Children.Single(n => n.Key == CSaveStatistics.Key);
-			CSaveStatistics.Read(loaded, node, report);
-			Assert.Equal(rule, loaded.GamePlay.WikiIntel);
+			Assert.Equal(rule, LoadTop(save, source).GamePlay.WikiIntel);
 		}
 
-		// When wiki_intel is absent from a legacy save block, Read defaults to EWikiIntelRule.Open.
-		(CGameState legacy, _) = CreateWorld(rule: EWikiIntelRule.Discovery);
-		var legacyReport = new CSaveReport();
-		ClausewitzNode legacyNode = ClausewitzParser.Parse("openhoi_statistics={ collect=yes }").Children.Single(n => n.Key == CSaveStatistics.Key);
-		CSaveStatistics.Read(legacy, legacyNode, legacyReport);
-		Assert.Equal(EWikiIntelRule.Open, legacy.GamePlay.WikiIntel);
+		// A save without the key - an older one's - read into a game is open, as a new game's settings are.
+		(CGameState old, _) = CreateWorld(rule: EWikiIntelRule.Open);
+		string oldSave = CSaveWriter.Write(old);
+		Assert.DoesNotContain(CSaveTop.WikiIntelKey, oldSave, StringComparison.Ordinal);
+		Assert.Equal(EWikiIntelRule.Open, new CGamePlaySettings().WikiIntel);
+		Assert.Equal(EWikiIntelRule.Open, LoadTop(oldSave, old).GamePlay.WikiIntel);
+
+		// The word the rule was written as for a day inside the statistics record is passed over: open.
+		string dayOld = oldSave.Replace("collect=yes", "collect=yes\r\n\twiki_intel=discovery", StringComparison.Ordinal);
+		Assert.Contains("wiki_intel=discovery", dayOld, StringComparison.Ordinal);
+		Assert.Equal(EWikiIntelRule.Open, LoadTop(dayOld, old).GamePlay.WikiIntel);
+
+		// A word that is no rule is reported and read as open.
+		(CGameState state, _) = CreateWorld(rule: EWikiIntelRule.Discovery);
+		var report = new CSaveReport();
+		Assert.True(CSaveTop.Read(state, ClausewitzParser.Parse(CSaveTop.WikiIntelKey + "=everything").Children.Single(), report));
+		Assert.Equal(EWikiIntelRule.Open, state.GamePlay.WikiIntel);
+		Assert.NotEmpty(report.UnreadKeys);
+	}
+
+	[Fact]
+	public void Intel_month_writes_only_rows_the_wiki_can_read_and_survives_a_save_row_for_row()
+	{
+		(CGameState state, CWiki _) = CreateWorld(startDate: new CDate(1939, 1, 31), rule: EWikiIntelRule.Discovery);
+		// Three spies in the Soviet Union against no counter-intelligence: a factor of 0.3, a row. One in Poland against a
+		// counter-intelligence of 0.1: a factor of nought, the full year's lag every reader has anyway - no row.
+		SetSpies(state, Ger, Sov, wholeSpies: 3);
+		SetSpies(state, Ger, Pol, wholeSpies: 1);
+		SetCounterIntel(state, Pol, 0.1);
+		state.SetClock(state.TotalHours + 23);
+		CDate before = state.Date;
+		state.AdvanceOneHour();
+		Assert.Equal(2, state.Date.Month);
+		state.Playthrough.RunHour(state, before);
+
+		CPlaythroughTable table = state.Playthrough.TableNamed("intel_month")!;
+		string Row(CPlaythroughTable t, int row) => string.Join(" ", new[] { t.Hours[row].ToString() }
+			.Concat(Enumerable.Range(0, t.Columns.Length).Select(column => column == t.ColumnOf("country") || column == t.ColumnOf("target")
+				? state.Playthrough.Texts.Text(t[row, column]) : t[row, column].ToString())));
+		var rows = Enumerable.Range(0, table.Count).Select(row => Row(table, row)).ToList();
+		Assert.Single(rows);
+		Assert.Equal($"{state.TotalHours} GER SOV 3000 300 0", rows[0]);
+
+		// Saved and loaded, the table is the same row for row.
+		CGameState loaded = LoadTop(CSaveWriter.Write(state), state);
+		CPlaythroughTable read = loaded.Playthrough.TableNamed("intel_month")!;
+		Assert.Equal(rows, Enumerable.Range(0, read.Count).Select(row => string.Join(" ", new[] { read.Hours[row].ToString() }
+			.Concat(Enumerable.Range(0, read.Columns.Length).Select(column => column == read.ColumnOf("country") || column == read.ColumnOf("target")
+				? loaded.Playthrough.Texts.Text(read[row, column]) : read[row, column].ToString())))).ToList());
+	}
+
+	// ---- 10. Figures: the espionage screen's, or none ---------------------------------------------------------------
+
+	/// <summary>
+	/// A war of Germany's on the Soviet Union and a battle of it at Minsk, settled, that cost each side men: Germany a
+	/// participant, the Soviet Union's records not held - no spy, nothing confirmed.
+	/// </summary>
+	private static (CGameState State, CWiki Wiki, int Battle) ForeignBattle()
+	{
+		(CGameState state, CWiki wiki) = CreateWorld(startDate: new CDate(1939, 9, 1), rule: EWikiIntelRule.Discovery);
+		state.SetClock(state.TotalHours + 5L * 24);
+		CUnit gerDiv = AddDivision(state, Ger, 601, "1. Infanterie-Division", provinceId: 1);
+		CUnit sovDiv = AddDivision(state, Sov, 602, "1st Rifle Division", provinceId: 2);
+		var war = new CWar("Barbarossa");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Sov);
+		state.Wars.Add(war);
+		state.Playthrough.RunHour(state, state.Date);
+		var battle = new CCombat(3, ECombatKind.Land);
+		battle.Attacker.Add(gerDiv);
+		battle.Defender.Add(sovDiv);
+		state.Combats.Add(battle);
+		CStrengthTrace.Lost(state, gerDiv.SubUnits[0], 1_000, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, sovDiv.SubUnits[0], 2_000, ELossCause.Combat, battle);
+		battle.IsConcluded = true;
+		state.Playthrough.BattleEnded(state, battle);
+		state.Combats.Remove(battle);
+		// An hour played on, the record seeing the battle end; ten days on, its lull past: the battle is over.
+		CDate before = state.Date;
+		state.AdvanceOneHour();
+		state.Playthrough.RunHour(state, before);
+		state.SetClock(state.TotalHours + 10L * 24);
+		CPlaythroughTable started = state.Playthrough.TableNamed("battle_started")!;
+		return (state, wiki, started[0, started.ColumnOf("battle")]);
+	}
+
+	[Fact]
+	public void A_foreign_camps_figures_the_espionage_screen_does_not_estimate_are_left_out_and_stay_so_month_to_month()
+	{
+		(CGameState state, CWiki wiki, int battle) = ForeignBattle();
+		CWikiAccess access = wiki.Access(state, "GER");
+		Assert.Equal(EWikiBattleAccess.ParticipantLive, access.BattleAccess(battle));
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, battle.ToString()), "GER")!;
+		int losses = page.Infobox.FindIndex(r => r.Band && r.Label is "Casualties" or "Casualties and losses");
+		CWikiInfoRow cells = page.Infobox[losses + 1];
+		// Germany's own losses exact; the Soviet camp's not known, and no figure stands in for them.
+		Assert.Equal("100 men", Says(cells.Left!));
+		Assert.Equal("men not known", Says(cells.Right!));
+		CWikiInfoRow strength = page.Infobox[page.Infobox.FindIndex(r => r.Band && r.Label == "Strength") + 1];
+		Assert.Equal("?", Says(strength.Right!));
+		string text = string.Join("\n", CWikiPageText.Lines(page, wiki.Words).Select(l => l.Line));
+		Assert.DoesNotContain("~", text, StringComparison.Ordinal);
+		Assert.DoesNotContain("(est.)", text, StringComparison.Ordinal);
+		// The list of battles gives its cost as not known: Germany's losses alone are not the battle's.
+		Assert.Equal((-1L, "?"), CWikiBattlesPage.DisplayedCost(access.Record, battle, access.Record.LandMenLost(battle), access));
+
+		// A month on, nothing new known: the settled battle's page says the same - no figure rolled again.
+		state.SetClock(state.TotalHours + 35L * 24);
+		CWikiPage later = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, battle.ToString()), "GER")!;
+		Assert.Equal(text, string.Join("\n", CWikiPageText.Lines(later, wiki.Words).Select(l => l.Line)));
+	}
+
+	[Fact]
+	public void A_war_counts_only_a_side_whose_every_countrys_records_are_held_and_never_a_part_as_the_whole()
+	{
+		(CGameState state, CWiki wiki, _) = ForeignBattle();
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"), "GER")!;
+		int band = page.Infobox.FindIndex(r => r.Band && r.Label is "Casualties" or "Casualties and losses" or "Losses");
+		Assert.True(band >= 0);
+		Assert.Equal("100 men", Says(page.Infobox[band + 1].Left!));
+		Assert.Equal("?", Says(page.Infobox[band + 1].Right!));
+		CWikiSection casualties = Section(page, "Casualties");
+		CWikiBlock block = casualties.Blocks.Single(b => b.Table is not null);
+		var rows = block.Table!.Rows.Select(r => Says(r.Cells[0])).ToList();
+		Assert.DoesNotContain(rows, r => r.Contains("Soviet", StringComparison.Ordinal));
+		Assert.DoesNotContain("Both sides", rows);
+		Assert.Contains("not known", block.Hint, StringComparison.Ordinal);
+
+		// With the Soviet records held - the console's debug spy - both sides are counted, and the Soviet loss is whole.
+		state.SpyCheat = true;
+		CWikiPage open = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"), "GER")!;
+		int openBand = open.Infobox.FindIndex(r => r.Band && r.Label is "Casualties" or "Casualties and losses" or "Losses");
+		Assert.Equal("200 men", Says(open.Infobox[openBand + 1].Right!));
+	}
+
+	[Fact]
+	public void A_countrys_industry_is_the_espionage_screens_exact_figure_with_a_spy_and_not_known_without()
+	{
+		(CGameState state, CWiki wiki) = CreateWorld(rule: EWikiIntelRule.Discovery);
+		CWikiAccess none = wiki.Access(state, "GER");
+		Assert.Null(none.SpiedIc("SOV"));
+		Assert.Equal(180, none.SpiedIc("GER"));
+
+		SetSpies(state, Ger, Sov, wholeSpies: 1);
+		// A counter-intelligence that leaves the factor nought does not hide the screen's IC: one whole spy shows it.
+		SetCounterIntel(state, Sov, 0.5);
+		NextHour(state);
+		CWikiAccess spied = wiki.Access(state, "GER");
+		Assert.Equal(210, spied.SpiedIc("SOV"));
+		// The figure the espionage screen's box writes last, after its two coloured ones.
+		Assert.Equal("210", OpenHOI3.Interface.Screens.CEspionageEstimates.Ic(state, state.Country(Sov)!).Split('/')[^1]);
+		CWikiPage country = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!;
+		Assert.Equal("210 IC (today)", Says(country.Infobox.Single(r => r.Label == "Industry").Value!));
+	}
+
+	// ---- 11. One view shared, and its key ---------------------------------------------------------------------------
+
+	[Fact]
+	public void One_view_is_shared_by_pages_searches_and_random_articles_until_the_hour_or_the_rule_moves()
+	{
+		(CGameState state, CWiki wiki) = CreateWorld(rule: EWikiIntelRule.Discovery);
+		AddDivision(state, Sov, 701, "Hidden Guards Division", provinceId: 3);
+		CWikiAccess first = wiki.Access(state, "GER");
+		wiki.Page(state, CWikiAddress.Main, "GER");
+		wiki.Search(state, "Hidden", player: "GER");
+		wiki.Search(state, "Hidden Gu", player: "GER");
+		wiki.RandomArticle(state, new Random(1), "GER");
+		Assert.Same(first, wiki.Access(state, "GER"));
+
+		// Another country, the end of the game, a console flag, the rule, the next hour: each a view of its own.
+		Assert.NotSame(first, wiki.Access(state, "SOV"));
+		CWikiAccess again = wiki.Access(state, "GER");
+		Assert.NotSame(first, wiki.Access(state, "GER", endGame: true));
+		state.FogOfWar = false;
+		Assert.NotSame(again, wiki.Access(state, "GER"));
+		state.FogOfWar = true;
+		state.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
+		CWikiAccess fow = wiki.Access(state, "GER");
+		Assert.Equal(EWikiIntelRule.FogOfWar, fow.Rule);
+		NextHour(state);
+		Assert.NotSame(fow, wiki.Access(state, "GER"));
+	}
+
+	[Fact]
+	public void The_key_the_window_keeps_pages_by_reads_nothing_of_the_record_and_never_moves_under_the_open_rule()
+	{
+		(CGameState state, _) = CreateWorld(rule: EWikiIntelRule.Open);
+		CWikiAccessKey open = CWikiAccess.KeyOf(state, "GER", endGame: false);
+		state.SetClock(state.TotalHours + 40L * 24);
+		state.FogOfWar = false;
+		Assert.Equal(open, CWikiAccess.KeyOf(state, "GER", endGame: false));
+		Assert.Equal(open, CWikiAccess.KeyOf(state, "", endGame: false));
+
+		state.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		CWikiAccessKey hidden = CWikiAccess.KeyOf(state, "ger", endGame: false);
+		Assert.NotEqual(open, hidden);
+		Assert.Equal("GER", hidden.Player);
+		// The end of the game lifts the rule: the open key.
+		Assert.Equal(open, CWikiAccess.KeyOf(state, "GER", endGame: true));
+		state.SetClock(state.TotalHours + 24);
+		Assert.NotEqual(hidden, CWikiAccess.KeyOf(state, "GER", endGame: false));
 	}
 }
