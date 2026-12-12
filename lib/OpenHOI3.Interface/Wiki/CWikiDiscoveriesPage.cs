@@ -20,8 +20,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// countries known to a later day by time alone. Each entry has the day it was collected (the first the reader's day
 /// reached it, <see cref="CWikiAccess.Collected(string, int)"/>), and is windowed and ordered by that day, the latest
 /// first; what diplomacy released - an alliance, a faction, a puppet, an overlord - is not intelligence and is not listed.
-/// The main page's box names no source and leaves time's out. Every figure is a count of the record's rows; nothing is
-/// estimated.
+/// The main page's box names no source and leaves time's out. A country with no government (<see cref="CWikiRanking.Ranked"/>)
+/// and the pages of it alone are in neither. Every figure is a count of the record's rows; nothing is estimated.
 /// </summary>
 public static class CWikiDiscoveriesPage
 {
@@ -226,6 +226,27 @@ public static class CWikiDiscoveriesPage
 		return section;
 	}
 
+	/// <summary>
+	/// Whether a page about <paramref name="countries"/> is about a nation: one of them has a government
+	/// (<see cref="CWikiRanking.Ranked"/>). A page of a country with none - its units, a war of its alone - is not listed.
+	/// </summary>
+	private static bool Governed(CWikiRecord r, IEnumerable<string> countries)
+	{
+		bool any = false;
+		foreach (string tag in countries)
+		{
+			if (tag.Length > 0)
+			{
+				if (CWikiRanking.Ranked(r, tag))
+				{
+					return true;
+				}
+				any = true;
+			}
+		}
+		return !any;
+	}
+
 	/// <summary>What the last fortnight released, else the last month's where the fortnight released nothing.</summary>
 	private static (int Days, List<CRevisionMoved> Moved, List<CNewPage> Fresh, List<COpened> Opened) Gather(CWikiRecord r, CWikiAccess access)
 	{
@@ -254,7 +275,8 @@ public static class CWikiDiscoveriesPage
 		{
 			string tag = country.Tag.Value;
 			if (CRebelFactions.IsRebels(country.Tag) || access.IsLive(tag)
-				|| (CCountryLists.OwnedCount(r.State, country.Tag) <= 0 && !country.InExile))
+				|| (CCountryLists.OwnedCount(r.State, country.Tag) <= 0 && !country.InExile)
+				|| !CWikiRanking.Ranked(r, tag))
 			{
 				continue;
 			}
@@ -318,7 +340,7 @@ public static class CWikiDiscoveriesPage
 		void Consider(CWikiAddress address, long began, IEnumerable<string> countries, List<CWikiRun> link, string kind)
 		{
 			int seen = access.SeenDay(address);
-			if (seen > 0 && began <= CWikiAsOf.Hour(seen) && began > CWikiAsOf.Hour(SeenThen(countries))
+			if (seen > 0 && Governed(r, countries) && began <= CWikiAsOf.Hour(seen) && began > CWikiAsOf.Hour(SeenThen(countries))
 				&& access.Collected(address, (int)(began / CGameState.HoursPerDay)) is { } collected
 				&& collected.Day > since && collected.Source == EWikiIntelSource.Espionage)
 			{
@@ -370,7 +392,8 @@ public static class CWikiDiscoveriesPage
 		{
 			int war = ended[row, warCol];
 			// A war of the reader's side, or an ally's, was open to it already: no intelligence.
-			if (CWikiRecord.EndSeen(ended, row) && war >= 1 && war <= r.State.Wars.Count && !access.WarCountries(war).Any(access.IsAllied))
+			if (CWikiRecord.EndSeen(ended, row) && war >= 1 && war <= r.State.Wars.Count && !access.WarCountries(war).Any(access.IsAllied)
+				&& Governed(r, access.WarCountries(war)))
 			{
 				opened.Add(new COpened(ended.Hours[row], War(r, war), w.Text("WIKI_SEARCH_WAR", "War"), EWikiIntelSource.WarEnded));
 			}
@@ -389,7 +412,7 @@ public static class CWikiDiscoveriesPage
 			for (int row = t.FirstAtOrAfter(since + 1); row < t.Count; row++)
 			{
 				string tag = r.Text(t[row, countryCol]);
-				if (tag.Length > 0 && !access.IsAllied(tag) && access.OpenedBy(tag) == cause
+				if (tag.Length > 0 && CWikiRanking.Ranked(r, tag) && !access.IsAllied(tag) && access.OpenedBy(tag) == cause
 					&& (toCol < 0 || access.IsAllied(r.Text(t[row, toCol]))))
 				{
 					countries[tag] = new COpened(t.Hours[row], Country(r, tag), country, cause);

@@ -397,7 +397,8 @@ public sealed class CWikiAccess
 
 	/// <summary>
 	/// The day every country is known to: the earliest <see cref="KnownDay"/> of the countries holding land, in exile or
-	/// named in the record, the rebels aside - what a page about the world is seen at. Today where all are live.
+	/// named in the record, the rebels and a country with no government (<see cref="CWikiRanking.Ranked"/>) aside - what a
+	/// page about the world is seen at. Today where all are live.
 	/// </summary>
 	public int WorldDay => World.Day == 0 ? Today : World.Day;
 
@@ -415,8 +416,10 @@ public sealed class CWikiAccess
 			{
 				foreach (CCountry country in State.Countries)
 				{
+					// A country with no government is no nation, and never holds the world's pages back (CWikiRanking).
 					if (CRebelFactions.IsRebels(country.Tag)
-						|| (CCountryLists.OwnedCount(State, country.Tag) <= 0 && !country.InExile))
+						|| (CCountryLists.OwnedCount(State, country.Tag) <= 0 && !country.InExile)
+						|| !CWikiRanking.Ranked(Record, country.Tag.Value))
 					{
 						continue;
 					}
