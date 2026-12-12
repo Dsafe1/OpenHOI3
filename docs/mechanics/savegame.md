@@ -1301,13 +1301,19 @@ original opens.
 
 ## 31. An enhanced save's rule of the Wiki's
 
-**Ours** (`CSaveTop.WikiIntelKey`; `wiki.md`, section 10), from 2026-12-12. An enhanced game whose Wiki's fog of war is
-on writes, at the top after `openhoi_engine` and any `openhoi_replay`:
+**Ours** (`CSaveTop.WikiIntelKey`; `wiki.md`, section 10), from 2026-12-12. An enhanced game writes, at the top after
+`openhoi_engine` and any `openhoi_replay`, its Wiki's fog of war **both ways**:
 
     openhoi_wiki_intel=yes
+    openhoi_wiki_intel=no
 
-With the fog off it writes no key, and a faithful game none. Read into `CGamePlaySettings.WikiIntel`. **A save without
-it is read as off** - an older save, and every save of a game played with the fog off - so nothing loads differently;
-`no` is read as off too. Another word is reported unread and read as off - `fow` and `discovery` among them, which the
-rule wrote for a day on the unreleased branch it was made on, when it had three modes. Nothing of the
-simulation reads the rule: it is the Wiki's alone, and outside the state's hash.
+`yes` on, `no` off; a faithful game writes none. Read into `CGamePlaySettings.WikiIntel`. Both ways since a new game's
+fog is on (the lobby's Wiki behaviour Normal, decided the same day): the day's first build wrote `yes` alone, a new
+game's fog then being off. **A save without the key is read as off** - `CSaveTop.BeforeRead`, which the loader calls
+before the top is read, sets it off and the key, where there is one, says otherwise - so a save made before the rule,
+and one of that first build with the fog off, loads as it was played, not suddenly hidden. Another word is reported
+unread and read as off - `fow` and `discovery` among them, which the rule wrote for a day on the unreleased branch it
+was made on, when it had three modes. Nothing of the simulation reads the rule: it is the Wiki's alone, and outside
+the state's hash. The rule to keep the record, the Wiki behaviour's other half, is `openhoi_statistics`' `collect`
+(`statisticsrecord.md`, section 5). Checked by `OpenHOI3.SaveCheck write` on the vanilla 1942 save, which has no
+key: written back with `openhoi_wiki_intel=no`.

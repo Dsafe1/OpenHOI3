@@ -5913,13 +5913,12 @@ stands and the record does not is left out, never guessed back.
 
 ## 10. What a player may know: the Wiki's fog of war (2026-12-12)
 
-**Ours**: the Wiki shows the whole record to anyone by default, as it did before this rule. A game may instead show
-the country played **every page about a foreign country as it was on an earlier day** - the Wiki's own revision of that
+**Ours**: a new game shows the country played **every page about a foreign country as it was on an earlier day** - the Wiki's own revision of that
 page on that day (section 9), complete and exact for it - and its own side's pages live. Nothing is estimated, nothing
 is hidden figure by figure: a page is a whole revision, and **newer revisions are released as the game goes on**, so a
-foreign country's history fills in behind the present. The record itself is unchanged and shared: only the day a page
-is read at moves, so **nothing of it changes play** - the state's hash, the play checksum and the record row for row
-are as without it.
+foreign country's history fills in behind the present. A game may instead show the whole record to anyone, as every
+game did before this rule. The record itself is unchanged and shared: only the day a page is read at moves, so
+**nothing of it changes play** - the state's hash, the play checksum and the record row for row are as without it.
 
 Until the evening of 12 December 2026 the rule worked figure by figure instead: a foreign country's IC was the espionage
 screen's and its army "?", a camp of a battle the reader did not see read "?", a war's side not wholly known had no
@@ -5930,32 +5929,60 @@ levels and `PublicBattleMen`, and every builder's `CWikiAccess` parameter): the 
 rule, and the rule lives in one place, the day a page is read at.
 
 **The rule** is an enhanced game's, **fog of war on or off** (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): off
-(`Open`, 0), every page live; on (`FogOfWar`, 1), what follows. It is off unless chosen, and a save keeps it as a key of
-its top of its own - `openhoi_wiki_intel=yes` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31), none for off, so a
-save of before has every page live. Between machines it is the host's (`multiplayer.md`, section 14).
+(`Open`, 0), every page live; on (`FogOfWar`, 1), what follows. **A new game's is on** (from 12 December 2026, decided
+that day; until then off unless chosen), and a save keeps it both ways as a key of its top of its own -
+`openhoi_wiki_intel=yes` or `=no` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31). **A save without the key** -
+made before the rule, or by the day's build that wrote only `yes` - **is read with the fog off** (`CSaveTop.BeforeRead`,
+called by the loader before the top is read), so an old game is not suddenly hidden; the lobby shows a loaded save's
+rule and may change it at Play. Between machines it is the host's (`multiplayer.md`, section 14).
+
+**On in every game, not an enhanced game's alone.** The default for compressed saves is a normal game's off and an
+enhanced game's on (`savegame.md`, section 30), because a normal game's save is the original's file and compressing it
+would change what a player of the original can open. This rule has nothing of the kind to change in a normal game: a
+faithful game keeps no record, so it has no Wiki (`CPlaythrough.IsRecording`), and its save writes no key of ours
+(`CSaveTop.WriteRules`). `CGamePlaySettings.WikiIntel` is therefore simply on for a new game; what it says in a faithful
+game is read by nothing.
 
 For a day the rule had three modes: `Open`, a `FogOfWar` that held every foreign country a flat year back whatever the
 spies, and `Discovery`, the lag below. It was meant as one rule, on or off: the flat year is gone, and on is what
 `Discovery` was. `no` is read as off, and another word is reported and read as off - the words that day's branch wrote,
 `fow` and `discovery`, among them: it was never released, and its words were no longer read from 12 December 2026.
 
-**Where it is chosen.** In the lobby, by a tick of the mod's (`CLobbyOptions`), in the window of rules the mod
-declares, `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`, as it declares `record_replay` (`replay.md`,
-section 10.2). Three elements, found by their names:
-- `wiki_intel`, a `guiButtonType`: a tick as `record_replay` is, an X while the fog is on, written by the engine; a
-  press turns it on or off, and the lobby's chat says the change as it says an option's ("Wiki fog of war has changed
-  to: Yes"). Greyed on a client, which shows the host's choice. Built-in `field` of 20 by 20 in BlackICE's sizes.
-- `wiki_intel_label`, an `instantTextBoxType` whose text is the key `OPENHOI_RULE_WIKI_INTEL`.
-- `wiki_intel_help`, a `guiButtonType` ("?") whose tooltip is `OPENHOI_RULE_WIKI_INTEL_TIP` and nothing else.
+**Where it is chosen: the Wiki behaviour** (decided 12 December 2026). In the lobby, by **one button of three values**
+the mod declares (`CLobbyOptions`), in the window of rules `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`,
+as it declares `record_replay` (`replay.md`, section 10.2). It sets two rules at once (`EWikiBehavior`, `CWikiBehavior`):
 
-A key the mod's localisation lacks is worded by the engine (`CLobbyRulesText`: "Wiki fog of war" and a tooltip of two
-sentences) - the one place it words anything here, as it does for the rules beside it. In a game of one the row of
-`other_files` is taken out and every row under it, this one too, moves up by a row with the window's background and the
-replay window under it; the file places the rows as between machines. With the elements not declared the fog stays
-off. BlackICE does not declare them yet: the change it would make, tried as a submod, is written out in `blackice.md`
-(*Open*). **The developer's switch** is `--wiki-intel=on` or `off` (`yes` and `no` too), read by `Main` as a
-switched game is made and set over a save's; a name of none, or a game that is
-not enhanced, is left aside and said (`CWikiIntelRuleNames`).
+| Value | The record (`CollectStatistics`) | The fog of war (`WikiIntel`) |
+| --- | --- | --- |
+| **Normal**, a new game's | kept | on |
+| **No fog of war** | kept | off |
+| **Disabled** | not kept, so no Wiki | left as it was, hiding nothing |
+
+No figure of its own is kept: the value is read back from the two rules (`CWikiBehavior.Of` - no record is Disabled
+whatever the fog), so a save, the line between machines and a recording hold the two rules as before. A press steps
+to the next value, Disabled followed by Normal. Three elements, found by their names:
+- `wiki_behavior`, a `guiButtonType` whose text the engine writes, the value's word; a press steps on, and the lobby's
+  chat says the change as it says an option's ("Wiki behavior has changed to: No fog of war"). Greyed on a client,
+  which shows the host's choice. In BlackICE a built-in `button` of 94 by 20, where the statistics tick stood.
+- `wiki_behavior_label`, an `instantTextBoxType` whose text is the key `OPENHOI_RULE_WIKI_BEHAVIOR`.
+- `wiki_behavior_help`, a `guiButtonType` ("?") whose tooltip is `OPENHOI_RULE_WIKI_BEHAVIOR_TIP` and nothing else.
+
+The three values' words are the keys `OPENHOI_RULE_WIKI_BEHAVIOR_NORMAL`, `_NO_FOG` and `_DISABLED`. A key the mod's
+localisation lacks is worded by the engine (`CLobbyRulesText`: "Wiki behavior", "Normal", "No fog of war", "Disabled"
+and a tooltip of three sentences) - the one place it words anything here, as it does for the rules beside it.
+
+**The two ticks it stands for are still read** where a mod declares them instead: `statistics` (statisticsrecord.md,
+section 6) and `wiki_intel` - a tick as `record_replay` is, an X while the fog is on, with `wiki_intel_label`
+(`OPENHOI_RULE_WIKI_INTEL`, "Wiki fog of war") and `wiki_intel_help` (`OPENHOI_RULE_WIKI_INTEL_TIP`). A mod may
+declare any of the three; each shows the same two rules. A mod that declares `statistics` and not `wiki_intel` has the
+fog on with no control of it but the switch below. In a game of one the row of `other_files` is taken out and every row
+under it, these too, moves up by a row with the window's background and the replay window under it; the file places
+the rows as between machines. With none declared the record is kept and the fog is on, a new game's. BlackICE's patch declares
+`wiki_behavior` in place of its `statistics` tick (`blackice.md`, *Open*). **The developer's switch** is
+`--wiki-intel=on` or `off` (`yes` and `no` too), read by `Main` as a switched game is made and set over a save's or a
+new game's on; a name of none, or a game that is not enhanced, is left aside and said (`CWikiIntelRuleNames`). The
+savegame tool's `wiki` command reads a save's rule - off for a save without the key - unless `intel=on` or `off`
+says otherwise.
 
 **Every page live** (`CWikiAccess.FullAccess`) with fog of war off, for a reader playing no country (an observer, a
 headless game), on the end-of-game screen - whose lifting `CSession` puts back as the screen is left - and with the
@@ -6333,6 +6360,14 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   battle in its news and its industry today's, a foreign country's industry its page's of the day it is known to and a
   battle of two foreign countries in the news titled as its page of that day, a foreign battle, war and division not
   held by their day nowhere on it and not counted, and with fog of war off or `debug spy` the page made without the rule.
+- **The Wiki behaviour** (12 December 2026): `WikiBehaviorTests` - a new game Normal, the record kept and the fog on;
+  each value setting the two rules and read back from them, no record Disabled whatever the fog, so the two ticks give
+  the same three; a press stepping Normal, No fog of war, Disabled and round. `LobbyWikiBehaviorTests` - the values'
+  words the mod's or the engine's, the lobby's chat line, each value carried to another machine by
+  `CLobbyOptionValues` as the two rules, and a shorter line, an older host's, leaving the fog as it was.
+  `WikiIntelTests` - the key written `yes` and `no`, read back into a fresh game of either rule; a save without it read
+  off though a new game's is on; a faithful game's save without it. The vanilla 1942 save, which has no key, written
+  back by `OpenHOI3.SaveCheck write` with `openhoi_wiki_intel=no` its one new key of ours. Not looked at in the window.
 
 **Not established.**
 - The page of a former ally, its day held by the alliance's last, names "Diplomacy" as its source, though the briefing
