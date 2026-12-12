@@ -36,6 +36,13 @@ public partial class CLobbyOptions : Control
 	public const string WikiIntelButton = "wiki_intel";
 
 	/// <summary>
+	/// An enhanced game's Wiki behaviour, a button of three values - Normal, No fog of war, Disabled - that sets both the
+	/// rule to keep the record and the Wiki's fog of war, in a mod's place for <see cref="StatisticsButton"/> and
+	/// <see cref="WikiIntelButton"/> (<see cref="CWikiBehavior"/>; docs/mechanics/wiki.md, section 10).
+	/// </summary>
+	public const string WikiBehaviorButton = "wiki_behavior";
+
+	/// <summary>
 	/// The mod's window with the button that plays back the game a loaded save came of, shown only where there is one
 	/// to play (docs/replay.md, section 11).
 	/// </summary>
@@ -196,6 +203,29 @@ public partial class CLobbyOptions : Control
 						CLobbyRulesText.WikiIntelKey, Localise(play.WikiIntel == EWikiIntelRule.FogOfWar ? "YES" : "NO")));
 				};
 			}
+			if (_rules.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
+			{
+				// A press steps to the next of the three, Disabled followed by Normal; its text is the value's word.
+				wikiBehavior.Pressed += () =>
+				{
+					EWikiBehavior next = CWikiBehavior.Next(CWikiBehavior.Of(play));
+					CWikiBehavior.Set(play, next);
+					Refresh();
+					Changed?.Invoke(CLobbyOptionsText.Changed(
+						key => key == CLobbyRulesText.WikiBehaviorKey
+							? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiBehavior) : Localise(key),
+						CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehaviorValue(Localise, next)));
+				};
+			}
+			if (_rules.TryFindButton(WikiBehaviorButton + "_help") is { } wikiBehaviorHelp)
+			{
+				string wikiBehaviorTip = CLobbyRulesText.Text(Localise, CLobbyRulesText.WikiBehaviorTipKey, CLobbyRulesText.WikiBehaviorTip);
+				wikiBehaviorHelp.Tooltip = () => new Interface.Tooltips.CTooltip { Text = wikiBehaviorTip };
+			}
+			if (_rules.TryFindElement(WikiBehaviorButton + "_label") is CGuiTextBox wikiBehaviorLabel)
+			{
+				wikiBehaviorLabel.Text = CLobbyRulesText.Text(Localise, CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehavior);
+			}
 			if (_rules.TryFindButton(WikiIntelButton + "_help") is { } wikiIntelHelp)
 			{
 				string wikiIntelTip = CLobbyRulesText.Text(Localise, CLobbyRulesText.WikiIntelTipKey, CLobbyRulesText.WikiIntelTip);
@@ -274,6 +304,10 @@ public partial class CLobbyOptions : Control
 			{
 				wikiIntel.Disabled = value;
 			}
+			if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
+			{
+				wikiBehavior.Disabled = value;
+			}
 			if (_window is null)
 			{
 				return;
@@ -300,59 +334,13 @@ public partial class CLobbyOptions : Control
 
 	private bool _readOnly;
 
-	/// <summary>The panel's seven choices as numbers - the difficulty, the game mode and the five areas - as they travel to the other machines.</summary>
+	/// <summary>The panel's choices as numbers, as they travel to the other machines (<see cref="CLobbyOptionValues"/>).</summary>
 	public static System.Collections.Generic.List<int> Values(CGamePlaySettings play, CPlayerAutomation automation)
-	{
-		var values = new System.Collections.Generic.List<int> { play.Difficulty, play.GameMode };
-		foreach ((string _, string _, EAutomation area) in CLobbyOptionsText.Areas)
-		{
-			values.Add(CLobbyOptionsText.Value(automation, area));
-		}
-		// An enhanced game's rule, after the original's seven: whether statistics are kept.
-		values.Add(play.CollectStatistics ? 1 : 0);
-		// And the host's rule on other files, which the others are shown.
-		values.Add(play.AllowOtherFiles ? 1 : 0);
-		// And whether the game is recorded.
-		values.Add(play.RecordReplay ? 1 : 0);
-		// And whether the Wiki's fog of war is on.
-		values.Add(play.WikiIntel == EWikiIntelRule.FogOfWar ? 1 : 0);
-		return values;
-	}
+		=> CLobbyOptionValues.Values(play, automation);
 
 	/// <summary>Such numbers written into the choices; ones out of range, or too few, change nothing.</summary>
 	public static void Apply(System.Collections.Generic.IReadOnlyList<int> values, CGamePlaySettings play, CPlayerAutomation automation)
-	{
-		if (values.Count < 2 + CLobbyOptionsText.Areas.Count || values[0] < 0 || values[0] >= CGamePlaySettings.DifficultyCount)
-		{
-			return;
-		}
-		play.Difficulty = values[0];
-		play.GameMode = values[1];
-		for (int i = 0; i < CLobbyOptionsText.Areas.Count; i++)
-		{
-			EAutomation area = CLobbyOptionsText.Areas[i].Area;
-			if (values[2 + i] >= 0 && values[2 + i] < CLobbyOptionsText.Values(area).Length)
-			{
-				CLobbyOptionsText.Set(automation, area, values[2 + i]);
-			}
-		}
-		if (values.Count > 2 + CLobbyOptionsText.Areas.Count)
-		{
-			play.CollectStatistics = values[2 + CLobbyOptionsText.Areas.Count] != 0;
-		}
-		if (values.Count > 3 + CLobbyOptionsText.Areas.Count)
-		{
-			play.AllowOtherFiles = values[3 + CLobbyOptionsText.Areas.Count] != 0;
-		}
-		if (values.Count > 4 + CLobbyOptionsText.Areas.Count)
-		{
-			play.RecordReplay = values[4 + CLobbyOptionsText.Areas.Count] != 0;
-		}
-		if (values.Count > 5 + CLobbyOptionsText.Areas.Count)
-		{
-			play.WikiIntel = values[5 + CLobbyOptionsText.Areas.Count] != 0 ? EWikiIntelRule.FogOfWar : EWikiIntelRule.Open;
-		}
-	}
+		=> CLobbyOptionValues.Apply(values, play, automation);
 
 	/// <summary>Whether the lobby is one of a game between machines: a host's, or a machine's that joined one.</summary>
 	private bool BetweenMachines => _readOnly || _frontEnd.HostAs is not null || _frontEnd.LobbyNet is not null;
@@ -392,6 +380,7 @@ public partial class CLobbyOptions : Control
 		{
 			new Control?[] { _rules.TryFindButton(ReplayButton), _rules.TryFindElement(ReplayButton + "_label"), _rules.TryFindButton(ReplayButton + "_help") },
 			new Control?[] { _rules.TryFindButton(WikiIntelButton), _rules.TryFindElement(WikiIntelButton + "_label"), _rules.TryFindButton(WikiIntelButton + "_help") },
+			new Control?[] { _rules.TryFindButton(WikiBehaviorButton), _rules.TryFindElement(WikiBehaviorButton + "_label"), _rules.TryFindButton(WikiBehaviorButton + "_help") },
 		};
 		Control? background = _rules.TryFindElement("background");
 		foreach (Control? element in other)
@@ -557,6 +546,11 @@ public partial class CLobbyOptions : Control
 		{
 			wikiIntel.SetText(_frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar ? "X" : "");
 			wikiIntel.Disabled = _readOnly;
+		}
+		if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
+		{
+			wikiBehavior.SetText(CLobbyRulesText.WikiBehaviorValue(Localise, CWikiBehavior.Of(_frontEnd.ChosenPlay)));
+			wikiBehavior.Disabled = _readOnly;
 		}
 		if (_replay is not null)
 		{

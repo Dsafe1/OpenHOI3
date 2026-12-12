@@ -36,8 +36,9 @@ public static class CSaveTop
 
 	/// <summary>
 	/// An enhanced save's own key for the Wiki's rule of what may be known (<see cref="CGamePlaySettings.WikiIntel"/>;
-	/// <c>wiki.md</c>, section 10): <c>yes</c>, written only where its fog of war is on. A save without it - an older one's,
-	/// or one with the fog off - is read as off; so is <c>no</c>.
+	/// <c>wiki.md</c>, section 10): <c>yes</c> with its fog of war on, <c>no</c> with it off, written both ways since a new
+	/// game's fog is on. A save without it, made before the rule (or by the day's branch that wrote only <c>yes</c>), is
+	/// read as off: <see cref="BeforeRead"/> sets the rule off before the top is read.
 	/// </summary>
 	public const string WikiIntelKey = "openhoi_wiki_intel";
 
@@ -58,10 +59,16 @@ public static class CSaveTop
 		{
 			writer.Quoted(ReplayKey, link.Text);
 		}
-		if (state.GamePlay.WikiIntel == EWikiIntelRule.FogOfWar)
-		{
-			writer.Word(WikiIntelKey, "yes");
-		}
+		writer.Bool(WikiIntelKey, state.GamePlay.WikiIntel == EWikiIntelRule.FogOfWar);
+	}
+
+	/// <summary>
+	/// What a save says by leaving a key of ours out, set before its top is read: the Wiki's fog of war off, a save
+	/// without <see cref="WikiIntelKey"/> being one made before the rule, whose game showed every page.
+	/// </summary>
+	public static void BeforeRead(CGameState state)
+	{
+		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
 	}
 
 	/// <summary>Reads a top-level key this holds; false for any other.</summary>

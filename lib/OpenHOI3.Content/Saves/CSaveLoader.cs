@@ -66,6 +66,8 @@ public static class CSaveLoader
 		CGameState state = CGameStateLoader.BuildWorld(directories, map, localisation, countries, warn, aiScripts);
 		var report = new CSaveReport();
 		ClearUnread(state);
+		// A key of ours the save leaves out says what a save made before it played by (the Wiki's fog of war off).
+		CSaveTop.BeforeRead(state);
 		// What `load_oob` reads a file with, as a new game is given it: without it the effect did nothing in a loaded game.
 		state.LoadOrderOfBattle = (country, file) => History.COrderOfBattleReader.ReadInto(directories, state, country, file);
 

@@ -1264,7 +1264,8 @@ public partial class Main : Control
 		}
 		_switchedStart = true;
 		CSwitchedGame made = await screen.Work(CLoadingSteps.History, () => CSwitchedGame.Make(_directories, localisation), steps: 2);
-		// --wiki-intel=on or off: the Wiki's fog of war, as the lobby's tick chooses it, over a save's (docs/mechanics/wiki.md, section 10).
+		// --wiki-intel=on or off: the Wiki's fog of war, as the lobby's Wiki behaviour chooses it, over a save's or a new
+		// game's on (docs/mechanics/wiki.md, section 10).
 		if (CSession.Argument("--wiki-intel=") is { } intel)
 		{
 			if (Sim.Settings.CWikiIntelRuleNames.Named(intel) is not { } rule)
