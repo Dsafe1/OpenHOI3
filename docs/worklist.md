@@ -169,20 +169,16 @@ and paper looked at. **A battle at sea's ships, 2026-12-07** (`built.md`): read 
 opposing forces' ship lines under each fleet (a type greyed after each name), the order of battle's wider table of
 six to eight columns and its two notes are to be looked at in the window, on `wiki://battle/8478` of BlackICE's 1952
 save and on one of a hundred ships or more (`88133`). Neither the infobox nor a ship's page reads `battle_ship` yet:
-"two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it. **Wiki
-intelligence, fog of war and information discovery, 2026-12-12** (`wiki.md`, section 10; `playthrough.md`, section 3):
-lobby rule `wiki_intel` (`Open`, `FogOfWar`, `Discovery`), `CWikiAccess` filtering across pages, search, lists,
-templates and exports, monthly `intel_month` snapshots, and `wiki://discoveries` with Main Page "Recent intelligence"
-box - **to be tried by hand** in the lobby and in play under `FogOfWar` and `Discovery` (toggling `debug fow` / `debug
-spy`, checking foreign country dossiers, OOB masking, and `wiki://discoveries` Compare links). Its figures since the
-same day the espionage screen's or none (the IC alone has one), a war's side counted only whole, one view shared:
-to be looked at in the window - a foreign country's infobox with a spy there and without, a war's casualties with an
-enemy side not held. *Not settled*: a battle seen as a public summary still gives its opposing forces, analysis, sky and grade whole
-(`CWikiBattlePage`, the sections under `!participantLive`) while its infobox gives `?` - which one the rule means. The lobby's button was
-tried with `--click` on 2026-12-12, as a submod over BlackICE (`blackice.md`, *Open*); BlackICE's own declaration of
-it is the mod's to take in, and until then `--wiki-intel=` is the way to the rule there. Not filtered yet: a campaign at
-sea's map and seas, the area a film fits a war to, and the mods' stories on the main page (`wiki.md`, section 10, *Not
-filtered yet*).
+"two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it. **The
+Wiki's rule on intelligence as dated revisions, 2026-12-12** (`wiki.md`, section 10): a foreign page is its own
+revision at the day the reader knows its countries to, a page of several at the earliest, one the reader's side fought
+live; links, search and random articles held to the days; the briefing of newer revisions and new pages. **To be tried
+in the window** under *Fog of war* and *Discovery*: a foreign country's page and its revision header, a link with no day
+from a live page to a foreign one, the main page's box and `wiki://discoveries` with its Compare links, a foreign order
+of battle "not shown". *Not settled* (section 10, *Not established*): the main page and the lists a year old wherever a
+country holds no spy - a world page of the reader's own news would need a rule of its own; a kind not kept for past days
+made from the cut record still reads a few things as they stand. The lobby's button is BlackICE's to take in
+(`blackice.md`, *Open*); until then `--wiki-intel=` is the way to the rule there.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

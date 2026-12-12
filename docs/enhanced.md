@@ -332,12 +332,14 @@ Begun 2026-11-21; as of 2026-11-27.
   between machines recorded too; and a replay exported as one file with its save and imported. Nothing of it
   changes play - but a recorded new game is saved and loaded once as it begins.
 - 🟡 **The Wiki's rule on intelligence, 2026-12-12** (`mechanics/wiki.md`, section 10): the lobby's choice of what the
-  Wiki shows a player of other countries - *Open*, the whole record as before; *Fog of war*, the reader's side in full
-  and of the rest what it sees now and fights; *Discovery*, that and foreign history known with time and espionage.
-  The button is a mod's (`wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE does not declare it yet),
-  `--wiki-intel=` the developer's. Every page and list asks the reader's `CWikiAccess`; a foreign figure is the espionage
-  screen's or left out; a map video stops a year before the game's day. Nothing of it changes play. Left: the
-  button in BlackICE's own files (`blackice.md`, *Open*), and the few views not filtered yet (`wiki.md`, section 10).
+  Wiki shows a player of other countries - *Open*, every page live as before; *Fog of war*, the reader's side live and
+  every foreign page as it was a year back; *Discovery*, the same with the year shortened by the reader's spies, down
+  to a fortnight. A foreign page is the Wiki's own revision of that page on that day, whole and exact for it - nothing
+  estimated or hidden figure by figure - and newer revisions are released as the game goes on; a page of several
+  countries is seen at the earliest of their days, one the reader's side fought live. The button is a mod's
+  (`wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE does not declare it yet), `--wiki-intel=` the
+  developer's; a map video stops a year before the game's day. Nothing of it changes play. Left: the button in
+  BlackICE's own files (`blackice.md`, *Open*), trying it in the window, and what section 10 leaves *Not established*.
 - ✅ **Five fixes of the interface, 2026-11-25**, chosen by the user from the list below - "1, 2, 6 and 7" of seven
   put to him - each a name a mod may go without:
   - ✅ `fresh_screens`: the province view and the technology panel written again each hour of the game, a diplomacy

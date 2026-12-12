@@ -962,6 +962,20 @@ history: `git show 257ed568:CLAUDE.md`.
   `CWikiAccess` required, the whole record asked for by `CWikiAccess.Open`, and the callers that had forgotten it
   given the reader's; a trait's page, the index of traits, a trait's category and a commander's infobox, a campaign
   at sea's page and a sea zone's ships sunk filtered by the reader - `wiki.md`, section 10; `video.md`, section 8
+- The rule on the Wiki's intelligence as dated revisions, 2026-12-12 (`CWikiAccess.KnownDay`, `SeenDay`, `ShownDay`,
+  `Visible`, `FirstHour`, `WorldDay`; `CWiki.MakeRestricted`; `CWikiRelink`; `CWikiDiscoveriesPage`): **a foreign page
+  is the Wiki's own revision of it at the day the reader knows its countries to** - today less the lag its spies give,
+  `round(14 + 351 × (1 − F)^1.6)` days, a year with none, never back from a month's - complete and exact for that day,
+  and newer revisions released as the game goes on; the reader's own, its allies', an annexed country's, an ended war's
+  and anything its side fought live; a page of several countries at the earliest of their days, a page about the world
+  at the world's. The figure-by-figure rule taken out whole - the espionage screen's IC, the "last confirmed" figures,
+  the "?" camps, the filtered war losses, the spotting, the traits by when earned, every builder's `CWikiAccess` - and
+  the builders restored as they were before it. Every link, search result, category count, disambiguation and random
+  article held to pages the reader may open; a comparison and a page's history to its day; a foreign order of battle,
+  commanders and politicians not shown. The briefing rewritten: newer revisions with a comparison of the two, pages to
+  read for the first time, records opened whole. Shown on the vanilla 1942 save as the United Kingdom and BlackICE's
+  1952 save as Germany, under each rule, each page set beside its open revision line for line, the hash untouched; the
+  open rule's pages the same as before the rule (`savecheck.md`, `wiki`) - `wiki.md`, section 10
 
 ## The diary
 
