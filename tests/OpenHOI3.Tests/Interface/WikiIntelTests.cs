@@ -96,7 +96,8 @@ public class WikiIntelTests
 		CDate? startDate = null,
 		EWikiIntelRule rule = EWikiIntelRule.FogOfWar,
 		EFix[]? withoutFixes = null,
-		CCountry[]? extraCountries = null)
+		CCountry[]? extraCountries = null,
+		CCountry[]? helpers = null)
 	{
 		CDate date = startDate ?? new CDate(1939, 1, 1);
 		var buildings = StandardBuildings();
@@ -130,6 +131,15 @@ public class WikiIntelTests
 		if (extraCountries is not null)
 		{
 			countries.AddRange(extraCountries);
+		}
+		// Each country's files declare a minister, so it has a government; a helper's declare none (CWikiRanking).
+		for (int i = 0; i < countries.Count; i++)
+		{
+			countries[i].Ministers[9000 + i] = new CMinister(9000 + i, "Minister " + i);
+		}
+		if (helpers is not null)
+		{
+			countries.AddRange(helpers);
 		}
 
 		var state = new CGameState(date, provinces, countries, buildings: buildings, technologies: technologies)
@@ -231,12 +241,12 @@ public class WikiIntelTests
 	/// </summary>
 	private sealed record CYear(CGameState State, CWiki Wiki, long Start, int StartDay, int SovPol, int GerSov, CWar Border, CUnit Rifle);
 
-	private static CYear Year(EWikiIntelRule rule = EWikiIntelRule.FogOfWar)
+	private static CYear Year(EWikiIntelRule rule = EWikiIntelRule.FogOfWar, CCountry[]? helpers = null)
 	{
 		(CGameState state, CWiki wiki) = CreateWorld(startDate: new CDate(1939, 1, 1), rule: rule, extraCountries: new[]
 		{
 			new CCountry { Tag = Ita, Name = "Italy", DefinitionFile = "", Faction = "axis" },
-		});
+		}, helpers: helpers);
 		long start = state.TotalHours;
 		int startDay = state.Date.DayNumber;
 		RecordTech(state, Sov, start + 30L * 24, "early_secret_tech");
@@ -817,6 +827,48 @@ public class WikiIntelTests
 		Assert.DoesNotContain(Lines(y.Wiki, briefing), line => line.Contains("1st Legions Division", StringComparison.Ordinal));
 		CWikiSection box = Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence");
 		Assert.DoesNotContain(box.Blocks, b => b.List is not null);
+	}
+
+	[Fact]
+	public void A_country_with_no_government_is_in_no_table_of_the_briefing_nor_the_box_and_never_holds_the_worlds_day_back()
+	{
+		// A mod's helper whose files declare no minister (CWikiRanking), in exile so it counts as a country of the world.
+		var helper = new CCountry { Tag = new CCountryTag("HLP"), Name = "Helper", DefinitionFile = "", InExile = true };
+		CYear y = Year(helpers: new[] { helper });
+		CGameState state = y.State;
+		state.SetClock(y.Start + 570L * 24);
+		int today = state.Date.DayNumber;
+
+		// Known by time alone, as Poland is: Poland is in the briefing's table of time, the helper is not.
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.Equal(today - 365, access.KnownDay("HLP"));
+		List<string> timed = Table(y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!, "Time passed by").Rows.Select(row => Says(row.Cells[0])).ToList();
+		Assert.Contains("Poland", timed);
+		Assert.DoesNotContain("Helper", timed);
+
+		// The Soviet Union and Poland spied on to a fortnight back: the world's day is theirs, not the helper's year.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		SetSpies(state, Ger, Pol, wholeSpies: 10);
+		NextHour(state);
+		access = y.Wiki.Access(state, "GER");
+		Assert.Equal(today - 365, access.KnownDay("HLP"));
+		Assert.Equal(today - 14, access.WorldDay);
+		Assert.Equal(today - 14, access.SeenDay(CWikiCountriesPage.Address));
+
+		// The helper spied on too: a newer revision of the others', not of its; nor in the main page's box. Its page stays.
+		SetSpies(state, Ger, helper.Tag, wholeSpies: 10);
+		NextHour(state);
+		Assert.Equal(today - 14, y.Wiki.Access(state, "GER").KnownDay("HLP"));
+		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
+		List<string> spied = Table(briefing, Espionage, "Newer revisions").Rows.Select(row => Says(row.Cells[0])).ToList();
+		Assert.Contains("Soviet Union", spied);
+		Assert.DoesNotContain("Helper", spied);
+		Assert.DoesNotContain(Lines(y.Wiki, briefing), line => line.Contains("Helper", StringComparison.Ordinal));
+		CWikiSection box = Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence");
+		List<string> items = box.Blocks.Single(b => b.List is not null).List!.Items.Select(Says).ToList();
+		Assert.Contains(items, item => item.StartsWith("Soviet Union – ", StringComparison.Ordinal));
+		Assert.DoesNotContain(items, item => item.Contains("Helper", StringComparison.Ordinal));
+		Assert.NotNull(y.Wiki.Page(state, new CWikiAddress(EWikiKind.Country, "HLP"), "GER"));
 	}
 
 	[Fact]

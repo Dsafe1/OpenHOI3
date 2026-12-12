@@ -117,6 +117,11 @@ public class WikiTests
 				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" },
 				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" },
 			});
+		// Each country's files declare a minister: a country with none has no government and is in no list (CWikiRanking).
+		foreach (CCountry country in state.Countries)
+		{
+			country.Ministers[9000] = new CMinister(9000, "Minister of " + country.Name);
+		}
 		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);
