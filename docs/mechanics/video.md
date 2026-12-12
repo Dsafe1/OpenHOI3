@@ -120,7 +120,9 @@ refused, the refusal naming both.
     little softer. CRF 28 was looked at too: its lettering smeared.
   - **Discord** (`CWikiVideoDiscord`): a file under 20,000,000 bytes whatever its length. Its bit rate is 92% of that,
     less 16 bytes a frame of index, over the length; the film's height and frames a second go down a ladder - 1080 at
-    30, 900 at 30, 720 at 30, 24 and 15, 540 at 15 and 12, 432 at 12, 360 at 10, never more than asked - to the first
+    30, 900 at 30, 720 at 30, 24 and 15, 540 at 15 and 12, 432 at 12, 360 at 10, never more than asked, the width the
+    height's in the shape of the picture asked for (16:9 in the dialog; a film asked in another shape by the switch
+    keeps its own, where until 12 December 2026 it was given 16:9's width and stretched) - to the first
     step leaving 0.035 bits a pixel a frame (looked at on Poland: 0.02 at 720 lines blurred the counters, 0.035 kept
     them). The frames are drawn at 1920 by 1080 and the step's frames a second, put losslessly into
     `<file>.discord-part.mkv` beside the file at the step's size (Lanczos), and that packed by two passes of x264 `slow`
@@ -138,11 +140,11 @@ refused, the refusal naming both.
 
   `--video-estimate` prints the estimate by samples (section 8, *The estimate*) before the film is made, and
   `--video-estimate-only` prints it and makes none; the Discord preset always samples first, Low's estimate deciding it.
-
-  The writer, the dialog, the switch and the " (2)" below all ask the one rule (`CWikiVideoPlan.FormatOf`). **The
   `--video-estimate-only` for a film that is not ffmpeg's MP4 - a WebM, the pictures, or an MP4 with no ffmpeg - is
   refused with 1 and makes nothing: there is no estimate by samples for it, and until 12 December 2026 the whole film
   was made instead.
+
+  The writer, the dialog, the switch and the " (2)" below all ask the one rule (`CWikiVideoPlan.FormatOf`). **The
   switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
   install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
   anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is

@@ -99,6 +99,21 @@ public sealed class WikiVideoPresetTests
 	}
 
 	[Fact]
+	public void Discords_film_keeps_the_shape_of_the_picture_asked_for()
+	{
+		// A square film stays square down the ladder, and a wide one wide: the width is the height's in the film's own
+		// shape, not 16:9's whatever was asked - the part is scaled to exactly this size.
+		Assert.Equal(new CWikiVideoDiscord(1080, 1080, 30), CWikiVideoDiscord.For(7.5, 30, 1080, 1080));
+		Assert.Equal(new CWikiVideoDiscord(360, 360, 10), CWikiVideoDiscord.For(100_000, 30, 1080, 1080));
+		Assert.Equal(new CWikiVideoDiscord(2560, 1080, 30), CWikiVideoDiscord.For(7.5, 30, 2560, 1080));
+		CWikiVideoDiscord wide = CWikiVideoDiscord.For(100_000, 30, 2560, 1080);
+		Assert.Equal((852, 360), (wide.Width, wide.Height));
+		// Even both ways, as yuv420p asks.
+		CWikiVideoDiscord odd = CWikiVideoDiscord.For(100_000, 30, 1001, 1001);
+		Assert.Equal((0, 0), (odd.Width % 2, odd.Height % 2));
+	}
+
+	[Fact]
 	public void Discords_bit_rate_aims_under_the_limit_and_comes_down_on_a_retry()
 	{
 		// 92% of 20 MB less 16 bytes a frame of index, over 100 seconds.
