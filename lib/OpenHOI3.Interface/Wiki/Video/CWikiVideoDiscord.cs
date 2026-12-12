@@ -35,7 +35,8 @@ public sealed record CWikiVideoDiscord(int Width, int Height, int Fps)
 
 	/// <summary>
 	/// The ladder, tried in order: each step a film's height and the most frames a second it keeps, the first leaving at
-	/// least <see cref="LeastBitsAPixel"/> taken, and the last where none does. The width is the height's at 16:9, even.
+	/// least <see cref="LeastBitsAPixel"/> taken, and the last where none does. The width is the height's in the shape of
+	/// the picture asked for, even: 16:9 for the dialog's film, and a film asked in another shape keeps its own.
 	/// </summary>
 	public static readonly IReadOnlyList<(int Height, int MostFps)> Ladder = new[]
 	{
@@ -54,7 +55,9 @@ public sealed record CWikiVideoDiscord(int Width, int Height, int Fps)
 		foreach ((int high, int mostFps) in Ladder)
 		{
 			int h = Math.Min(high, height) & ~1;
-			int w = Math.Min(width, (int)Math.Round(h * 16 / 9.0)) & ~1;
+			// In the shape asked for, not 16:9 whatever was asked: the part is scaled to exactly this, and a square film
+			// given 16:9's width would come out stretched.
+			int w = Math.Max(2, Math.Min(width, (int)Math.Round(h * (double)width / Math.Max(1, height))) & ~1);
 			int f = Math.Max(1, Math.Min(fps, mostFps));
 			last = new CWikiVideoDiscord(w, h, f) { Target = limit };
 			if (rate / ((double)w * h * f) >= LeastBitsAPixel)
