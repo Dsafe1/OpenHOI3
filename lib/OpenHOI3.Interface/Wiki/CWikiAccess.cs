@@ -200,6 +200,7 @@ public sealed class CWikiAccess
 			int gained = owners.Where(CWikiRecord.C(owners, "to"), code).LastOrDefault(-1);
 			if (gained < 0 || owners.Hours[gained] <= lastAnnex)
 			{
+				_openedDay[upper] = (int)(lastAnnex / CGameState.HoursPerDay);
 				return EWikiIntelSource.Annexation;
 			}
 		}
@@ -210,10 +211,88 @@ public sealed class CWikiAccess
 			string victor = Record.Text(surrender[row, toCol]);
 			if (victor.Length > 0 && IsAllied(victor))
 			{
+				_openedDay[upper] = (int)(surrender.Hours[row] / CGameState.HoursPerDay);
 				return EWikiIntelSource.Surrender;
 			}
 		}
 		return null;
+	}
+
+	/// <summary>
+	/// The day a country that was annexed and has held land again since was given land again, or -1 for any other: until
+	/// then its archives stood open (<see cref="OpenedBy"/>), and what the reader read in them it has read - the day it is
+	/// known to does not go back for its being released (<see cref="KnownAt"/>).
+	/// </summary>
+	private int ReleasedDay(string upper)
+	{
+		if (_releasedDay.TryGetValue(upper, out int kept))
+		{
+			return kept;
+		}
+		int day = -1;
+		int code = Record.Record.Texts.Find(upper);
+		if (code != 0)
+		{
+			CPlaythroughTable annexed = Record.Full("annexed");
+			var annexRows = annexed.Where(CWikiRecord.C(annexed, "country"), code);
+			if (annexRows.Count > 0)
+			{
+				long lastAnnex = annexed.Hours[annexRows[^1]];
+				CPlaythroughTable owners = Record.Full("province_owner");
+				foreach (int row in owners.Where(CWikiRecord.C(owners, "to"), code))
+				{
+					if (owners.Hours[row] > lastAnnex)
+					{
+						day = (int)(owners.Hours[row] / CGameState.HoursPerDay);
+						break;
+					}
+				}
+			}
+		}
+		_releasedDay[upper] = day;
+		return day;
+	}
+
+	private readonly Dictionary<string, int> _releasedDay = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// The last day, no later than <paramref name="asOfDay"/>, on which a country that surrendered stood open to the reader
+	/// through the victor's sharing its intelligence - the reader and the victor allied on or after the day of the
+	/// surrender, by the reader's <c>intel_change</c> rows for the victor - or -1 where there was none: an alliance with the
+	/// victor ended, the day the loser is known to does not go back (<see cref="KnownAt"/>).
+	/// </summary>
+	private int SurrenderOpenUntil(string upper, int asOfDay)
+	{
+		int code = Record.Record.Texts.Find(upper);
+		if (code == 0)
+		{
+			return -1;
+		}
+		int until = -1;
+		CPlaythroughTable surrender = Record.Full("surrender");
+		int toCol = CWikiRecord.C(surrender, "to");
+		foreach (int row in surrender.Where(CWikiRecord.C(surrender, "country"), code))
+		{
+			int surrendered = (int)(surrender.Hours[row] / CGameState.HoursPerDay);
+			string victor = Record.Text(surrender[row, toCol]);
+			if (surrendered > asOfDay || victor.Length == 0 || IntelChanges().GetValueOrDefault(victor) is not { } changes)
+			{
+				continue;
+			}
+			for (int i = 0; i < changes.Count && changes[i].Day <= asOfDay; i++)
+			{
+				if (!changes[i].Allied)
+				{
+					continue;
+				}
+				int last = i + 1 < changes.Count && changes[i + 1].Day <= asOfDay ? changes[i + 1].Day - 1 : asOfDay;
+				if (last >= surrendered && last >= changes[i].Day)
+				{
+					until = Math.Max(until, last);
+				}
+			}
+		}
+		return until;
 	}
 
 	/// <summary>Whether a country's pages are live to the reader: its own, an ally's, or one whose archives fell to its side.</summary>
@@ -246,6 +325,14 @@ public sealed class CWikiAccess
 		}
 		if (PlayerCountry is null || string.IsNullOrWhiteSpace(tag)
 			|| State.Country(new CCountryTag(tag.Trim().ToUpperInvariant())) is not { } target)
+		{
+			return (0.0, true);
+		}
+		// As the record's rows count it (CPlaythroughIntel.Day): spies of a reader with no land or stockpile, or in a
+		// country that neither holds land nor is in exile, give no row, so they give nothing today either. Counted
+		// today alone, they would bring a day closer that fell back a year once they were gone.
+		if (CCountryLists.OwnedCount(State, PlayerCountry.Tag) <= 0 || State.Stockpile(PlayerCountry) is null
+			|| (CCountryLists.OwnedCount(State, target.Tag) <= 0 && !target.InExile))
 		{
 			return (0.0, true);
 		}
@@ -350,6 +437,19 @@ public sealed class CWikiAccess
 			(double factor, bool none) = LiveSpyFactor(upper);
 			Consider(today - LagDays(factor, none), EWikiIntelSource.Espionage);
 		}
+		// What stood open and is open no more, which no row of intel_change tells: a country annexed, its archives open to
+		// all, and given land again - known to the day it was; and one that surrendered to a country the reader was allied
+		// with then and is not now - known to the last day of that alliance. Without these the day went back.
+		int released = ReleasedDay(upper);
+		if (released >= 0 && released <= asOfDay)
+		{
+			Consider(released, EWikiIntelSource.Annexation);
+		}
+		int open = SurrenderOpenUntil(upper, asOfDay);
+		if (open >= 0)
+		{
+			Consider(open, EWikiIntelSource.Surrender);
+		}
 		int began = BeganDay;
 		if (day < Math.Min(began, asOfDay))
 		{
@@ -444,12 +544,19 @@ public sealed class CWikiAccess
 	/// source and the day its revision was collected are worked out from (<see cref="SeenSource"/>). <paramref name="Best"/>
 	/// where the day is the best-known country's (<see cref="Of"/>), not the day every one is known to (<see cref="OfEvery"/>).
 	/// </summary>
-	private readonly record struct CSeen(int Day, IReadOnlyList<string> Countries, bool Best = false);
+	private readonly record struct CSeen(int Day, IReadOnlyList<string> Countries, bool Best = false, bool Shared = false);
 
 	private static readonly CSeen Live = new(0, Array.Empty<string>());
 
-	/// <summary><see cref="SeenDayOf"/> with its countries: the latest of their days, live where one is live.</summary>
-	private CSeen Of(IEnumerable<string> countries)
+	/// <summary>
+	/// <see cref="SeenDayOf"/> with its countries: the latest of their days, live where one is live. <paramref name="shared"/>
+	/// for a page of what befell several countries - a battle, a war, an encirclement: a country whose archives were opened
+	/// by its end counts there only to the day they were opened (<see cref="SharedDay"/>), so that a war still fought is not
+	/// live to everyone for one member annexed. <paramref name="noneIsWorld"/> for a subject of some country's that names
+	/// none - a sea zone, which nobody owns, a unit whose owner the record lost: seen at the world's day, where no country
+	/// named was read as live and a sea zone's page told a neutral reader of yesterday's battles there.
+	/// </summary>
+	private CSeen Of(IEnumerable<string> countries, bool shared = false, bool noneIsWorld = false)
 	{
 		int day = -1;
 		var named = new List<string>();
@@ -458,11 +565,32 @@ public sealed class CWikiAccess
 			if (tag.Length > 0)
 			{
 				named.Add(tag);
-				day = Math.Max(day, KnownDay(tag));
+				day = Math.Max(day, shared ? SharedDay(tag) : KnownDay(tag));
 			}
 		}
-		return day < 0 || day >= Today ? Live : new CSeen(day, named, Best: true);
+		if (day < 0)
+		{
+			return noneIsWorld ? World : Live;
+		}
+		return day >= Today ? Live : new CSeen(day, named, Best: true, Shared: shared);
 	}
+
+	/// <summary>
+	/// The day a country's records tell of what it shared with others - a battle, a war - to: its <see cref="KnownDay"/>,
+	/// but for one whose archives its end opened (<see cref="OpenedBy"/>) and that is no ally the day they were opened, an
+	/// annexation's or a surrender's - its own pages are live, and they tell nothing of a war fought on without it.
+	/// </summary>
+	private int SharedDay(string tag)
+	{
+		if (FullAccess || IsAllied(tag) || OpenedBy(tag) is null)
+		{
+			return KnownDay(tag);
+		}
+		return Math.Clamp(_openedDay.GetValueOrDefault(tag.Trim().ToUpperInvariant(), Today), BeganDay, Today);
+	}
+
+	/// <summary>The day each country's archives were opened, by its tag in upper case: its last annexation's, or its surrender's to the reader's side.</summary>
+	private readonly Dictionary<string, int> _openedDay = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// The day every one of <paramref name="countries"/> is known to - the earliest of their <see cref="KnownDay"/>s - live
@@ -509,7 +637,10 @@ public sealed class CWikiAccess
 			string bestTag = "";
 			foreach (string tag in seen.Countries)
 			{
-				int known = KnownDay(tag);
+				// On a page of what several shared, a country its end opened counts to the day it was opened (SharedDay):
+				// that is the day it gave what it gives, by what opened it.
+				bool opened = seen.Shared && !IsAllied(tag) && OpenedBy(tag) is not null;
+				int known = opened ? SharedDay(tag) : KnownDay(tag);
 				if (known > best)
 				{
 					(best, bestTag) = (known, tag);
@@ -518,7 +649,7 @@ public sealed class CWikiAccess
 				{
 					continue;
 				}
-				(int day, EWikiIntelSource source) = CollectedOf(tag, revision);
+				(int day, EWikiIntelSource source) = opened ? (known, OpenedBy(tag)!.Value) : CollectedOf(tag, revision);
 				if (first is null || day < first.Value.Day || (day == first.Value.Day && known > firstKnown))
 				{
 					first = (day, source);
@@ -677,12 +808,14 @@ public sealed class CWikiAccess
 				int dash = address.Id.IndexOf('-');
 				return dash > 0 ? Of(new[] { address.Id[..dash].Trim().ToUpperInvariant() }) : Live;
 			}
+			// A unit, ship or commander whose country the record does not tell, and a province nobody owns or holds - a sea
+			// zone, whose page lists every battle fought in it - is no one's to be live by: the world's day.
 			case EWikiKind.Unit:
-				return number ? Of(new[] { UnitOwner(id) }) : Live;
+				return number ? Of(new[] { UnitOwner(id) }, noneIsWorld: true) : Live;
 			case EWikiKind.Ship:
-				return number ? Of(new[] { ShipOwner(id) }) : Live;
+				return number ? Of(new[] { ShipOwner(id) }, noneIsWorld: true) : Live;
 			case EWikiKind.Leader:
-				return number ? Of(new[] { CWikiAsOf.LeaderCountry(Record, id) }) : Live;
+				return number ? Of(new[] { CWikiAsOf.LeaderCountry(Record, id) }, noneIsWorld: true) : Live;
 			case EWikiKind.Province:
 			{
 				if (!number || id <= 0 || id >= State.Provinces.Count)
@@ -692,7 +825,7 @@ public sealed class CWikiAccess
 				var province = State.Province(id);
 				string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
 				return (owner.Length > 0 && IsLive(owner)) || (controller.Length > 0 && IsLive(controller)) ? Live
-					: Of(new[] { owner, controller });
+					: Of(new[] { owner, controller }, noneIsWorld: true);
 			}
 			case EWikiKind.Battle:
 				return number && Record.IsEngagement(id) ? SeenOfBattles(new[] { Record.BattleOf(id) }) : Live;
@@ -726,6 +859,11 @@ public sealed class CWikiAccess
 					: Live;
 			case EWikiKind.History:
 				return CWikiHistoryPage.Subject(address.Id) is { } subject ? Seen(subject.Present) : Live;
+			// The categories of the player's own notes are the player's, not the world's: live, with no line of what our
+			// intelligence has of them.
+			case EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase)
+				|| CWikiNotes.PlayerCategoryName(address) is not null:
+				return Live;
 			default:
 				return AboutTheWorld(address.Kind) ? World : Live;
 		}
@@ -819,7 +957,7 @@ public sealed class CWikiAccess
 			countries.UnionWith(Record.CampCountries(battle, 1));
 			countries.UnionWith(Record.CampCountries(battle, 2));
 		}
-		return Of(countries.OrderBy(c => c, StringComparer.Ordinal));
+		return Of(countries.OrderBy(c => c, StringComparer.Ordinal), shared: true, noneIsWorld: true);
 	}
 
 	/// <summary>
@@ -833,7 +971,7 @@ public sealed class CWikiAccess
 			return Live;
 		}
 		List<string> sides = WarCountries(war);
-		return sides.Any(IsAllied) ? Live : Of(sides);
+		return sides.Any(IsAllied) ? Live : Of(sides, shared: true, noneIsWorld: true);
 	}
 
 	/// <summary>Every country on a side of a war: the game's sides now, and every one the record told joining or leaving it.</summary>
@@ -870,7 +1008,7 @@ public sealed class CWikiAccess
 		{
 			return Live;
 		}
-		return Of(new[] { trapped, encircler });
+		return Of(new[] { trapped, encircler }, shared: true, noneIsWorld: true);
 	}
 
 	/// <summary>Whether the reader or an ally fought in a camp of <paramref name="battle"/>.</summary>

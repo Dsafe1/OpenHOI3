@@ -11,7 +11,8 @@ namespace OpenHOI3.Sim.Playthrough;
 /// written only where a pair's state has changed since its last row - its spies there, its espionage factor towards it, or
 /// whether the two share their intelligence. A state the Wiki cannot read - less than one whole spy, a factor of nought or
 /// below, and no alliance - is written as none (0, 0, 0), and an alliance as itself alone (0, 0, 1): its spies and factor
-/// move no day the Wiki gives. A pair either of whose countries holds no land - the reader with no stockpile - is none.
+/// move no day the Wiki gives. A pair whose reader holds no land or has no stockpile, or whose other country neither
+/// holds land nor is a government in exile, is none.
 /// So a state holds from its row's day to the next row of its pair, and spies placed and taken away within a month leave
 /// their rows. Reads the game and changes nothing.
 /// </summary>
@@ -87,8 +88,12 @@ public sealed class CPlaythroughIntel
 		var reads = new bool[n];
 		foreach (CCountry country in countries)
 		{
-			holds[country.Index] = CCountryLists.OwnedCount(state, country.Tag) > 0;
-			reads[country.Index] = holds[country.Index] && state.Stockpile(country) is not null;
+			bool land = CCountryLists.OwnedCount(state, country.Tag) > 0;
+			// Known of: a country that holds land, or a government in exile - a country of the world still, whose spies
+			// and allies the Wiki counts today (CWikiAccess.LiveSpyFactor, IsAllied). Left out, what its spies gave today
+			// was in no row, and the day it was known to fell back once they were gone.
+			holds[country.Index] = land || country.InExile;
+			reads[country.Index] = land && state.Stockpile(country) is not null;
 		}
 		// Who shares intelligence with whom (CProvinceIntel.SharesIntel), the alliances looked up once rather than a pair at a time.
 		var alliances = new HashSet<long>();
