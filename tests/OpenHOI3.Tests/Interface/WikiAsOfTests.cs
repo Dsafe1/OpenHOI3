@@ -206,7 +206,7 @@ public class WikiAsOfTests
 		var poland = new CWikiAddress(EWikiKind.Country, "POL");
 		// Poland's history lists September, read at its last day, and October, the current month, as it stands.
 		Assert.Equal(new[] { new CDate(1939, 9, 30).DayNumber, new CDate(1939, 10, 31).DayNumber },
-			CWikiHistoryPage.Revisions(new CWikiRecord(state, wiki.Words), poland, wiki.Access(state, "")));
+			CWikiHistoryPage.Revisions(new CWikiRecord(state, wiki.Words), poland));
 
 		CWikiRevision october = wiki.Page(state, On(poland, 10, 20))!.Revision!;
 		Assert.Equal("← Older revision (30 September 1939) | Latest revision (31 October 1939) | Newer revision (31 October 1939) →", Says(october.Steps));

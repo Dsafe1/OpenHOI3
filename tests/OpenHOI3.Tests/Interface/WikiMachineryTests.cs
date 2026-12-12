@@ -182,7 +182,7 @@ public class WikiMachineryTests
 		{
 			foreach (string key in categories.KeysOf(address))
 			{
-				Assert.Contains(address, categories.Members(key, CWikiAccess.Open(categories.Record.State, categories.Record)));
+				Assert.Contains(address, categories.Members(key));
 			}
 		}
 		CWikiPage category = wiki.Page(state, new CWikiAddress(EWikiKind.Category, "victories-GER"))!;

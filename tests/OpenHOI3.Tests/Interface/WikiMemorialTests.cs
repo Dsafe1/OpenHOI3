@@ -246,13 +246,13 @@ public class WikiMemorialTests
 		CGameState state = Game();
 		var r = new CWikiRecord(state, new CWikiWords(Localise));
 		// Battle 3, the Baltic Sea: the Polish division aboard, on Poland's side, the defenders'.
-		CWikiLoss lost = Assert.Single(CWikiCampaignResult.LostAtSea(r, 1, new[] { 3 }, CWikiAccess.Open(r.State, r)));
+		CWikiLoss lost = Assert.Single(CWikiCampaignResult.LostAtSea(r, 1, new[] { 3 }));
 		Assert.Equal(("POL", 3), (lost.Owner, lost.Engagement));
 		Assert.Equal((0, 1), CWikiCampaignResult.DivisionsLost(r, 1, r.Eng(3).Start, new[] { lost }));
 		// Of another war's fighting, none: a campaign counts its own war's engagements alone.
-		Assert.Empty(CWikiCampaignResult.LostAtSea(r, 2, new[] { 3 }, CWikiAccess.Open(r.State, r)));
+		Assert.Empty(CWikiCampaignResult.LostAtSea(r, 2, new[] { 3 }));
 		// Warszawa's battles lost none at sea, the division destroyed there being lost on land.
-		Assert.Empty(CWikiCampaignResult.LostAtSea(r, 1, new[] { 1, 2 }, CWikiAccess.Open(r.State, r)));
+		Assert.Empty(CWikiCampaignResult.LostAtSea(r, 1, new[] { 1, 2 }));
 	}
 
 	[Fact]
