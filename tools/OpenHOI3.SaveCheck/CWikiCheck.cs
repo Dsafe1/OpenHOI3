@@ -382,6 +382,24 @@ internal static class CWikiCheck
 		int seen = access.SeenDay(address), shown = access.ShownDay(address);
 		string When(int day) => day == 0 ? "live" : $"{CDate.FromDayNumber(day)} ({access.Today - day} days back)";
 		Console.WriteLine($"  intel: {access.Rule} for {player}; seen {When(seen)}; shown {When(shown)}; visible {access.Visible(address)}; world day {When(access.WorldDay >= access.Today ? 0 : access.WorldDay)}");
+		// The main page is made today, each item at its own day (CWikiMainSight): the day each subject it links is seen at.
+		if (page is not null && address.Kind == EWikiKind.Main && !access.FullAccess)
+		{
+			var linked = new List<CWikiAddress>();
+			CWikiRelink.Each(page, link =>
+			{
+				if (link.Kind is EWikiKind.Battle or EWikiKind.War or EWikiKind.Unit or EWikiKind.Leader or EWikiKind.Pocket or EWikiKind.Country
+					or EWikiKind.Story && !linked.Contains(link))
+				{
+					linked.Add(link);
+				}
+				return link;
+			});
+			foreach (CWikiAddress link in linked)
+			{
+				Console.WriteLine($"  intel: on the main page {link} seen {When(access.SeenDay(link))}, first {(access.FirstHour(link) is long first and >= 0 ? CDate.FromDayNumber((int)(first / CGameState.HoursPerDay)).ToString() : "always")}, visible {access.Visible(link)}");
+			}
+		}
 		if (page is null || shown == 0)
 		{
 			return;
