@@ -125,7 +125,7 @@ public class WikiPlainWordsTests
 		var back = new CWikiStory(new CReturns(), "4", "Return of the 1. Infanterie-Division");
 		back.Telling.Add(new List<CWikiRun> { CWikiRun.Plain("It came back.") });
 		back.Subjects.Add(address);
-		CWikiStoryBoxes.AddTo(r, page, new[] { run, back }, CWikiAccess.Open(r.State, r));
+		CWikiStoryBoxes.AddTo(r, page, new[] { run, back });
 		Assert.Equal(new[] { "Return of the 1. Infanterie-Division" }, page.Sections.Select(s => s.Heading));
 		Assert.Equal(new[] { "Unbeaten run of the 1. Infanterie-Division" }, page.Trivia.Select(s => s.Heading));
 	}

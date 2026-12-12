@@ -360,8 +360,8 @@ public class WikiUnitPageTests
 		// The convoy's destroyer: no page, in no category; the record knows it a convoy's.
 		Assert.True(record.IsConvoyShip(9001));
 		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Ship, "9001")));
-		Assert.DoesNotContain(new CWikiCategories(record).Members("sunk-1940", CWikiAccess.Open(record.State, record)), m => m.Id == "9001");
-		Assert.Contains(new CWikiCategories(record).Members("sunk-1940", CWikiAccess.Open(record.State, record)), m => m.Id == "211");
+		Assert.DoesNotContain(new CWikiCategories(record).Members("sunk-1940"), m => m.Id == "9001");
+		Assert.Contains(new CWikiCategories(record).Members("sunk-1940"), m => m.Id == "211");
 		// The raiders' list says convoy ships.
 		Assert.Equal("List of raiders by convoy ships sunk", new CWikiCategories(record).ListTitle("raiders-by-ships-sunk"));
 		Assert.Equal("Convoy ships sunk", new CWikiCategories(record).ListFigure("raiders-by-ships-sunk"));
@@ -411,7 +411,7 @@ public class WikiUnitPageTests
 	public void The_ai_units_of_nothing_are_in_no_category()
 	{
 		(_, _, CWikiRecord record) = Game();
-		var fleets = new CWikiCategories(record).Members("fleets-GER", CWikiAccess.Open(record.State, record));
+		var fleets = new CWikiCategories(record).Members("fleets-GER");
 		Assert.DoesNotContain(fleets, m => m.Id == "7");
 		Assert.Contains(fleets, m => m.Id == "4");
 	}
