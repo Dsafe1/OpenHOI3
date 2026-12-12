@@ -50,15 +50,52 @@ public sealed class CWikiVideoEstimator
 	/// <summary>Whether samples are being drawn: the game's clock is held for them.</summary>
 	public bool Holds => _running is not null;
 
-	/// <summary>Why the last samples could not be made, or null.</summary>
-	public string? Failure { get; private set; }
+	/// <summary>Why the samples for the choices last asked for could not be made, or null: theirs alone, never another preset's.</summary>
+	public string? Failure => _failed.TryGetValue(_wanted, out string? why) ? why : null;
 
-	/// <summary>The choices an estimate hangs on, as one key: what is drawn, over which days and how fast; each preset's estimate kept under it.</summary>
+	/// <summary>
+	/// The choices an estimate hangs on, as one key: what is drawn, over which days and how fast, and the frames that
+	/// makes - the span is cut to the record, so days that run past the game's own name a longer film as the game goes on,
+	/// and an estimate of the shorter one is not that film's. Each preset's estimate is kept under it.
+	/// </summary>
 	public static string Key(CWikiVideoPlan plan) => string.Create(CultureInfo.InvariantCulture,
-		$"{plan.Region}|{plan.PageView}|{plan.Zoom}|{plan.From}|{plan.To}|{plan.DaysPerSecond}|{plan.FramesPerSecond}|{plan.Shading}|{plan.Overlay}");
+		$"{plan.Region}|{plan.PageView}|{plan.Zoom}|{plan.From}|{plan.To}|{plan.DaysPerSecond}|{plan.FramesPerSecond}|{plan.Shading}|{plan.Overlay}|{plan.Frames}");
 
-	/// <summary>The choices whose samples failed: not drawn again, the dialog saying why instead.</summary>
-	private readonly HashSet<string> _failed = new();
+	/// <summary>
+	/// The choices whose samples failed, with the presets sampled, and why: not drawn again, the dialog saying why
+	/// instead. By the presets too, so that one preset's failure - Quality's larger picture - does not stand for another's.
+	/// </summary>
+	private readonly Dictionary<string, string> _failed = new();
+
+	/// <summary>The choices and presets the samples under way are for, as <see cref="_wanted"/> writes them.</summary>
+	private string _runningWanted = "";
+
+	/// <summary>Whether <see cref="Estimate"/> was asked since the last <see cref="EndFrame"/>.</summary>
+	private bool _asked;
+
+	/// <summary>
+	/// Once a frame, after the dialog is drawn: samples nobody asked for this frame are stopped, and the clock given back -
+	/// the dialog closed, another format chosen, the days no dates any more, a film being made. Asked for, they are taken
+	/// in by <see cref="Estimate"/>; not asked for, nothing would take them in, and they would hold the clock for good.
+	/// </summary>
+	public void EndFrame()
+	{
+		if (!_asked && _running is not null)
+		{
+			Stop();
+		}
+		_asked = false;
+		// A folder ffmpeg still held as its samples were stopped: tried again, about once a second, until it goes.
+		if (_leftFolders.Count > 0 && ++_sinceTried >= 60)
+		{
+			_sinceTried = 0;
+			_leftFolders.RemoveAll(folder => DropFolder(folder));
+		}
+	}
+
+	/// <summary>The folders of samples that could not be taken away as their sampling ended, to be tried again (<see cref="EndFrame"/>).</summary>
+	private readonly List<string> _leftFolders = new();
+	private int _sinceTried;
 
 	/// <summary>The samplings still to be drawn for the plan's preset: those of <see cref="CWikiVideoSampling.Samplings"/> not yet known, each cut to what is missing.</summary>
 	private Queue<IReadOnlyList<EWikiVideoPreset>> Missing(CWikiVideoPlan plan, string key)
@@ -83,6 +120,7 @@ public sealed class CWikiVideoEstimator
 	/// </summary>
 	public long? Estimate(CWikiVideoPlan plan, EWikiVideoPreset preset, double delta, bool gameBusy)
 	{
+		_asked = true;
 		string key = Key(plan);
 		string wanted = key + "|" + string.Join(",", CWikiVideoSampling.Sampled(plan.Preset));
 		// Another set of choices: anything for the last stopped, and the new waited on until they stand still.
@@ -96,7 +134,7 @@ public sealed class CWikiVideoEstimator
 			}
 		}
 		Collect();
-		if (_running is null && !_failed.Contains(key) && Missing(plan, key).Count > 0)
+		if (_running is null && !_failed.ContainsKey(wanted) && Missing(plan, key).Count > 0)
 		{
 			_still += delta;
 			if (_still >= Settle && !gameBusy && Sampleable(plan))
@@ -120,7 +158,7 @@ public sealed class CWikiVideoEstimator
 	/// <summary>The samples begun: the clock held where it ran, and the making node added under the dialog's owner.</summary>
 	private void Begin(CWikiVideoPlan plan, string key)
 	{
-		Failure = null;
+		_runningWanted = _wanted;
 		_samplings = Missing(plan, key);
 		GD.Print($"Wiki video: estimating the size of {key} for {string.Join(", ", _samplings.SelectMany(s => s))}");
 		_stoppedClock = _pace.PauseByItself();
@@ -168,9 +206,8 @@ public sealed class CWikiVideoEstimator
 		}
 		else if (!sampler.Cancelled)
 		{
-			Failure = sampler.Failure ?? running.Exception?.GetBaseException().Message;
-			// Not asked again for the same choices: the dialog says why instead.
-			_failed.Add(_runningKey);
+			// Not asked again for the same choices and presets: the dialog says why instead.
+			_failed[_runningWanted] = sampler.Failure ?? running.Exception?.GetBaseException().Message ?? "";
 		}
 		End();
 	}
@@ -198,7 +235,11 @@ public sealed class CWikiVideoEstimator
 		}
 		_sampler = null;
 		_running = null;
-		DropFolder(_folder);
+		// Stopped half way, its ffmpeg may still hold a sample open, and the folder cannot go yet: kept to be tried again.
+		if (!DropFolder(_folder))
+		{
+			_leftFolders.Add(_folder);
+		}
 		_folder = "";
 		if (_stoppedClock)
 		{
@@ -207,12 +248,15 @@ public sealed class CWikiVideoEstimator
 		}
 	}
 
-	/// <summary>An estimate's folder of samples taken away, whatever is left in it; nothing where it is not there or cannot be.</summary>
-	public static void DropFolder(string folder)
+	/// <summary>
+	/// An estimate's folder of samples taken away, whatever is left in it; nothing where it is not there. False where it
+	/// is there still - a file in it held open - for whoever means to try again.
+	/// </summary>
+	public static bool DropFolder(string folder)
 	{
 		if (folder.Length == 0)
 		{
-			return;
+			return true;
 		}
 		try
 		{
@@ -220,10 +264,12 @@ public sealed class CWikiVideoEstimator
 			{
 				Directory.Delete(folder, recursive: true);
 			}
+			return true;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
 			// Left: a folder of samples nobody plays, in the system's temporary folder.
+			return false;
 		}
 	}
 }

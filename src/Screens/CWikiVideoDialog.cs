@@ -188,11 +188,9 @@ public sealed class CWikiVideoDialog
 		{
 			DrawDialog(_plan);
 		}
-		// The estimate's samples stopped with the dialog closed or another format chosen: they would hold the clock for nothing.
-		if (_estimator is { Holds: true } estimator && (!_open || _plan?.Format != EWikiVideoFormat.Mp4))
-		{
-			estimator.Stop();
-		}
+		// The estimate's samples stopped where the dialog did not ask for them this frame - closed, another format chosen,
+		// the days no dates, a film being made: they would hold the clock for nothing, with nothing to take them in.
+		_estimator?.EndFrame();
 		Advance();
 		if (_pending || _export is not null || _resultShown)
 		{
