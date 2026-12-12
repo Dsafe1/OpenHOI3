@@ -207,6 +207,30 @@ public class WikiRecordGrowTests
 		Assert.Equal(Held(Record(whole)), Held(Record(wiki)));
 	}
 
+	[Fact]
+	public void The_titles_are_named_whole_again_where_a_country_first_declares_a_capital_in_play()
+	{
+		CGameState state = Game();
+		var wiki = new CWiki(key => key) { Rotation = null };
+		foreach (Action<CGameState> add in Steps.Take(5))
+		{
+			add(state);
+		}
+		Warm(wiki, state);
+		string before = string.Join("|", Record(wiki).AllBattles().Select(Record(wiki).BattleName));
+		// Poland's capital of the files lost, it declares Kutno - the first it declares in play, which no row of any table tells.
+		state.Country(Pol)!.OriginalCapital = 2;
+		Steps[5](state);
+		Warm(wiki, state);
+		var whole = new CWiki(key => key) { Rotation = null, GrowsIndexes = false };
+		Warm(whole, state);
+		string wholeNames = string.Join("|", Record(whole).AllBattles().Select(Record(whole).BattleName));
+		// The battles for Kutno are battles for a capital now, and named so: the change is one the titles show at all.
+		Assert.NotEqual(before, string.Join("|", wholeNames.Split('|').Take(before.Split('|').Length)));
+		Assert.Equal(wholeNames, string.Join("|", Record(wiki).AllBattles().Select(Record(wiki).BattleName)));
+		Assert.Equal(Held(Record(whole)), Held(Record(wiki)));
+	}
+
 	private static void Warm(CWiki wiki, CGameState state)
 	{
 		for (int i = 0; i < 100 && wiki.WarmWanted(state); i++)

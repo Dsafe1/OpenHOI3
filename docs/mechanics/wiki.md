@@ -3394,7 +3394,11 @@ while hours run holds as it is: the reader is the game's one reader while it run
       - **the titles** (`CWikiBattleTitles.Grown`): a place is named again where a battle of it was touched, one was not
         over as they were named, or a change of hands, a landing or a capital ship sunk was told there since, or a ship
         made since in a fleet that fought there at sea; every other place keeps its titles. Named whole where the
-        capitals, the provinces' cores or worth, or the hour capitals were first kept from have changed.
+        capitals, the capitals first declared in play, the provinces' cores or worth, or the hour capitals were first
+        kept from have changed. **The capitals first declared in play** (`CCountry.OriginalCapital`, which a "Fall" is
+        told by at any hour) are among them since 12 December 2026: a country that declares its first one in play - its
+        capital lost, or moved by an event - adds to them with no row of any table, and until then the grown titles
+        kept the set they began with (`WikiRecordGrowTests`).
       - **the strength lost by engagement**: the engagements the game's losses were added to summed again from their
         rows, every row since added.
       - **the record book** (`CWikiRecordBook.Grown`): a battle's bouts are kept where it was settled as the book was
