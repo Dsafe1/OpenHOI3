@@ -68,6 +68,8 @@ public class WikiFrontTests
 				new CProvince(2, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
 			countries.ToArray());
 		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		// The whole record, as these pages are about what it tells; the fog of war a new game has is WikiIntelTests'.
+		state.GamePlay.WikiIntel = OpenHOI3.Sim.Settings.EWikiIntelRule.Open;
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);
 		war.Defenders.Add(Pol);
