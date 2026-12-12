@@ -28,6 +28,11 @@ public sealed class CLeaderSelectionPanel
 	private static ELeaderSort s_sort = ELeaderSort.Name;
 	private static bool s_reversed;
 
+	/// <summary>An enhanced game's search's two ticks, kept from one window to the next while the engine runs; its text is not.</summary>
+	private static bool s_searchNames = true;
+	private static bool s_searchTraits = true;
+	private static bool s_searchDeployed;
+
 	private readonly CGuiContext _context;
 	private readonly CSimulation _simulation;
 	private readonly CCountry? _player;
@@ -43,6 +48,9 @@ public sealed class CLeaderSelectionPanel
 	private readonly CGuiIcon? _rank;
 	private readonly List<CLeaderEntry> _rows = new();
 	private readonly List<CTraitFilterRow> _filterRows = new();
+	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
+	private CGuiWindow? _searchWindow;
+	private CGuiTextBox? _searchText;
 
 	/// <summary>Raised by "remove all": whoever owns the window asks first.</summary>
 	public event Action? RemoveAllPressed;
@@ -154,6 +162,12 @@ public sealed class CLeaderSelectionPanel
 			}
 		}
 
+		// An enhanced game's search, where the mod declares its two windows (leaders.md, section 12).
+		if (simulation.State.Rules.Enhanced)
+		{
+			MakeSearch();
+		}
+
 		_list = window.FindListBox("leaderlist");
 		Fill();
 
@@ -250,7 +264,10 @@ public sealed class CLeaderSelectionPanel
 		{
 			return;
 		}
-		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed);
+		bool deployed = _search.ListsDeployed;
+		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed, deployed);
+		// After the sort, so that what the search keeps stands in the order the whole list has.
+		_search.Narrow(leaders, _context.Localisation.Localise);
 		bool same = leaders.Count == _rows.Count;
 		for (int i = 0; same && i < leaders.Count; i++)
 		{
@@ -258,6 +275,11 @@ public sealed class CLeaderSelectionPanel
 		}
 		if (same)
 		{
+			// The rows stay, and follow the deployed tick: their buttons, and the lines under their names.
+			foreach (CLeaderEntry kept in _rows)
+			{
+				kept.SetDeployed(_simulation.State, deployed);
+			}
 			return;
 		}
 		_list.Clear();
@@ -273,10 +295,12 @@ public sealed class CLeaderSelectionPanel
 					{
 						return;
 					}
-					Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id));
+					// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
+					Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
 					Close();
 				};
 				row.Promoted += Promote;
+				row.SetDeployed(_simulation.State, deployed);
 				_rows.Add(row);
 				_list.Add(row.Window);
 			}
@@ -329,6 +353,87 @@ public sealed class CLeaderSelectionPanel
 		{
 			row.Show(_filter.IsOn(row.Trait));
 		}
+	}
+
+	/// <summary>
+	/// The search's two windows put into the leader window, each where its declaration places it: the button always, the
+	/// search shut. Both or neither - a button with nothing to open, or a search with no way to open it, is not made.
+	/// </summary>
+	private void MakeSearch()
+	{
+		if (_context.Types.FindWindow(CLeaderSearch.ButtonWindowName) is null
+			|| _context.Types.FindWindow(CLeaderSearch.WindowName) is null
+			|| CGuiWindow.Create(_context, CLeaderSearch.ButtonWindowName) is not { } opener)
+		{
+			return;
+		}
+		if (CGuiWindow.Create(_context, CLeaderSearch.WindowName) is not { } search)
+		{
+			opener.QueueFree();
+			return;
+		}
+		_window.AddChild(opener);
+		_window.AddChild(search);
+		search.Visible = false;
+		_searchWindow = search;
+		Func<string, string> localise = _context.Localisation.Localise;
+		if (opener.TryFindButton(CLeaderSearch.ButtonName) is { } button)
+		{
+			button.Pressed += ToggleSearch;
+			button.Tooltip = () => new CTooltip { Text = localise(CLeaderSearch.ButtonTipKey) };
+		}
+		if (search.TryFindButton(CLeaderSearch.NamesName) is { } names)
+		{
+			names.Checked = _search.Names;
+			names.Pressed += () =>
+			{
+				_search.Names = s_searchNames = names.Checked;
+				Fill();
+			};
+		}
+		if (search.TryFindButton(CLeaderSearch.TraitsName) is { } traits)
+		{
+			traits.Checked = _search.Traits;
+			traits.Pressed += () =>
+			{
+				_search.Traits = s_searchTraits = traits.Checked;
+				Fill();
+			};
+		}
+		if (search.TryFindButton(CLeaderSearch.DeployedName) is { } deployed)
+		{
+			deployed.Checked = _search.Deployed;
+			deployed.Pressed += () =>
+			{
+				_search.Deployed = s_searchDeployed = deployed.Checked;
+				Fill();
+			};
+		}
+		_searchText = search.FindTextBox(CLeaderSearch.TextName);
+		if (_searchText is { } box)
+		{
+			box.Typed += () =>
+			{
+				_search.Text = box.Text;
+				Fill();
+			};
+		}
+	}
+
+	/// <summary>Opens the search, its box given the keyboard, or shuts it, which leaves the list whole again.</summary>
+	private void ToggleSearch()
+	{
+		if (_searchWindow is null)
+		{
+			return;
+		}
+		_search.Open = !_search.Open;
+		_searchWindow.Visible = _search.Open;
+		if (_search.Open)
+		{
+			_searchText?.TakeKeyboard();
+		}
+		Fill();
 	}
 
 	private void ToggleFilter()

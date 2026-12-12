@@ -24,6 +24,13 @@ Add to it whenever a spec records something of the original's that looks like a 
   changed since, what it still holds (`mechanics/productionscreen.md`, section 8; `CProductionCostText`). Words by the
   keys `OPENHOI_PRODUCTION_COST_...`, the heading's switching it on. A building's, a convoy's and a brigade's change of
   type's lines the same day, each by its own price, by the user's word. *Display.* Risk: none.
+- ✅ **A search in the leader window.** Asked for on 2026-12-12, with a place for the button under the window's close
+  button and for the search over the trait filters, the game's own checkbox for its ticks: names, traits or both, and a
+  box to type in. Built the same day, as two windows a mod declares (`mechanics/leaders.md`, section 12;
+  `CLeaderSearch`; BlackICE's `interface/openhoi/leadersearch.gui`). And, asked the same day, a tick for deployed
+  leaders: the leaders commanding another unit listed too, with that unit and where it is under the name, and one
+  chosen moved off it - which the original's window never offers. Risk: none with the tick off; with it, a click moves a
+  leader from one unit to another, as the command allows.
 - ❌ **The brigade builder's technology list can overflow.** The list of what a brigade's technologies are runs out of its box when there are many. A scrollable window is suggested. `builders.md`, 7. *Display.* Risk: none.
 - ✅ **A unit's file says what the unit is to the AI.** Built 2026-12-01 (`mechanics/units.md`, sections 10.1 and
   10.2). Asked for on 2026-12-01: the original knows thirty-three unit

@@ -11,7 +11,11 @@ namespace OpenHOI3.Content.Gui;
 /// sprite as a name of its own shape, which says all of it, so that everything that draws a sprite draws it. See
 /// <c>docs/mechanics/builtin.md</c>.
 /// </summary>
-public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor? Colour)
+/// <param name="Raised">
+/// <c>raised_border = yes</c>: the element stands raised on a shadow, after the original's leader trait filter, in place
+/// of its style's border and bevel (<see cref="CBuiltInPainter"/>).
+/// </param>
+public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor? Colour, bool Raised = false)
 {
 	/// <summary>The key an icon or a button takes it under.</summary>
 	public const string Key = "built_in";
@@ -22,11 +26,19 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 	/// <summary>The largest side a built-in picture may have.</summary>
 	public const int MostSide = 4096;
 
-	private static readonly string[] Keys = { "style", "size", "color", "colour" };
+	/// <summary>The key that raises it, and the last part of its name that says so.</summary>
+	public const string RaisedKey = "raised_border";
+	private const string RaisedPart = "raised";
 
-	/// <summary>The sprite name that says this: the style, the two sides, and the colour as eight hex digits or a dash.</summary>
+	private static readonly string[] Keys = { "style", "size", "color", "colour", RaisedKey };
+
+	/// <summary>
+	/// The sprite name that says this: the style, the two sides, the colour as eight hex digits or a dash, and where it
+	/// is raised, a last part that says so.
+	/// </summary>
 	public string Name => Prefix + Style.ToLowerInvariant() + ":" + Width.ToString(CultureInfo.InvariantCulture) + ":"
-		+ Height.ToString(CultureInfo.InvariantCulture) + ":" + (Colour is { } colour ? Hex(colour) : "-");
+		+ Height.ToString(CultureInfo.InvariantCulture) + ":" + (Colour is { } colour ? Hex(colour) : "-")
+		+ (Raised ? ":" + RaisedPart : "");
 
 	/// <summary>Whether a sprite name is a built-in picture's.</summary>
 	public static bool Is(string name) => name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
@@ -39,7 +51,7 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			return null;
 		}
 		string[] parts = name[Prefix.Length..].Split(':');
-		if (parts.Length != 4 || parts[0].Length == 0
+		if (parts.Length is not (4 or 5) || (parts.Length == 5 && parts[4] != RaisedPart) || parts[0].Length == 0
 			|| !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int width)
 			|| !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int height)
 			|| width < 1 || height < 1 || width > MostSide || height > MostSide)
@@ -55,7 +67,7 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			}
 			colour = new CColor((packed >> 24) / 255f, ((packed >> 16) & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f, (packed & 0xFF) / 255f);
 		}
-		return new CBuiltInSprite(parts[0], width, height, colour);
+		return new CBuiltInSprite(parts[0], width, height, colour, parts.Length == 5);
 	}
 
 	/// <summary>
@@ -86,7 +98,8 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			width = Math.Clamp(width, 1, MostSide);
 			height = Math.Clamp(height, 1, MostSide);
 		}
-		return new CBuiltInSprite(style, width, height, CBuiltInStyles.Colour(block, "color") ?? CBuiltInStyles.Colour(block, "colour"));
+		return new CBuiltInSprite(style, width, height, CBuiltInStyles.Colour(block, "color") ?? CBuiltInStyles.Colour(block, "colour"),
+			block.GetBool(RaisedKey, false));
 	}
 
 	private static string Hex(CColor colour)

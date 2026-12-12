@@ -1057,6 +1057,17 @@ history: `git show 257ed568:CLAUDE.md`.
   switching it on. The queue's own pricing gives the results, so they cannot part from the line's. Tested on the Graf
   Spee's 7.020 IC and 383 days, the cap, the least, the reserves, the speed and each other kind; seen with scripted
   hovers on BlackICE's Admiral Hipper, a convoy and industry in Eisenach - `productionscreen.md`, section 8
+- A search in the leader window, 2026-12-12 (`CLeaderSearch`, `CLeaderSelectionPanel`): an enhanced game's, two windows
+  the mod declares put into the original's - a button that opens and shuts it, and ticks for names and traits over a
+  box to type in; the list keeps the leaders whose name or a trait's name holds the text, capitals and accents aside, in
+  the whole list's order. BlackICE's under the close button and over the trait filters, the auto-assign checkbox's
+  picture for its ticks. A third tick lists the leaders deployed elsewhere, their unit and its province in two lines
+  under the name (a third declared window, in every row), and lets one be chosen, which moves him (`CAssignLeaderCommand`
+  with `onlyFree` off). Tested, and tried with `--click` on BlackICE - `leaders.md`, section 12
+- A built-in element's raised border, 2026-12-12 (`CBuiltInPainter`, `CBuiltInSprite.Raised`): `raised_border = yes` in a
+  `built_in` block paints the original's leader trait filter's border - three pixels of shadow and a rim of four,
+  read off its picture as shares of the fill - in place of the style's border and bevel; `:raised` at the end of the
+  sprite's name. BlackICE's leader search stands on one - `builtin.md`, sections 2, 4 and 5
 
 ## The diary
 

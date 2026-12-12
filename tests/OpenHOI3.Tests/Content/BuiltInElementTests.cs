@@ -150,4 +150,48 @@ public class BuiltInElementTests
 		byte[] line = CBuiltInPainter.Paint(frame, 6, 2);
 		Assert.All(Enumerable.Range(0, 12), index => Assert.Equal((byte)255, line[index * 4 + 3]));
 	}
+
+	[Fact]
+	public void ARaisedBorderIsAskedForByTheElementAndSaidInItsName()
+	{
+		var problems = new List<string>();
+		CGuiTypes types = Read("iconType = { name = \"bg\" built_in = { style = panel size = { x = 300 y = 120 } raised_border = yes } }",
+			problems);
+		string sprite = ((CGuiWindowType)types.Find("w")!).Children.OfType<CGuiIconType>().Single().Sprite;
+		Assert.Equal("openhoi_builtin:panel:300:120:-:raised", sprite);
+		Assert.Empty(problems);
+
+		Assert.Equal(new CBuiltInSprite("panel", 300, 120, null, Raised: true), CBuiltInSprite.FromName(sprite));
+		Assert.False(CBuiltInSprite.FromName("openhoi_builtin:panel:300:120:-")!.Raised);
+		Assert.Null(CBuiltInSprite.FromName("openhoi_builtin:panel:300:120:-:shiny"));
+	}
+
+	[Fact]
+	public void ARaisedBorderIsTheTraitFiltersShadowAndRimInPlaceOfTheStylesBorder()
+	{
+		// The fill 102 of 255, no gradient, and a border and bevel of the style's that the raised border stands in for.
+		var style = new CBuiltInStyle { Name = "test", Fill = new CColor(0.4f, 0.4f, 0.4f), Border = new CColor(1f, 0f, 0f), BorderWidth = 1, Bevel = 0.5f };
+		byte[] pixels = CBuiltInPainter.Paint(style, 20, 20, raised: true);
+
+		// The shadow, three pixels of black, and its corner the two alphas multiplied.
+		Assert.Equal(((byte)0, (byte)0, (byte)0, (byte)24), At(pixels, 20, 0, 10));
+		Assert.Equal(((byte)0, (byte)0, (byte)0, (byte)72), At(pixels, 20, 1, 10));
+		Assert.Equal(((byte)0, (byte)0, (byte)0, (byte)145), At(pixels, 20, 2, 10));
+		Assert.Equal((byte)2, At(pixels, 20, 0, 0).A);
+		// The rim: light on the top and the left, dark and then light on the bottom and the right, the fill's shares.
+		Assert.Equal(((byte)153, (byte)255), (At(pixels, 20, 3, 10).R, At(pixels, 20, 3, 10).A));
+		Assert.Equal((byte)153, At(pixels, 20, 10, 3).R);
+		Assert.Equal((byte)41, At(pixels, 20, 16, 10).R);
+		Assert.Equal((byte)41, At(pixels, 20, 10, 16).R);
+		Assert.Equal((byte)153, At(pixels, 20, 15, 10).R);
+		Assert.Equal((byte)82, At(pixels, 20, 6, 10).R);
+		// Inside it the fill, with no bevel of the style's.
+		Assert.Equal(((byte)102, (byte)102, (byte)102, (byte)255), At(pixels, 20, 7, 10));
+		Assert.Equal(((byte)102, (byte)102, (byte)102, (byte)255), At(pixels, 20, 10, 10));
+
+		// A hollow style keeps the border and paints nothing inside it.
+		byte[] hollow = CBuiltInPainter.Paint(style with { Hollow = true }, 20, 20, raised: true);
+		Assert.Equal((byte)0, At(hollow, 20, 10, 10).A);
+		Assert.Equal((byte)153, At(hollow, 20, 3, 10).R);
+	}
 }

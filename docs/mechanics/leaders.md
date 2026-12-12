@@ -623,6 +623,31 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
   back on everybody. The key and the selection are read where the click is and nowhere else, so what is posted
   names its units and is the same on every machine and in a replay. Without Ctrl it is the country's command as
   ever. The selection is what the panels were last shown, which a leader window opened from a row of several keeps.
+- **A search** (asked for by the user on 2026-12-12; `CLeaderSearch`): where the mod declares both
+  `openhoi_leader_search_button` and `openhoi_leader_search`, each is put into the leader window, at the place its
+  declaration gives measured from the window's corner - BlackICE's button under `back_button` with the map's
+  find-province picture, its search over `leader_trait_filters` at its left edge, as wide as its three ticks need, on
+  a built-in panel with a raised border (`builtin.md`, section 4). The button (`search`, its tooltip
+  `OPENHOI_LEADER_SEARCH_TIP`) opens and shuts the search, giving its box the keyboard as it opens. The search has two
+  ticks, `search_names` and `search_traits`, and a box, `search_text`. **While it is open, has something other than
+  spaces typed and a tick on**, the list keeps the leaders whose name, or the name of one of whose traits as the window
+  writes it (the localisation's, not the key), holds the text - its spaces at either end aside, capitals and accents
+  disregarded, so "bra" finds Brämer. It narrows the list after the trait filter and the sort, so what is kept stands
+  in the order of the whole list. Shut, it narrows nothing and keeps its text for when it opens. **The ticks are kept
+  from one window to the next while the engine runs, both on to start; the text is not.** Typing is the box's alone,
+  so no shortcut fires while it has the keyboard. Searching changes nothing in the game, a save or a replay.
+  With either window undeclared there is no search. Tried with `--click` on BlackICE, 2026-12-12: "off" keeps the
+  leaders with Offensive Doctrine, and "bra" with traits unticked Brandt, Braun, Brämer and Hildebrandt.
+  - **Deployed leaders** (asked for the same day): a third tick, `search_deployed`, off to start and kept as the others
+    are. **While the search is open and it is on**, the list holds the leaders who command another unit as well - the
+    same test otherwise, the same order - and where the mod declares `openhoi_leader_deployment`, it is put into each
+    row at the place it gives and shows, while he commands a unit, two lines under his name: `deployed_unit`, the unit's
+    name, and `deployed_location`, its province as the unit panel writes it, both kept up as the unit moves. **Such a
+    leader may be chosen**, and is moved: the row's button asks of him what the unit asks, not that he command nothing
+    else, and posts `CAssignLeaderCommand` with `onlyFree` off - the command's own way, which takes him off the unit he
+    had; the original's window always asks it on. Shut, or the tick off, the list and the buttons are the original's.
+    Tried with `--click` on BlackICE: Auer, of the 1. Kavallerie-Brigade in Insterburg, listed with both lines, chosen
+    for the 1. Infanterie-Division and moved.
 
 ## 13. The window's tooltips
 

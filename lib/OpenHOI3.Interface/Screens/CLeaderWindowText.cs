@@ -49,7 +49,12 @@ public static class CLeaderWindowText
 	/// unit, and whom the trait filter passes - then sorted as the original sorts them,
 	/// equals and all, and turned round where asked.
 	/// </summary>
-	public static List<CLeader> Leaders(CGameState state, CUnit unit, CLeaderTraitFilter filter, ELeaderSort sort, bool reversed)
+	/// <param name="deployed">
+	/// An enhanced game's search's (<see cref="CLeaderSearch.ListsDeployed"/>): those who command another unit as well,
+	/// in the same order.
+	/// </param>
+	public static List<CLeader> Leaders(CGameState state, CUnit unit, CLeaderTraitFilter filter, ELeaderSort sort, bool reversed,
+		bool deployed = false)
 	{
 		var leaders = new List<CLeader>();
 		if (state.Country(unit.Owner) is not { } country)
@@ -59,7 +64,7 @@ public static class CLeaderWindowText
 		ELeaderType type = CLeaders.TypeFor(unit);
 		foreach (CLeader leader in new List<CLeader>(country.ActiveLeaders))
 		{
-			if (leader.Rank != 0 && leader.Type == type && (leader.Unit is null || leader.Unit == unit)
+			if (leader.Rank != 0 && leader.Type == type && (deployed || leader.Unit is null || leader.Unit == unit)
 				&& filter.Passes(leader))
 			{
 				leaders.Add(leader);
@@ -159,10 +164,14 @@ public static class CLeaderWindowText
 		return leader?.Rank ?? 0;
 	}
 
-	/// <summary>Whether a row's button may be pressed: whether the unit may take him, him commanding nothing else.</summary>
-	public static bool MayChoose(CLeader leader, CUnit unit)
+	/// <summary>
+	/// Whether a row's button may be pressed: whether the unit may take him, him commanding nothing else - or, where an
+	/// enhanced game's search lists the deployed (<paramref name="deployed"/>), whatever he commands, which he is then
+	/// taken off.
+	/// </summary>
+	public static bool MayChoose(CLeader leader, CUnit unit, bool deployed = false)
 	{
-		return CLeaders.MayCommand(leader, unit, true);
+		return CLeaders.MayCommand(leader, unit, !deployed);
 	}
 
 	/// <summary>

@@ -3,6 +3,7 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Sim;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Units;
 
@@ -20,7 +21,15 @@ public sealed class CLeaderEntry
 	private readonly CGuiButton? _choose;
 	private readonly CGuiIcon? _rank;
 	private readonly CUnit _unit;
+	private readonly CGuiContext _context;
 	private int _shownRank;
+
+	/// <summary>An enhanced game's search's: whether deployed leaders are listed, which the button and the two lines follow.</summary>
+	private bool _deployed;
+	private CGameState? _state;
+	private CGuiWindow? _deployment;
+	private CGuiTextBox? _deployedUnit;
+	private CGuiTextBox? _deployedLocation;
 
 	/// <summary>Raised when the row's leader is chosen for the unit.</summary>
 	public event Action<CLeader>? Chosen;
@@ -32,6 +41,7 @@ public sealed class CLeaderEntry
 	{
 		Window = window;
 		Leader = leader;
+		_context = context;
 		// An enhanced game's Alt and a click on the row: the leader's page (wiki.md, section 1).
 		CWikiClicks.Mark(window, () => CWikiTargets.Leader(leader.Id));
 		_unit = unit;
@@ -85,6 +95,57 @@ public sealed class CLeaderEntry
 		{
 			ShowRank();
 		}
+		ShowDeployment();
+	}
+
+	/// <summary>
+	/// An enhanced game's search's deployed leaders listed or not (<see cref="CLeaderSearch.ListsDeployed"/>): with them,
+	/// the button may give the unit a leader who commands another, and where the mod declares the window, his unit and
+	/// where it is stand under his name.
+	/// </summary>
+	public void SetDeployed(CGameState state, bool deployed)
+	{
+		_state = state;
+		if (deployed && _deployment is null && state.Rules.Enhanced
+			&& _context.Types.FindWindow(CLeaderSearch.DeploymentWindowName) is not null
+			&& CGuiWindow.Create(_context, CLeaderSearch.DeploymentWindowName) is { } lines)
+		{
+			Window.AddChild(lines);
+			_deployment = lines;
+			_deployedUnit = lines.FindTextBox(CLeaderSearch.UnitName);
+			_deployedLocation = lines.FindTextBox(CLeaderSearch.LocationName);
+		}
+		if (deployed != _deployed)
+		{
+			_deployed = deployed;
+			ShowRank();
+		}
+		ShowDeployment();
+	}
+
+	/// <summary>The two lines, kept to what he commands now and where it is - the unit may move while the window is up.</summary>
+	private void ShowDeployment()
+	{
+		if (_deployment is null)
+		{
+			return;
+		}
+		bool shown = _deployed && Leader.Unit is not null && _state is not null;
+		_deployment.Visible = shown;
+		if (shown)
+		{
+			(string unit, string location) = CLeaderSearch.Deployment(_state!, Leader);
+			SetChanged(_deployedUnit, unit);
+			SetChanged(_deployedLocation, location);
+		}
+	}
+
+	private static void SetChanged(CGuiTextBox? box, string text)
+	{
+		if (box is not null && box.Text != text)
+		{
+			box.Text = text;
+		}
 	}
 
 	private void ShowRank()
@@ -93,7 +154,7 @@ public sealed class CLeaderEntry
 		SetRankFrame(_rank, _shownRank);
 		if (_choose is not null)
 		{
-			_choose.Disabled = !CLeaderWindowText.MayChoose(Leader, _unit);
+			_choose.Disabled = !CLeaderWindowText.MayChoose(Leader, _unit, _deployed);
 		}
 	}
 

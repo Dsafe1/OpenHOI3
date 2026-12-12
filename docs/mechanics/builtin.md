@@ -41,6 +41,7 @@ built in too.
 | `style` | one of section 3's names, whatever its case. `flat` where none is given. A name nothing has is reported, with the names there are, and painted `flat`. |
 | `size` | `{ x = .. y = .. }`, the picture's pixels - **needed**, since an icon and a button take their size from their texture and here there is none. Each from 1 to 4096; anything else is reported and held within them. |
 | `color` | `{ r = .. g = .. b = .. }`, each 0 to 255, with `a = ..` where it is not solid; or the numbers bare, `{ 0 255 0 }`. Optional. `colour` is taken too. |
+| `raised_border` | `yes` for the raised border of section 4, in place of the style's border and bevel. Optional; `no` where not given. |
 
 Any other key in the block is reported. **A `built_in` stands before a `spriteType` beside it.**
 
@@ -90,12 +91,26 @@ is reported. So a mod rethemes every built-in element in one place.
 **An element's own `color` is the fill in place of the style's**, and the border is that colour at 0.45 of its
 brightness - a coloured button keeps a border that suits it. On a hollow style the colour is the border itself.
 
-A picture is painted once for each style, size and colour and kept, as a texture read from a file is.
+**A raised border** (`raised_border = yes`, asked for on 2026-12-12) is the original's leader trait filter's
+(`leader_trait_filter_bg`), read off its picture pixel by pixel, in place of the style's border and bevel and inside
+the element's size, as the picture has it - seven pixels on every side:
+
+- **a shadow**, three pixels of black from the outermost in at alphas 24, 72 and 145 of 255; where it turns a corner
+  the two sides' alphas multiply, as the picture's do (its corner pixels are 2, 20 and 87);
+- **a rim** of four pixels, each the fill at that row times a share: on the top and the left 1.5, 0.55, 0.5 and 0.8 -
+  a light line and a dark groove - and on the bottom and the right 0.4, 1.5, 0.5 and 0.8, a dark line before the light
+  one, so the element stands raised. A pixel as far from a row's side as from a column's takes the row's;
+- **the fill** inside, with the style's gradient, which the rim follows. A hollow style paints the border alone.
+
+The shares are the picture's own lines over the fill beside them; on a light fill the light line comes out near white.
+
+A picture is painted once for each style, size, colour and border and kept, as a texture read from a file is.
 
 ## 5. How it reaches the screen
 
 The reader turns the block into a sprite *name* that says all of it -
-`openhoi_builtin:<style>:<width>:<height>:<rrggbbaa or ->` - and puts it where the element's sprite name goes
+`openhoi_builtin:<style>:<width>:<height>:<rrggbbaa or ->`, with `:raised` after it for a raised border - and puts it
+where the element's sprite name goes
 (`CBuiltInSprite.Name`). Asked for a sprite of such a name, the sprite table answers a plain sprite whose texture is
 the name, and the texture manager paints it. So everything that draws a sprite draws a built-in picture with no code
 of its own: frames, rotation, the button shader, a window dragged by it.

@@ -95,6 +95,42 @@ public class LeaderWindowTextTests
 	}
 
 	[Fact]
+	public void TheSearchsDeployedTickListsLeadersOfOtherUnitsSaysWhereTheyAreAndMovesOneChosen()
+	{
+		// An enhanced game's (leaders.md, section 12, "A search").
+		CGameState state = State(out CCountry germany);
+		CUnit unit = Unit(state, germany);
+		CUnit other = Unit(state, germany);
+		Leader(germany, 1, "Bock", 1, 2);
+		CLeader busy = Leader(germany, 2, "Rundstedt", 1, 3);
+		busy.Unit = other;
+		other.Leader = busy;
+
+		var search = new CLeaderSearch { Deployed = true };
+		Assert.False(search.ListsDeployed);                             // the search shut, it lists nothing more
+		search.Open = true;
+		Assert.True(search.ListsDeployed);
+		Assert.Equal(new[] { "Bock" }, Names(CLeaderWindowText.Leaders(state, unit, AllOn(state), ELeaderSort.Name, false)));
+		Assert.Equal(new[] { "Bock", "Rundstedt" },
+			Names(CLeaderWindowText.Leaders(state, unit, AllOn(state), ELeaderSort.Name, false, deployed: true)));
+
+		Assert.False(CLeaderWindowText.MayChoose(busy, unit));
+		Assert.True(CLeaderWindowText.MayChoose(busy, unit, deployed: true));
+		Assert.Equal((other.Name, "Berlin"), CLeaderSearch.Deployment(state, busy));
+		Assert.Equal(("", ""), CLeaderSearch.Deployment(state, germany.ActiveLeaders[0]));
+
+		// Chosen, he leaves the unit he had - the command's own way, which the original's window never asks.
+		state.Leaders[busy.Id] = busy;
+		var command = new OpenHOI3.Sim.Commands.CAssignLeaderCommand(Ger, unit.Id, busy.Id, onlyFree: false);
+		Assert.False(new OpenHOI3.Sim.Commands.CAssignLeaderCommand(Ger, unit.Id, busy.Id).MayExecute(state));
+		Assert.True(command.MayExecute(state));
+		command.Execute(state);
+		Assert.Same(unit, busy.Unit);
+		Assert.Same(busy, unit.Leader);
+		Assert.Null(other.Leader);
+	}
+
+	[Fact]
 	public void NamesGoUpAndTheRestComeDownAndASecondClickTurnsThemRound()
 	{
 		CGameState state = State(out CCountry germany);

@@ -80,7 +80,8 @@ public sealed class CTextureManager
 		}
 		OpenHOI3.Content.Gui.CBuiltInStyle style = BuiltInStyles.Find(builtIn.Style)
 			?? BuiltInStyles.Find(OpenHOI3.Content.Gui.CBuiltInStyles.Flat)!;
-		byte[] pixels = OpenHOI3.Content.Gui.CBuiltInPainter.Paint(style, builtIn.Width, builtIn.Height, builtIn.Colour);
+		byte[] pixels = OpenHOI3.Content.Gui.CBuiltInPainter.Paint(style, builtIn.Width, builtIn.Height, builtIn.Colour,
+			builtIn.Raised);
 		Texture2D texture = ImageTexture.CreateFromImage(
 			Image.CreateFromData(builtIn.Width, builtIn.Height, false, Image.Format.Rgba8, pixels));
 		_cache[name] = texture;
