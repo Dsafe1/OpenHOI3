@@ -22,13 +22,15 @@ public static class CWikiStoryBoxes
 	/// Up to <paramref name="most"/> hooks for "Did you know", "… that …?", each of another pattern - the unusual battles one
 	/// of them - the patterns and the story of each drawn by <see cref="CWikiRecord.Rotation"/>, or, with none, the first
 	/// patterns' latest stories.
+	/// Under the Wiki's fog of war only the stories <paramref name="sight"/> tells as they stand - every subject of theirs live
+	/// to the reader - and not the unusual battle's, which counts every battle of its kind.
 	/// </summary>
-	public static List<List<CWikiRun>> Hooks(CWikiRecord r, int most)
+	public static List<List<CWikiRun>> Hooks(CWikiRecord r, int most, CWikiMainSight sight)
 	{
 		CWikiWords w = r.Words;
 		Random? draw = r.Rotation;
-		var pools = r.Stories.All.Select(p => p.Stories.Where(s => s.Hook.Count > 0).Select(s => s.Hook).ToList()).Where(p => p.Count > 0).ToList();
-		if (Unusual(r) is { } odd)
+		var pools = r.Stories.All.Select(p => p.Stories.Where(s => s.Hook.Count > 0 && sight.Tells(s)).Select(s => s.Hook).ToList()).Where(p => p.Count > 0).ToList();
+		if (!sight.Restricted && Unusual(r) is { } odd)
 		{
 			pools.Add(new List<List<CWikiRun>> { odd });
 		}
@@ -63,12 +65,18 @@ public static class CWikiStoryBoxes
 	/// The developing stories, a box: those still open with a line, of each pattern the greatest first, the encirclements
 	/// and sieges first; at most <paramref name="most"/> (0 for every one); none where there is nothing open.
 	/// </summary>
-	public static CWikiSection? Developing(CWikiRecord r, int most = DevelopingMost)
+	public static CWikiSection? Developing(CWikiRecord r, int most = DevelopingMost) => Developing(r, most, CWikiMainSight.Open(r));
+
+	/// <summary>
+	/// <see cref="Developing(CWikiRecord, int)"/> of the stories <paramref name="sight"/> tells as they stand: under the
+	/// Wiki's fog of war, those whose every subject is live to the reader.
+	/// </summary>
+	public static CWikiSection? Developing(CWikiRecord r, int most, CWikiMainSight sight)
 	{
 		CWikiWords w = r.Words;
 		string[] first = { "pockets", "sieges" };
 		var open = r.Stories.All.OrderBy(p => Array.IndexOf(first, p.Pattern.Key) is int i && i >= 0 ? i : first.Length)
-			.SelectMany(p => p.Stories.Where(s => s.Open && s.Developing is not null).OrderByDescending(s => s.Weight).Take(most > 0 ? DevelopingOfOne : IndexOfOne))
+			.SelectMany(p => p.Stories.Where(s => s.Open && s.Developing is not null && sight.Tells(s)).OrderByDescending(s => s.Weight).Take(most > 0 ? DevelopingOfOne : IndexOfOne))
 			.ToList();
 		if (open.Count == 0)
 		{

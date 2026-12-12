@@ -234,6 +234,7 @@ public sealed class CWiki
 	{
 		// A preview's text of a page of notes, for this making alone: a page it pulls is made with none (section 8.1).
 		string? draft = _draft;
+		CWikiAccess? reader = _reader;
 		_draft = making.Draft;
 		try
 		{
@@ -242,17 +243,28 @@ public sealed class CWiki
 		finally
 		{
 			_draft = draft;
+			_reader = reader;
 		}
 	}
 
 	/// <summary>The text of a page of notes being previewed, for the making under way (<see cref="CWikiMaking.Draft"/>); null for none.</summary>
 	private string? _draft;
 
+	/// <summary>The reader of the making under way, whose fog of war the main page is told by (<see cref="CWikiMainSight"/>); null between makings.</summary>
+	private CWikiAccess? _reader;
+
+	/// <summary>
+	/// What the main page of <paramref name="r"/> tells the reader of the making under way: item by item under the Wiki's
+	/// fog of war (section 10), else all of it.
+	/// </summary>
+	private CWikiMainSight MainSight(CWikiRecord r) => _reader is { FullAccess: false } reader ? CWikiMainSight.For(r, reader) : CWikiMainSight.Open(r);
+
 	private void MakeWithDraft(CWikiMaking making)
 	{
 		// Under a rule on the Wiki's intelligence that restricts the country played, each page at the day it sees it at
 		// (section 10); else every page as it stands, or as of the day its address asks for.
 		CWikiAccess access = Access(making.State, Record(making.State), making.Player, making.EndGame || EndGame);
+		_reader = access;
 		if (!access.FullAccess)
 		{
 			MakeRestricted(making, access);
@@ -570,7 +582,7 @@ public sealed class CWiki
 			EWikiKind.Leader when number => CWikiLeaderPage.Build(r, id),
 			EWikiKind.Unit when number => CWikiUnitPage.Build(r, id),
 			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Main => CWikiMainPage.Build(r, player),
+			EWikiKind.Main => CWikiMainPage.Build(r, player, MainSight(r)),
 			// A campaign's id of before campaigns were grouped by place whose battle no listed campaign holds now: its war's page.
 			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id) ?? (CWikiFormerCampaigns.WarOf(r, id) is > 0 and int war ? CWikiWarPage.Build(r, war) : null),
 			EWikiKind.Battles => CWikiBattlesPage.Build(r, address.Id),
