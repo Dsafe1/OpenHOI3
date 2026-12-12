@@ -2164,7 +2164,10 @@ public partial class CMapView : Node2D
 	/// <summary>The player's <c>counter_distance</c>, which the counters and the battle markers go by.</summary>
 	public Func<float> CounterDistance { get; set; } = () => CMapCamera.CounterDistance;
 
-	/// <summary>Whether the wheel is to leave the map alone: a main window or the menu is up.</summary>
+	/// <summary>
+	/// Whether the wheel, and the pointer at the screen's edge, are to leave the map alone: a main window or the menu is
+	/// up, or a window of the drawing library's stands over the whole screen.
+	/// </summary>
 	public Func<bool>? WheelHeld { get; set; }
 
 	/// <summary>The lobby's map stays at the height it opens at, and nothing else moves it while the wheel is held.</summary>

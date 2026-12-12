@@ -1554,7 +1554,9 @@ public partial class CSession : Node
 			|| _wikiView?.HoldsArrows == true
 			? (true, true)
 			: (gui.KeyboardFocus is { HasKeyboard: true }, _console?.IsOpen == true);
-		_mapView.WheelHeld = mainWindow;
+		// And under a window of the drawing library's that stands over the whole screen, whose scrollbar is at the
+		// screen's edge: the map is not to scroll unseen under it (modwindows.md, section 7, The title bar).
+		_mapView.WheelHeld = () => mainWindow() || CImGuiWindowFrame.CoversScreen;
 		_mapView.CounterDistance = () => Settings.CounterDistance;
 		_mapView.CameraSettings = () => (Settings.ZoomSpeed, Settings.ScrollSpeed, Settings.UseLegacyCamera);
 		_topBar.MenuPressed += _menu.Toggle;
@@ -3755,7 +3757,8 @@ public partial class CSession : Node
 	/// day to the log and <c>--netpart=1936.3.10</c> on a client putting its game out of step from that day (docs/multiplayer.md, section 6),
 	/// <c>--say=text|text</c> typing those lines into the chat in play once, three days in (docs/mechanics/chat.md),
 	/// <c>--aidebug</c> opens the AI debugger from the first frame and <c>--aidebug=GER</c> opens it on that country, Shift and
-	/// 5 showing and hiding it afterwards (docs/aidebug.md, section 1),
+	/// 5 showing and hiding it afterwards, a last part <c>:full</c> or <c>:min</c> leaving it as its title bar's buttons
+	/// would (docs/aidebug.md, section 1),
 	/// <c>--perf=60</c> writes once a second where a frame's time goes - the game's hours,
 	/// the session's own work, the drawing - and quits after sixty seconds with the sums, the screen's refresh not waited
 	/// on; with it a <c>--click=</c> script's <c>perf:still</c> measures a phase so named until the next, written as the
@@ -4360,6 +4363,11 @@ public partial class CSession : Node
 			else
 			{
 				AiDebugWindow().Toggle();
+			}
+			// And as its title bar's buttons would leave it, for a picture of each: a last part "full" or "min".
+			if (named[^1] is "full" or "min")
+			{
+				AiDebugWindow().SetFrame(named[^1] == "full" ? Interface.Windows.EWindowFrameState.Full : Interface.Windows.EWindowFrameState.Minimised);
 			}
 		}
 

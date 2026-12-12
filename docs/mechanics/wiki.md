@@ -3229,6 +3229,36 @@ against 16), so where the window is at least **862** - that, the page's own 12, 
 and the page's scrollbar of 14 at most - and 1016 at the large size; 1280 is over both, with room for a reader to
 narrow it.
 
+**The title bar** (12 December 2026) is a desktop window's, as the mod window's and the AI debugger's are: no collapse
+arrow, and left of the close box a button that leaves the bar alone and one that puts the window over the whole
+screen, a double click on the bar doing as that one does (`CImGuiWindowFrame`; `modwindows.md`, section 7, *The title
+bar*, has what each does and how it is made). What is the Wiki's own of it:
+
+- **The place kept stays the one the player left the window at.** Over the whole screen the window is neither held to
+  the screen nor kept from (`CWikiWindowKeeper` is not asked), and its bar alone draws nothing of the window, so
+  neither is ever written as `wiki_window`. The frame the window is given its place back in is the code's placing,
+  not the player's, though a double click has the button held in it. **A bar dragged alone moved the window**: opened
+  where the bar was left, that place is kept at the button's release, as a drag of the window is
+  (`CWindowFrame.TakeMoved`, `CWikiWindowKeeper.Moved`); a bar dragged and not opened again before the game ends is
+  not kept.
+- **A place given by the settings while the window does not stand at it** - the session's, as the window is made - is
+  the one it goes back to (`CWindowFrame.Remember`).
+- **Its bar alone, the window has no keys**, as it had none collapsed.
+- **The video export's dialogs stay in front of a full Wiki** (`CImGuiWindowFrame.KeepInFront`).
+- **Over the whole screen the page is as wide as the screen**: its text wraps at the window's edge, as at any width,
+  which on a wide screen is a long line to read. A column of a readable width is not built (the user's to say).
+- The page "How to use the Wiki" still says of the window only that its edges size it and its title bar moves it.
+
+*Checked* the same day, BlackICE's working copy as Germany, `wiki://country/GER`, at 1760 by 990 with no place kept,
+so the window at 240, 135 and 1280 by 720: `WikiWindowKeeperTests` has a window given its place back with the button
+held keeping nothing, and one opened where its bar was dragged kept once the button is up. Pictures by
+`--wikitry=frame:full` and `frame:min`: the window over the whole screen, the government's boxes eight to a row; the
+bar alone, 1280 wide. And the buttons pressed by `--click`, with the change to the library's pointer that is not kept
+(below, where `--wikitry=` is described): the full-screen button and its second press, and a double click on the bar and a
+second, each left the window at 240, 135 and **no `wiki_window` written**; the bar left alone, dragged and opened by
+its button left the window where the bar stood and `wiki_window = { 165 219 1280 720 }` written, as a plain drag of
+the window by the same way wrote. With the mod window: `modwindows.md`, section 7.
+
 **Tabs** (`CWikiTab`). Ctrl and a click, or the middle button, on a link - a flag alone too - opens its page in a new
 tab after the one shown, left behind it as a browser does; with Shift as well, in front. A bar of them stands above the
 page, always, as a browser's, with a "+" after them that opens a new tab at the main page, in front (Ctrl+T the same);
@@ -3517,7 +3547,8 @@ took to draw over the next 60 frames, `save:html` and `save:png` save the page a
 `mapmode:factions` shows the maps in that mode (`roles` and `political`, offered until 6 December 2026, are read as
 the mixed; another name does nothing), `mapstep:2` and `mapstep:play` step the page's first map slider or
 switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
-hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
+hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations", `frame:full`, `frame:min` and `frame:normal`
+leave the window as its title bar's buttons would. With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:

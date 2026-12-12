@@ -45,6 +45,18 @@ Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an a
 the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
 then, if wanted, the air and the fleets.
 
+**A desktop's title bar on the library's windows, 2026-12-12** (`mechanics/modwindows.md`, section 7, *The title
+bar*; branch `window-frame`, not merged): the Wiki's, the mod window's and the AI debugger's. The collapse arrow gone,
+and left of the close box a minimise and a full-screen button, a double click on the bar filling the screen
+(`CImGuiWindowFrame`, `CWindowFrame`); one window over the screen at a time, the others in front of it; the Wiki's
+kept place never the bar's or the screen's. Drawn and its buttons pressed in scripted runs on all three; **to be tried
+by hand**: the real pointer on the buttons, the map held still under a full window, the resize grip's double click,
+the mod window's layout put back from the whole screen, a video dialog open as the Wiki fills the screen. **The
+user's to say**: whether full leaves the game's top bar in sight; what Escape does to a full window, and a key for it;
+whether a full Wiki's text gets a column of a readable width - it wraps at the window's edge today; whether the state
+is kept from one game to the next; whether the Wiki's "How to use the Wiki" page says of the buttons - its words are
+the localisation's; and whether the Wiki's tabs move into a title bar of our own, as a browser has them.
+
 **The Wiki, 2026-12-02** (`mechanics/wiki.md`): the record read in the game as an encyclopedia - a main page and
 pages for wars, campaigns, lists of battles, battles, commanders, politicians, units, ships, provinces, pockets and
 countries; drawn in the client and checked with `--click` as far as a scripted click reaches; **its links, event texts,

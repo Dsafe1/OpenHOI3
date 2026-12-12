@@ -33,6 +33,12 @@ public sealed class CWikiWindowKeeper
 	/// <summary>The window given a place by the code before it is drawn: what the library gives it next is not the player's.</summary>
 	public void Placed() => _placing = true;
 
+	/// <summary>
+	/// A move of the player's that was no drag of the window - its title bar dragged while it stood alone, the window then
+	/// opened where the bar was left: owed, and kept at the next frame the button is not held.
+	/// </summary>
+	public void Moved() => _owed = true;
+
 	/// <summary>Whether a screen of that size, or a minimised window, is one the window is neither fitted to nor kept from.</summary>
 	public static bool Degenerate(Vector2 screen, bool minimised)
 		=> minimised || screen.X < CEnhancedSettings.LeastWikiWidth || screen.Y < CEnhancedSettings.LeastWikiHeight;

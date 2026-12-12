@@ -31,6 +31,9 @@ public sealed class CWikiVideoDialog
 
 	private static readonly Vec4 Amber = new(0.886f, 0.635f, 0.149f, 1f);
 
+	/// <summary>The windows put over the whole screen that the dialog's two windows have each put themselves in front of (<see cref="CImGuiWindowFrame.KeepInFront"/>).</summary>
+	private int _dialogFront, _progressFront;
+
 	private readonly Node _owner;
 	private readonly CWikiWords _w;
 	private readonly Func<string, string> _localise;
@@ -262,6 +265,8 @@ public sealed class CWikiVideoDialog
 	private void DrawDialog(CWikiVideoPlan plan)
 	{
 		bool open = true;
+		// In front of the Wiki's window where that was put over the whole screen while this one stood open.
+		CImGuiWindowFrame.KeepInFront(ref _dialogFront);
 		ImGui.SetNextWindowSize(new Vec2(640, 0), ImGuiCond.Appearing);
 		if (!ImGui.Begin(_w.Text("WIKI_VIDEO_TITLE", "Map video") + "###ohp_video", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
 		{
@@ -754,6 +759,7 @@ public sealed class CWikiVideoDialog
 	/// <summary>The making's window: the frames done of all, the day reached and Cancel; at its end, what was written.</summary>
 	private void DrawProgress()
 	{
+		CImGuiWindowFrame.KeepInFront(ref _progressFront);
 		ImGui.SetNextWindowSize(new Vec2(560, 0), ImGuiCond.Appearing);
 		Vec2 display = ImGui.GetIO().DisplaySize;
 		ImGui.SetNextWindowPos(new Vec2(display.X / 2, display.Y / 3), ImGuiCond.Appearing, new Vec2(0.5f, 0.5f));

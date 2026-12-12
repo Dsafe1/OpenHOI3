@@ -21,7 +21,8 @@ repeats none of their rules.
 ## 1. Opening it
 
 - `--aidebug` opens it from a game's first frame, `--aidebug=GER` on that country, `--aidebug=GER:2` on its second
-  agent - a switch of `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started.
+  agent - a switch of `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started. A last
+  part `:full` or `:min` leaves it as its title bar's buttons would (section 3, *The title bar*).
 - The console's **`debug ai`** opens it where it is shut and shuts it where it is open; **`debug ai GER`** opens it on
   that country, the tag read in any case, an unknown one answered `Invalid country Tag`. `debug`'s words are the
   original's, which answers nothing to one it does not know, so the console's table and its `help` are as they were
@@ -86,6 +87,14 @@ window and the map keep the hour they show while the game runs on.
 
 **It cannot be driven by `--click`**: the library reads the pointer's place from the system, not from the events the
 script sends, so a scripted click lands where the real pointer is. Its tabs are tried by hand.
+
+### The title bar
+
+A desktop window's, as the Wiki's and the mod window have it: no collapse arrow, and left of the close box a button
+that leaves the bar alone and one that puts the window over the whole screen, a double click on the bar doing as that
+one does. Tried on this window first, on 2026-12-12; what each does and how it is made is
+`mechanics/modwindows.md`, section 7, *The title bar*. `--aidebug=GER:1:full` and `--aidebug=GER:1:min` open the
+window as each button would leave it, for a picture.
 
 ## 4. On the map
 
@@ -195,3 +204,23 @@ provinces, the objectives and `CMD` at Bensheim, and the marks of the area and t
 Ob.kdo. des Heeres' decisions of 2 September 06:00 - thirty targets in their rank, Danzig first with all its units
 having to stay, Brodnica, Ostroleka and Mlawa launched - with their labels on the Polish front and the candidates' words.
 The hashes of sections 2 and 5.
+
+**The title bar**, 12 December 2026: `WindowFrameTests` - each state's place and size frame by frame, the place gone
+back to, a bar dragged, a full window minimised and back, a state asked before the first frame. In the client, Poland
+on 1 January 1936, the window on Germany at 1760 by 990, the library's `imgui.ini` in a folder of the run's own and
+made anew each run:
+
+- *Pictures of the three states* by `--aidebug=GER`, `GER:1:full` and `GER:1:min`: the bar without its arrow and the
+  three signs at its right; the window over the whole screen, the top bar under it, its second sign two squares; the
+  bar alone, 620 wide, where the window stood.
+- *The buttons pressed by `--click`*, with a change to the library's code for these runs and not kept - its pointer
+  given the click script's point, as on 2 December (`wiki.md`, section 5): the full-screen button filled the screen and
+  its second press gave the window back at 940, 120; the minimise button left the bar and its second press the window;
+  a double click on the bar filled the screen, **one click did nothing** (the control); the close box shut the window;
+  the bar dragged the window, and the bar alone, the window then opening where the bar was left; a drag on the bar of
+  a full window moved nothing.
+
+**Not tried**: the real pointer - the disc under it was seen once, where a scripted click left the point on a button;
+the map's edge scrolling held under a full window, a scripted run having the edges off; the resize grip's double
+click; and the place in the player's own `imgui.ini` after a game shut with the window full. Another window of the
+library's with a full one was tried on the Wiki and the mod window (`mechanics/modwindows.md`, section 7).

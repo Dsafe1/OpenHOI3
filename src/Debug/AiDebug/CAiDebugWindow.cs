@@ -40,6 +40,9 @@ public sealed partial class CAiDebugWindow : Node
 	private bool _onHost = true;
 
 	private bool _shown;
+
+	/// <summary>The window's title bar and which of its three ways it stands (<c>modwindows.md</c>, section 7, <i>The title bar</i>).</summary>
+	private readonly CImGuiWindowFrame _frame = new();
 	private CCountryTag? _country;
 	private string _filter = "";
 	private List<(CCountryTag Tag, string Name, bool Played)> _countries = new();
@@ -125,6 +128,9 @@ public sealed partial class CAiDebugWindow : Node
 		SetShown(true);
 	}
 
+	/// <summary>The window as its title bar's buttons would leave it: for a run a script drives.</summary>
+	public void SetFrame(Interface.Windows.EWindowFrameState state) => _frame.Set(state);
+
 	private void SetShown(bool shown)
 	{
 		_shown = shown;
@@ -208,7 +214,8 @@ public sealed partial class CAiDebugWindow : Node
 		bool shown = true;
 		ImGui.SetNextWindowPos(new System.Numerics.Vector2(940, 120), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new System.Numerics.Vector2(620, 720), ImGuiCond.FirstUseEver);
-		if (ImGui.Begin("AI debugger###openhoi_aidebug", ref shown))
+		// The title bar a desktop window's: the bar alone, the whole screen, shut (modwindows.md, section 7, The title bar).
+		if (_frame.Begin("AI debugger###openhoi_aidebug", ref shown))
 		{
 			DrawWindow();
 		}

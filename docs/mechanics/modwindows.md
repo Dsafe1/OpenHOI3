@@ -489,6 +489,78 @@ Every element of this name and Restore all are to be tried by hand.
 - **What the player arranges** - where each window stands, its size - the library keeps in its own `imgui.ini`, in
   Godot's folder for this game's user data and nowhere in an install.
 
+### The title bar
+
+**Ours**, on the three windows the engine draws with the library: this one, the Wiki's (`wiki.md`, section 5) and the
+AI debugger's (`docs/aidebug.md`, section 3). Asked for on 2026-12-12: "instead of that make it a more normal window,
+with the usual minimize, fullscreen, close buttons" - tried on the debugger first, then, the same day, "add it to the
+wiki and the mod window". The video export's two dialogs keep the library's own bar: they are as large as what they
+hold.
+
+The library's title bar, without its collapse arrow, and left of its close box two buttons drawn as that box is -
+nothing while idle, a disc under the pointer, the sign in the text's colour. They have no words and no tooltip:
+
+| | | |
+| --- | --- | --- |
+| **minimise**, a line at the foot | the title bar alone, where the window stood and as wide as it was; the bar still drags, and nothing of the window is drawn | pressed again - its sign then a square before another - or the bar double-clicked: what the window was before, where the bar stands now |
+| **full screen**, a square | the window over the whole screen, square-cornered, neither moved nor sized, following the screen's size | pressed again - the same sign of two squares - or the bar double-clicked: where and as large as the player left it |
+| **close**, the library's cross | shuts the window, as before | |
+
+A double click on the bar of a window as the player left it fills the screen, as a desktop's does; the library's own
+double click, which collapsed the window, is gone with its arrow. A window minimised from the whole screen goes back to
+the whole screen, and its bar stands meanwhile where the window stood before it filled the screen.
+
+**How it is made** (`CImGuiWindowFrame` in `src/Screens`, the three states and the place to go back to in
+`CWindowFrame`, `OpenHOI3.Interface/Windows`, tested in `WindowFrameTests`):
+
+- **The library has no way to add a button to its title bar.** The two are ordinary buttons of the window, placed over
+  the bar with the window's clip widened to the bar for them (`PushClipRect`, which the library counts for the pointer
+  too), and the cursor put back after: a press on one is the button's and starts no drag. *What is left of it*: the
+  window's contents count as reaching to the buttons, so a double click on the resize grip, which fits a window to its
+  contents, narrows it by a button's width at most and no further.
+- **Minimised is our own state, not the library's collapse.** That one is bound to the library's double click on the
+  bar, and with it switched off (`NoCollapse`, which also takes the arrow away) the library holds every window open. So
+  the window is given its bar's height each frame - the library's least window height, and the rounding of its corners
+  that adds to it, lowered for it: the bar alone is square - and its contents are not drawn. A window whose bar stands
+  alone has no keyboard.
+- **Full is given the screen's place and size every frame**, with `NoMove` and `NoResize`.
+  - It is **not brought forward by a click** (`NoBringToFrontOnFocus`): any other window of the library's would
+    vanish behind it for good. A window that stood behind it as it filled the screen puts itself in front once
+    (`SetNextWindowFocus`) - the three on this bar, and the video export's dialogs (`CImGuiWindowFrame.KeepInFront`).
+  - **One window at a time**: two over the whole screen would each hide the other for good, so as one fills the
+    screen another that did goes back to its place, and in front there.
+  - **The map does not scroll under it**: the pointer at the screen's edge is on the window - its scrollbar is there -
+    and the map's edge scrolling and wheel are held while a window stood full in this frame or the last
+    (`CImGuiWindowFrame.CoversScreen`, asked through `CMapView.WheelHeld`).
+  - It covers the game's own interface, the top bar too: the game runs on under it, and its keys still reach the game.
+- **The place kept is the one the player left the window at**, never the bar's or the screen's. This window's and
+  the debugger's are the library's to keep, in `imgui.ini`: while one is minimised or full it is flagged
+  `NoSavedSettings`, so the file's entry stays as last written. The Wiki keeps its own (`wiki.md`, section 5). **The
+  state is not kept**: a game opens each window as the player left it, never minimised or full.
+- **The layout put back** (`OpenHOI3.Window.ResetLayout()`, section 6.4) puts this window back as a window first,
+  from its bar or the whole screen (`CWindowFrame.Reset`).
+
+**Not decided, and so not built**: whether a full window leaves the game's top bar in sight; what Escape does to
+one; a key for it - F11 is the screenshot's; whether the state is kept from one game to the next.
+
+**Checked**, 12 December 2026, in the client at 1760 by 990, the library's `imgui.ini` in a folder of the run's own
+and made anew each run - the player's holds where he left each window. `WindowFrameTests` has each state's place and
+size frame by frame, the place gone back to, a bar dragged and told once as a move, a full window minimised and back,
+a layout put back, a place given while the window is full, and a state asked before the first frame. **The buttons
+were pressed by `--click`** with a change to the library's code for these runs and not kept - its pointer given the
+click script's point, as on 2 December (`wiki.md`, section 5):
+
+- *This window*, BlackICE's working copy as Germany, `--screen=modwindows:flags`: the bar without its arrow and the
+  three signs; its full-screen button and a double click on its bar each filled the screen; its minimise button left
+  the bar.
+- *With the Wiki*: the Wiki put over the whole screen and then clicked, this window stayed in front of it; then this
+  window's full-screen button - this window over the screen, and the Wiki back at its place and in front.
+- *The Wiki's* is in `wiki.md`, section 5, and *the debugger's*, the first tried, in `docs/aidebug.md`, section 7.
+
+**Not tried**: the real pointer on the buttons; the map's edge scrolling held under a full window, a scripted run
+having the edges off; the resize grip's double click; the layout put back from a full window; a video dialog open as
+the Wiki fills the screen; and the place in the player's own `imgui.ini` after a game shut with a window full.
+
 ## 8. Checked
 
 `LuaPagesTests`, with a canvas that writes down what it is asked: the pages of a folder in the menu's order, a page

@@ -10,6 +10,7 @@ using OpenHOI3.Content.Windows;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Windows;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -40,7 +41,8 @@ public sealed partial class CWikiWindow
 	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
 	/// <c>shot:PATH</c> saves a picture of the screen as it stands, <c>wait:10</c> holds the next step ten seconds of real
 	/// time - a map scrolled out of sight for a while, for <c>--perf=</c> - and <c>mapstep:2</c> sets the page's first map
-	/// stepped through, a slider's or a switch's, to its second moment, <c>mapstep:play</c> playing it from the first.
+	/// stepped through, a slider's or a switch's, to its second moment, <c>mapstep:play</c> playing it from the first;
+	/// <c>frame:full</c>, <c>frame:min</c> and <c>frame:normal</c> leave the window as its title bar's buttons would.
 	/// </summary>
 	private void Try()
 	{
@@ -60,6 +62,9 @@ public sealed partial class CWikiWindow
 		GD.Print($"Wiki try: {step} (at {Time.GetTicksMsec()} ms)");
 		switch (verb)
 		{
+			case "frame" when rest is "full" or "min" or "normal":
+				_frame.Set(rest == "full" ? EWindowFrameState.Full : rest == "min" ? EWindowFrameState.Minimised : EWindowFrameState.Normal);
+				break;
 			case "tab" or "front" when CWikiAddress.Parse(rest) is { } address:
 				OpenTab(address, "", verb == "front");
 				break;

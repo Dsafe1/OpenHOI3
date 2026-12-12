@@ -50,6 +50,12 @@ public sealed partial class CModWindows : Node
 	/// <summary>The page that has gathered and may be drawn; another shown gathers first.</summary>
 	private string? _gathered;
 	private bool _shown;
+
+	/// <summary>The window's title bar and which of its three ways it stands (<c>modwindows.md</c>, section 7).</summary>
+	private readonly CImGuiWindowFrame _frame = new();
+
+	/// <summary>The window as its title bar's buttons would leave it: for a run a script drives.</summary>
+	public void SetFrame(Interface.Windows.EWindowFrameState state) => _frame.Set(state);
 	private ulong _collectedAt;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
@@ -373,10 +379,17 @@ public sealed partial class CModWindows : Node
 		// Where and as large as it first stands; afterwards as the player left it, which the library keeps - until a
 		// page asks for the layout to be put back.
 		ImGuiCond when = _resetLayout ? ImGuiCond.Always : ImGuiCond.FirstUseEver;
+		if (_resetLayout)
+		{
+			// Its title bar alone or over the whole screen, it is put back as a window first.
+			_frame.Reset();
+		}
 		_resetLayout = false;
 		ImGui.SetNextWindowPos(new System.Numerics.Vector2(60, 140), when);
 		ImGui.SetNextWindowSize(new System.Numerics.Vector2(860, 620), when);
-		bool began = ImGui.Begin(_localise(WindowTitle) + "###openhoi_windows", ref shown);
+		// The title bar a desktop window's: the bar alone, the whole screen, shut (modwindows.md, section 7). Nothing of
+		// it is drawn while its bar stands alone, and it has no keyboard then.
+		bool began = _frame.Begin(_localise(WindowTitle) + "###openhoi_windows", ref shown);
 		_focused = began && ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
 		if (began)
 		{

@@ -220,6 +220,9 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Loading/            the loading screen's pictures and where its parts stand
     Screenshots/        the two pictures a game saves: the map's colours, the names, the frames between and the file
     AiDebug/            what the AI debugger copies out of an AI country's agents, and its words (docs/aidebug.md)
+    Windows/            a window of the drawing library's by its title bar's buttons: as the player left it, its
+                        bar alone or over the whole screen, and the place it goes back to
+                        (docs/mechanics/modwindows.md, section 7)
 lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the original
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class

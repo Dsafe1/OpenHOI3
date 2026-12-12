@@ -10,6 +10,7 @@ using OpenHOI3.Content.Windows;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Windows;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -478,17 +479,35 @@ public sealed partial class CWikiWindow
 			ImGui.SetNextWindowPos(at, ImGuiCond.Always);
 			ImGui.SetNextWindowSize(size, ImGuiCond.Always);
 			_keeper.Placed();
+			// Its title bar alone or over the whole screen, that is the place it goes back to.
+			if (_frame.State != EWindowFrameState.Normal)
+			{
+				_frame.Remember(at, size);
+			}
 		}
 		// The frame's and the title's look, pushed for the window's begin alone (CWikiWindowTheme).
 		(int, int) frameLook = PushFrameLook();
-		bool began = ImGui.Begin("Wiki###openhoiwiki", ref open, ImGuiWindowFlags.NoSavedSettings);
+		// The title bar a desktop window's: the bar alone, the whole screen, shut (modwindows.md, section 7, The title
+		// bar). Nothing of the window is drawn while its bar stands alone.
+		bool began = _frame.Begin("Wiki###openhoiwiki", ref open, ImGuiWindowFlags.NoSavedSettings);
 		Pop(frameLook);
+		// Back as the player left it from its bar or the whole screen: the place it is given is the code's, not a drag of
+		// the player's - but for a bar that was dragged alone, which moved the window as a drag of it does.
+		if (_frame.DrawnAs == EWindowFrameState.Normal && _stood != EWindowFrameState.Normal)
+		{
+			_keeper.Placed();
+			if (_frame.TakeMoved())
+			{
+				_keeper.Moved();
+			}
+		}
+		_stood = _frame.DrawnAs;
 		// A press over the window is a click on it, whether or not its event came here: with the mod window shown, that
 		// window is asked first and hands the library every press over any of the library's windows, so the Wiki's _Input
 		// never saw a click on itself and the keys, once lost to a click on the map, never came back. Asked of the
 		// pointer, not the focus, which the library gives later in the frame: the focus would answer for the window
-		// focused before the click, wherever it landed - a right click on the map kept the keys. Collapsed too, its title
-		// bar clicked.
+		// focused before the click, wherever it landed - a right click on the map kept the keys. Its title bar alone too,
+		// the bar clicked.
 		if ((ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right)
 			|| ImGui.IsMouseClicked(ImGuiMouseButton.Middle))
 			&& ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem
@@ -514,7 +533,7 @@ public sealed partial class CWikiWindow
 			}
 			else
 			{
-				// Collapsed to its title bar, it has no keys either, focused or not: nothing of it takes them.
+				// Its title bar alone, it has no keys either, focused or not: nothing of it takes them.
 				_hasKeys = false;
 			}
 		}
@@ -558,20 +577,24 @@ public sealed partial class CWikiWindow
 		// screen than the last put it partly off it. Moved or sized by the player - a change of what the library gave,
 		// with the button held - kept once the button is let go and only where it differs from the place kept; on a
 		// screen too small for the least window, or the game's window minimised, neither (CWikiWindowKeeper).
-		bool minimised = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
-		(Vec2? setAt, Vec2? setSize, Content.Settings.CWindowPlace? keep) = _keeper.Drawn(ImGui.GetWindowPos(),
-			ImGui.GetWindowSize(), ImGui.GetIO().DisplaySize, minimised, ImGui.IsMouseDown(ImGuiMouseButton.Left));
-		if (setSize is { } fitted)
+		// Over the whole screen its place is the screen's, neither held to it nor kept from.
+		if (_frame.DrawnAs == EWindowFrameState.Normal)
 		{
-			ImGui.SetWindowSize(fitted);
-		}
-		if (setAt is { } placed)
-		{
-			ImGui.SetWindowPos(placed);
-		}
-		if (keep is not null)
-		{
-			KeepPlace(keep);
+			bool minimised = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
+			(Vec2? setAt, Vec2? setSize, Content.Settings.CWindowPlace? keep) = _keeper.Drawn(ImGui.GetWindowPos(),
+				ImGui.GetWindowSize(), ImGui.GetIO().DisplaySize, minimised, ImGui.IsMouseDown(ImGuiMouseButton.Left));
+			if (setSize is { } fitted)
+			{
+				ImGui.SetWindowSize(fitted);
+			}
+			if (setAt is { } placed)
+			{
+				ImGui.SetWindowPos(placed);
+			}
+			if (keep is not null)
+			{
+				KeepPlace(keep);
+			}
 		}
 		_id = 0;
 		_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
@@ -716,6 +739,12 @@ public sealed partial class CWikiWindow
 
 	/// <summary>What of the library's place for the window was the player's, and when it is kept.</summary>
 	private readonly CWikiWindowKeeper _keeper = new();
+
+	/// <summary>The window's title bar and which of its three ways it stands (<c>modwindows.md</c>, section 7, <i>The title bar</i>).</summary>
+	private readonly CImGuiWindowFrame _frame = new();
+
+	/// <summary>How the window stood in the frame before.</summary>
+	private EWindowFrameState _stood = EWindowFrameState.Normal;
 
 	/// <summary>
 	/// Where the window stands and how large it is, as the player last left it: given by the session before it is first

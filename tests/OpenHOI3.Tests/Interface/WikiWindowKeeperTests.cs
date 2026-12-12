@@ -95,6 +95,33 @@ public class WikiWindowKeeperTests
 	}
 
 	[Fact]
+	public void A_window_back_from_the_whole_screen_keeps_nothing_though_the_button_is_held()
+	{
+		// Back by a double click on its bar: the button is down in the frame the code gives it its place.
+		var keeper = new CWikiWindowKeeper();
+		keeper.Placed();
+		keeper.Drawn(new(320, 180), new(1280, 720), Screen, false, false);
+		keeper.Placed();
+		Assert.Null(keeper.Drawn(new(320, 180), new(1280, 720), Screen, false, true).Keep);
+		Assert.Null(keeper.Drawn(new(320, 180), new(1280, 720), Screen, false, false).Keep);
+		Assert.False(keeper.Owed);
+	}
+
+	[Fact]
+	public void A_window_opened_where_its_bar_was_dragged_is_kept_once_the_button_is_up()
+	{
+		var keeper = new CWikiWindowKeeper { Kept = new CWindowPlace(320, 180, 1280, 720) };
+		keeper.Placed();
+		keeper.Drawn(new(320, 180), new(1280, 720), Screen, false, false);
+		// Its bar stood alone and was dragged; opened by a double click there, the button still down.
+		keeper.Placed();
+		keeper.Moved();
+		Assert.Null(keeper.Drawn(new(100, 300), new(1280, 720), Screen, false, true).Keep);
+		Assert.Equal(new CWindowPlace(100, 300, 1280, 720), keeper.Drawn(new(100, 300), new(1280, 720), Screen, false, false).Keep);
+		Assert.Null(keeper.Drawn(new(100, 300), new(1280, 720), Screen, false, false).Keep);
+	}
+
+	[Fact]
 	public void A_change_not_let_go_of_is_taken_as_the_game_ends()
 	{
 		var keeper = new CWikiWindowKeeper();
