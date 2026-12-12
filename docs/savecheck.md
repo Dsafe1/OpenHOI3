@@ -1409,23 +1409,23 @@ second step. The same four on the branch as it came, 500 to 600 pages and up to 
 scratch program this was made from: the same but for one page in two of the runs, a unit's and a battle's, each
 lacking its "other uses" note in the grown Wiki and in the aged control alike.
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG] [intel=fow|discovery] [typed]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [arrows] [mod=NAME] [note=FILE] [player=TAG] [intel=on|off] [typed]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
-save's played country, else Germany. `intel=fow` or `intel=discovery` reads them under that rule of the Wiki's
-(`wiki.md`, section 10), whatever the save holds, and writes for it the countries the reader knows to less than a
+save's played country, else Germany. `intel=on` or `intel=off` reads them with the Wiki's fog of war on or off
+(`wiki.md`, section 10), whatever the save holds - the old `fow` and `discovery` read as on - and writes for it the countries the reader knows to less than a
 year back with their lags, the latest battle its side did not fight that it sees at a past day and the latest it may
 not open yet, for each address the day the reader sees it at and whether the page shown is, line for line, the page an
 open reader reads as of that day, and the game's hash before the pages and after; `typed`, with `search=`, searches the text as it is typed, a letter
 at a time from the second, each keystroke timed after the index is made. **2026-12-12**, BlackICE's 1952 save as
-Germany, `intel=discovery typed "search=panzer division"`, the tool's Release build: before the view was shared, the
+Germany, `intel=discovery` (now `intel=on`) `typed "search=panzer division"`, the tool's Release build: before the view was shared, the
 first keystroke 576 ms and each after 27 to 35 ms (1,030 ms for the fourteen); after, 524 ms and 5 to 7 ms (635 ms in
-all, one keystroke of 36) - the open rule's 469 ms and 5 to 7 ms (561 ms). The first keystroke is the index's own,
+all, one keystroke of 36) - with fog of war off 469 ms and 5 to 7 ms (561 ms). The first keystroke is the index's own,
 under any rule. **The dated revisions, 2026-12-12**: the vanilla 1942 save as the United Kingdom and BlackICE's 1952 save as
-Germany, under each rule, thirteen and twelve addresses - each foreign page its open revision of the reader's day line
+Germany, with fog of war on (then `intel=discovery`), thirteen and twelve addresses - each foreign page its open revision of the reader's day line
 for line (Finland as of 25 June 1941, 190 days; Bulgaria as of 15 December 1951, 17 days), the pages not yet held none,
-the hash the same before and after; and 27 addresses under the open rule with `links`, by the tool built before the
+the hash the same before and after; and 27 addresses with fog of war off with `links`, by the tool built before the
 rule and after it, the same but for "Did you know" (`wiki.md`, section 10, *Checked*).
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with

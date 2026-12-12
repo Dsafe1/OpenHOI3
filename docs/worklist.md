@@ -173,12 +173,12 @@ save and on one of a hundred ships or more (`88133`). Neither the infobox nor a 
 Wiki's rule on intelligence as dated revisions, 2026-12-12** (`wiki.md`, section 10): a foreign page is its own
 revision at the day the reader knows its countries to, a page of several at the earliest, one the reader's side fought
 live; links, search and random articles held to the days; the briefing of newer revisions and new pages. **To be tried
-in the window** under *Fog of war* and *Discovery*: a foreign country's page and its revision header, a link with no day
+in the window** with fog of war on: a foreign country's page and its revision header, a link with no day
 from a live page to a foreign one, the main page's box and `wiki://discoveries` with its Compare links, a foreign order
 of battle "not shown". *Not settled* (section 10, *Not established*): the main page and the lists a year old wherever a
 country holds no spy - a world page of the reader's own news would need a rule of its own; a kind not kept for past days
-made from the cut record still reads a few things as they stand. The lobby's button is BlackICE's to take in
-(`blackice.md`, *Open*); until then `--wiki-intel=` is the way to the rule there.
+made from the cut record still reads a few things as they stand. The lobby's tick is BlackICE's to take in
+(`blackice.md`, *Open*); until then `--wiki-intel=on` is the way to the rule there.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

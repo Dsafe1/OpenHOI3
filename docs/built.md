@@ -976,6 +976,13 @@ history: `git show 257ed568:CLAUDE.md`.
   read for the first time, records opened whole. Shown on the vanilla 1942 save as the United Kingdom and BlackICE's
   1952 save as Germany, under each rule, each page set beside its open revision line for line, the hash untouched; the
   open rule's pages the same as before the rule (`savecheck.md`, `wiki`) - `wiki.md`, section 10
+- The Wiki's fog of war made one rule, on or off, 2026-12-12 (`EWikiIntelRule` `Open` and `FogOfWar`,
+  `CWikiIntelRuleNames`): it was meant so, never as three modes. On is what `Discovery` was - the lag of the reader's
+  spies, a year with none, its side live - and the flat year of the old `FogOfWar` is gone with its branches and its
+  checks. The lobby's `wiki_intel` a tick as `record_replay` is, its mode keys gone; the save's
+  `openhoi_wiki_intel=yes`, none for off, the old `fow` and `discovery` read as on; `--wiki-intel=on` or `off` and the
+  savegame tool's `intel=on` or `off`, the old names as on; between machines `0` or `1` - `wiki.md`, section 10;
+  `savegame.md`, section 31; `multiplayer.md`
 
 ## The diary
 

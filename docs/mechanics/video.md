@@ -907,7 +907,7 @@ Until 4 December 2026 there were two items, *Export this war (or campaign) as a 
 region…*, opening the same dialog filled two ways, the tooltip read by the last item only.
 
 **Under the Wiki's rule on intelligence** (12 December 2026; `wiki.md`, section 10). A film draws every division and every
-change of hands from the record, whoever's; so where the rule restricts the reader - *Fog of war* or *Discovery*, a
+change of hands from the record, whoever's; so where the rule restricts the reader - fog of war on, a
 country played, not the end-of-game screen (`CWikiAccess.FullAccess`) - a film ends **a year before the game's day**, the
 longest the espionage's lag holds foreign history back, and shows only what the reader would know in full.
 - The last hour is that day's last (`CWikiVideoPlan.LastHourFor`, `RestrictedDays`, 365 days, the game's year): on

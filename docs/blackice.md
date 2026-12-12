@@ -230,11 +230,11 @@ for the Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Sovie
   it with a hint that it is this engine's. The 158 findings they gave - the twelve, and 146 of `interface/openhoi/`'s
   files - are gone. The defines needed nothing, the validator not checking `defines.lua`'s entries
   (`tools/BiceValidator/README.md`, *OpenHOI3*, there).
-- **The lobby's button for the Wiki's rule on intelligence** (2026-12-12; `mechanics/wiki.md`, section 10). BlackICE's
+- **The lobby's tick for the Wiki's fog of war** (2026-12-12; `mechanics/wiki.md`, section 10). BlackICE's
   `interface/openhoi/lobbyrules.gui` declares `statistics`, `other_files` and `record_replay`, not `wiki_intel`, so
-  in a BlackICE game the rule is Open unless `--wiki-intel=` says otherwise. What the mod would add is written out and
-  tried as a submod laid over it with `-userdir=`: the rules window a row (26) taller, the row
-  `wiki_intel_label`, `wiki_intel` and `wiki_intel_help` under the replay's, the replay window
-  (`lobbyreplay.gui`) moved down by the row, and five keys in `localisation/openhoi/windows.csv`
-  (`OPENHOI_RULE_WIKI_INTEL`, its `_TIP`, and `OPENHOI_WIKI_INTEL_OPEN`, `_FOW`, `_DISCOVERY`). For the mod's
+  in a BlackICE game the fog is off unless `--wiki-intel=on` says otherwise. What the mod would add is written out:
+  the rules window a row (26) taller, the row `wiki_intel` (a tick as `record_replay` is), `wiki_intel_label` and
+  `wiki_intel_help` under the replay's, the replay window (`lobbyreplay.gui`) moved down by the row, and two keys in
+  `localisation/openhoi/windows.csv`, `OPENHOI_RULE_WIKI_INTEL` and its `_TIP`. The row was tried as a submod laid over
+  it with `-userdir=` while the rule had three modes and a wide button; as a tick it is not tried yet. For the mod's
   maintainer to take in.
