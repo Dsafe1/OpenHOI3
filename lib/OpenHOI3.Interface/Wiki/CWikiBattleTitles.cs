@@ -109,8 +109,11 @@ public sealed class CWikiBattleTitles
 	/// <param name="control">The rows of <c>province_controller</c> there were as these were worked out.</param>
 	internal CWikiBattleTitles? Grown(CWikiRecord r, IEnumerable<List<int>> places, IReadOnlySet<int> touched, int control)
 	{
+		// The capitals first declared in play too, which a "Fall" is told by at any hour (WasCapital): a country that
+		// declares its first one in play - its capital lost, or moved by an event - adds to them with no row of any table.
 		if (CWikiCapitals.KeptSince(r) != _capitalsKept || ProvincesFigure(r) != _provinces
-			|| _capitalsNow is not null && !_capitalsNow.SetEquals(r.State.Countries.Select(c => c.Capital).Where(p => p > 0)))
+			|| _capitalsNow is not null && !_capitalsNow.SetEquals(r.State.Countries.Select(c => c.Capital).Where(p => p > 0))
+			|| _originalCapitals is not null && !_originalCapitals.SetEquals(r.State.Countries.Select(c => c.OriginalCapital).Where(p => p > 0)))
 		{
 			return null;
 		}
