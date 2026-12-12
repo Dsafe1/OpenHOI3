@@ -548,6 +548,141 @@ public class WikiIntelTests
 		Assert.Equal(0, y.Wiki.Page(state, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!.Address.AsOfDay);
 	}
 
+	// ---- 2b. The main page, made today, each item at its own day ----------------------------------------------------
+
+	/// <summary>
+	/// Four hundred days of a game begun on 1 January 1939, read by Germany, whose news is the last two months': on day 345
+	/// the Soviet Union's 1st Rifle Division, Poland's 1st Legions Division and Germany's 1. Infanterie-Division, a border war
+	/// of the first two and a battle at Warsaw, Germany's war on the Soviet Union and a battle of it at Minsk; the Soviet
+	/// Union's industry counted 150 on day 300 and 250 on day 395, and 210 in the game now.
+	/// </summary>
+	private sealed record CNews(CGameState State, CWiki Wiki, long Start, int SovPol, int GerSov, CUnit Rifle);
+
+	private static CNews News(EWikiIntelRule rule = EWikiIntelRule.FogOfWar)
+	{
+		(CGameState state, CWiki wiki) = CreateWorld(startDate: new CDate(1939, 1, 1), rule: rule, extraCountries: new[]
+		{
+			new CCountry { Tag = Ita, Name = "Italy", DefinitionFile = "", Faction = "axis" },
+		});
+		wiki.Rotation = null;
+		long start = state.TotalHours;
+		RecordCountryMonth(state, Sov, start + 300L * 24, 150);
+		state.SetClock(start + 345L * 24);
+		CUnit rifle = AddDivision(state, Sov, 602, "1st Rifle Division", provinceId: 3);
+		CUnit legions = AddDivision(state, Pol, 603, "1st Legions Division", provinceId: 4);
+		CUnit infantry = AddDivision(state, Ger, 601, "1. Infanterie-Division", provinceId: 1);
+		var border = new CWar("Border War");
+		border.Attackers.Add(Sov);
+		border.Defenders.Add(Pol);
+		state.Wars.Add(border);
+		var barbarossa = new CWar("Barbarossa");
+		barbarossa.Attackers.Add(Ger);
+		barbarossa.Defenders.Add(Sov);
+		state.Wars.Add(barbarossa);
+		state.Playthrough.RunHour(state, state.Date);
+		Fight(state, rifle, legions, province: 4);
+		Fight(state, infantry, rifle, province: 3);
+		CDate before = state.Date;
+		state.AdvanceOneHour();
+		state.Playthrough.RunHour(state, before);
+		RecordCountryMonth(state, Sov, start + 395L * 24, 250);
+		state.SetClock(start + 400L * 24);
+		CPlaythroughTable started = state.Playthrough.TableNamed("battle_started")!;
+		return new CNews(state, wiki, start, started[0, started.ColumnOf("battle")], started[1, started.ColumnOf("battle")], rifle);
+	}
+
+	private static List<string> Items(CWikiPage page, string heading) =>
+		Section(page, heading).Blocks.SelectMany(b => b.Timeline?.Entries.Select(e => Says(e.Runs)) ?? Enumerable.Empty<string>()).ToList();
+
+	private static CWikiTable Powers(CWikiPage page) => Section(page, "Great powers").Blocks.Single(b => b.Table is not null).Table!;
+
+	[Fact]
+	public void The_main_page_tells_the_readers_own_side_live()
+	{
+		CNews n = News();
+		CWikiPage main = n.Wiki.Page(n.State, CWikiAddress.Main, "GER")!;
+		// Made today: no revision, no hatnote of a past day.
+		Assert.Equal(0, main.Address.AsOfDay);
+		Assert.Null(main.Revision);
+		Assert.Equal(0, n.Wiki.Access(n.State, "GER").SeenDay(CWikiAddress.Main));
+		Assert.DoesNotContain(main.Hatnotes, note => Says(note).Contains("as of", StringComparison.Ordinal));
+		// Germany's war and its battle at Minsk, fought fifty-five days ago, are the news; its industry today's.
+		List<string> news = Items(main, "In the news");
+		Assert.Contains(news, item => item.Contains("Barbarossa", StringComparison.Ordinal));
+		Assert.Contains(Links(main), link => link == new CWikiAddress(EWikiKind.Battle, n.GerSov.ToString()));
+		Assert.Contains(news, item => item.Contains("Battle of Minsk", StringComparison.Ordinal));
+		var ger = Powers(main).Rows.Single(row => Says(row.Cells[0]) == "Germany");
+		Assert.Equal("180", Says(ger.Cells[2]));
+		Assert.Equal("today", Says(ger.Cells[3]));
+	}
+
+	[Fact]
+	public void A_foreign_item_on_the_main_page_is_told_as_of_its_own_day()
+	{
+		CNews n = News();
+		CGameState state = n.State;
+		int today = state.Date.DayNumber;
+		// Ten spies in the Soviet Union and in Poland: both known to a fortnight back, day 386.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		SetSpies(state, Ger, Pol, wholeSpies: 10);
+		NextHour(state);
+		CWikiPage main = n.Wiki.Page(state, CWikiAddress.Main, "GER")!;
+		// The Soviet Union's industry is its page's of day 386: day 300's count, dated - not day 395's, not today's.
+		var sov = Powers(main).Rows.Single(row => Says(row.Cells[0]) == "Soviet Union");
+		Assert.Equal("150", Says(sov.Cells[2]));
+		string day300 = n.Wiki.Words.Date(n.Start + 300L * 24);
+		Assert.Equal(day300, Says(sov.Cells[3]));
+		CWikiPage page = OpenAt(state, new CWikiAddress(EWikiKind.Country, "SOV"), today - 14);
+		Assert.Contains(page.Infobox, row => row.Value is { } value && Says(value) == $"150 IC ({day300})");
+		// The battle at Warsaw, of the two foreign countries, over by day 386: in the news, titled as its page of that day.
+		var sovPol = new CWikiAddress(EWikiKind.Battle, n.SovPol.ToString());
+		Assert.Equal(today - 14, n.Wiki.Access(state, "GER").SeenDay(sovPol));
+		Assert.Contains(Links(main), link => link == sovPol);
+		string title = OpenAt(state, sovPol, today - 14).Title;
+		Assert.Contains(Items(main, "In the news"), item => item.Contains(title, StringComparison.Ordinal));
+		Assert.Contains(Items(main, "In the news"), item => item.Contains("Border War", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void A_foreign_item_its_reader_knows_only_to_a_day_before_it_is_not_on_the_main_page()
+	{
+		CNews n = News();
+		CGameState state = n.State;
+		// No spy: the Soviet Union and Poland known to a year back, day 35 - before the division, the war and the battle,
+		// and before the Soviet Union's first month counted.
+		CWikiPage main = n.Wiki.Page(state, CWikiAddress.Main, "GER")!;
+		var sovPol = new CWikiAddress(EWikiKind.Battle, n.SovPol.ToString());
+		Assert.DoesNotContain(Links(main), link => link.Present == sovPol || link.Present == new CWikiAddress(EWikiKind.Unit, n.Rifle.Id.ToString())
+			|| link.Present == new CWikiAddress(EWikiKind.War, "1"));
+		Assert.DoesNotContain(Lines(n.Wiki, main), line => line.Contains("Border War", StringComparison.Ordinal) || line.Contains("Warsaw", StringComparison.Ordinal));
+		Assert.DoesNotContain(Powers(main).Rows, row => Says(row.Cells[0]) == "Soviet Union");
+		// The lead counts what the reader may open: Germany's war and battle, and its division alone.
+		Assert.StartsWith("one war · one battle · ", Says(main.Lead));
+		Assert.Contains(" · one unit · ", Says(main.Lead), StringComparison.Ordinal);
+		// Ten spies in the Soviet Union alone: the battle at Warsaw is Poland's too, still known to day 35 - not there.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		NextHour(state);
+		Assert.DoesNotContain(Links(n.Wiki.Page(state, CWikiAddress.Main, "GER")!), link => link.Present == sovPol);
+	}
+
+	[Fact]
+	public void With_fog_of_war_off_the_main_page_is_made_as_without_the_rule()
+	{
+		CNews n = News(EWikiIntelRule.Open);
+		var observer = new CWiki(Localise) { Rotation = null };
+		CWikiPage main = n.Wiki.Page(n.State, CWikiAddress.Main, "GER")!;
+		Assert.Equal(Lines(observer, observer.Page(n.State, CWikiAddress.Main, "GER")!), Lines(n.Wiki, main));
+		// Every item told as it stands: the foreign battle and war, the Soviet industry of today, three columns.
+		Assert.Contains(Links(main), link => link == new CWikiAddress(EWikiKind.Battle, n.SovPol.ToString()));
+		Assert.Contains(Items(main, "In the news"), item => item.Contains("Border War", StringComparison.Ordinal));
+		Assert.Equal(3, Powers(main).Columns.Count);
+		Assert.Equal("210", Says(Powers(main).Rows.Single(row => Says(row.Cells[0]) == "Soviet Union").Cells[2]));
+		// The restricted game under debug spy is the same page.
+		n.State.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
+		n.State.SpyCheat = true;
+		Assert.Equal(Lines(n.Wiki, main), Lines(n.Wiki, n.Wiki.Page(n.State, CWikiAddress.Main, "GER")!));
+	}
+
 	// ---- 3. The briefing ---------------------------------------------------------------------------------------------
 
 	[Fact]
