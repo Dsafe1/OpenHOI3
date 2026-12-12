@@ -14,6 +14,7 @@ using OpenHOI3.Interface.Windows;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Settings;
 using Vec2 = System.Numerics.Vector2;
 using Vec4 = System.Numerics.Vector4;
 
@@ -471,6 +472,9 @@ public sealed partial class CWikiWindow
 		_queue.Want(Wanted());
 	}
 
+	/// <summary>What <see cref="_builtAccessKey"/> was last made from (<see cref="CWikiAccess.KeyOf"/>): the rule, the day, the console's two flags, the end of the game.</summary>
+	private (EWikiIntelRule Rule, int Day, bool FogOfWar, bool SpyCheat, bool EndGame)? _accessKeyInputs;
+
 	/// <summary>The window's frame: what it reads of the game while it may, its page set where one has come, and the window drawn.</summary>
 	private void Frame()
 	{
@@ -480,9 +484,15 @@ public sealed partial class CWikiWindow
 		{
 			// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
 			_today = _simulation.State.Date.DayNumber;
-			if (_shown || _built.Count > 0)
+			// What may be seen under the Wiki's rule: its key made again only when what it hangs on moves - the rule, the day,
+			// the console's two flags, the end of the game - and nothing of the record or the world read for it (wiki.md,
+			// section 10). Under the open rule the key never changes.
+			CGameState state = _simulation.State;
+			var inputs = (state.GamePlay.WikiIntel, _today, state.FogOfWar, state.SpyCheat, _endGame);
+			if ((_shown || _built.Count > 0) && inputs != _accessKeyInputs)
 			{
-				CWikiAccessKey key = _wiki.Access(_simulation.State, _player, _endGame).Key;
+				_accessKeyInputs = inputs;
+				CWikiAccessKey key = CWikiAccess.KeyOf(state, _player, _endGame);
 				if (_builtAccessKey is not { } keptKey || keptKey != key)
 				{
 					_builtAccessKey = key;

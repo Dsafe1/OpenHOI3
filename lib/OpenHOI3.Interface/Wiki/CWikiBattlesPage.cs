@@ -227,22 +227,18 @@ public static class CWikiBattlesPage
 		return table;
 	}
 
-	/// <summary>A battle's displayed loss figure and sort key under <paramref name="access"/>.</summary>
+	/// <summary>
+	/// A battle's displayed loss figure and sort key under <paramref name="access"/>: both sides' men, where the reader may
+	/// see the whole battle; else not known - the espionage screen estimates nothing of a battle, and the reader's own
+	/// side's losses alone are not the battle's.
+	/// </summary>
 	public static (long SortKey, string Text) DisplayedCost(CWikiRecord r, int battle, long trueCost, CWikiAccess access)
 	{
-		EWikiBattleAccess mode = access?.BattleAccess(battle) ?? EWikiBattleAccess.Full;
-		if (mode == EWikiBattleAccess.Full || access is null || access.FullAccess)
+		if (access.FullAccess || access.BattleAccess(battle) == EWikiBattleAccess.Full)
 		{
 			return (trueCost, trueCost == 0 ? "–" : CWikiWords.Figure(trueCost));
 		}
-		if (mode == EWikiBattleAccess.PublicSummary)
-		{
-			return (-1L, "?");
-		}
-		List<string> c1 = r.CampCountries(battle, 1), c2 = r.CampCountries(battle, 2);
-		string enemyLead = c1.Any(access.IsAllied) ? (c2.FirstOrDefault() ?? "") : (c1.FirstOrDefault() ?? "");
-		long? est = access.EstimatedFigure(enemyLead, trueCost, battle + 1000);
-		return est is long v ? (v, "~" + CWikiWords.Figure(v)) : (-1L, "?");
+		return (-1L, "?");
 	}
 
 	/// <summary>A battle's victor as a table names it: the winning camp's adjective, else inconclusive or ongoing.</summary>

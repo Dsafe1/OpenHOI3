@@ -354,10 +354,10 @@ public static class CWikiMainPage
 				{
 					return (c.TotalIc, CWikiWords.Figure(c.TotalIc));
 				}
-				long? est = access.EstimatedFigure(tag, c.TotalIc, 101);
-				if (est is long v)
+				// The espionage screen's figure, exact with a spy there; else the last confirmed month's.
+				if (access.SpiedIc(tag) is long v)
 				{
-					return (v, "~" + CWikiWords.Figure(v));
+					return (v, CWikiWords.Figure(v));
 				}
 				long horizon = access.KnownUpToHour(tag);
 				if (horizon >= 0)

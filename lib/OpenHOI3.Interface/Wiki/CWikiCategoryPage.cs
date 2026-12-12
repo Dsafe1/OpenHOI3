@@ -167,9 +167,10 @@ public static class CWikiCategoryPage
 				}
 				if (access is { FullAccess: false } && !access.HasFullCountryAccess(member.Id))
 				{
-					long? est = access.EstimatedFigure(member.Id, ic, salt: 1);
-					return (new() { Country(r, member.Id), est is { } v ? Plain("~" + CWikiWords.Figure(v)) : new() { new CWikiRun("?", Muted: true) } },
-						new() { r.Country(member.Id), est ?? -1L });
+					// The espionage screen's figure, exact with a spy there; not known without.
+					long? spied = access.SpiedIc(member.Id);
+					return (new() { Country(r, member.Id), spied is { } v ? Count(v) : new() { new CWikiRun("?", Muted: true) } },
+						new() { r.Country(member.Id), spied ?? -1L });
 				}
 				return (new() { Country(r, member.Id), Count(ic) }, new() { r.Country(member.Id), ic });
 			}

@@ -735,7 +735,8 @@ public partial class CSession : Node
 		}
 		// The Wiki stays over the screen, its window the session's and not the HUD's: a mod's declared button on the screen
 		// opens it on the main page, and its title bar's cross closes it back to the screen (endgame.md, section 3). The map
-		// is put away under the screen, so a page has no "Show on map".
+		// is put away under the screen, so a page has no "Show on map". Behind the screen every rule of what may be known is
+		// lifted (wiki.md, section 10) for as long as the screen stands, and put back as it is left.
 		if (_wikiView is not null)
 		{
 			_wikiView.ShowOnMap = null;
@@ -743,7 +744,14 @@ public partial class CSession : Node
 		}
 		_endGame = new FrontEnd.CEndGameScreen();
 		_endGame.Setup(_gui, State, Player, _wikiView is null ? null : () => OpenWiki(Interface.Wiki.CWikiAddress.Main));
-		_endGame.Exited += () => Resigned?.Invoke();
+		_endGame.Exited += () =>
+		{
+			if (_wikiView is not null)
+			{
+				_wikiView.EndGame = false;
+			}
+			Resigned?.Invoke();
+		};
 		_hud.AddChild(_endGame);
 	}
 

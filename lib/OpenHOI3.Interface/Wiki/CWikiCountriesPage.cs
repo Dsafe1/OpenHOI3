@@ -81,10 +81,10 @@ public static class CWikiCountriesPage
 			{
 				return (country.TotalIc, Figure(country.TotalIc));
 			}
-			long? est = access.EstimatedFigure(tag, country.TotalIc, 101);
-			if (est is long v)
+			// The espionage screen's figure, exact with a spy there; else the last confirmed month's.
+			if (access.SpiedIc(tag) is long v)
 			{
-				return (v, Plain("~" + CWikiWords.Figure(v)));
+				return (v, Figure(v));
 			}
 			long horizon = access.KnownUpToHour(tag);
 			if (horizon >= 0)

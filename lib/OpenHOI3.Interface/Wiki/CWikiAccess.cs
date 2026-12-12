@@ -20,12 +20,37 @@ namespace OpenHOI3.Interface.Wiki;
 /// What a reader playing a country may see of the Wiki under the game's intelligence rule (<see cref="EWikiIntelRule"/>):
 /// full live records for the reader's own side, allies and captured archives; province and unit spotting from
 /// <see cref="CProvinceIntel"/> and active <see cref="CIntelGrant"/> grants (lifted by <c>debug fow</c>); and for foreign
-/// countries, live espionage estimates (<see cref="CEspionageEstimates"/>) alongside confirmed history lagged by
+/// countries, what the espionage screen shows (<see cref="SpiedIc"/>) and confirmed history lagged by
 /// <see cref="CCountryIntel"/> and monotonic <c>intel_month</c> snapshots (lifted by <c>debug spy</c>, observer mode, or
-/// the end-of-game screen).
+/// the end-of-game screen). Made once for a record and an hour and shared by every page, search and random article
+/// asked meanwhile (<see cref="CWiki.Access"/>): what it works out is kept for the next asker.
 /// </summary>
 public sealed class CWikiAccess
 {
+	/// <summary>The lag of a country's confirmed records with no spy there: a year, the public floor every reader has.</summary>
+	public const int PublicLagDays = 365;
+
+	/// <summary>The least lag, a spy factor of 1 (ten spies against no counter-intelligence).</summary>
+	public const int LeastLagDays = 14;
+
+	/// <summary>How fast the lag falls from <see cref="PublicLagDays"/> to <see cref="LeastLagDays"/> as the spy factor rises.</summary>
+	public const double LagExponent = 1.6;
+
+	/// <summary>A finished battle that cost at least this many men on land is world news, its summary public.</summary>
+	public const long PublicBattleMen = 10_000;
+
+	/// <summary>The spotting level at which a foreign land unit, a province's battle or encirclement is known.</summary>
+	public const int SpottedLevel = 2;
+
+	/// <summary>The spotting level at which a foreign fleet's ships are known.</summary>
+	public const int FleetSpottedLevel = 5;
+
+	/// <summary>The spotting level at which a province's installations are shown.</summary>
+	public const int BuildingsLevel = 6;
+
+	/// <summary>The spotting level at which a foreign unit's commander is known.</summary>
+	public const int CommanderLevel = 7;
+
 	private readonly record struct IntelSnapshot(int Day, int Spies, int Factor, bool Allied);
 
 	private readonly Dictionary<string, bool> _allied = new(StringComparer.OrdinalIgnoreCase);
@@ -36,20 +61,31 @@ public sealed class CWikiAccess
 	private readonly Dictionary<int, bool> _shipKnown = new();
 	private readonly Dictionary<string, int> _knownUpToToday = new(StringComparer.OrdinalIgnoreCase);
 
-	private CWikiAccessKey? _key;
 	private Dictionary<string, List<IntelSnapshot>>? _intelMonths;
 	private HashSet<int>? _endedWars;
-	private HashSet<int>? _foughtUnits;
+	private Dictionary<int, bool>? _foughtUnits;
+	private HashSet<int>? _fightingUnits;
 	private Dictionary<int, CUnit>? _liveBrigadeUnits;
 
 	public CWikiAccess(CGameState state, CWikiRecord record, string player = "", bool endGame = false)
 	{
 		State = state;
+		_given = record;
 		Record = record.Past ? new CWikiRecord(state, record.Words) { Map = record.Map } : record;
 		Player = string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant();
 		PlayerCountry = Player.Length > 0 ? state.Country(new CCountryTag(Player)) : null;
 		EndGame = endGame;
+		_madeAt = state.TotalHours;
+		_rule = state.GamePlay.WikiIntel;
+		_fogOfWar = state.FogOfWar;
+		_spyCheat = state.SpyCheat;
 	}
+
+	/// <summary>The record this view was asked for, and the hour, rule and console flags it was made at (<see cref="Answers"/>).</summary>
+	private readonly CWikiRecord _given;
+	private readonly long _madeAt;
+	private readonly EWikiIntelRule _rule;
+	private readonly bool _fogOfWar, _spyCheat;
 
 	/// <summary>An omniscient policy view with every restriction lifted.</summary>
 	public static CWikiAccess Open(CGameState state, CWikiRecord record) => new(state, record, "", endGame: true);
@@ -74,15 +110,36 @@ public sealed class CWikiAccess
 	/// <summary>The effective intelligence rule in force for this view.</summary>
 	public EWikiIntelRule Rule => FullAccess ? EWikiIntelRule.Open : State.GamePlay.WikiIntel;
 
-	/// <summary>A value-type cache key capturing everything that can alter visibility for this view.</summary>
-	public CWikiAccessKey Key => _key ??= new CWikiAccessKey(
-		Rule,
-		Player,
-		EndGame,
-		State.FogOfWar,
-		State.SpyCheat,
-		State.Date.DayNumber,
-		FullAccess ? 0L : ComputeIntelHash());
+	/// <summary>What this view hangs on (<see cref="KeyOf"/>).</summary>
+	public CWikiAccessKey Key => KeyOf(State, Player, EndGame);
+
+	/// <summary>
+	/// What a reader's view hangs on, read from a few of the game's figures and nothing of the record: under
+	/// <see cref="EWikiIntelRule.Open"/>, at the end of the game or for an observer, the same key whatever happens; under a
+	/// rule that hides, the rule, the country played, the console's two flags and the day - what the window keeps its pages
+	/// by. A view made again within the day is no different but for what the hours moved, which the pages kept for the day
+	/// leave until the next.
+	/// </summary>
+	public static CWikiAccessKey KeyOf(CGameState state, string player, bool endGame)
+	{
+		EWikiIntelRule rule = state.GamePlay.WikiIntel;
+		string tag = string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant();
+		if (rule == EWikiIntelRule.Open || endGame || tag.Length == 0 || state.Country(new CCountryTag(tag)) is null)
+		{
+			return new CWikiAccessKey(EWikiIntelRule.Open, "", true, false, false, 0);
+		}
+		return new CWikiAccessKey(rule, tag, false, state.FogOfWar, state.SpyCheat, state.Date.DayNumber);
+	}
+
+	/// <summary>
+	/// Whether this view still answers for <paramref name="record"/> as the game stands: the same record read, and the same
+	/// hour, rule, country, end of game and console flags - what a view shared between pages (<see cref="CWiki.Access"/>) is
+	/// made again for.
+	/// </summary>
+	public bool Answers(CGameState state, CWikiRecord record, string player, bool endGame) =>
+		ReferenceEquals(State, state) && ReferenceEquals(_given, record) && State.TotalHours == _madeAt
+		&& EndGame == endGame && _rule == state.GamePlay.WikiIntel && _fogOfWar == state.FogOfWar && _spyCheat == state.SpyCheat
+		&& Player == (string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant());
 
 	// ---- Country access, horizons & espionage estimates ---------------------------------------------------------------
 
@@ -242,9 +299,9 @@ public sealed class CWikiAccess
 	{
 		if (hasNone || factor <= 0.0)
 		{
-			return 365;
+			return PublicLagDays;
 		}
-		return (int)Math.Round(14.0 + 351.0 * Math.Pow(1.0 - Math.Clamp(factor, 0.0, 1.0), 1.6));
+		return (int)Math.Round(LeastLagDays + (PublicLagDays - LeastLagDays) * Math.Pow(1.0 - Math.Clamp(factor, 0.0, 1.0), LagExponent));
 	}
 
 	/// <summary>
@@ -337,8 +394,8 @@ public sealed class CWikiAccess
 			return maxAlliedDay >= beganDay ? Math.Min(maxAlliedDay, asOfDay) : 0;
 		}
 
-		// Discovery mode: monotonic maximum over monthly snapshots, live espionage factor (today), and 365-day public floor.
-		int maxDay = asOfDay - 365;
+		// Discovery mode: monotonic maximum over monthly snapshots, live espionage factor (today), and the year's public floor.
+		int maxDay = asOfDay - PublicLagDays;
 		if (snapshots is not null)
 		{
 			foreach (IntelSnapshot row in snapshots)
@@ -393,78 +450,23 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// Live espionage screen estimates for <paramref name="tag"/> from <see cref="PlayerCountry"/>'s perspective, or null
-	/// when no player or target country exists.
+	/// A country's IC today as the espionage screen shows it - which writes it exact, the third of its three figures
+	/// (<see cref="CEspionageEstimates.Ic"/>), with one whole spy there or the console's <c>debug spy</c>, and <c>?/?/?</c>
+	/// without - or as a country whose records the reader holds shows it; null where the screen would say <c>?</c>. The
+	/// only figure of a foreign country's today the Wiki gives: the screen's other estimates are of stocks, the home front
+	/// and research, none of which a page shows live, and it has none of an army, a battle or a war.
 	/// </summary>
-	public CEspionageEstimates? CountryEstimates(string tag)
+	public long? SpiedIc(string tag)
 	{
-		if (PlayerCountry is null || string.IsNullOrWhiteSpace(tag)
-			|| State.Country(new CCountryTag(tag.Trim().ToUpperInvariant())) is not { } target)
+		if (string.IsNullOrWhiteSpace(tag) || State.Country(new CCountryTag(tag.Trim().ToUpperInvariant())) is not { } target)
 		{
 			return null;
 		}
-		return CEspionageEstimates.Make(Record.Words.Game, State, PlayerCountry, target);
-	}
-
-	/// <summary>
-	/// Deterministic monthly espionage estimate of <paramref name="tag"/>'s total army men: exact when
-	/// <see cref="HasFullCountryAccess"/> holds, <c>null</c> (<c>?</c>) when fewer than one whole spy is held there, and
-	/// otherwise perturbed via <see cref="CEspionageEstimates.AtLeast"/> and rounded to the nearest 100 (below 10,000) or 1,000.
-	/// </summary>
-	public long? EstimatedArmyMen(string tag, long trueArmyMen)
-	{
 		if (HasFullCountryAccess(tag))
 		{
-			return trueArmyMen;
+			return target.TotalIc;
 		}
-		(double factor, bool hasNone) = LiveSpyFactor(tag);
-		if (hasNone || PlayerCountry is null)
-		{
-			return null;
-		}
-		string upper = tag.Trim().ToUpperInvariant();
-		uint seed = (uint)(CEspionageEstimates.MonthKey(State, PlayerCountry) ^ (StableTagHash(upper) & 0x7FFF));
-		var rng = new CRandom(seed);
-		float uncertainty = Math.Clamp((float)(1.0 - factor + 0.1), 0.1f, 1.0f);
-		long raw = CEspionageEstimates.AtLeast(rng, trueArmyMen, 0, Math.Max(trueArmyMen, 1000L), uncertainty);
-		long step = raw >= 10_000 ? 1000L : 100L;
-		return (raw + step / 2) / step * step;
-	}
-
-	/// <summary>
-	/// Deterministic monthly espionage estimate of an integer count or figure (such as divisions, wings, ships, or IC) for
-	/// <paramref name="tag"/>: exact under <see cref="HasFullCountryAccess"/>, <c>null</c> under <c>HasNone</c>, and
-	/// perturbed on the monthly key salted by <paramref name="salt"/>.
-	/// </summary>
-	public long? EstimatedFigure(string tag, long trueValue, int salt = 0)
-	{
-		if (HasFullCountryAccess(tag))
-		{
-			return trueValue;
-		}
-		(double factor, bool hasNone) = LiveSpyFactor(tag);
-		if (hasNone || PlayerCountry is null)
-		{
-			return null;
-		}
-		string upper = tag.Trim().ToUpperInvariant();
-		uint seed = (uint)(CEspionageEstimates.MonthKey(State, PlayerCountry) ^ (StableTagHash(upper) & 0x7FFF) ^ (salt * 7919));
-		var rng = new CRandom(seed);
-		float uncertainty = Math.Clamp((float)(1.0 - factor + 0.1), 0.1f, 1.0f);
-		return CEspionageEstimates.AtLeast(rng, trueValue, 0, Math.Max(trueValue, 1L), uncertainty);
-	}
-
-	private static int StableTagHash(string upper)
-	{
-		unchecked
-		{
-			int hash = 216613626;
-			foreach (char c in upper)
-			{
-				hash = (hash ^ c) * 16777619;
-			}
-			return hash & 0x7FFFFFFF;
-		}
+		return PlayerCountry is not null && !CCountryIntel.HasNone(PlayerCountry, target) ? target.TotalIc : null;
 	}
 
 	private Dictionary<string, List<IntelSnapshot>> IntelMonths()
@@ -554,7 +556,7 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// Whether a finished battle is major public world news: at least 10,000 men lost on land, or a Fall, Liberation, or Siege.
+	/// Whether a finished battle is major public world news: at least <see cref="PublicBattleMen"/> men lost on land, or a Fall, Liberation, or Siege.
 	/// </summary>
 	public bool IsMajorPublicBattle(int battle)
 	{
@@ -567,7 +569,7 @@ public sealed class CWikiAccess
 		{
 			return false;
 		}
-		if (Record.LandMenLost(b) >= 10_000)
+		if (Record.LandMenLost(b) >= PublicBattleMen)
 		{
 			return true;
 		}
@@ -629,7 +631,7 @@ public sealed class CWikiAccess
 		{
 			return EWikiBattleAccess.PublicSummary;
 		}
-		if (!State.FogOfWar || ProvinceIntel(Record.Eng(b).Province) >= 2)
+		if (!State.FogOfWar || ProvinceIntel(Record.Eng(b).Province) >= SpottedLevel)
 		{
 			return EWikiBattleAccess.PublicSummary;
 		}
@@ -671,7 +673,7 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>Whether live province installations (forts, radar, bases, industry, AA, infrastructure) may be shown.</summary>
-	public bool CanSeeProvinceBuildings(int provinceId) => ProvinceIntel(provinceId) >= 6;
+	public bool CanSeeProvinceBuildings(int provinceId) => ProvinceIntel(provinceId) >= BuildingsLevel;
 
 	/// <summary>A currently existing unit in <see cref="State"/> by its id, or null if removed or unknown.</summary>
 	public CUnit? LiveUnit(int unitId) => Record.LiveUnit(unitId);
@@ -732,7 +734,8 @@ public sealed class CWikiAccess
 
 	/// <summary>
 	/// Whether unit <paramref name="unitId"/> ever fought in an engagement (finished or ongoing) of a battle in which
-	/// <see cref="Player"/> or an ally participated.
+	/// <see cref="Player"/> or an ally participated: its own rows of <c>battle_unit</c>, through the table's index of units,
+	/// and the battles being fought now. Each unit's answer kept.
 	/// </summary>
 	public bool WasUnitFought(int unitId)
 	{
@@ -740,52 +743,61 @@ public sealed class CWikiAccess
 		{
 			return true;
 		}
-		if (_foughtUnits is null)
+		_foughtUnits ??= new Dictionary<int, bool>();
+		if (_foughtUnits.TryGetValue(unitId, out bool known))
 		{
-			var fought = new HashSet<int>();
+			return known;
+		}
+		bool fought = FightingNow().Contains(unitId);
+		if (!fought)
+		{
 			CPlaythroughTable table = Record.Full("battle_unit");
 			int battleCol = CWikiRecord.C(table, "battle");
-			int unitCol = CWikiRecord.C(table, "unit");
-			int lastEngagement = -1;
-			bool lastParticipant = false;
-			for (int row = 0; row < table.Count; row++)
+			foreach (int row in table.Where(CWikiRecord.C(table, "unit"), unitId))
 			{
 				int engagement = table[row, battleCol];
-				if (engagement != lastEngagement)
+				if (Record.IsEngagement(engagement) && IsParticipantInBattle(engagement))
 				{
-					lastEngagement = engagement;
-					lastParticipant = Record.IsEngagement(engagement) && IsParticipantInBattle(engagement);
-				}
-				if (lastParticipant)
-				{
-					fought.Add(table[row, unitCol]);
+					fought = true;
+					break;
 				}
 			}
-			foreach (CCombat combat in State.Combats)
-			{
-				if (combat.IsConvoyBattle)
-				{
-					continue;
-				}
-				bool alliedInCombat = combat.Attacker.Countries.Any(c => IsAllied(c.Value))
-					|| combat.Defender.Countries.Any(c => IsAllied(c.Value))
-					|| combat.Attacker.Units.Any(u => IsAllied(u.Owner.Value))
-					|| combat.Defender.Units.Any(u => IsAllied(u.Owner.Value));
-				if (alliedInCombat)
-				{
-					foreach (CUnit u in combat.Attacker.Units)
-					{
-						fought.Add(u.Id);
-					}
-					foreach (CUnit u in combat.Defender.Units)
-					{
-						fought.Add(u.Id);
-					}
-				}
-			}
-			_foughtUnits = fought;
 		}
-		return _foughtUnits.Contains(unitId);
+		_foughtUnits[unitId] = fought;
+		return fought;
+	}
+
+	/// <summary>Every unit in a battle on land, at sea or in the air being fought now in which the reader's side has a part.</summary>
+	private HashSet<int> FightingNow()
+	{
+		if (_fightingUnits is not null)
+		{
+			return _fightingUnits;
+		}
+		var fighting = new HashSet<int>();
+		foreach (CCombat combat in State.Combats)
+		{
+			if (combat.IsConvoyBattle)
+			{
+				continue;
+			}
+			bool alliedInCombat = combat.Attacker.Countries.Any(c => IsAllied(c.Value))
+				|| combat.Defender.Countries.Any(c => IsAllied(c.Value))
+				|| combat.Attacker.Units.Any(u => IsAllied(u.Owner.Value))
+				|| combat.Defender.Units.Any(u => IsAllied(u.Owner.Value));
+			if (alliedInCombat)
+			{
+				foreach (CUnit u in combat.Attacker.Units)
+				{
+					fighting.Add(u.Id);
+				}
+				foreach (CUnit u in combat.Defender.Units)
+				{
+					fighting.Add(u.Id);
+				}
+			}
+		}
+		return _fightingUnits = fighting;
 	}
 
 	/// <summary>The current or last recorded owner tag of unit <paramref name="unitId"/>, or empty if unknown.</summary>
@@ -840,7 +852,7 @@ public sealed class CWikiAccess
 		{
 			if (HasFullCountryAccess(live.Owner.Value)
 				|| (live.Lender is { } lender && HasFullCountryAccess(lender.Value))
-				|| UnitSpotLevel(live) >= 2)
+				|| UnitSpotLevel(live) >= SpottedLevel)
 			{
 				return true;
 			}
@@ -913,7 +925,7 @@ public sealed class CWikiAccess
 		}
 		if (LiveShipUnit(shipBrigadeId) is { } liveFleet)
 		{
-			if (HasFullCountryAccess(liveFleet.Owner.Value) || UnitSpotLevel(liveFleet) >= 5)
+			if (HasFullCountryAccess(liveFleet.Owner.Value) || UnitSpotLevel(liveFleet) >= FleetSpottedLevel)
 			{
 				return true;
 			}
@@ -1015,7 +1027,7 @@ public sealed class CWikiAccess
 			return true;
 		}
 		int province = started[row, CWikiRecord.C(started, "province")];
-		if (!State.FogOfWar || ProvinceIntel(province) >= 2)
+		if (!State.FogOfWar || ProvinceIntel(province) >= SpottedLevel)
 		{
 			return true;
 		}
@@ -1044,7 +1056,7 @@ public sealed class CWikiAccess
 		}
 		if (firing.Country.Length == 0)
 		{
-			return firing.Province > 0 && ProvinceIntel(firing.Province) >= 2;
+			return firing.Province > 0 && ProvinceIntel(firing.Province) >= SpottedLevel;
 		}
 		return HasFullCountryAccess(firing.Country) || firing.Hour <= KnownUpToHour(firing.Country);
 	}
@@ -1110,7 +1122,7 @@ public sealed class CWikiAccess
 		{
 			return true;
 		}
-		if (leader.Unit is { } unit && UnitSpotLevel(unit) >= 7)
+		if (leader.Unit is { } unit && UnitSpotLevel(unit) >= CommanderLevel)
 		{
 			return true;
 		}
@@ -1383,62 +1395,6 @@ public sealed class CWikiAccess
 
 			default:
 				return true;
-		}
-	}
-
-	// ---- Cache key fingerprint ---------------------------------------------------------------------------------------
-
-	private long ComputeIntelHash()
-	{
-		if (PlayerCountry is null)
-		{
-			return 0L;
-		}
-		unchecked
-		{
-			long hash = 17L;
-			void Mix(long value) => hash = hash * 1_000_003L ^ value;
-
-			Mix(State.FogOfWar ? 1 : 0);
-			Mix(State.SpyCheat ? 1 : 0);
-			Mix(State.ControlChanges);
-			Mix(PlayerCountry.Modifier[CCountryIntel.PoliticalIntel].Raw);
-			Mix(PlayerCountry.Modifier[CCountryIntel.PeaceIntel].Raw);
-			Mix(PlayerCountry.Modifier["offmap_industry_intel"].Raw);
-			Mix(PlayerCountry.Technology[CProvinceIntel.Decryption].Raw);
-
-			long activeGrants = 0;
-			foreach (CCountry country in State.Countries)
-			{
-				bool allied = CProvinceIntel.SharesIntel(State, PlayerCountry, country);
-				Mix(allied ? 1 : 0);
-				long spies = PlayerCountry.Espionage.Length > country.Index ? PlayerCountry.Espionage[country.Index].Level : 0;
-				Mix(spies);
-				Mix(country.Modifier[CCountryIntel.CounterIntelligence].Raw);
-				Mix(CCountryLists.OwnedCount(State, country.Tag));
-				Mix(country.InExile ? 1 : 0);
-				if (!allied && State.FogOfWar)
-				{
-					foreach (CUnit unit in country.AllUnits())
-					{
-						foreach (CIntelGrant grant in unit.IntelGrants)
-						{
-							if (grant.Days > 0 && IsAllied(grant.Country.Value))
-							{
-								activeGrants++;
-								Mix((long)unit.Id * 97L + grant.Level * 64L + grant.Days);
-							}
-						}
-					}
-				}
-			}
-			Mix(activeGrants);
-			Mix(State.Wars.Count);
-			Mix(Record.Full("war_ended").Count);
-			Mix(Record.Full("annexed").Count);
-			Mix(Record.Full("surrender").Count);
-			Mix(Record.Record.TableNamed("intel_month")?.Count ?? 0);
-			return hash;
 		}
 	}
 }
