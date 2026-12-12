@@ -710,6 +710,15 @@ anything a client must match (`CStateHash` reads neither), and machines in step 
 by the base game to 1938 with `hash`, the rule on and off (`OpenHOI3.SaveCheck ... nostatistics`): see
 `savecheck.md`.
 
+**The rule on the Wiki's intelligence is the host's too** (2026-12-12; `mechanics/wiki.md`, section 10): the lobby's
+`wiki_intel` button, where the mod declares it, a client's greyed and showing the host's choice. It travels as one
+more number after the replay rule's in the `O` line - `0` Open, `1` Fog of war, `2` Discovery; a line without it, a host
+of before, leaves a client's as it was - and in the game sent. **Each machine's Wiki reads it for its own country**: one
+player's Germany and another's Italy each see their own side in full and the other through their own spies, and an
+observer's machine, playing none, the whole record. Like the record, **it is in no hash**: the Wiki only reads. A
+map video is never made between machines (`mechanics/video.md`, section 8), so its cut a year back does not arise.
+Not tried between two processes.
+
 ## 15. Other files: the host's rule, and which files differ - built 2026-11-25
 
 Asked for on 2026-11-24 - "Multiplayer enhanced checksum bypass (still check original checksum)", "maybe also show

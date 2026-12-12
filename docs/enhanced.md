@@ -331,6 +331,13 @@ Begun 2026-11-21; as of 2026-11-27.
   changed on a bar while it runs; a save written from a playback taking the game over at that hour; a host's game
   between machines recorded too; and a replay exported as one file with its save and imported. Nothing of it
   changes play - but a recorded new game is saved and loaded once as it begins.
+- 🟡 **The Wiki's rule on intelligence, 2026-12-12** (`mechanics/wiki.md`, section 10): the lobby's choice of what the
+  Wiki shows a player of other countries - *Open*, the whole record as before; *Fog of war*, the reader's side in full
+  and of the rest what it sees now and fights; *Discovery*, that and foreign history known with time and espionage.
+  The button is a mod's (`wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE does not declare it yet),
+  `--wiki-intel=` the developer's. Every page and list asks the reader's `CWikiAccess`; a foreign figure is the espionage
+  screen's or left out; a map video stops a year before the game's day. Nothing of it changes play. Left: the
+  button in BlackICE's own files (`blackice.md`, *Open*), and the few views not filtered yet (`wiki.md`, section 10).
 - ✅ **Five fixes of the interface, 2026-11-25**, chosen by the user from the list below - "1, 2, 6 and 7" of seven
   put to him - each a name a mod may go without:
   - ✅ `fresh_screens`: the province view and the technology panel written again each hour of the game, a diplomacy

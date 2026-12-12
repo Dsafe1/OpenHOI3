@@ -953,6 +953,15 @@ history: `git show 257ed568:CLAUDE.md`.
   lifting put back as its screen is left. Typing "panzer division" in the 1952 save's search under discovery: 30 ms a
   keystroke to 5, as under the open rule (`savecheck.md`, `wiki`) - `wiki.md`, section 10; `savegame.md`, section 31;
   `playthrough.md`, section 3
+- The rule on the Wiki's intelligence made reachable and its gates closed, 2026-12-12 (`CWikiIntelRuleNames`,
+  `CWikiVideoPlan.LastHourFor`, `HasDays`, `CWikiVideoExport.Until`, `CWikiTraitPage.HolderKnown`, `EarningKnown`):
+  `--wiki-intel=` for the developer, and the lobby's `wiki_intel`, `wiki_intel_label` and `wiki_intel_help` written
+  down for a mod, tried with `--click` as a submod over BlackICE beside BlackICE alone; a map video under a rule that
+  restricts cut a year before the game's day in the dialog, a URL command and `--export-video` (a 1942 save as Germany
+  under Discovery: "ends the film by 1 January 1941"), and not offered where that leaves nothing; every builder's
+  `CWikiAccess` required, the whole record asked for by `CWikiAccess.Open`, and the callers that had forgotten it
+  given the reader's; a trait's page, the index of traits, a trait's category and a commander's infobox, a campaign
+  at sea's page and a sea zone's ships sunk filtered by the reader - `wiki.md`, section 10; `video.md`, section 8
 
 ## The diary
 

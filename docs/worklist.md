@@ -178,7 +178,11 @@ spy`, checking foreign country dossiers, OOB masking, and `wiki://discoveries` C
 same day the espionage screen's or none (the IC alone has one), a war's side counted only whole, one view shared:
 to be looked at in the window - a foreign country's infobox with a spy there and without, a war's casualties with an
 enemy side not held. *Not settled*: a battle seen as a public summary still gives its opposing forces, analysis, sky and grade whole
-(`CWikiBattlePage`, the sections under `!participantLive`) while its infobox gives `?` - which one the rule means.
+(`CWikiBattlePage`, the sections under `!participantLive`) while its infobox gives `?` - which one the rule means. The lobby's button was
+tried with `--click` on 2026-12-12, as a submod over BlackICE (`blackice.md`, *Open*); BlackICE's own declaration of
+it is the mod's to take in, and until then `--wiki-intel=` is the way to the rule there. Not filtered yet: a campaign at
+sea's map and seas, the area a film fits a war to, and the mods' stories on the main page (`wiki.md`, section 10, *Not
+filtered yet*).
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
