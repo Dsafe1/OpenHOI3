@@ -295,7 +295,8 @@ public sealed class CWiki
 	/// <summary>
 	/// A page for a reader the rule on the Wiki's intelligence restricts (section 10): a live page as it stands, or as of the
 	/// day its address asks for; any other at the day the reader sees it at (<see cref="CWikiAccess.ShownDay"/>) - the
-	/// page's own revision of that day, made from the record cut there, whatever its kind - under a hatnote saying so. A
+	/// page's own revision of that day, made from the record cut there, whatever its kind - under two lines saying it is the
+	/// latest revision the reader's intelligence holds, its source and the day it was collected (<see cref="IntelHeader"/>). A
 	/// page of a country not live that reads only the present (<see cref="CWikiAccess.PresentOnly"/>) says it is not
 	/// shown; a subject the record did not hold yet on the day is no page, its title not given. The page's links to pages
 	/// the reader may not open are taken off (<see cref="CWikiAccess.Visible"/>), their words kept.
@@ -333,14 +334,14 @@ public sealed class CWiki
 			{
 				making.Page = null;
 			}
-			else if (making.Page is { } past)
+			else if (making.Page is { } past && access.ShownDay(address) == seen && access.SeenSource(present) is { } source)
 			{
-				var note = CWikiLinks.Plain(_words.Text("WIKI_INTEL_AS_OF", "What your intelligence holds of this page is as of $DATE$: a newer revision is released as the game goes on.",
-					("DATE", _words.Date(CDate.FromDayNumber(seen)))));
-				past.Hatnotes.Insert(0, note);
+				// The latest revision the reader may see: two lines, what it is and where it came from, collected when.
+				List<List<CWikiRun>> notes = IntelHeader(source.Source, source.Day, past.Revision is null ? seen : 0);
+				past.Hatnotes.InsertRange(0, notes);
 				if (NotesInBody)
 				{
-					FoldNote(past, note);
+					notes.ForEach(note => FoldNote(past, note));
 				}
 			}
 		}
@@ -362,6 +363,31 @@ public sealed class CWiki
 		}
 		CWikiRelink.Each(page, link => access.Visible(link) ? link : null);
 	}
+
+	/// <summary>
+	/// The two lines over a foreign page shown as the latest revision the reader's intelligence holds (section 10): "This is
+	/// the latest revision available to our intelligence." and "Source: Espionage [collected: 22 April 1960]". A page with no
+	/// revision header to give its day (<paramref name="day"/> above 0) says the day in the first line.
+	/// </summary>
+	public List<List<CWikiRun>> IntelHeader(EWikiIntelSource source, int collected, int day = 0) => new()
+	{
+		CWikiLinks.Plain(day > 0
+			? _words.Text("WIKI_INTEL_LATEST_DATED", "This is the latest revision available to our intelligence, as of $DATE$.",
+				("DATE", _words.Date(CDate.FromDayNumber(day))))
+			: _words.Text("WIKI_INTEL_LATEST", "This is the latest revision available to our intelligence.")),
+		CWikiLinks.Plain(_words.Text("WIKI_INTEL_SOURCE", "Source: $SOURCE$ [collected: $DATE$]",
+			("SOURCE", IntelSourceWord(_words, source)), ("DATE", _words.Date(CDate.FromDayNumber(collected))))),
+	};
+
+	/// <summary>The word for where a revision came from: "Espionage", "Time", "Records opened", "Diplomacy".</summary>
+	public static string IntelSourceWord(CWikiWords w, EWikiIntelSource source) => source switch
+	{
+		EWikiIntelSource.Espionage => w.Text("WIKI_INTEL_SOURCE_ESPIONAGE", "Espionage"),
+		EWikiIntelSource.Time => w.Text("WIKI_INTEL_SOURCE_TIME", "Time"),
+		EWikiIntelSource.RecordsOpened => w.Text("WIKI_INTEL_SOURCE_RECORDS", "Records opened"),
+		EWikiIntelSource.Diplomacy => w.Text("WIKI_INTEL_SOURCE_DIPLOMACY", "Diplomacy"),
+		_ => w.Text("WIKI_INTEL_SOURCE_OWN", "Own"),
+	};
 
 	/// <summary>
 	/// The page of a country not live to the reader that reads only the present (<see cref="CWikiAccess.PresentOnly"/>): its
@@ -1473,8 +1499,8 @@ public sealed class CWiki
 	/// its links to kept kinds led to the same day, and a hatnote saying so. A day not before today's is the page as it
 	/// stands; a kind not kept for past days is shown as it stands and says so; a subject the record held nothing of yet
 	/// has a page that says that. <paramref name="day"/> is the day it is made as of; <paramref name="latest"/> the latest
-	/// day the reader may see it at under the rule on the Wiki's intelligence, its revision header's latest - 0 for today;
-	/// and with <paramref name="anyKind"/> a kind not kept is made from the record cut at the day as well, as that rule
+	/// day the reader may see it at under the rule on the Wiki's intelligence, its revision header's latest - 0 for today -
+	/// on which the hatnote of what a past page leaves out is not written; and with <paramref name="anyKind"/> a kind not kept is made from the record cut at the day as well, as that rule
 	/// shows every page a reader does not see live (section 10).
 	/// </summary>
 	private void MakePast(CWikiMaking making, int day, int latest, bool anyKind)
@@ -1543,7 +1569,12 @@ public sealed class CWiki
 		page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, making.Player) : null;
 		page.Address = page.Address with { AsOfDay = address.AsOfDay };
 		CWikiAsOf.Date(page, address.AsOfDay);
-		page.Hatnotes.Insert(0, CWikiAsOf.Note(_words));
+		// Not on the latest revision a reader the rule on the Wiki's intelligence restricts may see: its two lines of source
+		// stand for it (MakeRestricted; section 10). An earlier day asked for on purpose keeps it.
+		if (latest == 0 || address.AsOfDay != latest)
+		{
+			page.Hatnotes.Insert(0, CWikiAsOf.Note(_words));
+		}
 		if (!_todayAsPast && kept)
 		{
 			// The latest a reader the rule restricts may see is its own day: no revision after it is offered.

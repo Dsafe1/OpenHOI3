@@ -16,7 +16,10 @@ namespace OpenHOI3.Interface.Wiki;
 /// where the fortnight released nothing. The countries whose pages the reader now knows to a later day, each with the
 /// span released and a comparison of its page's two revisions; the pages it may open for the first time, their subject
 /// now held by the day it sees them at; and the records opened whole - a war ended, a country annexed or surrendered to
-/// its side. Every figure is a count of the record's rows; nothing is estimated.
+/// its side. Each entry names its source - espionage, time, the records opened - and the day it was collected (the first
+/// the reader's day reached it, <see cref="CWikiAccess.Collected(string, int)"/>), and is windowed and ordered by that day,
+/// the latest first; what diplomacy released - an alliance, a faction, a puppet, an overlord - is not intelligence and is
+/// not listed. Every figure is a count of the record's rows; nothing is estimated.
 /// </summary>
 public static class CWikiDiscoveriesPage
 {
@@ -32,13 +35,16 @@ public static class CWikiDiscoveriesPage
 	private const int NewPagesMost = 200;
 
 	/// <summary>A country whose pages the reader knows to a later day than the span's first: the two days, and what the record told of it between.</summary>
-	private sealed record CRevisionMoved(string Tag, int OldDay, int NewDay, int Rows, string Summary, CWikiAddress? Compare);
+	private sealed record CRevisionMoved(string Tag, int OldDay, int NewDay, int Collected, EWikiIntelSource Source, int Rows, string Summary, CWikiAddress? Compare);
 
-	/// <summary>A page the reader may open for the first time: its link, its kind's word and the hour its subject began.</summary>
-	private sealed record CNewPage(List<CWikiRun> Link, string Kind, long Hour);
+	/// <summary>A page the reader may open for the first time: its link, its kind's word, the hour its subject began, and when and how it was collected.</summary>
+	private sealed record CNewPage(List<CWikiRun> Link, string Kind, long Hour, int Collected, EWikiIntelSource Source);
 
-	/// <summary>A record opened whole: a war ended, or a country annexed or surrendered.</summary>
-	private sealed record COpened(long Hour, List<CWikiRun> Subject, string Reason);
+	/// <summary>A record opened whole: a war ended, or a country annexed or surrendered - collected on its day.</summary>
+	private sealed record COpened(long Hour, List<CWikiRun> Subject, string Reason)
+	{
+		public int Collected => (int)(Hour / CGameState.HoursPerDay);
+	}
 
 	public static CWikiAddress Address => CWikiAddress.Discoveries;
 
@@ -71,6 +77,8 @@ public static class CWikiDiscoveriesPage
 			{
 				(w.Text("WIKI_COL_COUNTRY", "Country"), false),
 				(w.Text("WIKI_COL_KNOWN_TO", "Known to"), false),
+				(w.Text("WIKI_COL_COLLECTED", "Collected"), false),
+				(w.Text("WIKI_COL_SOURCE", "Source"), false),
 				(w.Text("WIKI_COL_RELEASED", "Released"), false),
 				(w.Text("WIKI_COL_COMPARE", "Changes"), false),
 			});
@@ -80,6 +88,8 @@ public static class CWikiDiscoveriesPage
 				{
 					Country(r, m.Tag),
 					Plain(w.Date(CDate.FromDayNumber(m.NewDay))),
+					Plain(w.Date(CDate.FromDayNumber(m.Collected))),
+					Plain(CWiki.IntelSourceWord(w, m.Source)),
 					Plain(m.Summary),
 					m.Compare is { } link ? new List<CWikiRun> { new(w.Text("WIKI_COMPARE_LINK", "Compare"), link) } : Plain("–"),
 				}, false));
@@ -98,10 +108,16 @@ public static class CWikiDiscoveriesPage
 				(w.Text("WIKI_COL_PAGE", "Page"), false),
 				(w.Text("WIKI_COL_KIND", "Kind"), false),
 				(w.Text("WIKI_COL_BEGAN", "Began"), false),
+				(w.Text("WIKI_COL_COLLECTED", "Collected"), false),
+				(w.Text("WIKI_COL_SOURCE", "Source"), false),
 			});
 			foreach (CNewPage n in fresh)
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { n.Link, Plain(n.Kind), Plain(w.ShortDate(n.Hour)) }, false));
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					n.Link, Plain(n.Kind), Plain(w.ShortDate(n.Hour)), Plain(w.Date(CDate.FromDayNumber(n.Collected))),
+					Plain(CWiki.IntelSourceWord(w, n.Source)),
+				}, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
@@ -113,13 +129,18 @@ public static class CWikiDiscoveriesPage
 			var table = new CWikiTable { Cap = 25 };
 			table.Columns.AddRange(new[]
 			{
-				(w.Text("WIKI_COL_DATE", "Date"), false),
+				(w.Text("WIKI_COL_COLLECTED", "Collected"), false),
 				(w.Text("WIKI_COL_SUBJECT", "Subject"), false),
+				(w.Text("WIKI_COL_SOURCE", "Source"), false),
 				(w.Text("WIKI_COL_REASON", "Why"), false),
 			});
 			foreach (COpened o in opened)
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.ShortDate(o.Hour)), o.Subject, Plain(o.Reason) }, false));
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					Plain(w.Date(CDate.FromDayNumber(o.Collected))), o.Subject, Plain(CWiki.IntelSourceWord(w, EWikiIntelSource.RecordsOpened)),
+					Plain(o.Reason),
+				}, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
@@ -137,32 +158,34 @@ public static class CWikiDiscoveriesPage
 		CWikiWords w = r.Words;
 		(_, List<CRevisionMoved> moved, List<CNewPage> fresh, List<COpened> opened) = Gather(r, access);
 		var section = new CWikiSection(w.Text("WIKI_MAIN_INTELLIGENCE", "Recent intelligence"));
-		var items = new List<List<CWikiRun>>();
-		// A record opened whole first, then the countries known to a later day, then the pages new: two of each, then the rest.
-		int o = 0, m = 0, f = 0;
-		for (int round = 0; round < 2 && items.Count < MainBoxMost; round++)
+		string Source(EWikiIntelSource source, int collected) => w.Text("WIKI_DISCOVERIES_SOURCE", " – $SOURCE$ [collected: $DATE$]",
+			("SOURCE", CWiki.IntelSourceWord(w, source)), ("DATE", w.Date(CDate.FromDayNumber(collected))));
+		// Every entry by the day it was collected, the latest first - the briefing's order; on one day a record opened, then
+		// what espionage released, a page new, and what time did.
+		var entries = new List<(int Collected, int Rank, int Order, List<CWikiRun> Runs)>();
+		for (int i = 0; i < opened.Count; i++)
 		{
-			int each = round == 0 ? 2 : MainBoxMost;
-			for (int k = 0; k < each && o < opened.Count && items.Count < MainBoxMost; k++, o++)
-			{
-				items.Add(Join(opened[o].Subject, Plain(w.Text("WIKI_DISCOVERIES_DASH", " – ") + opened[o].Reason)));
-			}
-			for (int k = 0; k < each && m < moved.Count && items.Count < MainBoxMost; k++, m++)
-			{
-				var runs = Join(Country(r, moved[m].Tag), Plain(w.Text("WIKI_DISCOVERIES_KNOWN_TO", " known to $DATE$", ("DATE", w.Date(CDate.FromDayNumber(moved[m].NewDay))))));
-				if (moved[m].Compare is { } link)
-				{
-					runs.Add(CWikiRun.Plain(" ("));
-					runs.Add(new CWikiRun(w.Text("WIKI_COMPARE_LINK", "Compare"), link));
-					runs.Add(CWikiRun.Plain(")"));
-				}
-				items.Add(runs);
-			}
-			for (int k = 0; k < each && f < fresh.Count && items.Count < MainBoxMost; k++, f++)
-			{
-				items.Add(Join(fresh[f].Link, Plain(" (" + fresh[f].Kind + ")")));
-			}
+			entries.Add((opened[i].Collected, 0, i, Join(opened[i].Subject, Plain(Source(EWikiIntelSource.RecordsOpened, opened[i].Collected)))));
 		}
+		for (int i = 0; i < moved.Count; i++)
+		{
+			CRevisionMoved m = moved[i];
+			var runs = Join(Country(r, m.Tag), Plain(w.Text("WIKI_DISCOVERIES_KNOWN_TO", " known to $DATE$", ("DATE", w.Date(CDate.FromDayNumber(m.NewDay))))
+				+ Source(m.Source, m.Collected)));
+			if (m.Compare is { } link)
+			{
+				runs.Add(CWikiRun.Plain(" ("));
+				runs.Add(new CWikiRun(w.Text("WIKI_COMPARE_LINK", "Compare"), link));
+				runs.Add(CWikiRun.Plain(")"));
+			}
+			entries.Add((m.Collected, m.Source == EWikiIntelSource.Time ? 3 : 1, i, runs));
+		}
+		for (int i = 0; i < fresh.Count; i++)
+		{
+			entries.Add((fresh[i].Collected, 2, i, Join(fresh[i].Link, Plain(" (" + fresh[i].Kind + ")" + Source(fresh[i].Source, fresh[i].Collected)))));
+		}
+		List<List<CWikiRun>> items = entries.OrderByDescending(e => e.Collected).ThenBy(e => e.Rank).ThenBy(e => e.Order)
+			.Take(MainBoxMost).Select(e => e.Runs).ToList();
 		if (items.Count > 0)
 		{
 			var list = new CWikiList();
@@ -209,11 +232,14 @@ public static class CWikiDiscoveriesPage
 			{
 				continue;
 			}
-			int now = access.KnownDay(tag), then = access.KnownDayAt(tag, since);
-			if (now <= then)
+			// Collected in the span, and not by diplomacy: an alliance ended keeps its day, but is no intelligence.
+			int now = access.KnownDay(tag);
+			(int collected, EWikiIntelSource source) = access.Collected(tag, now);
+			if (collected <= since || source == EWikiIntelSource.Diplomacy)
 			{
 				continue;
 			}
+			int then = access.KnownDayAt(tag, since);
 			int code = r.Record.Texts.Find(tag);
 			long from = CWikiAsOf.Hour(then) + 1, to = CWikiAsOf.Hour(now) + 1;
 			var parts = new List<string>();
@@ -239,15 +265,16 @@ public static class CWikiDiscoveriesPage
 				+ (parts.Count > 0 ? ": " + string.Join(", ", parts) : "");
 			CWikiAddress? compare = CWikiAsOf.Hour(then) >= r.Began
 				? CWikiComparePage.Address(then, now, new CWikiAddress(EWikiKind.Country, tag)) : null;
-			moved.Add(new CRevisionMoved(tag, then, now, rows, summary, compare));
+			moved.Add(new CRevisionMoved(tag, then, now, collected, source, rows, summary, compare));
 		}
-		return moved.OrderByDescending(m => m.NewDay).ThenByDescending(m => m.Rows).ThenBy(m => r.Country(m.Tag), StringComparer.InvariantCulture).ToList();
+		return moved.OrderByDescending(m => m.Collected).ThenBy(m => m.Source == EWikiIntelSource.Time)
+			.ThenByDescending(m => m.NewDay).ThenByDescending(m => m.Rows).ThenBy(m => r.Country(m.Tag), StringComparer.InvariantCulture).ToList();
 	}
 
 	/// <summary>
 	/// The pages not live the reader may open now and could not at the span's start: a war, a battle or a unit begun after
-	/// the day the reader saw it at then and by the day it sees it at now. The latest first, at most
-	/// <see cref="NewPagesMost"/>.
+	/// the day the reader saw it at then and by the day it sees it at now - collected on the first day the page's day reached
+	/// its beginning, by what reached it, diplomacy's left out. The latest collected first, at most <see cref="NewPagesMost"/>.
 	/// </summary>
 	private static List<CNewPage> Fresh(CWikiRecord r, CWikiAccess access, int days)
 	{
@@ -263,9 +290,11 @@ public static class CWikiDiscoveriesPage
 		void Consider(CWikiAddress address, long began, IEnumerable<string> countries, List<CWikiRun> link, string kind)
 		{
 			int seen = access.SeenDay(address);
-			if (seen > 0 && began <= CWikiAsOf.Hour(seen) && began > CWikiAsOf.Hour(SeenThen(countries)))
+			if (seen > 0 && began <= CWikiAsOf.Hour(seen) && began > CWikiAsOf.Hour(SeenThen(countries))
+				&& access.Collected(address, (int)(began / CGameState.HoursPerDay)) is { } collected
+				&& collected.Day > since && collected.Source != EWikiIntelSource.Diplomacy)
 			{
-				fresh.Add(new CNewPage(link, kind, began));
+				fresh.Add(new CNewPage(link, kind, began, collected.Day, collected.Source));
 			}
 		}
 
@@ -294,7 +323,7 @@ public static class CWikiDiscoveriesPage
 			Consider(new CWikiAddress(EWikiKind.Unit, unit.ToString(CultureInfo.InvariantCulture)), units.Hours[row], new[] { r.Text(units[row, ownerCol]) },
 				Unit(r, unit), w.Text("WIKI_SEARCH_UNIT", "Unit"));
 		}
-		return fresh.OrderByDescending(n => n.Hour).Take(NewPagesMost).ToList();
+		return fresh.OrderByDescending(n => n.Collected).ThenByDescending(n => n.Hour).Take(NewPagesMost).ToList();
 	}
 
 	/// <summary>The records opened whole in the span: a war ended, a country annexed, or one surrendered to the reader's side.</summary>
@@ -308,7 +337,8 @@ public static class CWikiDiscoveriesPage
 		for (int row = ended.FirstAtOrAfter(since + 1); row < ended.Count; row++)
 		{
 			int war = ended[row, warCol];
-			if (CWikiRecord.EndSeen(ended, row) && war >= 1 && war <= r.State.Wars.Count)
+			// A war of the reader's side, or an ally's, was open to it already: no intelligence.
+			if (CWikiRecord.EndSeen(ended, row) && war >= 1 && war <= r.State.Wars.Count && !access.WarCountries(war).Any(access.IsAllied))
 			{
 				opened.Add(new COpened(ended.Hours[row], War(r, war), w.Text("WIKI_DISCOVERIES_WAR_ENDED", "the war ended: its records are open")));
 			}
