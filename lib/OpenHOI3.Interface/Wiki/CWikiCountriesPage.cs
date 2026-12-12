@@ -4,6 +4,7 @@ using System.Linq;
 using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Revolts;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -21,9 +22,20 @@ public static class CWikiCountriesPage
 
 	/// <summary>
 	/// The countries of the playthrough: holding land now, annexed or at war in the record - each of which held land in it -
-	/// or in a camp of any battle, land, sea or air, though it never held land (an exile's forces fighting on).
+	/// or in a camp of any battle, land, sea or air, though it never held land (an exile's forces fighting on) - but for a
+	/// country with no government (<see cref="Listed"/>), which the list leaves out and names.
 	/// </summary>
-	public static List<CCountry> Of(CWikiRecord r)
+	public static List<CCountry> Of(CWikiRecord r) => Playing(r).Where(c => Listed(r, c)).ToList();
+
+	/// <summary>
+	/// Whether <paramref name="country"/> is listed: it has a government (<see cref="CWikiRanking.Ranked"/>), or it is the
+	/// rebels - whose files declare no minister either, but who are no mod's helper and are listed for their battles.
+	/// </summary>
+	private static bool Listed(CWikiRecord r, CCountry country) =>
+		CWikiRanking.Ranked(r, country.Tag.Value) || CRebelFactions.IsRebels(country.Tag);
+
+	/// <summary>The countries of the playthrough, as <see cref="Of"/>, those with no government among them.</summary>
+	private static List<CCountry> Playing(CWikiRecord r)
 	{
 		CPlaythroughTable annexed = r.T("annexed"), sides = r.T("war_side");
 		var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -47,7 +59,10 @@ public static class CWikiCountriesPage
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable annexed = r.T("annexed");
-		var countries = Of(r);
+		var playing = Playing(r);
+		var countries = playing.Where(c => Listed(r, c)).ToList();
+		// A country with no government is left out, and named behind the criteria's "[?]".
+		string notListed = CWikiRanking.NotListed(r, playing.Where(c => !Listed(r, c)).Select(c => c.Tag.Value));
 		// A list page: its lead says the counts, so no infobox repeats them and the tables have the page's width.
 		var page = new CWikiPage(Address, Title(w))
 		{
@@ -57,7 +72,7 @@ public static class CWikiCountriesPage
 		var fallen = countries.Where(c => !Exists(c)).ToList();
 		page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRIES_LEAD", "The following are lists of countries based on their status as of $DATE$.", ("DATE", w.Date(r.Today)))));
 		page.Lead.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_COUNTRIES_SINCE",
-			"Criteria for inclusion: a country has to have held land or fought in a battle since $START$.", ("START", w.Date(r.Began)))));
+			"Criteria for inclusion: a country has to have held land or fought in a battle since $START$.", ("START", w.Date(r.Began))) + notListed));
 
 		static List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
 		static List<CWikiRun> Figure(long value) => value == 0 ? Dash() : Plain(CWikiWords.Figure(value));
