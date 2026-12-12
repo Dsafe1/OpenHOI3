@@ -241,4 +241,6 @@ for the Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Sovie
   checkout's other unmerged patch, the compressed saves' box, so the installed mod has both. Until the mod takes it in,
   a BlackICE of its `master` has the `statistics` tick and the fog on with no control of it but `--wiki-intel=`.
   Its window parses with every element found (a scratch test against the engine's `.gui` reader); not yet looked at
-  in the window.
+  in the window. **Handed to the mod's maintainer as a patch file and laid on the mod's working copy on 12 December
+  2026**, its two files changed there and not yet committed; the copy of the mod an install plays has it once the
+  maintainer moves the files across.
