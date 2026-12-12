@@ -49,7 +49,8 @@ public static class CWikiPlaceLosses
 			{ new(w.Ordinal(rank + 1).ToLowerInvariant(), new CWikiAddress(EWikiKind.List, "sea-zones-by-ships-sunk")) })));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LOSSES_AT_SEA", "Losses at sea"));
 		section.Text(said);
-		var sunk = r.Fallen.All.Where(l => l.IsSunk && l.Province == province).ToList();
+		// The ships the reader knows of, as the zones' ranks count them (wiki.md, section 10).
+		var sunk = r.Fallen.All.Where(l => l.IsSunk && l.Province == province && (access.FullAccess || access.IsShipKnown(l.Id))).ToList();
 		if (sunk.Count > 0)
 		{
 			var table = new CWikiTable { Sortable = true, Cap = 15 };
