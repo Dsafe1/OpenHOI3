@@ -715,10 +715,25 @@ public partial class CFrontEnd : Node
 	private void MakeWorldAt(long? hours)
 	{
 		var clock = Stopwatch.StartNew();
+		CGameState before = World;
 		World = BuildWorldAt(hours);
 		SaveLoaded = false;
 		ShowOnMap(World);
+		LetGo(before);
 		GD.Print($"World made at {World.Date}.{World.Hour} in {clock.ElapsedMilliseconds} ms.");
+	}
+
+	/// <summary>
+	/// A world the lobby showed and shows no more: its playthrough record let go, the record's file closed and deleted
+	/// (playthrough.md, section 4.3). A save looked at in the lobby brings its whole record with it, and left to the
+	/// collector each one clicked would keep its file on disk and mapped until its store was finalised.
+	/// </summary>
+	private void LetGo(CGameState? shownBefore)
+	{
+		if (shownBefore is not null && !ReferenceEquals(shownBefore, World))
+		{
+			shownBefore.Playthrough.Dispose();
+		}
 	}
 
 	/// <summary>The world at an hour, or at the defines' start date, on countries read afresh, which become the front end's.</summary>
@@ -783,6 +798,7 @@ public partial class CFrontEnd : Node
 	/// <summary>A save loaded at once into the lobby's world, as the original's row loads it; answers whether it loaded.</summary>
 	public bool LoadSave(string path)
 	{
+		CGameState before = World;
 		try
 		{
 			// On countries read afresh, as every world the front end makes is.
@@ -804,6 +820,7 @@ public partial class CFrontEnd : Node
 			: null;
 		ShowOnMap(World);
 		ShowOptions();
+		LetGo(before);
 		return true;
 	}
 

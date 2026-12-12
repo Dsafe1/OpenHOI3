@@ -473,7 +473,9 @@ systems hold in memory - what the file is there to spare - and never beside the 
   closed, which the system does too should the process die.
 - **Closed with its game**: when the session that played it ends - exit to the menu, another game loaded, the game quit
   (`CSession._ExitTree`, with the AI's Lua; a session that hands its game on to another closes nothing) - and when the
-  recording of a replay reads the save again and lets go of the first game (`Main.BeginRecording`). A game let go
+  recording of a replay reads the save again and lets go of the first game (`Main.BeginRecording`). **And with a
+  world the lobby shows no more** - a save clicked there brings its whole record, and the world shown before it is let
+  go as the next is shown, a bookmark's too (`CFrontEnd.LetGo`, by `LoadSave` and `MakeWorldAt`). A game let go
   otherwise - read for a look and dropped - closes its file when the collector takes it.
 - **What a crash leaves behind, the next start deletes**: as the client starts, every `record-*.store` in the folder that
   can be opened unshared is no running game's, and is deleted (`CPlaythroughStoreFolder.Sweep`); a running game's, held,
