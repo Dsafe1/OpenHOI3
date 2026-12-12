@@ -105,9 +105,9 @@ public static class CWikiCountryPage
 		if (restricted)
 		{
 			page.Hatnotes.Insert(0, Plain(hasConfirmed
-				? w.Text("WIKI_INTEL_COUNTRY_HORIZON", "Confirmed records for $COUNTRY$ are available up to $DATE$. Current figures in the infobox are espionage estimates.",
+				? w.Text("WIKI_INTEL_COUNTRY_HORIZON", "Confirmed records for $COUNTRY$ are available up to $DATE$. The infobox's industry today is what the espionage screen shows.",
 					("COUNTRY", name), ("DATE", w.Date(CWikiAsOf.Hour(horizonDay))))
-				: w.Text("WIKI_INTEL_COUNTRY_NONE", "No confirmed internal records for $COUNTRY$ have been uncovered yet. Current figures in the infobox are espionage estimates.",
+				: w.Text("WIKI_INTEL_COUNTRY_NONE", "No confirmed internal records for $COUNTRY$ have been uncovered yet. The infobox's industry today is what the espionage screen shows.",
 					("COUNTRY", name))));
 		}
 		// One that holds no land is not always gone: the rebels never hold any of their own, and a country in exile, or with
@@ -178,13 +178,16 @@ public static class CWikiCountryPage
 		}
 		else if (exists && restricted)
 		{
-			(_, bool hasNone) = access!.LiveSpyFactor(tag);
-			long? estIc = hasNone ? null : access.EstimatedFigure(tag, country.TotalIc, salt: 17);
+			// A foreign country's industry today as the espionage screen shows it, exact with a spy there (CWikiAccess.SpiedIc);
+			// without, its last confirmed month's, dated; with neither, not known.
 			page.Infobox.Add(new CWikiInfoRow
 			{
 				Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"),
-				Value = estIc is { } ic
-					? Plain(w.Text("WIKI_N_IC_EST", "~$N$ IC (est.)", ("N", ic.ToString())))
+				Value = access!.SpiedIc(tag) is { } ic
+					? Plain(w.Text("WIKI_N_IC_TODAY", "$N$ IC (today)", ("N", ic.ToString())))
+					: bodyMonthly.Count > 0
+					? Plain(w.Text("WIKI_N_IC_ON", "$N$ IC ($DATE$)",
+						("N", bodyMonths[bodyMonthly[^1], CWikiRecord.C(bodyMonths, "ic")].ToString()), ("DATE", w.Date(bodyMonths.Hours[bodyMonthly[^1]]))))
 					: new List<CWikiRun> { new("?", Muted: true) },
 			});
 		}
@@ -201,14 +204,17 @@ public static class CWikiCountryPage
 		long bodyArmyNow = bodyArmy.Count > 0 && bodyArmy[^1].Hour == bodyLastMonth ? bodyArmy[^1].Men : 0;
 		if (exists && restricted && !r.Past)
 		{
-			long? estMen = access!.EstimatedArmyMen(tag, armyNow);
-			if (estMen is { } estVal && estVal > 0)
+			// The espionage screen has no estimate of an army: a foreign one's is its last confirmed month's, dated - none in it
+			// no row, as an army of none has none - or, with no month confirmed, not known.
+			if (bodyArmyNow > 0 || !hasConfirmed)
 			{
-				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = Plain(w.Text("WIKI_N_MEN_EST", "~$N$ men (est.)", ("N", CWikiWords.Figure(estVal)))) });
-			}
-			else if (access.LiveSpyFactor(tag).HasNone)
-			{
-				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = new List<CWikiRun> { new("?", Muted: true) } });
+				page.Infobox.Add(new CWikiInfoRow
+				{
+					Label = w.Text("WIKI_INFO_ARMY", "Army"),
+					Value = bodyArmyNow > 0
+						? Plain(w.Text("WIKI_N_MEN_ON", "$N$ men ($DATE$)", ("N", CWikiWords.Figure(bodyArmyNow)), ("DATE", w.Date(bodyLastMonth))))
+						: new List<CWikiRun> { new("?", Muted: true) },
+				});
 			}
 		}
 		else if (exists && (r.Past ? bodyArmyNow : armyNow) > 0)

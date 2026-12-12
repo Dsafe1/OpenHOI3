@@ -53,7 +53,24 @@ public sealed class CWiki
 	/// from the record as it stands. Reads the game: asked only while no hours run.
 	/// </summary>
 	public CWikiAccess Access(CGameState state, string player = "", bool endGame = false) =>
-		new(state, Record(state), player, endGame || EndGame);
+		Access(state, Record(state), player, endGame || EndGame);
+
+	/// <summary>The view last made, shared by every page, search and random article until <see cref="CWikiAccess.Answers"/> fails.</summary>
+	private CWikiAccess? _access;
+
+	/// <summary>
+	/// The view of <paramref name="r"/> for the country played: the one made last where it still answers - the same record,
+	/// hour, rule, country and flags - so that what it worked out (a battle's access, a unit's being known) is worked out
+	/// once for every page and keystroke of a search, not again for each.
+	/// </summary>
+	private CWikiAccess Access(CGameState state, CWikiRecord r, string player, bool endGame)
+	{
+		if (_access is { } kept && kept.Answers(state, r, player, endGame))
+		{
+			return kept;
+		}
+		return _access = new CWikiAccess(state, r, player, endGame);
+	}
 
 	/// <summary>
 	/// The record as the pages read it: read again when a page is asked for and the record has grown since; a search
@@ -261,7 +278,7 @@ public sealed class CWiki
 			making.Record = r;
 			r.Rotation = Rotation;
 			// What the country played may not see is no page (CWikiAccess): a unit never spotted, a battle not yet known.
-			var access = new CWikiAccess(state, r, player, making.EndGame || EndGame);
+			CWikiAccess access = Access(state, r, player, making.EndGame || EndGame);
 			if (!access.IsAddressVisible(address))
 			{
 				making.Page = null;
@@ -694,7 +711,7 @@ public sealed class CWiki
 		// The record after the index: the one it was made from, where making it read the record again.
 		var index = SearchIndex(state);
 		CWikiRecord r = Record(state, fresh: false);
-		access ??= new CWikiAccess(state, r, player, EndGame);
+		access ??= Access(state, r, player, EndGame);
 		bool restricted = !access.FullAccess;
 		void Consider(CWikiAddress address, string name, string folded, string kind, string heading, int weight, string detail, string detailHeading)
 		{
@@ -1242,7 +1259,7 @@ public sealed class CWiki
 	{
 		var index = SearchIndex(state, refresh: true);
 		CWikiRecord r = Record(state, fresh: false);
-		var access = new CWikiAccess(state, r, player, EndGame);
+		CWikiAccess access = Access(state, r, player, EndGame);
 		var pool = index.Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address) && (access.FullAccess || access.IsAddressVisible(e.Address)))
 			.Select(e => e.Address).Distinct().ToList();
 		return pool.Count == 0 ? null : pool[random.Next(pool.Count)];
@@ -1367,7 +1384,7 @@ public sealed class CWiki
 		CWikiAddress address = making.Address;
 		CWikiAddress present = address.Present;
 		CWikiRecord fullRecord = Record(state);
-		var access = new CWikiAccess(state, fullRecord, making.Player, making.EndGame || EndGame);
+		CWikiAccess access = Access(state, fullRecord, making.Player, making.EndGame || EndGame);
 		if (!access.IsAddressVisible(present))
 		{
 			making.Page = null;
