@@ -18,7 +18,7 @@ public static class CWikiNeutralsPage
 {
 	public static string Title(CWikiWords w) => w.Text("WIKI_TOPIC_NEUTRALS", "Neutral countries");
 
-	public static CWikiPage Build(CWikiRecord r, CWikiAccess? access = null)
+	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };

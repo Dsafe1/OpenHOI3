@@ -16,9 +16,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiCampaignPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
 	{
 		if (access is { } a && !a.IsCampaignVisible(id))
 		{
@@ -32,7 +30,7 @@ public static class CWikiCampaignPage
 		}
 		if (c.AtSea)
 		{
-			return CWikiSeaCampaignPage.Build(r, c);
+			return CWikiSeaCampaignPage.Build(r, c, access);
 		}
 		id = c.Id;
 		bool restricted = access is { FullAccess: false } && !access.IsWarEnded(c.War);
@@ -79,7 +77,7 @@ public static class CWikiCampaignPage
 		}
 		// And the divisions it lost at sea, gone down with the fleets carrying them in its battles - at sea, or a landing's
 		// assault from the sea on its land - in their engagements of its war.
-		var drowned = CWikiCampaignResult.LostAtSea(r, c.War, restricted ? visBattles.Concat(visSeaBattles) : c.AllBattles)
+		var drowned = CWikiCampaignResult.LostAtSea(r, c.War, restricted ? visBattles.Concat(visSeaBattles) : c.AllBattles, CWikiAccess.Open(r.State, r))
 			.Where(l => !restricted || access!.HasFullCountryAccess(l.Owner) || l.Hour <= access.KnownUpToHour(l.Owner))
 			.GroupBy(l => l.Owner).ToDictionary(g => g.Key, g => (long)g.Count());
 		foreach (string tag in visBattles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Concat(drowned.Keys)
@@ -318,10 +316,9 @@ public static class CWikiCampaignPage
 		// Its pockets are those of its area: one with a province in its battles' provinces or beside them, as it formed or
 		// at any stage the record wrote - its own province alone where it wrote none. Without a map, its battles' provinces alone.
 		HashSet<int> area = CWikiPocketPage.Area(r, c);
-		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to,
+		CWikiPocketPage.AddPockets(r, page, c.War, access, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to,
 			where: (pocket, province) => CWikiPocketPage.InArea(r, area, pocket, province),
-			hint: w.Text("WIKI_NOTE_CAMPAIGN_POCKETS", "The pockets of the campaign's countries formed while it was fought or in the month after it, with a province in the provinces of its battles or beside them."),
-			access: access);
+			hint: w.Text("WIKI_NOTE_CAMPAIGN_POCKETS", "The pockets of the campaign's countries formed while it was fought or in the month after it, with a province in the provinces of its battles or beside them."));
 		if (lost1 + lost2 + drowned1 + drowned2 > 0)
 		{
 			var losses = new CWikiSection(w.Text("WIKI_SECTION_CASUALTIES", "Casualties"));

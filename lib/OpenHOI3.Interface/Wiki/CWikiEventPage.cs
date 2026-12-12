@@ -179,7 +179,7 @@ public static class CWikiEventPage
 
 	// ---- The page ---------------------------------------------------------------------------------------------------
 
-	public static CWikiPage? Build(CWikiRecord r, string text, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string text, CWikiAccess access)
 	{
 		if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int id) || !HasPage(r, id))
 		{

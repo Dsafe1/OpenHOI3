@@ -33,9 +33,7 @@ public static class CWikiRecordsPage
 	public static string CountryTitle(CWikiRecord r, string tag) => r.Words.Text("WIKI_RECORDS_COUNTRY_TITLE", "Records of $COUNTRY$",
 		("COUNTRY", r.TakesThe(tag) ? r.Words.Text("WIKI_THE", "the") + " " + r.Country(tag) : r.Country(tag)));
 
-	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (id.Length == 0)
 		{
@@ -59,7 +57,7 @@ public static class CWikiRecordsPage
 
 	// ---- A year's leaders ---------------------------------------------------------------------------------------------
 
-	private static CWikiPage? Year(CWikiRecord r, int year, CWikiAccess? access)
+	private static CWikiPage? Year(CWikiRecord r, int year, CWikiAccess access)
 	{
 		(int first, int last) = CWikiYearPage.Years(r);
 		if (year < first || year > last)
@@ -268,7 +266,7 @@ public static class CWikiRecordsPage
 
 	// ---- The index ----------------------------------------------------------------------------------------------------
 
-	private static CWikiPage Index(CWikiRecord r, CWikiAccess? access)
+	private static CWikiPage Index(CWikiRecord r, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
@@ -372,7 +370,7 @@ public static class CWikiRecordsPage
 
 	// ---- A country's records ------------------------------------------------------------------------------------------
 
-	private static CWikiPage? Country(CWikiRecord r, string tag, CWikiAccess? access)
+	private static CWikiPage? Country(CWikiRecord r, string tag, CWikiAccess access)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is null)
 		{

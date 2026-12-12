@@ -19,7 +19,7 @@ public static class CWikiWallPage
 	public static string Title(CWikiRecord r, int war) =>
 		r.Words.Text("WIKI_WALL_TITLE", "Memorial wall of the $WAR$", ("WAR", r.WarName(war)));
 
-	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
@@ -97,7 +97,7 @@ public static class CWikiWallPage
 	/// The war page's line to its wall, where it lost anything: "Main article: Memorial wall of the …" at the head of its
 	/// casualties, else a section of its own.
 	/// </summary>
-	public static void AddLink(CWikiRecord r, CWikiPage page, int war, CWikiAccess? access = null)
+	public static void AddLink(CWikiRecord r, CWikiPage page, int war, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		int count = access is null || access.FullAccess || access.IsWarEnded(war)

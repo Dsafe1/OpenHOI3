@@ -59,9 +59,7 @@ public static class CWikiPocketPage
 		_ => w.Text("WIKI_POCKET_DISSOLVED", "Dissolved"),
 	};
 
-	public static CWikiPage? Build(CWikiRecord r, int pocket) => Build(r, pocket, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int pocket, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int pocket, CWikiAccess access)
 	{
 		if (access is { } a && !a.IsPocketVisible(pocket))
 		{
@@ -264,8 +262,8 @@ public static class CWikiPocketPage
 	/// pocket of it formed "soon after". <paramref name="where"/>: those of a pocket and its province alone, a campaign's
 	/// of its area; <paramref name="hint"/>: the rule, behind the list's "[?]".
 	/// </summary>
-	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue,
-		Func<int, int, bool>? where = null, string? hint = null, CWikiAccess? access = null)
+	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, CWikiAccess access, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue,
+		Func<int, int, bool>? where = null, string? hint = null)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("pocket_started");

@@ -16,9 +16,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiListPage
 {
-	public static CWikiPage? Build(CWikiCategories categories, string key) => Build(categories, key, null);
-
-	public static CWikiPage? Build(CWikiCategories categories, string key, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiCategories categories, string key, CWikiAccess access)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
@@ -46,7 +44,7 @@ public static class CWikiListPage
 			var section = new CWikiSection(title);
 			section.Blocks.Add(new CWikiBlock
 			{
-				Table = CWikiCategoryPage.Table(categories, ranked.Select(x => x.Member).ToList(), slim: true, categories.ListFigure(key), ranked.Select(x => x.Figure).ToList()),
+				Table = CWikiCategoryPage.Table(categories, ranked.Select(x => x.Member).ToList(), slim: true, access, categories.ListFigure(key), ranked.Select(x => x.Figure).ToList()),
 			});
 			page.Sections.Add(section);
 		}
@@ -54,9 +52,8 @@ public static class CWikiListPage
 	}
 
 	/// <summary>Every list, a line each: its title, what it ranks, and who leads it.</summary>
-	public static CWikiPage Index(CWikiCategories categories) => Index(categories, null);
 
-	public static CWikiPage Index(CWikiCategories categories, CWikiAccess? access)
+	public static CWikiPage Index(CWikiCategories categories, CWikiAccess access)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
@@ -95,7 +92,7 @@ public static class CWikiListPage
 		return page;
 	}
 
-	private static IReadOnlyList<(CWikiAddress Member, long Figure)> Ranked(CWikiCategories categories, string key, CWikiAccess? access)
+	private static IReadOnlyList<(CWikiAddress Member, long Figure)> Ranked(CWikiCategories categories, string key, CWikiAccess access)
 	{
 		if (access is null || access.FullAccess)
 		{

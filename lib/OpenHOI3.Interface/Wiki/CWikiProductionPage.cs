@@ -38,7 +38,7 @@ public static class CWikiProductionPage
 		return rows;
 	}
 
-	public static CWikiPage Build(CWikiRecord r, CWikiAccess? access = null)
+	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };

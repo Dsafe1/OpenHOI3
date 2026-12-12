@@ -28,15 +28,15 @@ public static class CWikiWarPage
 	/// <summary>A pocket of more than this many men is a step of the war's course.</summary>
 	private const long CoursePocketMen = 50_000;
 
-	public static CWikiPage? Build(CWikiRecord r, int war) => Build(r, war, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess access)
 	{
 		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
 		{
 			return null;
 		}
-		bool restricted = access is { FullAccess: false } && !access.IsWarEnded(war);
+		bool restricted = !access.FullAccess && !access.IsWarEnded(war);
+		// What its parts are read with: the reader's while the war is restricted, else the whole record - an ended war is declassified.
+		CWikiAccess seen = restricted ? access : CWikiAccess.Open(r.State, r);
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("war_started"), endedWar = r.T("war_ended");
 		CWar game = r.State.Wars[war - 1];
@@ -301,21 +301,21 @@ public static class CWikiWarPage
 			page.Lead.AddRange(elsewhere);
 		}
 
-		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead, restricted ? access : null);
-		AddTurn(r, page, war, sides, known ? begun : r.Began, warEnd, over, restricted ? access : null);
+		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead, seen);
+		AddTurn(r, page, war, sides, known ? begun : r.Began, warEnd, over, seen);
 		// Its fronts on maps: as it stands or ended in the infobox, and at its start and each side's largest (wiki.md, section 5a).
 		Maps.CWikiWarMap.AddTo(r, page, war, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
 		if (battles.Count > 0)
 		{
-			AddCampaigns(r, page, war, sides, WonBy, restricted ? access : null);
+			AddCampaigns(r, page, war, sides, WonBy, seen);
 		}
-		if (CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count, restricted ? access : null) is { } major)
+		if (CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count, seen) is { } major)
 		{
 			page.Sections.Add(major);
 		}
-		CWikiPocketPage.AddPockets(r, page, war, access: restricted ? access : null);
+		CWikiPocketPage.AddPockets(r, page, war, seen);
 
 		// Casualties: who lost the most, the sea told; each country's losses on each side in a table. Attrition is not a war's:
 		// the record keeps a country's losses to it by the month, not by the war it was fighting, and a country in two wars at
@@ -355,8 +355,8 @@ public static class CWikiWarPage
 		{
 			page.Sections.Add(casualties);
 		}
-		CWikiWallPage.AddLink(r, page, war);
-		CWikiSection? convoyChart = AddConvoys(r, page, war, members, sides, restricted ? access : null);
+		CWikiWallPage.AddLink(r, page, war, seen);
+		CWikiSection? convoyChart = AddConvoys(r, page, war, members, sides, seen);
 		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
@@ -420,7 +420,7 @@ public static class CWikiWarPage
 		AddSeeAlso(r, page, war, battles, members);
 
 		// Statistics: the men under arms, the men lost a month and to date, then the convoy ships lost.
-		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd, restricted ? access : null);
+		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd, seen);
 		if (battles.Count > 0)
 		{
 			if (restricted)
@@ -631,7 +631,7 @@ public static class CWikiWarPage
 	/// of more than 50,000 men, its end. <paramref name="begun"/> and <paramref name="ended"/> are -1 where the record has none.
 	/// </summary>
 	private static void AddCourse(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		string lead1, string lead2, long begun, long ended, string annexedLead, CWikiAccess? access = null)
+		string lead1, string lead2, long begun, long ended, string annexedLead, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable sides = r.T("war_side"), annexed = r.T("annexed"), pockets = r.T("pocket_started");
@@ -698,11 +698,11 @@ public static class CWikiWarPage
 		}
 		foreach (CWikiCampaign c in r.AllCampaigns(war))
 		{
-			if (access is not null && !access.IsCampaignVisible(c.Id))
+			if (!access.IsCampaignVisible(c.Id))
 			{
 				continue;
 			}
-			int firstBattle = access is null ? c.Battles[0] : c.Battles.FirstOrDefault(access.IsBattleVisible);
+			int firstBattle = c.Battles.FirstOrDefault(access.IsBattleVisible);
 			if (firstBattle == 0)
 			{
 				continue;
@@ -711,7 +711,7 @@ public static class CWikiWarPage
 				("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, firstBattle)))));
 			// And its end, as its page tells it: the day its last battle to end ended, that battle named - none for one still
 			// fought, or of one battle, which opened and closed it.
-			var visBattles = access is null ? c.Battles : c.Battles.Where(access.IsBattleVisible).ToList();
+			var visBattles = c.Battles.Where(access.IsBattleVisible).ToList();
 			if (visBattles.Count > 1 && c.Battles.All(r.BattleOver))
 			{
 				int last = visBattles.OrderBy(r.BattleEnd).Last();
@@ -723,7 +723,7 @@ public static class CWikiWarPage
 		foreach (int row in pockets.Where(CWikiRecord.C(pockets, "war"), war).Where(row => pockets[row, CWikiRecord.C(pockets, "men")] > CoursePocketMen))
 		{
 			int pocketId = pockets[row, CWikiRecord.C(pockets, "pocket")];
-			if (access is not null && !access.IsPocketVisible(pocketId))
+			if (!access.IsPocketVisible(pocketId))
 			{
 				continue;
 			}
@@ -775,7 +775,7 @@ public static class CWikiWarPage
 	/// war - told in the order they fell, each at its first fall, with the country it fell to and the day. Empty where it
 	/// has neither.
 	/// </summary>
-	private static List<CWikiRun> Highlights(CWikiRecord r, int war, long from, long to, CWikiAccess? access = null)
+	private static List<CWikiRun> Highlights(CWikiRecord r, int war, long from, long to, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var sentences = new List<List<CWikiRun>>();
@@ -832,7 +832,7 @@ public static class CWikiWarPage
 	/// the turning point, the month a side held most ground before losing it again, with how fast it lost it after. Only for
 	/// a war of six months, twenty battles on land and ten provinces passed between the sides.
 	/// </summary>
-	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over, CWikiAccess? access = null)
+	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
@@ -1003,7 +1003,7 @@ public static class CWikiWarPage
 	/// opened it, its battles, how many each side won, and the men lost in them - a table a continent, each under its name,
 	/// where they were fought on more than one, as an encyclopedia's campaign box groups a war's theatres.
 	/// </summary>
-	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy, CWikiAccess? access = null)
+	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var campaigns = r.Campaigns(war, out int smaller);
@@ -1096,7 +1096,7 @@ public static class CWikiWarPage
 
 	/// <summary>The men each side of the war had in the field, all its land units wherever they stood, on the first of each month.</summary>
 	private static void AddFielded(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members,
-		CWikiBelligerents sides, long from, long to, CWikiAccess? access = null)
+		CWikiBelligerents sides, long from, long to, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable months = r.T("unit_month"), created = r.T("unit_created");
@@ -1304,7 +1304,7 @@ public static class CWikiWarPage
 	/// off, the deadliest raiders; and, returned for the statistics, each side's convoy ships lost month by month.
 	/// </summary>
 	private static CWikiSection? AddConvoys(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		CWikiBelligerents sides, CWikiAccess? access = null)
+		CWikiBelligerents sides, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable raids = r.T("convoy_raid");

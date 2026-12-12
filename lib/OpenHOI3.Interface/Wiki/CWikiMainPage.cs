@@ -31,9 +31,7 @@ public static class CWikiMainPage
 
 	private const long DidYouKnowLeast = 2;
 
-	public static CWikiPage Build(CWikiRecord r, string player) => Build(r, player, null);
-
-	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess? access)
+	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		CWikiWords w = r.Words;
@@ -241,7 +239,7 @@ public static class CWikiMainPage
 			}
 		}
 		// The stories' hooks first, drawn afresh each time the page is made (section 4b).
-		know.Items.InsertRange(0, restricted ? FilteredStoryHooks(r, access!, StoryHooks) : Stories.CWikiStoryBoxes.Hooks(r, StoryHooks));
+		know.Items.InsertRange(0, restricted ? FilteredStoryHooks(r, access!, StoryHooks) : Stories.CWikiStoryBoxes.Hooks(r, StoryHooks, access));
 		if (know.Items.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_MAIN_DID_YOU_KNOW", "Did you know…")) { Featured = true };
@@ -315,7 +313,7 @@ public static class CWikiMainPage
 			inTheNews.Text(Plain(w.Text("WIKI_MAIN_NO_NEWS", "Nothing of note in the last two months.")));
 		}
 		right.Add(inTheNews);
-		CWikiSection? developing = restricted ? FilteredDeveloping(r, access!) : Stories.CWikiStoryBoxes.Developing(r);
+		CWikiSection? developing = restricted ? FilteredDeveloping(r, access!) : Stories.CWikiStoryBoxes.Developing(r, access);
 		if (developing is not null)
 		{
 			right.Add(developing);

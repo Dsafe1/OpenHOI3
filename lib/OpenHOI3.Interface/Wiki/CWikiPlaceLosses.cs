@@ -15,14 +15,14 @@ namespace OpenHOI3.Interface.Wiki;
 public static class CWikiPlaceLosses
 {
 	/// <summary>A sea zone's "Losses at sea": what went down there, in words and a table of its warships.</summary>
-	public static void AddSeaLosses(CWikiRecord r, CWikiPage page, int province)
+	public static void AddSeaLosses(CWikiRecord r, CWikiPage page, int province, CWikiAccess access)
 	{
 		if (province <= 0 || province >= r.State.Provinces.Count || !r.State.Province(province).IsSea)
 		{
 			return;
 		}
 		CWikiWords w = r.Words;
-		var zones = CWikiSeaAirLists.SeaZoneRows(r);
+		var zones = CWikiSeaAirLists.SeaZoneRows(r, access);
 		int rank = zones.FindIndex(z => z.Zone == province);
 		if (rank < 0)
 		{

@@ -362,7 +362,7 @@ public sealed class CWiki
 		}
 		if (!making.Preview)
 		{
-			Stories.CWikiStoryMods.Finish(r, making.Wiki, page, making.Player);
+			Stories.CWikiStoryMods.Finish(r, making.Wiki, page, making.Player, new CWikiAccess(r.State, r, making.Player, making.EndGame || EndGame));
 		}
 		return page;
 	}
@@ -482,8 +482,8 @@ public sealed class CWiki
 			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id, access) ?? CWikiListPage.Build(Categories(r), address.Id, access),
 			EWikiKind.Lists => CWikiModPage.AddToIndex(r, CWikiListPage.Index(Categories(r), access), LaidMods),
 			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id, access),
-			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
-			EWikiKind.Traits => CWikiTraitsPage.Build(r),
+			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id, access),
+			EWikiKind.Traits => CWikiTraitsPage.Build(r, access),
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id, access),
 			EWikiKind.Decision => CWikiDecisionPage.Build(r, address.Id, access),
 			EWikiKind.Decisions when address.Id.Length == 0 => CWikiDecisionPage.BuildList(r, access),
@@ -1473,7 +1473,7 @@ public sealed class CWiki
 	/// The days of a page's revisions as its history lists them (<see cref="CWikiHistoryPage.Revisions"/>), from the record
 	/// as it stands: kept by page until the record is read again, a past page's header asking for them as it is made.
 	/// </summary>
-	private List<int> Revisions(CGameState state, CWikiAddress page, CWikiAccess? access = null)
+	private List<int> Revisions(CGameState state, CWikiAddress page, CWikiAccess access)
 	{
 		CWikiRecord full = Record(state);
 		if (access is { FullAccess: false })
@@ -1487,7 +1487,7 @@ public sealed class CWiki
 		}
 		if (!_revisions.TryGetValue(page, out List<int>? days))
 		{
-			days = CWikiHistoryPage.Revisions(full, page);
+			days = CWikiHistoryPage.Revisions(full, page, access);
 			_revisions[page] = days;
 		}
 		return days;

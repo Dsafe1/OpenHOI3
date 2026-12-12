@@ -87,9 +87,9 @@ public static class CWikiOobPage
 	{
 		public static readonly UnitMask Full = new(true, true, true, true, true, true, true, 9);
 
-		public static UnitMask Of(CWikiAccess? access, string tag, CUnit unit)
+		public static UnitMask Of(CWikiAccess access, string tag, CUnit unit)
 		{
-			if (access is null || access.HasFullCountryAccess(tag))
+			if (access.HasFullCountryAccess(tag))
 			{
 				return Full;
 			}
@@ -118,9 +118,7 @@ public static class CWikiOobPage
 	/// The page at an id: a country's tag, and the filters its query names (<see cref="CWikiOobFilter"/>) -
 	/// <c>GER?kind=land&amp;type=infantry_brigade</c>.
 	/// </summary>
-	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		(string tag, var query) = CWikiQuery.Split(id);
 		tag = tag.ToUpperInvariant();
@@ -129,7 +127,7 @@ public static class CWikiOobPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		bool restricted = access is not null && !access.HasFullCountryAccess(tag);
+		bool restricted = !access.HasFullCountryAccess(tag);
 		var filter = CWikiOobFilter.Read(query);
 		// The browser's roots: every unit nothing commands, in the order the country keeps them.
 		var roots = new List<CUnit>();
@@ -306,7 +304,7 @@ public static class CWikiOobPage
 	/// under its own: the one in service above it, else - gone too - the one it served under last, else the last the
 	/// record told it under. <paramref name="serving"/> is the units in service, each at its item's place.
 	/// </summary>
-	private static List<CWikiOobFilter.Item> Items(CWikiRecord r, List<CUnit> roots, List<Gone> gone, Dictionary<int, CUnit> now, View intelView, CWikiAccess? access, string tag, out List<CUnit> serving)
+	private static List<CWikiOobFilter.Item> Items(CWikiRecord r, List<CUnit> roots, List<Gone> gone, Dictionary<int, CUnit> now, View intelView, CWikiAccess access, string tag, out List<CUnit> serving)
 	{
 		var items = new List<CWikiOobFilter.Item>(now.Count + gone.Count);
 		var units = new List<CUnit>();
@@ -360,7 +358,7 @@ public static class CWikiOobPage
 	/// brigade is its own type in a mod that names each, and no type a reader looks for - its commander, and the
 	/// headquarters above it.
 	/// </summary>
-	private static CWikiOobFilter.Item FilterItem(CWikiRecord r, CUnit unit, IReadOnlyList<int> above, CWikiAccess? access = null, string tag = "")
+	private static CWikiOobFilter.Item FilterItem(CWikiRecord r, CUnit unit, IReadOnlyList<int> above, CWikiAccess access, string tag = "")
 	{
 		UnitMask mask = UnitMask.Of(access, tag, unit);
 		var types = IsHeadquarters(unit.Kind) || !mask.ShowBrigades
@@ -536,7 +534,7 @@ public static class CWikiOobPage
 	/// headquarters and unit under nothing below it in the browser's order, and each with what it commands; then the
 	/// names too long for their boxes, numbered top down, whole.
 	/// </summary>
-	private static void AddTree(CWikiRecord r, string tag, List<CWikiBlock> into, List<CUnit> land, View view, CWikiAccess? access)
+	private static void AddTree(CWikiRecord r, string tag, List<CWikiBlock> into, List<CUnit> land, View view, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		string country = r.Country(tag);
@@ -582,7 +580,7 @@ public static class CWikiOobPage
 	}
 
 	/// <summary>A unit as a box of the tree, with every unit under it the page shows.</summary>
-	private static CWikiTreeNode TreeNode(CWikiRecord r, CUnit unit, View view, CWikiAccess? access, string tag)
+	private static CWikiTreeNode TreeNode(CWikiRecord r, CUnit unit, View view, CWikiAccess access, string tag)
 	{
 		CWikiWords w = r.Words;
 		UnitMask mask = UnitMask.Of(access, tag, unit);
@@ -683,7 +681,7 @@ public static class CWikiOobPage
 	/// Units in the browser's order: a headquarters a fold of its own, the units between headquarters one bulleted list.
 	/// The topmost headquarters' folds open, deeper ones shut - or every one open for a small army.
 	/// </summary>
-	private static void AddUnits(CWikiRecord r, List<CWikiBlock> into, IEnumerable<CUnit> units, int depth, bool allOpen, View view, CWikiAccess? access, string tag)
+	private static void AddUnits(CWikiRecord r, List<CWikiBlock> into, IEnumerable<CUnit> units, int depth, bool allOpen, View view, CWikiAccess access, string tag)
 	{
 		CWikiList? run = null;
 		foreach (CUnit unit in units.Where(view.Shows))
@@ -704,7 +702,7 @@ public static class CWikiOobPage
 	}
 
 	/// <summary>A headquarters: its name and what is under it; inside, itself as a link - what it is, who leads it, where - then its units.</summary>
-	private static CWikiFold HeadquartersFold(CWikiRecord r, CUnit unit, int depth, bool allOpen, View view, CWikiAccess? access, string tag)
+	private static CWikiFold HeadquartersFold(CWikiRecord r, CUnit unit, int depth, bool allOpen, View view, CWikiAccess access, string tag)
 	{
 		CWikiWords w = r.Words;
 		UnitMask mask = UnitMask.Of(access, tag, unit);
@@ -730,7 +728,7 @@ public static class CWikiOobPage
 	/// A division, fleet or wing as a bullet: its name, its brigades, ships or groups by type ("Infantry ×3, Artillery"),
 	/// who leads it, who lent it, and muted its strength and organisation.
 	/// </summary>
-	private static List<CWikiRun> Item(CWikiRecord r, CUnit unit, CWikiAccess? access, string tag)
+	private static List<CWikiRun> Item(CWikiRecord r, CUnit unit, CWikiAccess access, string tag)
 	{
 		CWikiWords w = r.Words;
 		UnitMask mask = UnitMask.Of(access, tag, unit);
@@ -1083,11 +1081,11 @@ public static class CWikiOobPage
 	/// The country page's link here: its divisions now, else its units, else its former units where the record holds
 	/// any gone; null where it has had none.
 	/// </summary>
-	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country, CWikiAccess? access = null)
+	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
-		bool restricted = access is not null && !access.HasFullCountryAccess(tag);
+		bool restricted = !access.HasFullCountryAccess(tag);
 		int divisions = 0, units = 0;
 		foreach (CUnit unit in country.AllUnits())
 		{
@@ -1140,10 +1138,10 @@ public static class CWikiOobPage
 	/// gone in the record's first week, or one that never held a brigade, is in neither. Only where some division is gone.
 	/// Filtered, of the divisions the filters leave, and a note under it says so.
 	/// </summary>
-	private static void AddDivisionFlow(CWikiRecord r, CWikiPage page, CCountry country, List<Gone> gone, View view, CWikiOobFilter filter, CWikiAccess? access, string tag)
+	private static void AddDivisionFlow(CWikiRecord r, CWikiPage page, CCountry country, List<Gone> gone, View view, CWikiOobFilter filter, CWikiAccess access, string tag)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is not null && !access.HasFullCountryAccess(tag);
+		bool restricted = !access.HasFullCountryAccess(tag);
 		var divisions = gone.Where(g => g.Kind == EUnitKind.Division).ToList();
 		if (divisions.Count == 0)
 		{

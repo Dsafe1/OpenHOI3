@@ -18,27 +18,37 @@ public static class CWikiTraitsPage
 
 	public static string Title(CWikiWords w) => w.Text("WIKI_TRAITS_TITLE", "Traits of commanders");
 
-	public static CWikiPage Build(CWikiRecord r)
+	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TRAITS", "Index"),		};
-		// Who has each now, and how often each was earned: one pass over the leaders and one over the record.
+		// Who has each now, and how often each was earned: one pass over the record and one over the leaders - counted, as
+		// the trait's own page lists them, of only the commanders and earnings the reader may know (wiki.md, section 10).
+		var earned = new Dictionary<string, int>();
+		var earnedAt = new Dictionary<(int Leader, string Key), long>();
+		CPlaythroughTable table = r.T("leader_trait");
+		for (int row = 0; row < table.Count; row++)
+		{
+			string key = r.Text(table[row, CWikiRecord.C(table, "trait")]);
+			int leader = table[row, CWikiRecord.C(table, "leader")];
+			earnedAt.TryAdd((leader, key), table.Hours[row]);
+			if (CWikiTraitPage.EarningKnown(r, access, leader, table.Hours[row]))
+			{
+				earned[key] = earned.GetValueOrDefault(key) + 1;
+			}
+		}
 		var held = new Dictionary<string, int>();
 		foreach (CLeader leader in r.State.Leaders.Values)
 		{
 			foreach (string key in leader.Traits.Select(t => t.Key).Distinct())
 			{
-				held[key] = held.GetValueOrDefault(key) + 1;
+				if (CWikiTraitPage.HolderKnown(r, access, leader, earnedAt.GetValueOrDefault((leader.Id, key), -1)))
+				{
+					held[key] = held.GetValueOrDefault(key) + 1;
+				}
 			}
-		}
-		var earned = new Dictionary<string, int>();
-		CPlaythroughTable table = r.T("leader_trait");
-		for (int row = 0; row < table.Count; row++)
-		{
-			string key = r.Text(table[row, CWikiRecord.C(table, "trait")]);
-			earned[key] = earned.GetValueOrDefault(key) + 1;
 		}
 		var traits = r.State.Traits.DistinctBy(t => t.Key).ToList();
 		int gainable = traits.Count(t => CWikiTraitPage.Gainable(r.State, t).Count > 0);

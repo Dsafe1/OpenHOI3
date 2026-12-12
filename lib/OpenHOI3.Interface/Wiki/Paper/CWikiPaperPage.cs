@@ -79,7 +79,7 @@ public static class CWikiPaperPage
 	}
 
 	/// <summary>The country page's row naming its paper, a link to the latest issue; none for a country with none.</summary>
-	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country, CWikiAccess? access = null)
+	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country, CWikiAccess access)
 	{
 		string tag = country.Tag.Value;
 		if (Run(r, tag) is not { } run || run.Last < run.First)
@@ -118,9 +118,7 @@ public static class CWikiPaperPage
 		return latest;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		int slash = id.IndexOf('/');

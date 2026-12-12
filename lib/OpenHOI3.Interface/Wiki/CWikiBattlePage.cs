@@ -41,9 +41,7 @@ public static class CWikiBattlePage
 		return runs;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, int battle) => Build(r, battle, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int battle, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int battle, CWikiAccess access)
 	{
 		if (!r.IsEngagement(battle))
 		{

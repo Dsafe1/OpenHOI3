@@ -23,7 +23,7 @@ public static class CWikiHistoryPage
 	/// <summary>Whether a page has a history to list: one of a kind kept for past days.</summary>
 	public static bool Has(CWikiAddress page) => CWikiAsOf.Kept(page.Kind) && page.Kind != EWikiKind.Redirect;
 
-	public static CWikiPage? Build(CWikiRecord r, string id, Func<CWikiAddress, string?> title, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, Func<CWikiAddress, string?> title, CWikiAccess access)
 	{
 		if (Subject(id) is not { } subject || (access is { FullAccess: false } && !access.IsAddressVisible(subject)) || title(subject) is not { } name)
 		{
@@ -98,7 +98,7 @@ public static class CWikiHistoryPage
 		};
 	}
 
-	private static int CapDay(CWikiRecord r, CWikiAddress subject, CWikiAccess? access, int today)
+	private static int CapDay(CWikiRecord r, CWikiAddress subject, CWikiAccess access, int today)
 	{
 		if (access is null || access.FullAccess)
 		{
@@ -109,7 +109,7 @@ public static class CWikiHistoryPage
 	}
 
 	/// <summary>The months the record told something of a page's subject in, counted from year 0 (year × 12 + month - 1), and its rows in each.</summary>
-	private static SortedDictionary<int, int> Months(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
+	private static SortedDictionary<int, int> Months(CWikiRecord r, CWikiAddress subject, CWikiAccess access)
 	{
 		var months = new SortedDictionary<int, int>();
 		foreach (long hour in Hours(r, subject, access))
@@ -125,7 +125,7 @@ public static class CWikiHistoryPage
 	/// The days of a page's revisions, the earliest first, as its history lists them: the last day of each month the record
 	/// told something of its subject in, the current month's today. Read from the record as it stands.
 	/// </summary>
-	public static List<int> Revisions(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
+	public static List<int> Revisions(CWikiRecord r, CWikiAddress subject, CWikiAccess access)
 	{
 		int today = r.Today.DayNumber;
 		int capDay = CapDay(r, subject.Present, access, today);
@@ -153,13 +153,13 @@ public static class CWikiHistoryPage
 	/// it; the main page's every row.
 	/// The monthly counts are left out (<see cref="Monthly"/>).
 	/// </summary>
-	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null) => Rows(r, subject, access).Select(x => x.Hour);
+	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject, CWikiAccess access) => Rows(r, subject, access).Select(x => x.Hour);
 
 	/// <summary>
 	/// The rows <see cref="Hours"/> counts, each once: its table (a wall's: none) and its place in it - a story's those of
 	/// the pages it is about, a row naming two of them counted once.
 	/// </summary>
-	private static IEnumerable<(object? Table, int Row, long Hour)> Rows(CWikiRecord r, CWikiAddress subject, CWikiAccess? access = null)
+	private static IEnumerable<(object? Table, int Row, long Hour)> Rows(CWikiRecord r, CWikiAddress subject, CWikiAccess access)
 	{
 		bool restricted = access is { FullAccess: false };
 		long capHour = long.MaxValue;

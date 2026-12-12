@@ -23,16 +23,14 @@ public static class CWikiCountryPage
 	/// <summary>A history of this many entries or fewer shows every year open; a longer one only its latest.</summary>
 	public const int AllOpenUpTo = 80;
 
-	public static CWikiPage? Build(CWikiRecord r, string tag) => Build(r, tag, null, null);
-
-	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess? access, Func<long, CWikiRecord>? pastRecord = null)
+	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess access, Func<long, CWikiRecord>? pastRecord = null)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
 		{
 			return null;
 		}
 		CWikiWords w = r.Words;
-		bool restricted = access is not null && !access.HasFullCountryAccess(tag);
+		bool restricted = !access.HasFullCountryAccess(tag);
 		int horizonDay = 0;
 		long horizonHour = -1;
 		CWikiRecord? confirmed = null;
@@ -53,6 +51,8 @@ public static class CWikiCountryPage
 		}
 		CWikiRecord body = restricted ? (confirmed ?? r) : r;
 		bool hasConfirmed = !restricted || confirmed is not null;
+		// What the confirmed body tells is cut to the horizon already: its parts read it whole.
+		CWikiAccess bodyAccess = CWikiAccess.Open(r.State, body);
 
 		int code = r.Record.Texts.Find(tag);
 		CPlaythroughTable annexed = r.T("annexed"), months = r.T("country_month"), unitMonths = r.T("unit_month");
@@ -227,7 +227,7 @@ public static class CWikiCountryPage
 		}
 		if (hasConfirmed)
 		{
-			CWikiMemorialPage.AddInfoboxRow(body, page, tag);
+			CWikiMemorialPage.AddInfoboxRow(body, page, tag, bodyAccess);
 		}
 		if (Paper.CWikiPaperPage.InfoboxRow(r, country, access) is { } paper)
 		{
@@ -431,7 +431,7 @@ public static class CWikiCountryPage
 			});
 			page.Sections.Add(government);
 		}
-		CWikiCabinetPage.AddToCountry(body, page, country);
+		CWikiCabinetPage.AddToCountry(body, page, country, bodyAccess);
 		CWikiLaws.Add(body, page, country);
 		CWikiForeignRelations.Add(body, page, tag);
 
@@ -590,7 +590,7 @@ public static class CWikiCountryPage
 		{
 			page.Sections.Add(history);
 		}
-		if (CWikiDecisionPage.CountrySection(body, tag) is { } decisionsTaken)
+		if (CWikiDecisionPage.CountrySection(body, tag, bodyAccess) is { } decisionsTaken)
 		{
 			page.Sections.Add(decisionsTaken);
 		}
@@ -682,7 +682,7 @@ public static class CWikiCountryPage
 		CWikiCountryTrivia.Add(body, page, tag);
 		if (CWikiLaws.HeldLand(body, country))
 		{
-			CWikiOfficePage.AddNavbox(body, page, country, null);
+			CWikiOfficePage.AddNavbox(body, page, country, null, bodyAccess);
 		}
 		return page;
 	}

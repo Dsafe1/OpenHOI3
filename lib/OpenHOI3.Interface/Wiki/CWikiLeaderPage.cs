@@ -16,7 +16,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiLeaderPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
 	{
 		if (!r.State.Leaders.TryGetValue(id, out CLeader? leader))
 		{
@@ -151,6 +151,12 @@ public static class CWikiLeaderPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WARS", "Battles/wars"), Value = runs });
 		}
 		var traitsThen = r.Past ? TraitsThen(r, leader) : leader.Traits;
+		if (!full)
+		{
+			// A trait earned in play after what is known of his country is not his yet to the reader, as his career's steps cut it.
+			traitsThen = traitsThen.Where(t => traits.Where(CWikiRecord.C(traits, "leader"), id)
+				.Where(row => r.Text(traits[row, CWikiRecord.C(traits, "trait")]) == t.Key).Select(row => traits.Hours[row]).DefaultIfEmpty(-1).First() <= horizon).ToList();
+		}
 		if (traitsThen.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Traits(r, traitsThen, "\n") });

@@ -164,9 +164,9 @@ public class WikiPageWordingTests
 		Assert.True(CWikiHistoryPage.Monthly(state.Playthrough.TableNamed("front_province")!));
 		Assert.True(CWikiHistoryPage.Monthly(state.Playthrough.TableNamed("unit_month")!));
 		Assert.False(CWikiHistoryPage.Monthly(state.Playthrough.TableNamed("battle_ended")!));
-		Assert.NotEmpty(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Year, "1939")));
-		Assert.Empty(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Year, "1938")));
-		Assert.All(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Day, "1939-09-02")),
+		Assert.NotEmpty(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Year, "1939"), CWikiAccess.Open(r.State, r)));
+		Assert.Empty(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Year, "1938"), CWikiAccess.Open(r.State, r)));
+		Assert.All(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Day, "1939-09-02"), CWikiAccess.Open(r.State, r)),
 			hour => Assert.Equal(new CDate(1939, 9, 2), CWikiRecord.DateOf(hour)));
 	}
 

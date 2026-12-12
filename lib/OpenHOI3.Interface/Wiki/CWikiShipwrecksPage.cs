@@ -23,7 +23,7 @@ public static class CWikiShipwrecksPage
 	public static string MonthTitle(CWikiWords w, int year, int month) =>
 		w.Text("WIKI_SHIPWRECKS_TITLE", "List of shipwrecks in $MONTH$ $YEAR$", ("MONTH", w.Month(month)), ("YEAR", year.ToString(CultureInfo.InvariantCulture)));
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (id.Length == 0)
 		{
@@ -207,15 +207,15 @@ public static class CWikiShipwrecksPage
 	/// Every warship sunk, in the order they went - not one gone with its fleet as its country was annexed, its government
 	/// went into exile or it had no port left, which the memorial counts lost and no list of shipwrecks does.
 	/// </summary>
-	public static List<CWikiLoss> Ships(CWikiRecord r, CWikiAccess? access = null) => access is null || access.FullAccess
+	public static List<CWikiLoss> Ships(CWikiRecord r, CWikiAccess access) => access is null || access.FullAccess
 		? r.Fallen.All.Where(l => l.IsSunk).ToList()
 		: r.Fallen.All.Where(l => l.IsSunk && CWikiMemorialPage.IsLossVisible(access, l)).ToList();
 
 	/// <summary>The months a ship was sunk in, in order.</summary>
-	public static List<(int Year, int Month)> Months(CWikiRecord r, CWikiAccess? access = null) =>
+	public static List<(int Year, int Month)> Months(CWikiRecord r, CWikiAccess access) =>
 		Ships(r, access).Select(l => CWikiRecord.DateOf(l.Hour)).Select(d => (d.Year, d.Month)).Distinct().ToList();
 
-	private static CWikiPage BuildIndex(CWikiRecord r, CWikiAccess? access = null)
+	private static CWikiPage BuildIndex(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		var ships = Ships(r, access);

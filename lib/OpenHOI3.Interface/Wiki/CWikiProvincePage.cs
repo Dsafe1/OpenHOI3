@@ -22,16 +22,14 @@ public static class CWikiProvincePage
 	/// <summary>A history of this many entries or fewer has every year open; a longer one only its latest.</summary>
 	private const int AllOpen = 80;
 
-	public static CWikiPage? Build(CWikiRecord r, int id) => Build(r, id, null);
-
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess? access)
+	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
 	{
 		if (id <= 0 || id >= r.State.Provinces.Count)
 		{
 			return null;
 		}
 		CWikiWords w = r.Words;
-		bool restricted = access is not null && !access.FullAccess;
+		bool restricted = !access.FullAccess;
 		bool canSeeBuildings = !restricted || r.Past || access!.CanSeeProvinceBuildings(id);
 		var province = r.State.Province(id);
 		string name = r.Province(id);
@@ -321,7 +319,7 @@ public static class CWikiProvincePage
 		}
 		if (!restricted || access!.State.SpyCheat || access.ProvinceIntel(id) >= 2)
 		{
-			CWikiPlaceLosses.AddSeaLosses(r, page, id);
+			CWikiPlaceLosses.AddSeaLosses(r, page, id, access);
 		}
 		return page;
 	}

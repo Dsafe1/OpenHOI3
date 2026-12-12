@@ -43,9 +43,7 @@ public static class CWikiCountriesPage
 		return r.State.Countries.Where(c => CCountryLists.OwnedCount(r.State, c.Tag) > 0 || seen.Contains(c.Tag.Value)).ToList();
 	}
 
-	public static CWikiPage Build(CWikiRecord r, string player) => Build(r, player, null);
-
-	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess? access)
+	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
 		bool restricted = access is { FullAccess: false };

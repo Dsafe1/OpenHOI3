@@ -64,7 +64,7 @@ public static class CWikiMinisterPage
 		return government;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess? access = null)
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
 	{
 		if (Find(r, id) is not { } found)
 		{
@@ -73,11 +73,11 @@ public static class CWikiMinisterPage
 		(CCountry country, CMinister minister) = found;
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
-		if (access is { FullAccess: false } && !access.IsMinisterVisible(tag, minister.Id))
+		if (!access.FullAccess && !access.IsMinisterVisible(tag, minister.Id))
 		{
 			return null;
 		}
-		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
+		bool full = access.FullAccess || access.HasFullCountryAccess(tag);
 		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		var offices = Offices(r, country, minister);
 		if (!full)
@@ -192,7 +192,7 @@ public static class CWikiMinisterPage
 	}
 
 	/// <summary>Who held a post just before an hour (the one he followed) or took it at that hour (the one after him): a link, or a dash.</summary>
-	private static List<CWikiRun> Holder(CWikiRecord r, CCountry country, string post, long hour, bool before, CWikiAccess? access = null)
+	private static List<CWikiRun> Holder(CWikiRecord r, CCountry country, string post, long hour, bool before, CWikiAccess access)
 	{
 		if (hour < 0)
 		{
@@ -201,7 +201,7 @@ public static class CWikiMinisterPage
 		// The post's terms as its list of holders has them: the one that ended as his began, or began as his ended.
 		var terms = CWikiOffices.Holders(r, country, post);
 		CWikiTerm? next = before ? terms.LastOrDefault(t => t.To == hour) : terms.FirstOrDefault(t => t.From == hour);
-		if (next is null || (access is { FullAccess: false } && !access.IsMinisterVisible(country.Tag.Value, next.Minister)))
+		if (next is null || (!access.FullAccess && !access.IsMinisterVisible(country.Tag.Value, next.Minister)))
 		{
 			return Plain("–");
 		}

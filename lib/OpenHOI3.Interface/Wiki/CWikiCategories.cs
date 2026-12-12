@@ -218,10 +218,11 @@ public sealed class CWikiCategories
 	// ---- Members ----------------------------------------------------------------------------------------------------
 
 	/// <summary>A category's members, weightiest first (<see cref="Weight"/>); none for a key of no category or none held.</summary>
-	public IReadOnlyList<CWikiAddress> Members(string key, CWikiAccess? access = null)
+	public IReadOnlyList<CWikiAddress> Members(string key, CWikiAccess access)
 	{
 		// A trait's category typed in another case is the trait's own, which its members are kept under.
-		if (TraitOf(key) is { } trait)
+		CTrait? trait = TraitOf(key);
+		if (trait is not null)
 		{
 			key = "traits-" + trait.Key;
 		}
@@ -229,6 +230,14 @@ public sealed class CWikiCategories
 		if (access is null || access.FullAccess || members.Count == 0)
 		{
 			return members;
+		}
+		if (trait is not null)
+		{
+			// A commander the reader may see, and his trait only once it may know he earned it, as the trait's page lists him.
+			Dictionary<int, long> earnedAt = CWikiTraitPage.EarnedAt(Record, trait.Key);
+			return members.Where(m => int.TryParse(m.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+				&& Record.State.Leaders.TryGetValue(id, out CLeader? leader)
+				&& CWikiTraitPage.HolderKnown(Record, access, leader, earnedAt.GetValueOrDefault(id, -1))).ToList();
 		}
 		return members.Where(access.IsAddressVisible).ToList();
 	}
