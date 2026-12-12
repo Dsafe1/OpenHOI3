@@ -107,13 +107,31 @@ Nothing should be designed around these coming back. A decision reversed is in
     builds in about 120 ms. The cache is derived data: never authored, never committed.
   - *The interface is loaded from the original's `.gui` files* and laid out by our own
     runtime - the next section.
+  - *The effect files are translated, never ported by hand.* A mod's `gfx/FX/*.fx` has to
+    take effect, so each is read as it is and translated into a Godot shader at load
+    (`docs/mechanics/shaders.md`); a look the original gets from an effect file is drawn
+    through the translated technique with the inputs the original sets, not a shader of ours.
+    A compatibility entry is no substitute (decided 2026-11-06).
 - **Their Finest Hour is the reference; a mod is a layer over it** (`docs/mechanics/mods.md`).
   Every check is against the base game's saves first. BlackICE plays here without its DLL, as
   the test of the original's own modding API: **BiceLib's functions are not provided**
   (`docs/compatibility.md`, entry 25). What goes beyond the original - a fix, a define, a
   control of our own - belongs to the **enhanced mode**, a mode of this engine a mod switches
   on with `common/openhoi_enhanced.txt` (`docs/enhanced.md`, `docs/blackice.md`); a faithful
-  game is left as the original's.
+  game is left as the original's. A mod that serves both engines must stay valid in the
+  original, so **every file of a mod's meant for this engine is prefixed `openhoi_` or in a
+  subfolder `openhoi/`**, which the original never opens, and **a new key in a file the
+  original reads is one scalar line, never a block** - an unknown block is read as the
+  enclosing object's keys and closes it early (`docs/enhanced.md`, *The shape*;
+  `docs/blackice.md`).
+- **What the original does not do is added where it is shown, never in what the game holds.**
+  The game's own data stays as the original holds it - its tables, names, saves, Lua, what
+  goes over the network, the hash - and the new behaviour sits at the edge where it is drawn.
+  Ask "what does the original hold here?" before designing, and offer that design first: its
+  failures are visible and cosmetic, where a change to the held data fails silently in the
+  save and the hash. Chinese text is the worked example - the bytes kept exactly as they are
+  everywhere and read as characters only where drawn, after two reworks that converted them
+  at load (`docs/mechanics/localisation.md`; `docs/compatibility.md`, entry 47).
 - **A new game starts as the original's does, for every country, the player's too**: its laws
   brought forward, its head start in technology bought, the two days run before the first hour
   (`docs/mechanics/tick.md`, section 6; `politics.md`, section 13).
@@ -159,6 +177,11 @@ Nothing should be designed around these coming back. A decision reversed is in
 - **A mechanics spec before each system.** The findings mix formulas with addresses, so
   coding straight from one leaks offsets into this repository. Write the spec first -
   formulas, ordering, rounding, caps, no addresses - citing the findings file it came from.
+  **Mark where each figure and rule lives**: `[exe]` where it is compiled into the original,
+  or what a mod changes it by - `[defines]` with the define's name, `[mod]` with the file,
+  `[gui]`, `[settings]`, the Lua. The same in a report to the user: what a modder can change
+  from script and what needs the engine is the first thing asked of any mechanic. Where the
+  reading does not say which, say so rather than guess.
 - **No game assets or data files are redistributed here.** A hard rule: do not commit
   anything extracted from an install, including the cached build's output, test fixtures
   lifted from it, a savegame or anything from one, or a texture "just for a screenshot".
@@ -244,7 +267,11 @@ own. `docs/mechanics/interface.md` is the spec; `lib/OpenHOI3.Content/Gui` reads
 - **No build-specific offsets, addresses or vftable indices** - in code, comments or specs.
   What this project needs from the reverse engineering is **mechanics** - formulas,
   orderings, rounding, caps, tie-breaks - which are build-independent and live in the prose.
-  Name the function, not where it is.
+  Name the function, not where it is; a vftable slot by the name the record gives it, a field
+  in words. They creep in when a reading is transcribed - a struct offset, an address range,
+  a slot's number - so **at the end of every piece of work** grep `lib src tools tests docs
+  readme.md` for `\+0x`, `0x[0-9A-F]{4,}` and `slot [0-9]` (a mask such as `0x7FFF` or a
+  generator's constant is arithmetic and stays).
 - **Never read anything out of BiceLib.** Its headers are full of exactly those offsets, and
   "the DLL already worked this out" is the tempting shortcut that imports them.
 - **There is no Ghidra tooling here.** There is one toolchain and it lives in the fact base.
@@ -295,7 +322,11 @@ OpenHOI3 (mod)* lays a mod over the install by the name of its `.mod` file (`--m
 for arguments)* takes the developer switches in one box, and there are *(choose country)*,
 *(headless)* and *Open Godot Editor*. The switches are listed above `RunDeveloperArguments`
 in `src/CSession.cs`. **Speed is judged in *Play OpenHOI3 (fast)***, optimised code without
-the debugger (`-p:OpenHOI3Fast=true`); a figure of speed from the others says little. The
+the debugger (`-p:OpenHOI3Fast=true`); a figure of speed from the others says little. A
+figure set beside the original's is taken **on an export**, which is what a player runs, and
+names the build it came from: until 2026-12-06 every export ran its four libraries
+unoptimised, which read as the engine being slower than it is (`docs/performance.md`; an
+assembly's own `DebuggableAttribute` says whether it was optimised). The
 Godot executable's path comes from `godotTools.editorPath.godot4` in `.vscode/settings.json`
 (git-ignored).
 
@@ -307,9 +338,42 @@ content is beside the executable. The install is reference data: read it, never 
 built from a branch that is not merged stays in that worktree's own `export/`; the main
 checkout's holds main's build.
 
+**A scripted run of the client** - `--click=`, `--screenshot=` - has cost runs in each of
+these ways, each looking like a result until a control showed the test was dead:
+
+- The engine's switches go **after a bare `--`** on Godot's command line; before it, none is
+  taken and the client sits on the main menu. `--click=` steps are separated by `;`. From
+  PowerShell's `Start-Process`, quote each argument, or a save path is cut at its first space.
+- **`-userdir=` is cut at every `-`** on the line, as the original cuts its own: give it a
+  folder whose path holds no dash, and put it first, before a `--path` to a worktree named
+  `OpenHOI3-<topic>` gets glued onto it (`docs/mechanics/mods.md`).
+- **A player's folder of the run's own has no `settings.txt`**, so the game plays at its
+  default volumes. Copy the player's own in first - into the folder of every mod the run plays
+  that has a `user_dir`, and for several mods into the joined folder too
+  (`<user_dir>_<user_dir>`, the dependency first), which is where the run then writes.
+- **Dear ImGui keeps its `imgui.ini` in Godot's `user://`**, whatever `-userdir=` says: a run
+  that shows or moves the Wiki, a mod's window or the AI debugger reads and rewrites the
+  player's own. Point `APPDATA` at a scratch folder for such a run (`docs/aidebug.md`).
+- **A new worktree has no `.godot`, and none of the git-ignored files**: import it with
+  `Start-Process -Wait` and check the fonts' `.fontdata` came out (a plain call has returned
+  early and imported nothing - a top bar with no text), and copy `fonts/BreitkopfFraktur.ttf`
+  (`fonts/readme.md`) and any local `override.cfg` across from the main checkout. Never commit
+  either.
+- **A mod's working copy is not what `--mod=` plays** where the install holds a copy of it:
+  give the run a player's folder (`-userdir=`) whose `mod/` holds a descriptor naming the
+  checkout by its full `path`, which the descriptor's reader takes as it is
+  (`docs/savecheck.md`, `userdir=`). Never write into the install for a run.
+
 ## Always
 
-- **Never commit unless asked.**
+- **Never commit unless asked.** A commit message is **one line**, with no body and **no
+  attribution trailer** - no `Co-Authored-By`, no "Generated with" - whatever a tool adds by
+  default.
+- **Undo a probe by reversing the edit, never by `git checkout`, `restore` or `reset`.** Files
+  here routinely carry days of uncommitted work; a checkout to drop a one-line probe once put a
+  file back to its commit of two days before, and it had to be rebuilt from a transcript. Plan
+  the reverse edit before making the probe, and look at `git diff --stat` before any git
+  command that touches the working tree.
 - **Work in a worktree of your own, and ask before it goes back to `main`.** Several sessions
   work on this repository at once: `git worktree add -b <topic> ../OpenHOI3-<topic> main`,
   and work there. Merge only on the user's word: rebased onto `main` and fast-forwarded,
@@ -342,7 +406,13 @@ checkout's holds main's build.
   gave, and is where a new result is written down. The reference saves are in
   `Documents\Paradox Interactive\Hearts of Iron III\save games`; anything that moves from day
   to day is checked against two saves of one game. A formula measured from a save goes in the
-  spec marked *measured*, with the figure it reproduced.
+  spec marked *measured*, with the figure it reproduced. **A mod's save needs `mod=<name>`**
+  on every command: without it the save loads against the base game with no error, the mod's
+  types left out and plausible figures read - check the tool's `mod:` line.
+- **Explain every error a check prints before reporting the work** - also one that main's
+  build prints too, and so is not from the change. Fix it apart from the task if it is small
+  and in reach; otherwise name its cause. A report that closes on an unexplained error leaves
+  the user to chase it.
 - **Tests are where a silent misreading gets caught**: a wrong parse produces
   plausible-looking data, not an error. Test what a reader, a rule or a text gives against
   the original's own strings and figures; write fixtures in the files' syntax, never lifted
@@ -355,4 +425,7 @@ checkout's holds main's build.
 - **Scripts go in the scratchpad, written with the `Write` tool, not a bash heredoc**:
   heredocs here mangle apostrophes, turn `\Users` into a `\U` escape and have turned every
   `\n` inside C# strings into a real line break. Edit a source file with the `Edit` tool, not
-  through an interpreter.
+  through an interpreter. **Never name a scratch script after a standard module** - `copy.py`,
+  `json.py`, `glob.py`: a later script's `import` loads it instead, and one such edit script
+  once ran again that way and re-applied an old edit to the simulation in the main checkout.
+  Name them by subject (`patch_<topic>.py`).

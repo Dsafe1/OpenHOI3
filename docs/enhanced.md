@@ -1261,6 +1261,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
   sealift fill today (`mechanics/agents.md`, sections 9 and 9.1; `mechanics/ministers.md`, section 4). *Design* of
   the original's, where the script builds by ratios of its own. Risk: what every AI country builds, once a script
   follows the needs.
+- ❌ **A sea order to a small island can wait months.** Seen in the runs for `garrisons_by_sea`'s correction
+  (2026-12-07, BlackICE's Pacific): the original's sealift serves its queue one pair at a time, so a division bound
+  for a small island in the Pacific may stand at its port for months before a transport takes it. Told to the user
+  that day and not asked for; nothing is measured beyond those runs. *Design* of the original's, or an *oversight*.
+  Risk: when every AI's garrisons and landings arrive.
 - ❌ **The Allies' brake on invading a great power's capital area is written for the base game by name.** The country
   tagged ENG is kept out of the area of province 812 while the country tagged GER holds it; the faction is the one
   keyed `allies`, Japan is let off by its tag; and what opens a braked area, besides a neighbour's war, is having the
