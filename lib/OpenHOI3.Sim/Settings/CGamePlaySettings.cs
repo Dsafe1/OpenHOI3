@@ -40,9 +40,9 @@ public sealed class CGamePlaySettings
 	public bool RecordReplay { get; set; }
 
 	/// <summary>
-	/// An enhanced game's rule, the lobby's choice: what the Wiki shows of foreign countries and units
-	/// (<see cref="EWikiIntelRule"/>). <see cref="EWikiIntelRule.Open"/> unless changed, so an existing save without the
-	/// rule's key shows the whole record as before.
+	/// An enhanced game's rule, the lobby's choice: the Wiki's fog of war, on or off (<see cref="EWikiIntelRule"/>).
+	/// Off (<see cref="EWikiIntelRule.Open"/>) unless changed, so an existing save without the rule's key shows the whole
+	/// record as before.
 	/// </summary>
 	public EWikiIntelRule WikiIntel { get; set; } = EWikiIntelRule.Open;
 

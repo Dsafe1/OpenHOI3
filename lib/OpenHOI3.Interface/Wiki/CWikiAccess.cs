@@ -24,7 +24,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public sealed class CWikiAccess
 {
-	/// <summary>The lag of a country's records with no spy there, or under the rule Fog of war: a year.</summary>
+	/// <summary>The lag of a country's records with no spy there: a year.</summary>
 	public const int PublicLagDays = 365;
 
 	/// <summary>The least lag, a spy factor of 1 (ten spies against no counter-intelligence).</summary>
@@ -79,12 +79,12 @@ public sealed class CWikiAccess
 	public bool EndGame { get; }
 
 	/// <summary>
-	/// Whether every page is live: the rule Open, no country played (an observer, a headless game), the end-of-game screen
+	/// Whether every page is live: fog of war off, no country played (an observer, a headless game), the end-of-game screen
 	/// or the console's <c>debug spy</c>.
 	/// </summary>
 	public bool FullAccess => _rule == EWikiIntelRule.Open || PlayerCountry is null || EndGame || _spyCheat;
 
-	/// <summary>The rule in force for this view: Open wherever every page is live.</summary>
+	/// <summary>The rule in force for this view: fog of war off (<see cref="EWikiIntelRule.Open"/>) wherever every page is live.</summary>
 	public EWikiIntelRule Rule => FullAccess ? EWikiIntelRule.Open : _rule;
 
 	/// <summary>The game's day as this view reads it.</summary>
@@ -248,10 +248,9 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The day the reader knows <paramref name="tag"/>'s records to: today for a live country; else, under
-	/// <see cref="EWikiIntelRule.Discovery"/>, the latest of today less the lag its spies give now, each month's
-	/// <c>intel_month</c> row less the lag its spies gave then (the day itself for a month it was an ally), and a year back;
-	/// under <see cref="EWikiIntelRule.FogOfWar"/>, the latest of a year back and the last month it was an ally. Never before
+	/// The day the reader knows <paramref name="tag"/>'s records to: today for a live country; else the latest of today
+	/// less the lag its spies give now, each month's <c>intel_month</c> row less the lag its spies gave then (the day itself
+	/// for a month it was an ally), and a year back. Never before
 	/// the record's first day, whose world - the game's history - every reader knows. The months are kept, so the day
 	/// never goes back: a country known to a day stays known to it after the spies are lost or an alliance ends.
 	/// </summary>
@@ -299,13 +298,10 @@ public sealed class CWikiAccess
 				{
 					break;
 				}
-				int candidate = row.Allied ? row.Day
-					: _rule == EWikiIntelRule.Discovery ? row.Day - LagDays(row.Factor / 1000.0, row.Spies < 1000)
-					: int.MinValue;
-				day = Math.Max(day, candidate);
+				day = Math.Max(day, row.Allied ? row.Day : row.Day - LagDays(row.Factor / 1000.0, row.Spies < 1000));
 			}
 		}
-		if (asOfDay >= today && _rule == EWikiIntelRule.Discovery)
+		if (asOfDay >= today)
 		{
 			(double factor, bool none) = LiveSpyFactor(upper);
 			day = Math.Max(day, today - LagDays(factor, none));

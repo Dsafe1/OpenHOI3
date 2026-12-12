@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [arrows] [player=TAG] [intel=fow|discovery] [typed] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [arrows] [player=TAG] [intel=on|off] [typed] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -34,17 +34,14 @@ internal static class CWikiCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
-		// intel=fow|discovery: the Wiki read under that rule of what may be known (wiki.md, section 10), whatever the save says.
+		// intel=on|off: the Wiki read with its fog of war on or off (wiki.md, section 10), whatever the save says; the old
+		// fow and discovery are on, another word off.
 		bool intelled = false;
 		if (args.FirstOrDefault(a => a.StartsWith("intel=", StringComparison.Ordinal)) is { } intel)
 		{
 			intelled = true;
-			state.GamePlay.WikiIntel = intel["intel=".Length..] switch
-			{
-				"fow" => OpenHOI3.Sim.Settings.EWikiIntelRule.FogOfWar,
-				"discovery" => OpenHOI3.Sim.Settings.EWikiIntelRule.Discovery,
-				_ => OpenHOI3.Sim.Settings.EWikiIntelRule.Open,
-			};
+			state.GamePlay.WikiIntel = OpenHOI3.Sim.Settings.CWikiIntelRuleNames.Named(intel["intel=".Length..])
+				?? OpenHOI3.Sim.Settings.EWikiIntelRule.Open;
 		}
 		var wiki = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods };
 		if (intelled)

@@ -36,13 +36,11 @@ public static class CSaveTop
 
 	/// <summary>
 	/// An enhanced save's own key for the Wiki's rule of what may be known (<see cref="CGamePlaySettings.WikiIntel"/>;
-	/// <c>wiki.md</c>, section 10): <c>fow</c> or <c>discovery</c>, written only where the rule hides anything. A save without
-	/// it - an older one's, or one of the open rule - is read as open.
+	/// <c>wiki.md</c>, section 10): <c>yes</c>, written only where its fog of war is on. A save without it - an older one's,
+	/// or one with the fog off - is read as off; so is <c>no</c>. The words of the three modes the rule had for a day on an
+	/// unreleased branch, <c>fow</c> and <c>discovery</c>, are read as on.
 	/// </summary>
 	public const string WikiIntelKey = "openhoi_wiki_intel";
-
-	/// <summary>The words of <see cref="WikiIntelKey"/>, by rule; the open rule has none, being written as no key.</summary>
-	private const string FogOfWarWord = "fow", DiscoveryWord = "discovery";
 
 	/// <summary>
 	/// The keys of ours an enhanced game's save holds beside the original's: its rules and the engine that wrote it, then
@@ -61,9 +59,9 @@ public static class CSaveTop
 		{
 			writer.Quoted(ReplayKey, link.Text);
 		}
-		if (state.GamePlay.WikiIntel != EWikiIntelRule.Open)
+		if (state.GamePlay.WikiIntel == EWikiIntelRule.FogOfWar)
 		{
-			writer.Word(WikiIntelKey, state.GamePlay.WikiIntel == EWikiIntelRule.FogOfWar ? FogOfWarWord : DiscoveryWord);
+			writer.Word(WikiIntelKey, "yes");
 		}
 	}
 
@@ -112,14 +110,14 @@ public static class CSaveTop
 				state.SavedByEngine = node.Value ?? "";
 				return true;
 			case WikiIntelKey when !node.IsBlock:
-				state.GamePlay.WikiIntel = node.Value switch
+				// yes and no, and the old modes' words (CWikiIntelRuleNames); another word is reported and read as off.
+				if (CWikiIntelRuleNames.Named(node.Value ?? "") is { } intel)
 				{
-					FogOfWarWord => EWikiIntelRule.FogOfWar,
-					DiscoveryWord => EWikiIntelRule.Discovery,
-					_ => EWikiIntelRule.Open,
-				};
-				if (node.Value is not (FogOfWarWord or DiscoveryWord))
+					state.GamePlay.WikiIntel = intel;
+				}
+				else
 				{
+					state.GamePlay.WikiIntel = EWikiIntelRule.Open;
 					report.Unread("top", $"{WikiIntelKey}, '{node.Value}'");
 				}
 				return true;
