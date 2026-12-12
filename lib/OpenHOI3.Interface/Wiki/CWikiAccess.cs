@@ -407,10 +407,11 @@ public sealed class CWikiAccess
 		or EWikiKind.Cabinet or EWikiKind.Office;
 
 	/// <summary>
-	/// The kinds about the world rather than a subject - the main page, the lists, categories, years and days, the record
-	/// book, the traits, events and decisions, politics and the lists of stories - seen at <see cref="WorldDay"/>.
+	/// The kinds about the world rather than a subject - the lists, categories, years and days, the record book, the
+	/// traits, events and decisions, politics and the lists of stories - seen at <see cref="WorldDay"/>. Not the main page,
+	/// which is made today, each item on it at its own day (<see cref="CWikiMainSight"/>).
 	/// </summary>
-	public static bool AboutTheWorld(EWikiKind kind) => kind is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Category
+	public static bool AboutTheWorld(EWikiKind kind) => kind is EWikiKind.Countries or EWikiKind.Category
 		or EWikiKind.List or EWikiKind.Lists or EWikiKind.Year or EWikiKind.Day or EWikiKind.Trait or EWikiKind.Traits
 		or EWikiKind.Event or EWikiKind.Decision or EWikiKind.Decisions or EWikiKind.Records or EWikiKind.Shipwrecks
 		or EWikiKind.Topic or EWikiKind.Stories;
@@ -425,7 +426,8 @@ public sealed class CWikiAccess
 	/// <item>a battle, an encirclement, a campaign, a war, its memorial and its list of battles: every country of every
 	/// side - live where the reader or an ally fought in it, or where its war ended;</item>
 	/// <item>a story or a comparison of two subjects: each of its subjects;</item>
-	/// <item>a page about the world: every country (<see cref="WorldDay"/>);</item>
+	/// <item>a page about the world: every country (<see cref="WorldDay"/>) - but the main page, made today, each item on
+	/// it at its own day (<see cref="CWikiMainSight"/>);</item>
 	/// <item>search, the player's notes, the mods' pages and the briefing: live, each listing what the reader may open.</item>
 	/// </list>
 	/// A page about several countries is seen at the earliest of their days. A day before the record began is its first.
@@ -528,6 +530,49 @@ public sealed class CWikiAccess
 				return AboutTheWorld(address.Kind) ? (WorldDay >= Today ? 0 : WorldDay) : 0;
 		}
 	}
+
+	/// <summary>
+	/// The day the reader sees unit <paramref name="unit"/>'s page at, as <see cref="SeenDay"/> gives it for
+	/// <c>wiki://unit/N</c> - its owner's day - kept by the number: what the main page asks of every unit the record made.
+	/// </summary>
+	public int SeenDayOfUnit(int unit)
+	{
+		if (FullAccess)
+		{
+			return 0;
+		}
+		if (_unitSeen.TryGetValue(unit, out int kept))
+		{
+			return kept;
+		}
+		int day = SeenDayOf(new[] { UnitOwner(unit) });
+		_unitSeen[unit] = day;
+		return day;
+	}
+
+	private readonly Dictionary<int, int> _unitSeen = new();
+
+	/// <summary>
+	/// The day of something that befell several countries - an annexation, its country and the one that took it: live where
+	/// the reader or an ally is one of them, as a battle it fought is, else the earliest of their days.
+	/// </summary>
+	public int SeenDayOfParties(IReadOnlyCollection<string> countries) =>
+		FullAccess || countries.Any(c => c.Length > 0 && IsAllied(c)) ? 0 : SeenDayOf(countries);
+
+	/// <summary>
+	/// The record cut at a day's last hour, as a past page of the day reads it, made once for this view and kept with it:
+	/// what the main page reads an item seen at that day from (<see cref="CWikiMainSight"/>).
+	/// </summary>
+	public CWikiRecord PastAt(int day)
+	{
+		if (!_pastAt.TryGetValue(day, out CWikiRecord? kept))
+		{
+			_pastAt[day] = kept = new CWikiRecord(State, Record.Words, CWikiAsOf.Hour(day)) { Map = Record.Map };
+		}
+		return kept;
+	}
+
+	private readonly Dictionary<int, CWikiRecord> _pastAt = new();
 
 	/// <summary>The day of a page about several subjects: the earliest of theirs, live where every one is.</summary>
 	private int SeenDayOfSubjects(IEnumerable<CWikiAddress> subjects)

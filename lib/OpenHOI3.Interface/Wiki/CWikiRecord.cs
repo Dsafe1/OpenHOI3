@@ -1615,6 +1615,48 @@ public sealed class CWikiRecord
 		return _divisionKm;
 	}
 
+	/// <summary>
+	/// Every division's road in kilometres as the record held it at an hour of the division's own, <paramref name="upto"/>:
+	/// its making and its moves recorded by then, as the record cut at that hour reads them (<see cref="DivisionKm()"/>) -
+	/// what the main page under the Wiki's fog of war ranks the marches by, each as its unit's page is seen. Not kept.
+	/// </summary>
+	public Dictionary<int, double> DivisionKm(Func<int, long> upto)
+	{
+		var km = new Dictionary<int, double>();
+		CPlaythroughTable moved = T("unit_moved"), created = T("unit_created");
+		var last = new Dictionary<int, int>();
+		var cut = new Dictionary<int, long>();
+		int unitColumn = C(created, "unit"), kindColumn = C(created, "kind"), provinceColumn = C(created, "province");
+		for (int row = 0; row < created.Count; row++)
+		{
+			if ((EUnitKind)created[row, kindColumn] != EUnitKind.Division)
+			{
+				continue;
+			}
+			int unit = created[row, unitColumn];
+			if (!cut.TryGetValue(unit, out long hour))
+			{
+				cut[unit] = hour = upto(unit);
+			}
+			if (created.Hours[row] <= hour)
+			{
+				last[unit] = created[row, provinceColumn];
+			}
+		}
+		int movedUnit = C(moved, "unit"), movedProvince = C(moved, "province");
+		for (int row = 0; row < moved.Count; row++)
+		{
+			int unit = moved[row, movedUnit];
+			if (last.TryGetValue(unit, out int was) && moved.Hours[row] <= cut[unit])
+			{
+				int to = moved[row, movedProvince];
+				km[unit] = km.GetValueOrDefault(unit) + Km(was, to);
+				last[unit] = to;
+			}
+		}
+		return km;
+	}
+
 	/// <summary>The divisions' moves from a row of <c>unit_moved</c> on added to their roads, in order.</summary>
 	private void AddMarches(Dictionary<int, double> km, Dictionary<int, int> last, CPlaythroughTable moved, int from)
 	{
