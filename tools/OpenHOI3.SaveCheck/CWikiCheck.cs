@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [arrows] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [ships] [arrows] [player=TAG] [intel=fow|discovery] [typed] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -34,6 +34,16 @@ internal static class CWikiCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
+		// intel=fow|discovery: the Wiki read under that rule of what may be known (wiki.md, section 10), whatever the save says.
+		if (args.FirstOrDefault(a => a.StartsWith("intel=", StringComparison.Ordinal)) is { } intel)
+		{
+			state.GamePlay.WikiIntel = intel["intel=".Length..] switch
+			{
+				"fow" => OpenHOI3.Sim.Settings.EWikiIntelRule.FogOfWar,
+				"discovery" => OpenHOI3.Sim.Settings.EWikiIntelRule.Discovery,
+				_ => OpenHOI3.Sim.Settings.EWikiIntelRule.Open,
+			};
+		}
 		var wiki = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods };
 		// The page about the Wiki says what the tool knows: built from the sources, its Lua, and - only where that page is
 		// asked for, its files being read for it - the original's file checksum. No Godot and no play checksum.
@@ -62,6 +72,7 @@ internal static class CWikiCheck
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
 			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
+			&& !a.StartsWith("intel=", StringComparison.Ordinal) && a != "typed"
 			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions" && a != "campaigns" && a != "titles" && a != "grades"
 			&& a != "ships" && a != "arrows")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
@@ -133,6 +144,24 @@ internal static class CWikiCheck
 		}
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
+			// typed: the text searched as it is typed, a letter at a time from the second, each keystroke timed - the index
+			// made first, as the window warms it before the box is typed into.
+			if (args.Contains("typed"))
+			{
+				string text = search["search=".Length..];
+				var warm = Stopwatch.StartNew();
+				wiki.WarmSearch(state);
+				Console.WriteLine($"==== index made ({warm.ElapsedMilliseconds} ms)");
+				long all = 0;
+				for (int length = 2; length <= text.Length; length++)
+				{
+					var key = Stopwatch.StartNew();
+					int count = wiki.Search(state, text[..length], player: player).Count;
+					all += key.ElapsedMilliseconds;
+					Console.WriteLine($"  '{text[..length]}': {count} found, {key.ElapsedMilliseconds} ms");
+				}
+				Console.WriteLine($"==== typed '{text}': {all} ms in all");
+			}
 			var clock = Stopwatch.StartNew();
 			var found = wiki.Search(state, search["search=".Length..], player: player);
 			Console.WriteLine($"==== search '{search["search=".Length..]}' ({clock.ElapsedMilliseconds} ms)");
