@@ -23,6 +23,42 @@ public sealed class CWikiRecordBook
 	public CWikiRecordBook(CWikiRecord r)
 	{
 		R = r;
+		// Every battle not settled as the book is made, whoever has a bout of it: what a book grown from this one looks at
+		// again (Grown). Asked now, of the record this book is of - a record read later takes that one's battles over, and
+		// it could not be asked then. Not for a past day's record, which is never grown.
+		if (!r.Past)
+		{
+			_unsettled = Unsettled(r, r.AllBattles());
+		}
+	}
+
+	/// <summary>A book grown from another (<see cref="Grown"/>), which says itself which battles are not settled.</summary>
+	private CWikiRecordBook(CWikiRecord r, object grownFrom)
+	{
+		R = r;
+		GrownFrom = grownFrom;
+	}
+
+	/// <summary>
+	/// Every battle not settled as this book was made (<see cref="Settled"/>), with a bout in it or none: a battle that no
+	/// part of the book made so far has a bout of is among them too, where <see cref="_ends"/> holds only the battles met.
+	/// Null for a book of a past day's record.
+	/// </summary>
+	private HashSet<int>? _unsettled;
+
+	/// <summary>Those of some numbers that are battles not settled at the record's hour: not over, or not two days past their end.</summary>
+	private static HashSet<int> Unsettled(CWikiRecord r, IEnumerable<int> battles)
+	{
+		var open = new HashSet<int>();
+		long hour = r.Now;
+		foreach (int battle in battles)
+		{
+			if (r.IsBattle(battle) && !Settled((r.BattleEnd(battle), r.BattleOverAt(battle) <= hour), hour))
+			{
+				open.Add(battle);
+			}
+		}
+		return open;
 	}
 
 	public CWikiRecord R { get; }
@@ -577,7 +613,7 @@ public sealed class CWikiRecordBook
 	/// <param name="placedFrom">The hour the first engagement placed again began: every battle no longer one began then or after.</param>
 	internal CWikiRecordBook? Grown(CWikiRecord r, IReadOnlySet<int> touched, long hour, long placedFrom = long.MinValue)
 	{
-		var book = new CWikiRecordBook(r) { GrownFrom = Token };
+		var book = new CWikiRecordBook(r, Token);
 		// The battles whose bouts are made again: those touched, and those not settled as this book was made.
 		var again = new HashSet<int>(touched);
 		book.Again = again;
@@ -588,6 +624,15 @@ public sealed class CWikiRecordBook
 				again.Add(battle);
 			}
 		}
+		// And those not settled then that no part of the book made so far had a bout of - a battle with no commander while
+		// the commanders alone were counted: its being over or its victor may have changed as any other's, and what reads
+		// that by this set - the stories' units found again - would not look.
+		if (_unsettled is { } open)
+		{
+			again.UnionWith(open);
+		}
+		// Not settled now: among those made again alone - a battle untouched and settled then is settled still.
+		book._unsettled = Unsettled(r, again);
 		// What is kept of each battle settled: its end and its victor.
 		foreach ((int battle, var end) in _ends)
 		{
