@@ -5903,7 +5903,7 @@ stands and the record does not is left out, never guessed back.
 - A "from" of 0 in a record that has the column is a post empty or a law group unheld before the change; an older
   save's 0 is a "from" not kept. The two cannot be told apart, and both read "Not recorded".
 
-## 10. What a player may know: the rule on the Wiki's intelligence (2026-12-12)
+## 10. What a player may know: the Wiki's fog of war (2026-12-12)
 
 **Ours**: the Wiki shows the whole record to anyone by default, as it did before this rule. A game may instead show
 the country played **every page about a foreign country as it was on an earlier day** - the Wiki's own revision of that
@@ -5921,32 +5921,35 @@ filtered entry by entry. All of that is gone (`SpiedIc`, the "last confirmed" fi
 levels and `PublicBattleMen`, and every builder's `CWikiAccess` parameter): the builders are as they were before the
 rule, and the rule lives in one place, the day a page is read at.
 
-**The rule** is an enhanced game's (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): `Open` (0), every page live;
-`FogOfWar` (1); `Discovery` (2). It is Open unless chosen, and a save keeps it as a key of its top of its own -
-`openhoi_wiki_intel=fow` or `=discovery` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31), none for Open, so a save
-of before has every page live. Between machines it is the host's (`multiplayer.md`, section 14).
+**The rule** is an enhanced game's, **fog of war on or off** (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): off
+(`Open`, 0), every page live; on (`FogOfWar`, 1), what follows. It is off unless chosen, and a save keeps it as a key of
+its top of its own - `openhoi_wiki_intel=yes` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31), none for off, so a
+save of before has every page live. Between machines it is the host's (`multiplayer.md`, section 14).
 
-**Where it is chosen.** In the lobby, by a button of the mod's (`CLobbyOptions`), in the window of rules the mod
+For a day the rule had three modes: `Open`, a `FogOfWar` that held every foreign country a flat year back whatever the
+spies, and `Discovery`, the lag below. It was meant as one rule, on or off: the flat year is gone, and on is what
+`Discovery` was. A save of that day's branch, which wrote `openhoi_wiki_intel=fow` or `=discovery`, loads with the fog
+on; `no` is read as off, and another word is reported and read as off.
+
+**Where it is chosen.** In the lobby, by a tick of the mod's (`CLobbyOptions`), in the window of rules the mod
 declares, `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`, as it declares `record_replay` (`replay.md`,
 section 10.2). Three elements, found by their names:
-- `wiki_intel`, a `guiButtonType`: its text is the rule's name, written by the engine; a press turns it to the next,
-  Open to Fog of war to Discovery and round, and the lobby's chat says the change as it says an option's ("Wiki
-  intelligence has changed to: Fog of war"). Greyed on a client, which shows the host's choice. A button wide enough
-  for the longest name, not a tick: built-in `button` of 80 by 20 in BlackICE's sizes.
+- `wiki_intel`, a `guiButtonType`: a tick as `record_replay` is, an X while the fog is on, written by the engine; a
+  press turns it on or off, and the lobby's chat says the change as it says an option's ("Wiki fog of war has changed
+  to: Yes"). Greyed on a client, which shows the host's choice. Built-in `field` of 20 by 20 in BlackICE's sizes.
 - `wiki_intel_label`, an `instantTextBoxType` whose text is the key `OPENHOI_RULE_WIKI_INTEL`.
 - `wiki_intel_help`, a `guiButtonType` ("?") whose tooltip is `OPENHOI_RULE_WIKI_INTEL_TIP` and nothing else.
 
-The names the button writes are `OPENHOI_WIKI_INTEL_OPEN`, `OPENHOI_WIKI_INTEL_FOW` and `OPENHOI_WIKI_INTEL_DISCOVERY`.
-A key the mod's localisation lacks is worded by the engine (`CLobbyRulesText`: "Wiki intelligence", "Open", "Fog of
-War", "Discovery", and a tooltip of a line) - the one place it words anything here, as it does for the rules beside
-it. In a game of one the row of `other_files` is taken out and every row under it, this one too, moves up by a row
-with the window's background and the replay window under it; the file places the rows as between machines. With the
-elements not declared the rule stays Open. BlackICE does not declare them yet: the change it would make, tried as a
-submod, is written out in `blackice.md` (*Open*). **The developer's switch** is `--wiki-intel=open`, `fow` or
-`discovery` (`fogofwar` too), read by `Main` as a switched game is made and set over a save's; a name of none, or a
-game that is not enhanced, is left aside and said (`CWikiIntelRuleNames`).
+A key the mod's localisation lacks is worded by the engine (`CLobbyRulesText`: "Wiki fog of war" and a tooltip of two
+sentences) - the one place it words anything here, as it does for the rules beside it. In a game of one the row of
+`other_files` is taken out and every row under it, this one too, moves up by a row with the window's background and the
+replay window under it; the file places the rows as between machines. With the elements not declared the fog stays
+off. BlackICE does not declare them yet: the change it would make, tried as a submod, is written out in `blackice.md`
+(*Open*). **The developer's switch** is `--wiki-intel=on` or `off` (`yes` and `no` too, and the old `fow` and
+`discovery` as on), read by `Main` as a switched game is made and set over a save's; a name of none, or a game that is
+not enhanced, is left aside and said (`CWikiIntelRuleNames`).
 
-**Every page live** (`CWikiAccess.FullAccess`) under the rule Open, for a reader playing no country (an observer, a
+**Every page live** (`CWikiAccess.FullAccess`) with fog of war off, for a reader playing no country (an observer, a
 headless game), on the end-of-game screen - whose lifting `CSession` puts back as the screen is left - and with the
 console's `debug spy` (`SpyCheat`). Otherwise the reader is the country played, and:
 
@@ -5976,11 +5979,10 @@ and, under the fix `minister_intel`, plus the reader's `offmap_political_intel` 
 | ten in the United Kingdom, the USA or a neutral | ≥ 1 | 14 days |
 | an ally, a faction's member, a puppet, an overlord, a country annexed, `debug spy` | | live |
 
-Under *Discovery* the day is the latest of: today less the lag the spies give now; each month's `intel_month` row of the
-reader's (`playthrough.md`, section 3) less the lag its spies gave then - the month's day itself where it was then an
-ally; and a year back. The months are kept, so **the day never goes back**: a country known to a day stays known to it
-after its spies are lost or an alliance ends. Under *Fog of war* spies give nothing: a year back, or the last month the
-country was an ally. **Never before the record's first day**, whose world - the game's own history - every reader knows:
+The day is the latest of: today less the lag the spies give now; each month's `intel_month` row of the reader's
+(`playthrough.md`, section 3) less the lag its spies gave then - the month's day itself where it was then an ally; and
+a year back. The months are kept, so **the day never goes back**: a country known to a day stays known to it after its
+spies are lost or an alliance ends. **Never before the record's first day**, whose world - the game's own history - every reader knows:
 in a game younger than a year a foreign page is its revision of the first day. A save without `intel_month` has the
 spies of today and the year alone.
 
@@ -6053,7 +6055,7 @@ rows:
   saw it at at the fortnight's start and by the day it sees it at now, the latest first, at most 200;
 - *Records opened whole*: a war ended, a country annexed, one surrendered to the reader's side, in the span.
 The box lists six of them, a record opened first, then a newer revision with its comparison, then a new page, and
-"Full intelligence briefing…". Under the open rule the page says every page is shown as it stands, and the main page
+"Full intelligence briefing…". With fog of war off the page says every page is shown as it stands, and the main page
 has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
 a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
 
@@ -6063,7 +6065,7 @@ while the record read, the hour, the rule, the country, the end of the game and 
 by the reader** (`CWikiAccessKey`, `CWikiAccess.KeyOf`: the rule, the country and the day): a change makes the window's
 pages, its search and its tabs again, while `CWikiRecord` stays shared. The key reads nothing of the record or the world,
 and the window makes it again only when the rule, the day, `debug spy` or the end of the game moves - not each frame;
-where every page is live it is one key that never changes, so the open rule costs nothing. The window keeps its pages by
+where every page is live it is one key that never changes, so fog of war off costs nothing. The window keeps its pages by
 the day under every rule, so a change within the day - an alliance, a spy trained - shows on the next.
 
 **A map video and the other savings.** A film draws every division from the record, so under a rule that restricts
@@ -6075,20 +6077,20 @@ CSV are made from the page as it is shown, which is the reader's already.
 sees it at and whether the page is, line for line, the page an open reader reads as of that day - `CWikiPageText`'s
 lines, the briefing's box aside - and the game's hash before and after; `savecheck.md`, `wiki`):
 - The vanilla 1942 save (1 January 1942) as the United Kingdom, which holds one spy in Finland (factor 0.35, 190 days).
-  Under *Discovery*: the main page as of 1 January 1941 (the world's day), Finland as of 25 June 1941, the Soviet Union
+  With fog of war on: the main page as of 1 January 1941 (the world's day), Finland as of 25 June 1941, the Soviet Union
   as of 1 January 1941, the Battle of Kutno (Germany and Poland, 1939) as of 1 January 1941 - each its revision of that
   day line for line; the United Kingdom, the USA (an ally), Kastoria (fought by the reader's side) and the wars it is
   in, or that ended (5, 6), live; the First Battle of Molodeczno and the 2nd War of German Aggression (September 1941)
   not to be opened, and a search for "Molodeczno" finds the province alone; the Soviet order of battle not shown.
-  Under *Fog of war* Finland too as of 1 January 1941. Under *Open* every page live. The hash untouched under each.
+  With it off every page live. The hash untouched under each.
 - BlackICE's 1952 save (1 January 1952) as Germany, with spies in thirteen countries: Bulgaria as of 15 December 1951
   (17 days), the Soviet Union as of 11 September 1951 (112), Sweden as of 1 January 1951, the Second Bombing of Tokyo
   (June 1951), the United Kingdom's on Japan, as of 25 June 1951 (the earlier of their days: the United Kingdom's 169
   days back, Japan's 190) - each its
   revision line for line, the Soviet Union's 3,151 lines; a battle of 1951 between countries known to before it not to
   be opened; Germany's own battles and wars live. As the United Kingdom: the USA live, the Soviet Union as of 1 January
-  1951. Under *Fog of war* Bulgaria and the Soviet Union as of 1 January 1951. The hash untouched under each.
-- **The open rule as without it**: 27 addresses of every kind on the vanilla 1942 save - the main page, countries,
+  1951. The hash untouched.
+- **Fog of war off as without it**: 27 addresses of every kind on the vanilla 1942 save - the main page, countries,
   battles, wars, an order of battle, a province, lists, a year, a day, a memorial, commanders, two past pages, a history,
   a comparison, the stories, the shipwrecks - and a search, with `links`, written by the tool built before the rule
   (`a3e4a565`) and by this one: the same but for the main page's "Did you know", drawn by chance.
@@ -6100,8 +6102,9 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   its header and hatnote; the reader's own and an ally's pages live, a foreign order of battle not shown; a battle of two
   foreign countries at the earlier of their days, none before it began, one the reader fought live, one of an ended war
   live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
-  the open rule as without it, the end of the game and `debug spy` live; the briefing's three tables and the main page's
-  box; the shared view and the window's key; the rule's save key and `intel_month` through a save.
+  fog of war off as without it, the end of the game and `debug spy` live; the briefing's three tables and the main page's
+  box; the shared view and the window's key; the rule's save key - `yes`, none for off, the old `fow` and `discovery` read
+  as on - its switch's names, and `intel_month` through a save.
 
 **Not established.**
 - The main page and every list are a year old wherever one country holds no spy of the reader's - the multi-country
