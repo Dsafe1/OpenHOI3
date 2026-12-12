@@ -1264,12 +1264,12 @@ public partial class Main : Control
 		}
 		_switchedStart = true;
 		CSwitchedGame made = await screen.Work(CLoadingSteps.History, () => CSwitchedGame.Make(_directories, localisation), steps: 2);
-		// --wiki-intel=: the Wiki's rule on intelligence, as the lobby's button chooses it, over a save's (docs/mechanics/wiki.md, section 10).
+		// --wiki-intel=on or off: the Wiki's fog of war, as the lobby's tick chooses it, over a save's (docs/mechanics/wiki.md, section 10).
 		if (CSession.Argument("--wiki-intel=") is { } intel)
 		{
 			if (Sim.Settings.CWikiIntelRuleNames.Named(intel) is not { } rule)
 			{
-				GD.PrintErr($"--wiki-intel={intel}: no such rule - open, fow or discovery; left aside.");
+				GD.PrintErr($"--wiki-intel={intel}: neither on nor off; left aside.");
 			}
 			else if (!made.State.Rules.Enhanced)
 			{
@@ -1278,7 +1278,7 @@ public partial class Main : Control
 			else
 			{
 				made.State.GamePlay.WikiIntel = rule;
-				GD.Print($"--wiki-intel: the Wiki's rule on intelligence is {Sim.Settings.CWikiIntelRuleNames.Name(rule)}");
+				GD.Print($"--wiki-intel: the Wiki's fog of war is {Sim.Settings.CWikiIntelRuleNames.Name(rule)}");
 			}
 		}
 		Gui.CGuiContext gui = null!;

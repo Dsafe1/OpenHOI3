@@ -160,7 +160,7 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// The last hour a film may show the reader <paramref name="access"/> is of: null where the whole record may be read
-	/// (<see cref="CWikiAccess.FullAccess"/> - the rule Open, no country played, the end-of-game screen), else the last hour
+	/// (<see cref="CWikiAccess.FullAccess"/> - fog of war off, no country played, the end-of-game screen), else the last hour
 	/// of the day <see cref="RestrictedDays"/> before the game's.
 	/// </summary>
 	public static long? LastHourFor(CWikiAccess access) => access.FullAccess ? null

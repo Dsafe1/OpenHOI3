@@ -32,7 +32,7 @@ public partial class CLobbyOptions : Control
 	/// <summary>An enhanced game's rule: whether it is recorded beside its saves (docs/replay.md, section 10).</summary>
 	public const string ReplayButton = "record_replay";
 
-	/// <summary>An enhanced game's rule: what the Wiki shows of foreign countries and units.</summary>
+	/// <summary>An enhanced game's rule: the Wiki's fog of war, a tick as the others are (docs/mechanics/wiki.md, section 10).</summary>
 	public const string WikiIntelButton = "wiki_intel";
 
 	/// <summary>
@@ -188,17 +188,12 @@ public partial class CLobbyOptions : Control
 			{
 				wikiIntel.Pressed += () =>
 				{
-					play.WikiIntel = play.WikiIntel switch
-					{
-						EWikiIntelRule.Open => EWikiIntelRule.FogOfWar,
-						EWikiIntelRule.FogOfWar => EWikiIntelRule.Discovery,
-						_ => EWikiIntelRule.Open,
-					};
+					play.WikiIntel = play.WikiIntel == EWikiIntelRule.Open ? EWikiIntelRule.FogOfWar : EWikiIntelRule.Open;
 					Refresh();
 					Changed?.Invoke(CLobbyOptionsText.Changed(
 						key => key == CLobbyRulesText.WikiIntelKey
 							? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiIntel) : Localise(key),
-						CLobbyRulesText.WikiIntelKey, CLobbyRulesText.WikiIntelMode(Localise, play.WikiIntel)));
+						CLobbyRulesText.WikiIntelKey, Localise(play.WikiIntel == EWikiIntelRule.FogOfWar ? "YES" : "NO")));
 				};
 			}
 			if (_rules.TryFindButton(WikiIntelButton + "_help") is { } wikiIntelHelp)
@@ -319,8 +314,8 @@ public partial class CLobbyOptions : Control
 		values.Add(play.AllowOtherFiles ? 1 : 0);
 		// And whether the game is recorded.
 		values.Add(play.RecordReplay ? 1 : 0);
-		// And what the Wiki shows of foreign countries and units.
-		values.Add((int)play.WikiIntel);
+		// And whether the Wiki's fog of war is on.
+		values.Add(play.WikiIntel == EWikiIntelRule.FogOfWar ? 1 : 0);
 		return values;
 	}
 
@@ -353,9 +348,9 @@ public partial class CLobbyOptions : Control
 		{
 			play.RecordReplay = values[4 + CLobbyOptionsText.Areas.Count] != 0;
 		}
-		if (values.Count > 5 + CLobbyOptionsText.Areas.Count && values[5 + CLobbyOptionsText.Areas.Count] is >= 0 and <= 2)
+		if (values.Count > 5 + CLobbyOptionsText.Areas.Count)
 		{
-			play.WikiIntel = (EWikiIntelRule)values[5 + CLobbyOptionsText.Areas.Count];
+			play.WikiIntel = values[5 + CLobbyOptionsText.Areas.Count] != 0 ? EWikiIntelRule.FogOfWar : EWikiIntelRule.Open;
 		}
 	}
 
@@ -560,7 +555,7 @@ public partial class CLobbyOptions : Control
 		}
 		if (_rules?.TryFindButton(WikiIntelButton) is { } wikiIntel)
 		{
-			wikiIntel.SetText(CLobbyRulesText.WikiIntelMode(Localise, _frontEnd.ChosenPlay.WikiIntel));
+			wikiIntel.SetText(_frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar ? "X" : "");
 			wikiIntel.Disabled = _readOnly;
 		}
 		if (_replay is not null)

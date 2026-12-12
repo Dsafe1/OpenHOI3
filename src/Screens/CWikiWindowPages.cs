@@ -486,7 +486,7 @@ public sealed partial class CWikiWindow
 			_today = _simulation.State.Date.DayNumber;
 			// What may be seen under the Wiki's rule: its key made again only when what it hangs on moves - the rule, the day,
 			// the console's debug spy, the end of the game - and nothing of the record or the world read for it (wiki.md,
-			// section 10). Under the open rule the key never changes.
+			// section 10). With fog of war off the key never changes.
 			CGameState state = _simulation.State;
 			var inputs = (state.GamePlay.WikiIntel, _today, state.SpyCheat, _endGame);
 			if ((_shown || _built.Count > 0) && inputs != _accessKeyInputs)
