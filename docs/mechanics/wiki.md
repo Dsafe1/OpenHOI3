@@ -6020,7 +6020,15 @@ next, or to today - its last day less the lag its spies gave, or that day itself
 intelligence then. The record looks every day, at the day's turn, and writes a row only where a pair's spies, factor or
 alliance changed (`CPlaythroughIntel`), so **spies placed and taken away within a month keep what they unlocked**, and
 the rows are kept, so **the day never goes back**: a country known to a day stays known to it after its spies are lost
-or an alliance ends. **Never before the record's first day**, whose world - the game's own history - every reader knows:
+or an alliance ends. **Three more terms keep it from going back where no row tells** (since the review of 12 December
+2026; `CWikiAccess.KnownAt`, `LiveSpyFactor`, `CPlaythroughIntel.Day`): a country annexed, its archives open to all, and
+**given land again** is known to the day it was (`ReleasedDay`, by `annexed` and `province_owner`; source Annexation); one
+that surrendered to a country **the reader was allied with then and is not now** is known to the last day of that
+alliance (`SurrenderOpenUntil`, by `surrender` and the reader's allied rows for the victor; source Surrender); and **a
+government in exile** is a country the record keeps rows of, as the Wiki counts its spies and allies today - the
+recorder left out every country holding no land, so what spies there gave today was in no row, and fell back a year
+once they were gone. The spies of today count by the recorder's own rule (a reader with land and a stockpile, a
+country with land or in exile). **Never before the record's first day**, whose world - the game's own history - every reader knows:
 in a game younger than a year a foreign page is its revision of the first day. A save without `intel_change` has the
 spies of today and the year alone. For a day the rows were `intel_month`, a row a month for every pair the Wiki could
 read; a save of that branch, never released, has its `intel_month` reported as a table not known, the days it gave
@@ -6048,11 +6056,21 @@ best-known country is known to** - the latest of their days (`SeenDayOf`) - or l
 about the world, and a comparison, at the earliest (below):
 - a country, its order of battle, commanders, memorial, newspaper, politicians, cabinets and offices: that country;
 - a unit or a ship: its owner; a commander: his country; a province: its owner and controller - live where the
-  reader's side owns or holds it;
+  reader's side owns or holds it. **One that names no country is seen at the world's day** (since 12 December 2026): a
+  province nobody owns or holds - **a sea zone**, whose page lists every battle fought in it, the ships sunk there and
+  every fleet that passed - and a unit, ship or commander whose country the record does not tell. No country named was
+  read as live until then, and a sea zone's page told a neutral reader of yesterday's battles there (on BlackICE's 1943
+  save, as Sweden: the Northern Bay of Biscay's fourteen battles of 1943 with their victors, while the battles' own pages
+  were not to be opened);
 - a battle, a campaign, an encirclement: every country of its camps - **live where the reader or an ally fought in it**,
   as the original's own battle reports are to those who fought, or where its war ended;
 - a war, its memorial and its list of battles: every country that was ever on a side - live where the reader or an
   ally was, or where it ended (`war_ended`: its archives open);
+- **on a page of what several countries shared** - a battle, a campaign, an encirclement, a war - **a country whose
+  archives its end opened counts only to the day they were opened** (`SharedDay`: its last annexation's day, or its
+  surrender's), where its own pages are live. They tell nothing of a war fought on without it: until 12 December 2026
+  one country of a side annexed - Shanxi, by Japan - made the whole war live to every reader, with today's losses and
+  every battle's result;
 - a story: each subject, at the latest of their days, live where one is live; a comparison of two subjects: each
   subject, at **the earliest** of their days - each side is a page of its own, and the later day would tell the other
   side past its own;

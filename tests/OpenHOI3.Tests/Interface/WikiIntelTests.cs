@@ -1367,4 +1367,84 @@ public class WikiIntelTests
 		// Its page, no longer live, names diplomacy as its source.
 		Assert.StartsWith("Source: Diplomacy [collected: ", Says(z.Wiki.Page(z.State, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!.Hatnotes[1]), StringComparison.Ordinal);
 	}
+
+	// ---- 12. The pages beside the rule (the review of 2026-12-12) ---------------------------------------------------
+
+	[Fact]
+	public void A_sea_zone_nobody_owns_is_seen_at_the_worlds_day_and_no_later()
+	{
+		CYear y = Year();
+		CWikiAccess access = y.Wiki.Access(y.State, "GER");
+		int today = y.State.Date.DayNumber;
+		Assert.Equal(today - 365, access.WorldDay);
+		// The Baltic has no owner and no holder: its page lists every battle fought in it, whoever fought - the world's day,
+		// where no country named was read as live.
+		Assert.Equal(access.WorldDay, access.SeenDay(new CWikiAddress(EWikiKind.Province, "5")));
+		// A province of the reader's is live, and another's its owner's day.
+		Assert.Equal(0, access.SeenDay(new CWikiAddress(EWikiKind.Province, "1")));
+		Assert.Equal(access.KnownDay("POL"), access.SeenDay(new CWikiAddress(EWikiKind.Province, "4")));
+	}
+
+	[Fact]
+	public void A_war_still_fought_is_not_live_for_one_of_its_countries_annexed()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		int today = state.Date.DayNumber;
+		var war = new CWikiAddress(EWikiKind.War, "1");
+		Assert.Equal(today - 365, y.Wiki.Access(state, "GER").SeenDay(war));
+
+		// Poland annexed by the Soviet Union ten days ago, its land gone: its own pages are open to all, live.
+		long annexed = state.TotalHours - 10L * 24;
+		CPlaythroughTable table = state.Playthrough.TableNamed("annexed")!;
+		table.Add(annexed, state.Playthrough.Texts.Of("POL"), state.Playthrough.Texts.Of("SOV"));
+		state.Province(4).Owner = Sov;
+		state.Province(4).Controller = Sov;
+		NextHour(state);
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.True(access.IsLive("POL"));
+		Assert.Equal(0, access.SeenDay(new CWikiAddress(EWikiKind.Country, "POL")));
+		// The border war the Soviet Union fights on is not: Poland's archives tell of it to the day they were opened, so the
+		// reader sees it at that day - not today, with everything the Soviet Union has done since.
+		Assert.Equal((int)(annexed / 24), access.SeenDay(war));
+		Assert.Equal((int)(annexed / 24), access.SeenDay(new CWikiAddress(EWikiKind.Battle, y.SovPol.ToString())));
+	}
+
+	[Fact]
+	public void The_day_a_country_is_known_to_does_not_go_back_when_it_is_given_land_again()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		long annexed = state.TotalHours - 40L * 24, released = state.TotalHours - 5L * 24;
+		state.Playthrough.TableNamed("annexed")!.Add(annexed, state.Playthrough.Texts.Of("POL"), state.Playthrough.Texts.Of("SOV"));
+		// Given Warsaw again five days ago: it holds land, so its archives are open no more.
+		CPlaythroughTable owners = state.Playthrough.TableNamed("province_owner")!;
+		owners.Add(released, 4, state.Playthrough.Texts.Of("SOV"), state.Playthrough.Texts.Of("POL"), 0);
+		NextHour(state);
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.False(access.IsLive("POL"));
+		// What stood open until then was read: known to the day it was released, not a year back.
+		Assert.Equal((int)(released / 24), access.KnownDay("POL"));
+		Assert.Equal(EWikiIntelSource.Annexation, access.KnownSource("POL"));
+	}
+
+	[Fact]
+	public void Spies_in_a_government_in_exile_leave_their_row_and_what_they_gave_stays()
+	{
+		var exile = new CCountry { Tag = new CCountryTag("EXL"), Name = "Exiles", DefinitionFile = "", InExile = true };
+		CYear y = Year(helpers: new[] { exile });
+		CGameState state = y.State;
+		SetSpies(state, Ger, exile.Tag, wholeSpies: 10);
+		TurnDay(state);
+		int spied = state.Date.DayNumber;
+		// The record tells of them, as the Wiki counts them today: a row, where a country holding no land had none.
+		Assert.Contains(IntelRows(state), row => row.Contains(" GER EXL 10000 ", StringComparison.Ordinal));
+		Assert.Equal(spied - 14, y.Wiki.Access(state, "GER").KnownDay("EXL"));
+
+		// Taken away, and a month on: still known to what they gave, not back to a year ago.
+		SetSpies(state, Ger, exile.Tag, wholeSpies: 0);
+		TurnDay(state);
+		state.SetClock(state.TotalHours + 30L * 24);
+		Assert.True(y.Wiki.Access(state, "GER").KnownDay("EXL") >= spied - 14);
+	}
 }
