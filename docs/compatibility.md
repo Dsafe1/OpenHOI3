@@ -867,6 +867,20 @@ holds, and in the original the copies share a number too.
 | why | here a unit's number is what a command, a save's references, the playthrough record and the Wiki know it by, and a pair kept as written could be a unit's already in the game |
 | to undo | keep the file's pairs, as the original does - which would need every lookup of a unit by its number to allow for two |
 
+## 51. An edit box selects, steps and erases by word, and takes the clipboard
+
+**Built** 2026-12-12, asked for by the user that day: "selecting multiple characters, ctrl + delete deletes the next
+word, shift + arrow key selects". In every game, as the clipboard of 2026-11-20 already was (written down here with
+it): it is how keys reach a box, and changes nothing the game holds.
+
+| | |
+| --- | --- |
+| the original | a box takes Backspace, Delete, Home, End and Left and Right with neither Ctrl nor Shift; it has no selection and no clipboard, a click leaves its caret where it was, and with Ctrl held no character reaches it - Shift with an arrow, Ctrl with an arrow and Ctrl with a letter go on to whatever else takes keys (`mechanics/interface.md`, section 8) |
+| here | Shift with Left, Right, Home or End selects as the caret moves, Ctrl makes Left and Right a word's step, Ctrl and Backspace erases the word before the caret and Ctrl and Delete the word after it with its spaces; a click puts the caret where it lands, with Shift held selecting to there, a drag selects and a double click selects a word; Ctrl and A selects the whole text, Ctrl and C copies what is selected (or the whole text where nothing is), Ctrl and X the same and erases it, Ctrl and V pastes over what is selected; a character typed replaces what is selected and Backspace and Delete erase it. **Kept**: Shift and Delete still goes on, and the original's quirks stand - the `'` and `%` steps, Backspace at the very start, End by the length the last edit stored |
+| a mod loses | a button whose `shortcut` is `LEFT` or `RIGHT` is no longer pressed by that arrow with Ctrl or Shift held while a shown box has the keyboard - in the base game and BlackICE the ledger's page arrows, in a window that has no box. `DEL` is as before: Ctrl and Delete was the box's in the original too, as a plain Delete, and Shift and Delete still goes on, to the battle plan window's delete button among others |
+| why | a name, an address or a search is otherwise edited a character at a time |
+| to undo | `CEditText.Key` taking Left and Right with neither modifier alone and Delete without Ctrl, `Type` refusing Backspace with Ctrl, and `CGuiTextBox` placing no caret on a click and taking only the clipboard's three |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

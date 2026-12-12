@@ -3759,7 +3759,7 @@ public partial class CSession : Node
 	/// the pointer there without clicking, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
-	/// those keys,
+	/// those keys - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
 	/// <c>--run</c> starts the clock at the top speed instead of paused,

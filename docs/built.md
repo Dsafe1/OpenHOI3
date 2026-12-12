@@ -1076,6 +1076,12 @@ history: `git show 257ed568:CLAUDE.md`.
   with it, and the spaces' `CTextTable` is gone. Tested on the encoding, the lines it is laid out as and the layout; seen
   with scripted hovers on BlackICE's Admiral Hipper and on the 80. Infanterie-Division in the Battle of Dno, 1943 -
   `builtin.md`, section 8
+- Selection and words in an edit box, 2026-12-12 (`CEditText`, `CGuiTextBox`), in every game, asked for that day: Shift
+  with the arrows, Home and End selects, Ctrl makes the arrows a word's step, Ctrl and Backspace or Delete erases a word,
+  a click places the caret, a drag or Shift and a click selects, a double click selects a word, Ctrl and A everything;
+  typing, pasting, Backspace and Delete replace or erase what is selected, and Ctrl and C or X take it. Drawn as a blue
+  band behind the shown line. `--click=` takes `csleft`, `cbs` and the like. Tested on each key and on the shown part;
+  tried with `--click` in BlackICE's leader search - `interface.md`, section 8; `compatibility.md`, entry 51
 
 ## The diary
 

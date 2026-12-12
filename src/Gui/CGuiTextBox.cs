@@ -228,19 +228,89 @@ public partial class CGuiTextBox : CGuiObject
 	/// <summary>Whether the box is typing: it has the keyboard, is shown and is not read-only.</summary>
 	public bool HasKeyboard => Editor is not null && !_readOnly && _context?.KeyboardFocus == this && IsVisibleInTree();
 
-	/// <summary>A press of the left button over the box gives it the keyboard; the caret stays where it was.</summary>
+	/// <summary>Whether the left button went down on the box and is still held: a drag selects.</summary>
+	private bool _dragging;
+
+	/// <summary>
+	/// A press of the left button over the box gives it the keyboard. The original's leaves the caret where it was; ours
+	/// puts it where the box was pressed - with Shift held selecting to there - a drag selects, and a double click selects
+	/// the word pressed (<c>interface.md</c>, section 8). A read-only box's caret is not moved.
+	/// </summary>
 	public override void _GuiInput(InputEvent @event)
 	{
-		if (Editor is not null && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+		if (Editor is not { } editor)
 		{
-			TakeKeyboard();
-			AcceptEvent();
+			return;
 		}
+		switch (@event)
+		{
+			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press:
+				TakeKeyboard();
+				AcceptEvent();
+				if (_readOnly)
+				{
+					return;
+				}
+				editor.PlaceCaret(ColumnAt(press.Position.X), extend: press.ShiftPressed && !press.DoubleClick);
+				if (press.DoubleClick)
+				{
+					editor.SelectWord();
+				}
+				_dragging = !press.DoubleClick;
+				QueueRedraw();
+				break;
+			case InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }:
+				_dragging = false;
+				break;
+			case InputEventMouseMotion motion when _dragging && !_readOnly:
+				if ((motion.ButtonMask & MouseButtonMask.Left) == 0)
+				{
+					_dragging = false;
+					return;
+				}
+				editor.PlaceCaret(ColumnAt(motion.Position.X), extend: true);
+				AcceptEvent();
+				QueueRedraw();
+				break;
+		}
+	}
+
+	/// <summary>Where the edit line is drawn from across, the border in twice (CEditLinePlacement).</summary>
+	private float EditLeft => CEditLinePlacement.Left(((CGuiTextBoxType)GuiType).BorderSize.X);
+
+	/// <summary>How wide the first characters of the shown line are drawn, colour escapes taking no room.</summary>
+	private float ShownWidth(string shown, int column)
+	{
+		return LineWidth(CColouredText.Parse(_font!.Shown(shown[..column])));
+	}
+
+	/// <summary>The column of the shown line nearest a point across the box: between the two characters it falls between.</summary>
+	private int ColumnAt(float x)
+	{
+		if (Editor is not { } editor || _font is null)
+		{
+			return 0;
+		}
+		string shown = editor.ShownLine;
+		float left = EditLeft;
+		int best = 0;
+		float nearest = float.MaxValue;
+		for (int column = 0; column <= shown.Length; column++)
+		{
+			float distance = Mathf.Abs(left + ShownWidth(shown, column) - x);
+			if (distance < nearest)
+			{
+				nearest = distance;
+				best = column;
+			}
+		}
+		return best;
 	}
 
 	/// <summary>
 	/// A key, before any button's shortcut or the map sees it: the six keys and the characters the box takes go no
-	/// further; what it refuses - Escape, Tab, the font's seven, anything with Ctrl - goes on.
+	/// further; what it refuses - Escape, Tab, the font's seven, anything with Ctrl but the arrows, Backspace, Delete,
+	/// Home, End and the clipboard's four - goes on.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
@@ -258,11 +328,16 @@ public partial class CGuiTextBox : CGuiObject
 		CEditText editor = Editor!;
 		bool shift = key.ShiftPressed;
 		bool ctrl = key.CtrlPressed;
-		// Ours: the clipboard. Ctrl and C copies the whole of the box's text - it has no selection - Ctrl and X copies it
-		// and empties the box, Ctrl and V pastes at the caret by the rules of typing (interface.md, section 8).
-		if (ctrl && !key.AltPressed && key.Keycode is Key.C or Key.X or Key.V && ctrl)
+		// Ours: the clipboard and the selection. Ctrl and A selects the whole text; Ctrl and C copies what is selected, or
+		// the whole text where nothing is, Ctrl and X copies the same and erases it, Ctrl and V pastes at the caret, over
+		// what is selected, by the rules of typing (interface.md, section 8).
+		if (ctrl && !key.AltPressed && key.Keycode is Key.A or Key.C or Key.X or Key.V)
 		{
-			if (key.Keycode == Key.V)
+			if (key.Keycode == Key.A)
+			{
+				editor.SelectAll();
+			}
+			else if (key.Keycode == Key.V)
 			{
 				var pasted = new System.Text.StringBuilder();
 				foreach (char character in DisplayServer.ClipboardGet())
@@ -273,6 +348,14 @@ public partial class CGuiTextBox : CGuiObject
 					}
 				}
 				editor.Paste(pasted.ToString());
+			}
+			else if (editor.HasSelection)
+			{
+				DisplayServer.ClipboardSet(CWindows1252.ToDisplay(editor.SelectedText));
+				if (key.Keycode == Key.X)
+				{
+					editor.Key(EEditKey.Delete, shift: false, ctrl: false);
+				}
 			}
 			else
 			{
@@ -323,6 +406,9 @@ public partial class CGuiTextBox : CGuiObject
 
 	/// <summary>The colour of a caret the engine draws itself (<see cref="CGuiTextBoxType.BuiltInCaret"/>).</summary>
 	private static readonly Color BuiltInCaretColour = new(0.1f, 0.08f, 0.05f);
+
+	/// <summary>What is selected in a box is drawn over, under its letters - ours, the original's box having no selection.</summary>
+	private static readonly Color SelectionColour = new(0.25f, 0.45f, 0.85f, 0.45f);
 
 	/// <summary>
 	/// Whether a press of the mouse anywhere but on the box takes the keyboard from it. The original's boxes keep it;
@@ -633,6 +719,12 @@ public partial class CGuiTextBox : CGuiObject
 				// The box edits its text as the game holds it, a byte at a time; what it draws is that text as it is drawn,
 				// so a Chinese name shows as itself and the caret, counted in bytes, may stand inside a character.
 				string shown = Editor.ShownLine;
+				// Ours: what is selected of the line, behind its letters, while the box has the keyboard.
+				if (HasKeyboard && Editor.ShownSelection is var (from, to))
+				{
+					float start = left + ShownWidth(shown, from);
+					DrawRect(new Rect2(start, top, ShownWidth(shown, to) + left - start, _font.LineHeight), SelectionColour);
+				}
 				DrawLine(this, CColouredText.Parse(_font.Shown(shown)), left, top);
 				if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
 				{

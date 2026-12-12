@@ -1298,22 +1298,39 @@ Read out of the original on 2026-11-05 for the save dialog (`reversing/findings/
 (`CEditText` in `Interface/Text`, `CGuiTextBox.MakeEditable`). [exe] unless marked.
 
 **The clipboard - ours**, asked for on 2026-11-20 so that a unit's name or a host's address can be copied: in a box
-that has the keyboard, **Ctrl and C copies the whole of its text** - a box has no selection - **Ctrl and X copies it
-and empties the box, and Ctrl and V pastes at the caret** by the rules of typing: a character the box refuses is
-left out, a line break with it, nothing goes in past the cap, and the two characters that move the caret when typed
-do not (`CEditText.Paste`). The original's box lets no character through with Ctrl held and has no clipboard. Text
-that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys were not tried on screen.
+that has the keyboard, **Ctrl and C copies what is selected, or the whole of its text where nothing is**, **Ctrl and X
+copies the same and erases it, and Ctrl and V pastes at the caret**, over what is selected, by the rules of typing: a
+character the box refuses is left out, a line break with it, nothing goes in past the cap, and the two characters that
+move the caret when typed do not (`CEditText.Paste`). The original's box lets no character through with Ctrl held and
+has no clipboard. Text that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys were not tried
+on screen.
+
+**Selection and words - ours**, asked for on 2026-12-12 (`docs/compatibility.md`, entry 51), in every game:
+
+- **A selection** runs from where it was begun to the caret. **Shift with Left, Right, Home or End** selects as the
+  caret moves; **a click puts the caret where it lands** - with Shift held selecting to there - **a drag selects**, and
+  **a double click selects the run it lands in**; **Ctrl and A** selects the whole text. A read-only box's caret is not
+  moved. Left or Right without Shift leaves a selection at its start or its end; a text a screen sets selects nothing.
+- **What is selected is replaced** by a character typed or a paste, and erased by Backspace, Delete or Ctrl and X.
+- **By word**: Ctrl with Left goes back over the spaces before the caret and then over the run before them; Ctrl with
+  Right over the run after it and then the spaces, to the next word's start, as a Windows box steps. A run is of
+  letters and digits (and `_`), or of the other characters, so `Panzer-Division` is three. **Ctrl and Backspace**
+  erases to where Ctrl and Left would go, **Ctrl and Delete** to where Ctrl and Right would.
+- **Shown**: the part of the selection on the caret's line, the one line the box shows, behind its letters in a
+  translucent blue while the box has the keyboard (`CGuiTextBox.SelectionColour`).
+- **Kept**: Shift and Delete still goes on; the `'` and `%` steps, Backspace at the very start and End by the stored
+  length are the original's, below, with nothing selected.
 
 - **The keyboard** goes to an edit box when it is clicked with the left button, or when a screen gives it - the
   save dialog gives `game_name` it as it opens. **It stays there until another edit box takes it**: hiding the box,
   Enter, Escape and a click on a button take nothing away. A hidden box takes no keys. A click does not move the
-  caret. **The box is offered every key before anything else** - a button's shortcut, the map - and what it takes goes
+  caret in the original (here it does, above). **The box is offered every key before anything else** - a button's shortcut, the map - and what it takes goes
   no further, so a letter typed into it pauses nothing and selects no group.
 - **What it takes**: every character as its one byte - Windows-1252 - inserted at the caret, the caret after it; and
   **Backspace, Delete, Left, Right, Home and End**, no other key. Left and Right are taken only with neither Ctrl nor
   Shift held, Delete without Shift. **Enter is taken and does nothing** - a box has no line break and no listener -
   and Escape goes past it, to `cancel`'s shortcut in the save dialog. With Ctrl held no character reaches it; there is
-  no selection, no clipboard, no Up or Down.
+  no selection, no clipboard, no Up or Down. (Here the arrows and Backspace are taken with Ctrl and Shift too, above.)
 - **What it refuses**, which goes on to whatever else takes keys: Tab; and where its font's `effect` is on - **the
   default; a font says `effect = no` to turn it off** [mod: `interface/core.gfx`] - the seven characters `"` `§` `¤`
   `£` `@` `{` `}`. `game_name`'s `Arial12_bold` sets nothing, so the seven are refused there.

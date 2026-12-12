@@ -122,10 +122,127 @@ public class EditTextTests
 		Assert.True(box.Key(EEditKey.Delete, false, false));
 		Assert.Equal("ab", box.Text);
 		Assert.False(box.Key(EEditKey.Delete, shift: true, false));
-		Assert.False(box.Key(EEditKey.Left, shift: true, false));
-		Assert.False(box.Key(EEditKey.Right, false, ctrl: true));
 		Assert.True(box.Type(CEditText.Enter, false, false));
 		Assert.Equal("ab", box.Text);
+	}
+
+	/// <summary>A box wide enough that nothing here wraps.</summary>
+	private static CEditText Wide(string text)
+	{
+		return new CEditText(s => s.Length * 10f, 1000f, true) { Text = text };
+	}
+
+	[Fact]
+	public void Shift_and_the_arrows_select_a_character_at_a_time_and_with_ctrl_a_word_at_a_time()
+	{
+		CEditText box = Wide("Erste Armee");
+		Assert.True(box.Key(EEditKey.Left, shift: true, ctrl: false));
+		Assert.True(box.Key(EEditKey.Left, shift: true, ctrl: false));
+		Assert.Equal("ee", box.SelectedText);
+		Assert.True(box.Key(EEditKey.Left, shift: true, ctrl: true));
+		Assert.Equal("Armee", box.SelectedText);
+		box.Key(EEditKey.Left, shift: true, ctrl: true);
+		Assert.Equal("Erste Armee", box.SelectedText);
+		// Back the other way, the selection shrinks towards where it was begun.
+		box.Key(EEditKey.Right, shift: true, ctrl: true);
+		Assert.Equal("Armee", box.SelectedText);
+		Assert.Equal(6, box.SelectionStart);
+		// Left without Shift leaves the selection at its start.
+		box.Key(EEditKey.Left, shift: false, ctrl: false);
+		Assert.False(box.HasSelection);
+		Assert.Equal(6, box.Caret);
+	}
+
+	[Fact]
+	public void Ctrl_and_the_arrows_step_a_word_at_a_time_and_a_run_of_punctuation_is_a_word()
+	{
+		CEditText box = Wide("1. Panzer-Division");
+		box.CaretToStart();
+		box.Key(EEditKey.Right, false, ctrl: true);
+		Assert.Equal(1, box.Caret);
+		box.Key(EEditKey.Right, false, ctrl: true);
+		Assert.Equal(3, box.Caret);
+		box.Key(EEditKey.Right, false, ctrl: true);
+		Assert.Equal(9, box.Caret);
+		box.Key(EEditKey.End, false, false);
+		box.Key(EEditKey.Left, false, ctrl: true);
+		Assert.Equal(10, box.Caret);
+		box.Key(EEditKey.Left, false, ctrl: true);
+		Assert.Equal(9, box.Caret);
+	}
+
+	[Fact]
+	public void Ctrl_and_delete_erases_the_next_word_and_its_spaces_and_ctrl_and_backspace_the_word_before()
+	{
+		CEditText box = Wide("Erste  Armee Nord");
+		box.CaretToStart();
+		Assert.True(box.Key(EEditKey.Delete, false, ctrl: true));
+		Assert.Equal("Armee Nord", box.Text);
+		Assert.Equal(0, box.Caret);
+		box.Key(EEditKey.End, false, false);
+		Assert.True(box.Type(CEditText.Backspace, false, ctrl: true));
+		Assert.Equal("Armee ", box.Text);
+		Assert.True(box.Type(CEditText.Backspace, false, ctrl: true));
+		Assert.Equal("", box.Text);
+		// At the very start Ctrl and Backspace erases nothing, where Backspace alone erases the character after.
+		box.Text = "ab";
+		box.CaretToStart();
+		box.Type(CEditText.Backspace, false, ctrl: true);
+		Assert.Equal("ab", box.Text);
+	}
+
+	[Fact]
+	public void What_is_selected_is_replaced_by_a_character_or_a_paste_and_erased_by_backspace_or_delete()
+	{
+		CEditText box = Wide("Erste Armee");
+		box.Key(EEditKey.Left, shift: true, ctrl: true);
+		box.Type('X', shift: true, ctrl: false);
+		Assert.Equal("Erste X", box.Text);
+		Assert.False(box.HasSelection);
+		box.SelectAll();
+		Assert.Equal("Erste X", box.SelectedText);
+		box.Paste("Nord");
+		Assert.Equal("Nord", box.Text);
+		box.Key(EEditKey.Home, shift: true, ctrl: false);
+		Assert.Equal("Nord", box.SelectedText);
+		box.Type(CEditText.Backspace, false, false);
+		Assert.Equal("", box.Text);
+		box.Text = "Nord";
+		box.CaretToStart();
+		box.Key(EEditKey.End, shift: true, ctrl: false);
+		Assert.Equal("Nord", box.SelectedText);
+		box.Key(EEditKey.Delete, false, false);
+		Assert.Equal("", box.Text);
+	}
+
+	[Fact]
+	public void A_selection_is_shown_on_the_carets_line_alone_and_set_text_selects_nothing()
+	{
+		CEditText box = Box("Deutsches Reich 1936");
+		box.Key(EEditKey.Left, shift: true, ctrl: true);
+		box.Key(EEditKey.Left, shift: true, ctrl: true);
+		// The caret is on "Reich", the selection runs on into "1936", which is not shown.
+		Assert.Equal("Reich", box.ShownLine);
+		Assert.Equal((0, 5), box.ShownSelection);
+		box.Text = "Reich";
+		Assert.False(box.HasSelection);
+		Assert.Null(box.ShownSelection);
+	}
+
+	[Fact]
+	public void A_click_places_the_caret_with_shift_selects_to_it_and_a_double_click_selects_the_word()
+	{
+		CEditText box = Wide("Erste Armee");
+		box.PlaceCaret(2, extend: false);
+		Assert.Equal(2, box.Caret);
+		Assert.False(box.HasSelection);
+		box.PlaceCaret(8, extend: true);
+		Assert.Equal("ste Ar", box.SelectedText);
+		box.PlaceCaret(7, extend: false);
+		box.SelectWord();
+		Assert.Equal("Armee", box.SelectedText);
+		box.PlaceCaret(99, extend: false);
+		Assert.Equal(11, box.Caret);
 	}
 
 	[Fact]
