@@ -208,6 +208,38 @@ public class WikiRecordGrowTests
 	}
 
 	[Fact]
+	public void A_book_grown_looks_again_at_a_battle_not_settled_that_no_part_made_so_far_had_a_bout_of()
+	{
+		CGameState state = Game();
+		var wiki = new CWiki(key => key) { Rotation = null };
+		// Two battles ended a day ago, neither settled yet: Kutno's with a commander on each side, Radom's with none.
+		Began(state, At(9, 5), 101, 2);
+		Fought(state, At(9, 6), 101, 2, 1, ("GER", 1, 11, 501, 1_500), ("POL", 2, 21, 601, 4_000));
+		Began(state, At(9, 5), 107, 3);
+		Fought(state, At(9, 6), 107, 3, 1, ("GER", 1, 12, 0, 300), ("POL", 2, 21, 0, 500));
+		state.SetClock(At(9, 6, 2));
+		// The commanders alone counted, as the main page's stories count them: Radom's battle has no bout in the book.
+		CWikiRecordBook book = Read(wiki, state).Book;
+		Assert.Single(book.LeaderBouts(501));
+		Assert.Equal(2, Read(wiki, state).AllBattles().Count());
+
+		// An hour on, a row of no battle: the record is read again and the book grown, twice over.
+		foreach (int hour in new[] { 3, 4 })
+		{
+			Row(state, "unit_moved", At(9, 6, hour), 12, 3);
+			state.SetClock(At(9, 6, hour));
+			CWikiRecord grown = Read(wiki, state);
+			Assert.Contains("record book", grown.GrownIndexes);
+			var again = (HashSet<int>)typeof(CWikiRecordBook).GetProperty("Again", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+				.GetValue(grown.Book)!;
+			// Both are looked at again - whether each is over, and who won it, may change yet - the one no part had a bout
+			// of too: the stories find a division's unbeaten run again by this set.
+			Assert.Contains(101, again);
+			Assert.Contains(107, again);
+		}
+	}
+
+	[Fact]
 	public void The_titles_are_named_whole_again_where_a_country_first_declares_a_capital_in_play()
 	{
 		CGameState state = Game();
@@ -230,6 +262,11 @@ public class WikiRecordGrowTests
 		Assert.Equal(wholeNames, string.Join("|", Record(wiki).AllBattles().Select(Record(wiki).BattleName)));
 		Assert.Equal(Held(Record(whole)), Held(Record(wiki)));
 	}
+
+	/// <summary>The record as a page would read it now - read again, and its indexes grown, where it has grown - with no page made.</summary>
+	private static CWikiRecord Read(CWiki wiki, CGameState state) =>
+		(CWikiRecord)typeof(CWiki).GetMethod("Record", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+			.Invoke(wiki, new object[] { state, true })!;
 
 	private static void Warm(CWiki wiki, CGameState state)
 	{

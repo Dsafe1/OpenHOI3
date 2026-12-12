@@ -3407,7 +3407,13 @@ while hours run holds as it is: the reader is the game's one reader while it run
         `LeaderBattles` finds the battle among each one's), and each one's bouts put in order again. The commanders with a
         bout are in the order of their ids, the units in that of their first rows, the countries in that of the battle
         each is first met in - put in that order again where one moved. Made whole where a commander's service, which
-        says whose battles he fought, has changed, or a unit's kind.
+        says whose battles he fought, has changed, or a unit's kind. **The battles made again are every one touched and
+        every one not settled as the book before was made, with a bout in it or none** (`CWikiRecordBook.Again`; since
+        12 December 2026): a book made whole asks every battle as it is made, a grown one those it made again, which
+        are all that can be unsettled. Until then only the battles some part of the book made so far had a bout of
+        were asked, so that with the commanders alone counted - the main page's stories count no more - a battle with
+        no commander was never looked at again, and the unbeaten runs, which find their divisions again by this set,
+        kept a division as it was found before its last battle was over (`WikiRecordGrowTests`).
       - **the stories' facts** (`CWikiStoryFacts.Grown`): each unit's land battles read again for the units with a row
         of a battle touched or added since; the victors kept for the battles the book kept.
       - **the campaigns of a war settled**: one that ended a year and a landing's reach before, none of whose engagements
