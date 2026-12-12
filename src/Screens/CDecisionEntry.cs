@@ -77,7 +77,7 @@ public sealed class CDecisionEntry
 			{
 				_alert.Pressed += () => AlertPressed?.Invoke(this, !Counts, _alert.LastPressCtrl);
 				_alert.Tooltip = () => CDecisionAlertText.Tooltip(context.Localisation.Localise, Counts);
-				_alert.SetText(CDecisionAlertText.Mark(Counts));
+				ShowAlert(Counts);
 			}
 		}
 	}
@@ -100,7 +100,27 @@ public sealed class CDecisionEntry
 	public void AskAlert(bool counts)
 	{
 		_asked = counts;
-		_alert?.SetText(CDecisionAlertText.Mark(counts));
+		ShowAlert(counts);
+	}
+
+	/// <summary>
+	/// Shows on the tick whether the decision counts: a <c>checkboxType</c> by its ticked frame - a click has already
+	/// turned it, and this agrees - a button by the mark in its text (<see cref="CDecisionAlertText.Mark"/>).
+	/// </summary>
+	private void ShowAlert(bool counts)
+	{
+		if (_alert is null)
+		{
+			return;
+		}
+		if (_alert.IsCheckbox)
+		{
+			_alert.Checked = counts;
+		}
+		else
+		{
+			_alert.SetText(CDecisionAlertText.Mark(counts));
+		}
 	}
 
 	/// <summary>Makes the row, or answers null where no file declares its window.</summary>
@@ -125,7 +145,7 @@ public sealed class CDecisionEntry
 			{
 				_asked = null;
 			}
-			_alert.SetText(CDecisionAlertText.Mark(Counts));
+			ShowAlert(Counts);
 		}
 		if (_select is null || _select.Disabled)
 		{

@@ -14,14 +14,17 @@ public static class CDecisionAlertText
 	/// <summary>The window put into each row, at the place its declaration gives it in the row.</summary>
 	public const string WindowName = "openhoi_decision_alert";
 
-	/// <summary>Its button: a field that shows the mark while the decision counts.</summary>
+	/// <summary>
+	/// Its button: a <c>checkboxType</c>, ticked while the decision counts - or a plain button, such as a built-in
+	/// field, that shows <see cref="Mark"/> instead.
+	/// </summary>
 	public const string ButtonName = "alert";
 
 	public const string CountsKey = "OPENHOI_DECISION_ALERT_ON";
 	public const string QuietKey = "OPENHOI_DECISION_ALERT_OFF";
 	public const string AllKey = "OPENHOI_DECISION_ALERT_ALL";
 
-	/// <summary>What the field shows: the mark while the decision counts for the alert, nothing once it is quiet.</summary>
+	/// <summary>What a tick that is no checkbox shows: the mark while the decision counts for the alert, nothing once it is quiet.</summary>
 	public static string Mark(bool counts) => counts ? "X" : "";
 
 	/// <summary>The tick's tooltip: what it now says, and under the dashes what Ctrl does.</summary>

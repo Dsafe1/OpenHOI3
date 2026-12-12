@@ -322,11 +322,13 @@ simulation: nothing but the alert reads it.
 
 **The tick is not in the row's own declaration.** The original reads `diplomatic_decision_entry` too and would
 draw an element it knows nothing of as a dead box, so the tick is a window of its own, `openhoi_decision_alert`,
-in the mod's `interface/openhoi` folder, which the original never opens: a field named `alert` that shows an X
-while the decision counts (`CDecisionAlertText`). The screen puts one into every row at the place the window
-declares, measured from the row's corner; a mod that declares none has no tick and every decision counts. Its
-tooltip is `OPENHOI_DECISION_ALERT_ON` or `_OFF`, with `_ALL` under the dashes. A tick shows what was asked at
-once and follows the game from the next frame the game has it - a fellow player's change too.
+in the mod's `interface/openhoi` folder, which the original never opens, holding a button named `alert`
+(`CDecisionAlertText`). Declared as a `checkboxType` it is ticked while the decision counts - BlackICE's is the
+original's own `GFX_checkbox_square`, the leader panel's auto-assign box (2026-12-12, asked for that day; until
+then a built-in field); any other button shows an X in its text instead. The screen puts one into every row at the
+place the window declares, measured from the row's corner; a mod that declares none has no tick and every decision
+counts. Its tooltip is `OPENHOI_DECISION_ALERT_ON` or `_OFF`, with `_ALL` under the dashes. A tick shows what was
+asked at once and follows the game from the next frame the game has it - a fellow player's change too.
 
 *Checked*: `QuietDecisionsTests` and `AlertPassTests`; and on 2026-11-28 in the client on BlackICE's working
 copy, as Germany with `--screen=diplomacy` and `--click`: the ticks in every row left of the `?`, one unticked by
