@@ -93,7 +93,32 @@ public static class CWikiPaperPage
 		};
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, string id)
+	/// <summary>
+	/// Whether the reader of <paramref name="sight"/> may know a story (<c>wiki.md</c>, section 10): always, every page live
+	/// to it; else as the main page holds its items, each at the day its own page is seen at - a battle's, ships sunk in a
+	/// battle by the battle's, an encirclement's, a war's begun, joined or ended by the war's, the rest by the day of the
+	/// countries it names (<see cref="CWikiMainSight.PartiesDay"/>), live where the reader's side is among them - and left
+	/// off where it happened after that day. A story told by an hour is the same at every later hour: a battle once over, a
+	/// week's ships sunk by the last of them.
+	/// </summary>
+	private static bool Known(CWikiMainSight sight, CWikiPaperStory story)
+	{
+		if (!sight.Restricted)
+		{
+			return true;
+		}
+		int day = story.Kind switch
+		{
+			EWikiPaperStory.Battle or EWikiPaperStory.ShipsSunk => sight.Day(CWikiMainSight.Battle(story.Id)),
+			EWikiPaperStory.PocketFormed or EWikiPaperStory.PocketEnded => sight.Day(CWikiMainSight.Pocket(story.Id)),
+			EWikiPaperStory.WarBegun or EWikiPaperStory.WarJoined or EWikiPaperStory.Peace or EWikiPaperStory.WarOver when story.Id > 0
+				=> sight.Day(CWikiMainSight.War(story.Id)),
+			_ => sight.PartiesDay(story.Winners.Concat(story.Losers).Concat(story.Concerns).Distinct().ToList()),
+		};
+		return story.Hour <= sight.Hour(day);
+	}
+
+	public static CWikiPage? Build(CWikiRecord r, string id, CWikiMainSight sight)
 	{
 		CWikiWords w = r.Words;
 		int slash = id.IndexOf('/');
@@ -134,7 +159,8 @@ public static class CWikiPaperPage
 
 		var slant = new CWikiPaperSlant(r, tag);
 		var writer = new CWikiPaperWriter(r, slant, issue);
-		List<CWikiPaperStory> all = CWikiPaperDesk.Gather(r, since, issue.To);
+		// Under the Wiki's fog of war, only what the reader may know of the week (Known): the paper's own country's too.
+		List<CWikiPaperStory> all = CWikiPaperDesk.Gather(r, since, issue.To).Where(s => Known(sight, s)).ToList();
 		List<CWikiPaperStory> printed = slant.Edit(all);
 
 		// A week of skirmishes alone is led by the first of them.
