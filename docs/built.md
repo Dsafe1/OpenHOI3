@@ -1021,6 +1021,13 @@ history: `git show 257ed568:CLAUDE.md`.
   BlackICE's 1952 save as Germany - the Second Bombing of Tokyo at the United Kingdom's day, 16 July 1951, where it was
   Japan's 25 June - the main page and the list of countries as before, the hash untouched. BlackICE's `OMG`, a country
   for its scripts, holds an island and so stays listed (*Not established*) - `wiki.md`, section 10
+- A country with no government out of the Wiki's lists of nations, 2026-12-12 (`CWikiRanking.Ranked`, `NotListed`;
+  `CWikiCountriesPage`, `CWikiDiscoveriesPage`, `CWikiAccess.World`): the rankings' rule - a country whose files declare
+  no minister - asked the same way by the list of countries (with a note behind its "[?]", the rebels kept for their
+  battles), the briefing's three sections and the main page's box, and the world's day, which such a country no longer
+  holds back. Its own page stays, by its link; no tag is named. Shown on BlackICE's 1952 save as Germany - `OMG`
+  ("BlackICE") gone from "Standing" and from "Time passed by", no other country gone - and on the vanilla 1942 save,
+  where no country is gone; the hash untouched - `wiki.md`, sections 4 and 10
 
 ## The diary
 
