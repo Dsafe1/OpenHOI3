@@ -28,12 +28,32 @@ public static class CWikiFigures
 		{
 			return (null, w.Text("WIKI_TEXT_FIGURE_WHICH", "Say which figure: losses, casualties, war losses, ic, manpower or days."));
 		}
-		if (source.Record?.Invoke(day > 0 && day < source.Today ? day : 0) is not { } r)
+		string name = CWikiTemplates.Name(args[0]);
+		string Arg(int i) => i < args.Count ? args[i].Trim() : "";
+		// The figure's subject - the country, battle or war it is of - whose own page says the same figure: under the
+		// Wiki's fog of war the record is read no later than the day the reader sees that page at, and a subject the
+		// reader has no page of is told as one the record does not hold (section 10).
+		CWikiAddress? subject = name switch
+		{
+			"losses" or "ic" or "manpower" => new CWikiAddress(EWikiKind.Country, Arg(1).ToUpperInvariant()),
+			"casualties" or "days" => new CWikiAddress(EWikiKind.Battle, Arg(1)),
+			"war losses" => new CWikiAddress(EWikiKind.War, Arg(1)),
+			_ => null,
+		};
+		if (subject is { } hidden && source.Hidden(hidden))
+		{
+			return (null, hidden.Kind switch
+			{
+				EWikiKind.Battle => w.Text("WIKI_TEXT_NO_BATTLE", "The record holds no battle of this number."),
+				EWikiKind.War => w.Text("WIKI_TEXT_NO_WAR", "The record holds no war of this number."),
+				_ => w.Text("WIKI_TEXT_NO_COUNTRY", "The record never named this country."),
+			});
+		}
+		CWikiRecord? read = subject is { } of ? source.RecordOf(of, day) : source.Record?.Invoke(day > 0 && day < source.Today ? day : 0);
+		if (read is not { } r)
 		{
 			return (null, w.Text("WIKI_TEXT_NO_RECORD", "There is no record to read the figure from."));
 		}
-		string name = CWikiTemplates.Name(args[0]);
-		string Arg(int i) => i < args.Count ? args[i].Trim() : "";
 		return name switch
 		{
 			"losses" => Losses(r, Arg(1).ToUpperInvariant(), Arg(2)),

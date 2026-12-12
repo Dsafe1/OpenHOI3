@@ -6387,7 +6387,33 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   off though a new game's is on; a faithful game's save without it. The vanilla 1942 save, which has no key, written
   back by `OpenHOI3.SaveCheck write` with `openhoi_wiki_intel=no` its one new key of ours. Not looked at in the window.
 
+**The pages beside the rule** (the review of 12 December 2026; `WikiIntelTests`, section 12). Five places read the
+record as it stands on a page the rule calls live, or beside it:
+- **a country page's "Beside the world"** ranks the country among all the others and names the highest and the lowest
+  with their figures: read from the record cut at the world's day wherever that is before the page's own
+  (`CWiki.BesideTheWorld`) - on the reader's own page, live, it gave "Manpower pool ... Highest: Germany (4,224,369)",
+  Germany's of the month, where Germany's page gave the figure of a year before;
+- **the notes' `{{figure|...}}`** and a note's bare link read the record no later than the day the reader sees the
+  figure's subject at - its country, battle or war - and a subject the reader has no page of is told as one the record
+  does not hold (`CWikiTextSource.Seen`, `RecordOf`): a note read any country's industry and manpower of the month;
+- **a disambiguation page** describes each entry from the record of the day the reader sees it at
+  (`CWikiDisambiguationPage.Build`, `describedFrom`), where "lost in 1941, last led by ..." and a battle's victor were
+  today's;
+- **a talk page** takes its subject's title as the reader sees it, and has none for a subject the reader has no page
+  of (`CWiki.TalkTitle`): `wiki://talk/war/9` named a war not to be opened, and told that it was there;
+- **"For other uses"** is given only where another page of the name is one the reader may open (`AddOtherUses`, whose
+  access was handed in and not asked);
+- **the categories of the player's own notes** are live, not a page about the world with its two lines.
+
 **Not established.**
+- **A unit's or a ship's own hatnote among its namesakes** ("the second German ship named Z 1") counts every bearer of
+  the name the record of the page's day holds, another country's among them; not held to what the reader may open.
+- **The main page of a past day** (`wiki://main@1940-01-01`) and both sides of a comparison of main pages carry today's
+  "Recent intelligence" box.
+- **A minister changed with the clock stopped** moves the reader's factor today and, changed back before the day's
+  turn, leaves no row: the day it gave is not kept.
+- **Cost**: the main page under the rule reads every division's road again each game day (`DivisionKm` to an hour, not
+  kept), and a past record is cut for each distinct day among a disambiguation's entries. Not measured.
 - The page of a former ally, its day held by the alliance's last, names "Diplomacy" as its source, though the briefing
   leaves diplomacy out; whether it should say so is open.
 - Every country known by time alone is collected every day, so under a fortnight's window each is a row of the

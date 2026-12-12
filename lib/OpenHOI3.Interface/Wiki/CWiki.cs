@@ -259,6 +259,24 @@ public sealed class CWiki
 	/// </summary>
 	private CWikiMainSight MainSight(CWikiRecord r) => _reader is { FullAccess: false } reader ? CWikiMainSight.For(r, reader) : CWikiMainSight.Open(r);
 
+	/// <summary>
+	/// The record a country page's figures beside the world's are read from, for the reader of the making under way: under
+	/// the Wiki's fog of war the record cut at the day every country is known to (<see cref="CWikiAccess.WorldDay"/>) where
+	/// that is before the page's own day - the box ranks the country among all the others and names the highest and the
+	/// lowest with their figures, which on a live page, or one of a country known better than the rest, were figures of
+	/// countries the reader does not know so far (section 10). Else the page's own record, as with the fog off.
+	/// </summary>
+	private CWikiRecord BesideTheWorld(CWikiRecord r)
+	{
+		if (_reader is not { FullAccess: false } reader)
+		{
+			return r;
+		}
+		int day = r.AsOf is { } hour ? (int)(hour / CGameState.HoursPerDay) : reader.Today;
+		int world = reader.WorldDay;
+		return world < day ? reader.PastAt(world) : r;
+	}
+
 	private void MakeWithDraft(CWikiMaking making)
 	{
 		// Under a rule on the Wiki's intelligence that restricts the country played, each page at the day it sees it at
@@ -602,7 +620,7 @@ public sealed class CWiki
 			EWikiKind.Battle when number => CWikiBattlePage.Build(r, id),
 			EWikiKind.Leader when number => CWikiLeaderPage.Build(r, id),
 			EWikiKind.Unit when number => CWikiUnitPage.Build(r, id),
-			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant()),
+			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant(), BesideTheWorld(r)),
 			EWikiKind.Main => CWikiMainPage.Build(r, player, MainSight(r)),
 			// A campaign's id of before campaigns were grouped by place whose battle no listed campaign holds now: its war's page.
 			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id) ?? (CWikiFormerCampaigns.WarOf(r, id) is > 0 and int war ? CWikiWarPage.Build(r, war) : null),
@@ -619,7 +637,8 @@ public sealed class CWiki
 			// Its filters are its query's, read as written: a name searched for keeps its case (CWikiOobFilter).
 			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id),
 			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
-			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id, player), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name),
+			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id, player), _bare?.GetValueOrDefault(Collapsed(Fold(address.Id))).Name,
+				entry => SeenFrom(r, entry) ?? r),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category when CWikiNotes.PlayerCategoryName(address) is { } yours => CWikiNotes.PlayerCategoryPage(r, yours),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
@@ -661,20 +680,52 @@ public sealed class CWiki
 	}
 
 	/// <summary>The title of the page a talk page is of: a mod's article's from its entry, its Lua not run for it - Make runs none.</summary>
+	/// <remarks>
+	/// Under the Wiki's fog of war the subject's title as the reader sees its page - of its day - and none for a page the
+	/// reader has not got: a talk page is the reader's own and live, and took its subject's title of today, so that
+	/// <c>wiki://talk/war/9</c> named a war the reader had no page of, and told that it was there.
+	/// </remarks>
 	private string? TalkTitle(CGameState state, CWikiRecord r, CWikiAddress subject, string player) => subject.Kind == EWikiKind.Article
-		? CWikiModPages.ArticleTitle(_words, Mods().Wiki, subject.Id) : Build(state, r, subject, player)?.Title;
+		? CWikiModPages.ArticleTitle(_words, Mods().Wiki, subject.Id)
+		: SeenFrom(r, subject) is { } seen ? Build(state, seen, subject, player)?.Title : null;
 
 	/// <summary>
 	/// What a page of the player's notes reads its markup with (section 8.1): the pages its templates pull, made here as any
 	/// page is, as of their day; the record of a day; the player's articles. <paramref name="day"/> is the day it is read as
 	/// of where a template gives none - an old revision's - 0 for as it stands.
 	/// </summary>
-	private CWikiTextSource TextSource(CGameState state, string player, int day) => new(_words, state.Notes, state.Date.DayNumber)
+	private CWikiTextSource TextSource(CGameState state, string player, int day)
 	{
-		Day = day,
-		Page = address => Pulled(state, address, player),
-		Record = d => d > 0 && d < state.Date.DayNumber ? PastRecord(state, CWikiAsOf.Hour(d)) : Record(state),
-	};
+		// The reader of the making under way: under the Wiki's fog of war a figure and a link's name are read no later
+		// than the day the reader sees their subject's page at, and none of a page it has not got (section 10).
+		CWikiAccess? reader = _reader is { FullAccess: false } restricted ? restricted : null;
+		return new CWikiTextSource(_words, state.Notes, state.Date.DayNumber)
+		{
+			Day = day,
+			Page = address => Pulled(state, address, player),
+			Record = d => d > 0 && d < state.Date.DayNumber ? PastRecord(state, CWikiAsOf.Hour(d)) : Record(state),
+			Seen = reader is null ? null : address => reader.Visible(address) ? reader.ShownDay(address.Present) : -1,
+		};
+	}
+
+	/// <summary>
+	/// The record a page is described from beside others - a disambiguation's entry, a talk page's title - for the reader of
+	/// the making under way: under the Wiki's fog of war the record cut at the day the reader sees that page at, so that
+	/// what is said of it is what its own page says; null where the reader has no page of it. Else <paramref name="r"/>.
+	/// </summary>
+	private CWikiRecord? SeenFrom(CWikiRecord r, CWikiAddress address)
+	{
+		if (_reader is not { FullAccess: false } reader)
+		{
+			return r;
+		}
+		if (!reader.Visible(address))
+		{
+			return null;
+		}
+		int day = reader.ShownDay(address.Present);
+		return day > 0 && day < reader.Today ? reader.PastAt(day) : r;
+	}
 
 	/// <summary>A page a template pulls, made whole as a preview's is - no stories sifted for it - the mods' lists kept for the page being made.</summary>
 	private CWikiPage? Pulled(CGameState state, CWikiAddress address, string player)
@@ -1237,6 +1288,12 @@ public sealed class CWiki
 		}
 		// A view its filters make is the page itself among the pages a name is shared by.
 		if (_shared is null || !_shared.TryGetValue(Collapsed(Folded(page.Title)), out var pages) || !pages.Contains(page.Address.Identity))
+		{
+			return;
+		}
+		// Under the Wiki's fog of war only where another page of the name is one the reader may open: the disambiguation
+		// page lists no other, and the note on the reader's own division told the day a foreign one of its name was raised.
+		if (!access.FullAccess && !pages.Any(other => !other.Equals(page.Address.Identity) && access.Visible(other)))
 		{
 			return;
 		}

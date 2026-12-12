@@ -675,7 +675,9 @@ public sealed class CWikiText
 	/// <summary>A page's own name, where the record gives one: a country's, a commander's, a unit's, a province's, a war's, a battle's.</summary>
 	private string? Named(CWikiAddress address) => address.Kind == EWikiKind.Note
 		? _source.Notes?.Get(CWikiNotes.Key(address))?.Title
-		: _source.Record?.Invoke(0) is { } r ? CWikiMarkup.Named(r, address) : null;
+		// By the record the reader sees the page at (CWikiTextSource.RecordOf): a battle's name of its day, and none for
+		// a page the reader has not got.
+		: _source.RecordOf(address.Present) is { } r ? CWikiMarkup.Named(r, address) : null;
 
 	/// <summary>
 	/// Why a page's address names nothing, where the record can tell: a number of a battle, war, commander, unit, province
@@ -687,6 +689,11 @@ public sealed class CWikiText
 		if (address.Kind == EWikiKind.Note)
 		{
 			return _source.Notes?.Get(CWikiNotes.Key(address.Present)) is { Article: true } ? null : _w.Text("WIKI_TEXT_NO_ARTICLE", "You have no article of this name.");
+		}
+		// A page the reader has not got under the Wiki's fog of war is told as one that is not there.
+		if (_source.Hidden(address.Present))
+		{
+			return why;
 		}
 		if (_source.Record?.Invoke(0) is not { } r)
 		{
