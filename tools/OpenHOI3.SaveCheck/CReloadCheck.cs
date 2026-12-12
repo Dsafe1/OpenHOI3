@@ -296,6 +296,10 @@ internal static class CReloadCheck
 		"CSubUnitStats._morale", "CSubUnitStats._officers", "CSubUnitStats._maxStrength", "CSubUnit._levelsAddedAt",
 		"CSubUnit._levelsHeld", "CAdjusters._byKey", "CCountryFacts.BuiltChanges", "CTrigger.Answerer",
 		"CTrigger.Keyword", "CGameState.HeldProvinces", "CGameState.ClosedWaters", "CDefines.Version", "CGameState.UndergroundsStanding", "CSubUnit._levelsInOrder",
+		// What making a province's modifier keeps from one making to the next, there or not by which game made one last,
+		// and the supply network's working arrays - each province's step kept with the version of the modifier it was
+		// worked out at, and a modifier's version is skipped above: both made again on demand to the same figures.
+		"CGameState.ProvinceMaking", "CGameState._supplyScratch",
 		// The playthrough record's chunks and indexes, by address and by how far each was packed: the two games' records
 		// are set beside each other row for row by their own (Playthrough, below).
 		"CPlaythrough.Store", "CPlaythroughTable._columns", "CPlaythroughTable._indexes", "CPlaythroughTable.Hours",

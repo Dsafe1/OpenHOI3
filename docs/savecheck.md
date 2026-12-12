@@ -2117,6 +2117,12 @@ save does not keep, met in a game that moves more (the worklist's *Loose ends*).
 `setup=FILE`, `decision=NAME` and `answer=EVENT:OPTION` set it up as `headless` does: the decisions taken in the first
 game before its first hour, the answers given to both (`headless`, *The set-up as a list*).
 
+**Two kept answers left out** (2026-12-12): what the making of a province's modifier keeps between makings
+(`CGameState.ProvinceMaking`) and the supply network's working arrays (`CGameState._supplyScratch`), both made again
+on demand to the same figures, are on `CReloadCheck.Skipped` with the other caches. The base game's `reload
+<install>`, saved on 1 February 1936, then tells 254 paths as loaded and 383 as entered, as main's build does; with
+the two not left out it told 256 and 385, the two more being those and nothing of the game's.
+
 ## `supply`
 
 `OpenHOI3.SaveCheck supply <install> <savegame>` checks the supply network against what a
