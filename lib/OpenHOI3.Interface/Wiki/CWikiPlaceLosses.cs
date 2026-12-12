@@ -15,14 +15,14 @@ namespace OpenHOI3.Interface.Wiki;
 public static class CWikiPlaceLosses
 {
 	/// <summary>A sea zone's "Losses at sea": what went down there, in words and a table of its warships.</summary>
-	public static void AddSeaLosses(CWikiRecord r, CWikiPage page, int province, CWikiAccess access)
+	public static void AddSeaLosses(CWikiRecord r, CWikiPage page, int province)
 	{
 		if (province <= 0 || province >= r.State.Provinces.Count || !r.State.Province(province).IsSea)
 		{
 			return;
 		}
 		CWikiWords w = r.Words;
-		var zones = CWikiSeaAirLists.SeaZoneRows(r, access);
+		var zones = CWikiSeaAirLists.SeaZoneRows(r);
 		int rank = zones.FindIndex(z => z.Zone == province);
 		if (rank < 0)
 		{
@@ -49,8 +49,7 @@ public static class CWikiPlaceLosses
 			{ new(w.Ordinal(rank + 1).ToLowerInvariant(), new CWikiAddress(EWikiKind.List, "sea-zones-by-ships-sunk")) })));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LOSSES_AT_SEA", "Losses at sea"));
 		section.Text(said);
-		// The ships the reader knows of, as the zones' ranks count them (wiki.md, section 10).
-		var sunk = r.Fallen.All.Where(l => l.IsSunk && l.Province == province && (access.FullAccess || access.IsShipKnown(l.Id))).ToList();
+		var sunk = r.Fallen.All.Where(l => l.IsSunk && l.Province == province).ToList();
 		if (sunk.Count > 0)
 		{
 			var table = new CWikiTable { Sortable = true, Cap = 15 };

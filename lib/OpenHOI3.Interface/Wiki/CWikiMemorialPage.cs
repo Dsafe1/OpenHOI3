@@ -17,40 +17,7 @@ public static class CWikiMemorialPage
 	public static string Title(CWikiRecord r, string tag) =>
 		r.Words.Text("WIKI_MEMORIAL_TITLE", "Roll of honour of $COUNTRY$", ("COUNTRY", CWikiWarPage.NameText(r, tag)));
 
-	/// <summary>Whether a memorial loss entry is visible under <paramref name="access"/>.</summary>
-	internal static bool IsLossVisible(CWikiAccess access, CWikiLoss loss)
-	{
-		if (access.FullAccess)
-		{
-			return true;
-		}
-		if (loss.War > 0 && access.IsWarEnded(loss.War))
-		{
-			return true;
-		}
-		if (loss.Owner.Length > 0 && access.HasFullCountryAccess(loss.Owner))
-		{
-			return true;
-		}
-		if (loss.Kind == EWikiLossKind.Ship)
-		{
-			if (!access.IsShipKnown(loss.Id))
-			{
-				return false;
-			}
-			if (loss.By > 0 && access.ShipOwner(loss.By) is { Length: > 0 } byOwner && access.IsAllied(byOwner))
-			{
-				return true;
-			}
-			return (loss.Engagement > 0 && access.IsBattleVisible(loss.Engagement))
-				|| (loss.Owner.Length > 0 && loss.Hour <= access.KnownUpToHour(loss.Owner));
-		}
-		return access.IsUnitKnown(loss.Id)
-			&& ((loss.Engagement > 0 && access.IsBattleVisible(loss.Engagement))
-				|| (loss.Owner.Length > 0 && loss.Hour <= access.KnownUpToHour(loss.Owner)));
-	}
-
-	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string tag)
 	{
 		CWikiWords w = r.Words;
 		if (r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is null && r.Fallen.OfCountry(tag).Count == 0)
@@ -58,9 +25,7 @@ public static class CWikiMemorialPage
 			return null;
 		}
 		CWikiFallen fallen = r.Fallen;
-		var losses = access.FullAccess
-			? fallen.OfCountry(tag)
-			: fallen.OfCountry(tag).Where(l => IsLossVisible(access, l)).ToList();
+		var losses = fallen.OfCountry(tag);
 		var page = new CWikiPage(Address(tag), Title(r, tag))
 		{
 			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),			Flag = tag,
@@ -69,7 +34,7 @@ public static class CWikiMemorialPage
 		if (losses.Count == 0)
 		{
 			page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_NONE_SINCE", "$COUNTRY$ has lost no division, air wing or ship since $START$.", ("COUNTRY", name), ("START", Plain(w.Date(r.Began)))));
-			AddLeft(r, page, tag, access);
+			AddLeft(r, page, tag);
 			return page;
 		}
 		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_LEAD_SINCE", "The roll of honour of $COUNTRY$ lists every division, air wing and ship it has lost since $START$, war by war, in the order they fell: $COUNTS$. ",
@@ -97,7 +62,7 @@ public static class CWikiMemorialPage
 			noted = true;
 			page.Sections.Add(section);
 		}
-		AddLeft(r, page, tag, access);
+		AddLeft(r, page, tag);
 		return page;
 	}
 
@@ -105,17 +70,12 @@ public static class CWikiMemorialPage
 	/// The commanders of the country the record tells leaving service (<c>leader_left</c>, a script's <c>kill_leader</c>):
 	/// in its own words, "left service", never a death.
 	/// </summary>
-	private static void AddLeft(CWikiRecord r, CWikiPage page, string tag, CWikiAccess access)
+	private static void AddLeft(CWikiRecord r, CWikiPage page, string tag)
 	{
 		CWikiWords w = r.Words;
 		var left = r.T("leader_left");
 		int code = r.Record.Texts.Find(tag);
 		var rows = code == 0 ? new List<int>() : left.Where(CWikiRecord.C(left, "country"), code);
-		if (!access.FullAccess && !access.HasFullCountryAccess(tag))
-		{
-			long horizon = access.KnownUpToHour(tag);
-			rows = rows.Where(row => left.Hours[row] <= horizon && access.IsLeaderVisible(left[row, CWikiRecord.C(left, "leader")])).ToList();
-		}
 		if (rows.Count == 0)
 		{
 			return;
@@ -156,18 +116,16 @@ public static class CWikiMemorialPage
 			yield return (new CWikiAddress(EWikiKind.List, key), CWikiSeaAirLists.Title(r.Words, key)!);
 		}
 		yield return (CWikiShipwrecksPage.Index, CWikiShipwrecksPage.IndexTitle(r.Words));
-		foreach ((int year, int month) in CWikiShipwrecksPage.Months(r, CWikiAccess.Open(r.State, r)))
+		foreach ((int year, int month) in CWikiShipwrecksPage.Months(r))
 		{
 			yield return (CWikiShipwrecksPage.Month(year, month), CWikiShipwrecksPage.MonthTitle(r.Words, year, month));
 		}
 	}
 
 	/// <summary>The country's infobox row leading to its roll of honour, where it has lost anything: "Roll of honour: 412 lost".</summary>
-	public static void AddInfoboxRow(CWikiRecord r, CWikiPage page, string tag, CWikiAccess access)
+	public static void AddInfoboxRow(CWikiRecord r, CWikiPage page, string tag)
 	{
-		int lost = access.FullAccess
-			? r.Fallen.OfCountry(tag).Count
-			: r.Fallen.OfCountry(tag).Count(l => IsLossVisible(access, l));
+		int lost = r.Fallen.OfCountry(tag).Count;
 		if (lost > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = r.Words.Text("WIKI_INFO_ROLL_OF_HONOUR", "Roll of honour"),

@@ -16,9 +16,7 @@ namespace OpenHOI3.Interface.Wiki.Charts;
 /// month and its last are labelled with their figures; every month's on hover, with the running total.
 /// Beside it, the same months to date (<see cref="ToDate"/>): each point the running total itself, made men once, so that
 /// the last is the page's total; and a third line of both sides together, their strength made men once, its last the
-/// casualties table's "Both sides". Under a rule of the Wiki's that hides, a side the page does not count - one with a
-/// country whose records the reader does not hold - has no line, and the line of both sides goes with it: what is known of
-/// a side is not its losses (<c>wiki.md</c>, section 10).
+/// casualties table's "Both sides".
 /// </summary>
 public static class CWikiWarLossChart
 {
@@ -26,8 +24,7 @@ public static class CWikiWarLossChart
 	/// The chart, or null where there is nothing to draw: no man lost on either side, or fewer than two months.
 	/// <paramref name="from"/> and <paramref name="to"/> are the war's first and last hours, the last today's for one going on.
 	/// </summary>
-	public static CWikiChart? Chart(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool counted1 = true, bool counted2 = true) =>
-		Build(r, war, sides, from, to, toDate: false, counted1, counted2);
+	public static CWikiChart? Chart(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to) => Build(r, war, sides, from, to, toDate: false);
 
 	/// <summary>
 	/// The casualties to date: the same lines and months as <see cref="Chart"/>, and null where it is, each point the men the
@@ -35,19 +32,12 @@ public static class CWikiWarLossChart
 	/// months' men added, so the last point is the side's total under Casualties to the man. Each line's last point is
 	/// labelled with its figure, its highest being the same.
 	/// </summary>
-	public static CWikiChart? ToDate(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool counted1 = true, bool counted2 = true) =>
-		Build(r, war, sides, from, to, toDate: true, counted1, counted2);
+	public static CWikiChart? ToDate(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to) => Build(r, war, sides, from, to, toDate: true);
 
-	private static CWikiChart? Build(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool toDate, bool counted1, bool counted2)
+	private static CWikiChart? Build(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool toDate)
 	{
 		CWikiWords w = r.Words;
-		// The sides drawn, by their place: each one counted.
-		int[] drawn = new[] { (0, counted1), (1, counted2) }.Where(x => x.Item2).Select(x => x.Item1).ToArray();
-		if (drawn.Length == 0)
-		{
-			return null;
-		}
-		var members = new[] { counted1 ? sides.Side1.ToHashSet() : new HashSet<string>(), counted2 ? sides.Side2.ToHashSet() : new HashSet<string>() };
+		var members = new[] { sides.Side1.ToHashSet(), sides.Side2.ToHashSet() };
 		// Each side's exact strength lost a month, of its countries while on it, as the page's totals take them.
 		var strength = new SortedDictionary<int, long[]>();
 		foreach (var pair in r.WarLossesByMonth(war))
@@ -98,12 +88,9 @@ public static class CWikiWarLossChart
 			Unit = toDate ? w.Text("WIKI_CHART_MEN_LOST_TO_DATE", "Men lost to date") : w.Text("WIKI_CHART_MEN_LOST", "Men lost"),
 			Labelled = true,
 		};
-		foreach (int side in drawn)
-		{
-			chart.Lines.Add((sides.Label(side + 1), side));
-		}
-		bool withBoth = toDate && drawn.Length == 2;
-		if (withBoth)
+		chart.Lines.Add((sides.Label(1), 0));
+		chart.Lines.Add((sides.Label(2), 1));
+		if (toDate)
 		{
 			// To date, a third line of both sides together: their exact strength made men once, so its last point is the
 			// casualties table's "Both sides" row.
@@ -127,15 +114,14 @@ public static class CWikiWarLossChart
 			long bothNow = CWikiRecord.Men(exact[0] + exact[1]), bothInMonth = bothNow - both;
 			both = bothNow;
 			// To date, the running total itself: the exact strength so far made men, as the page's total is.
-			IEnumerable<long> values = drawn.Select(side => toDate ? shown[side] : men[side]);
-			chart.Points.Add((month, (withBoth ? values.Append(both) : values).ToArray()));
+			chart.Points.Add((month, toDate ? new[] { shown[0], shown[1], both } : men));
 			string Told(int side) => toDate
 				? w.Text("WIKI_TIP_WAR_LOSSES_TO_DATE", "$SIDE$: $ALL$ by the month's end ($N$ in the month)",
-					("SIDE", sides.Label(side + 1)), ("ALL", CWikiWords.Figure(shown[side])), ("N", CWikiWords.Figure(men[side])))
+					("SIDE", chart.Lines[side].Label), ("ALL", CWikiWords.Figure(shown[side])), ("N", CWikiWords.Figure(men[side])))
 				: w.Text("WIKI_TIP_WAR_LOSSES", "$SIDE$: $N$ ($ALL$ in all by the month's end)",
-					("SIDE", sides.Label(side + 1)), ("N", CWikiWords.Figure(men[side])), ("ALL", CWikiWords.Figure(shown[side])));
-			string tip = CWikiWords.MonthYear(w, (long)month * CGameState.HoursPerDay) + string.Concat(drawn.Select(side => "\n" + Told(side)));
-			if (withBoth)
+					("SIDE", chart.Lines[side].Label), ("N", CWikiWords.Figure(men[side])), ("ALL", CWikiWords.Figure(shown[side])));
+			string tip = CWikiWords.MonthYear(w, (long)month * CGameState.HoursPerDay) + "\n" + Told(0) + "\n" + Told(1);
+			if (toDate)
 			{
 				tip += "\n" + w.Text("WIKI_TIP_WAR_LOSSES_BOTH", "Both sides: $ALL$ by the month's end ($N$ in the month)",
 					("ALL", CWikiWords.Figure(both)), ("N", CWikiWords.Figure(bothInMonth)));
@@ -149,10 +135,10 @@ public static class CWikiWarLossChart
 	/// The two charts in sections of the statistics of their own, by month and to date, each with the rule of its figures
 	/// behind a [?]; none where the war has no chart.
 	/// </summary>
-	public static List<CWikiSection> Sections(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool counted1 = true, bool counted2 = true)
+	public static List<CWikiSection> Sections(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to)
 	{
 		var sections = new List<CWikiSection>();
-		if (Chart(r, war, sides, from, to, counted1, counted2) is not { } chart || ToDate(r, war, sides, from, to, counted1, counted2) is not { } toDate)
+		if (Chart(r, war, sides, from, to) is not { } chart || ToDate(r, war, sides, from, to) is not { } toDate)
 		{
 			return sections;
 		}

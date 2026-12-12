@@ -12,7 +12,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiOfficePage
 {
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string id)
 	{
 		if (CWikiOffices.Find(r, id) is not { } found)
 		{
@@ -21,13 +21,7 @@ public static class CWikiOfficePage
 		(CCountry country, string post) = found;
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
-		bool full = access.FullAccess || access.HasFullCountryAccess(tag);
-		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
-		var allTerms = CWikiOffices.Holders(r, country, post);
-		var indexedTerms = Enumerable.Range(0, allTerms.Count)
-			.Where(i => full || allTerms[i].To < 0 || allTerms[i].From < 0 || allTerms[i].From <= horizon)
-			.ToList();
-		var terms = indexedTerms.Select(i => allTerms[i]).ToList();
+		var terms = CWikiOffices.Holders(r, country, post);
 		string title = CWikiOffices.Title(r, tag, post);
 		var page = new CWikiPage(CWikiOffices.Address(tag, post), title)
 		{
@@ -75,7 +69,7 @@ public static class CWikiOfficePage
 				table.Columns.Add((w.Text("WIKI_COL_CABINET", "Cabinet"), false));
 			}
 			// An Armament Minister's: the industry in the first and last month counted in each term, and what was delivered in it.
-			bool armaments = full && string.Equals(post, CWikiArmaments.Post, System.StringComparison.OrdinalIgnoreCase);
+			bool armaments = string.Equals(post, CWikiArmaments.Post, System.StringComparison.OrdinalIgnoreCase);
 			bool delivered = armaments && r.T("produced").Count > 0;
 			if (armaments)
 			{
@@ -97,9 +91,8 @@ public static class CWikiOfficePage
 				var keys = new List<System.IComparable> { i + 1, Name(country, term.Minister), ideology, term.From, term.To < 0 ? long.MaxValue : term.To, days ?? -1 };
 				if (cabinets)
 				{
-					int cabinetNum = indexedTerms[i] + 1;
-					cells.Add(CWikiCabinetPage.Link(r, country, cabinetNum));
-					keys.Add(cabinetNum);
+					cells.Add(CWikiCabinetPage.Link(r, country, i + 1));
+					keys.Add(i + 1);
 				}
 				if (armaments)
 				{
@@ -136,7 +129,7 @@ public static class CWikiOfficePage
 			}
 			page.Sections.Add(section);
 		}
-		AddNavbox(r, page, country, post, access);
+		AddNavbox(r, page, country, post);
 		return page;
 	}
 
@@ -144,7 +137,7 @@ public static class CWikiOfficePage
 	private static string Name(CCountry country, int minister) => country.Ministers.TryGetValue(minister, out CMinister? m) ? m.Name : $"#{minister}";
 
 	/// <summary>The country's posts, a box at the foot of each: the government's offices, this one in bold.</summary>
-	public static void AddNavbox(CWikiRecord r, CWikiPage page, CCountry country, string? current, CWikiAccess access)
+	public static void AddNavbox(CWikiRecord r, CWikiPage page, CCountry country, string? current)
 	{
 		CWikiWords w = r.Words;
 		string tag = country.Tag.Value;
@@ -161,13 +154,10 @@ public static class CWikiOfficePage
 		table.Columns.AddRange(new[] { ("", false), ("", false) });
 		table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_NAV_OFFICES", "Offices")), CWikiNavbox.Dotted(items) }, false));
 		int count = CWikiCabinetPage.Count(r, country);
-		var visibleCabinets = Enumerable.Range(1, count)
-			.Where(n => access.FullAccess || access.IsCabinetVisible(tag, n))
-			.ToList();
-		if (visibleCabinets.Count > 0)
+		if (count > 0)
 		{
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_NAV_CABINETS", "Cabinets")),
-				CWikiNavbox.Dotted(visibleCabinets.Select(n => CWikiCabinetPage.Link(r, country, n))) }, false));
+				CWikiNavbox.Dotted(Enumerable.Range(1, count).Select(n => CWikiCabinetPage.Link(r, country, n))) }, false));
 		}
 		var fold = new CWikiFold { Label = w.Text("WIKI_NAV_GOVERNMENT", "Government of $COUNTRY$", ("COUNTRY", (r.TakesThe(tag) ? w.Text("WIKI_THE", "the") + " " : "") + r.Country(tag))),
 			Link = new CWikiAddress(EWikiKind.Country, tag) };

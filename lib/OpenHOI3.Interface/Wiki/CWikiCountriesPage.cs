@@ -43,22 +43,15 @@ public static class CWikiCountriesPage
 		return r.State.Countries.Where(c => CCountryLists.OwnedCount(r.State, c.Tag) > 0 || seen.Contains(c.Tag.Value)).ToList();
 	}
 
-	public static CWikiPage Build(CWikiRecord r, string player, CWikiAccess access)
+	public static CWikiPage Build(CWikiRecord r, string player)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		CPlaythroughTable annexed = r.T("annexed");
 		var countries = Of(r);
 		// A list page: its lead says the counts, so no infobox repeats them and the tables have the page's width.
 		var page = new CWikiPage(Address, Title(w))
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-		};
-		if (restricted)
-		{
-			page.Hatnotes.Add(Plain(w.Text("WIKI_COUNTRIES_INTEL_HATNOTE",
-				"Foreign industrial capacity and battle counts reflect espionage estimates and confirmed intelligence.")));
-		}
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		bool Exists(CCountry c) => CCountryLists.OwnedCount(r.State, c.Tag) > 0;
 		var standing = countries.Where(Exists).ToList();
 		var fallen = countries.Where(c => !Exists(c)).ToList();
@@ -69,50 +62,13 @@ public static class CWikiCountriesPage
 		static List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
 		static List<CWikiRun> Figure(long value) => value == 0 ? Dash() : Plain(CWikiWords.Figure(value));
 		// A country's battles as the record book and its own records count them: those still being fought too.
-		int Battles(string tag) => restricted
-			? r.Book.CountryBouts(tag).Count(b => access!.IsBattleVisible(b.Battle))
-			: r.Book.CountryBouts(tag).Count;
-
-		CPlaythroughTable countryMonths = r.T("country_month");
-		(long Key, List<CWikiRun> Cell) DisplayedIc(CCountry country)
-		{
-			string tag = country.Tag.Value;
-			if (!restricted || access!.HasFullCountryAccess(tag))
-			{
-				return (country.TotalIc, Figure(country.TotalIc));
-			}
-			// The espionage screen's figure, exact with a spy there; else the last confirmed month's.
-			if (access.SpiedIc(tag) is long v)
-			{
-				return (v, Figure(v));
-			}
-			long horizon = access.KnownUpToHour(tag);
-			if (horizon >= 0)
-			{
-				int code = r.Record.Texts.Find(tag);
-				if (code != 0)
-				{
-					int last = countryMonths.Where(CWikiRecord.C(countryMonths, "country"), code, 0, horizon + 1).LastOrDefault(-1);
-					if (last >= 0)
-					{
-						long ic = countryMonths[last, CWikiRecord.C(countryMonths, "ic")];
-						return (ic, Figure(ic));
-					}
-				}
-			}
-			return (-1L, Plain("?"));
-		}
+		int Battles(string tag) => r.Book.CountryBouts(tag).Count;
 
 		var held = new CWikiTable { Sortable = true, Cap = 25 };
 		held.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_CAPITAL", "Capital"), false),
 			(w.Text("WIKI_COL_ALLIANCE", "Alliance"), false), (w.Text("WIKI_COL_IC", "IC"), true), (w.Text("WIKI_COL_WARS", "Wars"), true),
 			(w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_STATUS", "Status"), false) });
-		var standingRows = standing.Select(c =>
-		{
-			(long icKey, List<CWikiRun> icCell) = DisplayedIc(c);
-			return (Country: c, IcKey: icKey, IcCell: icCell);
-		}).OrderByDescending(x => x.IcKey).ThenBy(x => r.Country(x.Country.Tag.Value)).ToList();
-		foreach ((CCountry country, long icKey, List<CWikiRun> icCell) in standingRows)
+		foreach (CCountry country in standing.OrderByDescending(c => c.TotalIc).ThenBy(c => r.Country(c.Tag.Value)))
 		{
 			string tag = country.Tag.Value;
 			int wars = r.CountryWars(tag).Count, battles = Battles(tag);
@@ -120,10 +76,10 @@ public static class CWikiCountriesPage
 			string alliance = country.Faction.Length > 0 ? w.Game(country.Faction) : "";
 			held.Rows.Add((new List<List<CWikiRun>>
 			{
-				Country(r, tag), Province(r, country.Capital), alliance.Length > 0 ? Plain(alliance) : Dash(), icCell,
+				Country(r, tag), Province(r, country.Capital), alliance.Length > 0 ? Plain(alliance) : Dash(), Figure(country.TotalIc),
 				Figure(wars), Figure(battles), master.Length > 0 ? w.Runs("WIKI_PUPPET_OF", "Puppet of $C$", ("C", Country(r, master))) : new(),
 			}, false));
-			held.Keys.Add(new IComparable[] { r.Country(tag), r.Province(country.Capital), alliance, icKey, wars, battles, master.Length > 0 ? r.Country(master) : "" });
+			held.Keys.Add(new IComparable[] { r.Country(tag), r.Province(country.Capital), alliance, country.TotalIc, wars, battles, master.Length > 0 ? r.Country(master) : "" });
 		}
 		if (held.Rows.Count > 0)
 		{
@@ -159,11 +115,8 @@ public static class CWikiCountriesPage
 			section.Blocks.Add(new CWikiBlock { Table = gone });
 			page.Sections.Add(section);
 		}
-		if (!restricted)
-		{
-			CWikiIndustryRiver.Add(r, page);
-			CWikiArmyRiver.Add(r, page);
-		}
+		CWikiIndustryRiver.Add(r, page);
+		CWikiArmyRiver.Add(r, page);
 		return page;
 	}
 }

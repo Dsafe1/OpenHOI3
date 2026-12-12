@@ -16,13 +16,9 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiLeaderPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, int id)
 	{
 		if (!r.State.Leaders.TryGetValue(id, out CLeader? leader))
-		{
-			return null;
-		}
-		if (access is { FullAccess: false } && !access.IsLeaderVisible(id))
 		{
 			return null;
 		}
@@ -30,28 +26,16 @@ public static class CWikiLeaderPage
 		CPlaythroughTable rank = r.T("leader_rank"), skill = r.T("leader_skill"), traits = r.T("leader_trait"), given = r.T("unit_leader");
 		CPlaythroughTable removed = r.T("unit_removed");
 		string name = r.Leader(id), Name = CWikiWords.Capital(name);
-		string tag = CWikiAsOf.LeaderCountry(r, leader);
-		bool full = access is null || access.FullAccess || access.HasFullCountryAccess(tag);
-		long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
 		// One who left service - killed, or gone - is told in the past.
 		CPlaythroughTable leftTable = r.T("leader_left");
 		int left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), id).LastOrDefault(-1);
-		if (!full && left >= 0 && leftTable.Hours[left] > horizon)
-		{
-			left = -1;
-		}
 		long leftAt = left >= 0 ? leftTable.Hours[left] : -1;
 		(long entered, int enteredRank, bool active, CDate? enters) = Service(r, leader, left >= 0);
-		if (!full && entered > horizon)
-		{
-			entered = -1;
-		}
 		string service = leader.Type switch { ELeaderType.Land => w.Text("WIKI_SERVICE_ARMY", "army"), ELeaderType.Sea => w.Text("WIKI_SERVICE_NAVY", "navy"), _ => w.Text("WIKI_SERVICE_AIR", "air force") };
+		string tag = CWikiAsOf.LeaderCountry(r, leader);
 
 		// The battles fought: by battle, the camp he fought for, the engagements he was in and his units that fought.
-		var byBattle = access is { FullAccess: false }
-			? r.LeaderBattles(id).Where(p => access.IsBattleVisible(p.Key)).ToDictionary(p => p.Key, p => p.Value)
-			: r.LeaderBattles(id);
+		var byBattle = r.LeaderBattles(id);
 		int won = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
 		int lost = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) != p.Value.Camp);
 		int undecided = byBattle.Count - won - lost;
@@ -62,28 +46,20 @@ public static class CWikiLeaderPage
 		var commands = new List<(int Unit, long From, long To)>();
 		foreach (int row in mine)
 		{
-			if (!full && given.Hours[row] > horizon)
-			{
-				continue;
-			}
 			int unit = given[row, CWikiRecord.C(given, "unit")];
-			if (!full && !access!.IsUnitKnown(unit))
-			{
-				continue;
-			}
 			var ends = new List<long>();
 			int next = given.Where(CWikiRecord.C(given, "unit"), unit).FirstOrDefault(x => x > row, -1);
-			if (next >= 0 && (full || given.Hours[next] <= horizon))
+			if (next >= 0)
 			{
 				ends.Add(given.Hours[next]);
 			}
 			int another = mine.FirstOrDefault(x => x > row, -1);
-			if (another >= 0 && (full || given.Hours[another] <= horizon))
+			if (another >= 0)
 			{
 				ends.Add(given.Hours[another]);
 			}
 			int gone = removed.Where(CWikiRecord.C(removed, "unit"), unit).FirstOrDefault(x => removed.Hours[x] >= given.Hours[row], -1);
-			if (gone >= 0 && (full || removed.Hours[gone] <= horizon))
+			if (gone >= 0)
 			{
 				ends.Add(removed.Hours[gone]);
 			}
@@ -110,16 +86,11 @@ public static class CWikiLeaderPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RANK", "Rank"), Value = Plain(r.Past ? Tooltips.CLeaderTooltip.RankName(w.Game, leader, rankThen)
 			: Tooltips.CLeaderTooltip.RankName(w.Game, leader)) });
 		page.Infobox.Add(ServiceRow(r, entered, leftAt, active, enters));
-		var skillRows = full
-			? skill.Where(CWikiRecord.C(skill, "leader"), id)
-			: skill.Where(CWikiRecord.C(skill, "leader"), id).Where(row => skill.Hours[row] <= horizon).ToList();
+		var skillRows = skill.Where(CWikiRecord.C(skill, "leader"), id);
 		int firstSkill = skillRows.Count > 0 ? skill[skillRows[0], CWikiRecord.C(skill, "from")] : skillThen;
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(firstSkill != skillThen
 			? w.Text("WIKI_SKILL_FROM", "$N$ (from $FROM$)", ("N", skillThen.ToString()), ("FROM", firstSkill.ToString())) : skillThen.ToString()) });
-		int? commanding = r.Past ? commands.Where(c => c.To < 0).Select(c => (int?)c.Unit).LastOrDefault()
-			: full ? leader.Unit?.Id
-			: leader.Unit is { } spottedUnit && access!.UnitSpotLevel(spottedUnit) >= 7 ? spottedUnit.Id
-			: commands.Where(c => c.To < 0).Select(c => (int?)c.Unit).LastOrDefault();
+		int? commanding = r.Past ? commands.Where(c => c.To < 0).Select(c => (int?)c.Unit).LastOrDefault() : leader.Unit?.Id;
 		if (commanding is { } now && left < 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMAND", "Command"), Value = Unit(r, now) });
@@ -151,12 +122,6 @@ public static class CWikiLeaderPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WARS", "Battles/wars"), Value = runs });
 		}
 		var traitsThen = r.Past ? TraitsThen(r, leader) : leader.Traits;
-		if (!full)
-		{
-			// A trait earned in play after what is known of his country is not his yet to the reader, as his career's steps cut it.
-			traitsThen = traitsThen.Where(t => traits.Where(CWikiRecord.C(traits, "leader"), id)
-				.Where(row => r.Text(traits[row, CWikiRecord.C(traits, "trait")]) == t.Key).Select(row => traits.Hours[row]).DefaultIfEmpty(-1).First() <= horizon).ToList();
-		}
 		if (traitsThen.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Traits(r, traitsThen, "\n") });
@@ -168,10 +133,7 @@ public static class CWikiLeaderPage
 			: IsLead(r, Name, tag, service, entered, active, enters));
 		page.Lead.AddRange(Plain(Record(r, name, byBattle.Keys.ToList(), won, lost)));
 		// Where he fought, on a map in the infobox (wiki.md, section 5a).
-		if (full)
-		{
-			Maps.CWikiLeaderMap.AddTo(r, page, id, commands, leftAt);
-		}
+		Maps.CWikiLeaderMap.AddTo(r, page, id, commands, leftAt);
 
 		// The career: the commands held, a table where there were more than one; then a list of its steps in the order they
 		// came - entering service, a single command, each promotion, change of skill and trait earned, and leaving.
@@ -206,7 +168,7 @@ public static class CWikiLeaderPage
 		}
 		string RankName(int number) => number <= 0 ? w.Game("INACTIVE")
 			: w.Game((leader.Type switch { ELeaderType.Sea => "SEA_RANK", ELeaderType.Air => "AIR_RANK", _ => "LAND_RANK" }) + number);
-		foreach (int row in rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0 && (full || rank.Hours[row] <= horizon)))
+		foreach (int row in rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0))
 		{
 			bool up = rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")];
 			steps.Add((rank.Hours[row], Plain(w.Text(up ? "WIKI_CAREER_PROMOTED" : "WIKI_CAREER_REDUCED", up ? "Promoted to $RANK$ on $DATE$" : "Reduced to $RANK$ on $DATE$",
@@ -219,7 +181,7 @@ public static class CWikiLeaderPage
 				to >= from ? "Skill rose from $FROM$ to $TO$ on $DATE$" : "Skill fell from $FROM$ to $TO$ on $DATE$",
 				("FROM", from.ToString(CultureInfo.InvariantCulture)), ("TO", to.ToString(CultureInfo.InvariantCulture)), ("DATE", w.Date(skill.Hours[row]))))));
 		}
-		foreach (int row in traits.Where(CWikiRecord.C(traits, "leader"), id).Where(row => full || traits.Hours[row] <= horizon))
+		foreach (int row in traits.Where(CWikiRecord.C(traits, "leader"), id))
 		{
 			// Each trait a link to its page, as in the infobox, with the battle it was earned in where the record ties it to one.
 			string key = r.Text(traits[row, CWikiRecord.C(traits, "trait")]);
@@ -298,13 +260,10 @@ public static class CWikiLeaderPage
 			battles.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(battles);
 		}
-		if (full)
-		{
-			AddCircumstances(r, page, id);
-			CWikiRivals.Add(r, page, 'L', id.ToString());
-			CWikiCareer.AddLeader(r, page, id);
-			CWikiSuccession.AddLeader(r, page, id);
-		}
+		AddCircumstances(r, page, id);
+		CWikiRivals.Add(r, page, 'L', id.ToString());
+		CWikiCareer.AddLeader(r, page, id);
+		CWikiSuccession.AddLeader(r, page, id);
 		return page;
 	}
 

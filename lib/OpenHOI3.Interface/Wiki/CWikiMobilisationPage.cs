@@ -24,10 +24,9 @@ public static class CWikiMobilisationPage
 
 	public static string Title(CWikiWords w) => w.Text("WIKI_TOPIC_MOBILISATION", "Mobilisation race");
 
-	public static CWikiPage? Build(CWikiRecord r, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		var page = new CWikiPage(CWikiTopics.Address("mobilisation"), Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),		};
@@ -63,18 +62,7 @@ public static class CWikiMobilisationPage
 		bool AtForming(string tag, long? reached) => reached is long v && forming.TryGetValue(tag, out long at) && v == at;
 		foreach (CCountry country in r.State.Countries.Where(c => held.Contains(c.Tag.Value)))
 		{
-			string tag = country.Tag.Value;
-			bool full = !restricted || access!.HasFullCountryAccess(tag);
-			long horizon = full ? long.MaxValue : access!.KnownUpToHour(tag);
-			if (!full && horizon < 0)
-			{
-				continue;
-			}
 			var spans = CWikiLaws.Spans(r, country, group.Name);
-			if (!full)
-			{
-				spans = spans.Where(s => s.From < 0 || s.From <= horizon).ToList();
-			}
 			if (spans.Count == 0)
 			{
 				continue;

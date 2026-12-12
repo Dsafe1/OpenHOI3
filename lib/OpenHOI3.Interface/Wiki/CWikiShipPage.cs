@@ -13,7 +13,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiShipPage
 {
-	public static CWikiPage? Build(CWikiRecord r, int id, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, int id)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("brigade_created"), moved = r.T("brigade_moved"), sunk = r.T("ship_sunk"), units = r.T("battle_unit");
@@ -25,54 +25,22 @@ public static class CWikiShipPage
 		{
 			return null;
 		}
-		if (access is not null && !access.IsShipKnown(id))
-		{
-			return null;
-		}
 		string name = r.ShipName(id);
 		string type = r.Brigade(id).Type;
 		string owner = made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : r.Text(sunk[lost, CWikiRecord.C(sunk, "owner")]);
 		long since = made >= 0 ? created.Hours[made] : -1;
 		bool fromStart = since < 0 || r.AtStart(since);
 
-		bool restricted = access is not null && !access.HasFullCountryAccess(owner);
-		long horizon = restricted ? access!.KnownUpToHour(owner) : long.MaxValue;
-		CUnit? liveFleet = restricted ? access!.LiveShipUnit(id) : null;
-		bool liveSpotted = liveFleet is not null && access!.UnitSpotLevel(liveFleet) >= 5;
-
 		// Its fleets, each from the hour it joined.
 		var fleets = new List<(long From, int Fleet)>();
-		if (made >= 0 && (!restricted || horizon >= since || liveSpotted))
+		if (made >= 0)
 		{
 			fleets.Add((since, created[made, CWikiRecord.C(created, "unit")]));
 		}
 		foreach (int row in moved.Where(CWikiRecord.C(moved, "brigade"), id))
 		{
-			if (restricted && (horizon < 0 || moved.Hours[row] > horizon))
-			{
-				continue;
-			}
 			fleets.Add((moved.Hours[row], moved[row, CWikiRecord.C(moved, "to")]));
 		}
-		if (restricted && liveSpotted && (fleets.Count == 0 || fleets[^1].Fleet != liveFleet!.Id))
-		{
-			fleets.Add((r.Now, liveFleet!.Id));
-		}
-
-		int sunkIn = lost >= 0 ? sunk[lost, CWikiRecord.C(sunk, "battle")] : 0;
-		if (restricted && lost >= 0)
-		{
-			int sinker = sunk[lost, CWikiRecord.C(sunk, "by")];
-			bool lostVisible = (horizon >= 0 && sunk.Hours[lost] <= horizon)
-				|| (sunkIn != 0 && access!.IsBattleVisible(sunkIn))
-				|| (sinker > 0 && access!.ShipOwner(sinker) is { Length: > 0 } sinkerOwner && access.IsAllied(sinkerOwner));
-			if (!lostVisible)
-			{
-				lost = -1;
-				sunkIn = 0;
-			}
-		}
-
 		long end = lost >= 0 ? sunk.Hours[lost] : long.MaxValue;
 		int FleetAt(long hour) => fleets.LastOrDefault(f => f.From <= hour).Fleet;
 
@@ -86,27 +54,14 @@ public static class CWikiShipPage
 				int engagement = units[row, CWikiRecord.C(units, "battle")];
 				if (r.IsEngagement(engagement) && r.Eng(engagement).Start >= from && r.Eng(engagement).Start <= end && FleetAt(r.Eng(engagement).Start) == fleet)
 				{
-					int battle = r.BattleOf(engagement);
-					if (restricted && !access!.IsBattleVisible(battle) && (horizon < 0 || r.BattleEnd(battle) > horizon))
-					{
-						continue;
-					}
-					battles.TryAdd(battle, stay);
+					battles.TryAdd(r.BattleOf(engagement), stay);
 				}
 			}
 		}
 		var order = battles.Keys.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		// Warships it sank: a convoy's ships sunk on a raid are its fleet's raids, told on the fleet's page.
 		var kills = sunk.Where(CWikiRecord.C(sunk, "by"), id).Where(row => !r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")])).ToList();
-		if (restricted)
-		{
-			int sunkBattleCol = CWikiRecord.C(sunk, "battle");
-			int sunkOwnerCol = CWikiRecord.C(sunk, "owner");
-			kills = kills.Where(row =>
-				(horizon >= 0 && sunk.Hours[row] <= horizon)
-				|| (sunk[row, sunkBattleCol] > 0 && access!.IsBattleVisible(sunk[row, sunkBattleCol]))
-				|| (r.Text(sunk[row, sunkOwnerCol]) is { Length: > 0 } victimOwner && access!.IsAllied(victimOwner))).ToList();
-		}
+		int sunkIn = lost >= 0 ? sunk[lost, CWikiRecord.C(sunk, "battle")] : 0;
 		// Sunk, or gone from the game another way - with its fleet as its country was annexed, disbanded, by an event - which
 		// is never called a sinking.
 		EUnitRemoval ending = lost >= 0 ? r.ShipEnd(lost) : EUnitRemoval.Unknown;
@@ -121,16 +76,8 @@ public static class CWikiShipPage
 			Picture = type.Length > 0 ? "GFX_counter_" + type : null,
 			PictureSymbol = true,
 			// Where its fleet - the last it sailed in - was last seen.
-			MapProvince = !restricted ? (fleets.Count > 0 ? r.LastPlace(fleets[^1].Fleet) : 0)
-				: liveSpotted ? liveFleet!.Location : 0,
+			MapProvince = fleets.Count > 0 ? r.LastPlace(fleets[^1].Fleet) : 0,
 		};
-		if (restricted)
-		{
-			page.Hatnotes.Insert(0, Plain(horizon >= r.Began
-				? w.Text("WIKI_INTEL_SHIP_HORIZON", "Intelligence dossier: confirmed records for $COUNTRY$ vessels are available up to $DATE$.",
-					("COUNTRY", r.Country(owner)), ("DATE", w.Date(horizon)))
-				: w.Text("WIKI_INTEL_SHIP_LIMITED", "Intelligence dossier: details are limited to naval encounters and reconnaissance.")));
-		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TYPE", "Type"), Value = Plain(type.Length > 0 ? w.Game(type) : "–") });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_IN_SERVICE", "In service"),
@@ -268,14 +215,8 @@ public static class CWikiShipPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		CWikiRecord? cut = !restricted ? r
-			: horizon >= r.Began ? (horizon >= r.Now ? r : new CWikiRecord(r.State, r.Words, horizon) { Map = r.Map })
-			: null;
-		if (cut is not null)
-		{
-			CWikiWarDiary.AddToShip(cut, page, id);
-			CWikiObituary.AddShip(cut, page, id);
-		}
+		CWikiWarDiary.AddToShip(r, page, id);
+		CWikiObituary.AddShip(r, page, id);
 		CWikiNamesakes.AddHatnote(r, page);
 		return page;
 	}

@@ -18,7 +18,7 @@ public static class CWikiBattlesPage
 	/// <summary>How many rows of a kind's table are drawn before "Show all".</summary>
 	private const int Shown = 25;
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string id)
 	{
 		CWikiWords w = r.Words;
 		List<int> battles;
@@ -33,10 +33,6 @@ public static class CWikiBattlesPage
 		}
 		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int campaign) && r.CampaignAt(campaign) is { } c)
 		{
-			if (access is { FullAccess: false } && !access.IsCampaignVisible(c.Id))
-			{
-				return null;
-			}
 			// A campaign's id from before campaigns were grouped by place: the list of the campaign that holds that battle now.
 			id = $"campaign-{c.Id}";
 			battles = c.AllBattles.ToList();
@@ -47,15 +43,11 @@ public static class CWikiBattlesPage
 		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int former) && CWikiFormerCampaigns.WarOf(r, former) is > 0 and int itsWar)
 		{
 			// One whose battle no listed campaign holds now: its war's list.
-			return Build(r, $"war-{itsWar}", access);
+			return Build(r, $"war-{itsWar}");
 		}
 		else
 		{
 			return null;
-		}
-		if (access is { FullAccess: false })
-		{
-			battles = battles.Where(access.IsBattleVisible).ToList();
 		}
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Battles, id), title)
 		{
@@ -65,7 +57,7 @@ public static class CWikiBattlesPage
 		};
 		var kinds = battles.GroupBy(b => r.Eng(b).Kind).OrderBy(g => g.Key == ECombatKind.Land ? 0 : g.Key == ECombatKind.Naval ? 1 : 2).ThenByDescending(g => g.Count()).ToList();
 		int engagements = battles.Sum(b => r.EngagementsOf(b).Count);
-		long men = CWikiRecord.Men(battles.Where(b => (access?.BattleAccess(b) ?? EWikiBattleAccess.Full) == EWikiBattleAccess.Full).Sum(r.LandStrengthLost));
+		long men = CWikiRecord.Men(battles.Sum(r.LandStrengthLost));
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(kinds.Count == 1
 			? w.Text("WIKI_N_ALL_KIND", "$N$ (all $KIND$)", ("N", CWikiWords.Figure(battles.Count)), ("KIND", KindPlace(w, kinds[0].Key)))
 			: CWikiWords.Figure(battles.Count)) });
@@ -140,13 +132,13 @@ public static class CWikiBattlesPage
 				string attacker = r.CampCountries(battle, 1).FirstOrDefault() ?? "", defender = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
 				int victor = r.Victor(battle);
 				string won = victor == 0 ? VictorName(r, battle) : r.Country(victor == 1 ? attacker : defender);
-				(long sortCost, string costText) = DisplayedCost(r, battle, Cost(battle, kind.Key), access);
+				long cost = Cost(battle, kind.Key);
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
 					Battle(r, battle), Plain(w.ShortDate(start)), Plain(CWikiWords.Figure(days)), CWikiWarPage.FlagCell(r, attacker), CWikiWarPage.FlagCell(r, defender),
-					victor == 0 ? Plain(won) : CWikiWarPage.FlagCell(r, victor == 1 ? attacker : defender), Plain(costText),
+					victor == 0 ? Plain(won) : CWikiWarPage.FlagCell(r, victor == 1 ? attacker : defender), Plain(cost == 0 ? "–" : CWikiWords.Figure(cost)),
 				}, false));
-				table.Keys.Add(new IComparable[] { r.BattleName(battle), start, days, r.Country(attacker), r.Country(defender), won, sortCost });
+				table.Keys.Add(new IComparable[] { r.BattleName(battle), start, days, r.Country(attacker), r.Country(defender), won, cost });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_KIND_COUNT", "$KIND$ ($N$)", ("KIND", KindHeading(w, kind.Key)), ("N", CWikiWords.Figure(kind.Count()))));
 			section.Blocks.Add(new CWikiBlock { Table = table, Hint = kind.Key == ECombatKind.Land
@@ -187,19 +179,10 @@ public static class CWikiBattlesPage
 	/// The bloodiest battles of a war or a campaign, a section of their body as both have it: each with its dates, its
 	/// victor and the men lost, and a link to the list of every battle. Null where no battle on land cost a man.
 	/// </summary>
-	public static CWikiSection? MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count, CWikiAccess access)
+	public static CWikiSection? MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count)
 	{
 		CWikiWords w = r.Words;
-		var visible = access is { FullAccess: false } ? battles.Where(access.IsBattleVisible) : battles;
-		List<int> bloodiest = visible
-			.Where(b => r.Eng(b).Kind == ECombatKind.Land)
-			.Select(b => (Battle: b, Key: DisplayedCost(r, b, r.LandMenLost(b), access).SortKey, Mode: access?.BattleAccess(b) ?? EWikiBattleAccess.Full))
-			.Where(x => x.Key > 0 || x.Mode == EWikiBattleAccess.PublicSummary)
-			.OrderByDescending(x => x.Key)
-			.ThenByDescending(x => r.EngagementsOf(x.Battle).Count)
-			.Take(10)
-			.Select(x => x.Battle)
-			.ToList();
+		List<int> bloodiest = battles.Where(b => r.Eng(b).Kind == ECombatKind.Land && r.LandMenLost(b) > 0).OrderByDescending(r.LandMenLost).Take(10).ToList();
 		if (bloodiest.Count == 0)
 		{
 			return null;
@@ -208,12 +191,12 @@ public static class CWikiBattlesPage
 		section.Text(Join(Plain(w.Text("WIKI_MAJOR_LEAD", "The bloodiest battles on land; ")),
 			new List<CWikiRun> { new(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", CWikiWords.Figure(count))), all) },
 			Plain(w.Text("WIKI_IN_A_LIST", " are in a list of their own."))));
-		section.Blocks.Add(new CWikiBlock { Table = BattleTable(r, bloodiest, access) });
+		section.Blocks.Add(new CWikiBlock { Table = BattleTable(r, bloodiest) });
 		return section;
 	}
 
 	/// <summary>Battles in a table as a war's major battles are: its name, dates, victor - flag and country - and men lost.</summary>
-	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles, CWikiAccess access)
+	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles)
 	{
 		CWikiWords w = r.Words;
 		var table = new CWikiTable();
@@ -221,24 +204,11 @@ public static class CWikiBattlesPage
 			(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
 		foreach (int battle in battles)
 		{
-			string costText = r.LossesOpen(battle) ? "–" : DisplayedCost(r, battle, r.LandMenLost(battle), access).Text;
-			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), VictorCell(r, battle), Plain(costText) }, false));
+			long men = r.LandMenLost(battle);
+			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), VictorCell(r, battle),
+				Plain(men == 0 || r.LossesOpen(battle) ? "–" : CWikiWords.Figure(men)) }, false));
 		}
 		return table;
-	}
-
-	/// <summary>
-	/// A battle's displayed loss figure and sort key under <paramref name="access"/>: both sides' men, where the reader may
-	/// see the whole battle; else not known - the espionage screen estimates nothing of a battle, and the reader's own
-	/// side's losses alone are not the battle's.
-	/// </summary>
-	public static (long SortKey, string Text) DisplayedCost(CWikiRecord r, int battle, long trueCost, CWikiAccess access)
-	{
-		if (access.FullAccess || access.BattleAccess(battle) == EWikiBattleAccess.Full)
-		{
-			return (trueCost, trueCost == 0 ? "–" : CWikiWords.Figure(trueCost));
-		}
-		return (-1L, "?");
 	}
 
 	/// <summary>A battle's victor as a table names it: the winning camp's adjective, else inconclusive or ongoing.</summary>
