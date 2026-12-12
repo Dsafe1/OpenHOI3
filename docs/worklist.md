@@ -46,7 +46,7 @@ the decisions' hour slider and trees - the window cannot be driven by `--click`.
 then, if wanted, the air and the fleets.
 
 **A desktop's title bar on the library's windows, 2026-12-12** (`mechanics/modwindows.md`, section 7, *The title
-bar*; branch `window-frame`, not merged): the Wiki's, the mod window's and the AI debugger's. The collapse arrow gone,
+bar*): the Wiki's, the mod window's and the AI debugger's. The collapse arrow gone,
 and left of the close box a minimise and a full-screen button, a double click on the bar filling the screen
 (`CImGuiWindowFrame`, `CWindowFrame`); one window over the screen at a time, the others in front of it; the Wiki's
 kept place never the bar's or the screen's. Drawn and its buttons pressed in scripted runs on all three; **to be tried

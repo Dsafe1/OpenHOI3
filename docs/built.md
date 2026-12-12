@@ -897,6 +897,12 @@ history: `git show 257ed568:CLAUDE.md`.
   again only where a command has run; the selection keeps a set. BlackICE's 1960 save, paused, a box of 419 units: its
   frame 513 ms to 65, letting it go 127 to 29, a still frame 4.3 ms to 3.1, a frame panning 9.4 to 4.8 (1.7 MB
   allocated to 88 KB). The pictures and the midnight hashes the same - `performance.md`, section 19
+- A desktop's title bar on the library's windows, 2026-12-12 (`CImGuiWindowFrame`, `CWindowFrame`): the Wiki's, the mod
+  window's and the AI debugger's without the collapse arrow, and left of the close box a button that leaves the bar
+  alone and one that puts the window over the whole screen, a double click on the bar doing as that one does; one
+  window over the screen at a time, the others in front of it, the map not scrolling under it; the place kept never the
+  bar's or the screen's. Drawn and its buttons pressed in scripted runs, the real pointer to be tried by hand -
+  `modwindows.md`, section 7, *The title bar*; `wiki.md`, section 5; `aidebug.md`, section 3
 
 ## The diary
 
