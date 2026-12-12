@@ -57,15 +57,21 @@ public static class CWikiCategoryPage
 	public static CWikiTable Table(CWikiCategories categories, IReadOnlyList<CWikiAddress> members, bool slim,
 		string? figureHeading = null, IReadOnlyList<long>? figures = null)
 	{
-		CWikiWords w = categories.Record.Words;
+		CWikiRecord r = categories.Record;
+		CWikiWords w = r.Words;
 		var table = new CWikiTable { Sortable = true, Cap = Shown };
 		EWikiKind kind = members.Count > 0 ? members[0].Kind : EWikiKind.Battle;
+		// As of a past day before any month was counted, a country's industry is not known: its column left out.
+		if (kind == EWikiKind.Country && r.Past && CWikiAsOf.IcCounted(r) is null)
+		{
+			slim = true;
+		}
 		bool ranked = figures is not null;
 		if (ranked)
 		{
 			table.Columns.Add((w.Text("WIKI_COL_RANK", "#"), true));
 		}
-		table.Columns.AddRange(Columns(w, kind, slim));
+		table.Columns.AddRange(Columns(r, kind, slim));
 		if (ranked)
 		{
 			table.Columns.Add((figureHeading ?? "", true));
@@ -87,9 +93,12 @@ public static class CWikiCategoryPage
 	}
 
 	/// <summary>The columns of a kind's rows: its name first, then what tells it apart.</summary>
-	private static IEnumerable<(string, bool)> Columns(CWikiWords w, EWikiKind kind, bool slim)
+	private static IEnumerable<(string, bool)> Columns(CWikiRecord r, EWikiKind kind, bool slim)
 	{
+		CWikiWords w = r.Words;
 		string country = w.Text("WIKI_COL_COUNTRY", "Country");
+		// A country's industry: today's, or as of a past day the last month's count by then, dated (CWikiAsOf.Ic).
+		string ic = CWikiAsOf.IcCounted(r) is { } month ? w.Text("WIKI_COL_IC_COUNTED", "IC ($DATE$)", ("DATE", w.Date(month))) : w.Text("WIKI_COL_IC", "IC");
 		return (kind, slim) switch
 		{
 			(EWikiKind.Battle, false) => new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
@@ -97,7 +106,7 @@ public static class CWikiCategoryPage
 			(EWikiKind.Battle, true) => new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_VICTOR", "Victor"), false) },
 			(EWikiKind.Campaign, _) => new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true) },
 			(EWikiKind.War, _) => new[] { (w.Text("WIKI_COL_WAR", "War"), false), (w.Text("WIKI_COL_BEGAN", "Began"), false) },
-			(EWikiKind.Country, false) => new[] { (country, false), (w.Text("WIKI_COL_IC", "IC"), true) },
+			(EWikiKind.Country, false) => new[] { (country, false), (ic, true) },
 			(EWikiKind.Country, true) => new[] { (country, false) },
 			(EWikiKind.Leader, false) => new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (country, false), (w.Text("WIKI_COL_SERVICE", "Service"), false),
 				(w.Text("WIKI_COL_SKILL", "Skill"), true), (w.Text("WIKI_COL_BATTLES_LED", "Battles led"), true) },
@@ -156,7 +165,7 @@ public static class CWikiCategoryPage
 			}
 			case EWikiKind.Country:
 			{
-				long ic = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id))?.TotalIc ?? 0;
+				long ic = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id)) is { } held ? CWikiAsOf.Ic(r, held) : 0;
 				return slim ? (new() { Country(r, member.Id) }, new() { r.Country(member.Id) })
 					: (new() { Country(r, member.Id), Count(ic) }, new() { r.Country(member.Id), ic });
 			}
@@ -172,8 +181,9 @@ public static class CWikiCategoryPage
 					string service = leader is null ? "" : CWikiWords.Capital(CWikiWarPage.Service(w, leader.Type));
 					cells.Add(Plain(service));
 					keys.Add(service);
-					cells.Add(Plain(CWikiWords.Figure(leader?.Skill ?? 0)));
-					keys.Add(leader?.Skill ?? 0);
+					int skill = leader is null ? 0 : CWikiAsOf.Skill(r, leader);
+					cells.Add(Plain(CWikiWords.Figure(skill)));
+					keys.Add(skill);
 				}
 				cells.Add(Count(led));
 				keys.Add(led);

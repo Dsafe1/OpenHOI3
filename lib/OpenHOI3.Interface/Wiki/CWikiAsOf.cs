@@ -432,4 +432,78 @@ public static class CWikiAsOf
 			.Where(t => !earned.Contains(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		return leader.Traits.Where(t => !later.Contains(t.Key)).ToList();
 	}
+
+	/// <summary>Whether a commander has a trait: now, or as of a past record (<see cref="Traits"/>).</summary>
+	public static bool HasTrait(CWikiRecord r, CLeader leader, string key) =>
+		r.Past ? Traits(r, leader).Any(t => t.Key == key) : leader.Traits.Any(t => t.Key == key);
+
+	/// <summary>A commander's skill: the game's now, or as of a past record from the record's changes of it.</summary>
+	public static int Skill(CWikiRecord r, CLeader leader) =>
+		r.Past ? Held(r, "leader_skill", "leader", leader.Id, "to", "from") ?? leader.Skill : leader.Skill;
+
+	/// <summary>A commander's rank: the game's now, or as of a past record from the record's changes of it.</summary>
+	public static int Rank(CWikiRecord r, CLeader leader) =>
+		r.Past ? Held(r, "leader_rank", "leader", leader.Id, "to", "from") ?? leader.Rank : leader.Rank;
+
+	/// <summary>
+	/// Whether a country owns land: in the game now, or as of a past record each province's owner by the record's changes
+	/// (<see cref="OwnedLand"/>) - every owner worked out once for the record.
+	/// </summary>
+	public static bool HoldsLand(CWikiRecord r, string tag)
+	{
+		if (!r.Past)
+		{
+			return CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		}
+		return r.LandOwners(record =>
+		{
+			var owners = new HashSet<string>(StringComparer.Ordinal);
+			for (int id = 1; id < record.State.Provinces.Count; id++)
+			{
+				var province = record.State.Province(id);
+				if (!province.IsSea)
+				{
+					owners.Add(Held(record, "province_owner", "province", id, "to", "from") is { } held ? record.Text(held) : province.Owner?.Value ?? "");
+				}
+			}
+			owners.Remove("");
+			return owners;
+		}).Contains(tag);
+	}
+
+	/// <summary>
+	/// The day of the industry a list gives each country (<see cref="Ic"/>): as of a past record, the first of the last
+	/// month the record counted by then; null as the record stands, the game's figure of today, or as of a past day before
+	/// any month was counted, when no figure is known.
+	/// </summary>
+	public static long? IcCounted(CWikiRecord r)
+	{
+		if (!r.Past)
+		{
+			return null;
+		}
+		CPlaythroughTable months = r.T("country_month");
+		return months.Count > 0 ? months.Hours[months.Count - 1] : null;
+	}
+
+	/// <summary>
+	/// A country's industry as a list gives it: the game's figure now; as of a past record, its count in the last month the
+	/// record counted by then (<see cref="IcCounted"/>) - 0 for a country not counted in that month, and for every country
+	/// where no month was counted yet. Never the game's figure of today on a past page.
+	/// </summary>
+	public static long Ic(CWikiRecord r, CCountry country)
+	{
+		if (!r.Past)
+		{
+			return country.TotalIc;
+		}
+		if (IcCounted(r) is not { } month)
+		{
+			return 0;
+		}
+		CPlaythroughTable months = r.T("country_month");
+		int code = r.Record.Texts.Find(country.Tag.Value);
+		int last = code == 0 ? -1 : months.Where(CWikiRecord.C(months, "country"), code).LastOrDefault(-1);
+		return last >= 0 && months.Hours[last] == month ? months[last, CWikiRecord.C(months, "ic")] : 0;
+	}
 }

@@ -434,6 +434,12 @@ public sealed class CWikiCategories
 	{
 		for (int war = 1; war <= Record.State.Wars.Count; war++)
 		{
+			// As of a past day, only the wars begun by then: a later one, which the cut record holds no start of, is not one
+			// under way as the record began.
+			if (!CWikiAsOf.WarBegun(Record, war))
+			{
+				continue;
+			}
 			var page = new CWikiAddress(EWikiKind.War, war.ToString(CultureInfo.InvariantCulture));
 			long begun = WarBegun(war);
 			if (begun >= 0)
@@ -645,7 +651,8 @@ public sealed class CWikiCategories
 			EWikiKind.Leader => Led(id).Count,
 			EWikiKind.Unit => Fought(id),
 			EWikiKind.Pocket => PocketMen(id),
-			EWikiKind.Country => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id))?.TotalIc ?? 0,
+			// Its industry as the category's page gives it: today's, or as of a past day its last month's (CWikiAsOf.Ic).
+			EWikiKind.Country => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id)) is { } country ? CWikiAsOf.Ic(r, country) : 0,
 			EWikiKind.Event => r.EventFirings().TryGetValue(id, out var fired) ? -fired[0].Hour : 0,
 			EWikiKind.Decision => r.DecisionTakings().TryGetValue(member.Id, out var taken) ? -taken[0].Hour : 0,
 			_ => -id,

@@ -24,11 +24,12 @@ public static class CWikiTraitsPage
 		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TRAITS", "Index"),		};
-		// Who has each now, and how often each was earned: one pass over the leaders and one over the record.
+		// Who has each now - as of a past day, then (CWikiAsOf.Traits) - and how often each was earned: one pass over the
+		// leaders and one over the record.
 		var held = new Dictionary<string, int>();
 		foreach (CLeader leader in r.State.Leaders.Values)
 		{
-			foreach (string key in leader.Traits.Select(t => t.Key).Distinct())
+			foreach (string key in (r.Past ? CWikiAsOf.Traits(r, leader) : leader.Traits).Select(t => t.Key).Distinct())
 			{
 				held[key] = held.GetValueOrDefault(key) + 1;
 			}

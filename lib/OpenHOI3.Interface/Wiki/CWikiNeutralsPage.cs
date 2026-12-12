@@ -55,7 +55,9 @@ public static class CWikiNeutralsPage
 				entered.Add((tag, firstWar.Joined, firstWar.War));
 			}
 		}
-		bool Holds(string tag) => CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		// Its land and its alliance as the record read holds them: now, or as of a past day the Wiki's fog of war shows the
+		// page at (wiki.md, section 10) - never the game's of today under a dated page.
+		bool Holds(string tag) => CWikiAsOf.HoldsLand(r, tag);
 		peace = peace.OrderBy(t => Holds(t) ? 0 : 1).ThenBy(t => r.Country(t), StringComparer.Ordinal).ToList();
 		entered = entered.OrderBy(e => e.Hour).ThenBy(e => r.Country(e.Tag), StringComparer.Ordinal).ToList();
 		var standing = peace.Where(Holds).ToList();
@@ -91,7 +93,8 @@ public static class CWikiNeutralsPage
 			foreach (string tag in peace)
 			{
 				var country = r.State.Country(new CCountryTag(tag));
-				string alliance = country is { Faction.Length: > 0 } ? w.Game(country.Faction) : "–";
+				string faction = country is null ? "" : CWikiAsOf.Faction(r, country);
+				string alliance = faction.Length > 0 ? w.Game(faction) : "–";
 				(int first, int last) = span[tag];
 				bool fromFirst = months.Hours[first] == months.Hours[0];
 				long n0 = months[first, CWikiRecord.C(months, "neutrality")], n1 = months[last, CWikiRecord.C(months, "neutrality")];

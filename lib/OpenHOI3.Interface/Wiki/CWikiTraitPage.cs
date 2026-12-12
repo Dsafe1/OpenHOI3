@@ -60,7 +60,8 @@ public static class CWikiTraitPage
 		string name = w.TraitName(trait.Key);
 		List<string> services = Services(w, trait);
 		List<CGainableTrait> gainable = Gainable(r.State, trait);
-		List<CLeader> holders = r.State.Leaders.Values.Where(l => l.Traits.Any(t => t.Key == trait.Key)).ToList();
+		// Those who have it as the record read holds them: now, or as of a past day the traits they had then (CWikiAsOf.Traits).
+		List<CLeader> holders = r.State.Leaders.Values.Where(l => CWikiAsOf.HasTrait(r, l, trait.Key)).ToList();
 		List<int> earned = Earned(r, trait.Key);
 
 		var page = new CWikiPage(Address(trait.Key), name)
@@ -223,8 +224,10 @@ public static class CWikiTraitPage
 			grid.Columns.Add((w.Text("WIKI_COL_EARNED", "Earned"), false));
 		}
 		// The most skilled first, then the highest ranked, then by name.
-		foreach (CLeader leader in holders.OrderByDescending(l => l.Skill).ThenByDescending(l => l.Rank).ThenBy(l => r.Leader(l.Id), StringComparer.InvariantCulture))
+		// Their skill and rank as of the record read, as their own pages give them.
+		foreach (CLeader leader in holders.OrderByDescending(l => CWikiAsOf.Skill(r, l)).ThenByDescending(l => CWikiAsOf.Rank(r, l)).ThenBy(l => r.Leader(l.Id), StringComparer.InvariantCulture))
 		{
+			int skill = CWikiAsOf.Skill(r, leader), rank = CWikiAsOf.Rank(r, leader);
 			string tag = CWikiAsOf.LeaderCountry(r, leader);
 			string service = CWikiWords.Capital(CWikiWarPage.Service(w, leader.Type));
 			var cells = new List<List<CWikiRun>> { Leader(r, leader.Id), Country(r, tag) };
@@ -234,8 +237,9 @@ public static class CWikiTraitPage
 				cells.Add(Plain(service));
 				keys.Add(service);
 			}
-			cells.AddRange(new[] { Plain(CLeaderTooltip.RankName(w.Game, leader)), Plain(leader.Skill.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
-			keys.AddRange(new IComparable[] { leader.Rank, leader.Skill });
+			cells.AddRange(new[] { Plain(r.Past ? CLeaderTooltip.RankName(w.Game, leader, rank) : CLeaderTooltip.RankName(w.Game, leader)),
+				Plain(skill.ToString(System.Globalization.CultureInfo.InvariantCulture)) });
+			keys.AddRange(new IComparable[] { rank, skill });
 			if (dated)
 			{
 				bool his = when.TryGetValue(leader.Id, out long hour);
