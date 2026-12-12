@@ -2386,10 +2386,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `docs/compatibility.md`, entry 50) - and loads with them: a command naming one finds the first, and the record goes
   on telling the copies as one unit, hour after hour. Giving the copies numbers of their own on a load would mend the
   game from then on, not the record's rows already written; not done.
-- **Compressed saves are on by default, and only a mod's interface files give the box that turns them off** (2026-12-09;
+- **Compressed saves are on by default in an enhanced game alone, and only a mod's interface files give the box that
+  sets them** (2026-12-09, the default the user's of 2026-12-11;
   `mechanics/savegame.md`, section 30; `docs/compatibility.md`, entry 49). The base game declares no
-  `openhoi_game_options`, so its player keeps saves the original opens only by writing `compress_saves = no` into
-  `openhoi_settings.txt`. **BlackICE does not declare the box yet**: its `interface/openhoi/gameoptions.gui` wants
+  `openhoi_game_options`, so its player has compressed saves only by writing `compress_saves = yes` into
+  `openhoi_settings.txt`. **Not tried in the client since the default changed**: the box in an enhanced game with no
+  key, ticked and left alone, writing none. **BlackICE does not declare the box yet**: its `interface/openhoi/gameoptions.gui` wants
   `openhoi_compress_saves_checkbox` and `openhoi_compress_saves_label` under the port's row, and its
   `localisation/openhoi/options.csv` `OPENHOI_OPT_COMPRESS_SAVES` and `OPENHOI_OPT_COMPRESS_SAVES_TIP`. Not tried in
   the client: a compressed BlackICE save loaded there, and a host's lobby sending a compressed save to another machine.

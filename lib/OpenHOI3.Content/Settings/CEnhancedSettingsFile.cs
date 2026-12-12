@@ -22,8 +22,9 @@ namespace OpenHOI3.Content.Settings;
 /// <c>small</c>, <c>normal</c> or <c>large</c>, and <c>wiki_explanations</c>, both written always and set by its menu; and
 /// <c>wiki_window</c>, where it stood and how large it was - left, top, width and height in the screen's pixels -
 /// written once the player has moved or sized it (wiki.md, section 5). And since 2026-12-09 <c>compress_saves</c>, a
-/// save written as a zip archive of its text or as the text, in any game - on where the key is missing - written always
-/// and set by the game options' Game tab where a mod declares its box (savegame.md, section 30).
+/// save written as a zip archive of its text or as the text, in any game - where the key is missing, compressed in an
+/// enhanced game and the text in any other (decided 2026-12-11) - written only once chosen, and set by the game
+/// options' Game tab where a mod declares its box (savegame.md, section 30).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -75,17 +76,19 @@ public static class CEnhancedSettingsFile
 	/// <summary>
 	/// Whether a save is to be written compressed, read from the file as each save is written, so that a choice the game
 	/// options apply counts from the next save on. Read quietly: what the file holds amiss was told as the program
-	/// started. A file that cannot be read leaves the default, on (savegame.md, section 30).
+	/// started. With no key, and with a file that cannot be read, by the game made from these folders: an enhanced
+	/// one's saves are compressed, and any other's are the text the original opens (savegame.md, section 30).
 	/// </summary>
 	public static bool CompressSaves(CDirectorySettings directories)
 	{
+		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
 		try
 		{
-			return Read(DefaultPath(directories), _ => { }).CompressSaves;
+			return Read(DefaultPath(directories), _ => { }).Compresses(enhanced);
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
-			return CEnhancedSettings.Default.CompressSaves;
+			return enhanced;
 		}
 	}
 
@@ -193,8 +196,11 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{WikiWindowKey} = {{ {window.X} {window.Y} {window.Width} {window.Height} }}\n");
 		}
-		// Whether saves are written compressed, in every game.
-		text.Append(CultureInfo.InvariantCulture, $"{CompressSavesKey} = {(held.CompressSaves ? "yes" : "no")}\n");
+		// Whether saves are written compressed, in every game, only once the player has chosen: with no key the game says.
+		if (held.CompressSaves is { } compress)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{CompressSavesKey} = {(compress ? "yes" : "no")}\n");
+		}
 		return text.ToString();
 	}
 

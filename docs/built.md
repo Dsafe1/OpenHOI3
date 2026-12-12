@@ -787,7 +787,8 @@ history: `git show 257ed568:CLAUDE.md`.
   *Battle*; `savecheck.md`, `wiki ... arrows`
 - Compressed saves, 2026-12-09 (`CSaveArchive`, `CCompressSavesRow`, `CEnhancedSettings.CompressSaves`): a save, an
   autosave and the extra autosaves written as a zip archive of one entry, the save's text, deflated at .NET's `Optimal`
-  level, where `compress_saves` in `openhoi_settings.txt` is on - by default, in any game; every reader of a save -
+  level, where `compress_saves` in `openhoi_settings.txt` is on - with no key, in an enhanced game alone (the user's
+  word, 2026-12-11; built on by default in any game); every reader of a save -
   the load, the lobby's list, a recording's place and start, the savegame tool - taking a file that begins `PK 03 04`
   through its entry and any other as text; the Game tab's box where a mod declares it, with its tooltip. BlackICE's
   1960 save 344 MB of text to 168, for 3 seconds more on the client's .NET 9 - `savegame.md`, section 30; `gameoptions.md`, sections 3 and 5;

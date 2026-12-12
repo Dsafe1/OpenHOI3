@@ -503,7 +503,8 @@ five saves with battles - land, naval and air battles, a ground and land bombing
 **The save dialog** is the in-game menu's (`ingamemenu.md`, section 6): it lists the player's `save games` folder and
 the install's, writes to the player's, offers the country's name and the hour, and asks before writing over a file.
 A save is `CSaveWriter`'s text in the original's bytes, the file truncated where one stands (`CSaveFiles`) - or, where
-the player's `compress_saves` is on, as it is by default, that text in a zip archive of one entry (section 30).
+the player's `compress_saves` is on, as it is by default in an enhanced game, that text in a zip archive of one
+entry (section 30).
 
 **The autosave** [exe] (`reversing/findings/FINDINGS-autosave.md`):
 
@@ -1248,7 +1249,11 @@ loads, the block reported unread at the top (`CSaveReport.Unread`) and the rest 
 
 **Ours**, built 2026-12-09 (`docs/compatibility.md`, entry 49): a save may be written as a **zip archive holding one
 entry, the save's text** byte for byte, deflated. The extension stays `.hoi3`. Whether it is, is the player's
-`compress_saves` in `openhoi_settings.txt` (`gameoptions.md`, sections 3 and 5), **on by default**, in any game.
+`compress_saves` in `openhoi_settings.txt` (`gameoptions.md`, sections 3 and 5), in any game. **With no key the game
+says** (`CEnhancedSettings.Compresses`; the user's word, 2026-12-11, where it was built on in any game): **an enhanced
+game's saves are compressed** - they have a folder of their own and keys the original does not know - **and a faithful
+game's are the text**, written as they are into the original's own folder of saves, where a file has to be one the
+original opens.
 
 - **Written** (`CSaveArchive.Write`, by `CSaveFiles.Write` and `CAutosave.Write`): the save dialog's save, the
   autosave and the enhanced game's extra autosaves, `--save=` and the save made as a host is lost - each reading the
@@ -1290,4 +1295,6 @@ entry, the save's text** byte for byte, deflated. The extension stays `.hoi3`. W
   the compressed one, each loaded and written again, give the same text (BlackICE's 1960 save under `"mod=BlackICE
   GitHub"`, and the base game's 1942). `SaveArchiveTests`:
   a plain and a compressed save of one game read back the same by every reader, the signature, an archive of two
-  entries refused, a recording's place read from both, the setting on by default and its round trip through the file.
+  entries refused, a recording's place read from both, the setting not chosen by default - no key read and none
+  written - and its round trip through the file, and a save of folders with and without the enhanced mode's file
+  compressed by the game until the player's file says.

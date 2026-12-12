@@ -42,18 +42,29 @@ namespace OpenHOI3.Content.Settings;
 /// sized it, and the window then opens at its own size, centred (wiki.md, section 5).
 /// </param>
 /// <param name="CompressSaves">
-/// Whether a save, an autosave or a quick save is written as a zip archive of one entry, the save's text, in any game,
-/// a faithful one too: about half the file, which the original cannot open. On with no file and no key (decided
-/// 2026-12-09); set by the game options' Game tab where a mod declares its box (gameoptions.md, section 3;
-/// savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
+/// Whether a save, an autosave or a quick save is written as a zip archive of one entry, the save's text: about half
+/// the file, which the original cannot open. Null until the player has chosen, and then by the game
+/// (<see cref="Compresses"/>): an enhanced game's saves are compressed, a faithful game's are the text the original
+/// opens (decided 2026-12-11). The player's choice holds in any game; set by the game options' Game tab where a mod
+/// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
-	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool CompressSaves = true)
+	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null)
 {
+	/// <summary>
+	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced
+	/// game's is and a faithful game's is not - that one is written into the original's own folder of saves, where a
+	/// file has to be one the original opens (savegame.md, section 30).
+	/// </summary>
+	public bool Compresses(bool enhanced)
+	{
+		return CompressSaves ?? enhanced;
+	}
+
 	/// <summary>The smallest the interface is drawn: half its size.</summary>
 	public const float LeastUiScale = 0.5f;
 

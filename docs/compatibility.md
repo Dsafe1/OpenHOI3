@@ -834,19 +834,21 @@ same day by the user, before it left its branch.** It followed from making a tab
 were read; with the game holding bytes and only the drawing reading them (entry 47), a save is written and read as
 it always was and there is nothing to depart in (`mechanics/savegame.md`, section 28).
 
-## 49. Saves are written compressed, which the original cannot open
+## 49. A save may be written compressed, which the original cannot open
 
-**Decided** 2026-12-09, in both the normal and the enhanced game, after the saves a long BlackICE game writes: its
-1960 save holds 331 MB of text. **On by default**, chosen the same day: a game with no `openhoi_settings.txt`, or one
-without the key, writes compressed saves.
+**Built** 2026-12-09, after the saves a long BlackICE game writes: its 1960 save holds 331 MB of text. Built on by
+default in any game, on its branch's own choice; **decided by the user on 2026-12-11, before it landed: on by default
+in an enhanced game alone.** A normal game writes into the original's own `save games` folder, where a file has to be
+one the original opens; an enhanced game's saves have a folder of their own and hold keys the original does not know
+already. The player's own choice holds in either game.
 
 | | |
 | --- | --- |
 | the original | writes a save as its text, Windows-1252, and reads nothing else: a file that is not that text does not load |
-| here | where the player's `compress_saves` is on - the default - a save, an autosave and the extra autosaves are written as a zip archive holding one entry, the save's text byte for byte, deflated; the extension stays `.hoi3`. BlackICE's 1960 save is 168 MB so, 49% of the text, and the base game's 1942 save 31%. **Every reader here takes both**: a file beginning with a zip's `PK 03 04` is read through its entry, any other as text, so the original's saves load as ever (`mechanics/savegame.md`, section 30). What goes between machines and a recording's start stay the text |
-| a mod loses | nothing a file says. **A player loses the original**: a compressed save does not open in Hearts of Iron III, nor in a tool that reads its saves as text. **Unticking the box gives that back** - the Game tab's `openhoi_compress_saves_checkbox` where a mod declares it, or `compress_saves = no` in `openhoi_settings.txt` - and every save written after it is the plain text the original opens. A save already written compressed is turned back by opening it as a zip and taking out its one entry, or by loading it here and saving again |
+| here | where the player's `compress_saves` is on, a save, an autosave and the extra autosaves are written as a zip archive holding one entry, the save's text byte for byte, deflated; the extension stays `.hoi3`. **With no word of the player's - no `openhoi_settings.txt`, or one without the key - an enhanced game compresses and a normal game writes the text**, as the original does. BlackICE's 1960 save is 168 MB so, 49% of the text, and the base game's 1942 save 31%. **Every reader here takes both**: a file beginning with a zip's `PK 03 04` is read through its entry, any other as text, so the original's saves load as ever (`mechanics/savegame.md`, section 30). What goes between machines and a recording's start stay the text |
+| a mod loses | nothing a file says. **A normal game's player loses nothing unasked**: the saves are the text unless the player's file says `compress_saves = yes`. **An enhanced game's player has saves the original cannot open** - as an enhanced save is anyway, by its keys. Unticking the box - the Game tab's `openhoi_compress_saves_checkbox` where a mod declares it, or `compress_saves = no` in `openhoi_settings.txt` - has every save written after it the plain text. A save already written compressed is turned back by opening it as a zip and taking out its one entry, or by loading it here and saving again |
 | why | a long game's saves are a third of a gigabyte each, three autosaves and the player's own beside them; compressed they take half the room, for some 3 seconds more of writing on the largest, a sixth of its time, and 0.15 on a base game's |
-| to undo | have `CEnhancedSettings`' `CompressSaves` default to off, so a player asks for compression; or take the setting out and have `CSaveFiles.Write` always write the text - the readers may keep taking both |
+| to undo | have `CEnhancedSettings.Compresses` answer no where nothing is chosen, so a player asks for compression in any game; or take the setting out and have `CSaveFiles.Write` always write the text - the readers may keep taking both |
 
 ## 50. A unit a `load_oob` file holds waiting to be placed takes numbers of its own
 

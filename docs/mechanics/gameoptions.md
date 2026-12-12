@@ -79,22 +79,28 @@ field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplaye
 2026-11-30 in BlackICE's working copy: 19555 typed and applied was written to the file, and shown at the next opening.
 
 **Compressed saves, ours** - built 2026-12-09, a save written as a zip archive of its text (`savegame.md`, section
-30; `docs/compatibility.md`, entry 49). It is `compress_saves` in `openhoi_settings.txt` (section 5), **on where the
-file or the key is missing**, in any game, a faithful one too:
+30; `docs/compatibility.md`, entry 49). It is `compress_saves` in `openhoi_settings.txt` (section 5), the player's
+choice in any game, a faithful one too. **Where the file or the key is missing the game says: an enhanced game
+compresses, a faithful one writes the text the original opens** (the user's word, 2026-12-11; built on in any game):
 
 - **A mod's interface files declare it**, in `openhoi_game_options` beside the port's row: the checkbox
   `openhoi_compress_saves_checkbox` and its label `openhoi_compress_saves_label`, whose text is the file's own
-  (`CCompressSavesRow`). The window is made as for the port. With none declared the file alone sets it - **so a game
-  whose mod declares no box, the base game among them, compresses its saves unless the file says `compress_saves = no`**.
-- **Ticked is compressed.** Each opening ticks it from the file, or - no file - ticked.
+  (`CCompressSavesRow`). The window is made as for the port. With none declared the file alone sets it - **so a
+  faithful game whose mod declares no box, the base game among them, writes plain saves unless the file says
+  `compress_saves = yes`**.
+- **Ticked is compressed.** Each opening ticks it from the file, or - no key - as the game does by itself: ticked in
+  an enhanced game, unticked in a faithful one.
 - **The box and its label carry the tooltip `OPENHOI_OPT_COMPRESS_SAVES_TIP`**, the mod's words - that a save is about
   half the size, and that a compressed save opens only here, so a player who wants saves the original opens unticks it.
   A table without the key shows it as itself.
-- **Apply writes it** where it differs from the file - in an enhanced game always, with the rest of that file - and the
+- **Apply writes it only where the box differs from what the opening showed** - in an enhanced game too, where the
+  rest of that file is written always: a key nobody chose is not written, since one file may be an enhanced mod's and
+  a faithful game's alike, and the faithful game's saves stay the original's by it. The
   next save goes by it: each save reads the file as it is written (`CEnhancedSettingsFile.CompressSaves`). No restart.
   Back drops it.
 
-Tried with `--click` on 2026-12-09 in the base game, the 1942 save loaded under a stand-in mod that declares the box
+**The paragraph below is of the build before 2026-12-11**, when the box was ticked with no file in any game; the box
+has not been tried with `--click` since. Tried with `--click` on 2026-12-09 in the base game, the 1942 save loaded under a stand-in mod that declares the box
 below the autosave row in a faithful game (not committed): the box ticked at the first opening with no file, unticked
 by a click and its tooltip shown under the pointer; Apply wrote `compress_saves = no` and the save dialog's save after
 it was the text; at the next opening the box was unticked, ticked and applied wrote `yes`, and the save after it was
@@ -369,8 +375,9 @@ terms: **`wiki_font_size`**, `small`, `normal` (the default) or `large`, set by 
 **`wiki_window = { left top width height }`**, where the window was left and how large in the library's pixels, written
 once the player has moved or sized it and let go - not before, the window then opening at 1280 by 720, centred - and
 a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). And since
-2026-12-09 **`compress_saves`**, `yes` (the default, a missing key too) or `no`, whether a save is written as a zip
-archive of its text, in any game, written always and set by the Game tab's box where a mod declares it (section 3;
+2026-12-09 **`compress_saves`**, `yes` or `no`, whether a save is written as a zip
+archive of its text, in any game - with no key, `yes` in an enhanced game and `no` in a faithful one (since
+2026-12-11) - written only once chosen and set by the Game tab's box where a mod declares it (section 3;
 `savegame.md`, section 30). **Apply
 lays the four rows over the file as it stands at Apply**, read again (since 2026-12-06; `CEnhancedOptions.Apply` takes
 the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or

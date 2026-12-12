@@ -15,7 +15,8 @@ namespace OpenHOI3.Tests.Content;
 
 /// <summary>
 /// A save written plain or compressed - a zip archive of one entry, the save's text - and every reader taking either
-/// alike, and the player's <c>compress_saves</c>, on by default: <c>docs/mechanics/savegame.md</c>, section 30.
+/// alike, and the player's <c>compress_saves</c>, with no word of the player's on in an enhanced game alone:
+/// <c>docs/mechanics/savegame.md</c>, section 30.
 /// </summary>
 public sealed class SaveArchiveTests : IDisposable
 {
@@ -145,17 +146,26 @@ public sealed class SaveArchiveTests : IDisposable
 	}
 
 	[Fact]
-	public void Compressed_saves_are_on_with_no_file_and_no_key_and_the_setting_goes_round_the_file()
+	public void Compressed_saves_are_not_chosen_with_no_file_and_no_key_and_the_setting_goes_round_the_file()
 	{
-		Assert.True(CEnhancedSettings.Default.CompressSaves);
+		// Nothing chosen: no key read and none written, and the game says - an enhanced one compresses, a faithful one not.
+		Assert.Null(CEnhancedSettings.Default.CompressSaves);
 		var warned = new System.Collections.Generic.List<string>();
-		Assert.True(CEnhancedSettingsFile.Parse("edge_scrolling = no\n", "test", warned.Add).CompressSaves);
-		Assert.True(CEnhancedSettingsFile.Read(PathOf("missing.txt")).CompressSaves);
+		Assert.Null(CEnhancedSettingsFile.Parse("edge_scrolling = no\n", "test", warned.Add).CompressSaves);
+		Assert.Null(CEnhancedSettingsFile.Read(PathOf("missing.txt")).CompressSaves);
+		Assert.DoesNotContain("compress_saves", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
+		Assert.True(CEnhancedSettings.Default.Compresses(enhanced: true));
+		Assert.False(CEnhancedSettings.Default.Compresses(enhanced: false));
 
+		// A choice holds in either game, and is written.
 		CEnhancedSettings off = CEnhancedSettingsFile.Parse("compress_saves = no\n", "test", warned.Add);
 		Assert.False(off.CompressSaves);
+		Assert.False(off.Compresses(enhanced: true));
 		Assert.Contains("compress_saves = no\n", CEnhancedSettingsFile.Write(off));
-		Assert.Contains("compress_saves = yes\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
+		CEnhancedSettings on = CEnhancedSettingsFile.Parse("compress_saves = yes\n", "test", warned.Add);
+		Assert.True(on.CompressSaves);
+		Assert.True(on.Compresses(enhanced: false));
+		Assert.Contains("compress_saves = yes\n", CEnhancedSettingsFile.Write(on));
 		Assert.Empty(warned);
 
 		// Written to the file and read back, every other key kept.
@@ -165,9 +175,38 @@ public sealed class SaveArchiveTests : IDisposable
 		Assert.True(CEnhancedSettingsFile.Read(PathOf(CEnhancedSettingsFile.FileName)) with { CompressSaves = true }
 			is { CompressSaves: true, GameCursors: false, PreMonthDays: 3 });
 
-		// A value it does not take is told and leaves the default.
-		Assert.True(CEnhancedSettingsFile.Parse("compress_saves = maybe\n", "test", warned.Add).CompressSaves);
+		// A value it does not take is told and leaves nothing chosen.
+		Assert.Null(CEnhancedSettingsFile.Parse("compress_saves = maybe\n", "test", warned.Add).CompressSaves);
 		Assert.Single(warned);
+	}
+
+	[Fact]
+	public void A_save_is_compressed_by_the_game_it_is_of_until_the_players_file_says()
+	{
+		// An install of folders alone, and a player's folder beside it.
+		string install = PathOf("install"), player = PathOf("player");
+		Directory.CreateDirectory(Path.Combine(install, "tfh", "common"));
+		Directory.CreateDirectory(player);
+		OpenHOI3.Content.CDirectorySettings folders = OpenHOI3.Content.CDirectorySettings.At(install, mods: null, documentsFolder: player);
+		string settings = CEnhancedSettingsFile.DefaultPath(folders);
+
+		// A faithful game, whose saves go into the original's folder: the text the original opens, with no file and
+		// with a file that does not say.
+		Assert.False(CEnhancedSettingsFile.CompressSaves(folders));
+		File.WriteAllText(settings, "edge_scrolling = no\n");
+		Assert.False(CEnhancedSettingsFile.CompressSaves(folders));
+		// The player's word is taken there too.
+		File.WriteAllText(settings, "compress_saves = yes\n");
+		Assert.True(CEnhancedSettingsFile.CompressSaves(folders));
+		File.Delete(settings);
+
+		// An enhanced game, whose saves have a folder of their own: compressed until the player says no.
+		File.WriteAllText(Path.Combine(install, "tfh", "common", "openhoi_enhanced.txt"), "# enhanced\n");
+		Assert.True(CEnhancedSettingsFile.CompressSaves(folders));
+		File.WriteAllText(settings, "edge_scrolling = no\n");
+		Assert.True(CEnhancedSettingsFile.CompressSaves(folders));
+		File.WriteAllText(settings, "compress_saves = no\n");
+		Assert.False(CEnhancedSettingsFile.CompressSaves(folders));
 	}
 
 	/// <summary>A tree as text, to set two beside each other.</summary>

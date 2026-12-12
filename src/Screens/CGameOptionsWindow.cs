@@ -449,8 +449,8 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_cursorsBox.Checked = _storedCursors;
 		}
-		// Compressed saves: the file's choice, or - none read - the default, on.
-		_storedCompress = own?.CompressSaves ?? CEnhancedSettings.Default.CompressSaves;
+		// Compressed saves: the file's choice, or - none made - what the game does by itself, an enhanced one compressing.
+		_storedCompress = (own ?? CEnhancedSettings.Default).Compresses(enhanced: EnhancedPath is not null);
 		if (_compressBox is not null)
 		{
 			_compressBox.Checked = _storedCompress;
@@ -573,8 +573,11 @@ public sealed partial class CGameOptionsWindow : Control
 	/// <summary>The compressed saves' box, where a mod declares it (<see cref="CCompressSavesRow"/>).</summary>
 	private CGuiButton? _compressBox;
 
-	/// <summary>Whether the file asks for compressed saves, as read at the last opening: what Apply sets the box against.</summary>
-	private bool _storedCompress = true;
+	/// <summary>
+	/// Whether saves are written compressed, as read at the last opening - the file's choice, or with none the game's
+	/// own way: what Apply sets the box against, the key written only where the box says otherwise.
+	/// </summary>
+	private bool _storedCompress;
 
 	/// <summary>The port's box, where a mod declares it (<see cref="CPortRow"/>).</summary>
 	private CGuiTextBox? _portBox;
@@ -730,9 +733,15 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors, CompressSaves = compress };
+			enhanced = enhanced with { GameCursors = cursors };
 			_storedCursors = cursors;
-			_storedCompress = compress;
+			// Compressed saves only where the player changed the box: a key not chosen is not written, since one file may
+			// be an enhanced mod's and a faithful game's alike, and the faithful game's saves stay the original's by it.
+			if (keepCompress)
+			{
+				enhanced = enhanced with { CompressSaves = compress };
+				_storedCompress = compress;
+			}
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
 			{
