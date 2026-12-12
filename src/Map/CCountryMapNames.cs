@@ -121,8 +121,9 @@ public partial class CCountryMapNames : Node2D
 	private (HashSet<int> Piece, HashCode Hash) PieceOf(CCountry country)
 	{
 		int index = country.Index + 1;
-		if (_pieces.TryGetValue(country.Tag, out var kept) && kept.Capital == country.Capital && kept.Index == index
-			&& !_controlChanged.Contains(index))
+		// A piece whose country's control changed is no longer kept (MarkControlChanged), whether or not it was asked for
+		// at that refresh.
+		if (_pieces.TryGetValue(country.Tag, out var kept) && kept.Capital == country.Capital && kept.Index == index)
 		{
 			return (kept.Piece, kept.Hash);
 		}
@@ -138,8 +139,10 @@ public partial class CCountryMapNames : Node2D
 
 	/// <summary>
 	/// The controllers of the land as the flood reads them, set beside those of the last refresh: every country that lost or
-	/// gained a province since marked, its piece to be flooded again. The first refresh marks nothing, there being no piece
-	/// kept.
+	/// gained a province since marked, and its kept piece dropped, to be flooded again when next asked for. Dropped here
+	/// and not left to the asking: a country that owns no province is not asked for its piece at this refresh, and a piece
+	/// it kept from before would be taken up again, over land it no longer holds, were it to own land again with no
+	/// controller changing in that refresh. The first refresh marks nothing, there being no piece kept.
 	/// </summary>
 	private void MarkControlChanged()
 	{
@@ -160,7 +163,26 @@ public partial class CCountryMapNames : Node2D
 				_controllers[id] = controller;
 			}
 		}
+		if (_controlChanged.Count == 0)
+		{
+			return;
+		}
+		_dropped.Clear();
+		foreach ((CCountryTag tag, var kept) in _pieces)
+		{
+			if (_controlChanged.Contains(kept.Index))
+			{
+				_dropped.Add(tag);
+			}
+		}
+		foreach (CCountryTag tag in _dropped)
+		{
+			_pieces.Remove(tag);
+		}
 	}
+
+	/// <summary>The countries whose kept piece a refresh drops; kept to make no list at each.</summary>
+	private readonly List<CCountryTag> _dropped = new();
 
 	private readonly HashSet<CCountryTag> _owning = new();
 	private readonly Dictionary<CCountryTag, (int Capital, int Index, HashSet<int> Piece, HashCode Hash)> _pieces = new();
