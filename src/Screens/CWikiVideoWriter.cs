@@ -180,6 +180,42 @@ public sealed class CWikiVideoWriter
 	/// <summary>The Discord film's bit rate at its last packing, in bits a second; 0 for any other.</summary>
 	public long BitRate { get; private set; }
 
+	/// <summary>Whether the Discord film's packing was told to stop (<see cref="CancelPacking"/>).</summary>
+	private volatile bool _packingCancelled;
+
+	/// <summary>
+	/// Stops the Discord film's packing, where one runs or is still to begin: the pass under way is ended, no further pass
+	/// or try is made, and what the passes wrote is taken away - cancelled, nothing is made. Nothing for any other film.
+	/// </summary>
+	public void CancelPacking()
+	{
+		if (_discord is null)
+		{
+			return;
+		}
+		_packingCancelled = true;
+		if (Pass != 0)
+		{
+			Kill();
+		}
+	}
+
+	/// <summary>The Discord film's own file taken away: a pass's that was stopped or failed half way is no film.</summary>
+	private void DropOutput()
+	{
+		try
+		{
+			if (File.Exists(_output))
+			{
+				File.Delete(_output);
+			}
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			// Left: ffmpeg not yet off it.
+		}
+	}
+
 	/// <summary>The Discord film's part and the first pass's logs taken away, whatever is left of them.</summary>
 	private void DropParts()
 	{
@@ -212,7 +248,7 @@ public sealed class CWikiVideoWriter
 		long target = _discord!.Target;
 		long rate = CWikiVideoDiscord.BitRate(seconds, frames, target);
 		var bound = TimeSpan.FromSeconds(MostWaitSeconds + frames / 10.0);
-		for (int attempt = 1; attempt <= CWikiVideoDiscord.MostTries && _failure is null; attempt++)
+		for (int attempt = 1; attempt <= CWikiVideoDiscord.MostTries && _failure is null && !_packingCancelled; attempt++)
 		{
 			Volatile.Write(ref _tries, attempt);
 			BitRate = rate;
@@ -221,7 +257,7 @@ public sealed class CWikiVideoWriter
 				// This making's own file of the last try, over the limit.
 				File.Delete(_output);
 			}
-			for (int pass = 1; pass <= 2 && _failure is null; pass++)
+			for (int pass = 1; pass <= 2 && _failure is null && !_packingCancelled; pass++)
 			{
 				Volatile.Write(ref _pass, pass);
 				var start = new ProcessStartInfo(_ffmpeg ?? "ffmpeg") { UseShellExecute = false, RedirectStandardInput = true };
@@ -234,10 +270,16 @@ public sealed class CWikiVideoWriter
 				// Nothing for it on its input: ffmpeg asks there, and is told no.
 				process.StandardInput.Close();
 				using var limit = new CancellationTokenSource(bound);
+				// Cancelled between the pass being told and its ffmpeg started: ended here, as CancelPacking found none to end.
+				if (_packingCancelled)
+				{
+					Kill();
+				}
 				try
 				{
 					await process.WaitForExitAsync(limit.Token);
-					if (process.ExitCode != 0)
+					// A pass ended by the cancelling is no failure of ffmpeg's.
+					if (process.ExitCode != 0 && !_packingCancelled)
 					{
 						_failure ??= $"ffmpeg's pass {pass} for Discord ended with {process.ExitCode}";
 					}
@@ -246,12 +288,16 @@ public sealed class CWikiVideoWriter
 				{
 					_failure ??= $"ffmpeg's pass {pass} for Discord did not finish within {(int)bound.TotalSeconds} seconds";
 					Kill();
+					// Gone before its file is taken away below: a moment's wait, no longer.
+					process.WaitForExit(5000);
 				}
 				_process = null;
 			}
 			Volatile.Write(ref _pass, 0);
-			if (_failure is not null)
+			if (_packingCancelled || _failure is not null)
 			{
+				// What the passes wrote so far is no film: taken away, as the part and the logs are (Finish).
+				DropOutput();
 				break;
 			}
 			long made = new FileInfo(_output).Length;
@@ -279,10 +325,10 @@ public sealed class CWikiVideoWriter
 		{
 			return done;
 		}
-		// The Discord film packed from its part, only where every frame was put in it: cancelled, nothing is made.
+		// The Discord film packed from its part, only where every frame was put in it: cancelled or failed, nothing is made.
 		try
 		{
-			if (done && pack && Written > 0)
+			if (done && pack && !_packingCancelled && Written > 0)
 			{
 				await Pack();
 			}
@@ -294,6 +340,11 @@ public sealed class CWikiVideoWriter
 		finally
 		{
 			DropParts();
+			// Cancelled as the last pass ended: its film is taken away too, so that what the making says holds.
+			if (_packingCancelled)
+			{
+				DropOutput();
+			}
 		}
 		return _failure is null;
 	}

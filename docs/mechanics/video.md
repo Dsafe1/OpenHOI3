@@ -127,7 +127,11 @@ refused, the refusal naming both.
     at the rate, the first pass's log beside it too; the file is measured, and one at the limit or over packed again at
     a rate lowered by its overshoot and a tenth more, three times at most - else the making fails and says so. The part
     and the logs are taken away however it ends; cancelled, nothing is made, a Discord film being packed only from every
-    frame. **Offered only where Low's estimate is over nine tenths of the limit** (section 8, *The estimate*; the
+    frame - **nor is one whose making failed half way packed**, from the frames it got (`CWikiVideoExport.Make`), **and
+    Cancel during the packing stops it** (`CWikiVideoWriter.CancelPacking`): the pass under way is ended, no further
+    pass or try made, and what the passes wrote taken away with the part, as a pass that fails takes its own away.
+    Until 12 December 2026 a cancelled packing ran on to its end with the game held, the making then saying nothing
+    was made beside a whole film, and a making that had failed packed what it had. **Offered only where Low's estimate is over nine tenths of the limit** (section 8, *The estimate*; the
     estimate came out up to 9% under the film): asked where Low already fits - greyed in the dialog, or by a command or
     the switch - it is made as Low. `--video-discord-limit=` lowers the limit, in bytes, to try the packing on a short
     film.
