@@ -751,7 +751,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   Partisans, `REB`, in six battles), in two sortable tables, 25 rows shown before the rest: "Standing (73)", by
   industry - capital, alliance, IC, wars, battles, and a puppet's overlord; and "Annexed or landless (10)", by the day
   each fell - when it was annexed and by whom, wars, battles (as the record book and a country's records count them,
-  those still being fought too), a country never annexed last. A figure of nothing is a muted dash. In its statistics,
+  those still being fought too), a country never annexed last. A figure of nothing is a muted dash. **A country with no
+  government is not listed** (12 December 2026): one whose files declare no minister, the rankings' rule asked through
+  the same `CWikiRanking.Ranked` (section 4, *A country's figures*), named after the criteria behind the "[?]" - "BlackICE
+  is not listed: its files declare no minister, so it has no government." (`WIKI_NOTE_ONE_NOT_LISTED`,
+  `WIKI_NOTE_NOT_LISTED` for several) - and not counted in the main page's "… countries", which counts this list. Its
+  own page stays, by its link. The rebels declare none either but are kept, listed for their battles as before: they are
+  no mod's helper. On BlackICE's 1952 save BlackICE's `OMG`, "Standing" with "OMG Island" and 9 IC, is the one country
+  gone - 70 standing where there were 71 - and on the vanilla 1942 save none is. In its statistics,
   **Industry of the world** (`CWikiIndustryRiver`, 2026-12-04): a river of nations, every country's IC on the first of
   each month as a streamgraph in its map colour, the forty with the most at their peak streams of their own and the
   rest together in grey (section 5b); and beside it **Army sizes of the world** (`CWikiArmyRiver`, 2026-12-05), drawn
@@ -2762,7 +2769,8 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   *Beside the world*, the neutral countries or the mobilisation race; each note names it and says why ("BlackICE is
   not ranked: its files declare no minister, so it has no government." - in *Beside the world* behind its "[?]", after
   how it is counted, not a printed line, from 5 December 2026), and "among the 71 countries that held land
-  then and had a government" says what was counted. It stays on the list of countries, and its own page gives its
+  then and had a government" says what was counted. From 12 December 2026 it is off the list of countries too, and out of
+  the intelligence briefing and the world's day (section 10, *A country with no government*); its own page gives its
   figures with "Not ranked" where the rank would be, the highest and lowest the others'. Before this rule the helper was
   ranked with the rest - 72nd of 72 in industry, first in unity - and on every other country's page as the lowest or
   highest. *Not built*: a mod's own list of helper tags, `technical_countries = { OMG }` in its
@@ -6021,9 +6029,10 @@ about the world, and a comparison, at the earliest (below):
   subject, at **the earliest** of their days - each side is a page of its own, and the later day would tell the other
   side past its own;
 - a page about the world - the lists and categories, a year, a day, the record book, the traits, events and decisions,
-  politics, the lists of stories - **every country** holding land or in exile, the rebels aside, at **the earliest** of
-  their days, the day every one is known to: the world's day (`WorldDay`, `OfEvery`), a year back wherever one country
-  has no spy of the reader's;
+  politics, the lists of stories - **every country** holding land or in exile, the rebels and a country with no
+  government aside (`CWikiRanking`, section 4, *A country's figures*; *A country with no government*, below), at **the
+  earliest** of their days, the day every one is known to: the world's day (`WorldDay`, `OfEvery`), a year back wherever
+  one country has no spy of the reader's;
 - **the main page: live**, made today, each item on it at its own day (*The main page*, below);
 - the search, the player's notes and talk, the mods' pages and the briefing: live, each listing only what the reader
   may open (below); a page's history and a comparison: its subject's day (below).
@@ -6153,6 +6162,16 @@ With none it says "Nothing new through espionage or other means in the last 14 d
 span looked over). With fog of war off the page says every page is shown as it stands, and the main page has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
 a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
 
+**A country with no government** (12 December 2026). A country whose files declare no minister - the rankings' rule,
+asked through the same `CWikiRanking.Ranked` (section 4, *A country's figures*) - is no nation, and is left out of the
+briefing's three sections and the main page's box (`CWikiDiscoveriesPage`): no row of its own in *Newer revisions* or
+*Time passed by*, no annexation or surrender of it among the records opened, and no page of it alone - its units, a war
+of none but such countries - among the pages new; a battle or a war it shares with a nation stays. Nor does it hold back
+the world's day (`CWikiAccess.World`): before, a mod's helper the reader had no spy in kept every page about the world a
+year back however well the reader knew every nation. Its own page stays, by its link, at its own day. Nothing names a
+tag: the Wiki asks the files, and assumes nothing of a mod. On BlackICE's 1952 save as Germany, the helper `OMG`
+("BlackICE") was in *Time passed by*; it is gone, and nothing else changed (*Checked*).
+
 **One view is shared** (`CWiki.Access`): the one made last answers every page, search keystroke, link and random article
 while the record read, the hour, the rule, the country, the end of the game and `debug spy` are the same
 (`CWikiAccess.Answers`), so what it works out - a country's day, a page's - is worked out once. **The pages made are kept
@@ -6223,6 +6242,12 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   as of 16 July 1951 - the United Kingdom's day, 169 days back, where it was Japan's 25 June - "Source: Espionage
   [collected: 1 January 1952]", its revision line for line; the main page and the list of countries as before, line for
   line. The hash untouched under each.
+- **A country with no government** (12 December 2026, `intel=on links all`, the list of countries, the briefing and the
+  main page, each set beside the tool built before the change): on BlackICE's 1952 save as Germany `OMG` ("BlackICE") is
+  gone from "Standing" (70 where there were 71) and from "Time passed by" (52 where there were 53), the criteria's "[?]"
+  naming it, the main page's "88 countries" where it said 89; no other line changed, so no other country is gone, and
+  the world's day stays 1 January 1951. On the vanilla 1942 save as the United Kingdom, all three pages line for line
+  as before - the Partisans, who declare no minister either, kept among the landless. The hash untouched under each.
 - **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
   3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
   record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day
@@ -6268,10 +6293,11 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   shows is its own. A chart's shapes keep their links.
 - Not tried in the window: the client's Wiki under a restricted rule, past pages from a link with no day.
 - **A country a mod keeps for its scripts.** BlackICE's `OMG` ("BlackICE"), which holds the mod's global flags, holds
-  land - "OMG Island", a province of two pixels in the Pacific with 9 IC - so it meets the list of countries' rule ("held
-  land or fought in a battle") and is listed as standing, in the briefing's time table and wherever every country holding
-  land is (12 December 2026, BlackICE's 1952 save). No rule that reads only the record and the map tells it from Bhutan or
-  Tibet, which never fought either; which rule should, without naming the tag, is open.
+  land - "OMG Island", a province of two pixels in the Pacific with 9 IC - so it met the list of countries' rule ("held
+  land or fought in a battle") and was listed as standing and in the briefing's time table (12 December 2026, BlackICE's
+  1952 save). Settled the same day by the rankings' rule, its files declaring no minister (*A country with no
+  government*, above): it is out of the list of countries, the briefing, the main page's box and the world's day. The
+  other pages that list every country holding land - the categories, the rivers of nations - were not looked over for it.
 - A story is seen at the latest of its subjects' days and a comparison at the earliest; whether a story of a unit and a
   commander of two countries should be the comparison's is open.
 

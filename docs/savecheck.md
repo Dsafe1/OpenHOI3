@@ -1448,7 +1448,11 @@ Kingdom, "Pages fetched through espionage" Finland and two units, "Time passed b
 Germany 12 newer revisions, 200 pages new and 53 by time, the Second Bombing of Tokyo (`wiki://battle/187064`) seen at
 16 July 1951, the United Kingdom's day, where it was Japan's 25 June, its revision line for line and "Source: Espionage";
 on both the main page and `wiki://countries` line for line as the tool built before the change wrote them, the hash
-untouched (`wiki.md`, section 10, *Checked*).
+untouched (`wiki.md`, section 10, *Checked*). **A country with no government, 2026-12-12**, `wiki://countries
+wiki://discoveries wiki://main intel=on links all`, beside the tool built before the change: BlackICE's 1952 save as
+Germany, `OMG` gone from "Standing" (70 of 71) and "Time passed by" (52 of 53), named behind the criteria's "[?]", the
+main page's count 88 where it was 89, no other line changed; the vanilla 1942 save as the United Kingdom line for line
+as before; the hash untouched (`wiki.md`, section 10, *Checked*).
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
 `links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the
