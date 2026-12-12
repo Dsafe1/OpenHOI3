@@ -27,7 +27,7 @@ namespace OpenHOI3.Tests.Interface;
 /// The rule on the Wiki's intelligence (<see cref="EWikiIntelRule"/>, <see cref="CWikiAccess"/>,
 /// <see cref="CWikiDiscoveriesPage"/>; <c>wiki.md</c>, section 10): the lag at its edges, a foreign page its own revision at
 /// the reader's day, allies' pages live, a page of several countries at the latest day all are known to, search, links and
-/// random articles held to the same days, the open rule unchanged, the briefing, the shared view and its key, and the
+/// random articles held to the same days, fog of war off unchanged, the briefing, the shared view and its key, and the
 /// rule's save key and <c>intel_month</c> through a save.
 /// </summary>
 public class WikiIntelTests
@@ -86,7 +86,7 @@ public class WikiIntelTests
 
 	private static (CGameState State, CWiki Wiki) CreateWorld(
 		CDate? startDate = null,
-		EWikiIntelRule rule = EWikiIntelRule.Discovery,
+		EWikiIntelRule rule = EWikiIntelRule.FogOfWar,
 		EFix[]? withoutFixes = null,
 		CCountry[]? extraCountries = null)
 	{
@@ -222,7 +222,7 @@ public class WikiIntelTests
 	/// </summary>
 	private sealed record CYear(CGameState State, CWiki Wiki, long Start, int StartDay, int SovPol, int GerSov, CWar Border, CUnit Rifle);
 
-	private static CYear Year(EWikiIntelRule rule = EWikiIntelRule.Discovery)
+	private static CYear Year(EWikiIntelRule rule = EWikiIntelRule.FogOfWar)
 	{
 		(CGameState state, CWiki wiki) = CreateWorld(startDate: new CDate(1939, 1, 1), rule: rule, extraCountries: new[]
 		{
@@ -364,9 +364,7 @@ public class WikiIntelTests
 		RecordIntelMonth(y.State, Ger, Sov, y.Start + 300L * 24, spiesRaw: 10_000, factorRaw: 1000);
 		NextHour(y.State);
 		Assert.Equal(y.StartDay + 286, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
-		// Under Fog of war spies give nothing: the year, but for a month it was an ally.
-		y.State.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
-		Assert.Equal(y.StartDay + 35, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
+		// A month it was an ally holds it known to that month's day itself.
 		RecordIntelMonth(y.State, Ger, Sov, y.Start + 310L * 24, spiesRaw: 0, factorRaw: 0, allied: true);
 		NextHour(y.State);
 		Assert.Equal(y.StartDay + 310, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
@@ -543,7 +541,7 @@ public class WikiIntelTests
 		Assert.Contains(y.Wiki.Search(state, "Rifle", player: "GER"), f => f.Address.Kind == EWikiKind.Unit);
 		Assert.Equal(CWikiAccess.KeyOf(state, "", endGame: false), CWikiAccess.KeyOf(state, "GER", endGame: false));
 		// The end of the game and debug spy open a restricted game whole too.
-		state.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		state.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
 		Assert.True(y.Wiki.Access(state, "GER", endGame: true).FullAccess);
 		state.SpyCheat = true;
 		Assert.True(y.Wiki.Access(state, "GER").FullAccess);
@@ -586,7 +584,7 @@ public class WikiIntelTests
 		CWikiSection box = Section(main, "Recent intelligence");
 		Assert.Contains(box.Blocks[0].List!.Items.Select(Says), item => item.Contains("Soviet Union", StringComparison.Ordinal) && item.Contains("Compare", StringComparison.Ordinal));
 		Assert.Equal(CWikiAddress.Discoveries, box.Blocks[^1].Paragraph!.Single().Link);
-		// None under the open rule.
+		// None with fog of war off.
 		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
 		Assert.DoesNotContain(y.Wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, s => s.Heading == "Recent intelligence");
 	}
@@ -608,9 +606,14 @@ public class WikiIntelTests
 		CWikiAccess again = y.Wiki.Access(state, "GER");
 		Assert.NotSame(again, y.Wiki.Access(state, "GER", endGame: true));
 		CWikiAccess back = y.Wiki.Access(state, "GER");
+		Assert.Equal(EWikiIntelRule.FogOfWar, back.Rule);
+		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
+		CWikiAccess open = y.Wiki.Access(state, "GER");
+		Assert.NotSame(back, open);
+		Assert.Equal(EWikiIntelRule.Open, open.Rule);
 		state.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
 		CWikiAccess fow = y.Wiki.Access(state, "GER");
-		Assert.NotSame(back, fow);
+		Assert.NotSame(open, fow);
 		Assert.Equal(EWikiIntelRule.FogOfWar, fow.Rule);
 		NextHour(state);
 		Assert.NotSame(fow, y.Wiki.Access(state, "GER"));
@@ -625,7 +628,7 @@ public class WikiIntelTests
 		Assert.Equal(open, CWikiAccess.KeyOf(state, "GER", endGame: false));
 		Assert.Equal(open, CWikiAccess.KeyOf(state, "", endGame: false));
 
-		state.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		state.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
 		CWikiAccessKey hidden = CWikiAccess.KeyOf(state, "ger", endGame: false);
 		Assert.NotEqual(open, hidden);
 		Assert.Equal("GER", hidden.Player);
@@ -651,15 +654,32 @@ public class WikiIntelTests
 	}
 
 	[Fact]
+	public void The_switch_names_the_rule_on_or_off_and_reads_the_old_modes_as_on()
+	{
+		Assert.Equal("on", CWikiIntelRuleNames.Name(EWikiIntelRule.FogOfWar));
+		Assert.Equal("off", CWikiIntelRuleNames.Name(EWikiIntelRule.Open));
+		foreach (string on in new[] { "on", "ON", " yes ", "fow", "fogofwar", "discovery" })
+		{
+			Assert.Equal(EWikiIntelRule.FogOfWar, CWikiIntelRuleNames.Named(on));
+		}
+		foreach (string off in new[] { "off", "no", "open" })
+		{
+			Assert.Equal(EWikiIntelRule.Open, CWikiIntelRuleNames.Named(off));
+		}
+		Assert.Null(CWikiIntelRuleNames.Named("everything"));
+	}
+
+	[Fact]
 	public void The_rule_is_a_key_of_the_save_top_and_a_save_without_it_loads_open()
 	{
-		foreach (EWikiIntelRule rule in new[] { EWikiIntelRule.Open, EWikiIntelRule.FogOfWar, EWikiIntelRule.Discovery })
+		foreach (EWikiIntelRule rule in new[] { EWikiIntelRule.Open, EWikiIntelRule.FogOfWar })
 		{
 			(CGameState source, _) = CreateWorld(rule: rule);
 			string save = CSaveWriter.Write(source);
 			ClausewitzNode top = ClausewitzParser.Parse(save);
 			ClausewitzNode? key = top.Children.SingleOrDefault(n => n.Key == CSaveTop.WikiIntelKey);
-			Assert.Equal(rule switch { EWikiIntelRule.FogOfWar => "fow", EWikiIntelRule.Discovery => "discovery", _ => null }, key?.Value);
+			// Fog of war on is yes; off is no key.
+			Assert.Equal(rule == EWikiIntelRule.FogOfWar ? "yes" : null, key?.Value);
 			// No longer inside the statistics record.
 			Assert.DoesNotContain(top.Get(CSaveStatistics.Key)!.Children, n => n.Key == "wiki_intel");
 
@@ -678,8 +698,22 @@ public class WikiIntelTests
 		Assert.Contains("wiki_intel=discovery", dayOld, StringComparison.Ordinal);
 		Assert.Equal(EWikiIntelRule.Open, LoadTop(dayOld, old).GamePlay.WikiIntel);
 
-		// A word that is no rule is reported and read as open.
-		(CGameState state, _) = CreateWorld(rule: EWikiIntelRule.Discovery);
+		// no is off; the words of the old modes, fow and discovery, written by saves of an unreleased branch, are on - none
+		// of them reported.
+		foreach ((string word, EWikiIntelRule read) in new[]
+		{
+			("no", EWikiIntelRule.Open), ("fow", EWikiIntelRule.FogOfWar), ("discovery", EWikiIntelRule.FogOfWar),
+		})
+		{
+			(CGameState given, _) = CreateWorld(rule: read == EWikiIntelRule.Open ? EWikiIntelRule.FogOfWar : EWikiIntelRule.Open);
+			var heard = new CSaveReport();
+			Assert.True(CSaveTop.Read(given, ClausewitzParser.Parse(CSaveTop.WikiIntelKey + "=" + word).Children.Single(), heard));
+			Assert.Equal(read, given.GamePlay.WikiIntel);
+			Assert.Empty(heard.UnreadKeys);
+		}
+
+		// A word that is no rule is reported and read as off.
+		(CGameState state, _) = CreateWorld(rule: EWikiIntelRule.FogOfWar);
 		var report = new CSaveReport();
 		Assert.True(CSaveTop.Read(state, ClausewitzParser.Parse(CSaveTop.WikiIntelKey + "=everything").Children.Single(), report));
 		Assert.Equal(EWikiIntelRule.Open, state.GamePlay.WikiIntel);
@@ -689,7 +723,7 @@ public class WikiIntelTests
 	[Fact]
 	public void Intel_month_writes_only_rows_the_wiki_can_read_and_survives_a_save_row_for_row()
 	{
-		(CGameState state, CWiki _) = CreateWorld(startDate: new CDate(1939, 1, 31), rule: EWikiIntelRule.Discovery);
+		(CGameState state, CWiki _) = CreateWorld(startDate: new CDate(1939, 1, 31), rule: EWikiIntelRule.FogOfWar);
 		// Three spies in the Soviet Union against no counter-intelligence: a factor of 0.3, a row. One in Poland against a
 		// counter-intelligence of 0.1: a factor of nought, the full year's lag every reader has anyway - no row.
 		SetSpies(state, Ger, Sov, wholeSpies: 3);

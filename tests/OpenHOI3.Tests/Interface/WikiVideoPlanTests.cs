@@ -104,7 +104,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 	{
 		// 10 October 1940: a year back, of the game's 365 days, is 10 October 1939.
 		CWikiRecord r = Record(ended: false, new CDate(1940, 10, 10));
-		r.State.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		r.State.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
 		var reader = new CWikiAccess(r.State, r, "GER");
 		long cut = CWikiRecord.HourOf(new CDate(1939, 10, 10)) + 23;
 		Assert.Equal(cut, CWikiVideoPlan.LastHourFor(reader));
@@ -122,7 +122,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 		other.To = "1940-10-10";
 		Assert.Equal((days, frames), (other.Days, other.Frames));
 
-		// Under the rule Open, to nobody's country, or from the end-of-game screen: the whole record.
+		// With fog of war off, to nobody's country, or from the end-of-game screen: the whole record.
 		Assert.Null(CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "")));
 		Assert.Null(CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "GER", endGame: true)));
 		r.State.GamePlay.WikiIntel = EWikiIntelRule.Open;
@@ -140,7 +140,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 	{
 		// 1 September 1940: a year back is 1 September 1939, two days before the war was declared.
 		CWikiRecord r = Record(ended: true, new CDate(1940, 9, 1));
-		r.State.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		r.State.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
 		CWikiVideoPlan plan = CWikiVideoPlan.For(r, WarPage(), 5000, 2000, 16.0 / 9, CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "GER")));
 		Assert.Equal("europe", plan.Region);
 		Assert.Null(plan.SubjectSpan);
