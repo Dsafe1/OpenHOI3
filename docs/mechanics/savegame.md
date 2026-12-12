@@ -1298,3 +1298,17 @@ original opens.
   entries refused, a recording's place read from both, the setting not chosen by default - no key read and none
   written - and its round trip through the file, and a save of folders with and without the enhanced mode's file
   compressed by the game until the player's file says.
+
+## 31. An enhanced save's rule of the Wiki's
+
+**Ours** (`CSaveTop.WikiIntelKey`; `wiki.md`, section 10), from 2026-12-12. An enhanced game whose Wiki hides what the
+country played may not know writes, at the top after `openhoi_engine` and any `openhoi_replay`:
+
+    openhoi_wiki_intel=discovery
+
+`fow` for the rule of fog of war, `discovery` for discovery; the open rule writes no key, and a faithful game none.
+Read into `CGamePlaySettings.WikiIntel`. **A save without it is read as open** - an older save, and every save of a game
+played under the open rule - so nothing loads differently. A word that is neither is reported unread and read as
+open. The rule was written for a day inside `openhoi_statistics` as `wiki_intel`; no save with it was released, and one
+that holds it loads as open, the word passed over as that block passes over a key it does not know. Nothing of the
+simulation reads the rule: it is the Wiki's alone, and outside the state's hash.

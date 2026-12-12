@@ -942,6 +942,17 @@ history: `git show 257ed568:CLAUDE.md`.
   `CWikiAccess`, with `CWikiWindow` invalidating on `CWikiAccessKey`. Adds the `wiki://discoveries` briefing and Main
   Page "Recent intelligence" box with `CWikiComparePage` diff links - `wiki.md`, section 10; `playthrough.md`,
   sections 2 and 3
+- The Wiki's intelligence rule made exact and cheap, 2026-12-12 (`CWikiAccess.SpiedIc`, `KeyOf`, `Answers`, its
+  constants; `CSaveTop.WikiIntelKey`): **a foreign figure is the espionage screen's or left out** - the IC, which the
+  screen writes exact with one whole spy, and nothing else, the invented army, battle and loss estimates taken out; a
+  war's side counted only where every country's records are held, never a part of its losses as the whole, merged into
+  the page's own losses and `CWikiWarLossChart`. **One view shared** for a record and an hour by every page, keystroke
+  and random article, `WasUnitFought` through `battle_unit`'s index; the window's key made from five figures as they
+  move, nothing of the record or the world read for it, one key under the open rule. The rule a key of the save's top,
+  `openhoi_wiki_intel`, an older save open; `intel_month` only the rows the Wiki can read; the end of the game's
+  lifting put back as its screen is left. Typing "panzer division" in the 1952 save's search under discovery: 30 ms a
+  keystroke to 5, as under the open rule (`savecheck.md`, `wiki`) - `wiki.md`, section 10; `savegame.md`, section 31;
+  `playthrough.md`, section 3
 
 ## The diary
 
