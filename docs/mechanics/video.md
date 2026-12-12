@@ -961,10 +961,20 @@ tooltip read by the last item only.
   windows are drawn at its size and Low's apart at the film's. Meanwhile the dialog draws on and says "Estimating the
   size: packing a few moments of the film…" (`WIKI_VIDEO_ESTIMATING`), and **the clock is held** - the record must not
   change under the windows - and given back as it was after (`CPace.PauseByItself`, `ResumeAfter`); choices changed,
-  the dialog closed, another format chosen or Save pressed stop the samples. Each preset's estimate is kept for the
-  session by the choices it hangs on - region, page's view, zoom, days, speeds, shading and overlay - so going back to
+  the dialog closed, another format chosen or Save pressed stop the samples - **and so does any frame the dialog does
+  not ask for the estimate** (`CWikiVideoEstimator.EndFrame`; since 12 December 2026): days that are no dates any
+  more stopped the asking and not the samples, which then held the clock with nothing to take them in. Each preset's
+  estimate is kept for the
+  session by the choices it hangs on - region, page's view, zoom, days, speeds, shading and overlay, **and the frames
+  they make** - so going back to
   them, or to a preset already sampled beside another, asks nothing (in the client on BlackICE's Poland: Normal's and
-  Low's in 16 s, then Low, Discord and Normal again at once). One that fails says so (`WIKI_VIDEO_ESTIMATE_FAILED`). Discord's own estimate is its
+  Low's in 16 s, then Low, Discord and Normal again at once). The frames are in the key because a span is cut to the
+  record: days that run past the game's own name a longer film as the game goes on, and until 12 December 2026 the
+  shorter film's estimate stood for it - and decided whether Discord was made as Low. One that fails says so
+  (`WIKI_VIDEO_ESTIMATE_FAILED`), **for the choices and the presets it sampled alone**: Quality's failure does not
+  stand for Normal's and Low's under the same choices, as it did. A sampling stopped half way may leave its folder in
+  the system's temporary folder while its ffmpeg still holds a sample open; the folder is tried again about once a
+  second until it goes. Discord's own estimate is its
   aim, 92% of 20 MB; Windows' encoder's is its bit rate. **A WebM's and the pictures' sizes are not estimated**: a frame
   of either is a whole picture, its bytes as far apart as the land it shows - 64 KB to 104 KB a WebM frame measured
   (section 7), a PNG 1.1 MB on the vanilla map and 4.5 MB on BlackICE's Poland - too wide to choose by. **A WebM of
