@@ -180,7 +180,11 @@ established*): the lists, categories, years and days a year old wherever a count
 item-by-item rule (section 10, *The main page*) could be theirs, not decided; a foreign story is left off the main
 page; a kind not kept for past days
 made from the cut record still reads a few things as they stand. The lobby's tick is BlackICE's to take in
-(`blackice.md`, *Open*); until then `--wiki-intel=on` is the way to the rule there.
+(`blackice.md`, *Open*); until then `--wiki-intel=on` is the way to the rule there. **Since the same day** the record
+looks every day and writes `intel_change` only where a pair changed; a foreign page's latest revision has two lines, its
+source and the day it was collected, in place of the past page's caveat; the briefing lists by the day collected and
+leaves diplomacy out. *To be decided*: whether the past page's caveat is worded otherwise on an earlier revision opened
+on purpose, and whether a former ally's page should name "Diplomacy" (section 10, *Not established*).
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
