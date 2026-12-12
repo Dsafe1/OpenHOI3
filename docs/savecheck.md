@@ -1426,7 +1426,13 @@ under any rule. **The dated revisions, 2026-12-12**: the vanilla 1942 save as th
 Germany, with fog of war on (then `intel=discovery`), thirteen and twelve addresses - each foreign page its open revision of the reader's day line
 for line (Finland as of 25 June 1941, 190 days; Bulgaria as of 15 December 1951, 17 days), the pages not yet held none,
 the hash the same before and after; and 27 addresses with fog of war off with `links`, by the tool built before the
-rule and after it, the same but for "Did you know" (`wiki.md`, section 10, *Checked*).
+rule and after it, the same but for "Did you know" (`wiki.md`, section 10, *Checked*). The main page, made today with
+fog of war on, writes for each subject it links - battle, war, unit, commander, encirclement, country, story - the day
+the reader sees it at, its first day and whether it may be opened. **The main page made today, 2026-12-12**: the vanilla
+1942 save as the United Kingdom and BlackICE's 1952 save as Germany, `intel=on`, each foreign entry set beside its page
+of its day by `wiki://…@day` with `intel=off` - industry, a march, a battle's title and cost, a battle's length the
+same; `intel=off` the page byte for byte as the tool built before the change wrote it; the hash untouched; BlackICE's
+main page 4.8 to 5.0 s (`wiki.md`, section 10, *Checked*).
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
 `links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the

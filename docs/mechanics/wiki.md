@@ -5997,9 +5997,10 @@ latest day every one of them is known to - or live where all are live:
 - a war, its memorial and its list of battles: every country that was ever on a side - live where the reader or an
   ally was, or where it ended (`war_ended`: its archives open);
 - a story, a comparison of two subjects: each subject;
-- a page about the world - the main page, the lists and categories, a year, a day, the record book, the traits, events
-  and decisions, politics, the lists of stories - **every country** holding land or in exile, the rebels aside: the
-  world's day (`WorldDay`), a year back wherever one country has no spy of the reader's;
+- a page about the world - the lists and categories, a year, a day, the record book, the traits, events and decisions,
+  politics, the lists of stories - **every country** holding land or in exile, the rebels aside: the world's day
+  (`WorldDay`), a year back wherever one country has no spy of the reader's;
+- **the main page: live**, made today, each item on it at its own day (*The main page*, below);
 - the search, the player's notes and talk, the mods' pages and the briefing: live, each listing only what the reader
   may open (below); a page's history and a comparison: its subject's day (below).
 
@@ -6023,6 +6024,44 @@ not shown: the page has its title and "This page tells only how things stand now
 Soviet Union only as of 1 January 1941: it is not shown." (`WIKI_INTEL_NOT_SHOWN`), the country a link to its page. A
 subject the record did not hold yet on the day - a battle after it, a unit raised since - is **no page**: not the past
 pages' "not yet written", which would give its title.
+
+**The main page** (`CWikiMainSight`, 12 December 2026) is made today, not at the world's day: the page is current, and
+**each item on it is told as of the day its own page is seen at** (`SeenDay` of its subject), from the record cut at that
+day's last hour (`CWikiAccess.PastAt`, kept with the shared view), or **left off** where its subject was not held yet on
+that day (`FirstHour`). Nothing is estimated and nothing is marked unknown: an item is its subject's revision of the
+day, or not there. So an item of the reader's own country or an ally's is live; a foreign one is as of its country's
+day; one of several countries at the earliest of their days, but live where the reader's side took part - its battles,
+its wars, an annexation by or of an ally (`SeenDayOfParties`). Item by item:
+- *The lead's counts*: the wars, battles and units the reader may open, each held by its day (a unit by its owner's,
+  `SeenDayOfUnit`); the commanders who led in battle, each by the engagements his page holds at his country's day; the
+  countries as they are.
+- *The featured battle, the longest battle, the news's battles*: those over by the day each is seen at. A battle over at
+  an hour is over at every later hour with the same engagements and losses (`CWikiRecord.BattleOverAt`), so they are
+  ranked by their figures as they stand and the chosen ones told from the record of their day - its title, its camps,
+  its victor and its grade as its page of that day gives them.
+- *Did you know*: the largest encirclement among those formed by each one's day, named as of it; a commander's
+  engagements and a unit's battles and convoy ships sunk counted from the rows by its day; the division's march its road
+  by its day (`CWikiRecord.DivisionKm(upto)`, the cut record's own reckoning, unit by unit). Each "more than any other"
+  is against what the reader may know of the others.
+- *The stories' hooks and the developing stories*: only stories whose every subject - and the page an encirclement's or a
+  siege's leads to - is live to the reader. A foreign story is left off: its revision of its day would be the stories
+  sifted again at that day, 1.5 to 1.8 s each on BlackICE's 1952 save, and a dozen days apart. The unusual battle's hook,
+  which counts every battle of its kind, is left off too.
+- *The wars*: those begun by their day, their years as the record of that day holds them - a foreign war not ended is
+  "– present", one ended is live.
+- *In the news*: the last two months as ever, each entry held by its own day: a foreign battle there only where it was
+  over by its day, a war that broke out by its day, an annexation by the day of its two countries.
+- *On this day*: the battles begun on this day in an earlier year and known by their day, with the men each had cost by
+  it - from the record of its day where it was still being fought then.
+- *The great powers*: each country holding land, with its industry and its alliance as its own page tells them at its
+  day - live, the game's figure today; else its last month counted by that day, and none where no month was - the eight
+  greatest so told, with a fourth column, "Counted" (`WIKI_COL_COUNTED`), the date of each figure or "today"
+  (`WIKI_MAIN_COUNTED_TODAY`).
+- The briefing's box, the player's notes, the mods' box and the links to the lists and years as before; a link to a page
+  the reader may not open loses it, as on every page.
+A past main page (`wiki://main@1951-06-01`, a comparison's or a history's) is made the same way as of its own day, each
+item at the earlier of its day and the page's. With fog of war off, or every page live, the page is the one made without
+the rule, byte for byte.
 
 **What may be opened agrees with the days** (`CWikiAccess.Visible`): a page is there to open where its subject is held
 by the day it would be shown at - its first hour (`FirstHour`: a battle's first engagement, a campaign's first battle, a
@@ -6094,9 +6133,22 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   battles, wars, an order of battle, a province, lists, a year, a day, a memorial, commanders, two past pages, a history,
   a comparison, the stories, the shipwrecks - and a search, with `links`, written by the tool built before the rule
   (`a3e4a565`) and by this one: the same but for the main page's "Did you know", drawn by chance.
-- **Speed**: on BlackICE's 1952 save the restricted main page took 8.4 s, the first page of the world's day reading the
-  record cut there as a past page's first does (section 9); a foreign country's page of a new day 1.5 s, a battle's
-  0.3 s to 1.5 s.
+- **The main page made today** (12 December 2026, after fog of war became on or off), the tool writing for each subject
+  the main page links the day it is seen at: on the vanilla 1942 save as the United Kingdom, the page live, Germany's,
+  Japan's, Italy's and Nationalist Spain's industry as of 1 January 1941 (316, 202, 113, 64 IC, each its country page's
+  "IC (1 January 1941)" then), the Italian division's march 168,600 km as of 1 January 1941 (its page then: 168,570; open,
+  259,800), the featured battle, the news and the wars the reader's side's, live. On BlackICE's 1952 save as Germany: the
+  Soviet Union's industry 2,056 IC of 1 November 1951 (known to 10 November), the USA's 4,297 of 1 December (9 December),
+  China's 915 of 1 January 1951 - each its page's of that day; "On this day" the First Battle of Uska Orochskaya (1950)
+  as of 10 November 1951 and the Battle of Betuwe (1950) as of 28 October, titled and costing 1,308 and 782 men as their
+  pages of those days; the longest battle, the Fifth Bombing of Pekalongan, 1,536 days as of 21 November; the division
+  that marched furthest 123,000 km as of 1 January 1951 (its page: 123,010); no news in the last two months the reader
+  may know; the developing stories none, every open one foreign. With fog of war off the main page of both saves is the
+  tool's before the change byte for byte, and the hash untouched under each.
+- **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
+  3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
+  record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day
+  1.5 s, a battle's 0.3 s to 1.5 s.
 - `WikiIntelTests`: the lag at its edges and in the table's cases; a day never before the record's first and never
   going back; a foreign country's page its own revision at the reader's day line for line, with no spy and with ten,
   its header and hatnote; the reader's own and an ally's pages live, a foreign order of battle not shown; a battle of two
@@ -6104,11 +6156,17 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
   fog of war off as without it, the end of the game and `debug spy` live; the briefing's three tables and the main page's
   box; the shared view and the window's key; the rule's save key - `yes`, none for off, the old `fow` and `discovery` read
-  as on - its switch's names, and `intel_month` through a save.
+  as on - its switch's names, and `intel_month` through a save; the main page made today - the reader's own war and
+  battle in its news and its industry today's, a foreign country's industry its page's of the day it is known to and a
+  battle of two foreign countries in the news titled as its page of that day, a foreign battle, war and division not
+  held by their day nowhere on it and not counted, and with fog of war off or `debug spy` the page made without the rule.
 
 **Not established.**
-- The main page and every list are a year old wherever one country holds no spy of the reader's - the multi-country
-  rule applied to the world. A world page of the reader's own side's news would need a rule of its own.
+- The lists, categories, years and days are a year old wherever one country holds no spy of the reader's - the
+  multi-country rule applied to the world. The main page's item-by-item rule could be theirs too; not decided.
+- On the main page a story of the reader's own side still compares itself with every one of its kind - "the longest
+  lasted 432" counts foreign encirclements - and a link's title is the name the item has at its day only where the item
+  is told from that day's record (the battles, a pocket, a unit), not a war's.
 - A page made from the record cut at a day is a past page with every past page's gaps (section 9, *What has no past is
   left out*); and a kind not kept for past days, made so for a restricted reader, still reads the game as it stands in
   places - a category's countries their IC now in their lines, a trait's holders their traits now, an event's province

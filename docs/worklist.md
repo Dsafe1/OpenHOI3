@@ -175,8 +175,10 @@ revision at the day the reader knows its countries to, a page of several at the 
 live; links, search and random articles held to the days; the briefing of newer revisions and new pages. **To be tried
 in the window** with fog of war on: a foreign country's page and its revision header, a link with no day
 from a live page to a foreign one, the main page's box and `wiki://discoveries` with its Compare links, a foreign order
-of battle "not shown". *Not settled* (section 10, *Not established*): the main page and the lists a year old wherever a
-country holds no spy - a world page of the reader's own news would need a rule of its own; a kind not kept for past days
+of battle "not shown", the main page made today with each item at its own day. *Not settled* (section 10, *Not
+established*): the lists, categories, years and days a year old wherever a country holds no spy - the main page's
+item-by-item rule (section 10, *The main page*) could be theirs, not decided; a foreign story is left off the main
+page; a kind not kept for past days
 made from the cut record still reads a few things as they stand. The lobby's tick is BlackICE's to take in
 (`blackice.md`, *Open*); until then `--wiki-intel=on` is the way to the rule there.
 
