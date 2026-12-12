@@ -4562,6 +4562,13 @@ public partial class CSession : Node
 		bool byFfmpeg = format == OpenHOI3.Interface.Wiki.Video.EWikiVideoFormat.Mp4 && encoders.Mp4ByFfmpeg;
 		OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset preset = byFfmpeg ? askedPreset : OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset.Normal;
 		bool estimateOnly = UserArguments().Contains("--video-estimate-only");
+		// The estimate by samples is ffmpeg's MP4's alone: asked for with nothing made, there is nothing to do for any
+		// other film - said and refused, and not the whole film made as though the switch were not there.
+		if (estimateOnly && !byFfmpeg)
+		{
+			GD.PrintErr("--video-estimate-only: a size is estimated by samples only for an MP4 made by ffmpeg; nothing estimated, nothing made");
+			return false;
+		}
 		// A lower limit than Discord's, in bytes, to try the packing on a short film (video.md, section 1, The presets).
 		long discordLimit = long.TryParse(Argument("--video-discord-limit="), NumberStyles.None, CultureInfo.InvariantCulture, out long limitAsked) && limitAsked > 0
 			? limitAsked : OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord.Limit;
