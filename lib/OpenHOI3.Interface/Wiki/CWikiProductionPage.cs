@@ -38,26 +38,20 @@ public static class CWikiProductionPage
 		return rows;
 	}
 
-	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
+	public static CWikiPage Build(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
-		bool RowVisible(string tag, long hour) => !restricted || access!.HasFullCountryAccess(tag) || hour <= access.KnownUpToHour(tag);
 		var page = new CWikiPage(CWikiTopics.Address("production"), Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),		};
-		var delivered = restricted ? Delivered(r).Where(d => RowVisible(d.Tag, d.Hour)).ToList() : Delivered(r);
+		var delivered = Delivered(r);
 		CPlaythroughTable created = r.T("brigade_created");
 		var service = new List<(string Tag, string Type, long Hour)>();
 		for (int row = 0; row < created.Count; row++)
 		{
 			if (!r.AtStart(created.Hours[row]))
 			{
-				string owner = r.Text(created[row, CWikiRecord.C(created, "owner")]);
-				if (RowVisible(owner, created.Hours[row]))
-				{
-					service.Add((owner, r.Text(created[row, CWikiRecord.C(created, "type")]), created.Hours[row]));
-				}
+				service.Add((r.Text(created[row, CWikiRecord.C(created, "owner")]), r.Text(created[row, CWikiRecord.C(created, "type")]), created.Hours[row]));
 			}
 		}
 

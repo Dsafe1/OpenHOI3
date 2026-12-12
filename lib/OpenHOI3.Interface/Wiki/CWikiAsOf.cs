@@ -91,7 +91,13 @@ public static class CWikiAsOf
 		steps.Add(CWikiRun.Plain(bar));
 		steps.Add(new CWikiRun(w.Text("WIKI_REVISION_LATEST", "Latest revision ($DATE$)", ("DATE", On(now))), present));
 		steps.Add(CWikiRun.Plain(bar));
-		// Every past day has a newer: its next revision, else the page as it stands.
+		// Every past day has a newer: its next revision, else the page as it stands - but for the latest day a reader the rule
+		// on the Wiki's intelligence restricts may see, which is its own latest (wiki.md, section 10).
+		if (day >= now)
+		{
+			steps.Add(new CWikiRun(w.Text("WIKI_REVISION_NEWEST", "Newer revision →"), Muted: true));
+			return new CWikiRevision(title, steps);
+		}
 		int newer = revisions.Where(d => d > day).DefaultIfEmpty(now).Min();
 		steps.Add(new CWikiRun(w.Text("WIKI_REVISION_NEWER", "Newer revision ($DATE$) →", ("DATE", On(newer))), At(newer)));
 		return new CWikiRevision(title, steps);

@@ -32,8 +32,7 @@ public static class CWikiSeaAirLists
 	};
 
 	/// <summary>A list's page, or null for a key that is none of these - which the records' lists then answer.</summary>
-
-	public static CWikiPage? Build(CWikiRecord r, string key, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string key)
 	{
 		CWikiWords w = r.Words;
 		if (Title(w, key) is not { } title)
@@ -42,38 +41,37 @@ public static class CWikiSeaAirLists
 		}
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.List, key), title)
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-		};
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		switch (key)
 		{
 			case "divisions-lost-at-sea":
-				LostAtSea(r, page, access);
+				LostAtSea(r, page);
 				break;
 			case "sea-zones-by-ships-sunk":
-				SeaZones(r, page, access);
+				SeaZones(r, page);
 				break;
 			case "air-wings-by-ships-sunk":
-				ShipKillers(r, page, access);
+				ShipKillers(r, page);
 				break;
 			default:
-				Aces(r, page, access);
+				Aces(r, page);
 				break;
 		}
 		return page;
 	}
 
 	/// <summary>The lists' index's section of these: "At sea and in the air", a line each, and the lists of shipwrecks.</summary>
-	public static void AddIndexSection(CWikiRecord r, CWikiPage page, CWikiAccess access)
+	public static void AddIndexSection(CWikiRecord r, CWikiPage page)
 	{
 		var list = new CWikiList();
-		list.Items.AddRange(IndexItems(r, access));
+		list.Items.AddRange(IndexItems(r));
 		var section = new CWikiSection(r.Words.Text("WIKI_LISTS_SEA_AIR", "At sea and in the air"));
 		section.Blocks.Add(new CWikiBlock { List = list });
 		page.Sections.Add(section);
 	}
 
 	/// <summary>Each list's line in the lists' index, with who leads it where it ranks.</summary>
-	public static IEnumerable<List<CWikiRun>> IndexItems(CWikiRecord r, CWikiAccess access)
+	public static IEnumerable<List<CWikiRun>> IndexItems(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
 		foreach (string key in Keys)
@@ -81,12 +79,12 @@ public static class CWikiSeaAirLists
 			var item = new List<CWikiRun> { new(Title(w, key)!, new CWikiAddress(EWikiKind.List, key)) };
 			string? leader = key switch
 			{
-				"divisions-lost-at-sea" when AtSea(r, access) is { Count: > 0 } lost => w.Counted(lost.Count, "WIKI_N_DIVISIONS", "division", "divisions"),
-				"sea-zones-by-ships-sunk" when SeaZoneRows(r, access) is { Count: > 0 } zones => w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.Province(zones[0].Zone)),
+				"divisions-lost-at-sea" when AtSea(r) is { Count: > 0 } lost => w.Counted(lost.Count, "WIKI_N_DIVISIONS", "division", "divisions"),
+				"sea-zones-by-ships-sunk" when SeaZoneRows(r) is { Count: > 0 } zones => w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.Province(zones[0].Zone)),
 					("N", CWikiWords.Figure(zones[0].Warships + zones[0].Convoy))),
-				"air-wings-by-ships-sunk" when Killers(r, access) is { Count: > 0 } killers => w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(killers[0].Wing)),
+				"air-wings-by-ships-sunk" when Killers(r) is { Count: > 0 } killers => w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(killers[0].Wing)),
 					("N", CWikiWords.Figure(killers[0].Sunk))),
-				"ace-air-wings" when ShotDown(r, access).Where(p => p.Value >= AceThousandths).OrderByDescending(p => p.Value).FirstOrDefault() is { Key: > 0 } ace =>
+				"ace-air-wings" when ShotDown(r).Where(p => p.Value >= AceThousandths).OrderByDescending(p => p.Value).FirstOrDefault() is { Key: > 0 } ace =>
 					w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(ace.Key)), ("N", CWikiWords.TenthsDown(ace.Value))),
 				_ => null,
 			};
@@ -114,16 +112,13 @@ public static class CWikiSeaAirLists
 	/// The divisions lost with the fleet carrying them: their reason "lost with the ships or aircraft carrying it", and the
 	/// carrier a fleet - or, where the record tells no carrier (a record from before passages were kept), lost in a sea zone.
 	/// </summary>
-	public static List<CWikiLoss> AtSea(CWikiRecord r, CWikiAccess access) => r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Division && l.Reason == EUnitRemoval.PassengerLost
-		&& (l.Carrier != 0 ? r.UnitKind(l.Carrier) == EUnitKind.Navy : l.Province > 0 && l.Province < r.State.Provinces.Count && r.State.Province(l.Province).IsSea)
-		&& (access is not { FullAccess: false }
-			|| (access.IsUnitKnown(l.Id) && (access.HasFullCountryAccess(l.Owner) || l.Hour <= access.KnownUpToHour(l.Owner) || (l.Engagement != 0 && access.IsBattleVisible(l.Engagement))))))
-		.ToList();
+	public static List<CWikiLoss> AtSea(CWikiRecord r) => r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Division && l.Reason == EUnitRemoval.PassengerLost
+		&& (l.Carrier != 0 ? r.UnitKind(l.Carrier) == EUnitKind.Navy : l.Province > 0 && l.Province < r.State.Provinces.Count && r.State.Province(l.Province).IsSea)).ToList();
 
-	private static void LostAtSea(CWikiRecord r, CWikiPage page, CWikiAccess access)
+	private static void LostAtSea(CWikiRecord r, CWikiPage page)
 	{
 		CWikiWords w = r.Words;
-		var lost = AtSea(r, access);
+		var lost = AtSea(r);
 		if (lost.Count == 0)
 		{
 			page.Lead.AddRange(Plain(w.Text("WIKI_LOST_AT_SEA_NONE_SINCE", "No division has been lost at sea since $START$.", ("START", w.Date(r.Began)))));
@@ -158,12 +153,10 @@ public static class CWikiSeaAirLists
 			(w.Text("WIKI_COL_CARRIER", "Carried by"), false), (w.Text("WIKI_COL_PLACE", "Place"), false), (w.Text("WIKI_COL_BATTLE", "Battle"), false) });
 		foreach (CWikiLoss loss in lost)
 		{
-			bool showCarrier = loss.Carrier != 0 && (access is not { FullAccess: false } || access.IsUnitKnown(loss.Carrier));
-			bool showBattle = loss.Engagement != 0 && (access is not { FullAccess: false } || access.IsBattleVisible(loss.Engagement));
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(w.ShortDate(loss.Hour)), Unit(r, loss.Id), FlagCell(r, loss.Owner),
-				showCarrier ? Unit(r, loss.Carrier) : Plain("–"), r.Fallen.Place(loss), showBattle ? Battle(r, loss.Engagement) : Plain("–") }, false));
-			table.Keys.Add(new IComparable[] { loss.Hour, r.UnitName(loss.Id), r.Country(loss.Owner), showCarrier ? r.UnitName(loss.Carrier) : "",
-				loss.Province > 0 ? r.Province(loss.Province) : "", showBattle ? r.BattleName(loss.Engagement) : "" });
+				loss.Carrier != 0 ? Unit(r, loss.Carrier) : Plain("–"), r.Fallen.Place(loss), loss.Engagement != 0 ? Battle(r, loss.Engagement) : Plain("–") }, false));
+			table.Keys.Add(new IComparable[] { loss.Hour, r.UnitName(loss.Id), r.Country(loss.Owner), loss.Carrier != 0 ? r.UnitName(loss.Carrier) : "",
+				loss.Province > 0 ? r.Province(loss.Province) : "", loss.Engagement != 0 ? r.BattleName(loss.Engagement) : "" });
 		}
 		var section = new CWikiSection(w.Text("WIKI_LOST_AT_SEA_SECTION", "Divisions"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_LOST_AT_SEA",
@@ -180,12 +173,11 @@ public static class CWikiSeaAirLists
 	/// Each sea zone's losses: warships sunk there (in a battle fought there, or a raider's ship sunk raiding there), convoy
 	/// ships its raids sank, its raids and its battles - the greatest by ships sunk first.
 	/// </summary>
-	public static List<(int Zone, long Warships, long Convoy, int Raids, int Battles)> SeaZoneRows(CWikiRecord r, CWikiAccess access)
+	public static List<(int Zone, long Warships, long Convoy, int Raids, int Battles)> SeaZoneRows(CWikiRecord r)
 	{
-		bool restricted = access is { FullAccess: false };
 		var rows = new Dictionary<int, (long Warships, long Convoy, int Raids, int Battles)>();
 		bool Sea(int p) => p > 0 && p < r.State.Provinces.Count && r.State.Province(p).IsSea;
-		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.IsSunk && Sea(l.Province) && (!restricted || access!.IsShipKnown(l.Id))))
+		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.IsSunk && Sea(l.Province)))
 		{
 			var was = rows.GetValueOrDefault(loss.Province);
 			rows[loss.Province] = (was.Warships + 1, was.Convoy, was.Raids, was.Battles);
@@ -196,15 +188,6 @@ public static class CWikiSeaAirLists
 			int zone = raids[row, CWikiRecord.C(raids, "province")];
 			if (Sea(zone))
 			{
-				if (restricted)
-				{
-					string convoy = r.Text(raids[row, CWikiRecord.C(raids, "convoy")]);
-					string raider = r.Text(raids[row, CWikiRecord.C(raids, "raider")]);
-					if (!access!.HasFullCountryAccess(convoy) && !access.HasFullCountryAccess(raider) && raids.Hours[row] > access.KnownUpToHour(convoy))
-					{
-						continue;
-					}
-				}
 				var was = rows.GetValueOrDefault(zone);
 				long sunk = raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")]
 					+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")];
@@ -213,10 +196,6 @@ public static class CWikiSeaAirLists
 		}
 		foreach (int battle in r.AllBattles())
 		{
-			if (restricted && !access!.IsBattleVisible(battle))
-			{
-				continue;
-			}
 			int zone = r.Eng(battle).Province;
 			if (Sea(zone))
 			{
@@ -228,10 +207,10 @@ public static class CWikiSeaAirLists
 			.ThenBy(p => p.Key).Select(p => (p.Key, p.Value.Warships, p.Value.Convoy, p.Value.Raids, p.Value.Battles)).Take(CWikiCategories.Most).ToList();
 	}
 
-	private static void SeaZones(CWikiRecord r, CWikiPage page, CWikiAccess access)
+	private static void SeaZones(CWikiRecord r, CWikiPage page)
 	{
 		CWikiWords w = r.Words;
-		var zones = SeaZoneRows(r, access);
+		var zones = SeaZoneRows(r);
 		page.Lead.AddRange(Plain(w.Text("WIKI_SEA_ZONES_LEAD", "The sea zones where most ships went down: the warships sunk in battles fought there, and the convoy ships raids there sank, which the game counts and does not name.")
 			+ " " + (zones.Count == 0 ? w.Text("WIKI_LIST_NONE", "There is nothing to rank yet.") : Ranked(w, zones.Count))));
 		if (zones.Count == 0)
@@ -259,14 +238,13 @@ public static class CWikiSeaAirLists
 	// ---- Air wings by warships sunk ------------------------------------------------------------------------------------
 
 	/// <summary>Each air wing's warships sunk - by its groups, in battle or out of one - the most first.</summary>
-	public static List<(int Wing, long Sunk)> Killers(CWikiRecord r, CWikiAccess access)
+	public static List<(int Wing, long Sunk)> Killers(CWikiRecord r)
 	{
-		bool restricted = access is { FullAccess: false };
 		var sunk = new Dictionary<int, long>();
-		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship && l.By != 0 && (!restricted || access!.IsShipKnown(l.Id))))
+		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship && l.By != 0))
 		{
 			int unit = r.UnitOfBrigadeAt(loss.By, loss.Hour);
-			if (unit != 0 && r.UnitKind(unit) == EUnitKind.Air && (!restricted || access!.IsUnitKnown(unit)))
+			if (unit != 0 && r.UnitKind(unit) == EUnitKind.Air)
 			{
 				sunk[unit] = sunk.GetValueOrDefault(unit) + 1;
 			}
@@ -274,10 +252,10 @@ public static class CWikiSeaAirLists
 		return sunk.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Select(p => (p.Key, p.Value)).Take(CWikiCategories.Most).ToList();
 	}
 
-	private static void ShipKillers(CWikiRecord r, CWikiPage page, CWikiAccess access)
+	private static void ShipKillers(CWikiRecord r, CWikiPage page)
 	{
 		CWikiWords w = r.Words;
-		var killers = Killers(r, access);
+		var killers = Killers(r);
 		page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_KILLERS_LEAD", "The air wings whose groups sank most warships, in battle or out of one; a convoy's escorts and transports, which the game counts and does not name, are not in it.")
 			+ " " + (killers.Count == 0 ? w.Text("WIKI_LIST_NONE", "There is nothing to rank yet.") : Ranked(w, killers.Count))));
 		if (killers.Count == 0)
@@ -338,9 +316,8 @@ public static class CWikiSeaAirLists
 	/// Each air wing's air strength shot down, in thousandths of a point, as its page's "Shot down" counts it: what its fire
 	/// took off the enemy in fights where all it could hit was aircraft - air battles, and its guns under a bombing.
 	/// </summary>
-	public static Dictionary<int, long> ShotDown(CWikiRecord r, CWikiAccess access)
+	public static Dictionary<int, long> ShotDown(CWikiRecord r)
 	{
-		bool restricted = access is { FullAccess: false };
 		var shot = new Dictionary<int, long>();
 		CPlaythroughTable units = r.T("battle_unit");
 		for (int row = 0; row < units.Count; row++)
@@ -349,18 +326,6 @@ public static class CWikiSeaAirLists
 			if (r.UnitKind(unit) != EUnitKind.Air || !r.IsEngagement(n))
 			{
 				continue;
-			}
-			if (restricted)
-			{
-				if (!access!.IsUnitKnown(unit))
-				{
-					continue;
-				}
-				string owner = r.Text(units[row, CWikiRecord.C(units, "owner")]);
-				if (!access.HasFullCountryAccess(owner) && access.BattleAccess(r.BattleOf(n)) != EWikiBattleAccess.Full)
-				{
-					continue;
-				}
 			}
 			ECombatKind kind = r.Eng(n).Kind;
 			int side = r.UnitSide(units, row);
@@ -372,10 +337,10 @@ public static class CWikiSeaAirLists
 		return shot;
 	}
 
-	private static void Aces(CWikiRecord r, CWikiPage page, CWikiAccess access)
+	private static void Aces(CWikiRecord r, CWikiPage page)
 	{
 		CWikiWords w = r.Words;
-		var shot = ShotDown(r, access);
+		var shot = ShotDown(r);
 		var aces = shot.Where(p => p.Value >= AceThousandths).OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(CWikiCategories.Most).ToList();
 		string threshold = CWikiWords.Figure(AceThousandths / 1000);
 		page.Lead.AddRange(Plain(w.Text("WIKI_ACES_LEAD", "The air wings whose fire has shot down $T$ points of air strength or more, the most first. ", ("T", threshold))

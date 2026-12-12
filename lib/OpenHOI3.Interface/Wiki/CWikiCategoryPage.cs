@@ -20,7 +20,7 @@ public static class CWikiCategoryPage
 	/// <summary>How many rows a member table draws before "Show all".</summary>
 	public const int Shown = 25;
 
-	public static CWikiPage? Build(CWikiCategories categories, string key, CWikiAccess access)
+	public static CWikiPage? Build(CWikiCategories categories, string key)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
@@ -28,7 +28,7 @@ public static class CWikiCategoryPage
 		{
 			return null;
 		}
-		IReadOnlyList<CWikiAddress> members = categories.Members(key, access);
+		IReadOnlyList<CWikiAddress> members = categories.Members(key);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Category, key), title)
 		{
 			Kind = w.Text("WIKI_KIND_CATEGORY", "Category"),		};
@@ -44,7 +44,7 @@ public static class CWikiCategoryPage
 		if (members.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_CAT_PAGES", "Pages in this category"));
-			section.Blocks.Add(new CWikiBlock { Table = Table(categories, members.Take(CWikiCategories.Most).ToList(), slim: false, access: access) });
+			section.Blocks.Add(new CWikiBlock { Table = Table(categories, members.Take(CWikiCategories.Most).ToList(), slim: false) });
 			page.Sections.Add(section);
 		}
 		return page;
@@ -54,7 +54,7 @@ public static class CWikiCategoryPage
 	/// Members of one kind in a sortable table, in the order given: each kind's row (<see cref="Row"/>), with a rank and a
 	/// figure before and after it for a list article; <paramref name="slim"/> its name and what places it alone.
 	/// </summary>
-	public static CWikiTable Table(CWikiCategories categories, IReadOnlyList<CWikiAddress> members, bool slim, CWikiAccess access,
+	public static CWikiTable Table(CWikiCategories categories, IReadOnlyList<CWikiAddress> members, bool slim,
 		string? figureHeading = null, IReadOnlyList<long>? figures = null)
 	{
 		CWikiWords w = categories.Record.Words;
@@ -72,7 +72,7 @@ public static class CWikiCategoryPage
 		}
 		for (int i = 0; i < members.Count; i++)
 		{
-			(List<List<CWikiRun>> cells, List<IComparable> keys) = Row(categories, members[i], slim, access);
+			(List<List<CWikiRun>> cells, List<IComparable> keys) = Row(categories, members[i], slim);
 			if (ranked)
 			{
 				cells.Insert(0, Plain(CWikiWords.Figure(i + 1)));
@@ -116,7 +116,7 @@ public static class CWikiCategoryPage
 	}
 
 	/// <summary>A member's row - its cells and the keys its columns sort by - as <see cref="Columns"/> heads it.</summary>
-	private static (List<List<CWikiRun>> Cells, List<IComparable> Keys) Row(CWikiCategories categories, CWikiAddress member, bool slim, CWikiAccess access)
+	private static (List<List<CWikiRun>> Cells, List<IComparable> Keys) Row(CWikiCategories categories, CWikiAddress member, bool slim)
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
@@ -128,7 +128,6 @@ public static class CWikiCategoryPage
 			case EWikiKind.Battle:
 			{
 				long start = r.Eng(id).Start, men = r.LandMenLost(id);
-				bool summaryOnly = access is { FullAccess: false } && access.BattleAccess(id) == EWikiBattleAccess.PublicSummary;
 				string victor = CWikiBattlesPage.VictorName(r, id);
 				var cells = new List<List<CWikiRun>> { Battle(r, id), Plain(r.BattleDates(id)) };
 				var keys = new List<IComparable> { r.BattleName(id), start };
@@ -141,17 +140,14 @@ public static class CWikiCategoryPage
 				keys.Add(victor);
 				if (!slim)
 				{
-					cells.Add(!summaryOnly && r.Eng(id).Kind == ECombatKind.Land ? Count(men) : Dash());
-					keys.Add(summaryOnly ? 0L : men);
+					cells.Add(r.Eng(id).Kind == ECombatKind.Land ? Count(men) : Dash());
+					keys.Add(men);
 				}
 				return (cells, keys);
 			}
 			case EWikiKind.Campaign when r.Campaign(id) is { } c:
-			{
-				int count = access is null || access.FullAccess ? c.Battles.Count : c.Battles.Count(access.IsBattleVisible);
-				return (new() { CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), Count(count) },
-					new() { c.Display, c.Engagements[0].Start, count });
-			}
+				return (new() { CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), Count(c.Battles.Count) },
+					new() { c.Display, c.Engagements[0].Start, c.Battles.Count });
 			case EWikiKind.War:
 			{
 				long begun = categories.WarBegun(id);
@@ -161,24 +157,14 @@ public static class CWikiCategoryPage
 			case EWikiKind.Country:
 			{
 				long ic = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id))?.TotalIc ?? 0;
-				if (slim)
-				{
-					return (new() { Country(r, member.Id) }, new() { r.Country(member.Id) });
-				}
-				if (access is { FullAccess: false } && !access.HasFullCountryAccess(member.Id))
-				{
-					// The espionage screen's figure, exact with a spy there; not known without.
-					long? spied = access.SpiedIc(member.Id);
-					return (new() { Country(r, member.Id), spied is { } v ? Count(v) : new() { new CWikiRun("?", Muted: true) } },
-						new() { r.Country(member.Id), spied ?? -1L });
-				}
-				return (new() { Country(r, member.Id), Count(ic) }, new() { r.Country(member.Id), ic });
+				return slim ? (new() { Country(r, member.Id) }, new() { r.Country(member.Id) })
+					: (new() { Country(r, member.Id), Count(ic) }, new() { r.Country(member.Id), ic });
 			}
 			case EWikiKind.Leader:
 			{
 				r.State.Leaders.TryGetValue(id, out var leader);
 				string tag = leader is null ? "" : CWikiAsOf.LeaderCountry(r, leader);
-				int led = access is null || access.FullAccess ? categories.Led(id).Count : categories.Led(id).Count(x => access.IsBattleVisible(x.Battle));
+				int led = categories.Led(id).Count;
 				var cells = new List<List<CWikiRun>> { Leader(r, id), CWikiWarPage.FlagCell(r, tag) };
 				var keys = new List<IComparable> { r.Leader(id), r.Country(tag) };
 				if (!slim)
@@ -204,10 +190,6 @@ public static class CWikiCategoryPage
 					CPlaythroughTable created = r.T("unit_created"), removed = r.T("unit_removed");
 					int made = created.Where(CWikiRecord.C(created, "unit"), id).FirstOrDefault(-1);
 					int gone = removed.Where(CWikiRecord.C(removed, "unit"), id).LastOrDefault(-1);
-					if (gone >= 0 && access is { FullAccess: false } && !access.HasFullCountryAccess(owner) && removed.Hours[gone] > access.KnownUpToHour(owner))
-					{
-						gone = -1;
-					}
 					long from = made < 0 ? -1 : created.Hours[made];
 					cells.Add(Plain(CWikiUnitPage.Begun(r, from)));
 					keys.Add(from);
@@ -224,15 +206,6 @@ public static class CWikiCategoryPage
 				int made = created.Where(CWikiRecord.C(created, "brigade"), id).FirstOrDefault(-1);
 				int lost = sunk.Where(CWikiRecord.C(sunk, "brigade"), id).FirstOrDefault(-1);
 				string owner = made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : lost >= 0 ? r.Text(sunk[lost, CWikiRecord.C(sunk, "owner")]) : "";
-				if (lost >= 0 && access is { FullAccess: false } && !access.HasFullCountryAccess(owner))
-				{
-					int eng = sunk[lost, CWikiRecord.C(sunk, "battle")];
-					bool visibleLoss = (eng > 0 && access.IsBattleVisible(eng)) || sunk.Hours[lost] <= access.KnownUpToHour(owner);
-					if (!visibleLoss)
-					{
-						lost = -1;
-					}
-				}
 				string type = r.Brigade(id).Type is { Length: > 0 } t ? w.Game(t) : "";
 				return (new() { Ship(r, id), CWikiWarPage.FlagCell(r, owner), Plain(type),
 						lost < 0 ? Dash()
@@ -240,13 +213,8 @@ public static class CWikiCategoryPage
 						: Plain(w.Text("WIKI_CAT_GONE_ON", "$WHY$, $DATE$", ("WHY", CWikiUnitPage.Why(w, ending)), ("DATE", w.ShortDate(sunk.Hours[lost])))) },
 					new() { r.ShipName(id), r.Country(owner), type, lost < 0 ? long.MaxValue : sunk.Hours[lost] });
 			}
-			case EWikiKind.Event when r.EventFirings().TryGetValue(id, out var allFirings):
+			case EWikiKind.Event when r.EventFirings().TryGetValue(id, out var firings):
 			{
-				var firings = access is null || access.FullAccess ? allFirings : allFirings.Where(access.IsEventFiringVisible).ToList();
-				if (firings.Count == 0)
-				{
-					firings = allFirings;
-				}
 				// One country by its flag; several counted.
 				var countries = firings.Select(f => f.Country).Where(t => t.Length > 0).Distinct().ToList();
 				var cells = new List<List<CWikiRun>> { CWikiEventPage.Link(r, id), Plain(w.ShortDate(firings[0].Hour)) };
@@ -261,13 +229,8 @@ public static class CWikiCategoryPage
 				}
 				return (cells, keys);
 			}
-			case EWikiKind.Decision when r.DecisionTakings().TryGetValue(member.Id, out var allTakings):
+			case EWikiKind.Decision when r.DecisionTakings().TryGetValue(member.Id, out var takings):
 			{
-				var takings = access is null || access.FullAccess ? allTakings : allTakings.Where(access.IsDecisionTakingVisible).ToList();
-				if (takings.Count == 0)
-				{
-					takings = allTakings;
-				}
 				// One country by its flag; several counted.
 				List<string> countries = CWikiDecisionPage.Countries(takings);
 				var cells = new List<List<CWikiRun>> { CWikiDecisionPage.Link(r, member.Id), Plain(w.ShortDate(takings[0].Hour)) };

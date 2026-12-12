@@ -3,51 +3,42 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenHOI3.Sim;
-using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
-using OpenHOI3.Sim.Intelligence;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Revolts;
-using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// The intelligence briefing (<c>wiki://discoveries</c>) and its compact main-page box: newly uncovered country
-/// dossiers (with <see cref="CWikiComparePage"/> diff links), newly spotted or encountered foreign units, and
-/// recently declassified wars and captured archives.
+/// The intelligence briefing (<c>wiki://discoveries</c>) and its box on the main page, under a rule on the Wiki's
+/// intelligence that restricts the reader (<c>wiki.md</c>, section 10): what the last fortnight released to it - a month's
+/// where the fortnight released nothing. The countries whose pages the reader now knows to a later day, each with the
+/// span released and a comparison of its page's two revisions; the pages it may open for the first time, their subject
+/// now held by the day it sees them at; and the records opened whole - a war ended, a country annexed or surrendered to
+/// its side. Every figure is a count of the record's rows; nothing is estimated.
 /// </summary>
 public static class CWikiDiscoveriesPage
 {
-	private const int DefaultWindowDays = 14;
-	private const int FallbackWindowDays = 30;
-	private const int MainBoxMaxItems = 6;
+	/// <summary>The span looked back over, in days, and the longer one taken where it released nothing.</summary>
+	public const int WindowDays = 14;
 
-	private sealed record DossierUpdate(
-		string Tag,
-		int OldDay,
-		int NowDay,
-		long NowHour,
-		int NonMonthlyCount,
-		string Summary,
-		CWikiAddress? CompareLink);
+	public const int QuietWindowDays = 30;
 
-	private sealed record SpottedUnit(
-		int UnitId,
-		string Owner,
-		int SpotLevel,
-		EUnitKind Kind,
-		int Province,
-		int Day,
-		bool IsEspionage);
+	/// <summary>The most items the main page's box lists.</summary>
+	private const int MainBoxMost = 6;
 
-	private sealed record ArchiveItem(
-		long Hour,
-		bool IsWar,
-		int WarId,
-		string CountryTag,
-		string Reason);
+	/// <summary>The most pages the briefing lists as opened for the first time.</summary>
+	private const int NewPagesMost = 200;
+
+	/// <summary>A country whose pages the reader knows to a later day than the span's first: the two days, and what the record told of it between.</summary>
+	private sealed record CRevisionMoved(string Tag, int OldDay, int NewDay, int Rows, string Summary, CWikiAddress? Compare);
+
+	/// <summary>A page the reader may open for the first time: its link, its kind's word and the hour its subject began.</summary>
+	private sealed record CNewPage(List<CWikiRun> Link, string Kind, long Hour);
+
+	/// <summary>A record opened whole: a war ended, or a country annexed or surrendered.</summary>
+	private sealed record COpened(long Hour, List<CWikiRun> Subject, string Reason);
 
 	public static CWikiAddress Address => CWikiAddress.Discoveries;
 
@@ -56,115 +47,87 @@ public static class CWikiDiscoveriesPage
 	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
 	{
 		CWikiWords w = r.Words;
-		var page = new CWikiPage(Address, Title(w))
-		{
-			Kind = w.Text("WIKI_KIND_DISCOVERIES", "Intelligence"),
-		};
+		var page = new CWikiPage(Address, Title(w)) { Kind = w.Text("WIKI_KIND_DISCOVERIES", "Intelligence") };
 		if (access.FullAccess)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_DISCOVERIES_OPEN",
-				"Intelligence filtering is off: every country, unit, battle and archive in this playthrough is shown live.")));
+			page.Lead.AddRange(Plain(w.Text("WIKI_DISCOVERIES_OPEN", "Every page of the Wiki is shown as it stands: nothing is held back by the rule on intelligence.")));
 			return page;
 		}
+		(int days, List<CRevisionMoved> moved, List<CNewPage> fresh, List<COpened> opened) = Gather(r, access);
+		page.Lead.AddRange(Plain(moved.Count + fresh.Count + opened.Count == 0
+			? w.Text("WIKI_DISCOVERIES_LEAD_NONE", "Nothing new has been released to your intelligence in the last $DAYS$ days.",
+				("DAYS", days.ToString(CultureInfo.InvariantCulture)))
+			: w.Text("WIKI_DISCOVERIES_LEAD", "Released to your intelligence in the last $DAYS$ days: $M$, $N$ and $O$.",
+				("DAYS", days.ToString(CultureInfo.InvariantCulture)),
+				("M", w.Counted(moved.Count, "WIKI_N_NEWER_REVISIONS", "country known to a later day", "countries known to a later day", none: true)),
+				("N", w.Counted(fresh.Count, "WIKI_N_NEW_PAGES", "page to read for the first time", "pages to read for the first time", none: true)),
+				("O", w.Counted(opened.Count, "WIKI_N_OPENED", "record opened whole", "records opened whole", none: true)))));
 
-		(int windowDays, List<DossierUpdate> dossiers, List<SpottedUnit> units, List<ArchiveItem> archives) = Gather(r, access);
-		int total = dossiers.Count + units.Count + archives.Count;
-		page.Lead.AddRange(Plain(total == 0
-			? w.Text("WIKI_DISCOVERIES_LEAD_NONE",
-				"No new intelligence dossiers, unit contacts or captured archives have been logged in the last $DAYS$ days.",
-				("DAYS", windowDays.ToString(CultureInfo.InvariantCulture)))
-			: w.Text("WIKI_DISCOVERIES_LEAD",
-				"Intelligence uncovered over the last $DAYS$ days: $D$, $U$ and $A$.",
-				("DAYS", windowDays.ToString(CultureInfo.InvariantCulture)),
-				("D", w.Counted(dossiers.Count, "WIKI_N_DOSSIERS", "updated country dossier", "updated country dossiers", none: true)),
-				("U", w.Counted(units.Count, "WIKI_N_CONTACTS", "newly spotted unit", "newly spotted units", none: true)),
-				("A", w.Counted(archives.Count, "WIKI_N_ARCHIVES", "declassified archive", "declassified archives", none: true)))));
-
-		if (dossiers.Count > 0)
+		if (moved.Count > 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_DOSSIERS", "Updated country dossiers"));
+			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_REVISIONS", "Newer revisions"));
 			var table = new CWikiTable { Cap = 25 };
 			table.Columns.AddRange(new[]
 			{
 				(w.Text("WIKI_COL_COUNTRY", "Country"), false),
-				(w.Text("WIKI_COL_DATES", "Period uncovered"), false),
-				(w.Text("WIKI_COL_SUMMARY", "Uncovered"), false),
+				(w.Text("WIKI_COL_KNOWN_TO", "Known to"), false),
+				(w.Text("WIKI_COL_RELEASED", "Released"), false),
 				(w.Text("WIKI_COL_COMPARE", "Changes"), false),
 			});
-			foreach (DossierUpdate d in dossiers)
+			foreach (CRevisionMoved m in moved)
 			{
-				string span = d.OldDay > 0
-					? w.Span(CWikiAsOf.Hour(d.OldDay), d.NowHour)
-					: w.Text("WIKI_DISCOVERIES_UP_TO", "up to $DATE$", ("DATE", w.Date(d.NowHour)));
-				List<CWikiRun> compareCell = d.CompareLink is { } link
-					? new List<CWikiRun> { new(w.Text("WIKI_COMPARE_LINK", "Compare"), link) }
-					: Plain("–");
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					Country(r, d.Tag),
-					Plain(span),
-					Plain(d.Summary),
-					compareCell,
+					Country(r, m.Tag),
+					Plain(w.Date(CDate.FromDayNumber(m.NewDay))),
+					Plain(m.Summary),
+					m.Compare is { } link ? new List<CWikiRun> { new(w.Text("WIKI_COMPARE_LINK", "Compare"), link) } : Plain("–"),
 				}, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
+			section.Explain(w.Text("WIKI_DISCOVERIES_REVISIONS_NOTE", "Each country's pages - its own, and those of its units, commanders and battles - are shown as of the day your intelligence knows it to. \"Compare\" sets its page as it was known at the span's start beside its page now."));
 			page.Sections.Add(section);
 		}
 
-		if (units.Count > 0)
+		if (fresh.Count > 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_UNITS", "Newly spotted & identified units"));
+			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_NEW_PAGES", "Pages to read for the first time"));
 			var table = new CWikiTable { Cap = 25 };
 			table.Columns.AddRange(new[]
 			{
-				(w.Text("WIKI_COL_UNIT", "Unit"), false),
-				(w.Text("WIKI_COL_COUNTRY", "Country"), false),
-				(w.Text("WIKI_COL_LOCATION", "Location"), false),
-				(w.Text("WIKI_COL_SOURCE", "Source"), false),
+				(w.Text("WIKI_COL_PAGE", "Page"), false),
+				(w.Text("WIKI_COL_KIND", "Kind"), false),
+				(w.Text("WIKI_COL_BEGAN", "Began"), false),
 			});
-			foreach (SpottedUnit u in units)
+			foreach (CNewPage n in fresh)
 			{
-				table.Rows.Add((new List<List<CWikiRun>>
-				{
-					UnitLabel(r, w, u),
-					CWikiWarPage.FlagCell(r, u.Owner),
-					u.Province > 0 && u.SpotLevel >= 2 ? Province(r, u.Province) : Plain("–"),
-					Plain(u.IsEspionage
-						? w.Text("WIKI_SOURCE_ESPIONAGE", "Military espionage")
-						: w.Text("WIKI_SOURCE_COMBAT", "Combat contact")),
-				}, false));
+				table.Rows.Add((new List<List<CWikiRun>> { n.Link, Plain(n.Kind), Plain(w.ShortDate(n.Hour)) }, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
 
-		if (archives.Count > 0)
+		if (opened.Count > 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_ARCHIVES", "Declassified wars & captured archives"));
+			var section = new CWikiSection(w.Text("WIKI_DISCOVERIES_OPENED", "Records opened whole"));
 			var table = new CWikiTable { Cap = 25 };
 			table.Columns.AddRange(new[]
 			{
 				(w.Text("WIKI_COL_DATE", "Date"), false),
 				(w.Text("WIKI_COL_SUBJECT", "Subject"), false),
-				(w.Text("WIKI_COL_REASON", "Declassification"), false),
+				(w.Text("WIKI_COL_REASON", "Why"), false),
 			});
-			foreach (ArchiveItem a in archives)
+			foreach (COpened o in opened)
 			{
-				List<CWikiRun> subject = a.IsWar ? War(r, a.WarId) : Country(r, a.CountryTag);
-				table.Rows.Add((new List<List<CWikiRun>>
-				{
-					Plain(w.ShortDate(a.Hour)),
-					subject,
-					Plain(a.Reason),
-				}, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.ShortDate(o.Hour)), o.Subject, Plain(o.Reason) }, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-
 		return page;
 	}
 
+	/// <summary>The main page's box of the briefing, under a rule that restricts the reader: its first items and a link to the whole.</summary>
 	public static CWikiSection? MainPageBox(CWikiRecord r, CWikiAccess access)
 	{
 		if (access.FullAccess)
@@ -172,344 +135,203 @@ public static class CWikiDiscoveriesPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		(_, List<DossierUpdate> dossiers, List<SpottedUnit> units, List<ArchiveItem> archives) = Gather(r, access);
+		(_, List<CRevisionMoved> moved, List<CNewPage> fresh, List<COpened> opened) = Gather(r, access);
 		var section = new CWikiSection(w.Text("WIKI_MAIN_INTELLIGENCE", "Recent intelligence"));
-		var list = new CWikiList();
-
-		// Balanced selection of up to MainBoxMaxItems highlights across the three groups.
 		var items = new List<List<CWikiRun>>();
-		void AddArchive(ArchiveItem a)
+		// A record opened whole first, then the countries known to a later day, then the pages new: two of each, then the rest.
+		int o = 0, m = 0, f = 0;
+		for (int round = 0; round < 2 && items.Count < MainBoxMost; round++)
 		{
-			List<CWikiRun> subject = a.IsWar ? War(r, a.WarId) : Country(r, a.CountryTag);
-			items.Add(Join(subject, Plain(" — " + a.Reason)));
-		}
-		void AddDossier(DossierUpdate d)
-		{
-			var runs = Join(Country(r, d.Tag), Plain(" — " + d.Summary));
-			if (d.CompareLink is { } link)
+			int each = round == 0 ? 2 : MainBoxMost;
+			for (int k = 0; k < each && o < opened.Count && items.Count < MainBoxMost; k++, o++)
 			{
-				runs.Add(CWikiRun.Plain(" ("));
-				runs.Add(new CWikiRun(w.Text("WIKI_COMPARE_LINK", "Compare"), link));
-				runs.Add(CWikiRun.Plain(")"));
+				items.Add(Join(opened[o].Subject, Plain(w.Text("WIKI_DISCOVERIES_DASH", " – ") + opened[o].Reason)));
 			}
-			items.Add(runs);
-		}
-		void AddUnit(SpottedUnit u)
-		{
-			var runs = Join(UnitLabel(r, w, u), Plain(" ("), Country(r, u.Owner), Plain(")"));
-			if (u.Province > 0 && u.SpotLevel >= 2)
+			for (int k = 0; k < each && m < moved.Count && items.Count < MainBoxMost; k++, m++)
 			{
-				runs.AddRange(Plain(w.Text("WIKI_AT_SPACE", " at ")));
-				runs.AddRange(Province(r, u.Province));
+				var runs = Join(Country(r, moved[m].Tag), Plain(w.Text("WIKI_DISCOVERIES_KNOWN_TO", " known to $DATE$", ("DATE", w.Date(CDate.FromDayNumber(moved[m].NewDay))))));
+				if (moved[m].Compare is { } link)
+				{
+					runs.Add(CWikiRun.Plain(" ("));
+					runs.Add(new CWikiRun(w.Text("WIKI_COMPARE_LINK", "Compare"), link));
+					runs.Add(CWikiRun.Plain(")"));
+				}
+				items.Add(runs);
 			}
-			items.Add(runs);
-		}
-
-		int ai = 0, di = 0, ui = 0;
-		for (int round = 0; round < 3 && items.Count < MainBoxMaxItems; round++)
-		{
-			int perRound = round == 0 ? 2 : MainBoxMaxItems;
-			for (int k = 0; k < perRound && ai < archives.Count && items.Count < MainBoxMaxItems; k++)
+			for (int k = 0; k < each && f < fresh.Count && items.Count < MainBoxMost; k++, f++)
 			{
-				AddArchive(archives[ai++]);
-			}
-			for (int k = 0; k < perRound && di < dossiers.Count && items.Count < MainBoxMaxItems; k++)
-			{
-				AddDossier(dossiers[di++]);
-			}
-			for (int k = 0; k < perRound && ui < units.Count && items.Count < MainBoxMaxItems; k++)
-			{
-				AddUnit(units[ui++]);
+				items.Add(Join(fresh[f].Link, Plain(" (" + fresh[f].Kind + ")")));
 			}
 		}
-
 		if (items.Count > 0)
 		{
+			var list = new CWikiList();
 			list.Items.AddRange(items);
 			section.Blocks.Add(new CWikiBlock { List = list });
 		}
 		else
 		{
-			section.Text(Plain(w.Text("WIKI_DISCOVERIES_QUIET", "No new intelligence reports in the last 30 days.")));
+			section.Text(Plain(w.Text("WIKI_DISCOVERIES_QUIET", "Nothing new has been released to your intelligence in the last 30 days.")));
 		}
 		section.Text(new List<CWikiRun> { new(w.Text("WIKI_MAIN_FULL_BRIEFING", "Full intelligence briefing…"), Address) });
 		return section;
 	}
 
-	private static (int WindowDays, List<DossierUpdate> Dossiers, List<SpottedUnit> Units, List<ArchiveItem> Archives) Gather(CWikiRecord r, CWikiAccess access)
+	/// <summary>What the last fortnight released, else the last month's where the fortnight released nothing.</summary>
+	private static (int Days, List<CRevisionMoved> Moved, List<CNewPage> Fresh, List<COpened> Opened) Gather(CWikiRecord r, CWikiAccess access)
 	{
-		var d14 = GatherDossiers(r, access, DefaultWindowDays);
-		var u14 = GatherUnits(r, access, DefaultWindowDays);
-		var a14 = GatherArchives(r, access, DefaultWindowDays);
-		if (d14.Count + u14.Count + a14.Count > 0)
+		foreach (int days in new[] { WindowDays, QuietWindowDays })
 		{
-			return (DefaultWindowDays, d14, u14, a14);
+			var moved = Moved(r, access, days);
+			var fresh = Fresh(r, access, days);
+			var opened = Opened(r, access, days);
+			if (moved.Count + fresh.Count + opened.Count > 0 || days == QuietWindowDays)
+			{
+				return (days, moved, fresh, opened);
+			}
 		}
-		return (
-			FallbackWindowDays,
-			GatherDossiers(r, access, FallbackWindowDays),
-			GatherUnits(r, access, FallbackWindowDays),
-			GatherArchives(r, access, FallbackWindowDays));
+		throw new InvalidOperationException("unreachable");
 	}
 
-	private static List<DossierUpdate> GatherDossiers(CWikiRecord r, CWikiAccess access, int windowDays)
+	/// <summary>The countries not live whose day the reader knows them to moved on in the span: the later first.</summary>
+	private static List<CRevisionMoved> Moved(CWikiRecord r, CWikiAccess access, int days)
 	{
 		CWikiWords w = r.Words;
-		int todayDay = r.State.Date.DayNumber;
-		int sinceDay = Math.Max(0, todayDay - windowDays);
-		CPlaythroughTable tech = r.Full("technology");
-		CPlaythroughTable law = r.Full("law");
-		CPlaythroughTable minister = r.Full("minister");
-		CPlaythroughTable ev = r.Full("event");
-		CPlaythroughTable dec = r.Full("decision");
-		CPlaythroughTable warSide = r.Full("war_side");
-		CPlaythroughTable month = r.Full("country_month");
-
-		int techCol = CWikiRecord.C(tech, "country");
-		int lawCol = CWikiRecord.C(law, "country");
-		int minCol = CWikiRecord.C(minister, "country");
-		int evCol = CWikiRecord.C(ev, "country");
-		int decCol = CWikiRecord.C(dec, "country");
-		int warCol = CWikiRecord.C(warSide, "country");
-		int monCol = CWikiRecord.C(month, "country");
-
-		var results = new List<DossierUpdate>();
+		int since = access.Today - days;
+		var tables = new[] { "technology", "law", "minister", "event", "decision", "war_side" }
+			.Select(name => (Table: r.Full(name), Name: name)).ToList();
+		var moved = new List<CRevisionMoved>();
 		foreach (CCountry country in r.State.Countries)
 		{
-			if (CRebelFactions.IsRebels(country.Tag))
-			{
-				continue;
-			}
 			string tag = country.Tag.Value;
-			if (access.IsAllied(tag))
+			if (CRebelFactions.IsRebels(country.Tag) || access.IsLive(tag)
+				|| (CCountryLists.OwnedCount(r.State, country.Tag) <= 0 && !country.InExile))
 			{
 				continue;
 			}
-			int nowDay = access.KnownUpToDay(tag);
-			int oldDay = sinceDay > 0 ? access.KnownUpToDayAt(tag, sinceDay) : 0;
-			if (nowDay <= 0 || nowDay <= oldDay)
+			int now = access.KnownDay(tag), then = access.KnownDayAt(tag, since);
+			if (now <= then)
 			{
 				continue;
 			}
 			int code = r.Record.Texts.Find(tag);
-			if (code == 0)
-			{
-				continue;
-			}
-			long oldHour = oldDay > 0 ? CWikiAsOf.Hour(oldDay) : -1L;
-			long nowHour = CWikiAsOf.Hour(nowDay);
-			long fromHour = oldHour + 1;
-			long toHour = nowHour + 1;
-
-			int nTech = tech.Where(techCol, code, fromHour, toHour).Count;
-			int nLaw = law.Where(lawCol, code, fromHour, toHour).Count;
-			int nMin = minister.Where(minCol, code, fromHour, toHour).Count;
-			int nEv = ev.Where(evCol, code, fromHour, toHour).Count;
-			int nDec = dec.Where(decCol, code, fromHour, toHour).Count;
-			int nWar = warSide.Where(warCol, code, fromHour, toHour).Count;
-			int nMon = month.Where(monCol, code, fromHour, toHour).Count;
-			int nonMonthly = nTech + nLaw + nMin + nEv + nDec + nWar;
-			if (nonMonthly + nMon == 0)
-			{
-				continue;
-			}
-
+			long from = CWikiAsOf.Hour(then) + 1, to = CWikiAsOf.Hour(now) + 1;
 			var parts = new List<string>();
-			if (nTech > 0) parts.Add(w.Counted(nTech, "WIKI_N_TECHS", "technology", "technologies"));
-			if (nLaw > 0) parts.Add(w.Counted(nLaw, "WIKI_N_LAWS", "law", "laws"));
-			if (nMin > 0) parts.Add(w.Counted(nMin, "WIKI_N_MINISTERS", "minister change", "minister changes"));
-			if (nDec > 0) parts.Add(w.Counted(nDec, "WIKI_N_DECISIONS", "decision", "decisions"));
-			if (nEv > 0) parts.Add(w.Counted(nEv, "WIKI_N_EVENTS", "event", "events"));
-			if (nWar > 0) parts.Add(w.Counted(nWar, "WIKI_N_WAR_ENTRIES", "war entry", "war entries"));
-			if (nMon > 0 && parts.Count < 3) parts.Add(w.Counted(nMon, "WIKI_N_MONTHLY_REPORTS", "monthly report", "monthly reports"));
-
-			CWikiAddress? compare = oldDay > 0 && CWikiAsOf.Hour(oldDay) >= r.Began
-				? CWikiComparePage.Address(oldDay, nowDay, new CWikiAddress(EWikiKind.Country, tag))
-				: null;
-			results.Add(new DossierUpdate(tag, oldDay, nowDay, nowHour, nonMonthly, string.Join(", ", parts), compare));
-		}
-		return results.OrderByDescending(d => d.NowDay).ThenByDescending(d => d.NonMonthlyCount).ThenBy(d => r.Country(d.Tag), StringComparer.InvariantCulture).ToList();
-	}
-
-	private static List<SpottedUnit> GatherUnits(CWikiRecord r, CWikiAccess access, int windowDays)
-	{
-		int todayDay = r.State.Date.DayNumber;
-		long sinceHour = Math.Max(0L, r.Now - (long)windowDays * CGameState.HoursPerDay);
-		var found = new Dictionary<int, SpottedUnit>();
-
-		// 1. Live foreign units with recent military espionage grants.
-		foreach (CCountry country in r.State.Countries)
-		{
-			if (access.IsAllied(country.Tag.Value))
+			int rows = 0;
+			foreach ((CPlaythroughTable table, string name) in tables)
 			{
-				continue;
-			}
-			foreach (CUnit unit in country.AllUnits())
-			{
-				int spot = access.UnitSpotLevel(unit);
-				if (spot < 2)
+				int n = code == 0 ? 0 : table.Where(CWikiRecord.C(table, "country"), code, from, to).Count;
+				rows += n;
+				if (n > 0)
 				{
-					continue;
-				}
-				int bestAge = int.MaxValue;
-				foreach (CIntelGrant grant in unit.IntelGrants)
-				{
-					if (grant.Days > 0 && access.IsAllied(grant.Country.Value))
+					parts.Add(name switch
 					{
-						int age = 32 - grant.Days;
-						if (age <= windowDays && age < bestAge)
-						{
-							bestAge = age;
-						}
-					}
-				}
-				if (bestAge <= windowDays)
-				{
-					int day = Math.Max(0, todayDay - Math.Max(0, bestAge));
-					found[unit.Id] = new SpottedUnit(unit.Id, unit.Owner.Value, spot, unit.Kind, unit.Location, day, IsEspionage: true);
+						"technology" => w.Counted(n, "WIKI_N_TECHS", "technology", "technologies"),
+						"law" => w.Counted(n, "WIKI_N_LAWS", "law", "laws"),
+						"minister" => w.Counted(n, "WIKI_N_MINISTERS", "change of minister", "changes of minister"),
+						"event" => w.Counted(n, "WIKI_N_EVENTS", "event", "events"),
+						"decision" => w.Counted(n, "WIKI_N_DECISIONS", "decision", "decisions"),
+						_ => w.Counted(n, "WIKI_N_WAR_ENTRIES", "war joined or left", "wars joined or left"),
+					});
 				}
 			}
+			string summary = w.Text("WIKI_DISCOVERIES_SPAN", "$FROM$ to $TO$", ("FROM", w.Date(CDate.FromDayNumber(then))), ("TO", w.Date(CDate.FromDayNumber(now))))
+				+ (parts.Count > 0 ? ": " + string.Join(", ", parts) : "");
+			CWikiAddress? compare = CWikiAsOf.Hour(then) >= r.Began
+				? CWikiComparePage.Address(then, now, new CWikiAddress(EWikiKind.Country, tag)) : null;
+			moved.Add(new CRevisionMoved(tag, then, now, rows, summary, compare));
 		}
-
-		// 2. Foreign units first encountered in a participant battle within the window.
-		CPlaythroughTable battleUnits = r.Full("battle_unit");
-		int battleCol = CWikiRecord.C(battleUnits, "battle");
-		int unitCol = CWikiRecord.C(battleUnits, "unit");
-		int ownerCol = CWikiRecord.C(battleUnits, "owner");
-		var firstParticipantHour = new Dictionary<int, (long Hour, string Owner)>();
-		int lastEng = -1;
-		bool lastPart = false;
-		long lastStart = 0;
-		for (int row = 0; row < battleUnits.Count; row++)
-		{
-			int eng = battleUnits[row, battleCol];
-			if (eng != lastEng)
-			{
-				lastEng = eng;
-				lastPart = r.IsEngagement(eng) && access.IsParticipantInBattle(eng);
-				lastStart = lastPart ? r.Eng(eng).Start : 0;
-			}
-			if (!lastPart)
-			{
-				continue;
-			}
-			int unitId = battleUnits[row, unitCol];
-			if (!firstParticipantHour.ContainsKey(unitId))
-			{
-				firstParticipantHour[unitId] = (lastStart, r.Text(battleUnits[row, ownerCol]));
-			}
-		}
-		foreach (CCombat combat in r.State.Combats)
-		{
-			if (combat.IsConvoyBattle)
-			{
-				continue;
-			}
-			bool allied = combat.Attacker.Countries.Any(c => access.IsAllied(c.Value))
-				|| combat.Defender.Countries.Any(c => access.IsAllied(c.Value))
-				|| combat.Attacker.Units.Any(u => access.IsAllied(u.Owner.Value))
-				|| combat.Defender.Units.Any(u => access.IsAllied(u.Owner.Value));
-			if (!allied)
-			{
-				continue;
-			}
-			foreach (CUnit u in combat.Attacker.Units.Concat(combat.Defender.Units))
-			{
-				if (!firstParticipantHour.ContainsKey(u.Id))
-				{
-					firstParticipantHour[u.Id] = (r.Now, u.Owner.Value);
-				}
-			}
-		}
-
-		foreach ((int unitId, (long hour, string owner)) in firstParticipantHour)
-		{
-			if (hour <= sinceHour || owner.Length == 0 || access.IsAllied(owner) || found.ContainsKey(unitId))
-			{
-				continue;
-			}
-			CUnit? live = access.LiveUnit(unitId);
-			int spot = live is not null ? Math.Max(access.UnitSpotLevel(live), 5) : 5;
-			EUnitKind kind = live?.Kind ?? r.UnitKind(unitId);
-			int province = live is not null && access.UnitSpotLevel(live) >= 2 ? live.Location : 0;
-			int day = (int)(hour / CGameState.HoursPerDay);
-			found[unitId] = new SpottedUnit(unitId, owner, spot, kind, province, day, IsEspionage: false);
-		}
-
-		return found.Values
-			.OrderByDescending(u => u.Day)
-			.ThenByDescending(u => u.SpotLevel)
-			.ThenBy(u => u.UnitId)
-			.ToList();
+		return moved.OrderByDescending(m => m.NewDay).ThenByDescending(m => m.Rows).ThenBy(m => r.Country(m.Tag), StringComparer.InvariantCulture).ToList();
 	}
 
-	private static List<ArchiveItem> GatherArchives(CWikiRecord r, CWikiAccess access, int windowDays)
+	/// <summary>
+	/// The pages not live the reader may open now and could not at the span's start: a war, a battle or a unit begun after
+	/// the day the reader saw it at then and by the day it sees it at now. The latest first, at most
+	/// <see cref="NewPagesMost"/>.
+	/// </summary>
+	private static List<CNewPage> Fresh(CWikiRecord r, CWikiAccess access, int days)
 	{
 		CWikiWords w = r.Words;
-		long sinceHour = Math.Max(0L, r.Now - (long)windowDays * CGameState.HoursPerDay);
-		var items = new List<ArchiveItem>();
-
-		CPlaythroughTable warEnded = r.Full("war_ended");
-		int warCol = CWikiRecord.C(warEnded, "war");
-		for (int row = warEnded.FirstAtOrAfter(sinceHour + 1); row < warEnded.Count; row++)
+		int since = access.Today - days;
+		var then = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		int Then(string tag) => then.TryGetValue(tag, out int day) ? day : then[tag] = access.KnownDayAt(tag, since);
+		// The day a page about these countries was seen at at the span's start: the earliest of theirs.
+		int SeenThen(IEnumerable<string> countries) => countries.Where(c => c.Length > 0).Select(Then).DefaultIfEmpty(since).Min();
+		// The earliest hour a subject newly opened may have begun: a year before the span, the longest lag.
+		long earliest = Math.Max(r.Began, CWikiAsOf.Hour(since - CWikiAccess.PublicLagDays));
+		var fresh = new List<CNewPage>();
+		void Consider(CWikiAddress address, long began, IEnumerable<string> countries, List<CWikiRun> link, string kind)
 		{
-			if (!CWikiRecord.EndSeen(warEnded, row))
+			int seen = access.SeenDay(address);
+			if (seen > 0 && began <= CWikiAsOf.Hour(seen) && began > CWikiAsOf.Hour(SeenThen(countries)))
 			{
-				continue;
-			}
-			int warId = warEnded[row, warCol];
-			if (warId >= 1 && warId <= r.State.Wars.Count)
-			{
-				items.Add(new ArchiveItem(warEnded.Hours[row], IsWar: true, warId, "",
-					w.Text("WIKI_DISCOVERIES_WAR_ENDED", "War ended; full records declassified")));
+				fresh.Add(new CNewPage(link, kind, began));
 			}
 		}
 
-		var countryArchives = new Dictionary<string, ArchiveItem>(StringComparer.OrdinalIgnoreCase);
-		CPlaythroughTable annexed = r.Full("annexed");
-		int annCountryCol = CWikiRecord.C(annexed, "country");
-		for (int row = annexed.FirstAtOrAfter(sinceHour + 1); row < annexed.Count; row++)
+		CPlaythroughTable wars = r.Full("war_started");
+		int warCol = CWikiRecord.C(wars, "war");
+		for (int row = wars.FirstAtOrAfter(earliest); row < wars.Count; row++)
 		{
-			string tag = r.Text(annexed[row, annCountryCol]);
-			if (tag.Length > 0 && !access.IsAllied(tag) && access.IsDeclassifiedCountry(tag))
+			int war = wars[row, warCol];
+			Consider(new CWikiAddress(EWikiKind.War, war.ToString(CultureInfo.InvariantCulture)), wars.Hours[row], access.WarCountries(war),
+				War(r, war), w.Text("WIKI_SEARCH_WAR", "War"));
+		}
+		foreach (int battle in r.AllBattles())
+		{
+			long began = r.EngagementsOf(battle).Min(n => r.Eng(n).Start);
+			if (began >= earliest)
 			{
-				countryArchives[tag] = new ArchiveItem(annexed.Hours[row], IsWar: false, 0, tag,
-					w.Text("WIKI_DISCOVERIES_ANNEXED", "Annexed; archives captured"));
+				Consider(new CWikiAddress(EWikiKind.Battle, battle.ToString(CultureInfo.InvariantCulture)), began,
+					r.CampCountries(battle, 1).Concat(r.CampCountries(battle, 2)), Battle(r, battle), w.Text("WIKI_SEARCH_BATTLE", "Battle"));
 			}
 		}
-		CPlaythroughTable surrender = r.Full("surrender");
-		int surCountryCol = CWikiRecord.C(surrender, "country");
-		for (int row = surrender.FirstAtOrAfter(sinceHour + 1); row < surrender.Count; row++)
+		CPlaythroughTable units = r.Full("unit_created");
+		int unitCol = CWikiRecord.C(units, "unit"), ownerCol = CWikiRecord.C(units, "owner");
+		for (int row = units.FirstAtOrAfter(earliest); row < units.Count; row++)
 		{
-			string tag = r.Text(surrender[row, surCountryCol]);
-			if (tag.Length > 0 && !access.IsAllied(tag) && access.IsDeclassifiedCountry(tag)
-				&& (!countryArchives.TryGetValue(tag, out ArchiveItem? prev) || surrender.Hours[row] > prev.Hour))
-			{
-				countryArchives[tag] = new ArchiveItem(surrender.Hours[row], IsWar: false, 0, tag,
-					w.Text("WIKI_DISCOVERIES_SURRENDERED", "Surrendered; archives captured"));
-			}
+			int unit = units[row, unitCol];
+			Consider(new CWikiAddress(EWikiKind.Unit, unit.ToString(CultureInfo.InvariantCulture)), units.Hours[row], new[] { r.Text(units[row, ownerCol]) },
+				Unit(r, unit), w.Text("WIKI_SEARCH_UNIT", "Unit"));
 		}
-		items.AddRange(countryArchives.Values);
-		return items.OrderByDescending(i => i.Hour).ThenBy(i => i.IsWar ? 0 : 1).ToList();
+		return fresh.OrderByDescending(n => n.Hour).Take(NewPagesMost).ToList();
 	}
 
-	private static List<CWikiRun> UnitLabel(CWikiRecord r, CWikiWords w, SpottedUnit u)
+	/// <summary>The records opened whole in the span: a war ended, a country annexed, or one surrendered to the reader's side.</summary>
+	private static List<COpened> Opened(CWikiRecord r, CWikiAccess access, int days)
 	{
-		if (u.SpotLevel >= 5)
+		CWikiWords w = r.Words;
+		long since = Math.Max(0L, r.Now - (long)days * CGameState.HoursPerDay);
+		var opened = new List<COpened>();
+		CPlaythroughTable ended = r.Full("war_ended");
+		int warCol = CWikiRecord.C(ended, "war");
+		for (int row = ended.FirstAtOrAfter(since + 1); row < ended.Count; row++)
 		{
-			return Unit(r, u.UnitId);
-		}
-		if (u.SpotLevel >= 3)
-		{
-			string kindText = u.Kind switch
+			int war = ended[row, warCol];
+			if (CWikiRecord.EndSeen(ended, row) && war >= 1 && war <= r.State.Wars.Count)
 			{
-				EUnitKind.Division => w.Text("WIKI_UNIDENTIFIED_DIVISION", "Unidentified division"),
-				EUnitKind.Navy => w.Text("WIKI_UNIDENTIFIED_FLEET", "Unidentified fleet"),
-				EUnitKind.Air => w.Text("WIKI_UNIDENTIFIED_AIR", "Unidentified air wing"),
-				_ => w.Text("WIKI_UNIDENTIFIED_HQ", "Unidentified headquarters"),
-			};
-			return Plain(kindText);
+				opened.Add(new COpened(ended.Hours[row], War(r, war), w.Text("WIKI_DISCOVERIES_WAR_ENDED", "the war ended: its records are open")));
+			}
 		}
-		return Plain(w.Text("WIKI_UNIDENTIFIED_CONTACT", "Unidentified contact"));
+		var countries = new Dictionary<string, COpened>(StringComparer.OrdinalIgnoreCase);
+		foreach ((string table, string key, string reason) in new[]
+		{
+			("annexed", "WIKI_DISCOVERIES_ANNEXED", "annexed: its records are open"),
+			("surrender", "WIKI_DISCOVERIES_SURRENDERED", "surrendered to your side: its records are open"),
+		})
+		{
+			CPlaythroughTable t = r.Full(table);
+			int countryCol = CWikiRecord.C(t, "country");
+			for (int row = t.FirstAtOrAfter(since + 1); row < t.Count; row++)
+			{
+				string tag = r.Text(t[row, countryCol]);
+				if (tag.Length > 0 && !access.IsAllied(tag) && access.IsDeclassifiedCountry(tag))
+				{
+					countries[tag] = new COpened(t.Hours[row], Country(r, tag), w.Text(key, reason));
+				}
+			}
+		}
+		opened.AddRange(countries.Values);
+		return opened.OrderByDescending(o => o.Hour).ToList();
 	}
 }

@@ -15,35 +15,32 @@ public static class CWikiStoriesPage
 	/// <summary>How many of a pattern's stories the index shows before "Show all".</summary>
 	private const int IndexCap = 10;
 
-	public static CWikiPage? Build(CWikiRecord r, string id, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string id)
 	{
 		if (id.Length == 0)
 		{
-			return Index(r, access);
+			return Index(r);
 		}
 		if (id == CWikiStories.UnusualKey)
 		{
-			return Unusual(r, access);
+			return Unusual(r);
 		}
-		return r.Stories.Pattern(id) is { } pattern ? One(r, pattern, access) : null;
+		return r.Stories.Pattern(id) is { } pattern ? One(r, pattern) : null;
 	}
 
-	private static CWikiPage Index(CWikiRecord r, CWikiAccess access)
+	private static CWikiPage Index(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Stories, ""), w.Text("WIKI_STORIES_TITLE", "Stories of the playthrough"))
 		{
 			Kind = w.Text("WIKI_KIND_STORIES", "Stories"),
 		};
-		var all = r.Stories.All
-			.Select(p => (p.Pattern, Stories: restricted ? p.Stories.Where(access!.IsStoryVisible).ToList() : p.Stories))
-			.ToList();
+		var all = r.Stories.All.ToList();
 		int told = all.Sum(p => p.Stories.Count(s => s.HasPage));
 		page.Lead.AddRange(w.Runs("WIKI_STORIES_LEAD",
 			"The Wiki looks through the record for the kinds of thing people retell about a war: a division rebuilt from near destruction, a place retaken by the division that lost it, a capital that kept changing hands. Each kind is a pattern with a fixed rule, printed under its list, and every figure a story gives is the record's. $N$ match so far.",
 			("N", Plain(CWikiWords.Capital(w.Counted(told, "WIKI_N_STORIES", "story", "stories", none: true))))));
-		if (CWikiStoryBoxes.Developing(r, access, 0) is { } developing)
+		if (CWikiStoryBoxes.Developing(r, 0) is { } developing)
 		{
 			page.Sections.Add(developing);
 		}
@@ -54,27 +51,25 @@ public static class CWikiStoriesPage
 				page.Sections.Add(section);
 			}
 		}
-		int unusualCount = restricted ? r.Stories.Unusual.Count(u => access!.IsBattleVisible(u.Battle)) : r.Stories.Unusual.Count;
-		if (unusualCount > 0)
+		if (r.Stories.Unusual.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_STORIES_UNUSUAL", "Unusual articles"));
 			section.Text(Join(w.Runs("WIKI_STORIES_UNUSUAL_LINE_SINCE", "$N$ set apart from every other battle fought since $START$ by what is told of them: ", ("START", Plain(w.Date(r.Began))),
-				("N", Plain(CWikiWords.Capital(w.Counted(unusualCount, "WIKI_N_BATTLES", "battle", "battles"))))), UnusualLink(w)));
+				("N", Plain(CWikiWords.Capital(w.Counted(r.Stories.Unusual.Count, "WIKI_N_BATTLES", "battle", "battles"))))), UnusualLink(w)));
 			page.Sections.Add(section);
 		}
 		return page;
 	}
 
-	private static CWikiPage One(CWikiRecord r, CWikiStoryPattern pattern, CWikiAccess access)
+	private static CWikiPage One(CWikiRecord r, CWikiStoryPattern pattern)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Stories, pattern.Key), pattern.Name(w))
 		{
 			Kind = w.Text("WIKI_KIND_STORIES", "Stories"),
 			From = new List<CWikiRun> { new(w.Text("WIKI_STORIES_ALL", "All the stories"), new CWikiAddress(EWikiKind.Stories, "")) },
 		};
-		var stories = restricted ? r.Stories.Of(pattern).Where(access!.IsStoryVisible).ToList() : r.Stories.Of(pattern);
+		var stories = r.Stories.Of(pattern);
 		var shown = stories.Where(s => s.HasPage).ToList();
 		page.Lead.AddRange(Plain(pattern.Definition(w)));
 		if (shown.Count > 0)
@@ -125,16 +120,15 @@ public static class CWikiStoriesPage
 		return table;
 	}
 
-	private static CWikiPage Unusual(CWikiRecord r, CWikiAccess access)
+	private static CWikiPage Unusual(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Stories, CWikiStories.UnusualKey), w.Text("WIKI_STORIES_UNUSUAL", "Unusual articles"))
 		{
 			Kind = w.Text("WIKI_KIND_STORIES", "Stories"),
 			From = new List<CWikiRun> { new(w.Text("WIKI_STORIES_ALL", "All the stories"), new CWikiAddress(EWikiKind.Stories, "")) },
 		};
-		var unusual = restricted ? r.Stories.Unusual.Where(u => access!.IsBattleVisible(u.Battle)).ToList() : r.Stories.Unusual;
+		var unusual = r.Stories.Unusual;
 		int of = unusual.Count > 0 ? unusual[0].Of : 0;
 		page.Lead.AddRange(unusual.Count == 0
 			? Plain(w.Text("WIKI_STORIES_UNUSUAL_NONE_SINCE", "No battle fought since $START$ is yet set apart from all the others by what is told of it.", ("START", w.Date(r.Began))))

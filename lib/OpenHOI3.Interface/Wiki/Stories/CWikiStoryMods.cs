@@ -66,7 +66,7 @@ public static class CWikiStoryMods
 	/// A page made being finished: the mods' stories gathered where they are not, and, where they were gathered now - so
 	/// the page was made without them - added to it as the page would have had them.
 	/// </summary>
-	public static void Finish(CWikiRecord r, IModWiki? wiki, CWikiPage page, string player, CWikiAccess access)
+	public static void Finish(CWikiRecord r, IModWiki? wiki, CWikiPage page, string player)
 	{
 		if (!Gather(r, wiki, player))
 		{
@@ -112,7 +112,7 @@ public static class CWikiStoryMods
 				}
 				break;
 			default:
-				CWikiStoryBoxes.AddTo(r, page, mods.SelectMany(m => m.Stories), access);
+				CWikiStoryBoxes.AddTo(r, page, mods.SelectMany(m => m.Stories));
 				break;
 		}
 	}

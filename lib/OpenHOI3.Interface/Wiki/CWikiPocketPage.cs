@@ -59,12 +59,8 @@ public static class CWikiPocketPage
 		_ => w.Text("WIKI_POCKET_DISSOLVED", "Dissolved"),
 	};
 
-	public static CWikiPage? Build(CWikiRecord r, int pocket, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, int pocket)
 	{
-		if (access is { } a && !a.IsPocketVisible(pocket))
-		{
-			return null;
-		}
 		int row = Row(r, pocket);
 		if (row < 0)
 		{
@@ -86,10 +82,6 @@ public static class CWikiPocketPage
 		// (CWikiRecord.T) - an encircler's division lost there was not in the pocket.
 		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket);
 		CWikiCampaign? campaign = CampaignOf(r, war, pocket, province, formed, trapped, encircler);
-		if (campaign is not null && access is { FullAccess: false } && !access.IsCampaignVisible(campaign.Id))
-		{
-			campaign = null;
-		}
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Pocket, pocket.ToString()), name)
 		{
@@ -154,23 +146,20 @@ public static class CWikiPocketPage
 		// The battles fought at its place while it held: those that made it, broke it or ended it.
 		long until = end < 0 ? r.Now : end;
 		var fought = r.AllBattles().Where(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.Land && r.Eng(b).Province == province
-			&& r.Eng(b).Start >= formed && r.Eng(b).Start <= until && (access?.IsBattleVisible(b) ?? true)).OrderBy(b => r.Eng(b).Start).ToList();
+			&& r.Eng(b).Start >= formed && r.Eng(b).Start <= until).OrderBy(b => r.Eng(b).Start).ToList();
 		if (fought.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES_IN_IT", "Battles in it"));
-			section.Blocks.Add(new CWikiBlock { Table = CWikiBattlesPage.BattleTable(r, fought, access) });
+			section.Blocks.Add(new CWikiBlock { Table = CWikiBattlesPage.BattleTable(r, fought) });
 			page.Sections.Add(section);
 		}
 
-		var visibleLosses = access is { FullAccess: false }
-			? losses.Where(l => access.IsUnitKnown(lost[l, CWikiRecord.C(lost, "unit")])).ToList()
-			: losses;
-		if (visibleLosses.Count > 0)
+		if (losses.Count > 0)
 		{
 			var table = new CWikiTable { Cap = 15 };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_UNIT", "Unit"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),
 				(w.Text("WIKI_COL_WHY", "Why"), false), (w.Text("WIKI_COL_DATE", "Date"), false) });
-			foreach (int l in visibleLosses)
+			foreach (int l in losses)
 			{
 				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, lost[l, CWikiRecord.C(lost, "unit")]), CWikiWarPage.FlagCell(r, r.Text(lost[l, CWikiRecord.C(lost, "owner")])),
 					Plain(CWikiUnitPage.Why(w, (EUnitRemoval)lost[l, CWikiRecord.C(lost, "reason")])), Plain(w.ShortDate(lost[l, CWikiRecord.C(lost, "lost")])) }, false));
@@ -262,22 +251,17 @@ public static class CWikiPocketPage
 	/// pocket of it formed "soon after". <paramref name="where"/>: those of a pocket and its province alone, a campaign's
 	/// of its area; <paramref name="hint"/>: the rule, behind the list's "[?]".
 	/// </summary>
-	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, CWikiAccess access, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue,
+	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue,
 		Func<int, int, bool>? where = null, string? hint = null)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("pocket_started");
 		var rows = started.Where(CWikiRecord.C(started, "war"), war).Where(row =>
 		{
-			int pocket = started[row, CWikiRecord.C(started, "pocket")];
-			if (access is { FullAccess: false } && !access.IsPocketVisible(pocket))
-			{
-				return false;
-			}
 			long formed = started[row, CWikiRecord.C(started, "formed")];
 			return formed >= from && formed <= to && (among is null || among.Contains(r.Text(started[row, CWikiRecord.C(started, "country")]))
 				&& among.Contains(r.Text(started[row, CWikiRecord.C(started, "encircler")])))
-				&& (where is null || where(pocket, started[row, CWikiRecord.C(started, "province")]));
+				&& (where is null || where(started[row, CWikiRecord.C(started, "pocket")], started[row, CWikiRecord.C(started, "province")]));
 		}).ToList();
 		if (rows.Count == 0)
 		{

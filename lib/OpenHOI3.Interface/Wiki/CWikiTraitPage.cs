@@ -50,40 +50,7 @@ public static class CWikiTraitPage
 	/// <summary>The category of the commanders who have it now (<see cref="CWikiCategories"/>).</summary>
 	public static string CategoryKey(string key) => "traits-" + key;
 
-	/// <summary>
-	/// The first hour each commander earned the trait <paramref name="key"/> in play (<c>leader_trait</c>), by his id; one his
-	/// history gave it to is not in it.
-	/// </summary>
-	public static Dictionary<int, long> EarnedAt(CWikiRecord r, string key)
-	{
-		CPlaythroughTable table = r.T("leader_trait");
-		int leader = CWikiRecord.C(table, "leader");
-		var when = new Dictionary<int, long>();
-		foreach (int row in Earned(r, key))
-		{
-			when.TryAdd(table[row, leader], table.Hours[row]);
-		}
-		return when;
-	}
-
-	/// <summary>
-	/// Whether the reader may know that commander <paramref name="leader"/> earned a trait at <paramref name="hour"/>
-	/// (<c>wiki.md</c>, section 10): always under full access, else only of a commander it may see
-	/// (<see cref="CWikiAccess.IsLeaderVisible"/>) and only once the hour is within what is known of his country
-	/// (<see cref="CWikiAccess.KnownUpToHour"/>). A commander no longer in the game is known only under full access.
-	/// </summary>
-	public static bool EarningKnown(CWikiRecord r, CWikiAccess access, int leader, long hour) =>
-		access.FullAccess || (access.IsLeaderVisible(leader) && hour <= access.KnownUpToHour(CWikiAsOf.LeaderCountry(r, leader)));
-
-	/// <summary>
-	/// Whether the reader may know that commander <paramref name="leader"/> holds a trait he first earned in play at
-	/// <paramref name="earnedAt"/>, or -1 for one his history gave him: a commander it may see, and a trait earned in play
-	/// only as <see cref="EarningKnown"/>.
-	/// </summary>
-	public static bool HolderKnown(CWikiRecord r, CWikiAccess access, CLeader leader, long earnedAt) =>
-		access.FullAccess || (earnedAt < 0 ? access.IsLeaderVisible(leader.Id) : EarningKnown(r, access, leader.Id, earnedAt));
-
-	public static CWikiPage? Build(CWikiRecord r, string key, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, string key)
 	{
 		if (Of(r.State, key) is not { } trait)
 		{
@@ -93,13 +60,8 @@ public static class CWikiTraitPage
 		string name = w.TraitName(trait.Key);
 		List<string> services = Services(w, trait);
 		List<CGainableTrait> gainable = Gainable(r.State, trait);
-		// Of foreign commanders only those the reader may see, and a trait earned in play only once that is known (section 10).
-		Dictionary<int, long> earnedAt = EarnedAt(r, trait.Key);
-		List<CLeader> holders = r.State.Leaders.Values.Where(l => l.Traits.Any(t => t.Key == trait.Key)
-			&& HolderKnown(r, access, l, earnedAt.GetValueOrDefault(l.Id, -1))).ToList();
-		CPlaythroughTable earning = r.T("leader_trait");
-		List<int> earned = Earned(r, trait.Key)
-			.Where(row => EarningKnown(r, access, earning[row, CWikiRecord.C(earning, "leader")], earning.Hours[row])).ToList();
+		List<CLeader> holders = r.State.Leaders.Values.Where(l => l.Traits.Any(t => t.Key == trait.Key)).ToList();
+		List<int> earned = Earned(r, trait.Key);
 
 		var page = new CWikiPage(Address(trait.Key), name)
 		{

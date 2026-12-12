@@ -18,10 +18,9 @@ public static class CWikiNeutralsPage
 {
 	public static string Title(CWikiWords w) => w.Text("WIKI_TOPIC_NEUTRALS", "Neutral countries");
 
-	public static CWikiPage Build(CWikiRecord r, CWikiAccess access)
+	public static CWikiPage Build(CWikiRecord r)
 	{
 		CWikiWords w = r.Words;
-		bool restricted = access is { FullAccess: false };
 		var page = new CWikiPage(CWikiTopics.Address("neutrals"), Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),		};
@@ -35,10 +34,6 @@ public static class CWikiNeutralsPage
 			if (!CWikiRanking.Ranked(r, tag))
 			{
 				unranked.Add(tag);
-				continue;
-			}
-			if (restricted && !access!.HasFullCountryAccess(tag) && months.Hours[row] > access.KnownUpToHour(tag))
-			{
 				continue;
 			}
 			span[tag] = span.TryGetValue(tag, out var s) ? (s.First, row) : (row, row);

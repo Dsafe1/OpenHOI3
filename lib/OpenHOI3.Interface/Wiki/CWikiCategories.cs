@@ -218,28 +218,14 @@ public sealed class CWikiCategories
 	// ---- Members ----------------------------------------------------------------------------------------------------
 
 	/// <summary>A category's members, weightiest first (<see cref="Weight"/>); none for a key of no category or none held.</summary>
-	public IReadOnlyList<CWikiAddress> Members(string key, CWikiAccess access)
+	public IReadOnlyList<CWikiAddress> Members(string key)
 	{
 		// A trait's category typed in another case is the trait's own, which its members are kept under.
-		CTrait? trait = TraitOf(key);
-		if (trait is not null)
+		if (TraitOf(key) is { } trait)
 		{
 			key = "traits-" + trait.Key;
 		}
-		IReadOnlyList<CWikiAddress> members = GroupOf(key) is { } group && Title(key) is not null && Built(group).Members.TryGetValue(key, out var list) ? list : Array.Empty<CWikiAddress>();
-		if (access is null || access.FullAccess || members.Count == 0)
-		{
-			return members;
-		}
-		if (trait is not null)
-		{
-			// A commander the reader may see, and his trait only once it may know he earned it, as the trait's page lists him.
-			Dictionary<int, long> earnedAt = CWikiTraitPage.EarnedAt(Record, trait.Key);
-			return members.Where(m => int.TryParse(m.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
-				&& Record.State.Leaders.TryGetValue(id, out CLeader? leader)
-				&& CWikiTraitPage.HolderKnown(Record, access, leader, earnedAt.GetValueOrDefault(id, -1))).ToList();
-		}
-		return members.Where(access.IsAddressVisible).ToList();
+		return GroupOf(key) is { } group && Title(key) is not null && Built(group).Members.TryGetValue(key, out var list) ? list : Array.Empty<CWikiAddress>();
 	}
 
 	/// <summary>The keys of the categories a page is in, in the order its line lists them: a view its filters make, the page's own.</summary>

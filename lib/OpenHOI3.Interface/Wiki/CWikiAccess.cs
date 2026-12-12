@@ -2,32 +2,29 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using OpenHOI3.Interface.Screens;
-using OpenHOI3.Interface.Wiki.Notes;
 using OpenHOI3.Sim;
-using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Intelligence;
-using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Revolts;
 using OpenHOI3.Sim.Settings;
-using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// What a reader playing a country may see of the Wiki under the game's intelligence rule (<see cref="EWikiIntelRule"/>):
-/// full live records for the reader's own side, allies and captured archives; province and unit spotting from
-/// <see cref="CProvinceIntel"/> and active <see cref="CIntelGrant"/> grants (lifted by <c>debug fow</c>); and for foreign
-/// countries, what the espionage screen shows (<see cref="SpiedIc"/>) and confirmed history lagged by
-/// <see cref="CCountryIntel"/> and monotonic <c>intel_month</c> snapshots (lifted by <c>debug spy</c>, observer mode, or
-/// the end-of-game screen). Made once for a record and an hour and shared by every page, search and random article
-/// asked meanwhile (<see cref="CWiki.Access"/>): what it works out is kept for the next asker.
+/// Which day a reader playing a country sees each page of the Wiki at, under the game's rule on its intelligence
+/// (<see cref="EWikiIntelRule"/>; <c>docs/mechanics/wiki.md</c>, section 10). A page of the reader's own country, of its
+/// allies, of a country whose archives fell to its side, of a war that ended or of anything its side took part in is
+/// live; a page of any other country, or of its units, commanders, battles and the rest, is that page's own revision as
+/// of the day the reader knows the country to (<see cref="KnownDay"/>) - complete and exact for that day, never a figure
+/// hidden or estimated. A page about several countries is seen at the latest day every one of them is known to, and a
+/// page about the world at the latest day every country is (<see cref="WorldDay"/>). Made once for a record and an hour
+/// and shared by every page, search and random article asked meanwhile (<see cref="CWiki.Access"/>): what it works out
+/// is kept for the next asker.
 /// </summary>
 public sealed class CWikiAccess
 {
-	/// <summary>The lag of a country's confirmed records with no spy there: a year, the public floor every reader has.</summary>
+	/// <summary>The lag of a country's records with no spy there, or under the rule Fog of war: a year.</summary>
 	public const int PublicLagDays = 365;
 
 	/// <summary>The least lag, a spy factor of 1 (ten spies against no counter-intelligence).</summary>
@@ -36,36 +33,17 @@ public sealed class CWikiAccess
 	/// <summary>How fast the lag falls from <see cref="PublicLagDays"/> to <see cref="LeastLagDays"/> as the spy factor rises.</summary>
 	public const double LagExponent = 1.6;
 
-	/// <summary>A finished battle that cost at least this many men on land is world news, its summary public.</summary>
-	public const long PublicBattleMen = 10_000;
-
-	/// <summary>The spotting level at which a foreign land unit, a province's battle or encirclement is known.</summary>
-	public const int SpottedLevel = 2;
-
-	/// <summary>The spotting level at which a foreign fleet's ships are known.</summary>
-	public const int FleetSpottedLevel = 5;
-
-	/// <summary>The spotting level at which a province's installations are shown.</summary>
-	public const int BuildingsLevel = 6;
-
-	/// <summary>The spotting level at which a foreign unit's commander is known.</summary>
-	public const int CommanderLevel = 7;
-
 	private readonly record struct IntelSnapshot(int Day, int Spies, int Factor, bool Allied);
 
 	private readonly Dictionary<string, bool> _allied = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, bool> _declassified = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<int, bool> _participantBattles = new();
-	private readonly Dictionary<int, EWikiBattleAccess> _battleAccess = new();
-	private readonly Dictionary<int, bool> _unitKnown = new();
-	private readonly Dictionary<int, bool> _shipKnown = new();
-	private readonly Dictionary<string, int> _knownUpToToday = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, int> _known = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<CWikiAddress, int> _seen = new();
+	private readonly Dictionary<int, bool> _participant = new();
 
 	private Dictionary<string, List<IntelSnapshot>>? _intelMonths;
 	private HashSet<int>? _endedWars;
-	private Dictionary<int, bool>? _foughtUnits;
-	private HashSet<int>? _fightingUnits;
-	private Dictionary<int, CUnit>? _liveBrigadeUnits;
+	private int? _worldDay;
 
 	public CWikiAccess(CGameState state, CWikiRecord record, string player = "", bool endGame = false)
 	{
@@ -77,22 +55,18 @@ public sealed class CWikiAccess
 		EndGame = endGame;
 		_madeAt = state.TotalHours;
 		_rule = state.GamePlay.WikiIntel;
-		_fogOfWar = state.FogOfWar;
 		_spyCheat = state.SpyCheat;
 	}
 
-	/// <summary>The record this view was asked for, and the hour, rule and console flags it was made at (<see cref="Answers"/>).</summary>
+	/// <summary>The record this view was asked for, and the hour, rule and console flag it was made at (<see cref="Answers"/>).</summary>
 	private readonly CWikiRecord _given;
 	private readonly long _madeAt;
 	private readonly EWikiIntelRule _rule;
-	private readonly bool _fogOfWar, _spyCheat;
-
-	/// <summary>An omniscient policy view with every restriction lifted.</summary>
-	public static CWikiAccess Open(CGameState state, CWikiRecord record) => new(state, record, "", endGame: true);
+	private readonly bool _spyCheat;
 
 	public CGameState State { get; }
 
-	/// <summary>The full present playthrough record that horizons, battles and tables are read from.</summary>
+	/// <summary>The record as it stands, which the days are worked out from.</summary>
 	public CWikiRecord Record { get; }
 
 	/// <summary>The normalized upper-case tag of the country played, or empty in observer mode.</summary>
@@ -101,51 +75,56 @@ public sealed class CWikiAccess
 	/// <summary>The country played, or null in observer mode or when the tag names no country.</summary>
 	public CCountry? PlayerCountry { get; }
 
-	/// <summary>Whether the Wiki is opened from the end-of-game screen, unlocking all records.</summary>
+	/// <summary>Whether the Wiki is opened from the end-of-game screen, every page live.</summary>
 	public bool EndGame { get; }
 
-	/// <summary>Whether the reader has unrestricted access to the entire playthrough record.</summary>
-	public bool FullAccess => State.GamePlay.WikiIntel == EWikiIntelRule.Open || PlayerCountry is null || EndGame;
+	/// <summary>
+	/// Whether every page is live: the rule Open, no country played (an observer, a headless game), the end-of-game screen
+	/// or the console's <c>debug spy</c>.
+	/// </summary>
+	public bool FullAccess => _rule == EWikiIntelRule.Open || PlayerCountry is null || EndGame || _spyCheat;
 
-	/// <summary>The effective intelligence rule in force for this view.</summary>
-	public EWikiIntelRule Rule => FullAccess ? EWikiIntelRule.Open : State.GamePlay.WikiIntel;
+	/// <summary>The rule in force for this view: Open wherever every page is live.</summary>
+	public EWikiIntelRule Rule => FullAccess ? EWikiIntelRule.Open : _rule;
+
+	/// <summary>The game's day as this view reads it.</summary>
+	public int Today => State.Date.DayNumber;
 
 	/// <summary>What this view hangs on (<see cref="KeyOf"/>).</summary>
 	public CWikiAccessKey Key => KeyOf(State, Player, EndGame);
 
 	/// <summary>
-	/// What a reader's view hangs on, read from a few of the game's figures and nothing of the record: under
-	/// <see cref="EWikiIntelRule.Open"/>, at the end of the game or for an observer, the same key whatever happens; under a
-	/// rule that hides, the rule, the country played, the console's two flags and the day - what the window keeps its pages
-	/// by. A view made again within the day is no different but for what the hours moved, which the pages kept for the day
-	/// leave until the next.
+	/// What a reader's view hangs on, read from a few of the game's figures and nothing of the record: where every page is
+	/// live, the same key whatever happens; under a rule that restricts, the rule, the country played and the day - what
+	/// the window keeps its pages by. A view made again within the day is no different but for what the hours moved, which
+	/// the pages kept for the day leave until the next.
 	/// </summary>
 	public static CWikiAccessKey KeyOf(CGameState state, string player, bool endGame)
 	{
 		EWikiIntelRule rule = state.GamePlay.WikiIntel;
 		string tag = string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant();
-		if (rule == EWikiIntelRule.Open || endGame || tag.Length == 0 || state.Country(new CCountryTag(tag)) is null)
+		if (rule == EWikiIntelRule.Open || endGame || state.SpyCheat || tag.Length == 0 || state.Country(new CCountryTag(tag)) is null)
 		{
-			return new CWikiAccessKey(EWikiIntelRule.Open, "", true, false, false, 0);
+			return new CWikiAccessKey(EWikiIntelRule.Open, "", 0);
 		}
-		return new CWikiAccessKey(rule, tag, false, state.FogOfWar, state.SpyCheat, state.Date.DayNumber);
+		return new CWikiAccessKey(rule, tag, state.Date.DayNumber);
 	}
 
 	/// <summary>
 	/// Whether this view still answers for <paramref name="record"/> as the game stands: the same record read, and the same
-	/// hour, rule, country, end of game and console flags - what a view shared between pages (<see cref="CWiki.Access"/>) is
+	/// hour, rule, country, end of game and console flag - what a view shared between pages (<see cref="CWiki.Access"/>) is
 	/// made again for.
 	/// </summary>
 	public bool Answers(CGameState state, CWikiRecord record, string player, bool endGame) =>
 		ReferenceEquals(State, state) && ReferenceEquals(_given, record) && State.TotalHours == _madeAt
-		&& EndGame == endGame && _rule == state.GamePlay.WikiIntel && _fogOfWar == state.FogOfWar && _spyCheat == state.SpyCheat
+		&& EndGame == endGame && _rule == state.GamePlay.WikiIntel && _spyCheat == state.SpyCheat
 		&& Player == (string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant());
 
-	// ---- Country access, horizons & espionage estimates ---------------------------------------------------------------
+	// ---- Countries ----------------------------------------------------------------------------------------------------
 
 	/// <summary>
-	/// Whether <paramref name="tag"/> shares live intelligence with <see cref="Player"/>: self, same faction, bilateral
-	/// ally, puppet, or overlord (<see cref="CProvinceIntel.SharesIntel"/>); always true under <see cref="FullAccess"/>.
+	/// Whether <paramref name="tag"/> shares its intelligence with <see cref="Player"/>: itself, the same faction, an
+	/// alliance, a puppet or an overlord (<see cref="CProvinceIntel.SharesIntel"/>); always where every page is live.
 	/// </summary>
 	public bool IsAllied(string tag)
 	{
@@ -166,15 +145,14 @@ public sealed class CWikiAccess
 		{
 			return cached;
 		}
-		bool allied = State.Country(new CCountryTag(upper)) is { } other
-			&& CProvinceIntel.SharesIntel(State, PlayerCountry!, other);
+		bool allied = State.Country(new CCountryTag(upper)) is { } other && CProvinceIntel.SharesIntel(State, PlayerCountry!, other);
 		_allied[upper] = allied;
 		return allied;
 	}
 
 	/// <summary>
-	/// Whether <paramref name="tag"/>'s historical and live records have been captured / declassified: annexed with no
-	/// subsequent restoration, or surrendered (<c>surrender</c>) to <see cref="Player"/> or an allied country.
+	/// Whether <paramref name="tag"/>'s archives fell to the reader's side: annexed and not given land since, or surrendered
+	/// (<c>surrender</c>) to the reader or an ally.
 	/// </summary>
 	public bool IsDeclassifiedCountry(string tag)
 	{
@@ -191,12 +169,12 @@ public sealed class CWikiAccess
 		{
 			return cached;
 		}
-		bool result = ComputeDeclassifiedCountry(upper);
+		bool result = ComputeDeclassified(upper);
 		_declassified[upper] = result;
 		return result;
 	}
 
-	private bool ComputeDeclassifiedCountry(string upper)
+	private bool ComputeDeclassified(string upper)
 	{
 		CCountry? country = State.Country(new CCountryTag(upper));
 		if (country is not null && CRebelFactions.IsRebels(country.Tag))
@@ -233,67 +211,14 @@ public sealed class CWikiAccess
 		return false;
 	}
 
-	/// <summary>
-	/// Whether <paramref name="tag"/>'s archives were already captured at or before <paramref name="hour"/>: annexed by
-	/// then without gaining land by then, or surrendered by then to <see cref="Player"/> or an ally.
-	/// </summary>
-	public bool WasDeclassifiedAt(string tag, long hour)
-	{
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		if (string.IsNullOrWhiteSpace(tag))
-		{
-			return false;
-		}
-		string upper = tag.Trim().ToUpperInvariant();
-		if (upper == Player)
-		{
-			return true;
-		}
-		CCountry? country = State.Country(new CCountryTag(upper));
-		if (country is not null && CRebelFactions.IsRebels(country.Tag))
-		{
-			return false;
-		}
-		int code = Record.Record.Texts.Find(upper);
-		if (code == 0)
-		{
-			return false;
-		}
-		CPlaythroughTable annexed = Record.Full("annexed");
-		var annexRows = annexed.Where(CWikiRecord.C(annexed, "country"), code, 0, hour + 1);
-		if (annexRows.Count > 0)
-		{
-			long lastAnnex = annexed.Hours[annexRows[^1]];
-			CPlaythroughTable owners = Record.Full("province_owner");
-			int gained = owners.Where(CWikiRecord.C(owners, "to"), code, lastAnnex + 1, hour + 1).LastOrDefault(-1);
-			if (gained < 0)
-			{
-				return true;
-			}
-		}
-		CPlaythroughTable surrender = Record.Full("surrender");
-		int toCol = CWikiRecord.C(surrender, "to");
-		foreach (int row in surrender.Where(CWikiRecord.C(surrender, "country"), code, 0, hour + 1))
-		{
-			string victor = Record.Text(surrender[row, toCol]);
-			if (victor.Length > 0 && IsAllied(victor))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/// <summary>Whether <paramref name="tag"/> has unrestricted live and historical country access.</summary>
-	public bool HasFullCountryAccess(string tag) =>
-		FullAccess || State.SpyCheat || IsAllied(tag) || IsDeclassifiedCountry(tag);
+	/// <summary>Whether a country's pages are live to the reader: its own, an ally's, or one whose archives fell to its side.</summary>
+	public bool IsLive(string tag) => FullAccess || IsAllied(tag) || IsDeclassifiedCountry(tag);
 
 	/// <summary>
-	/// Days of intelligence lag for a country espionage factor <paramref name="factor"/> (in <c>[0, 1]</c>, where <c>1.0</c>
-	/// is ten spies against zero counter-intelligence) and whether the viewer holds fewer than one whole spy there.
+	/// The lag in days of a country's records for an espionage factor <paramref name="factor"/> (in <c>[0, 1]</c>, where
+	/// <c>1.0</c> is ten spies against no counter-intelligence) and whether the reader holds less than one whole spy there:
+	/// <see cref="PublicLagDays"/> with none or a factor of nought or below, else
+	/// <c>round(14 + 351 × (1 − clamp(F, 0, 1))^1.6)</c>.
 	/// </summary>
 	public static int LagDays(double factor, bool hasNone)
 	{
@@ -305,12 +230,12 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The viewer's current espionage factor towards <paramref name="tag"/> (in <c>1.0</c> units, including
-	/// <c>EFix.MinisterIntel</c> when enabled) and whether fewer than one whole spy is held there.
+	/// The reader's espionage factor towards <paramref name="tag"/> today (in <c>1.0</c> units, <c>EFix.MinisterIntel</c>
+	/// in it where the fix is on) and whether less than one whole spy is held there; <c>(1, false)</c> for a live country.
 	/// </summary>
 	public (double Factor, bool HasNone) LiveSpyFactor(string tag)
 	{
-		if (HasFullCountryAccess(tag))
+		if (IsLive(tag))
 		{
 			return (1.0, false);
 		}
@@ -323,150 +248,122 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The latest calendar day number (<see cref="CDate.DayNumber"/>) up to which confirmed interior records of
-	/// <paramref name="tag"/> are known today, or <c>0</c> when no confirmed historical record is available yet.
+	/// The day the reader knows <paramref name="tag"/>'s records to: today for a live country; else, under
+	/// <see cref="EWikiIntelRule.Discovery"/>, the latest of today less the lag its spies give now, each month's
+	/// <c>intel_month</c> row less the lag its spies gave then (the day itself for a month it was an ally), and a year back;
+	/// under <see cref="EWikiIntelRule.FogOfWar"/>, the latest of a year back and the last month it was an ally. Never before
+	/// the record's first day, whose world - the game's history - every reader knows. The months are kept, so the day
+	/// never goes back: a country known to a day stays known to it after the spies are lost or an alliance ends.
 	/// </summary>
-	public int KnownUpToDay(string tag)
+	public int KnownDay(string tag)
 	{
-		if (string.IsNullOrWhiteSpace(tag))
+		if (string.IsNullOrWhiteSpace(tag) || IsLive(tag))
 		{
-			return FullAccess ? State.Date.DayNumber : 0;
+			return Today;
 		}
 		string upper = tag.Trim().ToUpperInvariant();
-		if (_knownUpToToday.TryGetValue(upper, out int cached))
+		if (_known.TryGetValue(upper, out int cached))
 		{
 			return cached;
 		}
-		int day = KnownUpToDayAt(upper, State.Date.DayNumber);
-		_knownUpToToday[upper] = day;
+		int day = KnownDayAt(upper, Today);
+		_known[upper] = day;
 		return day;
 	}
 
 	/// <summary>
-	/// The latest calendar day number up to which confirmed interior records of <paramref name="tag"/> were known as of
-	/// <paramref name="asOfDay"/>, or <c>0</c> when nothing in the playthrough record was confirmed by then.
+	/// The day the reader knew <paramref name="tag"/>'s records to as of <paramref name="asOfDay"/>: as <see cref="KnownDay"/>,
+	/// the spies of a past day read from its months' <c>intel_month</c> rows alone.
 	/// </summary>
-	public int KnownUpToDayAt(string tag, int asOfDay)
+	public int KnownDayAt(string tag, int asOfDay)
 	{
-		int today = State.Date.DayNumber;
-		if (asOfDay > today)
-		{
-			asOfDay = today;
-		}
-		if (asOfDay <= 0)
-		{
-			return 0;
-		}
-		string upper = string.IsNullOrWhiteSpace(tag) ? "" : tag.Trim().ToUpperInvariant();
-		if (FullAccess || State.SpyCheat || upper == Player)
+		int today = Today;
+		asOfDay = Math.Min(asOfDay, today);
+		int began = BeganDay;
+		if (string.IsNullOrWhiteSpace(tag))
 		{
 			return asOfDay;
 		}
-		if (upper.Length == 0)
-		{
-			return 0;
-		}
-		if (asOfDay >= today && HasFullCountryAccess(upper))
-		{
-			return today;
-		}
-		if (asOfDay < today && WasDeclassifiedAt(upper, CWikiAsOf.Hour(asOfDay)))
+		string upper = tag.Trim().ToUpperInvariant();
+		if (IsLive(upper))
 		{
 			return asOfDay;
 		}
-
-		int beganDay = (int)(Record.Began / CGameState.HoursPerDay);
-		List<IntelSnapshot>? snapshots = IntelMonths().GetValueOrDefault(upper);
-
-		if (Rule == EWikiIntelRule.FogOfWar)
+		int day = asOfDay - PublicLagDays;
+		List<IntelSnapshot>? months = IntelMonths().GetValueOrDefault(upper);
+		if (months is not null)
 		{
-			int maxAlliedDay = 0;
-			if (snapshots is not null)
-			{
-				foreach (IntelSnapshot row in snapshots)
-				{
-					if (row.Day <= asOfDay && row.Allied && row.Day > maxAlliedDay)
-					{
-						maxAlliedDay = row.Day;
-					}
-				}
-			}
-			return maxAlliedDay >= beganDay ? Math.Min(maxAlliedDay, asOfDay) : 0;
-		}
-
-		// Discovery mode: monotonic maximum over monthly snapshots, live espionage factor (today), and the year's public floor.
-		int maxDay = asOfDay - PublicLagDays;
-		if (snapshots is not null)
-		{
-			foreach (IntelSnapshot row in snapshots)
+			foreach (IntelSnapshot row in months)
 			{
 				if (row.Day > asOfDay)
 				{
 					break;
 				}
-				int candidate = row.Allied
-					? row.Day
-					: row.Day - LagDays(row.Factor / 1000.0, row.Spies < 1000);
-				if (candidate > maxDay)
+				int candidate = row.Allied ? row.Day
+					: _rule == EWikiIntelRule.Discovery ? row.Day - LagDays(row.Factor / 1000.0, row.Spies < 1000)
+					: int.MinValue;
+				day = Math.Max(day, candidate);
+			}
+		}
+		if (asOfDay >= today && _rule == EWikiIntelRule.Discovery)
+		{
+			(double factor, bool none) = LiveSpyFactor(upper);
+			day = Math.Max(day, today - LagDays(factor, none));
+		}
+		return Math.Clamp(day, Math.Min(began, asOfDay), asOfDay);
+	}
+
+	/// <summary>How many days behind today the reader knows <paramref name="tag"/>'s records: 0 for a live country.</summary>
+	public int LagOf(string tag) => Today - KnownDay(tag);
+
+	/// <summary>The record's first day: what every reader knows, the game's own history.</summary>
+	public int BeganDay => (int)(Record.Began / CGameState.HoursPerDay);
+
+	/// <summary>
+	/// The day every country is known to: the earliest <see cref="KnownDay"/> of the countries holding land, in exile or
+	/// named in the record, the rebels aside - what a page about the world is seen at. Today where all are live.
+	/// </summary>
+	public int WorldDay
+	{
+		get
+		{
+			if (_worldDay is { } kept)
+			{
+				return kept;
+			}
+			int day = Today;
+			if (!FullAccess)
+			{
+				foreach (CCountry country in State.Countries)
 				{
-					maxDay = candidate;
+					if (CRebelFactions.IsRebels(country.Tag)
+						|| (CCountryLists.OwnedCount(State, country.Tag) <= 0 && !country.InExile))
+					{
+						continue;
+					}
+					day = Math.Min(day, KnownDay(country.Tag.Value));
 				}
 			}
+			_worldDay = day;
+			return day;
 		}
-		if (asOfDay >= today)
+	}
+
+	/// <summary>
+	/// The day a page about <paramref name="countries"/> is seen at: the latest every one of them is known to - the
+	/// earliest of their <see cref="KnownDay"/>s - or 0, live, where all are live.
+	/// </summary>
+	public int SeenDayOf(IEnumerable<string> countries)
+	{
+		int day = Today;
+		foreach (string tag in countries)
 		{
-			(double liveFactor, bool liveHasNone) = LiveSpyFactor(upper);
-			int liveCandidate = today - LagDays(liveFactor, liveHasNone);
-			if (liveCandidate > maxDay)
+			if (tag.Length > 0)
 			{
-				maxDay = liveCandidate;
+				day = Math.Min(day, KnownDay(tag));
 			}
 		}
-		return maxDay < beganDay ? 0 : Math.Min(maxDay, asOfDay);
-	}
-
-	/// <summary>
-	/// The latest playthrough hour up to which confirmed interior records of <paramref name="tag"/> are known today, or
-	/// <c>-1</c> when <see cref="KnownUpToDay"/> is <c>0</c>.
-	/// </summary>
-	public long KnownUpToHour(string tag)
-	{
-		if (HasFullCountryAccess(tag))
-		{
-			return State.TotalHours;
-		}
-		int day = KnownUpToDay(tag);
-		return day <= 0 ? -1L : Math.Min(CWikiAsOf.Hour(day), State.TotalHours);
-	}
-
-	/// <summary>
-	/// Clamps an explicit <c>@date</c> day number for <paramref name="tag"/> so past-revision requests cannot peek past
-	/// <see cref="KnownUpToDay"/>. Returns <c>0</c> when nothing is confirmed yet.
-	/// </summary>
-	public int ClampDay(string tag, int requestedDay)
-	{
-		int cap = HasFullCountryAccess(tag) ? State.Date.DayNumber : KnownUpToDay(tag);
-		return cap <= 0 ? 0 : Math.Min(Math.Max(0, requestedDay), cap);
-	}
-
-	/// <summary>
-	/// A country's IC today as the espionage screen shows it - which writes it exact, the third of its three figures
-	/// (<see cref="CEspionageEstimates.Ic"/>), with one whole spy there or the console's <c>debug spy</c>, and <c>?/?/?</c>
-	/// without - or as a country whose records the reader holds shows it; null where the screen would say <c>?</c>. The
-	/// only figure of a foreign country's today the Wiki gives: the screen's other estimates are of stocks, the home front
-	/// and research, none of which a page shows live, and it has none of an army, a battle or a war.
-	/// </summary>
-	public long? SpiedIc(string tag)
-	{
-		if (string.IsNullOrWhiteSpace(tag) || State.Country(new CCountryTag(tag.Trim().ToUpperInvariant())) is not { } target)
-		{
-			return null;
-		}
-		if (HasFullCountryAccess(tag))
-		{
-			return target.TotalIc;
-		}
-		return PlayerCountry is not null && !CCountryIntel.HasNone(PlayerCountry, target) ? target.TotalIc : null;
+		return day >= Today ? 0 : day;
 	}
 
 	private Dictionary<string, List<IntelSnapshot>> IntelMonths()
@@ -485,12 +382,9 @@ public sealed class CWikiAccess
 		{
 			return _intelMonths = byTarget;
 		}
-		int countryCol = CWikiRecord.C(table, "country");
-		int targetCol = CWikiRecord.C(table, "target");
-		int spiesCol = CWikiRecord.C(table, "spies");
-		int factorCol = CWikiRecord.C(table, "factor");
-		int alliedCol = CWikiRecord.C(table, "allied");
-		foreach (int row in table.Where(countryCol, playerCode))
+		int targetCol = CWikiRecord.C(table, "target"), spiesCol = CWikiRecord.C(table, "spies"), factorCol = CWikiRecord.C(table, "factor"),
+			alliedCol = CWikiRecord.C(table, "allied");
+		foreach (int row in table.Where(CWikiRecord.C(table, "country"), playerCode))
 		{
 			string target = Record.Text(table[row, targetCol]);
 			if (target.Length == 0)
@@ -501,21 +395,253 @@ public sealed class CWikiAccess
 			{
 				byTarget[target] = list = new List<IntelSnapshot>();
 			}
-			int day = (int)(table.Hours[row] / CGameState.HoursPerDay);
-			list.Add(new IntelSnapshot(day, table[row, spiesCol], table[row, factorCol], table[row, alliedCol] != 0));
+			list.Add(new IntelSnapshot((int)(table.Hours[row] / CGameState.HoursPerDay), table[row, spiesCol], table[row, factorCol], table[row, alliedCol] != 0));
 		}
 		return _intelMonths = byTarget;
 	}
 
-	// ---- Wars, battles & campaigns -----------------------------------------------------------------------------------
+	// ---- Which day a page is seen at ----------------------------------------------------------------------------------
 
-	/// <summary>Whether war number <paramref name="war"/> has ended in the playthrough record (<c>war_ended</c>).</summary>
-	public bool IsWarEnded(int war)
+	/// <summary>
+	/// The kinds about a country of the reader's whose page reads that country's present as it stands and is not kept for
+	/// a past day (<see cref="CWikiAsOf.Kept"/>): a country's order of battle, its commanders, its politicians, cabinets and
+	/// offices. Not offered while the country is not live: no revision of them could be shown.
+	/// </summary>
+	public static bool PresentOnly(EWikiKind kind) => kind is EWikiKind.Oob or EWikiKind.Leaders or EWikiKind.Minister
+		or EWikiKind.Cabinet or EWikiKind.Office;
+
+	/// <summary>
+	/// The kinds about the world rather than a subject - the main page, the lists, categories, years and days, the record
+	/// book, the traits, events and decisions, politics and the lists of stories - seen at <see cref="WorldDay"/>.
+	/// </summary>
+	public static bool AboutTheWorld(EWikiKind kind) => kind is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Category
+		or EWikiKind.List or EWikiKind.Lists or EWikiKind.Year or EWikiKind.Day or EWikiKind.Trait or EWikiKind.Traits
+		or EWikiKind.Event or EWikiKind.Decision or EWikiKind.Decisions or EWikiKind.Records or EWikiKind.Shipwrecks
+		or EWikiKind.Topic or EWikiKind.Stories;
+
+	/// <summary>
+	/// The day the reader sees the page at <paramref name="address"/> at, or 0 where it is live - the one place the rule's
+	/// day for a page is worked out. A page's subject gives its countries and whether the reader's side took part in it:
+	/// <list type="bullet">
+	/// <item>a country, its order of battle, commanders, memorial, newspaper, politicians and offices: that country;</item>
+	/// <item>a unit or a ship: its owner; a commander: his country; a province: its owner, live where the reader's side
+	/// owns or holds it;</item>
+	/// <item>a battle, an encirclement, a campaign, a war, its memorial and its list of battles: every country of every
+	/// side - live where the reader or an ally fought in it, or where its war ended;</item>
+	/// <item>a story or a comparison of two subjects: each of its subjects;</item>
+	/// <item>a page about the world: every country (<see cref="WorldDay"/>);</item>
+	/// <item>search, the player's notes, the mods' pages and the briefing: live, each listing what the reader may open.</item>
+	/// </list>
+	/// A page about several countries is seen at the earliest of their days. A day before the record began is its first.
+	/// </summary>
+	public int SeenDay(CWikiAddress address)
+	{
+		if (FullAccess)
+		{
+			return 0;
+		}
+		address = address.Present;
+		if (_seen.TryGetValue(address, out int kept))
+		{
+			return kept;
+		}
+		int day = ComputeSeenDay(address);
+		_seen[address] = day;
+		return day;
+	}
+
+	private int ComputeSeenDay(CWikiAddress address)
+	{
+		bool number = int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id);
+		string upper = address.Id.Trim().ToUpperInvariant();
+		switch (address.Kind)
+		{
+			case EWikiKind.Redirect:
+				return address.Redirected() is { } redirect ? SeenDay(redirect.Target) : 0;
+			case EWikiKind.Country:
+			case EWikiKind.Leaders:
+			case EWikiKind.Memorial:
+				return SeenDayOf(new[] { upper });
+			case EWikiKind.Oob:
+			{
+				(string tag, _) = CWikiQuery.Split(address.Id);
+				return SeenDayOf(new[] { tag.Trim().ToUpperInvariant() });
+			}
+			case EWikiKind.Paper:
+			{
+				int slash = address.Id.IndexOf('/');
+				return SeenDayOf(new[] { (slash < 0 ? address.Id : address.Id[..slash]).Trim().ToUpperInvariant() });
+			}
+			case EWikiKind.Minister:
+			case EWikiKind.Cabinet:
+			case EWikiKind.Office:
+			{
+				int dash = address.Id.IndexOf('-');
+				return dash > 0 ? SeenDayOf(new[] { address.Id[..dash].Trim().ToUpperInvariant() }) : 0;
+			}
+			case EWikiKind.Unit:
+				return number ? SeenDayOf(new[] { UnitOwner(id) }) : 0;
+			case EWikiKind.Ship:
+				return number ? SeenDayOf(new[] { ShipOwner(id) }) : 0;
+			case EWikiKind.Leader:
+				return number ? SeenDayOf(new[] { CWikiAsOf.LeaderCountry(Record, id) }) : 0;
+			case EWikiKind.Province:
+			{
+				if (!number || id <= 0 || id >= State.Provinces.Count)
+				{
+					return 0;
+				}
+				var province = State.Province(id);
+				string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
+				return (owner.Length > 0 && IsLive(owner)) || (controller.Length > 0 && IsLive(controller)) ? 0
+					: SeenDayOf(new[] { owner, controller });
+			}
+			case EWikiKind.Battle:
+				return number && Record.IsEngagement(id) ? SeenDayOfBattles(new[] { Record.BattleOf(id) }) : 0;
+			case EWikiKind.Campaign:
+				if (number && Record.CampaignAt(id) is { } campaign)
+				{
+					return IsWarEnded(campaign.War) ? 0 : SeenDayOfBattles(campaign.AllBattles);
+				}
+				return number && CWikiFormerCampaigns.WarOf(Record, id) is > 0 and int formerWar ? SeenDayOfWar(formerWar) : 0;
+			case EWikiKind.War:
+			case EWikiKind.Wall:
+				return number ? SeenDayOfWar(id) : 0;
+			case EWikiKind.Battles:
+				if (address.Id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(address.Id[4..], out int war))
+				{
+					return SeenDayOfWar(war);
+				}
+				if (address.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(address.Id[9..], out int listed))
+				{
+					return SeenDay(new CWikiAddress(EWikiKind.Campaign, listed.ToString(CultureInfo.InvariantCulture)));
+				}
+				return WorldDay >= Today ? 0 : WorldDay;
+			case EWikiKind.Pocket:
+				return number ? SeenDayOfPocket(id) : 0;
+			case EWikiKind.Story:
+				return Record.Stories.Story(address.Id) is { } story ? SeenDayOfSubjects(story.Subjects) : 0;
+			case EWikiKind.Versus:
+				return CWikiVersusPage.Parse(address.Id) is (char kind, string one, string other)
+					? SeenDayOfSubjects(new[] { kind switch { 'C' => EWikiKind.Country, 'L' => EWikiKind.Leader, _ => EWikiKind.Unit } }
+						.SelectMany(k => new[] { new CWikiAddress(k, one), new CWikiAddress(k, other) }))
+					: 0;
+			case EWikiKind.History:
+				return CWikiHistoryPage.Subject(address.Id) is { } subject ? SeenDay(subject) : 0;
+			default:
+				return AboutTheWorld(address.Kind) ? (WorldDay >= Today ? 0 : WorldDay) : 0;
+		}
+	}
+
+	/// <summary>The day of a page about several subjects: the earliest of theirs, live where every one is.</summary>
+	private int SeenDayOfSubjects(IEnumerable<CWikiAddress> subjects)
+	{
+		int day = 0;
+		foreach (CWikiAddress subject in subjects)
+		{
+			if (subject.Kind == EWikiKind.Story)
+			{
+				continue;
+			}
+			int its = SeenDay(subject);
+			if (its > 0)
+			{
+				day = day == 0 ? its : Math.Min(day, its);
+			}
+		}
+		return day;
+	}
+
+	/// <summary>
+	/// The day of a page about battles: live where the reader's side fought in any of them or its war ended, else the
+	/// earliest day of the countries of all their camps.
+	/// </summary>
+	private int SeenDayOfBattles(IEnumerable<int> battles)
+	{
+		var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (int battle in battles)
+		{
+			if (IsParticipant(battle) || IsWarEnded(Record.Eng(battle).War))
+			{
+				return 0;
+			}
+			countries.UnionWith(Record.CampCountries(battle, 1));
+			countries.UnionWith(Record.CampCountries(battle, 2));
+		}
+		return SeenDayOf(countries);
+	}
+
+	/// <summary>
+	/// The day of a war's pages: live where it ended or where the reader or an ally is or was on a side, else the earliest
+	/// day of every country the war's sides held.
+	/// </summary>
+	private int SeenDayOfWar(int war)
+	{
+		if (war < 1 || war > State.Wars.Count || IsWarEnded(war))
+		{
+			return 0;
+		}
+		List<string> sides = WarCountries(war);
+		return sides.Any(IsAllied) ? 0 : SeenDayOf(sides);
+	}
+
+	/// <summary>Every country on a side of a war: the game's sides now, and every one the record told joining or leaving it.</summary>
+	public List<string> WarCountries(int war)
+	{
+		var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (war >= 1 && war <= State.Wars.Count)
+		{
+			countries.UnionWith(State.Wars[war - 1].Attackers.Select(t => t.Value));
+			countries.UnionWith(State.Wars[war - 1].Defenders.Select(t => t.Value));
+		}
+		CPlaythroughTable sides = Record.Full("war_side");
+		int country = CWikiRecord.C(sides, "country");
+		foreach (int row in sides.Where(CWikiRecord.C(sides, "war"), war))
+		{
+			countries.Add(Record.Text(sides[row, country]));
+		}
+		countries.Remove("");
+		return countries.OrderBy(c => c, StringComparer.Ordinal).ToList();
+	}
+
+	/// <summary>The day of an encirclement's page: live where the reader's side was trapped or closed it, or its war ended.</summary>
+	private int SeenDayOfPocket(int pocket)
+	{
+		CPlaythroughTable started = Record.Full("pocket_started");
+		int row = started.Where(CWikiRecord.C(started, "pocket"), pocket).FirstOrDefault(-1);
+		if (row < 0)
+		{
+			return 0;
+		}
+		string trapped = Record.Text(started[row, CWikiRecord.C(started, "country")]);
+		string encircler = Record.Text(started[row, CWikiRecord.C(started, "encircler")]);
+		if (IsAllied(trapped) || IsAllied(encircler) || IsWarEnded(started[row, CWikiRecord.C(started, "war")]))
+		{
+			return 0;
+		}
+		return SeenDayOf(new[] { trapped, encircler });
+	}
+
+	/// <summary>Whether the reader or an ally fought in a camp of <paramref name="battle"/>.</summary>
+	public bool IsParticipant(int battle)
 	{
 		if (FullAccess)
 		{
 			return true;
 		}
+		int b = Record.BattleOf(battle);
+		if (_participant.TryGetValue(b, out bool kept))
+		{
+			return kept;
+		}
+		bool fought = Record.CampCountries(b, 1).Any(IsAllied) || Record.CampCountries(b, 2).Any(IsAllied);
+		_participant[b] = fought;
+		return fought;
+	}
+
+	/// <summary>Whether war number <paramref name="war"/> has ended in the record (<c>war_ended</c>): its archives open.</summary>
+	public bool IsWarEnded(int war)
+	{
 		if (war <= 0)
 		{
 			return false;
@@ -534,276 +660,10 @@ public sealed class CWikiAccess
 		return _endedWars.Contains(war);
 	}
 
-	/// <summary>Whether <see cref="Player"/> or an allied country fought in either camp of <paramref name="battle"/>.</summary>
-	public bool IsParticipantInBattle(int battle)
-	{
-		if (!Record.IsEngagement(battle))
-		{
-			return false;
-		}
-		if (FullAccess)
-		{
-			return true;
-		}
-		int b = Record.BattleOf(battle);
-		if (_participantBattles.TryGetValue(b, out bool cached))
-		{
-			return cached;
-		}
-		bool participant = Record.CampCountries(b, 1).Any(IsAllied) || Record.CampCountries(b, 2).Any(IsAllied);
-		_participantBattles[b] = participant;
-		return participant;
-	}
-
-	/// <summary>
-	/// Whether a finished battle is major public world news: at least <see cref="PublicBattleMen"/> men lost on land, or a Fall, Liberation, or Siege.
-	/// </summary>
-	public bool IsMajorPublicBattle(int battle)
-	{
-		if (!Record.IsEngagement(battle))
-		{
-			return false;
-		}
-		int b = Record.BattleOf(battle);
-		if (!Record.BattleOver(b))
-		{
-			return false;
-		}
-		if (Record.LandMenLost(b) >= PublicBattleMen)
-		{
-			return true;
-		}
-		return Record.BattleForm(b) is EWikiBattleForm.Fall or EWikiBattleForm.Liberation or EWikiBattleForm.Siege;
-	}
-
-	/// <summary>How much of <paramref name="battle"/> the reader may see under the current intelligence rule.</summary>
-	public EWikiBattleAccess BattleAccess(int battle)
-	{
-		if (!Record.IsEngagement(battle))
-		{
-			return EWikiBattleAccess.Hidden;
-		}
-		int b = Record.BattleOf(battle);
-		if (FullAccess || State.SpyCheat)
-		{
-			return EWikiBattleAccess.Full;
-		}
-		if (_battleAccess.TryGetValue(b, out EWikiBattleAccess cached))
-		{
-			return cached;
-		}
-		EWikiBattleAccess result = ComputeBattleAccess(b);
-		_battleAccess[b] = result;
-		return result;
-	}
-
-	private EWikiBattleAccess ComputeBattleAccess(int b)
-	{
-		int war = Record.Eng(b).War;
-		if (war > 0 && IsWarEnded(war))
-		{
-			return EWikiBattleAccess.Full;
-		}
-		var countries = Record.CampCountries(b, 1)
-			.Concat(Record.CampCountries(b, 2))
-			.Where(c => c.Length > 0)
-			.Distinct(StringComparer.OrdinalIgnoreCase)
-			.ToList();
-		if (countries.Count > 0 && countries.All(HasFullCountryAccess))
-		{
-			return EWikiBattleAccess.Full;
-		}
-		long battleEnd = Record.BattleEnd(b);
-		bool over = Record.BattleOver(b);
-		if (IsParticipantInBattle(b))
-		{
-			if (over && countries.Where(c => !IsAllied(c)).All(c => battleEnd <= KnownUpToHour(c)))
-			{
-				return EWikiBattleAccess.Full;
-			}
-			return EWikiBattleAccess.ParticipantLive;
-		}
-		if (over && countries.Any(c => battleEnd <= KnownUpToHour(c)))
-		{
-			return EWikiBattleAccess.Full;
-		}
-		if (IsMajorPublicBattle(b))
-		{
-			return EWikiBattleAccess.PublicSummary;
-		}
-		if (!State.FogOfWar || ProvinceIntel(Record.Eng(b).Province) >= SpottedLevel)
-		{
-			return EWikiBattleAccess.PublicSummary;
-		}
-		return EWikiBattleAccess.Hidden;
-	}
-
-	/// <summary>Whether <paramref name="battle"/> is visible at least in summary.</summary>
-	public bool IsBattleVisible(int battle) => BattleAccess(battle) != EWikiBattleAccess.Hidden;
-
-	/// <summary>Whether campaign <paramref name="campaignId"/> has at least one visible battle (or belongs to a finished war).</summary>
-	public bool IsCampaignVisible(int campaignId)
-	{
-		if (Record.CampaignAt(campaignId) is { } campaign)
-		{
-			if (FullAccess || State.SpyCheat || IsWarEnded(campaign.War))
-			{
-				return true;
-			}
-			return campaign.AllBattles.Any(IsBattleVisible);
-		}
-		return CWikiFormerCampaigns.WarOf(Record, campaignId) > 0;
-	}
-
-	// ---- Provinces, units & ships ------------------------------------------------------------------------------------
-
-	/// <summary>
-	/// The reader's tactical intelligence level (<c>0..9</c>) in <paramref name="provinceId"/>; always
-	/// <see cref="CProvinceIntel.Most"/> (<c>9</c>) under <see cref="FullAccess"/> or <c>debug fow</c> (<c>!State.FogOfWar</c>).
-	/// </summary>
-	public int ProvinceIntel(int provinceId)
-	{
-		if (FullAccess || !State.FogOfWar || PlayerCountry is null)
-		{
-			return CProvinceIntel.Most;
-		}
-		return provinceId > 0 && provinceId < State.Provinces.Count
-			? CProvinceIntel.Level(State, State.Province(provinceId), PlayerCountry.Tag)
-			: 0;
-	}
-
-	/// <summary>Whether live province installations (forts, radar, bases, industry, AA, infrastructure) may be shown.</summary>
-	public bool CanSeeProvinceBuildings(int provinceId) => ProvinceIntel(provinceId) >= BuildingsLevel;
-
-	/// <summary>A currently existing unit in <see cref="State"/> by its id, or null if removed or unknown.</summary>
-	public CUnit? LiveUnit(int unitId) => Record.LiveUnit(unitId);
-
-	/// <summary>The live unit currently holding brigade/ship <paramref name="shipBrigadeId"/>, or null if gone.</summary>
-	public CUnit? LiveShipUnit(int shipBrigadeId)
-	{
-		if (_liveBrigadeUnits is null)
-		{
-			var byBrigade = new Dictionary<int, CUnit>();
-			foreach (CCountry country in State.Countries)
-			{
-				foreach (CUnit unit in country.AllUnits())
-				{
-					foreach (CSubUnit sub in unit.SubUnits)
-					{
-						byBrigade.TryAdd(sub.Id, unit);
-					}
-				}
-				foreach (CUnit unit in country.LentUnits)
-				{
-					foreach (CSubUnit sub in unit.SubUnits)
-					{
-						byBrigade.TryAdd(sub.Id, unit);
-					}
-				}
-			}
-			_liveBrigadeUnits = byBrigade;
-		}
-		return _liveBrigadeUnits.GetValueOrDefault(shipBrigadeId);
-	}
-
-	/// <summary>
-	/// Current spotting level (<c>0..9</c>) of live <paramref name="unit"/>: <c>9</c> for self/allied units or when
-	/// <c>debug fow</c> is active; otherwise the maximum of <see cref="ProvinceIntel"/> at <see cref="CUnit.Location"/>
-	/// and any active <see cref="CIntelGrant"/> held by <see cref="Player"/> or an ally.
-	/// </summary>
-	public int UnitSpotLevel(CUnit unit)
-	{
-		if (FullAccess || !State.FogOfWar || IsAllied(unit.Owner.Value)
-			|| (unit.Lender is { } lender && IsAllied(lender.Value)))
-		{
-			return CProvinceIntel.Most;
-		}
-		int level = ProvinceIntel(unit.Location);
-		foreach (CIntelGrant grant in unit.IntelGrants)
-		{
-			if (grant.Days > 0 && IsAllied(grant.Country.Value))
-			{
-				level = Math.Max(level, Math.Min(grant.Level, CProvinceIntel.Most));
-			}
-		}
-		return level;
-	}
-
-	/// <summary>Current spotting level (<c>0..9</c>) of unit <paramref name="unitId"/>, or <c>0</c> if no longer alive.</summary>
-	public int UnitSpotLevel(int unitId) => LiveUnit(unitId) is { } u ? UnitSpotLevel(u) : 0;
-
-	/// <summary>
-	/// Whether unit <paramref name="unitId"/> ever fought in an engagement (finished or ongoing) of a battle in which
-	/// <see cref="Player"/> or an ally participated: its own rows of <c>battle_unit</c>, through the table's index of units,
-	/// and the battles being fought now. Each unit's answer kept.
-	/// </summary>
-	public bool WasUnitFought(int unitId)
-	{
-		if (FullAccess)
-		{
-			return true;
-		}
-		_foughtUnits ??= new Dictionary<int, bool>();
-		if (_foughtUnits.TryGetValue(unitId, out bool known))
-		{
-			return known;
-		}
-		bool fought = FightingNow().Contains(unitId);
-		if (!fought)
-		{
-			CPlaythroughTable table = Record.Full("battle_unit");
-			int battleCol = CWikiRecord.C(table, "battle");
-			foreach (int row in table.Where(CWikiRecord.C(table, "unit"), unitId))
-			{
-				int engagement = table[row, battleCol];
-				if (Record.IsEngagement(engagement) && IsParticipantInBattle(engagement))
-				{
-					fought = true;
-					break;
-				}
-			}
-		}
-		_foughtUnits[unitId] = fought;
-		return fought;
-	}
-
-	/// <summary>Every unit in a battle on land, at sea or in the air being fought now in which the reader's side has a part.</summary>
-	private HashSet<int> FightingNow()
-	{
-		if (_fightingUnits is not null)
-		{
-			return _fightingUnits;
-		}
-		var fighting = new HashSet<int>();
-		foreach (CCombat combat in State.Combats)
-		{
-			if (combat.IsConvoyBattle)
-			{
-				continue;
-			}
-			bool alliedInCombat = combat.Attacker.Countries.Any(c => IsAllied(c.Value))
-				|| combat.Defender.Countries.Any(c => IsAllied(c.Value))
-				|| combat.Attacker.Units.Any(u => IsAllied(u.Owner.Value))
-				|| combat.Defender.Units.Any(u => IsAllied(u.Owner.Value));
-			if (alliedInCombat)
-			{
-				foreach (CUnit u in combat.Attacker.Units)
-				{
-					fighting.Add(u.Id);
-				}
-				foreach (CUnit u in combat.Defender.Units)
-				{
-					fighting.Add(u.Id);
-				}
-			}
-		}
-		return _fightingUnits = fighting;
-	}
-
-	/// <summary>The current or last recorded owner tag of unit <paramref name="unitId"/>, or empty if unknown.</summary>
+	/// <summary>The current or last recorded owner of unit <paramref name="unitId"/>, or empty if unknown.</summary>
 	public string UnitOwner(int unitId)
 	{
-		if (LiveUnit(unitId) is { } live)
+		if (Record.LiveUnit(unitId) is { } live)
 		{
 			return live.Owner.Value;
 		}
@@ -818,583 +678,130 @@ public sealed class CWikiAccess
 		return made >= 0 ? Record.Text(created[made, CWikiRecord.C(created, "owner")]) : "";
 	}
 
-	/// <summary>The hour unit <paramref name="unitId"/> was first recorded in <c>unit_created</c>, or <c>-1</c> if absent.</summary>
-	public long UnitCreatedHour(int unitId)
-	{
-		CPlaythroughTable created = Record.Full("unit_created");
-		int made = created.Where(CWikiRecord.C(created, "unit"), unitId).FirstOrDefault(-1);
-		return made >= 0 ? created.Hours[made] : -1L;
-	}
-
-	/// <summary>
-	/// Whether unit <paramref name="unitId"/> may be shown in the Wiki (OOB, Unit page, Search, Categories, Counts):
-	/// owned by a country with <see cref="HasFullCountryAccess"/>, currently spotted (<c>&gt;= 2</c>), encountered in a
-	/// participant battle, or created at or before <see cref="KnownUpToHour"/> of its owner.
-	/// </summary>
-	public bool IsUnitKnown(int unitId)
-	{
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		if (_unitKnown.TryGetValue(unitId, out bool cached))
-		{
-			return cached;
-		}
-		bool known = ComputeUnitKnown(unitId);
-		_unitKnown[unitId] = known;
-		return known;
-	}
-
-	private bool ComputeUnitKnown(int unitId)
-	{
-		if (LiveUnit(unitId) is { } live)
-		{
-			if (HasFullCountryAccess(live.Owner.Value)
-				|| (live.Lender is { } lender && HasFullCountryAccess(lender.Value))
-				|| UnitSpotLevel(live) >= SpottedLevel)
-			{
-				return true;
-			}
-		}
-		string owner = UnitOwner(unitId);
-		if (owner.Length > 0 && HasFullCountryAccess(owner))
-		{
-			return true;
-		}
-		if (WasUnitFought(unitId))
-		{
-			return true;
-		}
-		if (owner.Length == 0)
-		{
-			return false;
-		}
-		long createdAt = UnitCreatedHour(unitId);
-		return createdAt >= 0 && createdAt <= KnownUpToHour(owner);
-	}
-
-	/// <summary>The current or recorded owner tag of ship brigade <paramref name="shipBrigadeId"/>, or empty if unknown.</summary>
+	/// <summary>The recorded owner of ship <paramref name="shipBrigadeId"/>: as it sank, else as it was built; empty if unknown.</summary>
 	public string ShipOwner(int shipBrigadeId)
 	{
-		if (LiveShipUnit(shipBrigadeId) is { } fleet)
-		{
-			return fleet.Owner.Value;
-		}
 		CPlaythroughTable sunk = Record.Full("ship_sunk");
 		int sunkRow = sunk.Where(CWikiRecord.C(sunk, "brigade"), shipBrigadeId).FirstOrDefault(-1);
-		if (sunkRow >= 0)
+		if (sunkRow >= 0 && Record.Text(sunk[sunkRow, CWikiRecord.C(sunk, "owner")]) is { Length: > 0 } sunkOwner)
 		{
-			string sunkOwner = Record.Text(sunk[sunkRow, CWikiRecord.C(sunk, "owner")]);
-			if (sunkOwner.Length > 0)
-			{
-				return sunkOwner;
-			}
+			return sunkOwner;
 		}
 		CPlaythroughTable created = Record.Full("brigade_created");
-		int made = created.Where(CWikiRecord.C(created, "brigade"), shipBrigadeId).FirstOrDefault(-1);
+		int made = created.Where(CWikiRecord.C(created, "brigade"), shipBrigadeId).LastOrDefault(-1);
 		return made >= 0 ? Record.Text(created[made, CWikiRecord.C(created, "owner")]) : "";
 	}
 
+	// ---- Whether a page is there to open ------------------------------------------------------------------------------
+
 	/// <summary>
-	/// Whether ship brigade <paramref name="shipBrigadeId"/> is known to the reader: owned by a country with
-	/// <see cref="HasFullCountryAccess"/>, currently in a fleet spotted at <c>&gt;= 5</c> or fighting an allied force,
-	/// recorded in a visible naval battle or sinking, or built at or before <see cref="KnownUpToHour"/> of its owner.
+	/// The first hour the record holds <paramref name="address"/>'s subject at - a battle's first engagement, a campaign's
+	/// first battle, a war's start, a unit's or a ship's making, an encirclement's forming, a story's hour, an event's
+	/// first firing, a decision's first taking, a year's or a day's first hour - or -1 for a subject there from the start.
 	/// </summary>
-	public bool IsShipKnown(int shipBrigadeId)
+	public long FirstHour(CWikiAddress address)
 	{
-		if (FullAccess || State.SpyCheat)
+		address = address.Present;
+		bool number = int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id);
+		switch (address.Kind)
 		{
-			return true;
-		}
-		if (_shipKnown.TryGetValue(shipBrigadeId, out bool cached))
-		{
-			return cached;
-		}
-		bool known = ComputeShipKnown(shipBrigadeId);
-		_shipKnown[shipBrigadeId] = known;
-		return known;
-	}
-
-	private bool ComputeShipKnown(int shipBrigadeId)
-	{
-		string owner = ShipOwner(shipBrigadeId);
-		if (owner.Length > 0 && HasFullCountryAccess(owner))
-		{
-			return true;
-		}
-		if (LiveShipUnit(shipBrigadeId) is { } liveFleet)
-		{
-			if (HasFullCountryAccess(liveFleet.Owner.Value) || UnitSpotLevel(liveFleet) >= FleetSpottedLevel)
-			{
-				return true;
-			}
-			foreach (CCombat combat in State.Combats)
-			{
-				if (!combat.IsConvoyBattle && (combat.Attacker.Units.Contains(liveFleet) || combat.Defender.Units.Contains(liveFleet)))
+			case EWikiKind.Redirect:
+				return address.Redirected() is { } redirect ? FirstHour(redirect.Target) : -1;
+			case EWikiKind.Battle:
+				return number && Record.IsEngagement(id) ? BattleStart(Record.BattleOf(id)) : -1;
+			case EWikiKind.Campaign:
+				if (number && Record.CampaignAt(id) is { } campaign)
 				{
-					bool alliedInCombat = combat.Attacker.Countries.Any(c => IsAllied(c.Value))
-						|| combat.Defender.Countries.Any(c => IsAllied(c.Value))
-						|| combat.Attacker.Units.Any(u => IsAllied(u.Owner.Value))
-						|| combat.Defender.Units.Any(u => IsAllied(u.Owner.Value));
-					if (alliedInCombat)
-					{
-						return true;
-					}
+					return campaign.AllBattles.Select(BattleStart).DefaultIfEmpty(-1).Min();
 				}
-			}
-		}
-
-		CPlaythroughTable sunk = Record.Full("ship_sunk");
-		int sunkRow = sunk.Where(CWikiRecord.C(sunk, "brigade"), shipBrigadeId).FirstOrDefault(-1);
-		if (sunkRow >= 0)
-		{
-			int engagement = sunk[sunkRow, CWikiRecord.C(sunk, "battle")];
-			if (engagement > 0 && IsBattleVisible(engagement))
-			{
-				return true;
-			}
-			int sinker = sunk[sunkRow, CWikiRecord.C(sunk, "by")];
-			if (sinker > 0 && ShipOwner(sinker) is { Length: > 0 } sinkerOwner && IsAllied(sinkerOwner))
-			{
-				return true;
-			}
-			if (owner.Length > 0 && sunk.Hours[sunkRow] <= KnownUpToHour(owner))
-			{
-				return true;
-			}
-		}
-
-		if (Record.Record.TableNamed("battle_ship") is { } battleShip)
-		{
-			int battleCol = CWikiRecord.C(battleShip, "battle");
-			foreach (int row in battleShip.Where(CWikiRecord.C(battleShip, "ship"), shipBrigadeId))
-			{
-				int engagement = battleShip[row, battleCol];
-				if (engagement > 0 && (IsParticipantInBattle(engagement) || BattleAccess(engagement) == EWikiBattleAccess.Full))
+				return number && CWikiFormerCampaigns.WarOf(Record, id) is > 0 and int formerWar ? WarStart(formerWar) : -1;
+			case EWikiKind.War:
+			case EWikiKind.Wall:
+				return number ? WarStart(id) : -1;
+			case EWikiKind.Battles:
+				if (address.Id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(address.Id[4..], out int war))
 				{
-					return true;
+					return WarStart(war);
 				}
-			}
+				return address.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(address.Id[9..], out int listed)
+					? FirstHour(new CWikiAddress(EWikiKind.Campaign, listed.ToString(CultureInfo.InvariantCulture))) : -1;
+			case EWikiKind.Unit:
+				return number ? FirstRow("unit_created", "unit", id) : -1;
+			case EWikiKind.Ship:
+				return number ? FirstRow("brigade_created", "brigade", id) : -1;
+			case EWikiKind.Pocket:
+				return number ? FirstRow("pocket_started", "pocket", id) : -1;
+			case EWikiKind.Story:
+				return Record.Stories.Story(address.Id) is { } story ? story.Hour : -1;
+			case EWikiKind.Event:
+				return number && Record.EventFirings().TryGetValue(id, out var firings) && firings.Count > 0 ? firings.Min(f => f.Hour) : -1;
+			case EWikiKind.Decision:
+				return Record.DecisionTakings().TryGetValue(address.Id, out var takings) && takings.Count > 0 ? takings.Min(t => t.Hour) : -1;
+			case EWikiKind.Year:
+				return number ? CWikiRecord.HourOf(new CDate(id, 1, 1)) : -1;
+			case EWikiKind.Day:
+				return CWikiDayPage.DayOf(address.Id) is int day ? (long)day * CGameState.HoursPerDay : -1;
+			default:
+				return -1;
 		}
-
-		if (Record.Record.TableNamed("ship_hit") is { } shipHit)
-		{
-			int battleCol = CWikiRecord.C(shipHit, "battle");
-			foreach (int row in shipHit.Where(CWikiRecord.C(shipHit, "ship"), shipBrigadeId))
-			{
-				int engagement = shipHit[row, battleCol];
-				if (engagement > 0 && (IsParticipantInBattle(engagement) || BattleAccess(engagement) == EWikiBattleAccess.Full))
-				{
-					return true;
-				}
-			}
-		}
-
-		CPlaythroughTable created = Record.Full("brigade_created");
-		int made = created.Where(CWikiRecord.C(created, "brigade"), shipBrigadeId).FirstOrDefault(-1);
-		if (made < 0)
-		{
-			return false;
-		}
-		return owner.Length > 0 && created.Hours[made] <= KnownUpToHour(owner);
 	}
 
-	// ---- Pockets, events, decisions, people, papers, stories & addresses ---------------------------------------------
+	private long BattleStart(int battle) => Record.EngagementsOf(battle).Min(n => Record.Eng(n).Start);
 
-	/// <summary>Whether encirclement <paramref name="pocketId"/> is visible under the intelligence rule.</summary>
-	public bool IsPocketVisible(int pocketId)
+	private long WarStart(int war)
 	{
-		CPlaythroughTable started = Record.T("pocket_started");
-		int row = started.Where(CWikiRecord.C(started, "pocket"), pocketId).FirstOrDefault(-1);
-		if (row < 0)
+		CPlaythroughTable started = Record.Full("war_started");
+		int row = started.Where(CWikiRecord.C(started, "war"), war).FirstOrDefault(-1);
+		if (row >= 0)
 		{
-			return false;
+			return started.Hours[row];
 		}
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		string trapped = Record.Text(started[row, CWikiRecord.C(started, "country")]);
-		string encircler = Record.Text(started[row, CWikiRecord.C(started, "encircler")]);
-		if ((trapped.Length > 0 && HasFullCountryAccess(trapped)) || (encircler.Length > 0 && HasFullCountryAccess(encircler)))
-		{
-			return true;
-		}
-		int war = started[row, CWikiRecord.C(started, "war")];
-		if (war > 0 && IsWarEnded(war))
-		{
-			return true;
-		}
-		int province = started[row, CWikiRecord.C(started, "province")];
-		if (!State.FogOfWar || ProvinceIntel(province) >= SpottedLevel)
-		{
-			return true;
-		}
-		CPlaythroughTable pocketUnits = Record.T("pocket_unit");
-		int ownerCol = CWikiRecord.C(pocketUnits, "owner");
-		foreach (int uRow in pocketUnits.Where(CWikiRecord.C(pocketUnits, "pocket"), pocketId))
-		{
-			string unitOwner = Record.Text(pocketUnits[uRow, ownerCol]);
-			if (unitOwner.Length > 0 && IsAllied(unitOwner))
-			{
-				return true;
-			}
-		}
-		long formed = started[row, CWikiRecord.C(started, "formed")];
-		long startHour = formed > 0 ? formed : started.Hours[row];
-		return (trapped.Length > 0 && startHour <= KnownUpToHour(trapped))
-			|| (encircler.Length > 0 && startHour <= KnownUpToHour(encircler));
+		return war >= 1 && war <= State.Wars.Count && State.Wars[war - 1].Started != default ? CWikiRecord.HourOf(State.Wars[war - 1].Started) : -1;
 	}
 
-	/// <summary>Whether a single firing of an event is visible to the reader.</summary>
-	public bool IsEventFiringVisible(CWikiEventFiring firing)
+	private long FirstRow(string table, string column, int key)
 	{
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		if (firing.Country.Length == 0)
-		{
-			return firing.Province > 0 && ProvinceIntel(firing.Province) >= SpottedLevel;
-		}
-		return HasFullCountryAccess(firing.Country) || firing.Hour <= KnownUpToHour(firing.Country);
-	}
-
-	/// <summary>Whether event <paramref name="eventId"/> has at least one visible firing (and a page to show).</summary>
-	public bool IsEventVisible(int eventId)
-	{
-		if (!CWikiEventPage.HasPage(Record, eventId))
-		{
-			return false;
-		}
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		return Record.EventFirings().TryGetValue(eventId, out List<CWikiEventFiring>? firings)
-			&& firings.Any(IsEventFiringVisible);
-	}
-
-	/// <summary>Whether a single taking of a decision is visible to the reader.</summary>
-	public bool IsDecisionTakingVisible(CWikiDecisionTaking taking)
-	{
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		return taking.Country.Length > 0
-			&& (HasFullCountryAccess(taking.Country) || taking.Hour <= KnownUpToHour(taking.Country));
-	}
-
-	/// <summary>Whether decision <paramref name="decisionName"/> has at least one visible taking (and a page to show).</summary>
-	public bool IsDecisionVisible(string decisionName)
-	{
-		if (string.IsNullOrWhiteSpace(decisionName) || !CWikiDecisionPage.HasPage(Record, decisionName))
-		{
-			return false;
-		}
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		return Record.DecisionTakings().TryGetValue(decisionName, out List<CWikiDecisionTaking>? takings)
-			&& takings.Any(IsDecisionTakingVisible);
+		CPlaythroughTable t = Record.Full(table);
+		int row = t.Where(CWikiRecord.C(t, column), key).FirstOrDefault(-1);
+		return row >= 0 ? t.Hours[row] : -1;
 	}
 
 	/// <summary>
-	/// Whether commander <paramref name="leaderId"/> is visible: belongs to a country with <see cref="HasFullCountryAccess"/>
-	/// or confirmed records (<c>KnownUpToDay &gt; 0</c>), currently commands a unit spotted at <c>&gt;= 7</c>, or commanded
-	/// in a visible battle.
+	/// The day <paramref name="address"/> is shown at: its own day where it asks for one no later than the reader's, else the
+	/// reader's (<see cref="SeenDay"/>); 0 for the page as it stands.
 	/// </summary>
-	public bool IsLeaderVisible(int leaderId)
+	public int ShownDay(CWikiAddress address)
 	{
-		if (!State.Leaders.TryGetValue(leaderId, out CLeader? leader))
+		int seen = SeenDay(address);
+		if (seen == 0)
 		{
-			return false;
+			return address.AsOfDay;
 		}
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		string country = leader.Country?.Value ?? "";
-		if (country.Length > 0 && (HasFullCountryAccess(country) || KnownUpToDay(country) > 0))
-		{
-			return true;
-		}
-		if (leader.Unit is { } unit && UnitSpotLevel(unit) >= CommanderLevel)
-		{
-			return true;
-		}
-		return Record.LeaderBattles(leaderId).Keys.Any(IsBattleVisible);
+		return address.AsOfDay > 0 ? Math.Min(address.AsOfDay, seen) : seen;
 	}
 
 	/// <summary>
-	/// Whether politician <paramref name="ministerId"/> of <paramref name="tag"/> is visible: belongs to a country with
-	/// <see cref="HasFullCountryAccess"/>, sits in <paramref name="tag"/>'s current government (visible on the diplomacy and
-	/// espionage screens), or held office at or before <see cref="KnownUpToHour"/>.
+	/// Whether the reader may open the page at <paramref name="address"/>: a page whose country is not live and that reads
+	/// only the present (<see cref="PresentOnly"/>) is not offered, and a subject the record did not hold yet on the day
+	/// the page would be shown at (<see cref="ShownDay"/>) has no page to open - what a link, a search's result, a
+	/// category's member and a random article are each held to, so that none names a page the reader could not read.
 	/// </summary>
-	public bool IsMinisterVisible(string tag, int ministerId)
-	{
-		if (string.IsNullOrWhiteSpace(tag))
-		{
-			return false;
-		}
-		string upper = tag.Trim().ToUpperInvariant();
-		if (State.Country(new CCountryTag(upper)) is not { } country
-			|| !country.Ministers.TryGetValue(ministerId, out CMinister? minister))
-		{
-			return false;
-		}
-		if (FullAccess || State.SpyCheat || HasFullCountryAccess(upper))
-		{
-			return true;
-		}
-		if (country.Government.Values.Any(m => m.Id == ministerId))
-		{
-			return true;
-		}
-		long horizon = KnownUpToHour(upper);
-		if (horizon < 0)
-		{
-			return false;
-		}
-		return CWikiMinisterPage.Offices(Record, country, minister).Any(term => term.From < 0 || term.From <= horizon);
-	}
-
-	/// <summary>Whether cabinet number <paramref name="cabinetNumber"/> of <paramref name="tag"/> is visible.</summary>
-	public bool IsCabinetVisible(string tag, int cabinetNumber)
-	{
-		if (string.IsNullOrWhiteSpace(tag))
-		{
-			return false;
-		}
-		string upper = tag.Trim().ToUpperInvariant();
-		if (State.Country(new CCountryTag(upper)) is not { } country)
-		{
-			return false;
-		}
-		List<CWikiTerm> cabinets = CWikiCabinetPage.Cabinets(Record, country);
-		if (cabinetNumber < 1 || cabinetNumber > cabinets.Count)
-		{
-			return false;
-		}
-		if (FullAccess || State.SpyCheat || HasFullCountryAccess(upper) || cabinetNumber == cabinets.Count)
-		{
-			return true;
-		}
-		long horizon = KnownUpToHour(upper);
-		return horizon >= 0 && (cabinets[cabinetNumber - 1].From < 0 || cabinets[cabinetNumber - 1].From <= horizon);
-	}
-
-	/// <summary>
-	/// Whether newspaper issue dated <paramref name="issueDay"/> of <paramref name="tag"/> has been obtained by intelligence.
-	/// </summary>
-	public bool IsPaperIssueReadable(string tag, int issueDay) =>
-		HasFullCountryAccess(tag) || issueDay <= KnownUpToDay(tag);
-
-	/// <summary>
-	/// Whether a sifted or mod story is visible without leaking hidden units, ships, battles, or recent foreign unit history.
-	/// </summary>
-	public bool IsStoryVisible(Stories.CWikiStory story)
-	{
-		if (FullAccess || State.SpyCheat)
-		{
-			return true;
-		}
-		if (story.Link is { Kind: not EWikiKind.Story } target && !IsAddressVisible(target))
-		{
-			return false;
-		}
-		foreach (CWikiAddress subject in story.Subjects)
-		{
-			if (subject.Kind != EWikiKind.Story && !IsAddressVisible(subject))
-			{
-				return false;
-			}
-			if (subject.Kind == EWikiKind.Unit && int.TryParse(subject.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int unitId))
-			{
-				string owner = UnitOwner(unitId);
-				if (owner.Length > 0 && !HasFullCountryAccess(owner) && (story.Open || story.Hour > KnownUpToHour(owner)))
-				{
-					return false;
-				}
-			}
-			else if (subject.Kind == EWikiKind.Ship && int.TryParse(subject.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int shipId))
-			{
-				string owner = ShipOwner(shipId);
-				if (owner.Length > 0 && !HasFullCountryAccess(owner) && (story.Open || story.Hour > KnownUpToHour(owner)))
-				{
-					return false;
-				}
-			}
-		}
-		foreach (CWikiRun run in story.Hook)
-		{
-			if (run.Link is { Kind: not EWikiKind.Story } link && !IsAddressVisible(link))
-			{
-				return false;
-			}
-		}
-		foreach (List<CWikiRun> paragraph in story.Telling)
-		{
-			foreach (CWikiRun run in paragraph)
-			{
-				if (run.Link is { Kind: not EWikiKind.Story } link && !IsAddressVisible(link))
-				{
-					return false;
-				}
-			}
-		}
-		return true;
-	}
-
-	/// <summary>Whether story page <c>wiki://story/&lt;storyId&gt;</c> exists and is visible.</summary>
-	public bool IsStoryVisible(string storyId) =>
-		!string.IsNullOrWhiteSpace(storyId) && Record.Stories.Story(storyId) is { } story && IsStoryVisible(story);
-
-	/// <summary>
-	/// Unified visibility dispatcher over any <see cref="CWikiAddress"/> for filtering search results, categories,
-	/// random articles, disambiguations, and story feeds.
-	/// </summary>
-	public bool IsAddressVisible(CWikiAddress address)
+	public bool Visible(CWikiAddress address)
 	{
 		if (FullAccess)
 		{
 			return true;
 		}
-		switch (address.Kind)
+		int day = ShownDay(address);
+		if (day == 0)
 		{
-			case EWikiKind.Redirect:
-				return address.Redirected() is { } redirect && IsAddressVisible(redirect.Target);
-
-			case EWikiKind.Unit:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int unitId)
-					&& IsUnitKnown(unitId);
-
-			case EWikiKind.Ship:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int shipId)
-					&& IsShipKnown(shipId);
-
-			case EWikiKind.Battle:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int battleId)
-					&& IsBattleVisible(battleId);
-
-			case EWikiKind.Campaign:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int campaignId)
-					&& IsCampaignVisible(campaignId);
-
-			case EWikiKind.Battles:
-				if (address.Id.StartsWith("campaign-", StringComparison.OrdinalIgnoreCase)
-					&& int.TryParse(address.Id[9..], NumberStyles.None, CultureInfo.InvariantCulture, out int listCampaign))
-				{
-					return IsCampaignVisible(listCampaign);
-				}
-				return true;
-
-			case EWikiKind.Pocket:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int pocketId)
-					&& IsPocketVisible(pocketId);
-
-			case EWikiKind.Event:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int eventId)
-					&& IsEventVisible(eventId);
-
-			case EWikiKind.Decision:
-				return IsDecisionVisible(address.Id);
-
-			case EWikiKind.Leader:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int leaderId)
-					&& IsLeaderVisible(leaderId);
-
-			case EWikiKind.Minister:
-			{
-				int dash = address.Id.LastIndexOf('-');
-				return dash > 0
-					&& int.TryParse(address.Id[(dash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out int ministerId)
-					&& IsMinisterVisible(address.Id[..dash], ministerId);
-			}
-
-			case EWikiKind.Cabinet:
-			{
-				int dash = address.Id.LastIndexOf('-');
-				return dash > 0
-					&& int.TryParse(address.Id[(dash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out int cabinetNumber)
-					&& IsCabinetVisible(address.Id[..dash], cabinetNumber);
-			}
-
-			case EWikiKind.Office:
-				return CWikiOffices.Find(Record, address.Id) is not null;
-
-			case EWikiKind.Story:
-				return IsStoryVisible(address.Id);
-
-			case EWikiKind.Versus:
-			{
-				if (CWikiVersusPage.Parse(address.Id) is not (char kind, string one, string other))
-				{
-					return false;
-				}
-				return kind switch
-				{
-					'C' => State.Country(new CCountryTag(one)) is not null && State.Country(new CCountryTag(other)) is not null,
-					'L' => int.TryParse(one, NumberStyles.None, CultureInfo.InvariantCulture, out int l1)
-						&& int.TryParse(other, NumberStyles.None, CultureInfo.InvariantCulture, out int l2)
-						&& IsLeaderVisible(l1) && IsLeaderVisible(l2),
-					'U' => int.TryParse(one, NumberStyles.None, CultureInfo.InvariantCulture, out int u1)
-						&& int.TryParse(other, NumberStyles.None, CultureInfo.InvariantCulture, out int u2)
-						&& IsUnitKnown(u1) && IsUnitKnown(u2),
-					_ => false,
-				};
-			}
-
-			case EWikiKind.Talk:
-				return CWikiNotes.Of(State.Notes, address) is not null
-					|| (CWikiNotes.Subject(address) is { } talkSubject && IsAddressVisible(talkSubject));
-
-			case EWikiKind.History:
-				if (CWikiNoteHistory.Revision(address.Id) is not null || CWikiNoteHistory.Notes(address.Id) is not null)
-				{
-					return true;
-				}
-				return CWikiHistoryPage.Subject(address.Id) is { } histSubject && IsAddressVisible(histSubject);
-
-			case EWikiKind.Compare:
-				if (CWikiNoteHistory.Compared(address.Id) is not null)
-				{
-					return true;
-				}
-				return CWikiComparePage.Parse(address.Id) is (_, _, CWikiAddress compSubject) && IsAddressVisible(compSubject);
-
-			case EWikiKind.Country:
-			case EWikiKind.Leaders:
-			case EWikiKind.Memorial:
-				return State.Country(new CCountryTag(address.Id.Trim().ToUpperInvariant())) is not null;
-
-			case EWikiKind.Oob:
-			{
-				(string tag, _) = CWikiQuery.Split(address.Id);
-				return State.Country(new CCountryTag(tag.Trim().ToUpperInvariant())) is not null;
-			}
-
-			case EWikiKind.Paper:
-			{
-				int slash = address.Id.IndexOf('/');
-				string tag = (slash < 0 ? address.Id : address.Id[..slash]).Trim().ToUpperInvariant();
-				return State.Country(new CCountryTag(tag)) is not null;
-			}
-
-			case EWikiKind.War:
-			case EWikiKind.Wall:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int war)
-					&& war >= 1 && war <= State.Wars.Count;
-
-			case EWikiKind.Province:
-				return int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int province)
-					&& province > 0 && province < State.Provinces.Count;
-
-			default:
-				return true;
+			return true;
 		}
+		if (PresentOnly(address.Present.Kind) && SeenDay(address) > 0)
+		{
+			return false;
+		}
+		long first = FirstHour(address);
+		return first < 0 || first <= CWikiAsOf.Hour(day);
 	}
 }

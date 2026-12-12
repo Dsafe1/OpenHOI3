@@ -41,21 +41,13 @@ public static class CWikiBattlePage
 		return runs;
 	}
 
-	public static CWikiPage? Build(CWikiRecord r, int battle, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, int battle)
 	{
 		if (!r.IsEngagement(battle))
 		{
 			return null;
 		}
 		battle = r.BattleOf(battle);
-		EWikiBattleAccess mode = access?.BattleAccess(battle) ?? EWikiBattleAccess.Full;
-		if (mode == EWikiBattleAccess.Hidden)
-		{
-			return null;
-		}
-		bool restricted = access is { FullAccess: false } && mode != EWikiBattleAccess.Full;
-		bool publicSummary = restricted && mode == EWikiBattleAccess.PublicSummary;
-		bool participantLive = restricted && mode == EWikiBattleAccess.ParticipantLive;
 		CWikiWords w = r.Words;
 		CPlaythroughTable units = r.T("battle_unit"), sunk = r.T("ship_sunk");
 		IReadOnlyList<int> list = r.EngagementsOf(battle);
@@ -65,14 +57,6 @@ public static class CWikiBattlePage
 		int victor = r.Victor(battle);
 		bool land = first.Kind == ECombatKind.Land, naval = first.Kind == ECombatKind.Naval;
 		List<string> camp1 = r.CampCountries(battle, 1), camp2 = r.CampCountries(battle, 2);
-		bool camp1Exact = !restricted || (participantLive && camp1.Any(access!.IsAllied));
-		bool camp2Exact = !restricted || (participantLive && camp2.Any(access!.IsAllied));
-		bool CampExact(int camp) => camp == 1 ? camp1Exact : camp2Exact;
-		int provIntel = access?.ProvinceIntel(first.Province) ?? OpenHOI3.Sim.Intelligence.CProvinceIntel.Most;
-		bool CanSeeCampCommanders(int camp) => !restricted || (participantLive && (CampExact(camp) || over || provIntel >= 5));
-		bool CanSeeExactStrength(int camp) => !restricted || (participantLive && (CampExact(camp) || provIntel >= 7));
-		// A figure of a camp the reader may not see is not known: the espionage screen estimates nothing of a battle.
-		const string Unknown = "?";
 		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"), or by the faction all of
 		// them were in as it began ("Axis"); where both camps are named alike - a civil war's - by their countries' names.
 		// Where a camp is a faction with no adjective, the page's sentences are phrased around the camps' names (`nouns`).
@@ -187,31 +171,16 @@ public static class CWikiBattlePage
 		var province = r.State.Province(first.Province);
 		string terrain = province.Terrain is { } t ? w.Game(t.Name) : "";
 		CWikiCampaign? campaign = r.CampaignOf(battle);
-		if (campaign is not null && access is { FullAccess: false } && !access.IsCampaignVisible(campaign.Id))
-		{
-			campaign = null;
-		}
 		var taken = land ? r.ControlOf(first.Province).Where(c => c.Hour >= first.Start && c.Hour <= end + 48 && camp1.Contains(c.To)).ToList() : new();
 
 		string kind = CWikiWarPage.KindName(w, first.Kind);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Battle, battle.ToString()), r.BattleName(battle))
 		{
-			Kind = w.Text("WIKI_KIND_BATTLE", "Battle · $KIND$", ("KIND", kind)),
-			InfoboxTitle = r.BattleName(battle),
+			Kind = w.Text("WIKI_KIND_BATTLE", "Battle · $KIND$", ("KIND", kind)),			InfoboxTitle = r.BattleName(battle),
 			MapProvince = first.Province,
-			InfoboxMap = publicSummary ? null : CWikiBattleMap.Scene(r, battle),
+			InfoboxMap = CWikiBattleMap.Scene(r, battle),
 		};
-		if (publicSummary)
-		{
-			page.Hatnotes.Add(Plain(w.Text("WIKI_BATTLE_INTEL_SUMMARY_HATNOTE",
-				"Detailed commanders, units and casualty figures for this foreign battle have not yet been confirmed by intelligence.")));
-		}
-		else if (participantLive)
-		{
-			page.Hatnotes.Add(Plain(w.Text("WIKI_BATTLE_INTEL_LIVE_HATNOTE",
-				"Enemy strength, commanders and casualty figures for this battle are combat and espionage estimates until intelligence confirms them.")));
-		}
-		if (CWikiHatnotes.OtherBattles(r, battle) is { } namesakes && !publicSummary)
+		if (CWikiHatnotes.OtherBattles(r, battle) is { } namesakes)
 		{
 			page.Hatnotes.Add(namesakes);
 		}
@@ -255,82 +224,36 @@ public static class CWikiBattlePage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, camp1), Right = Lines(r, camp2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
-		List<CWikiRun> LeaderLines(List<int> l, int camp) => !CanSeeCampCommanders(camp) ? Plain("?")
-			: l.Count == 0 ? Plain("–") : l.Take(3).Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
-		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(leaders1, 1), Right = LeaderLines(leaders2, 2) });
+		List<CWikiRun> LeaderLines(List<int> l) => l.Count == 0 ? Plain("–") : l.Take(3).Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
+		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(leaders1), Right = LeaderLines(leaders2) });
 		if (land)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH", "Strength"), Band = true });
-			List<CWikiRun> StrengthCell(int camp, long startVal, long mostVal)
-			{
-				return !publicSummary && CanSeeExactStrength(camp) ? Strength(w, startVal, mostVal) : Plain(Unknown);
-			}
 			// Men as the first engagement began; below, where it was larger, the most at the start of any day of fighting.
-			page.Infobox.Add(new CWikiInfoRow { Left = StrengthCell(1, strength1, most1), Right = StrengthCell(2, strength2, most2) });
+			page.Infobox.Add(new CWikiInfoRow { Left = Strength(w, strength1, most1), Right = Strength(w, strength2, most2) });
 		}
 		// Headed by what it tells: a land battle's men alone "Casualties", a naval battle's ships alone "Losses".
 		(bool Men, bool Materiel) tells1 = Tells(list, 1), tells2 = Tells(list, 2);
 		page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, tells1.Men || tells2.Men, tells1.Materiel || tells2.Materiel), Band = true });
-		List<CWikiRun> LossCell(int camp)
-		{
-			if (publicSummary)
-			{
-				return Plain(Unknown);
-			}
-			if (CampExact(camp))
-			{
-				return Losses(list, camp);
-			}
-			// The other camp's: the ships the reader saw go down, counted; what its army and its wings lost, not known.
-			var set = new HashSet<int>(list);
-			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
-			bool armyFought = land || rows.Any(x => !IsAir(x.Unit) && !IsFleet(x.Unit));
-			bool airFought = rows.Any(x => IsAir(x.Unit)) || first.Kind == ECombatKind.Air;
-			bool fleetFought = naval || rows.Any(x => IsFleet(x.Unit));
-			var parts = new List<List<CWikiRun>>();
-			if (armyFought)
-			{
-				parts.Add(Plain(w.Text("WIKI_MEN_UNKNOWN", "men not known")));
-			}
-			if (fleetFought)
-			{
-				var lostShips = set.OrderBy(n => n).SelectMany(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n))
-					.Where(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp
-						&& access!.IsShipKnown(sunk[row, CWikiRecord.C(sunk, "brigade")])).OrderBy(row => row).ToList();
-				parts.Add(Plain(w.Counted(lostShips.Count, "WIKI_N_SHIPS", "ship", "ships", none: true)));
-			}
-			if (airFought)
-			{
-				parts.Add(Plain(w.Text("WIKI_AIR_UNKNOWN", "air strength not known")));
-			}
-			return parts.Count == 0 ? Plain(Unknown) : List(w, parts);
-		}
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
-			: new CWikiInfoRow { Left = LossCell(1), Right = LossCell(2) });
+			: new CWikiInfoRow { Left = Losses(list, 1), Right = Losses(list, 2) });
 		// The campaign's battles about this one, as an encyclopedia's campaign box: this one bold, the list behind a link.
 		// A battle at sea of a campaign on land among its battles at sea, as the campaign's box lists them apart.
-		List<int>? its = campaign is null ? null : (campaign.Battles.Contains(battle) ? campaign.Battles : campaign.SeaBattles)
-			.Where(b => access?.IsBattleVisible(b) ?? true).ToList();
-		if (campaign is not null && its is not null && its.Count > 0)
+		List<int>? its = campaign is null ? null : campaign.Battles.Contains(battle) ? campaign.Battles : campaign.SeaBattles;
+		if (campaign is not null && its is not null)
 		{
 			int at = its.IndexOf(battle);
-			if (at >= 0)
+			int from = Math.Max(0, at - 2), to = Math.Min(its.Count, at + 3);
+			var box = new List<CWikiRun>();
+			for (int i = from; i < to; i++)
 			{
-				int from = Math.Max(0, at - 2), to = Math.Min(its.Count, at + 3);
-				var box = new List<CWikiRun>();
-				for (int i = from; i < to; i++)
-				{
-					box.AddRange(i == at ? Bold(r.BattleName(its[i])) : Battle(r, its[i]));
-					box.Add(CWikiRun.Plain("\n"));
-				}
-				int visCount = access is { FullAccess: false }
-					? campaign.AllBattles.Count(access.IsBattleVisible)
-					: campaign.Battles.Count + campaign.SeaBattles.Count;
-				box.Add(new CWikiRun(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", visCount.ToString())),
-					new CWikiAddress(EWikiKind.Battles, $"campaign-{campaign.Id}")));
-				page.Infobox.Add(new CWikiInfoRow { Label = campaign.Display, Band = true });
-				page.Infobox.Add(new CWikiInfoRow { Left = box, Right = new() });
+				box.AddRange(i == at ? Bold(r.BattleName(its[i])) : Battle(r, its[i]));
+				box.Add(CWikiRun.Plain("\n"));
 			}
+			box.Add(new CWikiRun(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", (campaign.Battles.Count + campaign.SeaBattles.Count).ToString())),
+				new CWikiAddress(EWikiKind.Battles, $"campaign-{campaign.Id}")));
+			page.Infobox.Add(new CWikiInfoRow { Label = campaign.Display, Band = true });
+			page.Infobox.Add(new CWikiInfoRow { Left = box, Right = new() });
 		}
 
 		// The victory graded as the infobox grades it: "in a decisive Axis victory".
@@ -354,51 +277,15 @@ public static class CWikiBattlePage
 				: campaign is not null ? Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), CWikiBattlesPage.CampaignLink(r, campaign), Plain(w.Text("WIKI_OF_THE", " of the ")), War(r, first.War))
 				: Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War))), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
 
-		// For PublicSummary, return after the public lead + public aftermath (no commanders, strength, casualties, units, or analysis).
-		if (publicSummary)
-		{
-			var summaryAfter = new List<CWikiRun>();
-			if (land && over)
-			{
-				var changes = r.ControlOf(first.Province);
-				List<string>? victors = victor == 1 ? camp1 : victor == 2 ? camp2 : null;
-				string? holder = victors is null ? null : changes.FirstOrDefault(c => c.Hour >= end && c.Hour <= end + 48 && victors.Contains(c.To)).To;
-				holder ??= changes.LastOrDefault(c => c.Hour <= end).To ?? changes.FirstOrDefault(c => c.Hour > end).From;
-				holder ??= r.FirstHolder(first.Province);
-				if (!string.IsNullOrEmpty(holder))
-				{
-					summaryAfter.AddRange(w.Runs("WIKI_AFTER_HELD", "After the battle $PLACE$ was held by $C$. ", ("PLACE", Plain(r.Province(first.Province))), ("C", Prose(r, holder))));
-				}
-			}
-			int nextVis = r.AllBattles().Where(b => b != battle && r.Eng(b).Province == first.Province && r.Eng(b).Kind == first.Kind && r.Eng(b).Start > first.Start
-				&& access!.IsBattleVisible(b)).OrderBy(b => r.Eng(b).Start).FirstOrDefault();
-			if (nextVis != 0)
-			{
-				summaryAfter.AddRange(w.Runs("WIKI_AFTER_NEXT_THERE", "The next battle there was the $B$, on $DATE$. ", ("B", Battle(r, nextVis)), ("DATE", Plain(w.Date(r.Eng(nextVis).Start)))));
-			}
-			if (summaryAfter.Count > 0)
-			{
-				page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath")).Text(summaryAfter));
-			}
-			CWikiNavbox.AddBattle(r, page, battle);
-			return page;
-		}
-
 		// Background: the ground on land, the sky and the season everywhere, the forces.
 		// The opening's forces under the commander each side had in its first engagement, the battle's first, by the infobox's
 		// rule over that engagement alone: none named where none of its units there had a leader - not the one most involved
 		// over the battle, who may have come later.
 		List<CWikiRun> Under(int camp)
 		{
-			if (!CanSeeCampCommanders(camp))
-			{
-				return new();
-			}
 			int leader = CWikiBattleCommanders.Ranked(r, new[] { first.Number }, camp).FirstOrDefault();
 			return leader == 0 ? new() : Join(Plain(w.Text("WIKI_UNDER", " under ")), Leader(r, leader));
 		}
-		// The troops on each side in figures only where both are known; else the sentence that names none.
-		bool counted = !publicSummary && CanSeeExactStrength(1) && CanSeeExactStrength(2);
 		string where = r.TerrainPhrase(first.Province);
 		var background = new CWikiSection(w.Text("WIKI_SECTION_BACKGROUND", "Background"));
 		background.Text(Join(
@@ -410,12 +297,12 @@ public static class CWikiBattlePage
 				: w.Text("WIKI_FIRST_CLASH_WEATHER", "The first clash came $WHEN$ in $SEASON$, $SKY$. ",
 					("WHEN", first.Night == 1 ? w.Text("WIKI_BY_NIGHT", "by night") : w.Text("WIKI_BY_DAY", "by day")), ("SEASON", Season(w, first.Season)),
 					("SKY", SkyPhrase(w, first.Weather)))),
-			land && counted
+			land
 				? CWikiCamp.Runs(w, nouns, "WIKI_FORCES", "The $A$ attack opened with $N$ troops$UNDER1$; $M$ $B$ troops held the ground$UNDER2$.",
 					"The attack by $A$ opened with $N$ troops$UNDER1$; $M$ troops of $B$ held the ground$UNDER2$.",
 					("A", Plain(a.Word(nouns))), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(1)), ("M", Plain(CWikiWords.Figure(strength2))),
 					("B", Plain(f.Word(nouns))), ("UNDER2", Under(2)))
-					.Concat(!restricted && (most1 > strength1 || most2 > strength2)
+					.Concat(most1 > strength1 || most2 > strength2
 						? Plain(CWikiCamp.Text(w, nouns, "WIKI_FORCES_MOST", " At the start of a day of fighting, the $A$ troops numbered at most $N$, the $B$ $M$.",
 							" At the start of a day of fighting, the troops of $A$ numbered at most $N$, those of $B$ $M$.",
 							("A", a.Word(nouns)), ("N", CWikiWords.Figure(Math.Max(most1, strength1))), ("B", f.Word(nouns)), ("M", CWikiWords.Figure(Math.Max(most2, strength2)))))
@@ -424,10 +311,7 @@ public static class CWikiBattlePage
 					"The forces of $A$ opened the fight$UNDER1$; those of $B$ met it$UNDER2$.",
 					("A", Plain(a.Word(nouns))), ("UNDER1", Under(1)), ("B", Plain(f.Word(nouns))), ("UNDER2", Under(2)))));
 		page.Sections.Add(background);
-		if (!participantLive)
-		{
-			CWikiOpposingForces.Add(r, page, battle);
-		}
+		CWikiOpposingForces.Add(r, page, battle);
 
 		// The battle in words, engagement by engagement - its figures are in the statistics' table. After the first sentence the
 		// side that attacked before is "they"; a run of engagements in which the same side attacked to the same end is one
@@ -622,8 +506,7 @@ public static class CWikiBattlePage
 				after.AddRange(w.Runs("WIKI_AFTER_HELD", "After the battle $PLACE$ was held by $C$. ", ("PLACE", Plain(r.Province(first.Province))), ("C", Prose(r, holder))));
 			}
 		}
-		int next = r.AllBattles().Where(b => b != battle && r.Eng(b).Province == first.Province && r.Eng(b).Kind == first.Kind && r.Eng(b).Start > first.Start
-			&& (access?.IsBattleVisible(b) ?? true))
+		int next = r.AllBattles().Where(b => b != battle && r.Eng(b).Province == first.Province && r.Eng(b).Kind == first.Kind && r.Eng(b).Start > first.Start)
 			.OrderBy(b => r.Eng(b).Start).FirstOrDefault();
 		if (next != 0)
 		{
@@ -645,10 +528,7 @@ public static class CWikiBattlePage
 		{
 			page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath")).Text(after));
 		}
-		if (!participantLive)
-		{
-			CWikiBattleAnalysis.Add(r, page, list, a, f);
-		}
+		CWikiBattleAnalysis.Add(r, page, list, a, f);
 
 		// Statistics: each engagement - a battle of more than one - and each side's order of battle. The ground and the
 		// weather are the infobox's.
@@ -663,15 +543,6 @@ public static class CWikiBattlePage
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_ATTACKER", "Attacker"), false),
 				(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_CONDITIONS", "Conditions"), false),
 				(LossesOf(a), true), (LossesOf(f), true) });
-			string EngLoss(int n, int camp)
-			{
-				if (Open(n))
-				{
-					return "–";
-				}
-				long val = Measure(new[] { n }, camp);
-				return CampExact(camp) ? Figure(val) : Unknown;
-			}
 			foreach (int n in list)
 			{
 				var e = r.Eng(n);
@@ -679,7 +550,7 @@ public static class CWikiBattlePage
 				{
 					Plain(e.Ongoing ? w.OpenSpan(e.Start, cell: true) : w.ShortSpan(e.Start, e.End)), Plain((r.Camp(n, 1) == 1 ? a : f).Label(nouns)),
 					Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : (r.Camp(n, e.Winner) == 1 ? a : f).Label(nouns)),
-					Plain(Conditions(w, e)), Plain(EngLoss(n, 1)), Plain(EngLoss(n, 2)),
+					Plain(Conditions(w, e)), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 1))), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 2))),
 				}, false));
 			}
 			engagements.Blocks.Add(new CWikiBlock { Table = table, Hint = first.Kind switch
@@ -696,13 +567,11 @@ public static class CWikiBattlePage
 		List<CWikiBattleShip> ships = naval ? CWikiBattleShips.Of(r, list) : new();
 		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a.Label(nouns), camp1), (2, f.Label(nouns), camp2) })
 		{
-			bool exact = CampExact(camp);
-			var served = byUnit.Where(p => p.Key.Camp == camp && (exact || access!.IsUnitKnown(p.Key.Unit)))
-				.OrderByDescending(p => exact ? p.Value.Raw : 0L).ThenBy(p => p.Key.Unit).ToList();
+			var served = byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw).ToList();
 			// A side of one country names it in its heading: the column only for a coalition. What a unit lost is counted in
 			// men for an army's, in strength for a wing or a fleet; a side of both says which in each cell.
 			bool coalition = countries.Count > 1;
-			var campShips = ships.Where(s => s.Camp == camp && (exact || access!.IsShipKnown(s.Ship))).ToList();
+			var campShips = ships.Where(s => s.Camp == camp).ToList();
 			if (campShips.Count > 0)
 			{
 				order.Blocks.Add(new CWikiBlock { Subheading = adj, Table = CWikiNavalOrderOfBattle.Table(r, campShips,
@@ -732,7 +601,7 @@ public static class CWikiBattlePage
 				long value = isArmy ? pair.Value.Men : pair.Value.Raw / 1000;
 				bool partial = pair.Value.In.Any(Open);
 				openUnits |= partial;
-				string lost = !exact ? "?" : value == 0 || partial ? "–" : !(army && other) ? CWikiWords.Figure(value)
+				string lost = value == 0 || partial ? "–" : !(army && other) ? CWikiWords.Figure(value)
 					: isArmy ? CWikiWarPage.MenText(w, value) : w.Text("WIKI_N_STRENGTH", "$N$ strength", ("N", CWikiWords.Figure(value)));
 				var cells = new List<List<CWikiRun>> { Unit(r, unit) };
 				if (coalition)
@@ -767,14 +636,11 @@ public static class CWikiBattlePage
 			}
 			page.Statistics.Add(order);
 		}
-		if (!participantLive)
-		{
-			CWikiSkyOverBattle.Add(r, page, battle);
-			CWikiBattleGrade.Add(r, page, battle, a, f);
-			CWikiBattleTrivia.Add(r, page, battle, a, f);
-			CWikiBattleTrivia.AddCommanders(r, page, battle, leaders1, leaders2);
-			CWikiVersusLinks.AddToBattle(r, page, battle, leaders1, leaders2);
-		}
+		CWikiSkyOverBattle.Add(r, page, battle);
+		CWikiBattleGrade.Add(r, page, battle, a, f);
+		CWikiBattleTrivia.Add(r, page, battle, a, f);
+		CWikiBattleTrivia.AddCommanders(r, page, battle, leaders1, leaders2);
+		CWikiVersusLinks.AddToBattle(r, page, battle, leaders1, leaders2);
 		CWikiNavbox.AddBattle(r, page, battle);
 		return page;
 	}

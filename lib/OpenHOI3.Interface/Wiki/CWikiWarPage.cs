@@ -28,15 +28,12 @@ public static class CWikiWarPage
 	/// <summary>A pocket of more than this many men is a step of the war's course.</summary>
 	private const long CoursePocketMen = 50_000;
 
-	public static CWikiPage? Build(CWikiRecord r, int war, CWikiAccess access)
+	public static CWikiPage? Build(CWikiRecord r, int war)
 	{
 		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
 		{
 			return null;
 		}
-		bool restricted = !access.FullAccess && !access.IsWarEnded(war);
-		// What its parts are read with: the reader's while the war is restricted, else the whole record - an ended war is declassified.
-		CWikiAccess seen = restricted ? access : CWikiAccess.Open(r.State, r);
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("war_started"), endedWar = r.T("war_ended");
 		CWar game = r.State.Wars[war - 1];
@@ -59,30 +56,17 @@ public static class CWikiWarPage
 
 		// The war's engagements; each country's losses on each side; who led most, on which side, and in which camp of each battle.
 		List<int> engagements = r.EngagementsOfWar(war);
-		if (restricted)
-		{
-			engagements = engagements.Where(n => access!.IsBattleVisible(r.BattleOf(n))).ToList();
-		}
-		// Under a rule that hides, a country's losses are given only where its records are the reader's - its own, an ally's,
-		// a captured archive's - and then whole; a side is counted only where every country of it is (CountedSides). The
-		// espionage screen estimates nothing of a war's losses, and a sum of what is known of a side is not its losses.
 		var losses = r.WarLossesBySide(war);
-		bool LossesKnown(string tag) => !restricted || access!.HasFullCountryAccess(tag);
-		CWikiLosses Of(string tag, int side) => LossesKnown(tag) && losses.TryGetValue((tag, side), out var l) ? l : new CWikiLosses();
-		bool counted1 = side1.All(LossesKnown), counted2 = side2.All(LossesKnown);
+		CWikiLosses Of(string tag, int side) => losses.TryGetValue((tag, side), out var l) ? l : new CWikiLosses();
 		var led = new Dictionary<(int Leader, int Side), HashSet<int>>();
 		var ledCamp = new Dictionary<(int Leader, int Battle), int>();
 		foreach (int number in engagements)
 		{
 			var e = r.Eng(number);
 			int battle = r.BattleOf(number);
-			if (restricted && access!.BattleAccess(battle) != EWikiBattleAccess.Full)
-			{
-				continue;
-			}
 			foreach ((int leader, int gameSide) in new[] { (e.AttackerLeader, 1), (e.DefenderLeader, 2) })
 			{
-				if (leader == 0 || !r.LeaderFits(leader, e.Kind) || (restricted && !access!.IsLeaderVisible(leader)))
+				if (leader == 0 || !r.LeaderFits(leader, e.Kind))
 				{
 					continue;
 				}
@@ -96,9 +80,7 @@ public static class CWikiWarPage
 				}
 			}
 		}
-		// A side not counted has no total: what is known of it is not what it lost.
-		CWikiLosses total1 = counted1 ? CWikiLosses.Sum(side1.Select(t => Of(t, 1))) : new CWikiLosses();
-		CWikiLosses total2 = counted2 ? CWikiLosses.Sum(side2.Select(t => Of(t, 2))) : new CWikiLosses();
+		CWikiLosses total1 = CWikiLosses.Sum(side1.Select(t => Of(t, 1))), total2 = CWikiLosses.Sum(side2.Select(t => Of(t, 2)));
 		var battles = engagements.Select(r.BattleOf).Distinct().ToList();
 		var victors = new Dictionary<int, int>();
 		int VictorOf(int battle) => victors.TryGetValue(battle, out int v) ? v : victors[battle] = r.Victor(battle);
@@ -130,14 +112,8 @@ public static class CWikiWarPage
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war))
 		{
-			Kind = w.Text("WIKI_KIND_WAR", "War"),
-			InfoboxTitle = r.WarName(war),
+			Kind = w.Text("WIKI_KIND_WAR", "War"),			InfoboxTitle = r.WarName(war),
 		};
-		if (restricted)
-		{
-			page.Hatnotes.Add(Plain(w.Text("WIKI_WAR_INTEL_HATNOTE",
-				"Foreign battle details, fielded strength and casualties in this ongoing war are limited to confirmed intelligence.")));
-		}
 		string dates = beforeRecord ? w.Text("WIKI_ENDED_BEFORE_RECORD", "Ended before the record began")
 			: unseen ? (known ? w.Text("WIKI_SPAN_END_UNRECORDED", "$FROM$ – date not recorded", ("FROM", w.Date(begun)))
 				: w.Text("WIKI_FROM_START_TO_UNRECORDED", "From the start to a date not recorded"))
@@ -214,16 +190,9 @@ public static class CWikiWarPage
 		// Then its foremost commanders: the leaders of its highest headquarters - its theatres where it had any - by rank
 		// (the maintainer's: battles led put the air commanders, who fight most, first); where the record saw none, the
 		// commander of each service who led most battles.
-		List<int> Foremost(int side)
-		{
-			var heads = HeadquartersLeaders(r, members, side, side == 1 ? lead1 : lead2, known ? begun : r.Began, warEnd, war);
-			if (restricted)
-			{
-				heads = heads.Where(access!.IsLeaderVisible).ToList();
-			}
-			return heads.Count > 0 ? heads
-				: new[] { ELeaderType.Land, ELeaderType.Sea, ELeaderType.Air }.SelectMany(t => Commanders(side, t).Take(1)).ToList();
-		}
+		List<int> Foremost(int side) => HeadquartersLeaders(r, members, side, side == 1 ? lead1 : lead2, known ? begun : r.Began, warEnd, war) is { Count: > 0 } heads
+			? heads
+			: new[] { ELeaderType.Land, ELeaderType.Sea, ELeaderType.Air }.SelectMany(t => Commanders(side, t).Take(1)).ToList();
 		List<CWikiRun> Leaders(string lead, int side)
 		{
 			List<CWikiRun> heads = Heads(lead), commanders = LeaderLines(Foremost(side));
@@ -251,13 +220,9 @@ public static class CWikiWarPage
 		}
 		if (total1.Men + total1.Ships + total1.Convoy + total2.Men + total2.Ships + total2.Convoy > 0)
 		{
-			// Headed by what it tells: men alone "Casualties", ships alone "Losses". A side whose losses are not known, a "?".
+			// Headed by what it tells: men alone "Casualties", ships alone "Losses".
 			page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, total1.Men + total2.Men > 0, total1.Ships + total1.Convoy + total2.Ships + total2.Convoy > 0), Band = true });
-			page.Infobox.Add(new CWikiInfoRow
-			{
-				Left = counted1 ? Lost(total1) : new List<CWikiRun> { new("?", Muted: true) },
-				Right = counted2 ? Lost(total2) : new List<CWikiRun> { new("?", Muted: true) },
-			});
+			page.Infobox.Add(new CWikiInfoRow { Left = Lost(total1), Right = Lost(total2) });
 		}
 
 		// The lead: how it began, how many took each side, how far it has gone.
@@ -312,36 +277,35 @@ public static class CWikiWarPage
 			page.Lead.AddRange(elsewhere);
 		}
 
-		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead, seen);
-		AddTurn(r, page, war, sides, known ? begun : r.Began, warEnd, over, seen);
+		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead);
+		AddTurn(r, page, war, sides, known ? begun : r.Began, warEnd, over);
 		// Its fronts on maps: as it stands or ended in the infobox, and at its start and each side's largest (wiki.md, section 5a).
 		Maps.CWikiWarMap.AddTo(r, page, war, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
 		if (battles.Count > 0)
 		{
-			AddCampaigns(r, page, war, sides, WonBy, seen);
+			AddCampaigns(r, page, war, sides, WonBy);
 		}
-		if (CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count, seen) is { } major)
+		if (CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count) is { } major)
 		{
 			page.Sections.Add(major);
 		}
-		CWikiPocketPage.AddPockets(r, page, war, seen);
+		CWikiPocketPage.AddPockets(r, page, war);
 
 		// Casualties: who lost the most, the sea told; each country's losses on each side in a table. Attrition is not a war's:
 		// the record keeps a country's losses to it by the month, not by the war it was fighting, and a country in two wars at
 		// once would be counted in both - it is on the country's page alone.
 		var told = new List<List<CWikiRun>>();
-		long MenOf(string tag) => CWikiRecord.Men(Of(tag, 1).LandStrength + Of(tag, 2).LandStrength);
-		// Who lost the most, and what went down at sea, only where both sides' losses are known.
-		bool bothCounted = counted1 && counted2;
-		var heaviest = bothCounted ? side1.Concat(side2).Distinct().OrderByDescending(MenOf).FirstOrDefault() : null;
+		var whole = r.WarLosses(war);
+		long MenOf(string tag) => whole.TryGetValue(tag, out var l) ? l.Men : 0;
+		var heaviest = side1.Concat(side2).Distinct().OrderByDescending(MenOf).FirstOrDefault();
 		if (heaviest is not null && MenOf(heaviest) > 0 && side1.Count + side2.Count > 2)
 		{
 			told.Add(w.Runs("WIKI_WAR_HEAVIEST", "$C$ lost the most men in land battles, $N$.", ("C", Named(r, heaviest, capital: true)), ("N", Plain(CWikiWords.Figure(MenOf(heaviest))))));
 		}
 		int ships = total1.Ships + total2.Ships, convoy = total1.Convoy + total2.Convoy;
-		if (bothCounted && ships + convoy > 0)
+		if (ships + convoy > 0)
 		{
 			string warships = w.Text("WIKI_WAR_SUNK", "$N$ went down in battle", ("N", w.Counted(ships, "WIKI_N_WARSHIPS", "warship", "warships")));
 			string convoys = w.Text("WIKI_WAR_CONVOY_LOST", "$N$ were lost from convoys", ("N", w.Counted(convoy, "WIKI_N_SHIPS", "ship", "ships")));
@@ -354,28 +318,22 @@ public static class CWikiWarPage
 		}
 		if (total1.Men + total2.Men + ships + convoy + total1.Air + total2.Air > 0)
 		{
-			// A side not counted is left out of the table, and with it the row of both sides.
-			var table = SideTable(r, new[] { (counted1 ? side1 : new List<string>(), lead1), (counted2 ? side2 : new List<string>(), lead2) },
+			var table = SideTable(r, new[] { (side1, lead1), (side2, lead2) },
 				new[] { w.Text("WIKI_COL_MEN", "Men"), w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
 					w.Text("WIKI_COL_CONVOY", "Convoy ships"), w.Text("WIKI_COL_AIR_LOST", "Air strength lost") },
 				(t, side) => new[] { Of(t, side).LandStrength, Of(t, side).Ships, Of(t, side).Convoy, Of(t, side).Air },
 				new[] { sides.Label(1), sides.Label(2) }, sides.Member,
 				shown: (column, exact) => column switch { 0 => CWikiRecord.Men(exact), 3 => exact / 1000, _ => exact });
-			string hint = side1.Intersect(side2).Any()
+			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = side1.Intersect(side2).Any()
 				? w.Text("WIKI_NOTE_MEN_SIDES", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule. A country that changed sides is on each with what it lost while on it, a battle's by the hour it began.")
-				: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.");
-			if (!bothCounted)
-			{
-				hint += " " + w.Text("WIKI_NOTE_LOSSES_NOT_KNOWN", "The other side's losses are not known: a side is counted only where the records of every country on it are held.");
-			}
-			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = hint });
+				: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 		}
 		if (casualties.Blocks.Count > 0)
 		{
 			page.Sections.Add(casualties);
 		}
-		CWikiWallPage.AddLink(r, page, war, seen);
-		CWikiSection? convoyChart = AddConvoys(r, page, war, members, sides, seen);
+		CWikiWallPage.AddLink(r, page, war);
+		CWikiSection? convoyChart = AddConvoys(r, page, war, members, sides);
 		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
@@ -439,21 +397,17 @@ public static class CWikiWarPage
 		AddSeeAlso(r, page, war, battles, members);
 
 		// Statistics: the men under arms, the men lost a month and to date, then the convoy ships lost.
-		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd, seen);
+		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd);
 		if (battles.Count > 0)
 		{
-			// A line for each side counted, as the casualties count them.
-			page.Statistics.AddRange(CWikiWarLossChart.Sections(r, war, sides, known ? begun : r.Began, warEnd, counted1, counted2));
+			page.Statistics.AddRange(CWikiWarLossChart.Sections(r, war, sides, known ? begun : r.Began, warEnd));
 		}
 		if (convoyChart is not null)
 		{
 			page.Statistics.Add(convoyChart);
 		}
 		CWikiNavbox.AddWar(r, page, war);
-		if (!restricted)
-		{
-			CWikiWarShape.Add(r, page, war, sides, known ? begun : r.Began, warEnd, over);
-		}
+		CWikiWarShape.Add(r, page, war, sides, known ? begun : r.Began, warEnd, over);
 		return page;
 	}
 
@@ -644,7 +598,7 @@ public static class CWikiWarPage
 	/// of more than 50,000 men, its end. <paramref name="begun"/> and <paramref name="ended"/> are -1 where the record has none.
 	/// </summary>
 	private static void AddCourse(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		string lead1, string lead2, long begun, long ended, string annexedLead, CWikiAccess access)
+		string lead1, string lead2, long begun, long ended, string annexedLead)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable sides = r.T("war_side"), annexed = r.T("annexed"), pockets = r.T("pocket_started");
@@ -711,37 +665,22 @@ public static class CWikiWarPage
 		}
 		foreach (CWikiCampaign c in r.AllCampaigns(war))
 		{
-			if (!access.IsCampaignVisible(c.Id))
-			{
-				continue;
-			}
-			int firstBattle = c.Battles.FirstOrDefault(access.IsBattleVisible);
-			if (firstBattle == 0)
-			{
-				continue;
-			}
-			entries.Add((r.Eng(firstBattle).Start, 2, w.Runs("WIKI_COURSE_CAMPAIGN", "The $C$ opened with the $B$",
-				("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, firstBattle)))));
+			entries.Add((c.Engagements[0].Start, 2, w.Runs("WIKI_COURSE_CAMPAIGN", "The $C$ opened with the $B$",
+				("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, c.Battles[0])))));
 			// And its end, as its page tells it: the day its last battle to end ended, that battle named - none for one still
 			// fought, or of one battle, which opened and closed it.
-			var visBattles = c.Battles.Where(access.IsBattleVisible).ToList();
-			if (visBattles.Count > 1 && c.Battles.All(r.BattleOver))
+			if (c.Battles.Count > 1 && c.Battles.All(r.BattleOver))
 			{
-				int last = visBattles.OrderBy(r.BattleEnd).Last();
-				entries.Add((r.BattleEnd(last), 2, last == firstBattle
+				int last = c.Battles.OrderBy(r.BattleEnd).Last();
+				entries.Add((r.BattleEnd(last), 2, last == c.Battles[0]
 					? w.Runs("WIKI_COURSE_CAMPAIGN_ENDED_SAME", "The $C$ ended as the $B$ that opened it ended", ("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, last)))
 					: w.Runs("WIKI_COURSE_CAMPAIGN_ENDED", "The $C$ ended with the $B$", ("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, last)))));
 			}
 		}
 		foreach (int row in pockets.Where(CWikiRecord.C(pockets, "war"), war).Where(row => pockets[row, CWikiRecord.C(pockets, "men")] > CoursePocketMen))
 		{
-			int pocketId = pockets[row, CWikiRecord.C(pockets, "pocket")];
-			if (!access.IsPocketVisible(pocketId))
-			{
-				continue;
-			}
 			entries.Add((pockets[row, CWikiRecord.C(pockets, "formed")], 3, w.Runs("WIKI_COURSE_POCKET", "The $P$ trapped $N$ men of $C$",
-				("P", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocketId.ToString())) }),
+				("P", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString())) }),
 				("N", Plain(CWikiWords.Figure(pockets[row, CWikiRecord.C(pockets, "men")]))),
 				("C", Named(r, r.Text(pockets[row, CWikiRecord.C(pockets, "country")]), flag: true)))));
 		}
@@ -756,7 +695,7 @@ public static class CWikiWarPage
 		}
 		// Above the timeline, which a long war's joinings fill, its largest moments in a few lines: its bloodiest battles and
 		// the most valuable cities that fell in it.
-		List<CWikiRun> told = Highlights(r, war, begun >= 0 ? begun : r.Began, ended >= 0 ? ended : r.Now, access);
+		List<CWikiRun> told = Highlights(r, war, begun >= 0 ? begun : r.Began, ended >= 0 ? ended : r.Now);
 		if (entries.Count < 2 && told.Count == 0)
 		{
 			return;
@@ -788,12 +727,11 @@ public static class CWikiWarPage
 	/// war - told in the order they fell, each at its first fall, with the country it fell to and the day. Empty where it
 	/// has neither.
 	/// </summary>
-	private static List<CWikiRun> Highlights(CWikiRecord r, int war, long from, long to, CWikiAccess access)
+	private static List<CWikiRun> Highlights(CWikiRecord r, int war, long from, long to)
 	{
 		CWikiWords w = r.Words;
 		var sentences = new List<List<CWikiRun>>();
-		List<int> bloodiest = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct()
-			.Where(b => (access is null || access.BattleAccess(b) == EWikiBattleAccess.Full) && r.LandMenLost(b) > 0)
+		List<int> bloodiest = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().Where(b => r.LandMenLost(b) > 0)
 			.OrderByDescending(r.LandMenLost).ThenBy(b => b).Take(CourseBattles).ToList();
 		if (bloodiest.Count > 0)
 		{
@@ -845,7 +783,7 @@ public static class CWikiWarPage
 	/// the turning point, the month a side held most ground before losing it again, with how fast it lost it after. Only for
 	/// a war of six months, twenty battles on land and ten provinces passed between the sides.
 	/// </summary>
-	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over, CWikiAccess access)
+	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over)
 	{
 		CWikiWords w = r.Words;
 		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
@@ -865,8 +803,7 @@ public static class CWikiWarPage
 				contested.Add(control[row, CWikiRecord.C(control, "province")]);
 			}
 		}
-		var land = r.EngagementsOfWar(war).Where(n => r.Eng(n).Kind == ECombatKind.Land).Select(r.BattleOf).Distinct()
-			.Where(b => access is null || access.IsBattleVisible(b)).ToList();
+		var land = r.EngagementsOfWar(war).Where(n => r.Eng(n).Kind == ECombatKind.Land).Select(r.BattleOf).Distinct().ToList();
 		// The hours of the chart: the war's first, the first of each month after, and its last.
 		var hours = new List<long> { from };
 		var first = CWikiRecord.DateOf(from);
@@ -1016,16 +953,11 @@ public static class CWikiWarPage
 	/// opened it, its battles, how many each side won, and the men lost in them - a table a continent, each under its name,
 	/// where they were fought on more than one, as an encyclopedia's campaign box groups a war's theatres.
 	/// </summary>
-	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy, CWikiAccess access)
+	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy)
 	{
 		CWikiWords w = r.Words;
 		var campaigns = r.Campaigns(war, out int smaller);
 		var atSea = r.CampaignsAtSea(war, out int smallerAtSea);
-		if (access is not null)
-		{
-			campaigns = campaigns.Where(c => access.IsCampaignVisible(c.Id)).ToList();
-			atSea = atSea.Where(c => access.IsCampaignVisible(c.Id)).ToList();
-		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CAMPAIGNS", "Campaigns"));
 		if (campaigns.Count == 0)
 		{
@@ -1050,14 +982,11 @@ public static class CWikiWarPage
 				(w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
 			foreach (var c in fought)
 			{
-				var cb = access is null ? c.Battles : c.Battles.Where(access.IsBattleVisible).ToList();
-				int won1 = cb.Count(b => wonBy(b) == 1), won2 = cb.Count(b => wonBy(b) == 2);
-				bool exactMen = access is null || cb.All(b => access.BattleAccess(b) == EWikiBattleAccess.Full);
+				int won1 = c.Battles.Count(b => wonBy(b) == 1), won2 = c.Battles.Count(b => wonBy(b) == 2);
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(cb.Count > 0 ? cb[0] : c.Battles[0], 1).FirstOrDefault() ?? ""),
-					Plain(CWikiWords.Figure(cb.Count)), Plain($"{won1}–{won2}"),
-					Plain(!exactMen ? "?" : cb.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(CWikiRecord.Men(cb.Sum(r.LandStrengthLost)))),
+					CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
+					Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(CWikiRecord.Men(c.Battles.Sum(r.LandStrengthLost)))),
 				}, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",
@@ -1109,7 +1038,7 @@ public static class CWikiWarPage
 
 	/// <summary>The men each side of the war had in the field, all its land units wherever they stood, on the first of each month.</summary>
 	private static void AddFielded(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members,
-		CWikiBelligerents sides, long from, long to, CWikiAccess access)
+		CWikiBelligerents sides, long from, long to)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable months = r.T("unit_month"), created = r.T("unit_created");
@@ -1122,24 +1051,16 @@ public static class CWikiWarPage
 			}
 		}
 		var fielded = new SortedDictionary<long, long[]>();
-		// Under a rule that hides, the months up to the first holding a division the reader may not know of: a month after it
-		// would be a part of a side's men told as the whole. The rows are in time order: that month's are let go, and the rest.
 		for (int row = months.FirstAtOrAfter(from - 31 * 24); row < months.Count && months.Hours[row] <= to; row++)
 		{
 			long hour = months.Hours[row];
-			string owner = r.Text(months[row, CWikiRecord.C(months, "owner")]);
 			if (!landUnit.Contains(months[row, CWikiRecord.C(months, "unit")])
-				|| !members.TryGetValue(owner, out var m) || !CWikiRecord.InWarAt(m.Spans, hour))
+				|| !members.TryGetValue(r.Text(months[row, CWikiRecord.C(months, "owner")]), out var m) || !CWikiRecord.InWarAt(m.Spans, hour))
 			{
 				continue;
 			}
-			if (access is not null && !access.HasFullCountryAccess(owner) && hour > access.KnownUpToHour(owner))
-			{
-				fielded.Remove(hour);
-				break;
-			}
 			// Its side as of the month's row: one that changed sides counts for each in its turn.
-			int side = r.SideAt(war, owner, hour);
+			int side = r.SideAt(war, r.Text(months[row, CWikiRecord.C(months, "owner")]), hour);
 			long[] at = fielded.TryGetValue(hour, out var s) ? s : fielded[hour] = new long[2];
 			at[(side == 0 ? m.Side : side) - 1] += months[row, CWikiRecord.C(months, "strength")] / 10;
 		}
@@ -1164,23 +1085,11 @@ public static class CWikiWarPage
 	/// off, the deadliest raiders; and, returned for the statistics, each side's convoy ships lost month by month.
 	/// </summary>
 	private static CWikiSection? AddConvoys(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		CWikiBelligerents sides, CWikiAccess access)
+		CWikiBelligerents sides)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable raids = r.T("convoy_raid");
 		var rows = raids.Where(CWikiRecord.C(raids, "war"), war);
-		// Under a rule that hides, the war on the convoys is told only where the reader knows of every raid of it - one on a
-		// convoy of a country whose records are held, by a raider of one, or before the convoy's country's confirmed day:
-		// its counts are each side's whole, or not given (wiki.md, section 10).
-		if (access is not null && !rows.All(row =>
-		{
-			string convoy = r.Text(raids[row, CWikiRecord.C(raids, "convoy")]);
-			string raider = r.Text(raids[row, CWikiRecord.C(raids, "raider")]);
-			return access.HasFullCountryAccess(convoy) || access.HasFullCountryAccess(raider) || raids.Hours[row] <= access.KnownUpToHour(convoy);
-		}))
-		{
-			return null;
-		}
 		if (rows.Count == 0)
 		{
 			return null;
@@ -1198,10 +1107,8 @@ public static class CWikiWarPage
 				("B", sides.Name(2)), ("L2", Plain(w.Counted(lost2, "WIKI_N_SHIPS", "ship", "ships", none: true)))),
 			Plain(beaten == 0 ? w.Text("WIKI_CONVOYS_NEVER_BEATEN", "The escorts never beat them off.")
 				: w.Text("WIKI_CONVOYS_BEATEN", "The escorts beat them off $N$.", ("N", w.Times(beaten))))));
-		var raiders = rows.GroupBy(row => raids[row, CWikiRecord.C(raids, "unit")])
-			.Where(g => access is null || access.IsUnitKnown(g.Key))
-			.Select(g => (Unit: g.Key, Raids: g.Count(), Sunk: g.Sum(Lost),
-				Country: r.Text(raids[g.First(), CWikiRecord.C(raids, "raider")]))).Where(x => x.Sunk > 0).OrderByDescending(x => x.Sunk).Take(8).ToList();
+		var raiders = rows.GroupBy(row => raids[row, CWikiRecord.C(raids, "unit")]).Select(g => (Unit: g.Key, Raids: g.Count(), Sunk: g.Sum(Lost),
+			Country: r.Text(raids[g.First(), CWikiRecord.C(raids, "raider")]))).Where(x => x.Sunk > 0).OrderByDescending(x => x.Sunk).Take(8).ToList();
 		if (raiders.Count > 0)
 		{
 			var table = new CWikiTable();
