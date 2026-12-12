@@ -998,11 +998,19 @@ history: `git show 257ed568:CLAUDE.md`.
   `CWiki.IntelHeader`): the record looks at what each country knows of each other at every day's turn and writes a row
   only where a pair's spies, factor or alliance changed, each holding to the next - spies placed and taken away within a
   month keep what they unlocked; `intel_month`, its monthly rows of the day before, passed over in a save. Each known day
-  names the term that won - Espionage, Time, Diplomacy, or live by Records opened - and the first day it was reached,
+  names the term that won - Espionage, Time, Diplomacy, or live by what opened its records - and the first day it was reached,
   worked out from the rows and the lag with nothing more kept. A foreign page's latest revision says "This is the latest
   revision available to our intelligence." and "Source: Espionage [collected: …]" in place of the past page's caveat;
   the briefing and its box name each entry's source and day collected, ordered and windowed by it, and leave diplomacy
   out - `wiki.md`, section 10; `playthrough.md`, section 3; `savecheck.md`, `wiki`
+- The Wiki's fog of war names what opened a record and keeps time apart, 2026-12-12 (`EWikiIntelSource.WarEnded`,
+  `Annexation`, `Surrender`; `CWikiAccess.OpenedBy`; `CWikiDiscoveriesPage`): "Records opened" is now the cause the
+  record tells - "War ended", "Annexation" or "Surrender", each its own word - in a page's source line and the briefing,
+  a surrender listed only where it was to the reader's side. The briefing puts the countries known by time alone in a
+  table of their own, "Released with time" - the country, the day known to, the day collected - and leaves the pages
+  time released out of its new pages; the main page's box names no source and leaves time out, one item to a line,
+  "Finland – Collected: 1 January 1942". Shown on the vanilla 1942 save as Germany and as the United Kingdom, the hash
+  untouched - `wiki.md`, section 10
 
 ## The diary
 
