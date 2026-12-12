@@ -118,7 +118,9 @@ internal static class CWikiCheck
 				.Select(c => (Tag: c.Tag.Value, Live: reader.IsLive(c.Tag.Value), Lag: reader.LagOf(c.Tag.Value), Spy: reader.LiveSpyFactor(c.Tag.Value))).ToList();
 			Console.WriteLine($"==== intel for {player} under {reader.Rule}: live {string.Join(" ", lagged.Where(c => c.Live).Select(c => c.Tag))}");
 			Console.WriteLine("  known to less than a year back: " + string.Join(", ", lagged.Where(c => !c.Live && c.Lag < CWikiAccess.PublicLagDays)
-				.Select(c => $"{c.Tag} {c.Lag} days (factor {c.Spy.Factor:0.###}{(c.Spy.HasNone ? ", no whole spy" : "")})")));
+				.Select(c => $"{c.Tag} {c.Lag} days (factor {c.Spy.Factor:0.###}{(c.Spy.HasNone ? ", no whole spy" : "")}; "
+					+ $"{reader.KnownSource(c.Tag)}, collected {CDate.FromDayNumber(reader.Collected(c.Tag, reader.KnownDay(c.Tag)).Day)})")));
+			IntelRows(state);
 			// The latest battle the reader's side did not fight that it sees at a past day, and the latest it may not open yet.
 			var record = new CWikiRecord(state, wiki.Words);
 			var foreign = record.AllBattles().Where(b => !reader.IsParticipant(b))
@@ -372,6 +374,39 @@ internal static class CWikiCheck
 	}
 
 	/// <summary>
+	/// intel=: the rows of what each country knows of each other (intel_change), and the record's rows and memory in all;
+	/// and the rows the table of a row a month for each pair the Wiki can read - what it took the place of - would have
+	/// written over the same days: at each month's turn from its first row, the pairs whose last row by then is not none.
+	/// </summary>
+	private static void IntelRows(CGameState state)
+	{
+		if (state.Playthrough.TableNamed(OpenHOI3.Sim.Playthrough.CPlaythroughIntel.TableName) is not { } table)
+		{
+			return;
+		}
+		int country = table.ColumnOf("country"), target = table.ColumnOf("target"), spies = table.ColumnOf("spies"), allied = table.ColumnOf("allied");
+		var held = new Dictionary<(int, int), bool>();
+		long monthly = 0;
+		int row = 0;
+		if (table.Count > 0)
+		{
+			for (CDate month = CDate.FromDayNumber((int)(table.Hours[0] / CGameState.HoursPerDay)); month.DayNumber <= state.Date.DayNumber; month = month.AddMonths(1))
+			{
+				CDate turn = new(month.Year, month.Month, 1);
+				for (; row < table.Count && table.Hours[row] / CGameState.HoursPerDay <= turn.DayNumber; row++)
+				{
+					held[(table[row, country], table[row, target])] = table[row, spies] > 0 || table[row, allied] != 0;
+				}
+				if (turn.DayNumber >= table.Hours[0] / CGameState.HoursPerDay)
+				{
+					monthly += held.Values.Count(h => h);
+				}
+			}
+		}
+		Console.WriteLine($"  intel_change: {table.Count} rows (a row a month for each pair would be {monthly}); the record {state.Playthrough.Rows} rows, {state.Playthrough.MemoryBytes()} bytes");
+	}
+
+	/// <summary>
 	/// intel=: the day the reader sees a page at under the rule (wiki.md, section 10) - its countries' days and lags - and
 	/// whether the page shown is, line for line, the page an open reader reads as of that day.
 	/// </summary>
@@ -381,7 +416,8 @@ internal static class CWikiCheck
 		CWikiAccess access = wiki.Access(state, player);
 		int seen = access.SeenDay(address), shown = access.ShownDay(address);
 		string When(int day) => day == 0 ? "live" : $"{CDate.FromDayNumber(day)} ({access.Today - day} days back)";
-		Console.WriteLine($"  intel: {access.Rule} for {player}; seen {When(seen)}; shown {When(shown)}; visible {access.Visible(address)}; world day {When(access.WorldDay >= access.Today ? 0 : access.WorldDay)}");
+		Console.WriteLine($"  intel: {access.Rule} for {player}; seen {When(seen)}; shown {When(shown)}; visible {access.Visible(address)}; world day {When(access.WorldDay >= access.Today ? 0 : access.WorldDay)}"
+			+ (access.SeenSource(address) is { } source ? $"; source {source.Source}, collected {CDate.FromDayNumber(source.Day)}" : ""));
 		// The main page is made today, each item at its own day (CWikiMainSight): the day each subject it links is seen at.
 		if (page is not null && address.Kind == EWikiKind.Main && !access.FullAccess)
 		{
