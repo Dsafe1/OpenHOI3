@@ -33,17 +33,19 @@ public sealed class CWikiAccess
 	/// <summary>How fast the lag falls from <see cref="PublicLagDays"/> to <see cref="LeastLagDays"/> as the spy factor rises.</summary>
 	public const double LagExponent = 1.6;
 
-	private readonly record struct IntelSnapshot(int Day, int Spies, int Factor, bool Allied);
+	/// <summary>A row of <c>intel_change</c>: the state of the reader's knowledge of a country from its day to the next row's.</summary>
+	private readonly record struct IntelChange(int Day, int Spies, int Factor, bool Allied);
 
 	private readonly Dictionary<string, bool> _allied = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, bool> _declassified = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, int> _known = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<CWikiAddress, int> _seen = new();
+	private readonly Dictionary<string, (int, EWikiIntelSource)> _known = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<CWikiAddress, CSeen> _seen = new();
+	private readonly Dictionary<(string, int), (int, EWikiIntelSource)> _collected = new();
 	private readonly Dictionary<int, bool> _participant = new();
 
-	private Dictionary<string, List<IntelSnapshot>>? _intelMonths;
+	private Dictionary<string, List<IntelChange>>? _intelChanges;
 	private HashSet<int>? _endedWars;
-	private int? _worldDay;
+	private CSeen? _world;
 
 	public CWikiAccess(CGameState state, CWikiRecord record, string player = "", bool endGame = false)
 	{
@@ -248,65 +250,140 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The day the reader knows <paramref name="tag"/>'s records to: today for a live country; else the latest of today
-	/// less the lag its spies give now, each month's <c>intel_month</c> row less the lag its spies gave then (the day itself
-	/// for a month it was an ally), and a year back. Never before
-	/// the record's first day, whose world - the game's history - every reader knows. The months are kept, so the day
-	/// never goes back: a country known to a day stays known to it after the spies are lost or an alliance ends.
+	/// The day the reader knows <paramref name="tag"/>'s records to: today for a live country; else the latest of a year
+	/// back, today less the lag its spies give now, and each span of the reader's <c>intel_change</c> rows for it - its last
+	/// day less the lag its spies gave, or the day itself where the two shared their intelligence. Never before the record's
+	/// first day, whose world - the game's history - every reader knows. The rows are kept, so the day never goes back: a
+	/// country known to a day stays known to it after the spies are lost or an alliance ends.
 	/// </summary>
-	public int KnownDay(string tag)
+	public int KnownDay(string tag) => Known(tag).Day;
+
+	/// <summary>Why the reader knows <paramref name="tag"/> to <see cref="KnownDay"/>: the term that won, or why it is live.</summary>
+	public EWikiIntelSource KnownSource(string tag) => Known(tag).Source;
+
+	private (int Day, EWikiIntelSource Source) Known(string tag)
 	{
 		if (string.IsNullOrWhiteSpace(tag) || IsLive(tag))
 		{
-			return Today;
+			return (Today, LiveSource(tag));
 		}
 		string upper = tag.Trim().ToUpperInvariant();
-		if (_known.TryGetValue(upper, out int cached))
+		if (!_known.TryGetValue(upper, out (int, EWikiIntelSource) known))
 		{
-			return cached;
+			_known[upper] = known = KnownAt(upper, Today);
 		}
-		int day = KnownDayAt(upper, Today);
-		_known[upper] = day;
-		return day;
+		return known;
+	}
+
+	/// <summary>Why a live country is live: the reader's own, diplomacy, or its archives fallen.</summary>
+	private EWikiIntelSource LiveSource(string tag)
+	{
+		if (FullAccess || string.IsNullOrWhiteSpace(tag) || tag.Trim().ToUpperInvariant() == Player)
+		{
+			return EWikiIntelSource.Own;
+		}
+		return IsAllied(tag) ? EWikiIntelSource.Diplomacy : EWikiIntelSource.RecordsOpened;
 	}
 
 	/// <summary>
 	/// The day the reader knew <paramref name="tag"/>'s records to as of <paramref name="asOfDay"/>: as <see cref="KnownDay"/>,
-	/// the spies of a past day read from its months' <c>intel_month</c> rows alone.
+	/// the spies of a past day read from the <c>intel_change</c> rows alone.
 	/// </summary>
-	public int KnownDayAt(string tag, int asOfDay)
+	public int KnownDayAt(string tag, int asOfDay) => KnownAt(tag, asOfDay).Day;
+
+	/// <summary>
+	/// <see cref="KnownDayAt"/> and the term that gave it: a year back, or the record's first day where that is later,
+	/// is <see cref="EWikiIntelSource.Time"/>; a span of spies, or the spies now, <see cref="EWikiIntelSource.Espionage"/>; a
+	/// span of shared intelligence <see cref="EWikiIntelSource.Diplomacy"/>. A later term wins only where it gives a later
+	/// day: time before espionage, an earlier span before a later one. Never later as the day asked for is later.
+	/// </summary>
+	public (int Day, EWikiIntelSource Source) KnownAt(string tag, int asOfDay)
 	{
 		int today = Today;
 		asOfDay = Math.Min(asOfDay, today);
-		int began = BeganDay;
 		if (string.IsNullOrWhiteSpace(tag))
 		{
-			return asOfDay;
+			return (asOfDay, EWikiIntelSource.Own);
 		}
 		string upper = tag.Trim().ToUpperInvariant();
 		if (IsLive(upper))
 		{
-			return asOfDay;
+			return (asOfDay, LiveSource(upper));
 		}
 		int day = asOfDay - PublicLagDays;
-		List<IntelSnapshot>? months = IntelMonths().GetValueOrDefault(upper);
-		if (months is not null)
+		var source = EWikiIntelSource.Time;
+		void Consider(int candidate, EWikiIntelSource why)
 		{
-			foreach (IntelSnapshot row in months)
+			if (candidate > day)
 			{
-				if (row.Day > asOfDay)
+				(day, source) = (candidate, why);
+			}
+		}
+		// Each row's state holds from its day to the day before its pair's next, or to the day asked for: the latest day of
+		// it is the most it gave (intel_change, written at a day's turn where the state changed).
+		List<IntelChange>? changes = IntelChanges().GetValueOrDefault(upper);
+		if (changes is not null)
+		{
+			for (int i = 0; i < changes.Count && changes[i].Day <= asOfDay; i++)
+			{
+				IntelChange row = changes[i];
+				int last = i + 1 < changes.Count && changes[i + 1].Day <= asOfDay ? changes[i + 1].Day - 1 : asOfDay;
+				if (last < row.Day)
 				{
-					break;
+					continue;
 				}
-				day = Math.Max(day, row.Allied ? row.Day : row.Day - LagDays(row.Factor / 1000.0, row.Spies < 1000));
+				if (row.Allied)
+				{
+					Consider(last, EWikiIntelSource.Diplomacy);
+				}
+				else if (row.Spies >= 1000 && row.Factor > 0)
+				{
+					Consider(last - LagDays(row.Factor / 1000.0, hasNone: false), EWikiIntelSource.Espionage);
+				}
 			}
 		}
 		if (asOfDay >= today)
 		{
 			(double factor, bool none) = LiveSpyFactor(upper);
-			day = Math.Max(day, today - LagDays(factor, none));
+			Consider(today - LagDays(factor, none), EWikiIntelSource.Espionage);
 		}
-		return Math.Clamp(day, Math.Min(began, asOfDay), asOfDay);
+		int began = BeganDay;
+		if (day < Math.Min(began, asOfDay))
+		{
+			// Before the record's first day: its world every reader knows.
+			(day, source) = (Math.Min(began, asOfDay), EWikiIntelSource.Time);
+		}
+		return (Math.Min(day, asOfDay), source);
+	}
+
+	/// <summary>
+	/// The day the reader collected <paramref name="tag"/>'s revision of <paramref name="revision"/>: the first game day its
+	/// <see cref="KnownDayAt"/> reached it, and the term that reached it - worked out from the rows and the lag, the day
+	/// known to never falling as the day asked for moves on. Today where it was reached only today; today and the live source
+	/// for a live country.
+	/// </summary>
+	public (int Day, EWikiIntelSource Source) Collected(string tag, int revision)
+	{
+		int today = Today;
+		if (string.IsNullOrWhiteSpace(tag) || IsLive(tag) || KnownDay(tag) < revision)
+		{
+			return (today, Known(tag).Source);
+		}
+		// A day can be known no later than itself: the first that reaches it is the revision's own or after.
+		int low = Math.Min(revision, today), high = today;
+		while (low < high)
+		{
+			int middle = low + (high - low) / 2;
+			if (KnownAt(tag, middle).Day >= revision)
+			{
+				high = middle;
+			}
+			else
+			{
+				low = middle + 1;
+			}
+		}
+		return (low, KnownAt(tag, low).Source);
 	}
 
 	/// <summary>How many days behind today the reader knows <paramref name="tag"/>'s records: 0 for a live country.</summary>
@@ -319,15 +396,18 @@ public sealed class CWikiAccess
 	/// The day every country is known to: the earliest <see cref="KnownDay"/> of the countries holding land, in exile or
 	/// named in the record, the rebels aside - what a page about the world is seen at. Today where all are live.
 	/// </summary>
-	public int WorldDay
+	public int WorldDay => World.Day == 0 ? Today : World.Day;
+
+	/// <summary>The world's day as a page's (<see cref="WorldDay"/>), live where every country is, with the countries it is the earliest of.</summary>
+	private CSeen World
 	{
 		get
 		{
-			if (_worldDay is { } kept)
+			if (_world is { } kept)
 			{
 				return kept;
 			}
-			int day = Today;
+			var countries = new List<string>();
 			if (!FullAccess)
 			{
 				foreach (CCountry country in State.Countries)
@@ -337,11 +417,12 @@ public sealed class CWikiAccess
 					{
 						continue;
 					}
-					day = Math.Min(day, KnownDay(country.Tag.Value));
+					countries.Add(country.Tag.Value);
 				}
 			}
-			_worldDay = day;
-			return day;
+			CSeen world = Of(countries);
+			_world = world;
+			return world;
 		}
 	}
 
@@ -349,34 +430,91 @@ public sealed class CWikiAccess
 	/// The day a page about <paramref name="countries"/> is seen at: the latest every one of them is known to - the
 	/// earliest of their <see cref="KnownDay"/>s - or 0, live, where all are live.
 	/// </summary>
-	public int SeenDayOf(IEnumerable<string> countries)
+	public int SeenDayOf(IEnumerable<string> countries) => Of(countries).Day;
+
+	/// <summary>
+	/// The day a page is seen at and the countries it is the earliest day of - empty, and the day 0, for a page live: what the
+	/// page's source and the day its revision was collected are worked out from (<see cref="SeenSource"/>).
+	/// </summary>
+	private readonly record struct CSeen(int Day, IReadOnlyList<string> Countries);
+
+	private static readonly CSeen Live = new(0, Array.Empty<string>());
+
+	/// <summary><see cref="SeenDayOf"/> with its countries.</summary>
+	private CSeen Of(IEnumerable<string> countries)
 	{
 		int day = Today;
+		var named = new List<string>();
 		foreach (string tag in countries)
 		{
 			if (tag.Length > 0)
 			{
+				named.Add(tag);
 				day = Math.Min(day, KnownDay(tag));
 			}
 		}
-		return day >= Today ? 0 : day;
+		return day >= Today ? Live : new CSeen(day, named);
 	}
 
-	private Dictionary<string, List<IntelSnapshot>> IntelMonths()
+	/// <summary>
+	/// Why the reader's latest revision of the page at <paramref name="address"/> is the one it is, and the day it collected
+	/// it: of the page's countries, the last to reach its day (<see cref="Collected(string, int)"/>), and the term that
+	/// reached it - the earliest-known country's where two reached it on one day. Null for a page live.
+	/// </summary>
+	public (int Day, EWikiIntelSource Source)? SeenSource(CWikiAddress address) => Collected(address, SeenDay(address));
+
+	/// <summary>
+	/// The day the reader collected the page at <paramref name="address"/>'s revision of <paramref name="revision"/>, and the
+	/// term that released it: the latest of its countries' <see cref="Collected(string, int)"/>. Null for a page live.
+	/// </summary>
+	public (int Day, EWikiIntelSource Source)? Collected(CWikiAddress address, int revision)
 	{
-		if (_intelMonths is not null)
+		CSeen seen = FullAccess ? Live : Seen(address.Present);
+		if (seen.Day == 0)
 		{
-			return _intelMonths;
+			return null;
 		}
-		var byTarget = new Dictionary<string, List<IntelSnapshot>>(StringComparer.OrdinalIgnoreCase);
-		if (Player.Length == 0 || Record.Record.TableNamed("intel_month") is not { } table)
+		(int Day, EWikiIntelSource Source)? last = null;
+		int bound = int.MaxValue;
+		foreach (string tag in seen.Countries)
 		{
-			return _intelMonths = byTarget;
+			(int day, EWikiIntelSource source) = CollectedOf(tag, revision);
+			int known = KnownDay(tag);
+			if (last is null || day > last.Value.Day || (day == last.Value.Day && known < bound))
+			{
+				last = (day, source);
+				bound = known;
+			}
+		}
+		return last;
+	}
+
+	private (int Day, EWikiIntelSource Source) CollectedOf(string tag, int revision)
+	{
+		var key = (tag.Trim().ToUpperInvariant(), revision);
+		if (!_collected.TryGetValue(key, out (int, EWikiIntelSource) kept))
+		{
+			_collected[key] = kept = Collected(tag, revision);
+		}
+		return kept;
+	}
+
+	/// <summary>The reader's <c>intel_change</c> rows, by the country they are about, in their order.</summary>
+	private Dictionary<string, List<IntelChange>> IntelChanges()
+	{
+		if (_intelChanges is not null)
+		{
+			return _intelChanges;
+		}
+		var byTarget = new Dictionary<string, List<IntelChange>>(StringComparer.OrdinalIgnoreCase);
+		if (Player.Length == 0 || Record.Record.TableNamed(CPlaythroughIntel.TableName) is not { } table)
+		{
+			return _intelChanges = byTarget;
 		}
 		int playerCode = Record.Record.Texts.Find(Player);
 		if (playerCode == 0)
 		{
-			return _intelMonths = byTarget;
+			return _intelChanges = byTarget;
 		}
 		int targetCol = CWikiRecord.C(table, "target"), spiesCol = CWikiRecord.C(table, "spies"), factorCol = CWikiRecord.C(table, "factor"),
 			alliedCol = CWikiRecord.C(table, "allied");
@@ -387,13 +525,13 @@ public sealed class CWikiAccess
 			{
 				continue;
 			}
-			if (!byTarget.TryGetValue(target, out List<IntelSnapshot>? list))
+			if (!byTarget.TryGetValue(target, out List<IntelChange>? list))
 			{
-				byTarget[target] = list = new List<IntelSnapshot>();
+				byTarget[target] = list = new List<IntelChange>();
 			}
-			list.Add(new IntelSnapshot((int)(table.Hours[row] / CGameState.HoursPerDay), table[row, spiesCol], table[row, factorCol], table[row, alliedCol] != 0));
+			list.Add(new IntelChange((int)(table.Hours[row] / CGameState.HoursPerDay), table[row, spiesCol], table[row, factorCol], table[row, alliedCol] != 0));
 		}
-		return _intelMonths = byTarget;
+		return _intelChanges = byTarget;
 	}
 
 	// ---- Which day a page is seen at ----------------------------------------------------------------------------------
@@ -438,96 +576,102 @@ public sealed class CWikiAccess
 		{
 			return 0;
 		}
-		address = address.Present;
-		if (_seen.TryGetValue(address, out int kept))
-		{
-			return kept;
-		}
-		int day = ComputeSeenDay(address);
-		_seen[address] = day;
-		return day;
+		return Seen(address.Present).Day;
 	}
 
-	private int ComputeSeenDay(CWikiAddress address)
+	private CSeen Seen(CWikiAddress address)
+	{
+		if (FullAccess)
+		{
+			return Live;
+		}
+		if (!_seen.TryGetValue(address, out CSeen kept))
+		{
+			_seen[address] = kept = ComputeSeen(address);
+		}
+		return kept;
+	}
+
+	private CSeen ComputeSeen(CWikiAddress address)
 	{
 		bool number = int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id);
 		string upper = address.Id.Trim().ToUpperInvariant();
 		switch (address.Kind)
 		{
 			case EWikiKind.Redirect:
-				return address.Redirected() is { } redirect ? SeenDay(redirect.Target) : 0;
+				return address.Redirected() is { } redirect ? Seen(redirect.Target.Present) : Live;
 			case EWikiKind.Country:
 			case EWikiKind.Leaders:
 			case EWikiKind.Memorial:
-				return SeenDayOf(new[] { upper });
+				return Of(new[] { upper });
 			case EWikiKind.Oob:
 			{
 				(string tag, _) = CWikiQuery.Split(address.Id);
-				return SeenDayOf(new[] { tag.Trim().ToUpperInvariant() });
+				return Of(new[] { tag.Trim().ToUpperInvariant() });
 			}
 			case EWikiKind.Paper:
 			{
 				int slash = address.Id.IndexOf('/');
-				return SeenDayOf(new[] { (slash < 0 ? address.Id : address.Id[..slash]).Trim().ToUpperInvariant() });
+				return Of(new[] { (slash < 0 ? address.Id : address.Id[..slash]).Trim().ToUpperInvariant() });
 			}
 			case EWikiKind.Minister:
 			case EWikiKind.Cabinet:
 			case EWikiKind.Office:
 			{
 				int dash = address.Id.IndexOf('-');
-				return dash > 0 ? SeenDayOf(new[] { address.Id[..dash].Trim().ToUpperInvariant() }) : 0;
+				return dash > 0 ? Of(new[] { address.Id[..dash].Trim().ToUpperInvariant() }) : Live;
 			}
 			case EWikiKind.Unit:
-				return number ? SeenDayOf(new[] { UnitOwner(id) }) : 0;
+				return number ? Of(new[] { UnitOwner(id) }) : Live;
 			case EWikiKind.Ship:
-				return number ? SeenDayOf(new[] { ShipOwner(id) }) : 0;
+				return number ? Of(new[] { ShipOwner(id) }) : Live;
 			case EWikiKind.Leader:
-				return number ? SeenDayOf(new[] { CWikiAsOf.LeaderCountry(Record, id) }) : 0;
+				return number ? Of(new[] { CWikiAsOf.LeaderCountry(Record, id) }) : Live;
 			case EWikiKind.Province:
 			{
 				if (!number || id <= 0 || id >= State.Provinces.Count)
 				{
-					return 0;
+					return Live;
 				}
 				var province = State.Province(id);
 				string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
-				return (owner.Length > 0 && IsLive(owner)) || (controller.Length > 0 && IsLive(controller)) ? 0
-					: SeenDayOf(new[] { owner, controller });
+				return (owner.Length > 0 && IsLive(owner)) || (controller.Length > 0 && IsLive(controller)) ? Live
+					: Of(new[] { owner, controller });
 			}
 			case EWikiKind.Battle:
-				return number && Record.IsEngagement(id) ? SeenDayOfBattles(new[] { Record.BattleOf(id) }) : 0;
+				return number && Record.IsEngagement(id) ? SeenOfBattles(new[] { Record.BattleOf(id) }) : Live;
 			case EWikiKind.Campaign:
 				if (number && Record.CampaignAt(id) is { } campaign)
 				{
-					return IsWarEnded(campaign.War) ? 0 : SeenDayOfBattles(campaign.AllBattles);
+					return IsWarEnded(campaign.War) ? Live : SeenOfBattles(campaign.AllBattles);
 				}
-				return number && CWikiFormerCampaigns.WarOf(Record, id) is > 0 and int formerWar ? SeenDayOfWar(formerWar) : 0;
+				return number && CWikiFormerCampaigns.WarOf(Record, id) is > 0 and int formerWar ? SeenOfWar(formerWar) : Live;
 			case EWikiKind.War:
 			case EWikiKind.Wall:
-				return number ? SeenDayOfWar(id) : 0;
+				return number ? SeenOfWar(id) : Live;
 			case EWikiKind.Battles:
 				if (address.Id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(address.Id[4..], out int war))
 				{
-					return SeenDayOfWar(war);
+					return SeenOfWar(war);
 				}
 				if (address.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(address.Id[9..], out int listed))
 				{
-					return SeenDay(new CWikiAddress(EWikiKind.Campaign, listed.ToString(CultureInfo.InvariantCulture)));
+					return Seen(new CWikiAddress(EWikiKind.Campaign, listed.ToString(CultureInfo.InvariantCulture)));
 				}
-				return WorldDay >= Today ? 0 : WorldDay;
+				return World;
 			case EWikiKind.Pocket:
-				return number ? SeenDayOfPocket(id) : 0;
+				return number ? SeenOfPocket(id) : Live;
 			case EWikiKind.Story:
-				return Record.Stories.Story(address.Id) is { } story ? SeenDayOfSubjects(story.Subjects) : 0;
+				return Record.Stories.Story(address.Id) is { } story ? SeenOfSubjects(story.Subjects) : Live;
 			case EWikiKind.Versus:
 				return CWikiVersusPage.Parse(address.Id) is (char kind, string one, string other)
-					? SeenDayOfSubjects(new[] { kind switch { 'C' => EWikiKind.Country, 'L' => EWikiKind.Leader, _ => EWikiKind.Unit } }
+					? SeenOfSubjects(new[] { kind switch { 'C' => EWikiKind.Country, 'L' => EWikiKind.Leader, _ => EWikiKind.Unit } }
 						.SelectMany(k => new[] { new CWikiAddress(k, one), new CWikiAddress(k, other) }))
-					: 0;
+					: Live;
 			case EWikiKind.History:
-				return CWikiHistoryPage.Subject(address.Id) is { } subject ? SeenDay(subject) : 0;
+				return CWikiHistoryPage.Subject(address.Id) is { } subject ? Seen(subject.Present) : Live;
 			default:
-				return AboutTheWorld(address.Kind) ? (WorldDay >= Today ? 0 : WorldDay) : 0;
+				return AboutTheWorld(address.Kind) ? World : Live;
 		}
 	}
 
@@ -575,55 +719,57 @@ public sealed class CWikiAccess
 	private readonly Dictionary<int, CWikiRecord> _pastAt = new();
 
 	/// <summary>The day of a page about several subjects: the earliest of theirs, live where every one is.</summary>
-	private int SeenDayOfSubjects(IEnumerable<CWikiAddress> subjects)
+	private CSeen SeenOfSubjects(IEnumerable<CWikiAddress> subjects)
 	{
 		int day = 0;
+		var countries = new List<string>();
 		foreach (CWikiAddress subject in subjects)
 		{
 			if (subject.Kind == EWikiKind.Story)
 			{
 				continue;
 			}
-			int its = SeenDay(subject);
-			if (its > 0)
+			CSeen its = Seen(subject.Present);
+			if (its.Day > 0)
 			{
-				day = day == 0 ? its : Math.Min(day, its);
+				day = day == 0 ? its.Day : Math.Min(day, its.Day);
+				countries.AddRange(its.Countries);
 			}
 		}
-		return day;
+		return day == 0 ? Live : new CSeen(day, countries);
 	}
 
 	/// <summary>
 	/// The day of a page about battles: live where the reader's side fought in any of them or its war ended, else the
 	/// earliest day of the countries of all their camps.
 	/// </summary>
-	private int SeenDayOfBattles(IEnumerable<int> battles)
+	private CSeen SeenOfBattles(IEnumerable<int> battles)
 	{
 		var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (int battle in battles)
 		{
 			if (IsParticipant(battle) || IsWarEnded(Record.Eng(battle).War))
 			{
-				return 0;
+				return Live;
 			}
 			countries.UnionWith(Record.CampCountries(battle, 1));
 			countries.UnionWith(Record.CampCountries(battle, 2));
 		}
-		return SeenDayOf(countries);
+		return Of(countries.OrderBy(c => c, StringComparer.Ordinal));
 	}
 
 	/// <summary>
 	/// The day of a war's pages: live where it ended or where the reader or an ally is or was on a side, else the earliest
 	/// day of every country the war's sides held.
 	/// </summary>
-	private int SeenDayOfWar(int war)
+	private CSeen SeenOfWar(int war)
 	{
 		if (war < 1 || war > State.Wars.Count || IsWarEnded(war))
 		{
-			return 0;
+			return Live;
 		}
 		List<string> sides = WarCountries(war);
-		return sides.Any(IsAllied) ? 0 : SeenDayOf(sides);
+		return sides.Any(IsAllied) ? Live : Of(sides);
 	}
 
 	/// <summary>Every country on a side of a war: the game's sides now, and every one the record told joining or leaving it.</summary>
@@ -646,21 +792,21 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>The day of an encirclement's page: live where the reader's side was trapped or closed it, or its war ended.</summary>
-	private int SeenDayOfPocket(int pocket)
+	private CSeen SeenOfPocket(int pocket)
 	{
 		CPlaythroughTable started = Record.Full("pocket_started");
 		int row = started.Where(CWikiRecord.C(started, "pocket"), pocket).FirstOrDefault(-1);
 		if (row < 0)
 		{
-			return 0;
+			return Live;
 		}
 		string trapped = Record.Text(started[row, CWikiRecord.C(started, "country")]);
 		string encircler = Record.Text(started[row, CWikiRecord.C(started, "encircler")]);
 		if (IsAllied(trapped) || IsAllied(encircler) || IsWarEnded(started[row, CWikiRecord.C(started, "war")]))
 		{
-			return 0;
+			return Live;
 		}
-		return SeenDayOf(new[] { trapped, encircler });
+		return Of(new[] { trapped, encircler });
 	}
 
 	/// <summary>Whether the reader or an ally fought in a camp of <paramref name="battle"/>.</summary>
