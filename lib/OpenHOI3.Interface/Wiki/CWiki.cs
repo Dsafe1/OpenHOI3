@@ -379,12 +379,14 @@ public sealed class CWiki
 			("SOURCE", IntelSourceWord(_words, source)), ("DATE", _words.Date(CDate.FromDayNumber(collected))))),
 	};
 
-	/// <summary>The word for where a revision came from: "Espionage", "Time", "Records opened", "Diplomacy".</summary>
+	/// <summary>The word for where a revision came from: "Espionage", "Time", "War ended", "Annexation", "Surrender", "Diplomacy".</summary>
 	public static string IntelSourceWord(CWikiWords w, EWikiIntelSource source) => source switch
 	{
 		EWikiIntelSource.Espionage => w.Text("WIKI_INTEL_SOURCE_ESPIONAGE", "Espionage"),
 		EWikiIntelSource.Time => w.Text("WIKI_INTEL_SOURCE_TIME", "Time"),
-		EWikiIntelSource.RecordsOpened => w.Text("WIKI_INTEL_SOURCE_RECORDS", "Records opened"),
+		EWikiIntelSource.WarEnded => w.Text("WIKI_INTEL_SOURCE_WAR_ENDED", "War ended"),
+		EWikiIntelSource.Annexation => w.Text("WIKI_INTEL_SOURCE_ANNEXATION", "Annexation"),
+		EWikiIntelSource.Surrender => w.Text("WIKI_INTEL_SOURCE_SURRENDER", "Surrender"),
 		EWikiIntelSource.Diplomacy => w.Text("WIKI_INTEL_SOURCE_DIPLOMACY", "Diplomacy"),
 		_ => w.Text("WIKI_INTEL_SOURCE_OWN", "Own"),
 	};

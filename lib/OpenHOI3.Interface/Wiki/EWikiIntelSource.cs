@@ -2,9 +2,9 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// Why the reader knows a country's records to the day it does under the Wiki's fog of war (<see cref="CWikiAccess.KnownSource"/>;
-/// <c>wiki.md</c>, section 10): the term of <see cref="CWikiAccess.KnownDay"/> that won. A foreign page shown as an earlier
-/// revision names its source under its title; the intelligence briefing lists what espionage, time and the records opened
-/// released, and nothing that diplomacy did.
+/// <c>wiki.md</c>, section 10): the term of <see cref="CWikiAccess.KnownDay"/> that won, or what opened its records. A
+/// foreign page shown as an earlier revision names its source under its title; the intelligence briefing lists what
+/// espionage, time, a war's end, an annexation and a surrender released, and nothing that diplomacy did.
 /// </summary>
 public enum EWikiIntelSource
 {
@@ -14,8 +14,14 @@ public enum EWikiIntelSource
 	/// <summary>An alliance, the same faction, a puppet or an overlord - now, live, or on a past day, its day held since.</summary>
 	Diplomacy,
 
-	/// <summary>Its archives fell: annexed, or surrendered to the reader's side; or, for a war's pages, the war ended.</summary>
-	RecordsOpened,
+	/// <summary>A war's pages: the war ended, its records open.</summary>
+	WarEnded,
+
+	/// <summary>A country annexed and given no land since: its records open.</summary>
+	Annexation,
+
+	/// <summary>A country that surrendered to the reader or an ally: its records open.</summary>
+	Surrender,
 
 	/// <summary>The reader's spies there, now or on a past day.</summary>
 	Espionage,

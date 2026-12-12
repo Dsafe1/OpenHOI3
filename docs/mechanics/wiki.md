@@ -5993,8 +5993,10 @@ read; a save of that branch, never released, has its `intel_month` passed over u
 **Where a revision came from** (`CWikiAccess.KnownSource`, `EWikiIntelSource`): the term that won - the year back, or
 the record's first day where that is later, is **Time**; a span of spies, or the spies now, **Espionage**; a span of
 shared intelligence, a former ally's, **Diplomacy**. A later term wins only where it gives a later day, so time before
-espionage on a tie. A live country is live by **Diplomacy** (an ally, the same faction, a puppet, an overlord) or
-**Records opened** (annexed, surrendered to the reader's side; a war's pages, its war ended). **The day it was collected**
+espionage on a tie. A live country is live by **Diplomacy** (an ally, the same faction, a puppet, an overlord) or by what
+opened its records, named for what the record tells happened (`CWikiAccess.OpenedBy`): **Annexation** (annexed and given
+no land since) or **Surrender** (surrendered to the reader or an ally) - annexation where both are so; a war's pages, its
+war ended, by **War ended**. Until 12 December 2026 all three were one word, "Records opened". **The day it was collected**
 (`CWikiAccess.Collected`): the first game day the country's day reached the revision's - worked out from the rows and
 the lag, no figure of its own kept: the day known to never falls as the day asked for moves on, so the first that
 reaches it is found by halving between the revision's day and today. It is exact to the rows, which see each day's
@@ -6031,7 +6033,9 @@ address asks for - `wiki://country/SOV@1939-09-01` is that day's, `@1942-01-01` 
 (section 9): the record cut at the day's last hour and the page's links to kept kinds led to that day, and over it two
 lines (`CWiki.IntelHeader`), "This is the latest revision available to our intelligence." (`WIKI_INTEL_LATEST`) and
 "Source: Espionage [collected: 22 April 1941]" (`WIKI_INTEL_SOURCE`, its word `WIKI_INTEL_SOURCE_ESPIONAGE`, `_TIME`,
-`_RECORDS` "Records opened" or `_DIPLOMACY`, a former ally's) - in place of the past page's caveat ("Some figures, taken
+`_WAR_ENDED` "War ended", `_ANNEXATION` "Annexation", `_SURRENDER` "Surrender" or `_DIPLOMACY`, a former ally's; a page of
+several countries names the term of the last to reach its day, so one whose records opened can name its annexation or
+surrender, and a page live by its war's end has no such lines: "War ended" is named by the briefing) - in place of the past page's caveat ("Some figures, taken
 from the game as it stands, are not shown for past dates…", `WIKI_ASOF_CAVEAT`), which is not written on it. A page with no
 revision header to give its day - a list, a category - says it in the first line, "…available to our intelligence, as of
 1 January 1941." (`WIKI_INTEL_LATEST_DATED`). An earlier day asked for on purpose (`@1939-09-01`) is the past page as for
@@ -6110,19 +6114,26 @@ collected, windowed and ordered by that day, the latest first, never by the revi
 intelligence**: what an alliance, a faction, a puppet or an overlord released - a former ally's day held, a page live
 by it - is not listed, and a war of the reader's side or an ally's ending opens nothing it did not hold. Three tables,
 every figure a count of the record's rows:
-- *Newer revisions*: each country not live whose day was collected in the span - the day it is known to now, the day
-  collected, the source (Espionage, Time), the span released and what the record told of it in the span (technologies,
+- *Newer revisions*: each country not live whose day was collected in the span by espionage - the day it is known to
+  now, the day collected, the source, the span released and what the record told of it in the span (technologies,
   laws, changes of minister, events, decisions, wars joined or left), and "Compare", the country's page as known at the
   start beside its page now (`wiki://compare/<then>/<now>/country/<TAG>`; none where the earlier day is before the
-  record); on one day collected, espionage before time;
+  record);
 - *Pages to read for the first time*: each war, battle and unit not live whose subject began after the day the reader
   saw it at at the fortnight's start and by the day it sees it at now - collected on the first day the page's day
-  reached its beginning, by what reached it - at most 200;
+  reached its beginning, by what reached it, espionage (time's left out, below) - at most 200;
 - *Records opened whole*: a war ended, a country annexed, one surrendered to the reader's side, in the span - collected
-  that day, its source Records opened.
-The box lists six of them in the same order across the three, on one day a record opened, then espionage's, a page new,
-and time's, each "– Espionage [collected: 22 April 1941]" after it, a newer revision with its comparison, and "Full
-intelligence briefing…". With fog of war off the page says every page is shown as it stands, and the main page
+  that day, its source what opened it: War ended, Annexation (`WIKI_INTEL_SOURCE_ANNEXATION`), Surrender - a country
+  by `OpenedBy`, so a surrender to another side, or one followed by an annexation, is not listed as a surrender;
+- *Released with time* (`WIKI_DISCOVERIES_TIME`, 12 December 2026): each country not live whose day was collected in the
+  span by time alone - a year gone by, which moves every day - in a table of its own after the rest so as not to bury
+  them: the country, the day it is known to now and the day collected.
+The box lists six of them, time's left out, in the same order across the rest - on one day a record opened, then
+espionage's, then a page new - one to a line, the page's title as its link and the day collected, no source: "Soviet
+Union – Collected: 22 April 1941" (`WIKI_MAIN_INTEL_COLLECTED`); then "Full intelligence briefing…". A page time alone
+released is not among the pages to read for the first time either: its country's row says the day it is known to, and
+every page of it begun by then may be read - on the vanilla 1942 save as Germany those had been the whole table, twenty
+units a year old. With fog of war off the page says every page is shown as it stands, and the main page
 has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
 a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
 
@@ -6180,6 +6191,13 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   and Sweden Time; a quarter played on from it (1 April 1952): `intel_change` 3,210 rows, where a row a month for each
   pair would have been 5,752 - some 1,900 the first day and about 14 a day after - 0.01% of the record's 33.2 million
   rows. The hash untouched under every page, and ten midnights recorded and not the same on both saves.
+- **The causes named, time apart** (12 December 2026, `intel=on`, the vanilla 1942 save): as the United Kingdom the
+  briefing's newer revisions Finland alone (Espionage), its new pages two Finnish units, and "Released with time" the
+  Soviet Union, Germany and the rest, known to 1 January 1941 and collected 1 January 1942; the box three lines,
+  "Finland – Collected: 1 January 1942" and the two units. As Germany, with no spies in the record, the briefing is the
+  time table alone and the box "Nothing new…", where before it had twenty units a year old. The ended War of Japanese
+  Aggression is live, with no source line. No war ended, no country was annexed and none surrendered in the window, so
+  "War ended", "Annexation" and "Surrender" are shown by the tests alone. The hash untouched.
 - **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
   3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
   record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day

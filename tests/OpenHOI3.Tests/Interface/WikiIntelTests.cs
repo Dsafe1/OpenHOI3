@@ -719,17 +719,94 @@ public class WikiIntelTests
 		CWikiTable fresh = Section(briefing, "Pages to read for the first time").Blocks[0].Table!;
 		Assert.Contains(fresh.Rows, row => Says(row.Cells[0]) == "1st Rifle Division");
 		CWikiTable opened = Section(briefing, "Records opened whole").Blocks[0].Table!;
-		Assert.Contains(opened.Rows, row => Says(row.Cells[1]) == "Border War");
-		Assert.Contains(opened.Rows, row => Says(row.Cells[1]) == "Poland");
+		// Each record opened names what opened it: the war's end, the annexation.
+		Assert.Equal("War ended", Says(opened.Rows.Single(row => Says(row.Cells[1]) == "Border War").Cells[2]));
+		Assert.Equal("Annexation", Says(opened.Rows.Single(row => Says(row.Cells[1]) == "Poland").Cells[2]));
+		Assert.Equal(EWikiIntelSource.Annexation, y.Wiki.Access(state, "GER").KnownSource("POL"));
 
-		// The main page's box: its first items and the way to the whole.
+		// The main page's box: each item its page's title as a link and the day collected, no source; the way to the whole.
 		CWikiPage main = y.Wiki.Page(state, CWikiAddress.Main, "GER")!;
 		CWikiSection box = Section(main, "Recent intelligence");
-		Assert.Contains(box.Blocks[0].List!.Items.Select(Says), item => item.Contains("Soviet Union", StringComparison.Ordinal) && item.Contains("Compare", StringComparison.Ordinal));
+		string collected = y.Wiki.Words.Date(CDate.FromDayNumber(today));
+		List<List<CWikiRun>> items = box.Blocks[0].List!.Items;
+		List<CWikiRun> sovItem = items.Single(item => item[0].Text == "Soviet Union");
+		Assert.Equal("Soviet Union – Collected: " + collected, Says(sovItem));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "SOV"), sovItem[0].Link);
+		Assert.Single(sovItem, run => run.Link is not null);
+		Assert.Equal(new CWikiAddress(EWikiKind.War, "1"), items.Single(item => item[0].Text == "Border War")[0].Link);
+		Assert.All(items.Select(Says), item => Assert.Matches("^[^–]+ – Collected: [^–]+$", item));
+		Assert.DoesNotContain(items.Select(Says), item => item.Contains("Espionage", StringComparison.Ordinal)
+			|| item.Contains("Annexation", StringComparison.Ordinal) || item.Contains("War ended", StringComparison.Ordinal));
 		Assert.Equal(CWikiAddress.Discoveries, box.Blocks[^1].Paragraph!.Single().Link);
 		// None with fog of war off.
 		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
 		Assert.DoesNotContain(y.Wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, s => s.Heading == "Recent intelligence");
+	}
+
+	[Fact]
+	public void A_country_surrendered_to_the_readers_side_is_opened_by_its_surrender_and_one_surrendered_to_another_is_not()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		int today = state.Date.DayNumber;
+		// Poland surrenders to the Soviet Union, then to Germany, in the fortnight: only the second opens its records.
+		state.SetClock(state.TotalHours - 10L * 24);
+		state.Playthrough.Surrendered(state, state.Country(Pol)!, state.Country(Sov)!);
+		state.SetClock(state.TotalHours + 4L * 24);
+		Assert.Null(y.Wiki.Access(state, "GER").OpenedBy("POL"));
+		state.Playthrough.Surrendered(state, state.Country(Pol)!, state.Country(Ger)!);
+		state.SetClock(state.TotalHours + 6L * 24);
+
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.Equal(EWikiIntelSource.Surrender, access.OpenedBy("POL"));
+		Assert.Equal(EWikiIntelSource.Surrender, access.KnownSource("POL"));
+		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
+		var row = Section(briefing, "Records opened whole").Blocks[0].Table!.Rows.Single(r => Says(r.Cells[1]) == "Poland");
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 6)), Says(row.Cells[0]));
+		Assert.Equal("Surrender", Says(row.Cells[2]));
+		Assert.Equal("surrendered to your side: its records are open", Says(row.Cells[3]));
+		Assert.Contains(Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence").Blocks[0].List!.Items.Select(Says),
+			item => item == "Poland – Collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 6)));
+	}
+
+	[Fact]
+	public void What_time_alone_released_is_a_table_of_countries_and_neither_a_new_page_nor_in_the_box()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		// Day 570: a year back is day 205, past the 1st Legions Division's raising on day 200 - reached on day 565, by time.
+		state.SetClock(y.Start + 570L * 24);
+		int today = state.Date.DayNumber;
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		var legions = new CWikiAddress(EWikiKind.Unit, "603");
+		Assert.True(access.Visible(legions));
+		Assert.Equal((y.StartDay + 565, EWikiIntelSource.Time), access.Collected(legions, y.StartDay + 200));
+
+		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
+		Assert.DoesNotContain(briefing.Sections, s => s.Heading == "Pages to read for the first time" || s.Heading == "Newer revisions");
+		CWikiTable timed = Section(briefing, "Released with time").Blocks[0].Table!;
+		var poland = timed.Rows.Single(row => Says(row.Cells[0]) == "Poland");
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)), Says(poland.Cells[1]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today)), Says(poland.Cells[2]));
+		Assert.DoesNotContain(Lines(y.Wiki, briefing), line => line.Contains("1st Legions Division", StringComparison.Ordinal));
+		CWikiSection box = Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence");
+		Assert.DoesNotContain(box.Blocks, b => b.List is not null);
+	}
+
+	[Fact]
+	public void The_page_header_names_each_cause_in_its_own_words()
+	{
+		CYear y = Year();
+		string day = y.Wiki.Words.Date(CDate.FromDayNumber(y.StartDay));
+		foreach ((EWikiIntelSource source, string word) in new[]
+		{
+			(EWikiIntelSource.WarEnded, "War ended"), (EWikiIntelSource.Annexation, "Annexation"),
+			(EWikiIntelSource.Surrender, "Surrender"), (EWikiIntelSource.Espionage, "Espionage"), (EWikiIntelSource.Time, "Time"),
+		})
+		{
+			Assert.Equal(word, CWiki.IntelSourceWord(y.Wiki.Words, source));
+			Assert.Equal("Source: " + word + " [collected: " + day + "]", Says(y.Wiki.IntelHeader(source, y.StartDay)[1]));
+		}
 	}
 
 	// ---- 4. One view shared, and its key ----------------------------------------------------------------------------
@@ -1001,22 +1078,30 @@ public class WikiIntelTests
 		NextHour(state);
 		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
 		CWikiTable revisions = Section(briefing, "Newer revisions").Blocks[0].Table!;
-		Assert.Equal(new[] { "Poland", "Soviet Union" }, revisions.Rows.Select(row => Says(row.Cells[0])).ToArray());
-		Assert.Equal(new[] { "Time", "Espionage" }, revisions.Rows.Select(row => Says(row.Cells[3])).ToArray());
-		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)), Says(revisions.Rows[1].Cells[2]));
-		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 18)), Says(revisions.Rows[1].Cells[1]));
+		Assert.Equal(new[] { "Soviet Union" }, revisions.Rows.Select(row => Says(row.Cells[0])).ToArray());
+		Assert.Equal("Espionage", Says(revisions.Rows[0].Cells[3]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)), Says(revisions.Rows[0].Cells[2]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 18)), Says(revisions.Rows[0].Cells[1]));
+		// Poland, known by time alone, in a table of its own: the country, the day known to, the day collected.
+		CWikiTable timed = Section(briefing, "Released with time").Blocks[0].Table!;
+		Assert.Equal(new[] { "Country", "Known to", "Collected" }, timed.Columns.Select(c => c.Header).ToArray());
+		Assert.Equal(new[] { "Poland" }, timed.Rows.Select(row => Says(row.Cells[0])).ToArray());
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "POL"), timed.Rows[0].Cells[0].Single().Link);
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)), Says(timed.Rows[0].Cells[1]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today)), Says(timed.Rows[0].Cells[2]));
 		// The Soviet division, raised before the day the spies reached: collected the first day they were there.
 		CWikiTable fresh = Section(briefing, "Pages to read for the first time").Blocks[0].Table!;
 		var rifle = fresh.Rows.Single(row => Says(row.Cells[0]) == "1st Rifle Division");
 		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 5)), Says(rifle.Cells[3]));
 		Assert.Equal("Espionage", Says(rifle.Cells[4]));
-		// The main page's box in the same order: Poland's today, the Soviet Union's four days back, the division's five.
+		// The main page's box in the same order, time's left out: the Soviet Union's four days back, the division's five.
 		List<string> box = Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence").Blocks[0].List!.Items.Select(Says).ToList();
-		int pol = box.FindIndex(item => item.StartsWith("Poland", StringComparison.Ordinal));
+		Assert.DoesNotContain(box, item => item.StartsWith("Poland", StringComparison.Ordinal));
 		int sovItem = box.FindIndex(item => item.StartsWith("Soviet Union", StringComparison.Ordinal));
 		int division = box.FindIndex(item => item.StartsWith("1st Rifle Division", StringComparison.Ordinal));
-		Assert.True(pol >= 0 && pol < sovItem && sovItem < division);
-		Assert.Contains("– Espionage [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)) + "]", box[sovItem], StringComparison.Ordinal);
+		Assert.True(sovItem >= 0 && sovItem < division);
+		Assert.Equal("Soviet Union – Collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)), box[sovItem]);
+		Assert.Equal("1st Rifle Division – Collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 5)), box[division]);
 
 		// Allied instead, from ten days back to five: known to six days back by diplomacy - not intelligence, not listed.
 		CYear z = Year();
@@ -1027,9 +1112,11 @@ public class WikiIntelTests
 		Assert.Equal(today - 6, access.KnownDay("SOV"));
 		Assert.Equal(EWikiIntelSource.Diplomacy, access.KnownSource("SOV"));
 		CWikiPage quiet = z.Wiki.Page(z.State, CWikiAddress.Discoveries, "GER")!;
-		Assert.DoesNotContain(Section(quiet, "Newer revisions").Blocks[0].Table!.Rows, row => Says(row.Cells[0]) == "Soviet Union");
-		Assert.DoesNotContain(Section(z.Wiki.Page(z.State, CWikiAddress.Main, "GER")!, "Recent intelligence").Blocks[0].List!.Items.Select(Says),
-			item => item.Contains("Soviet Union", StringComparison.Ordinal));
+		Assert.DoesNotContain(quiet.Sections.SelectMany(s => s.Blocks).Where(b => b.Table is not null).SelectMany(b => b.Table!.Rows),
+			row => Says(row.Cells[0]) == "Soviet Union");
+		// The box, time's Poland left out of it too, says nothing was released.
+		CWikiSection quietBox = Section(z.Wiki.Page(z.State, CWikiAddress.Main, "GER")!, "Recent intelligence");
+		Assert.DoesNotContain(quietBox.Blocks, b => b.List is not null);
 		// Its page, no longer live, names diplomacy as its source.
 		Assert.StartsWith("Source: Diplomacy [collected: ", Says(z.Wiki.Page(z.State, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!.Hatnotes[1]), StringComparison.Ordinal);
 	}

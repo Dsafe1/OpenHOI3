@@ -37,7 +37,7 @@ public sealed class CWikiAccess
 	private readonly record struct IntelChange(int Day, int Spies, int Factor, bool Allied);
 
 	private readonly Dictionary<string, bool> _allied = new(StringComparer.OrdinalIgnoreCase);
-	private readonly Dictionary<string, bool> _declassified = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, EWikiIntelSource?> _declassified = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<string, (int, EWikiIntelSource)> _known = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<CWikiAddress, CSeen> _seen = new();
 	private readonly Dictionary<(string, int), (int, EWikiIntelSource)> _collected = new();
@@ -154,39 +154,42 @@ public sealed class CWikiAccess
 
 	/// <summary>
 	/// Whether <paramref name="tag"/>'s archives fell to the reader's side: annexed and not given land since, or surrendered
-	/// (<c>surrender</c>) to the reader or an ally.
+	/// (<c>surrender</c>) to the reader or an ally (<see cref="OpenedBy"/>).
 	/// </summary>
-	public bool IsDeclassifiedCountry(string tag)
+	public bool IsDeclassifiedCountry(string tag) => FullAccess || OpenedBy(tag) is not null;
+
+	/// <summary>
+	/// What opened <paramref name="tag"/>'s archives to the reader's side, as the record tells it: <see
+	/// cref="EWikiIntelSource.Annexation"/> where it was annexed and given no land since, else <see
+	/// cref="EWikiIntelSource.Surrender"/> where it surrendered to the reader or an ally; null where neither did.
+	/// </summary>
+	public EWikiIntelSource? OpenedBy(string tag)
 	{
-		if (FullAccess)
+		if (FullAccess || string.IsNullOrWhiteSpace(tag))
 		{
-			return true;
-		}
-		if (string.IsNullOrWhiteSpace(tag))
-		{
-			return false;
+			return null;
 		}
 		string upper = tag.Trim().ToUpperInvariant();
-		if (_declassified.TryGetValue(upper, out bool cached))
+		if (_declassified.TryGetValue(upper, out EWikiIntelSource? cached))
 		{
 			return cached;
 		}
-		bool result = ComputeDeclassified(upper);
+		EWikiIntelSource? result = ComputeOpenedBy(upper);
 		_declassified[upper] = result;
 		return result;
 	}
 
-	private bool ComputeDeclassified(string upper)
+	private EWikiIntelSource? ComputeOpenedBy(string upper)
 	{
 		CCountry? country = State.Country(new CCountryTag(upper));
 		if (country is not null && CRebelFactions.IsRebels(country.Tag))
 		{
-			return false;
+			return null;
 		}
 		int code = Record.Record.Texts.Find(upper);
 		if (code == 0)
 		{
-			return false;
+			return null;
 		}
 		CPlaythroughTable annexed = Record.Full("annexed");
 		var annexRows = annexed.Where(CWikiRecord.C(annexed, "country"), code);
@@ -197,7 +200,7 @@ public sealed class CWikiAccess
 			int gained = owners.Where(CWikiRecord.C(owners, "to"), code).LastOrDefault(-1);
 			if (gained < 0 || owners.Hours[gained] <= lastAnnex)
 			{
-				return true;
+				return EWikiIntelSource.Annexation;
 			}
 		}
 		CPlaythroughTable surrender = Record.Full("surrender");
@@ -207,10 +210,10 @@ public sealed class CWikiAccess
 			string victor = Record.Text(surrender[row, toCol]);
 			if (victor.Length > 0 && IsAllied(victor))
 			{
-				return true;
+				return EWikiIntelSource.Surrender;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	/// <summary>Whether a country's pages are live to the reader: its own, an ally's, or one whose archives fell to its side.</summary>
@@ -275,14 +278,14 @@ public sealed class CWikiAccess
 		return known;
 	}
 
-	/// <summary>Why a live country is live: the reader's own, diplomacy, or its archives fallen.</summary>
+	/// <summary>Why a live country is live: the reader's own, diplomacy, or what opened its archives - an annexation or a surrender.</summary>
 	private EWikiIntelSource LiveSource(string tag)
 	{
 		if (FullAccess || string.IsNullOrWhiteSpace(tag) || tag.Trim().ToUpperInvariant() == Player)
 		{
 			return EWikiIntelSource.Own;
 		}
-		return IsAllied(tag) ? EWikiIntelSource.Diplomacy : EWikiIntelSource.RecordsOpened;
+		return IsAllied(tag) ? EWikiIntelSource.Diplomacy : OpenedBy(tag) ?? EWikiIntelSource.Own;
 	}
 
 	/// <summary>
