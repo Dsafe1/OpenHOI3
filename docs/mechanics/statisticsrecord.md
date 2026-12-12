@@ -117,6 +117,14 @@ label still says "Collect statistics", and its tooltip says since 4 December 202
 Wiki with the rule off, a loaded save's record dropped, and what each adds to a save. A save that holds a record's block is read with the rule on whatever its `collect` says - one written before
 then may hold `collect=no` beside a record, and keeps its Wiki; its statistics are then kept again from the load.
 
+**From 12 December 2026 a mod may declare the Wiki behaviour in the tick's place** (`wiki.md`, section 10): one button,
+`wiki_behavior`, with `wiki_behavior_label` and `wiki_behavior_help`, of three values a press steps through - Normal
+(this rule on, the Wiki's fog of war on: a new game's), No fog of war (this rule on, the fog off) and Disabled (this
+rule off) - which sets this rule and the fog together (`CWikiBehavior`). Its tooltip, `OPENHOI_RULE_WIKI_BEHAVIOR_TIP`,
+is where the mod says what the record keeps. The `statistics` tick is still read where a mod declares it; BlackICE's
+patch declares the three-way button in its place, its rule's two keys, `OPENHOI_RULE_STATISTICS` and its `_TIP`,
+replaced (`blackice.md`, *Open*). Either way the rule travels and is saved as before.
+
 ## 7. `OpenHOI3.Statistics`
 
 For a mod's page, in its `Collect` (`modwindows.md`):

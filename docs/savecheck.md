@@ -279,6 +279,10 @@ build after wrote the base game's 1942 save and BlackICE's 1952 save back byte f
 for 1952 - and printed the same comparison. `playthrough` gave the same on both builds: the record's rows, and its
 known `decision` difference.
 
+On 2026-12-12, after a save came to say the Wiki's fog of war both ways (`mechanics/savegame.md`, section 31), the base
+game's 1942 save, which has no `openhoi_wiki_intel`, was written back with `openhoi_wiki_intel=no` - read as off, as a
+save made before the rule is - its one new key of ours in the comparison's "written, not in the save".
+
 **Every command that reads a save takes a compressed one** since 2026-12-09 - a zip archive of one entry, the save's
 text (`mechanics/savegame.md`, section 30) - and reads it as the plain one; what a command writes stays text.
 

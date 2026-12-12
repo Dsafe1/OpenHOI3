@@ -1040,6 +1040,14 @@ history: `git show 257ed568:CLAUDE.md`.
   Shown on the vanilla 1942 save as the United Kingdom - Germany at 316 IC as of 1 January 1941 where the list gave
   today's 343, the paper without the German-Soviet battles - and on BlackICE's 1952 save, the search typed after five
   foreign pages 124 ms where it took 725; the hash untouched - `wiki.md`, section 10
+- The lobby's Wiki behaviour, and fog of war on in a new game, 2026-12-12 (`EWikiBehavior`, `CWikiBehavior`,
+  `CLobbyOptionValues`, `CSaveTop.BeforeRead`, `CLobbyRulesText`'s `WikiBehavior` keys): one button of a mod's,
+  `wiki_behavior`, of three values - Normal (the record kept, the fog on), No fog of war, Disabled (no record, no
+  Wiki) - setting both rules, the `statistics` and `wiki_intel` ticks still read where a mod declares them. A new
+  game's fog is on in every game, a faithful one having no Wiki to hide; the save says it both ways, and a save without
+  the key, made before the rule, loads with it off. The lobby's line between machines made in the library and tested.
+  BlackICE's row a patch for its maintainer (`blackice.md`, *Open*). The vanilla 1942 save written back with
+  `openhoi_wiki_intel=no`; not tried in the window - `wiki.md`, section 10
 
 ## The diary
 

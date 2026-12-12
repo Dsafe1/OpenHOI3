@@ -230,11 +230,15 @@ for the Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Sovie
   it with a hint that it is this engine's. The 158 findings they gave - the twelve, and 146 of `interface/openhoi/`'s
   files - are gone. The defines needed nothing, the validator not checking `defines.lua`'s entries
   (`tools/BiceValidator/README.md`, *OpenHOI3*, there).
-- **The lobby's tick for the Wiki's fog of war** (2026-12-12; `mechanics/wiki.md`, section 10). BlackICE's
-  `interface/openhoi/lobbyrules.gui` declares `statistics`, `other_files` and `record_replay`, not `wiki_intel`, so
-  in a BlackICE game the fog is off unless `--wiki-intel=on` says otherwise. What the mod would add is written out:
-  the rules window a row (26) taller, the row `wiki_intel` (a tick as `record_replay` is), `wiki_intel_label` and
-  `wiki_intel_help` under the replay's, the replay window (`lobbyreplay.gui`) moved down by the row, and two keys in
-  `localisation/openhoi/windows.csv`, `OPENHOI_RULE_WIKI_INTEL` and its `_TIP`. The row was tried as a submod laid over
-  it with `-userdir=` while the rule had three modes and a wide button; as a tick it is not tried yet. For the mod's
-  maintainer to take in.
+- **The lobby's Wiki behaviour** (2026-12-12; `mechanics/wiki.md`, section 10). One button of three values - Normal,
+  No fog of war, Disabled - that sets the rule to keep the record and the Wiki's fog of war together. A patch for the
+  mod's maintainer, one commit on its branch `openhoi-wiki-behavior` from its `master`, not pushed: in
+  `interface/openhoi/lobbyrules.gui` the `statistics` row replaced, in its place and the window's size unchanged, by
+  `wiki_behavior_label` (left, 82 wide), `wiki_behavior` (a built-in `button` of 94 by 20, the value's word written on
+  it by the engine) and `wiki_behavior_help`; in `localisation/openhoi/windows.csv` the keys `OPENHOI_RULE_WIKI_BEHAVIOR`,
+  its `_NORMAL`, `_NO_FOG`, `_DISABLED` and `_TIP` in place of `OPENHOI_RULE_STATISTICS` and its `_TIP`, the tooltip
+  the statistics one's with the three values said, and `OPENHOI_WIN_STATS_OFF` naming the setting. Laid over the
+  checkout's other unmerged patch, the compressed saves' box, so the installed mod has both. Until the mod takes it in,
+  a BlackICE of its `master` has the `statistics` tick and the fog on with no control of it but `--wiki-intel=`.
+  Its window parses with every element found (a scratch test against the engine's `.gui` reader); not yet looked at
+  in the window.

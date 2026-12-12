@@ -337,10 +337,13 @@ Begun 2026-11-21; as of 2026-11-27.
   shortened by the reader's spies there down to a fortnight. (For a day it had three modes, a flat year apart from the
   spies among them; it was always meant as one rule.) A foreign page is the Wiki's own revision of that page on that day, whole and exact for it - nothing
   estimated or hidden figure by figure - and newer revisions are released as the game goes on; a page of several
-  countries is seen at the day its best-known one is known to, one the reader's side fought live. The tick is a mod's
-  (`wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE does not declare it yet), `--wiki-intel=on` or `off`
-  the developer's; a map video stops a year before the game's day. Nothing of it changes play. Left: the button in
-  BlackICE's own files (`blackice.md`, *Open*), trying it in the window, and what section 10 leaves *Not established*.
+  countries is seen at the day its best-known one is known to, one the reader's side fought live. **On in a new game**
+  (decided 2026-12-12), off for a save made before the rule. Chosen by the lobby's Wiki behaviour, a mod's button
+  of three values - Normal (the record, the fog on), No fog of war, Disabled (no record, no Wiki) - or its older ticks
+  (`wiki_behavior`, `statistics`, `wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE's in a patch for its
+  maintainer), `--wiki-intel=on` or `off` the developer's; a map video stops a year before the game's day. Nothing of it
+  changes play. Left: BlackICE taking the patch in (`blackice.md`, *Open*), trying the button in the window, and what
+  section 10 leaves *Not established*.
 - ✅ **Five fixes of the interface, 2026-11-25**, chosen by the user from the list below - "1, 2, 6 and 7" of seven
   put to him - each a name a mod may go without:
   - ✅ `fresh_screens`: the province view and the technology panel written again each hour of the game, a diplomacy

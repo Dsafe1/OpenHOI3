@@ -710,10 +710,13 @@ anything a client must match (`CStateHash` reads neither), and machines in step 
 by the base game to 1938 with `hash`, the rule on and off (`OpenHOI3.SaveCheck ... nostatistics`): see
 `savecheck.md`.
 
-**The Wiki's fog of war is the host's too** (2026-12-12; `mechanics/wiki.md`, section 10): the lobby's `wiki_intel`
-tick, where the mod declares it, a client's greyed and showing the host's choice. It travels as one more number after
-the replay rule's in the `O` line - `0` off, `1` on, any other number on as well; a line without it, a host of before,
-leaves a client's as it was - and in the game sent. **Each machine's Wiki reads it for its own country**: one
+**The Wiki's fog of war is the host's too** (2026-12-12; `mechanics/wiki.md`, section 10): the lobby's Wiki behaviour
+button `wiki_behavior` - Normal, No fog of war or Disabled - or the `wiki_intel` tick, where the mod declares either,
+a client's greyed and showing the host's choice. The behaviour is no number of its own: it travels as the two rules it
+sets, the rule to keep the record (above) and the fog, which is one more number after the replay rule's in the `O`
+line - `0` off, `1` on, any other number on as well; a line without it, a host of before, leaves a client's as it was -
+and in the game sent, whose save now says the fog both ways (`mechanics/savegame.md`, section 31). The line is made and
+read by `CLobbyOptionValues`, tested with each of the three values carried to another machine. **Each machine's Wiki reads it for its own country**: one
 player's Germany and another's Italy each see their own side in full and the other through their own spies, and an
 observer's machine, playing none, the whole record. Like the record, **it is in no hash**: the Wiki only reads. A
 map video is never made between machines (`mechanics/video.md`, section 8), so its cut a year back does not arise.
