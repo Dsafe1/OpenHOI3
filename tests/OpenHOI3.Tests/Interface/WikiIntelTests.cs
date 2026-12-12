@@ -1091,12 +1091,16 @@ public class WikiIntelTests
 
 	// ---- 9. The rule's key of the save, and intel_change through a save --------------------------------------------
 
-	/// <summary>A save read into a fresh game as the loader reads its top: every block in its order.</summary>
-	private static CGameState LoadTop(string save, CGameState saved, EWikiIntelRule freshRule = EWikiIntelRule.Open)
+	/// <summary>
+	/// A save read into a fresh game - a new game's fog of war on - as the loader reads its top: what a key left out
+	/// says first, then every block in its order.
+	/// </summary>
+	private static CGameState LoadTop(string save, CGameState saved, EWikiIntelRule freshRule = EWikiIntelRule.FogOfWar)
 	{
 		(CGameState loaded, _) = CreateWorld(rule: freshRule);
 		loaded.SetClock(saved.TotalHours);
 		loaded.Playthrough.Clear();
+		CSaveTop.BeforeRead(loaded);
 		var report = new CSaveReport();
 		foreach (ClausewitzNode node in ClausewitzParser.Parse(save).Children)
 		{
@@ -1134,20 +1138,30 @@ public class WikiIntelTests
 			string save = CSaveWriter.Write(source);
 			ClausewitzNode top = ClausewitzParser.Parse(save);
 			ClausewitzNode? key = top.Children.SingleOrDefault(n => n.Key == CSaveTop.WikiIntelKey);
-			// Fog of war on is yes; off is no key.
-			Assert.Equal(rule == EWikiIntelRule.FogOfWar ? "yes" : null, key?.Value);
+			// Written both ways: fog of war on is yes, off no.
+			Assert.Equal(rule == EWikiIntelRule.FogOfWar ? "yes" : "no", key?.Value);
 			// No longer inside the statistics record.
 			Assert.DoesNotContain(top.Get(CSaveStatistics.Key)!.Children, n => n.Key == "wiki_intel");
 
+			// Read back into a fresh game of either rule, the save's.
 			Assert.Equal(rule, LoadTop(save, source).GamePlay.WikiIntel);
+			Assert.Equal(rule, LoadTop(save, source, EWikiIntelRule.Open).GamePlay.WikiIntel);
 		}
 
-		// A save without the key - an older one's - read into a game is open, as a new game's settings are.
-		(CGameState old, _) = CreateWorld(rule: EWikiIntelRule.Open);
-		string oldSave = CSaveWriter.Write(old);
+		// A new game's fog is on.
+		Assert.Equal(EWikiIntelRule.FogOfWar, new CGamePlaySettings().WikiIntel);
+
+		// A save without the key - one made before the rule - is read with the fog off, though a new game's is on.
+		(CGameState old, _) = CreateWorld(rule: EWikiIntelRule.FogOfWar);
+		string oldSave = string.Join("\n", CSaveWriter.Write(old).Split('\n')
+			.Where(line => !line.TrimStart().StartsWith(CSaveTop.WikiIntelKey, StringComparison.Ordinal)));
 		Assert.DoesNotContain(CSaveTop.WikiIntelKey, oldSave, StringComparison.Ordinal);
-		Assert.Equal(EWikiIntelRule.Open, new CGamePlaySettings().WikiIntel);
 		Assert.Equal(EWikiIntelRule.Open, LoadTop(oldSave, old).GamePlay.WikiIntel);
+
+		// A faithful game's save says nothing of it, being the original's key for key.
+		(CGameState faithful, _) = CreateWorld(rule: EWikiIntelRule.FogOfWar);
+		faithful.Rules.CopyFrom(new CRules());
+		Assert.DoesNotContain(CSaveTop.WikiIntelKey, CSaveWriter.Write(faithful), StringComparison.Ordinal);
 
 		// yes is on and no is off, neither reported.
 		foreach ((string word, EWikiIntelRule read) in new[] { ("no", EWikiIntelRule.Open), ("yes", EWikiIntelRule.FogOfWar) })
