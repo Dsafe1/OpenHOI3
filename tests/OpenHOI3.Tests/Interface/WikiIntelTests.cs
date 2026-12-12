@@ -28,7 +28,7 @@ namespace OpenHOI3.Tests.Interface;
 /// <see cref="CWikiDiscoveriesPage"/>; <c>wiki.md</c>, section 10): the lag at its edges, a foreign page its own revision at
 /// the reader's day, allies' pages live, a page of several countries at the latest day all are known to, search, links and
 /// random articles held to the same days, fog of war off unchanged, the briefing, the shared view and its key, and the
-/// rule's save key and <c>intel_month</c> through a save.
+/// rule's save key and <c>intel_change</c> through a save, the sources and the days collected.
 /// </summary>
 public class WikiIntelTests
 {
@@ -183,9 +183,10 @@ public class WikiIntelTests
 		return (fleet, ship);
 	}
 
-	private static void RecordIntelMonth(CGameState state, CCountryTag viewer, CCountryTag target, long hour, int spiesRaw, int factorRaw, bool allied = false)
+	/// <summary>A row of <c>intel_change</c>: the reader's state towards a country from that day to its next row.</summary>
+	private static void RecordIntelChange(CGameState state, CCountryTag viewer, CCountryTag target, long hour, int spiesRaw, int factorRaw, bool allied = false)
 	{
-		CPlaythroughTable table = state.Playthrough.TableNamed("intel_month")!;
+		CPlaythroughTable table = state.Playthrough.TableNamed(CPlaythroughIntel.TableName)!;
 		int vCode = state.Playthrough.Texts.Of(viewer.Value);
 		int tCode = state.Playthrough.Texts.Of(target.Value);
 		table.Add(hour, vCode, tCode, spiesRaw, factorRaw, allied ? 1 : 0);
@@ -359,15 +360,19 @@ public class WikiIntelTests
 		young.SetClock(young.TotalHours + 40L * 24);
 		Assert.Equal(first, youngWiki.Access(young, "GER").KnownDay("SOV"));
 
-		// A month's row of ten spies on day 300 holds the Soviet Union known to day 286 after the spies are gone.
+		// Ten spies from day 300, gone on day 301: the Soviet Union stays known to day 286.
 		CYear y = Year();
-		RecordIntelMonth(y.State, Ger, Sov, y.Start + 300L * 24, spiesRaw: 10_000, factorRaw: 1000);
+		RecordIntelChange(y.State, Ger, Sov, y.Start + 300L * 24, spiesRaw: 10_000, factorRaw: 1000);
+		RecordIntelChange(y.State, Ger, Sov, y.Start + 301L * 24, spiesRaw: 0, factorRaw: 0);
 		NextHour(y.State);
 		Assert.Equal(y.StartDay + 286, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
-		// A month it was an ally holds it known to that month's day itself.
-		RecordIntelMonth(y.State, Ger, Sov, y.Start + 310L * 24, spiesRaw: 0, factorRaw: 0, allied: true);
+		Assert.Equal(EWikiIntelSource.Espionage, y.Wiki.Access(y.State, "GER").KnownSource("SOV"));
+		// Allied from day 310 to day 319: known to its last day, by diplomacy.
+		RecordIntelChange(y.State, Ger, Sov, y.Start + 310L * 24, spiesRaw: 0, factorRaw: 0, allied: true);
+		RecordIntelChange(y.State, Ger, Sov, y.Start + 320L * 24, spiesRaw: 0, factorRaw: 0);
 		NextHour(y.State);
-		Assert.Equal(y.StartDay + 310, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
+		Assert.Equal(y.StartDay + 319, y.Wiki.Access(y.State, "GER").KnownDay("SOV"));
+		Assert.Equal(EWikiIntelSource.Diplomacy, y.Wiki.Access(y.State, "GER").KnownSource("SOV"));
 	}
 
 	// ---- 2. Foreign pages are past revisions ------------------------------------------------------------------------
@@ -384,7 +389,8 @@ public class WikiIntelTests
 		CWikiPage page = y.Wiki.Page(state, sov, "GER")!;
 		Assert.Equal(today - 365, page.Address.AsOfDay);
 		Assert.Equal(Lines(y.Wiki, OpenAt(state, sov, today - 365)), Lines(y.Wiki, page));
-		Assert.Contains(page.Hatnotes, note => Says(note).Contains("as of", StringComparison.Ordinal));
+		Assert.Equal("This is the latest revision available to our intelligence.", Says(page.Hatnotes[0]));
+		Assert.Equal("Source: Time [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today)) + "]", Says(page.Hatnotes[1]));
 		Assert.Equal("Revision as of " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)), Says(page.Revision!.Title));
 		// Its newest is its own day: no revision after it offered, and its latest leads to the page the reader sees.
 		Assert.True(page.Revision.Steps[^1].Muted);
@@ -705,7 +711,9 @@ public class WikiIntelTests
 		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
 		CWikiTable revisions = Section(briefing, "Newer revisions").Blocks[0].Table!;
 		var sovRow = revisions.Rows.Single(row => Says(row.Cells[0]) == "Soviet Union");
-		CWikiAddress compare = sovRow.Cells[3].Single().Link!.Value;
+		Assert.Equal("Espionage", Says(sovRow.Cells[3]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today)), Says(sovRow.Cells[2]));
+		CWikiAddress compare = sovRow.Cells[5].Single().Link!.Value;
 		Assert.Equal(CWikiComparePage.Address(today - 14 - 365, today - 14, new CWikiAddress(EWikiKind.Country, "SOV")), compare);
 		Assert.NotNull(y.Wiki.Page(state, compare, "GER"));
 		CWikiTable fresh = Section(briefing, "Pages to read for the first time").Blocks[0].Table!;
@@ -772,7 +780,7 @@ public class WikiIntelTests
 		Assert.NotEqual(hidden, CWikiAccess.KeyOf(state, "GER", endGame: false));
 	}
 
-	// ---- 9. The rule's key of the save, and intel_month through a save ---------------------------------------------
+	// ---- 9. The rule's key of the save, and intel_change through a save --------------------------------------------
 
 	/// <summary>A save read into a fresh game as the loader reads its top: every block in its order.</summary>
 	private static CGameState LoadTop(string save, CGameState saved, EWikiIntelRule freshRule = EWikiIntelRule.Open)
@@ -855,8 +863,27 @@ public class WikiIntelTests
 		Assert.NotEmpty(report.UnreadKeys);
 	}
 
+	/// <summary>The clock to the next day's turn, the record's hour run over it: what the day's look writes.</summary>
+	private static void TurnDay(CGameState state)
+	{
+		long next = (state.TotalHours / CGameState.HoursPerDay + 1) * CGameState.HoursPerDay;
+		state.SetClock(next - 1);
+		CDate before = state.Date;
+		state.AdvanceOneHour();
+		state.Playthrough.RunHour(state, before);
+	}
+
+	/// <summary>The rows of <c>intel_change</c>, each as its hour, its two countries' tags and its figures.</summary>
+	private static List<string> IntelRows(CGameState state)
+	{
+		CPlaythroughTable t = state.Playthrough.TableNamed(CPlaythroughIntel.TableName)!;
+		return Enumerable.Range(0, t.Count).Select(row => string.Join(" ", new[] { t.Hours[row].ToString() }
+			.Concat(Enumerable.Range(0, t.Columns.Length).Select(column => column == t.ColumnOf("country") || column == t.ColumnOf("target")
+				? state.Playthrough.Texts.Text(t[row, column]) : t[row, column].ToString())))).ToList();
+	}
+
 	[Fact]
-	public void Intel_month_writes_only_rows_the_wiki_can_read_and_survives_a_save_row_for_row()
+	public void Intel_change_writes_a_row_only_where_a_pair_changes_and_survives_a_save_row_for_row()
 	{
 		(CGameState state, CWiki _) = CreateWorld(startDate: new CDate(1939, 1, 31), rule: EWikiIntelRule.FogOfWar);
 		// Three spies in the Soviet Union against no counter-intelligence: a factor of 0.3, a row. One in Poland against a
@@ -864,25 +891,146 @@ public class WikiIntelTests
 		SetSpies(state, Ger, Sov, wholeSpies: 3);
 		SetSpies(state, Ger, Pol, wholeSpies: 1);
 		SetCounterIntel(state, Pol, 0.1);
-		state.SetClock(state.TotalHours + 23);
-		CDate before = state.Date;
-		state.AdvanceOneHour();
-		Assert.Equal(2, state.Date.Month);
-		state.Playthrough.RunHour(state, before);
+		TurnDay(state);
+		long first = state.TotalHours;
+		Assert.Equal(new[] { $"{first} GER SOV 3000 300 0" }, IntelRows(state));
+		// Nothing changed: no row, day after day - across a month's turn too.
+		TurnDay(state);
+		TurnDay(state);
+		Assert.Single(IntelRows(state));
 
-		CPlaythroughTable table = state.Playthrough.TableNamed("intel_month")!;
-		string Row(CPlaythroughTable t, int row) => string.Join(" ", new[] { t.Hours[row].ToString() }
-			.Concat(Enumerable.Range(0, t.Columns.Length).Select(column => column == t.ColumnOf("country") || column == t.ColumnOf("target")
-				? state.Playthrough.Texts.Text(t[row, column]) : t[row, column].ToString())));
-		var rows = Enumerable.Range(0, table.Count).Select(row => Row(table, row)).ToList();
-		Assert.Single(rows);
-		Assert.Equal($"{state.TotalHours} GER SOV 3000 300 0", rows[0]);
-
-		// Saved and loaded, the table is the same row for row.
+		// Saved and loaded, the table is the same row for row, and the loaded game knows each pair's last row: the same
+		// spies write nothing there either.
 		CGameState loaded = LoadTop(CSaveWriter.Write(state), state);
-		CPlaythroughTable read = loaded.Playthrough.TableNamed("intel_month")!;
-		Assert.Equal(rows, Enumerable.Range(0, read.Count).Select(row => string.Join(" ", new[] { read.Hours[row].ToString() }
-			.Concat(Enumerable.Range(0, read.Columns.Length).Select(column => column == read.ColumnOf("country") || column == read.ColumnOf("target")
-				? loaded.Playthrough.Texts.Text(read[row, column]) : read[row, column].ToString())))).ToList());
+		Assert.Equal(IntelRows(state), IntelRows(loaded));
+		SetSpies(loaded, Ger, Sov, wholeSpies: 3);
+		SetSpies(loaded, Ger, Pol, wholeSpies: 1);
+		SetCounterIntel(loaded, Pol, 0.1);
+		loaded.Playthrough.Start(loaded);
+		foreach (CGameState game in new[] { state, loaded })
+		{
+			TurnDay(game);
+			// The spies taken away: a row of none, once.
+			SetSpies(game, Ger, Sov, wholeSpies: 0);
+			TurnDay(game);
+			TurnDay(game);
+		}
+		Assert.Equal(2, IntelRows(state).Count);
+		Assert.EndsWith(" GER SOV 0 0 0", IntelRows(state)[1], StringComparison.Ordinal);
+		Assert.Equal(IntelRows(state), IntelRows(loaded));
+	}
+
+	[Fact]
+	public void Spies_placed_and_taken_away_within_a_month_keep_what_they_unlocked_and_the_day_it_was_collected()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		var sov = new CWikiAddress(EWikiKind.Country, "SOV");
+		// Ten spies for three days, then none.
+		SetSpies(state, Ger, Sov, wholeSpies: 10);
+		TurnDay(state);
+		int placed = state.Date.DayNumber;
+		TurnDay(state);
+		TurnDay(state);
+		int reached = state.Date.DayNumber;
+		Assert.Equal((reached, EWikiIntelSource.Espionage), y.Wiki.Access(state, "GER").Collected("SOV", reached - 14));
+		SetSpies(state, Ger, Sov, wholeSpies: 0);
+		TurnDay(state);
+		Assert.Equal(2, IntelRows(state).Count(row => row.Contains(" GER SOV ", StringComparison.Ordinal)));
+
+		// Ten days on, inside the month: still known to the last day with spies less its lag, by espionage, collected then.
+		for (int day = 0; day < 10; day++)
+		{
+			TurnDay(state);
+		}
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.Equal(placed + 2 - 14, access.KnownDay("SOV"));
+		Assert.Equal(EWikiIntelSource.Espionage, access.KnownSource("SOV"));
+		Assert.Equal((reached, EWikiIntelSource.Espionage), access.Collected("SOV", access.KnownDay("SOV")));
+		CWikiPage page = y.Wiki.Page(state, sov, "GER")!;
+		Assert.Equal(placed + 2 - 14, page.Address.AsOfDay);
+		Assert.Equal("Source: Espionage [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(reached)) + "]", Says(page.Hatnotes[1]));
+	}
+
+	[Fact]
+	public void The_year_floor_is_collected_the_day_time_releases_it_and_the_header_is_two_lines()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		int today = state.Date.DayNumber;
+		var sov = new CWikiAddress(EWikiKind.Country, "SOV");
+		CWikiAccess access = y.Wiki.Access(state, "GER");
+		Assert.Equal(EWikiIntelSource.Time, access.KnownSource("SOV"));
+		Assert.Equal((today, EWikiIntelSource.Time), access.Collected("SOV", today - 365));
+		Assert.Equal((today - 1, EWikiIntelSource.Time), access.Collected("SOV", today - 366));
+		Assert.Equal((today, EWikiIntelSource.Time), access.SeenSource(sov));
+
+		// The latest revision: the two lines and no other note - not the past page's caveat.
+		CWikiPage page = y.Wiki.Page(state, sov, "GER")!;
+		Assert.Equal(new[]
+		{
+			"This is the latest revision available to our intelligence.",
+			"Source: Time [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today)) + "]",
+		}, page.Hatnotes.Select(Says).ToArray());
+		Assert.NotNull(page.Revision);
+		// An earlier revision opened on purpose: the past page's caveat, and neither line.
+		CWikiPage older = y.Wiki.Page(state, sov with { AsOfDay = y.StartDay + 10 }, "GER")!;
+		Assert.Contains(older.Hatnotes, note => Says(note).StartsWith("Some figures", StringComparison.Ordinal));
+		Assert.DoesNotContain(older.Hatnotes, note => Says(note).Contains("latest revision available", StringComparison.Ordinal));
+		// A page with no revision header says its day in the first line.
+		CWikiPage list = y.Wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
+		Assert.Null(list.Revision);
+		Assert.Equal("This is the latest revision available to our intelligence, as of " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 365)) + ".",
+			Says(list.Hatnotes[0]));
+		// An ally's page is live: no header.
+		CWikiPage ita = y.Wiki.Page(state, new CWikiAddress(EWikiKind.Country, "ITA"), "GER")!;
+		Assert.DoesNotContain(ita.Hatnotes, note => Says(note).Contains("our intelligence", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void The_briefing_is_ordered_by_the_day_collected_and_leaves_diplomacy_out()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		int today = state.Date.DayNumber;
+		long Day(int day) => (long)day * CGameState.HoursPerDay;
+		// Ten spies in the Soviet Union from five days back to three: known to 18 days back, collected four days back. Poland
+		// a year back, collected today by time.
+		RecordIntelChange(state, Ger, Sov, Day(today - 5), spiesRaw: 10_000, factorRaw: 1000);
+		RecordIntelChange(state, Ger, Sov, Day(today - 3), spiesRaw: 0, factorRaw: 0);
+		NextHour(state);
+		CWikiPage briefing = y.Wiki.Page(state, CWikiAddress.Discoveries, "GER")!;
+		CWikiTable revisions = Section(briefing, "Newer revisions").Blocks[0].Table!;
+		Assert.Equal(new[] { "Poland", "Soviet Union" }, revisions.Rows.Select(row => Says(row.Cells[0])).ToArray());
+		Assert.Equal(new[] { "Time", "Espionage" }, revisions.Rows.Select(row => Says(row.Cells[3])).ToArray());
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)), Says(revisions.Rows[1].Cells[2]));
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 18)), Says(revisions.Rows[1].Cells[1]));
+		// The Soviet division, raised before the day the spies reached: collected the first day they were there.
+		CWikiTable fresh = Section(briefing, "Pages to read for the first time").Blocks[0].Table!;
+		var rifle = fresh.Rows.Single(row => Says(row.Cells[0]) == "1st Rifle Division");
+		Assert.Equal(y.Wiki.Words.Date(CDate.FromDayNumber(today - 5)), Says(rifle.Cells[3]));
+		Assert.Equal("Espionage", Says(rifle.Cells[4]));
+		// The main page's box in the same order: Poland's today, the Soviet Union's four days back, the division's five.
+		List<string> box = Section(y.Wiki.Page(state, CWikiAddress.Main, "GER")!, "Recent intelligence").Blocks[0].List!.Items.Select(Says).ToList();
+		int pol = box.FindIndex(item => item.StartsWith("Poland", StringComparison.Ordinal));
+		int sovItem = box.FindIndex(item => item.StartsWith("Soviet Union", StringComparison.Ordinal));
+		int division = box.FindIndex(item => item.StartsWith("1st Rifle Division", StringComparison.Ordinal));
+		Assert.True(pol >= 0 && pol < sovItem && sovItem < division);
+		Assert.Contains("– Espionage [collected: " + y.Wiki.Words.Date(CDate.FromDayNumber(today - 4)) + "]", box[sovItem], StringComparison.Ordinal);
+
+		// Allied instead, from ten days back to five: known to six days back by diplomacy - not intelligence, not listed.
+		CYear z = Year();
+		RecordIntelChange(z.State, Ger, Sov, Day(today - 10), spiesRaw: 0, factorRaw: 0, allied: true);
+		RecordIntelChange(z.State, Ger, Sov, Day(today - 5), spiesRaw: 0, factorRaw: 0);
+		NextHour(z.State);
+		CWikiAccess access = z.Wiki.Access(z.State, "GER");
+		Assert.Equal(today - 6, access.KnownDay("SOV"));
+		Assert.Equal(EWikiIntelSource.Diplomacy, access.KnownSource("SOV"));
+		CWikiPage quiet = z.Wiki.Page(z.State, CWikiAddress.Discoveries, "GER")!;
+		Assert.DoesNotContain(Section(quiet, "Newer revisions").Blocks[0].Table!.Rows, row => Says(row.Cells[0]) == "Soviet Union");
+		Assert.DoesNotContain(Section(z.Wiki.Page(z.State, CWikiAddress.Main, "GER")!, "Recent intelligence").Blocks[0].List!.Items.Select(Says),
+			item => item.Contains("Soviet Union", StringComparison.Ordinal));
+		// Its page, no longer live, names diplomacy as its source.
+		Assert.StartsWith("Source: Diplomacy [collected: ", Says(z.Wiki.Page(z.State, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!.Hatnotes[1]), StringComparison.Ordinal);
 	}
 }
