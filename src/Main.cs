@@ -1264,6 +1264,23 @@ public partial class Main : Control
 		}
 		_switchedStart = true;
 		CSwitchedGame made = await screen.Work(CLoadingSteps.History, () => CSwitchedGame.Make(_directories, localisation), steps: 2);
+		// --wiki-intel=: the Wiki's rule on intelligence, as the lobby's button chooses it, over a save's (docs/mechanics/wiki.md, section 10).
+		if (CSession.Argument("--wiki-intel=") is { } intel)
+		{
+			if (Sim.Settings.CWikiIntelRuleNames.Named(intel) is not { } rule)
+			{
+				GD.PrintErr($"--wiki-intel={intel}: no such rule - open, fow or discovery; left aside.");
+			}
+			else if (!made.State.Rules.Enhanced)
+			{
+				GD.Print("--wiki-intel: only an enhanced game keeps the record the Wiki reads; left aside.");
+			}
+			else
+			{
+				made.State.GamePlay.WikiIntel = rule;
+				GD.Print($"--wiki-intel: the Wiki's rule on intelligence is {Sim.Settings.CWikiIntelRuleNames.Name(rule)}");
+			}
+		}
 		Gui.CGuiContext gui = null!;
 		await screen.OnMain(CLoadingSteps.GuiDefinitions, () => gui = Gui.CGuiContext.Load(_directories, made.Localisation));
 		if (CSession.UserArguments().FirstOrDefault(argument => argument == "--host" || argument.StartsWith("--host=")) is { } host

@@ -3702,6 +3702,9 @@ public partial class CSession : Node
 	/// not here), <c>--replay=save.hoi3</c> plays back the game that led to a save through every save and load on the way,
 	/// <c>--recordreplay</c> records an enhanced game beside its saves as the lobby's rule does (both read by
 	/// <c>Main</c>; <c>docs/replay.md</c>, section 10) and <c>--save=name</c> saves the game now under that name,
+	/// <c>--wiki-intel=fow</c> sets an enhanced game's rule on what its Wiki shows of other countries, as the lobby's
+	/// <c>wiki_intel</c> button does and over a save's - <c>open</c>, <c>fow</c> or <c>discovery</c>, another name left aside
+	/// (read by <c>Main</c> as the game is made; <c>docs/mechanics/wiki.md</c>, section 10),
 	/// <c>--hash</c> prints the game's hash each midnight,
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file

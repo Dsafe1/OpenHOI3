@@ -1,4 +1,5 @@
 using System;
+using OpenHOI3.Sim.Settings;
 
 namespace OpenHOI3.Interface.Screens;
 
@@ -31,11 +32,11 @@ public static class CLobbyRulesText
 	public const string WikiIntelTip = "Controls what the Wiki shows of foreign countries and units: Open shows the whole record, "
 		+ "Fog of War shows only your side and what you see now, and Discovery reveals foreign history over time and through espionage.";
 
-	/// <summary>The name of a <see cref="OpenHOI3.Sim.Settings.EWikiIntelRule"/> mode, localised where a table has its key.</summary>
-	public static string WikiIntelMode(Func<string, string> localise, OpenHOI3.Sim.Settings.EWikiIntelRule rule) => rule switch
+	/// <summary>The name of a <see cref="EWikiIntelRule"/> mode, localised where a table has its key.</summary>
+	public static string WikiIntelMode(Func<string, string> localise, EWikiIntelRule rule) => rule switch
 	{
-		OpenHOI3.Sim.Settings.EWikiIntelRule.FogOfWar => Text(localise, WikiIntelFowKey, WikiIntelFow),
-		OpenHOI3.Sim.Settings.EWikiIntelRule.Discovery => Text(localise, WikiIntelDiscoveryKey, WikiIntelDiscovery),
+		EWikiIntelRule.FogOfWar => Text(localise, WikiIntelFowKey, WikiIntelFow),
+		EWikiIntelRule.Discovery => Text(localise, WikiIntelDiscoveryKey, WikiIntelDiscovery),
 		_ => Text(localise, WikiIntelOpenKey, WikiIntelOpen),
 	};
 
