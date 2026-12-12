@@ -3705,6 +3705,9 @@ public sealed class CWikiRecord
 		if (!grown)
 		{
 			ForgetBattles();
+			// What a growth that threw half way had already told of itself goes with it: the book, the stories and the
+			// campaigns are grown only by battles that grew, and with none of this are made again as they are asked for.
+			(_battlesTouched, _placedAgain, _warsTouched, _renamed) = (null, null, null, null);
 			RemadeIndexes.Add("battles");
 		}
 		else
