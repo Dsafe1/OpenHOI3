@@ -3691,6 +3691,21 @@ None of these blocks the list above.
   tables read up to a count while rows are added, they could then also be made beside the hours, so that the first page
   after a load or a run of the clock is warm. The largest steps are the battles (0.9 to 1.5 s, 0.8 GB) and the
   commanders' record book (1.1 to 1.9 s, 0.4 GB).
+- **The Wiki's grown indexes and the map video's presets, mended on 2026-12-12 after a review and not tried in the
+  client** (`wiki.md`, section 5; `video.md`, sections 1 and 8): Cancel during a Discord film's packing, a making that
+  fails half way, the estimate stopped where the days are no dates, and the window shut while a past day's page is
+  made - each read and built, none run with a window or with ffmpeg. **Left as they are, each found by reading and
+  none seen to happen:**
+  - the game quit while a Discord film's frames are drawn leaves its lossless `.discord-part.mkv` beside the film, the
+    writer's taking away being a continuation nothing waits for at a quit (`CWikiVideoWriter.Abandon`);
+  - the record book asked on a record not read again (`CWiki.RandomArticle`) counts `battle_unit`'s rows up to the
+    table's end while leaving out those of engagements that record does not know, so that a unit first met in one
+    may take its place among the units by a later row than a whole book gives it (`CWikiRecordBook.GrowUnits`);
+  - a pattern's or the unusual battles' own growth, which runs as a page sifts the stories and not in
+    `CWikiRecord.GrowFrom`, has no fall-back to a whole sifting where it throws: the page fails, and is tried again
+    grown;
+  - `CWiki.LetGo`, `HoldsRecord` and `Outgrown` are asked by tests alone since the indexes are kept while the window
+    is shut.
 - **The playthrough record in a file of its game's own** (2026-12-10, `playthrough.md`, section 4.3) **is to be tried by
   hand in the client**: exit to the menu, load another game and quit, each leaving `~/.cache/OpenHOI3/record` empty
   (on Windows `%LOCALAPPDATA%\OpenHOI3\record`, where the file is named while the game runs). Checked headless and by a

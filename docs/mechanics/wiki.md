@@ -3373,7 +3373,9 @@ while hours run holds as it is: the reader is the game's one reader while it run
   record as it stands; every other index is made again as a page asks for it, as for any record read. The record before
   gives them up and holds none after. Never as of a past day. `CWikiRecord.GrownIndexes` and `RemadeIndexes` say which
   grew and which were made again, for the tools; a growth that throws half way lets the record go whole
-  (`CWiki.Record`).
+  (`CWiki.Record`), and the battles' own that throws lets the battles go with what it had told of itself, so that the
+  book, the stories and the campaigns are not grown from it (`GrowBattles`). **`OpenHOI3.SaveCheck wikigrow`** sets a
+  grown Wiki's pages beside a whole one's on a save played on (`docs/savecheck.md`).
   - **Each index, by what it reads.**
     - *Grown from the rows added alone* - a fold over a table's rows in their order, each row added in turn: the changes
       of hands by province; the units' kinds, names and divisions, and the units that held a brigade or ship; the
