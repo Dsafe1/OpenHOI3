@@ -16,8 +16,8 @@ namespace OpenHOI3.Tests.Interface;
 /// <summary>
 /// A country whose files declare no minister is not ranked (<see cref="CWikiRanking"/>, <c>docs/mechanics/wiki.md</c>,
 /// section 4, <i>A country's figures</i>): a mod's helper that holds land - here "Helper", tag HLP - is in none of a
-/// country's figures beside the world's, the neutral countries or the mobilisation race, each saying so; it stays on the
-/// list of countries, and its own page says "Not ranked" where its rank would be.
+/// country's figures beside the world's, the neutral countries, the mobilisation race or the list of countries, each saying
+/// so, and its own page says "Not ranked" where its rank would be.
 /// </summary>
 public class WikiRankingTests
 {
@@ -133,7 +133,7 @@ public class WikiRankingTests
 	}
 
 	[Fact]
-	public void The_helper_is_neither_a_neutral_nor_in_the_mobilisation_race_but_stays_on_the_list_of_countries()
+	public void The_helper_is_neither_a_neutral_nor_in_the_mobilisation_race_nor_on_the_list_of_countries()
 	{
 		(CGameState state, CWiki wiki) = World();
 		CWikiPage neutrals = Page(state, wiki, "wiki://topic/neutrals");
@@ -149,7 +149,14 @@ public class WikiRankingTests
 		Assert.Equal("Helper is not counted: its files declare no minister, so it has no government.", table.Note);
 		Assert.StartsWith("The day each country first held each law", table.Hint);
 
-		CWikiTable countries = Page(state, wiki, "wiki://countries").Sections.Single().Blocks.Single().Table!;
-		Assert.Contains("Helper", countries.Keys.Select(k => (string)k[0]));
+		// The list of countries leaves it out, and says so behind the criteria's "[?]"; its own page stays.
+		CWikiPage list = Page(state, wiki, "wiki://countries");
+		CWikiTable countries = list.Sections.Single().Blocks.Single().Table!;
+		Assert.Equal(new[] { "Germany", "Poland" }, countries.Keys.Select(k => (string)k[0]).OrderBy(n => n, StringComparer.Ordinal));
+		Assert.Equal("Standing (2)", list.Sections.Single().Heading);
+		Assert.Equal("Criteria for inclusion: a country has to have held land or fought in a battle since 1 January 1936. "
+			+ "Helper is not listed: its files declare no minister, so it has no government.", list.Lead.Single(run => run.Hint is not null).Hint);
+		Assert.Equal(2, CWikiCountriesPage.Of(new CWikiRecord(state, new CWikiWords(Localise))).Count);
+		Assert.NotNull(Page(state, wiki, "wiki://country/HLP"));
 	}
 }

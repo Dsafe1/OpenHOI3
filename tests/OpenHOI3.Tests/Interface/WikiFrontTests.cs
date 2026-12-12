@@ -58,6 +58,11 @@ public class WikiFrontTests
 		{
 			countries.Add(new CCountry { Tag = Slo, Name = "Slovakia", DefinitionFile = "", Faction = slovakFaction });
 		}
+		// Each country's files declare a minister: a country with none has no government and is in no list (CWikiRanking).
+		for (int i = 0; i < countries.Count; i++)
+		{
+			countries[i].Ministers[9000 + i] = new CMinister(9000 + i, "Minister " + i);
+		}
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
 				new CProvince(2, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
