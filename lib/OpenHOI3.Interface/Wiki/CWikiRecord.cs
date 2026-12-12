@@ -4140,6 +4140,12 @@ public sealed class CWikiRecord
 	internal CWikiCountryLand.CHeld Land(Func<CWikiRecord, CWikiCountryLand.CHeld> read) =>
 		System.Threading.LazyInitializer.EnsureInitialized(ref _land, () => read(this));
 
+	private HashSet<string>? _landOwners;
+
+	/// <summary>The countries that own land as of this record's hour (<see cref="CWikiAsOf.HoldsLand"/>), read once.</summary>
+	internal HashSet<string> LandOwners(Func<CWikiRecord, HashSet<string>> read) =>
+		System.Threading.LazyInitializer.EnsureInitialized(ref _landOwners, () => read(this));
+
 	private List<CWikiFirsts.CFirst>? _firsts;
 
 	/// <summary>The firsts in the world of this record (<see cref="CWikiFirsts"/>), read once.</summary>

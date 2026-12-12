@@ -150,8 +150,8 @@ public static class CWikiProductionPage
 		return table;
 	}
 
-	/// <summary>A country's alliance as it stands; empty for none, or a country the game does not hold.</summary>
-	private static string Faction(CWikiRecord r, string tag) => r.State.Country(new CCountryTag(tag))?.Faction ?? "";
+	/// <summary>A country's alliance as the record read holds it - now, or as of a past day; empty for none, or a country the game does not hold.</summary>
+	private static string Faction(CWikiRecord r, string tag) => r.State.Country(new CCountryTag(tag)) is { } country ? CWikiAsOf.Faction(r, country) : "";
 
 	/// <summary>Each alliance's production, its members as they stand; and the ratio of the two largest, where there are two.</summary>
 	private static void AddByAlliance(CWikiRecord r, CWikiPage page, List<(string Tag, string Type, long Hour)> delivered)

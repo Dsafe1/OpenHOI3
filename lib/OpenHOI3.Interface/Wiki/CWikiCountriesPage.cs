@@ -47,12 +47,13 @@ public static class CWikiCountriesPage
 		{
 			seen.Add(r.Text(sides[row, CWikiRecord.C(sides, "country")]));
 		}
-		foreach (var war in r.State.Wars)
+		// The wars' sides as the record read holds them: as of a past day, those in a war begun by then.
+		for (int war = 1; war <= r.State.Wars.Count; war++)
 		{
-			seen.UnionWith(war.Attackers.Concat(war.Defenders).Select(t => t.Value));
+			seen.UnionWith(r.WarMembers(war).Keys);
 		}
 		seen.UnionWith(r.Book.Countries());
-		return r.State.Countries.Where(c => CCountryLists.OwnedCount(r.State, c.Tag) > 0 || seen.Contains(c.Tag.Value)).ToList();
+		return r.State.Countries.Where(c => CWikiAsOf.HoldsLand(r, c.Tag.Value) || seen.Contains(c.Tag.Value)).ToList();
 	}
 
 	public static CWikiPage Build(CWikiRecord r, string player)
@@ -67,7 +68,13 @@ public static class CWikiCountriesPage
 		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
-		bool Exists(CCountry c) => CCountryLists.OwnedCount(r.State, c.Tag) > 0;
+		// Every figure as the record read holds it: the game's now, or as of a past day - the Wiki's fog of war shows the list
+		// so (wiki.md, section 10) - its land, alliance and overlord then, its industry its count of the last month by then,
+		// its capital where the record kept capitals by then; never the game's of today under a dated page.
+		bool Exists(CCountry c) => CWikiAsOf.HoldsLand(r, c.Tag.Value);
+		long? counted = CWikiAsOf.IcCounted(r);
+		bool icKnown = !r.Past || counted is not null;
+		bool capitals = !r.Past || CWikiCapitals.KeptSince(r) is >= 0 and var since && since <= r.Now;
 		var standing = countries.Where(Exists).ToList();
 		var fallen = countries.Where(c => !Exists(c)).ToList();
 		page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRIES_LEAD", "The following are lists of countries based on their status as of $DATE$.", ("DATE", w.Date(r.Today)))));
@@ -80,21 +87,44 @@ public static class CWikiCountriesPage
 		int Battles(string tag) => r.Book.CountryBouts(tag).Count;
 
 		var held = new CWikiTable { Sortable = true, Cap = 25 };
-		held.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_CAPITAL", "Capital"), false),
-			(w.Text("WIKI_COL_ALLIANCE", "Alliance"), false), (w.Text("WIKI_COL_IC", "IC"), true), (w.Text("WIKI_COL_WARS", "Wars"), true),
-			(w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_STATUS", "Status"), false) });
-		foreach (CCountry country in standing.OrderByDescending(c => c.TotalIc).ThenBy(c => r.Country(c.Tag.Value)))
+		held.Columns.Add((w.Text("WIKI_COL_COUNTRY", "Country"), false));
+		if (capitals)
+		{
+			held.Columns.Add((w.Text("WIKI_COL_CAPITAL", "Capital"), false));
+		}
+		held.Columns.Add((w.Text("WIKI_COL_ALLIANCE", "Alliance"), false));
+		if (icKnown)
+		{
+			// As of a past day, the month's count it is, dated: "IC (1 December 1940)".
+			held.Columns.Add((counted is { } month ? w.Text("WIKI_COL_IC_COUNTED", "IC ($DATE$)", ("DATE", w.Date(month))) : w.Text("WIKI_COL_IC", "IC"), true));
+		}
+		held.Columns.AddRange(new[] { (w.Text("WIKI_COL_WARS", "Wars"), true), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_STATUS", "Status"), false) });
+		foreach ((CCountry country, long ic) in standing.Select(c => (Country: c, Ic: CWikiAsOf.Ic(r, c))).OrderByDescending(x => x.Ic).ThenBy(x => r.Country(x.Country.Tag.Value)))
 		{
 			string tag = country.Tag.Value;
 			int wars = r.CountryWars(tag).Count, battles = Battles(tag);
-			string master = country.Overlord?.Value ?? "";
-			string alliance = country.Faction.Length > 0 ? w.Game(country.Faction) : "";
-			held.Rows.Add((new List<List<CWikiRun>>
+			string master = CWikiAsOf.Overlord(r, country)?.Value ?? "";
+			string faction = CWikiAsOf.Faction(r, country);
+			string alliance = faction.Length > 0 ? w.Game(faction) : "";
+			int capital = CWikiCapitals.Of(r, country) ?? 0;
+			var cells = new List<List<CWikiRun>> { Country(r, tag) };
+			var keys = new List<IComparable> { r.Country(tag) };
+			if (capitals)
 			{
-				Country(r, tag), Province(r, country.Capital), alliance.Length > 0 ? Plain(alliance) : Dash(), Figure(country.TotalIc),
-				Figure(wars), Figure(battles), master.Length > 0 ? w.Runs("WIKI_PUPPET_OF", "Puppet of $C$", ("C", Country(r, master))) : new(),
-			}, false));
-			held.Keys.Add(new IComparable[] { r.Country(tag), r.Province(country.Capital), alliance, country.TotalIc, wars, battles, master.Length > 0 ? r.Country(master) : "" });
+				cells.Add(Province(r, capital));
+				keys.Add(r.Province(capital));
+			}
+			cells.Add(alliance.Length > 0 ? Plain(alliance) : Dash());
+			keys.Add(alliance);
+			if (icKnown)
+			{
+				cells.Add(Figure(ic));
+				keys.Add(ic);
+			}
+			cells.AddRange(new[] { Figure(wars), Figure(battles), master.Length > 0 ? w.Runs("WIKI_PUPPET_OF", "Puppet of $C$", ("C", Country(r, master))) : new() });
+			keys.AddRange(new IComparable[] { wars, battles, master.Length > 0 ? r.Country(master) : "" });
+			held.Rows.Add((cells, false));
+			held.Keys.Add(keys.ToArray());
 		}
 		if (held.Rows.Count > 0)
 		{

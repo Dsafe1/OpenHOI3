@@ -91,11 +91,12 @@ public static class CWikiEventPage
 	/// <summary>
 	/// A province's owner at an hour, by its tag ("" for none): the one the record's first change of owner after the hour took
 	/// it from, or its owner now where none came after; null where a change was made in that very hour, before or after the
-	/// event not known.
+	/// event not known. Read from the whole record, as of a past day too: a change after that day tells only who held it at
+	/// the hour, which the cut record would leave to the owner of today (<see cref="CWikiAsOf.Held"/>).
 	/// </summary>
 	public static string? OwnerAt(CWikiRecord r, int province, long hour)
 	{
-		CPlaythroughTable owners = r.T("province_owner");
+		CPlaythroughTable owners = r.Full("province_owner");
 		foreach (int row in owners.Where(CWikiRecord.C(owners, "province"), province))
 		{
 			if (owners.Hours[row] == hour)
