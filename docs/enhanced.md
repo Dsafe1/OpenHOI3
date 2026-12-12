@@ -337,7 +337,7 @@ Begun 2026-11-21; as of 2026-11-27.
   shortened by the reader's spies there down to a fortnight. (For a day it had three modes, a flat year apart from the
   spies among them; it was always meant as one rule.) A foreign page is the Wiki's own revision of that page on that day, whole and exact for it - nothing
   estimated or hidden figure by figure - and newer revisions are released as the game goes on; a page of several
-  countries is seen at the earliest of their days, one the reader's side fought live. The tick is a mod's
+  countries is seen at the day its best-known one is known to, one the reader's side fought live. The tick is a mod's
   (`wiki_intel` in `interface/openhoi/lobbyrules.gui`; BlackICE does not declare it yet), `--wiki-intel=on` or `off`
   the developer's; a map video stops a year before the game's day. Nothing of it changes play. Left: the button in
   BlackICE's own files (`blackice.md`, *Open*), trying it in the window, and what section 10 leaves *Not established*.

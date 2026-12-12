@@ -1442,7 +1442,13 @@ Germany the same (Bulgaria Espionage, Sweden Time); a quarter played on from it 
 hash saves=… quarterly=q`, its save of 1 April: `intel_change` 3,210 rows - some 1,900 the first day, then about 14 a
 day - where a row a month would have been 5,752; the record 32,373,323 rows before the quarter and 33,235,110 after
 (957 and 979 MB in memory), the table 0.01% of it; Bulgaria, the Soviet Union and Sweden rendered, the hash untouched.
-The midnights of ten days recorded and not (`noplaythrough`) the same on both saves.
+The midnights of ten days recorded and not (`noplaythrough`) the same on both saves. **The briefing by how things were
+obtained, and a battle at its best-known country's day, 2026-12-12**, `intel=on`: the vanilla 1942 save as the United
+Kingdom, "Pages fetched through espionage" Finland and two units, "Time passed by" 52 countries; BlackICE's 1952 save as
+Germany 12 newer revisions, 200 pages new and 53 by time, the Second Bombing of Tokyo (`wiki://battle/187064`) seen at
+16 July 1951, the United Kingdom's day, where it was Japan's 25 June, its revision line for line and "Source: Espionage";
+on both the main page and `wiki://countries` line for line as the tool built before the change wrote them, the hash
+untouched (`wiki.md`, section 10, *Checked*).
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
 `links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the

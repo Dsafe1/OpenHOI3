@@ -6001,12 +6001,15 @@ war ended, by **War ended**. Until 12 December 2026 all three were one word, "Re
 the lag, no figure of its own kept: the day known to never falls as the day asked for moves on, so the first that
 reaches it is found by halving between the revision's day and today. It is exact to the rows, which see each day's
 state at its turn: a change within a day shows from the next, and spies placed today after the turn give today. A page
-of several countries is collected on the latest of their days, by what reached it there (`Collected(address, day)`) -
-a page about the world on the day its last country reached the world's day.
+of several countries is collected on the day **the first of them** reached the revision, by what reached it there - the
+better-known's on a tie (`Collected(address, day)`): a China-Japan battle seen at China's day is "Espionage", collected
+the day China's spies reached it. A page about the world, and a comparison, are collected on the day their last country
+reached their day.
 
 **The day a page is seen at** (`CWikiAccess.SeenDay`, the one place it is worked out): the page's subject gives its
-countries and whether the reader's side took part in it, and the page is seen at **the earliest of their days** - the
-latest day every one of them is known to - or live where all are live:
+countries and whether the reader's side took part in it, and a page about several countries is seen at **the day its
+best-known country is known to** - the latest of their days (`SeenDayOf`) - or live where one of them is live; a page
+about the world, and a comparison, at the earliest (below):
 - a country, its order of battle, commanders, memorial, newspaper, politicians, cabinets and offices: that country;
 - a unit or a ship: its owner; a commander: his country; a province: its owner and controller - live where the
   reader's side owns or holds it;
@@ -6014,18 +6017,24 @@ latest day every one of them is known to - or live where all are live:
   as the original's own battle reports are to those who fought, or where its war ended;
 - a war, its memorial and its list of battles: every country that was ever on a side - live where the reader or an
   ally was, or where it ended (`war_ended`: its archives open);
-- a story, a comparison of two subjects: each subject;
+- a story: each subject, at the latest of their days, live where one is live; a comparison of two subjects: each
+  subject, at **the earliest** of their days - each side is a page of its own, and the later day would tell the other
+  side past its own;
 - a page about the world - the lists and categories, a year, a day, the record book, the traits, events and decisions,
-  politics, the lists of stories - **every country** holding land or in exile, the rebels aside: the world's day
-  (`WorldDay`), a year back wherever one country has no spy of the reader's;
+  politics, the lists of stories - **every country** holding land or in exile, the rebels aside, at **the earliest** of
+  their days, the day every one is known to: the world's day (`WorldDay`, `OfEvery`), a year back wherever one country
+  has no spy of the reader's;
 - **the main page: live**, made today, each item on it at its own day (*The main page*, below);
 - the search, the player's notes and talk, the mods' pages and the briefing: live, each listing only what the reader
   may open (below); a page's history and a comparison: its subject's day (below).
 
-Why the earliest: a page is one revision, exact for one day, and a battle between the Soviet Union and Poland told as of
-the Soviet Union's day would tell what Poland's day does not yet hold. The participant's rule is the exception the
-original itself makes - the side that fought a battle reads its report - and it makes the reader's own war, its
-battles and its pockets live, enemy figures with them, as they were shown before the rule.
+Why the best-known (12 December 2026; until then the earliest): a page is one revision, exact for one day, and a
+battle between China and Japan is told whole in China's own records - its camps, its losses, its victor - so spies
+deep in China release it, though Japan is known only to a year back. Its source and its day collected are China's
+(below). The world's pages keep the earliest: a list of every country told at the best-known one's day would tell every
+other past its own. The participant's rule is the exception the original itself makes - the side that fought a battle
+reads its report - and it makes the reader's own war, its battles and its pockets live, enemy figures with them, as they
+were shown before the rule.
 
 **The page shown** (`CWiki.MakeRestricted`): a live page is made as it stands, or as of the day its address asks for, as
 for any reader. Any other is **made at the day the reader sees it at** (`ShownDay`: that day, or an earlier one its
@@ -6034,8 +6043,8 @@ address asks for - `wiki://country/SOV@1939-09-01` is that day's, `@1942-01-01` 
 lines (`CWiki.IntelHeader`), "This is the latest revision available to our intelligence." (`WIKI_INTEL_LATEST`) and
 "Source: Espionage [collected: 22 April 1941]" (`WIKI_INTEL_SOURCE`, its word `WIKI_INTEL_SOURCE_ESPIONAGE`, `_TIME`,
 `_WAR_ENDED` "War ended", `_ANNEXATION` "Annexation", `_SURRENDER` "Surrender" or `_DIPLOMACY`, a former ally's; a page of
-several countries names the term of the last to reach its day, so one whose records opened can name its annexation or
-surrender, and a page live by its war's end has no such lines: "War ended" is named by the briefing) - in place of the past page's caveat ("Some figures, taken
+several countries names the term of the country that gave its day; one with a country whose records opened is live, and
+a page live by its war's end has no such lines: "War ended", "Annexation" and "Surrender" are named by the briefing) - in place of the past page's caveat ("Some figures, taken
 from the game as it stands, are not shown for past dates…", `WIKI_ASOF_CAVEAT`), which is not written on it. A page with no
 revision header to give its day - a list, a category - says it in the first line, "…available to our intelligence, as of
 1 January 1941." (`WIKI_INTEL_LATEST_DATED`). An earlier day asked for on purpose (`@1939-09-01`) is the past page as for
@@ -6055,8 +6064,8 @@ pages' "not yet written", which would give its title.
 day's last hour (`CWikiAccess.PastAt`, kept with the shared view), or **left off** where its subject was not held yet on
 that day (`FirstHour`). Nothing is estimated and nothing is marked unknown: an item is its subject's revision of the
 day, or not there. So an item of the reader's own country or an ally's is live; a foreign one is as of its country's
-day; one of several countries at the earliest of their days, but live where the reader's side took part - its battles,
-its wars, an annexation by or of an ally (`SeenDayOfParties`). Item by item:
+day; one of several countries at the day its best-known one is known to, as its page is, and live where the reader's
+side took part - its battles, its wars, an annexation by or of an ally (`SeenDayOfParties`). Item by item:
 - *The lead's counts*: the wars, battles and units the reader may open, each held by its day (a unit by its owner's,
   `SeenDayOfUnit`); the commanders who led in battle, each by the engagements his page holds at his country's day; the
   countries as they are.
@@ -6112,29 +6121,36 @@ right column under a rule that restricts: what was **collected** in the last for
 fortnight collected nothing (`WindowDays` 14, `QuietWindowDays` 30) - each entry with its source and the day it was
 collected, windowed and ordered by that day, the latest first, never by the revision's own date. **Diplomacy is not
 intelligence**: what an alliance, a faction, a puppet or an overlord released - a former ally's day held, a page live
-by it - is not listed, and a war of the reader's side or an ally's ending opens nothing it did not hold. Three tables,
-every figure a count of the record's rows:
-- *Newer revisions*: each country not live whose day was collected in the span by espionage - the day it is known to
-  now, the day collected, the source, the span released and what the record told of it in the span (technologies,
-  laws, changes of minister, events, decisions, wars joined or left), and "Compare", the country's page as known at the
-  start beside its page now (`wiki://compare/<then>/<now>/country/<TAG>`; none where the earlier day is before the
-  record);
-- *Pages to read for the first time*: each war, battle and unit not live whose subject began after the day the reader
-  saw it at at the fortnight's start and by the day it sees it at now - collected on the first day the page's day
-  reached its beginning, by what reached it, espionage (time's left out, below) - at most 200;
-- *Records opened whole*: a war ended, a country annexed, one surrendered to the reader's side, in the span - collected
-  that day, its source what opened it: War ended, Annexation (`WIKI_INTEL_SOURCE_ANNEXATION`), Surrender - a country
-  by `OpenedBy`, so a surrender to another side, or one followed by an annexation, is not listed as a surrender;
-- *Released with time* (`WIKI_DISCOVERIES_TIME`, 12 December 2026): each country not live whose day was collected in the
-  span by time alone - a year gone by, which moves every day - in a table of its own after the rest so as not to bury
-  them: the country, the day it is known to now and the day collected.
-The box lists six of them, time's left out, in the same order across the rest - on one day a record opened, then
-espionage's, then a page new - one to a line, the page's title as its link and the day collected, no source: "Soviet
-Union – Collected: 22 April 1941" (`WIKI_MAIN_INTEL_COLLECTED`); then "Full intelligence briefing…". A page time alone
-released is not among the pages to read for the first time either: its country's row says the day it is known to, and
-every page of it begun by then may be read - on the vanilla 1942 save as Germany those had been the whole table, twenty
-units a year old. With fog of war off the page says every page is shown as it stands, and the main page
-has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
+by it - is not listed, and a war of the reader's side or an ally's ending opens nothing it did not hold. **Three
+sections, by how each entry was obtained** (12 December 2026; until then four tables by what was released, the spies'
+and the rest side by side with a source column), every figure a count of the record's rows. The lead counts each:
+"Released to your intelligence in the last 14 days: three entries through espionage, no entries by other means and 52
+entries by the time passed by." (`WIKI_DISCOVERIES_LEAD`, `WIKI_N_ENTRIES`).
+- **Pages fetched through espionage** (`WIKI_DISCOVERIES_ESPIONAGE`): what the reader's spies released, in two tables
+  under subheadings, **no source column** - every one is the spies':
+  - *Newer revisions*: each country not live whose day was collected in the span by espionage - the day it is known to
+    now, the day collected, the span released and what the record told of it in the span (technologies, laws, changes
+    of minister, events, decisions, wars joined or left), and "Compare", the country's page as known at the start beside
+    its page now (`wiki://compare/<then>/<now>/country/<TAG>`; none where the earlier day is before the record);
+  - *Pages to read for the first time*: each war, battle and unit not live whose subject began after the day the reader
+    saw it at at the fortnight's start and by the day it sees it at now - collected on the first day the page's day
+    reached its beginning, by espionage - the page, its kind, when it began and the day collected; at most 200.
+- **Fetched via other means** (`WIKI_DISCOVERIES_OTHER`): a war ended, a country annexed, one surrendered to the reader's
+  side, in the span - the page, its kind, the means that opened it (`WIKI_COL_MEANS`: War ended, Annexation, Surrender)
+  and the day collected, that day's; a country by `OpenedBy`, so a surrender to another side, or one followed by an
+  annexation, is not listed as a surrender. What such a record opened is live, so no page new is the other means'.
+- **Time passed by** (`WIKI_DISCOVERIES_TIME`): each country not live whose day was collected in the span by time alone -
+  a year gone by, which moves every day - after the rest so as not to bury them: the country, the day it is known to now
+  and the day collected.
+An entry is in one section, by the term that gave its day where it was collected: a country whose spies and the year
+both moved it in the span is the spies' where they gave the later day, time's where the year did. A page time alone
+released is not among the pages to read for the first time: its country's row says the day it is known to, and every
+page of it begun by then may be read - on the vanilla 1942 save as Germany those had been the whole table, twenty units
+a year old. The box lists six entries, time's left out, by the day collected and on one day in the briefing's order - a
+newer revision, a page new, then a record opened - one to a line, the page's title as its link and the day collected,
+no source: "Soviet Union – Collected: 22 April 1941" (`WIKI_MAIN_INTEL_COLLECTED`); then "Full intelligence briefing…".
+With none it says "Nothing new through espionage or other means in the last 14 days." (`WIKI_DISCOVERIES_QUIET`, the
+span looked over). With fog of war off the page says every page is shown as it stands, and the main page has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
 a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
 
 **One view is shared** (`CWiki.Access`): the one made last answers every page, search keystroke, link and random article
@@ -6198,6 +6214,15 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   time table alone and the box "Nothing new…", where before it had twenty units a year old. The ended War of Japanese
   Aggression is live, with no source line. No war ended, no country was annexed and none surrendered in the window, so
   "War ended", "Annexation" and "Surrender" are shown by the tests alone. The hash untouched.
+- **The briefing by how things were obtained, and a page of several countries at its best-known one's day** (12 December
+  2026, `intel=on`): on the vanilla 1942 save as the United Kingdom the briefing's lead "three entries through
+  espionage, no entries by other means and 52 entries by the time passed by", its espionage section Finland's newer
+  revision and its two units, no source column, then "Time passed by"; the box the same three lines; the main page and
+  the list of countries as before the change, line for line. On BlackICE's 1952 save as Germany: 12 newer revisions and
+  200 pages new through espionage, 53 by time; the Second Bombing of Tokyo (June 1951), the United Kingdom's on Japan, now
+  as of 16 July 1951 - the United Kingdom's day, 169 days back, where it was Japan's 25 June - "Source: Espionage
+  [collected: 1 January 1952]", its revision line for line; the main page and the list of countries as before, line for
+  line. The hash untouched under each.
 - **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
   3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
   record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day
@@ -6205,10 +6230,10 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
 - `WikiIntelTests`: the lag at its edges and in the table's cases; a day never before the record's first and never
   going back; a foreign country's page its own revision at the reader's day line for line, with no spy and with ten,
   its header and hatnote; the reader's own and an ally's pages live, a foreign order of battle not shown; a battle of two
-  foreign countries at the earlier of their days, none before it began, one the reader fought live, one of an ended war
-  live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
-  fog of war off as without it, the end of the game and `debug spy` live; the briefing's three tables and the main page's
-  box; the shared view and the window's key; the rule's save key - `yes`, none for off, the old `fow` and `discovery` read
+  foreign countries none before it began, then at its better-known side's day with that side's source and day
+  collected while the list of countries keeps the other's year, one the reader fought live, one of an ended war live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
+  fog of war off as without it, the end of the game and `debug spy` live; the briefing's sections - the spies' two
+  tables with no source column, the other means' with each one's means, time's - its lead and the main page's box; the shared view and the window's key; the rule's save key - `yes`, none for off, the old `fow` and `discovery` read
   as on - its switch's names, and `intel_change` through a save - a row only where a pair changed, none again after a
   load; spies placed and taken away within a month keeping what they unlocked and the day collected; the year floor
   collected the day time releases it; the two lines on the latest revision, the caveat on an earlier one opened on
@@ -6221,8 +6246,8 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
 **Not established.**
 - The page of a former ally, its day held by the alliance's last, names "Diplomacy" as its source, though the briefing
   leaves diplomacy out; whether it should say so is open.
-- Every country known by time alone is collected every day, so under a fortnight's window each is a newer revision
-  in the briefing and, collected today, at the head of the main page's box after a day's espionage and new pages.
+- Every country known by time alone is collected every day, so under a fortnight's window each is a row of the
+  briefing's "Time passed by", collected today.
 - The caveat of a past page ("Some figures, taken from the game as it stands, are not shown for past dates, nor what the
   battles still being fought that day had cost.") is kept on an earlier revision opened on purpose; whether to word it
   otherwise there is open.
@@ -6242,6 +6267,13 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
 - The mods' articles and the mods' stories read the game as they stand: a mod is handed the country played, and what it
   shows is its own. A chart's shapes keep their links.
 - Not tried in the window: the client's Wiki under a restricted rule, past pages from a link with no day.
+- **A country a mod keeps for its scripts.** BlackICE's `OMG` ("BlackICE"), which holds the mod's global flags, holds
+  land - "OMG Island", a province of two pixels in the Pacific with 9 IC - so it meets the list of countries' rule ("held
+  land or fought in a battle") and is listed as standing, in the briefing's time table and wherever every country holding
+  land is (12 December 2026, BlackICE's 1952 save). No rule that reads only the record and the map tells it from Bhutan or
+  Tibet, which never fought either; which rule should, without naming the tag, is open.
+- A story is seen at the latest of its subjects' days and a comparison at the earliest; whether a story of a unit and a
+  commander of two countries should be the comparison's is open.
 
 ## Not established
 

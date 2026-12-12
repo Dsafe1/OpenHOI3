@@ -1011,6 +1011,16 @@ history: `git show 257ed568:CLAUDE.md`.
   time released out of its new pages; the main page's box names no source and leaves time out, one item to a line,
   "Finland – Collected: 1 January 1942". Shown on the vanilla 1942 save as Germany and as the United Kingdom, the hash
   untouched - `wiki.md`, section 10
+- The Wiki's briefing grouped by how things were obtained, and a page of several countries seen at its best-known one's
+  day, 2026-12-12 (`CWikiDiscoveriesPage`; `CWikiAccess.Of`, `OfEvery`, `Collected(address, day)`): three sections -
+  "Pages fetched through espionage" (newer revisions with their comparisons and the pages new, no source column),
+  "Fetched via other means" (a war ended, an annexation, a surrender, each named) and "Time passed by" - and a lead
+  counting each. A battle, a war, a campaign, a pocket, a province or a story of several foreign countries is now seen
+  at the latest of their days, live where one is live, its source and day collected the country's that gave it; the
+  pages about the world and a comparison keep the earliest. Shown on the vanilla 1942 save as the United Kingdom and
+  BlackICE's 1952 save as Germany - the Second Bombing of Tokyo at the United Kingdom's day, 16 July 1951, where it was
+  Japan's 25 June - the main page and the list of countries as before, the hash untouched. BlackICE's `OMG`, a country
+  for its scripts, holds an island and so stays listed (*Not established*) - `wiki.md`, section 10
 
 ## The diary
 
