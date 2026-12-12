@@ -41,10 +41,12 @@ public sealed class CGamePlaySettings
 
 	/// <summary>
 	/// An enhanced game's rule, the lobby's choice: the Wiki's fog of war, on or off (<see cref="EWikiIntelRule"/>).
-	/// Off (<see cref="EWikiIntelRule.Open"/>) unless changed, so an existing save without the rule's key shows the whole
-	/// record as before.
+	/// On (<see cref="EWikiIntelRule.FogOfWar"/>) in a new game unless changed - the lobby's Wiki behaviour Normal
+	/// (<see cref="CWikiBehavior"/>). A save says it both ways, and one without the key, made before the rule, is read
+	/// with it off (<c>CSaveLoader</c>), so an old game is not suddenly hidden. A faithful game keeps no record and has
+	/// no Wiki, so the figure says nothing there.
 	/// </summary>
-	public EWikiIntelRule WikiIntel { get; set; } = EWikiIntelRule.Open;
+	public EWikiIntelRule WikiIntel { get; set; } = EWikiIntelRule.FogOfWar;
 
 	/// <summary>Both set to another's.</summary>
 	public void CopyFrom(CGamePlaySettings other)

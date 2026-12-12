@@ -1,4 +1,5 @@
 using System;
+using OpenHOI3.Sim.Settings;
 
 namespace OpenHOI3.Interface.Screens;
 
@@ -18,9 +19,33 @@ public static class CLobbyRulesText
 	public const string WikiIntelKey = "OPENHOI_RULE_WIKI_INTEL";
 	public const string WikiIntelTipKey = "OPENHOI_RULE_WIKI_INTEL_TIP";
 
+	/// <summary>The three-way button's title, its tooltip and its three values (<c>docs/mechanics/wiki.md</c>, section 10).</summary>
+	public const string WikiBehaviorKey = "OPENHOI_RULE_WIKI_BEHAVIOR";
+	public const string WikiBehaviorTipKey = "OPENHOI_RULE_WIKI_BEHAVIOR_TIP";
+	public const string WikiBehaviorNormalKey = "OPENHOI_RULE_WIKI_BEHAVIOR_NORMAL";
+	public const string WikiBehaviorNoFogKey = "OPENHOI_RULE_WIKI_BEHAVIOR_NO_FOG";
+	public const string WikiBehaviorDisabledKey = "OPENHOI_RULE_WIKI_BEHAVIOR_DISABLED";
+
 	public const string Title = "Game rules";
 	public const string Replay = "Record a replay";
 	public const string WikiIntel = "Wiki fog of war";
+
+	public const string WikiBehavior = "Wiki behavior";
+	public const string WikiBehaviorNormal = "Normal";
+	public const string WikiBehaviorNoFog = "No fog of war";
+	public const string WikiBehaviorDisabled = "Disabled";
+
+	public const string WikiBehaviorTip = "Normal: the game keeps its record and the Wiki is written from it; a foreign "
+		+ "country's pages are as of the day your spies know it to. No fog of war: every page is live. Disabled: no record "
+		+ "is kept, and the game has no Wiki.";
+
+	/// <summary>A behaviour's word: its key's text, or the engine's where the mod's tables lack it.</summary>
+	public static string WikiBehaviorValue(Func<string, string> localise, EWikiBehavior behaviour) => behaviour switch
+	{
+		EWikiBehavior.Normal => Text(localise, WikiBehaviorNormalKey, WikiBehaviorNormal),
+		EWikiBehavior.NoFogOfWar => Text(localise, WikiBehaviorNoFogKey, WikiBehaviorNoFog),
+		_ => Text(localise, WikiBehaviorDisabledKey, WikiBehaviorDisabled),
+	};
 
 	public const string WikiIntelTip = "Off, the Wiki shows the whole record. On, a foreign country's pages are as of the day "
 		+ "your spies know it to - a year late with none, sooner the more they learn; your own side's are live.";
