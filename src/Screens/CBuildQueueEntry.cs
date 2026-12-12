@@ -101,9 +101,8 @@ public sealed class CBuildQueueEntry
 			return null;
 		}
 		// The line answers by which of its elements is under the mouse; in an enhanced game, with how it was priced.
-		Func<string, float> measure = CTooltipBox.MeasureFor(context);
 		window.SetTooltips(element => CProductionTooltips.QueueLine(context.Localisation.Localise, construction, element,
-			tag => state.Country(tag)?.Name ?? tag.Value, state, queue, measure));
+			tag => state.Country(tag)?.Name ?? tag.Value, state, queue));
 		CCountry? licensor = CBuildQueueText.Licensor(construction) is { } tag ? state.Country(tag) : null;
 		return new CBuildQueueEntry(window, construction, targetName, licensor);
 	}

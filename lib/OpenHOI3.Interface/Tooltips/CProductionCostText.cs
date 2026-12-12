@@ -1,8 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Tooltips.Tables;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -100,27 +100,24 @@ public static class CProductionCostText
 	/// <summary>The same for a convoy's line, which is priced once, when it is ordered.</summary>
 	public const string OnceKey = "OPENHOI_PRODUCTION_COST_ONCE";
 
-	private const string Indent = "  ";
 	private const string Y = "§Y";
 	private const string W = "§W";
 	private const long Scale = CFixedPoint.Scale;
 
 	/// <summary>
 	/// The block, a blank line first, or nothing: for a game that is not enhanced, a localisation without
-	/// <see cref="HeadKey"/>, and a unit's line with no brigades.
+	/// <see cref="HeadKey"/>, and a unit's line with no brigades. The figures are a table the tooltip box draws
+	/// (<see cref="CTooltipTable"/>): a column of captions, then IC a day and days, each of figures.
 	/// </summary>
 	/// <param name="country">The country that prices the line: <see cref="CBuildQueue.For"/>.</param>
-	/// <param name="measure">How wide a text is in the tooltip's font, for the columns; each character one where none is given.</param>
-	public static string Block(Func<string, string> localise, CGameState state, CCountry country, CConstruction construction,
-		Func<string, float>? measure = null)
+	public static string Block(Func<string, string> localise, CGameState state, CCountry country, CConstruction construction)
 	{
 		if (!state.Rules.Enhanced || localise(HeadKey) == HeadKey || (construction.IsUnit && construction.Brigades.Count == 0))
 		{
 			return "";
 		}
-		measure ??= text => text.Length;
 		var table = new CTable(localise);
-		table.Add(new[] { "", W + localise(IcKey), W + localise(DaysKey) });
+		table.Table.Header("", W + localise(IcKey), W + localise(DaysKey));
 		string note = "";
 		(CFixedPoint cost, CFixedPoint duration) = construction switch
 		{
@@ -131,7 +128,7 @@ public static class CProductionCostText
 		};
 
 		var text = new StringBuilder("\n\n");
-		text.Append(localise(HeadKey)).Append('\n').Append(CTextTable.Render(table.Rows, Indent, measure, 1, 2));
+		text.Append(localise(HeadKey)).Append('\n').Append(table.Table.Encode());
 		if (note.Length != 0)
 		{
 			text.Append('\n').Append(note);
@@ -158,7 +155,7 @@ public static class CProductionCostText
 		note = "";
 		if (several)
 		{
-			table.Row(table.Localise(UnitKey), Ic(cost.Raw), Days(duration.Raw));
+			table.Total(table.Localise(UnitKey), Ic(cost.Raw), Days(duration.Raw));
 			note = table.Localise(SeveralKey);
 		}
 		return (cost, duration);
@@ -183,7 +180,7 @@ public static class CProductionCostText
 		table.Row(CTextTemplate.Fill(table.Localise(CreditKey), ("COST", Percent(share)), ("TIME", Percent(upgrade.TimeFactor.Raw))),
 			W + "-" + CNumberText.Trimmed(new CFixedPoint(credit)), W + "-" + CNumberText.Trimmed(new CFixedPoint(days)));
 		(CFixedPoint cost, CFixedPoint duration, CFixedPoint _) = CBuildQueue.PriceUpgradeOf(country, construction, upgrade);
-		table.Row(table.Localise(ChangeKey), Ic(cost.Raw), Days(duration.Raw));
+		table.Total(table.Localise(ChangeKey), Ic(cost.Raw), Days(duration.Raw));
 		return (cost, duration);
 	}
 
@@ -194,7 +191,7 @@ public static class CProductionCostText
 		long discount = Discount(table, country, building.OnCompletion);
 		table.Row(table.Localise(SumKey), Times(Scale - discount), Times(Scale - discount));
 		(CFixedPoint cost, CFixedPoint duration) = CBuildingLines.PriceOf(country, building);
-		table.Row(table.Localise(BrigadeKey), Ic(cost.Raw), Days(duration.Raw));
+		table.Total(table.Localise(BrigadeKey), Ic(cost.Raw), Days(duration.Raw));
 		return (cost, duration);
 	}
 
@@ -224,7 +221,7 @@ public static class CProductionCostText
 				leastTime ? W + CNumberText.Trimmed(time) : "");
 		}
 		var duration = new CFixedPoint(time.Raw / Scale * Scale);
-		table.Row(table.Localise(BrigadeKey), Ic(cost.Raw), Days(duration.Raw));
+		table.Total(table.Localise(BrigadeKey), Ic(cost.Raw), Days(duration.Raw));
 		return (cost, duration);
 	}
 
@@ -274,7 +271,7 @@ public static class CProductionCostText
 		{
 			table.Row(table.Localise(ReservesKey), Times(Scale + country.Modifier[CUnits.ReservesPenaltySize].Raw), "");
 		}
-		table.Row(table.Localise(BrigadeKey), Ic(CBuildCosts.BuildCost(country, subUnit, levels)),
+		table.Total(table.Localise(BrigadeKey), Ic(CBuildCosts.BuildCost(country, subUnit, levels)),
 			Days(CBuildCosts.BuildTime(country, subUnit, levels) * Scale));
 	}
 
@@ -322,38 +319,41 @@ public static class CProductionCostText
 	private static string Days(long thousandths) => Y + CNumberText.Trimmed(new CFixedPoint(thousandths)) + W;
 
 	/// <summary>
-	/// The rows being made, and the step a row's caption is set in: none, or one under a brigade's name. A row with nothing
-	/// in the days' column ends after the IC's, and no line ends in spaces.
+	/// The table being made, and the step a row's caption is set in: none, or one under a brigade's name. A row's captions
+	/// stand left and its two figures right.
 	/// </summary>
 	private sealed class CTable
 	{
-		private readonly string _step;
+		private readonly int _level;
 
-		public CTable(Func<string, string> localise) : this(localise, new List<IReadOnlyList<string>>(), "")
+		public CTable(Func<string, string> localise)
+			: this(localise, new CTooltipTable(ETooltipTableAlign.Left, ETooltipTableAlign.Right, ETooltipTableAlign.Right), 0)
 		{
 		}
 
-		private CTable(Func<string, string> localise, List<IReadOnlyList<string>> rows, string step)
+		private CTable(Func<string, string> localise, CTooltipTable table, int level)
 		{
 			Localise = localise;
-			Rows = rows;
-			_step = step;
+			Table = table;
+			_level = level;
 		}
 
 		public Func<string, string> Localise { get; }
 
-		public List<IReadOnlyList<string>> Rows { get; }
+		public CTooltipTable Table { get; }
 
-		public void Add(IReadOnlyList<string> cells) => Rows.Add(cells);
+		/// <summary>A term or a step of the working.</summary>
+		public void Row(string caption, string ic, string days) => Table.Row(_level, W + caption, ic, days);
 
-		public void Row(string caption, string ic, string days) =>
-			Rows.Add(days.Length == 0 ? new[] { W + _step + caption, ic } : new[] { W + _step + caption, ic, days });
+		/// <summary>What the rows above come to: a brigade's, a unit's, a building's, a convoy's or a change's.</summary>
+		public void Total(string caption, string ic, string days) =>
+			Table.Add(ETooltipTableRow.Total, _level, new[] { W + caption, ic, days });
 
-		/// <summary>A row of a type's name, and the same rows with the rows that follow set a step in under it.</summary>
+		/// <summary>A row of a type's name, and the same table with the rows that follow set a step in under it.</summary>
 		public CTable Under(string typeKey)
 		{
-			Rows.Add(new[] { W + Localise(typeKey) });
-			return new CTable(Localise, Rows, Indent);
+			Table.Group(W + Localise(typeKey));
+			return new CTable(Localise, Table, 1);
 		}
 	}
 }

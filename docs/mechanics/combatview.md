@@ -514,21 +514,24 @@ Neither of the two was looked at on screen: no bombing was brought up for it.
 
 ### An enhanced game's: a unit's figures and its damage
 
-After BiceLib's `activateCombatUnitStats`; `CBattleStatsText`, `CBattleDamage`, `CTextTable`. A block at the end of
+After BiceLib's `activateCombatUnitStats`; `CBattleStatsText`, `CBattleDamage`, `CTooltipTable`. A block at the end of
 a land unit's whole tooltip - a unit on the front or a reserve of the defender's; not the bars', not a ship's or a
-wing's - where the localisation has `OPENHOI_BATTLE_STATS_HEAD`. Every word is the mod's, twelve keys
-`OPENHOI_BATTLE_STATS_...` and `OPENHOI_BATTLE_DAMAGE_...`.
+wing's - where the localisation has `OPENHOI_BATTLE_STATS_BASE`. Every word is the mod's, thirteen keys
+`OPENHOI_BATTLE_STATS_...` and `OPENHOI_BATTLE_DAMAGE_...`. Two tables with **no heading over either**, the figures'
+corner empty and the damage's `_DAMAGE_HEAD`'s words (the user's word, 2026-12-12, on seeing the first tables; the
+figures' heading, `_STATS_HEAD`, was dropped that day, and `_STATS_BASE` switches the block on in its place).
 
-**The figures.** A blank line, the heading, and four rows: soft attack, hard attack, defensiveness and toughness,
-each **summed over the unit's brigades** from the brigades' own figures, nothing weighed by strength. Beside each,
-` -> ` and what the battle makes of it - the two attacks by the attack percentage above, the other two by the
-defend percentage, a landing's second scale in both - where that is not exactly one. So the block says what the
-two percentages are percentages of. Piercing and armour are left out: the lines above have them, and no modifier
-scales them. To one decimal. Three columns after the names - asked for on seeing the first build, 2026-11-26: the
-figures ending together, the arrows, and what they come to ending together.
+**The figures.** A line break and a table: a row each for soft attack, hard attack, defensiveness and toughness, and
+two columns - `_STATS_BASE`, the figure **summed over the unit's brigades** from the brigades' own figures, nothing
+weighed by strength; and `_STATS_EFFECTIVE`, what the battle makes of it - the two attacks by the attack percentage
+above, the other two by the defend percentage, a landing's second scale in both - the same figure where that is
+exactly one. So the block says what the two percentages are percentages of. Piercing and armour are left out: the
+lines above have them, and no modifier scales them. To one decimal, the two columns ending together. Until
+2026-12-12 the effective figure stood after an arrow, and only where it differed.
 
-**The damage**, once the unit has dealt or taken any: the heading and a table - strength and organisation, dealt
-and taken, over **the battle** and over **the last hour** in which it dealt or took anything.
+**The damage**, once the unit has dealt or taken any: a table - strength and organisation in two columns under their
+names, and **the battle** and **the last hour** in which it dealt or took anything each a group across the table, its
+dealt and taken set in under it.
 
 - A shot of a land battle that lands is noted against its target with who fired it and what it asked. When the
   hour's damage is settled, **what is really taken off the target** - a hundredth of what the hits came to and no
@@ -541,13 +544,11 @@ and taken, over **the battle** and over **the last hour** in which it dealt or t
   the battle ends - the tooltip is a battle's window's. BiceLib's keeps a unit's last battle until its next.
 - **Land battles only**, as BiceLib's. What bombs take off a unit that has figures counts as taken, by nobody.
 
-**Columns** are made of spaces measured in the tooltip's own font (`CTextTable`): a column starts two spaces after
-the widest cell before it, reached by the number of spaces that brings the line nearest, so it lands within half a
-space; the damage table's two figure columns end together. **Every width is measured on the line as it is drawn** -
-cut into its runs of one colour, each measured whole, as the box advances along a line - and never by multiplying
-one space's width: the typefaces here are placed to a fraction of a pixel, so one space measures 5 where twelve
-together measure 51, and a table reckoned by single spaces came out up to nine pixels apart between its rows
-(seen in play, 2026-11-26).
+**Both are tables the tooltip box draws** (`builtin.md`, section 8): cells in columns on the built-in table styles'
+bands and rules, the figures and what they come to each ending together. Until 2026-12-12 the columns were made of
+spaces measured in the tooltip's font; asked for that day: "a proper table, built from our builtin UI library".
+Seen on 2026-12-12 with BlackICE, by a scripted hover over the 80. Infanterie-Division in the Battle of Dno on a 1943
+save, two hours in: 90.4 soft attack to 185.0, 26.5 strength and 41.4 organisation dealt in the battle.
 
 **The damage is display only** - nothing in the game reads it, and it is not in the state's hash - **and in an
 enhanced save** (`savegame.md`, section 21), so a loaded game's battle says what it said, where BiceLib's starts

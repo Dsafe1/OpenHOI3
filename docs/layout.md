@@ -205,6 +205,8 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
                         technology screens', the sliders', the builder windows', the
                         unit panel's, a leader's, the deploy menu's, the orders
                         windows' and a battle's
+      Tables/           an enhanced game's table in a tooltip: its rows, how it travels in
+                        the tooltip's text and where its cells stand (builtin.md, section 8)
     Modifiers/          how each kind of modifier is written, and a modifier's sources
                         written out
     Map/                the unit counters: which units have one, how they stack, what one

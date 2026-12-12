@@ -455,8 +455,8 @@ Begun 2026-11-21; as of 2026-11-27.
   - ✅ what a `load_oob` file would do, counted off the engine's own reading of it (`mechanics/scripttext.md`);
   - ✅ the manpower tooltip's need by branch, rotation, attrition and trickleback (`mechanics/topbar.md`, section
     14);
-  - ✅ a land unit's summed figures and its damage in a battle's tooltip, in columns measured in the tooltip's
-    font (`mechanics/combatview.md`, section 12);
+  - ✅ a land unit's summed figures and its damage in a battle's tooltip, as tables the tooltip box draws
+    (`mechanics/combatview.md`, section 12; `mechanics/builtin.md`, section 8);
   - ✅ the division designer's paradrop line and a combined arms group's bonus (`mechanics/builders.md`, section
     11).
   Two are behaviour and have names a mod may go without: `ctrl_unassign_selected`, Ctrl on "remove all leaders"

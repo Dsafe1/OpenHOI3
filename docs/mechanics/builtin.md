@@ -10,7 +10,7 @@ beside the colour, so that what is built looks like the game, and the styles in 
 look is not written out on every page.
 
 `CBuiltInSprite`, `CBuiltInStyle`, `CBuiltInStyles`, `CBuiltInPainter` in `lib/OpenHOI3.Content/Gui`; the reader in
-`CGuiTypes`; the picture made in `src/Gfx/CTextureManager`.
+`CGuiTypes`; the picture made in `src/Gfx/CTextureManager`, and a style drawn at any size by `src/Gui/CBuiltInDraw`.
 
 ## 1. In a line
 
@@ -68,6 +68,18 @@ The engine's, in the colours of the original's panels:
 | `frame` | a border around what lies under it | hollow | 2, 40 34 20 | - | - |
 | `field` | a sunken box for a value | 232 222 188 | 1, 40 34 20 | -0.25 | - |
 
+And a table's, section 8 - translucent, the alpha after the colour, to lie on the tooltip's dark slate:
+
+| style | what it is for | fill | border | bevel | gradient |
+| --- | --- | --- | --- | --- | --- |
+| `table_header` | the columns' names | 72 74 44 | none | - | 0.12 |
+| `table_row` | an ordinary row | 0 0 0 0 - nothing | none | - | - |
+| `table_row_alt` | every other ordinary row | 255 255 255 24 | none | - | - |
+| `table_group` | a caption across the table | 110 98 66 110 | none | - | - |
+| `table_total` | what the rows above come to | 200 186 142 40 | none | - | - |
+| `table_rule` | the thin lines: its fill is their colour | 150 138 100 150 | none | - | - |
+| `table_frame` | the border round the table: its border | hollow | 1, 150 138 100 190 | - | - |
+
 **A mod changes them in `interface/openhoi/builtin_styles.txt`** (`CBuiltInStyles.FilePath`), a block a style:
 
     panel = { fill = { r = 60 g = 70 b = 50 } border_width = 2 }
@@ -116,7 +128,10 @@ the name, and the texture manager paints it. So everything that draws a sprite d
 of its own: frames, rotation, the button shader, a window dragged by it.
 
 *Not built:* a built-in picture that stretches with its element - one made larger by code, as a window resized, is
-scaled as any picture is, its border with it. A page gives each element its size.
+scaled as any picture is, its border with it. A page gives each element its size. What is sized as it is drawn - a
+tooltip's table, section 8 - is not a picture: `CBuiltInDraw` draws a style straight onto the screen at any size by
+the rules of section 4, the gradient as a shaded rectangle, so its border is never scaled. An element could be drawn
+so too; none is yet.
 
 ## 6. Looking at a layout
 
@@ -137,3 +152,43 @@ by the user on 2026-11-24, of a 20 pixel field: "The text cursor is misaligned t
 
 With a `field` 20 high under it, an edit box of the same size put **one pixel above the field's corner** with
 `borderSize = { x = 4 y = 2 }` has its line in the field's middle.
+
+## 8. A table in a tooltip
+
+Asked for by the user on 2026-12-12, of the battle damage and the production cost tooltips, whose figures stood in
+columns of spaces: "it would be better if the tooltip gained the ability to display a proper table, built from our
+builtin UI library". Tooltips only for now, the user's choice that day: a table a mod declares in a window of its
+`.gui` files waits for a window that needs one. `CTooltipTable`, `CTooltipTableText`, `CTooltipTableLayout` in
+`lib/OpenHOI3.Interface/Tooltips/Tables`; drawn by `CTooltipBox` with `CBuiltInDraw`.
+
+**What it is.** Columns, each of whose cells stand left or - for figures - right; and rows of four kinds:
+
+| kind | what it is | its band |
+| --- | --- | --- |
+| header | the columns' names, a rule under it | `table_header` |
+| row | an ordinary row; its first cell may be set in a step or more | `table_row`, every other one `table_row_alt` |
+| group | a caption across the whole table, naming what the rows under it belong to | `table_group` |
+| total | what the rows above come to, a rule over it unless the row above is a total too | `table_total` |
+
+A cell is a text as any of the game's, colour escapes and all; a line break in it is a space. Between the columns of
+every row but a group a rule; round the table `table_frame`'s border, its top on the first row and its bottom on the
+last. The striping counts afresh after every row of another kind.
+
+**How it travels.** A tooltip is one text from the screen that answers it to the box, put together, trimmed and
+compared every frame and scrolled a line at a time (`tooltips.md`, sections 3 and 8), so a table goes inside that
+text rather than beside it: written between start-of-text and end-of-text, a letter a column, and each row a record
+of its kind, its step and its cells apart by the unit separator - control characters no game text holds. The box
+takes each table out and puts in **a line for each row** before it breaks the text into lines, so the text around it
+is broken and coloured as it always was, a colour runs on over a table as over any line, and **a row is a line** -
+one line high, and one line to the scrolling of a tooltip taller than the screen. A text the marks do not make a table
+of is left as it is.
+
+**The layout.** Each column is as wide as its widest cell with 4 on either side; a first cell set in a step counts 10
+wider a step. A group's caption spans the table, and where it is wider than every column together the first column
+is widened to hold it. Every width is measured on the cell as it is drawn: cut into its runs of one colour, each
+measured whole, as the box advances along a line. Nothing is wrapped: a table wider than the box's text makes the
+box wider, as a long line of the original's never does - a table is ours.
+
+**Where it is used**: a battle's unit tooltip, its figures and its damage (`combatview.md`, section 12), and a build
+queue line's cost (`productionscreen.md`, section 8) - both an enhanced game's. Seen on 2026-12-12 with BlackICE in
+both, by scripted hovers.

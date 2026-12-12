@@ -30,6 +30,9 @@ A tooltip has three texts and a point:
   a button's shortcut goes (section 6);
 - **a point**, and whether the box **hangs below** it or **stands above** it.
 
+*An enhanced game's*: a text may hold **tables**, which the box draws as cells in columns on bands of the built-in
+table styles, a row a line (`builtin.md`, section 8). The original's tooltips are text alone.
+
 ## 3. Each frame
 
 `confirmed`, in this order:

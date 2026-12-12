@@ -6,6 +6,7 @@ using OpenHOI3.Gfx;
 using OpenHOI3.Interface;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Tooltips.Tables;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Gui;
@@ -26,7 +27,8 @@ public partial class CTooltipBox : Control
 	private CGuiFont? _font;
 	private CGuiContext _context = null!;
 	private string _text = "";
-	private readonly List<List<CTextRun>> _lines = new();
+	private readonly List<CLine> _lines = new();
+	private readonly List<CTooltipTableLayout> _tables = new();
 	private CTooltipWindow _window;
 	private List<CTextRun>? _above;
 	private List<CTextRun>? _below;
@@ -35,37 +37,10 @@ public partial class CTooltipBox : Control
 	private float _widest;
 
 	/// <summary>
-	/// How wide a text is in the font tooltips are drawn in, for a text that makes columns of spaces
-	/// (<see cref="CTextTable"/>); each character one where the box or its font is not to be had. The measure is the
-	/// one the box advances a line's runs by, so where such a text reckons a cell to start is where it is drawn. What
-	/// it has measured it keeps: a tooltip's text is made again every frame the mouse rests on it.
+	/// A line of the box: a line of text in its runs, or a row of one of the text's tables
+	/// (<see cref="CTooltipTableText"/>), which is a line high like any other.
 	/// </summary>
-	public static System.Func<string, float> MeasureFor(CGuiContext context)
-	{
-		CGuiFont? font = context.Types.Find(TypeName) is CGuiTextBoxType type ? context.Fonts.Find(type.Font) : null;
-		if (font is null)
-		{
-			return text => text.Length;
-		}
-		var measured = new Dictionary<string, float>();
-		return text =>
-		{
-			if (!measured.TryGetValue(text, out float width))
-			{
-				if (measured.Count >= MostMeasured)
-				{
-					measured.Clear();
-				}
-				// A cell's text is the game's, a character a byte: measured as it will be drawn.
-				width = CTextIcons.Measure(font.Shown(text), font.Width);
-				measured[text] = width;
-			}
-			return width;
-		};
-	}
-
-	/// <summary>How many texts a measure keeps before it starts again.</summary>
-	private const int MostMeasured = 4096;
+	private readonly record struct CLine(List<CTextRun>? Runs, int Table, int Row);
 
 	/// <summary>The box the install declares, or null - said once - where it declares none.</summary>
 	public static CTooltipBox? Create(CGuiContext context)
@@ -114,7 +89,14 @@ public partial class CTooltipBox : Control
 		}
 		_text = text;
 		_lines.Clear();
+		_tables.Clear();
 		_sized = false;
+		// An enhanced game's tables: taken out, a line put in for each row, and laid out in cells (builtin.md, section 8).
+		text = CTooltipTableText.Placeholders(text, out List<CTooltipTable> tables);
+		foreach (CTooltipTable table in tables)
+		{
+			_tables.Add(CTooltipTableLayout.Lay(_font is null ? table : table.Map(_font.Shown), Measure));
+		}
 		// Held as the game holds it; laid out as it is drawn (CGuiFont.Shown).
 		if (_font is not null)
 		{
@@ -127,8 +109,15 @@ public partial class CTooltipBox : Control
 		float widest = 0f;
 		foreach (string line in CColouredText.CarryColour(laidOut, _font is null ? null : _font.ChangesColour))
 		{
+			if (CTooltipTableText.TryRow(line, out int table, out int row) && table < _tables.Count
+				&& row < _tables[table].Table.Rows.Count)
+			{
+				_lines.Add(new CLine(null, table, row));
+				widest = Mathf.Max(widest, _tables[table].Width);
+				continue;
+			}
 			List<CTextRun> runs = CColouredText.Parse(line);
-			_lines.Add(runs);
+			_lines.Add(new CLine(runs, -1, -1));
 			widest = Mathf.Max(widest, Width(runs));
 		}
 
@@ -220,10 +209,10 @@ public partial class CTooltipBox : Control
 			return;
 		}
 		float top = _type.BorderSize.Y;
-		var drawn = new List<List<CTextRun>>();
+		var drawn = new List<CLine>();
 		if (_above is not null)
 		{
-			drawn.Add(_above);
+			drawn.Add(new CLine(_above, -1, -1));
 		}
 		for (int index = _window.First; index < _window.First + _window.Count && index < _lines.Count; index++)
 		{
@@ -231,18 +220,103 @@ public partial class CTooltipBox : Control
 		}
 		if (_below is not null)
 		{
-			drawn.Add(_below);
+			drawn.Add(new CLine(_below, -1, -1));
 		}
-		foreach (List<CTextRun> line in drawn)
+		foreach (CLine line in drawn)
 		{
-			float x = _type.BorderSize.X;
-			Color colour = _font.Color;
-			foreach (CTextRun run in line)
+			if (line.Runs is { } runs)
 			{
-				colour = _font.RunColour(run.Colour, colour, _font.Color);
-				x = _context.TextIcons.Draw(this, _font, run.Text, x, top, colour);
+				DrawRuns(runs, _type.BorderSize.X, top);
+			}
+			else
+			{
+				DrawTableRow(_tables[line.Table], line.Row, top);
 			}
 			top += _font.LineHeight;
 		}
+	}
+
+	/// <summary>A line's runs from x, each in its colour: the font's own before any escape.</summary>
+	private void DrawRuns(List<CTextRun> runs, float x, float top)
+	{
+		Color colour = _font!.Color;
+		foreach (CTextRun run in runs)
+		{
+			colour = _font.RunColour(run.Colour, colour, _font.Color);
+			x = _context.TextIcons.Draw(this, _font, run.Text, x, top, colour);
+		}
+	}
+
+	/// <summary>
+	/// A table's row, a line high, from the box's left border: its band in the style for its kind, the rules - under the
+	/// columns' names, over a total, between the columns but across a group - the table's frame where this row has a part
+	/// of it, and its cells' texts where the layout puts them (<c>docs/mechanics/builtin.md</c>, section 8).
+	/// </summary>
+	private void DrawTableRow(CTooltipTableLayout layout, int index, float top)
+	{
+		CTooltipTableRow row = layout.Table.Rows[index];
+		float left = _type.BorderSize.X;
+		float height = _font!.LineHeight;
+		var band = new Rect2(left, top, layout.Width, height);
+		CBuiltInStyles styles = _context.Types.BuiltInStyles;
+		string bandStyle = row.Kind switch
+		{
+			ETooltipTableRow.Header => CBuiltInStyles.TableHeader,
+			ETooltipTableRow.Group => CBuiltInStyles.TableGroup,
+			ETooltipTableRow.Total => CBuiltInStyles.TableTotal,
+			_ => BodyRow(layout.Table, index) % 2 == 1 ? CBuiltInStyles.TableRowAlt : CBuiltInStyles.TableRow,
+		};
+		if (styles.Find(bandStyle) is { } style)
+		{
+			CBuiltInDraw.Draw(this, band, style);
+		}
+		if (styles.Find(CBuiltInStyles.TableRule)?.Fill.ToGodot() is { A: > 0f } rule)
+		{
+			if (row.Kind == ETooltipTableRow.Header)
+			{
+				DrawRect(new Rect2(left, top + height - 1f, layout.Width, 1f), rule);
+			}
+			if (row.Kind == ETooltipTableRow.Total && index > 0 && layout.Table.Rows[index - 1].Kind != ETooltipTableRow.Total)
+			{
+				DrawRect(new Rect2(left, top, layout.Width, 1f), rule);
+			}
+			if (row.Kind != ETooltipTableRow.Group)
+			{
+				for (int column = 1; column < layout.Lefts.Count; column++)
+				{
+					DrawRect(new Rect2(left + layout.Lefts[column], top, 1f, height), rule);
+				}
+			}
+		}
+		if (styles.Find(CBuiltInStyles.TableFrame) is { BorderWidth: > 0 } frame && frame.Border.ToGodot() is { A: > 0f } edge)
+		{
+			float width = frame.BorderWidth;
+			DrawRect(new Rect2(left, top, width, height), edge);
+			DrawRect(new Rect2(band.End.X - width, top, width, height), edge);
+			if (index == 0)
+			{
+				DrawRect(new Rect2(left, top, layout.Width, width), edge);
+			}
+			if (index == layout.Table.Rows.Count - 1)
+			{
+				DrawRect(new Rect2(left, top + height - width, layout.Width, width), edge);
+			}
+		}
+		int cells = row.Kind == ETooltipTableRow.Group ? 1 : row.Cells.Count;
+		for (int column = 0; column < cells; column++)
+		{
+			DrawRuns(CColouredText.Parse(row.Cells[column]), left + layout.TextX(index, column), top);
+		}
+	}
+
+	/// <summary>Which ordinary row this is since the last row of another kind, from nought: every other one is shaded.</summary>
+	private static int BodyRow(CTooltipTable table, int index)
+	{
+		int count = 0;
+		for (int before = index - 1; before >= 0 && table.Rows[before].Kind == ETooltipTableRow.Row; before--)
+		{
+			count++;
+		}
+		return count;
 	}
 }

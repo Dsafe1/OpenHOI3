@@ -297,7 +297,10 @@ section 3).
     when it is ordered, so where today's figures differ `OPENHOI_PRODUCTION_COST_ONCE` says what it was ordered at.
 
   Twenty-three keys `OPENHOI_PRODUCTION_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's
-  switching the block on; the columns made with spaces in the tooltip's font (`CTextTable`). Each kind's result is its
+  switching the block on. The figures are a table the tooltip box draws (`builtin.md`, section 8, since 2026-12-12; the
+  columns were spaces in the tooltip's font before): the column names over a rule, a type's name a group across the
+  table with its rows set in under it, and each result - a brigade's, a unit's, a building's, a convoy's, a change's - a
+  total row under a rule. Each kind's result is its
   own pricing's (`CBuildQueue.PriceUnit` and `PriceUpgradeOf`, `CBuildingLines.PriceOf`, `CConvoyLines`). Display only.
   Seen on 2026-12-12 with BlackICE, by scripted hovers: Germany's Admiral Hipper, 3.05 IC and 371.75 days at x1.418 and
   x1.768, 4.324 IC for 657 days; a convoy, 3 IC for 40 days; industry in Eisenach, 5.4 IC and 240 days at x1.058, 5.713

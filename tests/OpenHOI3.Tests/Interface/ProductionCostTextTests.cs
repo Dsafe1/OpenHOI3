@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Tooltips.Tables;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -109,10 +109,10 @@ public class ProductionCostTextTests
 		return construction;
 	}
 
-	/// <summary>The block with each run of spaces one: what the columns are made of is <see cref="Text.CTextTable"/>'s.</summary>
+	/// <summary>The block with its table a row a line, as <see cref="CTooltipTable.Describe()"/> writes it.</summary>
 	private static string Block(CGameState state, CCountry country, CConstruction construction)
 	{
-		return Regex.Replace(CProductionCostText.Block(Localise, state, country, construction), " +", " ");
+		return CTooltipTableText.Describe(CProductionCostText.Block(Localise, state, country, construction));
 	}
 
 	[Fact]
@@ -129,15 +129,15 @@ public class ProductionCostTextTests
 		Assert.Equal(CFixedPoint.FromInt(383), line.Duration);
 
 		Assert.Equal("\n\nHow it is priced\n"
-			+ " §WIC §WDays\n"
-			+ " §WBase §W6 §W280\n"
-			+ " §WEquipment (12 levels) §W+12.0% §W+12.0%\n"
-			+ " §WCruiser Practical (5.00) §W+0.0% §W+0.0%\n"
-			+ " §WEfficiency §W+15.0% §W+15.0%\n"
-			+ " §WEfficiency technology §W-10.0% §W-10.0%\n"
-			+ " §WTraining §W+20.0%\n"
-			+ " §WTogether §Wx1.17 §Wx1.37\n"
-			+ " §WComes to §Y7.02§W §Y383§W\n"
+			+ "H0||§WIC|§WDays\n"
+			+ "R0|§WBase|§W6|§W280\n"
+			+ "R0|§WEquipment (12 levels)|§W+12.0%|§W+12.0%\n"
+			+ "R0|§WCruiser Practical (5.00)|§W+0.0%|§W+0.0%\n"
+			+ "R0|§WEfficiency|§W+15.0%|§W+15.0%\n"
+			+ "R0|§WEfficiency technology|§W-10.0%|§W-10.0%\n"
+			+ "R0|§WTraining||§W+20.0%\n"
+			+ "R0|§WTogether|§Wx1.17|§Wx1.37\n"
+			+ "T0|§WComes to|§Y7.02§W|§Y383§W\n"
 			+ "§Y2688.66§W IC in all",
 			Block(state, germany, line));
 	}
@@ -150,16 +150,16 @@ public class ProductionCostTextTests
 			Type("artillery_brigade", EUnitBranch.Land, "3", "60"));
 
 		Assert.Equal("\n\nHow it is priced\n"
-			+ " §WIC §WDays\n"
-			+ " §WInfantry\n"
-			+ " §W Base §W2 §W100\n"
-			+ " §W Together §Wx1 §Wx1\n"
-			+ " §W Comes to §Y2§W §Y100§W\n"
-			+ " §WArtillery\n"
-			+ " §W Base §W3 §W60\n"
-			+ " §W Together §Wx1 §Wx1\n"
-			+ " §W Comes to §Y3§W §Y60§W\n"
-			+ " §WUnit §Y3.8§W §Y100§W\n"
+			+ "H0||§WIC|§WDays\n"
+			+ "G0|§WInfantry\n"
+			+ "R1|§WBase|§W2|§W100\n"
+			+ "R1|§WTogether|§Wx1|§Wx1\n"
+			+ "T1|§WComes to|§Y2§W|§Y100§W\n"
+			+ "G0|§WArtillery\n"
+			+ "R1|§WBase|§W3|§W60\n"
+			+ "R1|§WTogether|§Wx1|§Wx1\n"
+			+ "T1|§WComes to|§Y3§W|§Y60§W\n"
+			+ "T0|§WUnit|§Y3.8§W|§Y100§W\n"
 			+ "Slowest brigade's days.\n"
 			+ "§Y380§W IC in all",
 			Block(state, germany, line));
@@ -173,8 +173,8 @@ public class ProductionCostTextTests
 		CConstruction line = Line(germany, false, Type("infantry_brigade", EUnitBranch.Land, "2", "100"));
 
 		string text = Block(state, germany, line);
-		Assert.Contains("\n §WEfficiency §W-100.0% §W-100.0%\n §WCap §W+1.0% §W+1.0%\n §WTogether §Wx0.01 §Wx0.01\n"
-			+ " §WLeast §Wx0.05\n §WComes to §Y0.02§W §Y5§W\n", text);
+		Assert.Contains("\nR0|§WEfficiency|§W-100.0%|§W-100.0%\nR0|§WCap|§W+1.0%|§W+1.0%\nR0|§WTogether|§Wx0.01|§Wx0.01\n"
+			+ "R0|§WLeast||§Wx0.05\nT0|§WComes to|§Y0.02§W|§Y5§W\n", text);
 		Assert.Equal(CFixedPoint.Parse("0.02"), line.Cost);
 		Assert.Equal(CFixedPoint.FromInt(5), line.Duration);
 	}
@@ -187,7 +187,7 @@ public class ProductionCostTextTests
 		germany.Modifier.Set("land_build_speed", CFixedPoint.Parse("-0.1"));
 		CConstruction line = Line(germany, true, Type("infantry_brigade", EUnitBranch.Land, "2", "100"));
 
-		Assert.Contains("\n §WTogether §Wx1 §Wx1\n §WSpeed §Wx0.9\n §WReserves §Wx0.25\n §WComes to §Y0.5§W §Y90§W\n",
+		Assert.Contains("\nR0|§WTogether|§Wx1|§Wx1\nR0|§WSpeed||§Wx0.9\nR0|§WReserves|§Wx0.25|\nT0|§WComes to|§Y0.5§W|§Y90§W\n",
 			Block(state, germany, line));
 	}
 
@@ -232,12 +232,12 @@ public class ProductionCostTextTests
 		Assert.Equal(CFixedPoint.FromInt(405), line.Duration);
 
 		Assert.Equal("\n\nHow it is priced\n"
-			+ " §WIC §WDays\n"
-			+ " §WBase §W2.5 §W360\n"
-			+ " §WConstruction Practical (5.50) §W-2.5% §W-2.5%\n"
-			+ " §WEfficiency §W+15.0% §W+15.0%\n"
-			+ " §WTogether §Wx1.125 §Wx1.125\n"
-			+ " §WComes to §Y2.812§W §Y405§W\n"
+			+ "H0||§WIC|§WDays\n"
+			+ "R0|§WBase|§W2.5|§W360\n"
+			+ "R0|§WConstruction Practical (5.50)|§W-2.5%|§W-2.5%\n"
+			+ "R0|§WEfficiency|§W+15.0%|§W+15.0%\n"
+			+ "R0|§WTogether|§Wx1.125|§Wx1.125\n"
+			+ "T0|§WComes to|§Y2.812§W|§Y405§W\n"
 			+ "§Y1138.86§W IC in all",
 			Block(state, germany, line));
 	}
@@ -252,11 +252,11 @@ public class ProductionCostTextTests
 		CConstruction line = CConvoyLines.NewLine(state, germany, escorts: false, 2);
 
 		Assert.Equal("\n\nHow it is priced\n"
-			+ " §WIC §WDays\n"
-			+ " §WBase §W2 §W100\n"
-			+ " §WTechnology §W+0.0% §W-25.5%\n"
-			+ " §WTogether §Wx1 §Wx0.745\n"
-			+ " §WComes to §Y2§W §Y74§W\n"
+			+ "H0||§WIC|§WDays\n"
+			+ "R0|§WBase|§W2|§W100\n"
+			+ "R0|§WTechnology|§W+0.0%|§W-25.5%\n"
+			+ "R0|§WTogether|§Wx1|§Wx0.745\n"
+			+ "T0|§WComes to|§Y2§W|§Y74§W\n"
 			+ "§Y148§W IC in all",
 			Block(state, germany, line));
 
@@ -266,7 +266,7 @@ public class ProductionCostTextTests
 
 		// Nothing is ever less than a hundredth.
 		germany.Technology.Set(CConvoyLines.ConvoyCostEffect, CFixedPoint.FromInt(-1));
-		Assert.Contains("\n §WLeast §W0.01\n §WComes to §Y0.01§W §Y50§W\n", Block(state, germany, line));
+		Assert.Contains("\nR0|§WLeast|§W0.01|\nT0|§WComes to|§Y0.01§W|§Y50§W\n", Block(state, germany, line));
 	}
 
 	[Fact]
@@ -285,17 +285,17 @@ public class ProductionCostTextTests
 		Assert.Equal(CFixedPoint.FromInt(30), line.Duration);           // 120 - 0.9 x 100
 
 		Assert.Equal("\n\nHow it is priced\n"
-			+ " §WIC §WDays\n"
-			+ " §WArtillery\n"
-			+ " §W Base §W3 §W120\n"
-			+ " §W Together §Wx1 §Wx1\n"
-			+ " §W Comes to §Y3§W §Y120§W\n"
-			+ " §WInfantry\n"
-			+ " §W Base §W2 §W100\n"
-			+ " §W Together §Wx1 §Wx1\n"
-			+ " §W Comes to §Y2§W §Y100§W\n"
-			+ " §WLess the old (20%, 90%) §W-0.4 §W-90\n"
-			+ " §WThe change §Y2.6§W §Y30§W\n"
+			+ "H0||§WIC|§WDays\n"
+			+ "G0|§WArtillery\n"
+			+ "R1|§WBase|§W3|§W120\n"
+			+ "R1|§WTogether|§Wx1|§Wx1\n"
+			+ "T1|§WComes to|§Y3§W|§Y120§W\n"
+			+ "G0|§WInfantry\n"
+			+ "R1|§WBase|§W2|§W100\n"
+			+ "R1|§WTogether|§Wx1|§Wx1\n"
+			+ "T1|§WComes to|§Y2§W|§Y100§W\n"
+			+ "R0|§WLess the old (20%, 90%)|§W-0.4|§W-90\n"
+			+ "T0|§WThe change|§Y2.6§W|§Y30§W\n"
 			+ "§Y78§W IC in all",
 			Block(state, germany, line));
 	}

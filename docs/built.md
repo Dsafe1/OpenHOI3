@@ -1068,6 +1068,14 @@ history: `git show 257ed568:CLAUDE.md`.
   `built_in` block paints the original's leader trait filter's border - three pixels of shadow and a rim of four,
   read off its picture as shares of the fill - in place of the style's border and bevel; `:raised` at the end of the
   sprite's name. BlackICE's leader search stands on one - `builtin.md`, sections 2, 4 and 5
+- Tables in a tooltip, 2026-12-12 (`CTooltipTable`, `CTooltipTableText`, `CTooltipTableLayout`, `CBuiltInDraw`): an
+  enhanced game's, asked for that day in place of columns of spaces - cells in columns, left or right, on bands of
+  seven new built-in styles a mod may change, with a header, ordinary rows striped, groups across the table and totals,
+  rules and a frame. A table travels inside the tooltip's text between control characters and is a line a row, so
+  colour, trimming and scrolling are as before; the battle's figures and damage and the production cost block draw
+  with it, and the spaces' `CTextTable` is gone. Tested on the encoding, the lines it is laid out as and the layout; seen
+  with scripted hovers on BlackICE's Admiral Hipper and on the 80. Infanterie-Division in the Battle of Dno, 1943 -
+  `builtin.md`, section 8
 
 ## The diary
 

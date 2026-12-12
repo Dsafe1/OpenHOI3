@@ -20,6 +20,27 @@ public sealed class CBuiltInStyles
 	/// <summary>The style an element gets where it names none, or one nothing has.</summary>
 	public const string Flat = "flat";
 
+	/// <summary>A table's row of column names, drawn under its cells (<c>docs/mechanics/builtin.md</c>, section 8).</summary>
+	public const string TableHeader = "table_header";
+
+	/// <summary>A table's ordinary row; <see cref="TableRowAlt"/> every other one.</summary>
+	public const string TableRow = "table_row";
+
+	/// <summary>Every other ordinary row of a table, so that a row can be followed across.</summary>
+	public const string TableRowAlt = "table_row_alt";
+
+	/// <summary>A row of a table that names what the rows under it belong to, across the whole table.</summary>
+	public const string TableGroup = "table_group";
+
+	/// <summary>A row of a table that gives what the rows above it come to.</summary>
+	public const string TableTotal = "table_total";
+
+	/// <summary>A table's thin lines: under its column names, over a total and between its columns - the fill's colour.</summary>
+	public const string TableRule = "table_rule";
+
+	/// <summary>The border around a whole table - the border's colour and width.</summary>
+	public const string TableFrame = "table_frame";
+
 	private static readonly string[] Keys = { "fill", "border", "border_width", "bevel", "gradient", "hollow" };
 
 	private static readonly CColor Ink = Rgb(40, 34, 20);
@@ -53,6 +74,15 @@ public sealed class CBuiltInStyles
 		yield return new CBuiltInStyle { Name = "frame", Border = Ink, BorderWidth = 2, Hollow = true };
 		// A sunken field: a value, a text typed into.
 		yield return new CBuiltInStyle { Name = "field", Fill = Rgb(232, 222, 188), Border = Ink, BorderWidth = 1, Bevel = -0.25f };
+
+		// A table's parts, made to lie on the tooltip's dark slate: translucent, so that what is behind shows through.
+		yield return new CBuiltInStyle { Name = TableHeader, Fill = Rgb(72, 74, 44), Gradient = 0.12f };
+		yield return new CBuiltInStyle { Name = TableRow, Fill = Rgba(0, 0, 0, 0) };
+		yield return new CBuiltInStyle { Name = TableRowAlt, Fill = Rgba(255, 255, 255, 24) };
+		yield return new CBuiltInStyle { Name = TableGroup, Fill = Rgba(110, 98, 66, 110) };
+		yield return new CBuiltInStyle { Name = TableTotal, Fill = Rgba(200, 186, 142, 40) };
+		yield return new CBuiltInStyle { Name = TableRule, Fill = Rgba(150, 138, 100, 150) };
+		yield return new CBuiltInStyle { Name = TableFrame, Border = Rgba(150, 138, 100, 190), BorderWidth = 1, Hollow = true };
 	}
 
 	/// <summary>Every style's name, the engine's first in their order and then the file's.</summary>
@@ -154,4 +184,6 @@ public sealed class CBuiltInStyles
 	}
 
 	private static CColor Rgb(int r, int g, int b) => new(r / 255f, g / 255f, b / 255f);
+
+	private static CColor Rgba(int r, int g, int b, int a) => new(r / 255f, g / 255f, b / 255f, a / 255f);
 }

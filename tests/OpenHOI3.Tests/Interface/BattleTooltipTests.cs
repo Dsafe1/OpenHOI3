@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Tooltips.Tables;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -109,26 +110,31 @@ public class BattleTooltipTests
 		combat.Attacker.Add(division);
 		var words = new Dictionary<string, string>
 		{
-			[CBattleStatsText.HeadKey] = "§YBase§W -> §Yeffective§W", [CBattleStatsText.SoftKey] = "Soft Attack:",
-			[CBattleStatsText.HardKey] = "Hard Attack:", [CBattleStatsText.DefensivenessKey] = "Defensiveness:",
-			[CBattleStatsText.ToughnessKey] = "Toughness:", [CBattleStatsText.DamageHeadKey] = "§YDamage§W",
+			[CBattleStatsText.BaseKey] = "Base",
+			[CBattleStatsText.EffectiveKey] = "Effective", [CBattleStatsText.SoftKey] = "Soft Attack",
+			[CBattleStatsText.HardKey] = "Hard Attack", [CBattleStatsText.DefensivenessKey] = "Defensiveness",
+			[CBattleStatsText.ToughnessKey] = "Toughness", [CBattleStatsText.DamageHeadKey] = "Damage",
 			[CBattleStatsText.StrengthKey] = "Strength", [CBattleStatsText.OrganisationKey] = "Organisation",
 			[CBattleStatsText.BattleKey] = "Battle", [CBattleStatsText.HourKey] = "Last hour",
-			[CBattleStatsText.DealtKey] = "dealt:", [CBattleStatsText.TakenKey] = "taken:",
+			[CBattleStatsText.DealtKey] = "dealt", [CBattleStatsText.TakenKey] = "taken",
 		};
 		string Given(string key) => words.GetValueOrDefault(key, Localise(key));
 		string original = CBattleUnitTooltips.Unit(Given, state, combat, division, "name").Text;
 		Assert.EndsWith("Armor: §Y0§!\n", original);
 
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
-		// The figures summed over the brigades; beside each what the battle's modifier makes of it, where that is not one.
-		// Three columns after the names: the figures ending together, the arrows, and what they come to ending together.
-		Assert.Equal(original + "\n§YBase§W -> §Yeffective§W\n"
-			+ "  §WSoft Attack:     §Y6.0§W  §W->   §Y7.5§W\n"
-			+ "  §WHard Attack:    §Y12.0§W  §W->  §Y15.0§W\n"
-			+ "  §WDefensiveness:   §Y9.0§W\n"
-			+ "  §WToughness:       §Y0.0§W",
-			CBattleUnitTooltips.Unit(Given, state, combat, division, "name").Text);
+		// The figures summed over the brigades; beside each what the battle's modifier makes of it - the same where it is
+		// one. A table with no heading over it and nothing in its corner: the names, then the two figures ending together.
+		string figures = CBattleUnitTooltips.Unit(Given, state, combat, division, "name").Text;
+		Assert.Equal(original + "\n"
+			+ "H0||§WBase|§WEffective\n"
+			+ "R0|§WSoft Attack|§Y6.0§W|§Y7.5§W\n"
+			+ "R0|§WHard Attack|§Y12.0§W|§Y15.0§W\n"
+			+ "R0|§WDefensiveness|§Y9.0§W|§Y9.0§W\n"
+			+ "R0|§WToughness|§Y0.0§W|§Y0.0§W",
+			CTooltipTableText.Describe(figures));
+		CTooltipTable table = CTooltipTable.Decode(figures[figures.IndexOf(CTooltipTable.Start)..])!;
+		Assert.Equal(new[] { ETooltipTableAlign.Left, ETooltipTableAlign.Right, ETooltipTableAlign.Right }, table.Columns);
 		// The bars' own tooltips are left alone, and a localisation without the lines leaves the whole.
 		Assert.DoesNotContain("Base", CBattleUnitTooltips.Unit(Given, state, combat, division, "str_bar").Text);
 		Assert.Equal(original, CBattleUnitTooltips.Unit(Localise, state, combat, division, "name").Text);
@@ -139,13 +145,16 @@ public class BattleTooltipTests
 			Combat = combat, StrengthDealt = 1500 * CBattleDamage.Fine, StrengthTaken = 250, OrganisationDealt = 12300 * CBattleDamage.Fine,
 			OrganisationTaken = 9000, HourStrengthDealt = 100 * CBattleDamage.Fine, HourOrganisationTaken = 600,
 		};
+		// The battle and the last hour each a group, its dealt and taken set in under it; the table named in its corner.
 		string damage = CBattleUnitTooltips.Unit(Given, state, combat, division, "name").Text;
-		Assert.EndsWith("\n§YDamage§W\n"
-			+ "                     §WStrength  §WOrganisation\n"
-			+ "  §WBattle     §Wdealt:       §Y1.5§W          §Y12.3§W\n"
-			+ "             §Wtaken:       §Y0.2§W           §Y4.5§W\n"
-			+ "  §WLast hour  §Wdealt:       §Y0.1§W           §Y0.0§W\n"
-			+ "             §Wtaken:       §Y0.0§W           §Y0.3§W", damage);
+		Assert.EndsWith("R0|§WToughness|§Y0.0§W|§Y0.0§W\n"
+			+ "H0|§WDamage|§WStrength|§WOrganisation\n"
+			+ "G0|§WBattle\n"
+			+ "R1|§Wdealt|§Y1.5§W|§Y12.3§W\n"
+			+ "R1|§Wtaken|§Y0.2§W|§Y4.5§W\n"
+			+ "G0|§WLast hour\n"
+			+ "R1|§Wdealt|§Y0.1§W|§Y0.0§W\n"
+			+ "R1|§Wtaken|§Y0.0§W|§Y0.3§W", CTooltipTableText.Describe(damage));
 	}
 
 	// ---- the window
