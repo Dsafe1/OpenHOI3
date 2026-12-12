@@ -983,6 +983,16 @@ history: `git show 257ed568:CLAUDE.md`.
   `openhoi_wiki_intel=yes`, none for off, the old `fow` and `discovery` read as on; `--wiki-intel=on` or `off` and the
   savegame tool's `intel=on` or `off`, the old names as on; between machines `0` or `1` - `wiki.md`, section 10;
   `savegame.md`, section 31; `multiplayer.md`
+- The Wiki's main page made today under fog of war, 2026-12-12 (`CWikiMainSight`; `CWikiAccess.PastAt`,
+  `SeenDayOfUnit`, `SeenDayOfParties`; `CWikiRecord.DivisionKm(upto)`; the story boxes' sight): no longer the world's
+  day, a year back wherever one country holds no spy, but **each item on it told as of the day its own page is seen at**
+  - the reader's side's live, a foreign one as of its country's day, one of several countries at the earliest of theirs
+  but live where the reader's side took part - from the record cut at that day, or left off where its subject was not
+  held yet; the lead's counts of what may be opened; the great powers each with the date its figure was counted; a
+  foreign story left off. With fog of war off the page byte for byte as before (both saves). Shown on the vanilla 1942
+  save as the United Kingdom and BlackICE's 1952 save as Germany, each foreign entry's figures set beside its page of its
+  day, the hash untouched; 4.8 to 5.0 s first in an hour on BlackICE, from 8.4 (`savecheck.md`, `wiki`) - `wiki.md`,
+  section 10, *The main page*
 
 ## The diary
 
