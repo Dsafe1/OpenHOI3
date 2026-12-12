@@ -21,7 +21,13 @@ public static class CWikiDisambiguationPage
 	/// <paramref name="title"/> where the pages share a name none of them is titled - battles' bare name, "Battle of Dolo",
 	/// the search's index made (<see cref="CWiki"/>) after the pages are found.
 	/// </summary>
-	public static CWikiPage? Build(CWikiRecord r, string name, IReadOnlyList<(CWikiAddress Address, string Name, string Kind, string Heading)> pages, string? title = null)
+	/// <param name="describedFrom">
+	/// The record each page is described from, where it is not <paramref name="r"/>: under the Wiki's fog of war the record
+	/// cut at the day the reader sees that page at, so that a division's "lost in 1941, last led by ..." or a battle's
+	/// victor is what its own page says, not what befell it since.
+	/// </param>
+	public static CWikiPage? Build(CWikiRecord r, string name, IReadOnlyList<(CWikiAddress Address, string Name, string Kind, string Heading)> pages, string? title = null,
+		Func<CWikiAddress, CWikiRecord>? describedFrom = null)
 	{
 		CWikiWords w = r.Words;
 		if (pages.Count == 0)
@@ -51,7 +57,7 @@ public static class CWikiDisambiguationPage
 			}))
 			{
 				var item = new List<CWikiRun> { new(p.Name, p.Address) };
-				string about = Describe(r, p.Address, p.Kind);
+				string about = Describe(describedFrom?.Invoke(p.Address) ?? r, p.Address, p.Kind);
 				if (about.Length > 0)
 				{
 					item.Add(CWikiRun.Plain(", " + about));

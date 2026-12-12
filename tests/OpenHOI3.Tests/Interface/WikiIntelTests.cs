@@ -1447,4 +1447,26 @@ public class WikiIntelTests
 		state.SetClock(state.TotalHours + 30L * 24);
 		Assert.True(y.Wiki.Access(state, "GER").KnownDay("EXL") >= spied - 14);
 	}
+
+	[Fact]
+	public void A_notes_figure_of_a_foreign_country_is_what_its_own_page_gives()
+	{
+		CYear y = Year();
+		CGameState state = y.State;
+		// The Soviet Union's industry a month into the game, and last month - which the reader, a year behind, has not got.
+		RecordCountryMonth(state, Sov, y.Start + 30L * 24, ic: 111);
+		RecordCountryMonth(state, Sov, state.TotalHours - 20L * 24, ic: 999);
+		RecordCountryMonth(state, Ger, state.TotalHours - 20L * 24, ic: 555);
+		state.Notes.Write(CWikiNotes.Key(CWikiNotes.Article("Figures")), "Figures", "Theirs: {{figure|ic|SOV}}. Ours: {{figure|ic|GER}}.", true, state.Date.DayNumber);
+		string said = string.Join("\n", Lines(y.Wiki, y.Wiki.Page(state, CWikiNotes.Article("Figures"), "GER")!));
+		Assert.Contains("Theirs: 111 IC", said);
+		Assert.DoesNotContain("999", said);
+		Assert.Contains("Ours: 555 IC", said);
+
+		// With the fog off, the latest of both.
+		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
+		NextHour(state);
+		said = string.Join("\n", Lines(y.Wiki, y.Wiki.Page(state, CWikiNotes.Article("Figures"), "GER")!));
+		Assert.Contains("Theirs: 999 IC", said);
+	}
 }

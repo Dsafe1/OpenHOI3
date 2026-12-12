@@ -23,7 +23,12 @@ public static class CWikiCountryPage
 	/// <summary>A history of this many entries or fewer shows every year open; a longer one only its latest.</summary>
 	public const int AllOpenUpTo = 80;
 
-	public static CWikiPage? Build(CWikiRecord r, string tag)
+	/// <param name="besideTheWorld">
+	/// The record the country's figures beside the world's are read from (<see cref="CWikiCountryFigures"/>), where it is
+	/// not the page's own: under the Wiki's fog of war the record cut at the day every country is known to, since that box
+	/// names other countries with their figures - on the reader's own page, live, it gave Germany's manpower of today.
+	/// </param>
+	public static CWikiPage? Build(CWikiRecord r, string tag, CWikiRecord? besideTheWorld = null)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
 		{
@@ -519,7 +524,7 @@ public static class CWikiCountryPage
 				page.Statistics.Add(stat);
 			}
 		}
-		CWikiCountryFigures.Add(r, page, tag);
+		CWikiCountryFigures.Add(besideTheWorld ?? r, page, tag);
 		Chart("WIKI_STAT_IC", "Industrial capacity", "IC", monthly.Select(row => ((int)(months.Hours[row] / 24), (long)months[row, CWikiRecord.C(months, "ic")])), 0);
 		Chart("WIKI_STAT_ARMY", "Men under arms", w.Text("WIKI_CHART_MEN", "Men"), army.Select(a => ((int)(a.Hour / 24), a.Men)), 0);
 		Chart("WIKI_STAT_MANPOWER", "Manpower pool", w.Text("WIKI_CHART_MEN_AVAILABLE", "Men available"),
