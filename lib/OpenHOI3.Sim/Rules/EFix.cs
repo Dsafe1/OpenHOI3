@@ -503,4 +503,14 @@ public enum EFix
 	/// define whole at any temperature above the threshold (docs/mechanics/landcombat.md, section 4).
 	/// </summary>
 	LandHeatByDegrees,
+
+	/// <summary>
+	/// Each <c>unit_deployment</c> block of a <c>load_oob</c> file takes numbers of its own, where a file writes one
+	/// block many times over with the same pairs - BlackICE's <c>AI_CAG_buildup</c> files one air group twenty times:
+	/// twenty units, wings and deployments, each its own number, that a command, the playthrough record and the Wiki
+	/// can tell apart. With the original's rules a pair is numbered once for the whole file, so every copy holds the
+	/// first's numbers, as in the original every copy holds the file's own pair (docs/mechanics/units.md, "A file of
+	/// units as a game runs").
+	/// </summary>
+	OobBlockNumbers,
 }

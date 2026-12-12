@@ -80,6 +80,7 @@ public static class CFixes
 		(EFix.RecallSparesShipped, "recall_spares_shipped"),
 		(EFix.LandColdFromThreshold, "land_cold_from_threshold"),
 		(EFix.LandHeatByDegrees, "land_heat_by_degrees"),
+		(EFix.OobBlockNumbers, "oob_block_numbers"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

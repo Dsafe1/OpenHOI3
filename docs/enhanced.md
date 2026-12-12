@@ -795,6 +795,19 @@ Begun 2026-11-21; as of 2026-11-27.
   original's arithmetic** (`worklist.md`, *Loose ends*). Their Finest Hour's January 1936, headless, enhanced, with
   `hash`: without the two, every one of thirty midnights main's in every part but the rules'; with them the game
   parts from 17 January, in the units and the generator; the Lua without an error in each. Both arms tested.
+- ✅ **`oob_block_numbers`, 2026-12-12**, on the user's word of the day before that the change go "behind an
+  enhanced fix". A
+  `load_oob` file may write one `unit_deployment` block many times over with the same `{ id type }` pairs - BlackICE's
+  seven `AI_CAG_buildup` files twenty times each, four of Spain's six or eight. The original keeps the file's pairs,
+  so every copy holds one number; the normal game numbers a pair once for the whole file, so every copy holds the
+  first's. Under the fix each block's pairs take numbers of their own, and a command naming one unit, the
+  playthrough record and the Wiki tell the twenty apart (`COrderOfBattleReader.ReadWaiting`, `CSaveIds.NextBlock`;
+  `mechanics/units.md`, "A file of units as a game runs"). It was built on 2026-12-10 for every game and moved here
+  before it landed, since it changes what a normal game holds (`compatibility.md`, entry 50). A name a mod may go
+  without; BlackICE does not. A week from BlackICE's save of 1 January 1943, headless with `hash`, whose event of
+  that day loads `AI_CAG_buildup_43`: with `without=oob_block_numbers` every one of seven midnights main's in every
+  part but the rules'; with the fix the game parts from 3 January, in the countries, the units and the theatres.
+  Both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -1017,6 +1030,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **`create_alliance` checks nothing.** A second one makes a second alliance on the list. `agreements.md`. *Oversight.* Risk: small.
 - ❌ **Tribute landing in a harbour is counted nowhere.** The overlord's ledgers leave it out. `stockpile.md`, 7. *Display.* Risk: none.
 - ❌ **A unit loaded by `load_oob` keeps experience the file does not give at "none",** and gets no leader. `units.md`. *Oversight.* Risk: small.
+- ✅ **The copies of a block a `load_oob` file writes many times over share one number.** **Mended by the fix `oob_block_numbers`, 2026-12-12.** A file's `unit_deployment` pairs are kept as written, so BlackICE's twenty "2nd CAG"s of one `AI_CAG_buildup` file are twenty units under one number, which a command naming one cannot tell apart. `units.md`, "A file of units as a game runs". *Oversight.* Risk: small - unit numbers from the first such file on differ, and a game goes its own way from there.
 - ✅ **A key with no `=` takes the value before it.** **Mended by the fix `key_without_equals`, 2026-11-25, in province histories and unit files; every other file is read as the original reads it.** `manpower 0.66` in a block of pairs is read as `manpower` with the value the pair before it read, and 0.66 is lost: BlackICE's Kiskunhalas gets manpower 5 from the `infra = 5` above it, and Their Finest Hour's Soviet HQ brigades of 1938 and 1939 are named `hq_brigade`. Reading the word after the key as its value would give the line what it plainly says. `clausewitz.md`, 2. *Bug.* Risk: small - eight BlackICE provinces' manpower and four brigades' names change.
 
 ## The nuclear bomb

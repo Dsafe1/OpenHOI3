@@ -81,9 +81,10 @@ public sealed class CSaveIds
 	/// <summary>
 	/// Numbers for a file read into a game under way - a <c>load_oob</c> file written in a save's form: every pair, of
 	/// whatever type, takes the next number after the game's last, in the order it is met, the same pair the same number
-	/// within one block (<see cref="NextBlock"/>). *Ours*: the original keeps the file's own pairs, which may be a live
-	/// unit's, and are one another's where a file writes a block many times over (<c>units.md</c>, "A file of units as a
-	/// game runs"; <c>docs/compatibility.md</c>, entry 50).
+	/// - within the whole file, or within one block where the reader calls <see cref="NextBlock"/>, which an enhanced
+	/// game's fix <c>oob_block_numbers</c> has it do. *Ours*: the original keeps the file's own pairs, which may be a
+	/// live unit's, and are one another's where a file writes a block many times over (<c>units.md</c>, "A file of units
+	/// as a game runs"; <c>docs/compatibility.md</c>, entry 50).
 	/// </summary>
 	public static CSaveIds After(int last)
 	{
@@ -94,7 +95,8 @@ public sealed class CSaveIds
 	/// A new block of a file read into a game under way: the pairs met in it take numbers of their own, whatever an earlier
 	/// block of the file gave the same pair - BlackICE's <c>AI_CAG_buildup</c> files write one air group twenty times over,
 	/// every copy with the same pairs, and twenty units under one number are twenty that a command, the playthrough record
-	/// and the Wiki cannot tell apart. Nothing for a save's numbering.
+	/// and the Wiki cannot tell apart. Called for the fix <c>oob_block_numbers</c> alone; never called, a pair keeps its
+	/// number through the whole file. Nothing for a save's numbering.
 	/// </summary>
 	public void NextBlock()
 	{

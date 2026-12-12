@@ -2381,7 +2381,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   collects hours is 12 ms at the median, 20 at the 95th hundredth. **The threshold of 2 MB is not taken by the
   editor's binary without `DOTNET_GCLOHThreshold`** - set in every VS Code launch, said at the start of the log where
   missing; the buffers carry the fix without it. An export's was checked on Linux alone, by a headless start.
-- **A save from before 2026-12-10 keeps units that share a number** - BlackICE's games, the copies of a `load_oob`
+- **A save of a game without the fix `oob_block_numbers` keeps units that share a number** - a normal game's, and
+  an enhanced one's from before 2026-12-10: BlackICE's games, the copies of a `load_oob`
   file's `unit_deployment`, twenty "2nd CAG"s a number (`units.md`, "A file of units as a game runs";
   `docs/compatibility.md`, entry 50) - and loads with them: a command naming one finds the first, and the record goes
   on telling the copies as one unit, hour after hour. Giving the copies numbers of their own on a load would mend the

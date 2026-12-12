@@ -950,6 +950,16 @@ section 4): `headless <install> 1936.1.31 enhanced hash` on main's build, and on
 main's in every part but the rules'; with them the hash parts from 17 January in the units and the generator. The Lua
 with no error in any of the three.
 
+**The enhanced fix `oob_block_numbers`** (2026-12-12, `mechanics/units.md`, "A file of units as a game runs"):
+`headless <install> 1943.1.8 hash load=<BlackICE's headless save of 1 January 1943> "mod=BlackICE GitHub"` on main's
+build, and on the fix's build with `without=oob_block_numbers` and without it - an event of the save's first day
+loads `AI_CAG_buildup_43`, a file of one block twenty times over. Without the fix, 7 of 7 midnights main's in every
+part but the rules'; with it the first midnight main's and the six after differing in the countries, the units and
+the theatres. And the normal game, which has no fix: Their Finest Hour's `headless <install> 1936.3.1 hash`, 59 of 59
+midnights main's. **A hash of a mod's game is of the mod's files as they stood**: the same save on main's build gave
+other hashes a day apart, the install's copy of BlackICE having been written anew between - set two builds beside
+each other in one sitting.
+
 **`player=TAG` plays the game as a country** (2026-12-03, `headless.md`, section 6): the AI plays it in a person's
 place - the script's `ai = no` holds for it, its foreign minister puts a person's decisions to the Lua, its events are
 answered at once by the AI, each open once at a time as a person's - so a mod that sets itself up by a person's

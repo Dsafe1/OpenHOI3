@@ -850,20 +850,22 @@ already. The player's own choice holds in either game.
 | why | a long game's saves are a third of a gigabyte each, three autosaves and the player's own beside them; compressed they take half the room, for some 3 seconds more of writing on the largest, a sixth of its time, and 0.15 on a base game's |
 | to undo | have `CEnhancedSettings.Compresses` answer no where nothing is chosen, so a player asks for compression in any game; or take the setting out and have `CSaveFiles.Write` always write the text - the readers may keep taking both |
 
-## 50. A unit a `load_oob` file holds waiting to be placed takes numbers of its own
+## 50. A unit a `load_oob` file holds waiting to be placed takes a number after the game's last
 
-**Decided** 2026-12-10, in both the normal and the enhanced game, on BlackICE's games: twenty air groups loaded by one
-file shared one number, so that a command naming one found another, and the playthrough record told the twenty as one
-unit, four rows in ten of a long game's. Written down here with the second half of it; the first - numbers after the
-game's last, not the file's - was built with the reading on 2026-11-19 and was a spec's *Ours* until now.
+**Built** 2026-11-19 with the reading, as a spec's *Ours*, and written down here on 2026-12-10. That day's branch
+also gave each block of a file numbers of its own, in both games, after BlackICE's games: twenty air groups loaded by
+one file shared one number, so that a command naming one found another, and the playthrough record told the twenty
+as one unit, four rows in ten of a long game's. **That half was made an enhanced game's fix, `oob_block_numbers`, on
+the user's word on 2026-12-11, before it landed** (`enhanced.md`, *What is built*): it changes what a normal game
+holds, and in the original the copies share a number too.
 
 | | |
 | --- | --- |
 | the original | keeps a `unit_deployment`'s `{ id type }` pairs as the file writes them [exe, `CCountry::LoadKey`]: a pair may be a live unit's own, and where a file writes one block over and over - BlackICE's seven `AI_CAG_buildup` files twenty times each, four of Spain's six or eight - every copy has the same pairs (`mechanics/units.md`, "A file of units as a game runs") |
-| here | every pair takes the next number after the game's last, in the order the reader meets it, the same pair the same number **within one block** - so each copy is a unit, a wing and a deployment of its own (`CSaveIds.After`, `NextBlock`). Until 2026-12-10 one count served the whole file, and every copy shared the first's numbers |
+| here | every pair takes the next number after the game's last, in the order the reader meets it, the same pair the same number through the whole file (`CSaveIds.After`) - so no pair is a live unit's, and the copies of a block written over and over share the first's numbers, as in the original they share the file's. An enhanced game's fix `oob_block_numbers` gives each block numbers of its own (`CSaveIds.NextBlock`) |
 | a mod loses | nothing a file says: a unit's number is not the content's, and no file names a unit by a pair it wrote in another block |
-| why | here a unit's number is what a command, a save's references, the playthrough record and the Wiki know it by; two units under one number are told apart by none of them |
-| to undo | number the whole file once, `NextBlock` doing nothing - which gives back the twenty under one number; keeping the file's pairs, as the original does, would also need every lookup of a unit by its number to allow for two |
+| why | here a unit's number is what a command, a save's references, the playthrough record and the Wiki know it by, and a pair kept as written could be a unit's already in the game |
+| to undo | keep the file's pairs, as the original does - which would need every lookup of a unit by its number to allow for two |
 
 ## Stricter, with the same meaning
 

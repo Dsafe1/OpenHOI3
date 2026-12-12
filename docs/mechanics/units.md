@@ -811,16 +811,20 @@ waiting to be placed, the deploy menu's [exe, the same `CCountry::LoadKey`]. 13 
 the `AI_CAG_buildup` air groups among them, each loaded by an event - written in a save's own form: `{ id type }`
 numbers and a wing's technologies as `technology = { level progress }`. So they are read by the save's unit reader
 (`savegame.md`, section 5): a technology the brigade's type has not got is listed in the validation log, as 2,834 of
-BlackICE's are. *Ours*: their numbers are the next after the game's last, in the order the reader meets them, **each
-block's its own** - the same pair met again in a later block is a new unit's - where the original keeps the file's pairs,
-which may be a live unit's own (`docs/compatibility.md`, entry 50). **11 of the 13 files write one block over and over
+BlackICE's are. *Ours*: their numbers are the next after the game's last, in the order the reader meets them, the same
+pair the same number through the whole file, where the original keeps the file's pairs, which may be a live unit's own
+(`docs/compatibility.md`, entry 50). **11 of the 13 files write one block over and over
 with the same pairs**: the seven `AI_CAG_buildup` files twenty times each (nineteen for 1940's), which Britain's,
 America's and Japan's events load one a year from 1939; three of the Republic's `SPR_reinforcements` six times; and the
-Nationalists' `SPA_reinforcements_4` eight. **Until 2026-12-10 the pairs were numbered once for the whole file**, so a
-file's twenty air groups were twenty units under one number, with one wing number among them: a command naming one -
-attach, merge, split, rename - found the first of them, and the playthrough record and the Wiki took the twenty for one
+Nationalists' `SPA_reinforcements_4` eight. **With the pairs numbered once for the whole file** a
+file's twenty air groups are twenty units under one number, with one wing number among them, as in the original they
+are under the file's own: a command naming one -
+attach, merge, split, rename - finds the first of them, and the playthrough record and the Wiki take the twenty for one
 unit - in BlackICE's game to 1960, 14 numbers of "2nd CAG"s, up to 20 units each, and 22.6 million of the record's rows,
-four in ten. A save written before then is loaded as it is, the shared numbers with it, and so is its record, whose rows
+four in ten. **An enhanced game's fix `oob_block_numbers` gives each block numbers of its own** - the same pair met
+again in a later block is a new unit's (`CSaveIds.NextBlock`; built 2026-12-10 for every game, and made the enhanced
+mode's on the user's word on 2026-12-11, before it landed: `docs/enhanced.md`, *What is built*). A save written
+without it is loaded as it is, the shared numbers with it, and so is its record, whose rows
 of those numbers cannot be shared out among the units again (`playthrough.md`, section 5).
 
 A block such a file holds that nothing reads is listed in the validation log with the file's name (`logs.md`, section 4),

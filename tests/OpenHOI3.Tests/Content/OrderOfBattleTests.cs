@@ -916,8 +916,10 @@ public class OrderOfBattleTests : IDisposable
 		Assert.Empty(a.Units);
 	}
 
-	[Fact]
-	public void UnitsWaitingInAFileThatWritesOneBlockOverAndOverEachTakeNumbersOfTheirOwn()
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void UnitsWaitingInAFileThatWritesOneBlockOverAndOverEachTakeNumbersOfTheirOwnByAnEnhancedGamesFix(bool withTheFix)
 	{
 		Dictionary<string, CSubUnitType> types = Types();
 		Dictionary<string, CTechnology> technologies = Technologies(types);
@@ -933,6 +935,11 @@ public class OrderOfBattleTests : IDisposable
 			SubUnitTypes = types,
 			LastUnitId = 40,
 		};
+		// An enhanced game has the fix oob_block_numbers unless it goes without it; a faithful game has no fix.
+		if (withTheFix)
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
 		// BlackICE's AI_CAG_buildup files write one air group twenty times, every copy with the same pairs; three here.
 		const string block = """
 			unit_deployment=
@@ -969,14 +976,23 @@ public class OrderOfBattleTests : IDisposable
 
 		COrderOfBattleReader.ReadInto(Directories, state, a, "cags.txt", _warnings.Add);
 
-		// Three units, each with numbers of its own in the order met - the group, its wing, the deployment - where until
-		// 2026-12-10 the three shared the first's, and a command, the record and the Wiki could not tell them apart.
 		Assert.Equal(3, a.Deployments.Count);
-		Assert.Equal(new[] { 41, 44, 47 }, a.Deployments.Select(unit => unit.Id));
-		Assert.Equal(new[] { 42, 45, 48 }, a.Deployments.Select(unit => unit.SubUnits[0].Id));
-		Assert.Equal(new[] { 43, 46, 49 }, a.Deployments.Select(unit => unit.DeploymentId));
-		Assert.Equal(49, state.LastUnitId);
 		Assert.All(a.Deployments, unit => Assert.Equal("2nd CAG", unit.Name));
+		if (withTheFix)
+		{
+			// Three units, each with numbers of its own in the order met - the group, its wing, the deployment - so that a
+			// command, the record and the Wiki can tell them apart.
+			Assert.Equal(new[] { 41, 44, 47 }, a.Deployments.Select(unit => unit.Id));
+			Assert.Equal(new[] { 42, 45, 48 }, a.Deployments.Select(unit => unit.SubUnits[0].Id));
+			Assert.Equal(new[] { 43, 46, 49 }, a.Deployments.Select(unit => unit.DeploymentId));
+			Assert.Equal(49, state.LastUnitId);
+			return;
+		}
+		// Without it a pair is numbered once for the whole file: the three share the first's numbers.
+		Assert.Equal(new[] { 41, 41, 41 }, a.Deployments.Select(unit => unit.Id));
+		Assert.Equal(new[] { 42, 42, 42 }, a.Deployments.Select(unit => unit.SubUnits[0].Id));
+		Assert.Equal(new[] { 43, 43, 43 }, a.Deployments.Select(unit => unit.DeploymentId));
+		Assert.Equal(43, state.LastUnitId);
 	}
 
 	[Fact]
