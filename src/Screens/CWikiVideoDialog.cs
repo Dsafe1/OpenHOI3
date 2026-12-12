@@ -51,6 +51,32 @@ public sealed class CWikiVideoDialog
 	public Func<string, Texture2D?> Picture { get; init; } = _ => null;
 
 	/// <summary>
+	/// What the reader may see of the Wiki under the game's rule on its intelligence (<see cref="CWikiAccess"/>), which cuts a
+	/// film at a year before the game's day (<see cref="CWikiVideoPlan.LastHourFor"/>; <c>video.md</c>, section 8). Reads the
+	/// game: asked only while no hours run.
+	/// </summary>
+	public required Func<CWikiAccess> Reader { get; init; }
+
+	/// <summary>Whether a film has days to show the reader, as last read while no hours ran (<see cref="HasDays"/>).</summary>
+	private bool _hasDays = true;
+
+	/// <summary>
+	/// Whether a film has days to show the reader (<see cref="CWikiVideoPlan.HasDays"/>): false under a restricted rule while
+	/// the record is younger than a year, where the menu does not offer one. Read again only while no hours run.
+	/// </summary>
+	public bool HasDays
+	{
+		get
+		{
+			if (!_gameBusy())
+			{
+				_hasDays = CWikiVideoPlan.HasDays(Reader());
+			}
+			return _hasDays;
+		}
+	}
+
+	/// <summary>
 	/// The shading, the overlay and the frames a second chosen last, kept for the session: they hang on no page, where the
 	/// region, the days and the days a second are filled afresh for each page the dialog is opened on.
 	/// </summary>
@@ -131,6 +157,10 @@ public sealed class CWikiVideoDialog
 	/// </summary>
 	public bool Offered => _map() is not null && !_pace().Multiplayer;
 
+	/// <summary>Why no video is offered where a film has no days to show the reader (<see cref="HasDays"/>).</summary>
+	public static string NoDaysText(CWikiWords w) => w.Text("WIKI_VIDEO_NO_DAYS_INTEL",
+		"The game's rule on the Wiki's intelligence shows a video of the war only up to a year before today, and the record is not yet a year old.");
+
 	/// <summary>
 	/// What this machine can write a video with: ffmpeg - <paramref name="ffmpeg"/>, or the one on the system's
 	/// <c>PATH</c> - and Windows' own encoder, where each is there.
@@ -160,8 +190,15 @@ public sealed class CWikiVideoDialog
 		}
 		_asked = false;
 		_askedPage = null;
+		// Under a rule that restricts the reader's Wiki, never past a year before the game's day, and not opened where that
+		// leaves nothing to show (video.md, section 8).
+		CWikiAccess reader = Reader();
+		if (!(_hasDays = CWikiVideoPlan.HasDays(reader)))
+		{
+			return;
+		}
 		var record = new CWikiRecord(_state(), _w) { Map = map };
-		_plan = CWikiVideoPlan.For(record, page, map.Width, map.Height, (double)FilmSize.X / FilmSize.Y);
+		_plan = CWikiVideoPlan.For(record, page, map.Width, map.Height, (double)FilmSize.X / FilmSize.Y, CWikiVideoPlan.LastHourFor(reader));
 		_pageTitle = page?.Title ?? "";
 		_encoders = Encoders(null);
 		_plan.Format = _encoders.Default;
@@ -416,7 +453,11 @@ public sealed class CWikiVideoDialog
 			plan.To = CWikiVideoPlan.DateText(plan.RecordTo);
 			changed = true;
 		}
-		Muted(_w.Text("WIKI_VIDEO_RECORD_SPAN", "The record runs from $FROM$ to $TO$.", ("FROM", _w.Date(plan.RecordFrom)), ("TO", _w.Date(plan.RecordTo))));
+		Muted(plan.Until is { } until
+			? _w.Text("WIKI_VIDEO_RECORD_SPAN_INTEL",
+				"The record runs from $FROM$; the game's rule on the Wiki's intelligence shows a video of it only up to $TO$, a year before today.",
+				("FROM", _w.Date(plan.RecordFrom)), ("TO", _w.Date(until)))
+			: _w.Text("WIKI_VIDEO_RECORD_SPAN", "The record runs from $FROM$ to $TO$.", ("FROM", _w.Date(plan.RecordFrom)), ("TO", _w.Date(plan.RecordTo))));
 
 		// The speed - the war's days a second - the film's frames a second, and how long it runs.
 		int speed = plan.DaysPerSecond;
@@ -720,6 +761,10 @@ public sealed class CWikiVideoDialog
 		{
 			return _w.Text("WIKI_VIDEO_SHARED", "A video is not made in a game between several machines: it would stop the game for everyone.");
 		}
+		if (!HasDays)
+		{
+			return NoDaysText(_w);
+		}
 		Open(page);
 		if (_plan is not { } plan || !_open)
 		{
@@ -853,6 +898,7 @@ public sealed class CWikiVideoDialog
 			Zoom = plan.Zoom,
 			From = plan.From,
 			To = plan.To,
+			Until = plan.Until,
 			Fps = discord?.Fps ?? plan.FramesPerSecond,
 			DaysPerSecond = plan.DaysPerSecond,
 			Size = new Vector2I(width, height),

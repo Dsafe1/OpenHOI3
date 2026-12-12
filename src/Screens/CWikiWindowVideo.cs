@@ -45,6 +45,8 @@ public sealed partial class CWikiWindow
 		InstallFolder = () => InstallFolder,
 		Directories = () => VideoDirectories,
 		Ask = Export,
+		// The reader the window shows the Wiki to, under the game's rule on its intelligence: a film cut a year before today.
+		Reader = () => _wiki.Access(_simulation.State, _player, _endGame),
 	};
 
 	/// <summary>Whether a video is asked for or being made: the session starts no hour meanwhile, and the clock stays paused.</summary>
@@ -61,9 +63,11 @@ public sealed partial class CWikiWindow
 	private void DrawVideoItems(CWikiPage? page)
 	{
 		CWikiWords w = _wiki.Words;
-		bool offered = Video.Offered && !Video.HoldsClock && !Tab.Stale;
+		bool hasDays = Video.HasDays;
+		bool offered = Video.Offered && hasDays && !Video.HoldsClock && !Tab.Stale;
 		string why = Video.HoldsClock ? w.Text("WIKI_VIDEO_BUSY", "A video is being made.")
 			: _simulation.Pace.Multiplayer ? w.Text("WIKI_VIDEO_SHARED", "A video is not made in a game between several machines: it would stop the game for everyone.")
+			: !hasDays ? CWikiVideoDialog.NoDaysText(w)
 			: "";
 		bool hasMap = page is not null && Interface.Wiki.Video.CWikiVideoPlan.ViewOf(page) is not null;
 		string tip = (hasMap ? page!.Address.Kind : (EWikiKind?)null) switch

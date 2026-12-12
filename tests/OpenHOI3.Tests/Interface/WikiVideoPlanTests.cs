@@ -9,6 +9,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Settings;
 using OpenHOI3.Sim.Wars;
 
 namespace OpenHOI3.Tests.Interface;
@@ -42,9 +43,9 @@ public sealed class WikiVideoPlanTests : IDisposable
 	private static long Day(int month, int day) => (long)new CDate(1939, month, day).DayNumber * CGameState.HoursPerDay;
 
 	/// <summary>The game on 10 October 1939, its record begun on 1 September: Germany at war with Poland from the 3rd at noon, ended on 6 October.</summary>
-	private static CWikiRecord Record(bool ended)
+	private static CWikiRecord Record(bool ended, CDate? today = null)
 	{
-		var state = new CGameState(new CDate(1939, 10, 10),
+		var state = new CGameState(today ?? new CDate(1939, 10, 10),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol } },
 			new[]
 			{
@@ -75,7 +76,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 	[Fact]
 	public void A_wars_page_is_filmed_over_its_own_map_from_its_declaration_to_its_end_slowed_as_it_is_short()
 	{
-		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), WarPage(), 5000, 2000, 16.0 / 9);
+		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), WarPage(), 5000, 2000, 16.0 / 9, until: null);
 		Assert.Equal(CWikiVideoPlan.PageRegion, plan.Region);
 		Assert.Equal("Fall Weiss", plan.Title);
 		Assert.Equal("1939-09-03", plan.From);
@@ -94,8 +95,57 @@ public sealed class WikiVideoPlanTests : IDisposable
 	[Fact]
 	public void A_war_still_fought_is_filmed_to_today()
 	{
-		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: false), WarPage(), 5000, 2000, 16.0 / 9);
+		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: false), WarPage(), 5000, 2000, 16.0 / 9, until: null);
 		Assert.Equal("1939-10-10", plan.To);
+	}
+
+	[Fact]
+	public void Under_a_restricted_rule_a_film_ends_a_year_before_the_games_day_and_none_is_offered_before_the_record_is_a_year_old()
+	{
+		// 10 October 1940: a year back, of the game's 365 days, is 10 October 1939.
+		CWikiRecord r = Record(ended: false, new CDate(1940, 10, 10));
+		r.State.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		var reader = new CWikiAccess(r.State, r, "GER");
+		long cut = CWikiRecord.HourOf(new CDate(1939, 10, 10)) + 23;
+		Assert.Equal(cut, CWikiVideoPlan.LastHourFor(reader));
+		Assert.True(CWikiVideoPlan.HasDays(reader));
+		CWikiVideoPlan war = CWikiVideoPlan.For(r, WarPage(), 5000, 2000, 16.0 / 9, CWikiVideoPlan.LastHourFor(reader));
+		Assert.Equal(cut, war.RecordTo);
+		Assert.Equal(cut, war.Until);
+		// The war still fought, filmed to the last day the reader may be shown, not today.
+		Assert.Equal("1939-09-03", war.From);
+		Assert.Equal("1939-10-10", war.To);
+		CWikiVideoPlan other = CWikiVideoPlan.For(r, null, 5000, 2000, 16.0 / 9, CWikiVideoPlan.LastHourFor(reader));
+		Assert.Equal("1939-10-10", other.To);
+		// A day typed past it is cut to it, as a day past the record's end is.
+		(int days, int frames) = (other.Days, other.Frames);
+		other.To = "1940-10-10";
+		Assert.Equal((days, frames), (other.Days, other.Frames));
+
+		// Under the rule Open, to nobody's country, or from the end-of-game screen: the whole record.
+		Assert.Null(CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "")));
+		Assert.Null(CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "GER", endGame: true)));
+		r.State.GamePlay.WikiIntel = EWikiIntelRule.Open;
+		Assert.Null(CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "GER")));
+
+		// A record younger than a year has nothing to show: no film is offered.
+		CWikiRecord young = Record(ended: true);
+		young.State.GamePlay.WikiIntel = EWikiIntelRule.FogOfWar;
+		Assert.False(CWikiVideoPlan.HasDays(new CWikiAccess(young.State, young, "GER")));
+		Assert.True(CWikiVideoPlan.HasDays(new CWikiAccess(young.State, young, "")));
+	}
+
+	[Fact]
+	public void Under_a_restricted_rule_a_war_begun_after_the_last_day_shown_is_filmed_as_any_other_page()
+	{
+		// 1 September 1940: a year back is 1 September 1939, two days before the war was declared.
+		CWikiRecord r = Record(ended: true, new CDate(1940, 9, 1));
+		r.State.GamePlay.WikiIntel = EWikiIntelRule.Discovery;
+		CWikiVideoPlan plan = CWikiVideoPlan.For(r, WarPage(), 5000, 2000, 16.0 / 9, CWikiVideoPlan.LastHourFor(new CWikiAccess(r.State, r, "GER")));
+		Assert.Equal("europe", plan.Region);
+		Assert.Null(plan.SubjectSpan);
+		Assert.Equal("1939-09-01", plan.From);
+		Assert.Equal("1939-09-01", plan.To);
 	}
 
 	[Fact]
@@ -107,7 +157,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 		var section = new CWikiSection("History");
 		section.Blocks.Add(new CWikiBlock { Fold = fold });
 		page.Sections.Add(section);
-		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), page, 5000, 2000, 16.0 / 9);
+		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), page, 5000, 2000, 16.0 / 9, until: null);
 		Assert.Equal("europe", plan.Region);
 		Assert.Equal("1939-09-01", plan.From);
 		Assert.Equal("1939-10-10", plan.To);
@@ -202,7 +252,7 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Null(CWikiVideoFit.ZoomOf("201"));
 		Assert.Null(CWikiVideoFit.ZoomOf("1.5"));
 		Assert.Null(CWikiVideoFit.ZoomOf("-100"));
-		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), WarPage(), 5000, 2000, 16.0 / 9);
+		CWikiVideoPlan plan = CWikiVideoPlan.For(Record(ended: true), WarPage(), 5000, 2000, 16.0 / 9, until: null);
 		Assert.Equal(100, plan.Zoom);
 		plan.Output = "war.webm";
 		Assert.Null(plan.Fault(new CWikiWords(Localise)));

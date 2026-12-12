@@ -46,6 +46,13 @@ public sealed partial class CWikiVideoExport : Node
 
 	public string From { get; init; } = "";
 	public string To { get; init; } = "";
+
+	/// <summary>
+	/// The last hour the film may show under the game's rule on the Wiki's intelligence (<see cref="CWikiVideoPlan.LastHourFor"/>),
+	/// which its last day is cut to; null where the whole record may be shown. Asked of every making, so none forgets it.
+	/// </summary>
+	public required long? Until { get; init; }
+
 	/// <summary>The film's frames a second, and the war's days a second: a frame is <c>24 × days / frames</c> hours of it (<see cref="CWikiVideoTiming"/>).</summary>
 	public int Fps { get; init; } = CWikiVideoPlan.DefaultFramesPerSecond;
 
@@ -196,7 +203,19 @@ public sealed partial class CWikiVideoExport : Node
 		// Zoomed about its middle (video.md, section 1): the world's and a box typed may run past the world's rows, as they do unzoomed.
 		bool unkept = View is null && (Area.Equals("world", StringComparison.OrdinalIgnoreCase) || Area.Contains(','));
 		CWikiMapView view = CWikiVideoFit.Zoomed(area, Zoom, aspect, Map.Width, Map.Height, keptToRows: !unkept);
-		(long from, long to) = CWikiVideoPlan.SwitchSpan(From, To, record.Began, State.TotalHours);
+		// Under a rule that restricts the reader's Wiki, never past a year before the game's day (video.md, section 8).
+		long last = Math.Min(State.TotalHours, Until ?? long.MaxValue);
+		if (Until is { } until && until < record.Began - record.Began % CGameState.HoursPerDay)
+		{
+			return Fail(words.Text("WIKI_VIDEO_FAILED_INTEL",
+				"the game's rule on the Wiki's intelligence shows a video only up to $DATE$, a year before the game's day, and the record begins after it",
+				("DATE", words.Date(until))));
+		}
+		(long from, long to) = CWikiVideoPlan.SwitchSpan(From, To, record.Began, last);
+		if (Until is { } cut)
+		{
+			GD.Print($"--export-video: the game's rule on the Wiki's intelligence ends the film by {words.Date(cut)}, a year before the game's day");
+		}
 		if (to < from)
 		{
 			return Fail(words.Text("WIKI_VIDEO_FAILED_NOTHING", "nothing between $FROM$ and $TO$", ("FROM", words.Date(from)), ("TO", words.Date(to))));

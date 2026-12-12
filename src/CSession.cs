@@ -3775,7 +3775,8 @@ public partial class CSession : Node
 	/// own encoder (1 where neither is there), no sound, a folder (<c>frames/</c>, the slash written) a PNG a frame, and any
 	/// other name refused with 1; with <c>--video-from=1939-09-01</c> and
 	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
-	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
+	/// game's day) - where the Wiki's rule on intelligence restricts the country played, never past a year before the game's
+	/// day, and refused with 1 where the record is younger than that (docs/mechanics/video.md, section 8) - <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
 	/// <c>pacific</c>, <c>campaign:5336</c> or <c>war:1</c> fitted to its fighting, or <c>x,y,width,height</c> in map pixels),
 	/// <c>--video-zoom=100</c> the view zoomed about its middle (50 to 200 hundredths; 150 closer), <c>--video-speed=8</c> the war's days a second (1 to 60),
 	/// <c>--video-fps=30</c> the film's frames a second (1 to 120; as many as the days, a frame a day) - either out of
@@ -4574,6 +4575,11 @@ public partial class CSession : Node
 		long discordLimit = long.TryParse(Argument("--video-discord-limit="), NumberStyles.None, CultureInfo.InvariantCulture, out long limitAsked) && limitAsked > 0
 			? limitAsked : OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord.Limit;
 		double caption = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6;
+		// The country played reads the Wiki under the game's rule on its intelligence: a film of a restricted game ends a year
+		// before the game's day, and one with nothing before that is refused (video.md, section 8).
+		long? until = OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.LastHourFor(new OpenHOI3.Interface.Wiki.CWikiAccess(State,
+			new OpenHOI3.Interface.Wiki.CWikiRecord(State, new OpenHOI3.Interface.Wiki.CWikiWords(_localisation.Localise)) { Map = Map },
+			Player?.Tag.Value ?? "", endGame: false));
 		Screens.CWikiVideoExport Export(OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset made, int framesASecond,
 			OpenHOI3.Interface.Wiki.Video.CWikiVideoDiscord? film = null, IReadOnlyList<OpenHOI3.Interface.Wiki.Video.EWikiVideoPreset>? samples = null,
 			string sampleFolder = "") => new()
@@ -4596,6 +4602,7 @@ public partial class CSession : Node
 			Area = Argument("--video-area=") ?? "europe",
 			From = Argument("--video-from=") ?? "",
 			To = Argument("--video-to=") ?? "",
+			Until = until,
 			Fps = framesASecond,
 			DaysPerSecond = daysPerSecond,
 			Size = new Vector2I(OpenHOI3.Interface.Wiki.Video.CWikiVideoPresets.Drawn(made, size.X, size.Y).Width,

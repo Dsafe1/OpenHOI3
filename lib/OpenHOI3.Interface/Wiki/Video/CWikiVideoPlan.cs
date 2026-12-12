@@ -137,24 +137,58 @@ public sealed class CWikiVideoPlan
 	/// </summary>
 	public (string From, string To, int DaysPerSecond)? SubjectSpan { get; set; }
 
-	/// <summary>The record's first and last hour: the span any video is cut to.</summary>
+	/// <summary>
+	/// The record's first and last hour: the span any video is cut to - the last, under a rule that restricts the reader's
+	/// Wiki, the last hour of the day a year before the game's (<see cref="Until"/>).
+	/// </summary>
 	public long RecordFrom { get; set; }
 
 	public long RecordTo { get; set; }
 
 	/// <summary>
+	/// The last hour a film may show under the game's rule on the Wiki's intelligence (<see cref="LastHourFor"/>), which
+	/// <see cref="RecordTo"/> is cut to; null where the reader may see the whole record.
+	/// </summary>
+	public long? Until { get; set; }
+
+	/// <summary>
+	/// How far before the game's day a film ends under a rule that restricts the reader's Wiki (<c>video.md</c>, section 8;
+	/// <c>wiki.md</c>, section 10): a year, the longest the espionage's lag holds foreign history back, so that the film
+	/// shows only what the reader knows in full.
+	/// </summary>
+	public const int RestrictedDays = CDate.DaysPerYear;
+
+	/// <summary>
+	/// The last hour a film may show the reader <paramref name="access"/> is of: null where the whole record may be read
+	/// (<see cref="CWikiAccess.FullAccess"/> - the rule Open, no country played, the end-of-game screen), else the last hour
+	/// of the day <see cref="RestrictedDays"/> before the game's.
+	/// </summary>
+	public static long? LastHourFor(CWikiAccess access) => access.FullAccess ? null
+		: CWikiRecord.HourOf(access.State.Date.AddDays(-RestrictedDays)) + CGameState.HoursPerDay - 1;
+
+	/// <summary>
+	/// Whether a film has anything to show the reader <paramref name="access"/> is of: false under a restricted rule while the
+	/// record is younger than <see cref="RestrictedDays"/>, the day a film would end on coming before its first.
+	/// </summary>
+	public static bool HasDays(CWikiAccess access) =>
+		LastHourFor(access) is not { } until || until >= access.Record.Began - access.Record.Began % CGameState.HoursPerDay;
+
+	/// <summary>
 	/// The plan for a page: a campaign's - its area, its first battle's start to its last's end, or today while one is still
 	/// fought - a war's - its area, its declaration to its end, or today - and for any other page the whole playthrough over
 	/// Europe, its map offered as a region where it has one. <paramref name="mapHeight"/> and <paramref name="aspect"/> frame
-	/// the page's view; a map of no height frames none.
+	/// the page's view; a map of no height frames none. <paramref name="until"/> is the last hour the reader may be shown
+	/// (<see cref="LastHourFor"/>), null for none: every span is cut to it, and a campaign or a war begun after it is filmed
+	/// as any other page.
 	/// </summary>
-	public static CWikiVideoPlan For(CWikiRecord r, CWikiPage? page, int mapWidth, int mapHeight, double aspect)
+	public static CWikiVideoPlan For(CWikiRecord r, CWikiPage? page, int mapWidth, int mapHeight, double aspect, long? until)
 	{
-		long began = r.Began - r.Began % CGameState.HoursPerDay, now = r.State.TotalHours;
+		long began = r.Began - r.Began % CGameState.HoursPerDay, now = Math.Min(r.State.TotalHours, until ?? long.MaxValue);
 		var plan = new CWikiVideoPlan
 		{
 			RecordFrom = began,
 			RecordTo = now,
+			Until = until,
 			From = DateText(began),
 			To = DateText(now),
 			Title = r.Words.Text("WIKI_VIDEO_AREA_EUROPE", "Europe"),
@@ -179,6 +213,11 @@ public sealed class CWikiVideoPlan
 				&& war <= r.State.Wars.Count && r.WarEndUnseen(war) < 0 => WarSpan(r, warNumber = war),
 			_ => null,
 		};
+		// Begun after the last day the reader may be shown: filmed as any other page.
+		if (span is { } begun && begun.From > now)
+		{
+			span = null;
+		}
 		// A campaign's or a war's own area fitted to its fighting (CWikiVideoFit), not its page's map grown: the page's map is
 		// drawn for a page's picture, and a film wants the fighting filling it.
 		if (span is not null && mapHeight > 0
