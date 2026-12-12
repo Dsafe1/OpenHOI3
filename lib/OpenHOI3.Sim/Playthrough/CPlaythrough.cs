@@ -45,7 +45,7 @@ public sealed class CPlaythrough : IDisposable
 	private readonly CPlaythroughTable _provinceController, _provinceOwner, _theatreMonth, _partyMonth;
 
 	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _eventAnswer, _decision;
-	private readonly CPlaythroughTable _frontMonth, _frontProvince, _intelMonth;
+	private readonly CPlaythroughTable _frontMonth, _frontProvince;
 
 	/// <param name="store">Where the tables are kept: the process's choice where none is given.</param>
 	public CPlaythrough(CPlaythroughStore? store = null)
@@ -115,8 +115,11 @@ public sealed class CPlaythrough : IDisposable
 		Ships = new CPlaythroughShipDamage(Table, Texts);
 		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2; 2026-12-08).
 		_unitSetOut = Table("unit_set_out", "*unit province");
-		_intelMonth = Table("intel_month", "*$country *$target spies factor allied");
+		Intel = new CPlaythroughIntel(Table, Texts);
 	}
+
+	/// <summary>What each country knows of each other, looked at each day (<see cref="CPlaythroughIntel"/>; 2026-12-12).</summary>
+	public CPlaythroughIntel Intel { get; }
 
 	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
 	public CPlaythroughShipDamage Ships { get; }
@@ -310,6 +313,7 @@ public sealed class CPlaythrough : IDisposable
 		_reopenedHour = null;
 		Pockets.Clear();
 		Pacts.Clear();
+		Intel.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
 		ClearDealtAndMissions();
@@ -356,6 +360,7 @@ public sealed class CPlaythrough : IDisposable
 			{
 				MonthlySnapshots(state);
 			}
+			Intel.Day(state, Tag);
 		}
 	}
 
@@ -417,6 +422,7 @@ public sealed class CPlaythrough : IDisposable
 		_reopenedLegacy.Clear();
 		ReopenedLandDealt = true;
 		Pockets.Begin(state);
+		Intel.Begin(state);
 		SetDayBack();
 		_begun = true;
 	}
@@ -1413,24 +1419,6 @@ public sealed class CPlaythrough : IDisposable
 					if (ideology.Index > 0 && ideology.Name.Length > 0 && popularity != 0)
 					{
 						_partyMonth.Add(hour, tag, Texts.Of(ideology.Name), Whole(popularity));
-					}
-				}
-				// What it knows of each other country holding land (wiki.md, section 10): a row only where the Wiki can ever
-				// read one - an ally's, or a whole spy's whose factor is above nought. A factor of nought or below lags the
-				// country's records the full year every reader is behind anyway, so its row would move no day the Wiki gives.
-				foreach (CCountry other in state.Countries)
-				{
-					if (other == country || Countries.CCountryLists.OwnedCount(state, other.Tag) <= 0)
-					{
-						continue;
-					}
-					bool allied = Intelligence.CProvinceIntel.SharesIntel(state, country, other);
-					bool spied = country.Espionage.Length > other.Index;
-					int spies = spied ? Whole(CGameState.Presence(country, other).Level) : 0;
-					int factor = spied && (allied || spies >= 1000) ? Whole(Intelligence.CCountryIntel.Factor(state, country, other)) : 0;
-					if (allied || (spies >= 1000 && factor > 0))
-					{
-						_intelMonth.Add(hour, tag, Tag(other.Tag), spies, factor, allied ? 1 : 0);
 					}
 				}
 			}
