@@ -17,7 +17,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// allies, of a country whose archives fell to its side, of a war that ended or of anything its side took part in is
 /// live; a page of any other country, or of its units, commanders, battles and the rest, is that page's own revision as
 /// of the day the reader knows the country to (<see cref="KnownDay"/>) - complete and exact for that day, never a figure
-/// hidden or estimated. A page about several countries is seen at the latest day every one of them is known to, and a
+/// hidden or estimated. A page about several countries is seen at the day the best-known of them is known to, and a
 /// page about the world at the latest day every country is (<see cref="WorldDay"/>). Made once for a record and an hour
 /// and shared by every page, search and random article asked meanwhile (<see cref="CWiki.Access"/>): what it works out
 /// is kept for the next asker.
@@ -423,28 +423,49 @@ public sealed class CWikiAccess
 					countries.Add(country.Tag.Value);
 				}
 			}
-			CSeen world = Of(countries);
+			CSeen world = OfEvery(countries);
 			_world = world;
 			return world;
 		}
 	}
 
 	/// <summary>
-	/// The day a page about <paramref name="countries"/> is seen at: the latest every one of them is known to - the
-	/// earliest of their <see cref="KnownDay"/>s - or 0, live, where all are live.
+	/// The day a page about <paramref name="countries"/> - a battle, a war, an annexation - is seen at: the day the
+	/// best-known of them is known to, the latest of their <see cref="KnownDay"/>s, as that country's own records tell
+	/// what befell them all; or 0, live, where one of them is live.
 	/// </summary>
 	public int SeenDayOf(IEnumerable<string> countries) => Of(countries).Day;
 
 	/// <summary>
-	/// The day a page is seen at and the countries it is the earliest day of - empty, and the day 0, for a page live: what the
-	/// page's source and the day its revision was collected are worked out from (<see cref="SeenSource"/>).
+	/// The day a page is seen at and the countries it is the day of - empty, and the day 0, for a page live: what the page's
+	/// source and the day its revision was collected are worked out from (<see cref="SeenSource"/>). <paramref name="Best"/>
+	/// where the day is the best-known country's (<see cref="Of"/>), not the day every one is known to (<see cref="OfEvery"/>).
 	/// </summary>
-	private readonly record struct CSeen(int Day, IReadOnlyList<string> Countries);
+	private readonly record struct CSeen(int Day, IReadOnlyList<string> Countries, bool Best = false);
 
 	private static readonly CSeen Live = new(0, Array.Empty<string>());
 
-	/// <summary><see cref="SeenDayOf"/> with its countries.</summary>
+	/// <summary><see cref="SeenDayOf"/> with its countries: the latest of their days, live where one is live.</summary>
 	private CSeen Of(IEnumerable<string> countries)
+	{
+		int day = -1;
+		var named = new List<string>();
+		foreach (string tag in countries)
+		{
+			if (tag.Length > 0)
+			{
+				named.Add(tag);
+				day = Math.Max(day, KnownDay(tag));
+			}
+		}
+		return day < 0 || day >= Today ? Live : new CSeen(day, named, Best: true);
+	}
+
+	/// <summary>
+	/// The day every one of <paramref name="countries"/> is known to - the earliest of their <see cref="KnownDay"/>s - live
+	/// where all are live: what a page about the world, and a comparison of two subjects, is seen at.
+	/// </summary>
+	private CSeen OfEvery(IEnumerable<string> countries)
 	{
 		int day = Today;
 		var named = new List<string>();
@@ -461,14 +482,15 @@ public sealed class CWikiAccess
 
 	/// <summary>
 	/// Why the reader's latest revision of the page at <paramref name="address"/> is the one it is, and the day it collected
-	/// it: of the page's countries, the last to reach its day (<see cref="Collected(string, int)"/>), and the term that
-	/// reached it - the earliest-known country's where two reached it on one day. Null for a page live.
+	/// it (<see cref="Collected(CWikiAddress, int)"/>). Null for a page live.
 	/// </summary>
 	public (int Day, EWikiIntelSource Source)? SeenSource(CWikiAddress address) => Collected(address, SeenDay(address));
 
 	/// <summary>
 	/// The day the reader collected the page at <paramref name="address"/>'s revision of <paramref name="revision"/>, and the
-	/// term that released it: the latest of its countries' <see cref="Collected(string, int)"/>. Null for a page live.
+	/// term that released it. A page seen at its best-known country's day: the first of its countries to reach the revision
+	/// (<see cref="Collected(string, int)"/>) - the better-known's where two reached it on one day. A page seen at the day
+	/// every country is known to: the last of them to reach it - the earliest-known's on one day. Null for a page live.
 	/// </summary>
 	public (int Day, EWikiIntelSource Source)? Collected(CWikiAddress address, int revision)
 	{
@@ -476,6 +498,32 @@ public sealed class CWikiAccess
 		if (seen.Day == 0)
 		{
 			return null;
+		}
+		if (seen.Best)
+		{
+			(int Day, EWikiIntelSource Source)? first = null;
+			int best = int.MinValue, firstKnown = int.MinValue;
+			string bestTag = "";
+			foreach (string tag in seen.Countries)
+			{
+				int known = KnownDay(tag);
+				if (known > best)
+				{
+					(best, bestTag) = (known, tag);
+				}
+				if (known < revision)
+				{
+					continue;
+				}
+				(int day, EWikiIntelSource source) = CollectedOf(tag, revision);
+				if (first is null || day < first.Value.Day || (day == first.Value.Day && known > firstKnown))
+				{
+					first = (day, source);
+					firstKnown = known;
+				}
+			}
+			// None reached it: a revision later than the page's day, not reached yet - its best-known country's term, today.
+			return first ?? CollectedOf(bestTag, revision);
 		}
 		(int Day, EWikiIntelSource Source)? last = null;
 		int bound = int.MaxValue;
@@ -571,7 +619,9 @@ public sealed class CWikiAccess
 	/// it at its own day (<see cref="CWikiMainSight"/>);</item>
 	/// <item>search, the player's notes, the mods' pages and the briefing: live, each listing what the reader may open.</item>
 	/// </list>
-	/// A page about several countries is seen at the earliest of their days. A day before the record began is its first.
+	/// A page about several countries - a battle, a war, a province held by another, a story - is seen at the day its
+	/// best-known country is known to, live where one is live; a page about the world, and a comparison of two subjects, at
+	/// the day every one is known to. A day before the record began is its first.
 	/// </summary>
 	public int SeenDay(CWikiAddress address)
 	{
@@ -665,11 +715,11 @@ public sealed class CWikiAccess
 			case EWikiKind.Pocket:
 				return number ? SeenOfPocket(id) : Live;
 			case EWikiKind.Story:
-				return Record.Stories.Story(address.Id) is { } story ? SeenOfSubjects(story.Subjects) : Live;
+				return Record.Stories.Story(address.Id) is { } story ? SeenOfSubjects(story.Subjects, best: true) : Live;
 			case EWikiKind.Versus:
 				return CWikiVersusPage.Parse(address.Id) is (char kind, string one, string other)
 					? SeenOfSubjects(new[] { kind switch { 'C' => EWikiKind.Country, 'L' => EWikiKind.Leader, _ => EWikiKind.Unit } }
-						.SelectMany(k => new[] { new CWikiAddress(k, one), new CWikiAddress(k, other) }))
+						.SelectMany(k => new[] { new CWikiAddress(k, one), new CWikiAddress(k, other) }), best: false)
 					: Live;
 			case EWikiKind.History:
 				return CWikiHistoryPage.Subject(address.Id) is { } subject ? Seen(subject.Present) : Live;
@@ -701,7 +751,7 @@ public sealed class CWikiAccess
 
 	/// <summary>
 	/// The day of something that befell several countries - an annexation, its country and the one that took it: live where
-	/// the reader or an ally is one of them, as a battle it fought is, else the earliest of their days.
+	/// the reader or an ally is one of them, as a battle it fought is, else the latest of their days (<see cref="SeenDayOf"/>).
 	/// </summary>
 	public int SeenDayOfParties(IReadOnlyCollection<string> countries) =>
 		FullAccess || countries.Any(c => c.Length > 0 && IsAllied(c)) ? 0 : SeenDayOf(countries);
@@ -721,8 +771,12 @@ public sealed class CWikiAccess
 
 	private readonly Dictionary<int, CWikiRecord> _pastAt = new();
 
-	/// <summary>The day of a page about several subjects: the earliest of theirs, live where every one is.</summary>
-	private CSeen SeenOfSubjects(IEnumerable<CWikiAddress> subjects)
+	/// <summary>
+	/// The day of a page about several subjects. A story, <paramref name="best"/>: the latest of theirs, as a page about
+	/// several countries is (<see cref="Of"/>), live where one is live. A comparison: the earliest, live where every one is -
+	/// each side is a page of its own.
+	/// </summary>
+	private CSeen SeenOfSubjects(IEnumerable<CWikiAddress> subjects, bool best)
 	{
 		int day = 0;
 		var countries = new List<string>();
@@ -735,16 +789,20 @@ public sealed class CWikiAccess
 			CSeen its = Seen(subject.Present);
 			if (its.Day > 0)
 			{
-				day = day == 0 ? its.Day : Math.Min(day, its.Day);
+				day = day == 0 ? its.Day : best ? Math.Max(day, its.Day) : Math.Min(day, its.Day);
 				countries.AddRange(its.Countries);
 			}
+			else if (best)
+			{
+				return Live;
+			}
 		}
-		return day == 0 ? Live : new CSeen(day, countries);
+		return day == 0 ? Live : new CSeen(day, countries, best);
 	}
 
 	/// <summary>
 	/// The day of a page about battles: live where the reader's side fought in any of them or its war ended, else the
-	/// earliest day of the countries of all their camps.
+	/// latest day of the countries of all their camps, live where one is live.
 	/// </summary>
 	private CSeen SeenOfBattles(IEnumerable<int> battles)
 	{
@@ -762,7 +820,7 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The day of a war's pages: live where it ended or where the reader or an ally is or was on a side, else the earliest
+	/// The day of a war's pages: live where it ended or where the reader or an ally is or was on a side, else the latest
 	/// day of every country the war's sides held.
 	/// </summary>
 	private CSeen SeenOfWar(int war)
