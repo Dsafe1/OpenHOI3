@@ -1308,7 +1308,6 @@ on writes, at the top after `openhoi_engine` and any `openhoi_replay`:
 
 With the fog off it writes no key, and a faithful game none. Read into `CGamePlaySettings.WikiIntel`. **A save without
 it is read as off** - an older save, and every save of a game played with the fog off - so nothing loads differently;
-`no` is read as off too. For a day the rule had three modes and wrote `fow` or `discovery`: both are read as on, no
-save with them having been released. Another word is reported unread and read as off. The rule was written for a day inside `openhoi_statistics` as `wiki_intel`; no save with it was released, and one
-that holds it loads with the fog off, the word passed over as that block passes over a key it does not know. Nothing of the
+`no` is read as off too. Another word is reported unread and read as off - `fow` and `discovery` among them, which the
+rule wrote for a day on the unreleased branch it was made on, when it had three modes. Nothing of the
 simulation reads the rule: it is the Wiki's alone, and outside the state's hash.

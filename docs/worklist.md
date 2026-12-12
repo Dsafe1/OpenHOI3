@@ -177,9 +177,11 @@ in the window** with fog of war on: a foreign country's page and its revision he
 from a live page to a foreign one, the main page's box and `wiki://discoveries` with its Compare links, a foreign order
 of battle "not shown", the main page made today with each item at its own day. *Not settled* (section 10, *Not
 established*): the lists, categories, years and days a year old wherever a country holds no spy - the main page's
-item-by-item rule (section 10, *The main page*) could be theirs, not decided; a foreign story is left off the main
-page; a kind not kept for past days
-made from the cut record still reads a few things as they stand. The lobby's tick is BlackICE's to take in
+item-by-item rule (section 10, *The main page*) could be theirs, not decided; a foreign story - one with no live
+subject - is left off the main page. A kind not kept for past days made from the cut record gives its figures of the
+day since the review's fixes (section 10, *A page about the world tells every figure as of its day*), the reader's own
+paper holds each story to its day and a story with one live subject is told; the other pages about the world were
+looked over, not proven free of every read of today. The lobby's tick is BlackICE's to take in
 (`blackice.md`, *Open*); until then `--wiki-intel=on` is the way to the rule there. **Since the same day** the record
 looks every day and writes `intel_change` only where a pair changed; a foreign page's latest revision has two lines, its
 source and the day it was collected, in place of the past page's caveat; the briefing lists by the day collected and

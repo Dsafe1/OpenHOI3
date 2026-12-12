@@ -1028,6 +1028,18 @@ history: `git show 257ed568:CLAUDE.md`.
   holds back. Its own page stays, by its link; no tag is named. Shown on BlackICE's 1952 save as Germany - `OMG`
   ("BlackICE") gone from "Standing" and from "Time passed by", no other country gone - and on the vanilla 1942 save,
   where no country is gone; the hash untouched - `wiki.md`, sections 4 and 10
+- The Wiki's fog of war after its review, 2026-12-12 (`CWikiAsOf.HoldsLand`, `Ic`, `IcCounted`, `Skill`, `Rank`,
+  `HasTrait`; `CWikiPaperPage.Known`; `CWikiMainSight.Tells`; `CWiki.PastRecord`'s world record; `CWikiRelink`): a page
+  about the world made from the cut record gives every figure of its day - the list of countries' industry (its month's
+  count, the column dated), alliance, overlord, capital and land, a category's, the traits', the neutrals', the
+  production page's, an event's province owner - where it gave the game's of today under a dated header, and leaves
+  out what the record cannot give; the reader's own paper prints each story at its own day or leaves it off; a story is
+  told on the main page where one of its subjects is live; the world's cut record is kept apart from the three others, so
+  that the search does not make it again after foreign pages; a list has the same two lines as any page and a revision
+  header of its day; categories and revision steps relinked; the old modes' names and the `intel_month` skip gone.
+  Shown on the vanilla 1942 save as the United Kingdom - Germany at 316 IC as of 1 January 1941 where the list gave
+  today's 343, the paper without the German-Soviet battles - and on BlackICE's 1952 save, the search typed after five
+  foreign pages 124 ms where it took 725; the hash untouched - `wiki.md`, section 10
 
 ## The diary
 
