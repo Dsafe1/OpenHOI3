@@ -1414,11 +1414,19 @@ lacking its "other uses" note in the grown Wiki and in the aged control alike.
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
 save's played country, else Germany. `intel=on` or `intel=off` reads them with the Wiki's fog of war on or off
-(`wiki.md`, section 10), whatever the save holds - the old `fow` and `discovery` read as on - and writes for it the countries the reader knows to less than a
+(`wiki.md`, section 10), whatever the save holds - another word off - and writes for it the countries the reader knows to less than a
 year back with their lags, the latest battle its side did not fight that it sees at a past day and the latest it may
 not open yet, for each address the day the reader sees it at and whether the page shown is, line for line, the page an
 open reader reads as of that day, and the game's hash before the pages and after; `typed`, with `search=`, searches the text as it is typed, a letter
-at a time from the second, each keystroke timed after the index is made. **2026-12-12**, BlackICE's 1952 save as
+at a time from the second, each keystroke timed after the index is made - with addresses given, once before the pages
+and once after, so that what reading them cost the search is the difference. **2026-12-12, the search after foreign
+pages**: BlackICE's 1952 save as Germany, `intel=on`, `"search=panzer division" typed` after the pages of the Soviet
+Union, the USA, the United Kingdom, China and Sweden, each of a day of its own: the first letter 631 ms and 725 ms in all
+by the tool built before the world's record was kept apart - three cut records kept, the world's put out - and 14 ms
+and 124 ms after (`wiki.md`, section 10, *One view is shared*). **The world's figures of their day and the reader's
+paper, 2026-12-12**: the vanilla 1942 save as the United Kingdom, `intel=on`, `wiki://countries` "IC (1 January 1941)"
+with Germany at 316 where it gave today's 343, and `wiki://paper/ENG` without the German-Soviet battles and their
+"From the fronts" that `intel=off` prints; the hash untouched. **2026-12-12**, BlackICE's 1952 save as
 Germany, `intel=discovery` (now `intel=on`) `typed "search=panzer division"`, the tool's Release build: before the view was shared, the
 first keystroke 576 ms and each after 27 to 35 ms (1,030 ms for the fourteen); after, 524 ms and 5 to 7 ms (635 ms in
 all, one keystroke of 36) - with fog of war off 469 ms and 5 to 7 ms (561 ms). The first keystroke is the index's own,

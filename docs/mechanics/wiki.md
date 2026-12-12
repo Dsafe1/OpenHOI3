@@ -5936,8 +5936,8 @@ save of before has every page live. Between machines it is the host's (`multipla
 
 For a day the rule had three modes: `Open`, a `FogOfWar` that held every foreign country a flat year back whatever the
 spies, and `Discovery`, the lag below. It was meant as one rule, on or off: the flat year is gone, and on is what
-`Discovery` was. A save of that day's branch, which wrote `openhoi_wiki_intel=fow` or `=discovery`, loads with the fog
-on; `no` is read as off, and another word is reported and read as off.
+`Discovery` was. `no` is read as off, and another word is reported and read as off - the words that day's branch wrote,
+`fow` and `discovery`, among them: it was never released, and its words were no longer read from 12 December 2026.
 
 **Where it is chosen.** In the lobby, by a tick of the mod's (`CLobbyOptions`), in the window of rules the mod
 declares, `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`, as it declares `record_replay` (`replay.md`,
@@ -5953,8 +5953,8 @@ sentences) - the one place it words anything here, as it does for the rules besi
 `other_files` is taken out and every row under it, this one too, moves up by a row with the window's background and the
 replay window under it; the file places the rows as between machines. With the elements not declared the fog stays
 off. BlackICE does not declare them yet: the change it would make, tried as a submod, is written out in `blackice.md`
-(*Open*). **The developer's switch** is `--wiki-intel=on` or `off` (`yes` and `no` too, and the old `fow` and
-`discovery` as on), read by `Main` as a switched game is made and set over a save's; a name of none, or a game that is
+(*Open*). **The developer's switch** is `--wiki-intel=on` or `off` (`yes` and `no` too), read by `Main` as a
+switched game is made and set over a save's; a name of none, or a game that is
 not enhanced, is left aside and said (`CWikiIntelRuleNames`).
 
 **Every page live** (`CWikiAccess.FullAccess`) with fog of war off, for a reader playing no country (an observer, a
@@ -5996,7 +5996,8 @@ the rows are kept, so **the day never goes back**: a country known to a day stay
 or an alliance ends. **Never before the record's first day**, whose world - the game's own history - every reader knows:
 in a game younger than a year a foreign page is its revision of the first day. A save without `intel_change` has the
 spies of today and the year alone. For a day the rows were `intel_month`, a row a month for every pair the Wiki could
-read; a save of that branch, never released, has its `intel_month` passed over unread, the days it gave lost.
+read; a save of that branch, never released, has its `intel_month` reported as a table not known, the days it gave
+lost.
 
 **Where a revision came from** (`CWikiAccess.KnownSource`, `EWikiIntelSource`): the term that won - the year back, or
 the record's first day where that is later, is **Time**; a span of spies, or the spies now, **Espionage**; a span of
@@ -6054,19 +6055,44 @@ lines (`CWiki.IntelHeader`), "This is the latest revision available to our intel
 `_WAR_ENDED` "War ended", `_ANNEXATION` "Annexation", `_SURRENDER` "Surrender" or `_DIPLOMACY`, a former ally's; a page of
 several countries names the term of the country that gave its day; one with a country whose records opened is live, and
 a page live by its war's end has no such lines: "War ended", "Annexation" and "Surrender" are named by the briefing) - in place of the past page's caveat ("Some figures, taken
-from the game as it stands, are not shown for past dates…", `WIKI_ASOF_CAVEAT`), which is not written on it. A page with no
-revision header to give its day - a list, a category - says it in the first line, "…available to our intelligence, as of
-1 January 1941." (`WIKI_INTEL_LATEST_DATED`). An earlier day asked for on purpose (`@1939-09-01`) is the past page as for
-any reader, its caveat and no such lines. A live page - the reader's own, an ally's - has neither. Its revision header (section 9, *The window*) is the past page's,
+from the game as it stands, are not shown for past dates…", `WIKI_ASOF_CAVEAT`), which is not written on it. An earlier
+day asked for on purpose (`@1939-09-01`) is the past page as for any reader, its caveat and no such lines. A live page -
+the reader's own, an ally's - has neither. Its revision header (section 9, *The window*) is the past page's,
 its latest the reader's day: "Latest revision (1 January 1941)" leads to the page the reader sees, no newer revision is
 offered, and on the reader's day the newer step is plain, "Newer revision →" (`WIKI_REVISION_NEWEST`). A kind not kept for
-past days (section 9) is made from the cut record too, under that hatnote and with no revision header - a list, a
-category, the record book - except **those that tell only how things stand now** (`CWikiAccess.PresentOnly`): a
+past days (section 9) is made from the cut record too, under the same two lines and **a revision header of its day
+alone** - "Revision as of 1 January 1941", no older revision and no newer, its latest the page the reader sees - a list,
+a category, the record book (12 December 2026; until then a first line of its own, "…available to our intelligence, as
+of 1 January 1941.", and no header) - except **those that tell only how things stand now** (`CWikiAccess.PresentOnly`): a
 country's order of battle and its commanders, its politicians, cabinets and offices. Of a country not live those are
 not shown: the page has its title and "This page tells only how things stand now, and your intelligence holds the
 Soviet Union only as of 1 January 1941: it is not shown." (`WIKI_INTEL_NOT_SHOWN`), the country a link to its page. A
 subject the record did not hold yet on the day - a battle after it, a unit raised since - is **no page**: not the past
 pages' "not yet written", which would give its title.
+
+**A page about the world tells every figure as of its day** (12 December 2026), never the game's of today under a
+dated header: a kind not kept, made from the cut record, read the game as it stands in places, and the list of countries
+as the United Kingdom on the vanilla 1942 save, "as of 1 January 1941", gave Germany 343 IC, its figure of today, where
+its count of that day was 316. Each such read is now the record's as of the page's day (`CWikiAsOf`), and a figure the
+record cannot give for the day is left out:
+- *The list of countries*: standing or not by the land each owned on the day (`CWikiAsOf.HoldsLand`, each province's
+  owner by the record's changes, worked out once for the cut record); its alliance (`Faction`) and its overlord
+  (`Overlord`) then; its capital then, the column left out where the record had not kept capitals by the day
+  (`CWikiCapitals.Of`); its industry its count in the last month counted by the day (`CWikiAsOf.Ic`), the column headed
+  with that month's first, "IC (1 January 1941)" (`WIKI_COL_IC_COUNTED`), a country not counted that month a dash, and the
+  column left out before any month was counted (`IcCounted`); the table ordered by those figures; the countries at war
+  those on a war's sides by the day (`CWikiRecord.WarMembers`).
+- *A category of countries*: its industry the same, its column so headed or left out, and its members so ordered
+  (`CWikiCategories.Weight`); *a category of commanders*: each one's skill then (`CWikiAsOf.Skill`); the categories of a
+  country's wars only the wars begun by the day.
+- *A trait's page and the traits*: its holders those with it on the day (`CWikiAsOf.HasTrait`, `Traits`), each with his
+  skill and rank then (`Skill`, `Rank`); the index's counts of the holders the same.
+- *The neutrals*: each one's alliance, and whether it holds land, on the day; *the production page*: each alliance's
+  members as of the day.
+- *An event's page*: the owner of the province it fired in, at the hour it fired, from the whole record
+  (`CWikiEventPage.OwnerAt`): a change after the day tells only who held it then, where the cut record would have left it
+  to the owner of today.
+Under fog of war off none of these is read from a cut record, and each page is as before.
 
 **The main page** (`CWikiMainSight`, 12 December 2026) is made today, not at the world's day: the page is current, and
 **each item on it is told as of the day its own page is seen at** (`SeenDay` of its subject), from the record cut at that
@@ -6086,10 +6112,14 @@ side took part - its battles, its wars, an annexation by or of an ally (`SeenDay
   engagements and a unit's battles and convoy ships sunk counted from the rows by its day; the division's march its road
   by its day (`CWikiRecord.DivisionKm(upto)`, the cut record's own reckoning, unit by unit). Each "more than any other"
   is against what the reader may know of the others.
-- *The stories' hooks and the developing stories*: only stories whose every subject - and the page an encirclement's or a
-  siege's leads to - is live to the reader. A foreign story is left off: its revision of its day would be the stories
-  sifted again at that day, 1.5 to 1.8 s each on BlackICE's 1952 save, and a dozen days apart. The unusual battle's hook,
-  which counts every battle of its kind, is left off too.
+- *The stories' hooks and the developing stories*: the stories whose own page is live by the rule of a page of several
+  subjects (`CWikiMainSight.Tells`, 12 December 2026): one of their subjects - or the page an encirclement's or a siege's
+  leads to - is live, the reader's own or an ally's, a battle or a pocket its side fought, a war ended. So a story of the
+  reader's own battle that names the enemy's ship or commander is told, as its page is. Until then a story was left off
+  unless every subject was live, which dropped those. A story with no live subject is foreign and left off: its
+  revision of its best-known subject's day would be the stories sifted again at that day, 1.5 to 1.8 s each on
+  BlackICE's 1952 save, and a dozen days apart. The unusual battle's hook, which counts every battle of its kind, is left
+  off too.
 - *The wars*: those begun by their day, their years as the record of that day holds them - a foreign war not ended is
   "– present", one ended is live.
 - *In the news*: the last two months as ever, each entry held by its own day: a foreign battle there only where it was
@@ -6106,14 +6136,26 @@ A past main page (`wiki://main@1951-06-01`, a comparison's or a history's) is ma
 item at the earlier of its day and the page's. With fog of war off, or every page live, the page is the one made without
 the rule, byte for byte.
 
+**A country's newspaper** (`wiki://paper/ENG`, section 4.2) is the country's page: the reader's own is live, a foreign
+one at its country's day. **Its stories are held as the main page's news are** (12 December 2026,
+`CWikiPaperPage.Known`): each at the day its own page is seen at - a battle's and the ships sunk in a battle by the
+battle's, an encirclement's by its own, a war begun, joined or ended by the war's, the rest (an annexation, a surrender,
+a puppet, an alliance, a pact, the convoys sunk) by the day of the countries it names (`SeenDayOfParties`), live where
+the reader's side is among them - and **left off** where it was told after that day; on a foreign paper, at the earlier
+of that day and the paper's. A story told by an hour is told the same at every later hour - a battle once over, ships
+sunk by the last of them - so nothing of it is estimated. What is left off is out of the front page, "From the fronts",
+"In brief" and the rule's note alike. Until then the reader's own paper printed the whole week: on the vanilla 1942 save,
+the United Kingdom's issue of 29 December 1941 told German-Soviet battles the reader could not open.
+
 **What may be opened agrees with the days** (`CWikiAccess.Visible`): a page is there to open where its subject is held
 by the day it would be shown at - its first hour (`FirstHour`: a battle's first engagement, a campaign's first battle, a
 war's start, a unit's or a ship's making, an encirclement's forming, a story's hour, an event's first firing, a
 decision's first taking, a year's or a day's first hour) no later than the day's last - and it is not a present-only
 page of a country not live. Held to it:
-- **every link** of every page a restricted reader is shown (`CWikiRelink.Each`): one to a page it may not open keeps
-  its words and loses its link - the battle page of the reader's own war names the Soviet division it fought, but does
-  not link it while the Soviet Union is known to a day before its raising;
+- **every link** of every page a restricted reader is shown (`CWikiRelink.Each`), its line of categories and its
+  revision header's steps among them (12 December 2026): one to a page it may not open keeps its words and loses its
+  link - the battle page of the reader's own war names the Soviet division it fought, but does not link it while the
+  Soviet Union is known to a day before its raising;
 - **the search** (`CWiki.Find`): its results, the battles a bare name tells apart, and a category's count of pages,
   read from the categories of the world's day as the category's page shows them; the disambiguation pages from it;
 - **a hatnote's "For other uses"**: only where another page of the name may be opened;
@@ -6179,7 +6221,11 @@ by the reader** (`CWikiAccessKey`, `CWikiAccess.KeyOf`: the rule, the country an
 pages, its search and its tabs again, while `CWikiRecord` stays shared. The key reads nothing of the record or the world,
 and the window makes it again only when the rule, the day, `debug spy` or the end of the game moves - not each frame;
 where every page is live it is one key that never changes, so fog of war off costs nothing. The window keeps its pages by
-the day under every rule, so a change within the day - an alliance, a spy trained - shows on the next.
+the day under every rule, so a change within the day - an alliance, a spy trained - shows on the next. **The record cut
+at the world's day is kept apart** (`CWiki.PastRecord`, `world`; 12 December 2026): the search reads a category's
+members from it at every keystroke, and the three other cut records kept, the last days read, were enough for three
+foreign pages to put it out - the next letter typed cut the record and made its categories again. It is kept until
+another day is the world's, or the record grows, and any page of that day reads it.
 
 **A map video and the other savings.** A film draws every division from the record, so under a rule that restricts
 the reader it ends a year before the game's day, and is not offered where that leaves nothing (`video.md`, section 8)
@@ -6190,7 +6236,7 @@ CSV are made from the page as it is shown, which is the reader's already.
 sees it at and whether the page is, line for line, the page an open reader reads as of that day - `CWikiPageText`'s
 lines, the briefing's box aside - and the game's hash before and after; `savecheck.md`, `wiki`):
 - The vanilla 1942 save (1 January 1942) as the United Kingdom, which holds one spy in Finland (factor 0.35, 190 days).
-  With fog of war on: the main page as of 1 January 1941 (the world's day), Finland as of 25 June 1941, the Soviet Union
+  With fog of war on: the main page as of 1 January 1941 (the world's day; since made today, below), Finland as of 25 June 1941, the Soviet Union
   as of 1 January 1941, the Battle of Kutno (Germany and Poland, 1939) as of 1 January 1941 - each its revision of that
   day line for line; the United Kingdom, the USA (an ally), Kastoria (fought by the reader's side) and the wars it is
   in, or that ended (5, 6), live; the First Battle of Molodeczno and the 2nd War of German Aggression (September 1941)
@@ -6199,7 +6245,7 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
 - BlackICE's 1952 save (1 January 1952) as Germany, with spies in thirteen countries: Bulgaria as of 15 December 1951
   (17 days), the Soviet Union as of 11 September 1951 (112), Sweden as of 1 January 1951, the Second Bombing of Tokyo
   (June 1951), the United Kingdom's on Japan, as of 25 June 1951 (the earlier of their days: the United Kingdom's 169
-  days back, Japan's 190) - each its
+  days back, Japan's 190; since seen at the best-known one's, 16 July 1951, below) - each its
   revision line for line, the Soviet Union's 3,151 lines; a battle of 1951 between countries known to before it not to
   be opened; Germany's own battles and wars live. As the United Kingdom: the USA live, the Soviet Union as of 1 January
   1951. The hash untouched.
@@ -6217,11 +6263,12 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   as of 10 November 1951 and the Battle of Betuwe (1950) as of 28 October, titled and costing 1,308 and 782 men as their
   pages of those days; the longest battle, the Fifth Bombing of Pekalongan, 1,536 days as of 21 November; the division
   that marched furthest 123,000 km as of 1 January 1951 (its page: 123,010); no news in the last two months the reader
-  may know; the developing stories none, every open one foreign. With fog of war off the main page of both saves is the
+  may know; the developing stories none, every open one foreign (since a story with one live subject is told, below). With fog of war off the main page of both saves is the
   tool's before the change byte for byte, and the hash untouched under each.
 - **Daily rows, sources and days collected** (12 December 2026, `intel=on`): on the vanilla 1942 save as the United
   Kingdom, Finland's page "This is the latest revision available to our intelligence." and "Source: Espionage [collected:
-  1 January 1942]", the Soviet Union's "Time", the list of countries "…as of 1 January 1941."; the briefing and its box
+  1 January 1942]", the Soviet Union's "Time", the list of countries "…as of 1 January 1941." (since the same two lines and
+  a revision header, below); the briefing and its box
   each entry with its source and day collected, ordered by it. On BlackICE's 1952 save as Germany, Bulgaria Espionage
   and Sweden Time; a quarter played on from it (1 April 1952): `intel_change` 3,210 rows, where a row a month for each
   pair would have been 5,752 - some 1,900 the first day and about 14 a day after - 0.01% of the record's 33.2 million
@@ -6248,6 +6295,20 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   naming it, the main page's "88 countries" where it said 89; no other line changed, so no other country is gone, and
   the world's day stays 1 January 1951. On the vanilla 1942 save as the United Kingdom, all three pages line for line
   as before - the Partisans, who declare no minister either, kept among the landless. The hash untouched under each.
+- **The world's figures of their day, the reader's paper, its stories and the search** (12 December 2026, `intel=on`):
+  on the vanilla 1942 save as the United Kingdom the list of countries, seen at 1 January 1941, "IC (1 January 1941)"
+  with Germany at 316 where it gave today's 343, the Soviet Union at 259, each country's alliance of that day, the
+  capital column left out (the record holding no capital by that day), the two lines and "Revision as of 1 January
+  1941" over it. Its issue of 29 December 1941 of the United Kingdom's own paper without the German-Soviet battles
+  ("Soviet forces won at Glebokie, Klesow and Molodeczno", the First Battle of Wilejka, "German forces threw back
+  attacks at Krzywicze and Stepan"), the Soviet submarine sunk and "From the fronts" they made, where the open reader's
+  has them; the Italian ships and the German submarine sunk, and the British and American raiders, printed. "Did you
+  know" draws again on stories of the reader's side that name a foreign subject - a British ship that sank a foreign
+  one, a British commander's sweep of a foreign one - and on those of an ended war's battles. On BlackICE's 1952 save as
+  Germany, "panzer division" typed after the pages of the Soviet Union, the USA, the United Kingdom, China and Sweden,
+  each of its own day: 14 ms for the first letter and 124 ms in all, where the tool built before took 631 and 725 - the
+  world's record cut and its categories made again; Sweden's page, at the world's day, 309 ms where it took 758. The
+  hash untouched under each.
 - **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
   3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
   record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day
@@ -6258,11 +6319,16 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   foreign countries none before it began, then at its better-known side's day with that side's source and day
   collected while the list of countries keeps the other's year, one the reader fought live, one of an ended war live; search, links and random articles held to the days; a comparison and a history no later than the reader's day;
   fog of war off as without it, the end of the game and `debug spy` live; the briefing's sections - the spies' two
-  tables with no source column, the other means' with each one's means, time's - its lead and the main page's box; the shared view and the window's key; the rule's save key - `yes`, none for off, the old `fow` and `discovery` read
-  as on - its switch's names, and `intel_change` through a save - a row only where a pair changed, none again after a
+  tables with no source column, the other means' with each one's means, time's - its lead and the main page's box; the shared view and the window's key; the rule's save key - `yes`, none for off, `no` off -
+  its switch's names, the old modes' no names, and `intel_change` through a save - a row only where a pair changed, none again after a
   load; spies placed and taken away within a month keeping what they unlocked and the day collected; the year floor
   collected the day time releases it; the two lines on the latest revision, the caveat on an earlier one opened on
-  purpose, the day in the first line of a list's, none on an ally's; the briefing ordered by the day collected and a
+  purpose, the same two lines and a revision header of its day alone on a list's, none on an ally's; the list of
+  countries, the neutrals and a category of countries as of the world's day - industry the month's count of that day
+  and the column so dated, alliance and land of that day, ordered by them - and with fog of war off today's; the
+  reader's own paper without a battle of two foreign countries known to a day before it, printing it once its day
+  passes it, and the reader's own battle printed; a story told where one subject is live, the reader's battle naming a
+  foreign division, and left off where none is; the briefing ordered by the day collected and a
   former ally's day kept out of it; the main page made today - the reader's own war and
   battle in its news and its industry today's, a foreign country's industry its page's of the day it is known to and a
   battle of two foreign countries in the news titled as its page of that day, a foreign battle, war and division not
@@ -6282,9 +6348,11 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   lasted 432" counts foreign encirclements - and a link's title is the name the item has at its day only where the item
   is told from that day's record (the battles, a pocket, a unit), not a war's.
 - A page made from the record cut at a day is a past page with every past page's gaps (section 9, *What has no past is
-  left out*); and a kind not kept for past days, made so for a restricted reader, still reads the game as it stands in
-  places - a category's countries their IC now in their lines, a trait's holders their traits now, an event's province
-  its owner now. They are small; which to cut is open.
+  left out*). The reads of the game as it stands that a kind not kept for past days made - the list of countries'
+  industry, alliance, overlord, capital and land, a category's, the traits', the neutrals' and the production page's,
+  an event's province owner - are the record's of the day since 12 December 2026 (*A page about the world tells every
+  figure as of its day*); the other pages about the world were looked over for those reads, not proven free of every
+  one. A trait's holders' and an event's owner's are not checked by a test.
 - A war or a battle of the reader's side is live, enemy figures with it; a war the reader's ally of today fought on the
   other side - Italy, Hungary and Romania in BlackICE's 1952 save, Allies since - is live for the United Kingdom too.
 - A page's title in a link or a search's result is the name it has where the link was made, not always the title of its
