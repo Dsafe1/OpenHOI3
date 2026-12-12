@@ -337,7 +337,7 @@ public sealed class CWiki
 			else if (making.Page is { } past && access.ShownDay(address) == seen && access.SeenSource(present) is { } source)
 			{
 				// The latest revision the reader may see: two lines, what it is and where it came from, collected when.
-				List<List<CWikiRun>> notes = IntelHeader(source.Source, source.Day, past.Revision is null ? seen : 0);
+				List<List<CWikiRun>> notes = IntelHeader(source.Source, source.Day);
 				past.Hatnotes.InsertRange(0, notes);
 				if (NotesInBody)
 				{
@@ -352,10 +352,6 @@ public sealed class CWiki
 		if (page.Address.Kind == EWikiKind.Main)
 		{
 			CWikiRecord r = Record(state);
-			if (seen > 0)
-			{
-				CWikiNotes.AddMainBox(r, page);
-			}
 			if (!making.Preview && CWikiDiscoveriesPage.MainPageBox(r, access) is { } briefing)
 			{
 				page.Sections.Insert(Math.Min(page.SplitAt, page.Sections.Count), briefing);
@@ -366,15 +362,12 @@ public sealed class CWiki
 
 	/// <summary>
 	/// The two lines over a foreign page shown as the latest revision the reader's intelligence holds (section 10): "This is
-	/// the latest revision available to our intelligence." and "Source: Espionage [collected: 22 April 1960]". A page with no
-	/// revision header to give its day (<paramref name="day"/> above 0) says the day in the first line.
+	/// the latest revision available to our intelligence." and "Source: Espionage [collected: 22 April 1960]". The day it
+	/// is of is its revision header's, which every page so shown has, a list's too (<see cref="MakePast"/>).
 	/// </summary>
-	public List<List<CWikiRun>> IntelHeader(EWikiIntelSource source, int collected, int day = 0) => new()
+	public List<List<CWikiRun>> IntelHeader(EWikiIntelSource source, int collected) => new()
 	{
-		CWikiLinks.Plain(day > 0
-			? _words.Text("WIKI_INTEL_LATEST_DATED", "This is the latest revision available to our intelligence, as of $DATE$.",
-				("DATE", _words.Date(CDate.FromDayNumber(day))))
-			: _words.Text("WIKI_INTEL_LATEST", "This is the latest revision available to our intelligence.")),
+		CWikiLinks.Plain(_words.Text("WIKI_INTEL_LATEST", "This is the latest revision available to our intelligence.")),
 		CWikiLinks.Plain(_words.Text("WIKI_INTEL_SOURCE", "Source: $SOURCE$ [collected: $DATE$]",
 			("SOURCE", IntelSourceWord(_words, source)), ("DATE", _words.Date(CDate.FromDayNumber(collected))))),
 	};
@@ -1598,10 +1591,11 @@ public sealed class CWiki
 		{
 			page.Hatnotes.Insert(0, CWikiAsOf.Note(_words));
 		}
-		if (!_todayAsPast && kept)
+		if (!_todayAsPast && (kept || latest > 0))
 		{
-			// The latest a reader the rule restricts may see is its own day: no revision after it is offered.
-			List<int> revisions = Revisions(state, page.Address.Present);
+			// The latest a reader the rule restricts may see is its own day: no revision after it is offered. A kind not kept
+			// for past days, so made for such a reader, has no history to step through: its header gives its day alone.
+			List<int> revisions = kept ? Revisions(state, page.Address.Present) : new List<int>();
 			page.Revision = latest > 0
 				? CWikiAsOf.Revision(_words, page.Address.Present, address.AsOfDay, revisions.Where(d => d < latest).ToList(), CDate.FromDayNumber(latest))
 				: CWikiAsOf.Revision(_words, page.Address.Present, address.AsOfDay, revisions, state.Date);

@@ -13,8 +13,8 @@ public static class CWikiRelink
 {
 	/// <summary>
 	/// Each link of <paramref name="page"/> - in its runs, tables, timelines, lists, folds, headlines and cards, its
-	/// infobox, hatnotes, sections and footer - given to <paramref name="map"/>: the link it returns put in its place, and
-	/// none where it returns null.
+	/// infobox, hatnotes, sections and footer, its line of categories and its revision header's steps - given to
+	/// <paramref name="map"/>: the link it returns put in its place, and none where it returns null.
 	/// </summary>
 	public static void Each(CWikiPage page, Func<CWikiAddress, CWikiAddress?> map)
 	{
@@ -88,5 +88,8 @@ public static class CWikiRelink
 			Blocks(section.Blocks);
 		}
 		Blocks(page.Footer);
+		Runs(page.Categories);
+		Runs(page.Revision?.Title);
+		Runs(page.Revision?.Steps);
 	}
 }
