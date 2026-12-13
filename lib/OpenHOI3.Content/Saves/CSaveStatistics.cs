@@ -148,7 +148,22 @@ public static class CSaveStatistics
 	/// <summary>Bytes as a bare word of the save: base64 with - and _ for its + and /, and no = at its end.</summary>
 	public static string Letters(byte[] bytes)
 	{
-		return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+		// Made once: the runtime's base64 into a buffer, its letters turned there, and the = left off - where a string made
+		// and made again three times was most of what a long game's save allocated (docs/performance.md, section 23).
+		int padded = (bytes.Length + 2) / 3 * 4;
+		char[] letters = ArrayPool<char>.Shared.Rent(Math.Max(padded, 1));
+		try
+		{
+			Convert.TryToBase64Chars(bytes, letters, out int written);
+			Span<char> word = letters.AsSpan(0, written).TrimEnd('=');
+			word.Replace('+', '-');
+			word.Replace('/', '_');
+			return new string(word);
+		}
+		finally
+		{
+			ArrayPool<char>.Shared.Return(letters);
+		}
 	}
 
 	/// <summary>

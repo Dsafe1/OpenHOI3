@@ -377,16 +377,30 @@ public sealed partial class CInGameMenu : Control
 		}
 	}
 
+	/// <summary>
+	/// Where set, what makes a save the menu asks for, given its path and whether it is compressed: the session's, which
+	/// makes it beside the frames that follow and writes it on a thread of its own, the game as it stands now
+	/// (<c>savegame.md</c>, section 11). It throws as the writing would for a name refused. Unset, the menu writes at once.
+	/// </summary>
+	public Action<string, bool>? Save { get; set; }
+
 	/// <summary>The game written, or the failure logged as the original logs it; either way back to the six buttons.</summary>
 	private void WriteSave(string path)
 	{
 		try
 		{
-			// A recorded game marks the place: the save names it (docs/replay.md, section 10).
-			_simulation.MarkSaved();
 			// Compressed or not as the player's file says now (savegame.md, section 30).
-			CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path,
-				Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories));
+			bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
+			if (Save is { } save)
+			{
+				save(path, compress);
+			}
+			else
+			{
+				// A recorded game marks the place: the save names it (docs/replay.md, section 10).
+				_simulation.MarkSaved();
+				CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path, compress);
+			}
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException
 			or NotSupportedException)

@@ -123,19 +123,39 @@ public static class CSavePlaythrough
 		{
 			writer.Numbers(LegacyLandKey, legacy.Select(n => (long)n));
 		}
+		// Each table's years, packed side by side - each block alone, reading the record and changing nothing - and written in
+		// their order: the same text as one after another, where deflating them was most of a long game's save, 6.9 s of
+		// 8.5 on BlackICE's 1944 save (docs/performance.md, section 23).
+		var blocks = new List<(CPlaythroughTable Table, long Year, int First, int End)>();
 		foreach (CPlaythroughTable table in playthrough.Tables.Where(table => table.Count > 0))
 		{
-			writer.Begin(table.Name);
 			int first = 0;
 			while (first < table.Count)
 			{
 				long year = table.Hours[first] / CSaveCombatReports.HoursInYear;
 				int end = table.FirstAtOrAfter((year + 1) * CSaveCombatReports.HoursInYear);
-				writer.Words(YearKey, new[] { Whole(year), Whole(end - first),
-					CSaveStatistics.Letters(CPlaythroughBlock.Pack(table, first, end, playthrough.Texts)) });
+				blocks.Add((table, year, first, end));
 				first = end;
 			}
-			writer.End();
+		}
+		var packed = new string[blocks.Count];
+		System.Threading.Tasks.Parallel.For(0, blocks.Count, index =>
+		{
+			(CPlaythroughTable table, _, int first, int end) = blocks[index];
+			packed[index] = CSaveStatistics.Letters(CPlaythroughBlock.Pack(table, first, end, playthrough.Texts));
+		});
+		for (int index = 0; index < blocks.Count; index++)
+		{
+			(CPlaythroughTable table, long year, int first, int end) = blocks[index];
+			if (index == 0 || blocks[index - 1].Table != table)
+			{
+				writer.Begin(table.Name);
+			}
+			writer.Words(YearKey, new[] { Whole(year), Whole(end - first), packed[index] });
+			if (index == blocks.Count - 1 || blocks[index + 1].Table != table)
+			{
+				writer.End();
+			}
 		}
 		var (battles, losses) = playthrough.Open();
 		if (battles.Count > 0)

@@ -119,13 +119,16 @@ no table of the original's has any of the three, so each shows as its key.
   marks that frame, draws the notice into it, and writes on the next - the write holding the game, the notice stands
   for as long as the write takes, and is gone with the first frame after. **Built 2026-11-25**, asked for as "the
   'AUTOSAVING' text popup is missing": an autosave decided on as a day begins puts the notice up and is held
-  (`CHeldAutosaves`); the frame is drawn; the next frame writes before anything else and takes the notice down
-  (`CSession.HoldAutosave`, `WriteHeldAutosaves`; the notice is `CScreenNotice`, the font `CLoadingFont`, which the
+  (`CHeldAutosaves`); the frame is drawn; then - *ours*, since 2026-12-13 - the save is made beside the frames that
+  follow, the game held for it, and written on a thread of its own, and the notice stands until the file is written,
+  over frames that go on being drawn, where the original's one frame stood for the whole write
+  (`CSession.HoldAutosave`, `BeginSaving`, `SayWrittenSaves`; `savegame.md`, section 11; the notice is
+  `CScreenNotice`, the font `CLoadingFont`, which the
   loading screen's line is drawn through too). **No hour of the game starts while one is held** - *ours*: the
   original's hours run on in that frame, which is why its autosaves made at speed hold an hour later; here the file
   holds the turn of the day as before (`docs/compatibility.md`, entry 16). An enhanced game's two extra autosaves
   (`savegame.md`, section 11.1) show the same notice. Hours a script or `--days` runs with no frame between them
-  write a held autosave at once, unshown.
+  make a held autosave at once, unshown.
 - **`SCREENSHOT_TAKEN`** [exe] for 15 frames from the frame a screenshot is taken, and **`MAP_SAVED`** [exe] for 15
   from the frame the map is saved - by frames, so how long hangs on the frame rate. **Built 2026-11-25** with the
   two keys that raise them, F11 and F12 (`screenshots.md`; `CPictureKeys`, `CNoticeFrames`), each a notice of its

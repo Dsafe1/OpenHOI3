@@ -504,7 +504,9 @@ five saves with battles - land, naval and air battles, a ground and land bombing
 the install's, writes to the player's, offers the country's name and the hour, and asks before writing over a file.
 A save is `CSaveWriter`'s text in the original's bytes, the file truncated where one stands (`CSaveFiles`) - or, where
 the player's `compress_saves` is on, as it is by default in an enhanced game, that text in a zip archive of one
-entry (section 30).
+entry (section 30). **The dialog's save is made as an autosave is** (below): asked for, then made beside the frames
+that follow from the game as it stood - no hour runs first - and written on a thread of its own; a name Windows would
+refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
 
 **The autosave** [exe] (`reversing/findings/FINDINGS-autosave.md`):
 
@@ -519,6 +521,16 @@ entry (section 30).
   next writes, so what it holds hangs on the speed. **Here too it is written a frame later, since 2026-11-25, and no
   hour of the game is started in between**, so it always holds the turn of the day (`CSession.DecideAutosave`,
   `HoldAutosave`; `docs/compatibility.md`, entry 16). The frame between is the notice's.
+- **Made beside the frames, written on a thread of its own** - *ours*, since 2026-12-13: the original writes on the
+  frame's thread, the window standing still while it does, which on BlackICE's 1960 save was 21 to 24 seconds. Here,
+  once the notice's frame is drawn, the save's text is made on the hours' worker in the hours' place, as the Wiki makes
+  a page (`tick.md`, section 2): the game held for it as for an hour - nothing reads it, no hour or order runs, every
+  event but the camera's waits - while the frames are drawn and the map's camera moves; then the file is written from
+  that text on a thread of its own while the game goes on (`CSession.BeginSaving`, `Content/Saves/CSavesWriting`). The
+  same reading at the same hour as the frame's thread made, so the same file. Saves are written one after another in
+  the order they were made, the three files shifted along before the next save's, and leaving the game or the program
+  waits for the last (`CSession._ExitTree`). Hours a script or `--days` runs with no frame between make a held autosave
+  at once on the frame's thread, and write it the same way. A failure is logged as below, by the frame after it.
 - **Three files** in the player's `save games` folder: `olderautosave.hoi3` is deleted, `oldautosave.hoi3` becomes
   it, `autosave.hoi3` becomes `oldautosave.hoi3`, and the game is written to `autosave.hoi3`. **They are the
   original's own files** - the player's folder is shared, as the settings are - so a game played here shifts the
@@ -526,7 +538,7 @@ entry (section 30).
 - **`debug_saves`** other than nought [mod: settings.txt] makes the original ignore the frequency and save on the 1st of
   every Nth month, one file a save, under a name the reading left part unread. **Not built**: said once, and nothing
   autosaves.
-- **The notice `AUTOSAVING`** stands in the middle of the screen while the file is written (`loadingscreen.md`,
+- **The notice `AUTOSAVING`** stands in the middle of the screen until the file is written (`loadingscreen.md`,
   section 6; built 2026-11-25 - this line said until then that no message says a save was made, which was the
   message log's and not the screen's). A failure is logged, `Failed to write save file`.
 

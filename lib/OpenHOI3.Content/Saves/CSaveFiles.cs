@@ -117,18 +117,35 @@ public static class CSaveFiles
 	/// </param>
 	public static void Write(CGameState state, Func<string, string> localise, string path, bool compress = false)
 	{
-		// Off Windows a file may be named with what Windows refuses - ':', '?' and the rest - and a save so named would not
-		// open on a Windows machine, nor travel in a replay's archive. Refused as Windows refuses it, with the error its
-		// writing would raise there, which the save dialog logs; a '\' too, which Windows takes as a folder.
-		if (!OperatingSystem.IsWindows() && Path.GetFileName(path).IndexOfAny(RefusedOnWindows) >= 0)
-		{
-			throw new IOException($"'{Path.GetFileName(path)}' holds a character Windows does not take in a file name");
-		}
-		string text = CSaveWriter.Write(state, localise);
+		CheckName(path);
+		Write(CSaveWriter.Make(state, localise), path, compress);
+	}
+
+	/// <summary>
+	/// The same from the save's text made already (<see cref="CSaveWriter.Make"/>), which reads nothing of the game: what
+	/// the client writes on a thread of its own once the game is let go on (<c>docs/mechanics/savegame.md</c>, section 11).
+	/// </summary>
+	public static void Write(CSaveTextWriter text, string path, bool compress)
+	{
+		CheckName(path);
 		if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
 		{
 			Directory.CreateDirectory(folder);
 		}
 		CSaveArchive.Write(text, path, compress);
+	}
+
+	/// <summary>
+	/// Off Windows a file may be named with what Windows refuses - ':', '?' and the rest - and a save so named would not
+	/// open on a Windows machine, nor travel in a replay's archive. Refused as Windows refuses it, with the error its
+	/// writing would raise there, which the save dialog logs; a '\' too, which Windows takes as a folder. Thrown before
+	/// anything is made or written.
+	/// </summary>
+	public static void CheckName(string path)
+	{
+		if (!OperatingSystem.IsWindows() && Path.GetFileName(path).IndexOfAny(RefusedOnWindows) >= 0)
+		{
+			throw new IOException($"'{Path.GetFileName(path)}' holds a character Windows does not take in a file name");
+		}
 	}
 }

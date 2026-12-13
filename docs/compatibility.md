@@ -341,7 +341,7 @@ lands on 0, and that is to be fixed in OpenHOI3.
 | | |
 | --- | --- |
 | the original | decides on an autosave as the day begins and writes it a frame later (`reversing/findings/FINDINGS-autosave.md`), so what it holds hangs on the speed: at a slow speed the turn of the day, `1941.7.1.0`; at a fast one an hour later, `1941.7.1.1`, as every reference autosave |
-| here | the autosave is decided on as the day begins, the hour that turned it run whole, and written a frame later with no hour started in between - the frame the notice `AUTOSAVING` is drawn in, since 2026-11-25 (`mechanics/loadingscreen.md`, section 6); until then it was written as it was decided. Always the turn of the day |
+| here | the autosave is decided on as the day begins, the hour that turned it run whole, and made a frame later with no hour started in between - the frame the notice `AUTOSAVING` is drawn in, since 2026-11-25 (`mechanics/loadingscreen.md`, section 6); until then it was written as it was decided. Since 2026-12-13 it is made beside the frames that follow, the game held for it, rather than on the frame's thread (`mechanics/savegame.md`, section 11) - the same game, so the same file. Always the turn of the day |
 | the difference today | an autosave made at speed holds the hour before the original's would |
 | a mod loses | nothing; no file can tell the two apart |
 | why | a save should not hang on how fast the game was running when it was made |

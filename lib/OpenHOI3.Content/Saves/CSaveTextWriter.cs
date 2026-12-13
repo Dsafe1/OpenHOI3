@@ -25,6 +25,18 @@ public sealed class CSaveTextWriter
 	public string Text => _text.ToString();
 
 	/// <summary>
+	/// The text written so far handed to a writer of text piece by piece as it is held, with no copy of the whole made:
+	/// what a save's file is written from (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool)"/>).
+	/// </summary>
+	public void CopyTo(TextWriter to)
+	{
+		foreach (ReadOnlyMemory<char> piece in _text.GetChunks())
+		{
+			to.Write(piece.Span);
+		}
+	}
+
+	/// <summary>
 	/// The units written so far: one already written is not written again where the tree comes to it, as the original's
 	/// unit marks itself written as it starts (<c>savegame.md</c>, section 9).
 	/// </summary>
@@ -84,17 +96,38 @@ public sealed class CSaveTextWriter
 		_text.Append('}').Append("\r\n");
 	}
 
+	// The figures are formatted straight into the text, with no string made of each: what most of a long game's save
+	// allocated (docs/performance.md, section 23). The same characters as FixedText's and ToString's.
+
 	public void Int(string key, long value)
 	{
 		Key(key);
-		Line(value.ToString(CultureInfo.InvariantCulture));
+		AppendWhole(value);
+		_text.Append("\r\n");
 	}
 
 	/// <summary>A thousandths figure with three places: <c>55.000</c>, <c>-0.002</c>.</summary>
 	public void Fixed(string key, CFixedPoint value)
 	{
 		Key(key);
-		Line(FixedText(value.Raw));
+		AppendFixed(value.Raw);
+		_text.Append("\r\n");
+	}
+
+	private void AppendWhole(long value)
+	{
+		_text.Append(CultureInfo.InvariantCulture, $"{value}");
+	}
+
+	/// <summary><see cref="FixedText"/>'s characters.</summary>
+	private void AppendFixed(long raw)
+	{
+		if (raw < 0)
+		{
+			_text.Append('-');
+		}
+		long magnitude = Math.Abs(raw);
+		_text.Append(CultureInfo.InvariantCulture, $"{magnitude / 1000}.{magnitude % 1000:000}");
 	}
 
 	public void Bool(string key, bool value)
@@ -107,7 +140,7 @@ public sealed class CSaveTextWriter
 	public void Quoted(string key, string value)
 	{
 		Key(key);
-		Line("\"" + value + "\"");
+		_text.Append('"').Append(value).Append('"').Append("\r\n");
 	}
 
 	/// <summary>A bare word: a law's name, a government.</summary>
@@ -144,7 +177,8 @@ public sealed class CSaveTextWriter
 		Begin(key);
 		foreach (long value in values)
 		{
-			_text.Append(value.ToString(CultureInfo.InvariantCulture)).Append(' ');
+			AppendWhole(value);
+			_text.Append(' ');
 		}
 		CloseList();
 	}
@@ -178,7 +212,8 @@ public sealed class CSaveTextWriter
 		Begin(key);
 		foreach (CFixedPoint value in values)
 		{
-			_text.Append(FixedText(value.Raw)).Append(' ');
+			AppendFixed(value.Raw);
+			_text.Append(' ');
 		}
 		CloseList();
 	}
@@ -199,7 +234,11 @@ public sealed class CSaveTextWriter
 	public void Pair(string key, CFixedPoint first, CFixedPoint second)
 	{
 		Begin(key);
-		_text.Append(' ').Append(FixedText(first.Raw)).Append(' ').Append(FixedText(second.Raw)).Append(' ');
+		_text.Append(' ');
+		AppendFixed(first.Raw);
+		_text.Append(' ');
+		AppendFixed(second.Raw);
+		_text.Append(' ');
 		CloseList();
 	}
 
@@ -246,9 +285,9 @@ public sealed class CSaveTextWriter
 
 	private void Indent()
 	{
-		for (int i = 0; i < _depth - 1; i++)
+		if (_depth > 1)
 		{
-			_text.Append('\t');
+			_text.Append('\t', _depth - 1);
 		}
 	}
 

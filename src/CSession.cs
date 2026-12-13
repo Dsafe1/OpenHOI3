@@ -1552,6 +1552,7 @@ public partial class CSession : Node
 		ApplyEnhancedSettings(EnhancedSettings);
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options);
+		_menu.Save = WantSave;
 		layer.AddChild(_menu);
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
@@ -2074,8 +2075,11 @@ public partial class CSession : Node
 	public override void _ExitTree()
 	{
 		RenderingServer.FramePostDraw -= StartHours;
-		// Hours still running beside the frame finish before the game is let go or handed on.
+		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
+		// - and a save's file being written is written whole before the program may end.
 		CollectHours(finish: true);
+		_savesWriting.Wait();
+		SayWrittenSaves();
 		Content.Settings.CUserSettingsWriter.WriteFile(Settings, Settings.Path ?? Content.Settings.CUserSettingsReader.DefaultPath(_directories));
 		// The Lua kept for looking is this session's own, whoever has the game next.
 		State.DisplayScripts = null;
@@ -2158,8 +2162,9 @@ public partial class CSession : Node
 	{
 		long frameStart = Stopwatch.GetTimestamp();
 		_owedSeconds += delta;
+		// A save is made beside the frames and written on a thread of its own; the frame only says how it went.
 		var autosaveStart = Debug.CFrameSections.Start();
-		WriteHeldAutosaves();
+		SayWrittenSaves();
 		Debug.CFrameSections.Stop(AutosaveSection, autosaveStart);
 		// The hours run beside the last frames, where they are done: what they told is told now, on this thread.
 		var collectStart = Debug.CFrameSections.Start();
@@ -2182,6 +2187,9 @@ public partial class CSession : Node
 			_owedSeconds = 0;
 			_readingBeside = busy;
 		}
+		// A save's time is owed as the frame's thread's was when it wrote there, so the hour after it starts as it did then -
+		// where at the top speed none owed would drain the queue first in a turn of its own, and the game go otherwise.
+		_savingBeside &= busy;
 		HoldInterface(busy);
 		if (busy)
 		{
@@ -2403,8 +2411,9 @@ public partial class CSession : Node
 	private const string AutosavingKey = "AUTOSAVING";
 
 	/// <summary>
-	/// An autosave wanted: the notice goes up, the frame that shows it is drawn with no hour of the game started, and
-	/// the next frame writes (<see cref="WriteHeldAutosaves"/>) - so the file still holds the turn of the day.
+	/// An autosave wanted: the notice goes up, and the frame that shows it is drawn with no hour of the game started; the
+	/// save is then made beside the frames that follow in the hours' place (<see cref="StartHours"/>) - so the file still
+	/// holds the turn of the day.
 	/// </summary>
 	private void HoldAutosave(string[] files)
 	{
@@ -2419,12 +2428,22 @@ public partial class CSession : Node
 	}
 
 	/// <summary>
-	/// As a frame begins: the autosaves the last frame showed the notice for are written, that frame standing on the
-	/// screen while they are, and the notice is taken down. A failure is logged as the original logs it.
+	/// The saves wanted and not yet made, in the order asked: an autosave's once the frame showing its notice is drawn,
+	/// and a save the menu asked for. Each is made in its turn beside the frames in the hours' place
+	/// (<see cref="BeginSaving"/>); <c>Where</c> names it in a failure, and <c>Write</c> writes its text made.
 	/// </summary>
-	private void WriteHeldAutosaves(bool whetherShownOrNot = false)
+	private readonly Queue<(string Where, System.Action<Content.Saves.CSaveTextWriter> Write)> _savesWanted = new();
+
+	/// <summary>The saves' files written on a thread of their own once their text is made, and the game let go on.</summary>
+	private readonly Content.Saves.CSavesWriting _savesWriting = new();
+
+	/// <summary>Whether what runs beside the frame is a save's text being made (<see cref="BeginSaving"/>), until it is collected.</summary>
+	private bool _savingBeside;
+
+	/// <summary>The autosaves held taken as wanted: those the frame drawn has shown the notice for, or - <paramref name="shownOrNot"/> - every one.</summary>
+	private void TakeHeldAutosaves(bool shownOrNot)
 	{
-		IReadOnlyList<string[]> due = _heldAutosaves.Take(whetherShownOrNot);
+		IReadOnlyList<string[]> due = _heldAutosaves.Take(shownOrNot);
 		if (due.Count == 0)
 		{
 			return;
@@ -2434,18 +2453,103 @@ public partial class CSession : Node
 		bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
 		foreach (string[] files in due)
 		{
+			_savesWanted.Enqueue((folder, text => Content.Saves.CAutosave.Write(text, folder, files, compress)));
+		}
+	}
+
+	/// <summary>
+	/// The menu's Save Game: the save made beside the frames that follow, as an autosave is, from the game as it stands
+	/// now - no hour runs before it - and written to <paramref name="path"/> once made. The name is refused first where it
+	/// would be.
+	/// </summary>
+	private void WantSave(string path, bool compress)
+	{
+		Content.Saves.CSaveFiles.CheckName(path);
+		_savesWanted.Enqueue((path, text => Content.Saves.CSaveFiles.Write(text, path, compress)));
+	}
+
+	/// <summary>
+	/// A save wanted made beside the frames that follow in the hours' place, as the Wiki makes a page
+	/// (<see cref="CSimulation.BeginReading"/>): the game held for it as for them - the frames drawn, the camera moving,
+	/// nothing else reading the game and no hour run - its text made on the worker, and its file then written on a thread
+	/// of its own (<see cref="Content.Saves.CSavesWriting"/>) while the game goes on. The same reading of the game at the
+	/// same hour as when the frame's own thread made it, so the same file. On BlackICE's 1960 save the frame's thread
+	/// stood 21 to 24 seconds for it (docs/performance.md, section 23).
+	/// </summary>
+	private void BeginSaving((string Where, System.Action<Content.Saves.CSaveTextWriter> Write) wanted)
+	{
+		// A recorded game marks the place: the save names it (docs/replay.md, section 10).
+		_simulation.MarkSaved();
+		CGameState state = State;
+		System.Func<string, string> localise = _localisation.Localise;
+		// --perf says how long each took (docs/performance.md, section 23): Godot's printing may be called from any thread.
+		bool timed = _frameLog is not null;
+		_savingBeside = true;
+		_simulation.BeginReading(() =>
+		{
+			long began = Stopwatch.GetTimestamp();
+			Content.Saves.CSaveTextWriter text;
 			try
 			{
-				// A recorded game marks the place: the save names it (docs/replay.md, section 10).
-				_simulation.MarkSaved();
-				Content.Saves.CAutosave.Write(State, _localisation.Localise, folder, files, compress);
+				text = Content.Saves.CSaveWriter.Make(state, localise);
 			}
-			catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
+			catch (System.Exception failed)
 			{
-				CDiagnostics.Warn($"Failed to write save file {folder}: {failed.Message}");
+				_savesWriting.Failed(wanted.Where, failed);
+				return;
 			}
+			double made = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+			_savesWriting.Add(wanted.Where, () =>
+			{
+				long writing = Stopwatch.GetTimestamp();
+				wanted.Write(text);
+				if (timed)
+				{
+					GD.Print($"--perf save: its text made beside the frames in {made:0} ms, the game held; its file written in "
+						+ $"{Stopwatch.GetElapsedTime(writing).TotalMilliseconds:0} ms on a thread of its own, the game going on");
+				}
+			});
+		});
+	}
+
+	/// <summary>
+	/// For where the game is about to be run on with no frame between: every save wanted, an autosave held whether its
+	/// notice was shown or not, made now on this thread in the order asked - so that what is written is still the turn of
+	/// its day - its file written on a thread of its own as ever.
+	/// </summary>
+	private void MakeWantedSavesNow()
+	{
+		CollectHours(finish: true);
+		TakeHeldAutosaves(shownOrNot: true);
+		while (_savesWanted.TryDequeue(out var wanted))
+		{
+			_simulation.MarkSaved();
+			Content.Saves.CSaveTextWriter text;
+			try
+			{
+				text = Content.Saves.CSaveWriter.Make(State, _localisation.Localise);
+			}
+			catch (System.Exception failed)
+			{
+				_savesWriting.Failed(wanted.Where, failed);
+				continue;
+			}
+			_savesWriting.Add(wanted.Where, () => wanted.Write(text));
 		}
-		if (_notice is not null)
+	}
+
+	/// <summary>
+	/// As a frame begins: what a save's writing could not do said as the original logs it, and the notice taken down once
+	/// no save is wanted, being made or being written.
+	/// </summary>
+	private void SayWrittenSaves()
+	{
+		while (_savesWriting.TryTakeFailure(out string line))
+		{
+			CDiagnostics.Warn(line);
+		}
+		if (_notice is { Line.Length: > 0 } && !_heldAutosaves.Waiting && _savesWanted.Count == 0 && !_savingBeside
+			&& !_savesWriting.Busy)
 		{
 			_notice.Line = "";
 		}
@@ -3116,10 +3220,23 @@ public partial class CSession : Node
 		{
 			return;
 		}
+		// An autosave decided on waits for the frame just drawn, which shows its notice, and no hour runs meanwhile. Then it,
+		// and a save the menu asked for, are made one at a time beside the frames that follow in the hours' place, before
+		// any page or hour (docs/mechanics/savegame.md, section 11).
+		if (_heldAutosaves.Waiting)
+		{
+			_heldAutosaves.FrameDrawn();
+			TakeHeldAutosaves(shownOrNot: false);
+		}
+		if (_savesWanted.TryDequeue(out var wanted))
+		{
+			BeginSaving(wanted);
+			return;
+		}
 		// A page the Wiki wants made is made beside the frames that follow in the hours' place, the game held for it as for
 		// them, and no hour starts until it is collected (docs/mechanics/tick.md, section 2) - in a replay run out too, and
-		// not while an autosave waits or another game is being loaded in this one's place.
-		if (!_heldAutosaves.Waiting && Net is not { Loading: true } && _wikiView?.TakeMaking() is { } making)
+		// not while another game is being loaded in this one's place.
+		if (Net is not { Loading: true } && _wikiView?.TakeMaking() is { } making)
 		{
 			_readingBeside = true;
 			_simulation.BeginReading(making);
@@ -3127,12 +3244,6 @@ public partial class CSession : Node
 		}
 		if (_replayEnded)
 		{
-			return;
-		}
-		// An autosave decided on waits for the frame just drawn, which shows its notice, and no hour runs meanwhile.
-		if (_heldAutosaves.Waiting)
-		{
-			_heldAutosaves.FrameDrawn();
 			return;
 		}
 		// A video the Wiki makes holds the clock: no hour and no order runs, and a player's resume is taken back, until it is
@@ -4054,7 +4165,7 @@ public partial class CSession : Node
 					return;
 				}
 				// Hours run with no frame between them: an autosave they decided on is written at once.
-				WriteHeldAutosaves(whetherShownOrNot: true);
+				MakeWantedSavesNow();
 			}
 			else if (argument.StartsWith("--save="))
 			{
@@ -4705,7 +4816,7 @@ public partial class CSession : Node
 		// A script's hours run with no frame between them: an autosave an earlier one decided on is written before the next.
 		return new Debug.CClickScript(GetParent(), () =>
 		{
-			WriteHeldAutosaves(whetherShownOrNot: true);
+			MakeWantedSavesNow();
 			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
 		}, SaveBySwitch, PerfPhase).Run(points);
 	}

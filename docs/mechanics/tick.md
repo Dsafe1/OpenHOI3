@@ -91,15 +91,22 @@ ways (`docs/performance.md`, section 2). A run of a tenth of a second gave Black
 (`docs/mechanics/wiki.md`, section 5) reads the game and can take a second to make, which on the frame's thread
 stood the whole game still. So it is made on the worker instead, as **a reader beside the frame**
 (`CSimulation.BeginReading`): after a frame is drawn, where nothing runs, a page the Wiki wants is started before
-any hour - in a replay run out too, but not while an autosave waits for its frame or another game is being loaded
-in this one's place - and **no hour starts until it is collected**, a client's hours from its host neither. The
+any hour - in a replay run out too, but not while a save is wanted or another game is being loaded in this one's
+place - and **no hour starts until it is collected**, a client's hours from its host neither. **A save is made the
+same way, since 2026-12-13, and before any page**: an autosave once the frame showing its notice is drawn, a save the
+menu asked for after the frame it was asked in, each its text made on the worker, the game held for it, and its file
+written on a thread of its own once the game is let go (`CSession.BeginSaving`; `savegame.md`, section 11) - where on
+the frame's thread a save of BlackICE's 1960 game held the window 21 to 24 s (`docs/performance.md`, section 23). The
 game is held for it exactly as for hours: `IsBusy`, so `CSession.GameBusy` and everything that asks it - the HUD,
 the tooltips and the map's layers held, every event but the camera's held and given out after, a command posted
 waiting (`CSimulation.Post`), `Finish` and `Pump` waiting for it, so a save, a load or leaving the game waits. It
 is collected as the hours are, at the start of the first frame after it is done, as no hour, and the frame after
-may start hours. **The clock stands still for it**: the real time of the frames it ran beside is not owed to the
-clock (`CSession._readingBeside`), so no hour comes the sooner for it - not that a burst could, the excess over
-the threshold being dropped as above. It runs no Lua: what the mods add to a page is added on the frame's thread
+may start hours. **The clock stands still for a page**: the real time of the frames it ran beside is not owed to the
+clock (`CSession._readingBeside`), so no hour comes the sooner for it - not that a burst could, the excess over the
+threshold being dropped as above. **A save's time is owed**, as the frame's thread's was when it wrote there, so the
+hour after it starts as it did then: with none owed, at the top speed the queue was drained first in a turn of its
+own, the orders its commands post running before the hour and not after it, and a window run on BlackICE's 1960 save
+went another way from the second midnight (`docs/performance.md`, section 23). It runs no Lua: what the mods add to a page is added on the frame's thread
 after it is collected, the game no longer held - so between machines, orders from the host may have run in between,
 and the mods' part reads the game after them (the maintainer's review: this said "the game still as it was"). Between machines a host making a page holds its hours, and so
 its clients', as a slow hour of its would.
