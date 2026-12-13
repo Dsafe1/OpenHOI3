@@ -14,4 +14,10 @@ public sealed class CLuaAi
 	}
 
 	public CCountry Country { get; }
+
+	/// <summary>
+	/// What a tech minister handed over keeps of whether its country may research each technology, while its run lasts
+	/// (<c>CTechMinisterClass</c>'s <c>CanResearch</c>); null once the run is over, as for every other handed over.
+	/// </summary>
+	public Sim.Research.CResearchKept? Kept { get; set; }
 }

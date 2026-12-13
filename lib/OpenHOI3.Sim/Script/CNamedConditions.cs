@@ -13,22 +13,23 @@ public static class CNamedConditions
 {
 	public static bool Holds(CGameState state, CTrigger trigger, CEventScope scope)
 	{
-		CCountry? country = state.Country(scope.Country);
 		long wanted = CConditions.WholeOf(trigger.Argument.Amount);
+		// The scope's country looked up only by the names that read it: a building's is asked of every province of a
+		// country in an any_owned_province walk (docs/performance.md, section 29).
 		switch (trigger.Kind)
 		{
 			case ETriggerKind.GovernmentPosition:
-				return country is not null && country.Government.TryGetValue(trigger.Key, out CMinister? holder)
-					&& holder.Id == wanted;
+				return state.Country(scope.Country) is { } governed
+					&& governed.Government.TryGetValue(trigger.Key, out CMinister? holder) && holder.Id == wanted;
 			case ETriggerKind.Building:
 				return Built(state, CConditions.Here(state, scope), trigger.Key) >= wanted;
 			case ETriggerKind.Technology:
-				return (country?.TechnologyLevels.GetValueOrDefault(trigger.Key) ?? 0) >= wanted;
+				return (state.Country(scope.Country)?.TechnologyLevels.GetValueOrDefault(trigger.Key) ?? 0) >= wanted;
 			case ETriggerKind.UnitType:
 				// The type is compared with each brigade's own copy of it, which is never the same.
 				return 0 >= wanted;
 			case ETriggerKind.LawGroup:
-				return country is not null && country.Laws.TryGetValue(trigger.Key, out CLaw? law)
+				return state.Country(scope.Country) is { } country && country.Laws.TryGetValue(trigger.Key, out CLaw? law)
 					&& law.Name.Equals(trigger.Argument.Text, StringComparison.Ordinal);
 			default:
 				throw new InvalidOperationException($"'{trigger.Key}' is no name a condition answers");

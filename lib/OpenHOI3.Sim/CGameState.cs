@@ -893,9 +893,10 @@ public sealed class CGameState
 	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
 	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>), and the table of who stands
 	/// where kept through a unit's removal or hand-over (<see cref="PositionsKept"/>), the distances by sea measured beside the
-	/// load (<see cref="NavalDistances"/>) - is worked out again at every ask and set beside the kept answer, a difference
+	/// load (<see cref="NavalDistances"/>), what a tech minister's run keeps of what it may research
+	/// (<c>Research.CResearchKept</c>) - is worked out again at every ask and set beside the kept answer, a difference
 	/// thrown: a check's and the tests' (the tool's <c>checkkept</c>), never set in play. Changes nothing the game does
-	/// (<c>docs/performance.md</c>, sections 15, 16, 22, 26 and 27).
+	/// (<c>docs/performance.md</c>, sections 15, 16, 22, 26, 27 and 29).
 	/// </summary>
 	public bool CheckKept { get; set; }
 

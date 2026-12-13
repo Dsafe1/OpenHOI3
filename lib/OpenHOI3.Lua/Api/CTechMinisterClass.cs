@@ -25,10 +25,14 @@ public static class CTechMinisterClass
 			.Method("GetOwnerAI", call => call.Return(new CLuaObject(api.Ai, new CLuaAi(Of(call)))))
 			.Method("CanResearch", call =>
 			{
-				CCountry country = Of(call);
+				CLuaAi minister = call.Object<CLuaAi>(1, Name);
+				CCountry country = minister.Country;
 				CTechnology technology = call.Object<CTechnology>(2, CTechnologyClass.Name);
-				return call.Return(CResearch.MayResearchNext(api.State, country, technology)
-					&& !country.ResearchQueue.Contains(technology.Name));
+				// Kept over the minister's run, which asks every technology again at each pass (CResearchKept); the queue,
+				// which nothing the run posts changes before it ends, asked each time.
+				bool may = minister.Kept is { } kept ? kept.MayResearchNext(technology)
+					: CResearch.MayResearchNext(api.State, country, technology);
+				return call.Return(may && !country.ResearchQueue.Contains(technology.Name));
 			})
 			.Method("GetTechModifers", call =>
 			{

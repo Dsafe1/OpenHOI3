@@ -686,6 +686,57 @@ public class ResearchTests
 		Assert.Empty(country.ResearchLeadership);                         // asking changes nothing
 	}
 
+	// --- what a tech minister's run keeps (docs/performance.md, section 29) ---
+
+	[Fact]
+	public void ATechMinistersRunKeepsWhetherItMayResearchFromItsFirstAsk()
+	{
+		CCountry country = Country();
+		CTechnology after = Technology("after", allow: Allow("a = 1", new[] { "a" }));
+		CGameState state = State(country, Technology("a"), after);
+		var kept = new CResearchKept(state, country);
+
+		Assert.False(kept.MayResearchNext(after));
+		country.TechnologyLevels["a"] = 1;
+		// Nothing changes within a run; were it to, the run would still answer what it first worked out.
+		Assert.False(kept.MayResearchNext(after));
+		Assert.True(CResearch.MayResearchNext(state, country, after));
+		Assert.Equal(1, kept.Count);
+		kept.Check();
+		// A run of its own the next time.
+		Assert.True(new CResearchKept(state, country).MayResearchNext(after));
+	}
+
+	[Fact]
+	public void WhereKeptAnswersAreCheckedAKeptAnswerThatNoLongerHoldsIsThrownAtTheRunsEnd()
+	{
+		CCountry country = Country();
+		CTechnology after = Technology("after", allow: Allow("a = 1", new[] { "a" }));
+		CTechnology plain = Technology("plain");
+		CGameState state = State(country, Technology("a"), after, plain);
+		state.CheckKept = true;
+
+		// Nothing changed: every answer worked out again agrees.
+		var same = new CResearchKept(state, country);
+		Assert.False(same.MayResearchNext(after));
+		Assert.True(same.MayResearchNext(plain));
+		Assert.False(same.MayResearchNext(after));
+		same.Check();
+
+		// Changed between two asks: the kept answer is given, and the difference thrown at the end.
+		var asked = new CResearchKept(state, country);
+		Assert.False(asked.MayResearchNext(after));
+		country.TechnologyLevels["a"] = 1;
+		Assert.False(asked.MayResearchNext(after));
+		Assert.Contains("after", Assert.Throws<System.InvalidOperationException>(asked.Check).Message);
+
+		// Changed after the last ask: found when every kept answer is worked out again at the end.
+		var last = new CResearchKept(state, country);
+		Assert.True(last.MayResearchNext(after));
+		country.TechnologyLevels.Remove("a");
+		Assert.Throws<System.InvalidOperationException>(last.Check);
+	}
+
 	[Fact]
 	public void TheDaysALevelTakesAreWhatIsLeftOverADaysGainAndOne()
 	{

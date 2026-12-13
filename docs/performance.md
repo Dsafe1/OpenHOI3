@@ -1754,3 +1754,70 @@ them 3 to 4 ms), and the unit pass in the second round, with the record's look a
 the intelligence's daily rebuild went 32 / 45 ms to 40 / 64. The second round of the branch ran a third slower than
 the first throughout, the machine's other load; neither main run was below either of the branch's. The hash the same
 in all four runs, and the record's digest the same as the build before the review.
+
+## 29. The tech minister's asking kept over its run
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save, three days after
+a day's warm-up (`warm=1`), played as the save's Germany, each build run twice, the runs alternated, and its 1955 save
+once each; the build before is the one with sections 22 to 27. Four agents shared the machine.
+
+The growth lens of the same day found hours 6 and 7 of a 1960 day at 300 to 500 ms, Britain's and the Soviet Union's
+tech ministers 150 to 350 ms a call, and traced it to `CanResearch`. By this build, with the buildings found by key
+(section 22) and the ministers beside the unit pass (section 25), what was left was smaller: timed inside the calls,
+the Soviet Union's run 42 to 50 ms, 37 to 45 of them in `CanResearch`, and every country's runs in three days 1,159 ms,
+494 of them in `CanResearch`. BlackICE's `Process_Tech` walks every technology at each of its passes and, with nothing
+left to research in 1960, goes on to the sixth: **7,050 asks a run, of the same 1,175 technologies**. Each ask worked
+out the technology's `allow` block again in a scope of the country, and the two atom bombs' blocks may walk every
+owned province ten times each, a new scope per province - the Soviet Union's 2,961 provinces, 5 ms a bomb.
+
+**What was done** (nothing a game plays changes):
+- **Kept over the run** (`Research.CResearchKept`): `RunTech` hands the minister an object that keeps
+  `CResearch.MayResearchNext` - the level arithmetic and the `allow` block - by technology, worked out at the first ask;
+  whether the technology is queued is asked each time. It is let go when the call returns, so a script that holds on to
+  the minister and asks later is answered afresh. **The span is safe**: the script only reads the game and posts, and what
+  it posts runs after it; the unit pass running beside it writes nothing of the game but what the AI keeps for itself,
+  which no condition reads; what an `allow` block reads - technology levels, flags, modifiers, variables, the date, wars,
+  factions, control of provinces, buildings, ports, planes, battles fought - changes only by commands and passes, none of
+  which runs inside a minister's call; the one thing a condition may make, `check_variable`'s nought for a variable not
+  there, answers the same made or not, and was made (or set aside for after the runs) at the first ask; and no
+  condition draws on a generator. One object a run, on the run's own thread: nothing kept is shared between threads,
+  nothing is static, nothing is saved.
+- **The scope's country looked up only by the names that read it** (`CNamedConditions.Holds`): a building's level is
+  asked of the province, and the country was looked up for nothing at every province of an `any_owned_province` walk -
+  the atom bombs' 5 ms to 2.5. Every condition on a building gives that lookup back, a decision's or a triggered
+  modifier's as well.
+- **Not done: a scope made once for the walk.** `CEventScope` is made anew for each province (`With`); one made once and
+  moved from province to province, its state of chance put back each time, was tried and gave about 0.4 ms of the
+  Soviet Union's run, within the noise, for making a type every condition shares mutable. Left as it is.
+
+**How it is checked**: where kept answers are checked (`CGameState.CheckKept`, the tool's `checkkept`), every ask is
+worked out again and set beside the kept answer, and every kept answer again as the run ends; the first difference is
+thrown when the call has returned - outside the script, where a C# exception may go. `ResearchTests` sets a kept answer
+beside a change made between two asks and one made after the last; `LuaMinisterTests` runs a minister that asks twice and
+a minister held after its run that asks afresh.
+
+| headless, `profile` from the 1960 save, two runs each | before | after |
+| --- | --- | --- |
+| `CanResearch` inside the calls, three days (timed in a build of its own) | 494 ms | **222 ms** |
+| the Soviet Union's call / of it `CanResearch` | 42-50 / 37-45 ms | 8-15 / 5-9 ms |
+| every tech minister's call, three days (the same build, one run each) | 1,159 ms | 762 ms |
+| the tech minister's step beside the unit pass, three days | 523 / 526 ms | **320 / 443 ms** |
+| the ministers' scripts waited for after the pass, three days | 268 / 250 ms | **120 / 154 ms** |
+| hour 6, ms a day | 89 / 91 | 82 / 111 |
+| hour 7, ms a day | 105 / 106 | **73 / 85** |
+| ms a game day | 2,723 / 2,753 | 2,828 / 3,145 |
+
+The 1955 save, one run each: the step 395 ms to 288, waited for 248 ms to 62, hours 6 and 7 102 and 110 ms a day to 76
+and 74, 2,703 ms a game day to 2,597. **The game day does not show it**: the scripts run beside the unit pass, so what
+they give back is only what they outlasted it by, a few milliseconds in the hours a big country's minister is due;
+the second run after was the slowest of the four on every step the change does not touch (the unit pass 2,460 ms
+where the other three took 2,058 to 2,071), the machine's, not the change's. The rest of the processor's time goes to
+the other threads.
+
+**Nothing of the game changed.** The state's hash and the playthrough record's digest after the three days the same
+part for part as the build before, on both saves and in all four 1960 runs; played headless to 1960.1.4 with every kept
+answer checked, none thrown and the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496, the build's
+before. All tests pass.
+
+**What is left**: the tech minister's calls are now mostly the script's own Lua; `profile` now tells each hour's time by
+the clock hour it began at, which is where a minister's hour shows.
