@@ -419,10 +419,27 @@ public sealed class CGameState
 	private CUnitPositions? _lastPositions;
 
 	/// <summary>
-	/// How far it is by sea between any two ports or sea provinces. Worked out from the
-	/// map the first time it is asked, a row at a time, and never saved.
+	/// How far it is by sea between any two ports or sea provinces, never saved: the map's own table where the loader gives
+	/// one - every game on the map shares it, its rows measured side by side from the first world's building on - and
+	/// otherwise worked out from the provinces the first time it is asked, a row at a time. Where what is kept is checked
+	/// (<see cref="CheckKept"/>), the game asks a table of its own, measured a row at a time as it asks, that sets each row
+	/// beside the given table's (<c>docs/performance.md</c>, section 27).
 	/// </summary>
-	public CNavalDistances NavalDistances => _navalDistances ??= new CNavalDistances(Provinces, MapWidth);
+	public CNavalDistances NavalDistances
+	{
+		get
+		{
+			if (CheckKept && _navalDistances is { } given)
+			{
+				return _navalDistancesChecked ??= new CNavalDistances(Provinces, MapWidth) { Kept = given };
+			}
+			return _navalDistances ??= new CNavalDistances(Provinces, MapWidth);
+		}
+		init => _navalDistances = value;
+	}
+
+	/// <summary>The table a game whose kept answers are checked measures for itself (<see cref="NavalDistances"/>).</summary>
+	private CNavalDistances? _navalDistancesChecked;
 
 	/// <summary>The numbers out of <c>common/defines.lua</c>.</summary>
 	public CDefines Defines { get; }
@@ -875,9 +892,10 @@ public sealed class CGameState
 	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), the supply
 	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
 	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>), and the table of who stands
-	/// where kept through a unit's removal or hand-over (<see cref="PositionsKept"/>) - is worked
-	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
-	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15, 16, 22 and 26).
+	/// where kept through a unit's removal or hand-over (<see cref="PositionsKept"/>), the distances by sea measured beside the
+	/// load (<see cref="NavalDistances"/>) - is worked out again at every ask and set beside the kept answer, a difference
+	/// thrown: a check's and the tests' (the tool's <c>checkkept</c>), never set in play. Changes nothing the game does
+	/// (<c>docs/performance.md</c>, sections 15, 16, 22, 26 and 27).
 	/// </summary>
 	public bool CheckKept { get; set; }
 

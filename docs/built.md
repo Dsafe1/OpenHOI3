@@ -1150,6 +1150,12 @@ history: `git show 257ed568:CLAUDE.md`.
   longer throws the table away, which the next removal made whole again - 686 times in the surrender of BlackICE's 1960
   save's second midnight. `checkkept` makes it again at each and throws where they part. The surrender's step 1.5-2.1 s
   to 0.6, its midnight 2.2-2.9 s to 1.2-1.4; the hash the same - `performance.md`, section 26; `units.md`, section 9
+- The distances by sea measured beside the load, 2026-12-13 (`CMap.NavalDistancesFor`, `CNavalDistances.MeasureAllBeside`,
+  `Kept`): the table is the map's, made from the first world built on it and shared by every game after, every row
+  measured side by side from then on - in the client while the menus show. The second hour after a load of BlackICE's
+  1960 save no longer stalls on its sea targets (1.0 s to under 0.2), no load waits for it, and the map's cached
+  `navaldist.bin` is not read (section 27 says why). `checkkept` sets the rows a game measures itself beside the map's;
+  the hash the same - `performance.md`, section 27; `fleetsandair.md`, section 3
 
 ## The diary
 

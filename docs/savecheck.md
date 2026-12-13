@@ -834,6 +834,10 @@ and say on a line what that took and left (`CMemoryReturn`; `docs/performance.md
 save, 0.1 s, the collector's committed 411 MB to 217. The midnight hashes are the same with it and without: three days
 from that save, and two from BlackICE's 1952 save.
 
+Since 2026-12-13 `profile` waits for the distances by sea, measured side by side from the world's building on, before
+the first hour, and says how long their measuring took and how long it waited (`docs/performance.md`, section 27): on
+BlackICE's 1960 save 1.2 to 1.5 s beside the load, nothing waited.
+
 ## `headless`
 
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
@@ -849,6 +853,8 @@ BlackICE's 1960 save to 1960.1.4, none thrown and the three midnights the build'
 who stands where again at each unit's removal and hand-over and sets it beside the one kept
 (`performance.md`, section 26): BlackICE's 1960 save to 1960.1.4, the surrender of its second midnight among them, none
 thrown and the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496, the build's before.
+And a game whose kept answers it checks measures its own distances by sea a row at a time and sets each beside the
+map's table measured beside the load (`performance.md`, section 27): the same run, none thrown, the same midnights.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten

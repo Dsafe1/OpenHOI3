@@ -209,6 +209,8 @@ public static class CGameStateLoader
 			NameTexts = ReadNameTexts(localisation, unitTypes.Values),
 			MapWidth = map.Width,
 			MapHeight = map.Height,
+			// The map's table of distances by sea, measured side by side from the first world on (performance.md, section 27).
+			NavalDistances = map.NavalDistancesFor(provinces),
 			Regions = map.Regions,
 			CoastlineRegions = map.CoastlineRegions,
 			Continents = map.ContinentNames,

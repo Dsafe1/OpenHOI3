@@ -188,9 +188,16 @@ compares (2026-10-09, Their Finest Hour):
 | distances | **17,621,016 of 17,621,016 agree** |
 | pairs with no way between them | 23,735 |
 
-*Ours:* a row of the table is worked out the first time a fleet based there asks, about four
-thousandths of a second, and kept for the game; the whole table takes twenty seconds and is
-only ever made by the check. Nothing is cached on disk.
+*Ours:* the table is the map's, and one serves every game on it (`CMap.NavalDistancesFor`). The
+first world built on the map - the front end's, or a tool's load - has every row measured side
+by side from then on, beside the rest of the loading and on every core but one (`CNavalDistances.MeasureAllBeside`);
+a row asked for before it is measured is worked out by the asker, the same row. Until 13
+December 2026 a row was worked out the first time a fleet based there asked, and a load's
+first hours stalled on the some 2,700 rows their sea targets asked (`docs/performance.md`,
+section 27). The `navaldist.bin` of the map's cache is not read: the folder is the client's
+alone, where the table is measured long before a game asks; on Their Finest Hour's map the
+distances are the same both ways (the check, 13 December 2026: none of 17.6 million differs),
+so its one triangle would serve.
 
 ## 4. The window of orders
 
