@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
@@ -61,7 +62,7 @@ public class FleetsAndAirTests
 		return new CProvince(id, name, isSea: true) { CentreX = x, CentreY = y, SeaIndex = seaIndex, Edges = edges };
 	}
 
-	private static CGameState State(out CCountry germany, IEnumerable<CWar>? wars = null)
+	private static CGameState State(out CCountry germany, IEnumerable<CWar>? wars = null, CNavalDistances? naval = null)
 	{
 		germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" };
 		var poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" };
@@ -84,6 +85,7 @@ public class FleetsAndAirTests
 			new[] { germany, poland }, buildings: new[] { NavalBase, AirBase }, defines: defines, wars: wars)
 		{
 			MapWidth = 1000,
+			NavalDistances = naval!,
 		};
 	}
 
@@ -142,6 +144,38 @@ public class FleetsAndAirTests
 		Assert.Equal(distances.Between(state.Province(Kiel), state.Province(Danzig)),
 			distances.Between(state.Province(Danzig), state.Province(Kiel)));
 		Assert.Equal(0, distances.Between(state.Province(Kiel), state.Province(Kiel)));
+	}
+
+	[Fact]
+	public void ATableMeasuredSideBySideBesideTheCallerHoldsTheRowsMeasuredOneByOne()
+	{
+		CGameState state = State(out _);
+		var beside = new CNavalDistances(state.Provinces, state.MapWidth);
+
+		beside.MeasureAllBeside();
+		beside.WaitMeasured();
+
+		Assert.Equal(beside.Count, beside.MeasuredRows);
+		for (int index = 0; index < beside.Count; index++)
+		{
+			Assert.Equal(state.NavalDistances.Row(index), beside.Row(index));
+		}
+	}
+
+	[Fact]
+	public void AGameGivenATableAsksItAndCheckingWhatIsKeptSetsEachRowBesideItsOwn()
+	{
+		// The table a map 35 wide would have: Kiel Bay and the Baltic 5 pixels apart the other way round, not 30.
+		var narrow = new CNavalDistances(State(out _).Provinces, 35);
+		CGameState state = State(out _, naval: narrow);
+		Assert.Equal(20, state.NavalDistances.Between(state.Province(KielBay), state.Province(Baltic)));
+
+		state.CheckKept = true;
+
+		Assert.Throws<InvalidOperationException>(() => state.NavalDistances.Between(state.Province(KielBay), state.Province(Baltic)));
+		CGameState same = State(out _, naval: new CNavalDistances(State(out _).Provinces, 1000));
+		same.CheckKept = true;
+		Assert.Equal(120, same.NavalDistances.Between(same.Province(KielBay), same.Province(Baltic)));
 	}
 
 	[Fact]

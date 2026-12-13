@@ -1658,3 +1658,57 @@ before; played headless to 1960.1.4 with every kept answer checked (`checkkept`)
 the build's before. All tests pass.
 
 **What is left** of the surrender's step, about 0.6 s, was not looked into.
+
+## 27. The distances by sea measured beside the load
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save, three days from
+the load with no warm-up (the stall is the first day's), played as the save's Germany, each build twice, alternated;
+the build before is main's of that day, without sections 22 to 26.
+
+The table of distances by sea (`CNavalDistances`; `fleetsandair.md`, section 3) was measured a row at a time as it was
+first asked. On a load of the 1960 save the second hour's sea targets of Germany's unit AI asked for over two thousand
+rows: 740 to 800 ms in that hour, the slowest ordinary hour after every load; about 2,700 rows, 33 MB, in three days.
+
+**What was done** (nothing a game plays changes): the table is the map's - the provinces' edges, centres and ports,
+none of which a game changes - so `CMap.NavalDistancesFor` makes one from the first world built on the map and hands
+it to every world after, and starts measuring every row side by side then, on every core but one, beside whatever the
+loader goes on to do (`MeasureAllBeside`). A row asked for before it is measured is measured by the asker, the same
+row; of two measuring one at once the first kept. The table keeps nothing of the world it was made from: its steps
+between places are made with it. In the client the first world is the front end's, built at start-up, so the table is
+measured while the menus show and no load waits for it; a tool's load starts it once the save is parsed and it runs
+beside the rest of the reading. Nothing joins it but `profile`, which waits for it before the first hour so that
+nothing timed runs beside it, and says how long that was.
+
+**Not the map's cache.** The cache the client builds holds the original's `navaldist.bin`, one triangle of the table,
+which agrees with ours on Their Finest Hour's map to the cell and both ways (`navaldist`, 13 December 2026). Reading it
+would save the measuring's processor time and not a moment a player waits: the folder is the client's alone, tools and
+the headless game have none, and the client has the table measured long before any game asks. It would also make the
+table the file's - written from the shapes' centres where a game measures from `GameCentre`, which differs where a
+centre lies on row or column nought. Measured first, as the rule is: no cache.
+
+**How it is checked**: a game whose kept answers are checked (`CGameState.CheckKept`, the tool's `checkkept`) asks a
+table of its own, made from its own provinces and measured a row at a time as it asks, which sets each row beside the
+map's table and throws where they part. `FleetsAndAirTests` sets a table measured side by side beside the rows measured
+one by one, and a game given another map's table beside the check that finds it.
+
+| headless, `profile` from the 1960 save, no warm-up, two runs each | before | after |
+| --- | --- | --- |
+| the hour of 1960.1.1.2, the unit AI's sea targets | 1,039 / 982 ms, 801 / 737 of them | under 200 ms |
+| the sea targets in three days | 1,128 / 1,044 ms | **257 / 280 ms** |
+| the slowest ordinary hour | 1,039 / 982 ms | 574 / 567 ms |
+| the load | 17,756 / 17,914 ms | 17,986 / 17,975 ms |
+| the table measured beside the load / waited for after it | - | 1,460 / 1,164 ms; 0 ms |
+| ms a game day | 6,157 / 6,257 | 5,998 / 5,726 |
+
+The measuring took 1.2 to 1.5 s beside the load on a machine four agents shared, about 210 ms on all sixteen cores
+after a load as the prototype measured it; the load took no longer. What it holds is the whole table, 5,955 rows of
+sixteen bits, 71 MB, once for the map, where a game held the rows it had asked - 33 MB after three days of the 1960
+save, more as a game goes on.
+
+**On top of sections 22 to 26**, one run each the same way: the hour of 1960.1.1.2 830 ms, 729 of them the sea targets,
+to under 200; the sea targets in three days 983 ms to 327; 3,747 ms a game day to 3,485 (section 26's surrender with
+it); the hash the same.
+
+**Nothing of the game changed.** The 1960 save's hash after the three days the same part for part as the build
+before; played headless to 1960.1.4 with every kept answer checked, none thrown and the midnight hashes the build's
+before. All tests pass.

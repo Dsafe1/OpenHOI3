@@ -167,6 +167,26 @@ public sealed class CMap
 	/// <summary>How many provinces have a number in the table of distances by sea.</summary>
 	public int SeaIndexCount { get; }
 
+	private CNavalDistances? _navalDistances;
+
+	/// <summary>
+	/// The table of distances by sea, the map's: made from the provinces of the first world built on it - their edges,
+	/// centres and ports are the map's, the same in every world - and from then on measured side by side, every row, beside
+	/// whatever the loader goes on to do. Every game on the map shares it, as it shares the map; nothing a game does
+	/// changes it (<c>docs/performance.md</c>, section 27).
+	/// </summary>
+	public CNavalDistances NavalDistancesFor(IReadOnlyList<CProvince> provinces)
+	{
+		if (System.Threading.Volatile.Read(ref _navalDistances) is { } made)
+		{
+			return made;
+		}
+		var table = new CNavalDistances(provinces, Width);
+		made = System.Threading.Interlocked.CompareExchange(ref _navalDistances, table, null) ?? table;
+		made.MeasureAllBeside();
+		return made;
+	}
+
 	/// <summary>Every file this was built from, for whatever needs to know when one changes.</summary>
 	public IReadOnlyList<string> SourceFiles { get; }
 
