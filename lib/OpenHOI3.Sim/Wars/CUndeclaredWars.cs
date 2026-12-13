@@ -9,7 +9,16 @@ public static class CUndeclaredWars
 {
 	public static CUndeclaredWar? Between(CGameState state, CCountryTag one, CCountryTag other)
 	{
-		return state.UndeclaredWars.Find(war => war.Joins(one, other));
+		// A loop, where a lambda made a closure at every ask: asked for every pair of units that meet in a province, every
+		// hour (docs/performance.md, section 22.2).
+		foreach (CUndeclaredWar war in state.UndeclaredWars)
+		{
+			if (war.Joins(one, other))
+			{
+				return war;
+			}
+		}
+		return null;
 	}
 
 	/// <summary>The pair's war made if it has none, the attacker first, and the region added to it every time.</summary>
@@ -39,8 +48,16 @@ public static class CUndeclaredWars
 		{
 			return false;
 		}
+		// A loop, where a lambda's closure was made at every ask before the first test - a fifth of all the hours allocated.
 		CProvince where = state.Province(province);
-		return where.Regions.Any(index => war.Regions.Contains(state.Regions[index].Name));
+		foreach (int index in where.Regions)
+		{
+			if (war.Regions.Contains(state.Regions[index].Name))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>The pair's war gone, as a formal declaration, a call to arms or an annexation ends it.</summary>

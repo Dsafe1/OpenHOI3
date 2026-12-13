@@ -1098,6 +1098,14 @@ history: `git show 257ed568:CLAUDE.md`.
   of every unit in its province every hour. BlackICE's 1960 save: 5,178 ms a game day to 4,182, the ordinary hour's
   median 155 ms to 108, the movement 82 ms an hour to 37. `checkkept` sets it beside the walk; the hash the same -
   `war.md`, section 1; `performance.md`, section 22.1
+- The battle look's tests that could not change its answer, 2026-12-13 (`CCombats.CheckForCombat`, `Start`,
+  `CUndeclaredWars`, `CAirIntercept.PickTarget`): a unit looks for an enemy standing where it would take its province
+  only where the holder is the taker's enemy, as the capture's own first test asks; a battle's start remembers through
+  one walk of a province's units whether the last country met is an enemy; the undeclared wars looked for with a loop,
+  where a closure was made at every ask; an interceptor passes over a watched province with no foreign air unit before
+  its tests. BlackICE's 1960 save on the table above: 3.9 to 4.2 s a game day to 3.75, the movement 36 ms an hour to
+  19. `checkkept` asks the remembered answer again; the hash the same - `landcombat.md`, section 1; `aircombat.md`,
+  section 5; `performance.md`, section 22.2
 
 ## The diary
 

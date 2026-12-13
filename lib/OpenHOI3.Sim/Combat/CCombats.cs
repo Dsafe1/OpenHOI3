@@ -81,6 +81,17 @@ public static class CCombats
 	/// </summary>
 	public static bool MayEngage(CGameState state, CUnit unit, CUnit other)
 	{
+		CEnemyAsked asked = default;
+		return MayEngage(state, unit, other, ref asked);
+	}
+
+	/// <summary>
+	/// The same, with whether the unit's country is an enemy of another's in the unit's province remembered for the last
+	/// country asked: a walk of a province's units asks it of each of them in turn, often of one country after another of
+	/// the same, and nothing in the walk changes the answer.
+	/// </summary>
+	private static bool MayEngage(CGameState state, CUnit unit, CUnit other, ref CEnemyAsked asked)
+	{
 		// A unit fights its own arm: a fleet a fleet, at sea, and an air unit an air unit.
 		if (unit.Kind == EUnitKind.Navy || other.Kind == EUnitKind.Navy)
 		{
@@ -99,8 +110,32 @@ public static class CCombats
 			&& unit.Plane is null && other.Plane is null
 			&& CMovementRules.IsLandUnit(unit) && CMovementRules.IsLandUnit(other)
 			&& unit.SubUnits.Count > 0 && other.SubUnits.Count > 0
-			&& CMovementRules.IsEnemyIn(state, unit.Owner, other.Owner, unit.Location)
+			&& asked.IsEnemyIn(state, unit, other.Owner)
 			&& CTrespassing.AllowsFight(state, unit, other);
+	}
+
+	/// <summary>
+	/// <see cref="CMovementRules.IsEnemyIn"/> of a unit's country and another, in the unit's province, remembered for the
+	/// last other country asked. Lives for one walk of a province's units, in which nothing changes a war.
+	/// </summary>
+	private struct CEnemyAsked
+	{
+		private CCountryTag? _other;
+		private bool _enemy;
+
+		public bool IsEnemyIn(CGameState state, CUnit unit, CCountryTag other)
+		{
+			if (_other != other)
+			{
+				_other = other;
+				_enemy = CMovementRules.IsEnemyIn(state, unit.Owner, other, unit.Location);
+			}
+			else if (state.CheckKept && _enemy != CMovementRules.IsEnemyIn(state, unit.Owner, other, unit.Location))
+			{
+				throw new System.InvalidOperationException($"{unit.Owner} and {other} enemies in {unit.Location}: {_enemy} remembered in a walk, otherwise asked again");
+			}
+			return _enemy;
+		}
 	}
 
 	/// <summary>
@@ -180,6 +215,13 @@ public static class CCombats
 			return;
 		}
 		CCountryTag taker = Taker(state, unit, province);
+		// A holder the taker is no enemy of is one the capture takes nothing from - CProvinceControl.Take's own first test,
+		// which refuses with nothing done - so the walk of who stands there, which reads and changes nothing, is not made:
+		// most units stand on their own or a friend's ground (docs/performance.md, section 22.2).
+		if (!CMovementRules.IsEnemy(state, province.Controller, taker))
+		{
+			return;
+		}
 		if (HasEnemyStanding(state, unit, provinceId, taker))
 		{
 			return;
@@ -254,9 +296,10 @@ public static class CCombats
 			return null;
 		}
 		CUnit? defender = null;
+		CEnemyAsked asked = default;
 		foreach (CUnit other in state.UnitsIn(province.Id))
 		{
-			if (MayEngage(state, unit, other))
+			if (MayEngage(state, unit, other, ref asked))
 			{
 				defender = other;
 				break;

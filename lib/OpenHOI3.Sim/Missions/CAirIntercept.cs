@@ -128,6 +128,13 @@ public static class CAirIntercept
 		foreach (int id in mission.Watched)
 		{
 			CProvince province = state.Province(id);
+			// A province with no other country's air unit in it gives nothing whatever the two tests below say, and they
+			// read and change nothing: asked only where there is one - most watched provinces hold none
+			// (docs/performance.md, section 22.2).
+			if (!HasOtherAir(state, id, unit.Owner))
+			{
+				continue;
+			}
 			if (!CMovementRules.MayStandIn(state, country, unit, province)
 				|| CIntelligence.Level(state, province, unit.Owner) < CIntelligence.LeastToPick)
 			{
@@ -163,6 +170,19 @@ public static class CAirIntercept
 			}
 		}
 		return best;
+	}
+
+	/// <summary>Whether the province holds an air unit, not removed, of a country other than the one given: what the pick goes for.</summary>
+	private static bool HasOtherAir(CGameState state, int province, CCountryTag owner)
+	{
+		foreach (CUnit other in state.UnitsIn(province))
+		{
+			if (other.Kind == EUnitKind.Air && !other.IsRemoved && other.Owner != owner)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

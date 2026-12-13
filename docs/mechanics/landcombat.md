@@ -72,6 +72,11 @@ they are two units of two countries at war, both land units, neither falling bac
 *Ours:* the order of a province's units at the start of an hour is country by country, and
 the original's is the order they arrived in, which no file gives.
 
+*Ours, and changing nothing* (`performance.md`, section 22.2): step 3 looks for an enemy standing in the province only
+where its holder is an enemy of the country the unit would take it for - the capture's own first test, which refuses
+any other with nothing done; and a start remembers, through one walk of the province's units, whether the last
+country met is an enemy there.
+
 **Being offered.** A unit joins the side whose enemies are all its own:
 
     every defender would fight it, and not every attacker   -> it joins the attackers
