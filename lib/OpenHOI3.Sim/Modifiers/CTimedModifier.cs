@@ -22,6 +22,9 @@ public sealed record CTimedModifier(CModifier Modifier, long UntilHour)
 	/// <summary>Whether its time has passed. One that lasts to year 1 never has.</summary>
 	public bool HasEnded(CGameState state)
 	{
-		return UntilHour < state.TotalHours && CDate.FromDayNumber((int)(UntilHour / CGameState.HoursPerDay)).Year > 1;
+		return UntilHour < state.TotalHours && !IsForEver;
 	}
+
+	/// <summary>Whether it lasts for ever: given for a time below nought, so to an hour in year 1.</summary>
+	public bool IsForEver => CDate.FromDayNumber((int)(UntilHour / CGameState.HoursPerDay)).Year <= 1;
 }

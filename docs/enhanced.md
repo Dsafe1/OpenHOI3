@@ -31,6 +31,14 @@ Add to it whenever a spec records something of the original's that looks like a 
   leaders: the leaders commanding another unit listed too, with that unit and where it is under the name, and one
   chosen moved off it - which the original's window never offers. Risk: none with the tick off; with it, a click moves a
   leader from one unit to another, as the command allows.
+- ✅ **The Strategic Effects window shows the event modifiers too.** Asked for on 2026-12-12: the heading made two tabs,
+  the triggered modifiers and the event (timed) ones, each looking chosen or not, and in the second view each row's
+  expiry under the name, from the bottom up, the date orange within a month and red within a week. Built the same day,
+  as two windows a mod declares (`mechanics/strategiceffects.md`, section 7; `CEventEffectsText`; BlackICE's
+  `interface/openhoi/modifiertabs.gui`). And, asked the same day, in both views: a row's values in a list of their own
+  with a scrollbar where they run past the row, and a name with no space broken where it is too wide - BlackICE's
+  `AI Zitadelle` ran out of the window and an unlocalised key past its column (section 8; `CModifierCardText`,
+  `CLongWordBreak`). *Display.* Risk: none.
 - ❌ **The brigade builder's technology list can overflow.** The list of what a brigade's technologies are runs out of its box when there are many. A scrollable window is suggested. `builders.md`, 7. *Display.* Risk: none.
 - ✅ **A unit's file says what the unit is to the AI.** Built 2026-12-01 (`mechanics/units.md`, sections 10.1 and
   10.2). Asked for on 2026-12-01: the original knows thirty-three unit

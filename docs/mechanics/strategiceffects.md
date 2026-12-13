@@ -83,6 +83,58 @@ over ten `controls`, says `n / 11`.
   (`scripttext.md`, section 3).
 - The button's, section 1. Nothing else in the window says anything.
 
+## 7. The event modifiers - ours, an enhanced game's
+
+Asked for on 2026-12-12: the window shows the event modifiers the country holds as well - those an event or a decision
+gave it by `add_country_modifier`, for some days or for ever (`effects.md`, section 6) - on a tab of their own. Built
+that day (`CEventEffectsText`, `CStrategicEffectsView`, `CStrategicEffectsEntry`). The mod declares two windows in
+`interface/openhoi/` [mod], found by name; with neither, the window is the original's.
+
+- **`openhoi_modifier_tabs`**, put into `modifier_window` and measured from its corner: the buttons `strategic_tab`,
+  the window's own view, and `event_tab`. With it declared the heading, `modifier_label`, is put away. **The chosen tab
+  shows its sprite's first frame and the other its second**, as the original's battle plan window draws its tabs; a tab
+  of one frame looks the same either way. A button of a plain picture draws no words, as the original's, so a tab's
+  title is a text box of the window's over it. The tab chosen stays chosen while the window is shut. BlackICE's are
+  the battle plan window's tabs, `GFX_bp_tab_current`, over the heading's bar, headed `MODIFIERS_ACHIEVMENTS` and
+  `OPENHOI_MODIFIERS_EVENT`.
+- **The rows** are the country's event modifiers, **the soonest to run out first and those given for ever last**, those
+  that run out together in the order they were given - every one the country holds, a modifier of no values among them,
+  as the AI's `ai_trade_timer` or a rail construction's wait. Filled as the window opens, as a tab is chosen and once a
+  game day; a change of tab makes the rows again.
+- **A row** is the same `modifier_entry`: `modifier_name` the modifier's name localised and `modifier_effect` every
+  value of it, as section 3 writes a triggered modifier's; the background drawn plain, as a modifier the country has;
+  the strip, the "?", the bar, its overlay and the tally put away - an event modifier has no icon and no conditions.
+  What of the row's picture lies behind them stays.
+- **`openhoi_modifier_expiry`**, put into each row and measured from its corner, under the name: `modifier_expires_label`
+  says `OPENHOI_MODIFIER_EXPIRES` ("Expires:") and `modifier_expires_date` under it the day the modifier runs out - the
+  day of the hour it lasts to, written "1 January, 1936" as the original writes a day, its month by the original's month
+  keys. One given for ever has no label, and `OPENHOI_MODIFIER_PERMANENT` ("Permanent") for its date. BlackICE's stands
+  at the foot of the name's column, so it reads from the bottom up.
+- **The date is red within a week and orange within a month**, in the engine: the days left counted up - an hour into a
+  day is a day - red at 7 or fewer (the fonts' `R`, 179 32 32), orange at 30 or fewer (214 110 10), else the font's own
+  colour. Drawn as the box's colour, so the font needs no escape for it; no font of the original's has an orange one.
+
+## 8. A row's values in a list, and a name too wide - ours, an enhanced game's, in both views
+
+Asked for on 2026-12-12, after BlackICE's `AI Zitadelle`, eleven values, ran past its row and out of the window, and
+`game_balance_tech_stage_2_cooldown` stood past the name's column. In the original `modifier_effect` is an
+`instantTextBoxType`, whose lines run on past its box (`interface.md`, section 6), and its font leaves a first word of
+any width whole. Built that day (`CModifierCardText`, `CLongWordBreak`).
+
+- **The values in a list that scrolls**, where the mod declares two windows [mod]: **`openhoi_modifier_effects`**, put
+  into each `modifier_entry` and measured from its corner, holding the list box **`modifier_effect_list`**; and
+  **`openhoi_modifier_effect_line`**, a row of the list, its text box **`modifier_effect_line`**. With both declared,
+  `modifier_effect` is put away and each value is a row - one line as `modifier_effect` writes it, its colours closed
+  at its end - so the list is the original's list box: as many rows as go whole into its height, **its scrollbar shown
+  only where they do not all fit**, its buttons and the wheel moving it a line at a time. The wheel goes to the list
+  under the mouse that overflows, so over a row whose values fit it scrolls the window's list. BlackICE's list stands
+  where `modifier_effect` did, 385 across and 94 high with the standard list's bar beside it, its rows 14 high, a
+  line of `Arial12`: six lines show.
+- **A word too wide for the name's box** is broken into pieces that fit, a newline between them: each piece cut after
+  its last `_` or `-` that leaves it fitting, else after the last character that does. A word that fits, and every
+  space, is left to the font - so a localised name breaks as before. Colour escapes take no room. The name's box being
+  of fixed size, what does not fit its height is still cut off.
+
 ## What looks wrong and is built so
 
 - **The tally counts a block over a set in the wrong scope** and **a scope that names nothing as though it named
@@ -93,6 +145,8 @@ over ten `controls`, says `n / 11`.
 ## Ours
 
 - `--screen=strategiceffects` opens it at the start, for a look.
+- The event modifiers' tab, an enhanced game's (section 7).
+- A row's values in a list that scrolls, and a name too wide broken, an enhanced game's (section 8).
 
 ## Not established
 

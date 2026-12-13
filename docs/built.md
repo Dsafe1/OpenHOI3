@@ -1082,6 +1082,15 @@ history: `git show 257ed568:CLAUDE.md`.
   typing, pasting, Backspace and Delete replace or erase what is selected, and Ctrl and C or X take it. Drawn as a blue
   band behind the shown line. `--click=` takes `csleft`, `cbs` and the like. Tested on each key and on the shown part;
   tried with `--click` in BlackICE's leader search - `interface.md`, section 8; `compatibility.md`, entry 51
+- The event modifiers in the Strategic Effects window, 2026-12-12 (`CEventEffectsText`, `CStrategicEffectsView`): an
+  enhanced game's, asked for that day - two tabs the mod declares in the heading's place, the chosen one in its first
+  frame, and a view of the country's event modifiers, soonest to run out first, each row's name and values with its
+  expiry under the name in a second declared window, the date orange within a month and red within a week. BlackICE's
+  on the battle plan window's tabs. Tested on the order, the date and the colours; seen with scripted clicks on
+  BlackICE's 1943 Germany - `strategiceffects.md`, section 7. In both views the same day, asked after a screenshot:
+  each row's values in a list of the original's kind the mod declares, a value a row, its scrollbar where they do not
+  fit, and a word too wide for the name's column broken after an underscore (`CModifierCardText`, `CLongWordBreak`).
+  Tested on the breaking and the lines; seen on `AI Zitadelle`'s eleven values scrolled - section 8
 
 ## The diary
 
