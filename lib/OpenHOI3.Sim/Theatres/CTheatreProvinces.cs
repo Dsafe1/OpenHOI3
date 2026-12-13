@@ -229,16 +229,19 @@ public static class CTheatreProvinces
 		theatre.Ports.Clear();
 		theatre.Areas.Clear();
 		CBuilding? navalBase = CTheatreFigures.NavalBase(state);
+		// A province's area is most often the one before it's, which is in the set already: not looked for again.
+		CSupplyArea? last = null;
 		foreach (int id in theatre.AllProvinces)
 		{
 			if (network.AreaOf(id) is not { } area)
 			{
 				continue;
 			}
-			if (areas.Add(area))
+			if (!ReferenceEquals(area, last) && areas.Add(area))
 			{
 				theatre.Areas.Add(area);
 			}
+			last = area;
 			long level = CTheatreFigures.WholeLevel(state.Province(id), navalBase);
 			if (level <= 0)
 			{
