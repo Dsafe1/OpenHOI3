@@ -19,6 +19,7 @@ public static class CNavalModifiers
 	public const string SurpriseChance = "NAVAL_COMBAT_SUB_SURPRISE_CHANCE";
 	public const string SurpriseBonus = "NAVAL_COMBAT_SUB_SURPRISE_BONUS";
 	public const string SurpriseRounds = "NAVAL_COMBAT_SUB_SURPRISE_ROUNDS";
+	public const string SurprisePerShip = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP";
 	public const string PrideBonus = "PRIDE_BONUS_EXP";
 	public const string WindModifier = "NAVALWINDSPEEDMODIFIER";
 	public const string RainModifier = "NAVALRAINMODIFIER";
@@ -39,6 +40,9 @@ public static class CNavalModifiers
 		// The surprise is asked for as the round before left it, and made again here.
 		bool surprised = side.HadSurprise;
 		side.HadSurprise = false;
+		bool perShip = SurpriseIsPerShip(state);
+		int surpriseChance = (int)(defines[CManpower.MilitarySection, SurpriseChance].Raw / CFixedPoint.Scale);
+		bool withinRounds = combat.Hour < defines[CManpower.MilitarySection, SurpriseRounds].Raw / CFixedPoint.Scale;
 
 		foreach (CUnit fleet in side.Units)
 		{
@@ -70,12 +74,13 @@ public static class CNavalModifiers
 			}
 
 			long surprise = 0;
-			if (side.IsAttacker && combat.Hour < 1 && submarines > 0
-				&& state.Random.Next(100) < defines[CManpower.MilitarySection, SurpriseChance].Raw / CFixedPoint.Scale)
+			// Under the per-ship define each submarine has its own roll and its own surprise, in the ship loop below.
+			if (!perShip && side.IsAttacker && combat.Hour < 1 && submarines > 0
+				&& state.Random.Next(100) < surpriseChance)
 			{
 				surprised = true;
 			}
-			if (surprised && combat.Hour < defines[CManpower.MilitarySection, SurpriseRounds].Raw / CFixedPoint.Scale)
+			if (!perShip && surprised && withinRounds)
 			{
 				surprise = defines[CManpower.MilitarySection, SurpriseBonus].Raw;
 			}
@@ -106,7 +111,11 @@ public static class CNavalModifiers
 				{
 					Add(ship, ECombatModifier.PoorScreens, 0, -poorScreens);
 				}
-				if (surprise > 0 && CShipCensus.IsSubmarine(ship))
+				if (perShip)
+				{
+					ApplyShipSurprise(state, combat, side, ship, surpriseChance, withinRounds);
+				}
+				else if (surprise > 0 && CShipCensus.IsSubmarine(ship))
 				{
 					Add(ship, ECombatModifier.Surprise, surprise, 0);
 					side.HadSurprise = true;
@@ -177,6 +186,43 @@ public static class CNavalModifiers
 					Add(ship, ECombatModifier.Leader, bonus, bonus);
 				}
 			}
+		}
+	}
+
+	/// <summary>
+	/// An enhanced game's define <see cref="SurprisePerShip"/>, a mod's choice: where it is given and not nought, each
+	/// attacking submarine rolls the surprise for itself, and only the ones that win it have the bonus. Without it, or in
+	/// a faithful game, one roll a fleet gives every submarine of the side the bonus, as the original does.
+	/// </summary>
+	public static bool SurpriseIsPerShip(CGameState state)
+	{
+		return state.Rules.Enhanced && state.Defines.Has(CManpower.MilitarySection, SurprisePerShip)
+			&& state.Defines[CManpower.MilitarySection, SurprisePerShip].Raw != 0;
+	}
+
+	/// <summary>
+	/// One submarine's own surprise, under <see cref="SurprisePerShip"/>: in the first round an attacking submarine
+	/// rolls <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c> for itself, in the order of its fleet and its fleet's place on the
+	/// side; one that wins keeps the bonus for the rounds <c>NAVAL_COMBAT_SUB_SURPRISE_ROUNDS</c> allows, as the side
+	/// keeps it in the original's rule, and the rest never have it in that battle. Like the side's, what a ship won is
+	/// not in the save, so a surprise still within its rounds is gone after a load.
+	/// </summary>
+	private static void ApplyShipSurprise(CGameState state, CCombat combat, CCombatSide side, CSubUnit ship,
+		int chance, bool withinRounds)
+	{
+		if (!side.IsAttacker || !CShipCensus.IsSubmarine(ship))
+		{
+			return;
+		}
+		bool surprised = combat.Hour < 1
+			? state.Random.Next(100) < chance
+			: side.SurprisedShips.Contains(ship);
+		side.SurprisedShips.Remove(ship);
+		if (surprised && withinRounds)
+		{
+			Add(ship, ECombatModifier.Surprise, state.Defines[CManpower.MilitarySection, SurpriseBonus].Raw, 0);
+			side.SurprisedShips.Add(ship);
+			side.HadSurprise = true;
 		}
 	}
 

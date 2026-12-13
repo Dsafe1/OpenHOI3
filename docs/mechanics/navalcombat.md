@@ -191,6 +191,18 @@ nothing. In the original's order:
   then every submarine of that fleet and of the fleets after it has the bonus for the first
   `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS` rounds - five times its attack on top, in the base game,
   at three chances in ten, for three hours.
+- **Ours, an enhanced game's define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`** (2026-12-13, the
+  user's ask: "rolled for each submarine separately so only few subs would get that bonus out of
+  entire fleet"), `[defines]`, section `military`, a mod's choice and no fix: given and not nought,
+  the fleets' roll is not made, and in the first round **each attacking submarine rolls
+  `roll(100) < NAVAL_COMBAT_SUB_SURPRISE_CHANCE` for itself**, in the order of its fleet and of the
+  fleet on the side; one that wins has the bonus for the first `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS`
+  rounds, as the side has it in the original's rule, and one that loses has none in that battle. So
+  a side draws once for each of its submarines where it drew once for each fleet until one won.
+  What a ship won is held on the side (`CCombatSide.SurprisedShips`) and, like the side's own
+  surprise, not in the save: a surprise still within its rounds is gone after a load
+  (`enhanced.md`, *A whole game's replay*). Without the line, or in a faithful game, the original's
+  rule. BlackICE gives it as 1.
 - ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made since 2026-10-15 (`weather.md`).
 - **The sea itself is asked by nothing, and it is built so.** `confirmed`
   (`reversing/findings/FINDINGS-combatmods.md`, section 11): the terrain is asked for in a land

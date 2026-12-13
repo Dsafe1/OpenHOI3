@@ -417,6 +417,60 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesSubmarinesRollTheSurpriseEachForItselfWhereTheModAsks()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.One);
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(50));
+		CUnit wolves = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine, Submarine, Submarine,
+			Submarine, Submarine, Destroyer);
+		CUnit theirs = Fleet(state, poland, Bight, Submarine);
+		CCombat combat = Battle(state, wolves, theirs);
+		var submarines = wolves.SubUnits.Take(8).ToList();
+
+		// A faithful game reads nothing of the define: one roll for the fleet, every submarine alike.
+		combat.Hour = 0;
+		state.Random.Seed(7);
+		long draws = state.Random.Draws;
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		Assert.Equal(draws + 1, state.Random.Draws);
+		Assert.Single(submarines.Select(ship => ship.CombatAttack).Distinct());
+
+		// An enhanced one: a roll for each attacking submarine and none for the destroyer, some winning and some not.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		combat.Attacker.HadSurprise = false;
+		state.Random.Seed(7);
+		draws = state.Random.Draws;
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		CNavalModifiers.Apply(state, combat, combat.Defender);
+		Assert.Equal(draws + 8, state.Random.Draws);
+		var surprised = submarines.Where(ship => ship.CombatAttack == CFixedPoint.FromInt(6)).ToList();
+		Assert.NotEmpty(surprised);
+		Assert.True(surprised.Count < submarines.Count);
+		Assert.All(submarines.Except(surprised), ship => Assert.Equal(CFixedPoint.One, ship.CombatAttack));
+		Assert.Equal(CFixedPoint.One, wolves.SubUnits[8].CombatAttack);
+		Assert.Equal(CFixedPoint.One, theirs.SubUnits[0].CombatAttack);
+
+		// The same submarines keep it for the define's rounds, drawing nothing more, and then lose it.
+		for (int hour = 1; hour < 3; hour++)
+		{
+			combat.Hour = hour;
+			draws = state.Random.Draws;
+			CNavalModifiers.Apply(state, combat, combat.Attacker);
+			Assert.Equal(draws, state.Random.Draws);
+			Assert.Equal(surprised, submarines.Where(ship => ship.CombatAttack == CFixedPoint.FromInt(6)).ToList());
+		}
+		combat.Hour = 3;
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		Assert.All(submarines, ship => Assert.Equal(CFixedPoint.One, ship.CombatAttack));
+		Assert.Empty(combat.Attacker.SurprisedShips);
+
+		// Set to nought, the define asks for the original's rule.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.Zero);
+		Assert.False(CNavalModifiers.SurpriseIsPerShip(state));
+	}
+
+	[Fact]
 	public void EnteringABattleSavedBeforeItsFirstRoundRollsTheSurpriseAndOneSavedLaterDoesNot()
 	{
 		// Entering a game asks every battle's modifiers again, the attacker first (savegame.md, section 20).

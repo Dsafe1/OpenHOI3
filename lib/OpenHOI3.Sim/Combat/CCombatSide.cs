@@ -60,6 +60,12 @@ public sealed class CCombatSide
 	/// <summary>Whether the side's submarines had their surprise in the round before this one.</summary>
 	public bool HadSurprise { get; set; }
 
+	/// <summary>
+	/// An enhanced game's define <c>OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP</c>: the submarines that won their own roll
+	/// for the surprise and had it in the round before this one. See <see cref="CNavalModifiers"/>.
+	/// </summary>
+	public HashSet<CSubUnit> SurprisedShips { get; } = new();
+
 	/// <summary>Bombers of ships: whether they had their surprise in the round before this one.</summary>
 	public bool HadAirSurprise { get; set; }
 
