@@ -2417,7 +2417,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   count once a pass, a province made alone keeping its making, a cheaper supply network). What is left by the trace:
   the supply network still made whole as provinces change hands - 3.9 ms a making and 1.5 ms carrying the AI's areas
   over, so the peace's midnight is still 2.7 s, a making for each province given back; an incremental network that
-  keeps a whole making's orders is the lever (`supply.md`, section 2) - what countries know rebuilt whole each hour
+  keeps a whole making's orders is the lever (`supply.md`, section 2) - **since 2026-12-13 a making takes again what
+  its last one worked out where nothing it read has moved** (`performance.md`, section 30; a country's areas, a
+  group's depot scored whole, a depot's distances, what is built); **left of it**: the AI's areas carried over
+  (`CAreaRemap`, each theatre's areas and harbours gathered anew - about a third of a hand-back on the peace's save),
+  an area's neighbours, the holders' lists, and a split or merge of one area, rejected for its order - what countries know rebuilt whole each hour
   the map moves (a tenth, its radar step most of it), and the hour's wait for the slowest country's unit-AI pass. Air interception's `MayStandIn` of every watched
   province is a seventh of the movement and reads provinces that change hands inside the step - not kept.
   **2026-12-13** (`performance.md`, section 22): who is at war with whom read from a table of the wars' sides, where

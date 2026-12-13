@@ -890,13 +890,14 @@ public sealed class CGameState
 	/// Whether what is kept to save work - what a unit-AI pass keeps (<c>Agents.CUnitAiPassKept</c>), the naval bases kept
 	/// until the map moves (<c>Units.CNavalBaseLists</c>), what a province made alone keeps for the next
 	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), the supply
-	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
-	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>), and the table of who stands
-	/// where kept through a unit's removal or hand-over (<see cref="PositionsKept"/>), the distances by sea measured beside the
+	/// network's kept steps and shortcuts and what its last making worked out, each making set beside one from nothing
+	/// (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war with whom
+	/// (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>), and the table of who stands where kept
+	/// through a unit's removal or hand-over (<see cref="PositionsKept"/>), the distances by sea measured beside the
 	/// load (<see cref="NavalDistances"/>), what a tech minister's run keeps of what it may research
 	/// (<c>Research.CResearchKept</c>) - is worked out again at every ask and set beside the kept answer, a difference
 	/// thrown: a check's and the tests' (the tool's <c>checkkept</c>), never set in play. Changes nothing the game does
-	/// (<c>docs/performance.md</c>, sections 15, 16, 22, 26, 27 and 29).
+	/// (<c>docs/performance.md</c>, sections 15, 16, 22, 26, 27, 29 and 30).
 	/// </summary>
 	public bool CheckKept { get; set; }
 

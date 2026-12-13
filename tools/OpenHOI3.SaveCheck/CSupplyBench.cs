@@ -15,7 +15,7 @@ using OpenHOI3.Sim.Supply;
 /// to their owners one at a time, the network made again after each (with the AI's areas carried over, as the game does),
 /// each making timed, its parts told and the whole of what it gave digested (<see cref="CSupplyDigest"/>) - so two builds
 /// that make the network differently are set beside each other making for making, the digests on one line
-/// (<c>docs/savecheck.md</c>, <c>supplybench</c>; <c>docs/performance.md</c>, section 28).
+/// (<c>docs/savecheck.md</c>, <c>supplybench</c>; <c>docs/performance.md</c>, section 30).
 ///   OpenHOI3.SaveCheck supplybench &lt;install folder&gt; save=FILE [count=N] [checkkept]
 /// <c>checkkept</c> makes the network from nothing beside each making and throws where they differ.
 /// </summary>

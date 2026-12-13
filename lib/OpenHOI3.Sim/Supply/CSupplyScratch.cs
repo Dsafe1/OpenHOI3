@@ -17,7 +17,7 @@ namespace OpenHOI3.Sim.Supply;
 /// is read (<see cref="Take"/>).
 ///
 /// What the last making worked out is taken again where nothing it was worked out from can have moved
-/// (<c>docs/performance.md</c>, section 28; <c>supply.md</c>, section 2):
+/// (<c>docs/performance.md</c>, section 30; <c>supply.md</c>, section 2):
 /// <list type="bullet">
 /// <item>each province's most infrastructure, and the most a province that is no capital can be worth as a depot, while
 /// no road (<see cref="CSupplyFigures.Roads"/>) and no naval base has been built anywhere, by the game's count of each
