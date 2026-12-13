@@ -1712,3 +1712,45 @@ it); the hash the same.
 **Nothing of the game changed.** The 1960 save's hash after the three days the same part for part as the build
 before; played headless to 1960.1.4 with every kept answer checked, none thrown and the midnight hashes the build's
 before. All tests pass.
+
+## 28. Sections 22 to 27 reviewed: the ministers beside the pass soaked, the theatres' needs, four cores
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck` built in Release (.NET 8), BlackICE's saves of the headless game of
+2026-12-11, the machine shared with other agents' runs.
+
+**The ministers beside the unit pass, against everything in turn.** The path of section 25 is off wherever a game is
+recorded, played back or played between machines, so `replaycheck` and `twomachines` never take it. `headless ...
+load=<save> hash` set beside the same with `inturn` - which runs the unit AI's countries and the two ministers' scripts
+in turn - from four saves: 1936 ten days, 1944 eight, 1955 six and 1960 six. **30 of 30 midnights the same**, every
+part of the hash, the Lua with no error in any run (`savecheck.md`, *headless*).
+
+**The theatres' needs, read for every country or refused.** While the ministers run beside the pass, a country whose
+needs were not read before it was read live, from the agents the pass rewrites. Reading every country's with agents
+before the pass, `profile 3 ... warm=1`: **14.3 ms an hour** (1,030 ms in 72 hours), against 0.9 ms for the due
+ministers' countries alone - so the read stays the due countries', and a country not read is refused with a throw while
+the pass runs (`CProductionAi.TheatreNeeds`; `ministers.md`, *Ours*). A script is handed its own country's AI alone, so
+none asks.
+
+**On four cores** (`taskset -c 0-3`), `profile 3 ... warm=1 hash` of the 1960 save, main's build of the day (without
+sections 22 to 27) and the branch's with this review, alternated twice:
+
+| BlackICE 1960, 4 cores | main | the branch |
+| --- | --- | --- |
+| a day | 6,203 / 5,495 ms | **2,899 / 3,848 ms** |
+| an ordinary hour, mean / median | 220 / 163, 192 / 164 ms | 97 / 73, 127 / 97 ms |
+| an hour that turns a day, mean | 1,130 / 1,083 ms | 675 / 931 ms |
+| the movement and theatres, an hour | 97.1 / 85.1 ms | 20.7 / 25.2 ms |
+| the regains of organisation, an hour | 14.1 / 12.8 ms | 4.6 / 6.8 ms |
+| the surrender's step, three days | 1,595 / 1,539 ms | 590 / 998 ms |
+| the unit AI's pass, an hour | 37.3 / 31.7 ms | 33.1 / 44.2 ms |
+| the production minister's scripts, an hour | 5.6 / 5.2 ms, in the hour | 7.3 / 11.5 ms, beside the pass |
+| the record's look, an hour | in the hour | 13.5 / 19.3 ms, beside the AI's phase |
+| what the ministers' scripts were waited for, an hour | - | 3.0 / 4.3 ms |
+
+**The work still gains on four cores**: a game day 30 to 53% shorter round by round, the first round's near what it is on sixteen (2,858 ms a day
+unpinned the same hour). **What is slower** is what now shares the four cores: the production minister's scripts,
+run beside the unit pass, take longer by the clock (they are no longer in the hour's own time, and the hour waits for
+them 3 to 4 ms), and the unit pass in the second round, with the record's look and the scripts on the same cores;
+the intelligence's daily rebuild went 32 / 45 ms to 40 / 64. The second round of the branch ran a third slower than
+the first throughout, the machine's other load; neither main run was below either of the branch's. The hash the same
+in all four runs, and the record's digest the same as the build before the review.
