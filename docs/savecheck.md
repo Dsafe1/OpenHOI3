@@ -865,6 +865,10 @@ And every making of the supply network is made again from nothing beside it, set
 build's before.
 And what a tech minister's run keeps of whether it may research each technology is worked out again at every ask and
 at the run's end (`performance.md`, section 29): the same run to 1960.1.4, none thrown, the same midnights.
+After the work's last review (2026-12-13: a refusal beside the ministers thrown after the join, the sea distances'
+table made once, saves written whole beside their files): the same run to 1960.1.4, none thrown, the midnights
+1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496; and `profile <install> 3 save=<1960 save> warm=1 hash` the
+end hash and the record's digest (`393602E66B428443`) of the build before.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten
