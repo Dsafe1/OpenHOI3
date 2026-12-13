@@ -152,14 +152,34 @@ public class FleetsAndAirTests
 		CGameState state = State(out _);
 		var beside = new CNavalDistances(state.Provinces, state.MapWidth);
 
-		beside.MeasureAllBeside();
+		var failures = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+		beside.MeasureAllBeside(failures.Add);
 		beside.WaitMeasured();
 
+		Assert.Empty(failures);
 		Assert.Equal(beside.Count, beside.MeasuredRows);
 		for (int index = 0; index < beside.Count; index++)
 		{
 			Assert.Equal(state.NavalDistances.Row(index), beside.Row(index));
 		}
+	}
+
+	/// <summary>A failure of the measuring beside the load handed to the caller as itself, not left unseen on its task.</summary>
+	[Fact]
+	public void AFailureOfTheMeasuringBesideIsHandedOverAsItself()
+	{
+		CGameState state = State(out _);
+		// Set beside the table a map 35 wide would have, whose rows are other: a row measured throws.
+		var other = new CNavalDistances(state.Provinces, 35);
+		var beside = new CNavalDistances(state.Provinces, state.MapWidth) { Kept = other };
+		var failures = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+
+		beside.MeasureAllBeside(failures.Add);
+		beside.WaitMeasured();
+
+		Exception failure = Assert.Single(failures);
+		Assert.IsType<InvalidOperationException>(failure);
+		Assert.Contains("the distances by sea from province", failure.Message);
 	}
 
 	[Fact]

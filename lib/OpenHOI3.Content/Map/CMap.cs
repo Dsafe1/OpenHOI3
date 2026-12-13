@@ -183,7 +183,7 @@ public sealed class CMap
 		}
 		var table = new CNavalDistances(provinces, Width);
 		made = System.Threading.Interlocked.CompareExchange(ref _navalDistances, table, null) ?? table;
-		made.MeasureAllBeside();
+		made.MeasureAllBeside(failure => CDiagnostics.Warn($"the distances by sea, measured beside the load: {failure}"));
 		return made;
 	}
 

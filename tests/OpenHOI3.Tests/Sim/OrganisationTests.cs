@@ -569,6 +569,27 @@ public class OrganisationTests
 		Assert.False(units[18].IsRetreating);
 	}
 
+	/// <summary>A regain's failure on a worker goes on as itself, as it did when the walk was one thread's - not wrapped.</summary>
+	[Fact]
+	public void AFailureOfARegainSideBySideGoesOnAsItself()
+	{
+		CCountry germany = Germany();
+		var units = new List<CUnit>();
+		for (int i = 0; i < 600; i++)
+		{
+			CUnit unit = Unit(germany);
+			Brigade(Infantry(), unit, organisation: "10");
+			units.Add(unit);
+		}
+		CGameState state = State(new[] { germany });
+		// A brigade whose type is gone: its regain asks the type's branch and fails.
+		typeof(CSubUnit).GetProperty(nameof(CSubUnit.Type))!.SetValue(units[400].SubUnits[0], null);
+
+		System.Exception? failed = Record.Exception(() => COrganisation.RunHourly(state));
+
+		Assert.IsType<System.NullReferenceException>(failed);
+	}
+
 	[Fact]
 	public void BeforeAGameIsUnderWayABrigadeMayHaveItsOwnFigureAndNothingElse()
 	{
