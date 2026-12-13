@@ -135,18 +135,61 @@ public static class CSupplyNetworks
 		return area;
 	}
 
+	/// <summary>
+	/// The network made in the game's kept arrays, taking what the last making worked out where nothing it was worked out
+	/// from has moved (<see cref="CSupplyScratch"/>). Where what is kept is checked (<see cref="CGameState.CheckKept"/>),
+	/// the network is made again from nothing beside it, and a difference in anything it gives is thrown.
+	/// </summary>
 	public static CSupplyNetwork Build(CGameState state)
 	{
-		var network = new CSupplyNetwork(state.Provinces.Count) { ControlChanges = state.ControlChanges };
 		CSupplyScratch scratch = CSupplyScratch.Take(state);
+		CSupplyNetwork network = Make(state, scratch, timed: true);
+		scratch.GiveBack(state);
+		if (state.CheckKept)
+		{
+			CSupplyNetwork whole = Make(state, CSupplyScratch.Unkept(state), timed: false);
+			if (CSupplyDigest.Difference(network, whole) is { } difference)
+			{
+				throw new InvalidOperationException($"the supply network made with what was kept differs from one made from nothing: {difference}");
+			}
+		}
+		return network;
+	}
+
+	private static CSupplyNetwork Make(CGameState state, CSupplyScratch scratch, bool timed)
+	{
+		var network = new CSupplyNetwork(state.Provinces.Count) { ControlChanges = state.ControlChanges };
+		// Each part timed where the game is profiled, as a part of the making's step.
+		CGameState? profiled = timed ? state : null;
+		long at = state.Profile is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
 		var build = new CBuild(state, network, scratch);
 		build.MakeAreas();
+		Timed(profiled, PartAreas, ref at);
 		build.MakeGroups();
+		Timed(profiled, PartGroups, ref at);
 		build.MakeRegionGroups();
+		Timed(profiled, PartRegionGroups, ref at);
 		build.GiveDepots();
+		Timed(profiled, PartDepots, ref at);
 		build.MeasureDistances();
-		scratch.GiveBack(state);
+		Timed(profiled, PartDistances, ref at);
 		return network;
+	}
+
+	private const string PartAreas = CTickProfile.PartPrefix + "the supply network made: its areas, ports and neighbours";
+	private const string PartGroups = CTickProfile.PartPrefix + "the supply network made: its groups and their depots";
+	private const string PartRegionGroups = CTickProfile.PartPrefix + "the supply network made: the AI's grouping";
+	private const string PartDepots = CTickProfile.PartPrefix + "the supply network made: each province's depot";
+	private const string PartDistances = CTickProfile.PartPrefix + "the supply network made: the distances";
+
+	private static void Timed(CGameState? state, string part, ref long at)
+	{
+		if (state?.Profile is { } profile)
+		{
+			long now = System.Diagnostics.Stopwatch.GetTimestamp();
+			profile.Add(part, now - at);
+			at = now;
+		}
 	}
 
 	/// <summary>One making of the network: what is looked up over and over, kept for the length of it.</summary>
@@ -191,11 +234,8 @@ public static class CSupplyNetworks
 			_walk = scratch.Walk;
 			_waiting = scratch.Waiting;
 			_spreading = scratch.Spreading;
+			_scratch = scratch;
 			CBuilding? roads = CSupplyFigures.Roads(state);
-			foreach (CProvince province in state.Provinces)
-			{
-				_mostInfrastructure[province.Id] = CSupplyFigures.MostInfrastructure(province, roads);
-			}
 			foreach (CBuilding building in state.Buildings)
 			{
 				if (building.Key.Equals(NavalBase, StringComparison.OrdinalIgnoreCase))
@@ -207,6 +247,19 @@ public static class CSupplyNetworks
 					_industry = building;
 				}
 			}
+			// The most infrastructure and the largest port are what is built, which moves only where a road or a naval base
+			// is built, as the game counts each: kept from the last making while neither count has moved.
+			int roadsBuilt = state.BuiltChangesOf(roads);
+			int portsBuilt = state.BuiltChangesOf(_navalBase);
+			if (scratch.RoadsBuilt == roadsBuilt && scratch.PortsBuilt == portsBuilt)
+			{
+				_mostWithoutCapital = scratch.MostWithoutCapital;
+				return;
+			}
+			foreach (CProvince province in state.Provinces)
+			{
+				_mostInfrastructure[province.Id] = CSupplyFigures.MostInfrastructure(province, roads);
+			}
 			long mostRoads = 0;
 			long mostPort = 0;
 			foreach (CProvince province in state.Provinces)
@@ -215,7 +268,13 @@ public static class CSupplyNetworks
 				mostPort = Math.Max(mostPort, PortLevel(province));
 			}
 			_mostWithoutCapital = mostRoads + mostPort;
+			scratch.RoadsBuilt = roadsBuilt;
+			scratch.PortsBuilt = portsBuilt;
+			scratch.MostWithoutCapital = _mostWithoutCapital;
 		}
+
+		/// <summary>The game's kept arrays, and what the last making worked out (<see cref="CSupplyScratch"/>).</summary>
+		private readonly CSupplyScratch _scratch;
 
 		/// <summary>
 		/// The most a province that is no capital can be worth as a depot: the most infrastructure and the largest port
@@ -321,6 +380,16 @@ public static class CSupplyNetworks
 				}
 			}
 
+			// A country's areas are its walk's alone: the walk crosses only provinces at its place, so they are what the
+			// provinces that can start one, in its list's order, make of the map's edges, which never move - and province
+			// nought, which no list holds but an edge could lead to. Where those are the last making's one for one, its areas
+			// are the last making's, and are taken as they were found (CSupplyScratch).
+			CSupplyScratch scratch = _scratch;
+			int[] keptStarts = scratch.HeldStarts;
+			CProvince[] keptHeld = scratch.Held;
+			bool remembers = scratch.Remembers && scratch.HolderOfNought == holderOf[0];
+			List<int[]>?[] keptAreas = scratch.AreasOf;
+			var areasFound = new List<int[]>?[countries.Count];
 			for (int at = 0; at < countries.Count; at++)
 			{
 				CCountry country = countries[at];
@@ -330,6 +399,24 @@ public static class CSupplyNetworks
 				if (!InControlOrder(provinces))
 				{
 					Array.Sort(held, starts[at], provinces.Count, ByControlOrder);
+				}
+				if (remembers && at + 1 < keptStarts.Length && keptAreas[at] is { } kept
+					&& keptStarts[at + 1] - keptStarts[at] == provinces.Count
+					&& provinces.AsSpan().SequenceEqual(new ReadOnlySpan<CProvince>(keptHeld, keptStarts[at], provinces.Count)))
+				{
+					foreach (int[] keptArea in kept)
+					{
+						var area = new CSupplyArea(country.Tag) { Number = _network.Areas.Count };
+						area.Provinces.AddRange(keptArea);
+						foreach (int id in keptArea)
+						{
+							_network.SetArea(id, area);
+						}
+						areas.Add(area);
+						_network.Areas.Add(area);
+					}
+					areasFound[at] = kept;
+					continue;
 				}
 				foreach (CProvince province in provinces)
 				{
@@ -342,7 +429,17 @@ public static class CSupplyNetworks
 						_network.Areas.Add(area);
 					}
 				}
+				var found = new List<int[]>(areas.Count);
+				foreach (CSupplyArea area in areas)
+				{
+					found.Add(area.Provinces.ToArray());
+				}
+				areasFound[at] = found;
 			}
+			scratch.Held = held;
+			scratch.HeldStarts = starts;
+			scratch.HolderOfNought = holderOf[0];
+			scratch.AreasOf = areasFound;
 
 			foreach (CSupplyArea area in _network.Areas)
 			{
@@ -848,13 +945,85 @@ public static class CSupplyNetworks
 			{
 				_network.SetDistance(id, _network.DepotOf(id) != 0 ? CSupplyNetwork.Unreached : 0, 0);
 			}
-			for (int id = 1; id < count; id++)
+			// A depot's spread crosses only the provinces drawing on it, each entered at its step, and reads nothing else: where
+			// those provinces are the last making's and no step of theirs has moved, its distances and hops are the last
+			// making's (CSupplyScratch). Each depot's provinces are chained by number, and counted less those that drew on it
+			// then: a count of nought, every one of them having drawn on it then, is the same provinces.
+			CSupplyScratch scratch = _scratch;
+			int[] first = scratch.FirstDrawing;
+			int[] next = scratch.NextDrawing;
+			int[] drawing = scratch.Drawing;
+			bool remembers = scratch.Remembers;
+			if (remembers)
 			{
-				if (_network.DepotOf(id) == id)
+				Array.Clear(first);
+				Array.Clear(drawing);
+				for (int id = count - 1; id > 0; id--)
 				{
-					Spread(id);
+					int depot = _network.DepotOf(id);
+					next[id] = 0;
+					if (depot > 0)
+					{
+						next[id] = first[depot];
+						first[depot] = id;
+						drawing[depot]++;
+					}
+				}
+				int[] was = scratch.Depot;
+				for (int id = 1; id < count; id++)
+				{
+					if (was[id] > 0)
+					{
+						drawing[was[id]]--;
+					}
 				}
 			}
+			for (int id = 1; id < count; id++)
+			{
+				if (_network.DepotOf(id) != id)
+				{
+					continue;
+				}
+				if (remembers && drawing[id] == 0 && SameAsLast(id))
+				{
+					for (int at = first[id]; at > 0; at = next[at])
+					{
+						_network.SetDistance(at, scratch.Distance[at], scratch.Hops[at]);
+					}
+					continue;
+				}
+				Spread(id);
+			}
+			for (int id = 0; id < count; id++)
+			{
+				scratch.Depot[id] = _network.DepotOf(id);
+				scratch.Distance[id] = _network.DistanceOf(id);
+				scratch.Hops[id] = _network.HopsOf(id);
+			}
+			scratch.Remembers = true;
+		}
+
+		/// <summary>
+		/// Whether every province drawing on the depot drew on it at the last making - the counts being the same, none has
+		/// come or gone - and no step of theirs has moved since: a step that making worked out is the one kept, and one it
+		/// did not ask for was never asked, the province being out of the spread's reach through the same provinces.
+		/// </summary>
+		private bool SameAsLast(int depot)
+		{
+			int[] was = _scratch.Depot;
+			for (int at = _scratch.FirstDrawing[depot]; at > 0; at = _scratch.NextDrawing[at])
+			{
+				if (was[at] != depot)
+				{
+					return false;
+				}
+				int kept = _step[at];
+				if (kept != 0 && StepOf(_state.Province(at)) != kept)
+				{
+					return false;
+				}
+			}
+			return true;
 		}
 
 		/// <summary>

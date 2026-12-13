@@ -725,6 +725,12 @@ public class SupplyNetworkTests
 			state => state.Province(kiel).Controller = Pol,
 			state => state.Province(posen).Controller = Pol,
 			state => state.Country(Ger)!.ActingCapital = kiel,
+			// What is built, with nothing changing hands: the most infrastructure and the largest port are worked out again.
+			state => state.Province(kiel).SetBuildingLevel(NavalBase, CFixedPoint.FromInt(6)),
+			state => state.Province(posen).SetBuildingLevel(Infra, CFixedPoint.FromInt(1)),
+			state => state.Province(posen).SetBuildingLevel(Infra, CFixedPoint.FromInt(10)),
+			// Owned and not held: a depot's worth and its asking read the owner.
+			state => state.Province(posen).Owner = Ger,
 			// Roads worn, with nothing changing hands: a step kept from the last making is worked out again.
 			state => state.Province(posen).Modifier.Set(CSupplyFigures.Infrastructure, new CFixedPoint(250)),
 			state => state.Province(kiel).Modifier.Set(CSupplyFigures.Infrastructure, new CFixedPoint(400)),
@@ -744,6 +750,22 @@ public class SupplyNetworkTests
 		}
 		Assert.NotEqual(distances[^2], distances[^1]);           // the roads moved the distances
 		Assert.NotEqual(distances[^3], distances[^2]);
+	}
+
+	[Fact]
+	public void Two_makings_that_agree_digest_alike_and_where_two_part_is_told()
+	{
+		(CGameState state, int posen, _) = Mixed();
+		CSupplyNetwork one = CSupplyNetworks.Build(state);
+		CSupplyNetwork two = CSupplyNetworks.Build(state);
+		Assert.Null(CSupplyDigest.Difference(one, two));
+		Assert.Equal(CSupplyDigest.Of(one), CSupplyDigest.Of(two));
+
+		state.Province(posen).Controller = Ger;
+		CSupplyNetwork three = CSupplyNetworks.Build(state);
+
+		Assert.NotEqual(CSupplyDigest.Of(one), CSupplyDigest.Of(three));
+		Assert.StartsWith("provinces", CSupplyDigest.Difference(one, three));
 	}
 
 	// --- days out of supply (supply.md, section 18) ---
