@@ -1544,3 +1544,20 @@ game, so the same hash. It holds the game that much longer after each midnight i
 
 So without `--hash` the frame that turns a day was already about any other that collects hours, and with it now is
 too. The 21 midnights the runs with `--hash` both reached printed the same lines.
+
+## 25. Side by side in the hour: the organisation, the record, the ministers beside the unit AI
+
+Measured 2026-12-13, headless, with `OpenHOI3.SaveCheck profile ... hash warm=1` built in Release (.NET 8), on
+BlackICE's 1960 save - 10,788 divisions, 3,760 headquarters, 1,680 fleets and 2,040 air units - three days after a
+day played first, the machine shared with other agents' runs. The parallel lens of the optimisation brainstorm
+measured where an hour's cores go: 1.3 busy on the mean, most of the hour on one thread. Three of its prototypes are
+made proper code here, each changing nothing a game plays. **Measure such a change warm**: the first day after a load
+runs on code the runtime has not yet optimised, and threads beside the game's hold that back, so a short run from a
+load understates what they gain.
+
+**The units' regains of organisation side by side** (`COrganisation.RunHourly`; `organisation.md`, section 3). Every
+unit's hourly regain walked every brigade of every unit on one thread. A unit's regain reads its own brigades, its
+chain of command, the map, the countries' figures and the crowding counted before the walk, and writes only its own
+brigades - so the units are taken in chunks of 256 on the thread pool, as the weather's provinces are (section 2),
+and what the walk did after each regain - a dropped unit settled, a retreat ended - is done after them all in the
+walk's order. The step 16.5 ms an hour to 2.9; the state's hash and the record's digest the same.

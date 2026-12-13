@@ -272,11 +272,14 @@ The original spreads five of the steps above across worker threads - the unit, c
 trade and province hourly updates, the neighbour recomputation, the AI and the intelligence
 refresh. The order between steps is fixed; the order *within* a spread step is not.
 
-*Ours:* everything runs on one thread, in a fixed order, until a measurement says
-otherwise. A simulation that must give the same result on every machine cannot let the
-order of its work depend on a scheduler, and the original's own arrangement - nothing is
-freed mid-pass, removals are queued and applied at the end - is the discipline that would
-make spreading the work safe later.
+*Ours:* the steps run in a fixed order, and a step is spread over threads only where a measurement asked for it and
+**nothing it does hangs on the order its parts run in**. A simulation that must give the same result on every machine
+cannot let the order of its work depend on a scheduler, and the original's own arrangement - nothing is freed mid-pass,
+removals are queued and applied at the end - is the discipline that makes spreading the work safe. Spread so: every
+province's weather (`weather.md`, section 4), the units' regains of organisation (`organisation.md`, section 3), the AI's
+trading and its ministers' scripts (`trade.md`, section 9; `ministers.md`, *Ours*) and the unit AI's countries
+(`agents.md`, section 12) - each part writing only its own, or posting, and what was posted put on the queue in the
+countries' order.
 
 ## 4. The command queue
 
