@@ -2390,9 +2390,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 ## Loose ends
 
 - **A faction's order over a save** (2026-12-13; `savegame.md`, section 14): written leader first and seated again in
-  the file's order, so a load keeps a faction's leader. Two things left: **the original's own order** in its save, and
-  whether its load keeps it, were not read (`savegame.md`, *Not established*) - a reading for the fact base, or a
-  save of the original's written after a faction's leader was moved; and **saves written before** name the members in
+  the file's order, so a load keeps a faction's leader - **the original's own order and its load's**, read that day
+  (`reversing/findings/FINDINGS-faction.md`, section 13; a load not yet watched in the running game). One thing left:
+  **saves written before** name the members in
   the countries' order and are seated so, with the leader that order gives - BlackICE's game of 2026-12-11 from
   June 1945 on with Germany, in exile, at the Axis's head, so it comes home and surrenders at the second midnight after
   any load of those saves. That need not be the leader the build before gave such a save, which kept the history's

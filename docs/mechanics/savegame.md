@@ -701,8 +701,12 @@ put at the front as its faction's leader went into exile, a leader that left and
 the countries' list. In a BlackICE game of 2026-12-11 Germany capitulated to the Soviet Union on 22 May 1945 and went
 into exile, Japan put at the head of the Axis; every save after names Germany first, so after a load Germany led again,
 an exile leading its faction comes home at its day's end (`war.md`, section 14), and Germany surrendered at the second
-midnight and was annexed - where the game played on kept it in exile to 1960. **The original's order is not
-established** (*Not established*). **A save written before keeps the order it was written in**: its members stand in
+midnight and was annexed - where the game played on kept it in exile to 1960. **This is the original's own** [exe],
+read on 2026-12-13 (`reversing/findings/FINDINGS-faction.md`, section 13): its writer walks a faction's member list in
+its order, the leader first; the reset a load begins with empties every faction's list and leaves every country in no
+faction; and each `country` key then seats its member at the end, with no history entry and no joining of wars. So a
+save of the original's loads here with the leader it had, and one written here loads there with ours. Nothing of it
+is a define's or a file's. **A save written before keeps the order it was written in**: its members stand in
 the countries' order and are seated so - that game's saves from June 1945 on with Germany at the Axis's head. **That is
 not always the leader the build before gave it**: that build left the history's seats standing through a load, so its
 members stood by the history's seats, those the history seated none first in the countries' order, and where that differs a faction loaded here from
@@ -881,13 +885,13 @@ Play (`frontend.md`, section 4).
 - ~~**Italy's ceiling of organisation in July 1941 is the officer ratio's times 1.05.**~~ It is the triggered modifier
   `veteran_army`, 250 land battles and more being +5% land organisation, the save giving Italy 251 (read in the running game,
   2026-11-10, `reversing/findings/FINDINGS-liveread.md`, section 5). Ours gives Italy that modifier on a load.
-- **The order the original writes a faction's members in, and whether its load keeps it.** Here, since 2026-12-13, the
-  faction's own order, the leader first, and a load seats them in the file's order (section 14): the one reading under
-  which a load keeps a faction's leader, the members being an ordered list whose first leads (`factions.md`, section 1;
-  `reversing/findings/FINDINGS-faction.md`). Neither the original's writer nor its loader was read for it, and no save
-  of the original's was looked at for a faction named out of the countries' order - one written after a member was put
-  at the front, or joined in play ahead of one standing after it in the countries' list, would tell. Until that day the
-  members were written in the countries' order and seated in none, the order of joining lost on every load.
+- ~~**The order the original writes a faction's members in, and whether its load keeps it.**~~ Read on 2026-12-13
+  (`reversing/findings/FINDINGS-faction.md`, section 13) [exe]: the faction's own order, the leader first, and a load
+  seats the members in the file's order into lists its reset has emptied - what section 14 does here since that day.
+  The reading is of the writer, the reset and the loader, with the original's saves of 2026-10-06 as its control (one
+  of them names Japan before Germany in the Axis); a load was not watched in the running game, and whether anything
+  after the parse seats a member again was not searched beyond the one routine that adds a member. Until that day the
+  members were written here in the countries' order and seated in none, the order of joining lost on every load.
 - What the sunk ships answer: `total_of_ours_sunk` and `total_sunk_by_us` are counts over `sunk_ships`, but their
   bodies were not read, so they stay unanswered.
 - A ship's, a brigade's and a wing's `home` is reported throughout the unit tree and among the sunk ships; its
