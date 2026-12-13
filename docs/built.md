@@ -1647,3 +1647,8 @@ what was wrong is mended - the worklist's *Next up* and *Loose ends* say what is
 **When something on screen is a unit or two from the original, measure a screenshot
 against the art and read the routine**; two guesses at where centred text goes were
 wrong before the font's own arithmetic was read.
+- A submarine's own surprise, 2026-12-13, the user's ask: an enhanced game's define
+  `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, given and not nought, rolls `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` for each
+  attacking submarine in the first round, and only those that win have the bonus for its rounds; without it, or in a
+  faithful game, the original's one roll a fleet for the whole side. Tested both ways (`NavalCombatTests`); BlackICE
+  gives it as 1 - `navalcombat.md`, section 3; `enhanced.md`, *Sea*
