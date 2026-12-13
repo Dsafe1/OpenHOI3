@@ -537,7 +537,13 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   program may end (`CSession.MakeWantedSavesNow`, `Content/Saves/CSavesWanted`; `SaveArchiveTests`). A failure is
   logged as below by the frame after it - and **shown to the player**, in the original's `DefaultInfoDialog` titled
   `SM_ALERT` with the log line, where the original shows nothing (`docs/compatibility.md`, entry 52); a name the menu's
-  save refuses is told the same way.
+  save refuses is told the same way. **A file is written whole beside where it goes, then put in its place**
+  (`CSaveArchive.WriteWhole`, since the review of 2026-12-13): under its name and `.writing`, which no list of saves
+  shows - the original's neither, the name not ending in `hoi3` - closed, and moved over the file of its name; an
+  autosave's three are shifted along only then. So a program ended during the seconds a large save takes leaves every
+  file as it was, where written in place it left a part of one - after the oldest autosave was already deleted - and
+  the in-game list showed a file still being written. A part left by such an end is written over by the next save of
+  its name; the bytes of a save are as before (`SaveWrittenWholeTests`).
 - **Three files** in the player's `save games` folder: `olderautosave.hoi3` is deleted, `oldautosave.hoi3` becomes
   it, `autosave.hoi3` becomes `oldautosave.hoi3`, and the game is written to `autosave.hoi3`. **They are the
   original's own files** - the player's folder is shared, as the settings are - so a game played here shifts the

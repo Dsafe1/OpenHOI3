@@ -106,9 +106,17 @@ public static class CSaveArchive
 	}
 
 	/// <summary>
-	/// The text written to the file, truncating one there: as its Latin-1 bytes, or - <paramref name="compress"/> - as
+	/// What a save's file is called while it is written, after the file's own name: no list of saves shows it, its name
+	/// not ending in <c>hoi3</c> (<see cref="CSaveFiles.List"/>), the original's neither. Left behind only where the
+	/// program ended in the writing, and written over by the next save of that name.
+	/// </summary>
+	public const string WritingSuffix = ".writing";
+
+	/// <summary>
+	/// The text written to the file, replacing one there: as its Latin-1 bytes, or - <paramref name="compress"/> - as
 	/// a zip archive holding them as one entry named as the file is, deflated at <see cref="Level"/>. The compressed
-	/// text is encoded and deflated as it goes, with no copy of the whole in bytes.
+	/// text is encoded and deflated as it goes, with no copy of the whole in bytes. Written whole beside it first
+	/// (<see cref="WriteWhole"/>).
 	/// </summary>
 	public static void Write(string text, string path, bool compress)
 	{
@@ -118,36 +126,74 @@ public static class CSaveArchive
 	/// <summary>The same at another level: what the save check measures the levels with.</summary>
 	public static void Write(string text, string path, bool compress, CompressionLevel level)
 	{
-		if (!compress)
+		WriteWhole(path, file =>
 		{
-			File.WriteAllBytes(path, Encoding.Latin1.GetBytes(text));
-			return;
-		}
-		using FileStream file = File.Create(path);
-		using var zip = new ZipArchive(file, ZipArchiveMode.Create);
-		using Stream to = zip.CreateEntry(Path.GetFileName(path), level).Open();
-		using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
-		writer.Write(text);
+			if (!compress)
+			{
+				file.Write(Encoding.Latin1.GetBytes(text));
+				return;
+			}
+			using var zip = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true);
+			using Stream to = zip.CreateEntry(Path.GetFileName(path), level).Open();
+			using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
+			writer.Write(text);
+		});
 	}
 
 	/// <summary>
 	/// The same from the writer's text as it is held, never made one string or one array of bytes: the stream's encoder
 	/// takes its pieces as one text, so the file's bytes are the whole string's (<c>docs/performance.md</c>, section 23).
 	/// A save of 1960 held its text three times over for the writing - 600 MB as a string, 300 MB as bytes.
+	/// <paramref name="beforePlacing"/> is done once the file is whole and before it is put in place: an autosave's
+	/// files shifted along (<see cref="CAutosave"/>).
 	/// </summary>
-	public static void Write(CSaveTextWriter text, string path, bool compress)
+	public static void Write(CSaveTextWriter text, string path, bool compress, Action? beforePlacing = null)
 	{
-		using FileStream file = File.Create(path);
-		if (!compress)
+		WriteWhole(path, file =>
 		{
-			using var plain = new StreamWriter(file, Encoding.Latin1, 1 << 16);
-			text.CopyTo(plain);
-			return;
+			if (!compress)
+			{
+				using var plain = new StreamWriter(file, Encoding.Latin1, 1 << 16, leaveOpen: true);
+				text.CopyTo(plain);
+				return;
+			}
+			using var zip = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true);
+			using Stream to = zip.CreateEntry(Path.GetFileName(path), Level).Open();
+			using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
+			text.CopyTo(writer);
+		}, beforePlacing);
+	}
+
+	/// <summary>
+	/// A save's file written beside where it goes, under its name and <see cref="WritingSuffix"/>, closed, and only then
+	/// moved over the file of its name - so a program ended in the writing, a save taking seconds on a thread of its own,
+	/// leaves the file there as it was, never a part of one, and no list of saves shows a file half written. Where the
+	/// writing fails the part written is deleted and the failure goes on.
+	/// </summary>
+	private static void WriteWhole(string path, Action<FileStream> write, Action? beforePlacing = null)
+	{
+		string writing = path + WritingSuffix;
+		try
+		{
+			using (FileStream file = File.Create(writing))
+			{
+				write(file);
+			}
+			beforePlacing?.Invoke();
+			File.Move(writing, path, overwrite: true);
 		}
-		using var zip = new ZipArchive(file, ZipArchiveMode.Create);
-		using Stream to = zip.CreateEntry(Path.GetFileName(path), Level).Open();
-		using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
-		text.CopyTo(writer);
+		catch
+		{
+			try
+			{
+				File.Delete(writing);
+			}
+			catch (Exception gone) when (gone is IOException or UnauthorizedAccessException)
+			{
+				// What could not be written is reported; a part that cannot be deleted is written over by the next.
+			}
+			throw;
+		}
 	}
 
 	/// <summary>The one entry a compressed save holds; an archive of none or of several is no save of this engine's.</summary>
