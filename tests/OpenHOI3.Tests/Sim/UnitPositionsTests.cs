@@ -163,6 +163,46 @@ public class UnitPositionsTests
 		Assert.Equal(made, state.PositionsMade);
 	}
 
+	/// <summary>
+	/// The table is kept through a removal, so a province's list is the live table's after one as before: a walk that takes
+	/// units out of the game, hands them over or moves them goes over a copy, and visits the units the list held as it
+	/// began - what it visited when a removal threw the table away and the rest of the walk's changes went to another.
+	/// </summary>
+	[Fact]
+	public void AWalkThatTakesUnitsOutOfTheGameGoesOverACopyOfTheProvincesList()
+	{
+		CGameState state = State(out CCountry germany);
+		CUnit a = Unit(state, germany, EUnitKind.Division, 1);
+		CUnit b = Unit(state, germany, EUnitKind.Division, 1);
+		CUnit c = Unit(state, germany, EUnitKind.Division, 1);
+		CUnit elsewhere = Unit(state, germany, EUnitKind.Division, 1, location: Hamburg);
+		Assert.Equal(new[] { a, b, c }, state.UnitsIn(Berlin));
+		state.CheckKept = true;
+
+		// The list itself: the removal elsewhere keeps the table, and the next, in the province walked, changes the list
+		// under the walk - thrown, as a list's own walk throws.
+		Assert.Throws<InvalidOperationException>(() =>
+		{
+			foreach (CUnit unit in state.UnitsIn(Berlin))
+			{
+				CPendingUnitRemovals.Remove(state, elsewhere, EUnitRemoval.Annexed);
+				CPendingUnitRemovals.Remove(state, unit, EUnitRemoval.Annexed);
+			}
+		});
+		Assert.True(a.IsRemoved);
+
+		// A copy: every unit the province held, in its order.
+		var walked = new System.Collections.Generic.List<CUnit>();
+		foreach (CUnit unit in state.UnitsIn(Berlin).ToList())
+		{
+			walked.Add(unit);
+			CPendingUnitRemovals.Remove(state, unit, EUnitRemoval.Annexed);
+		}
+		Assert.Equal(new[] { b, c }, walked);
+		Assert.Empty(state.UnitsIn(Berlin));
+		Assert.Empty(state.UnitsIn(Hamburg));
+	}
+
 	[Fact]
 	public void TheKeptTableIsCheckedAtARemovalAndAUnitPutSomewhereWithoutTellingItIsFound()
 	{

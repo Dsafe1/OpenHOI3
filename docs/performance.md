@@ -1641,6 +1641,20 @@ difference thrown (`CUnitPositions.SameAs`). `UnitPositionsTests` sets a removal
 elsewhere beside the table it leaves, no table made, and a unit moved behind the table's back beside the check that
 finds it.
 
+**A province's list stays the live table's after a removal** (found in review, 2026-12-13). Thrown away, the table
+left a walk of `UnitsIn` or `Positions.Of` going over a list nothing changed any more, the walk's later removals and
+moves going to the table made again; kept, they change the list walked, which a list's own walk throws at. Every walk
+of a province's units in `lib/`, `src/` and `tools/` was read for a removal, a hand-over or a move inside it, directly or
+through what it calls: the battles (`CCombats`, `CNavalBattle`, `CAirBattle`, `CBombing`, `CCombatRetreat`,
+`CCombatModifiers`), movement (`CMovement`, `CMovementRules`, `CRouteFinder`), transport and carriers, the rebels
+(`CRebelSiege`, `CResilientRetreat`, `CSuppression`, `CUndergroundAi`), the missions, the script's scopes and
+conditions, intelligence, theatres, supply, agreements, the Lua's `CProvinceClass`, every unit-AI agent, the interface's
+texts and the tool's trials. **None changes it while walking the list itself**: those that can - a battle's offer to
+everyone standing there, a battle finished and its province looked at again, a nuclear strike - already walk a copy
+(`ToList`), `CRebelSiege` returns as soon as it takes the province, and the rest only read, or post. The removals
+themselves walk lists of their own (a country's `UnitsInOrder`, a battle side's copy, the stranded and the rebels
+gathered first). Nothing was changed; `UnitsIn` says it, and `UnitPositionsTests` sets the pattern beside a copy's walk.
+
 | headless, `profile` from the 1960 save, two runs each | before | after |
 | --- | --- | --- |
 | the surrender's step (`CAlignment.RunDaily` and `CSurrender.RunDaily`), three days | 1,505 / 2,122 ms | **617 / 611 ms** |
