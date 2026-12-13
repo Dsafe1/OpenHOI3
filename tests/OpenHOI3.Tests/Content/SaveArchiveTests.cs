@@ -260,6 +260,50 @@ public sealed class SaveArchiveTests : IDisposable
 		Assert.False(writing.TryTakeFailure(out _));
 	}
 
+	/// <summary>
+	/// Every save wanted and not yet begun made at once where the session goes (CSession._ExitTree, HandOver): each made in
+	/// the order asked and handed on to be written, one whose text could not be made kept as a failure and the rest made all
+	/// the same, so none is dropped.
+	/// </summary>
+	[Fact]
+	public void Saves_wanted_are_all_made_and_written_when_the_session_goes()
+	{
+		var wanted = new CSavesWanted();
+		var writing = new CSavesWriting();
+		var written = new System.Collections.Generic.List<string>();
+		foreach (string name in new[] { "autosave", "menu", "broken", "last" })
+		{
+			wanted.Want(name, text =>
+			{
+				lock (written)
+				{
+					written.Add(name + " " + text.Text);
+				}
+			});
+		}
+		int made = 0;
+		int marked = 0;
+		wanted.MakeAll(() =>
+		{
+			made++;
+			if (made == 3)
+			{
+				throw new InvalidOperationException("the game could not be read");
+			}
+			var text = new CSaveTextWriter();
+			text.Int("made", made);
+			return text;
+		}, writing, () => marked++);
+		writing.Wait();
+
+		Assert.Equal(0, wanted.Count);
+		Assert.Equal(4, marked);
+		Assert.Equal(new[] { "autosave made=1\r\n", "menu made=2\r\n", "last made=4\r\n" }, written);
+		Assert.True(writing.TryTakeFailure(out string line));
+		Assert.StartsWith("Failed to write save file broken: System.InvalidOperationException: the game could not be read", line);
+		Assert.False(writing.TryTakeFailure(out _));
+	}
+
 	/// <summary>A tree as text, to set two beside each other.</summary>
 	private static string Tree(ClausewitzNode node)
 	{

@@ -881,6 +881,20 @@ it): it is how keys reach a box, and changes nothing the game holds.
 | why | a name, an address or a search is otherwise edited a character at a time |
 | to undo | `CEditText.Key` taking Left and Right with neither modifier alone and Delete without Ctrl, `Type` refusing Backspace with Ctrl, and `CGuiTextBox` placing no caret on a click and taking only the clipboard's three |
 
+## 52. A save that could not be made or written is told to the player
+
+**Built** 2026-12-13, in the review of the work that makes a save beside the frames (`mechanics/savegame.md`, section
+11): a save failed there was only logged, and the player, the notice gone, had no way to know. In every game: it
+changes nothing the game holds.
+
+| | |
+| --- | --- |
+| the original | logs `Failed to write save file` and shows nothing; the menu closes as after a save made |
+| here | the same line logged, and shown in the original's one-button dialog `DefaultInfoDialog` - as the battle plans' window tells a plan not saved - its title the original's `SM_ALERT`, its text the log line, the first line of it alone where a fault of this program's adds the rest; a second failure while it stands is added under the first. A name the menu's save refuses is told the same way (`CSession.TellSavesFailed`) |
+| a mod loses | nothing: the dialog and its title are the original's, and a mod that restyles `DefaultInfoDialog` restyles this too. The text is the original's log line, not a key a mod words |
+| why | a save written on a thread of its own fails after the menu has closed, and an autosave with no window at all; a full disk or a folder with no right to write would otherwise lose the player a game they believe saved |
+| to undo | `CSession.SayWrittenSaves` calling `CDiagnostics.Warn` alone, as before |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they
