@@ -56,7 +56,7 @@ public static class CProvinceIntel
 				continue;
 			}
 			CCountry? controller = state.Country(province.Controller);
-			IReadOnlyList<CUnit> units = state.UnitsIn(province.Id);
+			CUnitsHere units = state.UnitsIn(province.Id);
 			foreach (CProvinceEdge edge in province.Edges)
 			{
 				CProvince beside = state.Province(edge.To);

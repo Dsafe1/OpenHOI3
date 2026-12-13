@@ -114,6 +114,10 @@ internal static class CProfileTrial
 		var turning = new List<double>();
 		var slowest = new List<(double Ms, CDate Date)>();
 		long ticksPerMs = Stopwatch.Frequency / 1000;
+		// What the collector did over the days measured, every thread's (docs/performance.md, section 22.3).
+		int[] collectionsBefore = { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) };
+		TimeSpan pausedBefore = GC.GetTotalPauseDuration();
+		long allocatedBefore = GC.GetTotalAllocatedBytes(false);
 		var all = Stopwatch.StartNew();
 		// An hour over a fifth of a second keeps what each step added in it, the most first, to say where a spike went.
 		var spikes = new List<(double Ms, CDate Date, int Hour, string Steps)>();
@@ -135,6 +139,11 @@ internal static class CProfileTrial
 			}
 		}
 		all.Stop();
+		double perDay = Math.Max(days, 1);
+		string collected = $"the collector a day: {(GC.GetTotalAllocatedBytes(false) - allocatedBefore) / perDay / (1 << 20):0} MB allocated, " +
+			$"{(GC.CollectionCount(0) - collectionsBefore[0]) / perDay:0.0} young collections, " +
+			$"{(GC.CollectionCount(1) - collectionsBefore[1]) / perDay:0.0} of the middle, {(GC.CollectionCount(2) - collectionsBefore[2]) / perDay:0.0} full, " +
+			$"paused {(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds / perDay:0} ms";
 		// hash: the state's hash as the run ends, part by part - two builds that play the same end on the same line.
 		if (args.Skip(2).Contains("hash"))
 		{
@@ -145,6 +154,7 @@ internal static class CProfileTrial
 		Console.WriteLine($"{days} days in {all.ElapsedMilliseconds} ms, {all.ElapsedMilliseconds / Math.Max(days, 1)} ms a day");
 		Console.WriteLine($"   an ordinary hour: {Describe(plain)}");
 		Console.WriteLine($"   an hour that turns a day: {Describe(turning)}");
+		Console.WriteLine($"   {collected}");
 		Console.WriteLine("   the slowest hours: " +
 			string.Join(", ", slowest.OrderByDescending(s => s.Ms).Take(8).Select(s => $"{s.Date} {s.Ms:0.0} ms")));
 		foreach (var spike in spikes.OrderByDescending(s => s.Ms).Take(10))

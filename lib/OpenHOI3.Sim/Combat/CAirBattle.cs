@@ -102,7 +102,7 @@ public static class CAirBattle
 		Diplomacy.CThreat.BattleStarted(state, province, unit, Diplomacy.CThreat.AirCombat);
 		Join(combat.Attacker, unit);
 		Join(combat.Defender, found);
-		foreach (CUnit other in new List<CUnit>(state.UnitsIn(province.Id)))
+		foreach (CUnit other in state.UnitsIn(province.Id).ToList())
 		{
 			if (other != unit && other != found)
 			{

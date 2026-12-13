@@ -1106,6 +1106,13 @@ history: `git show 257ed568:CLAUDE.md`.
   its tests. BlackICE's 1960 save on the table above: 3.9 to 4.2 s a game day to 3.75, the movement 36 ms an hour to
   19. `checkkept` asks the remembered answer again; the hash the same - `landcombat.md`, section 1; `aircombat.md`,
   section 5; `performance.md`, section 22.2
+- Less made on the heap in the hours, 2026-12-13 (`CUnitsHere`, `CGameState.BuildingsByKey`, `CCountry.UnitsInOrder`,
+  `CTradeRoutes.RunCountry`, `CSupplyNetwork.AreaOfDelegate`): a province's units handed out by value, walked with no
+  enumerator made; a building a condition names found by its key; a country's units in order made the size they were
+  and sorted only where out of order; a country's trade gathering each pair's routes, not copying every route for
+  every pair; the supply network's areas handed on as one delegate. BlackICE's 1960 save: 922 MB allocated a day to
+  637, young collections 19 to 13, the tech minister 13.2 ms an hour to 6.0, 3.59 s a game day to 3.42; `profile`
+  tells the collector's day. `checkkept` walks the buildings as well; the hash the same - `performance.md`, section 22.3
 
 ## The diary
 

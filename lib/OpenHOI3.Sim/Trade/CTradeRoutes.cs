@@ -90,18 +90,25 @@ public static class CTradeRoutes
 	public static void RunCountry(CGameState state, CSupplyNetwork network, CCountry country)
 	{
 		var lost = new List<CTradeRoute>();
+		// The pair's routes as they stand when the pair is come to: what a copy of every route, passed over but for the
+		// pair's, gave - a route's two ends never change - with no copy of every route made for every pair.
+		var pair = new List<CTradeRoute>();
 		foreach (CCountry other in state.Countries)
 		{
 			if (other == country || other.Tag.Value == "REB")
 			{
 				continue;
 			}
-			foreach (CTradeRoute route in state.TradeRoutes.ToArray())
+			pair.Clear();
+			foreach (CTradeRoute route in state.TradeRoutes)
 			{
-				if (!route.Joins(country.Tag, other.Tag))
+				if (route.Joins(country.Tag, other.Tag))
 				{
-					continue;
+					pair.Add(route);
 				}
+			}
+			foreach (CTradeRoute route in pair)
+			{
 				CConvoy? convoy = route.Convoy is { } held && IsKept(state, held) ? held : null;
 				if (convoy is null && CTradeRules.NeedsConvoy(state, network, country, other))
 				{

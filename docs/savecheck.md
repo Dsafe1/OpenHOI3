@@ -821,6 +821,10 @@ hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an o
 35 ms, 0.84 s a day with no step at midnight; ours on that save, headless, 62 ms an hour (74 before). Run it after
 anything that may have made the hour slower.
 
+Since 2026-12-13 `profile` tells, under the hours, what the collector did a day over the days measured - allocated,
+young, middle and full collections, time paused (`performance.md`, section 22.3): BlackICE's 1960 save 922 MB a day
+before that day's work and 637 after.
+
 Since 2026-12-10 `profile` and `headless` give back what the game's making or load let go of before the first hour,
 and say on a line what that took and left (`CMemoryReturn`; `docs/performance.md`, section 12): the base game's 1942
 save, 0.1 s, the collector's committed 411 MB to 217. The midnight hashes are the same with it and without: three days

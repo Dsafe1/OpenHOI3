@@ -59,7 +59,7 @@ public static class CSealift
 		// the line can fill only by land (docs/mechanics/moving.md, section 15; docs/enhanced.md, AI).
 		if (state.Rules.Has(Rules.EFix.SealiftLineNeed))
 		{
-			RaiseToLineWants(need, agent.LinePositions, network.AreaOf);
+			RaiseToLineWants(need, agent.LinePositions, network.AreaOfDelegate);
 		}
 		foreach (CUnit unit in agent.Land)
 		{
@@ -249,7 +249,7 @@ public static class CSealift
 						|| (lineShipped is not null && lineShipped.Contains(unit.Id))
 						// An enhanced game's fix garrisons_by_sea: a garrison shipped to a block short of them is the split's,
 						// whatever the area's own need says (docs/mechanics/moving.md, section 7.2).
-						|| CGarrisonsBySea.IsShipped(state, network.AreaOf, unit))
+						|| CGarrisonsBySea.IsShipped(state, network.AreaOfDelegate, unit))
 					{
 						continue;
 					}
@@ -293,7 +293,7 @@ public static class CSealift
 				// An enhanced game's fix garrisons_by_sea: a garrison the split shipped is not let go at sea, where a unit standing in
 				// no area may never be shipped at war - the voyage it is on is the one the split sent it on
 				// (docs/mechanics/moving.md, section 7.2).
-				bool keptAtSea = network.AreaOf(unit.Location) is null && CGarrisonsBySea.IsShipped(state, network.AreaOf, unit);
+				bool keptAtSea = network.AreaOf(unit.Location) is null && CGarrisonsBySea.IsShipped(state, network.AreaOfDelegate, unit);
 				if (!keptAtSea && (network.AreaOf(unit.SealiftTarget) is not { } target || !MayShip(state, country, agent, network, unit, target)))
 				{
 					if (network.AreaOf(unit.SealiftTarget) is { } was && have.ContainsKey(was))

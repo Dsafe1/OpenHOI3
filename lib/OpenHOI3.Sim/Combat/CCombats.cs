@@ -315,7 +315,7 @@ public static class CCombats
 		Diplomacy.CThreat.BattleStarted(state, province, unit, Diplomacy.CThreat.LandCombat);
 		combat.Attacker.Add(unit);
 		combat.Defender.Add(defender);
-		foreach (CUnit other in new List<CUnit>(state.UnitsIn(province.Id)))
+		foreach (CUnit other in state.UnitsIn(province.Id).ToList())
 		{
 			if (other != unit && other != defender)
 			{
@@ -633,7 +633,7 @@ public static class CCombats
 		state.Combats.Remove(combat);
 		state.CombatHistory.Record(combat, state.TotalHours);
 		state.CombatReports.Record(state, combat);
-		foreach (CUnit unit in new List<CUnit>(state.UnitsIn(combat.Province)))
+		foreach (CUnit unit in state.UnitsIn(combat.Province).ToList())
 		{
 			if (unit.Location == combat.Province)
 			{

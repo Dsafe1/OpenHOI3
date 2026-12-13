@@ -2412,7 +2412,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   **2026-12-13** (`performance.md`, section 22): who is at war with whom read from a table of the wars' sides, where
   every idle unit at war asked it of every unit in its province by walking every war - the 1960 save 5.2 s a game day
   to 4.2, the movement 82 ms an hour to 37; and the battle look's tests that could not change its answer skipped
-  (a holder that is no enemy, an answer remembered through a walk, a closure per ask) - 3.75 s, the movement 19 ms.
+  (a holder that is no enemy, an answer remembered through a walk, a closure per ask) - 3.75 s, the movement 19 ms;
+  and less allocated (a province's units by value, buildings by key, trade routes by pair) - 3.4 s, 922 MB a day to
+  637, the tech minister 13 ms an hour to 6.
 - **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 14): on BlackICE's 1960
   save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
   calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching
