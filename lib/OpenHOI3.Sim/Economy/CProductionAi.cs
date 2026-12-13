@@ -39,6 +39,16 @@ public static class CProductionAi
 		{
 			return;
 		}
+		// The hour's countries' scripts side by side, as the original's AI pass runs them (ministers.md, *Ours*).
+		state.AiScripts?.RunSideBySide(state, Due(state), Salt, (scripts, country) => scripts.RunProduction(state, country));
+	}
+
+	/// <summary>
+	/// The first half of the hour's work: every minister's countdown, and the countries whose scripts run this hour, each
+	/// one's desperation seen to - which <see cref="RunHourly"/> then runs, or <see cref="RunAside"/>.
+	/// </summary>
+	public static List<CCountry> Due(CGameState state)
+	{
 		int hour = (int)(state.TotalHours % CGameState.HoursPerDay);
 		var due = new List<CCountry>();
 		foreach (CCountry country in state.Countries)
@@ -58,8 +68,16 @@ public static class CProductionAi
 				due.Add(country);
 			}
 		}
-		// The hour's countries' scripts side by side, as the original's AI pass runs them (ministers.md, *Ours*).
-		state.AiScripts?.RunSideBySide(state, due, Salt, (scripts, country) => scripts.RunProduction(state, country));
+		return due;
+	}
+
+	/// <summary>
+	/// The hour's countries' scripts on the caller's thread, beside the unit pass, where the scripts may run aside
+	/// (<see cref="Ai.IAiScripts.RunAside"/>): answers what is left to do on the game's thread after.
+	/// </summary>
+	public static System.Action RunAside(CGameState state, Ai.IAiScripts scripts, List<CCountry> due)
+	{
+		return scripts.RunAside(state, due, Salt, (on, country) => on.RunProduction(state, country));
 	}
 
 	/// <summary>Which minister a run of the production minister is, for the seed of its own generator on a worker.</summary>
@@ -265,9 +283,40 @@ public static class CProductionAi
 	/// nought or more after each - so one theatre's surplus takes from the need gathered before it and from none after.
 	/// The transport ship that stands for the named type is left out where every area the country holds is landlocked.
 	/// The original's third count for the production script, made in <c>CEU3AI::UpdateSubUnitCounts</c>. See
-	/// <c>docs/mechanics/ministers.md</c>, section 4.
+	/// <c>docs/mechanics/ministers.md</c>, section 4. Where the ministers' scripts run beside the unit pass, which changes
+	/// the agents read here, they are answered what was read before the pass began (<see cref="ReadTheatreNeeds"/>) - what
+	/// they read in turn, the ministers coming before the pass.
 	/// </summary>
 	public static Dictionary<CSubUnitType, int> TheatreNeeds(CGameState state, CCountry country)
+	{
+		if (state.TheatreNeedsRead is { } read && read.TryGetValue(country, out Dictionary<CSubUnitType, int>? needsRead))
+		{
+			return needsRead;
+		}
+		return TheatreNeedsNow(state, country);
+	}
+
+	/// <summary>
+	/// Every due minister's country's <see cref="TheatreNeeds"/>, read before the ministers' scripts and the unit pass run
+	/// side by side, and answered to the scripts until <see cref="CGameState.TheatreNeedsRead"/> is let go.
+	/// </summary>
+	public static void ReadTheatreNeeds(CGameState state, IEnumerable<CCountry> countries)
+	{
+		var read = new Dictionary<CCountry, Dictionary<CSubUnitType, int>>();
+		foreach (CCountry country in countries)
+		{
+			if (!read.ContainsKey(country))
+			{
+				// Nothing where no agent has a headquarters, as the count's own walk finds.
+				read[country] = country.UnitAi.Agents.Exists(agent => agent.Unit is not null)
+					? TheatreNeedsNow(state, country)
+					: new Dictionary<CSubUnitType, int>();
+			}
+		}
+		state.TheatreNeedsRead = read;
+	}
+
+	private static Dictionary<CSubUnitType, int> TheatreNeedsNow(CGameState state, CCountry country)
 	{
 		bool landlocked = true;
 		foreach (Supply.CSupplyArea area in Supply.CSupplyNetworks.Refresh(state).Areas)

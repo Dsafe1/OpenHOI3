@@ -117,6 +117,13 @@ game's and BlackICE's that hands land over; a block that also built roads or mov
 would have the network made with them, where before it was made just short of them and stayed so until the next
 change of hands.
 
+**A game recorded or played back runs the AI's steps one by one** (2026-12-13). Where nothing is recorded, the production
+and tech ministers' scripts run beside the unit pass, and what the four steps post comes out as their steps in turn
+would post it (`mechanics/ministers.md`, *Ours*); but a recording keeps each step's posts, draws and numbers as an entry
+of its own, so a recording game - a host's among them - and one played back or following run the four in turn, as
+before. The two ways come out the same: the state's hash the same after three days of BlackICE's 1960 save, the one
+way and the other.
+
 ## 4. On disk
 
 `CReplayFile`, compressed with gzip: a line naming the format (`OpenHOI3 replay 2`); a line of what the game has to be

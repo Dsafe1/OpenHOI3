@@ -2415,6 +2415,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   (a holder that is no enemy, an answer remembered through a walk, a closure per ask) - 3.75 s, the movement 19 ms;
   and less allocated (a province's units by value, buildings by key, trade routes by pair) - 3.4 s, 922 MB a day to
   637, the tech minister 13 ms an hour to 6.
+  **Since 2026-12-13** (`performance.md`, section 25) the units' regains of organisation run side by side, and an
+  ordinary hour's record look and the production and tech ministers' scripts beside the unit pass. **Left of the
+  parallel lens's list**: the midnight's pure parts side by side and applied in order (attrition, upgrade targets),
+  the longest country's unit-AI pass split, the intelligence rebuild side by side (it slowed per thread, unexplained);
+  and the ministers beside the unit pass not used while a game is recorded, its four steps then kept one by one.
 - **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 14): on BlackICE's 1960
   save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
   calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching
@@ -2895,8 +2900,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A BlackICE game of 1939 was profiled** (2026-11-26, `performance.md`, section 2): no one step holds it, the
   day having grown as the world did. Built from it: the fix `air_regroup_agrees`, which ends the AI's air groups
   going round (`agents.md`, section 5.3), and the day's base crowding counted only where a fleet or an air group
-  asks. **Left for a round of its own**, each with its share of a day there: the organisation pass side by side by
-  country, the officers' count on a change, the foreign minister's walk of every decision, `UnitsInOrder`'s sort,
+  asks. **Left for a round of its own**, each with its share of a day there: ~~the organisation pass side by side by
+  country~~ (side by side by unit since 2026-12-13, `performance.md`, section 25), the officers' count on a change, the foreign minister's walk of every decision, `UnitsInOrder`'s sort,
   and the scripts' objects made anew at each push. Not looked at in play.
 - **The window's mode is built and not reviewed in play** (2026-11-26, `gameoptions.md`, section 3;
   `compatibility.md`, entry 33): Fullscreen, Windowed and Borderless Window on the Video tab's row that was the

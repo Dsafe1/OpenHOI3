@@ -42,6 +42,16 @@ public static class CResearchAi
 		{
 			return;
 		}
+		// The hour's countries' scripts side by side, as the original's AI pass runs them (ministers.md, *Ours*).
+		state.AiScripts?.RunSideBySide(state, Due(state), Salt, (scripts, country) => Run(state, scripts, country));
+	}
+
+	/// <summary>
+	/// The first half of the hour's work: every minister's countdown, and the countries whose scripts run this hour - which
+	/// <see cref="RunHourly"/> then runs, or <see cref="RunAside"/>.
+	/// </summary>
+	public static List<CCountry> Due(CGameState state)
+	{
 		int hour = (int)(state.TotalHours % CGameState.HoursPerDay);
 		var due = new List<CCountry>();
 		foreach (CCountry country in state.Countries)
@@ -60,12 +70,22 @@ public static class CResearchAi
 				due.Add(country);
 			}
 		}
-		// The hour's countries' scripts side by side, as the original's AI pass runs them (ministers.md, *Ours*).
-		state.AiScripts?.RunSideBySide(state, due, Salt, (scripts, country) =>
-		{
-			(bool sliders, bool research) = Settings.CAutomation.TechHalves(state, country);
-			scripts.RunTech(state, country, sliders, research);
-		});
+		return due;
+	}
+
+	/// <summary>
+	/// The hour's countries' scripts on the caller's thread, beside the unit pass, where the scripts may run aside
+	/// (<see cref="Ai.IAiScripts.RunAside"/>): answers what is left to do on the game's thread after.
+	/// </summary>
+	public static System.Action RunAside(CGameState state, Ai.IAiScripts scripts, List<CCountry> due)
+	{
+		return scripts.RunAside(state, due, Salt, (on, country) => Run(state, on, country));
+	}
+
+	private static void Run(CGameState state, Ai.IAiScripts scripts, CCountry country)
+	{
+		(bool sliders, bool research) = Settings.CAutomation.TechHalves(state, country);
+		scripts.RunTech(state, country, sliders, research);
 	}
 
 	/// <summary>Which minister a run of the tech minister is, for the seed of its own generator on a worker.</summary>

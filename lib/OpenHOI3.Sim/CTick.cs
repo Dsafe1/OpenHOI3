@@ -151,14 +151,21 @@ public static class CTick
 		bool done = false;
 		try
 		{
-			// And its production and tech ministers, each in an hour of its own, and the placing of its finished units
-			// (ministers.md, sections 1 to 6; ours: where beside the others in the hour).
-			AiStep(state, Economy.CProductionAi.RunHourly);
-			AiStep(state, Research.CResearchAi.RunHourly);
-			AiStep(state, Construction.CAiDeployment.RunHourly);
-			// Then its unit agents: the order of battle under each theatre and each theatre's plan (agents.md, section 2;
-			// ours: after the ministers, every country in turn).
-			AiStep(state, Agents.CUnitAiPass.RunHourly);
+			if (MinistersBesideUnits(state) is { } scripts)
+			{
+				RunMinistersBesideUnits(state, scripts);
+			}
+			else
+			{
+				// And its production and tech ministers, each in an hour of its own, and the placing of its finished units
+				// (ministers.md, sections 1 to 6; ours: where beside the others in the hour).
+				AiStep(state, Economy.CProductionAi.RunHourly);
+				AiStep(state, Research.CResearchAi.RunHourly);
+				AiStep(state, Construction.CAiDeployment.RunHourly);
+				// Then its unit agents: the order of battle under each theatre and each theatre's plan (agents.md, section
+				// 2; ours: after the ministers, every country in turn).
+				AiStep(state, Agents.CUnitAiPass.RunHourly);
+			}
 			done = true;
 		}
 		finally
@@ -173,6 +180,89 @@ public static class CTick
 			}
 		}
 		return record is not null;
+	}
+
+	/// <summary>
+	/// The scripts the production and tech ministers' runs may go aside on, beside the unit pass
+	/// (<see cref="RunMinistersBesideUnits"/>); null where the four steps go in turn, each kept as a step of its own: a
+	/// game recorded or played back - a replay, a host's game between machines, a machine that follows one - whose steps
+	/// are kept and played back one by one (<c>docs/replay.md</c>, section 3); the unit AI run in turn or traced, or the
+	/// original's draws fed in; a game being made; and scripts that run a minister's countries in turn.
+	/// </summary>
+	private static Ai.IAiScripts? MinistersBesideUnits(CGameState state)
+	{
+		if (state.Replay is not null || state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null
+			|| state.IsBeingMade || state.AiScripts is not { } scripts || !scripts.MayRunAside(state))
+		{
+			return null;
+		}
+		return scripts;
+	}
+
+	/// <summary>
+	/// The production and tech ministers' scripts on a thread of their own beside the unit pass, which come out as the four
+	/// steps in turn (ministers.md, *Ours*). Every part that writes the game runs first, on this thread and in the order the
+	/// steps run it: the ministers' countdowns and desperation, what the scripts read that is made on first use
+	/// (<see cref="Ai.CReadFirst"/>) and what they read of the agents, which the pass changes (<see
+	/// cref="Economy.CProductionAi.ReadTheatreNeeds"/>), and the placing of finished units, whose orders are held back.
+	/// Then the scripts - which read and post, each run to a list of its own - run there, one minister after the other, while
+	/// the unit pass runs here, writing nothing but what the AI keeps for itself, which no script reads, and posting to its
+	/// countries' runs. Last, in the order of the steps in turn: what the scripts' asking makes and what they posted, the
+	/// placings, and the pass's runs finished - their posts and the unit numbers they took.
+	/// </summary>
+	private static void RunMinistersBesideUnits(CGameState state, Ai.IAiScripts scripts)
+	{
+		Replay.CAiEntry.Prepare(state);
+		List<Countries.CCountry> production = Economy.CProductionAi.Due(state);
+		List<Countries.CCountry> research = Research.CResearchAi.Due(state);
+		bool due = production.Count + research.Count > 0;
+		if (due)
+		{
+			Ai.CReadFirst.Make(state);
+			var both = new List<Countries.CCountry>(production);
+			both.AddRange(research);
+			Step(state, s => Economy.CProductionAi.ReadTheatreNeeds(s, both), "the theatres' needs read for the ministers");
+		}
+		int queued = state.Outbox.Count;
+		Step(state, Construction.CAiDeployment.RunHourly);
+		List<Commands.CCommand> placings = state.Outbox.GetRange(queued, state.Outbox.Count - queued);
+		state.Outbox.RemoveRange(queued, placings.Count);
+
+		Action? productionLeft = null;
+		Action? researchLeft = null;
+		System.Threading.Tasks.Task? ministers = !due ? null : System.Threading.Tasks.Task.Run(() =>
+		{
+			StepBeside(state, s => productionLeft = Economy.CProductionAi.RunAside(s, scripts, production),
+				"Economy.CProductionAi.RunHourly");
+			StepBeside(state, s => researchLeft = Research.CResearchAi.RunAside(s, scripts, research),
+				"Research.CResearchAi.RunHourly");
+		});
+		var finishLater = new List<Ai.CAiRun>();
+		bool done = false;
+		try
+		{
+			Step(state, s => Agents.CUnitAiPass.RunHourly(s, finishLater), "Agents.CUnitAiPass.RunHourly");
+			done = true;
+		}
+		finally
+		{
+			try
+			{
+				Step(state, _ => ministers?.GetAwaiter().GetResult(), "the ministers' scripts waited for");
+			}
+			catch when (!done)
+			{
+				// The pass's own failure is the one that goes on.
+			}
+			state.TheatreNeedsRead = null;
+		}
+		productionLeft?.Invoke();
+		researchLeft?.Invoke();
+		state.Outbox.AddRange(placings);
+		foreach (Ai.CAiRun run in finishLater)
+		{
+			run.Finish();
+		}
 	}
 
 	/// <summary>

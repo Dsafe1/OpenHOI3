@@ -12,7 +12,14 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CUnitAiPass
 {
-	public static void RunHourly(CGameState state)
+	public static void RunHourly(CGameState state) => RunHourly(state, finishLater: null);
+
+	/// <summary>
+	/// The same, where <paramref name="finishLater"/> is given the countries' runs to finish - what each posted put on the
+	/// queue, the numbers each took given out (<see cref="Ai.CAiRun.Finish"/>) - in place of finishing them here: the
+	/// ministers' scripts running beside the pass, whose posts go on the queue first (<c>CTick</c>; ministers.md, *Ours*).
+	/// </summary>
+	public static void RunHourly(CGameState state, List<Ai.CAiRun>? finishLater)
 	{
 		if (state.IsBeingMade)
 		{
@@ -75,6 +82,12 @@ public static class CUnitAiPass
 			RunSideBySide(firsts, others, pass);
 		}
 		// What each posted, and the numbers each took, in the countries' order.
+		if (finishLater is not null)
+		{
+			finishLater.AddRange(firsts);
+			finishLater.AddRange(others);
+			return;
+		}
 		foreach (Ai.CAiRun run in firsts)
 		{
 			run.Finish();

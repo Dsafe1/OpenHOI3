@@ -166,6 +166,26 @@ public interface IAiScripts
 		}
 	}
 
+	/// <summary>
+	/// Whether a minister's runs may go aside, on a thread beside the game's (<see cref="RunAside"/>): only where the
+	/// scripts run them on workers of their own, each run posting to a list of its own and drawing on a generator of its
+	/// own. Not here, where they go in turn on these scripts.
+	/// </summary>
+	bool MayRunAside(CGameState state) => false;
+
+	/// <summary>
+	/// <see cref="RunSideBySide"/> in two halves, where <see cref="MayRunAside"/>: the runs, on the caller's thread, which
+	/// may be one beside the game's, reading the game only and handing nothing on; and the rest, answered, to be called on
+	/// the game's thread once the runs and whatever ran beside them are over - what the runs' asking would have made made,
+	/// and in the countries' order what each posted put on the outbox and what it reported reported. What the runs read
+	/// that is made on first use the caller makes before (<see cref="CReadFirst"/>). See
+	/// <c>docs/mechanics/ministers.md</c>, *Ours*.
+	/// </summary>
+	System.Action RunAside(CGameState state, IReadOnlyList<CCountry> countries, uint salt, System.Action<IAiScripts, CCountry> run)
+	{
+		throw new System.NotSupportedException("these scripts run a minister's countries in turn");
+	}
+
 	/// <summary>A command a run of these scripts posts: the outbox, or where a worker gathers what its run posts.</summary>
 	void Post(CGameState state, Commands.CCommand command)
 	{

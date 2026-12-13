@@ -183,7 +183,7 @@ the countries' figures, the defines, and the crowding and the table of who is at
 (section 4; `Wars.CWarPairs`), and writes nothing but its own brigades' organisation, so the order the units go in changes nothing. What the walk does after each unit's regain - a
 dropped unit settled (`transport.md`, section 13.4), a retreat with no way left ended - writes only that unit's brigades
 and marks, which no other unit's regain reads, and is done after them all, in the walk's order. **Anything added to the
-regain has to keep to that.** BlackICE's 1960 save: the step 16.5 ms an hour to 2.9 (`performance.md`, section 25).
+regain has to keep to that.** BlackICE's 1960 save: the step 10.4 ms an hour to 2.5 (`performance.md`, section 25).
 
 *Ours:* a new game has had one hour of this before it starts, at the end of the two days
 run as it is made and under the ceiling of a game not yet running (`tick.md`, section 6).
