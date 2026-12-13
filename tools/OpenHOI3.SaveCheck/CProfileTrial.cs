@@ -149,6 +149,12 @@ internal static class CProfileTrial
 		{
 			ulong[] parts = OpenHOI3.Sim.Replay.CStateHash.Of(state);
 			Console.WriteLine("hash " + string.Join(" ", OpenHOI3.Sim.Replay.CStateHash.Parts.Select((name, i) => $"{name}={parts[i]:x16}")));
+			// And the playthrough record, which the hash leaves out: its block as a save writes it, digested - nothing where
+			// the game keeps no record.
+			var record = new OpenHOI3.Content.Saves.CSaveTextWriter();
+			OpenHOI3.Content.Saves.CSavePlaythrough.Write(record, state);
+			byte[] digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(record.Text));
+			Console.WriteLine($"record {record.Text.Length} characters, sha256 {Convert.ToHexString(digest)[..16]}");
 		}
 
 		Console.WriteLine($"{days} days in {all.ElapsedMilliseconds} ms, {all.ElapsedMilliseconds / Math.Max(days, 1)} ms a day");
