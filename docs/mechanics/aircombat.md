@@ -231,7 +231,9 @@ with its own.
 **The intercept**: among the air units of any other country in the provinces it watches,
 flyable and known at 2 or better, that are either **in one of the mission's provinces** - no
 meeting province - or **have one among the first three provinces of their path** - which
-becomes the meeting province. A unit with no wings is never picked.
+becomes the meeting province. A unit with no wings is never picked. *Ours, changing nothing*: a watched province
+with no other country's air unit in it is passed over before it is asked whether it is flyable and known
+(`performance.md`, section 22.2).
 
 Both score a candidate the same way, and the highest wins, the first found among equals:
 

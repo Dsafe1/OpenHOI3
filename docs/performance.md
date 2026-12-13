@@ -1415,3 +1415,30 @@ with `checkkept` (`headless ... load=1960.hoi3 1960.1.4 hash checkkept`), every 
 at every ask, three midnights with nothing thrown and each midnight's hash the build's before. `WarPairsTests` sets
 every question of every pair beside the walk in ten shapes of war - a country on both sides, a tag the game has not
 got, an empty side - and after every change a side or the list can take.
+
+### 22.2 The battle look's tests that could not change its answer
+
+**What was done** (nothing a game plays changes), with the table of 22.1 under it:
+
+- **A unit that would take its province looks for an enemy standing there only where the holder is the taker's
+  enemy** (`CCombats.CheckForCombat`). The capture's own first test (`CProvinceControl.Take`) refuses a holder the taker
+  is not at war with and does nothing; the walk of the province's units before it reads and changes nothing. Most
+  idle units stand on their own or a friend's ground, and each walked its whole stack every hour to no end.
+- **A battle's start remembers, for one walk of the province's units, whether the last country met is an enemy there**
+  (`CCombats.Start`, `MayEngage`): a stack is mostly one country's units after another's, and the answer - war, or a war
+  nobody declared covering the province - cannot change inside the walk. `checkkept` asks it again at every
+  remembered answer.
+- **A war nobody declared is looked for with a loop** (`CUndeclaredWars.Between`, `Covers`), where a lambda made a
+  closure at every ask - `Covers` made its closure before its first test, so even the ask with no such war at all
+  allocated: a fifth of everything the hours allocated.
+- **Air interception skips a watched province with no other country's air unit in it** before its two tests
+  (`CAirIntercept.PickTarget`): such a province gives nothing whatever they say, and they read and change nothing.
+
+| BlackICE 1960, three days after one | with 22.1 | and these |
+| --- | --- | --- |
+| ms a game day | 4,182 / 3,939 (two runs) | **3,750** |
+| an ordinary hour, median / mean | 108.3 / 132.3, 105.9 / 131.6 ms | 97.8 / 122.5 ms |
+| the movement and the theatres, ms an hour | 36.8 / 35.5 | **19.2** |
+
+**Nothing of the game changed**: the hash after the three days the build's before, every part; `checkkept` to
+1960.1.4, nothing thrown and the three midnights the build's before.
