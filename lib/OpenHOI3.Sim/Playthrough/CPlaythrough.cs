@@ -104,14 +104,14 @@ public sealed class CPlaythrough : IDisposable
 		_unitMission = Table("unit_mission", "*unit order *province");
 		_unitCarried = Table("unit_carried", "*unit *carrier boarded *province landing");
 		_shipHit = Table("ship_hit", "*battle *unit *ship");
-		Analysis = new CPlaythroughBattleAnalysis(Table, Texts.Of);
+		_analysis = new CPlaythroughBattleAnalysis(Table, Texts.Of);
 		_produced = Table("produced", "*$country $type *unit *brigade");
 		_countryReinforced = Table("country_reinforced", "*$country kind strength manpower delivered");
 		_brigadeRemoved = Table("brigade_removed", "*brigade unit reason");
 		_capitalMoved = Table("capital_moved", "*$country *from *to");
 		_leaderCountry = Table("leader_country", "*leader *$from *$to");
 		_technologyStart = Table("technology_start", "*$country $technology level");
-		Pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
+		_pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
 		Ships = new CPlaythroughShipDamage(Table, Texts);
 		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2; 2026-12-08).
 		_unitSetOut = Table("unit_set_out", "*unit province");
@@ -124,8 +124,20 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
 	public CPlaythroughShipDamage Ships { get; }
 
-	/// <summary>The pacts, looked at each hour, and what a war's end gave, told by the game (<see cref="CPlaythroughPacts"/>).</summary>
-	public CPlaythroughPacts Pacts { get; }
+	/// <summary>
+	/// The pacts, looked at each hour, and what a war's end gave, told by the game (<see cref="CPlaythroughPacts"/>) - the
+	/// telling checked as the record's own is (<see cref="Told"/>).
+	/// </summary>
+	public CPlaythroughPacts Pacts
+	{
+		get
+		{
+			Told();
+			return _pacts;
+		}
+	}
+
+	private readonly CPlaythroughPacts _pacts;
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
 	public CPlaythroughPockets Pockets { get; }
@@ -374,6 +386,145 @@ public sealed class CPlaythrough : IDisposable
 		return _begun && state.Date == before && IsRecording(state);
 	}
 
+	// ---- The look read aside, checked ------------------------------------------------------------------------------
+
+	/// <summary>
+	/// Whether the hour's look read aside is checked (<see cref="BeginLookAside"/>): where what is kept is checked
+	/// (<see cref="CGameState.CheckKept"/>, the tool's <c>checkkept</c>), and always in a build for debugging, which is
+	/// what the tests run.
+	/// </summary>
+	public static bool ChecksLookAside(CGameState state)
+	{
+#if DEBUG
+		return true;
+#else
+		return state.CheckKept;
+#endif
+	}
+
+	/// <summary>Set while the hour's look runs aside and is checked: nothing but the look's own thread may tell the record anything.</summary>
+	private volatile bool _lookAside;
+
+	/// <summary>The thread the look read aside runs on, once it has begun; nought before.</summary>
+	private int _lookThread;
+
+	/// <summary>What the look reads as the AI's phase began, set beside the same at the look's own place.</summary>
+	private int _lookPrint;
+
+	/// <summary>
+	/// On the game's thread, before the hour's look is started aside beside the AI's phase (<c>CTick.RecordBeside</c>),
+	/// where it is checked (<see cref="ChecksLookAside"/>): what the look reads taken down, and every telling of the record
+	/// from now on until <see cref="EndLookAside"/> - from any thread but the look's own - thrown (<see cref="Told"/>). That is
+	/// the rule the look aside stands on: the AI's phase writes nothing the look reads, and tells the record nothing.
+	/// </summary>
+	public void BeginLookAside(CGameState state)
+	{
+		_lookPrint = LookPrint(state);
+		System.Threading.Volatile.Write(ref _lookThread, 0);
+		_lookAside = true;
+	}
+
+	/// <summary>The hour's look read aside: <see cref="RunHour"/> on the thread it is called on, which alone may tell the record meanwhile.</summary>
+	public void RunHourAside(CGameState state, CDate before)
+	{
+		System.Threading.Volatile.Write(ref _lookThread, Environment.CurrentManagedThreadId);
+		RunHour(state, before);
+	}
+
+	/// <summary>
+	/// On the game's thread, at the look's own place after the AI's phase and the removals, the look read aside being done:
+	/// the tellings let through again, and what the look reads set beside what it read as the phase began - a difference
+	/// thrown, as the phase wrote what the look reads and the record's rows hang on when the look came to it. Without
+	/// <paramref name="check"/> - the phase having failed - only let through. Nothing where no look aside was begun.
+	/// </summary>
+	public void EndLookAside(CGameState state, bool check = true)
+	{
+		if (!_lookAside)
+		{
+			return;
+		}
+		_lookAside = false;
+		System.Threading.Volatile.Write(ref _lookThread, 0);
+		if (check && LookPrint(state) != _lookPrint)
+		{
+			throw new InvalidOperationException("the playthrough record's hour was read beside the AI's phase, and what it reads "
+				+ "- the units, battles, wars, sunk ships or pacts - changed meanwhile (CTick.RecordBeside)");
+		}
+	}
+
+	/// <summary>
+	/// At the head of every telling of the record from the game: thrown where the hour's look runs aside and is checked, and
+	/// this is not the look's own thread - the AI's phase, or a thread of it, told the record something while the look read
+	/// it (<see cref="BeginLookAside"/>).
+	/// </summary>
+	private void Told()
+	{
+		if (_lookAside && Environment.CurrentManagedThreadId != System.Threading.Volatile.Read(ref _lookThread))
+		{
+			throw new InvalidOperationException("the playthrough record was told of the game while its hour's look ran beside "
+				+ "the AI's phase (CTick.RecordBeside): that phase may tell the record nothing");
+		}
+	}
+
+	/// <summary>
+	/// A print of what the ordinary hour's look reads (<see cref="RunHour"/>): every unit's owner, place, superior, leader,
+	/// name, an air unit's or fleet's order or a land unit's heading, its brigades and their strength; every battle's
+	/// sides, their units and countries; every war's sides; the ships sunk; and the pacts. Equal prints at two times,
+	/// within one run, say the look reads the same.
+	/// </summary>
+	private static int LookPrint(CGameState state)
+	{
+		var print = new HashCode();
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				print.Add(unit.Id);
+				print.Add(unit.Owner);
+				print.Add(unit.Location);
+				print.Add(unit.Parent?.Id ?? 0);
+				print.Add(unit.Leader?.Id ?? 0);
+				print.Add(unit.Name);
+				// An air unit's or fleet's order, a land unit's heading: what the look keeps of each.
+				print.Add(HasMissions(unit) ? MissionOf(unit) : (HeadingOf(unit), 0));
+				foreach (CSubUnit brigade in unit.SubUnits)
+				{
+					print.Add(brigade.Id);
+					print.Add(brigade.Strength.Raw);
+				}
+			}
+		}
+		foreach (CCombat combat in state.Combats)
+		{
+			print.Add(combat.Province);
+			print.Add(combat.Kind);
+			foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+			{
+				print.Add(side.Countries.Count);
+				foreach (CUnit unit in side.Units)
+				{
+					print.Add(unit.Id);
+				}
+			}
+		}
+		foreach (CWar war in state.Wars)
+		{
+			print.Add(war.Attackers.Count);
+			foreach (CCountryTag tag in war.Attackers)
+			{
+				print.Add(tag);
+			}
+			print.Add(war.Defenders.Count);
+			foreach (CCountryTag tag in war.Defenders)
+			{
+				print.Add(tag);
+			}
+		}
+		print.Add(state.SunkShips.Count);
+		CPlaythroughPacts.Print(state, ref print);
+		return print.ToHashCode();
+	}
+
 	/// <summary>
 	/// The game as it stands, set aside without telling anything - the history tells what happens after: called as a new
 	/// game is made (<c>CGameStateLoader.LoadStart</c>) and as a save has been loaded whole (<c>CSaveLoader</c>), and else at
@@ -561,7 +712,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -584,15 +735,33 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Why each unit queued for removal at the hour's end is going (<see cref="CPendingUnitRemovals.Queue"/>).</summary>
 	private readonly Dictionary<int, EUnitRemoval> _queued = new();
 
-	public void Queued(int unit, EUnitRemoval reason) => _queued.TryAdd(unit, reason);
+	public void Queued(int unit, EUnitRemoval reason)
+	{
+		Told();
+		_queued.TryAdd(unit, reason);
+	}
 
 	/// <summary>Why a queued unit goes, as it is taken off the queue; <see cref="EUnitRemoval.Unknown"/> where not said.</summary>
-	public EUnitRemoval QueuedReason(int unit) => _queued.Remove(unit, out EUnitRemoval reason) ? reason : EUnitRemoval.Unknown;
+	public EUnitRemoval QueuedReason(int unit)
+	{
+		Told();
+		return _queued.Remove(unit, out EUnitRemoval reason) ? reason : EUnitRemoval.Unknown;
+	}
+
+	/// <summary>
+	/// Whether the game's telling is recorded: the record has begun and the game records. Every telling from the game asks
+	/// it first, which is where one from beside the look read aside is thrown (<see cref="Told"/>).
+	/// </summary>
+	private bool Recorded(CGameState state)
+	{
+		Told();
+		return _begun && IsRecording(state);
+	}
 
 	/// <summary>Told where strength is taken off a brigade, ship or air wing, how much and why (<see cref="CStrengthTrace"/>).</summary>
 	public void StrengthLost(CGameState state, CSubUnit brigade, long strength, ELossCause cause, CCombat? battle = null)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -712,7 +881,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Told by <c>CProvinceHands.SetController</c> as a province changes hands, before the change.</summary>
 	public void ControllerChanged(CGameState state, Provinces.CProvince province, CCountryTag? from, CCountryTag? to)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_provinceController.Add(state.TotalHours, province.Id, Tag(from), Tag(to));
 		}
@@ -824,7 +993,7 @@ public sealed class CPlaythrough : IDisposable
 	{
 		// A convoy raid's fight is no battle of the game's - on no list, never finished - and is told as the raid
 		// (ConvoyRaided); numbered here, it would stay open for good.
-		if (!_begun || !IsRecording(state) || side.Combat.IsConvoyBattle)
+		if (!Recorded(state) || side.Combat.IsConvoyBattle)
 		{
 			return;
 		}
@@ -872,7 +1041,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Told by <see cref="CCombats.Finish"/> as a battle ends, while its units, their damage and its leaders stand.</summary>
 	public void BattleEnded(CGameState state, CCombat combat)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -929,7 +1098,7 @@ public sealed class CPlaythrough : IDisposable
 	public void ConvoyRaided(CGameState state, CUnit raider, CConvoy convoy, int escortsBefore, int transportsBefore,
 		long raiderStrengthBefore, bool beatenOff)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -1130,6 +1299,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public CPlaythroughSettling Settling(CGameState state, ESettlement how, CCountryTag? first = null, CCountryTag? second = null)
 	{
+		Told();
 		if (!IsRecording(state))
 		{
 			return default;
@@ -1169,7 +1339,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void LeftWar(CGameState state, CWar war, CCountryTag tag, bool attacking)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -1196,7 +1366,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Told by <c>CProvinceHands.ChangeOwner</c> as a province's owner changes, after it has, and how.</summary>
 	public void OwnerChanged(CGameState state, Provinces.CProvince province, CCountryTag? from, CCountryTag to)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_provinceOwner.Add(state.TotalHours, province.Id, Tag(from), Tag(to), (int)SettlingOf(to).How);
 		}
@@ -1209,7 +1379,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void Surrendered(CGameState state, CCountry country, CCountry victor)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			int war = CWarSides.Between(state, victor.Tag, country.Tag) is { } fought ? state.Wars.IndexOf(fought) + 1 : 0;
 			_surrender.Add(state.TotalHours, Tag(country.Tag), Tag(victor.Tag), war, Whole(CSurrender.Occupied(country)),
@@ -1308,7 +1478,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Told by <see cref="CAnnexation.Annex"/>.</summary>
 	public void Annexed(CGameState state, CCountry annexed, CCountry by)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_annexed.Add(state.TotalHours, Tag(annexed.Tag), Tag(by.Tag));
 		}
@@ -1317,7 +1487,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>Told as an event fires (<see cref="CGameState.RaiseEventFired"/>).</summary>
 	public void EventFired(CGameState state, Script.CEvent fired, Script.CEventScope scope)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_event.Add(state.TotalHours, Tag(scope.Country), fired.Id, scope.Province);
 		}
@@ -1333,7 +1503,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>The same, with who answered (<see cref="EEventAnswerer"/>): the column <c>by</c>, from 4 December 2026.</summary>
 	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option, EEventAnswerer by)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_eventAnswer.Add(state.TotalHours, Tag(scope.Country), answered.Id, option, (int)by);
 		}
@@ -1345,7 +1515,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void DecisionTaken(CGameState state, Script.CDecision taken, Script.CEventScope scope, EDecisionTaker by)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			_decision.Add(state.TotalHours, Tag(scope.Country), Texts.Of(taken.Name), (int)by);
 		}
@@ -1953,7 +2123,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void Shot(CGameState state, CCombat battle, CUnit attacker, CSubUnit target, long strength, long organisation)
 	{
-		if (!_begun || !IsRecording(state) || !Traced(battle))
+		if (!Recorded(state) || !Traced(battle))
 		{
 			return;
 		}
@@ -1975,7 +2145,7 @@ public sealed class CPlaythrough : IDisposable
 	public void Taken(CGameState state, CCombat battle, CSubUnit target, long pendingStrength, long pendingOrganisation,
 		long strength, long organisation, int brigades)
 	{
-		if (!_begun || !IsRecording(state) || !Traced(battle))
+		if (!Recorded(state) || !Traced(battle))
 		{
 			return;
 		}
@@ -2000,7 +2170,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void ShotAtUnit(CGameState state, CCombat battle, CUnit attacker, CUnit target, long strength, long organisation)
 	{
-		if (!_begun || !IsRecording(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
+		if (!Recorded(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
 		{
 			return;
 		}
@@ -2017,7 +2187,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void TakenUnit(CGameState state, CCombat battle, CUnit unit, long pendingStrength, long pendingOrganisation, long strength, long organisation)
 	{
-		if (!_begun || !IsRecording(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
+		if (!Recorded(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
 		{
 			return;
 		}
@@ -2116,7 +2286,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void Bombed(CGameState state, CCombat bombing, CUnit unit, EBombingDamage kind, string target, long damage)
 	{
-		if (damage <= 0 || !_begun || !IsRecording(state) || bombing.IsConvoyBattle)
+		if (damage <= 0 || !Recorded(state) || bombing.IsConvoyBattle)
 		{
 			return;
 		}
@@ -2197,7 +2367,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void Carried(CGameState state, CUnit unit, CUnit carrier, bool boarded, int province, bool paradropped = false)
 	{
-		if (!_begun || !IsRecording(state))
+		if (!Recorded(state))
 		{
 			return;
 		}
@@ -2330,8 +2500,20 @@ public sealed class CPlaythrough : IDisposable
 		_reopenedShips.Clear();
 	}
 
-	/// <summary>Why each land battle went as it did: its factors, shots, tactics and days (<see cref="CPlaythroughBattleAnalysis"/>; 2026-12-04).</summary>
-	public CPlaythroughBattleAnalysis Analysis { get; }
+	/// <summary>
+	/// Why each land battle went as it did: its factors, shots, tactics and days (<see cref="CPlaythroughBattleAnalysis"/>;
+	/// 2026-12-04) - told by the battles, the telling checked as the record's own is (<see cref="Told"/>).
+	/// </summary>
+	public CPlaythroughBattleAnalysis Analysis
+	{
+		get
+		{
+			Told();
+			return _analysis;
+		}
+	}
+
+	private readonly CPlaythroughBattleAnalysis _analysis;
 
 	/// <summary>The land battles being fought and their tallies, by the record's numbers: what a save keeps of them.</summary>
 	public IReadOnlyList<(int Battle, CPlaythroughBattleAnalysis.CTally Tally)> OpenAnalysis() => Analysis.OpenTallies(EngagementOf);
@@ -2384,7 +2566,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </param>
 	public void Produced(CGameState state, CCountry country, CUnit unit, bool upgrade = false)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			long delivered = 0;
 			foreach (CSubUnit brigade in unit.SubUnits)
@@ -2434,7 +2616,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void Reinforced(CGameState state, CCountry country, CUnit unit, long strength, long manpower)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			Tally(country, unit.Kind, strength, manpower, 0);
 		}
@@ -2447,7 +2629,7 @@ public sealed class CPlaythrough : IDisposable
 	/// </summary>
 	public void BrigadeRemoved(CGameState state, CUnit unit, CSubUnit brigade, EUnitRemoval reason)
 	{
-		if (_begun && IsRecording(state))
+		if (Recorded(state))
 		{
 			TellBrigadeGone(state, unit, brigade, reason);
 		}

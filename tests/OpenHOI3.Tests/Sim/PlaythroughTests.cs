@@ -172,6 +172,40 @@ public class PlaythroughTests
 		Assert.Equal(moved, Enumerable.Range(0, table.Count).Select(row => (long)table.Hours[row]));
 	}
 
+	/// <summary>
+	/// The rule the look read aside stands on, held to where checked (<c>CTick.RecordBeside</c>): while it runs, a telling
+	/// of the record from any thread but the look's is thrown, and a change to what the look reads is found at its own place.
+	/// </summary>
+	[Fact]
+	public void The_look_read_aside_throws_on_a_telling_beside_it_and_on_a_change_to_what_it_reads()
+	{
+		CGameState state = State();
+		CUnit unit = Division(state, 1, 1);
+		state.Playthrough.Start(state);
+		state.CheckKept = true;
+		Assert.True(CPlaythrough.ChecksLookAside(state));
+
+		// The AI's phase, on this thread, tells the record while the look runs aside: thrown, the look's own thread let be.
+		state.Playthrough.BeginLookAside(state);
+		Assert.Throws<InvalidOperationException>(() => state.Playthrough.Queued(unit.Id, EUnitRemoval.Sunk));
+		Assert.Throws<InvalidOperationException>(() => CStrengthTrace.Lost(state, unit.SubUnits[0], 100, ELossCause.Attrition));
+		Assert.Throws<InvalidOperationException>(() => state.Playthrough.Pacts);
+		System.Threading.Tasks.Task.Run(() =>
+		{
+			state.Playthrough.RunHourAside(state, state.Date);
+			state.Playthrough.Queued(unit.Id, EUnitRemoval.Sunk);
+		}).Wait();
+		// Nothing the look reads changed: let go, and told again from here.
+		state.Playthrough.EndLookAside(state);
+		Assert.Equal(EUnitRemoval.Sunk, state.Playthrough.QueuedReason(unit.Id));
+
+		// The phase moves a unit while the look reads aside: found where the look would have read it.
+		state.Playthrough.BeginLookAside(state);
+		unit.Location = 2;
+		Assert.Throws<InvalidOperationException>(() => state.Playthrough.EndLookAside(state));
+		state.Playthrough.Queued(unit.Id, EUnitRemoval.Sunk);
+	}
+
 	[Fact]
 	public void Strength_lost_is_written_a_month_per_unit_and_cause()
 	{

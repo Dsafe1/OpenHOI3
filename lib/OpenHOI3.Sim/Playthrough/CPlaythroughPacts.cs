@@ -173,6 +173,18 @@ public sealed class CPlaythroughPacts
 	private static IEnumerable<KeyValuePair<CKey, int>> Ordered(IEnumerable<KeyValuePair<CKey, int>> pacts) => pacts
 		.OrderBy(pair => pair.Key.Kind).ThenBy(pair => pair.Key.Country, StringComparer.Ordinal).ThenBy(pair => pair.Key.Other, StringComparer.Ordinal);
 
+	/// <summary>What the hour's look reads, folded into <paramref name="print"/> (<see cref="CPlaythrough"/>'s check of the look read aside).</summary>
+	internal static void Print(CGameState state, ref HashCode print)
+	{
+		var now = new Dictionary<CKey, int>();
+		Look(state, now);
+		foreach ((CKey key, int since) in now)
+		{
+			print.Add(key);
+			print.Add(since);
+		}
+	}
+
 	/// <summary>Every pact the game holds now. An alliance's and a NAP's two in tag order, as neither is the one that holds it.</summary>
 	private static void Look(CGameState state, Dictionary<CKey, int> into)
 	{

@@ -81,8 +81,14 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   with nothing queued the removals after the AI do nothing, so the look reads the world as it would in its place. A day's
   turn, whose look reads the countries' figures, the leaders and the intelligence too, the record's first look and an
   hour with a removal queued are read in their place. **What the look reads, and what those steps write, have to keep to
-  that.** The rows the same, the record's digest the same after three days of BlackICE's 1960 save (`performance.md`,
-  section 25).
+  that** - and it is held to, in a debugging build (the tests') and where kept answers are checked (`checkkept`): while
+  the look runs aside, every telling of the record from any thread but the look's - an event, a loss, a removal, the
+  pacts' and the battle analysis' tellings - is thrown; and what the look reads (every unit's owner, place, superior,
+  leader, name, order or heading and brigades with their strength, the battles' sides, the wars' sides, the ships
+  sunk, the pacts) is printed as the phase begins and set beside the same at the look's own place, after the removals,
+  a difference thrown (`CPlaythrough.BeginLookAside`, `EndLookAside`; `PlaythroughTests`). A step of the AI added later
+  that breaks the rule fails the tests and `checkkept`, where it would only have given odd rows. The rows the same, the
+  record's digest the same after three days of BlackICE's 1960 save (`performance.md`, section 25).
 - **A land unit setting out** (`unit_set_out`, 2026-12-08), at the same look: where its **heading** - the first province
   of its path (`CUnit.Path`, the one it is marching into), 0 for none - is other than the hour before's **in an hour it
   is in the province it was in**, a row with the heading: set out, turned, or stopped (0). Where it is in another

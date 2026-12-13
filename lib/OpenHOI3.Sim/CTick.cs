@@ -58,10 +58,15 @@ public static class CTick
 		Step(state, CPendingUnitRemovals.Drain);
 
 		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md) -
-		// where it was not read beside the AI's phase already.
+		// where it was not read beside the AI's phase already; where it was and that is checked, what it read is set beside
+		// what it would read here.
 		if (!recorded)
 		{
 			Step(state, s => s.Playthrough.RunHour(s, before), "Playthrough.CPlaythrough.RunHour");
+		}
+		else
+		{
+			state.Playthrough.EndLookAside(state);
 		}
 	}
 
@@ -170,13 +175,23 @@ public static class CTick
 		}
 		finally
 		{
+			bool joined = false;
 			try
 			{
 				record?.GetAwaiter().GetResult();
+				joined = true;
 			}
 			catch when (!done)
 			{
 				// The phase's own failure is the one that goes on.
+			}
+			finally
+			{
+				if (!done || !joined)
+				{
+					// A failed phase or look leaves the record told again from the game's thread, nothing checked.
+					state.Playthrough.EndLookAside(state, check: false);
+				}
 			}
 		}
 		return record is not null;
@@ -273,7 +288,11 @@ public static class CTick
 	/// first use; the record is read by nothing in the game, and nothing else writes it meanwhile, no command running.
 	/// So only an hour in which nothing is queued for removal - the drain after the AI then does nothing - and the record
 	/// has begun and turns no day, whose looks read the countries' figures too, the leaders and the intelligence: an
-	/// ordinary hour (<c>docs/mechanics/playthrough.md</c>, section 4; <c>tick.md</c>, section 3, *On threads*).
+	/// ordinary hour (<c>docs/mechanics/playthrough.md</c>, section 4; <c>tick.md</c>, section 3, *On threads*). In a
+	/// debugging build and where kept answers are checked the rule is held to, not only stated: a telling of the record
+	/// from any thread but the look's while it runs is thrown, and what the look reads is printed as the phase begins and
+	/// set beside the same at the look's own place (<see cref="Playthrough.CPlaythrough.BeginLookAside"/>) - so a step of
+	/// the AI added later that breaks it fails the tests and <c>checkkept</c>, not the record's rows.
 	/// </summary>
 	private static System.Threading.Tasks.Task? RecordBeside(CGameState state, CDate before)
 	{
@@ -281,8 +300,14 @@ public static class CTick
 		{
 			return null;
 		}
+		// Where checked - a debugging build, which the tests run, and checkkept - the rule is held to: a telling of the record
+		// from beside the look is thrown, and what the look reads set beside the same at its own place (EndLookAside).
+		if (Playthrough.CPlaythrough.ChecksLookAside(state))
+		{
+			state.Playthrough.BeginLookAside(state);
+		}
 		return System.Threading.Tasks.Task.Run(() =>
-			StepBeside(state, s => s.Playthrough.RunHour(s, before), "Playthrough.CPlaythrough.RunHour"));
+			StepBeside(state, s => s.Playthrough.RunHourAside(s, before), "Playthrough.CPlaythrough.RunHour"));
 	}
 
 	/// <summary>
