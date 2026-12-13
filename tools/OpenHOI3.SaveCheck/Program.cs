@@ -437,6 +437,12 @@ if (args.Length > 0 && args[0] == "pairdiff")
 	return CPairDiff.Run(args);
 }
 
+// The supply network made after each of a run of provinces handed back, timed and digested (docs/savecheck.md).
+if (args.Length > 0 && args[0] == "supplybench")
+{
+	return CSupplyBench.Run(args);
+}
+
 // Where the time of an hour goes.
 if (args.Length > 0 && args[0] == "profile")
 {
