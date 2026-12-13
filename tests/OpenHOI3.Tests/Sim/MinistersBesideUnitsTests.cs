@@ -33,6 +33,9 @@ public class MinistersBesideUnitsTests
 		/// <summary>Whether every run found the theatres' needs read before it, where it ran aside.</summary>
 		public bool NeedsWereRead { get; private set; } = true;
 
+		/// <summary>Where set, each run asks the needs of every country, not its own alone: what each ask threw, if anything.</summary>
+		public List<Exception?>? AskedOthers { get; init; }
+
 		private List<CCommand>? _posting;
 
 		public int? NonHistoricalRelation(CGameState state, CCountry country, CCountry other) => null;
@@ -76,6 +79,13 @@ public class MinistersBesideUnitsTests
 				NeedsWereRead = false;
 			}
 			CProductionAi.TheatreNeeds(state, country);
+			if (AskedOthers is not null)
+			{
+				foreach (CCountry other in state.Countries)
+				{
+					AskedOthers.Add(Record.Exception(() => CProductionAi.TheatreNeeds(state, other)));
+				}
+			}
 			(_posting ?? state.Outbox).Add(new CSetVariableCommand(country.Tag, minister, CFixedPoint.FromInt((int)state.TotalHours)));
 		}
 	}
@@ -121,5 +131,32 @@ public class MinistersBesideUnitsTests
 		Assert.True(aside.NeedsWereRead);
 		Assert.Null(second.TheatreNeedsRead);
 		Assert.Equal(new[] { Environment.CurrentManagedThreadId }, inTurn.Threads);
+	}
+
+	/// <summary>
+	/// Aside, a country whose needs were not read before the pass is asked for in a throw - reading it would read the agents
+	/// the pass is writing - where in turn every country's are read as they stand.
+	/// </summary>
+	[Fact]
+	public void Aside_the_needs_of_a_country_not_read_before_the_pass_are_refused()
+	{
+		var inTurn = new Ministers(aside: false) { AskedOthers = new List<Exception?>() };
+		var aside = new Ministers(aside: true) { AskedOthers = new List<Exception?>() };
+		CGameState first = World(inTurn);
+		CGameState second = World(aside);
+
+		for (int hour = 0; hour < 24; hour++)
+		{
+			CTick.RunHour(first);
+			CTick.RunHour(second);
+		}
+
+		Assert.NotEmpty(inTurn.AskedOthers!);
+		Assert.All(inTurn.AskedOthers!, Assert.Null);
+		Assert.Equal(inTurn.AskedOthers!.Count, aside.AskedOthers!.Count);
+		// Each run asked its own country's, read, and the three others', refused where their ministers were not due too.
+		Assert.All(aside.AskedOthers, thrown => Assert.True(thrown is null or InvalidOperationException));
+		Assert.InRange(aside.AskedOthers.Count(thrown => thrown is not null), aside.AskedOthers.Count / 2, aside.AskedOthers.Count * 3 / 4);
+		Assert.Equal(Posted(first), Posted(second));
 	}
 }

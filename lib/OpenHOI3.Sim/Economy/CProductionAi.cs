@@ -285,13 +285,19 @@ public static class CProductionAi
 	/// The original's third count for the production script, made in <c>CEU3AI::UpdateSubUnitCounts</c>. See
 	/// <c>docs/mechanics/ministers.md</c>, section 4. Where the ministers' scripts run beside the unit pass, which changes
 	/// the agents read here, they are answered what was read before the pass began (<see cref="ReadTheatreNeeds"/>) - what
-	/// they read in turn, the ministers coming before the pass.
+	/// they read in turn, the ministers coming before the pass. Only the due ministers' countries are read then: a country
+	/// not read is asked for in a throw, as reading it would read the agents while the pass writes them. Reading every
+	/// country's before the pass instead cost 14.3 ms an hour on BlackICE's 1960 save, against 0.9 ms for the due ones
+	/// (<c>docs/performance.md</c>, section 28), and a script is handed only its own country's AI.
 	/// </summary>
 	public static Dictionary<CSubUnitType, int> TheatreNeeds(CGameState state, CCountry country)
 	{
-		if (state.TheatreNeedsRead is { } read && read.TryGetValue(country, out Dictionary<CSubUnitType, int>? needsRead))
+		if (state.TheatreNeedsRead is { } read)
 		{
-			return needsRead;
+			return read.TryGetValue(country, out Dictionary<CSubUnitType, int>? needsRead)
+				? needsRead
+				: throw new System.InvalidOperationException($"the theatres' needs of {country.Tag} asked beside the unit pass, "
+					+ "where only the due ministers' countries' were read before it (CTick.RunMinistersBesideUnits)");
 		}
 		return TheatreNeedsNow(state, country);
 	}
