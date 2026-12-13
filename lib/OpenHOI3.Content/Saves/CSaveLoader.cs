@@ -317,7 +317,7 @@ public static class CSaveLoader
 	/// and what it gives that is not read yet is nothing, never answered from the history in a loaded game
 	/// (<c>CLAUDE.md</c>'s rule on what is not built).
 	/// </summary>
-	private static void ClearUnread(CGameState state)
+	internal static void ClearUnread(CGameState state)
 	{
 		foreach (Sim.Leaders.CLeader leader in state.Leaders.Values)
 		{
@@ -332,11 +332,15 @@ public static class CSaveLoader
 			country.ActiveLeaders.Clear();
 			country.Convoys.Clear();
 			country.Faction = "";
+			// The history's seats too: the save's `faction` block seats every member again, in its order.
+			country.FactionSeat = 0;
 			country.Overlord = null;
 			country.PuppetEnd = null;
 			country.EventModifiers.Clear();
 			country.Mobilised = false;
 		}
+		state.LastFactionSeat = 0;
+		state.FirstFactionSeat = 0;
 		state.Wars.Clear();
 		state.FinishedWars.Clear();
 		state.Alliances.Clear();
@@ -699,8 +703,11 @@ public static class CSaveLoader
 		}
 	}
 
-	/// <summary>The top-level <c>faction = { axis = { progress = .. country = "GER" ... } }</c>: its progress, and each country named a member.</summary>
-	private static void ReadFactions(CGameState state, ClausewitzNode node)
+	/// <summary>
+	/// The top-level <c>faction = { axis = { progress = .. country = "GER" ... } }</c>: its progress, and each country named
+	/// a member, seated in the file's order - its leader first, as the writer puts them (<c>savegame.md</c>, section 14).
+	/// </summary>
+	internal static void ReadFactions(CGameState state, ClausewitzNode node)
 	{
 		foreach (ClausewitzNode faction in node.Children)
 		{
@@ -713,7 +720,7 @@ public static class CSaveLoader
 			{
 				if (Tag(member.Value) is { } tag && state.Country(tag) is { } country)
 				{
-					country.Faction = faction.Key;
+					CFactionMembership.Join(state, country, faction.Key);
 				}
 			}
 		}

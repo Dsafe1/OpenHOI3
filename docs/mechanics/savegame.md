@@ -662,6 +662,7 @@ writes it [exe] (`FINDINGS-savegame.md`, B.2):
 | `fired_events` | an `id = { id = N type = 40 }` an event that fires once and has fired | found by its number, put on the list in the save's order | after `rebel_faction`, **as the original's table is walked** [exe]: 511 buckets in turn, an event in bucket `((40 << 16) + id) % 511`, and each bucket's chain from its head, the latest in first (`reversing/findings/FINDINGS-bicereadings.md`, section 1) - since 2026-11-19, BlackICE's save of March 1936 with 22 the first to tell; until then by number. A save loaded and written again turns round two events of one bucket, as the original's own does |
 | `weather` | each front, its `direction` and `rotation` in thousandths, `speed` - the hours to its next move - `home` and `provinces` | the fronts, in order | after `sunk_ships` |
 | a faction's `progress` | the victory points its members hold | the game's figure, made again each hour | the first key of its block |
+| a faction's `country` | each member | seated in the file's order, the first named leading (below) | after `progress`, in the faction's order, the leader first |
 
 **Three things a load had lacked**: a new game's choice of victory conditions is not run on a load, so a loaded game
 had none chosen and the faction box's tooltip read "0/0"; the theatre counter was the history's, so a theatre made
@@ -674,7 +675,22 @@ not saved either, and start again at nought, as in the original.
 **Not held, so not written**: the player's `ai` list and `automate_sliders` and `automate_tech_sliders`;
 `gameplaysettings`. (The three statistics and `strategic_warfare` are held and written since section 15; `count`, the
 draws made on the generator, after `seed`, **whole** since 2026-12-04 - cut to 32 bits, a count past 2,147,483,647 came
-back negative and a load moved the generator on by nothing; `performance.md`, section 9.) And a faction's members are written in `common/countries.txt`'s order (*Not established*).
+back negative and a load moved the generator on by nothing; `performance.md`, section 9.)
+
+**A faction's members in their order** (2026-12-13): each faction's `country` keys are written in its order, the leader
+first, and a load seats the members in the file's order (`CFactionMembership.Join`), the history's seats dropped - so
+the first named leads, leadership being nothing but position (`factions.md`, section 1). After a load the seats are
+counted 1, 2, 3 in the file's order across the factions, and a country put at the front later is seated before them
+all, one joining after them all. Until then the writer named the members in `common/countries.txt`'s order and the loader
+seated none, so they stood in that order after a load, and a leader that had been moved was another after it: a member
+put at the front as its faction's leader went into exile, a leader that left and came back, a joiner standing earlier in
+the countries' list. In a BlackICE game of 2026-12-11 Germany capitulated to the Soviet Union on 22 May 1945 and went
+into exile, Japan put at the head of the Axis; every save after names Germany first, so after a load Germany led again,
+an exile leading its faction comes home at its day's end (`war.md`, section 14), and Germany surrendered at the second
+midnight and was annexed - where the game played on kept it in exile to 1960. **The original's order is not
+established** (*Not established*). **A save written before keeps the order it was written in**: its members stand in
+the countries' order and are seated so, so such a game loads with the leaders it loaded with before - that game's saves
+from June 1945 on with Germany at the Axis's head - and nothing mends them, which would be a rule of ours.
 
 **Checked** on 2026-11-06 with each top-level block's text set beside the save's: in the eleven saves of section 12 and
 `olderautosave.hoi3` of July 1941, **every one of these the save's byte for byte**, and each faction's `progress`
@@ -847,8 +863,13 @@ Play (`frontend.md`, section 4).
 - ~~**Italy's ceiling of organisation in July 1941 is the officer ratio's times 1.05.**~~ It is the triggered modifier
   `veteran_army`, 250 land battles and more being +5% land organisation, the save giving Italy 251 (read in the running game,
   2026-11-10, `reversing/findings/FINDINGS-liveread.md`, section 5). Ours gives Italy that modifier on a load.
-- A faction's members are written in the order they joined; here they are written in `common/countries.txt`'s, the
-  order of joining not being held.
+- **The order the original writes a faction's members in, and whether its load keeps it.** Here, since 2026-12-13, the
+  faction's own order, the leader first, and a load seats them in the file's order (section 14): the one reading under
+  which a load keeps a faction's leader, the members being an ordered list whose first leads (`factions.md`, section 1;
+  `reversing/findings/FINDINGS-faction.md`). Neither the original's writer nor its loader was read for it, and no save
+  of the original's was looked at for a faction named out of the countries' order - one written after a member was put
+  at the front, or joined in play ahead of one standing after it in the countries' list, would tell. Until that day the
+  members were written in the countries' order and seated in none, the order of joining lost on every load.
 - What the sunk ships answer: `total_of_ours_sunk` and `total_sunk_by_us` are counts over `sunk_ships`, but their
   bodies were not read, so they stay unanswered.
 - A ship's, a brigade's and a wing's `home` is reported throughout the unit tree and among the sunk ships; its
@@ -965,7 +986,10 @@ load makes it again and ours did not; or lost in the original too and not yet li
 save names its leader by, and a unit line's `is_reserve`, read only as a game is made or loaded; whether a game was
 loaded; caches made again on demand; the count of changes of hands since a game began and the stamps that watch it; and
 a battle hour's figures, which stay on a unit after its battle. An array grown only as far as its last entry above
-nought counts its missing tail as nought.
+nought counts its missing tail as nought. **A faction member's seat** and the two counters seats are drawn from, since
+2026-12-13: figures that only order a faction's members, which a load counts again from one in the save's order - the
+check sets each faction's members in their order beside the other game's instead (`faction[...].members`), the leader
+first, which is what was lost on every load until that day (section 14).
 
 **Still differing and ours**, not the save's: a loaded game's `cabinet` list, kept behind the seats as the original
 appends it (section 12). The order of a country's ministers among the sources of its modifier, which the tooltips list,

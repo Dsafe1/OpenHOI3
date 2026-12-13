@@ -534,7 +534,8 @@ public static class CSaveWriter
 			writer.Begin(faction);
 			// Its progress, the victory points its members hold, in thousandths (savegame.md, section 14).
 			writer.Fixed("progress", new CFixedPoint(state.FactionProgress.GetValueOrDefault(faction)));
-			foreach (CCountry member in state.Countries.Where(country => country.Faction == faction))
+			// Its members in their order, the leader first, which a load seats them in again (savegame.md, section 14).
+			foreach (CCountry member in CCountryLists.FactionMembers(state, faction))
 			{
 				writer.Quoted("country", member.Tag.Value);
 			}

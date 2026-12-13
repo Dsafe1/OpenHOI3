@@ -1614,8 +1614,8 @@ recorded.
 
 Measured 2026-12-13, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save, three days after
 a day's warm-up (`warm=1`), played as the save's Germany, each build run twice, the runs alternated; the build before is main's of that day,
-without sections 22 to 25. The surrender of the second midnight after a load is in the window (its cause is the
-worklist's, not this section's).
+without sections 22 to 25. The surrender of the second midnight after a load is in the window (its cause is a
+faction's order lost by the saves of that game, `savegame.md`, section 14, not this section's).
 
 A unit taken out of the game - `CPendingUnitRemovals.Remove`, whatever the reason - and one going over to another
 country in a surrender (`CAnnexation.GoOver`) each threw the table of who stands where away

@@ -305,6 +305,10 @@ internal static class CReloadCheck
 		"CPlaythrough.Store", "CPlaythroughTable._columns", "CPlaythroughTable._indexes", "CPlaythroughTable.Hours",
 		"CUnit.CombatAttack", "CUnit.CombatModifiers", "CUnit.DefencesUsed",
 		"CSubUnit.CombatAttack", "CSubUnit.CombatDefence", "CSubUnit.CombatModifiers",
+		// A faction member's seat and the two counters seats are drawn from: figures that only order a faction's members,
+		// which no save keeps - a load seats them again 1, 2, 3 in the save's order. The order itself is set beside the
+		// other game's in Report.
+		"CCountry.FactionSeat", "CGameState.LastFactionSeat", "CGameState.FirstFactionSeat",
 	};
 
 	private static void Report(string when, CGameState a, CGameState b, int groups)
@@ -317,12 +321,21 @@ internal static class CReloadCheck
 			diff.Compare(country, b.Country(country.Tag), $"country[{country.Tag}]");
 		}
 		diff.Compare(a, b, "state");
+		// Each faction's members in their order, the leader first: what the seats stand for, their figures being skipped.
+		foreach (string faction in a.Countries.Concat(b.Countries).Select(country => country.Faction).Where(name => name.Length > 0).Distinct())
+		{
+			diff.Compare(Members(a, faction), Members(b, faction), $"faction[{faction}].members");
+		}
 		Console.WriteLine($"{when}: {diff.Groups.Count} paths differ");
 		foreach (var (path, (count, example)) in diff.Groups.OrderBy(pair => pair.Key, StringComparer.Ordinal).Take(groups))
 		{
 			Console.WriteLine($"  {count,7}  {path}   e.g. {example}");
 		}
 	}
+
+	/// <summary>A faction's members' tags in their order, the leader first.</summary>
+	private static string Members(CGameState state, string faction) =>
+		string.Join(" ", CCountryLists.FactionMembers(state, faction).Select(member => member.Tag.Value));
 
 	private static int s_examples = 1;
 

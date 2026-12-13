@@ -12,7 +12,9 @@ diplomacy block's.
 A faction is an ideology group's (`common/ideologies.txt`): its name, its corner of the triangle, its
 `modifier`, its `neutrality` and its `rule` block. **Its members are an ordered list, and the first of them
 leads it** - leadership is nothing but position (`FINDINGS-faction.md` §3). A country in no faction holds
-the null faction, which is no real faction.
+the null faction, which is no real faction. **A save keeps the order**: the members are written leader first and a
+load seats them in the file's order (`savegame.md`, section 14), where until 2026-12-13 a load stood them in the
+countries' order and could change a faction's leader.
 
 **Rules.** A faction's `rule = { ... }` names any of three rules, each `yes` or `no` (`FINDINGS-factionplay.md`
 B.3): `limited_war`, `allience_wide_guarantee` (so spelled) and `free_resource_gifts`. A key that is no rule
