@@ -1156,6 +1156,12 @@ history: `git show 257ed568:CLAUDE.md`.
   1960 save no longer stalls on its sea targets (1.0 s to under 0.2), no load waits for it, and the map's cached
   `navaldist.bin` is not read (section 27 says why). `checkkept` sets the rows a game measures itself beside the map's;
   the hash the same - `performance.md`, section 27; `fleetsandair.md`, section 3
+- A faction's order kept over a save and a load, 2026-12-13 (`CSaveWriter.WriteFactions`, `CSaveLoader.ReadFactions`):
+  the members written leader first, and seated again in the file's order, the history's seats dropped - where they were
+  written in the countries' order and seated in none, so a load could change a faction's leader. In BlackICE's game of
+  2026-12-11 Germany, in exile from May 1945 with Japan put at the Axis's head, led again after any load, came home and
+  surrendered at the second midnight. Saves written before keep the countries' order; the original's own order is not
+  established - `savegame.md`, sections 14 and 20 and *Not established*; `factions.md`, section 1
 
 ## The diary
 

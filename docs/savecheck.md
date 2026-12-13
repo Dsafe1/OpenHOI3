@@ -2221,6 +2221,18 @@ on demand to the same figures, are on `CReloadCheck.Skipped` with the other cach
 <install>`, saved on 1 February 1936, then tells 254 paths as loaded and 383 as entered, as main's build does; with
 the two not left out it told 256 and 385, the two more being those and nothing of the game's.
 
+**A faction's order** (2026-12-13, `savegame.md`, section 14): a member's seat and the two counters seats are drawn
+from are on `CReloadCheck.Skipped` - a load counts them again from one - and each faction's members in their order, the
+leader first, are set beside the other game's as `faction[NAME].members`. The base game's `reload <install> 1936.1.10
+3`: no faction path, 233 paths as loaded and 488 as entered, the games parting in the first hour. **The order kept over
+a load**, BlackICE: the research copy of the 1946 save of the game of 2026-12-11 with the Axis named Japan first, as
+the game played on had it, loaded and written again with `write` - its Axis written Japan first; that file played to
+1946.1.5 with `headless ... load=FILE inspect=GER hash`: Germany stays in exile, its progress 0, through the four
+midnights, nothing annexed; on the build before, the same file loaded with Germany at the Axis's head, Germany came home,
+its progress 1000 at the first midnight, and it surrendered and was annexed at the second. A save of that game as it
+was written, Germany first, loads as it did: `profile <install> 3 save=<1960 save> warm=1 hash`, the end hash and the
+record's digest those of the build before.
+
 ## `supply`
 
 `OpenHOI3.SaveCheck supply <install> <savegame>` checks the supply network against what a
