@@ -349,6 +349,24 @@ Do not tidy:
   the one state, as before, while a feed of the original's draws is set (`docs/replay.md`, section 9). Under BlackICE,
   ten days of 1936 took the five ministers 296 ms a day where they took 435; what is left is, hour by hour, the one
   heaviest country's run.
+- **The production and tech ministers' scripts run beside the unit AI's pass** (2026-12-13,
+  `CTick.RunMinistersBesideUnits`), which comes out as the four steps in turn - the production minister, the tech
+  minister, the placing of finished units, the unit pass - post for post. Every part that writes the game goes first, on
+  the game's thread and in the steps' order: both ministers' countdowns and the production minister's desperation, what
+  the scripts read that is made on first use (`CReadFirst`), and the placing, whose orders are held back. **What the
+  scripts read of the AI's agents is read before**: `GetTheatreSubUnitNeedCounts` (`CProductionAi.TheatreNeeds`, section
+  4) walks the agents the unit pass makes, drops and binds, and so is answered, for every country whose minister runs
+  that hour, as it stood before the pass began - what the scripts read in turn, the ministers coming first. Then the two
+  ministers' runs go on a thread of their own, the production minister's and then the tech minister's, each side by side
+  on the eight states and posting to lists of their own (`IAiScripts.RunAside`), while the unit pass runs on the game's
+  thread with its countries' runs not yet finished. The pass writes nothing of the game but what the AI keeps for itself,
+  and no script reads that but through the needs read before. Last, on the game's thread: what the scripts' asking would
+  make (`check_variable`'s noughts), what they posted and reported, the placings, and the pass's runs finished - their
+  posts and the unit numbers they took. **Only where every step would run as it is**: not in a game recorded or played
+  back - a replay, a host's game between machines, a machine that follows one - whose four steps are kept one by one;
+  not with the unit AI in turn or traced or the original's draws fed in; not where the scripts run a minister's
+  countries in turn. Those go as before, and come out the same. BlackICE's 1960 save: the scripts, about 12 ms an hour,
+  waited for 3.3 ms an hour after the pass (`docs/performance.md`, section 25).
 - **A country's number** for the hours is its place among the countries plus one, as the other ministers'.
 - **The counts by type are made as the minister's hour begins**, from the queue and the units as they stand - the
   original's are made in the same place and kept until the next day, which comes to the same since nothing the script

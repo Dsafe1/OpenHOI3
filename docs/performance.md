@@ -1560,7 +1560,7 @@ unit's hourly regain walked every brigade of every unit on one thread. A unit's 
 chain of command, the map, the countries' figures and the crowding counted before the walk, and writes only its own
 brigades - so the units are taken in chunks of 256 on the thread pool, as the weather's provinces are (section 2),
 and what the walk did after each regain - a dropped unit settled, a retreat ended - is done after them all in the
-walk's order. The step 16.5 ms an hour to 2.9; the state's hash and the record's digest the same.
+walk's order. The step 10.4 ms an hour to 2.5 (two alternated rounds); the state's hash and the record's digest the same.
 
 **The playthrough record's hour beside the AI's phase** (`CTick.RecordBeside`; `playthrough.md`, section 2). The
 record's look at the end of every hour - every unit, battle, war, sunk ship and pact set beside the hour before - took
@@ -1570,3 +1570,42 @@ units and the unit AI run, none of which changes what it reads; the unit AI alon
 hash` writes the record's digest beside the state's hash - the record's block as a save writes it - since the hash
 leaves the record out: the same as the build before, 149,348,253 characters. The ordinary hour's median 154 to 146 ms
 in one run each, with the regains of the section above in both.
+
+**The production and tech ministers' scripts beside the unit AI's pass** (`CTick.RunMinistersBesideUnits`;
+`ministers.md`, *Ours*). The two ministers' scripts, run side by side among their countries on the eight Lua states,
+took about 19 ms of an hour - the heaviest country's call, Britain's tech minister up to 300 ms - and the unit pass
+waited for them. Now every part that writes the game is done first, in the steps' order - the countdowns, the
+desperation, what the scripts read that is made on first use, the theatres' needs they may ask for (read before the
+pass changes the agents, about 1 ms an hour), the placing of finished units with its orders held back - and the scripts
+run on a thread of their own while the unit pass runs; what each posted goes on the queue after, in the steps' order,
+the pass's runs finished last. Not where a game is recorded or played back - its four steps are kept one by one - nor
+with the unit AI in turn, traced or fed the original's draws: those go as before. **The organisation's regains and the
+war table**: a regain asks who is at war with whom (a march onto enemy ground, a reserve's share), and the table of it
+(section 22) is made before the regains, not by whichever asks first; the scripts read it after `CReadFirst`, which
+makes it, and the record's ordinary look does not ask it.
+
+**The three together**, on top of section 22's work: two alternated rounds against the build before them (each round
+one run of each, warm=1, three days; the machine shared):
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| 1960: a day | 3,295 / 3,399 ms | 2,943 / 2,923 ms (-12%) |
+| 1960: an ordinary hour, mean / median | 103 / 84 ms | 86 / 65 ms |
+| 1960: the regains, an hour | 10.3 / 10.6 ms | 2.6 / 2.5 ms |
+| 1960: the ministers' scripts, an hour | 11.8 / 11.8 ms, in the hour | 13.7 / 13.5 ms beside, 3.3 waited for |
+| 1955 (one round): a day | 3,086 ms | 2,694 ms (-13%) |
+| 1955: an ordinary hour, mean / median | 99 / 81 ms | 82 / 65 ms |
+
+The theatres' needs read for the scripts cost 0.9 to 1.0 ms an hour of it. Before section 22's work, against main of
+the same day, the three took 1960's day from 5,236 to 4,811 ms (-8%) and 1955's from 4,708 to 4,203; the share they
+save grew as the rest of the hour shrank. The state's hash and the record's digest the same on both saves, and again
+against the build with section 23's and 24's work; `headless ... checkkept` two days of the 1960 save, nothing thrown;
+`replaycheck` 14 of 14 days and `twomachines` every midnight the same on a new game of the base game, where the
+ministers go in turn as before; the tests, with `MinistersBesideUnitsTests` (the queue the same post for post, aside
+and in turn) and a test of each of the other two.
+
+**Not done**, of the parallel lens's list: the midnight's pure parts side by side and applied in order (attrition,
+upgrade targets; estimated 50 to 70 ms a midnight), the longest country's unit-AI pass split (about 20 ms an hour, an
+audit of what the agents share), and the intelligence rebuild side by side, which slowed per thread for a reason not
+found. The ministers beside the pass would want each step's posts, draws and numbers kept apart to run while a game is
+recorded.

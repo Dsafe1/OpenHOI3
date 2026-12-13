@@ -1226,6 +1226,13 @@ public sealed class CGameState
 	/// </summary>
 	internal List<(Countries.CCountry Country, Units.CUnit Unit)> OrganisationWalk { get; } = new();
 
+	/// <summary>
+	/// While the production and tech ministers' scripts run beside the unit pass (<c>CTick</c>), what their countries'
+	/// theatres are short of as read before the pass began, which changes the agents it is read from
+	/// (<see cref="Economy.CProductionAi.TheatreNeeds"/>); null at any other time. Never saved.
+	/// </summary>
+	public Dictionary<Countries.CCountry, Dictionary<Units.CSubUnitType, int>>? TheatreNeedsRead { get; internal set; }
+
 	/// <summary>Every holder's air bases this hour, kept by <see cref="Agents.CAirBaseHolders"/>.</summary>
 	public Agents.CAirBaseHolders? AirBaseHolders { get; set; }
 

@@ -280,7 +280,10 @@ province's weather (`weather.md`, section 4), the units' regains of organisation
 trading and its ministers' scripts (`trade.md`, section 9; `ministers.md`, *Ours*) and the unit AI's countries
 (`agents.md`, section 12) - each part writing only its own, or posting, and what was posted put on the queue in the
 countries' order. And **beside a step**: an ordinary hour's look of the playthrough record, read by nothing in the game,
-runs beside the AI's ministers and unit pass, which change nothing it reads (`playthrough.md`, section 2).
+runs beside the AI's ministers and unit pass, which change nothing it reads (`playthrough.md`, section 2); and the
+production and tech ministers' scripts run beside the unit pass, every part that writes the game done first and what
+each posted put on the queue after, in the steps' order (`ministers.md`, *Ours*) - but not in a game recorded or played
+back, whose steps are kept one by one.
 
 ## 4. The command queue
 

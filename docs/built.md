@@ -1127,7 +1127,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - The units' regains of organisation side by side, 2026-12-13 (`COrganisation.RunHourly`, `RegainUnit`): each unit's
   regain reads its own brigades, its chain of command, the map and the countries' figures and writes only its own
   brigades, so the units go in chunks on the thread pool; a dropped unit's settling and a retreat's end after them all,
-  in the walk's order. BlackICE's 1960 save, headless and warm: the step 16.5 ms an hour to 2.9; the state's hash and
+  in the walk's order. BlackICE's 1960 save, headless and warm: the step 10.4 ms an hour to 2.5; the state's hash and
   the playthrough record's digest the same after three days - `organisation.md`, section 3; `tick.md`, section 3, *On
   threads*; `performance.md`, section 25
 - The playthrough record's hour beside the AI's phase, 2026-12-13 (`CTick.RecordBeside`,
@@ -1136,6 +1136,15 @@ history: `git show 257ed568:CLAUDE.md`.
   reads; the rest in its place as before. `profile ... hash` writes the record's digest beside the state's hash.
   BlackICE's 1960 save: about 10 ms an hour off the hour's own thread, the ordinary hour's median 154 to 146 ms; the
   state's hash and the record's digest the same - `playthrough.md`, section 2; `performance.md`, section 25
+- The production and tech ministers' scripts beside the unit AI's pass, 2026-12-13 (`CTick.RunMinistersBesideUnits`,
+  `IAiScripts.MayRunAside` and `RunAside`, `CAiWorkers.RunAside`, `CProductionAi.Due`, `ReadTheatreNeeds`,
+  `CResearchAi.Due`, `CUnitAiPass.RunHourly` with its runs finished later): everything that writes the game first, in
+  the steps' order - countdowns, desperation, what the scripts read made, the theatres' needs read before the pass
+  changes the agents, the placing with its orders held back - then the scripts on a thread of their own while the pass
+  runs, and what each posted on the queue after in the steps' order; not in a game recorded or played back, nor with
+  the unit AI in turn, traced or fed. With the two above, on top of the war table's work, BlackICE's 1960 save 3.35 s a day to 2.93 and the ordinary
+  hour's median 84 to 65 ms, its 1955 save 3.09 to 2.69 s; the state's hash and the record's digest the same on both,
+  `replaycheck` and `twomachines` the same - `ministers.md`, *Ours*; `replay.md`, section 3; `performance.md`, section 25
 
 ## The diary
 

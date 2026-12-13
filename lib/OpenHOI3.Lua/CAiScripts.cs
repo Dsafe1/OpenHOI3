@@ -567,6 +567,37 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		}
 	}
 
+	/// <summary>Whether a minister's runs may go aside (<see cref="RunAside"/>): on the workers, as they go side by side.</summary>
+	public bool MayRunAside(CGameState state)
+	{
+		return !_worker && RandFeed is null && state.AiRandom.Feed is null;
+	}
+
+	/// <summary>
+	/// <see cref="RunSideBySide"/> in two halves: the runs on the workers, on the caller's thread, which may be one beside
+	/// the game's; and, answered for the game's thread once they and whatever ran beside them are over, the rest - what
+	/// their asking would have made made, and in the countries' order what each posted put on the outbox and what it
+	/// reported reported. What the runs read that is made on first use is made before by the caller
+	/// (<see cref="Sim.Ai.CReadFirst"/>), as nothing on the runs' side may make it.
+	/// </summary>
+	public Action RunAside(CGameState state, IReadOnlyList<CCountry> countries, uint salt, Action<IAiScripts, CCountry> run)
+	{
+		if (countries.Count == 0)
+		{
+			return () => { };
+		}
+		_workers ??= new CAiWorkers(_directories);
+		var (results, asked) = _workers.RunAside(state, countries, salt, CAiWorkers.ByDay, (scripts, i) => run(scripts, countries[i]));
+		return () =>
+		{
+			CAiWorkers.MakeAsked(state, asked);
+			foreach ((List<Sim.Commands.CCommand> posted, List<string> reports) in results)
+			{
+				HandOn(state, posted, reports);
+			}
+		};
+	}
+
 	/// <summary>A command a run posts: the worker run's own list, else the outbox.</summary>
 	public void Post(CGameState state, Sim.Commands.CCommand command)
 	{

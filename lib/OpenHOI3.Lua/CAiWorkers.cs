@@ -79,6 +79,19 @@ internal sealed class CAiWorkers : IDisposable
 	public (List<CCommand> Posted, List<string> Reports)[] Run(CGameState state, IReadOnlyList<CCountry> countries,
 		uint salt, Func<CCountry, int> stateOf, Action<CAiScripts, int> run)
 	{
+		var (results, asked) = RunAside(state, countries, salt, stateOf, run);
+		MakeAsked(state, asked);
+		return results;
+	}
+
+	/// <summary>
+	/// <see cref="Run"/> without the making of what the runs asked for, which is answered for the caller to make on the
+	/// game's thread with <see cref="MakeAsked"/> - so the runs may go on a thread of their own beside another part of the
+	/// AI that only reads (<c>docs/mechanics/ministers.md</c>, *Ours*).
+	/// </summary>
+	public ((List<CCommand> Posted, List<string> Reports)[] Results, List<(CCountry Country, string Name)>?[] Asked) RunAside(
+		CGameState state, IReadOnlyList<CCountry> countries, uint salt, Func<CCountry, int> stateOf, Action<CAiScripts, int> run)
+	{
 		var results = new (List<CCommand> Posted, List<string> Reports)[countries.Count];
 		var asked = new List<(CCountry Country, string Name)>[countries.Count];
 		var queues = new List<int>[Count];
@@ -122,15 +135,14 @@ internal sealed class CAiWorkers : IDisposable
 		{
 			state.VariablesAsked = null;
 		}
-		MakeAsked(state, asked);
-		return results;
+		return (results, asked);
 	}
 
 	/// <summary>
 	/// What the runs' asking would have made, made now, run by run in their order: each variable not there yet, at nought.
 	/// A screen's look makes nothing, as its own asking would not.
 	/// </summary>
-	private static void MakeAsked(CGameState state, List<(CCountry Country, string Name)>?[] asked)
+	public static void MakeAsked(CGameState state, List<(CCountry Country, string Name)>?[] asked)
 	{
 		if (state.LooksOnly)
 		{
