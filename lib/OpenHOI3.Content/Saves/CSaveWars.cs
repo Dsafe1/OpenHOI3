@@ -151,7 +151,7 @@ public static class CSaveWars
 		return null;
 	}
 
-	private static void Side(List<CCountryTag> side, ClausewitzNode entry)
+	private static void Side(CWarSide side, ClausewitzNode entry)
 	{
 		if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag tag) && !side.Contains(tag))
 		{

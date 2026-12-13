@@ -1377,3 +1377,41 @@ search's index, its shared names and five searches. `WikiRecordGrowTests` does t
 **Not done**: the campaigns of a war still being fought grown (its battles grouped again by place and time, named
 again); the other story patterns (giant killers, ships afloat, capitals, sieges, pockets and the campaigns' divisions)
 sifted from what they found; the titles of a place with a battle not yet over named only from that battle on.
+
+## 22. Who is at war with whom, and the battle look of every idle unit
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8), on BlackICE's 1960 save - some
+10,800 divisions, 19 wars, a great war of some fifty countries a side - three days after a day's warm-up, the big
+lock held; a run's figures move by a tenth on this machine, shared with other work. A fresh look at that save found
+that **every idle land unit at war looks for a battle in its province every hour** (`CCombats.CheckForCombat`, under
+the movement), asking for every other unit there whether its country is an enemy - and each such question walked
+every war's two sides with a list's `Contains`. The walk was a quarter of the hour's main thread, `Array.IndexOf` the
+single hottest function of the day.
+
+### 22.1 The wars' sides kept as a table
+
+**What was done** (nothing a game plays changes): **who is at war with whom is answered from a table of every pair of
+countries** (`Wars.CWarPairs`; `war.md`, section 1) - on opposite sides of some war, on one side of some war, and
+whether a country is on a side whose other side is not empty - for `CCountryLists.AtWar` (and so
+`CMovementRules.IsEnemy`), `CCountryLists.FightingTogether` and `CGameState.IsAtWar`. It is worked out again at the
+first ask after **any change to the wars or a side of one**, which a count on the game tells
+(`CGameState.WarSidesVersion`): a war's sides are a list of their own (`Wars.CWarSide`) and the game's wars another
+(`Wars.CWarList`), each of which moves the count itself at every change, so nothing can change a side behind the
+table's back - the compiler refuses a side handed on as a plain list. A war is the game's from the moment it is put in
+its list. The answers are the walk's exactly: a country is found by its tag as written, the sides' own equality, and
+a tag that is no country's - on a side, or asked - is answered by the walk as before. The table is never saved; a
+load makes it again from the wars it reads. It is made before the passes that run side by side read it
+(`Ai.CReadFirst`, the unit AI's pass) and never changed once made: a table gone stale is replaced by a new one,
+published whole.
+
+| BlackICE 1960, three days after one | before | after |
+| --- | --- | --- |
+| ms a game day | 5,178 | **4,182** (-19%) |
+| an ordinary hour, median / mean | 154.9 / 181.7 ms | 108.3 / 132.3 ms |
+| the movement and the theatres, ms an hour | 82.3 | **36.8** |
+
+**Nothing of the game changed**: the state's hash after the three days the same as the build's before, every part;
+with `checkkept` (`headless ... load=1960.hoi3 1960.1.4 hash checkkept`), every answer of the table set beside the walk
+at every ask, three midnights with nothing thrown and each midnight's hash the build's before. `WarPairsTests` sets
+every question of every pair beside the walk in ten shapes of war - a country on both sides, a tag the game has not
+got, an empty side - and after every change a side or the list can take.

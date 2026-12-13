@@ -4077,7 +4077,7 @@ public sealed class CWikiRecord
 	/// </summary>
 	private IEnumerable<CCountryTag> WarSide(int war, int side)
 	{
-		List<CCountryTag> now = side == 1 ? State.Wars[war - 1].Attackers : State.Wars[war - 1].Defenders;
+		IReadOnlyList<CCountryTag> now = side == 1 ? State.Wars[war - 1].Attackers : State.Wars[war - 1].Defenders;
 		if (!Past)
 		{
 			return now;

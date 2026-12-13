@@ -1677,7 +1677,7 @@ public static class CWikiWarPage
 	public static string SideLeader(CWikiRecord r, int war, int side, long hour, ICollection<string>? passed = null)
 	{
 		var game = war >= 1 && war <= r.State.Wars.Count ? r.State.Wars[war - 1] : null;
-		static string Lead(List<OpenHOI3.Sim.Countries.CCountryTag>? leads) => leads is { Count: > 0 } ? leads[0].Value : "";
+		static string Lead(IReadOnlyList<OpenHOI3.Sim.Countries.CCountryTag>? leads) => leads is { Count: > 0 } ? leads[0].Value : "";
 		(string attacker, string defender) = Openers(r, war, Lead(game?.Attackers), Lead(game?.Defenders));
 		string opener = side == 1 ? attacker : defender;
 		var members = r.WarSpans(war);

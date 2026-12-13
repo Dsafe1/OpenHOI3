@@ -14,7 +14,15 @@ public sealed class CWar
 	{
 		Name = name;
 		Started = started;
+		Attackers = new CWarSide(this);
+		Defenders = new CWarSide(this);
 	}
+
+	/// <summary>
+	/// The game whose wars it is in (<see cref="CWarList"/>), told of every change to a side; none before it is put there. A
+	/// war is one game's: put in a second game's list, it is that one's.
+	/// </summary>
+	internal CGameState? Game { get; set; }
 
 	/// <summary>The name the history gives it; empty for a war made in play, which has <see cref="MadeName"/>.</summary>
 	public string Name { get; }
@@ -31,9 +39,9 @@ public sealed class CWar
 	/// </summary>
 	public CDate Ended { get; set; }
 
-	public List<CCountryTag> Attackers { get; } = new();
+	public CWarSide Attackers { get; }
 
-	public List<CCountryTag> Defenders { get; } = new();
+	public CWarSide Defenders { get; }
 
 	/// <summary>A limited war: its declarer's allies are not called and its faction does not join (section 5).</summary>
 	public bool IsLimited { get; set; }

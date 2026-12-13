@@ -60,6 +60,17 @@ public static class CCountryLists
 	/// <summary>Whether the two are on opposite sides of a war.</summary>
 	public static bool AtWar(CGameState state, CCountryTag one, CCountryTag other)
 	{
+		// From the table of the wars' sides; a tag that is no country's by the walk (CWarPairs).
+		if (CWarPairs.Of(state).Opposed(state, one, other) is not { } kept)
+		{
+			return AtWarWalked(state, one, other);
+		}
+		return state.CheckKept ? CWarPairs.Checked(kept, AtWarWalked(state, one, other), $"{one} against {other}") : kept;
+	}
+
+	/// <summary><see cref="AtWar"/> by a walk of every war's sides: what the table stands for.</summary>
+	public static bool AtWarWalked(CGameState state, CCountryTag one, CCountryTag other)
+	{
 		foreach (CWar war in state.Wars)
 		{
 			if ((war.Attackers.Contains(one) && war.Defenders.Contains(other))
@@ -98,7 +109,7 @@ public static class CCountryLists
 		return AnyEnemy(state, country, static _ => true);
 	}
 
-	private static bool AnyOf(CGameState state, List<CCountryTag> side, Func<CCountry, bool> test)
+	private static bool AnyOf(CGameState state, CWarSide side, Func<CCountry, bool> test)
 	{
 		foreach (CCountryTag tag in side)
 		{
@@ -348,6 +359,17 @@ public static class CCountryLists
 		{
 			return false;
 		}
+		// From the table of the wars' sides; a tag that is no country's by the walk (CWarPairs).
+		if (CWarPairs.Of(state).Together(state, one, other) is not { } kept)
+		{
+			return FightingTogetherWalked(state, one, other);
+		}
+		return state.CheckKept ? CWarPairs.Checked(kept, FightingTogetherWalked(state, one, other), $"{one} beside {other}") : kept;
+	}
+
+	/// <summary><see cref="FightingTogether"/> by a walk of every war's sides, the two being two: what the table stands for.</summary>
+	public static bool FightingTogetherWalked(CGameState state, CCountryTag one, CCountryTag other)
+	{
 		foreach (CWar war in state.Wars)
 		{
 			if ((war.Attackers.Contains(one) && war.Attackers.Contains(other))

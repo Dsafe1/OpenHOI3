@@ -46,7 +46,7 @@ public static class CPeace
 	private static bool MaySpeak(CGameState state, CWar war, CCountry party, CCountry other)
 	{
 		bool attacking = war.Attackers.Contains(party.Tag);
-		List<CCountryTag> side = attacking ? war.Attackers : war.Defenders;
+		CWarSide side = attacking ? war.Attackers : war.Defenders;
 		bool first = side.Count > 0 && side[0] == party.Tag;
 		if (!COfferRules.RealFaction(party))
 		{
@@ -101,7 +101,7 @@ public static class CPeace
 	/// party; held by another of that side, to the first such core holder, who need not hold it; held by
 	/// anyone else, nowhere. So one province may be listed twice, to the same country.
 	/// </summary>
-	private static void Lose(CGameState state, CCountryTag loser, CCountryTag party, List<CCountryTag> otherSide,
+	private static void Lose(CGameState state, CCountryTag loser, CCountryTag party, CWarSide otherSide,
 		List<CPeaceTransfer> transfers)
 	{
 		foreach (CProvince province in state.Provinces)

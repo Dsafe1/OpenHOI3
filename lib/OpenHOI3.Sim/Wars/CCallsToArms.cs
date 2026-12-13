@@ -76,7 +76,7 @@ public static class CCallsToArms
 	/// <summary>The first real country, in the countries' order, on the side the caller fights that the recipient has a NAP with.</summary>
 	public static CCountry? NapWithEnemySide(CGameState state, CWar war, CCountry caller, CCountry recipient)
 	{
-		System.Collections.Generic.List<CCountryTag> other = war.Attackers.Contains(caller.Tag) ? war.Defenders : war.Attackers;
+		CWarSide other = war.Attackers.Contains(caller.Tag) ? war.Defenders : war.Attackers;
 		foreach (CCountry country in state.Countries)
 		{
 			if (other.Contains(country.Tag) && CCountryFacts.Of(state).OwnedCount(country.Tag) > 0
@@ -88,7 +88,7 @@ public static class CCallsToArms
 		return null;
 	}
 
-	private static System.Collections.Generic.List<CCountryTag> SideOf(CWar war, CCountryTag tag) =>
+	private static CWarSide SideOf(CWar war, CCountryTag tag) =>
 		war.Attackers.Contains(tag) ? war.Attackers : war.Defenders;
 
 	/// <summary>The call's arms (<c>war.md</c>, section 6).</summary>
@@ -117,7 +117,7 @@ public static class CCallsToArms
 				state.Naps.RemoveAll(n => n.Joins(recipient.Tag, enemy.Tag));
 				CUndeclaredWars.End(state, recipient.Tag, enemy.Tag);
 				bool attacking = war.Attackers.Contains(actor.Tag);
-				System.Collections.Generic.List<CCountryTag> side = attacking ? war.Attackers : war.Defenders;
+				CWarSide side = attacking ? war.Attackers : war.Defenders;
 				CCountryFacts facts = CCountryFacts.Of(state);
 				bool lead = side.Count > 0 && facts.OwnedCount(side[0]) < facts.OwnedCount(recipient.Tag);
 				if (COfferRules.IsPuppet(recipient))
@@ -185,7 +185,7 @@ public static class CCallsToArms
 	/// <summary>The names of the side the country fights in the war, joined by ", ".</summary>
 	private static string SideNames(CGameState state, CWar war, CCountryTag country)
 	{
-		System.Collections.Generic.List<CCountryTag> other = war.Attackers.Contains(country) ? war.Defenders : war.Attackers;
+		CWarSide other = war.Attackers.Contains(country) ? war.Defenders : war.Attackers;
 		return string.Join(", ", other.ConvertAll(t => state.Country(t)?.Name ?? t.Value));
 	}
 }

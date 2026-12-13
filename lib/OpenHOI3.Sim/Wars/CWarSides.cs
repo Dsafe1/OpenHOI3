@@ -23,7 +23,7 @@ public static class CWarSides
 	/// </summary>
 	public static void Join(CGameState state, CWar war, CCountryTag tag, bool attacking, bool mayTakeLead = false)
 	{
-		List<CCountryTag> side = attacking ? war.Attackers : war.Defenders;
+		CWarSide side = attacking ? war.Attackers : war.Defenders;
 		if (side.Contains(tag) || state.Country(tag) is not { } joiner)
 		{
 			return;
@@ -52,7 +52,7 @@ public static class CWarSides
 		{
 			side.Add(tag);
 		}
-		List<CCountryTag> others = attacking ? war.Defenders : war.Attackers;
+		CWarSide others = attacking ? war.Defenders : war.Attackers;
 		if (front && leader is { } led)
 		{
 			string targets = string.Join(", ", others.Select(o => state.Country(o)?.Name ?? o.Value));

@@ -993,7 +993,9 @@ public sealed class CPlaythrough : IDisposable
 				}
 			}
 			var (attackers, defenders, ended) = _wars[i];
-			var (seenAttackers, seenDefenders) = first && atEntry is not null && i < atEntry.Count ? atEntry[i] : (war.Attackers, war.Defenders);
+			bool atEntryHeld = first && atEntry is not null && i < atEntry.Count;
+			IReadOnlyList<CCountryTag> seenAttackers = atEntryHeld ? atEntry![i].Attackers : war.Attackers;
+			IReadOnlyList<CCountryTag> seenDefenders = atEntryHeld ? atEntry![i].Defenders : war.Defenders;
 			Sides(hour, i + 1, seenAttackers, attackers, attacking: true, first);
 			Sides(hour, i + 1, seenDefenders, defenders, attacking: false, first);
 			// Told here where no country's leaving was told as it left (LeftWar): how, not known.
@@ -1008,7 +1010,7 @@ public sealed class CPlaythrough : IDisposable
 		}
 	}
 
-	private void Sides(long hour, int war, List<CCountryTag> now, HashSet<string> before, bool attacking, bool first)
+	private void Sides(long hour, int war, IReadOnlyList<CCountryTag> now, HashSet<string> before, bool attacking, bool first)
 	{
 		foreach (CCountryTag tag in now)
 		{

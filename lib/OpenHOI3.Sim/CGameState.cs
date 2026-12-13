@@ -72,7 +72,7 @@ public sealed class CGameState
 	{
 		TechnologyCategories = new List<CTechnologyCategory>(technologyCategories ?? Array.Empty<CTechnologyCategory>());
 		Defines = defines ?? new CDefines();
-		Wars = new List<CWar>(wars ?? Array.Empty<CWar>());
+		Wars = new CWarList(this, wars);
 		foreach (CModifier resource in strategicResources ?? Array.Empty<CModifier>())
 		{
 			_strategicResources.TryAdd(resource.Name, resource);
@@ -418,7 +418,25 @@ public sealed class CGameState
 	internal Movement.CClosedWaters? ClosedWaters { get; set; }
 
 	/// <summary>The wars being fought now - and every war made since, which stays here when a side empties (<c>war.md</c>, section 1).</summary>
-	public List<CWar> Wars { get; }
+	public CWarList Wars { get; }
+
+	/// <summary>
+	/// A count moved on by every change to <see cref="Wars"/> and to a side of one of them (<see cref="CWarList"/>,
+	/// <see cref="CWarSide"/>): what tells the table of who is at war with whom (<see cref="CWarPairs"/>) it is to be
+	/// worked out again. Never saved; a load makes the table again from the wars it reads.
+	/// </summary>
+	public int WarSidesVersion => _warSidesVersion;
+
+	private int _warSidesVersion;
+
+	/// <summary>Told by a war's list and its sides of every change to them.</summary>
+	internal void WarSidesChanged()
+	{
+		_warSidesVersion++;
+	}
+
+	/// <summary>Who is at war with whom, as last worked out from <see cref="Wars"/> (<see cref="CWarPairs.Of"/>); never saved.</summary>
+	internal CWarPairs? WarPairsKept;
 
 	/// <summary>
 	/// The original's <c>previous_war</c>s: a new game's are the history's wars not fought on the start date that began
@@ -842,9 +860,10 @@ public sealed class CGameState
 	/// Whether what is kept to save work - what a unit-AI pass keeps (<c>Agents.CUnitAiPassKept</c>), the naval bases kept
 	/// until the map moves (<c>Units.CNavalBaseLists</c>), what a province made alone keeps for the next
 	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), and the supply
-	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>) - is worked
+	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
+	/// with whom (<c>Wars.CWarPairs</c>) - is worked
 	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
-	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15 and 16).
+	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15, 16 and 22).
 	/// </summary>
 	public bool CheckKept { get; set; }
 
@@ -1481,6 +1500,18 @@ public sealed class CGameState
 	/// hold such wars - makes nobody at war (war.md, section 1).
 	/// </summary>
 	public bool IsAtWar(CCountryTag tag)
+	{
+		// From the table of the wars' sides; a tag that is no country's by the walk (CWarPairs).
+		CWarPairs pairs = CWarPairs.Of(this);
+		if (pairs.IsAtWar(this, tag) is not { } kept)
+		{
+			return IsAtWarWalked(tag);
+		}
+		return CheckKept ? CWarPairs.Checked(kept, IsAtWarWalked(tag), $"{tag} at war") : kept;
+	}
+
+	/// <summary><see cref="IsAtWar"/> by a walk of every war's sides: what the table stands for.</summary>
+	public bool IsAtWarWalked(CCountryTag tag)
 	{
 		foreach (CWar war in Wars)
 		{

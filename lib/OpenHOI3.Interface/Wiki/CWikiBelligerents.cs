@@ -39,7 +39,7 @@ public sealed class CWikiBelligerents
 		long JoinedSide(string tag, int side) => spans.TryGetValue(tag, out var list) && list.FindIndex(s => s.Side == side) is >= 0 and int i ? list[i].From : long.MaxValue;
 		bool On(string tag, int side) => r.SidesOf(war, tag).Contains(side);
 		var game = war >= 1 && war <= r.State.Wars.Count ? r.State.Wars[war - 1] : null;
-		string Lead(int side, List<OpenHOI3.Sim.Countries.CCountryTag>? tags) => tags is { Count: > 0 } ? tags[0].Value
+		string Lead(int side, IReadOnlyList<OpenHOI3.Sim.Countries.CCountryTag>? tags) => tags is { Count: > 0 } ? tags[0].Value
 			: members.Keys.Where(t => On(t, side)).OrderBy(t => JoinedSide(t, side)).FirstOrDefault() ?? "";
 		Lead1 = Lead(1, game?.Attackers);
 		Lead2 = Lead(2, game?.Defenders);

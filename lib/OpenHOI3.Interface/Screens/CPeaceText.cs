@@ -78,7 +78,7 @@ public static class CPeaceText
 	}
 
 	private static void Lines(Func<string, string> localise, CGameState state, StringBuilder text, List<CPeaceTransfer> transfers,
-		List<CCountryTag> side, bool ours)
+		IReadOnlyList<CCountryTag> side, bool ours)
 	{
 		var gainers = new List<CCountryTag>();
 		foreach (CPeaceTransfer transfer in transfers)
