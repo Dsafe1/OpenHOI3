@@ -40,7 +40,7 @@ public static class CSaveWriter
 
 	/// <summary>
 	/// The same, kept in the writer as it was made, for a file written from it piece by piece
-	/// (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool)"/>) - on another thread than the one that made it, which
+	/// (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool, System.Action?)"/>) - on another thread than the one that made it, which
 	/// may then let the game go on, as the client's saves are written (<c>docs/mechanics/savegame.md</c>, section 11).
 	/// </summary>
 	public static CSaveTextWriter Make(CGameState state, Func<string, string>? localise = null)

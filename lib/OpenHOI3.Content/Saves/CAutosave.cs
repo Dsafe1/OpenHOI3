@@ -51,22 +51,25 @@ public static class CAutosave
 
 	/// <summary>
 	/// The same from the save's text made already (<see cref="CSaveWriter.Make"/>), which reads nothing of the game: the
-	/// files shifted along and the text written to the first - what the client does on a thread of its own once the game
-	/// is let go on (<c>docs/mechanics/savegame.md</c>, section 11).
+	/// text written beside the first file, then the files shifted along and it put in the first's place - what the client
+	/// does on a thread of its own once the game is let go on (<c>docs/mechanics/savegame.md</c>, section 11). The oldest
+	/// goes only once the newest is whole: a program ended in the writing leaves the three as they were.
 	/// </summary>
 	public static string Write(CSaveTextWriter text, string folder, string[] files, bool compress)
 	{
 		Directory.CreateDirectory(folder);
 		string Path(int index) => System.IO.Path.Combine(folder, files[index]);
-		File.Delete(Path(files.Length - 1));
-		for (int index = files.Length - 2; index >= 0; index--)
+		CSaveFiles.Write(text, Path(0), compress, beforePlacing: () =>
 		{
-			if (File.Exists(Path(index)))
+			File.Delete(Path(files.Length - 1));
+			for (int index = files.Length - 2; index >= 0; index--)
 			{
-				File.Move(Path(index), Path(index + 1));
+				if (File.Exists(Path(index)))
+				{
+					File.Move(Path(index), Path(index + 1));
+				}
 			}
-		}
-		CSaveFiles.Write(text, Path(0), compress);
+		});
 		return Path(0);
 	}
 }

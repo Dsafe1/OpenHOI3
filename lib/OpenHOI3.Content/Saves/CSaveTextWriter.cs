@@ -26,7 +26,7 @@ public sealed class CSaveTextWriter
 
 	/// <summary>
 	/// The text written so far handed to a writer of text piece by piece as it is held, with no copy of the whole made:
-	/// what a save's file is written from (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool)"/>).
+	/// what a save's file is written from (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool, System.Action?)"/>).
 	/// </summary>
 	public void CopyTo(TextWriter to)
 	{

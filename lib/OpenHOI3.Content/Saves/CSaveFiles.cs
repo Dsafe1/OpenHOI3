@@ -125,14 +125,15 @@ public static class CSaveFiles
 	/// The same from the save's text made already (<see cref="CSaveWriter.Make"/>), which reads nothing of the game: what
 	/// the client writes on a thread of its own once the game is let go on (<c>docs/mechanics/savegame.md</c>, section 11).
 	/// </summary>
-	public static void Write(CSaveTextWriter text, string path, bool compress)
+	/// <param name="beforePlacing">Done once the file is written whole and before it takes the place of one there (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool, Action?)"/>).</param>
+	public static void Write(CSaveTextWriter text, string path, bool compress, Action? beforePlacing = null)
 	{
 		CheckName(path);
 		if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
 		{
 			Directory.CreateDirectory(folder);
 		}
-		CSaveArchive.Write(text, path, compress);
+		CSaveArchive.Write(text, path, compress, beforePlacing);
 	}
 
 	/// <summary>
