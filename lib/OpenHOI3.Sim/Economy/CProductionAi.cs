@@ -296,8 +296,9 @@ public static class CProductionAi
 		{
 			return read.TryGetValue(country, out Dictionary<CSubUnitType, int>? needsRead)
 				? needsRead
-				: throw new System.InvalidOperationException($"the theatres' needs of {country.Tag} asked beside the unit pass, "
-					+ "where only the due ministers' countries' were read before it (CTick.RunMinistersBesideUnits)");
+				// Kept as well as thrown: thrown through the Lua it would be a script's failure, reported and gone on from.
+				: throw state.RefuseBeside(new System.InvalidOperationException($"the theatres' needs of {country.Tag} asked "
+					+ "beside the unit pass, where only the due ministers' countries' were read before it (CTick.RunMinistersBesideUnits)"));
 		}
 		return TheatreNeedsNow(state, country);
 	}

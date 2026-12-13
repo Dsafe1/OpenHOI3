@@ -135,28 +135,31 @@ public class MinistersBesideUnitsTests
 
 	/// <summary>
 	/// Aside, a country whose needs were not read before the pass is asked for in a throw - reading it would read the agents
-	/// the pass is writing - where in turn every country's are read as they stand.
+	/// the pass is writing - where in turn every country's are read as they stand. Caught where it is thrown, as the Lua
+	/// catches it, the refusal is kept and thrown again on the game's thread once the scripts are over: the hour stops.
 	/// </summary>
 	[Fact]
-	public void Aside_the_needs_of_a_country_not_read_before_the_pass_are_refused()
+	public void Aside_the_needs_of_a_country_not_read_before_the_pass_are_refused_and_the_refusal_stops_the_hour()
 	{
 		var inTurn = new Ministers(aside: false) { AskedOthers = new List<Exception?>() };
 		var aside = new Ministers(aside: true) { AskedOthers = new List<Exception?>() };
 		CGameState first = World(inTurn);
 		CGameState second = World(aside);
 
-		for (int hour = 0; hour < 24; hour++)
+		Exception? stopped = null;
+		for (int hour = 0; hour < 24 && stopped is null; hour++)
 		{
 			CTick.RunHour(first);
-			CTick.RunHour(second);
+			stopped = Record.Exception(() => CTick.RunHour(second));
 		}
 
 		Assert.NotEmpty(inTurn.AskedOthers!);
 		Assert.All(inTurn.AskedOthers!, Assert.Null);
-		Assert.Equal(inTurn.AskedOthers!.Count, aside.AskedOthers!.Count);
-		// Each run asked its own country's, read, and the three others', refused where their ministers were not due too.
-		Assert.All(aside.AskedOthers, thrown => Assert.True(thrown is null or InvalidOperationException));
-		Assert.InRange(aside.AskedOthers.Count(thrown => thrown is not null), aside.AskedOthers.Count / 2, aside.AskedOthers.Count * 3 / 4);
-		Assert.Equal(Posted(first), Posted(second));
+		// Each run asked its own country's, read, and the three others', refused where their ministers were not due too: the
+		// first refusal is what the hour threw.
+		Assert.All(aside.AskedOthers!, thrown => Assert.True(thrown is null or InvalidOperationException));
+		Assert.NotNull(stopped);
+		Assert.Same(aside.AskedOthers!.First(thrown => thrown is not null), stopped);
+		Assert.Null(second.TheatreNeedsRead);
 	}
 }
