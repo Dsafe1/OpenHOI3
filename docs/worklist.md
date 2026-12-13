@@ -2580,9 +2580,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - *Slow hours.* Headless in Release, a day is 6,491 ms: an ordinary hour's median 178 ms, an hour that turns a day
     1,320 ms on average and 1,740 at most. Of the day, `CAlignment.RunDaily` and `CSurrender.RunDaily` take 511 ms,
     **474 of them making "who stands where" again** - it could check, as `CUnitUpkeep`'s checked path does in 1.3 ms a
-    run. The first hour took 1,151 ms, **918 of them the unit AI's sea targets** (8 ms a run otherwise), worth a
-    profile of its own; then the research AI's 526 ms and the foreign AI's 487. Running the countries' unit AI side by
-    side (`enhanced.md`, *AI*) is the large lever. The Debug build doubles the hour (about 400 ms).
+    run (done 13 December 2026: the table is kept through a removal, `performance.md`, section 26). The first hour
+    took 1,151 ms, **918 of them the unit AI's sea targets** (8 ms a run otherwise), worth a profile of its own; then
+    the research AI's 526 ms and the foreign AI's 487. Running the countries' unit AI side by side (`enhanced.md`, *AI*) is the large lever. The Debug build doubles the hour (about 400 ms).
   - *Judder from allocation every frame.* Paused, with the Wiki shut, the game allocates 69 to 87 MB a second, and a
     young collection on a heap this size pauses 8 to 18 ms - one every half-second paused, two to six a second
     running. **`CBuildingIcons.At`, 79% of it**: called twice a frame (`CMapView.ChooseCursor` and the tooltip's

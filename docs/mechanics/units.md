@@ -566,6 +566,12 @@ friend holds. A passenger of the exile's own is in the same walk and goes in its
 one lent to the exile is sent home with the rest that were lent (`expeditions.md`, section 5); another country's is
 left standing there. Built 2026-11-21.
 
+*Ours, and no rule*: the table of who stands where (`CGameState.Positions`) is kept through a removal - the unit and
+what it carries come off it where they stand, and what it commanded, handed to the top, stands where it stood - where
+it was once thrown away and made again after each, some seven hundred times in a surrender's midnight on BlackICE's
+1960 save. Made again from itself, it comes out itself, so nothing the game does changes (`docs/performance.md`,
+section 26).
+
 ## 10. The types the original knows by name
 
 The original's list of unit types keeps thirty-three of them aside as it reads the unit files, **each under a key its

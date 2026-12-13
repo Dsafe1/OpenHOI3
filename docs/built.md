@@ -1145,6 +1145,11 @@ history: `git show 257ed568:CLAUDE.md`.
   the unit AI in turn, traced or fed. With the two above, on top of the war table's work, BlackICE's 1960 save 3.35 s a day to 2.93 and the ordinary
   hour's median 84 to 65 ms, its 1955 save 3.09 to 2.69 s; the state's hash and the record's digest the same on both,
   `replaycheck` and `twomachines` the same - `ministers.md`, *Ours*; `replay.md`, section 3; `performance.md`, section 25
+- Who stands where kept through a unit's removal, 2026-12-13 (`CGameState.PositionsKept`, `CUnitPositions.SameAs`;
+  `CPendingUnitRemovals.Remove`, `CAnnexation.GoOver`): a unit taken out of the game or going over in a surrender no
+  longer throws the table away, which the next removal made whole again - 686 times in the surrender of BlackICE's 1960
+  save's second midnight. `checkkept` makes it again at each and throws where they part. The surrender's step 1.5-2.1 s
+  to 0.6, its midnight 2.2-2.9 s to 1.2-1.4; the hash the same - `performance.md`, section 26; `units.md`, section 9
 
 ## The diary
 

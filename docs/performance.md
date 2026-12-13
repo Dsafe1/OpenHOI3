@@ -1609,3 +1609,52 @@ upgrade targets; estimated 50 to 70 ms a midnight), the longest country's unit-A
 audit of what the agents share), and the intelligence rebuild side by side, which slowed per thread for a reason not
 found. The ministers beside the pass would want each step's posts, draws and numbers kept apart to run while a game is
 recorded.
+
+## 26. Who stands where, kept through a unit's removal
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck profile` in Release (.NET 8): BlackICE's 1960 save, three days after
+a day's warm-up (`warm=1`), played as the save's Germany, each build run twice, the runs alternated; the build before is main's of that day,
+without sections 22 to 25. The surrender of the second midnight after a load is in the window (its cause is the
+worklist's, not this section's).
+
+A unit taken out of the game - `CPendingUnitRemovals.Remove`, whatever the reason - and one going over to another
+country in a surrender (`CAnnexation.GoOver`) each threw the table of who stands where away
+(`CGameState.ForgetPositions`), and the next removal's own `CCombatRetreat.RemoveFromGame`, taking its unit off the
+table, made it whole again first: a surrender of a country with some 680 units made it 686 times, 1.4 to 1.9 ms each.
+
+**What was done** (nothing a game plays changes): the table is kept (`CGameState.PositionsKept`). `RemoveFromGame`
+takes the unit off it where it stands, and what it carries is taken out the same way; what it commanded is handed to
+the top of the order of battle - which changes the order the units are walked in, not where any stands - and a unit
+going over changes owner and list, not province. Made again, a table keeps the order its last one had for every unit
+that stood in it and puts only those it did not hold at the ends of their provinces (`CUnitPositions`), so a table
+that holds every unit standing on the map where it stands, and nothing more, comes out itself whatever the walk's
+order: so does every reader between the removals. Every other caller of `RemoveFromGame` - a sunk fleet, a shattered
+unit, a merge - kept the table already. The table that is not whole when a removal asks it (a unit just made, the
+hour's check) is brought up to date first, as before.
+
+**How it is checked**: where what is kept is checked (`CGameState.CheckKept`, the tool's `checkkept`), every removal
+and hand-over makes the table again from itself and sets it beside the kept one, unit by unit and in order, a
+difference thrown (`CUnitPositions.SameAs`). `UnitPositionsTests` sets a removal of a corps whose division stands
+elsewhere beside the table it leaves, no table made, and a unit moved behind the table's back beside the check that
+finds it.
+
+| headless, `profile` from the 1960 save, two runs each | before | after |
+| --- | --- | --- |
+| the surrender's step (`CAlignment.RunDaily` and `CSurrender.RunDaily`), three days | 1,505 / 2,122 ms | **617 / 611 ms** |
+| of which who stands where made again | 948 / 1,289 ms, 686 times | 56 / 48 ms, 27 times |
+| the surrender's midnight, 1960.1.2.23 | 2,184 / 2,943 ms | **1,379 / 1,220 ms** |
+| an hour that turns a day, mean | 1,072 / 1,324 ms | 791 / 733 ms |
+| ms a game day | 5,458 / 5,906 | 5,707 / 6,094 |
+
+The game day did not move with it: four agents shared the machine, and the steps the change does not touch - the
+movement and the unit AI - ran 10 to 15% slower in the runs after than before, more than the 0.9 s the surrender
+gives back over three days.
+
+**On top of sections 22 to 25**, one run each the same way: the surrender's step 1,406 ms to 515, its midnight 1,955 ms
+to **1,105**, 2,902 ms a game day to 2,766, the hash the same.
+
+**Nothing of the game changed.** The 1960 save's hash after the three days the same part for part with the build
+before; played headless to 1960.1.4 with every kept answer checked (`checkkept`), none thrown and the midnight hashes
+the build's before. All tests pass.
+
+**What is left** of the surrender's step, about 0.6 s, was not looked into.

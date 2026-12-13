@@ -872,11 +872,12 @@ public sealed class CGameState
 	/// <summary>
 	/// Whether what is kept to save work - what a unit-AI pass keeps (<c>Agents.CUnitAiPassKept</c>), the naval bases kept
 	/// until the map moves (<c>Units.CNavalBaseLists</c>), what a province made alone keeps for the next
-	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), and the supply
+	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), the supply
 	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
-	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>) - is worked
+	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>), and the table of who stands
+	/// where kept through a unit's removal or hand-over (<see cref="PositionsKept"/>) - is worked
 	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
-	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15, 16 and 22).
+	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15, 16, 22 and 26).
 	/// </summary>
 	public bool CheckKept { get; set; }
 
@@ -1510,8 +1511,8 @@ public sealed class CGameState
 	}
 
 	/// <summary>
-	/// To be called when a unit has been put, made or removed other than by its march: the table is made again when it is
-	/// next asked for.
+	/// To be called when a unit has been put or made other than by its march: the table is made again when it is next asked
+	/// for. A unit taken out of the game keeps it (<see cref="PositionsKept"/>).
 	/// </summary>
 	public void ForgetPositions()
 	{
@@ -1519,6 +1520,28 @@ public sealed class CGameState
 		_positions = null;
 		_positionsToAdd = null;
 		_positionsToCheck = false;
+	}
+
+	/// <summary>
+	/// To be called, where <see cref="ForgetPositions"/> was, by a change that keeps the table whole itself: a unit taken
+	/// out of the game (<see cref="Combat.CCombatRetreat.RemoveFromGame"/> takes it and what it carries off the table where
+	/// they stand, and moves nobody else), or one going over to another country where it stands. Made again from itself, a
+	/// table that holds every unit standing on the map where it stands, and nothing more, comes out itself - each province's
+	/// units are those it held, in the order it held them, whoever was handed to the top of an order of battle on the way -
+	/// so forgetting it made it again for nothing, once a unit: a surrender's every unit (<c>docs/performance.md</c>,
+	/// section 26). Where what is kept is checked (<see cref="CheckKept"/>), it is made again here all the same and set
+	/// beside the table kept, a difference thrown.
+	/// </summary>
+	public void PositionsKept()
+	{
+		if (!CheckKept || _positions is null || _positionsToCheck || _positionsToAdd is not null)
+		{
+			return;
+		}
+		if (!new CUnitPositions(this, _positions).SameAs(_positions))
+		{
+			throw new InvalidOperationException("who stands where: the table kept through a removal or a hand-over is not the one made again");
+		}
 	}
 
 	/// <summary>

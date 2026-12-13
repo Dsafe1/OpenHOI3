@@ -119,6 +119,33 @@ public sealed class CUnitPositions
 		return units;
 	}
 
+	/// <summary>
+	/// Whether the other table holds the same units in every province, in the same order: a kept table set beside one made
+	/// again (<see cref="CGameState.PositionsKept"/>).
+	/// </summary>
+	public bool SameAs(CUnitPositions other)
+	{
+		if (_byProvince.Count != other._byProvince.Count)
+		{
+			return false;
+		}
+		foreach ((int province, List<CUnit> units) in _byProvince)
+		{
+			if (!other._byProvince.TryGetValue(province, out List<CUnit>? theirs) || theirs.Count != units.Count)
+			{
+				return false;
+			}
+			for (int at = 0; at < units.Count; at++)
+			{
+				if (!ReferenceEquals(units[at], theirs[at]))
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	/// <summary>The units in a province, in the order they came. Not to be kept.</summary>
 	public CUnitsHere Of(int province)
 	{
