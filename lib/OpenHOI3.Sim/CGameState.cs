@@ -1542,7 +1542,11 @@ public sealed class CGameState
 		return made;
 	}
 
-	/// <summary>The units in a province, in the order they came: walked with no enumerator made (<see cref="CUnitsHere"/>).</summary>
+	/// <summary>
+	/// The units in a province, in the order they came: walked with no enumerator made (<see cref="CUnitsHere"/>). The live
+	/// table's list, a removal and a hand-over keeping the table (<see cref="PositionsKept"/>): a walk in which units may be
+	/// taken out of the game, handed over or moved goes over a copy (<see cref="CUnitsHere.ToList"/>).
+	/// </summary>
 	public CUnitsHere UnitsIn(int province)
 	{
 		return Positions.Of(province);
