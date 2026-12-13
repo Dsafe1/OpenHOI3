@@ -703,8 +703,12 @@ into exile, Japan put at the head of the Axis; every save after names Germany fi
 an exile leading its faction comes home at its day's end (`war.md`, section 14), and Germany surrendered at the second
 midnight and was annexed - where the game played on kept it in exile to 1960. **The original's order is not
 established** (*Not established*). **A save written before keeps the order it was written in**: its members stand in
-the countries' order and are seated so, so such a game loads with the leaders it loaded with before - that game's saves
-from June 1945 on with Germany at the Axis's head - and nothing mends them, which would be a rule of ours.
+the countries' order and are seated so - that game's saves from June 1945 on with Germany at the Axis's head. **That is
+not always the leader the build before gave it**: that build left the history's seats standing through a load, so its
+members stood by the history's seats, those the history seated none first in the countries' order, and where that differs a faction loaded here from
+such a save may be led by another country than it was there - so a recording begun from such a save on the build
+before can part from its replay here, from the first hour that asks the leader. Nothing mends old saves, which would be
+a rule of ours.
 
 **Checked** on 2026-11-06 with each top-level block's text set beside the save's: in the eleven saves of section 12 and
 `olderautosave.hoi3` of July 1941, **every one of these the save's byte for byte**, and each faction's `progress`

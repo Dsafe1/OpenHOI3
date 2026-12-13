@@ -423,7 +423,8 @@ public sealed class CGameState
 	/// one - every game on the map shares it, its rows measured side by side from the first world's building on - and
 	/// otherwise worked out from the provinces the first time it is asked, a row at a time. Where what is kept is checked
 	/// (<see cref="CheckKept"/>), the game asks a table of its own, measured a row at a time as it asks, that sets each row
-	/// beside the given table's (<c>docs/performance.md</c>, section 27).
+	/// beside the given table's (<c>docs/performance.md</c>, section 27). Asked first from threads side by side - the
+	/// ministers' runs, the unit AI's - the table is made once, every thread handed the one that is kept.
 	/// </summary>
 	public CNavalDistances NavalDistances
 	{
@@ -431,9 +432,11 @@ public sealed class CGameState
 		{
 			if (CheckKept && _navalDistances is { } given)
 			{
-				return _navalDistancesChecked ??= new CNavalDistances(Provinces, MapWidth) { Kept = given };
+				return System.Threading.LazyInitializer.EnsureInitialized(ref _navalDistancesChecked,
+					() => new CNavalDistances(Provinces, MapWidth) { Kept = given });
 			}
-			return _navalDistances ??= new CNavalDistances(Provinces, MapWidth);
+			return System.Threading.LazyInitializer.EnsureInitialized(ref _navalDistances,
+				() => new CNavalDistances(Provinces, MapWidth));
 		}
 		init => _navalDistances = value;
 	}
