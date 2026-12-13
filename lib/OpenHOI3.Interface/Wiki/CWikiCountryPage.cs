@@ -262,7 +262,7 @@ public static class CWikiCountryPage
 				int side = r.SideIn(war, tag, r.Now) is > 0 and int now ? now : lastSide;
 				// As of a past day, its enemies are the record's countries on the other side then in the war.
 				var others = r.Past ? r.WarSidesAt(war, r.Now).Where(m => m.Value != side).Select(m => new CCountryTag(m.Key)).ToList()
-					: side == 1 ? game.Defenders : game.Attackers;
+					: (side == 1 ? game.Defenders : game.Attackers).ToList();
 				foreach (var enemy in others)
 				{
 					if (!enemies.Contains(enemy.Value) && (r.Past || CCountryLists.OwnedCount(r.State, enemy) > 0))

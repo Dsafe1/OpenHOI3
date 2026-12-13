@@ -16,5 +16,6 @@ public static class CReadFirst
 		_ = state.NavalDistances;
 		_ = state.Positions;
 		_ = state.ControlledCount(default);
+		Wars.CWarPairs.Of(state);
 	}
 }

@@ -140,7 +140,7 @@ public static class CFactions
 		{
 			foreach (CWar war in state.Wars.ToArray())
 			{
-				List<CCountryTag>? side = war.Attackers.Contains(country.Tag) ? war.Attackers
+				CWarSide? side = war.Attackers.Contains(country.Tag) ? war.Attackers
 					: war.Defenders.Contains(country.Tag) ? war.Defenders : null;
 				if (side is { Count: > 0 } && side[0] == leader)
 				{

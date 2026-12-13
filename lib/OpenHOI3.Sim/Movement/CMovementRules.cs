@@ -61,15 +61,8 @@ public static class CMovementRules
 		{
 			return true;
 		}
-		foreach (CWar war in state.Wars)
-		{
-			if ((war.Attackers.Contains(first) && war.Defenders.Contains(second))
-				|| (war.Attackers.Contains(second) && war.Defenders.Contains(first)))
-			{
-				return true;
-			}
-		}
-		return false;
+		// The same walk of the wars' sides as CCountryLists.AtWar's, which answers it from the table of them (CWarPairs).
+		return CCountryLists.AtWar(state, first, second);
 	}
 
 	/// <summary>

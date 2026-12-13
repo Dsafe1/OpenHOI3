@@ -188,8 +188,8 @@ public static class CDeclarations
 			{
 				continue;
 			}
-			List<CCountryTag> theirs = recipientAttacks ? war.Attackers : war.Defenders;
-			List<CCountryTag> ours = recipientAttacks ? war.Defenders : war.Attackers;
+			CWarSide theirs = recipientAttacks ? war.Attackers : war.Defenders;
+			CWarSide ours = recipientAttacks ? war.Defenders : war.Attackers;
 			if (other.Overlord == recipient.Tag && !theirs.Contains(other.Tag))
 			{
 				CWarSides.Join(state, war, other.Tag, recipientAttacks);

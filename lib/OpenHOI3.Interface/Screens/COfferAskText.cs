@@ -196,7 +196,7 @@ public static class COfferAskText
 		var values = new List<(string, string)> { ("COUNTRY", Name(state, offer.Actor)) };
 		if (war is not null && (war.Attackers.Contains(offer.Actor) || defends))
 		{
-			List<CCountryTag> fought = defends ? war.Attackers : war.Defenders;
+			CWarSide fought = defends ? war.Attackers : war.Defenders;
 			values.Add(("LIST", string.Join(", ", fought.ConvertAll(t => Name(state, t)))));
 		}
 		text = CTextTemplate.Fill(text, values.ToArray());

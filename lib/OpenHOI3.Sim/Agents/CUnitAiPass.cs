@@ -59,6 +59,8 @@ public static class CUnitAiPass
 		// The count of controlled provinces, which the plans ask through the surrender progress: counted again by whoever
 		// asks first after a province changed hands, and two passes counting at once broke it.
 		_ = state.ControlledCount(default);
+		// Who is at war with whom, worked out again where a war's side changed since the last ask (Wars.CWarPairs).
+		Wars.CWarPairs.Of(state);
 		Action<CGameState, CCountry> pass = (s, c) => Run(s, c, hour);
 		foreach (Ai.CAiRun run in others)
 		{

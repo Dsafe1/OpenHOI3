@@ -147,7 +147,7 @@ public static class CWarReader
 					continue;
 				}
 
-				List<CCountryTag>? side = entry.Key.ToLowerInvariant() switch
+				CWarSide? side = entry.Key.ToLowerInvariant() switch
 				{
 					"add_attacker" or "rem_attacker" => war.Attackers,
 					"add_defender" or "rem_defender" => war.Defenders,

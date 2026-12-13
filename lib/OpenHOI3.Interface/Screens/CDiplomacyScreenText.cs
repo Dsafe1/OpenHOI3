@@ -129,7 +129,7 @@ public static class CDiplomacyScreenText
 		var leaders = new HashSet<CCountryTag>();
 		foreach (CWar war in wars)
 		{
-			List<CCountryTag> enemies = war.Attackers.Contains(chosen.Tag) ? war.Defenders : war.Attackers;
+			CWarSide enemies = war.Attackers.Contains(chosen.Tag) ? war.Defenders : war.Attackers;
 			if (enemies.Count > 0)
 			{
 				leaders.Add(enemies[0]);
@@ -137,7 +137,7 @@ public static class CDiplomacyScreenText
 		}
 		foreach (CWar war in wars)
 		{
-			List<CCountryTag> enemies = war.Attackers.Contains(chosen.Tag) ? war.Defenders : war.Attackers;
+			CWarSide enemies = war.Attackers.Contains(chosen.Tag) ? war.Defenders : war.Attackers;
 			var names = new List<string>();
 			foreach (CCountryTag tag in enemies)
 			{

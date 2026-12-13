@@ -29,6 +29,13 @@ country** - the original's own flag, which `UpdateAtWarAndEnemies` makes pair by
 not merely while it stands on a side of a war: Italy, alone in its war once Ethiopia has capitulated, is at
 peace. Until 2026-10-20 ours asked the second, and Italy stayed at war for good (`moving.md`, section 21).
 
+**Ours: who is at war with whom is read from a table** (`CWarPairs`; `performance.md`, section 22.1): for every pair
+of countries, opposite sides of some war and one side of some war, and for each country whether it is at war as
+above - worked out again at the first ask after any change to the wars or to a side, which the game's own lists of
+them tell (`CWarList`, `CWarSide`). Its answers are the walk of every war's sides exactly, a tag that is no country's
+answered by the walk; `checkkept` sets the two side by side. The original keeps its own lists of enemies, made again
+by `UpdateAtWarAndEnemies` (section 4); this is not those, and asks nothing of when they are made.
+
 **The history's wars stand in the order its passes left them** (`CWarReader.Read`; `FINDINGS-bookmarks.md`, section
 2.2): the original sorts its wars between a standing list and an other list once at the end of each pass, each in the
 files' order, so at a later bookmark a war standing at the defines' start date comes before the bookmark's pass's own,

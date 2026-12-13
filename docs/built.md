@@ -1091,6 +1091,13 @@ history: `git show 257ed568:CLAUDE.md`.
   each row's values in a list of the original's kind the mod declares, a value a row, its scrollbar where they do not
   fit, and a word too wide for the name's column broken after an underscore (`CModifierCardText`, `CLongWordBreak`).
   Tested on the breaking and the lines; seen on `AI Zitadelle`'s eleven values scrolled - section 8
+- Who is at war with whom kept as a table, 2026-12-13 (`CWarPairs`, `CWarSide`, `CWarList`,
+  `CGameState.WarSidesVersion`): every pair of countries' opposite sides and one side, and each country's being at
+  war, worked out again at the first ask after a change to the wars or a side - which the wars' list and each side,
+  types of their own, tell the game themselves - where every ask walked every war's two sides; a unit at war asked it
+  of every unit in its province every hour. BlackICE's 1960 save: 5,178 ms a game day to 4,182, the ordinary hour's
+  median 155 ms to 108, the movement 82 ms an hour to 37. `checkkept` sets it beside the walk; the hash the same -
+  `war.md`, section 1; `performance.md`, section 22.1
 
 ## The diary
 
