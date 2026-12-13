@@ -103,10 +103,22 @@ waiting (`CSimulation.Post`), `Finish` and `Pump` waiting for it, so a save, a l
 is collected as the hours are, at the start of the first frame after it is done, as no hour, and the frame after
 may start hours. **The clock stands still for a page**: the real time of the frames it ran beside is not owed to the
 clock (`CSession._readingBeside`), so no hour comes the sooner for it - not that a burst could, the excess over the
-threshold being dropped as above. **A save's time is owed**, as the frame's thread's was when it wrote there, so the
-hour after it starts as it did then: with none owed, at the top speed the queue was drained first in a turn of its
-own, the orders its commands post running before the hour and not after it, and a window run on BlackICE's 1960 save
-went another way from the second midnight (`docs/performance.md`, section 23). It runs no Lua: what the mods add to a page is added on the frame's thread
+threshold being dropped as above. **A save is owed what the frame's thread owed when it made the save there**, so the
+first start after it finds an hour due or not as it did then (`CSession._saveFramesOwed`). There an autosave was
+written at the start of the frame after its notice's, and the frame's own seconds were counted before it; the time the
+writing took fell into the next frame's, and Godot gives the frame after a long one no more than its eight physics
+ticks' time - 0.134 to 0.139 s measured after frames held 3 and 21 s (4.7.1, headless) - so the start after the save
+was owed the notice's frame and the one after, and the seconds of the writing never. A menu's save was written as the
+click was handled, and the start after it was owed that one frame - at most its eight ticks' time, the game paused
+until the click in a game of one. So beside the frames the
+clock is owed what it was owed when the save began, an autosave's first frame beside it, and none of the others. At
+the top speed that is an hour due, the queue drained in it: with none owed it was drained first in a turn of its own,
+the orders its commands post running before the hour and not after it, and a window run on BlackICE's 1960 save went
+another way from the second midnight (`docs/performance.md`, section 23). Below it, a frame or two's time almost never
+makes an hour due, so the queue is drained in a turn of its own and the hour comes at its pace: with the whole of the
+save's making owed - 2.5 to 3.4 s on that save - the hour came at once, the drain in it, at every speed but the
+slowest. *What remains apart*: the frame after a save on the frame's thread was owed its eight ticks' time, where here
+it is owed its own, a difference in when an hour comes due within a frame's time, as a slow frame makes. A page's making runs no Lua: what the mods add to a page is added on the frame's thread
 after it is collected, the game no longer held - so between machines, orders from the host may have run in between,
 and the mods' part reads the game after them (the maintainer's review: this said "the game still as it was"). Between machines a host making a page holds its hours, and so
 its clients', as a slow hour of its would.

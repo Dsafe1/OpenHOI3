@@ -2163,7 +2163,20 @@ public partial class CSession : Node
 	private void ProcessFrame(double delta)
 	{
 		long frameStart = Stopwatch.GetTimestamp();
-		_owedSeconds += delta;
+		// The clock is owed a save's time as it was when the frame's thread made the save: an autosave's first frame beside it,
+		// which on that thread was the frame it was written at the start of, and none of the rest - Godot gives the frame
+		// after a long one no more than its eight physics ticks' time, so the seconds the writing took were never owed
+		// (docs/mechanics/tick.md, section 2). So the first start after it finds what it found then: at the top speed an
+		// hour due, below it the time of the frames before alone.
+		if (!_savingBeside)
+		{
+			_owedSeconds += delta;
+		}
+		else if (_saveFramesOwed > 0)
+		{
+			_owedSeconds += delta;
+			_saveFramesOwed--;
+		}
 		// A save is made beside the frames and written on a thread of its own; the frame only says how it went.
 		var autosaveStart = Debug.CFrameSections.Start();
 		SayWrittenSaves();
@@ -2189,8 +2202,7 @@ public partial class CSession : Node
 			_owedSeconds = 0;
 			_readingBeside = busy;
 		}
-		// A save's time is owed as the frame's thread's was when it wrote there, so the hour after it starts as it did then -
-		// where at the top speed none owed would drain the queue first in a turn of its own, and the game go otherwise.
+		// Whether a save is still being made beside the frames, for its owed time above and the notice (SayWrittenSaves).
 		_savingBeside &= busy;
 		HoldInterface(busy);
 		if (busy)
@@ -2443,13 +2455,19 @@ public partial class CSession : Node
 	/// <summary>Whether what runs beside the frame is a save's text being made (<see cref="BeginSaving"/>), until it is collected.</summary>
 	private bool _savingBeside;
 
-	/// <summary>The autosaves held taken as wanted: those the frame drawn has shown the notice for, or - <paramref name="shownOrNot"/> - every one.</summary>
-	private void TakeHeldAutosaves(bool shownOrNot)
+	/// <summary>How many of the frames beside the save being made are owed to the clock, as on the frame's thread (<see cref="ProcessFrame"/>).</summary>
+	private int _saveFramesOwed;
+
+	/// <summary>
+	/// The autosaves held taken as wanted: those the frame drawn has shown the notice for, or - <paramref name="shownOrNot"/> -
+	/// every one. Whether any was.
+	/// </summary>
+	private bool TakeHeldAutosaves(bool shownOrNot)
 	{
 		IReadOnlyList<string[]> due = _heldAutosaves.Take(shownOrNot);
 		if (due.Count == 0)
 		{
-			return;
+			return false;
 		}
 		string folder = System.IO.Path.Combine(_directories.UserFolder, Content.Saves.CSaveFiles.FolderFor(_directories));
 		// Compressed or not as the player's file says now (savegame.md, section 30).
@@ -2458,6 +2476,7 @@ public partial class CSession : Node
 		{
 			_savesWanted.Want(folder, text => Content.Saves.CAutosave.Write(text, folder, files, compress));
 		}
+		return true;
 	}
 
 	/// <summary>
@@ -3300,13 +3319,17 @@ public partial class CSession : Node
 		// An autosave decided on waits for the frame just drawn, which shows its notice, and no hour runs meanwhile. Then it,
 		// and a save the menu asked for, are made one at a time beside the frames that follow in the hours' place, before
 		// any page or hour (docs/mechanics/savegame.md, section 11).
+		bool autosaveTaken = false;
 		if (_heldAutosaves.Waiting)
 		{
 			_heldAutosaves.FrameDrawn();
-			TakeHeldAutosaves(shownOrNot: false);
+			autosaveTaken = TakeHeldAutosaves(shownOrNot: false);
 		}
 		if (_savesWanted.TryTake(out var wanted))
 		{
+			// The frame's thread wrote an autosave at the start of the frame after its notice's, that frame's time owed; the
+			// menu's save it wrote as the click was handled, before the frame's own time was counted (ProcessFrame).
+			_saveFramesOwed = autosaveTaken ? 1 : 0;
 			BeginSaving(wanted);
 			return;
 		}

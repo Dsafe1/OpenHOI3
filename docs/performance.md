@@ -1500,9 +1500,12 @@ one after another, 0.65 s a walk of every province for each pair of countries, t
 
 - **The text is made beside the frames, in the hours' place**, as the Wiki makes a page (`CSession.BeginSaving`,
   `CSimulation.BeginReading`): the game held for it as for an hour, the frames drawn and the camera moving. The same
-  reading at the same hour, so the same text. The time it took is owed to the clock, as the frame's was: with none owed
-  the hour after a save at the top speed was preceded by a drain of its own and the game went another way from the
-  second midnight - which a first window run showed, the hash's countries, provinces and units apart on 3 January.
+  reading at the same hour, so the same text. The clock is owed what it was owed when the frame's thread made the save
+  (`tick.md`, section 2): an autosave's first frame beside it and none of the rest. With none owed the hour after a save
+  at the top speed was preceded by a drain of its own and the game went another way from the second midnight - which a
+  first window run showed, the hash's countries, provinces and units apart on 3 January; with the whole making owed, as
+  this section first had it, the hour came at once below the top speed, where on the frame's thread it did not - Godot
+  gave the frame after the save 0.134 s, not the seconds it took (found in review, 2026-12-13).
 - **The file is written on a thread of its own** while the game goes on (`CSavesWriting`): one after another in the
   order made, leaving the game or the program waiting for the last; a failure said by the next frame. The menu's Save
   Game goes the same way.
