@@ -59,14 +59,16 @@ public sealed partial class CInGameMenu : Control
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="options">The game options window Game Options opens, its Back and Apply coming back through the menu's close.</param>
+	/// <param name="save">What makes a save the menu asks for (<see cref="WriteSave"/>).</param>
 	public void Setup(CGuiContext context, CDirectorySettings directories, CSimulation simulation, CCountry? player,
-		CGameOptionsWindow? options)
+		CGameOptionsWindow? options, Action<string, bool> save)
 	{
 		_context = context;
 		_directories = directories;
 		_simulation = simulation;
 		_player = player;
 		_options = options;
+		_makeSave = save;
 	}
 
 	private CGameOptionsWindow? _options;
@@ -378,35 +380,17 @@ public sealed partial class CInGameMenu : Control
 	}
 
 	/// <summary>
-	/// Where set, what makes a save the menu asks for, given its path and whether it is compressed: the session's, which
-	/// makes it beside the frames that follow and writes it on a thread of its own, the game as it stands now
-	/// (<c>savegame.md</c>, section 11). It throws as the writing would for a name refused. Unset, the menu writes at once.
+	/// What makes a save the menu asks for, given its path and whether it is compressed: the session's, which makes it
+	/// beside the frames that follow and writes it on a thread of its own, the game as it stands now, and tells the player
+	/// where it could not (<c>savegame.md</c>, section 11).
 	/// </summary>
-	public Action<string, bool>? Save { get; set; }
+	private Action<string, bool> _makeSave = null!;
 
-	/// <summary>The game written, or the failure logged as the original logs it; either way back to the six buttons.</summary>
+	/// <summary>The save asked of the session; then back to the six buttons.</summary>
 	private void WriteSave(string path)
 	{
-		try
-		{
-			// Compressed or not as the player's file says now (savegame.md, section 30).
-			bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
-			if (Save is { } save)
-			{
-				save(path, compress);
-			}
-			else
-			{
-				// A recorded game marks the place: the save names it (docs/replay.md, section 10).
-				_simulation.MarkSaved();
-				CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path, compress);
-			}
-		}
-		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException
-			or NotSupportedException)
-		{
-			CDiagnostics.Warn($"Failed to write save file {path}: {failed.Message}");
-		}
+		// Compressed or not as the player's file says now (savegame.md, section 30).
+		_makeSave(path, Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories));
 		Toggle();
 	}
 

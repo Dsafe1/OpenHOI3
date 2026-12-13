@@ -655,8 +655,9 @@ public partial class CSession : Node
 			return;
 		}
 		_handedOver = true;
-		// Hours running beside the frame finish before the game is handed to the session made around it.
-		CollectHours(finish: true);
+		// Hours running beside the frame finish before the game is handed to the session made around it, and the saves this
+		// one was asked for are made from the game as it stands, as the session going makes them (_ExitTree).
+		MakeWantedSavesNow();
 		_wikiView?.WriteNoteNow();
 		State.ForgetListeners();
 		CGuiContext gui = _readInterfaceAgain ? CGuiContext.Load(_directories, _localisation) : _gui;
@@ -1551,8 +1552,7 @@ public partial class CSession : Node
 		}
 		ApplyEnhancedSettings(EnhancedSettings);
 		_menu = new CInGameMenu();
-		_menu.Setup(gui, _directories, _simulation, Player, options);
-		_menu.Save = WantSave;
+		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
 		layer.AddChild(_menu);
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
@@ -2076,10 +2076,12 @@ public partial class CSession : Node
 	{
 		RenderingServer.FramePostDraw -= StartHours;
 		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
-		// - and a save's file being written is written whole before the program may end.
-		CollectHours(finish: true);
+		// - then every save asked for and not yet begun is made, an autosave decided on with them, whether its notice was
+		// shown or not; and a save's file being written is written whole before the program may end. So leaving the game,
+		// the program, or the game for another loaded in its place drops no save (savegame.md, section 11).
+		MakeWantedSavesNow();
 		_savesWriting.Wait();
-		SayWrittenSaves();
+		SayWrittenSaves(tell: false);
 		Content.Settings.CUserSettingsWriter.WriteFile(Settings, Settings.Path ?? Content.Settings.CUserSettingsReader.DefaultPath(_directories));
 		// The Lua kept for looking is this session's own, whoever has the game next.
 		State.DisplayScripts = null;
@@ -2430,9 +2432,10 @@ public partial class CSession : Node
 	/// <summary>
 	/// The saves wanted and not yet made, in the order asked: an autosave's once the frame showing its notice is drawn,
 	/// and a save the menu asked for. Each is made in its turn beside the frames in the hours' place
-	/// (<see cref="BeginSaving"/>); <c>Where</c> names it in a failure, and <c>Write</c> writes its text made.
+	/// (<see cref="BeginSaving"/>), or all at once where no frame comes between (<see cref="MakeWantedSavesNow"/>) - the
+	/// session going among them.
 	/// </summary>
-	private readonly Queue<(string Where, System.Action<Content.Saves.CSaveTextWriter> Write)> _savesWanted = new();
+	private readonly Content.Saves.CSavesWanted _savesWanted = new();
 
 	/// <summary>The saves' files written on a thread of their own once their text is made, and the game let go on.</summary>
 	private readonly Content.Saves.CSavesWriting _savesWriting = new();
@@ -2453,19 +2456,29 @@ public partial class CSession : Node
 		bool compress = Content.Settings.CEnhancedSettingsFile.CompressSaves(_directories);
 		foreach (string[] files in due)
 		{
-			_savesWanted.Enqueue((folder, text => Content.Saves.CAutosave.Write(text, folder, files, compress)));
+			_savesWanted.Want(folder, text => Content.Saves.CAutosave.Write(text, folder, files, compress));
 		}
 	}
 
 	/// <summary>
 	/// The menu's Save Game: the save made beside the frames that follow, as an autosave is, from the game as it stands
 	/// now - no hour runs before it - and written to <paramref name="path"/> once made. The name is refused first where it
-	/// would be.
+	/// would be, and the refusal told as a failed writing is.
 	/// </summary>
 	private void WantSave(string path, bool compress)
 	{
-		Content.Saves.CSaveFiles.CheckName(path);
-		_savesWanted.Enqueue((path, text => Content.Saves.CSaveFiles.Write(text, path, compress)));
+		try
+		{
+			Content.Saves.CSaveFiles.CheckName(path);
+		}
+		catch (System.Exception refused) when (refused is System.IO.IOException or System.UnauthorizedAccessException
+			or System.ArgumentException or System.NotSupportedException)
+		{
+			// Told as a failed writing is, the frame after (SayWrittenSaves).
+			_savesWriting.Failed(path, refused);
+			return;
+		}
+		_savesWanted.Want(path, text => Content.Saves.CSaveFiles.Write(text, path, compress));
 	}
 
 	/// <summary>
@@ -2521,32 +2534,26 @@ public partial class CSession : Node
 	{
 		CollectHours(finish: true);
 		TakeHeldAutosaves(shownOrNot: true);
-		while (_savesWanted.TryDequeue(out var wanted))
-		{
-			_simulation.MarkSaved();
-			Content.Saves.CSaveTextWriter text;
-			try
-			{
-				text = Content.Saves.CSaveWriter.Make(State, _localisation.Localise);
-			}
-			catch (System.Exception failed)
-			{
-				_savesWriting.Failed(wanted.Where, failed);
-				continue;
-			}
-			_savesWriting.Add(wanted.Where, () => wanted.Write(text));
-		}
+		_savesWanted.MakeAll(() => Content.Saves.CSaveWriter.Make(State, _localisation.Localise), _savesWriting,
+			_simulation.MarkSaved);
 	}
 
 	/// <summary>
-	/// As a frame begins: what a save's writing could not do said as the original logs it, and the notice taken down once
-	/// no save is wanted, being made or being written.
+	/// As a frame begins: what a save's making or writing could not do said as the original logs it - and, where
+	/// <paramref name="tell"/>, shown to the player too (<see cref="TellSavesFailed"/>) - and the notice taken down once no
+	/// save is wanted, being made or being written.
 	/// </summary>
-	private void SayWrittenSaves()
+	private void SayWrittenSaves(bool tell = true)
 	{
+		List<string>? failed = null;
 		while (_savesWriting.TryTakeFailure(out string line))
 		{
 			CDiagnostics.Warn(line);
+			(failed ??= new List<string>()).Add(line);
+		}
+		if (failed is not null && tell)
+		{
+			TellSavesFailed(failed);
 		}
 		if (_notice is { Line.Length: > 0 } && !_heldAutosaves.Waiting && _savesWanted.Count == 0 && !_savingBeside
 			&& !_savesWriting.Busy)
@@ -2554,6 +2561,41 @@ public partial class CSession : Node
 			_notice.Line = "";
 		}
 	}
+
+	/// <summary>The dialog that tells the player a save failed, while it stands.</summary>
+	private CConfirmDialog? _saveFailedDialog;
+
+	/// <summary>
+	/// A save that could not be made or written told to the player, not only logged: the original's one-button dialog,
+	/// <c>DefaultInfoDialog</c>, as the battle plans' window tells a plan not saved - its title the original's
+	/// <c>SM_ALERT</c>, its text the original's own log line for each failure, the first line of it alone where a fault of
+	/// this program's adds the rest. The original logs it and shows nothing, which leaves a player believing the game saved
+	/// (<c>savegame.md</c>, section 11; <c>docs/compatibility.md</c>). A dialog still up is replaced, its lines kept.
+	/// </summary>
+	private void TellSavesFailed(List<string> lines)
+	{
+		if (_gui is null || _hud is null || !IsInsideTree())
+		{
+			return;
+		}
+		var text = new System.Text.StringBuilder();
+		if (_saveFailedDialog is { IsOpen: true } standing)
+		{
+			text.Append(_saveFailedShown);
+			standing.Close();
+		}
+		foreach (string line in lines)
+		{
+			int end = line.IndexOf('\n');
+			text.Append(text.Length > 0 ? "\n" : "").Append(end < 0 ? line : line[..end].TrimEnd());
+		}
+		_saveFailedShown = text.ToString();
+		_saveFailedDialog = CConfirmDialog.Open(_hud, _gui, "DefaultInfoDialog", _gui.Localisation.Localise("SM_ALERT"),
+			_saveFailedShown);
+	}
+
+	/// <summary>The text of <see cref="_saveFailedDialog"/>, to keep where another failure replaces it.</summary>
+	private string _saveFailedShown = "";
 
 	private CMinimapView? _minimap;
 	private CMessageLogView? _modeButtons;
@@ -3263,7 +3305,7 @@ public partial class CSession : Node
 			_heldAutosaves.FrameDrawn();
 			TakeHeldAutosaves(shownOrNot: false);
 		}
-		if (_savesWanted.TryDequeue(out var wanted))
+		if (_savesWanted.TryTake(out var wanted))
 		{
 			BeginSaving(wanted);
 			return;

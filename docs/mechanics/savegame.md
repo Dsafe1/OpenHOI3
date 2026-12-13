@@ -530,7 +530,14 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   same reading at the same hour as the frame's thread made, so the same file. Saves are written one after another in
   the order they were made, the three files shifted along before the next save's, and leaving the game or the program
   waits for the last (`CSession._ExitTree`). Hours a script or `--days` runs with no frame between make a held autosave
-  at once on the frame's thread, and write it the same way. A failure is logged as below, by the frame after it.
+  at once on the frame's thread, and write it the same way. **No save asked for is dropped** (since the review of
+  2026-12-13): where the session goes - the program quit, the game left for the menu, another game loaded in its place
+  or the session made again around the same game - every save wanted and not yet begun, the menu's and an autosave
+  decided on, its notice shown or not, is made then on the frame's thread in the order asked, and written before the
+  program may end (`CSession.MakeWantedSavesNow`, `Content/Saves/CSavesWanted`; `SaveArchiveTests`). A failure is
+  logged as below by the frame after it - and **shown to the player**, in the original's `DefaultInfoDialog` titled
+  `SM_ALERT` with the log line, where the original shows nothing (`docs/compatibility.md`, entry 52); a name the menu's
+  save refuses is told the same way.
 - **Three files** in the player's `save games` folder: `olderautosave.hoi3` is deleted, `oldautosave.hoi3` becomes
   it, `autosave.hoi3` becomes `oldautosave.hoi3`, and the game is written to `autosave.hoi3`. **They are the
   original's own files** - the player's folder is shared, as the settings are - so a game played here shifts the
@@ -540,7 +547,8 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   autosaves.
 - **The notice `AUTOSAVING`** stands in the middle of the screen until the file is written (`loadingscreen.md`,
   section 6; built 2026-11-25 - this line said until then that no message says a save was made, which was the
-  message log's and not the screen's). A failure is logged, `Failed to write save file`.
+  message log's and not the screen's). A failure is logged, `Failed to write save file`, and here shown in a dialog too
+  (above; `docs/compatibility.md`, entry 52).
 
 **Checked** by `SaveFilesTests` - the six frequencies' days, the three files shifted along and the dialog's names - and
 with `--click`: the dialog listing the reference save folder newest first, offering `Germany1936_01_01_00`, asking
