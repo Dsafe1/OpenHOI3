@@ -2831,6 +2831,19 @@ public partial class CSession : Node
 	private void ReadAfterHours()
 	{
 		_unitsRead = null;
+		// --hash's figure after an hour that turned the day, for the midnight's line the frame prints as the day is told.
+		if (_hashEachDay && State.Hour == 0 && _dayHash?.Hours != State.TotalHours)
+		{
+			try
+			{
+				_dayHash = (State.TotalHours, _simulation.Executed, CStateHash.Of(State));
+			}
+			catch (System.Exception)
+			{
+				// Worked out by the frame instead, where what it throws is thrown as it always was.
+				_dayHash = null;
+			}
+		}
 		if (_mapView.Counters is not { } counters)
 		{
 			return;
@@ -2843,6 +2856,28 @@ public partial class CSession : Node
 		{
 			_unitsReadFailed = failed.ToString();
 		}
+	}
+
+	/// <summary>Whether <c>--hash</c> asks for the game's hash each midnight.</summary>
+	private bool _hashEachDay;
+
+	/// <summary>
+	/// The hash worked out on the hours' own thread after an hour that turned the day, with the hour and how many commands
+	/// had run: null where none is kept.
+	/// </summary>
+	private (long Hours, long Executed, ulong[] Parts)? _dayHash;
+
+	/// <summary>
+	/// The game's hash for <c>--hash</c>'s line: the one worked out after the hours where nothing has run since - the same
+	/// game, so the same hash - and otherwise worked out now, as it always was (docs/performance.md, section 24).
+	/// </summary>
+	private ulong[] DayHash()
+	{
+		if (_dayHash is { } kept && kept.Hours == State.TotalHours && kept.Executed == _simulation.Executed)
+		{
+			return kept.Parts;
+		}
+		return CStateHash.Of(State);
 	}
 
 	private long _leaders;
@@ -3951,10 +3986,12 @@ public partial class CSession : Node
 			else if (argument == "--hash")
 			{
 				// Each midnight, the game's hash part by part, as the headless run's hash writes it: a recording and its
-				// replay should print the same lines (docs/replay.md, section 5).
+				// replay should print the same lines (docs/replay.md, section 5). Worked out on the hours' own thread after an
+				// hour that turned the day (ReadAfterHours), where the frame's thread spent 160-200 ms on it in a 1960 game.
+				_hashEachDay = true;
 				_simulation.DayPassed += () =>
 				{
-					ulong[] parts = CStateHash.Of(State);
+					ulong[] parts = DayHash();
 					GD.Print($"{State.Date} hash {CStateHash.Whole(parts):x16} " +
 						string.Join(" ", parts.Select((part, i) => $"{CStateHash.Parts[i]} {part:x16}")));
 				};

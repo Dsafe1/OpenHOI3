@@ -1120,6 +1120,10 @@ history: `git show 257ed568:CLAUDE.md`.
   between, the file written from the text's pieces. BlackICE's 1960 save in the window: a frame of 10.1 to 10.6 s an
   autosave to none over 100 ms, the game held 2.5 to 3.4 s; the midnight hashes and the autosaves' text the same as the
   build before - `performance.md`, section 23; `savegame.md`, section 11; `tick.md`, section 2
+- `--hash`'s hash worked out after the hours, 2026-12-13 (`CSession.DayHash`): on the hours' own thread after an hour
+  that turned the day, where the frame's thread spent 160 to 200 ms on it in `Collect` - which was most of the "day-turn
+  frame" measured until then: 102.7 ms at the median to 8.4 on BlackICE's 1960 save, the same lines printed -
+  `performance.md`, section 24
 
 ## The diary
 

@@ -2432,9 +2432,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 18): a large
   allocation of the frame's thread waits for a background full collection, and the map's recolouring made 10.8 MB of
   them every hour; with the buffers kept, none of the full collections in 240 s held a frame.
-- **The frame after a day is still 90 to 200 ms on BlackICE's 1960 save** (2026-12-10; `performance.md`, section 18):
-  `Collect` telling what the day's hours told, at once, on the frame's thread - not looked into. Every other frame that
-  collects hours is 12 ms at the median, 20 at the 95th hundredth. **The threshold of 2 MB is not taken by the
+- ~~**The frame after a day is still 90 to 200 ms on BlackICE's 1960 save**~~ (2026-12-10; `performance.md`, section
+  18) - found 2026-12-13 to be `--hash`'s own hash, worked out in `Collect` on the frame's thread; worked out after the
+  hours now (section 24). **The autosave no longer stands the window still** (section 23), but still holds the game 2.5
+  to 3.4 s on that save while its text is made - on the 1944 save 1.5 s of 2.5 the record's year blocks, the largest
+  deflated alone while the others are done - and allocates about 1 GB there: each block's
+  packing could keep its bytes for a year that no longer changes, or deflate as it writes; not done, as the bytes of a
+  deflate written in other pieces were not checked to be the same. **The threshold of 2 MB is not taken by the
   editor's binary without `DOTNET_GCLOHThreshold`** - set in every VS Code launch, said at the start of the log where
   missing; the buffers carry the fix without it. An export's was checked on Linux alone, by a headless start.
 - **A save of a game without the fix `oob_block_numbers` keeps units that share a number** - a normal game's, and

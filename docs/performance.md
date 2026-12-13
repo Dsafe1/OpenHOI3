@@ -1154,7 +1154,8 @@ thread no longer makes a large allocation, and the collections that came were st
 threshold adds a little - the collector's pauses 9.4 s to 7.9 s, 303 frames a second to 329 - so it is kept, and a
 run under the editor's binary without the variable plays as the middle column. The frames over 100 ms left are a day turned: what the hours told collected at
 once (`Collect`'s deferred tellings, 90 to 190 ms at a new day on this save), with a young collection on top - not
-looked into here.
+looked into here. **Since found (2026-12-13, section 24) to be mostly `--hash`'s own hash**, worked out in those
+tellings on the frame's thread: every figure of a day turned in this section includes it.
 
 **Nothing on screen changed, and nothing of the game.** The midnight hashes of the three runs are the same for all 19
 days all reached. Pictures of the base game's 1942 save played as Germany after 48 hours run by a click script, with
@@ -1517,7 +1518,7 @@ one after another, 0.65 s a walk of every province for each pair of countries, t
 | a frame holding an autosave | 10,078 / 10,627 / 10,628 ms plain; 11,928 / 12,274 / 12,805 compressed (a run without `--hash`) | none: the worst frame of the run 75 ms |
 | the game held for the save's text | the same frames | 2.5 to 3.4 s, frames drawn |
 | the file written | in those frames, plain, 305 MB | 2.5 s on its own thread, compressed, 131 MB, the game going on |
-| frames over 100 ms | 21: 3 autosaves, 18 day turns | 0 |
+| frames over 100 ms | 21: 3 autosaves, 18 day turns (section 24) | 0 |
 | midnights reached in the 150 s | 21 | 25 |
 
 **Nothing of the game changed.** The 21 midnight hashes both runs reached are the same, and the autosaves of 9 and 16
@@ -1525,3 +1526,21 @@ January the same text byte for byte - the build before writing them plain, the b
 beside the plain file (2 January's and 23 January's were rotated out of one folder each) - and the build before's run
 without `--hash`, compressed, gave the same three texts of 2, 9 and 16 January again. The 3-day `profile ... hash` of
 the save (`warm=1`) ends on the same line as the branch's build before.
+
+## 24. The day-turn frame was `--hash`'s
+
+The same runs. `--hash` printed the state's hash as each day was told - in `Collect`, on the frame's thread - and
+`CStateHash.Of` takes 160 to 200 ms on this save. **The frame that turns a day, measured with `--hash` in section 18
+(90 to 200 ms, "collecting what the hours told") and in the felt brainstorm, was mostly the measuring.** The hash is now
+worked out on the hours' own thread after an hour that turned the day (`CSession.ReadAfterHours`) and printed from there
+where nothing has run since, and worked out by the frame as before where something has (`CSession.DayHash`): the same
+game, so the same hash. It holds the game that much longer after each midnight instead.
+
+| frame that turns a day, ms (median / 95th / worst) | before | after |
+| --- | --- | --- |
+| with `--hash` | 102.7 / 187.7 / 216.8, of it collecting 94.1 / 176.4 / 209.1 | 8.4 / 16.9 / 19.7, of it collecting 0.0 / 5.9 / 11.5 |
+| without `--hash` | 8.2 / 18.0 / 18.3, of it collecting 0.0 / 5.7 / 10.6 | - |
+| any other frame that collects hours | 7.6 / 9.2 / 18.3 | 7.7 / 9.3 / 15.6 |
+
+So without `--hash` the frame that turns a day was already about any other that collects hours, and with it now is
+too. The 21 midnights the runs with `--hash` both reached printed the same lines.
