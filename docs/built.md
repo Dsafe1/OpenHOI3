@@ -1188,6 +1188,14 @@ history: `git show 257ed568:CLAUDE.md`.
   2.1 on `supplybench`; the peace's midnight of the 2026-12-08 game's 1960 save 3.2 s to 2.3-2.4, its makings 3.7 ms
   to 1.9; the hash and the record's digest the same on that save and the 2026-12-11 game's - `supply.md`, section 2;
   `performance.md`, section 30
+- The simulation speed work's last review, 2026-12-13: the clock owed after a save what the frame's thread owed it - an
+  autosave's first frame beside it, none of a menu's save - where the whole of the save's making had made the next hour
+  due at once below the top speed (Godot gives the frame after a long one at most eight physics ticks' time); a refusal
+  inside the ministers' Lua beside the unit pass kept and thrown again after the join (`CGameState.RefuseBeside`); every
+  walk of a province's units read for a change under it, the table now kept through a removal, none found; a save's
+  file written whole beside it and then put in its place, an autosave's three shifted only then
+  (`CSaveArchive.WriteWhole`); the sea distances' table made once when first asked from threads side by side -
+  `tick.md`, section 2; `ministers.md`, *Ours*; `performance.md`, sections 23 and 26; `savegame.md`, sections 11 and 14
 
 ## The diary
 
