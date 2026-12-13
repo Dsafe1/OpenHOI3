@@ -70,7 +70,9 @@ public static class CPendingUnitRemovals
 			LoseOfficers(state, passenger);
 		}
 		CCombatRetreat.RemoveFromGame(state, unit, reason, childrenToTop: true);
-		state.ForgetPositions();
+		// The table of who stands where is kept: the unit and what it carried came off it where they stood, and what it
+		// commanded, handed to the top, stands where it stood (performance.md, section 26).
+		state.PositionsKept();
 	}
 
 	/// <summary>

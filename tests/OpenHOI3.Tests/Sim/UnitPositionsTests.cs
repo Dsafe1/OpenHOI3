@@ -1,3 +1,4 @@
+using System;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -135,5 +136,45 @@ public class UnitPositionsTests
 		state.RecheckPositions();
 		Assert.Equal(new[] { c, a }, state.UnitsIn(Berlin));
 		Assert.Equal(new[] { b }, state.UnitsIn(Hamburg));
+	}
+
+	[Fact]
+	public void AUnitTakenOutOfTheGameKeepsTheTableWhatItCommandedStandingInItsOrder()
+	{
+		CGameState state = State(out CCountry germany);
+		CUnit before = Unit(state, germany, EUnitKind.Division, 1);
+		CUnit corps = Unit(state, germany, EUnitKind.Corps, 1);
+		CUnit under = Unit(state, germany, EUnitKind.Division, 1, location: Hamburg);
+		germany.Units.Remove(under);
+		under.Parent = corps;
+		corps.Children.Add(under);
+		CUnit after = Unit(state, germany, EUnitKind.Division, 1);
+		Assert.Equal(new[] { before, corps, after }, state.UnitsIn(Berlin));
+		long made = state.PositionsMade;
+		state.CheckKept = true;                                   // the kept table set beside one made again
+
+		CPendingUnitRemovals.Remove(state, corps, EUnitRemoval.Annexed);
+
+		// The division it commanded is at the top of the order of battle now, after the others, and still stands where it
+		// stood: the table is the one kept, not made again.
+		Assert.Equal(new[] { before, after }, state.UnitsIn(Berlin));
+		Assert.Equal(new[] { under }, state.UnitsIn(Hamburg));
+		Assert.Null(under.Parent);
+		Assert.Equal(made, state.PositionsMade);
+	}
+
+	[Fact]
+	public void TheKeptTableIsCheckedAtARemovalAndAUnitPutSomewhereWithoutTellingItIsFound()
+	{
+		CGameState state = State(out CCountry germany);
+		CUnit a = Unit(state, germany, EUnitKind.Division, 1);
+		CUnit b = Unit(state, germany, EUnitKind.Division, 1);
+		Assert.Equal(new[] { a, b }, state.UnitsIn(Berlin));
+		state.CheckKept = true;
+
+		// Moved behind the table's back, as nothing in the game should.
+		a.Location = Hamburg;
+
+		Assert.Throws<InvalidOperationException>(() => CPendingUnitRemovals.Remove(state, b, EUnitRemoval.Annexed));
 	}
 }

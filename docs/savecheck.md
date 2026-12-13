@@ -845,7 +845,10 @@ also checks what a province made alone keeps, the officers' walk of lent units a
 shortcuts (`performance.md`, section 16): the base game's 1942 save five days, BlackICE's 1952 save five and its 1960
 save three, the peace's midnight among them, none thrown and every midnight the build's before. Since 2026-12-13 it
 also sets the table of who is at war with whom beside the walk of the wars' sides (`performance.md`, section 22):
-BlackICE's 1960 save to 1960.1.4, none thrown and the three midnights the build's before.
+BlackICE's 1960 save to 1960.1.4, none thrown and the three midnights the build's before. It also makes the table of
+who stands where again at each unit's removal and hand-over and sets it beside the one kept
+(`performance.md`, section 26): BlackICE's 1960 save to 1960.1.4, the surrender of its second midnight among them, none
+thrown and the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496, the build's before.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten

@@ -242,7 +242,8 @@ public static class CAnnexation
 		Agents.CAgents.LetGo(state, unit);
 		unit.Owner = to.Tag;
 		to.Units.Add(unit);
-		state.ForgetPositions();
+		// It and the units it left stand where they stood: the table of who stands where is kept (performance.md, section 26).
+		state.PositionsKept();
 	}
 
 	/// <summary>What every other country does towards the annexed, in the original's order.</summary>
