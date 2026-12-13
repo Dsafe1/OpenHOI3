@@ -1130,6 +1130,12 @@ history: `git show 257ed568:CLAUDE.md`.
   in the walk's order. BlackICE's 1960 save, headless and warm: the step 16.5 ms an hour to 2.9; the state's hash and
   the playthrough record's digest the same after three days - `organisation.md`, section 3; `tick.md`, section 3, *On
   threads*; `performance.md`, section 25
+- The playthrough record's hour beside the AI's phase, 2026-12-13 (`CTick.RecordBeside`,
+  `CPlaythrough.MayReadHourBeside`): an ordinary hour's look - the record begun, no day turned, nothing queued for
+  removal - read on a thread of its own while the ministers, the placing and the unit AI run, which change nothing it
+  reads; the rest in its place as before. `profile ... hash` writes the record's digest beside the state's hash.
+  BlackICE's 1960 save: about 10 ms an hour off the hour's own thread, the ordinary hour's median 154 to 146 ms; the
+  state's hash and the record's digest the same - `playthrough.md`, section 2; `performance.md`, section 25
 
 ## The diary
 

@@ -51,14 +51,18 @@ public static class CTick
 		}
 		// The AI comes after all of the hour's passes, the day's among them, every country reading the same world: what it
 		// posts runs when the queue is next drained, before the next hour (read in the running game, tick.md, section 3).
-		RunAiPass(state);
+		bool recorded = RunAiPass(state, before);
 
 		// Last of all the original removes the units queued for removal during the hour, so that nothing is freed in the
 		// middle of a pass - remove_brigade's among them (effects.md, section 9).
 		Step(state, CPendingUnitRemovals.Drain);
 
-		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md).
-		state.Playthrough.RunHour(state, before);
+		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md) -
+		// where it was not read beside the AI's phase already.
+		if (!recorded)
+		{
+			Step(state, s => s.Playthrough.RunHour(s, before), "Playthrough.CPlaythrough.RunHour");
+		}
 	}
 
 	/// <summary>
@@ -121,9 +125,10 @@ public static class CTick
 	/// <summary>
 	/// What the AI does with the hour, after every pass the hour runs. The original runs it for every country at once on
 	/// worker threads, each reading the same world, and runs what they posted afterwards; here the countries go in turn
-	/// and what they post waits in the same way, so the one's commands are not seen by the next.
+	/// and what they post waits in the same way, so the one's commands are not seen by the next. Answers whether the hour's
+	/// playthrough record was read beside it (<see cref="RecordBeside"/>).
 	/// </summary>
-	private static void RunAiPass(CGameState state)
+	private static bool RunAiPass(CGameState state, CDate before)
 	{
 		// A played country's offers are put to its player, on every machine (docs/mechanics/agreements.md, section 10).
 		Step(state, Agreements.CPactPasses.AskPlayers);
@@ -141,14 +146,53 @@ public static class CTick
 		// And its foreign minister's decisions and prepared wars (foreignminister.md, section 1; ours: where beside the
 		// others in the hour).
 		AiStep(state, Ai.CForeignAi.RunHourly);
-		// And its production and tech ministers, each in an hour of its own, and the placing of its finished units
-		// (ministers.md, sections 1 to 6; ours: where beside the others in the hour).
-		AiStep(state, Economy.CProductionAi.RunHourly);
-		AiStep(state, Research.CResearchAi.RunHourly);
-		AiStep(state, Construction.CAiDeployment.RunHourly);
-		// Then its unit agents: the order of battle under each theatre and each theatre's plan (agents.md, section 2; ours:
-		// after the ministers, every country in turn).
-		AiStep(state, Agents.CUnitAiPass.RunHourly);
+		// The rest of the phase changes nothing the record reads, and the record's hour may run beside it.
+		System.Threading.Tasks.Task? record = RecordBeside(state, before);
+		bool done = false;
+		try
+		{
+			// And its production and tech ministers, each in an hour of its own, and the placing of its finished units
+			// (ministers.md, sections 1 to 6; ours: where beside the others in the hour).
+			AiStep(state, Economy.CProductionAi.RunHourly);
+			AiStep(state, Research.CResearchAi.RunHourly);
+			AiStep(state, Construction.CAiDeployment.RunHourly);
+			// Then its unit agents: the order of battle under each theatre and each theatre's plan (agents.md, section 2;
+			// ours: after the ministers, every country in turn).
+			AiStep(state, Agents.CUnitAiPass.RunHourly);
+			done = true;
+		}
+		finally
+		{
+			try
+			{
+				record?.GetAwaiter().GetResult();
+			}
+			catch when (!done)
+			{
+				// The phase's own failure is the one that goes on.
+			}
+		}
+		return record is not null;
+	}
+
+	/// <summary>
+	/// The hour's playthrough record read on a thread of its own beside the AI's ministers and unit pass, where nothing
+	/// between them and the record's own place - after the removals at the hour's end - changes what it reads; else null,
+	/// and it is read in its place. The ministers and the passes post, and write nothing of the game but what the AI keeps
+	/// for itself - agents, plans, where its units are bound - which the record does not read, nor anything they make on
+	/// first use; the record is read by nothing in the game, and nothing else writes it meanwhile, no command running.
+	/// So only an hour in which nothing is queued for removal - the drain after the AI then does nothing - and the record
+	/// has begun and turns no day, whose looks read the countries' figures too, the leaders and the intelligence: an
+	/// ordinary hour (<c>docs/mechanics/playthrough.md</c>, section 4; <c>tick.md</c>, section 3, *On threads*).
+	/// </summary>
+	private static System.Threading.Tasks.Task? RecordBeside(CGameState state, CDate before)
+	{
+		if (state.PendingUnitRemovals.Count != 0 || !state.Playthrough.MayReadHourBeside(state, before))
+		{
+			return null;
+		}
+		return System.Threading.Tasks.Task.Run(() =>
+			StepBeside(state, s => s.Playthrough.RunHour(s, before), "Playthrough.CPlaythrough.RunHour"));
 	}
 
 	/// <summary>
@@ -580,5 +624,22 @@ public static class CTick
 		step(state);
 		profile.Add(name, Stopwatch.GetTimestamp() - start);
 		profile.End(was);
+	}
+
+	/// <summary>
+	/// A step run on a thread beside the game's own: timed as <see cref="Step"/> times one, without being made the step
+	/// the parts timed meanwhile on the game's thread belong to.
+	/// </summary>
+	private static void StepBeside(CGameState state, Action<CGameState> step,
+		[CallerArgumentExpression(nameof(step))] string name = "")
+	{
+		if (state.Profile is not { } profile)
+		{
+			step(state);
+			return;
+		}
+		long start = Stopwatch.GetTimestamp();
+		step(state);
+		profile.Add(name, Stopwatch.GetTimestamp() - start);
 	}
 }

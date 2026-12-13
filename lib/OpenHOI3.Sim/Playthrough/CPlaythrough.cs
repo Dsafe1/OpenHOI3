@@ -365,6 +365,16 @@ public sealed class CPlaythrough : IDisposable
 	}
 
 	/// <summary>
+	/// Whether the hour's look may be read beside the AI's phase (<c>CTick</c>): the record has begun, so the look is an
+	/// ordinary one, and the hour turns no day, whose looks read the countries' figures, the leaders and the intelligence
+	/// too. Its units, battles, wars, sunk ships and pacts are what an ordinary hour reads.
+	/// </summary>
+	public bool MayReadHourBeside(CGameState state, CDate before)
+	{
+		return _begun && state.Date == before && IsRecording(state);
+	}
+
+	/// <summary>
 	/// The game as it stands, set aside without telling anything - the history tells what happens after: called as a new
 	/// game is made (<c>CGameStateLoader.LoadStart</c>) and as a save has been loaded whole (<c>CSaveLoader</c>), and else at
 	/// the first hour recorded. Nothing where the game does not record or this was done.

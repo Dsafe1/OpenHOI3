@@ -1561,3 +1561,12 @@ chain of command, the map, the countries' figures and the crowding counted befor
 brigades - so the units are taken in chunks of 256 on the thread pool, as the weather's provinces are (section 2),
 and what the walk did after each regain - a dropped unit settled, a retreat ended - is done after them all in the
 walk's order. The step 16.5 ms an hour to 2.9; the state's hash and the record's digest the same.
+
+**The playthrough record's hour beside the AI's phase** (`CTick.RecordBeside`; `playthrough.md`, section 2). The
+record's look at the end of every hour - every unit, battle, war, sunk ship and pact set beside the hour before - took
+about 10 ms of each hour on its own after the AI. In an ordinary hour - the record begun, no day turned, nothing queued
+for removal - it now runs on a thread of its own while the production and tech ministers, the placing of finished
+units and the unit AI run, none of which changes what it reads; the unit AI alone takes 30 to 40 ms. `profile ...
+hash` writes the record's digest beside the state's hash - the record's block as a save writes it - since the hash
+leaves the record out: the same as the build before, 149,348,253 characters. The ordinary hour's median 154 to 146 ms
+in one run each, with the regains of the section above in both.

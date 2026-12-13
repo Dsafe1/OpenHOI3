@@ -279,7 +279,8 @@ removals are queued and applied at the end - is the discipline that makes spread
 province's weather (`weather.md`, section 4), the units' regains of organisation (`organisation.md`, section 3), the AI's
 trading and its ministers' scripts (`trade.md`, section 9; `ministers.md`, *Ours*) and the unit AI's countries
 (`agents.md`, section 12) - each part writing only its own, or posting, and what was posted put on the queue in the
-countries' order.
+countries' order. And **beside a step**: an ordinary hour's look of the playthrough record, read by nothing in the game,
+runs beside the AI's ministers and unit pass, which change nothing it reads (`playthrough.md`, section 2).
 
 ## 4. The command queue
 

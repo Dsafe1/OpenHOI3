@@ -143,6 +143,36 @@ public class PlaythroughTests
 	}
 
 	[Fact]
+	public void An_ordinary_hours_look_may_be_read_beside_the_AI_and_tells_what_the_tick_in_turn_tells()
+	{
+		CGameState state = State();
+		CUnit unit = Division(state, 1, 1);
+		// Not before the record has begun, nor in a faithful game; an ordinary hour once it has, and not one that turns a day.
+		Assert.False(state.Playthrough.MayReadHourBeside(state, state.Date));
+		state.Playthrough.Start(state);
+		Assert.True(state.Playthrough.MayReadHourBeside(state, state.Date));
+		Assert.False(state.Playthrough.MayReadHourBeside(state, new CDate(1935, 12, 31)));
+		CGameState faithful = State(enhanced: false);
+		faithful.Playthrough.Start(faithful);
+		Assert.False(faithful.Playthrough.MayReadHourBeside(faithful, faithful.Date));
+
+		// The tick's hours, the record's look read beside the AI's phase in the ordinary ones and in its place at the day's
+		// turn: a move in each told at its hour.
+		var moved = new System.Collections.Generic.List<long>();
+		for (int hour = 0; hour < 30; hour++)
+		{
+			if (hour is 5 or 23)
+			{
+				unit.Location = unit.Location == 1 ? 2 : 1;
+				moved.Add(state.TotalHours + 1);
+			}
+			CTick.RunHour(state);
+		}
+		CPlaythroughTable table = state.Playthrough.TableNamed("unit_moved")!;
+		Assert.Equal(moved, Enumerable.Range(0, table.Count).Select(row => (long)table.Hours[row]));
+	}
+
+	[Fact]
 	public void Strength_lost_is_written_a_month_per_unit_and_cause()
 	{
 		CGameState state = State();

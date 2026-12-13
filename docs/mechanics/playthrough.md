@@ -73,6 +73,16 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   of the 77 ms an hour of BlackICE's 1940 (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
   **Trade is kept** after measuring it first: two thirds of the rows - 6,929 of 10,088 on BlackICE to 1941 - but some
   46 kB of an 85 MB save; a page shows it as one sentence (`wiki.md`, section 4, *Country*).
+  **An ordinary hour's look is read beside the AI's phase** (2026-12-13, `CTick.RecordBeside`,
+  `CPlaythrough.MayReadHourBeside`): on a thread of its own while the production and tech ministers, the placing of
+  finished units and the unit AI run, where the record has begun, the hour turns no day and nothing is queued for
+  removal. Those steps post and write nothing of the game but what the AI keeps for itself - its agents, plans, where
+  its units are bound - which the look does not read; no command runs meanwhile, so nothing else writes the record; and
+  with nothing queued the removals after the AI do nothing, so the look reads the world as it would in its place. A day's
+  turn, whose look reads the countries' figures, the leaders and the intelligence too, the record's first look and an
+  hour with a removal queued are read in their place. **What the look reads, and what those steps write, have to keep to
+  that.** The rows the same, the record's digest the same after three days of BlackICE's 1960 save (`performance.md`,
+  section 25).
 - **A land unit setting out** (`unit_set_out`, 2026-12-08), at the same look: where its **heading** - the first province
   of its path (`CUnit.Path`, the one it is marching into), 0 for none - is other than the hour before's **in an hour it
   is in the province it was in**, a row with the heading: set out, turned, or stopped (0). Where it is in another
