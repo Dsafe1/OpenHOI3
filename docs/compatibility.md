@@ -883,9 +883,11 @@ it): it is how keys reach a box, and changes nothing the game holds.
 
 ## 52. A save that could not be made or written is told to the player
 
-**Built** 2026-12-13, in the review of the work that makes a save beside the frames (`mechanics/savegame.md`, section
-11): a save failed there was only logged, and the player, the notice gone, had no way to know. In every game: it
-changes nothing the game holds.
+**Built** 2026-12-13 on its branch's own choice, in the review of the work that makes a save beside the frames
+(`mechanics/savegame.md`, section 11): a save failed there was only logged, and the player, the notice gone, had no
+way to know. In every game: it changes nothing the game holds. Not raised for a decision before it was built; put to
+the user at the pull request's review that day as his to accept or refuse, and not refused - "Please fix the issues",
+of which this entry's missing word of who chose was one.
 
 | | |
 | --- | --- |

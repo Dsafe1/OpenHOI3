@@ -359,7 +359,10 @@ Do not tidy:
   that hour, as it stood before the pass began - what the scripts read in turn, the ministers coming first. **A country
   not read so is refused with a throw** while the pass runs, never read live - a Lua error to the script that asked,
   which alone would be a script's failure reported and gone on from, so the refusal is kept too (`CGameState.RefuseBeside`)
-  and thrown again on the game's thread once the scripts are over, the hour stopped (`LuaMinistersBesideTests`): a
+  and thrown again on the game's thread once the scripts are over, the hour stopped (`LuaMinistersBesideTests`). A
+  failure of the scripts' own thread that is no refusal - a fault of the program's - is thrown where they are waited
+  for, and the needs read and any refusal kept are let go all the same, never left for a later hour
+  (`MinistersBesideUnitsTests`). A
   script is handed its own country's AI alone (one kept in a global from an earlier run would ask), and reading every country's before the pass instead cost 14.3 ms an hour
   on BlackICE's 1960 save, against 0.9 for those due (`docs/performance.md`, section 28). Then the two
   ministers' runs go on a thread of their own, the production minister's and then the tech minister's, each side by side

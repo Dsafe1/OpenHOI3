@@ -39,8 +39,10 @@ public static class CProductionAi
 		{
 			return;
 		}
+		// The countdowns and the desperation whether or not there are scripts to run: a game without Lua counts them too.
+		List<CCountry> due = Due(state);
 		// The hour's countries' scripts side by side, as the original's AI pass runs them (ministers.md, *Ours*).
-		state.AiScripts?.RunSideBySide(state, Due(state), Salt, (scripts, country) => scripts.RunProduction(state, country));
+		state.AiScripts?.RunSideBySide(state, due, Salt, (scripts, country) => scripts.RunProduction(state, country));
 	}
 
 	/// <summary>
