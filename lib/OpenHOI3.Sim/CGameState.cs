@@ -1254,6 +1254,24 @@ public sealed class CGameState
 	/// </summary>
 	public Dictionary<Countries.CCountry, Dictionary<Units.CSubUnitType, int>>? TheatreNeedsRead { get; internal set; }
 
+	/// <summary>
+	/// The first refusal thrown inside a script the AI runs beside the unit pass, where the Lua makes what a function of
+	/// the game's throws a failure of the script's own - reported, the run going on, and so the hour otherwise than in
+	/// turn. Kept here to be thrown again on the game's thread once the threads are joined
+	/// (<c>CTick.RunMinistersBesideUnits</c>), so it stops the game. Null where none; never saved.
+	/// </summary>
+	private Exception? _refusedBeside;
+
+	/// <summary><paramref name="refusal"/> kept, where it is the first, to be thrown again after the join; answered to be thrown now.</summary>
+	internal Exception RefuseBeside(Exception refusal)
+	{
+		System.Threading.Interlocked.CompareExchange(ref _refusedBeside, refusal, null);
+		return refusal;
+	}
+
+	/// <summary>The refusal kept beside the pass, taken; null where none was.</summary>
+	internal Exception? TakeRefusedBeside() => System.Threading.Interlocked.Exchange(ref _refusedBeside, null);
+
 	/// <summary>Every holder's air bases this hour, kept by <see cref="Agents.CAirBaseHolders"/>.</summary>
 	public Agents.CAirBaseHolders? AirBaseHolders { get; set; }
 

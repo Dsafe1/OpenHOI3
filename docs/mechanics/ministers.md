@@ -357,8 +357,10 @@ Do not tidy:
   scripts read of the AI's agents is read before**: `GetTheatreSubUnitNeedCounts` (`CProductionAi.TheatreNeeds`, section
   4) walks the agents the unit pass makes, drops and binds, and so is answered, for every country whose minister runs
   that hour, as it stood before the pass began - what the scripts read in turn, the ministers coming first. **A country
-  not read so is refused with a throw** while the pass runs (a Lua error to the script that asked), never read live: a
-  script is handed its own country's AI alone, and reading every country's before the pass instead cost 14.3 ms an hour
+  not read so is refused with a throw** while the pass runs, never read live - a Lua error to the script that asked,
+  which alone would be a script's failure reported and gone on from, so the refusal is kept too (`CGameState.RefuseBeside`)
+  and thrown again on the game's thread once the scripts are over, the hour stopped (`LuaMinistersBesideTests`): a
+  script is handed its own country's AI alone (one kept in a global from an earlier run would ask), and reading every country's before the pass instead cost 14.3 ms an hour
   on BlackICE's 1960 save, against 0.9 for those due (`docs/performance.md`, section 28). Then the two
   ministers' runs go on a thread of their own, the production minister's and then the tech minister's, each side by side
   on the eight states and posting to lists of their own (`IAiScripts.RunAside`), while the unit pass runs on the game's

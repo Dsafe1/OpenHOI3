@@ -254,6 +254,7 @@ public static class CTick
 		});
 		var finishLater = new List<Ai.CAiRun>();
 		bool done = false;
+		Exception? refused;
 		try
 		{
 			Step(state, s => Agents.CUnitAiPass.RunHourly(s, finishLater), "Agents.CUnitAiPass.RunHourly");
@@ -270,6 +271,13 @@ public static class CTick
 				// The pass's own failure is the one that goes on.
 			}
 			state.TheatreNeedsRead = null;
+			refused = state.TakeRefusedBeside();
+		}
+		// A refusal inside the scripts, which their Lua made a script's failure and went on from, thrown on this thread now
+		// that they are over: the hour would have gone otherwise than in turn.
+		if (refused is not null)
+		{
+			System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(refused);
 		}
 		productionLeft?.Invoke();
 		researchLeft?.Invoke();
