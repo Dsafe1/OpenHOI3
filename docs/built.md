@@ -1178,6 +1178,16 @@ history: `git show 257ed568:CLAUDE.md`.
   in three days to 222, the tech minister's step beside the unit pass 525 ms to 320-443, waited for 260 ms to 120-154;
   the hash and the record's digest the same on the 1960 and 1955 saves - `ministers.md`, *Ours*; `performance.md`,
   section 29
+- The supply network remembers its last making, 2026-12-13 (`CSupplyScratch`, `CSupplyNetworks`, `CSupplyDigest`;
+  `supplybench`): made whole in the same order with the same ties, but taking again what the last making worked out
+  where nothing it read has moved - what is built while no road or naval base is built, a country's areas where its
+  provinces that can start one are the last making's in order, a group's depot no capital decided where its areas and
+  what its scoring reads are, a depot's distances where its provinces and their steps are; and a theatre's areas
+  gathered without looking up a province's area again where it is the last province's. Never saved. `checkkept` makes
+  every making again from nothing beside it and sets the two side by side in everything they give. A making 3.9 ms to
+  2.1 on `supplybench`; the peace's midnight of the 2026-12-08 game's 1960 save 3.2 s to 2.3-2.4, its makings 3.7 ms
+  to 1.9; the hash and the record's digest the same on that save and the 2026-12-11 game's - `supply.md`, section 2;
+  `performance.md`, section 30
 
 ## The diary
 

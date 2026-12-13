@@ -1821,3 +1821,80 @@ before. All tests pass.
 
 **What is left**: the tech minister's calls are now mostly the script's own Lua; `profile` now tells each hour's time by
 the clock hour it began at, which is where a minister's hour shows.
+
+## 30. The supply network remembers its last making
+
+Measured 2026-12-13, headless, `OpenHOI3.SaveCheck` in Release (.NET 8): `supplybench` on BlackICE's 1960 save of the
+headless game of 2026-12-11, 300 occupied provinces handed back one by one; and `profile` on the 1960 save of the game
+of 2026-12-08, played as the United States three days from the load with no warm-up, whose midnight of 1960.1.2 hands
+back the land a peace returns - 835 makings in the three days, most of them at that midnight. The build before is
+`pr-sim-speed`'s of that day before sections 28 to 30, each run twice, alternated.
+
+The network was made whole at every change of hands outside a batch (section 16), and the peace's midnight makes it
+for each province given back, the next province's day reading the network the last left: 3.6 to 3.9 ms a making on
+that save, and 1.3 to 1.4 ms more carrying the AI's areas over. A hand-back changes the land of two countries.
+
+**What was done** (nothing a game plays changes; `supply.md`, section 2, *Ours: what the last making worked out,
+taken again*): the network is still made whole, in the same order and with the same ties, but a making takes again
+what the last one worked out where nothing it read can have moved (`CSupplyScratch`, kept by the game, never saved):
+
+- **each province's most infrastructure** and the most a province that is no capital can be worth, while the game's
+  counts of roads and of naval bases built have not moved (`CGameState.BuiltChangesOf`);
+- **a country's areas**, where the provinces an area can start from at its place are the last making's one for one in
+  their list's order - the walk crosses those and the map's edges alone;
+- **a group's depot that no capital decided**, scored province by province - land held across the sea, an occupied
+  block: where its areas are areas taken again, in the same order, and nothing else the scoring reads has moved
+  (whose home each area is, whether it may hold a depot, each province's capital term and whether its owner's capital
+  is in its area), forgotten whenever a road or a naval base is built;
+- **a depot's distances and hops**, where the provinces drawing on it are the last making's and no step of theirs has
+  moved - the spread crosses only those.
+
+And a theatre's areas, gathered again from its provinces with each network, look a province's area up in the set
+only where it is not the last province's (`CTheatreProvinces.RebuildAreas`).
+
+**Not done**, each for a reason: a coastal list for the ports' ranking (tried: 0.03 ms of a making, within the noise);
+an area's neighbours taken through the kept areas, the holders' lists from a log of changes (0.35 and 0.2 ms a making,
+each needing the walk it would save to tell what moved); the AI's areas carried over by the kept areas (each theatre's
+harbours are ranked from all its provinces at each making, and which of them lie in kept areas is the same walk); and a
+split or merge of the one area a province leaves or joins, the original's way - a merge leaves its provinces in
+another order than a whole making's, and with it a depot's tie (section 4).
+
+**How it is checked**: where what is kept is checked (`checkkept`), every making is made again from nothing beside it,
+in new arrays, and the two set beside each other in everything they give - each province's depot, distance, hops and
+area, each area's holder, provinces, ports, neighbours, flags, group and AI grouping, each group's depot and areas
+(`CSupplyDigest`) - a difference thrown, where it is said. `supplybench` digests every making it times, so two builds
+are set beside each other on one line. `SupplyNetworkTests` set a making with what was kept beside one from nothing
+after each of a run of changes - of hands, a capital, a port and roads built, an owner, roads worn - and a depot scored
+whole taken again through changes elsewhere, a home moved and owners changed; with the home left out of what is
+compared, the check throws.
+
+| | before | after |
+| --- | --- | --- |
+| `supplybench`, a making | 3.886 ms | **2.114 ms** |
+| of which its areas, ports and neighbours / the distances / the groups and their depots | 1.872 / 1.224 / 0.647 ms | 1.223 / 0.439 / 0.304 ms |
+| the AI's areas carried over, a making | 0.323 ms | 0.207 ms |
+| a hand-back with its making, median | 3.499 ms | 2.044 ms |
+| the digest of every making | `B678245040A4E4FD` | `B678245040A4E4FD` |
+| the peace's save: a making, 835 in three days | 3.632 / 3.950 ms | **1.906 / 1.916 ms** |
+| the AI's areas carried over, a making | 1.305 / 1.384 ms | 1.170 / 1.313 ms |
+| the peace's midnight, 1960.1.2.23 | 3,174 / 3,125 ms | **2,289 / 2,371 ms** |
+| of which the network made / its areas carried over | 1,577 / 645 ms; 1,590 / 631 | 833 / 550 ms; 834 / 636 |
+| ms a game day | 5,908 / 6,807 | 5,380 / 5,547 |
+| the 2026-12-11 game's 1960 save, three days `warm=1`: 13 makings | 4.42 / 4.66 ms each | 2.97 / 3.31 ms each |
+
+A making is now as cheap as carrying the AI's areas over beside it: on the peace's save 1.9 ms against 1.2 to 1.3. Of
+what is left of a making, the areas' part is most - the provinces gathered by holder, the two changed countries'
+areas walked, the ports and neighbours of every area.
+
+**On top of section 29**, rebased, one run each the same way against `pr-sim-speed`'s build with it: the peace's
+midnight 3,203 ms to 2,377, a making 3.660 ms to 1.900, 5,934 ms a game day to 5,513; the 2026-12-11 game's 1960 save
+2,848 ms a game day to 2,827, its 13 makings 4.40 ms each to 2.94.
+
+**Nothing of the game changed.** The state's hash and the playthrough record's digest after three days the same part
+for part as the build before, on the 2026-12-11 game's 1960 save and on the peace's save. Played headless with every
+kept answer checked (`checkkept`) - every making set beside one from nothing - none thrown: the 2026-12-11 game's 1960
+save to 1960.1.4, the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496 the build's before; the
+peace's save to 1960.1.3, the midnights 9256e9b5a07224e7 and c89467d5da481190, the build's before played without the
+check. `supplybench` with `checkkept`, 300 makings, none thrown. `reload` (a new game of the base game to 1 February
+1936, saved, loaded and played 48 hours beside the game played on) tells the same paths as the build before, none of
+them the network's. All tests pass.

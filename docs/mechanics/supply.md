@@ -106,7 +106,8 @@ areas; what could differ is the order of an area's provinces after a merge, and 
 *Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 16). A long war
 makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
 and every province given back at a peace's midnight, the next province's day reading the network it left (section
-18). Nothing it gives has changed, and none of it is kept from one making to the next but its working arrays:
+18). Nothing it gives has changed, and until 2026-12-13 none of it was kept from one making to the next but its working
+arrays (what is kept since is the next paragraph):
 
 - **Each holder's list** is gathered for the provinces an area can start from only, into one array by country, and
   sorted into its places only where they are out of the provinces' order (the order's ties fall on the number, so
@@ -134,6 +135,31 @@ The savegame tool's runs and a scratch program that digests every depot, distanc
 every area the AI keeps, set the network beside the build before - the same on the base game's 1942 save and on
 BlackICE's 1960 save, made whole and after hundreds of provinces handed back one by one; `SupplyNetworkTests` set a
 making in the kept arrays beside one in new arrays after a run of changes of hands and of a capital.
+
+*Ours: what the last making worked out, taken again* (2026-12-13; `docs/performance.md`, section 30). The network is
+still made whole, in the same order and with the same ties - but a making takes again what the last one worked out
+where nothing it was worked out from can have moved, and works out the rest (`CSupplyScratch`, kept by the game,
+never saved: a loaded game's first making is one from nothing). What each part reads, and so what makes it worked out
+again:
+
+| kept | worked out again when |
+| --- | --- |
+| each province's most infrastructure, and the most a province that is no capital can be worth as a depot | a road or a naval base is built anywhere - the game's count of each (`CGameState.BuiltChangesOf`), which every setting of a built level moves |
+| a country's areas, each its provinces in the walk's order | the provinces an area can start from at its place among the countries are not the last making's one for one in their list's order - a province taken or lost, its roads falling to one level or rising past it, its place in the list moved - or province nought's holder has changed. The walk crosses only provinces at its own place, so those and the map's edges are all it reads |
+| a group's depot that no capital decided, by its areas | its areas are not, in the same order, areas a country's kept whole took again; or what is built has moved; or any of what scoring every province reads has: which area is each area's first province's owner's capital's, whether an area may hold a depot, and for each province its holder's capital term where it is the holder's acting capital (a puppet's overlord and the faction's first member in it) and whether its owner's capital is in its own area. The provinces near each are the map's |
+| a depot's distances and hops | the provinces drawing on it are not the last making's, or one of their steps has moved. The spread crosses only those provinces and reads only their steps; one whose step was never asked was out of the spread's reach through the same provinces, and is still |
+
+The rest - ports, neighbours, groups, the AI's grouping, each province's depot - is worked out at every making. What
+is not done, as it could not be made exact cheaply: a province's own area split or merged where it changes hands (the
+original's way; a merge would leave its provinces in another order than a whole making's, and with it a tie in
+section 4), and the AI's areas carried over (`theatres.md`, section 12) - each theatre's areas and harbours are
+gathered anew from its provinces at each making, most of the carrying over, and telling which of a theatre's provinces
+lie in kept areas is a walk of them all again.
+
+Where what is kept is checked (`checkkept`), every making is made again from nothing beside it and the two are set
+beside each other in everything they give - each province's depot, distance, hops and area, each area's holder,
+provinces, ports, neighbours, flags, group and AI grouping, each group's depot and areas (`CSupplyDigest`) - and a
+difference is thrown.
 
 ## 3. Sides and groups
 

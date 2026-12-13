@@ -859,6 +859,10 @@ who stands where again at each unit's removal and hand-over and sets it beside t
 thrown and the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496, the build's before.
 And a game whose kept answers it checks measures its own distances by sea a row at a time and sets each beside the
 map's table measured beside the load (`performance.md`, section 27): the same run, none thrown, the same midnights.
+And every making of the supply network is made again from nothing beside it, set beside it in everything it gives
+(`performance.md`, section 30): the same run, none thrown, the same midnights; and the 2026-12-08 game's 1960 save to
+1960.1.3, the peace's midnight among them, none thrown and the midnights 9256e9b5a07224e7 and c89467d5da481190, the
+build's before.
 And what a tech minister's run keeps of whether it may research each technology is worked out again at every ask and
 at the run's end (`performance.md`, section 29): the same run to 1960.1.4, none thrown, the same midnights.
 
@@ -2254,6 +2258,19 @@ the original are `release=PRK:JAP`, the same with `release=KOR:JAP` after it, an
 Run it after touching
 `lib/OpenHOI3.Sim/Supply` - and the start-date check too, since home production, the
 `overseas` modifier and where a unit may be placed all ask the same areas.
+
+## `supplybench`
+
+`OpenHOI3.SaveCheck supplybench <install> save=FILE [count=N] [checkkept]` (2026-12-13) times the supply network's
+making as a peace's midnight asks for it: the save loaded, then up to N occupied provinces (300 by default) handed back
+to their owners one at a time, the network made again after each with the AI's areas carried over, as the game does.
+It tells each hand-back's time with its making - mean, median and most - the making's parts, and a digest of
+everything every making gave (`CSupplyDigest`: each province's depot, distance, hops and area, each area's holder,
+provinces, ports, neighbours, flags, group and AI grouping, each group's depot and areas), so two builds that make the
+network differently are set beside each other on one line. With `checkkept` every making is also made from nothing
+beside it, a difference thrown. On BlackICE's 1960 save that day, 300 hand-backs: a making 3.89 ms before the network
+remembered its last making and 2.11 after, the digest `B678245040A4E4FD` both, and with `checkkept` nothing thrown
+(`docs/performance.md`, section 30). Run it after touching `CSupplyNetworks` or `CSupplyScratch`.
 
 ## `supplypass`
 
