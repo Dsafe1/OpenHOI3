@@ -2396,6 +2396,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   the countries' order and load as they did, with the leader that order gives - BlackICE's game of 2026-12-11 from
   June 1945 on with Germany, in exile, at the Axis's head, so it comes home and surrenders at the second midnight after
   any load of those saves. Nothing mends an old save; a load from one is no evidence of the rule.
+- **At the top speed in the window, the game's course hangs on the frames** (2026-12-13): whether the orders an hour
+  posts are drained in a turn of their own beside the frames or with the next hours (`performance.md`, section 17)
+  depends on when a frame comes, so two runs of one save at the top speed need not play the same game. Being looked
+  into separately; nothing of it is established yet.
 - **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.

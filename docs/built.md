@@ -1162,6 +1162,14 @@ history: `git show 257ed568:CLAUDE.md`.
   2026-12-11 Germany, in exile from May 1945 with Japan put at the Axis's head, led again after any load, came home and
   surrendered at the second midnight. Saves written before keep the countries' order; the original's own order is not
   established - `savegame.md`, sections 14 and 20 and *Not established*; `factions.md`, section 1
+- Sections 22 to 27 reviewed, 2026-12-13: the ministers beside the unit pass soaked against everything in turn on four
+  BlackICE saves, 30 of 30 midnights the same; a country whose theatres' needs were not read before the pass refused
+  with a throw, reading every country's costing 14.3 ms an hour; the record's look aside held to its rule in a
+  debugging build and with `checkkept` (`CPlaythrough.BeginLookAside`); every save asked for made before the session
+  goes (`CSavesWanted`), and a failed save shown in the original's `DefaultInfoDialog` (`compatibility.md`, entry 52);
+  the sea distances' failure logged, a regain's unwrapped, no static empty list. On four cores the work still takes a
+  third to a half off the 1960 save's day - `performance.md`, section 28; `savegame.md`, section 11; `playthrough.md`,
+  section 2; `ministers.md`, *Ours*
 
 ## The diary
 
