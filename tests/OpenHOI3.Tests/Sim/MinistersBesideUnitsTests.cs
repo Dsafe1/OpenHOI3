@@ -36,6 +36,9 @@ public class MinistersBesideUnitsTests
 		/// <summary>Where set, each run asks the needs of every country, not its own alone: what each ask threw, if anything.</summary>
 		public List<Exception?>? AskedOthers { get; init; }
 
+		/// <summary>Where set, every run throws this: a fault of the program's, not a script's failure the Lua goes on from.</summary>
+		public Exception? Fails { get; init; }
+
 		private List<CCommand>? _posting;
 
 		public int? NonHistoricalRelation(CGameState state, CCountry country, CCountry other) => null;
@@ -79,6 +82,10 @@ public class MinistersBesideUnitsTests
 				NeedsWereRead = false;
 			}
 			CProductionAi.TheatreNeeds(state, country);
+			if (Fails is not null)
+			{
+				throw Fails;
+			}
 			if (AskedOthers is not null)
 			{
 				foreach (CCountry other in state.Countries)
@@ -90,7 +97,7 @@ public class MinistersBesideUnitsTests
 		}
 	}
 
-	private static CGameState World(Ministers scripts)
+	private static CGameState World(Ministers? scripts)
 	{
 		var tags = new[] { "GER", "ENG", "FRA", "ITA" };
 		var countries = tags.Select(tag => new CCountry { Tag = new CCountryTag(tag), Name = tag, DefinitionFile = "" }).ToArray();
@@ -161,5 +168,58 @@ public class MinistersBesideUnitsTests
 		Assert.NotNull(stopped);
 		Assert.Same(aside.AskedOthers!.First(thrown => thrown is not null), stopped);
 		Assert.Null(second.TheatreNeedsRead);
+	}
+
+	/// <summary>
+	/// A minister's run that fails aside while the unit pass ends well stops the hour with its own failure, thrown at the
+	/// join - and the needs read for the scripts are let go all the same, where the join's throw once left them standing
+	/// to answer a later hour's scripts in turn what was read before this one.
+	/// </summary>
+	[Fact]
+	public void A_ministers_failure_aside_stops_the_hour_and_the_needs_read_are_let_go()
+	{
+		var failure = new InvalidOperationException("a minister's run failed");
+		var aside = new Ministers(aside: true) { Fails = failure };
+		CGameState state = World(aside);
+
+		Exception? stopped = null;
+		for (int hour = 0; hour < 24 && stopped is null; hour++)
+		{
+			stopped = Record.Exception(() => CTick.RunHour(state));
+		}
+
+		Assert.Same(failure, stopped);
+		Assert.Null(state.TheatreNeedsRead);
+		// In turn after it, a country's needs are read as they stand, no table of that hour's answering.
+		Assert.All(state.Countries, country => Assert.Null(Record.Exception(() => CProductionAi.TheatreNeeds(state, country))));
+	}
+
+	/// <summary>
+	/// With no scripts at all - a game loaded without the Lua - the ministers' countdowns still come down to their first
+	/// work and the desperation is still made in each country's hour: nothing of either waits on a script to run.
+	/// </summary>
+	[Fact]
+	public void Without_scripts_the_countdowns_come_down_and_the_desperation_is_made()
+	{
+		CGameState state = World(null);
+		foreach (CCountry country in state.Countries)
+		{
+			country.ProductionCountdown = 3;
+			country.TechCountdown = 2;
+			Assert.Equal(-1, country.MinisterDesperation);
+		}
+
+		for (int hour = 0; hour < 3; hour++)
+		{
+			CTick.RunHour(state);
+		}
+		Assert.All(state.Countries, country => Assert.Equal(1, country.ProductionCountdown));
+		Assert.All(state.Countries, country => Assert.Equal(1, country.TechCountdown));
+
+		for (int hour = 3; hour < 27; hour++)
+		{
+			CTick.RunHour(state);
+		}
+		Assert.All(state.Countries, country => Assert.True(country.MinisterDesperation >= 0));
 	}
 }

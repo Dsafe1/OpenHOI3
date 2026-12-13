@@ -239,7 +239,7 @@ public static class CTick
 			Step(state, s => Economy.CProductionAi.ReadTheatreNeeds(s, both), "the theatres' needs read for the ministers");
 		}
 		int queued = state.Outbox.Count;
-		Step(state, Construction.CAiDeployment.RunHourly);
+		AiStep(state, Construction.CAiDeployment.RunHourly);
 		List<Commands.CCommand> placings = state.Outbox.GetRange(queued, state.Outbox.Count - queued);
 		state.Outbox.RemoveRange(queued, placings.Count);
 
@@ -247,9 +247,9 @@ public static class CTick
 		Action? researchLeft = null;
 		System.Threading.Tasks.Task? ministers = !due ? null : System.Threading.Tasks.Task.Run(() =>
 		{
-			StepBeside(state, s => productionLeft = Economy.CProductionAi.RunAside(s, scripts, production),
+			AiStepBeside(state, s => productionLeft = Economy.CProductionAi.RunAside(s, scripts, production),
 				"Economy.CProductionAi.RunHourly");
-			StepBeside(state, s => researchLeft = Research.CResearchAi.RunAside(s, scripts, research),
+			AiStepBeside(state, s => researchLeft = Research.CResearchAi.RunAside(s, scripts, research),
 				"Research.CResearchAi.RunHourly");
 		});
 		var finishLater = new List<Ai.CAiRun>();
@@ -257,7 +257,7 @@ public static class CTick
 		Exception? refused;
 		try
 		{
-			Step(state, s => Agents.CUnitAiPass.RunHourly(s, finishLater), "Agents.CUnitAiPass.RunHourly");
+			AiStep(state, s => Agents.CUnitAiPass.RunHourly(s, finishLater), "Agents.CUnitAiPass.RunHourly");
 			done = true;
 		}
 		finally
@@ -270,8 +270,13 @@ public static class CTick
 			{
 				// The pass's own failure is the one that goes on.
 			}
-			state.TheatreNeedsRead = null;
-			refused = state.TakeRefusedBeside();
+			finally
+			{
+				// Whether or not the join threw - the scripts' own failure, the pass having ended well: what was read for
+				// them and a refusal kept are this hour's, and neither may stand for a later hour to answer from or throw.
+				state.TheatreNeedsRead = null;
+				refused = state.TakeRefusedBeside();
+			}
 		}
 		// A refusal inside the scripts, which their Lua made a script's failure and went on from, thrown on this thread now
 		// that they are over: the hour would have gone otherwise than in turn.
@@ -632,6 +637,22 @@ public static class CTick
 			return;
 		}
 		replay.RunStep(state, name, s => Step(s, step, name));
+	}
+
+	/// <summary>
+	/// One of the AI's steps run on a thread beside the game's own (<see cref="RunMinistersBesideUnits"/>), timed as <see
+	/// cref="StepBeside"/> times it. Never in a game recorded or played back, whose steps go one by one through <see
+	/// cref="AiStep"/> - held to here, not only asked by <see cref="MinistersBesideUnits"/> - and what a step is made ready
+	/// (<see cref="Replay.CAiEntry.Prepare"/>) is made on the game's thread before the thread beside it begins, not here.
+	/// What <see cref="AiStep"/> comes to do for every step of the AI's belongs here too.
+	/// </summary>
+	private static void AiStepBeside(CGameState state, Action<CGameState> step, string name)
+	{
+		if (state.Replay is not null)
+		{
+			throw new InvalidOperationException($"{name} run beside the game's thread in a recorded game, whose steps go in turn");
+		}
+		StepBeside(state, step, name);
 	}
 
 	/// <summary>
