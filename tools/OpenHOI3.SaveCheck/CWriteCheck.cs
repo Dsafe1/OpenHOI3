@@ -77,8 +77,13 @@ public static class CWriteCheck
 			(state, CSaveReport _) = CSaveLoader.Load(directories, map, localisation, countries, savePath, warn: warnings.Add);
 		}
 		var clock = Stopwatch.StartNew();
-		string written = CSaveWriter.Write(state, localisation.Localise);
-		Console.WriteLine($"written in {clock.ElapsedMilliseconds} ms, {written.Length:N0} characters");
+		long allocated = GC.GetTotalAllocatedBytes(precise: true);
+		CSaveTextWriter text = CSaveWriter.Make(state, localisation.Localise);
+		long made = clock.ElapsedMilliseconds;
+		long allocatedMaking = GC.GetTotalAllocatedBytes(precise: true) - allocated;
+		string written = text.Text;
+		Console.WriteLine($"written in {clock.ElapsedMilliseconds} ms, {written.Length:N0} characters - the text made in {made} ms, "
+			+ $"{allocatedMaking / 1048576.0:0} MB allocated making it");
 		// keys=<text>,<text> lists every key whose path holds one of the texts, where otherwise only the commonest are.
 		s_keys = rest.FirstOrDefault(arg => arg.StartsWith("keys=", StringComparison.Ordinal))?[5..].Split(',');
 		string path = rest.FirstOrDefault(arg => !arg.StartsWith("keys=", StringComparison.Ordinal))

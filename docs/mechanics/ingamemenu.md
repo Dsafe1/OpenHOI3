@@ -167,7 +167,9 @@ not to the map - and Enter does not save: `save` has no shortcut.
   `x.HOI3` gives `x.HOI3.hoi3`; no character is refused. Where a file of that name exists - asked over the install's
   folders as well - `DefaultConfirm` asks `CONFIRMSAVETITLE` "Save Game", `CONFIRMSAVETEXT` "Are you sure you wish to
   overwrite the file $NAME$?", `NAME` with its `.hoi3` [mod: misc.csv]; OK saves over it, Cancel shuts the question
-  alone. Otherwise it saves at once. **No message says it was saved.** Then back to the six buttons.
+  alone. Otherwise it saves at once. **No message says it was saved.** Then back to the six buttons. *Ours*, since
+  2026-12-13: the save is made beside the frames that follow, from the game as it stood - no hour runs first - and its
+  file written on a thread of its own, where the original writes on the frame's thread (`savegame.md`, section 11).
 - **`cancel`** (`ESCAPE`) goes back to the six buttons, not to the map.
 - No tooltips, and nothing greys `save` or `cancel`.
 
@@ -178,7 +180,7 @@ whatever asks a window to close, a window manager's shortcut - and **the termina
 SIGTERM: `kill`'s, `timeout`'s, a logout's, a service manager's stop. Each ends Godot's scene tree, so every node leaves
 it, and the session's leaving (`CSession._ExitTree`) **waits for what runs beside the frame** - the hours, or in their
 place the queue's orders drained or the Wiki making a page, and the map's counters read after them, all one task
-(`CSimulation.Finish`; `tick.md`, section 2) -
+(`CSimulation.Finish`; `tick.md`, section 2) - and for a save's file still being written (`savegame.md`, section 11),
 writes the player's settings, closes the AI's Lua and the replay's
 file and lets go of the playthrough record, its file with it (`playthrough.md`, section 4.3). **Nothing is saved**, as
 Quit saves nothing (section 3).

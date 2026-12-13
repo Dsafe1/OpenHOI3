@@ -1481,3 +1481,47 @@ generation and the time paused, a day.
 
 **The three together** (22.1 to 22.3), on this save: 5,178 ms a game day to 3,419 (-34%), the ordinary hour's median
 155 ms to 86, the movement 82 ms an hour to 19.
+
+## 23. The autosave made beside the frame
+
+Measured 2026-12-13 in the client, with its window, on BlackICE's save of 1960 (the 2026-12-11 game) played as the United
+States at the top speed for 150 s (`--run --perf=150 --hash`), the editor's binary (.NET 9) built with `OpenHOI3Fast`,
+the autosave weekly in a scratch player's folder (`-userdir=`): the build before this section and the build after,
+each saving on 2, 9, 16 and 23 January.
+
+**What froze the window.** The autosave was written on the frame's thread, at the start of the frame after the one
+showing `AUTOSAVING`: the save's text made, then the file. Each held the frame **10.1 to 10.6 s** and allocated 4.4 GB
+on this save; headless on .NET 8 it was 21 to 24 s (the felt brainstorm, 2026-12-13). Of the text's making on BlackICE's
+1944 save (the `write` command, .NET 8, a sampled trace), 6.9 s of 8.5 were the playthrough record's year blocks deflated
+one after another, 0.65 s a walk of every province for each pair of countries, the rest the text itself.
+
+**What was changed** (`mechanics/savegame.md`, section 11; `tick.md`, section 2):
+
+- **The text is made beside the frames, in the hours' place**, as the Wiki makes a page (`CSession.BeginSaving`,
+  `CSimulation.BeginReading`): the game held for it as for an hour, the frames drawn and the camera moving. The same
+  reading at the same hour, so the same text. The time it took is owed to the clock, as the frame's was: with none owed
+  the hour after a save at the top speed was preceded by a drain of its own and the game went another way from the
+  second midnight - which a first window run showed, the hash's countries, provinces and units apart on 3 January.
+- **The file is written on a thread of its own** while the game goes on (`CSavesWriting`): one after another in the
+  order made, leaving the game or the program waiting for the last; a failure said by the next frame. The menu's Save
+  Game goes the same way.
+- **The writer**: the playthrough record's year blocks packed side by side and written in order; the countries owning
+  land found once; base64's letters made in one string where it made four; the figures formatted straight into the text;
+  the file written from the text's pieces, with no string of the whole (600 MB on this save) and no array of its bytes
+  (300 MB). On the 1944 save, the text made in 8.5 s to 2.5 and 1,336 MB allocated to 1,083 (`savecheck.md`, `write`),
+  the file the same byte for byte. **Not cut**: the record's packing still allocates about 520 MB on that save - a
+  stream for each block's plain bytes grown by doubling, and its deflated copy - and the text's own builder 279 MB.
+
+| BlackICE 1960, top speed, 150 s | before | after |
+| --- | --- | --- |
+| a frame holding an autosave | 10,078 / 10,627 / 10,628 ms plain; 11,928 / 12,274 / 12,805 compressed (a run without `--hash`) | none: the worst frame of the run 75 ms |
+| the game held for the save's text | the same frames | 2.5 to 3.4 s, frames drawn |
+| the file written | in those frames, plain, 305 MB | 2.5 s on its own thread, compressed, 131 MB, the game going on |
+| frames over 100 ms | 21: 3 autosaves, 18 day turns | 0 |
+| midnights reached in the 150 s | 21 | 25 |
+
+**Nothing of the game changed.** The 21 midnight hashes both runs reached are the same, and the autosaves of 9 and 16
+January the same text byte for byte - the build before writing them plain, the build after compressed, the entry set
+beside the plain file (2 January's and 23 January's were rotated out of one folder each) - and the build before's run
+without `--hash`, compressed, gave the same three texts of 2, 9 and 16 January again. The 3-day `profile ... hash` of
+the save (`warm=1`) ends on the same line as the branch's build before.

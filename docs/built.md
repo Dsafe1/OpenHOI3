@@ -1113,6 +1113,13 @@ history: `git show 257ed568:CLAUDE.md`.
   every pair; the supply network's areas handed on as one delegate. BlackICE's 1960 save: 922 MB allocated a day to
   637, young collections 19 to 13, the tech minister 13.2 ms an hour to 6.0, 3.59 s a game day to 3.42; `profile`
   tells the collector's day. `checkkept` walks the buildings as well; the hash the same - `performance.md`, section 22.3
+- The autosave made beside the frame, 2026-12-13 (`CSession.BeginSaving`, `CSavesWriting`, `CSaveWriter.Make`,
+  `CSaveArchive.Write(CSaveTextWriter, ...)`): the save's text made on the hours' worker in the hours' place, the game
+  held for it while the frames are drawn, and its file written on a thread of its own while the game goes on - the
+  menu's Save Game too; the writer's record blocks packed side by side, its figures and letters made with no strings
+  between, the file written from the text's pieces. BlackICE's 1960 save in the window: a frame of 10.1 to 10.6 s an
+  autosave to none over 100 ms, the game held 2.5 to 3.4 s; the midnight hashes and the autosaves' text the same as the
+  build before - `performance.md`, section 23; `savegame.md`, section 11; `tick.md`, section 2
 
 ## The diary
 

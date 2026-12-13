@@ -130,6 +130,26 @@ public static class CSaveArchive
 		writer.Write(text);
 	}
 
+	/// <summary>
+	/// The same from the writer's text as it is held, never made one string or one array of bytes: the stream's encoder
+	/// takes its pieces as one text, so the file's bytes are the whole string's (<c>docs/performance.md</c>, section 23).
+	/// A save of 1960 held its text three times over for the writing - 600 MB as a string, 300 MB as bytes.
+	/// </summary>
+	public static void Write(CSaveTextWriter text, string path, bool compress)
+	{
+		using FileStream file = File.Create(path);
+		if (!compress)
+		{
+			using var plain = new StreamWriter(file, Encoding.Latin1, 1 << 16);
+			text.CopyTo(plain);
+			return;
+		}
+		using var zip = new ZipArchive(file, ZipArchiveMode.Create);
+		using Stream to = zip.CreateEntry(Path.GetFileName(path), Level).Open();
+		using var writer = new StreamWriter(to, Encoding.Latin1, 1 << 16);
+		text.CopyTo(writer);
+	}
+
 	/// <summary>The one entry a compressed save holds; an archive of none or of several is no save of this engine's.</summary>
 	private static ZipArchiveEntry Entry(ZipArchive zip, string path)
 	{

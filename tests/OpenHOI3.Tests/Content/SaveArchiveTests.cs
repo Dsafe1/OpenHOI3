@@ -209,6 +209,57 @@ public sealed class SaveArchiveTests : IDisposable
 		Assert.False(CEnhancedSettingsFile.CompressSaves(folders));
 	}
 
+	[Fact]
+	public void A_text_written_piece_by_piece_is_the_bytes_of_the_text_whole()
+	{
+		// Pieces of the writer's own: the first of sixteen characters, so that the emoji - a pair of UTF-16 characters, which
+		// Latin-1 writes as a '?' each - is cut between two of them; and many more after it.
+		var text = new CSaveTextWriter();
+		text.Raw(new string('a', 15) + "\U0001F600 Norge æøå\r\n");
+		for (int line = 0; line < 20_000; line++)
+		{
+			text.Word("key" + line, line % 7 == 0 ? "Ærø" : "value");
+		}
+		byte[] whole = Encoding.Latin1.GetBytes(text.Text);
+		Assert.Equal("?? Norge æøå", Encoding.Latin1.GetString(whole, 15, 12));
+
+		CSaveArchive.Write(text, PathOf("plain.hoi3"), compress: false);
+		CSaveArchive.Write(text, PathOf("packed.hoi3"), compress: true);
+		CSaveArchive.Write(text.Text, PathOf("string.hoi3"), compress: true);
+
+		Assert.Equal(whole, File.ReadAllBytes(PathOf("plain.hoi3")));
+		Assert.Equal(whole, CSaveArchive.ReadBytes(PathOf("packed.hoi3")));
+		Assert.Equal(CSaveArchive.ReadBytes(PathOf("string.hoi3")), CSaveArchive.ReadBytes(PathOf("packed.hoi3")));
+	}
+
+	[Fact]
+	public void Saves_handed_over_are_written_in_turn_and_a_failure_is_kept_to_be_said()
+	{
+		var writing = new CSavesWriting();
+		var order = new System.Collections.Generic.List<int>();
+		for (int index = 0; index < 5; index++)
+		{
+			int at = index;
+			writing.Add("save " + at, () =>
+			{
+				System.Threading.Thread.Sleep(5 - at);
+				lock (order)
+				{
+					order.Add(at);
+				}
+			});
+		}
+		writing.Add("broken", () => throw new IOException("the disk is full"));
+		writing.Add("after", () => order.Add(5));
+		writing.Wait();
+
+		Assert.False(writing.Busy);
+		Assert.Equal(new[] { 0, 1, 2, 3, 4, 5 }, order);
+		Assert.True(writing.TryTakeFailure(out string line));
+		Assert.Equal("Failed to write save file broken: the disk is full", line);
+		Assert.False(writing.TryTakeFailure(out _));
+	}
+
 	/// <summary>A tree as text, to set two beside each other.</summary>
 	private static string Tree(ClausewitzNode node)
 	{

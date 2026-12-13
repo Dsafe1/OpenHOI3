@@ -35,6 +35,16 @@ public static class CSaveWriter
 	/// </summary>
 	public static string Write(CGameState state, Func<string, string>? localise = null)
 	{
+		return Make(state, localise).Text;
+	}
+
+	/// <summary>
+	/// The same, kept in the writer as it was made, for a file written from it piece by piece
+	/// (<see cref="CSaveArchive.Write(CSaveTextWriter, string, bool)"/>) - on another thread than the one that made it, which
+	/// may then let the game go on, as the client's saves are written (<c>docs/mechanics/savegame.md</c>, section 11).
+	/// </summary>
+	public static CSaveTextWriter Make(CGameState state, Func<string, string>? localise = null)
+	{
 		localise ??= key => key;
 		var writer = new CSaveTextWriter();
 		writer.OpenRoot();
@@ -85,11 +95,21 @@ public static class CSaveWriter
 				WriteProvince(writer, state, province);
 			}
 		}
+		// The countries that own land, found once rather than by a walk of the provinces for every pair of countries: 0.6 s
+		// of BlackICE's 1944 save (docs/performance.md, section 23).
+		var ownLand = new HashSet<CCountryTag>();
+		foreach (CProvince province in state.Provinces)
+		{
+			if (province.Owner is { } owner)
+			{
+				ownLand.Add(owner);
+			}
+		}
 		foreach (CCountry country in state.Countries)
 		{
 			if (country.Tag.Value != "---")
 			{
-				WriteCountry(writer, state, country);
+				WriteCountry(writer, state, country, ownLand);
 			}
 		}
 		// Every ship that has left the game, under its owner's tag, written always (savegame.md, section 10).
@@ -142,7 +162,7 @@ public static class CSaveWriter
 			}
 		}
 		writer.CloseRoot();
-		return writer.Text;
+		return writer;
 	}
 
 	/// <summary>A province, in the order the original writes it, each key where the original writes it.</summary>
@@ -322,8 +342,11 @@ public static class CSaveWriter
 		writer.End();
 	}
 
-	/// <summary>A country's figures that the loader's first increment reads, in the original's order.</summary>
-	private static void WriteCountry(CSaveTextWriter writer, CGameState state, CCountry country)
+	/// <summary>
+	/// A country's figures that the loader's first increment reads, in the original's order; <paramref name="ownLand"/> the
+	/// countries that own a province.
+	/// </summary>
+	private static void WriteCountry(CSaveTextWriter writer, CGameState state, CCountry country, HashSet<CCountryTag> ownLand)
 	{
 		writer.Begin(country.Tag.Value);
 		if (state.Played.Contains(country.Tag))
@@ -436,7 +459,7 @@ public static class CSaveWriter
 		// What it holds of every country that owns land, itself among them.
 		foreach (CCountry other in state.Countries)
 		{
-			if (!state.Provinces.Any(province => province.Owner == other.Tag))
+			if (!ownLand.Contains(other.Tag))
 			{
 				continue;
 			}

@@ -46,6 +46,16 @@ public static class CAutosave
 	public static string Write(CGameState state, Func<string, string> localise, string folder, string[] files,
 		bool compress = false)
 	{
+		return Write(CSaveWriter.Make(state, localise), folder, files, compress);
+	}
+
+	/// <summary>
+	/// The same from the save's text made already (<see cref="CSaveWriter.Make"/>), which reads nothing of the game: the
+	/// files shifted along and the text written to the first - what the client does on a thread of its own once the game
+	/// is let go on (<c>docs/mechanics/savegame.md</c>, section 11).
+	/// </summary>
+	public static string Write(CSaveTextWriter text, string folder, string[] files, bool compress)
+	{
 		Directory.CreateDirectory(folder);
 		string Path(int index) => System.IO.Path.Combine(folder, files[index]);
 		File.Delete(Path(files.Length - 1));
@@ -56,7 +66,7 @@ public static class CAutosave
 				File.Move(Path(index), Path(index + 1));
 			}
 		}
-		CSaveFiles.Write(state, localise, Path(0), compress);
+		CSaveFiles.Write(text, Path(0), compress);
 		return Path(0);
 	}
 }
