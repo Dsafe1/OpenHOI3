@@ -752,6 +752,65 @@ public class SupplyNetworkTests
 		Assert.NotEqual(distances[^3], distances[^2]);
 	}
 
+	/// <summary>
+	/// Germany holds a block of Poland's across the sea, a group no capital decides, scored province by province; Poland
+	/// and Italy elsewhere. What a making with what the last one worked out is set beside.
+	/// </summary>
+	private static (CGameState State, int[] Block, int Border) Occupied()
+	{
+		var world = new SupplyNetworkTests();
+		int berlin = world.Land(Ger, industry: 5);
+		int one = world.Land(Ger, infra: 6, port: 2, owner: Pol);
+		int two = world.Land(Ger, infra: 6, port: 3, owner: Pol);
+		int three = world.Land(Ger, infra: 10, owner: Pol);
+		int warsaw = world.Land(Pol, industry: 5);
+		int border = world.Land(Pol);
+		int roma = world.Land(Ita, industry: 2);
+		world.Join(one, two, three);
+		world.Join(warsaw, border, roma);
+		world.Country(Ger, berlin);
+		world.Country(Pol, warsaw);
+		world.Country(Ita, roma);
+		CGameState state = world.State();
+		state.CheckKept = true;                              // every making set beside one from nothing
+		return (state, new[] { one, two, three }, border);
+	}
+
+	[Fact]
+	public void A_depot_scored_whole_is_taken_again_only_while_nothing_its_scoring_reads_has_moved()
+	{
+		(CGameState kept, int[] block, int border) = Occupied();
+		CSupplyNetwork first = CSupplyNetworks.Build(kept);
+		Assert.Equal(block[1], first.DepotOf(block[2]));     // the larger port, worth its level near every province
+		var changes = new System.Action<CGameState>[]
+		{
+			// Elsewhere: Germany's areas are taken again, and with them the block's depot.
+			state => state.Province(border).Controller = Ita,
+			// The block made its owner's home: no port of it counts, and the most infrastructure decides.
+			state => state.Country(Pol)!.ActingCapital = block[1],
+			state => state.Province(border).Controller = Pol,
+			// Its owner changed, and with it whose home it is.
+			state => state.Province(block[0]).Owner = Ita,
+			state => state.Province(block[1]).Owner = Ita,
+			state => state.Province(block[2]).Owner = Ita,
+		};
+		var depots = new List<int>();
+		for (int made = 0; made < changes.Length; made++)
+		{
+			changes[made](kept);
+			(CGameState fresh, _, _) = Occupied();
+			for (int at = 0; at <= made; at++)
+			{
+				changes[at](fresh);
+			}
+			CSupplyNetwork network = CSupplyNetworks.Build(kept);
+			Assert.Equal(Written(CSupplyNetworks.Build(fresh)), Written(network));
+			depots.Add(network.DepotOf(block[2]));
+		}
+		// The home's ports count for nothing; a province owned by another again, its port counts near it.
+		Assert.Equal(new[] { block[1], block[2], block[2], block[1], block[1], block[1] }, depots);
+	}
+
 	[Fact]
 	public void Two_makings_that_agree_digest_alike_and_where_two_part_is_told()
 	{

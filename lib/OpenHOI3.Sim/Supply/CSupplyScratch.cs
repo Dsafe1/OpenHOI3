@@ -25,6 +25,10 @@ namespace OpenHOI3.Sim.Supply;
 /// <item>a country's areas, where the provinces an area can start from at its place among the countries are the last
 /// making's, one for one in their order, and province nought's holder is too - an area's walk crosses only provinces of
 /// its own country's place, so they and the map's edges, which never move, are all it reads;</item>
+/// <item>a group's depot no capital decided, where its areas are, in the same order, areas taken from the last making
+/// whole, and nothing else that scoring every province reads has moved - what is built (it is forgotten with it), which
+/// area is each area's owner's home and whether it may hold a depot, and for each province its holder's capital term
+/// and whether its owner's capital is in its own area (<see cref="DepotsOf"/>);</item>
 /// <item>a depot's distances and hops, where the provinces drawing on it are the last making's and none of their steps
 /// has moved - its spread crosses only those, and reads nothing else of them;</item>
 /// <item>each province's step, beside the version of its modifier it was worked out at (<see cref="Steps"/>).</item>
@@ -106,6 +110,14 @@ public sealed class CSupplyScratch
 
 	/// <summary>Each country's areas the last making found, by its place: each area's provinces in the area's order.</summary>
 	public List<int[]>?[] AreasOf { get; set; } = Array.Empty<List<int[]>?>();
+
+	/// <summary>
+	/// The depots of the groups the last making scored province by province - those no capital decided - by the array
+	/// the provinces of the group's first area were found in: with the group's areas and everything else the scoring
+	/// reads but what is built, which are set beside the next making's before its depot is taken
+	/// (<see cref="CSupplyNetworks"/>). Kept while no road or naval base is built, as <see cref="MostInfrastructure"/> is.
+	/// </summary>
+	public Dictionary<int[], (int[][] Areas, long[] Facts, int Depot)>? DepotsOf { get; set; }
 
 	/// <summary>The depot each province drew on at the last making, nought for none.</summary>
 	public int[] Depot { get; }

@@ -13,7 +13,9 @@ namespace OpenHOI3.Sim.Supply;
 ///
 /// The original keeps all of this up to date piece by piece as provinces change hands.
 /// This makes it whole each time, which gives what the original has on the first hour
-/// of a game and after a load.
+/// of a game and after a load - taking again what its last making worked out where nothing
+/// that was worked out from has moved, which gives what a making from nothing gives
+/// (<see cref="CSupplyScratch"/>; <c>supply.md</c>, section 2, *Ours*).
 /// </summary>
 public static class CSupplyNetworks
 {
@@ -254,6 +256,8 @@ public static class CSupplyNetworks
 			if (scratch.RoadsBuilt == roadsBuilt && scratch.PortsBuilt == portsBuilt)
 			{
 				_mostWithoutCapital = scratch.MostWithoutCapital;
+				// A depot scored whole is worth what is built around it, so it is kept only while that is.
+				_depotsKept = scratch.DepotsOf;
 				return;
 			}
 			foreach (CProvince province in state.Provinces)
@@ -414,6 +418,7 @@ public static class CSupplyNetworks
 						}
 						areas.Add(area);
 						_network.Areas.Add(area);
+						_foundIn.Add(keptArea);
 					}
 					areasFound[at] = kept;
 					continue;
@@ -432,7 +437,9 @@ public static class CSupplyNetworks
 				var found = new List<int[]>(areas.Count);
 				foreach (CSupplyArea area in areas)
 				{
-					found.Add(area.Provinces.ToArray());
+					int[] provincesFound = area.Provinces.ToArray();
+					found.Add(provincesFound);
+					_foundIn.Add(provincesFound);
 				}
 				areasFound[at] = found;
 			}
@@ -581,6 +588,7 @@ public static class CSupplyNetworks
 					}
 				}
 			}
+			_scratch.DepotsOf = _depotsFound;
 		}
 
 		/// <summary>
@@ -735,7 +743,62 @@ public static class CSupplyNetworks
 				}
 				return;
 			}
-			group.Depot = BestOfAll(group);
+			// Every province scored, unless the last making scored this group and nothing the scoring reads has moved: what is
+			// built (the depots are forgotten with it, _depotsKept), and what Facts writes out.
+			(int[][] areas, long[] facts) = Facts(group);
+			int[] first = areas[0];
+			if (_depotsKept is not null && _depotsKept.TryGetValue(first, out (int[][] Areas, long[] Facts, int Depot) kept)
+				&& kept.Areas.AsSpan().SequenceEqual(areas) && kept.Facts.AsSpan().SequenceEqual(facts))
+			{
+				group.Depot = kept.Depot;
+			}
+			else
+			{
+				group.Depot = BestOfAll(group);
+			}
+			_depotsFound[first] = (areas, facts, group.Depot);
+		}
+
+		/// <summary>The depots the last making scored whole, by its first area's provinces as found; null where what is built has moved since.</summary>
+		private readonly Dictionary<int[], (int[][] Areas, long[] Facts, int Depot)>? _depotsKept;
+
+		/// <summary>The depots this making scored whole or took, for the next (<see cref="CSupplyScratch.DepotsOf"/>).</summary>
+		private readonly Dictionary<int[], (int[][] Areas, long[] Facts, int Depot)> _depotsFound = new(ReferenceEqualityComparer.Instance);
+
+		/// <summary>Each area's provinces in the array they were found in, by its number: shared by a kept area with the making it was found in.</summary>
+		private readonly List<int[]> _foundIn = new();
+
+		/// <summary>
+		/// Everything scoring every province of a group reads that can move, but what is built: its areas and their order,
+		/// each by the array its provinces were found in - which a country's areas taken from the last making share with it,
+		/// so one array is one list of provinces in one order; for each area, whether it is its first province's owner's
+		/// capital's area and whether it may hold a depot; and for each province in order, its holder's capital term where
+		/// it is that holder's acting capital, and whether its owner's capital is in its own area (<see cref="Worth"/>). The
+		/// provinces near each are the map's, and which of them are in the group are those of its areas.
+		/// </summary>
+		private (int[][] Areas, long[] Facts) Facts(CSupplyGroup group)
+		{
+			var areas = new int[group.Areas.Count][];
+			int count = group.Areas.Count;
+			foreach (CSupplyArea area in group.Areas)
+			{
+				count += area.Provinces.Count;
+			}
+			var facts = new long[count];
+			int at = 0;
+			for (int index = 0; index < group.Areas.Count; index++)
+			{
+				CSupplyArea area = group.Areas[index];
+				areas[index] = _foundIn[area.Number];
+				CSupplyArea? home = CapitalArea(_state.Province(area.Provinces[0]).Owner);
+				facts[at++] = (ReferenceEquals(home, area) ? 1 : 0) | (area.MayHoldDepot ? 2 : 0);
+				foreach (int id in area.Provinces)
+				{
+					long capital = _capitalHolder[id] is { } holder ? CapitalTerm(_state, holder) : 0;
+					facts[at++] = capital * 2 + (ReferenceEquals(_ownersCapitalArea[id], area) ? 1 : 0);
+				}
+			}
+			return (areas, facts);
 		}
 
 		/// <summary>The province worth most of every province of the group's areas, the earlier of two alike; 0 for none above nought.</summary>
