@@ -35,7 +35,7 @@ public sealed class CNavalDistances
 	private readonly ushort[]?[] _rows;
 
 	/// <summary>Every row being measured side by side, once started (<see cref="MeasureAllBeside"/>).</summary>
-	private Task? _measuring;
+	private Task<TimeSpan>? _measuring;
 
 	/// <param name="provinces">The provinces by id.</param>
 	public CNavalDistances(IReadOnlyList<CProvince> provinces, int mapWidth)
@@ -146,31 +146,31 @@ public sealed class CNavalDistances
 	}
 
 	/// <summary>
-	/// Every row not yet measured, measured side by side - on every core but one, which is left to whatever runs beside;
-	/// returns when they all are.
-	/// </summary>
-	public void MeasureAll()
-	{
-		var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
-		Parallel.For(0, _rows.Length, options, index => Row(index));
-	}
-
-	/// <summary>
 	/// Every row not yet measured, measured side by side on the thread pool from now on, beside whatever the caller goes on
-	/// to do: a loader starts it as soon as it has the map's provinces, so that a game's first hours find the table whole
-	/// where they once measured over two thousand rows as their sea targets asked - three quarters of a second in the
-	/// second hour after a load of BlackICE's 1960 (<c>docs/performance.md</c>, section 27). A row asked for meanwhile is
-	/// measured by the asker where it is not yet, the same. Started once; a second call does nothing.
+	/// to do - on every core but one, which is left to whatever runs beside: a loader starts it as soon as it has the map's
+	/// provinces, so that a game's first hours find the table whole where they once measured over two thousand rows as
+	/// their sea targets asked - three quarters of a second in the second hour after a load of BlackICE's 1960
+	/// (<c>docs/performance.md</c>, section 27). A row asked for meanwhile is measured by the asker where it is not yet, the
+	/// same. Started once; a second call does nothing. A failure is handed to <paramref name="failed"/> on the thread it
+	/// came on - the rows left unmeasured are measured as they are asked, which meets it again where it is the table's.
 	/// </summary>
-	public void MeasureAllBeside()
+	public void MeasureAllBeside(Action<Exception> failed)
 	{
 		if (Volatile.Read(ref _measuring) is null)
 		{
-			var measuring = new Task(() =>
+			var measuring = new Task<TimeSpan>(() =>
 			{
 				long start = System.Diagnostics.Stopwatch.GetTimestamp();
-				MeasureAll();
-				MeasuredBesideIn = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+				try
+				{
+					var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+					Parallel.For(0, _rows.Length, options, index => Row(index));
+				}
+				catch (Exception failure)
+				{
+					failed(failure is AggregateException { InnerExceptions.Count: > 0 } all ? all.InnerExceptions[0] : failure);
+				}
+				return System.Diagnostics.Stopwatch.GetElapsedTime(start);
 			});
 			if (Interlocked.CompareExchange(ref _measuring, measuring, null) is null)
 			{
@@ -179,13 +179,13 @@ public sealed class CNavalDistances
 		}
 	}
 
-	/// <summary>How long the measuring <see cref="MeasureAllBeside"/> began took, once it is done: a figure for a profile.</summary>
-	public TimeSpan MeasuredBesideIn { get; private set; }
-
-	/// <summary>Waits until the rows <see cref="MeasureAllBeside"/> began measuring are measured; at once where it was never called.</summary>
-	public void WaitMeasured()
+	/// <summary>
+	/// Waits until the rows <see cref="MeasureAllBeside"/> began measuring are measured, and answers how long that took -
+	/// nothing where it was never called: a figure for a profile.
+	/// </summary>
+	public TimeSpan WaitMeasured()
 	{
-		Volatile.Read(ref _measuring)?.Wait();
+		return Volatile.Read(ref _measuring)?.Result ?? TimeSpan.Zero;
 	}
 
 	/// <summary>

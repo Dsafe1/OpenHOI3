@@ -68,9 +68,9 @@ internal static class CProfileTrial
 		// The distances by sea, measured side by side from the world's building on (docs/performance.md, section 27): waited
 		// for, so that nothing timed below runs beside their measuring.
 		var waiting = Stopwatch.StartNew();
-		state.NavalDistances.WaitMeasured();
+		TimeSpan measuredIn = state.NavalDistances.WaitMeasured();
 		Console.WriteLine($"the distances by sea: {state.NavalDistances.MeasuredRows} of {state.NavalDistances.Count} rows, measured beside "
-			+ $"the load in {state.NavalDistances.MeasuredBesideIn.TotalMilliseconds:0} ms; {waiting.ElapsedMilliseconds} ms waited for them after it");
+			+ $"the load in {measuredIn.TotalMilliseconds:0} ms; {waiting.ElapsedMilliseconds} ms waited for them after it");
 		// What the load let go of given back before anything is timed, as the client does (docs/performance.md, section 12).
 		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());
 

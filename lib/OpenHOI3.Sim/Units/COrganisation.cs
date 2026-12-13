@@ -333,13 +333,22 @@ public static class COrganisation
 		{
 			if (walk.Count > 0)
 			{
-				Parallel.ForEach(Partitioner.Create(0, walk.Count, UnitsAChunk), range =>
+				try
 				{
-					for (int i = range.Item1; i < range.Item2; i++)
+					Parallel.ForEach(Partitioner.Create(0, walk.Count, UnitsAChunk), range =>
 					{
-						RegainUnit(state, walk[i].Country, walk[i].Unit, crowding, lowBonus, redeploymentLoss);
-					}
-				});
+						for (int i = range.Item1; i < range.Item2; i++)
+						{
+							RegainUnit(state, walk[i].Country, walk[i].Unit, crowding, lowBonus, redeploymentLoss);
+						}
+					});
+				}
+				catch (AggregateException failed) when (failed.InnerExceptions.Count > 0)
+				{
+					// A regain's failure goes on as itself, its own stack with it, as it did when the walk was one thread's -
+					// the first a worker met, where several did.
+					System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed.InnerExceptions[0]).Throw();
+				}
 			}
 			foreach ((CCountry _, CUnit unit) in walk)
 			{
