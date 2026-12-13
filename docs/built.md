@@ -1124,6 +1124,12 @@ history: `git show 257ed568:CLAUDE.md`.
   that turned the day, where the frame's thread spent 160 to 200 ms on it in `Collect` - which was most of the "day-turn
   frame" measured until then: 102.7 ms at the median to 8.4 on BlackICE's 1960 save, the same lines printed -
   `performance.md`, section 24
+- The units' regains of organisation side by side, 2026-12-13 (`COrganisation.RunHourly`, `RegainUnit`): each unit's
+  regain reads its own brigades, its chain of command, the map and the countries' figures and writes only its own
+  brigades, so the units go in chunks on the thread pool; a dropped unit's settling and a retreat's end after them all,
+  in the walk's order. BlackICE's 1960 save, headless and warm: the step 16.5 ms an hour to 2.9; the state's hash and
+  the playthrough record's digest the same after three days - `organisation.md`, section 3; `tick.md`, section 3, *On
+  threads*; `performance.md`, section 25
 
 ## The diary
 

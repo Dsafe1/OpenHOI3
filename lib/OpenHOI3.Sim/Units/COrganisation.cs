@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Leaders;
@@ -296,6 +299,14 @@ public static class COrganisation
 	/// fighting gets none back, nor one marching onto enemy ground, nor one aboard a fleet
 	/// at sea (<c>transport.md</c>, section 5). After it, a unit falling back with no way
 	/// left stops falling back.
+	///
+	/// Ours: the units' regains run side by side, as the original spreads its units' hourly update over threads
+	/// (<c>docs/mechanics/organisation.md</c>, section 3). A unit's regain reads its own brigades, its own chain of command
+	/// and its commander, the map, the countries' figures, the defines and the crowding counted before the walk, and writes
+	/// nothing but its own brigades' organisation - so the units may go in any order and on any thread. What the walk did
+	/// after each unit's regain - a dropped unit settled, a retreat ended - writes the unit's own brigades and marks too,
+	/// which no other unit's regain reads; it is done after them all, on this thread in the walk's order. Whatever is added
+	/// to the regain has to keep to that.
 	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
@@ -306,28 +317,32 @@ public static class COrganisation
 		long? redeploymentLoss = state.Defines.Has(CManpower.MilitarySection, RedeploymentLoss)
 			? state.Defines[CManpower.MilitarySection, RedeploymentLoss].Raw
 			: null;
+		// Who is at war with whom - asked by a march onto enemy ground and a reserve's share - made here if a side has changed
+		// since it was last asked, and not by whichever regain asks first (Wars.CWarPairs).
+		Wars.CWarPairs.Of(state);
+		List<(CCountry Country, CUnit Unit)> walk = state.OrganisationWalk;
+		walk.Clear();
 		foreach (CCountry country in state.Countries)
 		{
 			foreach (CUnit unit in country.AllUnits())
 			{
-				if (!unit.IsFighting && !IsMovingOntoEnemyGround(state, unit)
-					&& !(unit.Transport is not null && state.Province(unit.Location).IsSea))
+				walk.Add((country, unit));
+			}
+		}
+		try
+		{
+			if (walk.Count > 0)
+			{
+				Parallel.ForEach(Partitioner.Create(0, walk.Count, UnitsAChunk), range =>
 				{
-					long factor = RegainFactor(state, country, unit, crowding);
-					long bonus = CommanderBonus(state, unit);
-					long? loss = unit.Order == EUnitOrder.StrategicRedeployment && Movement.CMovementRules.IsLandUnit(unit)
-						? redeploymentLoss ?? 0
-						: null;
-					// The country the unit's figures go by, found once for all its brigades.
-					CCountry figures = state.Country(unit.FiguresOwner) ?? country;
-					foreach (CSubUnit subUnit in unit.SubUnits)
+					for (int i = range.Item1; i < range.Item2; i++)
 					{
-						long ceiling = subUnit.Unit == unit
-							? CeilingOf(state, figures, subUnit, bonus)
-							: CeilingWithBonus(state, country, subUnit, bonus).Raw;
-						Regain(subUnit, factor, ceiling, lowBonus, loss);
+						RegainUnit(state, walk[i].Country, walk[i].Unit, crowding, lowBonus, redeploymentLoss);
 					}
-				}
+				});
+			}
+			foreach ((CCountry _, CUnit unit) in walk)
+			{
 				// Then a dropped unit's first hour out of a battle (transport.md, section 13.4).
 				Transport.CAirTransport.Settle(state, unit);
 				// And a unit falling back with no way left stops falling back - one whose way a halt emptied before it got
@@ -338,6 +353,38 @@ public static class COrganisation
 					unit.IsRetreating = false;
 				}
 			}
+		}
+		finally
+		{
+			walk.Clear();
+		}
+	}
+
+	/// <summary>How many units one worker takes at a time in the hour's regains.</summary>
+	private const int UnitsAChunk = 256;
+
+	/// <summary>One unit's regain of organisation for the hour: its brigades alone are written.</summary>
+	private static void RegainUnit(CGameState state, CCountry country, CUnit unit, CBaseCrowding crowding, long lowBonus,
+		long? redeploymentLoss)
+	{
+		if (unit.IsFighting || IsMovingOntoEnemyGround(state, unit)
+			|| (unit.Transport is not null && state.Province(unit.Location).IsSea))
+		{
+			return;
+		}
+		long factor = RegainFactor(state, country, unit, crowding);
+		long bonus = CommanderBonus(state, unit);
+		long? loss = unit.Order == EUnitOrder.StrategicRedeployment && Movement.CMovementRules.IsLandUnit(unit)
+			? redeploymentLoss ?? 0
+			: null;
+		// The country the unit's figures go by, found once for all its brigades.
+		CCountry figures = state.Country(unit.FiguresOwner) ?? country;
+		foreach (CSubUnit subUnit in unit.SubUnits)
+		{
+			long ceiling = subUnit.Unit == unit
+				? CeilingOf(state, figures, subUnit, bonus)
+				: CeilingWithBonus(state, country, subUnit, bonus).Raw;
+			Regain(subUnit, factor, ceiling, lowBonus, loss);
 		}
 	}
 

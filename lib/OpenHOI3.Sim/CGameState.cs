@@ -1219,6 +1219,13 @@ public sealed class CGameState
 	/// </summary>
 	internal System.Collections.Concurrent.ConcurrentBag<Movement.CRouteScratch> RouteScratch { get; } = new();
 
+	/// <summary>
+	/// Every unit in the order the hour's organisation walks them, with the country it is walked under: made again each
+	/// hour by <see cref="Units.COrganisation.RunHourly"/> and kept between hours only so as not to be allocated anew - a
+	/// working list, never read across hours and never saved.
+	/// </summary>
+	internal List<(Countries.CCountry Country, Units.CUnit Unit)> OrganisationWalk { get; } = new();
+
 	/// <summary>Every holder's air bases this hour, kept by <see cref="Agents.CAirBaseHolders"/>.</summary>
 	public Agents.CAirBaseHolders? AirBaseHolders { get; set; }
 

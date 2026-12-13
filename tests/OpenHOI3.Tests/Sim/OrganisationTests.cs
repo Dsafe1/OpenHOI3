@@ -519,6 +519,57 @@ public class OrganisationTests
 	}
 
 	[Fact]
+	public void TheHoursRegainsSideBySideComeOutAsEachUnitsAloneAndTheSettlingAfter()
+	{
+		// Enough units for several of the walk's chunks, each with its own organisation, supplies and place: every brigade
+		// ends as its own regain alone makes it, whichever thread ran it - and a dropped unit settles after its regain, a
+		// unit falling back with no way left stops.
+		CCountry germany = Germany();
+		var britain = new CCountry { Tag = Eng, Name = "Britain", DefinitionFile = "", Capital = Kiel };
+		britain.OfficerRatio = CFixedPoint.Parse("1.2");
+		var units = new List<CUnit>();
+		for (int i = 0; i < 1500; i++)
+		{
+			CCountry country = i % 3 == 0 ? britain : germany;
+			CUnit unit = Unit(country, location: i % 2 == 0 ? Berlin : Kiel);
+			unit.SuppliesReceived = new CFixedPoint(i % 7 == 0 ? 0 : 250 + i % 750);
+			Brigade(Infantry(), unit, organisation: (i % 40 + 1).ToString());
+			Brigade(Infantry(), unit, organisation: (i % 13 + 20).ToString(), reserve: i % 5 == 0);
+			units.Add(unit);
+		}
+		units[17].WasParadropped = true;
+		units[18].IsRetreating = true;
+		CGameState state = State(new[] { germany, britain });
+		state.Defines.Set(CManpower.MilitarySection, global::OpenHOI3.Sim.Transport.CAirTransport.OrganisationAfterDrop, CFixedPoint.Parse("0.5"));
+		var expected = new List<CFixedPoint>();
+		foreach (CUnit unit in units)
+		{
+			CCountry country = state.Country(unit.Owner)!;
+			long factor = Factor(state, country, unit);
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				var alone = new CSubUnit(brigade.Type) { Organisation = brigade.Organisation };
+				COrganisation.Regain(alone, factor, COrganisation.Ceiling(state, country, brigade).Raw, lowBonus: 300);
+				expected.Add(unit.WasParadropped ? new CFixedPoint(alone.Organisation.Raw / 2) : alone.Organisation);
+			}
+		}
+
+		COrganisation.RunHourly(state);
+
+		var got = new List<CFixedPoint>();
+		foreach (CUnit unit in units)
+		{
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				got.Add(brigade.Organisation);
+			}
+		}
+		Assert.Equal(expected, got);
+		Assert.False(units[17].WasParadropped);
+		Assert.False(units[18].IsRetreating);
+	}
+
+	[Fact]
 	public void BeforeAGameIsUnderWayABrigadeMayHaveItsOwnFigureAndNothingElse()
 	{
 		CCountry country = Germany();
