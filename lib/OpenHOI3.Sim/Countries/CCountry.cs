@@ -664,10 +664,32 @@ public sealed class CCountry
 	/// </summary>
 	public List<CUnit> UnitsInOrder()
 	{
-		var units = new List<CUnit>(AllUnits());
-		units.Sort((a, b) => a.ListOrder != b.ListOrder ? a.ListOrder.CompareTo(b.ListOrder) : a.Id.CompareTo(b.Id));
+		// Made the size the last one was, where it grew a doubling at a time, and sorted only where the walk does not give
+		// them in strictly rising order already - where it does, the sort would leave them as they are, no two being equal.
+		var units = new List<CUnit>(_unitsInOrderRoom);
+		bool rising = true;
+		CUnit? last = null;
+		foreach (CUnit unit in AllUnits())
+		{
+			if (rising && last is not null && InOrder(last, unit) >= 0)
+			{
+				rising = false;
+			}
+			units.Add(unit);
+			last = unit;
+		}
+		_unitsInOrderRoom = units.Count;
+		if (!rising)
+		{
+			units.Sort(InOrder);
+		}
 		return units;
 	}
+
+	private static int InOrder(CUnit a, CUnit b) => a.ListOrder != b.ListOrder ? a.ListOrder.CompareTo(b.ListOrder) : a.Id.CompareTo(b.Id);
+
+	/// <summary>How many units <see cref="UnitsInOrder"/> last gave: the room its next list is made with. Never saved.</summary>
+	private int _unitsInOrderRoom;
 
 	/// <summary>
 	/// What it is building, in the order the production share works through it: the

@@ -135,7 +135,7 @@ public sealed class CRadarIntel
 	/// </summary>
 	public static long Visibility(CGameState state, CProvince province, long baseRadio)
 	{
-		IReadOnlyList<CUnit> units = state.UnitsIn(province.Id);
+		CUnitsHere units = state.UnitsIn(province.Id);
 		if (state.Country(province.Controller) is not { } controller || units.Count == 0)
 		{
 			return 1000;

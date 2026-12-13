@@ -96,6 +96,12 @@ public sealed class CGameState
 			province.CountChangesIn(_handChanges);
 		}
 		Buildings = buildings ?? Array.Empty<CBuilding>();
+		var buildingsByKey = new Dictionary<string, CBuilding>(StringComparer.Ordinal);
+		foreach (CBuilding building in Buildings)
+		{
+			buildingsByKey.TryAdd(building.Key, building);
+		}
+		BuildingsByKey = buildingsByKey;
 		foreach (CCountry country in countries)
 		{
 			if (_countries.TryAdd(country.Tag.Value, country))
@@ -192,6 +198,13 @@ public sealed class CGameState
 
 	/// <summary>The kinds of building there are, in the order the file declares them.</summary>
 	public IReadOnlyList<CBuilding> Buildings { get; }
+
+	/// <summary>
+	/// The first of <see cref="Buildings"/> of each key as written: what a walk of them comparing keys finds, and what a
+	/// condition naming a building asked of every province it looked at. Made as the game is - the buildings never change
+	/// in a game - so the scripts run side by side only read it. Never saved.
+	/// </summary>
+	internal IReadOnlyDictionary<string, CBuilding> BuildingsByKey { get; }
 
 	/// <summary>
 	/// The building each name a rule asks for means, as <see cref="CBuildingRoles.Find(CGameState, string)"/> found it the
@@ -861,7 +874,7 @@ public sealed class CGameState
 	/// until the map moves (<c>Units.CNavalBaseLists</c>), what a province made alone keeps for the next
 	/// (<c>Modifiers.CProvinceMaking</c>), the officers' walk of lent units (<c>Units.CLentUnits</c>), and the supply
 	/// network's kept steps and shortcuts (<c>Supply.CSupplyScratch</c>, <c>CSupplyNetworks</c>), the table of who is at war
-	/// with whom (<c>Wars.CWarPairs</c>) - is worked
+	/// with whom (<c>Wars.CWarPairs</c>), the buildings by key (<see cref="BuildingsByKey"/>) - is worked
 	/// out again at every ask and set beside the kept answer, a difference thrown: a check's and the tests' (the tool's
 	/// <c>checkkept</c>), never set in play. Changes nothing the game does (<c>docs/performance.md</c>, sections 15, 16 and 22).
 	/// </summary>
@@ -1476,8 +1489,8 @@ public sealed class CGameState
 		return made;
 	}
 
-	/// <summary>The units in a province, in the order they came.</summary>
-	public IReadOnlyList<CUnit> UnitsIn(int province)
+	/// <summary>The units in a province, in the order they came: walked with no enumerator made (<see cref="CUnitsHere"/>).</summary>
+	public CUnitsHere UnitsIn(int province)
 	{
 		return Positions.Of(province);
 	}

@@ -38,13 +38,25 @@ public static class CNamedConditions
 	/// <summary>The level of the building built in the province, in whole levels; nought for a name no building has.</summary>
 	public static long Built(CGameState state, CProvince province, string key)
 	{
+		// The first building of that key, found by key where every ask walked the buildings comparing (CGameState.BuildingsByKey).
+		CBuilding? found = state.BuildingsByKey.GetValueOrDefault(key);
+		if (state.CheckKept && !ReferenceEquals(found, Walked(state, key)))
+		{
+			throw new InvalidOperationException($"the building of key '{key}' found by key is not the walk's");
+		}
+		return found is not null ? CConditions.WholeOf(province.BuildingMaxLevel(found)) : 0;
+	}
+
+	/// <summary>The first building of the key as written, by a walk of them all: what the buildings by key stand for.</summary>
+	private static CBuilding? Walked(CGameState state, string key)
+	{
 		foreach (CBuilding building in state.Buildings)
 		{
 			if (building.Key.Equals(key, StringComparison.Ordinal))
 			{
-				return CConditions.WholeOf(province.BuildingMaxLevel(building));
+				return building;
 			}
 		}
-		return 0;
+		return null;
 	}
 }

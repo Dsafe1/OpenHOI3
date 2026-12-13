@@ -1442,3 +1442,42 @@ got, an empty side - and after every change a side or the list can take.
 
 **Nothing of the game changed**: the hash after the three days the build's before, every part; `checkkept` to
 1960.1.4, nothing thrown and the three midnights the build's before.
+
+### 22.3 Less made on the heap
+
+The collector's young collections stop every thread, the frame's too, so what the hours allocate is time the player
+waits. `profile` tells it since this work, a line under the hours: what was allocated, the collections of each
+generation and the time paused, a day.
+
+**What was done** (nothing a game plays changes):
+
+- **A province's units are handed out by value** (`Units.CUnitsHere`, from `CGameState.UnitsIn` and
+  `CUnitPositions.Of`): a read-only list whose walk makes nothing on the heap, where the list handed out as its interface
+  made an enumerator at every walk - some hundred callers, the hourly battle look and intelligence among them. The same
+  units in the same order; a copy to walk while the table changes is `ToList`.
+- **A building named by a condition is found by its key** (`CGameState.BuildingsByKey`, made with the game; the
+  buildings never change in one): BlackICE's tech minister asks `any_owned_province` of a building for every owned
+  province of every technology it weighs, and each ask walked the buildings comparing names. The first of a key as
+  written, as the walk found; `checkkept` walks as well. (A rewrite by the building's place, tried in the same week,
+  made the minister 1.7 times slower; this one makes it faster.)
+- **A country's units in order** (`CCountry.UnitsInOrder`) made the size they were last time, and sorted only where the
+  walk does not give them in strictly rising order already - where it does, the sort leaves them as they are, no two
+  being equal.
+- **A country's trade gathers each pair's routes** (`CTradeRoutes.RunCountry`) where it copied every route of the
+  game for every other country; a route's two ends never change, so the pair's routes are the copy's.
+- **The supply network hands its areas on as one delegate** (`CSupplyNetwork.AreaOfDelegate`), where the land block
+  and the sealift made one at every hand.
+
+| BlackICE 1960, three days after one | before | after |
+| --- | --- | --- |
+| ms a game day | 3,592 | **3,419** |
+| an ordinary hour, median / mean | 89.6 / 116.2 ms | 85.5 / 107.8 ms |
+| allocated a day | 922 MB | **637 MB** |
+| young / middle collections a day, paused | 19.3 / 6.0, 102 ms | 13.3 / 4.3, 91 ms |
+| the tech minister (`CResearchAi`), ms an hour | 13.2 | **6.0** |
+
+**Nothing of the game changed**: the hash after the three days the build's before, every part; `checkkept` to
+1960.1.4, nothing thrown and the three midnights the build's before. `AllocationKeptTests`.
+
+**The three together** (22.1 to 22.3), on this save: 5,178 ms a game day to 3,419 (-34%), the ordinary hour's median
+155 ms to 86, the movement 82 ms an hour to 19.

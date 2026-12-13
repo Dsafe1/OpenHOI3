@@ -16,8 +16,6 @@ namespace OpenHOI3.Sim.Units;
 /// </summary>
 public sealed class CUnitPositions
 {
-	private static readonly IReadOnlyList<CUnit> Nobody = Array.Empty<CUnit>();
-
 	/// <summary>Up to this many units in a province are put in order by looking along them, past it by sets.</summary>
 	private const int LookedAlong = 16;
 
@@ -122,9 +120,9 @@ public sealed class CUnitPositions
 	}
 
 	/// <summary>The units in a province, in the order they came. Not to be kept.</summary>
-	public IReadOnlyList<CUnit> Of(int province)
+	public CUnitsHere Of(int province)
 	{
-		return _byProvince.TryGetValue(province, out List<CUnit>? units) ? units : Nobody;
+		return new CUnitsHere(_byProvince.TryGetValue(province, out List<CUnit>? units) ? units : null);
 	}
 
 	/// <summary>

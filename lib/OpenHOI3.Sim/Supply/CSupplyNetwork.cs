@@ -23,7 +23,11 @@ public sealed class CSupplyNetwork
 		_depot = new int[provinceCount];
 		_distance = new int[provinceCount];
 		_hops = new int[provinceCount];
+		AreaOfDelegate = AreaOf;
 	}
+
+	/// <summary><see cref="AreaOf"/> as a delegate made once, where handing the method on made one at every hand.</summary>
+	public System.Func<int, CSupplyArea?> AreaOfDelegate { get; }
 
 	/// <summary>Every area, country by country.</summary>
 	public List<CSupplyArea> Areas { get; } = new();

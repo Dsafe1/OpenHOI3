@@ -54,7 +54,7 @@ public static class CLandSplit
 			}
 			// An enhanced game's fix garrisons_by_sea: a garrison on its way by sea keeps its mark where it waits in a friend's
 			// port or sails, which is no land of the country's - the mark tells the sealift it is the split's.
-			else if (unit.IsGarrison && !CGarrisonsBySea.IsShipped(state, network.AreaOf, unit)
+			else if (unit.IsGarrison && !CGarrisonsBySea.IsShipped(state, network.AreaOfDelegate, unit)
 				&& (state.Province(unit.Location).Controller != country.Tag
 					|| (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports)))
 			{
@@ -235,7 +235,7 @@ public static class CLandSplit
 		{
 			wanted[largest] = wanted.GetValueOrDefault(largest) + garrisons - targets.Count;
 			firstArea.TryAdd(largest, largestArea);
-			if (bySea && !CGarrisonsBySea.BringsTheRestBySea(country, theatre, network.AreaOf, largest))
+			if (bySea && !CGarrisonsBySea.BringsTheRestBySea(country, theatre, network.AreaOfDelegate, largest))
 			{
 				heldBackFrom = largest;
 				heldBack = garrisons - targets.Count;
@@ -255,13 +255,13 @@ public static class CLandSplit
 		// alone, which a save keeps: nothing is remembered of which were shipped.
 		HashSet<CUnit>? committed = bySea ? new HashSet<CUnit>(agent.CommittedAtFirst) : null;
 		Dictionary<CSupplyGroup, List<CUnit>> coming = committed is not null
-			? CGarrisonsBySea.Coming(agent, network.AreaOf, committed)
+			? CGarrisonsBySea.Coming(agent, network.AreaOfDelegate, committed)
 			: new Dictionary<CSupplyGroup, List<CUnit>>();
 		// The fix: the marked garrisons under the agent's headquarters that this count leaves out and that are their
 		// block's still - the invasion planner's for a day, one it has let go that the agent's lists do not hold yet, one
 		// waiting for a transport on its own ground. None is shipped in for one of those (CGarrisonsBySea.Away).
 		Dictionary<CSupplyGroup, int> away = committed is not null
-			? CGarrisonsBySea.Away(agent, network.AreaOf, committed)
+			? CGarrisonsBySea.Away(agent, network.AreaOfDelegate, committed)
 			: new Dictionary<CSupplyGroup, int>();
 		foreach (CSupplyGroup group in blocks)
 		{
@@ -304,7 +304,7 @@ public static class CLandSplit
 			bool restHeldBack = countBySea < count;
 			while (there.Count + arriving < count
 				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)
-					&& (!restHeldBack || CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is null)) is { } marked)
+					&& (!restHeldBack || CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is null)) is { } marked)
 			{
 				marked.IsGarrison = true;
 				there.Add(marked);
@@ -313,7 +313,7 @@ public static class CLandSplit
 			}
 			while (restHeldBack && there.Count + arriving < countBySea
 				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)
-					&& CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is not null) is { } shipped)
+					&& CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is not null) is { } shipped)
 			{
 				shipped.IsGarrison = true;
 				there.Add(shipped);
@@ -379,7 +379,7 @@ public static class CLandSplit
 			}
 			int arriving = coming.GetValueOrDefault(group)?.Count ?? 0;
 			while (there.Count + arriving < wantedBySea[group]
-				&& Best(state, country, agent, unit => CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is null
+				&& Best(state, country, agent, unit => CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is null
 					&& !OfBlock(network, unit, group, bySea: true) && CSealift.MayShip(state, country, agent, network, unit, area)) is { } marked)
 			{
 				marked.IsGarrison = true;
@@ -418,7 +418,7 @@ public static class CLandSplit
 			}
 			foreach (CUnit unit in there)
 			{
-				if (CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is not null
+				if (CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is not null
 					|| !CSealift.MayShip(state, country, agent, network, unit, area))
 				{
 					continue;
@@ -440,7 +440,7 @@ public static class CLandSplit
 	/// </summary>
 	private static bool CountsIn(CSupplyNetwork network, CUnit unit, CSupplyGroup group, bool bySea)
 	{
-		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is { } shippedTo)
+		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is { } shippedTo)
 		{
 			return ReferenceEquals(shippedTo, group);
 		}
@@ -455,7 +455,7 @@ public static class CLandSplit
 	/// </summary>
 	private static bool OfBlock(CSupplyNetwork network, CUnit unit, CSupplyGroup group, bool bySea)
 	{
-		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is { } shippedTo)
+		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOfDelegate, unit) is { } shippedTo)
 		{
 			return ReferenceEquals(shippedTo, group);
 		}

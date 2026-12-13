@@ -119,7 +119,7 @@ public static class CNavalBattle
 		Diplomacy.CThreat.BattleStarted(state, province, fleet, Diplomacy.CThreat.NavalCombat);
 		Join(state, combat, combat.Attacker, fleet);
 		Join(state, combat, combat.Defender, found);
-		foreach (CUnit other in new List<CUnit>(state.UnitsIn(province.Id)))
+		foreach (CUnit other in state.UnitsIn(province.Id).ToList())
 		{
 			if (other != fleet && other != found)
 			{
