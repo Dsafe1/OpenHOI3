@@ -838,6 +838,10 @@ Since 2026-12-13 `profile` waits for the distances by sea, measured side by side
 the first hour, and says how long their measuring took and how long it waited (`docs/performance.md`, section 27): on
 BlackICE's 1960 save 1.2 to 1.5 s beside the load, nothing waited.
 
+Since 2026-12-13 `profile` also tells each hour's time by the clock hour it began at, in ms a day over the days
+measured - where a minister's hour shows (`docs/performance.md`, section 29): BlackICE's 1960 save, hour 7 105 ms a day
+before the tech minister's asking was kept and 73 to 85 after; the midnight's hour 23 about 660.
+
 ## `headless`
 
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
@@ -855,6 +859,8 @@ who stands where again at each unit's removal and hand-over and sets it beside t
 thrown and the midnights 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496, the build's before.
 And a game whose kept answers it checks measures its own distances by sea a row at a time and sets each beside the
 map's table measured beside the load (`performance.md`, section 27): the same run, none thrown, the same midnights.
+And what a tech minister's run keeps of whether it may research each technology is worked out again at every ask and
+at the run's end (`performance.md`, section 29): the same run to 1960.1.4, none thrown, the same midnights.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten

@@ -119,6 +119,8 @@ internal static class CProfileTrial
 		var plain = new List<double>();
 		var turning = new List<double>();
 		var slowest = new List<(double Ms, CDate Date)>();
+		// Each hour's time by the clock hour it began at, to show the hours a country's minister is due in.
+		var byClock = new double[CGameState.HoursPerDay];
 		long ticksPerMs = Stopwatch.Frequency / 1000;
 		// What the collector did over the days measured, every thread's (docs/performance.md, section 22.3).
 		int[] collectionsBefore = { GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2) };
@@ -137,6 +139,7 @@ internal static class CProfileTrial
 			double ms = (double)(Stopwatch.GetTimestamp() - start) / ticksPerMs;
 			(state.Date != before ? turning : plain).Add(ms);
 			slowest.Add((ms, state.Date));
+			byClock[clock] += ms;
 			if (ms > 200)
 			{
 				var added = state.Profile.Steps.Select(s => (s.Key, Ms: (s.Value.Ticks - was.GetValueOrDefault(s.Key)) / (double)ticksPerMs))
@@ -167,6 +170,8 @@ internal static class CProfileTrial
 		Console.WriteLine($"   an ordinary hour: {Describe(plain)}");
 		Console.WriteLine($"   an hour that turns a day: {Describe(turning)}");
 		Console.WriteLine($"   {collected}");
+		Console.WriteLine("   by the clock hour it began at, ms a day: " +
+			string.Join(" ", byClock.Select((ms, clock) => $"{clock}:{ms / perDay:0}")));
 		Console.WriteLine("   the slowest hours: " +
 			string.Join(", ", slowest.OrderByDescending(s => s.Ms).Take(8).Select(s => $"{s.Date} {s.Ms:0.0} ms")));
 		foreach (var spike in spikes.OrderByDescending(s => s.Ms).Take(10))

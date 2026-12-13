@@ -10,6 +10,7 @@ using OpenHOI3.Sim;
 using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Research;
 
 namespace OpenHOI3.Lua;
 
@@ -425,19 +426,28 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// <summary>
 	/// <c>TechMinister_Tick(minister, sliders, research)</c>, the country's tech minister handed over with its two halves
 	/// - both for a country nobody plays, and for the player's as the Technology setting says. A failure is reported.
+	/// Whether the country may research each technology is kept over the run, which asks it again at every pass, and let
+	/// go at its end, so a script that holds on to the minister asks afresh after (<see cref="CResearchKept"/>).
 	/// </summary>
 	public void RunTech(CGameState state, CCountry country, bool sliders = true, bool research = true)
 	{
 		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
+		var kept = new CResearchKept(state, country);
+		var minister = new CLuaAi(country) { Kept = kept };
 		try
 		{
-			_lua.Call("TechMinister_Tick", 0, new CLuaObject(_api.TechMinister, new CLuaAi(country)), sliders, research);
+			_lua.Call("TechMinister_Tick", 0, new CLuaObject(_api.TechMinister, minister), sliders, research);
 		}
 		catch (CLuaException e)
 		{
 			Fail(e.Message);
 		}
+		finally
+		{
+			minister.Kept = null;
+		}
+		kept.Check();
 	}
 
 	/// <summary><c>ProductionMinister_Tick(minister)</c>, the country's production minister handed over. A failure is reported.</summary>

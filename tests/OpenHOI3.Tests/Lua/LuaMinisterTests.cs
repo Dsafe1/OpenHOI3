@@ -39,9 +39,9 @@ public sealed class LuaMinisterTests : IDisposable
 		Directory.Delete(_root, recursive: true);
 	}
 
-	private CAiScripts Load()
+	private CAiScripts Load(string autoexec = "")
 	{
-		File.WriteAllText(Path.Combine(_root, "script", "autoexec.lua"), "");
+		File.WriteAllText(Path.Combine(_root, "script", "autoexec.lua"), autoexec);
 		return new CAiScripts(CDirectorySettings.At(_root), _reports.Add);
 	}
 
@@ -146,6 +146,32 @@ public sealed class LuaMinisterTests : IDisposable
 		Assert.Equal(1.0, scripts.Ask(state, $"{minister}:GetNumberOfCurrentResearch()"));
 		scripts.Ask(state, $"CCurrentGameState.Post(CStartResearchCommand({Tag}, CTechnologyDataBase.GetTechnology('smallarms_technology')))");
 		Assert.False(Posted<CStartResearchCommand>(state).MayExecute(state));
+	}
+
+	[Fact]
+	public void The_tech_minister_s_run_keeps_what_it_may_research_and_a_minister_held_after_it_asks_afresh()
+	{
+		CGameState state = World();
+		using CAiScripts scripts = Load(
+			"function TechMinister_Tick(minister)\n" +
+			"  held = minister\n" +
+			"  local radar = CTechnologyDataBase.GetTechnology('radar')\n" +
+			"  local arms = CTechnologyDataBase.GetTechnology('smallarms_technology')\n" +
+			"  asked = { minister:CanResearch(radar), minister:CanResearch(radar), minister:CanResearch(arms) }\n" +
+			"end\n");
+		CCountry germany = state.Country(Ger)!;
+		germany.ResearchQueue.Add("smallarms_technology");
+
+		scripts.RunTech(state, germany);
+
+		Assert.Equal(true, scripts.Ask(state, "asked[1]"));
+		Assert.Equal(true, scripts.Ask(state, "asked[2]"));
+		// The queue is asked each time, not kept: a queued technology may not be started.
+		Assert.Equal(false, scripts.Ask(state, "asked[3]"));
+		// Radar has one level, and once it is had there is no next: the minister kept past its run works it out afresh.
+		germany.TechnologyLevels["radar"] = 1;
+		Assert.Equal(false, scripts.Ask(state, "held:CanResearch(CTechnologyDataBase.GetTechnology('radar'))"));
+		Assert.Empty(_reports);
 	}
 
 	[Fact]

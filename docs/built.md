@@ -1170,6 +1170,14 @@ history: `git show 257ed568:CLAUDE.md`.
   the sea distances' failure logged, a regain's unwrapped, no static empty list. On four cores the work still takes a
   third to a half off the 1960 save's day - `performance.md`, section 28; `savegame.md`, section 11; `playthrough.md`,
   section 2; `ministers.md`, *Ours*
+- The tech minister's asking kept over its run, 2026-12-13 (`CResearchKept`, `CLuaAi.Kept`, `CAiScripts.RunTech`;
+  `CNamedConditions.Holds`): whether the country may research each technology worked out at the first `CanResearch` of
+  a run and kept until the call returns - BlackICE's script asks the same 1,175 technologies at each of six passes - and
+  the scope's country looked up only by the conditions that read it, not at every province of a building's walk.
+  `checkkept` works each answer out again at every ask and at the run's end. BlackICE's 1960 save: `CanResearch` 494 ms
+  in three days to 222, the tech minister's step beside the unit pass 525 ms to 320-443, waited for 260 ms to 120-154;
+  the hash and the record's digest the same on the 1960 and 1955 saves - `ministers.md`, *Ours*; `performance.md`,
+  section 29
 
 ## The diary
 

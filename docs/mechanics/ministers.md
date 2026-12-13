@@ -370,6 +370,17 @@ Do not tidy:
   not with the unit AI in turn or traced or the original's draws fed in; not where the scripts run a minister's
   countries in turn. Those go as before, and come out the same. BlackICE's 1960 save: the scripts, about 12 ms an hour,
   waited for 3.3 ms an hour after the pass (`docs/performance.md`, section 25).
+- **What the tech minister's `CanResearch` works out is kept over the run** (2026-12-13, `CResearchKept`): whether the
+  country may research the next level of a technology - the level arithmetic and the technology's `allow` block - is
+  worked out at the first ask of a run and answered from then on; whether it is queued is asked each time. BlackICE's
+  script asks every technology at each of up to six passes of a run, 7,050 asks of 1,175 technologies, and each of its
+  two atom bombs' `allow` may walk every owned province ten times. **Nothing an answer reads changes while a run
+  lasts**: the script only reads the game and posts (the side by side above), what it posts runs after it, the unit
+  pass beside it writes nothing of the game but what the AI keeps for itself, which no condition reads, and the one
+  thing a condition may make, `check_variable`'s nought, answers the same made or not. The answers are made for one run,
+  on the run's own thread, and let go at its end - a script that holds on to the minister asks afresh after. Where kept
+  answers are checked (`CGameState.CheckKept`) every ask is worked out again, and every answer at the run's end, a
+  difference thrown outside the script (`docs/performance.md`, section 29).
 - **A country's number** for the hours is its place among the countries plus one, as the other ministers'.
 - **The counts by type are made as the minister's hour begins**, from the queue and the units as they stand - the
   original's are made in the same place and kept until the next day, which comes to the same since nothing the script

@@ -2431,6 +2431,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   parallel lens's list**: the midnight's pure parts side by side and applied in order (attrition, upgrade targets),
   the longest country's unit-AI pass split, the intelligence rebuild side by side (it slowed per thread, unexplained);
   and the ministers beside the unit pass not used while a game is recorded, its four steps then kept one by one.
+  The tech minister's `CanResearch` kept over its run since 2026-12-13 (`performance.md`, section 29): the hours 6 and 7
+  of a 1960 day, 300 to 500 ms by the growth lens, were about 100 ms a day by then, and the minister's run is now mostly
+  the script's own Lua; a scope made once for an `any_owned_province` walk was tried and left (0.4 ms).
 - **A paused frame is now mostly the engine's drawing** (2026-12-10; `performance.md`, section 14): on BlackICE's 1960
   save 2.1 to 4.1 ms of a frame of 2.5 to 4.4, the whole world's far view the dearest, and the counters 7,500 draw
   calls in the opening view - a canvas item and a material each for a counter's plate, pointer and figures. Batching
