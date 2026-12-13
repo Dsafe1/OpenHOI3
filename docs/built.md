@@ -1160,8 +1160,9 @@ history: `git show 257ed568:CLAUDE.md`.
   the members written leader first, and seated again in the file's order, the history's seats dropped - where they were
   written in the countries' order and seated in none, so a load could change a faction's leader. In BlackICE's game of
   2026-12-11 Germany, in exile from May 1945 with Japan put at the Axis's head, led again after any load, came home and
-  surrendered at the second midnight. Saves written before keep the countries' order; the original's own order is not
-  established - `savegame.md`, sections 14 and 20 and *Not established*; `factions.md`, section 1
+  surrendered at the second midnight. Saves written before keep the countries' order; the original's own order and
+  its load's are the same as ours now, read that day (`reversing/findings/FINDINGS-faction.md`, section 13) -
+  `savegame.md`, sections 14 and 20 and *Not established*; `factions.md`, section 1
 - Sections 22 to 27 reviewed, 2026-12-13: the ministers beside the unit pass soaked against everything in turn on four
   BlackICE saves, 30 of 30 midnights the same; a country whose theatres' needs were not read before the pass refused
   with a throw, reading every country's costing 14.3 ms an hour; the record's look aside held to its rule in a
