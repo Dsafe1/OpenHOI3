@@ -1134,6 +1134,22 @@ province's `strategic_resource_efficiency` added to its resource's efficiency (`
 `headless <install> 1936.2.10 hash` and the same with `mod="BlackICE GitHub"` gave the same 40 midnights each before
 and after - as they must, no province holding the kind unless a player's covert operation gives it.
 
+**Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; `compatibility.md`, entry 53), on
+main's build and the branch's: `headless <install> <ten days on> from=<start> hash` from each of the eight bookmarks -
+1936.1.1, 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22, 1941.12.11, 1943.2.1 and 1944.6.20 - gave the same 10 midnights
+each, every part of the hash, so the start saves' controllers the rule gives (the 15 provinces of section 11, every
+one of them a single enemy's) are as they were; the original's start saves were not at hand for `write <install> new
+<start save>` itself. BlackICE's game of the end of the war, `headless <install> 1944.1.3 load=<its 1944 save>
+"mod=BlackICE GitHub" userdir=<a folder naming that checkout> inspect=RSI hash`: Ghat (5579) the Italian Social
+Republic's on main's build, France's at the first hour on the branch's, the Republic holding 125 provinces where 126;
+the hash parts from the first midnight in the provinces, the diplomacy and the units, the generator the same. And
+its 1956 save, `headless <install> 1956.1.4 load=<its 1956 save> ... inspect=RSI tell=RSI hash`, where Ghat is the
+Republic's one province: on main's build it holds Ghat and capitulates to nobody; on the branch's Ghat goes at the
+first hour, the Republic's surrender progress is 1000, it capitulates to Britain at the first midnight and is at war
+with nobody from the next hour, BlackICE's events then taking it into the Allies. The load's warnings are the same
+count on both builds in every run - BlackICE's 33,316, the 20 printed texts of its localisation with no English; the
+base game's 165 to 186 by the start, the install's own province bitmap colours and localisation header rows.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
