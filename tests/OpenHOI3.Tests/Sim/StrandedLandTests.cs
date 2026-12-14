@@ -125,18 +125,55 @@ public class StrandedLandTests
 	}
 
 	[Fact]
-	public void With_every_neighbour_in_no_area_its_own_side_or_another_first_keeps_it()
+	public void With_every_neighbour_in_no_area_a_neutral_holding_the_first_keeps_it()
 	{
-		// A neighbour of its own holder's, last in the walk.
+		// The enemy beside it is not the first neighbour's holder.
 		CGameState state = World(neighbourInfrastructure: 1);
-		state.Province(Titovka).Controller = Sov;
-		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
-		Assert.Equal(Sov, state.Province(Cyp).Controller);
-		// A neutral holds the first: the enemy beside it is not that one.
-		state = World(neighbourInfrastructure: 1);
 		state.Province(Pecenga).Controller = Swe;
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void Two_provinces_of_one_side_in_no_area_side_by_side_among_enemies_go_together()
+	{
+		// Titovka the Soviet Union's again, of one level as Cyp: the two are one block, Finland's Pecenga all around it.
+		CGameState state = World(neighbourInfrastructure: 1);
+		state.Province(Titovka).Controller = Sov;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+		Assert.Equal(Fin, state.Province(Titovka).Controller);
+		// The same from the block's other province, the later one in the hour's order.
+		state = World(neighbourInfrastructure: 1);
+		state.Province(Titovka).Controller = Sov;
+		Assert.True(CStrandedLand.Run(state, state.Province(Titovka)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+		Assert.Equal(Fin, state.Province(Titovka).Controller);
+	}
+
+	[Fact]
+	public void A_block_in_no_area_is_kept_by_a_province_of_it_beside_its_own_ground_in_an_area()
+	{
+		// Kurtti, the Soviet Union's and of one level, joins Cyp to Murmansk, Soviet ground of two levels.
+		CGameState state = World(neighbourInfrastructure: 1);
+		Join(state, Cyp, Kurtti);
+		Join(state, Kurtti, Cyp);
+		Join(state, Kurtti, Murmansk);
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.False(CStrandedLand.Run(state, state.Province(Kurtti)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		Assert.Equal(Sov, state.Province(Kurtti).Controller);
+		// Murmansk Finland's: Kurtti goes to it by the original's rule, and keeps nothing; Cyp goes with Finland's Pecenga.
+		state = World(neighbourInfrastructure: 1);
+		Join(state, Cyp, Kurtti);
+		Join(state, Kurtti, Cyp);
+		Join(state, Kurtti, Murmansk);
+		state.Province(Murmansk).Controller = Fin;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+		Assert.Equal(Sov, state.Province(Kurtti).Controller);
+		Assert.True(CStrandedLand.Run(state, state.Province(Kurtti)));
+		Assert.Equal(Fin, state.Province(Kurtti).Controller);
 	}
 
 	/// <summary>
@@ -181,15 +218,24 @@ public class StrandedLandTests
 	}
 
 	[Fact]
-	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_a_neighbour_of_its_own_side_still_keeps_it()
+	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_a_neighbour_of_its_own_beside_its_ground_keeps_it()
 	{
-		// Britain's three to Finland's one, and Kandalaksa the Soviet Union's own, last in the walk.
+		// Britain's three to Finland's one, and Kandalaksa the Soviet Union's own, last in the walk, beside Murmansk.
 		CGameState state = TwoEnemies(Eng, Sov);
 		state.Province(Titovka).Controller = Eng;
 		state.Province(Pecenga).Controller = Eng;
 		state.Province(Kurtti).Controller = Fin;
+		Join(state, Kandalaksa, Murmansk);
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		// Beside nothing else, Kandalaksa is stranded with Cyp, and Britain takes both.
+		state = TwoEnemies(Eng, Sov);
+		state.Province(Titovka).Controller = Eng;
+		state.Province(Pecenga).Controller = Eng;
+		state.Province(Kurtti).Controller = Fin;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Eng, state.Province(Cyp).Controller);
+		Assert.Equal(Eng, state.Province(Kandalaksa).Controller);
 	}
 
 	[Fact]

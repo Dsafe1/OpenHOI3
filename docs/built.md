@@ -1233,6 +1233,19 @@ history: `git show 257ed568:CLAUDE.md`.
   a neutral first; the eight starts' first ten days hash as main's; that BlackICE game's 1944 save gives Ghat to France
   in its first hour, and its 1956 save sees the Republic capitulate at the first midnight - `war.md`, section 11;
   `compatibility.md`, entry 53
+- Land in no area cut off from its side handed over whole, 2026-12-14 (`CStrandedLand.Stranded`), in every game on the
+  user's word: a province in no supply area whose land neighbours are all in no area is one block with the friends'
+  land in no area joined to it, kept only where a friend's province beside the block would stay by the original's rule
+  for land beside an area, and otherwise taken whole by the enemy around it - where two or more enemies hold its
+  neighbours, the one holding the most, ties to the one met first in the walk from its lowest-numbered province - where
+  the original keeps a province beside a friend, or between two enemies, where it is for good. BlackICE's Ghat, the
+  Italian Social Republic's last province from 1943 to 1956, had kept the European war going. One enemy beside a
+  neutral holding the first neighbour is the original's still. Tested on two enemies, a tie, a block of two from
+  either end, a block kept by its side's area and one whose keeper goes, and a neutral first; the air battle's and
+  the bombing's test maps given roads, their land having been in no area; the eight starts' first ten days hash as
+  main's; that BlackICE game's 1944 save gives Ghat to France and nine Soviet provinces by the White Sea to Finland in
+  its first hour, and its 1956 save sees the Republic capitulate at the first midnight - `war.md`, section 11;
+  `compatibility.md`, entry 53
 
 ## The diary
 
