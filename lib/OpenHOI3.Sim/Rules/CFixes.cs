@@ -81,6 +81,7 @@ public static class CFixes
 		(EFix.LandColdFromThreshold, "land_cold_from_threshold"),
 		(EFix.LandHeatByDegrees, "land_heat_by_degrees"),
 		(EFix.OobBlockNumbers, "oob_block_numbers"),
+		(EFix.AiIndustryCapitalCutOff, "ai_industry_capital_cut_off"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

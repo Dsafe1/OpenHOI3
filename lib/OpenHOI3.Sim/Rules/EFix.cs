@@ -513,4 +513,14 @@ public enum EFix
 	/// units as a game runs").
 	/// </summary>
 	OobBlockNumbers,
+
+	/// <summary>
+	/// The AI hands out an enemy's war industry when the enemy's acting capital is in no supply area - its
+	/// infrastructure brought to one level or none: from the area the capital would be in if it counted, its holder's
+	/// areas beside it joined in the order the capital's edges meet them. The original hands out only the provinces of the
+	/// capital's area, so from then on nothing, and the AI flies no strategic bombing and no nuke mission at that enemy
+	/// again: BlackICE's atomic bomb, which sets every building of the province to -20, did this to Tokyo
+	/// (docs/mechanics/moving.md, section 12, step 4a).
+	/// </summary>
+	AiIndustryCapitalCutOff,
 }

@@ -202,31 +202,31 @@ public static class CSeaTargets
 	/// province; and with a working level of industry or a day's crude oil. Each goes to the agent whose theatre's areas have
 	/// air bases within 800 of it, their working levels a whole one or more together: the least of the distances summed over
 	/// the levels summed, halved for a province with a strategic resource, in single precision, strictly below 10,000,000 and
-	/// the first of equals.
+	/// the first of equals. An acting capital in no area gives none; an enhanced game's fix
+	/// <see cref="Rules.EFix.AiIndustryCapitalCutOff"/> then takes the provinces <see cref="CutOffHome"/> finds instead.
 	/// </summary>
 	private static void WarIndustry(CGameState state, CCountry country, List<(CAgent Agent, CTheatre Theatre)> agents,
 		CCountry enemy, List<(int Province, float Level)>[] bases)
 	{
 		Supply.CSupplyNetwork network = Supply.CSupplyNetworks.Refresh(state);
-		if (enemy.ActingCapital <= 0 || network.AreaOf(enemy.ActingCapital) is not { } home)
+		IReadOnlyList<int>? home = enemy.ActingCapital > 0 ? network.AreaOf(enemy.ActingCapital)?.Provinces : null;
+		if (home is null && enemy.ActingCapital > 0 && state.Rules.Has(Rules.EFix.AiIndustryCapitalCutOff))
+		{
+			home = CutOffHome(state, network, enemy.ActingCapital);
+		}
+		if (home is null)
 		{
 			return;
 		}
 		CBuilding? industry = CBuildingRoles.Find(state, Supply.CSupplyNetworks.Industry);
-		foreach (int id in home.Provinces)
+		foreach (int id in home)
 		{
+			if (!IsWarIndustry(state, country, enemy, industry, id))
+			{
+				continue;
+			}
 			CProvince province = state.Province(id);
-			if (province.Owner is null || province.Owner != province.Controller || enemy == country
-				|| !Movement.CMovementRules.IsEnemyIn(state, country.Tag, enemy.Tag, id))
-			{
-				continue;
-			}
 			float weight = province.StrategicResource.Length > 0 ? StrategicWeight : 1f;
-			if (province.CurrentProducing[Economy.EGoods.CrudeOil].Raw < Whole
-				&& (industry is null || province.BuildingLevel(industry).Raw < Whole))
-			{
-				continue;
-			}
 			CAgent? best = null;
 			float least = WarIndustryStart;
 			for (int index = 0; index < agents.Count; index++)
@@ -257,6 +257,50 @@ public static class CSeaTargets
 			}
 			best?.StrategicTargets.Add(id);
 		}
+	}
+
+	/// <summary>
+	/// Whether a province is war industry to hand out against the enemy: held by its owner while we are the enemy's
+	/// enemy there, with a whole working level of industry or a whole unit of crude oil a day.
+	/// </summary>
+	private static bool IsWarIndustry(CGameState state, CCountry country, CCountry enemy, CBuilding? industry, int id)
+	{
+		CProvince province = state.Province(id);
+		if (province.Owner is null || province.Owner != province.Controller || enemy == country
+			|| !Movement.CMovementRules.IsEnemyIn(state, country.Tag, enemy.Tag, id))
+		{
+			return false;
+		}
+		return province.CurrentProducing[Economy.EGoods.CrudeOil].Raw >= Whole
+			|| (industry is not null && province.BuildingLevel(industry).Raw >= Whole);
+	}
+
+	/// <summary>
+	/// The enhanced fix <see cref="Rules.EFix.AiIndustryCapitalCutOff"/>'s provinces, for an acting capital in no area:
+	/// the area it would be in if its infrastructure counted - every area of the capital's holder that holds a province
+	/// across one of the capital's edges, each once, in the order the edges first meet them, each area's provinces in its
+	/// own order. The capital itself is in none and is not among them. None where its holder has no area beside it, or
+	/// nobody holds it. Ours (docs/mechanics/moving.md, section 12, step 4a).
+	/// </summary>
+	private static List<int>? CutOffHome(CGameState state, Supply.CSupplyNetwork network, int capital)
+	{
+		CProvince province = state.Province(capital);
+		if (province.Controller is not { } holder)
+		{
+			return null;
+		}
+		List<int>? home = null;
+		var taken = new List<Supply.CSupplyArea>();
+		foreach (CProvinceEdge edge in province.Edges)
+		{
+			if (network.AreaOf(edge.To) is not { } area || area.Controller != holder || taken.Contains(area))
+			{
+				continue;
+			}
+			taken.Add(area);
+			(home ??= new List<int>()).AddRange(area.Provinces);
+		}
+		return home;
 	}
 
 	/// <summary>
