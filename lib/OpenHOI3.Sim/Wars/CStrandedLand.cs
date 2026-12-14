@@ -21,8 +21,10 @@ public static class CStrandedLand
 	/// <item>where any is in a real area, the province goes to the holder of the last such neighbour that is an enemy of
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
 	/// operate in, its own among it, which keeps it where it is;</item>
-	/// <item>where none is, it goes to the enemy holding the first of them, if every enemy among them is that one, and
-	/// stays where any of them is held by its holder's side, or by a country fighting beside it that is no enemy.</item>
+	/// <item>where none is, it stays where any of them is held by its holder's side, or by a country fighting beside it
+	/// that is no enemy; otherwise it goes to the enemy holding the first of them, if every enemy among them is that one,
+	/// and where two or more enemies hold them, to the one holding the most, ties to the one met first - which the
+	/// original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
 	/// </list>
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
@@ -88,13 +90,17 @@ public static class CStrandedLand
 	}
 
 	/// <summary>
-	/// Where no land neighbour is in a real area: the enemy holding the first of them, if every enemy among them is that
-	/// one and none of them is held by the holder's side or by a country fighting beside it that is no enemy of it.
+	/// Where no land neighbour is in a real area: nobody where any of them is held by the holder's side or by a country
+	/// fighting beside it that is no enemy of it. Otherwise, where one enemy holds the enemy neighbours, that one if it
+	/// holds the first of them, as the original's; **where two or more do, the one holding the most, ties to the one met
+	/// first** - a departure in every game (<c>docs/compatibility.md</c>, entry 53), where the original keeps the land in
+	/// place for good.
 	/// </summary>
 	private static CCountryTag? AllOutside(CGameState state, CCountry holder, List<CProvince> outside)
 	{
 		CCountryTag? first = outside.Count > 0 ? outside[0].Controller : null;
-		CCountryTag? taker = null;
+		var enemies = new List<CCountryTag>();
+		var held = new List<int>();
 		foreach (CProvince neighbour in outside)
 		{
 			CCountryTag? tag = neighbour.Controller;
@@ -109,15 +115,36 @@ public static class CStrandedLand
 					return null;
 				}
 			}
-			if (CMovementRules.IsEnemy(state, holder.Tag, tag))
+			if (CMovementRules.IsEnemy(state, holder.Tag, tag) && tag is { } enemy)
 			{
-				taker = tag;
-				if (tag != first)
+				int at = enemies.IndexOf(enemy);
+				if (at < 0)
 				{
-					return null;
+					enemies.Add(enemy);
+					held.Add(1);
+				}
+				else
+				{
+					held[at]++;
 				}
 			}
 		}
-		return taker;
+		if (enemies.Count == 0)
+		{
+			return null;
+		}
+		if (enemies.Count == 1)
+		{
+			return enemies[0] == first ? enemies[0] : null;
+		}
+		int most = 0;
+		for (int i = 1; i < enemies.Count; i++)
+		{
+			if (held[i] > held[most])
+			{
+				most = i;
+			}
+		}
+		return enemies[most];
 	}
 }

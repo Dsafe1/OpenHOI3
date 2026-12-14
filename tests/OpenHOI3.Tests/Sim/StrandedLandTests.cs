@@ -16,12 +16,15 @@ public class StrandedLandTests
 	private static readonly CCountryTag Sov = new("SOV");
 	private static readonly CCountryTag Fin = new("FIN");
 	private static readonly CCountryTag Swe = new("SWE");
+	private static readonly CCountryTag Eng = new("ENG");
 
 	private const int Cyp = 1;
 	private const int Sea = 2;
 	private const int Pecenga = 3;
 	private const int Titovka = 4;
 	private const int Murmansk = 5;
+	private const int Kurtti = 6;
+	private const int Kandalaksa = 7;
 
 	private static CProvince Land(int id, CCountryTag owner, CCountryTag controller, int infrastructure, params int[] neighbours)
 	{
@@ -36,12 +39,17 @@ public class StrandedLandTests
 		return province;
 	}
 
-	/// <summary>Cyp beside the sea, Pecenga and Titovka; Murmansk beside nothing until a test joins it.</summary>
-	private static CGameState World(bool atWar = true, int neighbourInfrastructure = 2)
+	/// <summary>
+	/// Cyp beside the sea, Pecenga and Titovka; Murmansk, Kurtti and Kandalaksa beside nothing until a test joins them.
+	/// Britain is at war with the Soviet Union beside Finland, and holds nothing until a test gives it ground.
+	/// </summary>
+	private static CGameState World(bool atWar = true, int neighbourInfrastructure = 2, CCountryTag? kurtti = null,
+		CCountryTag? kandalaksa = null)
 	{
 		CCountry Country(CCountryTag tag, int capital) => new() { Tag = tag, Name = tag.Value, DefinitionFile = "", Capital = capital };
 		var war = new CWar("continuation");
 		war.Attackers.Add(Fin);
+		war.Attackers.Add(Eng);
 		war.Defenders.Add(Sov);
 		var provinces = new List<CProvince>
 		{
@@ -51,9 +59,11 @@ public class StrandedLandTests
 			Land(Pecenga, Fin, Fin, neighbourInfrastructure, Cyp, Titovka),
 			Land(Titovka, Sov, Fin, neighbourInfrastructure, Cyp, Pecenga),
 			Land(Murmansk, Sov, Sov, 2),
+			Land(Kurtti, Sov, kurtti ?? Sov, 1),
+			Land(Kandalaksa, Sov, kandalaksa ?? Sov, 1),
 		};
 		return new CGameState(new CDate(1941, 12, 11), provinces,
-			new[] { Country(Sov, Murmansk), Country(Fin, Pecenga), Country(Swe, 0) },
+			new[] { Country(Sov, Murmansk), Country(Fin, Pecenga), Country(Swe, 0), Country(Eng, 0) },
 			buildings: CTestRoads.With(), wars: atWar ? new[] { war } : null);
 	}
 
@@ -124,6 +134,69 @@ public class StrandedLandTests
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
 		// A neutral holds the first: the enemy beside it is not that one.
 		state = World(neighbourInfrastructure: 1);
+		state.Province(Pecenga).Controller = Swe;
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	/// <summary>
+	/// Cyp as Ghat: every neighbour in no area, held by two enemies of its holder - Finland and Britain, both at war with
+	/// the Soviet Union. Kurtti and Kandalaksa, held as given, are joined to Cyp after Pecenga and Titovka.
+	/// </summary>
+	private static CGameState TwoEnemies(CCountryTag kurtti, CCountryTag kandalaksa)
+	{
+		CGameState state = World(neighbourInfrastructure: 1, kurtti: kurtti, kandalaksa: kandalaksa);
+		Join(state, Cyp, Kurtti);
+		Join(state, Cyp, Kandalaksa);
+		return state;
+	}
+
+	[Fact]
+	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_the_one_holding_the_most_takes_it()
+	{
+		// Finland holds Pecenga, the first; Britain Titovka, Kurtti and Kandalaksa.
+		CGameState state = TwoEnemies(Eng, Eng);
+		state.Province(Titovka).Controller = Eng;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Eng, state.Province(Cyp).Controller);
+		Assert.Equal(Sov, state.Province(Cyp).Owner);
+		// Finland three to Britain's one, Britain's in the middle of the walk.
+		state = TwoEnemies(Eng, Fin);
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void With_every_neighbour_in_no_area_and_two_enemies_holding_as_many_the_one_met_first_takes_it()
+	{
+		// Pecenga and Titovka Finland's, Kurtti and Kandalaksa Britain's: two each, Finland's met first.
+		CGameState state = TwoEnemies(Eng, Eng);
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+		// Britain holding Pecenga, the first in the walk, and Kandalaksa: still two each, Britain's met first.
+		state = TwoEnemies(Fin, Eng);
+		state.Province(Pecenga).Controller = Eng;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Eng, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_a_neighbour_of_its_own_side_still_keeps_it()
+	{
+		// Britain's three to Finland's one, and Kandalaksa the Soviet Union's own, last in the walk.
+		CGameState state = TwoEnemies(Eng, Sov);
+		state.Province(Titovka).Controller = Eng;
+		state.Province(Pecenga).Controller = Eng;
+		state.Province(Kurtti).Controller = Fin;
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void With_every_neighbour_in_no_area_one_enemy_not_holding_the_first_still_keeps_it()
+	{
+		// The original's, kept: a neutral holds the first, one enemy the other three.
+		CGameState state = TwoEnemies(Fin, Fin);
 		state.Province(Pecenga).Controller = Swe;
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);

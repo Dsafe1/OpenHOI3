@@ -548,9 +548,19 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   may operate in (`CanOperateIn` - its own, its side's, or a country's fighting beside it that is no enemy); otherwise
   it goes to the holder of **the last** such neighbour that is an enemy of its holder - nobody, where its holder is the
   rebels. Neighbours in no area are not looked at.
-- **Where none is**: it goes to the enemy holding **the first** neighbour, if every enemy among them is that one; it
-  stays where any of them is held by its holder's side, or by a country fighting beside it that is no enemy, or where
-  an enemy is not the first neighbour's holder.
+- **Where none is**: it stays where any of them is held by its holder's side - its own among it - or by a country
+  fighting beside it that is no enemy. Otherwise, where the enemies among them are **one country**, it goes to that
+  one if it holds **the first** neighbour, and stays where it does not, as the original's. **Where they are two or more
+  countries, it goes to the one holding the most of them, ties to the one met first in the walk** - a departure, in
+  every game, on the user's word of 2026-12-14 (`docs/compatibility.md`, entry 53). **The original** clears its
+  candidate at the first enemy that is not the first neighbour's holder and keeps the province where it is - for good,
+  since no land unit may stand in a province in no area (`movement.md`, section 3), so no army can ever take it. In a
+  BlackICE game of 1936 to 1960 that kept Ghat (5579), in the Libyan desert, the Italian Social Republic's from 1943 to
+  1956 and on - every neighbour of one level, held by Britain and France; by 1956 the Republic's one province - so the
+  Republic never came to hold nothing, never capitulated (section 13), and kept the European war going for over a
+  decade. **What it leaves**: the friend's clause stands, so two such provinces side by side held by one side keep
+  each other for good; and one enemy not holding the first neighbour - a neutral holding it - still leaves the land
+  where it is, where two enemies would take it.
 
 The change has its consequences and is **peaceful** (`Province_SetController`'s flags 1, 1, 1): nothing is damaged,
 production goes on, no capital is looted; the occupation policy, radar and acting capital follow as at any change.
@@ -560,7 +570,9 @@ what gives the start saves' controllers where the history does not** (*measured*
 levels; Wadi al Hamim (5554) Britain's at 1941.12.11 beside Britain's Bahi; four Algerian desert provinces Germany's,
 Daraj (9307) given back to Italy and Apamama Japan's at 1943.2.1; Munda and Buala Japan's and three of New Guinea the
 United States' at 1944.6.20 - every one of the 15, each with the `history` entry at the hour the save writes for it, and
-every province's owner and controller the save's at all eight start dates.
+every province's owner and controller the save's at all eight start dates. Every one of the 15 is a single enemy's,
+and the rule for two enemies of 2026-12-14 leaves them so: ten days from each of the eight starts hash as the build
+before it at every midnight (`docs/savecheck.md`, `headless`).
 
 ## 12. The surrender progress
 
@@ -869,7 +881,9 @@ war. Ours: the lines are made once the world stands, each country's in turn, aft
 28. `create_vassal` and `inherit` refuse no country on both sides.
 29. Land in no area changes hands with no unit anywhere near it (section 11): beside an area the last enemy
     neighbour takes it and a neutral beside it is passed over; with no area beside it, a neutral holding the first
-    neighbour keeps it where it is.
+    neighbour keeps it where it is, and so do two enemies around it - for good, no unit being able to stand there.
+    **The second is departed from in every game since 2026-12-14**: the enemy holding the most of its neighbours
+    takes it (`docs/compatibility.md`, entry 53).
 30. In the surrender mode (section 13) the annexer owns land its enemy holds; the candidate chosen for a province is
     read off areas' first provinces mid-walk, so control can spread from one of the annexed's areas to the next; a
     fleet at sea goes to the first candidate wherever it is; a unit going over leaves its subordinates behind, each

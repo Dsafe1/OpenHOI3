@@ -2419,6 +2419,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   posts are drained in a turn of their own beside the frames or with the next hours (`performance.md`, section 17)
   depends on when a frame comes, so two runs of one save at the top speed need not play the same game. Being looked
   into separately; nothing of it is established yet.
+- **Land in no area that no army can reach** (2026-12-14; `war.md`, section 11; `compatibility.md`, entry 53): a
+  province between two or more enemies now goes to the one holding the most of its neighbours, in every game, which
+  ends BlackICE's Ghat. Still kept where it is for good, as in the original: two or more such provinces side by side
+  held by one side, each keeping the other by the friend's clause, and one enemy beside a neutral holding the first
+  neighbour. Neither has been seen holding a war up; the user's to say if one does.
 - **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.
