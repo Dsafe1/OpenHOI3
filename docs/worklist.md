@@ -2421,12 +2421,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   into separately; nothing of it is established yet.
 - **Land in no area that no army can reach** (2026-12-14; `war.md`, section 11; `compatibility.md`, entry 53): land in
   no area cut off from its side's areas is one block, taken whole by the enemy around it - between two or more, the
-  one holding the most - in every game, which ends BlackICE's Ghat. **To watch**: it also hands over a holder's own
-  hinterland once the front cuts it off - nine Soviet provinces by the White Sea to Finland in the first hour of
-  BlackICE's 1944 save of that game - and a country with no real area at all, at war with a neighbour, would lose its
-  land in an hour; nothing of the kind moves in the base game's eight starts' first ten days. Still kept where it is
-  for good, as in the original: one enemy beside a neutral holding the first neighbour - left so on the user's word of
-  the same day. Not looked at over a whole game.
+  one holding the most - in every game, which ends BlackICE's Ghat; looked at once a week since 2026-12-15, at the
+  original's weekly hour for the AI agents' areas, the original's own rule every hour. **To watch**: it also hands over
+  a holder's own hinterland once the front cuts it off - nine Soviet provinces by the White Sea to Finland at the week's
+  hour of BlackICE's 1944 save of that game - and a country with no real area at all, at war with a neighbour, would
+  lose its land within a week; nothing of the kind moves in the base game's eight starts' first ten days. Still kept
+  where it is for good, as in the original: one enemy beside a neutral holding the first neighbour - left so on the
+  user's word of the same day. Not looked at over a whole game.
 - **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.

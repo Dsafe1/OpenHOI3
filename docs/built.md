@@ -1225,14 +1225,6 @@ history: `git show 257ed568:CLAUDE.md`.
   is now drawn on under. The original's layout of a bar read for it: the track and the slider's room run between the
   end buttons' whole boxes, as here. Tried with `--click` on Germany's 56 divisions, the slider dragged to its foot as
   the check - `selection.md`, section 5.1; `interface.md`, section 2
-- Land in no area between two enemies handed over, 2026-12-14 (`CStrandedLand`), in every game on the user's word: a
-  province in no supply area whose land neighbours are all in no area, held by two or more of its holder's enemies,
-  goes to the enemy holding the most of them, ties to the one met first, where the original keeps it where it is for
-  good - BlackICE's Ghat, the Italian Social Republic's last province from 1943 to 1956, kept the European war going.
-  One enemy, and a friend beside it, are the original's still. Tested on two enemies, a tie, a friend beside them and
-  a neutral first; the eight starts' first ten days hash as main's; that BlackICE game's 1944 save gives Ghat to France
-  in its first hour, and its 1956 save sees the Republic capitulate at the first midnight - `war.md`, section 11;
-  `compatibility.md`, entry 53
 - Land in no area cut off from its side handed over whole, 2026-12-14 (`CStrandedLand.Stranded`), in every game on the
   user's word: a province in no supply area whose land neighbours are all in no area is one block with the friends'
   land in no area joined to it, kept only where a friend's province beside the block would stay by the original's rule
@@ -1246,6 +1238,14 @@ history: `git show 257ed568:CLAUDE.md`.
   main's; that BlackICE game's 1944 save gives Ghat to France and nine Soviet provinces by the White Sea to Finland in
   its first hour, and its 1956 save sees the Republic capitulate at the first midnight - `war.md`, section 11;
   `compatibility.md`, entry 53
+- The stranded blocks looked at once a week, 2026-12-15, on the user's word (`CStrandedLand.IsWeeklyHour`,
+  `CStrandedLand.Alone`): every hour the original's rule as the original runs it, so its handings over keep their
+  hour; the blocks and the enemy holding the most at hour 1 of a day of the year divisible by 7, the original's week
+  for the AI agents' areas. Of the date alone. The profile's two new parts time the week's walk and the hour's look:
+  on BlackICE's 1956 save the walk made every hour had cost 2.3 ms a game day of some 5,000, weekly 0.4 and the look
+  0.3. Tested on the hour itself and on a block and two enemies kept at any other hour; the eight starts' first ten
+  days hash as main's; the 1944 save of that BlackICE game hashes as the hourly walk's for its first two days -
+  `war.md`, section 11; `compatibility.md`, entry 53
 
 ## The diary
 

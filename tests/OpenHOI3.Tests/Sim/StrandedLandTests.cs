@@ -134,17 +134,60 @@ public class StrandedLandTests
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
 	}
 
+	/// <summary>
+	/// The clock set to the hour the blocks are looked at: hour 1 of 1 January 1942, day nought of its year. The world's
+	/// own hour, hour nought of 11 December, the 344th day, is not one.
+	/// </summary>
+	private static CGameState Weekly(CGameState state)
+	{
+		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		state.SetClock(new CDate(1942, 1, 1).DayNumber * (long)CGameState.HoursPerDay + 1);
+		Assert.True(CStrandedLand.IsWeeklyHour(state));
+		return state;
+	}
+
+	[Fact]
+	public void The_blocks_are_looked_at_only_at_the_weekly_hour_of_the_agents_areas()
+	{
+		// Hour 1 of every seventh day of the year from 1 January, and no other.
+		CGameState state = World();
+		state.SetClock(new CDate(1942, 1, 8).DayNumber * (long)CGameState.HoursPerDay + 1);
+		Assert.True(CStrandedLand.IsWeeklyHour(state));
+		state.SetClock(new CDate(1942, 1, 8).DayNumber * (long)CGameState.HoursPerDay + 2);
+		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		state.SetClock(new CDate(1942, 1, 9).DayNumber * (long)CGameState.HoursPerDay + 1);
+		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		// 31 December 1942 is the 364th day: a week's hour, and 1 January 1943 the next, a day after.
+		state.SetClock(new CDate(1942, 12, 31).DayNumber * (long)CGameState.HoursPerDay + 1);
+		Assert.True(CStrandedLand.IsWeeklyHour(state));
+
+		// A block of two among one enemy, and a province between two enemies: kept at any other hour, as the original
+		// keeps them, and handed over at the week's.
+		state = World(neighbourInfrastructure: 1);
+		state.Province(Titovka).Controller = Sov;
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.False(CStrandedLand.Run(state, state.Province(Titovka)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		Assert.True(CStrandedLand.Run(Weekly(state), state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Titovka).Controller);
+		state = TwoEnemies(Eng, Eng);
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		Assert.True(CStrandedLand.Run(Weekly(state), state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+	}
+
 	[Fact]
 	public void Two_provinces_of_one_side_in_no_area_side_by_side_among_enemies_go_together()
 	{
 		// Titovka the Soviet Union's again, of one level as Cyp: the two are one block, Finland's Pecenga all around it.
-		CGameState state = World(neighbourInfrastructure: 1);
+		CGameState state = Weekly(World(neighbourInfrastructure: 1));
 		state.Province(Titovka).Controller = Sov;
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Fin, state.Province(Cyp).Controller);
 		Assert.Equal(Fin, state.Province(Titovka).Controller);
 		// The same from the block's other province, the later one in the hour's order.
-		state = World(neighbourInfrastructure: 1);
+		state = Weekly(World(neighbourInfrastructure: 1));
 		state.Province(Titovka).Controller = Sov;
 		Assert.True(CStrandedLand.Run(state, state.Province(Titovka)));
 		Assert.Equal(Fin, state.Province(Cyp).Controller);
@@ -155,7 +198,7 @@ public class StrandedLandTests
 	public void A_block_in_no_area_is_kept_by_a_province_of_it_beside_its_own_ground_in_an_area()
 	{
 		// Kurtti, the Soviet Union's and of one level, joins Cyp to Murmansk, Soviet ground of two levels.
-		CGameState state = World(neighbourInfrastructure: 1);
+		CGameState state = Weekly(World(neighbourInfrastructure: 1));
 		Join(state, Cyp, Kurtti);
 		Join(state, Kurtti, Cyp);
 		Join(state, Kurtti, Murmansk);
@@ -164,7 +207,7 @@ public class StrandedLandTests
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
 		Assert.Equal(Sov, state.Province(Kurtti).Controller);
 		// Murmansk Finland's: Kurtti goes to it by the original's rule, and keeps nothing; Cyp goes with Finland's Pecenga.
-		state = World(neighbourInfrastructure: 1);
+		state = Weekly(World(neighbourInfrastructure: 1));
 		Join(state, Cyp, Kurtti);
 		Join(state, Kurtti, Cyp);
 		Join(state, Kurtti, Murmansk);
@@ -192,13 +235,13 @@ public class StrandedLandTests
 	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_the_one_holding_the_most_takes_it()
 	{
 		// Finland holds Pecenga, the first; Britain Titovka, Kurtti and Kandalaksa.
-		CGameState state = TwoEnemies(Eng, Eng);
+		CGameState state = Weekly(TwoEnemies(Eng, Eng));
 		state.Province(Titovka).Controller = Eng;
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Eng, state.Province(Cyp).Controller);
 		Assert.Equal(Sov, state.Province(Cyp).Owner);
 		// Finland three to Britain's one, Britain's in the middle of the walk.
-		state = TwoEnemies(Eng, Fin);
+		state = Weekly(TwoEnemies(Eng, Fin));
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Fin, state.Province(Cyp).Controller);
 	}
@@ -207,11 +250,11 @@ public class StrandedLandTests
 	public void With_every_neighbour_in_no_area_and_two_enemies_holding_as_many_the_one_met_first_takes_it()
 	{
 		// Pecenga and Titovka Finland's, Kurtti and Kandalaksa Britain's: two each, Finland's met first.
-		CGameState state = TwoEnemies(Eng, Eng);
+		CGameState state = Weekly(TwoEnemies(Eng, Eng));
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Fin, state.Province(Cyp).Controller);
 		// Britain holding Pecenga, the first in the walk, and Kandalaksa: still two each, Britain's met first.
-		state = TwoEnemies(Fin, Eng);
+		state = Weekly(TwoEnemies(Fin, Eng));
 		state.Province(Pecenga).Controller = Eng;
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Eng, state.Province(Cyp).Controller);
@@ -221,7 +264,7 @@ public class StrandedLandTests
 	public void With_every_neighbour_in_no_area_and_two_enemies_beside_it_a_neighbour_of_its_own_beside_its_ground_keeps_it()
 	{
 		// Britain's three to Finland's one, and Kandalaksa the Soviet Union's own, last in the walk, beside Murmansk.
-		CGameState state = TwoEnemies(Eng, Sov);
+		CGameState state = Weekly(TwoEnemies(Eng, Sov));
 		state.Province(Titovka).Controller = Eng;
 		state.Province(Pecenga).Controller = Eng;
 		state.Province(Kurtti).Controller = Fin;
@@ -229,7 +272,7 @@ public class StrandedLandTests
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
 		// Beside nothing else, Kandalaksa is stranded with Cyp, and Britain takes both.
-		state = TwoEnemies(Eng, Sov);
+		state = Weekly(TwoEnemies(Eng, Sov));
 		state.Province(Titovka).Controller = Eng;
 		state.Province(Pecenga).Controller = Eng;
 		state.Province(Kurtti).Controller = Fin;
@@ -241,10 +284,11 @@ public class StrandedLandTests
 	[Fact]
 	public void With_every_neighbour_in_no_area_one_enemy_not_holding_the_first_still_keeps_it()
 	{
-		// The original's, kept: a neutral holds the first, one enemy the other three.
+		// The original's, kept, at any hour and at the week's: a neutral holds the first, one enemy the other three.
 		CGameState state = TwoEnemies(Fin, Fin);
 		state.Province(Pecenga).Controller = Swe;
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.False(CStrandedLand.Run(Weekly(state), state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
 	}
 
