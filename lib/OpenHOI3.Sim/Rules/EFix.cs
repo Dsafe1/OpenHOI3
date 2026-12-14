@@ -513,4 +513,14 @@ public enum EFix
 	/// units as a game runs").
 	/// </summary>
 	OobBlockNumbers,
+
+	/// <summary>
+	/// The daily distribution of air units does not take a unit holding a tactical bomber to a war candidate's theatre
+	/// that the plans' wants would give it back from the next day: the war-candidate move is passed over where the
+	/// current theatre's want of the listed types the unit holds, less what the pass has moved to it, is more than 1 above
+	/// the candidate's. The original asks the one move nothing of the other, so such a unit is handed between the two
+	/// every day, and rebased each time, for as long as the candidate stands - a rising in France sending its bombers
+	/// between Paris and Besançon, or France and Dakar (docs/mechanics/agents.md, section 10.3).
+	/// </summary>
+	BombersSettle,
 }

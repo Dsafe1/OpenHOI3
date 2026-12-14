@@ -10,7 +10,8 @@ namespace OpenHOI3.Sim.Agents;
 /// Air units, transport planes and paratroopers moved between a country's theatres once a day: every unit holding a
 /// transport plane or a paratrooper brigade to the theatre of the capital; otherwise to the first agent the move gains more
 /// than 1, over the five listed types the unit holds, by the plans' group differences and what this pass has moved already;
-/// or a tactical bomber to a theatre facing a war candidate from one that is not. The original's
+/// or a tactical bomber to a theatre facing a war candidate from one that is not - in an enhanced game, under the fix
+/// <c>bombers_settle</c>, not where the gain would give it back the next day. The original's
 /// <c>CEU3AI_DistributeAirToTheatres</c> (reversing/findings/FINDINGS-agents.md, F.4). See
 /// <c>docs/mechanics/agents.md</c>, section 10.3.
 /// </summary>
@@ -39,6 +40,7 @@ public static class CAirDistribution
 		int capitalTheatre = country.Capital > 0 && country.Capital < state.Provinces.Count
 			? state.Province(country.Capital).TheatreId : 0;
 		var moved = new HashSet<CUnit>();
+		bool settle = state.Rules.Has(Rules.EFix.BombersSettle);
 		// The groups each listed type's want may stand under: that of every type that counts as it - one, the type's own,
 		// where no unit file says otherwise; several where an enhanced game's want is written on another type that
 		// counts as it (units.md, section 10.2).
@@ -115,7 +117,8 @@ public static class CAirDistribution
 					}
 					goes = gain > 1;
 					if (!goes && unit.Kind == EUnitKind.Air && Holds(unit, Tactical)
-						&& agent.FrontierWarCandidate && current is { FrontierWarCandidate: false })
+						&& agent.FrontierWarCandidate && current is { FrontierWarCandidate: false }
+						&& !(settle && GivenBack(differences, tallies, groups, counts, agent, current)))
 					{
 						goes = true;
 					}
@@ -145,6 +148,31 @@ public static class CAirDistribution
 				state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, headquarters.Id));
 			}
 		}
+	}
+
+	/// <summary>
+	/// An enhanced game's fix <c>bombers_settle</c>: whether the next pass's gain would take the unit straight back from
+	/// the war candidate's agent to its current one. Moved, the unit's count leaves the one's want and joins the other's,
+	/// so that gain is the current agent's want less what this pass has moved to it, less the candidate's the same way,
+	/// summed over the listed types the unit holds - given back where it is more than 1.
+	/// </summary>
+	private static bool GivenBack(Dictionary<CAgent, int[]> differences, Dictionary<CAgent, int[]> tallies, List<int>[] groups,
+		int[] counts, CAgent candidate, CAgent current)
+	{
+		if (!differences.TryGetValue(current, out int[]? theirs) || !differences.TryGetValue(candidate, out int[]? mine))
+		{
+			return false;
+		}
+		long back = 0;
+		for (int i = 0; i < Listed.Length; i++)
+		{
+			if (counts[i] == 0 || groups[i].Count == 0)
+			{
+				continue;
+			}
+			back += (theirs[i] - tallies[current][i]) - (mine[i] - tallies[candidate][i]);
+		}
+		return back > 1;
 	}
 
 	/// <summary>How many brigades or wings of each listed type the unit holds itself.</summary>

@@ -665,6 +665,26 @@ of 106 against the played save of 4 January). **Ours**: a unit's current agent i
 included; the original passes over a unit with an agent of its own and takes the topmost agent above it (section 136) -
 the same wherever agents stand only at theatres.
 
+*What looks wrong and is built so.* **The two moves undo each other, a day at a time.** A tactical bomber taken to a
+war candidate's agent that does not want it leaves that agent's difference below nought, and the next day's pass gives
+it back by the gain to an agent that does - which faces no war candidate, so the day after the war-candidate move takes
+it again. Each change of agent is a change of the base list, so the unit is rebased every day, back and forth, for as long
+as the candidate stands. Neither move asks what the other did; both are read on the listing and seen in the running game
+(section 136), and the turn-about is the original's too: the user sees the same in it (2026-12-14). A rising is enough, its land counting as a war's (section 8.2, step
+7): France at peace in 1936 with a rising at Limoges sends its 4e Groupe de Bombardement between Paris and Besançon, under
+Paris HQ and Strasbourg HQ by turns, every day until the rising is put down on the 13th, and with one in Guadeloupe sends its bombers
+between France and Dakar (`docs/savecheck.md`, `rebels`; found in play, 2026-12-14). `docs/enhanced.md`, *AI*. The
+pull to the capital's theatre and the gain do the same to a unit holding a transport plane: in BlackICE from 1936 the
+great powers' transport groups change theatre every day (`docs/enhanced.md`, *AI*; not mended).
+
+**An enhanced game's fix `bombers_settle`** (2026-12-14, `CAirDistribution.GivenBack`) passes over the war-candidate
+move where the next pass's gain would give the unit straight back: summed over the listed types the unit holds, the
+current agent's difference less what the pass has moved to it, less the candidate's the same way, more than 1. Moved,
+the unit's count would leave the one's want and join the other's, so that figure is the next pass's gain back - read
+with what the pass has moved so far, not what it moves later, so a move can be held back a day: Germany's 26th Air
+wing goes to Ob.kdo. des Heeres on 17 July 1941 under the fix, on the 16th without (`docs/enhanced.md`, *What is
+built*). The capital's pull and the gain are as the original's.
+
 ### 10.4 Fleets and transports (`FINDINGS-agents.md` F.3, F.5)
 
 **Fleets**, at (number + 16) % 24, every fleet with no agent of its own, in order, its current agent the topmost up its

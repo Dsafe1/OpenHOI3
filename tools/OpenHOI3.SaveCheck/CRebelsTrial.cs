@@ -19,12 +19,16 @@ using OpenHOI3.Sim.Wars;
 /// brigades is made in the first province it holds of the occupied's, and another in its own land where nobody stands; and
 /// the days are run, telling each faction's armies and land, and every rising the roll makes:
 ///
-///   OpenHOI3.SaveCheck rebels &lt;install folder&gt; [occupier] [occupied] [days] [seed] [peace]
+///   OpenHOI3.SaveCheck rebels &lt;install folder&gt; [occupier] [occupied] [days] [seed] [peace] [at=ID] [norising] [airtrace=TEXT]
+///       [enhanced] [without=FIX ...]
 ///
 /// Germany and Poland for thirty days with nothing given. With <c>peace</c> there is no war and no occupied land:
 /// the one rising in the country's own land, which a country at peace has to put down. Each day told also says, for
 /// every province the rebels hold, how many of the country's land units stand beside it and how many are bound for
-/// it. See <c>docs/mechanics/rebels.md</c>.
+/// it. <c>at=</c> makes the rising in the country's own land in that province; <c>norising</c> makes none, the control.
+/// At the end, every change of base the occupier's air units were given and how often each changed agent;
+/// <c>airtrace=</c> writes the occupier's AI trace lines holding the text. <c>enhanced</c> plays it by an enhanced game's
+/// rules, every fix on but those <c>without=</c> names. See <c>docs/mechanics/rebels.md</c>.
 /// </summary>
 internal static class CRebelsTrial
 {
@@ -35,7 +39,7 @@ internal static class CRebelsTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck rebels <install folder> [occupier] [occupied] [days] [seed] [peace]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck rebels <install folder> [occupier] [occupied] [days] [seed] [peace] [at=ID] [norising] [airtrace=TEXT] [enhanced] [without=FIX ...]");
 			return 2;
 		}
 		string[] tags = args.Skip(2).Where(a => a.Length == 3 && !int.TryParse(a, out _)).ToArray();
@@ -55,6 +59,7 @@ internal static class CRebelsTrial
 		{
 			state.Seed = (uint)numbers[1];
 		}
+		CToolRules.Apply(state, args);
 		var told = new List<CPactMessage>();
 		state.PactMessaged += told.Add;
 		if (state.Country(occupierTag) is not { } occupier || state.Country(occupiedTag) is not { } occupied)
@@ -98,11 +103,35 @@ internal static class CRebelsTrial
 			Rise(state, held[0], Name, told);
 		}
 		// The second in the occupier's own land, where no unit stands and some type would rise.
-		CProvince? home = state.Provinces.FirstOrDefault(p => p.Owner == occupierTag && p.Controller == occupierTag
+		// at=ID: the rising in that province of the country's own instead.
+		CProvince? home = args.FirstOrDefault(a => a.StartsWith("at=")) is { } at && int.TryParse(at[3..], out int atId)
+			? state.Province(atId)
+			: state.Provinces.FirstOrDefault(p => p.Owner == occupierTag && p.Controller == occupierTag
 			&& state.UnitsIn(p.Id).Count == 0 && CRebelChoice.TypeFor(state, p) is not null && CRebelFactions.AreaOf(state, p.Id) is not null);
-		Rise(state, home ?? state.Province(occupier.Capital), Name, told);
+		// norising: the control, the same days with no rising in the country's own land.
+		if (!args.Skip(2).Contains("norising"))
+		{
+			Rise(state, home ?? state.Province(occupier.Capital), Name, told);
+		}
 
 		int factionsMade = state.LastRebelId;
+		// Every change of base the occupier's air groups are given, by group: a group sent back and forth is the fault the
+		// trial was widened for (French planes changing bases on a rising in France, 2026-12-14).
+		var rebases = new Dictionary<int, List<string>>();
+		var agents = new Dictionary<int, string>();
+		var agentChanges = new Dictionary<int, int>();
+		// airtrace=TEXT: the occupier's AI trace, its lines holding TEXT alone, each with its date.
+		if (args.FirstOrDefault(a => a.StartsWith("airtrace=")) is { } airTrace)
+		{
+			string only = airTrace["airtrace=".Length..];
+			state.AiTrace = (occupierTag, line =>
+			{
+				if (line.Contains(only))
+				{
+					Console.WriteLine($"{state.Date} {line}");
+				}
+			});
+		}
 		for (int day = 1; day <= days; day++)
 		{
 			CDate today = state.Date;
@@ -115,10 +144,32 @@ internal static class CRebelsTrial
 				{
 					if (command.MayExecute(state))
 					{
+						// "order RebaseAir to unit N at P"
+						if (command is CSetUnitOrderCommand && command.ToString() is { } text && text.StartsWith("order RebaseAir ")
+							&& text.Split(' ') is { Length: 7 } words && int.TryParse(words[4], out int id)
+							&& occupier.AllUnits().Any(u => u.Id == id))
+						{
+							if (!rebases.TryGetValue(id, out List<string>? list))
+							{
+								rebases[id] = list = new List<string>();
+							}
+							list.Add($"{state.Date} -> {words[6]}");
+						}
 						command.Execute(state);
 					}
 				}
 				state.Outbox.Clear();
+			}
+			// Each air unit's agent at the day's end, and every change of it: the daily distribution handing a unit back and
+			// forth is what sends it between bases.
+			foreach (CUnit air in occupier.AllUnits().Where(u => !u.IsRemoved && u.Kind == EUnitKind.Air))
+			{
+				string agentName = OpenHOI3.Sim.Agents.CAgentUnits.NearestAgent(air)?.Unit?.Name ?? "none";
+				if (agents.TryGetValue(air.Id, out string? was) && was != agentName)
+				{
+					agentChanges[air.Id] = agentChanges.GetValueOrDefault(air.Id) + 1;
+				}
+				agents[air.Id] = agentName;
 			}
 			if (day == 1 || day % 5 == 0 || day == days)
 			{
@@ -140,6 +191,13 @@ internal static class CRebelsTrial
 					Console.WriteLine($"   the rebels hold {lost.Id} {lost.Name}: {beside.Count} of {loser}'s land units beside it, {bound} bound for it");
 				}
 			}
+		}
+		Console.WriteLine($"{occupierTag}'s air groups given a change of base: {rebases.Count}, {rebases.Values.Sum(l => l.Count)} changes");
+		foreach ((int id, List<string> list) in rebases.OrderByDescending(pair => pair.Value.Count))
+		{
+			string name = occupier.AllUnits().FirstOrDefault(u => u.Id == id)?.Name ?? id.ToString();
+			Console.WriteLine($"   {name}: {list.Count}, under {agents.GetValueOrDefault(id, "none")} with {agentChanges.GetValueOrDefault(id)} changes of agent: " +
+				$"{string.Join("; ", list.Take(12))}{(list.Count > 12 ? " ..." : "")}");
 		}
 		Console.WriteLine($"factions made by the roll in {days} days: {state.LastRebelId - factionsMade}; standing {state.RebelFactions.Count}");
 		Console.WriteLine($"provinces the rebels hold: {state.Provinces.Count(p => CRebelFactions.IsRebels(p.Controller))}");

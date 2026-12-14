@@ -2549,6 +2549,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     holds the targets that build gave: the first split after its load no longer marks those, and the sealift
     releases them as surplus - unless they are aboard already, when they land where they were bound.
 
+- **The fix `bombers_settle` is built and not watched in play** (2026-12-14, branch `french-air`; `enhanced.md`,
+  *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
+  rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941
+  save, both arms, and by the hashes, not seen in the client. **Left of it**: the look-ahead can hold a move back a day
+  (Germany's 26th Air wing in July 1941), and a plan's want changing overnight can still send a unit there and back
+  once; and the transport groups' daily turn-about between the capital's pull and the gain, the original's and not
+  mended (`enhanced.md`, *AI*).
 - **The fix `recall_spares_shipped` is built and not watched in play** (2026-12-06, branch `marchswitch`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 13), for the American divisions the user saw standing
   at Stoke for months in a BlackICE game watched as Ireland: measured on that save with the savegame tool's `load`, both

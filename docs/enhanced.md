@@ -888,6 +888,32 @@ Begun 2026-11-21; as of 2026-11-27.
   that day loads `AI_CAG_buildup_43`: with `without=oob_block_numbers` every one of seven midnights main's in every
   part but the rules'; with the fix the game parts from 3 January, in the countries, the units and the theatres.
   Both arms tested.
+- ✅ **`bombers_settle`, 2026-12-14**, on the user's word the same day ("build it but put it in the fix category"),
+  for French planes seen changing bases every day while rebels held land in France - which the user sees the
+  original do as well. The daily distribution of air units takes a unit holding a tactical bomber to a theatre facing
+  a war candidate from one that is not, and gives it back the next day by the plans' wants where the candidate's
+  theatre wants none; a change of theatre is a change of base. Under the fix the war-candidate move is passed over
+  where the next pass's gain would give the unit straight back: the current theatre's want of the listed types the
+  unit holds, less what the pass has moved to it, more than 1 above the candidate's (`CAirDistribution.GivenBack`;
+  `mechanics/agents.md`, section 10.3). The test looks at the one unit with what the pass has moved so far, not at
+  what it moves later, so it can hold a move back a day: the save `Ireland1941_07_16_07`, enhanced, thirty-six hours -
+  without the fix Germany's 18:00 moves are the original's of that hour (`reversing/findings/FINDINGS-liveread.md`,
+  section 136), the 21st Air wing among them going to Berlin HQ by the gain and back to Ob.kdo. des Heeres by the
+  war candidate the next evening; with it Luftflotte III goes as before, the 26th Air wing is held back on the 16th
+  and goes on the 17th, and the 21st stays where it is. Measured with the savegame tool's `rebels` trial, France at peace
+  in 1936, twenty days, enhanced, with the fix and with `without=bombers_settle`: a rising in Guadeloupe sends two
+  bomber groups between France and Dakar 19 times each without it, and with it one goes to Dakar on the 2nd and
+  stays and the other goes and comes back once; a rising at Limoges, with `balance_any_distance` off too - with it
+  on, the theatres' wants come out so that nothing turns about - has the 4e Groupe de Bombardement change theatre
+  12 times and the 3rd Air wing 11 without, and the 4e twice with, there and back on the 2nd and 3rd, a plan's want
+  changing overnight past what the test foresees. BlackICE from 1936, headless, forty days: the AI's air units change
+  theatre 2101 times without the fix - Italy's 8°, 31°, 37° and 46° Stormo every day, Comando Supremo d'Africa
+  facing Ethiopia - and 577 times with it, the fix holding back 787 moves of Italy's, Japan's and France's. The
+  hashes: the base game's forty days every midnight main's, and BlackICE's forty with `without=bombers_settle` main's
+  in every part but the rules'; with the fix BlackICE parts on 2 January, in the countries, the provinces and the
+  units. Both arms tested. **Left as the original's**: a transport group turns about the same way between the capital's
+  pull and the gain - Germany's KGr.zbV 1 and Britain's, the Soviet Union's and the United States' transport groups
+  change theatre every day of the forty, with the fix and without (*AI*, below).
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -1362,6 +1388,26 @@ What the enhanced engine's own save would have to hold, and what its load would 
   way between them is nought, so a squadron in a closed sea scores as though it lay in the port and is taken first, to
   sit where it cannot sail. `mechanics/agents.md`, section 10.4. *Oversight.* Risk: small; a fix would pass over a fleet
   with no way, as ours did before 2026-11-28.
+- ✅ **A tactical bomber is handed between two theatres every day, and rebased each time.** **Mended by the fix
+  `bombers_settle`, 2026-12-14** (*What is built*, above). The daily distribution of
+  air units takes a unit holding a tactical bomber to a theatre facing a war candidate from one that is not, and takes
+  it back by the plans' wants the next day where the candidate's theatre wants none - each move asking nothing of the
+  other - and each change of theatre is a change of base. The land of a rising counts as a war's, so a rising in
+  France has its bombers flying between Paris and Besançon, or France and Dakar, every day it stands (found in play,
+  2026-12-14; `mechanics/agents.md`, section 10.3). *Oversight*: both moves read and seen in the running game, and the
+  user sees the same turn-about in the original (2026-12-14). Risk: where a country's bombers are based in peacetime and before a war; a fix
+  would keep the war-candidate move from taking a unit the gain would give back, or the gain from taking one from a
+  war candidate's theatre - the first is built, the second would leave every French bomber at Dakar for a rising in
+  Guadeloupe.
+- ❌ **A transport group is handed between two theatres every day.** The same daily distribution pulls every unit
+  holding a transport plane or a paratrooper brigade to the theatre of the capital, with no tally and asking no
+  want, and the gain takes it away again by the plans' wants where another theatre wants transports. Seen beside
+  `bombers_settle`'s runs (2026-12-14): BlackICE from 1936, headless, forty days - Germany's KGr.zbV 1 and Die
+  Fliegerstaffel des Führers, Britain's RAF Transport Groups, the Soviet Union's transport regiments and the United
+  States' 1st Transport Group change theatre every one of the forty days, with the fix and without
+  (`mechanics/agents.md`, section 10.3). *Oversight*, by the same reading as the bombers', and not watched in the
+  original. Risk: where transports are based, and what a paradrop finds at hand; a fix would ask the gain not to take
+  from the capital's theatre what its pull would bring back. Not asked for.
 - ✅ **The recall and the sealift send one unit to two ports, turn about, and it reaches neither.** **Mended by the fix
   `recall_spares_shipped`, 2026-12-06** (*What is built*, above). A division standing in a friend's land the AI may not
   widen its fronts into is stranded to the daily recall, which, with no way home by land, sends it to its area's

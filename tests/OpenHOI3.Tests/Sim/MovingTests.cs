@@ -164,6 +164,58 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void Under_the_fix_bombers_settle_a_war_candidate_does_not_take_a_bomber_the_gain_would_give_back()
+	{
+		CGameState state = World();
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		CCountry germany = state.Country(Ger)!;
+		var tactical = new CSubUnitType("tactical_bomber", EUnitBranch.Air);
+		var types = (Dictionary<string, CSubUnitType>)state.SubUnitTypes;
+		types["tactical_bomber"] = tactical;
+		int index = 0;
+		foreach (CSubUnitType type in state.SubUnitTypes.Values)
+		{
+			type.DatabaseIndex = index++;
+		}
+		CUnit Theatre(int id, int location, bool candidate, int bombersWanted)
+		{
+			var theatre = new CUnit(EUnitKind.Theatre, Ger) { Id = id, Location = location, Name = $"t{id}" };
+			theatre.Plan.Active = true;
+			theatre.Plan.Min.AddRange(new int[state.SubUnitTypes.Count]);
+			theatre.Plan.Min[tactical.DatabaseIndex] = bombersWanted;
+			theatre.Agent = new CAgent(Ger, id) { Unit = theatre, FrontierWarCandidate = candidate };
+			germany.Units.Add(theatre);
+			germany.UnitAi.Agents.Add(theatre.Agent);
+			return theatre;
+		}
+		// The candidate's front wants no bombers; the other wants four and holds the group's two.
+		CUnit east = Theatre(1, 11, candidate: true, bombersWanted: 0);
+		CUnit west = Theatre(2, 2, candidate: false, bombersWanted: 4);
+		var group = new CUnit(EUnitKind.Air, Ger) { Id = 3, Location = 2, Name = "air" };
+		group.SubUnits.Add(new CSubUnit(tactical) { Id = 4, Unit = group });
+		group.SubUnits.Add(new CSubUnit(tactical) { Id = 5, Unit = group });
+		germany.Units.Add(group);
+		Assert.True(CAgentUnits.Attach(state, group, west));
+		state.Outbox.Clear();
+
+		// Taken, the next day's gain would give it back: west's 4 - 0 against east's -2 + 2, which is 2. So it stays.
+		CAirDistribution.Run(state, germany);
+		Assert.Empty(state.Outbox);
+
+		// The game without the fix keeps the original's: the war candidate takes it, and the next day gives it back.
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.BombersSettle, false);
+		CAirDistribution.Run(state, germany);
+		CAttachUnitCommand there = Assert.IsType<CAttachUnitCommand>(Assert.Single(state.Outbox));
+		there.Execute(state);
+		Assert.Same(east, group.Parent);
+		state.Outbox.Clear();
+		CAirDistribution.Run(state, germany);
+		CAttachUnitCommand back = Assert.IsType<CAttachUnitCommand>(Assert.Single(state.Outbox));
+		back.Execute(state);
+		Assert.Same(west, group.Parent);
+	}
+
+	[Fact]
 	public void A_lone_garrison_brigade_is_a_whole_garrison_and_three_infantry_brigades_hardly_one()
 	{
 		CGameState state = World();

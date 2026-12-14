@@ -152,6 +152,28 @@ organisation after its first hour**, the rebels having no officers (`rebels.md`,
 account of 2026-10-15: they "dont" have organisation. Run it after touching
 `Sim/Revolts`, `CRelease`, the capture in `CCombats` or what makes an agent's frontier at war.
 
+`at=ID` makes the rising in the country's own land in that province, `norising` makes none - the control - and the
+run ends with every change of base the occupier's air units were given and how often each changed agent;
+`airtrace=TEXT` writes the occupier's AI trace lines holding the text, each with its date; and `enhanced` and
+`without=NAME` are the rules switches of the other commands (`CToolRules`). On 2026-12-14, for French
+planes found changing bases in play: `rebels <install> FRA GER 20 peace at=3345` (Limoges) has the 4e Groupe de
+Bombardement rebased 13 times, between Paris and Besançon, under Paris HQ and Strasbourg HQ by turns with 11 changes
+of agent, and the 3rd Air wing 11 times, until the rising is put down on the 13th; with the rising left to the first
+empty province, Guadeloupe, three bomber groups go between France and Dakar 30, 30 and 8 times in 30 days; with
+`norising`, five groups take one change of base and one a second, then none. The air distribution's two moves undoing
+each other (`mechanics/agents.md`, section 10.3), the original's as read - and as the user sees the original do.
+**The enhanced fix `bombers_settle`** (2026-12-14), the same twenty days with `enhanced` and with
+`without=bombers_settle` added: Guadeloupe's rising has two groups change agent 19 times each without the fix, and
+with it one goes to Dakar on the 2nd and stays and the other goes and comes back once; Limoges' turns about in an
+enhanced game only with `without=balance_any_distance` as well - found by running the trial with each sixth of the
+fixes left out, then each fix of the sixth that brought it back - the 4e Groupe de Bombardement 12 changes and the
+3rd Air wing 11 without the fix, the 4e two with it. `headless <install> 1936.2.10 hash` gave every midnight main's
+on the fix's build, and with `mod="BlackICE GitHub" without=bombers_settle` every midnight main's in every part but
+the rules'; with the fix BlackICE parts on 2 January in the countries, the provinces and the units, a repeat of the
+run the same to the bit, and `without=weighted_songs` parting in the rules' alone. And `load <install>
+Ireland1941_07_16_07.hoi3 36 enhanced`, with the fix and without, for Germany's moves of 16 July
+(`enhanced.md`, *What is built*).
+
 ## `underground`
 
 `OpenHOI3.SaveCheck underground <install> [occupier] [occupied] [days] [seed] [ai]` is a trial too - no save holds an
