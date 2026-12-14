@@ -22,9 +22,10 @@ public static class CStrandedLand
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
 	/// operate in, its own among it, which keeps it where it is - the original's;</item>
 	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and once a week, at the hour the
-	/// agents' areas are set again (<see cref="IsWeeklyHour"/>), the province and the friends' land in no area joined to
-	/// it as one stranded block (<see cref="Stranded"/>), kept where any of it is kept by a real area beside it, and
-	/// otherwise handed over whole - which the original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
+	/// agents' areas are set again (<see cref="IsWeeklyHour"/>), where that rule keeps it, the province and the friends'
+	/// land in no area joined to it as one stranded block (<see cref="Stranded"/>), kept where its side's ground in an
+	/// area keeps any of it, and otherwise handed over whole to an enemy whose land beside it is anchored - which the
+	/// original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
 	/// </list>
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
@@ -39,7 +40,7 @@ public static class CStrandedLand
 		{
 			return false;
 		}
-		if (BesideArea(state, network, holder, province, out CCountryTag? taker))
+		if (BesideArea(state, network, holder, province, out _, out CCountryTag? taker))
 		{
 			if (taker is not { } to)
 			{
@@ -48,14 +49,16 @@ public static class CStrandedLand
 			CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
 			return province.Controller == to;
 		}
-		if (state.Profile is not { } profile)
-		{
-			return IsWeeklyHour(state) ? Stranded(state, network, holder, province) : Alone(state, holder, province);
-		}
 		long start = System.Diagnostics.Stopwatch.GetTimestamp();
-		bool weekly = IsWeeklyHour(state);
-		bool changed = weekly ? Stranded(state, network, holder, province) : Alone(state, holder, province);
-		profile.Add(weekly ? BlocksPart : AlonePart, System.Diagnostics.Stopwatch.GetTimestamp() - start);
+		bool changed = Alone(state, holder, province);
+		long looked = System.Diagnostics.Stopwatch.GetTimestamp();
+		state.Profile?.Add(AlonePart, looked - start);
+		if (changed || !IsWeeklyHour(state))
+		{
+			return changed;
+		}
+		changed = Stranded(state, network, holder, province);
+		state.Profile?.Add(BlocksPart, System.Diagnostics.Stopwatch.GetTimestamp() - looked);
 		return changed;
 	}
 
@@ -127,11 +130,14 @@ public static class CStrandedLand
 	/// <summary>
 	/// The original's walk for a province in no area with a land neighbour in a real area: answers whether it has one,
 	/// and the enemy it goes to - the holder of the last such neighbour that is an enemy of its holder, none where its
-	/// holder is the rebels, and none where one such neighbour's ground is ground its holder may operate in.
+	/// holder is the rebels, and none where one such neighbour's ground is ground its holder may operate in, which is
+	/// <paramref name="kept"/>. Beside an area with neither - a neutral's ground, or the rebels holding it - it stays
+	/// too, but nothing of its side's keeps it.
 	/// </summary>
 	private static bool BesideArea(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province,
-		out CCountryTag? taker)
+		out bool kept, out CCountryTag? taker)
 	{
+		kept = false;
 		taker = null;
 		bool beside = false;
 		foreach (CProvinceEdge edge in province.Edges)
@@ -148,6 +154,7 @@ public static class CStrandedLand
 			beside = true;
 			if (state.Country(neighbour.Controller) is { } other && CSupplyRelations.CanOperateIn(state, holder, other))
 			{
+				kept = true;
 				taker = null;
 				return true;
 			}
@@ -160,19 +167,21 @@ public static class CStrandedLand
 	}
 
 	/// <summary>
-	/// A province in no area with no land neighbour in a real area. **Its block** is found by a walk from it, breadth first,
-	/// each province's ways out in their order, the impassable ones and the sea left out: a neighbour held by its holder's
-	/// side - its own among it - or by a country fighting beside it that is no enemy is a friend's, and a friend's
-	/// neighbour with no land neighbour in a real area joins the block and is walked in turn. **The block is kept** where
-	/// a friend's neighbour has a land neighbour in a real area and would stay by that walk (<see cref="BesideArea"/>,
-	/// for its own holder); a friend's neighbour that would go keeps nothing and is passed over. Every other neighbour of
-	/// the block is outside it, each once, in the order met. Of those, where the enemies of the holder are one country,
-	/// it takes the block if it holds the first; **where they are two or more, the one holding the most takes it, ties to
-	/// the one met first**. The order is the walk's from the block's lowest-numbered province - the first the hour reaches
-	/// - wherever the walk began, so every province of a block held by one country is answered alike. Taken, every
-	/// province of the block whose holder the taker is an enemy of goes to it at once, in the walk's order, so a block
-	/// never parts by the order the hour reaches its provinces. With no friend beside it the block is the province alone
-	/// and this is the original's rule but for two or more enemies, where the original keeps the province for good
+	/// A province in no area with no land neighbour in a real area, which the original's rule keeps, at the week's hour.
+	/// **Its block** is found by a walk from it, breadth first, each province's ways out in their order, the impassable
+	/// ones and the sea left out: a neighbour held by its holder's side - its own among it - or by a country fighting
+	/// beside it that is no enemy is a friend's. A friend's neighbour **keeps the block** where it has a land neighbour in
+	/// a real area that its own holder may operate in (<see cref="BesideArea"/>'s kept); where it has one held by an
+	/// enemy of its holder, it would go by the original's rule, keeps nothing and is passed over; and otherwise - none, or
+	/// only a neutral's - it joins the block and is walked in turn. Every other neighbour of the block is outside it,
+	/// each once, in the order met. **An enemy's province outside counts only where it is anchored**
+	/// (<see cref="Anchored"/>): kept by its own side's ground in an area, or joined to such through its side's land in no
+	/// area - so two blocks stranded against each other leave each other where they are. Of the counted, where the
+	/// enemies are one country, it takes the block if it holds the first; **where they are two or more, the one holding
+	/// the most takes it, ties to the one met first**. The order is the walk's from the block's lowest-numbered province -
+	/// the first the hour reaches - wherever the walk began, so every province of a block held by one country is
+	/// answered alike. Taken, every province of the block whose holder the taker is an enemy of goes to it at once, in
+	/// the walk's order, so a block never parts by the order the hour reaches its provinces
 	/// (<c>docs/compatibility.md</c>, entry 53). Answers whether the province changed hands.
 	/// </summary>
 	private static bool Stranded(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province)
@@ -193,7 +202,7 @@ public static class CStrandedLand
 		{
 			Walk(state, network, holder, lowest, out block, out outside);
 		}
-		if (Taker(state, holder, outside) is not { } to)
+		if (Taker(state, network, holder, outside) is not { } to)
 		{
 			return false;
 		}
@@ -212,7 +221,8 @@ public static class CStrandedLand
 	/// <summary>
 	/// The walk of <see cref="Stranded"/> from <paramref name="start"/>, friends told by <paramref name="holder"/>: the
 	/// block and its neighbours outside it in the order met, or false where a friend's neighbour keeps the block. The
-	/// same holder gives the same block, and the same answer, from any of its provinces.
+	/// same holder gives the same block, and the same answer, from any of its provinces. The start is taken into the
+	/// block as it is.
 	/// </summary>
 	private static bool Walk(CGameState state, CSupplyNetwork network, CCountry holder, CProvince start,
 		out List<CProvince> block, out List<CProvince> outside)
@@ -236,13 +246,14 @@ public static class CStrandedLand
 				CCountryTag? tag = neighbour.Controller;
 				if (!CRebelFactions.IsRebels(tag) && state.Country(tag) is { } other && IsFriend(state, holder, other))
 				{
-					if (!BesideArea(state, network, other, neighbour, out CCountryTag? taker))
-					{
-						block.Add(neighbour);
-					}
-					else if (taker is null)
+					BesideArea(state, network, other, neighbour, out bool kept, out CCountryTag? taker);
+					if (kept)
 					{
 						return false;
+					}
+					if (taker is null)
+					{
+						block.Add(neighbour);
 					}
 					continue;
 				}
@@ -258,18 +269,30 @@ public static class CStrandedLand
 		|| CSupplyRelations.IsFightingWith(state, holder, other) && !CMovementRules.IsEnemy(state, holder.Tag, other.Tag);
 
 	/// <summary>
-	/// Who takes a stranded block, of the neighbours outside it in the order met: where one country holds the enemy
-	/// neighbours, that one if it holds the first of them, as the original's; where two or more do, the one holding the
-	/// most, ties to the one met first.
+	/// Who takes a stranded block, of the neighbours outside it in the order met, an enemy's that is not anchored left
+	/// out as if it were not there: where one country holds the enemy neighbours, that one if it holds the first of
+	/// them, as the original's; where two or more do, the one holding the most, ties to the one met first.
 	/// </summary>
-	private static CCountryTag? Taker(CGameState state, CCountry holder, List<CProvince> outside)
+	private static CCountryTag? Taker(CGameState state, CSupplyNetwork network, CCountry holder, List<CProvince> outside)
 	{
-		CCountryTag? first = outside.Count > 0 ? outside[0].Controller : null;
+		var anchored = new Dictionary<int, bool>();
+		CCountryTag? first = null;
+		bool any = false;
 		var enemies = new List<CCountryTag>();
 		var held = new List<int>();
 		foreach (CProvince neighbour in outside)
 		{
-			if (neighbour.Controller is { } enemy && CMovementRules.IsEnemy(state, holder.Tag, enemy))
+			bool enemyHeld = neighbour.Controller is { } tag && CMovementRules.IsEnemy(state, holder.Tag, tag);
+			if (enemyHeld && !Anchored(state, network, neighbour, anchored))
+			{
+				continue;
+			}
+			if (!any)
+			{
+				first = neighbour.Controller;
+				any = true;
+			}
+			if (enemyHeld && neighbour.Controller is { } enemy)
 			{
 				int at = enemies.IndexOf(enemy);
 				if (at < 0)
@@ -300,5 +323,38 @@ public static class CStrandedLand
 			}
 		}
 		return enemies[most];
+	}
+
+	/// <summary>
+	/// Whether an enemy's province beside a block is **anchored**, for its own holder: kept by ground in an area its
+	/// holder may operate in beside it, or, beside none - or only a neutral's - joined through its side's land in no area
+	/// to a province so kept (the same walk as <see cref="Walk"/>'s, from it). One beside an enemy's ground in an area
+	/// would go by the original's rule and is not; nor is the rebels'. Every province the walk takes in answers alike,
+	/// kept in <paramref name="known"/> for the rest of the block's look.
+	/// </summary>
+	private static bool Anchored(CGameState state, CSupplyNetwork network, CProvince province, Dictionary<int, bool> known)
+	{
+		if (known.TryGetValue(province.Id, out bool was))
+		{
+			return was;
+		}
+		if (CRebelFactions.IsRebels(province.Controller) || state.Country(province.Controller) is not { } holder)
+		{
+			return known[province.Id] = false;
+		}
+		BesideArea(state, network, holder, province, out bool kept, out CCountryTag? taker);
+		if (kept || taker is not null)
+		{
+			return known[province.Id] = kept;
+		}
+		bool anchored = !Walk(state, network, holder, province, out List<CProvince> block, out _);
+		foreach (CProvince member in block)
+		{
+			if (member.Controller == province.Controller)
+			{
+				known[member.Id] = anchored;
+			}
+		}
+		return anchored;
 	}
 }

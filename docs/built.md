@@ -1246,6 +1246,15 @@ history: `git show 257ed568:CLAUDE.md`.
   0.3. Tested on the hour itself and on a block and two enemies kept at any other hour; the eight starts' first ten
   days hash as main's; the 1944 save of that BlackICE game hashes as the hourly walk's for its first two days -
   `war.md`, section 11; `compatibility.md`, entry 53
+- The stranded blocks after a review, 2026-12-15, on the user's word (`CStrandedLand.Anchored`, `BesideArea`'s kept):
+  only the side's own ground in an area keeps a block - a friend's province beside a neutral's ground in an area joins
+  the block where it had kept it for good; and a block goes only to an enemy whose land beside it is anchored, kept by
+  its side's ground in an area or joined to such through its side's land in no area, so two blocks stranded against
+  each other stay. At the week's hour the original's rule is asked first and the block only where it keeps the
+  province. Tested on the neutral's ground, two blocks against each other, a tie the walk's start would decide, a block
+  of two holders and the rebels, holding the land and beside it. The eight starts' first ten days hash as main's; that
+  BlackICE game's 1944 and 1956 saves hash as the week's rule before it, Ghat and the White Sea's nine as before; the
+  week's walk with its anchors 3 ms in its hour on the 1956 save - `war.md`, section 11; `compatibility.md`, entry 53
 
 ## The diary
 
