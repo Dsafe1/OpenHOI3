@@ -13,8 +13,9 @@ namespace OpenHOI3.Gui;
 /// end, all four of them buttons the declaration names. It scrolls a list box, and it
 /// is what the production and technology screens' sliders are.
 ///
-/// How the original lays the four out was not read; this puts a button at each end,
-/// the track between them and the slider on the track. A bar that runs across has its
+/// A button at each end, the track between them and the slider on the track, the slider's room
+/// from the foot of the one button's box to the head of the other's, as the original lays them
+/// out; the track is drawn on under an end button's transparent edge. A bar that runs across has its
 /// <c>leftbutton</c> and its least value on the left; **one that runs up and down has
 /// them at the bottom**, which is what puts the arrows of the original's list boxes
 /// the right way up. See <c>docs/mechanics/interface.md</c>, section 2.
@@ -30,6 +31,13 @@ public partial class CGuiScrollbar : CGuiObject
 	private CButtonShader? _buttonShader;
 	private StyleBoxTexture? _trackBox;
 	private float _sliderLength;
+
+	/// <summary>
+	/// How many lines of each end button, on its side towards the track, are wholly transparent: the base game's arrows have
+	/// one, along the foot of the picture, which at the bar's top end is between the arrow and the track.
+	/// </summary>
+	private int _lessClear;
+	private int _moreClear;
 	private bool _horizontal;
 	private long _minimum;
 	private long _maximum;
@@ -76,6 +84,9 @@ public partial class CGuiScrollbar : CGuiObject
 		_less = Load(type, type.LeftButton, context, out _);
 		_more = Load(type, type.RightButton, context, out _);
 		_sliderLength = SizeAlong(slider);
+		// The edge of each end button that faces the track: the less's right or top, the more's left or bottom.
+		_lessClear = ClearEdge(_less, atStart: !_horizontal);
+		_moreClear = ClearEdge(_more, atStart: _horizontal);
 
 		// A track that is a cornered tile keeps its edges and stretches its middle.
 		if (_track is not null && trackSprite is { IsTiled: true } && trackSprite.Border != Vector2.Zero)
@@ -147,6 +158,56 @@ public partial class CGuiScrollbar : CGuiObject
 		sprite = context.Sprites.Find(type.FindButton(name)?.Sprite ?? "");
 		Texture2D? texture = sprite is null ? null : context.Textures.Load(sprite);
 		return texture is null ? null : Frame(texture, 1, sprite!.FrameCount);
+	}
+
+	/// <summary>
+	/// How many whole lines of the picture along the bar - columns across, rows up and down - are wholly transparent, counted
+	/// from its first line or its last; none where it has no picture or is all transparent.
+	/// </summary>
+	private int ClearEdge(Texture2D? texture, bool atStart)
+	{
+		if (texture is null)
+		{
+			return 0;
+		}
+		// Asked once a picture: a bar is made with every list box, and a picture is read back whole to be asked.
+		var key = (texture is AtlasTexture { Atlas: { } atlas } ? atlas.GetInstanceId() : texture.GetInstanceId(),
+			texture is AtlasTexture region ? region.Region : new Rect2(), _horizontal, atStart);
+		if (!ClearEdges.TryGetValue(key, out int clear))
+		{
+			clear = ClearEdgeOf(texture, atStart);
+			ClearEdges[key] = clear;
+		}
+		return clear;
+	}
+
+	private static readonly System.Collections.Generic.Dictionary<(ulong, Rect2, bool, bool), int> ClearEdges = new();
+
+	private int ClearEdgeOf(Texture2D texture, bool atStart)
+	{
+		if (texture.GetImage() is not { } image || image.IsEmpty())
+		{
+			return 0;
+		}
+		if (image.IsCompressed())
+		{
+			image.Decompress();
+		}
+		int lines = _horizontal ? image.GetWidth() : image.GetHeight();
+		int across = _horizontal ? image.GetHeight() : image.GetWidth();
+		for (int count = 0; count < lines; count++)
+		{
+			int line = atStart ? count : lines - 1 - count;
+			for (int at = 0; at < across; at++)
+			{
+				Color pixel = _horizontal ? image.GetPixel(line, at) : image.GetPixel(at, line);
+				if (pixel.A > 0f)
+				{
+					return count;
+				}
+			}
+		}
+		return 0;
 	}
 
 	/// <summary>Where the slider is. Setting it moves the slider and tells nobody.</summary>
@@ -299,8 +360,11 @@ public partial class CGuiScrollbar : CGuiObject
 
 	public override void _Draw()
 	{
-		float less = SizeAlong(_less);
-		float more = SizeAlong(_more);
+		// The track runs between the end buttons, as the original lays it, and on under the lines of each that are wholly
+		// transparent on its side: else the top arrow's empty foot leaves a line of whatever is behind the bar between it and
+		// the track or the slider (docs/mechanics/interface.md, section 2).
+		float less = SizeAlong(_less) - _lessClear;
+		float more = SizeAlong(_more) - _moreClear;
 		Rect2 track = _horizontal
 			? new Rect2(less, 0f, Mathf.Max(Size.X - less - more, 0f), Size.Y)
 			: new Rect2(0f, more, Size.X, Mathf.Max(Size.Y - less - more, 0f));
@@ -315,11 +379,11 @@ public partial class CGuiScrollbar : CGuiObject
 
 		if (_less is not null)
 		{
-			DrawTexture(_less, _horizontal ? Vector2.Zero : new Vector2(0f, Size.Y - less));
+			DrawTexture(_less, _horizontal ? Vector2.Zero : new Vector2(0f, Size.Y - SizeAlong(_less)));
 		}
 		if (_more is not null)
 		{
-			DrawTexture(_more, _horizontal ? new Vector2(Size.X - more, 0f) : Vector2.Zero);
+			DrawTexture(_more, _horizontal ? new Vector2(Size.X - SizeAlong(_more), 0f) : Vector2.Zero);
 		}
 	}
 

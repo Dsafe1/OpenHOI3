@@ -359,9 +359,19 @@ public partial class CMultiUnitPanel : Control
 			return;
 		}
 		int notches = wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1;
-		float value = CMultiUnitText.Wheel(slider.Value.Raw / (float)CFixedPoint.Scale, notches, _rowUnits.Count, fit);
-		slider.Value = new CFixedPoint((long)MathF.Round(value * CFixedPoint.Scale));
+		float value = CMultiUnitText.Wheel(FromTop(slider), notches, _rowUnits.Count, fit);
+		slider.Value = new CFixedPoint(slider.Maximum.Raw - (long)MathF.Round(value * CFixedPoint.Scale));
 		GetViewport().SetInputAsHandled();
+	}
+
+	/// <summary>
+	/// The slider's value as the original counts it, nought at the top of the rows. A bar that runs up and down has its
+	/// least value at the bottom here (<c>docs/mechanics/interface.md</c>, section 2), which is what puts its arrows the right
+	/// way up; so the original's value is how far this one's is from its most, as a list box reads its own.
+	/// </summary>
+	private static float FromTop(CGuiScrollbar slider)
+	{
+		return (slider.Maximum.Raw - slider.Value.Raw) / (float)CFixedPoint.Scale;
 	}
 
 	private CGuiButton? Checkbox(string name, EUnitSupport what)
@@ -572,7 +582,7 @@ public partial class CMultiUnitPanel : Control
 			x += _offset.X;
 			CGuiScrollbar slider = Slider(fit);
 			slider.Visible = true;
-			first = CMultiUnitText.FirstRow(rows, fit, slider.Value.Raw / (float)CFixedPoint.Scale);
+			first = CMultiUnitText.FirstRow(rows, fit, FromTop(slider));
 		}
 		else if (_slider is not null)
 		{
@@ -627,14 +637,17 @@ public partial class CMultiUnitPanel : Control
 	private readonly HashSet<CUnit> _inView = new(ReferenceEqualityComparer.Instance);
 	private readonly List<CUnit> _gone = new();
 
-	/// <summary>The slider beside the rows, made again when the number of rows that fit changes.</summary>
+	/// <summary>
+	/// The slider beside the rows, made again when the number of rows that fit changes. The first is made at the file's
+	/// <c>startValue</c> counted from the top, as the original counts it (<see cref="FromTop"/>) - nought, the top of the rows.
+	/// </summary>
 	private CGuiScrollbar Slider(int fit)
 	{
 		if (_slider is not null && _sliderFit == fit)
 		{
 			return _slider;
 		}
-		CFixedPoint value = _slider?.Value ?? CFixedPoint.Zero;
+		CFixedPoint? value = _slider?.Value;
 		_slider?.QueueFree();
 		_slider = new CGuiScrollbar { Name = SliderName };
 		if (_sliderType is not null)
@@ -642,7 +655,7 @@ public partial class CMultiUnitPanel : Control
 			_slider.Initialise(_sliderType, _context, _offset.Y * fit);
 		}
 		_window!.AddChild(_slider);
-		_slider.Value = value;
+		_slider.Value = value ?? new CFixedPoint(_slider.Maximum.Raw - (_sliderType?.StartValue.Raw ?? 0));
 		_sliderFit = fit;
 		return _slider;
 	}

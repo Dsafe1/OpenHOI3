@@ -1214,6 +1214,13 @@ history: `git show 257ed568:CLAUDE.md`.
   and the place the window was dragged to kept for the next window (2026-12-14). Tested on the rules,
   the plan, the order, the sending and the window's lists and texts; tried with `--click` on BlackICE's French
   divisions, British fleets and Bomber Command - `restructure.md`
+- Two faults of the multi-unit panel's slider, reported 2026-12-14 and mended that day: it ran the wrong way - the rows
+  at their top with the slider at the bottom, its arrows and a drag reversed - because the panel read the bar's own value
+  where a bar that runs up and down here has its least at the bottom, and now reads it from the top as a list box does;
+  and a line of the map showed between its top arrow and the track, the arrow picture's empty last row, which the track
+  is now drawn on under. The original's layout of a bar read for it: the track and the slider's room run between the
+  end buttons' whole boxes, as here. Tried with `--click` on Germany's 56 divisions, the slider dragged to its foot as
+  the check - `selection.md`, section 5.1; `interface.md`, section 2
 
 ## The diary
 

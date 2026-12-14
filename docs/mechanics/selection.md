@@ -122,7 +122,10 @@ rows move right by `unitlist_offset.x` and `multiunit_slider` stands at their le
 high; the first row shown is `trunc((rows - fit) x value / 100)` of the slider's value, its end buttons stepping 1 of
 its 100, and **the mouse wheel over the rows moves exactly one row**. The rows are laid out and filled again every
 frame. `confirmed` (*Ours*: made only while in view, and filled again only where something can have changed - section
-9.)
+9.) **The value is the original's, nought at the top**: a bar that runs up and down has its least value at the bottom here
+(`interface.md`, section 2), so the panel reads the original's value as how far the bar is from its most, as a list box
+does, and its first slider is made at its most. Until 2026-12-14 it read the bar's own value, and the slider stood at
+the bottom while the rows were at their top and ran the wrong way, its arrows and a drag both.
 
 A row has three buttons:
 

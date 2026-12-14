@@ -129,9 +129,17 @@ does neither.
 
 - **A scrollbar** has a `size`, a range - `minValue`, `maxValue`, `startValue`,
   `stepSize` - a direction (`horizontal`) and four buttons declared inside it, which its
-  `slider`, `track`, `leftbutton` and `rightbutton` keys name. *Ours:* a button at each
-  end, the track stretched between them - a cornered tile keeps its edges - and the
-  slider on the track where the value puts it. The slider is dragged and a click on the
+  `slider`, `track`, `leftbutton` and `rightbutton` keys name. A button at each end, the
+  track stretched between them - a cornered tile keeps its edges - and the slider on the
+  track where the value puts it: **the track runs from the end of one button's box to the
+  start of the other's, and the slider's room starts at the foot of the upper button's box**,
+  each button measured whole. `confirmed`, read 2026-12-14
+  (`reversing/findings/FINDINGS-scrollbar.md`, section 5). *Ours:* **the track is drawn on under
+  any lines of an end button's picture that are wholly transparent on its side**, the room
+  left as it is. The base game's two arrows each have an empty last row, which at a bar's top
+  lies between the arrow and the track, and drawn as read it left a line of whatever is
+  behind the bar there - the map, beside the multi-unit panel (reported 2026-12-14). How the
+  original's drawing fills it is not read. The slider is dragged and a click on the
   track brings it to the mouse. `likely` the original holds the four numbers in
   thousandths, so a step is never less than one.
   **An end button** was read on 2026-10-12, after an account of the original - "You can hold
