@@ -1170,6 +1170,14 @@ hour and the original's look every other hour 2 ms, 0.7 ms a day together. The d
 walk every hour, 5,091 once a week, 5,062 on the probe - the spread the game's own. The profile's two parts are
 `the stranded blocks walked` and `the stranded land looked at alone`.
 
+**The anchors** (2026-12-15, after a review: a neutral's ground keeps no block, and a block goes only to an enemy
+whose land beside it is anchored): the eight starts on main's build and this one, 80 of 80 midnights the same; the
+1944 save's two days and the 1956 save's three hash as the week's rule before the anchors at every midnight - Ghat
+France's at the week's hour, the White Sea's nine Finland's with it, the Republic capitulating at the 1956 save's first
+midnight; so the anchors changed no answer there, Britain's and France's land round Ghat anchored enough to take it. The
+profile of the 1956 save: the week's walk with its anchors 3 ms in 112 runs, as without them, the step 0.89 ms an hour,
+4,526 ms a day.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
