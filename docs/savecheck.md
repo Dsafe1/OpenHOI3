@@ -1015,6 +1015,25 @@ midnights main's. **A hash of a mod's game is of the mod's files as they stood**
 other hashes a day apart, the install's copy of BlackICE having been written anew between - set two builds beside
 each other in one sitting.
 
+**The enhanced fix `ai_industry_capital_cut_off`** (2026-12-14, `mechanics/moving.md`, section 12, step 4a), on a
+BlackICE game of the AI's played headless from 1936 whose save of 1 July 1946 has Tokyo, Japan's acting capital, at
+-10 infrastructure after an American atomic bomb: `headless <install> 1946.8.15 load=<that save> "mod=BlackICE GitHub"
+userdir=<a player's folder whose descriptor names the mod's checkout> tell=JAP`, with the fix - the save's rules name
+none of the fixes it goes without, so it is on - and with `without=ai_industry_capital_cut_off`. Without it, as on
+main's build before: no `WE_NUKE` and no `nuke_NU_effect`. With it: `WE_NUKE` x4 from the USA (18 July 19h, 19 July 6h
+and 17h, 1 August 18h) and `nuke_NU_effect` taken on 14 days from 19 July to 8 August; played on to 1 October with
+`saves=`, the save's `province_nuked_I` on 5394, 5346 and 5427 - the three provinces of war industry of the home
+islands' area within 800 of an American air base - and on no province more by then. The same save with only Tokyo's
+infrastructure put back to 10, on the build before, gave `WE_NUKE` x4 too. The rule tried first, the enemy's area
+with the most war industry, gave no `WE_NUKE` at all: that area is Japan's mainland holding, 52 provinces of war
+industry and none within 800 of an American base. The Lua with no error in any run. **The faithful game**: Their
+Finest Hour's `headless <install> 1936.2.1 hash` on main's build and the fix's, 31 of 31 midnights the same; its
+enhanced game (`enhanced hash`), main's against the fix's with `without=ai_industry_capital_cut_off`, 31 of 31 the
+same in every part but the rules', and against the fix's with the fix on, 31 of 31 the same whole - no capital is cut
+off there; BlackICE's save above to 1946.7.8 with `hash`, main's against the fix's with `without=`, 7 of 7 midnights
+the same in every part but the rules', and with the fix on parting from the first midnight in the countries, the
+provinces and the units.
+
 **`player=TAG` plays the game as a country** (2026-12-03, `headless.md`, section 6): the AI plays it in a person's
 place - the script's `ai = no` holds for it, its foreign minister puts a person's decisions to the Lua, its events are
 answered at once by the AI, each open once at a time as a person's - so a mod that sets itself up by a person's

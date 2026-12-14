@@ -888,6 +888,18 @@ Begun 2026-11-21; as of 2026-11-27.
   that day loads `AI_CAG_buildup_43`: with `without=oob_block_numbers` every one of seven midnights main's in every
   part but the rules'; with the fix the game parts from 3 January, in the countries, the units and the theatres.
   Both arms tested.
+- ✅ **`ai_industry_capital_cut_off`, 2026-12-14**, proposed on finding why a BlackICE game's American atomic bombs on
+  Japan stopped for good. The AI hands its agents an enemy's war industry from the area of the enemy's acting capital
+  alone (`mechanics/moving.md`, section 12, step 4a); a capital whose infrastructure is at one level or none is in no
+  area, and then nothing is handed and nobody bombs the enemy, by strategic bombing or a nuke. BlackICE's bomb event sets
+  every building of the province to -20, so the bomb that hit Tokyo, Japan's acting capital, ended the USA's bombing
+  of Japan with 22 provinces of war industry left. Under the fix the capital's area is taken as it would be if the
+  capital counted: its holder's areas beside it, joined in the order the capital's edges meet them, which a loaded game
+  finds the same (`CSeaTargets.CutOffHome`). The enemy's area with the most war industry was tried first and set aside:
+  it was Japan's mainland holding, out of every American base's reach. Nothing of its own is kept: the areas are made
+  again from the provinces. A name a mod may go without; BlackICE does not. Both arms tested, beside a control: from that game's
+  save of 1 July 1946, played to 15 August, no `WE_NUKE` with the original's rule and four with the fix,
+  on the three provinces of the home islands within reach; a faithful game's hash main's (`savecheck.md`).
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -1434,6 +1446,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **The AI's air sunset ignores longitude.** **Mended by the fix `ai_air_local_sunset`, 2026-11-27.** `moving.md`, 17.4 and 18. *Oversight.* Risk: small.
 - ✅ **Multi-role wings alone fly nothing.** **Mended by the fix `multi_role_intercepts`, 2026-12-01**: such a group
   intercepts. `moving.md`, 17.4 and 18. *Oversight.* Risk: AI air.
+- ✅ **An enemy whose capital is in no supply area is never bombed.** **Mended by the fix `ai_industry_capital_cut_off`,
+  2026-12-14**: the war industry is handed from the area the capital would be in if it counted. The step that hands the agents the
+  enemy's war industry starts from the area of its acting capital and gives nothing where there is none - a capital of
+  one level of infrastructure or none, which BlackICE's atomic bomb leaves for good. `moving.md`, 12 (step 4a) and 18.
+  *Oversight.* Risk: the AI's air war against a country whose capital is cut off.
 - ❌ **AI transport planes are never rebased.** `moving.md`, 17.1, 17.3 and 18. *Bug.* Risk: AI air.
 - ✅ **Which garrison the AI drops and which it picks hangs on where the heap put its region groups.** The split keeps its blocks of land in a map ordered by the groups' addresses, so two runs of one save can garrison differently: on 17 July 1941 one run sends the German 3. Infanterie-Division from Kirkenes to Oslo and another leaves it. Ours takes the blocks in the order the groups were made. `moving.md`, 7.2 and 19; `reversing/findings/FINDINGS-liveread.md`, section 130. *Bug.* Risk: none for the normal engine, which is already deterministic; an enhanced engine could keep ours on purpose.
 - ✅ **A land unit aboard an aeroplane walks off while still aboard.** **Mended by the fix `plane_passenger_march`, 2026-11-27.** Nothing in the march asks the plane, so the AI's paradrop planner marches a passenger to its staging base, the plane keeps it on its list and the unit keeps pointing at the plane: the July 1941 save's 1. Fallschirmjäger Division stands in Berlin aboard a transport based at Oslo, and walks there through Sweden. `moving.md`, 9.1; `reversing/findings/FINDINGS-liveread.md`, section 127. *Bug.* Risk: AI paradrops; a fix would unload a passenger given a way, or fly it.

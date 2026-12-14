@@ -2483,6 +2483,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   deflate written in other pieces were not checked to be the same. **The threshold of 2 MB is not taken by the
   editor's binary without `DOTNET_GCLOHThreshold`** - set in every VS Code launch, said at the start of the log where
   missing; the buffers carry the fix without it. An export's was checked on Linux alone, by a headless start.
+- **The enhanced fix `ai_industry_capital_cut_off` (2026-12-14) is a rule of ours** (`moving.md`, section 12, step
+  4a): the area a cut-off capital would be in if it counted. A capital with no area of its holder's beside it - an island
+  capital, or one whose neighbours are cut off too - still hands out nothing; the enemy's other areas could be asked
+  then, which the rule tried first showed can be out of every base's reach. Not set beside what the original does when a
+  capital is cut off, since the original's own bomb never cuts one off; and BlackICE's `common/openhoi_enhanced.txt`,
+  which lists the fixes by name in its comments, does not name it yet - the mod's repository, not this one.
 - **A save of a game without the fix `oob_block_numbers` keeps units that share a number** - a normal game's, and
   an enhanced one's from before 2026-12-10: BlackICE's games, the copies of a `load_oob`
   file's `unit_deployment`, twenty "2nd CAG"s a number (`units.md`, "A file of units as a game runs";

@@ -858,6 +858,28 @@ Once a day, at the country's hour (its number % 24), for the played country too,
    where the province has a strategic resource** - all in single precision - and the agent with the least, strictly below
    10,000,000 and the first of equals, is handed the province. Its strategic bombers fly at what it is handed (17.4), and
    its strategic air base list measures to them (17.1).
+   **An acting capital in no area hands out nothing**, by the same reading: a capital whose infrastructure is at one level
+   or none (`supply.md`, section 2) leaves the listed country's war industry to nobody, and from then on no agent flies a
+   strategic bombing or a nuke mission at it - for as long as the capital stays so. The original's own bomb leaves the
+   province's buildings built, so the day's repair brings its infrastructure back; BlackICE's bomb event sets every
+   building of the province to -20, infrastructure with it, and the capital is cut off for good - in a BlackICE game of
+   the AI's, the USA's bombs on Japan stopped with the one that hit Tokyo, Japan's acting capital, with 22 provinces of war
+   industry left in the home islands' area beside it, three within 800 of an American air base. Kept so in a faithful game
+   (`docs/enhanced.md`, *AI*).
+   **An enhanced game's fix `ai_industry_capital_cut_off`** (2026-12-14; *Ours*, no reading of the original's behind it)
+   takes, where the acting capital is in no area, **the area the capital would be in if its infrastructure counted**: every
+   area of the capital's holder that holds a province across one of the capital's edges, each once, in the order the
+   capital's edges first meet them, each area's provinces in its own order; the capital itself, in no area, is not among
+   them. Those provinces are then handed out by the tests above as the capital's area's are. Where only the capital was cut
+   off, that is the area it was in before - the home the original's rule means - and where the capital split it, its
+   pieces joined again. The edges' order is the map's, so a loaded game finds the same areas; within an area the order is
+   the network's, as for the capital's own area (section 2 of `supply.md`). It reads only the provinces, their holders and
+   buildings, the wars and the rules, all in a save: nothing of its own is kept. No area of the holder beside the capital,
+   or nobody holding it: nothing, as without the fix. An acting capital of none (0) is left as the original's.
+   *Set aside*: the enemy's area with the most war industry, tried first - in the BlackICE game above that is Japan's
+   mainland holding, 52 provinces of war industry and none within 800 of an American air base, so the bombing moved
+   there and no bomb fell; the home islands' area, 22 provinces of it, three in reach, is the one beside Tokyo.
+   `[exe]` the original's rule; the fix is ours, and a mod may go without it (`docs/enhanced.md`).
 5. **The raided waters**: the province of each finished battle that was a raid on a convoy, its defender a real country
    other than the rebels and on our side (ourselves, our overlord or its subjects, or fighting beside us and no enemy),
    ended within the month, goes to every agent with a port within 2000 by sea and an open way to it, once
@@ -1480,6 +1502,9 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   alone, so the AI's daylight missions keep the same hours from Lisbon to Vladivostok.
 - **A group of multi-role wings alone joins no pool** (17.4) and flies nothing - mended in an enhanced game by the fix
   `multi_role_intercepts`.
+- **An enemy whose acting capital is in no area hands out no war industry** (12, step 4a), so nobody bombs it, by
+  strategic bombing or a nuke, while its capital's infrastructure is at one level or none - mended in an enhanced game by
+  the fix `ai_industry_capital_cut_off`.
 - **The recall sends home a unit the sealift is marching to its port, or an invasion to its own** (13), each replacing
   the other's way a day or an hour apart, so that a unit more than a day's march from the next province either way
   never leaves - mended in an enhanced game by the fix `recall_spares_shipped`.
