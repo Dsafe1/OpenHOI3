@@ -471,6 +471,57 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void EnteringABattleSavedBeforeItsFirstRoundRollsEachSubmarineAndTheFirstRoundKeepsWhatItWon()
+	{
+		// Under the define a battle entered before its first round rolls each submarine as it is entered and again in that
+		// round, and a win of either stands - the side's own two chances (savegame.md, section 20).
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.One);
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(50));
+		CUnit wolves = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine, Submarine, Submarine,
+			Submarine, Submarine, Destroyer);
+		CUnit theirs = Fleet(state, poland, Bight, Submarine);
+		CCombat combat = Battle(state, wolves, theirs);
+		var submarines = wolves.SubUnits.Take(8).ToList();
+		List<CSubUnit> Surprised() => submarines.Where(ship => ship.CombatAttack == CFixedPoint.FromInt(6)).ToList();
+
+		// Saved before its first round: a draw for each attacking submarine, none for the destroyer or the defender.
+		combat.Hour = CCombat.NotStarted;
+		state.Random.Seed(7);
+		long draws = state.Random.Draws;
+		CCombats.ApplyModifiers(state, combat);
+		Assert.Equal(draws + 8, state.Random.Draws);
+		List<CSubUnit> entered = Surprised();
+		Assert.NotEmpty(entered);
+		Assert.True(entered.Count < submarines.Count);
+
+		// Its first round draws for each again. With no chance left none can win this time, and those that won as the
+		// battle was entered have it still.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.Zero);
+		combat.Hour = 0;
+		draws = state.Random.Draws;
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		Assert.Equal(draws + 8, state.Random.Draws);
+		Assert.Equal(entered, Surprised());
+
+		// And one that lost as the battle was entered may win in the round.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(100));
+		draws = state.Random.Draws;
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		Assert.Equal(draws + 8, state.Random.Draws);
+		Assert.Equal(submarines, Surprised());
+
+		// Saved after its rounds began: nothing is drawn, and what each won, which the save does not keep, is gone.
+		combat.Hour = 1;
+		combat.Attacker.SurprisedShips.Clear();
+		draws = state.Random.Draws;
+		CCombats.ApplyModifiers(state, combat);
+		Assert.Equal(draws, state.Random.Draws);
+		Assert.Empty(Surprised());
+	}
+
+	[Fact]
 	public void EnteringABattleSavedBeforeItsFirstRoundRollsTheSurpriseAndOneSavedLaterDoesNot()
 	{
 		// Entering a game asks every battle's modifiers again, the attacker first (savegame.md, section 20).

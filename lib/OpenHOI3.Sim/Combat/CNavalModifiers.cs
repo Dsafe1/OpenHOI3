@@ -204,8 +204,9 @@ public static class CNavalModifiers
 	/// One submarine's own surprise, under <see cref="SurprisePerShip"/>: in the first round an attacking submarine
 	/// rolls <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c> for itself, in the order of its fleet and its fleet's place on the
 	/// side; one that wins keeps the bonus for the rounds <c>NAVAL_COMBAT_SUB_SURPRISE_ROUNDS</c> allows, as the side
-	/// keeps it in the original's rule, and the rest never have it in that battle. Like the side's, what a ship won is
-	/// not in the save, so a surprise still within its rounds is gone after a load.
+	/// keeps it in the original's rule, and the rest never have it in that battle - nor has a submarine that joins after
+	/// the first round, which rolls nothing. Like the side's, what a ship won is not in the save, so a surprise still
+	/// within its rounds is gone after a load.
 	/// </summary>
 	private static void ApplyShipSurprise(CGameState state, CCombat combat, CCombatSide side, CSubUnit ship,
 		int chance, bool withinRounds)
@@ -214,10 +215,13 @@ public static class CNavalModifiers
 		{
 			return;
 		}
-		bool surprised = combat.Hour < 1
-			? state.Random.Next(100) < chance
-			: side.SurprisedShips.Contains(ship);
-		side.SurprisedShips.Remove(ship);
+		// Asked for as the round before left it and made again here, as the side's own is: a battle entered before its
+		// first round rolls as it is entered and again in that round, and a submarine that won the first keeps it.
+		bool surprised = side.SurprisedShips.Remove(ship);
+		if (combat.Hour < 1 && state.Random.Next(100) < chance)
+		{
+			surprised = true;
+		}
 		if (surprised && withinRounds)
 		{
 			Add(ship, ECombatModifier.Surprise, state.Defines[CManpower.MilitarySection, SurpriseBonus].Raw, 0);

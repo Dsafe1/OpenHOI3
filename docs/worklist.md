@@ -3038,8 +3038,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A submarine's own surprise, `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, is built and seen in play** (2026-12-13,
   `mechanics/navalcombat.md`, section 3; `enhanced.md`, *Sea*): BlackICE gives it as 1, and the user watched each
   submarine roll for itself in a battle in the client. **Its balance is not tuned**: with BlackICE's 35 in a hundred
-  about a third of a pack has the bonus where the whole pack had it one time in three, so
-  `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and `_BONUS` may want looking at.
+  about a third of a pack has the bonus where the whole pack had it one time in three - **of one fleet; a side of
+  several fleets rolled once for each until one won**, 58 in a hundred for two and 73 for three, and then its
+  submarines had it, all of them from the second round, so the define takes most from an attack by several fleets. `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and
+  `_BONUS` may want looking at.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to
   1940, both arms, not by where the armies stand on the map. ~~Next, agreed the same day: garrisons stranded behind
