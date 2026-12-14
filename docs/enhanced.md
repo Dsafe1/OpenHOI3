@@ -39,6 +39,20 @@ Add to it whenever a spec records something of the original's that looks like a 
   with a scrollbar where they run past the row, and a name with no space broken where it is too wide - BlackICE's
   `AI Zitadelle` ran out of the window and an unlocalised key past its column (section 8; `CModifierCardText`,
   `CLongWordBreak`). *Display.* Risk: none.
+- ✅ **Several units dealt out again as units of one template.** Asked for on 2026-12-13: with more than two units
+  selected in one province the reorganise button live again, and a window with what the units hold on the left - sorted
+  and coloured as the brigade builder's list, the brigades that switch combined arms on taken together where the
+  player has it so, a headquarters' own first brigade left out - a template put together from it in the middle, and on
+  the right how many units of it to form and the button; for land, air and naval units. Built the same day, as a
+  window a mod declares and one order (`mechanics/restructure.md`; `CRestructure`, `CRestructureCommand`; BlackICE's
+  `interface/openhoi/restructure.gui`). Decided with it by the user: a line for each combined arms base group, not one
+  for all of them; the selected units that hold most of the template become it, with their names and leaders, and
+  units are made only where there are too few; what is left over stays where it is, or goes to a selected unit with
+  room. Asked after, the same day: "an option to select a neighbour province to which the reorganised units
+  automatically walk after", above the button - built as a province the order names, to which the template's units
+  are sent as a click sends them. Nothing like it is in the original or in BiceLib. *Not built*: groups for ships and wings, the designer's
+  templates, the AI's use of it. Risk: none to a game that does not give the order; it changes units as the
+  original's own reorganising does, many at once.
 - ❌ **The brigade builder's technology list can overflow.** The list of what a brigade's technologies are runs out of its box when there are many. A scrollable window is suggested. `builders.md`, 7. *Display.* Risk: none.
 - ✅ **A unit's file says what the unit is to the AI.** Built 2026-12-01 (`mechanics/units.md`, sections 10.1 and
   10.2). Asked for on 2026-12-01: the original knows thirty-three unit

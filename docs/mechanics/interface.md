@@ -1459,7 +1459,8 @@ interface drawn smaller the canvas is larger than it was made for, and it stops 
   (`fullScreen`) is made the screen as it is at a scale of 1.
 - **A screen's own scale goes on top** (`CGuiObject.OwnScale`): `bg_main_menus` is made to cover the screen by the
   original's rule (`countryviews.md`, section 6), which is then asked of the screen as it is at a scale of 1.
-- Not for an element a screen moves by its own offsets - a window dragged, an entry of a list: `CGuiWindow.MoveTo`
+- Not for an element a screen moves by its own offsets - a window dragged or put where one was dragged
+  (`CGuiWindow.DragTo`, the restructuring window's - `restructure.md`, section 6), an entry of a list: `CGuiWindow.MoveTo`
   writes offsets this would overwrite at the next change of scale. None such is a backdrop.
 
 Tried with `--click` on 2026-11-28 in BlackICE's working copy, played from a linked stand-in install: the main

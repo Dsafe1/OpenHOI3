@@ -1197,6 +1197,22 @@ history: `git show 257ed568:CLAUDE.md`.
   file written whole beside it and then put in its place, an autosave's three shifted only then
   (`CSaveArchive.WriteWhole`); the sea distances' table made once when first asked from threads side by side -
   `tick.md`, section 2; `ministers.md`, *Ours*; `performance.md`, sections 23 and 26; `savegame.md`, sections 11 and 14
+- The restructuring window, 2026-12-13 (`CRestructure`, `CRestructureCommand`, `CRestructureDesign`,
+  `CRestructureWindow`): an enhanced game's, asked for that day - three or more units standing together, land, naval or
+  air, dealt out again as units of one template, from the multi-unit panel's reorganise button, which the original
+  greys for three. A window the mod declares: what the units hold on the left, a line a type by priority and coloured
+  by combined arms group as the builders' lists, the base groups' hundreds of headquarters a line a group where the
+  tick has it so; the template in the middle; on the right how many units of it and what the order would do. One order
+  of ours, refused in a faithful game: the selected units that hold most of the template become it and keep name and
+  leader, units are made where there are too few, and what is left over stays where it is or goes to a selected unit
+  with room. What may be moved and what becomes of a unit that gave or took are the original's own move's. A
+  built-in button takes its colour of the builder's own sprite for its group (`color_of`, 2026-12-14 - a mod's list
+  of styles by number before that, a second copy of the colours). And, asked the same day: above the button a neighbouring
+  province chosen by two buttons, staying among the choices, to which the order then sends the template's units as a
+  click sends a unit - the move order's own tests and way, a unit that may not go left standing; the province chosen
+  and the place the window was dragged to kept for the next window (2026-12-14). Tested on the rules,
+  the plan, the order, the sending and the window's lists and texts; tried with `--click` on BlackICE's French
+  divisions, British fleets and Bomber Command - `restructure.md`
 
 ## The diary
 

@@ -15,7 +15,12 @@ namespace OpenHOI3.Content.Gui;
 /// <c>raised_border = yes</c>: the element stands raised on a shadow, after the original's leader trait filter, in place
 /// of its style's border and bevel (<see cref="CBuiltInPainter"/>).
 /// </param>
-public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor? Colour, bool Raised = false)
+/// <param name="ColourOf">
+/// <c>color_of = "GFX_brigade_listbutton"</c>: a sprite a <c>.gfx</c> file declares, whose picture gives the element its
+/// colour - read at <see cref="SamplePoint"/> - so that a colour a mod keeps in a picture is kept there alone. Nothing
+/// where the element names none. It stands before <see cref="Colour"/>.
+/// </param>
+public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor? Colour, bool Raised = false, string ColourOf = "")
 {
 	/// <summary>The key an icon or a button takes it under.</summary>
 	public const string Key = "built_in";
@@ -30,15 +35,31 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 	public const string RaisedKey = "raised_border";
 	private const string RaisedPart = "raised";
 
-	private static readonly string[] Keys = { "style", "size", "color", "colour", RaisedKey };
+	/// <summary>The key that names the sprite whose picture gives the colour, in either spelling, and what marks such a name in the colour's place.</summary>
+	public const string ColourOfKey = "color_of";
+	private const string ColourOfKeyToo = "colour_of";
+	private const char ColourOfMark = '@';
+
+	private static readonly string[] Keys = { "style", "size", "color", "colour", ColourOfKey, ColourOfKeyToo, RaisedKey };
 
 	/// <summary>
-	/// The sprite name that says this: the style, the two sides, the colour as eight hex digits or a dash, and where it
-	/// is raised, a last part that says so.
+	/// The sprite name that says this: the style, the two sides, the colour as eight hex digits or a dash - or an at sign
+	/// and the name of the sprite whose picture gives it - and where it is raised, a last part that says so.
 	/// </summary>
 	public string Name => Prefix + Style.ToLowerInvariant() + ":" + Width.ToString(CultureInfo.InvariantCulture) + ":"
-		+ Height.ToString(CultureInfo.InvariantCulture) + ":" + (Colour is { } colour ? Hex(colour) : "-")
+		+ Height.ToString(CultureInfo.InvariantCulture) + ":"
+		+ (ColourOf.Length != 0 ? ColourOfMark + ColourOf : Colour is { } colour ? Hex(colour) : "-")
 		+ (Raised ? ":" + RaisedPart : "");
+
+	/// <summary>
+	/// Where a picture is read for the colour it gives (<see cref="ColourOf"/>): halfway down its first frame, and as far
+	/// in from the left as the frame is high - a bar's own colour, clear of what its left end is edged with - or the
+	/// frame's middle where it is no wider than twice that.
+	/// </summary>
+	public static (int X, int Y) SamplePoint(int frameWidth, int height)
+	{
+		return (Math.Max(0, Math.Min(height, frameWidth / 2)), Math.Max(0, height / 2));
+	}
 
 	/// <summary>Whether a sprite name is a built-in picture's.</summary>
 	public static bool Is(string name) => name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
@@ -59,7 +80,16 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			return null;
 		}
 		CColor? colour = null;
-		if (parts[3] != "-")
+		string colourOf = "";
+		if (parts[3].Length > 0 && parts[3][0] == ColourOfMark)
+		{
+			colourOf = parts[3][1..];
+			if (colourOf.Length == 0)
+			{
+				return null;
+			}
+		}
+		else if (parts[3] != "-")
 		{
 			if (parts[3].Length != 8 || !uint.TryParse(parts[3], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint packed))
 			{
@@ -67,7 +97,7 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			}
 			colour = new CColor((packed >> 24) / 255f, ((packed >> 16) & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f, (packed & 0xFF) / 255f);
 		}
-		return new CBuiltInSprite(parts[0], width, height, colour, parts.Length == 5);
+		return new CBuiltInSprite(parts[0], width, height, colour, parts.Length == 5, colourOf);
 	}
 
 	/// <summary>
@@ -98,8 +128,20 @@ public sealed record CBuiltInSprite(string Style, int Width, int Height, CColor?
 			width = Math.Clamp(width, 1, MostSide);
 			height = Math.Clamp(height, 1, MostSide);
 		}
-		return new CBuiltInSprite(style, width, height, CBuiltInStyles.Colour(block, "color") ?? CBuiltInStyles.Colour(block, "colour"),
-			block.GetBool(RaisedKey, false));
+		// A name with a colon in it could not be told from the parts of the picture's own name.
+		string colourOf = block.GetString(ColourOfKey, block.GetString(ColourOfKeyToo));
+		if (colourOf.Contains(':'))
+		{
+			complain(block.Line, $"{Key}: {ColourOfKey} names '{colourOf}', which is no sprite's name");
+			colourOf = "";
+		}
+		CColor? colour = CBuiltInStyles.Colour(block, "color") ?? CBuiltInStyles.Colour(block, "colour");
+		if (colourOf.Length != 0 && colour is not null)
+		{
+			complain(block.Line, $"{Key} has both {ColourOfKey} and a color: the sprite's colour is taken");
+			colour = null;
+		}
+		return new CBuiltInSprite(style, width, height, colour, block.GetBool(RaisedKey, false), colourOf);
 	}
 
 	private static string Hex(CColor colour)

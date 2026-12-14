@@ -1035,6 +1035,15 @@ public partial class CSession : Node
 			reorganise.Selection = () => _mapView.Units.Units;
 			layer.AddChild(reorganise);
 			_unitPanel.ReorganiseWanted += reorganise.Open;
+
+			// An enhanced game's window that deals three units or more out again as units of one template (restructure.md).
+			var restructure = new CRestructureWindow();
+			restructure.Setup(gui, _simulation, Player);
+			restructure.Selection = () => _mapView.Units.Units;
+			restructure.SelectionChanging += change => _mapView.ChangeUnits(change);
+			restructure.DestinationMarked += (unit, province) => _mapView.ShowOrderMark(unit, province, legal: true);
+			layer.AddChild(restructure);
+			_unitPanel.RestructureWanted += restructure.Open;
 		}
 
 		// The window of a battle, which a click on the battle's marker or on its row

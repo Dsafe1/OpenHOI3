@@ -39,6 +39,7 @@ public partial class CMultiUnitPanel : Control
 	private CGuiButton? _loadPlanes;
 	private CGuiButton? _unmount;
 	private CGuiButton? _reorganise;
+	private bool _restructures;
 	private CGuiButton? _merge;
 	private CGuiButton? _detachAll;
 	private CConfirmDialog? _disbandAsked;
@@ -87,6 +88,12 @@ public partial class CMultiUnitPanel : Control
 
 	/// <summary>The reorganise button: the two units, the first selected first.</summary>
 	public event Action<CUnit, CUnit>? ReorganiseWanted;
+
+	/// <summary>
+	/// The reorganise button with three units or more, in an enhanced game whose mod declares the restructuring window
+	/// (restructure.md): the units, in the order they were selected.
+	/// </summary>
+	public event Action<IReadOnlyList<CUnit>>? RestructureWanted;
 
 	/// <summary>A new headquarters was asked for: one of its units, and the last unit number taken before it.</summary>
 	public event Action<CUnit, int>? HeadquartersAsked;
@@ -153,6 +160,10 @@ public partial class CMultiUnitPanel : Control
 				{
 					ReorganiseWanted?.Invoke(_units[0], _units[1]);
 				}
+				else if (MayRestructure(_simulation.State))
+				{
+					RestructureWanted?.Invoke(_units.ToArray());
+				}
 			};
 		}
 		if (_window.FindButton("disband_multiunit") is { } disband)
@@ -192,7 +203,26 @@ public partial class CMultiUnitPanel : Control
 			_sliderType = fileSlider.GuiType as CGuiScrollbarType;
 			fileSlider.Visible = false;
 		}
-		_window.SetTooltips(element => CMultiUnitTooltips.For(_context.Localisation.Localise, _simulation.State, _units, element));
+		_restructures = CRestructureWindow.IsDeclared(_context);
+		_window.SetTooltips(element => element == "reorganizebutton" && OffersRestructure(_simulation.State)
+			? CRestructureText.ButtonTooltip(_context.Localisation.Localise, MayRestructure(_simulation.State))
+			: CMultiUnitTooltips.For(_context.Localisation.Localise, _simulation.State, _units, element));
+	}
+
+	/// <summary>
+	/// Whether the reorganise button is the restructuring's for this selection: an enhanced game, the mod's window
+	/// declared, the player's own units and three or more of them - where the original's button is always greyed.
+	/// </summary>
+	private bool OffersRestructure(CGameState state)
+	{
+		return _restructures && state.Rules.Enhanced && _player is not null && _units.Count >= CRestructure.FewestUnits
+			&& _units[0].Owner == _player.Tag;
+	}
+
+	/// <summary>Whether a press brings the restructuring window up: it is offered, and the units may be restructured together.</summary>
+	private bool MayRestructure(CGameState state)
+	{
+		return OffersRestructure(state) && CRestructure.MayRestructure(state, _units);
 	}
 
 	/// <summary>The confirmation of Disband All; it goes by itself if the selection's count changes (selection.md, section B.4).</summary>
@@ -484,7 +514,7 @@ public partial class CMultiUnitPanel : Control
 		Carry(_unmount, carry, CMultiUnitText.Aboard(_units) > 0);
 		if (_reorganise is not null)
 		{
-			_reorganise.Disabled = !CSubUnitTransfer.MayReorganise(_units);
+			_reorganise.Disabled = !CSubUnitTransfer.MayReorganise(_units) && !MayRestructure(state);
 		}
 		// Greyed where the rule says no; where it says yes, left as it was if an AI agent runs one of them.
 		if (_merge is not null && _player is not null)

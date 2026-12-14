@@ -21,6 +21,10 @@ two air units based on a carrier only on the same carrier; and **not where the t
 Pressed, it opens the window with **the first selected unit on the left and the second on the right**. The single
 panel's new-unit button opens it too, with the unit and an empty one made beside it (`unitpanel.md`, section 7.1).
 
+With three or more units the original's button is always greyed. In an enhanced game whose mod declares the
+restructuring window it is live for those too and brings that window up - a tool of ours built on this window's move
+(`restructure.md`).
+
 ## 2. What the window shows
 
 - **The title** is `reorg_label`'s own text, "Reorganise Unit"; the two headers and the arrow between them are drawn in

@@ -80,12 +80,54 @@ public sealed class CTextureManager
 		}
 		OpenHOI3.Content.Gui.CBuiltInStyle style = BuiltInStyles.Find(builtIn.Style)
 			?? BuiltInStyles.Find(OpenHOI3.Content.Gui.CBuiltInStyles.Flat)!;
-		byte[] pixels = OpenHOI3.Content.Gui.CBuiltInPainter.Paint(style, builtIn.Width, builtIn.Height, builtIn.Colour,
+		OpenHOI3.Sim.CColor? colour = builtIn.ColourOf.Length != 0 ? ColourOf(builtIn.ColourOf) : builtIn.Colour;
+		byte[] pixels = OpenHOI3.Content.Gui.CBuiltInPainter.Paint(style, builtIn.Width, builtIn.Height, colour,
 			builtIn.Raised);
 		Texture2D texture = ImageTexture.CreateFromImage(
 			Image.CreateFromData(builtIn.Width, builtIn.Height, false, Image.Format.Rgba8, pixels));
 		_cache[name] = texture;
 		return texture;
+	}
+
+	/// <summary>The sprites the <c>.gfx</c> files declare, by name: asked for the picture a built-in element takes its colour from.</summary>
+	public Func<string, CSpriteType?>? SpriteOf { get; set; }
+
+	private readonly Dictionary<string, OpenHOI3.Sim.CColor?> _coloursOf = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// The colour a sprite's picture gives a built-in element that names it (<c>color_of</c>; docs/mechanics/builtin.md,
+	/// section 4): its first frame's, read where <see cref="OpenHOI3.Content.Gui.CBuiltInSprite.SamplePoint"/> says.
+	/// Nothing - the element is then painted in its style's own colour - where no file declares the sprite or its
+	/// picture cannot be read, which is reported once.
+	/// </summary>
+	private OpenHOI3.Sim.CColor? ColourOf(string spriteName)
+	{
+		if (_coloursOf.TryGetValue(spriteName, out OpenHOI3.Sim.CColor? known))
+		{
+			return known;
+		}
+		OpenHOI3.Sim.CColor? colour = null;
+		if (SpriteOf?.Invoke(spriteName) is not { IsBuiltIn: false, TextureFile.Length: > 0 } sprite)
+		{
+			CDiagnostics.Problem($"interface: a built_in takes its colour of the sprite '{spriteName}', which no file declares with a picture");
+		}
+		else if (LoadImage(sprite.TextureFile, sprite.File, sprite.TextureFileLine) is { } image)
+		{
+			// A compressed picture's pixels cannot be read as they are.
+			if (image.IsCompressed() && image.Decompress() != Error.Ok)
+			{
+				CDiagnostics.Problem(sprite.File, sprite.TextureFileLine, $"Texture {sprite.TextureFile} could not be unpacked to read its colour");
+			}
+			else
+			{
+				(int x, int y) = OpenHOI3.Content.Gui.CBuiltInSprite.SamplePoint(
+					image.GetWidth() / Math.Max(1, sprite.FrameCount), image.GetHeight());
+				Color pixel = image.GetPixel(Math.Min(x, image.GetWidth() - 1), Math.Min(y, image.GetHeight() - 1));
+				colour = new OpenHOI3.Sim.CColor(pixel.R, pixel.G, pixel.B, pixel.A);
+			}
+		}
+		_coloursOf[spriteName] = colour;
+		return colour;
 	}
 
 	/// <summary>A texture from a file already found - one of the map's cache, which is not looked for through the layers.</summary>

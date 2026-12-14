@@ -41,6 +41,7 @@ built in too.
 | `style` | one of section 3's names, whatever its case. `flat` where none is given. A name nothing has is reported, with the names there are, and painted `flat`. |
 | `size` | `{ x = .. y = .. }`, the picture's pixels - **needed**, since an icon and a button take their size from their texture and here there is none. Each from 1 to 4096; anything else is reported and held within them. |
 | `color` | `{ r = .. g = .. b = .. }`, each 0 to 255, with `a = ..` where it is not solid; or the numbers bare, `{ 0 255 0 }`. Optional. `colour` is taken too. |
+| `color_of` | the name of a sprite a `.gfx` file declares: the element's colour is that sprite's picture's (section 4). Optional; `colour_of` is taken too. It stands before a `color` beside it, which is reported. |
 | `raised_border` | `yes` for the raised border of section 4, in place of the style's border and bevel. Optional; `no` where not given. |
 
 Any other key in the block is reported. **A `built_in` stands before a `spriteType` beside it.**
@@ -103,6 +104,13 @@ is reported. So a mod rethemes every built-in element in one place.
 **An element's own `color` is the fill in place of the style's**, and the border is that colour at 0.45 of its
 brightness - a coloured button keeps a border that suits it. On a hollow style the colour is the border itself.
 
+**A colour may be a sprite's** (`color_of`, asked for on 2026-12-14, so that a colour a mod keeps in a picture is kept
+there alone): the element's colour is the colour of that sprite's picture **halfway down its first frame and as far
+in from the left as the frame is high** - a bar's own colour, clear of what its left end is edged with - or at the
+frame's middle where it is no wider than twice that (`CBuiltInSprite.SamplePoint`). One pixel, with its alpha, read
+once for each sprite. A sprite no file declares, or a picture that cannot be read, is reported and the element is
+painted in its style's own colour.
+
 **A raised border** (`raised_border = yes`, asked for on 2026-12-12) is the original's leader trait filter's
 (`leader_trait_filter_bg`), read off its picture pixel by pixel, in place of the style's border and bevel and inside
 the element's size, as the picture has it - seven pixels on every side:
@@ -121,7 +129,8 @@ A picture is painted once for each style, size, colour and border and kept, as a
 ## 5. How it reaches the screen
 
 The reader turns the block into a sprite *name* that says all of it -
-`openhoi_builtin:<style>:<width>:<height>:<rrggbbaa or ->`, with `:raised` after it for a raised border - and puts it
+`openhoi_builtin:<style>:<width>:<height>:<rrggbbaa or ->`, the colour's place holding `@` and a sprite's name for a
+`color_of`, with `:raised` after it for a raised border - and puts it
 where the element's sprite name goes
 (`CBuiltInSprite.Name`). Asked for a sprite of such a name, the sprite table answers a plain sprite whose texture is
 the name, and the texture manager paints it. So everything that draws a sprite draws a built-in picture with no code
@@ -132,6 +141,11 @@ scaled as any picture is, its border with it. A page gives each element its size
 tooltip's table, section 8 - is not a picture: `CBuiltInDraw` draws a style straight onto the screen at any size by
 the rules of section 4, the gradient as a shaded rectangle, so its border is never scaled. An element could be drawn
 so too; none is yet.
+
+**A built-in picture changed by code** is the same name with another part: the restructuring window paints a line's
+button in the colour of the sprite it has its colour of with the number of the line's combined arms group after that
+sprite's name, where there is such a sprite (`restructure.md`, section 7) - the built-in way of the builders' lists'
+sprite and number, and from the same sprites.
 
 ## 6. Looking at a layout
 

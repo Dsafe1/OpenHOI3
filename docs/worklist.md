@@ -45,6 +45,19 @@ Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an a
 the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
 then, if wanted, the air and the fleets.
 
+**The restructuring window, 2026-12-13** (`mechanics/restructure.md`): three or more units standing together dealt
+out again as units of one template, an enhanced game's, from the reorganise button - the mod's window, one order
+(`CRestructureCommand`). Built and tested, and tried with `--click` on BlackICE's working copy for land units, fleets
+and air units; **BlackICE's files are in its working copy, not committed** (`interface/openhoi/restructure.gui` and
+the texts in `localisation/openhoi/texts.csv`). **To be tried by hand**: section 8's list.
+**The user's to say**: whether the units outside the template staying selected after the order, with the window up
+again for them, is what is wanted; whether a fleet's or an air unit's leftovers should go to a unit of their own
+where today they all go to the first other selected one, which has no limit; whether ships and wings want lines by
+class as the headquarters have by group (section 9); and the window's place, size and words, which are the mod's.
+**The province the units formed walk to** (section 5 and 6, asked the same day) is chosen by two buttons that step
+round the neighbours; his to say there: whether the units made for what was left over should go too - today the
+template's units alone - and whether the choice should be made by a click on the map instead.
+
 **A desktop's title bar on the library's windows, 2026-12-12** (`mechanics/modwindows.md`, section 7, *The title
 bar*): the Wiki's, the mod window's and the AI debugger's. The collapse arrow gone,
 and left of the close box a minimise and a full-screen button, a double click on the bar filling the screen

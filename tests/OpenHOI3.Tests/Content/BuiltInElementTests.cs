@@ -33,6 +33,38 @@ public class BuiltInElementTests
 	}
 
 	[Fact]
+	public void AnElementMayTakeItsColourOfASpritesPictureAndTheNameSaysWhich()
+	{
+		var problems = new List<string>();
+		CGuiTypes types = Read(
+			"guiButtonType = { name = \"line\" built_in = { style = row size = { x = 270 y = 23 } color_of = \"GFX_brigade_listbutton\" } } "
+			+ "iconType = { name = \"both\" built_in = { style = row size = { x = 4 y = 4 } colour_of = \"GFX_bar\" color = { 1 2 3 } raised_border = yes } } "
+			+ "iconType = { name = \"odd\" built_in = { style = row size = { x = 4 y = 4 } color_of = \"GFX:bar\" } }",
+			problems);
+
+		var window = (CGuiWindowType)types.Find("w")!;
+		string line = window.Children.OfType<CGuiButtonType>().Single().Sprite;
+		Assert.Equal("openhoi_builtin:row:270:23:@GFX_brigade_listbutton", line);
+		Assert.Equal(new CBuiltInSprite("row", 270, 23, null, ColourOf: "GFX_brigade_listbutton"), CBuiltInSprite.FromName(line));
+		// The sprite's colour stands before a colour beside it, which is said; and a raised border goes with it.
+		CGuiIconType[] icons = window.Children.OfType<CGuiIconType>().ToArray();
+		Assert.Equal("openhoi_builtin:row:4:4:@GFX_bar:raised", icons[0].Sprite);
+		Assert.Equal(new CBuiltInSprite("row", 4, 4, null, Raised: true, ColourOf: "GFX_bar"), CBuiltInSprite.FromName(icons[0].Sprite));
+		// A name that is no sprite's is said and left out.
+		Assert.Equal("openhoi_builtin:row:4:4:-", icons[1].Sprite);
+		Assert.Equal(2, problems.Count);
+		Assert.Contains(problems, problem => problem.Contains("both color_of and a color"));
+		Assert.Contains(problems, problem => problem.Contains("no sprite's name"));
+		Assert.Null(CBuiltInSprite.FromName("openhoi_builtin:row:4:4:@"));
+
+		// Read halfway down, and as far in as the picture is high: a bar's own colour, clear of its edged left end -
+		// or the middle of a frame no wider than twice that.
+		Assert.Equal((23, 11), CBuiltInSprite.SamplePoint(781, 23));
+		Assert.Equal((16, 16), CBuiltInSprite.SamplePoint(32, 32));
+		Assert.Equal((10, 20), CBuiltInSprite.SamplePoint(20, 40));
+	}
+
+	[Fact]
 	public void ANameSaysAllOfAPictureAndIsReadBack()
 	{
 		var sprite = new CBuiltInSprite("row", 396, 26, new CColor(200 / 255f, 40 / 255f, 40 / 255f, 110 / 255f));

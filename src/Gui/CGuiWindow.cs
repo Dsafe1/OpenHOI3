@@ -256,16 +256,7 @@ public partial class CGuiWindow : CGuiObject
 		// The event's own point, and not the system pointer's, so that the developer switches drag too.
 		if (@event is InputEventMouseMotion motion && _dragging)
 		{
-			// The window goes by the mouse's step since it last moved, and is then held on the screen - by its
-			// background's size where it has one, which a file may declare a window much larger than. Held at an
-			// edge, the point held slips along the window, as the original's does.
-			Rect2 screen = GetViewport().GetVisibleRect();
-			Vector2 size = (_background ?? this).GetGlobalRect().Size;
-			Vector2 step = motion.Position - _dragLast;
-			Vector2 corner = GlobalPosition - screen.Position;
-			(float x, float y) = Interface.Input.CWindowDrag.Step(corner.X, corner.Y, step.X, step.Y, size.X, size.Y,
-				screen.Size.X, screen.Size.Y);
-			GlobalPosition = screen.Position + new Vector2(x, y);
+			DragBy(motion.Position - _dragLast);
 			_dragLast = motion.Position;
 			return;
 		}
@@ -289,6 +280,31 @@ public partial class CGuiWindow : CGuiObject
 		_dragging = true;
 		_dragLast = button.Position;
 		GetViewport().SetInputAsHandled();
+	}
+
+	/// <summary>
+	/// The window goes by a step of the mouse and is then held on the screen - by its background's size where it has
+	/// one, which a file may declare a window much larger than. Held at an edge, the point held slips along the window,
+	/// as the original's does.
+	/// </summary>
+	private void DragBy(Vector2 step)
+	{
+		Rect2 screen = GetViewport().GetVisibleRect();
+		Vector2 size = (_background ?? this).GetGlobalRect().Size;
+		Vector2 corner = GlobalPosition - screen.Position;
+		(float x, float y) = Interface.Input.CWindowDrag.Step(corner.X, corner.Y, step.X, step.Y, size.X, size.Y,
+			screen.Size.X, screen.Size.Y);
+		GlobalPosition = screen.Position + new Vector2(x, y);
+	}
+
+	/// <summary>
+	/// Puts a window in the tree where a drag left one like it - a screen that makes its window anew each time it comes
+	/// up and has it come up where the player last put it. It goes there as a drag would take it, and so is held on the
+	/// screen as it now is.
+	/// </summary>
+	public void DragTo(Vector2 globalPosition)
+	{
+		DragBy(globalPosition - GlobalPosition);
 	}
 
 	private bool Grips(Vector2 point)

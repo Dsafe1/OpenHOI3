@@ -220,6 +220,9 @@ public partial class CUnitPanel : Control
 	/// <summary>The multi-unit panel's reorganise button: the two units, the first selected first.</summary>
 	public event Action<CUnit, CUnit>? ReorganiseWanted;
 
+	/// <summary>The same button with three units or more, in an enhanced game: the units to restructure (restructure.md).</summary>
+	public event Action<IReadOnlyList<CUnit>>? RestructureWanted;
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry? player)
 	{
@@ -247,6 +250,7 @@ public partial class CUnitPanel : Control
 		_multi.LeaderWanted += OpenLeaders;
 		_multi.Ordered += () => Ordered?.Invoke();
 		_multi.ReorganiseWanted += (left, right) => ReorganiseWanted?.Invoke(left, right);
+		_multi.RestructureWanted += units => RestructureWanted?.Invoke(units);
 		_multi.HeadquartersAsked += (unit, after) => _headquarters = (unit, after);
 		AddChild(_multi);
 
