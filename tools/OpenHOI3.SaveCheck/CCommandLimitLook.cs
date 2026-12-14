@@ -8,6 +8,7 @@ using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Modifiers;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
 
 /// <summary>
@@ -57,7 +58,7 @@ internal static class CCommandLimitLook
 			Console.WriteLine($"  {define}: " + (state.Defines.Has(CManpower.MilitarySection, define)
 				? state.Defines[CManpower.MilitarySection, define].ToString() : "not given, so " + CCommandLimit.Original));
 		}
-		Console.WriteLine($"  {CCommandLimit.LoneBrigadeDefine}: {(CCommandLimit.SparesLoneBrigades(state) ? "on" : "off")}");
+		Console.WriteLine($"  {CChoices.Name(EChoice.LoneBrigadeTakesNoPlace)}: {(CCommandLimit.SparesLoneBrigades(state) ? "on" : "off")}");
 		int ofOwn = state.TriggeredModifiers.Count(each => CCommandLimit.Kinds.Any(kind => each.Modifier[kind].Raw != 0));
 		Console.WriteLine($"  triggered modifiers that give a limit: {ofOwn} of {state.TriggeredModifiers.Count}");
 

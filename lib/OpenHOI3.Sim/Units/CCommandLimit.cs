@@ -32,9 +32,6 @@ public static class CCommandLimit
 	public const string ArmyDefine = "OPENHOI_ARMY_UNIT_LIMIT";
 	public const string ArmyGroupDefine = "OPENHOI_ARMY_GROUP_UNIT_LIMIT";
 
-	/// <summary>The define that, at one or more, lets a division of one brigade take no place under a commander.</summary>
-	public const string LoneBrigadeDefine = "OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE";
-
 	/// <summary>The most land units a commander below a theatre may have under it.</summary>
 	public static int Of(CGameState state, CUnit commander)
 	{
@@ -52,10 +49,13 @@ public static class CCommandLimit
 		return (int)Math.Max(1, thousandths / CFixedPoint.Scale);
 	}
 
-	/// <summary>Whether a division of one brigade takes no place: an enhanced game's, where its defines say so.</summary>
+	/// <summary>
+	/// Whether a division of one brigade takes no place: a mod's choice in an enhanced game,
+	/// <see cref="Rules.EChoice.LoneBrigadeTakesNoPlace"/>.
+	/// </summary>
 	public static bool SparesLoneBrigades(CGameState state)
 	{
-		return state.Rules.Enhanced && state.Defines[CManpower.MilitarySection, LoneBrigadeDefine].Raw >= CFixedPoint.Scale;
+		return state.Rules.Chooses(Rules.EChoice.LoneBrigadeTakesNoPlace);
 	}
 
 	/// <summary>A division that holds exactly one brigade.</summary>

@@ -150,6 +150,11 @@ public static class CWikiSpecialPage
 		Row(w.Text("WIKI_SPECIAL_RULES", "Rules"), Plain(!rules.Enhanced ? w.Text("WIKI_SPECIAL_RULES_FAITHFUL", "The original's")
 			: without.Length == 0 ? w.Text("WIKI_SPECIAL_RULES_ENHANCED", "Enhanced, with every fix")
 			: w.Text("WIKI_SPECIAL_RULES_WITHOUT", "Enhanced, without $FIXES$", ("FIXES", string.Join(", ", without)))));
+		string[] with = rules.With.Select(CChoices.Name).ToArray();
+		if (with.Length > 0)
+		{
+			Row(w.Text("WIKI_SPECIAL_CHOICES", "The mod's choices"), Plain(string.Join(", ", with)));
+		}
 
 		var section = new CWikiSection(w.Text("WIKI_SPECIAL_VERSION", "Version"));
 		section.Blocks.Add(new CWikiBlock { Table = table });

@@ -78,7 +78,7 @@ public static class CSaveTop
 		{
 			// A game carries its rules: a save's own stand, whatever the folders it is loaded under say (enhanced.md, The shape).
 			case RulesKey when !node.IsBlock:
-				if (Sim.Rules.CRules.Parse(node.Value ?? "", name => report.Unread("top", $"{RulesKey}, the fix '{name}'")) is { } rules)
+				if (Sim.Rules.CRules.Parse(node.Value ?? "", name => report.Unread("top", $"{RulesKey}, the fix or choice '{name}'")) is { } rules)
 				{
 					state.Rules.CopyFrom(rules);
 				}

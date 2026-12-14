@@ -852,6 +852,65 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageReadsTheGamesChoicesAndSwitchesOneWhereItsMachineMay()
+	{
+		Page("choices", "local ImGui = OpenHOI3.ImGui return { "
+			+ "Collect = function(player) return OpenHOI3.Rules() end, "
+			+ "Draw = function(data, player) "
+			+ "ImGui.Text(tostring(data.may_change) .. ' ' .. #data.choices) "
+			+ "for _, choice in ipairs(data.choices) do ImGui.Text(choice.name .. ' ' .. tostring(choice.on)) end "
+			+ "if ImGui.Button('On') then "
+			+ "ImGui.Text(tostring(OpenHOI3.SetChoice('sub_surprise_per_ship', true))) "
+			+ "ImGui.Text(tostring(OpenHOI3.SetChoice('southern_seasons', true))) end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+				new[] { OpenHOI3.Sim.Rules.EChoice.AiLendsNoUnits }));
+			CModPage page = windows.Pages[0];
+			windows.Collect(state, page, Ger);
+			var canvas = new CRecordingCanvas();
+			windows.Draw(page, Ger, canvas);
+			// Every choice by its name, in the names' order, and whether the game is played with it.
+			Assert.Equal(new[]
+			{
+				"Text true 4", "Text ai_lends_no_units true", "Text lone_brigade_takes_no_place false",
+				"Text no_exhaustion_to_neutrality false", "Text sub_surprise_per_ship false",
+			}, canvas.Calls.Take(5));
+
+			// The order is kept for the screen to post; a name that is no choice - a fix's - is none.
+			canvas.Calls.Clear();
+			canvas.Pressed.Add("On");
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal(new[] { "Text true", "Text false" }, canvas.Calls.TakeLast(2));
+			var posted = windows.TakePosted();
+			Assert.Single(posted);
+			Assert.True(posted[0].MayExecute(state));
+			posted[0].Execute(state);
+			Assert.Equal("enhanced with ai_lends_no_units sub_surprise_per_ship", state.Rules.Text);
+
+			// Gathered again, the page sees it on.
+			windows.Collect(state, page, Ger);
+			canvas.Calls.Clear();
+			canvas.Pressed.Clear();
+			windows.Draw(page, Ger, canvas);
+			Assert.Contains("Text sub_surprise_per_ship true", canvas.Calls);
+
+			// On a machine that is not the host's the page is told so and its order is not taken.
+			windows.MayGiveHostOrders = () => false;
+			windows.Collect(state, page, Ger);
+			canvas.Calls.Clear();
+			canvas.Pressed.Add("On");
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text false 4", canvas.Calls[0]);
+			Assert.Equal("Text false", canvas.Calls[^2]);
+			Assert.Empty(windows.TakePosted());
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsACountrysOffMapIcAndItsTrickleback()
 	{
 		Page("figures", "local ImGui = OpenHOI3.ImGui return { "

@@ -26,7 +26,7 @@ public sealed class LuaGlobalTests : IDisposable
 	{
 		"CombatTally", "Conversion", "CountryFlags", "CountryModifiers", "CountryVariables", "DateOf", "DayNumber",
 		"GlobalFlags", "Gui", "ImGui", "Interface", "LastCombats", "LeaderDetails", "Localise", "Logs", "OffmapIc",
-		"OrderOfBattle", "Playthrough", "Profile", "ProvinceDetails", "Refresh", "Rules", "SetConversion", "SetFix",
+		"OrderOfBattle", "Playthrough", "Profile", "ProvinceDetails", "Refresh", "Rules", "SetChoice", "SetConversion", "SetFix",
 		"Statistics", "Today", "Trickleback", "Wiki", "Window",
 	};
 

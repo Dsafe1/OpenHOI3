@@ -24,7 +24,8 @@ is taken by `OpenHOI3.SaveCheck profile`.
 **`enhanced` and `without=FIX` play it by other rules than its folders'** (2026-11-27, `CToolRules`; both are
 `profile`'s too): `enhanced` plays a game of folders with no rules file - Their Finest Hour's own - as an enhanced
 one from its first hour on, every fix a game asks of its rules on, so that a fix can be tried at the base game's
-later starts; `without=NAME`, as often as wanted, plays an enhanced game without that fix. The new game itself is
+later starts; `without=NAME`, as often as wanted, plays an enhanced game without that fix, and `with=NAME`
+(2026-12-14) with that choice of a mod's, which is off unless named. The new game itself is
 made by the folders' rules either way, so two such runs begin from one start. **A fix of the AI's is set beside
 the game without it this way, and beside a run of another `seed=`**: one run each way says nothing by itself.
 

@@ -87,6 +87,29 @@ public class RulesReaderTests : IDisposable
 	}
 
 	[Fact]
+	public void TheChoicesAModWantsAreNamedAndAGameHasNoneItDoesNotName()
+	{
+		var warnings = new List<string>();
+		CRules none = CRulesReader.Parse("without = { minister_tech_decay }\n", "test", warnings.Add);
+		Assert.Empty(none.With);
+		Assert.False(none.Chooses(EChoice.SubSurprisePerShip));
+
+		CRules rules = CRulesReader.Parse(
+			"with = { sub_surprise_per_ship no_such_choice minister_tech_decay }\nwithout = { ai_lends_no_units }\n", "test", warnings.Add);
+		Assert.True(rules.Enhanced);
+		Assert.Equal(new[] { EChoice.SubSurprisePerShip }, rules.With);
+		Assert.False(rules.Chooses(EChoice.AiLendsNoUnits));
+		Assert.True(rules.Has(EFix.MinisterTechDecay));
+		Assert.Equal("enhanced with sub_surprise_per_ship", rules.Text);
+
+		// A name that is no choice, a fix named as a choice and a choice named as a fix, each said in its own words.
+		Assert.Equal(3, warnings.Count);
+		Assert.Contains("'no_such_choice' is not a choice", warnings[0]);
+		Assert.Contains("'minister_tech_decay' is a fix", warnings[1]);
+		Assert.Contains("'ai_lends_no_units' is a choice", warnings[2]);
+	}
+
+	[Fact]
 	public void AnEnhancedSaveHoldsItsRulesAndItsEngineAndAFaithfulOneNeither()
 	{
 		CGameState faithful = State();

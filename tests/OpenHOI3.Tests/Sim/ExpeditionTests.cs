@@ -66,19 +66,17 @@ public class ExpeditionTests
 	}
 
 	[Fact]
-	public void AnEnhancedGamesDefineStopsTheAiLendingAndAFaithfulGameDoesNotAskIt()
+	public void AnEnhancedGamesChoiceStopsTheAiLendingAndWithoutItTheAiLends()
 	{
+		// A faithful game, and an enhanced one whose mod does not name the choice: the original's.
 		CGameState state = World().State;
 		Assert.True(OpenHOI3.Sim.Agents.CAiExpeditions.MayLend(state));
-		state.Defines.Set(OpenHOI3.Sim.Agents.CAiExpeditions.MilitarySection, OpenHOI3.Sim.Agents.CAiExpeditions.LendsDefine,
-			CFixedPoint.Zero);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.True(OpenHOI3.Sim.Agents.CAiExpeditions.MayLend(state));
 
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.AiLendsNoUnits }));
 		Assert.False(OpenHOI3.Sim.Agents.CAiExpeditions.MayLend(state));
-		state.Defines.Set(OpenHOI3.Sim.Agents.CAiExpeditions.MilitarySection, OpenHOI3.Sim.Agents.CAiExpeditions.LendsDefine,
-			CFixedPoint.One);
-		Assert.True(OpenHOI3.Sim.Agents.CAiExpeditions.MayLend(state));
 	}
 
 	[Fact]

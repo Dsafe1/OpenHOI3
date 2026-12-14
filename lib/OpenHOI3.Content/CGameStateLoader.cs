@@ -225,6 +225,20 @@ public static class CGameStateLoader
 		};
 		// The rules the game is played by: the enhanced mode's where a layer turns it on (enhanced.md, The shape).
 		state.Rules.CopyFrom(Rules.CRulesReader.Read(directories, warn));
+		// A define that was a mod's choice until 2026-12-14 is read by nothing now: said, so that a mod's rule is not
+		// lost without a word.
+		if (state.Rules.Enhanced)
+		{
+			foreach ((string section, string define, Sim.Rules.EChoice choice) in Sim.Rules.CChoices.RetiredDefines)
+			{
+				if (state.Defines.Has(section, define))
+				{
+					warn($"{DefinesFile}: {define} is no longer read. The rule is a choice of {Rules.CRulesReader.FileName} now: "
+						+ $"{Rules.CRulesReader.WithKey} = {{ {Sim.Rules.CChoices.Name(choice)} }}"
+						+ (state.Rules.Chooses(choice) ? ", which the mod's file names" : ", which the mod's file does not name"));
+				}
+			}
+		}
 		AssignRegions(state);
 		// A faction's members as the original's history passes reached them: those of the defines' start date in the
 		// countries' order, then those the bookmark's pass made members, in the countries' order too (war.md, section 13).

@@ -177,7 +177,8 @@ the 7 January save's and the Ireland game's of August 1938 (section 6). And ever
 each side's figures, lists and a bomber's tallies - the list's order, every finished battle and every sunk ship: on
 2026-11-05 all of five saves' with every kind of battle but a naval bombing in them, `Ireland1938_08_03_14.hoi3` the
 fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. It takes the rules switches every trial does
-since 2026-12-06 - `enhanced`, `without=FIX`, `noplaythrough`, `nostatistics` - set once the save is loaded, so a
+since 2026-12-06 - `enhanced`, `without=FIX`, `noplaythrough`, `nostatistics`, and since 2026-12-14 `with=CHOICE`
+for a mod's choice - set once the save is loaded, so a
 player's save can be followed with a fix and without it: on the friend's BlackICE save of 14 June 1941, `load <install>
 <save> 1008 trace=ENG "mod=BlackICE GitHub"` and again with `without=garrisons_by_sea`, three minutes each - the trace's
 `block of` lines Northern Ireland's 35 against 5 for six weeks without the fix, and with it 5 against 5 and Great
@@ -678,15 +679,27 @@ as Germany two hours on, and `inspector/combatreports`, `stats/statistics` and `
 on, came out the same to the byte from the build before and the build after - but `engine/profiler`, whose times are
 never two runs' the same. Run it over every page after touching the folder `lib/OpenHOI3.Lua/Global`.
 
+On 2026-12-14, BlackICE's checkout (`userdir=`) with its new page `engine/choices`: 38 pages and no Lua error, the
+page under Debug between Engine Fixes and Logs, 46 calls - its help, "3 of 4 choices are on.", and a ticked box and
+a description for `ai_lends_no_units`, `lone_brigade_takes_no_place` and `no_exhaustion_to_neutrality`, an unticked
+one for `sub_surprise_per_ship`, as the mod's `with` names them.
+
 ## `enhancedstart`
 
-`OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and defines taken after
-BiceLib's: the rules and the two defines' answers, the land units whose own country's leader has another rank than
+`OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and choices taken after
+BiceLib's: the rules, each of a mod's choices on or off (the two of them here were defines until 2026-12-14) and the
+answers of the two, the land units whose own country's leader has another rank than
 their level, the leaders still to come by the rank each comes at, the queued brigades with a historical model, and
 every country's candidate events and manpower record written to a save and read back. On 2026-11-26, BlackICE: none at another rank, 377
 to come at rank 2, 125 at 3 and 25 at 4, and 914 candidates in 80 countries the same after the load, 107 of 107; the
 base game, faithful: four at another rank, all to come at rank 1, and no candidate after the load. Run it after
-touching `CLeaders`, `CSaveEventCandidates` or the two defines.
+touching `CLeaders`, `CSaveEventCandidates`, the rules file's reader or a choice. **On 2026-12-14, the choices**: on
+the install's copy of BlackICE, whose `defines.lua` still gave the four defines and whose rules file had no `with`,
+every choice off, the AI lending and peace paying neutrality, and four lines `said:` - the loader's word that each
+define is no longer read and which choice took its place; on BlackICE's checkout (`userdir=`), the four defines gone
+and `with = { ai_lends_no_units lone_brigade_takes_no_place no_exhaustion_to_neutrality }`, the rules line ending
+`with` those three, the three on and `sub_surprise_per_ship` off, the AI not lending, peace not paying, and nothing
+said.
 
 ## `faction`
 

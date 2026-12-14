@@ -226,8 +226,8 @@ public class AgentTests
 			agent.HeldBack.Add(unit);
 		}
 		state.Outbox.Clear();
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
-		state.Defines.Set(CAiExpeditions.MilitarySection, CAiExpeditions.LendsDefine, CFixedPoint.Zero);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.AiLendsNoUnits }));
 
 		CAiExpeditions.Run(state, germany, agent);
 
@@ -237,9 +237,9 @@ public class AgentTests
 		Assert.Contains(abroad, agent.Land);
 		Assert.Contains(abroad, agent.CommittedAtFirst);
 
-		// Without the define - the original's - it is lent to Holland.
+		// Without the choice - the original's - it is lent to Holland.
 		state.Outbox.Clear();
-		state.Defines.Set(CAiExpeditions.MilitarySection, CAiExpeditions.LendsDefine, CFixedPoint.One);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		CAiExpeditions.Run(state, germany, agent);
 		Assert.Single(state.Outbox.OfType<CSendExpeditionCommand>());
 		AssertOffEveryList(agent, abroad);

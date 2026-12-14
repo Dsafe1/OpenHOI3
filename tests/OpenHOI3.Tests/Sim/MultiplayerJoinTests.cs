@@ -204,6 +204,39 @@ public class MultiplayerJoinTests
 		// An order that is the host's alone - a change of the game's rules - is no client's to give, whoever it plays.
 		Assert.False(COrderCheck.MayGive(new CSetFixCommand("southern_seasons", false), Ger));
 		Assert.False(COrderCheck.MayGive(new CSetFixCommand("southern_seasons", false), null));
+		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), Ger));
+		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), null));
+	}
+
+	[Fact]
+	public void AChoiceIsSwitchedInARunningEnhancedGame()
+	{
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) }, System.Array.Empty<CCountry>());
+		// A faithful game has no choices to switch.
+		Assert.False(new CSetChoiceCommand("sub_surprise_per_ship", true).MayExecute(state));
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		var on = new CSetChoiceCommand("sub_surprise_per_ship", true);
+		Assert.True(on.MayExecute(state));
+		int changes = state.Rules.Changes;
+		on.Execute(state);
+		Assert.True(state.Rules.Chooses(OpenHOI3.Sim.Rules.EChoice.SubSurprisePerShip));
+		Assert.Equal("enhanced with sub_surprise_per_ship", state.Rules.Text);
+		// What is told of the rules is behind by one change, and by none where the order changed nothing.
+		Assert.Equal(changes + 1, state.Rules.Changes);
+		on.Execute(state);
+		Assert.Equal(changes + 1, state.Rules.Changes);
+
+		// It goes as every order goes - to the other machines and into a recording - and does there what it did here.
+		CCommand sent = CWire.Read(CWire.Write(new CSetChoiceCommand("sub_surprise_per_ship", false)), state);
+		Assert.IsType<CSetChoiceCommand>(sent);
+		Assert.True(sent.MayExecute(state));
+		sent.Execute(state);
+		Assert.Equal("enhanced", state.Rules.Text);
+
+		// A name that is no choice - a fix's among them - is refused.
+		Assert.False(new CSetChoiceCommand("no_such_choice", true).MayExecute(state));
+		Assert.False(new CSetChoiceCommand("southern_seasons", true).MayExecute(state));
 	}
 
 	[Fact]

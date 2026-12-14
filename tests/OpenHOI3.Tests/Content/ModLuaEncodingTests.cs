@@ -97,6 +97,29 @@ public class ModLuaEncodingTests : IDisposable
 	}
 
 	[Fact]
+	public void TheChoicesAreTheFrontmostFilesThatNamesThemEachKeyForItself()
+	{
+		// A submod's file that says only its fixes leaves its parent's choices as they were, and the other way round.
+		CDirectorySettings directories = Mods("without = { minister_tech_decay }\nwith = { sub_surprise_per_ship }\n",
+			"without = { }\n");
+		CRules rules = CRulesReader.Read(directories, _reports.Add);
+		Assert.True(rules.Has(EFix.MinisterTechDecay));
+		Assert.True(rules.Chooses(EChoice.SubSurprisePerShip));
+		Assert.Empty(_reports);
+	}
+
+	[Fact]
+	public void ASubmodsFileThatNamesChoicesSetsThemForBoth()
+	{
+		CDirectorySettings directories = Mods("without = { minister_tech_decay }\nwith = { sub_surprise_per_ship ai_lends_no_units }\n",
+			"with = { lone_brigade_takes_no_place }\n");
+		CRules rules = CRulesReader.Read(directories, _reports.Add);
+		Assert.False(rules.Has(EFix.MinisterTechDecay));
+		Assert.Equal(new[] { EChoice.LoneBrigadeTakesNoPlace }, rules.With);
+		Assert.Empty(_reports);
+	}
+
+	[Fact]
 	public void AModThatSaysNothingWritesItsLuaInUtf8()
 	{
 		CDirectorySettings directories = Mods("without = { minister_tech_decay }\n", null);

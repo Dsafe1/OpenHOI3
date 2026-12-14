@@ -715,10 +715,11 @@ different game by its seventh hour (section 12). An area "may be operated in"
 by `AreaMayWidenFrontSearch` as these ask it: the holder on the country's side or fighting beside it, and then in exile, a
 priority province in the area or beside it against an enemy, or the holder unplayed.
 
-**An enhanced game's define** [mod: `defines.lua`, section `military`], a mod's choice after BiceLib's
-`disableInterAiExpeditionaries`: with `OPENHOI_AI_LENDS_UNITS = 0` the second branch is not taken - **no AI country
-lends a unit** - and the first stands, so a unit on loan still goes home. BiceLib's patch stops both. Not given, or
-given as anything else, it is the original's; a faithful game never asks. A player's lending, and a landless
+**An enhanced game's choice** [mod: `common/openhoi_enhanced.txt`, named under `with`], a mod's choice after BiceLib's
+`disableInterAiExpeditionaries`: with `ai_lends_no_units` the second branch is not taken - **no AI country
+lends a unit** - and the first stands, so a unit on loan still goes home. BiceLib's patch stops both. Not named, it
+is the original's; a faithful game has no choice. Until 2026-12-14 it was the define `OPENHOI_AI_LENDS_UNITS`
+given as nought, which nothing reads now (`enhanced.md`, *What is built*). A player's lending, and a landless
 country's units (`expeditions.md`, section 6), are not touched.
 
 ## 11. Kept as the original does them

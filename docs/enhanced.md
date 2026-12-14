@@ -219,7 +219,12 @@ is `blackice.md`.
   it does not want: a mod moving to a newer engine gets that engine's fixes, which is acceptable because it names the
   engine it ships (`launcher.md`).
 - **BiceLib's features come in by their kind, not as its functions.** A fix of the original is how the enhanced mode
-  behaves. A rule that is a mod's choice becomes a define or a key in the file that already holds its subject. A text
+  behaves. A rule that is a mod's choice becomes a define or a key in the file that already holds its subject -
+  **since 2026-12-14, the user's word, a figure alone**: a mod's choice that is a yes or a no is a **choice**, a name
+  under `with` in `common/openhoi_enhanced.txt`, held on the game's rules beside the fixes and **off unless the mod
+  names it**, the other way round from a fix. Four were defines given as 0 or 1 until that day - a misspelt one was
+  nothing and said nothing, three were on at not nought and one at one or more, two were turned on by a 1 and two by
+  a 0, and a game's rules stood in two files, one of them the original's. A text
   becomes variables the localisation may ask for. The overlay and what mods build on - windows, map modes, a day's
   call into Lua, a mod's own commands - become an interface at the simulation's edge, a command's body an effect
   block, so that every change stays a command. Not a `BiceLib` table in Lua, and not compiled code shipped by a mod.
@@ -249,6 +254,7 @@ Begun 2026-11-21; as of 2026-11-27.
   stands in a subfolder of its own (`blackice.md`). It may be empty. What it may say:
 
       without = { minister_tech_decay }
+      with = { sub_surprise_per_ship }
       lua_encoding = "game"
 
   `without`, the fixes the mod does not want, by name. **Each layer may have the file**, and `without` is taken from
@@ -256,14 +262,28 @@ Begun 2026-11-21; as of 2026-11-27.
   its encoding - leaves its parent's fixes as they were, where it had replaced the parent's file whole and turned on
   every fix BlackICE goes without; one with the key sets the fixes for both, as before. No file but the frontmost
   was read until then, and no mod had one without the key in front of one with it, so no game's rules changed.
+  **`with`, the mod's choices the mod wants, by name** (2026-12-14, the user's word; `CChoices`): a rule that is a
+  mod's choice and no fix, the original's unless named - `ai_lends_no_units` (`mechanics/agents.md`, section 10.5),
+  `lone_brigade_takes_no_place` (`mechanics/attaching.md`, section 8), `no_exhaustion_to_neutrality`
+  (`mechanics/warexhaustion.md`, section 2) and `sub_surprise_per_ship` (`mechanics/navalcombat.md`, section 3).
+  It is taken from the frontmost file that says `with`, as `without` is from the frontmost that says `without`, each
+  key for itself ("The layer should behave like the without"): a submod's file that says only one of the two leaves
+  its parent's other as it was. A fix named under `with`, and a choice under `without`, is reported in its own words.
+  **The four were defines until that day** - `OPENHOI_AI_LENDS_UNITS`, `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE`,
+  `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY`, `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP` - which nothing reads now: an
+  enhanced game made from files that still give one is told the choice that took its place and whether the mod's file
+  names it (`CGameStateLoader`). **A save written before that day holds no choice**, its rules line having had no
+  place for one, so it plays on without the four whatever its mod's file says now - a game carries its rules.
   `lua_encoding`, each mod's for its own files alone: its Lua under `script/openhoi/` is UTF-8, made the game's
   character set as it is read, unless it says `"game"`, when its files are run as their bytes (`CModLuaSource`;
-  `mechanics/interface.md`, section 6); `"utf-8"` says the rule. Any other key, and a name that is no fix or an
-  encoding that is neither, is reported.
-- ✅ **The rules are `CRules`, on `CGameState.Rules`**: whether the game is enhanced and which fixes it goes without. A
-  rule that differs asks `state.Rules.Has(EFix.X)` where it differs. A fix is one value of `EFix` and one name in
+  `mechanics/interface.md`, section 6); `"utf-8"` says the rule. Any other key, and a name that is no fix, no choice
+  or an encoding that is neither, is reported.
+- ✅ **The rules are `CRules`, on `CGameState.Rules`**: whether the game is enhanced, which fixes it goes without and
+  which choices it is played with. A rule that differs asks `state.Rules.Has(EFix.X)` where it differs, a choice
+  `state.Rules.Chooses(EChoice.X)`. A fix is one value of `EFix` and one name in
   `CFixes` - lower case with underscores, and kept once given out, a mod's file and every enhanced save holding it.
-- ✅ **One line says them** (`CRules.Text`): empty for the faithful game, `enhanced`, or `enhanced without a b`. That
+- ✅ **One line says them** (`CRules.Text`): empty for the faithful game, `enhanced`, `enhanced without a b`, or with
+  choices `enhanced without a b with c d`, either part left out where it names nothing. That
   line is hashed into the play checksum (`mechanics/checksum.md`, section 8) and is the last part of the state's hash,
   `rules` (`replay.md`).
 - ✅ **A decision is taken out of the "decisions available" alert by a tick beside it** (2026-11-28, asked for
@@ -291,7 +311,12 @@ Begun 2026-11-21; as of 2026-11-27.
   (since 2026-11-30; until then it stayed what the folders said). A page reads the rules with `OpenHOI3.Rules()` and
   gives the order with `OpenHOI3.SetFix` (`mechanics/modwindows.md`, section 6.6); BlackICE's is Engine Fixes,
   under its Debug tab. It is for trying a fix against the game without it: `common/openhoi_enhanced.txt` stays
-  what a new game starts with.
+  what a new game starts with. **A mod's choice is switched the same way since 2026-12-14** (`CSetChoiceCommand`,
+  asked for that day: "Please add the page for it in the utility"): the host's alone, run on every machine and
+  recorded, refused in a faithful game and for a name that is no choice; every choice can be switched, none acting
+  as the files are read. A battle at sea past its first round keeps the surprise it rolled. A page reads them as
+  `choices` of `OpenHOI3.Rules()` and gives the order with `OpenHOI3.SetChoice`; BlackICE's is Rule Choices, beside
+  Engine Fixes.
 - ✅ **An enhanced save holds two keys of ours** at its top, after `gameplaysettings`: `openhoi_rules`, that line, and
   `openhoi_engine`, the version of the engine that wrote it (`launcher.md`, section 8). A faithful game writes
   neither, so its save stays the original's key for key. **A loaded save's rules stand**, whatever the folders it is
@@ -441,7 +466,7 @@ Begun 2026-11-21; as of 2026-11-27.
   corps, an army and an army group in `defines.lua` (`OPENHOI_CORPS_UNIT_LIMIT` and its like, five with none),
   three kinds of modifier that raise or lower it for a country - `corps_unit_limit`, `army_unit_limit`,
   `army_group_unit_limit`, from a technology's levels or any source of a modifier - and a define that lets a
-  division of one brigade take no place. BlackICE's steps are at set levels of a technology, which a figure a level
+  division of one brigade take no place (since 2026-12-14 the choice `lone_brigade_takes_no_place`, and no define). BlackICE's steps are at set levels of a technology, which a figure a level
   cannot say, so they are twelve triggered modifiers, **in `common/triggered_modifiers.txt` with the mod's others
   and in no file of the engine's own** - a second file read after it was built first and taken out the same day,
   "please dont make it a new modifier file". The original reads them too: it logs the kind as unknown and drops
@@ -463,13 +488,14 @@ Begun 2026-11-21; as of 2026-11-27.
   - ✅ `saved_event_candidates`: the save keeps each country's candidate events and a load puts them back, where
     BiceLib makes them again after a load - so a loaded game plays on as the saved one would have
     (`mechanics/events.md`, section 1; `mechanics/savegame.md`, section 21).
-  The defines, a mod's choice and no fix, the original's rule where one is not given:
-  `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY = 0` - no hand-over to neutrality at peace, the figure back to nought all
-  the same (`mechanics/warexhaustion.md`, section 2) - and `OPENHOI_AI_LENDS_UNITS = 0` - the AI lends no unit, and
-  still gives a loaned one back (`mechanics/agents.md`, section 10.5). Each arm is tested, the AI's lending through
+  The defines, a mod's choice and no fix, the original's rule where one is not given - **each a choice under `with`
+  since 2026-12-14, and no define** (*the file*, above): `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY = 0`, now
+  `no_exhaustion_to_neutrality` - no hand-over to neutrality at peace, the figure back to nought all
+  the same (`mechanics/warexhaustion.md`, section 2) - and `OPENHOI_AI_LENDS_UNITS = 0`, now `ai_lends_no_units` - the
+  AI lends no unit, and still gives a loaned one back (`mechanics/agents.md`, section 10.5). Each arm is tested, the AI's lending through
   its expeditions pass with a unit on a friend's land and one on loan; `OpenHOI3.SaveCheck enhancedstart` looks at a
   new game under them, and forty days of BlackICE went through. Not reviewed in play. **A third, 2026-12-13**:
-  `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP = 1` - each attacking submarine rolls the surprise
+  `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP = 1`, the choice `sub_surprise_per_ship` a day later - each attacking submarine rolls the surprise
   for itself in a battle's first round, and only those that win have the bonus (`mechanics/navalcombat.md`, section
   3; *Sea* below). Each arm is tested, and a battle entered before its first round; seen in play on BlackICE, its
   balance not tuned.
@@ -904,7 +930,8 @@ names of keys and defines not built yet are proposals.
   **Built 2026-11-26** (`mechanics/attaching.md`, section 8), with two things other than proposed here: the
   defines carry the prefix, `OPENHOI_CORPS_UNIT_LIMIT`, `OPENHOI_ARMY_UNIT_LIMIT`, `OPENHOI_ARMY_GROUP_UNIT_LIMIT`,
   in the section `military`; and the one-brigade division's allowance is a define of its own,
-  `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE`, so that a mod that gives no define plays the original's rule. BlackICE's
+  `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE`, so that a mod that gives no define plays the original's rule - **the choice
+  `lone_brigade_takes_no_place` since 2026-12-14**, a yes or no being no define any more. BlackICE's
   twelve steps are triggered modifiers in `common/triggered_modifiers.txt`. **Not built**: the trait effect `command_limit` - BiceLib's `addCommandLimitTrait`,
   which the mod leaves off. **Not decided**: whether the AI's own ladder of commands (`mechanics/agents.md`,
   section 4) follows the limit. It counts five to a command on both engines today, BiceLib not changing it, so an
@@ -916,10 +943,12 @@ names of keys and defines not built yet are proposals.
 - ✅ **War exhaustion** - *decided*: no payback into neutrality at peace, and nothing else. War exhaustion gathers and
   weighs as the original's; a define turns the hand-over off. BiceLib's patch does more - it sets the figure to nought
   every month - and that is not wanted here. **Built 2026-11-26**: `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY` in the
-  section `diplomacy`, nought turning the hand-over off; the figure still goes back to nought at peace.
+  section `diplomacy`, nought turning the hand-over off; the figure still goes back to nought at peace. **Since
+  2026-12-14 the choice `no_exhaustion_to_neutrality`**, named under `with`, and the define read by nothing.
 - ✅ **The AI's lending of units** - *decided*: a define stops the AI lending a unit to another country; a unit on loan
   is still given back, which BiceLib's patch stops too. **Built 2026-11-26**: `OPENHOI_AI_LENDS_UNITS` in the
-  section `military`, nought stopping the lending.
+  section `military`, nought stopping the lending. **Since 2026-12-14 the choice `ai_lends_no_units`**, named under
+  `with`, and the define read by nothing.
 - ✅ **A country's own conversion of energy into crude oil and of crude oil into fuel** - *decided*: a native setting,
   not country variables. **Built 2026-11-22** (`mechanics/ic.md`, section 4.1), in one thing otherwise than proposed.
   - **What is built**: for each country and each of the two conversions, whether it is the player's own, how much a
@@ -1070,10 +1099,10 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - 🟡 **A unit's last defence product**: what its last battle hour made of its defence, kept when the battle is over and read by the AI's odds of an attack as the toughness it counts, is not in the save, and after a load the unit counts none until a battle works it out again - as the original's, whose constructor zeroes the product (`moving.md`, section 11.4; `reversing/findings/FINDINGS-attackodds.md`, section 7). So an attack the saved game would have made on stale toughness may want another division or fall to the cancel bar after a load. **Mended in part by the fix `ai_odds_fresh_defence`, 2026-11-27**: a unit in no battle no longer reads the product at all, so nothing is lost for it. *Still open*: a unit in a battle as the game is saved has its battle's product read until the load, and after it one made for the battle weighed, until its own battle's next hour makes its again - the product would have to be in the save.
 - ❌ **The order of a country's cores**: the original's country keeps its core provinces in the order the cores were added, and a load makes the list again in the save's order of provinces, so a core added in play is last before a save and in its number's place after it - and a script walking `GetCoreProvinces`, BlackICE's `GER.lua`, walks them otherwise after a load (`mechanics/lua.md`, section 4.8; `reversing/findings/FINDINGS-luaapi.md`, section 12). The original's too: no key of its save holds the order.
 - ❌ **The IC of a country owning no province**: its new-game set-up worked it out under its history's ministers and nothing works it out again, but the save keeps no IC, so a load works it out without its ministers - Estonia's 8 from 1941 is 7 after a load, and with it the supplies and money it makes and the resources it uses (`ic.md`, section 3). *Ours* on the load's side, for want of anything to read; what the original's load gives such a country was not read.
-- ❌ **A battle's surprise**: a battle at sea's submarines and a bombing of ships carry their surprise from round to round on the side, which the original's save does not write, so a surprise still within its rounds is gone after a load - and so are the submarines that won it each for itself under `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP` (`navalcombat.md`, section 3) (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `savegame.md`, section 20).
+- ❌ **A battle's surprise**: a battle at sea's submarines and a bombing of ships carry their surprise from round to round on the side, which the original's save does not write, so a surprise still within its rounds is gone after a load - and so are the submarines that won it each for itself under the choice `sub_surprise_per_ship` (`navalcombat.md`, section 3) (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `savegame.md`, section 20).
 - ❌ **The world's last-battle losses**: the six figures the `last_*_losses` conditions and the event text's `$LAND_LOSER_LOSSES$` and its fellows read, set as each land, air and sea battle is decided, are written nowhere. A load starts them at nought; the original's load does not touch them, so they hold whatever the session's last battle left - a game's played before it in the same run included - and before any battle whatever its memory held (`triggers.md`, section 5.2; `reversing/findings/FINDINGS-triggerleaves.md`, section 3.1). An event asking `last_battle_loser_losses` before the next battle answers otherwise after a load.
 
-**Figures made again at the hour of the load**, where a running game keeps those of the last midnight or month until the next: every province's modifier (monthly), the triggered modifiers tested again, each country's war record and `lost_IC` - its battles offensive and defensive, its fleets fighting and its air units bombing, which no save keeps (`triggers.md`, section 5.1) - each country's modifier, IC and most manpower (what it made at home is the save's since 2026-11-15, entering writing nothing to it, `resources.md`, section 3), the officer ratio - which the hour's return of organisation reads - the spare manpower the production minister reads, as the original's entering makes it (since 2026-11-16, `ministers.md`, section 7) - the reinforcement and upgrade shares' needs - which the Lua's spare IC reads - and the men reinforcement needs, counted again by entering's run of the shares with nothing to spend, and the men it used at nought (`upkeep.md`, section 8), and the day's ledgers, at nought until the next day: conversions, what convoys brought, tribute, what units asked - with it the supply slider's need on the screen (`upkeep.md`, section 8; what they drew out of a capital is the usage, which the save keeps, since 2026-11-15), a convoy's transports and escorts wanted and what the land it loads in yields, and each country's transports at the day's sharing, which the production script reads. **A battle's modifiers**: entering makes every battle's again for both sides, of every kind, as the original's does (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `savegame.md`, section 20) - and a battle at sea or a bombing of ships saved before its first round **draws for its surprise** as it is entered and again in that round, so it has two chances where the saved game's had one, and the generator is a draw or more ahead - under `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP` each attacking submarine has the two chances for itself, and the generator is a draw ahead for each (`navalcombat.md`, section 3).
+**Figures made again at the hour of the load**, where a running game keeps those of the last midnight or month until the next: every province's modifier (monthly), the triggered modifiers tested again, each country's war record and `lost_IC` - its battles offensive and defensive, its fleets fighting and its air units bombing, which no save keeps (`triggers.md`, section 5.1) - each country's modifier, IC and most manpower (what it made at home is the save's since 2026-11-15, entering writing nothing to it, `resources.md`, section 3), the officer ratio - which the hour's return of organisation reads - the spare manpower the production minister reads, as the original's entering makes it (since 2026-11-16, `ministers.md`, section 7) - the reinforcement and upgrade shares' needs - which the Lua's spare IC reads - and the men reinforcement needs, counted again by entering's run of the shares with nothing to spend, and the men it used at nought (`upkeep.md`, section 8), and the day's ledgers, at nought until the next day: conversions, what convoys brought, tribute, what units asked - with it the supply slider's need on the screen (`upkeep.md`, section 8; what they drew out of a capital is the usage, which the save keeps, since 2026-11-15), a convoy's transports and escorts wanted and what the land it loads in yields, and each country's transports at the day's sharing, which the production script reads. **A battle's modifiers**: entering makes every battle's again for both sides, of every kind, as the original's does (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `savegame.md`, section 20) - and a battle at sea or a bombing of ships saved before its first round **draws for its surprise** as it is entered and again in that round, so it has two chances where the saved game's had one, and the generator is a draw or more ahead - under the choice `sub_surprise_per_ship` each attacking submarine has the two chances for itself, and the generator is a draw ahead for each (`navalcombat.md`, section 3).
 
 **Only shown**, until the next day or month: each party's last change and tallies, the leadership each technology was given, and **a brigade's model**, which a save does not name - shown as the first after a load (whether the original shows it so was not read).
 - ❌ **A returning unit's subordinates stay behind.** An expeditionary unit sent home by its date goes home alone, and everything under it is detached and stays with the host, still on loan, each a unit of its own (an annexation and an exile send those home too, one by one; the AI's own command carries the tree). This is wanted changed. `expeditions.md`, 3. *Oversight.* Risk: small; saves hold ownership.
@@ -1144,7 +1173,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **A patrol tells of the same fleet over and over.** `PATROLTRACK` is news against the fleet held as the hour began, and a patrol lets go of its fleet every hour and must sight it again - so one hour's failed roll makes the next hour's sighting news again, and a patrol beside a fleet it can barely see fills the log with it. And the log line "`$OUR_FLEET$ found $OTHERS$ fleet`" puts the fleet's own name where a country's adjective reads ("found 46th Navy fleet") - the text's, and a mod may mend that alone. `navalmissions.md`, 3.1. *Oversight.* Risk: none.
 - ✅ **Ships have no defence.** **Given a meaning by the fix `sea_defence_counts`, 2026-12-05.** `sea_defence` is read by nothing in the fight, nor is what the hour makes of a ship's defence - the poor screens' penalty among it; only `hull` protects. (`surface_defence`, named here until that day, is a wing's figure and no ship's.) `navalcombat.md`, 5. *Dead.* Risk: large.
 - ✅ **A sea terrain's `attack` and `defence` do nothing in a battle at sea.** **Given a meaning by the fix `sea_terrain_combat`, 2026-12-05,** its `defence` with `sea_defence_counts`. The terrain is asked in a land battle alone, so the figures of a sea in `map/terrain.txt`, in a ship's unit file and in a technology's block for a ship type are loaded, shown and read by nothing in the fight; the block's `movement` does count. `navalcombat.md`, 3; `reversing/findings/FINDINGS-combatmods.md`, section 11. *Dead.* Risk: none in Their Finest Hour, which writes none; large for BlackICE, whose every ship has them.
-- ✅ **A submarine's surprise is the whole side's.** **Made each submarine's own by the define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, 2026-12-13**, the user's ask and a mod's choice, no fix: one roll a fleet, until one wins, gives every attacking submarine of the side `NAVAL_COMBAT_SUB_SURPRISE_BONUS`; with the define each rolls for itself and only the winners have it. `navalcombat.md`, 3. *Design.* Risk: moderate; a wolf pack's first rounds hit less often all at once.
+- ✅ **A submarine's surprise is the whole side's.** **Made each submarine's own by the choice `sub_surprise_per_ship`, 2026-12-13** (a define, `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, for its first day), the user's ask and a mod's choice, no fix: one roll a fleet, until one wins, gives every attacking submarine of the side `NAVAL_COMBAT_SUB_SURPRISE_BONUS`; with the choice each rolls for itself and only the winners have it. `navalcombat.md`, 3. *Design.* Risk: moderate; a wolf pack's first rounds hit less often all at once.
 - ❌ **`reduction_modifier` does nothing.** Read once, as a fleet leaves a battle, and thrown away. `navalmissions.md`, 10. *Dead.* Risk: only if brought to life.
 - ❌ **The pride gains experience per reinforcement,** before the watering down. `upkeep.md`, 4. *Bug.* Risk: small.
 - ❌ **Pride-sunk dissent define unused.** The dialog's 2 is a literal, and `PRIDE_SUNK_DISSENT_IMPACT` is read by nothing. `brigadecard.md`, 6. *Dead.* Risk: none.

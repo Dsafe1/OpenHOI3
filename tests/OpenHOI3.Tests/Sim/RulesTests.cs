@@ -69,6 +69,65 @@ public class RulesTests
 	}
 
 	[Fact]
+	public void AnEnhancedGameHasNoChoiceButThoseItNamesAndAFaithfulGameNone()
+	{
+		var plain = new CRules(Array.Empty<EFix>());
+		Assert.False(plain.Chooses(EChoice.SubSurprisePerShip));
+		Assert.Empty(plain.With);
+
+		var chosen = new CRules(new[] { EFix.MinisterTechDecay }, new[] { EChoice.SubSurprisePerShip, EChoice.AiLendsNoUnits });
+		Assert.True(chosen.Chooses(EChoice.SubSurprisePerShip));
+		Assert.False(chosen.Chooses(EChoice.LoneBrigadeTakesNoPlace));
+		Assert.Equal("enhanced without minister_tech_decay with ai_lends_no_units sub_surprise_per_ship", chosen.Text);
+		Assert.Equal("enhanced with sub_surprise_per_ship", new CRules(Array.Empty<EFix>(), new[] { EChoice.SubSurprisePerShip }).Text);
+
+		// The rules of another game taken over bring its choices, and a faithful game's bring none.
+		CGameState state = State();
+		state.Rules.CopyFrom(chosen);
+		Assert.True(state.Rules.Chooses(EChoice.AiLendsNoUnits));
+		state.Rules.CopyFrom(new CRules());
+		Assert.False(state.Rules.Chooses(EChoice.AiLendsNoUnits));
+		Assert.Equal("", state.Rules.Text);
+	}
+
+	[Fact]
+	public void TheLineWithChoicesIsReadBackAndALaterEnginesChoiceIsHandedBack()
+	{
+		foreach (string line in new[]
+		{
+			"enhanced with sub_surprise_per_ship",
+			"enhanced without minister_tech_decay with ai_lends_no_units sub_surprise_per_ship",
+		})
+		{
+			Assert.Equal(line, CRules.Parse(line)!.Text);
+		}
+
+		var unknown = new List<string>();
+		CRules? read = CRules.Parse("enhanced without some_later_fix with sub_surprise_per_ship some_later_choice", unknown.Add);
+		Assert.Equal("enhanced with sub_surprise_per_ship", read!.Text);
+		Assert.Equal(new[] { "some_later_fix", "some_later_choice" }, unknown);
+
+		// A name stands on its own side of the word: a choice among the fixes and a fix among the choices are not known.
+		unknown.Clear();
+		Assert.Equal("enhanced", CRules.Parse("enhanced without sub_surprise_per_ship with minister_tech_decay", unknown.Add)!.Text);
+		Assert.Equal(new[] { "sub_surprise_per_ship", "minister_tech_decay" }, unknown);
+	}
+
+	[Fact]
+	public void EveryChoiceHasANameOfItsOwnThatFindsItAndNoneIsAFixsName()
+	{
+		EChoice[] choices = Enum.GetValues<EChoice>();
+		Assert.Equal(choices.Length, CChoices.All.Count());
+		Assert.Equal(choices.Length, choices.Select(CChoices.Name).Distinct().Count());
+		foreach (EChoice choice in choices)
+		{
+			Assert.Equal(choice, CChoices.Named(CChoices.Name(choice)));
+			Assert.Null(CFixes.Named(CChoices.Name(choice)));
+		}
+		Assert.Equal(choices.OrderBy(choice => choice), CChoices.RetiredDefines.Select(retired => retired.Choice).OrderBy(choice => choice));
+	}
+
+	[Fact]
 	public void EveryFixHasANameOfItsOwnThatFindsIt()
 	{
 		EFix[] fixes = Enum.GetValues<EFix>();
@@ -100,5 +159,10 @@ public class RulesTests
 		Assert.NotEqual(b[rules], c[rules]);
 		Assert.Equal(a.Take(rules), b.Take(rules));
 		Assert.Equal(a[rules], CStateHash.Of(State())[rules]);
+
+		// And a game played with a choice of a mod's from the same game without it.
+		CGameState chosen = State();
+		chosen.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), new[] { EChoice.SubSurprisePerShip }));
+		Assert.NotEqual(b[rules], CStateHash.Of(chosen)[rules]);
 	}
 }

@@ -88,27 +88,27 @@ public class WarExhaustionTests
 	}
 
 	[Fact]
-	public void AnEnhancedGamesDefineKeepsAMonthOfPeaceFromPayingNeutralityAndTheFigureStillGoesToNought()
+	public void AnEnhancedGamesChoiceKeepsAMonthOfPeaceFromPayingNeutralityAndTheFigureStillGoesToNought()
 	{
 		CGameState state = State(new CDate(1936, 2, 1));
 		CCountry germany = state.Country(Ger)!;
 		germany.Modifier.Set(CWarExhaustion.MaxModifier, CFixedPoint.FromInt(100));
 		germany.Neutrality = CFixedPoint.FromInt(70);
-		state.Defines.Set(CWarExhaustion.DiplomacySection, CWarExhaustion.ToNeutralityDefine, CFixedPoint.Zero);
 
-		// A faithful game does not ask the define.
+		// A faithful game has no choice of a mod's: the original's hand-over.
 		germany.WarExhaustion = CFixedPoint.Parse("1.5");
 		CWarExhaustion.RunMonthly(state);
 		Assert.Equal(CFixedPoint.Parse("71.5"), germany.Neutrality);
 
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.NoExhaustionToNeutrality }));
 		germany.WarExhaustion = CFixedPoint.Parse("1.5");
 		CWarExhaustion.RunMonthly(state);
 		Assert.Equal(CFixedPoint.Parse("71.5"), germany.Neutrality);
 		Assert.Equal(CFixedPoint.Zero, germany.WarExhaustion);
 
-		// Given as anything else, or not at all, the original's hand-over.
-		state.Defines.Set(CWarExhaustion.DiplomacySection, CWarExhaustion.ToNeutralityDefine, CFixedPoint.One);
+		// An enhanced game whose mod does not name it: the original's hand-over.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		germany.WarExhaustion = CFixedPoint.Parse("1.5");
 		CWarExhaustion.RunMonthly(state);
 		Assert.Equal(CFixedPoint.FromInt(73), germany.Neutrality);

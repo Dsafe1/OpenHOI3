@@ -51,6 +51,15 @@ internal static class CEnhancedStartLook
 		{
 			Console.WriteLine($"  {CFixes.Name(fix)}: {(state.Rules.Has(fix) ? "on" : "off")}");
 		}
+		foreach (EChoice choice in CChoices.All)
+		{
+			Console.WriteLine($"  {CChoices.Name(choice)}, a mod's choice: {(state.Rules.Chooses(choice) ? "on" : "off")}");
+		}
+		// What the loader said of a define that was a choice once and is read by nothing now.
+		foreach (string warning in warnings.Where(w => CChoices.RetiredDefines.Any(retired => w.Contains(retired.Define, StringComparison.Ordinal))))
+		{
+			Console.WriteLine($"  said: {warning}");
+		}
 		Console.WriteLine($"  a month of peace pays war exhaustion to neutrality: {(CWarExhaustion.PaysNeutrality(state) ? "yes" : "no")}");
 		Console.WriteLine($"  the AI lends its units: {(CAiExpeditions.MayLend(state) ? "yes" : "no")}");
 

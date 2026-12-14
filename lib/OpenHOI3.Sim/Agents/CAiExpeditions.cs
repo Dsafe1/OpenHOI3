@@ -17,17 +17,13 @@ public static class CAiExpeditions
 	public const string MilitarySection = "military";
 
 	/// <summary>
-	/// An enhanced game's define, a mod's choice: given as nought, an AI country lends no unit to whoever holds the
-	/// ground it stands on. A unit on loan is still given back. Not given, or anything else, is the original's
-	/// (<c>docs/mechanics/agents.md</c>, section 10.5).
+	/// Whether the AI lends units at all. A mod's choice in an enhanced game, <see cref="Rules.EChoice.AiLendsNoUnits"/>:
+	/// with it an AI country lends no unit to whoever holds the ground it stands on, and a unit on loan is still given
+	/// back. Without it, the original's (<c>docs/mechanics/agents.md</c>, section 10.5).
 	/// </summary>
-	public const string LendsDefine = "OPENHOI_AI_LENDS_UNITS";
-
-	/// <summary>Whether the AI lends units at all (<see cref="LendsDefine"/>).</summary>
 	public static bool MayLend(CGameState state)
 	{
-		return !state.Rules.Enhanced || !state.Defines.Has(MilitarySection, LendsDefine)
-			|| state.Defines[MilitarySection, LendsDefine].Raw != 0;
+		return !state.Rules.Chooses(Rules.EChoice.AiLendsNoUnits);
 	}
 
 	public static void Run(CGameState state, CCountry country, CAgent agent)

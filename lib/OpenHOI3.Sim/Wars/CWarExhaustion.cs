@@ -18,13 +18,6 @@ public static class CWarExhaustion
 
 	public const string DiplomacySection = "diplomacy";
 
-	/// <summary>
-	/// An enhanced game's define, a mod's choice: given as nought, a month of peace hands nothing to neutrality - the
-	/// figure goes back to nought all the same. Not given, or anything else, is the original's hand-over
-	/// (<c>docs/mechanics/warexhaustion.md</c>, section 2).
-	/// </summary>
-	public const string ToNeutralityDefine = "OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY";
-
 	/// <summary>What a month of war adds to a new game's starting figure, and takes off it for a month of peace [exe].</summary>
 	public static readonly CFixedPoint PerMonth = new(50);
 
@@ -106,11 +99,14 @@ public static class CWarExhaustion
 		}
 	}
 
-	/// <summary>Whether a month of peace hands a country's war exhaustion to its neutrality (<see cref="ToNeutralityDefine"/>).</summary>
+	/// <summary>
+	/// Whether a month of peace hands a country's war exhaustion to its neutrality. A mod's choice in an enhanced game,
+	/// <see cref="Rules.EChoice.NoExhaustionToNeutrality"/>: with it nothing is handed over, and the figure goes back to
+	/// nought all the same. Without it, the original's hand-over (<c>docs/mechanics/warexhaustion.md</c>, section 2).
+	/// </summary>
 	public static bool PaysNeutrality(CGameState state)
 	{
-		return !state.Rules.Enhanced || !state.Defines.Has(DiplomacySection, ToNeutralityDefine)
-			|| state.Defines[DiplomacySection, ToNeutralityDefine].Raw != 0;
+		return !state.Rules.Chooses(Rules.EChoice.NoExhaustionToNeutrality);
 	}
 
 	/// <summary>The war exhaustion effect: added, never below nothing, with no ceiling and nothing made again.</summary>

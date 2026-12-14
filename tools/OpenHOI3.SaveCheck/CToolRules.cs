@@ -10,13 +10,17 @@ using OpenHOI3.Sim.Rules;
 /// fix a game asks of its rules on, so that a fix can be tried at the base game's later starts; and
 /// <c>without=NAME</c>, as often as wanted, plays an enhanced game without that fix, whatever its folders or its save
 /// say - to set a game with a fix beside the same game without it (<c>docs/enhanced.md</c>). A fix that acts as the
-/// files are read is the folders' either way.
+/// files are read is the folders' either way. <c>with=NAME</c> does the same the other way round for a mod's choice,
+/// which is off unless named.
 /// </summary>
 internal static class CToolRules
 {
 	public const string EnhancedSwitch = "enhanced";
 
 	public const string WithoutSwitch = "without=";
+
+	/// <summary><c>with=NAME</c>, as often as wanted: an enhanced game played with that choice of a mod's, whatever its folders or its save say.</summary>
+	public const string WithSwitch = "with=";
 
 	/// <summary>An enhanced game made to record no playthrough, to check that recording changes nothing (playthrough.md).</summary>
 	public const string NoPlaythroughSwitch = "noplaythrough";
@@ -56,9 +60,16 @@ internal static class CToolRules
 		{
 			Console.WriteLine($"'{unknown}' names no fix and is left aside");
 		}
-		if (state.Rules.Enhanced && off.Count > 0)
+		List<EChoice> chosen = args.Where(a => a.StartsWith(WithSwitch, StringComparison.Ordinal))
+			.Select(a => CChoices.Named(a[WithSwitch.Length..])).Where(choice => choice is not null).Select(choice => choice!.Value).ToList();
+		foreach (string unknown in args.Where(a => a.StartsWith(WithSwitch, StringComparison.Ordinal)
+			&& CChoices.Named(a[WithSwitch.Length..]) is null))
 		{
-			state.Rules.CopyFrom(new CRules(state.Rules.Without.Concat(off)));
+			Console.WriteLine($"'{unknown}' names no choice and is left aside");
+		}
+		if (state.Rules.Enhanced && (off.Count > 0 || chosen.Count > 0))
+		{
+			state.Rules.CopyFrom(new CRules(state.Rules.Without.Concat(off), state.Rules.With.Concat(chosen)));
 			changed = true;
 		}
 		if (changed)

@@ -61,7 +61,7 @@ public sealed class CCombatSide
 	public bool HadSurprise { get; set; }
 
 	/// <summary>
-	/// An enhanced game's define <c>OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP</c>: the submarines that won their own roll
+	/// An enhanced game's choice <see cref="Rules.EChoice.SubSurprisePerShip"/>: the submarines that won their own roll
 	/// for the surprise and had it in the round before this one. See <see cref="CNavalModifiers"/>.
 	/// </summary>
 	public HashSet<CSubUnit> SurprisedShips { get; } = new();

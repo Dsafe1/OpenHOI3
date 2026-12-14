@@ -191,9 +191,11 @@ nothing. In the original's order:
   then every submarine of that fleet and of the fleets after it has the bonus for the first
   `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS` rounds - five times its attack on top, in the base game,
   at three chances in ten, for three hours.
-- **Ours, an enhanced game's define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`** (2026-12-13, the
+- **Ours, an enhanced game's choice `sub_surprise_per_ship`** (2026-12-13, the
   user's ask: "rolled for each submarine separately so only few subs would get that bonus out of
-  entire fleet"), `[defines]`, section `military`, a mod's choice and no fix: given and not nought,
+  entire fleet"), `[mod: common/openhoi_enhanced.txt]`, named under `with` - a mod's choice and no
+  fix, and until 2026-12-14 the define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, which nothing
+  reads now (`enhanced.md`, *What is built*): with it
   the fleets' roll is not made, and in the first round **each attacking submarine rolls
   `roll(100) < NAVAL_COMBAT_SUB_SURPRISE_CHANCE` for itself**, in the order of its fleet and of the
   fleet on the side; one that wins has the bonus for the first `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS`
@@ -202,13 +204,14 @@ nothing. In the original's order:
   **A submarine that joins the battle after its first round rolls nothing and has no surprise**,
   where under the original's rule it shares the side's for the rounds that are left: that the roll
   is made in the first round alone is the engine's, `[exe]`, and only whose roll it is the
-  define's. What a ship won is held on the side
+  choice's. What a ship won is held on the side
   (`CCombatSide.SurprisedShips`) and, like the side's own surprise, not in the save: a surprise
   still within its rounds is gone after a load (`enhanced.md`, *A whole game's replay*). **A battle
   saved before its first round** rolls each attacking submarine as the game is entered and again
   in that round, and a win of either stands - the two chances the side's own roll has there
-  (`savegame.md`, section 20), and the generator a draw ahead for each submarine. Without the line,
-  or in a faithful game, the original's rule. BlackICE gives it as 1.
+  (`savegame.md`, section 20), and the generator a draw ahead for each submarine. Without the name,
+  or in a faithful game, the original's rule. BlackICE had it on for a day, as the define, and
+  does not name it since 2026-12-14.
 - ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made since 2026-10-15 (`weather.md`).
 - **The sea itself is asked by nothing, and it is built so.** `confirmed`
   (`reversing/findings/FINDINGS-combatmods.md`, section 11): the terrain is asked for in a land

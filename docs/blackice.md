@@ -47,7 +47,8 @@ This file is the order of work across the two repositories and what was decided 
 ## The steps
 
 1. **The mode's skeleton, in this repository. Built 2026-11-21** (`enhanced.md`, *The shape*):
-   `common/openhoi_enhanced.txt` and its `without` list (`CRulesReader`); the rules a game carries (`CRules` on
+   `common/openhoi_enhanced.txt` and its `without` list (`CRulesReader`) - and since 2026-12-14 its `with` list, the
+   mod's choices; the rules a game carries (`CRules` on
    `CGameState.Rules`), in the state's hash as its last part and in the play checksum; an enhanced save's two keys,
    `openhoi_rules` and `openhoi_engine`, and its folder; `OpenHOI3.Enhanced` and `OpenHOI3.Fixes` for a mod's Lua; and
    one fix behind it as proof, a minister's technology decay. 18 tests.

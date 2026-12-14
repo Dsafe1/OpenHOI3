@@ -19,7 +19,6 @@ public static class CNavalModifiers
 	public const string SurpriseChance = "NAVAL_COMBAT_SUB_SURPRISE_CHANCE";
 	public const string SurpriseBonus = "NAVAL_COMBAT_SUB_SURPRISE_BONUS";
 	public const string SurpriseRounds = "NAVAL_COMBAT_SUB_SURPRISE_ROUNDS";
-	public const string SurprisePerShip = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP";
 	public const string PrideBonus = "PRIDE_BONUS_EXP";
 	public const string WindModifier = "NAVALWINDSPEEDMODIFIER";
 	public const string RainModifier = "NAVALRAINMODIFIER";
@@ -190,18 +189,17 @@ public static class CNavalModifiers
 	}
 
 	/// <summary>
-	/// An enhanced game's define <see cref="SurprisePerShip"/>, a mod's choice: where it is given and not nought, each
-	/// attacking submarine rolls the surprise for itself, and only the ones that win it have the bonus. Without it, or in
-	/// a faithful game, one roll a fleet gives every submarine of the side the bonus, as the original does.
+	/// A mod's choice in an enhanced game, <see cref="Rules.EChoice.SubSurprisePerShip"/>: with it each attacking
+	/// submarine rolls the surprise for itself, and only the ones that win it have the bonus. Without it, or in a
+	/// faithful game, one roll a fleet gives every submarine of the side the bonus, as the original does.
 	/// </summary>
 	public static bool SurpriseIsPerShip(CGameState state)
 	{
-		return state.Rules.Enhanced && state.Defines.Has(CManpower.MilitarySection, SurprisePerShip)
-			&& state.Defines[CManpower.MilitarySection, SurprisePerShip].Raw != 0;
+		return state.Rules.Chooses(Rules.EChoice.SubSurprisePerShip);
 	}
 
 	/// <summary>
-	/// One submarine's own surprise, under <see cref="SurprisePerShip"/>: in the first round an attacking submarine
+	/// One submarine's own surprise, under <see cref="Rules.EChoice.SubSurprisePerShip"/>: in the first round an attacking submarine
 	/// rolls <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c> for itself, in the order of its fleet and its fleet's place on the
 	/// side; one that wins keeps the bonus for the rounds <c>NAVAL_COMBAT_SUB_SURPRISE_ROUNDS</c> allows, as the side
 	/// keeps it in the original's rule, and the rest never have it in that battle - nor has a submarine that joins after

@@ -517,7 +517,7 @@ public static class CTick
 		// entering does (reversing/findings/FINDINGS-savegame.md, A.5): what the AI's odds read before the battle's next
 		// hour, and nothing a save keeps. Only a battle at sea or a bombing of ships saved before its first round draws -
 		// the attacker's chance of a surprise, rolled again in that first round, each submarine's own under an enhanced
-		// game's OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP (savegame.md, section 20).
+		// game's choice sub_surprise_per_ship (savegame.md, section 20).
 		foreach (CCombat combat in state.Combats)
 		{
 			CCombats.ApplyModifiers(state, combat);

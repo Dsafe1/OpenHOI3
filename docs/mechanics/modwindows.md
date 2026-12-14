@@ -218,7 +218,8 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
 - `OpenHOI3.SetConversion(tag, which, own, per_day, keep, target)` - **an order**, section 6.1: `which` is `energy`
   or `crude_oil`. Answers whether it was understood;
 - `OpenHOI3.Profile` - the engine's own timing, section 6.5;
-- `OpenHOI3.Rules()` and `OpenHOI3.SetFix(name, on)` - an enhanced game's fixes, read and switched, section 6.6;
+- `OpenHOI3.Rules()`, `OpenHOI3.SetFix(name, on)` and `OpenHOI3.SetChoice(name, on)` - an enhanced game's fixes and
+  its mod's choices, read and switched, section 6.6;
 - `OpenHOI3.Logs` - the program's log, section 6.7;
 - `OpenHOI3.Wiki` - the Wiki opened at a page, section 6.8;
 - `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
@@ -355,7 +356,7 @@ Checked with `OpenHOI3.SaveCheck pages`, which draws a mod's page with no screen
 the page's steps come to all but a hair of the hours' time, 44% of it the orders drained and 36% the AI's
 decisions among them. Not looked at on screen.
 
-### 6.6 The game's rules: `OpenHOI3.Rules` and `OpenHOI3.SetFix`
+### 6.6 The game's rules: `OpenHOI3.Rules`, `OpenHOI3.SetFix` and `OpenHOI3.SetChoice`
 
 For a page that switches the enhanced mode's fixes one by one in the game being played - asked for on 2026-11-27,
 "a page to the debug section of the utility in which we can enable/disable each patch individually", and "Host
@@ -370,6 +371,11 @@ only." BlackICE's is Engine Fixes, under its Debug tab. Nothing like it is in th
 - **`OpenHOI3.SetFix(name, on)`** - **an order**, section 6.1: `CSetFixCommand`, which may be given while
   drawing. Answers whether it was taken: not for a name that is no fix, and not on a machine that may not change
   the rules. The command itself refuses the rest (`enhanced.md`, *What is built*).
+- **The mod's choices beside them** (2026-12-14, "Please add the page for it in the utility"): `OpenHOI3.Rules()`
+  answers `choices` too, every choice in the names' order as `{ name, on }` - none acts as the files are read, so
+  each can be switched - and **`OpenHOI3.SetChoice(name, on)`** is the order for one, `CSetChoiceCommand`, by the
+  same terms as `SetFix`: given while drawing, the host's alone, false for a name that is no choice. BlackICE's
+  page is Rule Choices, beside Engine Fixes.
 
 A switched fix is seen at the page's next gathering. BlackICE's page shows a tick as asked until then, and says
 what each fix does by a text of its localisation, `OPENHOI_FIX_` and the name in capitals.

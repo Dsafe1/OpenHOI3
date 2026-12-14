@@ -3035,12 +3035,22 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   ship's attack alone - every ship file has the figures, **and nobody has looked at what that does to its balance
   either**. Tried by their tests and the two trials on BlackICE's working copy; no battle was watched in the client,
   where a ship's tooltip should now show a Terrain line.
-- **A submarine's own surprise, `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, is built and seen in play** (2026-12-13,
-  `mechanics/navalcombat.md`, section 3; `enhanced.md`, *Sea*): BlackICE gives it as 1, and the user watched each
-  submarine roll for itself in a battle in the client. **Its balance is not tuned**: with BlackICE's 35 in a hundred
+- **A mod's choices are names under `with`, and the four that were defines are read by nothing** (2026-12-14,
+  `enhanced.md`, *The shape* and *What is built*). Left: **BlackICE's two files have to land with the engine** - its
+  `defines.lua` without the four and its `common/openhoi_enhanced.txt` naming three under `with`; a copy of the mod
+  that still gives the defines plays without all four and is told so in the log. **A save from before that day names
+  no choice**, so a running BlackICE game loses the three on its next load. **A choice is switched in a running game
+  as a fix is** (`CSetChoiceCommand`, `OpenHOI3.SetChoice`; BlackICE's page Rule Choices, in its working copy):
+  drawn with no screen by the savegame tool's `pages`, three of four ticked, and the order tried through the page's
+  own calls in the tests - **no box of it was ticked in the client**, nor was the Engine Fixes page's (below). A
+  mod's Lua is not told the choices (`OpenHOI3.Fixes` has the fixes alone), which was not asked for.
+- **A submarine's own surprise, the choice `sub_surprise_per_ship`, is built and seen in play** (2026-12-13,
+  `mechanics/navalcombat.md`, section 3; `enhanced.md`, *Sea*): BlackICE gave it as 1 that day, and the user watched each
+  submarine roll for itself in a battle in the client - as a define then, a choice under `with` since the day after,
+  **which BlackICE does not name**: its define stood at 0 again by 2026-12-14. **Its balance is not tuned**: with BlackICE's 35 in a hundred
   about a third of a pack has the bonus where the whole pack had it one time in three - **of one fleet; a side of
   several fleets rolled once for each until one won**, 58 in a hundred for two and 73 for three, and then its
-  submarines had it, all of them from the second round, so the define takes most from an attack by several fleets. `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and
+  submarines had it, all of them from the second round, so the choice takes most from an attack by several fleets. `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and
   `_BONUS` may want looking at.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to

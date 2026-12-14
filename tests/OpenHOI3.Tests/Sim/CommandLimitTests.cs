@@ -58,7 +58,6 @@ public class CommandLimitTests
 	{
 		(CGameState state, CCountry germany) = World(enhanced: false);
 		Define(state, CCommandLimit.CorpsDefine, "3");
-		Define(state, CCommandLimit.LoneBrigadeDefine, "1");
 		germany.Modifier.Set(CCommandLimit.CorpsKind, CFixedPoint.FromInt(4));
 		CUnit corps = Unit(germany, EUnitKind.Corps);
 		CUnit division = Unit(germany, EUnitKind.Division);
@@ -139,13 +138,13 @@ public class CommandLimitTests
 		Unit(germany, EUnitKind.Division, corps);
 		Unit(germany, EUnitKind.Division, corps, brigades: 1);
 
-		// Without the define it is a unit like any other.
+		// Without the choice it is a unit like any other.
 		Assert.False(CCommandLimit.SparesLoneBrigades(state));
 		Assert.Equal(2, CCommandLimit.Counted(state, corps));
 		Assert.False(CDeployment.MayTakeSubordinate(state, corps, division));
 		Assert.False(CDeployment.MayTakeSubordinate(state, corps, lone));
 
-		Define(state, CCommandLimit.LoneBrigadeDefine, "1");
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), new[] { EChoice.LoneBrigadeTakesNoPlace }));
 		Assert.Equal(1, CCommandLimit.Counted(state, corps));
 		Assert.True(CDeployment.MayTakeSubordinate(state, corps, division));
 		Unit(germany, EUnitKind.Division, corps);

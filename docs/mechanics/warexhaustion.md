@@ -34,11 +34,12 @@ point of neutrality. Neutrality is held at 100 only by the next day's pass (`dip
 
 The month before a new game's first hour runs it too, where technology's decay is held back (`tick.md`, section 6).
 
-**An enhanced game's define** [mod: `defines.lua`, section `diplomacy`], a mod's choice after BiceLib's
-`disableWarExhaustionNeutralityReset`: with `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY = 0` a month of peace adds
+**An enhanced game's choice** [mod: `common/openhoi_enhanced.txt`, named under `with`], a mod's choice after BiceLib's
+`disableWarExhaustionNeutralityReset`: with `no_exhaustion_to_neutrality` a month of peace adds
 **nothing to neutrality**, and the figure goes back to nought all the same. Everything else stands - the figure
-gathers at war under its maximum and weighs by the `war_exhaustion` static modifier. Not given, or given as anything
-else, it is the original's hand-over; a faithful game never asks. BiceLib's patch does more, setting the figure to
+gathers at war under its maximum and weighs by the `war_exhaustion` static modifier. Not named, it is the original's
+hand-over; a faithful game has no choice. Until 2026-12-14 it was the define `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY`
+given as nought, which nothing reads now (`docs/enhanced.md`, *What is built*). BiceLib's patch does more, setting the figure to
 nought every month, which was not wanted here (`docs/enhanced.md`). The new game's month runs under it too, so no
 country at peace starts with its history's wars paid into its neutrality.
 

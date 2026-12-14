@@ -420,7 +420,6 @@ public class NavalCombatTests
 	public void AnEnhancedGamesSubmarinesRollTheSurpriseEachForItselfWhereTheModAsks()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland);
-		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.One);
 		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(50));
 		CUnit wolves = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine, Submarine, Submarine,
 			Submarine, Submarine, Destroyer);
@@ -428,7 +427,7 @@ public class NavalCombatTests
 		CCombat combat = Battle(state, wolves, theirs);
 		var submarines = wolves.SubUnits.Take(8).ToList();
 
-		// A faithful game reads nothing of the define: one roll for the fleet, every submarine alike.
+		// A faithful game has no choice of a mod's: one roll for the fleet, every submarine alike.
 		combat.Hour = 0;
 		state.Random.Seed(7);
 		long draws = state.Random.Draws;
@@ -436,8 +435,10 @@ public class NavalCombatTests
 		Assert.Equal(draws + 1, state.Random.Draws);
 		Assert.Single(submarines.Select(ship => ship.CombatAttack).Distinct());
 
-		// An enhanced one: a roll for each attacking submarine and none for the destroyer, some winning and some not.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		// An enhanced one whose mod names the choice: a roll for each attacking submarine and none for the destroyer, some
+		// winning and some not.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.SubSurprisePerShip }));
 		combat.Attacker.HadSurprise = false;
 		state.Random.Seed(7);
 		draws = state.Random.Draws;
@@ -465,19 +466,19 @@ public class NavalCombatTests
 		Assert.All(submarines, ship => Assert.Equal(CFixedPoint.One, ship.CombatAttack));
 		Assert.Empty(combat.Attacker.SurprisedShips);
 
-		// Set to nought, the define asks for the original's rule.
-		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.Zero);
+		// An enhanced game whose mod does not name it plays the original's rule.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.False(CNavalModifiers.SurpriseIsPerShip(state));
 	}
 
 	[Fact]
 	public void EnteringABattleSavedBeforeItsFirstRoundRollsEachSubmarineAndTheFirstRoundKeepsWhatItWon()
 	{
-		// Under the define a battle entered before its first round rolls each submarine as it is entered and again in that
+		// Under the choice a battle entered before its first round rolls each submarine as it is entered and again in that
 		// round, and a win of either stands - the side's own two chances (savegame.md, section 20).
 		CGameState state = State(out CCountry germany, out CCountry poland);
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
-		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurprisePerShip, CFixedPoint.One);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.SubSurprisePerShip }));
 		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(50));
 		CUnit wolves = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine, Submarine, Submarine,
 			Submarine, Submarine, Destroyer);
