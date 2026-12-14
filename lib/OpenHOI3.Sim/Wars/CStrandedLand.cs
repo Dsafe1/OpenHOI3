@@ -21,9 +21,10 @@ public static class CStrandedLand
 	/// <item>where any is in a real area, the province goes to the holder of the last such neighbour that is an enemy of
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
 	/// operate in, its own among it, which keeps it where it is - the original's;</item>
-	/// <item>where none is, the province and the friends' land in no area joined to it are one stranded block
-	/// (<see cref="Stranded"/>), kept where any of it is kept by a real area beside it, and otherwise handed over whole -
-	/// which the original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
+	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and once a week, at the hour the
+	/// agents' areas are set again (<see cref="IsWeeklyHour"/>), the province and the friends' land in no area joined to
+	/// it as one stranded block (<see cref="Stranded"/>), kept where any of it is kept by a real area beside it, and
+	/// otherwise handed over whole - which the original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
 	/// </list>
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
@@ -47,7 +48,80 @@ public static class CStrandedLand
 			CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
 			return province.Controller == to;
 		}
-		return Stranded(state, network, holder, province);
+		if (state.Profile is not { } profile)
+		{
+			return IsWeeklyHour(state) ? Stranded(state, network, holder, province) : Alone(state, holder, province);
+		}
+		long start = System.Diagnostics.Stopwatch.GetTimestamp();
+		bool weekly = IsWeeklyHour(state);
+		bool changed = weekly ? Stranded(state, network, holder, province) : Alone(state, holder, province);
+		profile.Add(weekly ? BlocksPart : AlonePart, System.Diagnostics.Stopwatch.GetTimestamp() - start);
+		return changed;
+	}
+
+	/// <summary>The profile's parts: the week's walk of the blocks, and the original's look at land alone every hour.</summary>
+	private const string BlocksPart = CTickProfile.PartPrefix + "the stranded blocks walked";
+	private const string AlonePart = CTickProfile.PartPrefix + "the stranded land looked at alone";
+
+	/// <summary>
+	/// The hour the blocks are looked at: hour 1 of a day of the year divisible by 7, counted from nought on 1 January -
+	/// the original's own week, at which each agent's area is set again (<c>docs/mechanics/agents.md</c>, section 3).
+	/// Of the date alone, so the same after a load.
+	/// </summary>
+	public static bool IsWeeklyHour(CGameState state)
+	{
+		CDate date = state.Date;
+		int dayOfYear = date.DayNumber - new CDate(date.Year, 1, 1).DayNumber;
+		return state.TotalHours % CGameState.HoursPerDay == 1 && dayOfYear % 7 == 0;
+	}
+
+	/// <summary>
+	/// The original's rule for a province in no area with no land neighbour in a real area, every hour: its land
+	/// neighbours walked in the order of its ways out, the impassable ones left out, it stays where one is held by its
+	/// holder's side or a country fighting beside it that is no enemy, and goes to the enemy holding the first of them
+	/// where every enemy among them is that one - at the first enemy that is not, it stays. Its consequences, peaceful.
+	/// </summary>
+	private static bool Alone(CGameState state, CCountry holder, CProvince province)
+	{
+		CCountryTag? first = null;
+		bool any = false;
+		CCountryTag? taker = null;
+		foreach (CProvinceEdge edge in province.Edges)
+		{
+			if (edge.Kind == EProvinceEdgeKind.Impassable)
+			{
+				continue;
+			}
+			CProvince neighbour = state.Province(edge.To);
+			if (neighbour.IsSea)
+			{
+				continue;
+			}
+			CCountryTag? tag = neighbour.Controller;
+			if (!any)
+			{
+				first = tag;
+				any = true;
+			}
+			if (!CRebelFactions.IsRebels(tag) && state.Country(tag) is { } other && IsFriend(state, holder, other))
+			{
+				return false;
+			}
+			if (CMovementRules.IsEnemy(state, holder.Tag, tag))
+			{
+				if (tag != first)
+				{
+					return false;
+				}
+				taker = tag;
+			}
+		}
+		if (taker is not { } to)
+		{
+			return false;
+		}
+		CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
+		return province.Controller == to;
 	}
 
 	/// <summary>

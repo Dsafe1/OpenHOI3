@@ -548,7 +548,8 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   may operate in (`CanOperateIn` - its own, its side's, or a country's fighting beside it that is no enemy); otherwise
   it goes to the holder of **the last** such neighbour that is an enemy of its holder - nobody, where its holder is the
   rebels. Neighbours in no area are not looked at.
-- **Where none is - the original's**: it stays where any of them is held by its holder's side - its own among it - or
+- **Where none is - the original's, and here every hour** (`CStrandedLand.Alone`): it stays where any of them is held
+  by its holder's side - its own among it - or
   by a country fighting beside it that is no enemy; otherwise it goes to the enemy holding **the first** neighbour, if
   every enemy among them is that one, and stays at the first enemy that is not. Since no land unit may stand in a
   province in no area (`movement.md`, section 3), no army can ever take it, so what this keeps it keeps for good. In a
@@ -556,8 +557,12 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   1956 and on - every neighbour of one level, held by Britain and France; by 1956 the Republic's one province - so the
   Republic never came to hold nothing, never capitulated (section 13), and kept the European war going for over a
   decade. And two such provinces side by side, held by one side, keep each other so.
-- **Where none is - here, in every game, on the user's word of 2026-12-14** (`docs/compatibility.md`, entry 53;
-  `CStrandedLand.Stranded`): the province is one of **a block**, found by a walk from it, breadth first, each
+- **Where none is - here, in every game, on the user's word of 2026-12-14, once a week** (`docs/compatibility.md`,
+  entry 53; `CStrandedLand.Stranded`): **at hour 1 of a day of the year divisible by 7**, counted from nought on 1
+  January - the original's own week, at which each agent's area is set again (`agents.md`, section 3, step 1); every
+  other hour the original's rule above, so each of its handings over, a later start's among them, keeps its hour
+  (the user's word of 2026-12-15). Of the date alone: nothing kept, the same after a load. At that hour the province
+  is one of **a block**, found by a walk from it, breadth first, each
   province's ways out in their order, the impassable ones and the sea left out. A neighbour held by a friend - its
   holder's side, its own among it, or a country fighting beside it that is no enemy - with no land neighbour in a real
   area joins the block and is walked in turn. **A friend's neighbour that has one is not walked: where it would stay
@@ -569,16 +574,20 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   walk began, so every province of a block held by one country is answered alike. Taken, **every province of the
   block whose holder the taker is an enemy of goes to it at once**, in the walk's order, so a block goes whole, in the
   hour of its first province, and never parts by the order the hour reaches its provinces. A province with no friend
-  beside it is a block of one, and the original's rule but for two enemies or more. Nothing is kept between hours or
-  in the save; the walk is made only for a province in no area with no neighbour in one, and costs nothing measurable
-  (`docs/savecheck.md`, `headless`). **What it gives**: Ghat goes to France in the first hour of that game's 1944 save,
-  and in its 1956 save the Republic capitulates at the first midnight; and **land of the holder's own, cut off from
-  every real area of its side, goes whole to the enemy around it** - in that 1944 save, nine Soviet provinces by the
-  White Sea, Kharlovka, Iokanga, Ponoy, Onega and five more, to Finland in the first hour, where the original keeps
-  them Soviet. A country with no real area at all, at war with a neighbour, would lose its land so in an hour; nothing
-  of the kind changes hands in the first ten days of any of the base game's eight starts. **What it leaves**: one
-  enemy not holding the first neighbour - a neutral holding it - still leaves the block where it is, where two enemies
-  would take it.
+  beside it is a block of one, and the original's rule but for two enemies or more; so at the week's hour the walk
+  hands over all the original's rule would, to the same country, and more. The walk is made only for a province in no
+  area with no neighbour in one - 112 of them in BlackICE's 1956 save of that game - and cost there, made every hour,
+  2.3 ms a game day of some 5,000; once a week it is 0.4 ms a day, and the original's look every hour 0.3 ms
+  (*measured*, `docs/savecheck.md`, `profile`). **The week's hour of a new game's first day** is hour 1 of 1 January
+  at 1936.1.1, day nought; no later start's first day is one. **What it gives**: Ghat goes to France at the week's
+  hour of that game's 1944 save, its first day's hour 1, and in its 1956 save the Republic capitulates at the first
+  midnight; and **land of the holder's own, cut off from every real area of its side, goes whole to the enemy around
+  it** - in that 1944 save, nine Soviet provinces by the White Sea, Kharlovka, Iokanga, Ponoy, Onega and five more,
+  to Finland at that hour, where the original keeps them Soviet. A country with no real area at all, at war with a
+  neighbour, would lose its land so within a week; nothing of the kind changes hands in the first ten days of any of
+  the base game's eight starts. **What it leaves**: one enemy not holding the first neighbour - a neutral holding it -
+  still leaves the block where it is, where two enemies would take it; and land a block's rule would hand over waits
+  up to a week for the hour.
 
 The change has its consequences and is **peaceful** (`Province_SetController`'s flags 1, 1, 1): nothing is damaged,
 production goes on, no capital is looted; the occupation policy, radar and acting capital follow as at any change.
@@ -589,8 +598,8 @@ levels; Wadi al Hamim (5554) Britain's at 1941.12.11 beside Britain's Bahi; four
 Daraj (9307) given back to Italy and Apamama Japan's at 1943.2.1; Munda and Buala Japan's and three of New Guinea the
 United States' at 1944.6.20 - every one of the 15, each with the `history` entry at the hour the save writes for it, and
 every province's owner and controller the save's at all eight start dates. Every one of the 15 is a single enemy's with no
-friend beside it, and the blocks of 2026-12-14 leave them so: ten days from each of the eight starts hash as the build
-before it at every midnight (`docs/savecheck.md`, `headless`).
+friend beside it, and the blocks of 2026-12-14, every hour and then once a week, leave them so: ten days from each of
+the eight starts hash as the build before them at every midnight (`docs/savecheck.md`, `headless`).
 
 ## 12. The surrender progress
 
@@ -902,7 +911,7 @@ war. Ours: the lines are made once the world stands, each country's in turn, aft
     neighbour keeps it where it is, and so do two enemies around it, and a friend's province in no area beside it -
     for good, no unit being able to stand there. **The second and the third are departed from in every game since
     2026-12-14**: land in no area cut off from its side's areas is one block, which the enemy holding the most of its
-    neighbours takes whole (`docs/compatibility.md`, entry 53).
+    neighbours takes whole, looked at once a week (`docs/compatibility.md`, entry 53).
 30. In the surrender mode (section 13) the annexer owns land its enemy holds; the candidate chosen for a province is
     read off areas' first provinces mid-walk, so control can spread from one of the annexed's areas to the next; a
     fleet at sea goes to the first candidate wherever it is; a unit going over leaves its subordinates behind, each

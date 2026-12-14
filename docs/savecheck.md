@@ -1156,6 +1156,20 @@ the blocks and without. The load's warnings are the same
 count on both builds in every run - BlackICE's 33,316, the 20 printed texts of its localisation with no English; the
 base game's 165 to 186 by the start, the install's own province bitmap colours and localisation header rows.
 
+**The blocks once a week** (2026-12-15, after main's rebase onto PR #19's work): the eight starts, as above, on main's
+build and the weekly rule's, 80 of 80 midnights the same. The 1944 save, two days: the weekly rule's hashes those of
+the walk made every hour, midnight for midnight - its first day's hour 1 is the week's - and Ghat France's in both;
+main's differs from the first midnight, Ghat the Republic's. The 1956 save, three days: the Republic capitulates at
+the first midnight as before. **What the walk cost**, `profile <install> 7 save=<the 1956 save> userdir=<...> "mod=BlackICE
+GitHub"`, seven days as Germany: the step `CStrandedLand.Run and CProvinceModifiers.RebuildMoved` 2.47 ms an hour on
+main's build, 1.09 with the walk made every hour, 1.04 once a week - most of it the moved buildings' making and the
+supply network's refresh, and main's game a different one from the first hour, the Republic not capitulating; of it,
+on the probe that walks every hour (`IsWeeklyHour` answering yes, reversed after; the rebuilt library byte for byte the
+one profiled), **the walk 16 ms in 7 days, 112 provinces an hour, 2.3 ms a game day**; once a week 3 ms in its one
+hour and the original's look every other hour 2 ms, 0.7 ms a day together. The day: 6,519 ms on main, 5,046 with the
+walk every hour, 5,091 once a week, 5,062 on the probe - the spread the game's own. The profile's two parts are
+`the stranded blocks walked` and `the stranded land looked at alone`.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
