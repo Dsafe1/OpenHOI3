@@ -897,21 +897,23 @@ of which this entry's missing word of who chose was one.
 | why | a save written on a thread of its own fails after the menu has closed, and an autosave with no window at all; a full disk or a folder with no right to write would otherwise lose the player a game they believe saved |
 | to undo | `CSession.SayWrittenSaves` calling `CDiagnostics.Warn` alone, as before |
 
-## 53. Land in no area between two enemies goes to the one holding the most of it
+## 53. Land in no area cut off from its side's areas goes whole to the enemy around it, the one holding the most
 
 **Decided** 2026-12-14 by the user, for every game, enhanced or not - asked as a rule for all, not as an enhanced
 game's fix - after a BlackICE game of 1936 to 1960 in which the Italian Social Republic kept Ghat (5579), in the
 Libyan desert, from 1943 to 1956 and on: one level of infrastructure, every neighbour of one level and held by Britain
 or France, both its enemies, and by 1956 its one province, so the Republic never capitulated and the European war went
-on for a decade.
+on for a decade. **Widened by the user the same day, before it left its branch**: a friend's province in no area beside
+it keeps it only where that province would stay itself - land in no area held by one side is one block, kept only
+where it touches a real area of its side, and otherwise handed over whole.
 
 | | |
 | --- | --- |
-| the original | in each province's hour, an owned province in no supply area whose land neighbours are all in no area too goes to the enemy holding the first neighbour where every enemy among them is that one; at the first enemy that is not, it stays where it is - for good where two enemies hold the land around it, no land unit being able to stand in a province in no area, so no army can take it (`mechanics/war.md`, section 11; `reversing/findings/FINDINGS-laterstart.md`, section 20) [exe] |
-| here | the same where one enemy holds the enemy neighbours, and where any neighbour is held by the holder's side or a country fighting beside it that is no enemy; **where two or more enemies hold them, the province goes to the one holding the most, ties to the one met first in the walk**, with its consequences and peacefully as any of the pass's changes (`CStrandedLand`). The branch for a province with a neighbour in a real area is the original's |
-| a mod loses | nothing a file says: the rule is the engine's, and no define or script reaches it. A game in which such a province stood between two enemies plays otherwise from the hour it would have stood - none of the base game's eight starts holds one (`docs/savecheck.md`, `headless`) |
-| why | the user's choice; a country held up by one province no army can reach never capitulates, and its whole side's war goes on with it |
-| to undo | have `CStrandedLand.AllOutside` give nobody where its enemies are two or more countries, as before |
+| the original | in each province's hour, an owned province in no supply area whose land neighbours are all in no area too stays where any neighbour is held by its holder's side or a country fighting beside it that is no enemy; otherwise it goes to the enemy holding the first neighbour where every enemy among them is that one, and at the first enemy that is not it stays where it is - for good where two enemies hold the land around it, or a friend's land in no area is beside it, no land unit being able to stand in a province in no area, so no army can take it (`mechanics/war.md`, section 11; `reversing/findings/FINDINGS-laterstart.md`, section 20) [exe] |
+| here | **the province is one of a block**: the land in no area held by friends - the holder's side or a country fighting beside it that is no enemy - joined to it through provinces with no land neighbour in a real area, walked breadth first in the ways' order. A friend's province beside the block with a land neighbour in a real area keeps it where it would stay itself by the original's rule for such land, and otherwise keeps nothing. Not kept, the block's other neighbours decide, in the order of the walk from its lowest-numbered province: one enemy takes it if it holds the first, as the original's; **where two or more enemies hold them, the one holding the most takes it, ties to the one met first**; and every province of the block whose holder the taker is an enemy of goes to it at once, with its consequences and peacefully as any of the pass's changes (`CStrandedLand.Stranded`). A province with no friend beside it is a block of one. The branch for a province with a neighbour in a real area is the original's |
+| a mod loses | nothing a file says: the rule is the engine's, and no define or script reaches it. A game in which such land stood between two enemies, or behind the front beside a friend's, plays otherwise from that hour - nothing changes in the first ten days of any of the base game's eight starts (`docs/savecheck.md`, `headless`); BlackICE's 1944 save of that game hands Ghat to France and nine Soviet provinces by the White Sea to Finland in its first hour. A country with no real area at all, at war with a neighbour, loses its land so in an hour |
+| why | the user's choice; a country held up by land no army can reach never capitulates, and its whole side's war goes on with it |
+| to undo | have `CStrandedLand.Stranded` keep the province where any neighbour is a friend's, and give nobody where its enemies are two or more countries, as before |
 
 ## Stricter, with the same meaning
 

@@ -1142,11 +1142,17 @@ one of them a single enemy's) are as they were; the original's start saves were 
 <start save>` itself. BlackICE's game of the end of the war, `headless <install> 1944.1.3 load=<its 1944 save>
 "mod=BlackICE GitHub" userdir=<a folder naming that checkout> inspect=RSI hash`: Ghat (5579) the Italian Social
 Republic's on main's build, France's at the first hour on the branch's, the Republic holding 125 provinces where 126;
-the hash parts from the first midnight in the provinces, the diplomacy and the units, the generator the same. And
+the hash parts from the first midnight in the provinces, the diplomacy and the units, the generator the same. With
+the blocks of the same day (land in no area joined to a friend's), the eight starts gave the same 10 midnights each
+again, and a probe naming each province handed over, taken out after, gave on that 1944 save Ghat and **nine Soviet
+provinces by the White Sea - Kharlovka, Chalmny Varre, Iokanga, Lebyazhe, Kanevka, Ponoy, Olenitsa, Onega and
+Sosnovka - to Finland at the first hour, one block**, the provinces part of the hash moving again and nothing else;
+the runs' times were main's within their noise, 5.1 to 9.7 s for each start's ten days on both. And
 its 1956 save, `headless <install> 1956.1.4 load=<its 1956 save> ... inspect=RSI tell=RSI hash`, where Ghat is the
 Republic's one province: on main's build it holds Ghat and capitulates to nobody; on the branch's Ghat goes at the
 first hour, the Republic's surrender progress is 1000, it capitulates to Britain at the first midnight and is at war
-with nobody from the next hour, BlackICE's events then taking it into the Allies. The load's warnings are the same
+with nobody from the next hour, BlackICE's events then taking it into the Allies - the same three midnights with
+the blocks and without. The load's warnings are the same
 count on both builds in every run - BlackICE's 33,316, the 20 printed texts of its localisation with no English; the
 base game's 165 to 186 by the start, the install's own province bitmap colours and localisation header rows.
 

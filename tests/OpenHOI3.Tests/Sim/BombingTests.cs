@@ -196,6 +196,10 @@ public class BombingTests
 			MapWidth = 1000,
 			MapHeight = 1000,
 		};
+		// Roads in Germany's two provinces, so its land is in an area and is not handed over as stranded (war.md, section
+		// 11); Poland's East, with none, is kept by Warsaw's.
+		state.Province(Berlin).SetBuildingLevel(Roads, CFixedPoint.FromInt(5));
+		state.Province(Border).SetBuildingLevel(Roads, CFixedPoint.FromInt(5));
 		CProvinceModifiers.Rebuild(state);
 		return state;
 	}

@@ -9,8 +9,8 @@ namespace OpenHOI3.Sim.Wars;
 
 /// <summary>
 /// Land in no area handed to the enemy beside it, in each province's hour: an owned province with one level of
-/// infrastructure or none, whose holder has no ground of its own or a friend's beside it, goes to the enemy that holds the
-/// ground around it. See <c>docs/mechanics/war.md</c>, section 11.
+/// infrastructure or none, whose holder has no ground of its own or a friend's beside it that keeps it, goes to the enemy
+/// that holds the ground around it. See <c>docs/mechanics/war.md</c>, section 11.
 /// </summary>
 public static class CStrandedLand
 {
@@ -20,11 +20,10 @@ public static class CStrandedLand
 	/// <list type="bullet">
 	/// <item>where any is in a real area, the province goes to the holder of the last such neighbour that is an enemy of
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
-	/// operate in, its own among it, which keeps it where it is;</item>
-	/// <item>where none is, it stays where any of them is held by its holder's side, or by a country fighting beside it
-	/// that is no enemy; otherwise it goes to the enemy holding the first of them, if every enemy among them is that one,
-	/// and where two or more enemies hold them, to the one holding the most, ties to the one met first - which the
-	/// original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
+	/// operate in, its own among it, which keeps it where it is - the original's;</item>
+	/// <item>where none is, the province and the friends' land in no area joined to it are one stranded block
+	/// (<see cref="Stranded"/>), kept where any of it is kept by a real area beside it, and otherwise handed over whole -
+	/// which the original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
 	/// </list>
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
@@ -39,10 +38,28 @@ public static class CStrandedLand
 		{
 			return false;
 		}
-		CCountryTag? taker = null;
-		var outside = new List<CProvince>();
-		int land = 0;
-		bool friendly = false;
+		if (BesideArea(state, network, holder, province, out CCountryTag? taker))
+		{
+			if (taker is not { } to)
+			{
+				return false;
+			}
+			CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
+			return province.Controller == to;
+		}
+		return Stranded(state, network, holder, province);
+	}
+
+	/// <summary>
+	/// The original's walk for a province in no area with a land neighbour in a real area: answers whether it has one,
+	/// and the enemy it goes to - the holder of the last such neighbour that is an enemy of its holder, none where its
+	/// holder is the rebels, and none where one such neighbour's ground is ground its holder may operate in.
+	/// </summary>
+	private static bool BesideArea(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province,
+		out CCountryTag? taker)
+	{
+		taker = null;
+		bool beside = false;
 		foreach (CProvinceEdge edge in province.Edges)
 		{
 			if (edge.Kind == EProvinceEdgeKind.Impassable)
@@ -50,72 +67,135 @@ public static class CStrandedLand
 				continue;
 			}
 			CProvince neighbour = state.Province(edge.To);
-			if (neighbour.IsSea)
+			if (neighbour.IsSea || network.AreaOf(neighbour.Id) is null)
 			{
 				continue;
 			}
-			land++;
-			if (network.AreaOf(neighbour.Id) is null)
-			{
-				outside.Add(neighbour);
-				continue;
-			}
+			beside = true;
 			if (state.Country(neighbour.Controller) is { } other && CSupplyRelations.CanOperateIn(state, holder, other))
 			{
-				friendly = true;
-				break;
+				taker = null;
+				return true;
 			}
 			if (CMovementRules.IsEnemy(state, holder.Tag, neighbour.Controller) && !CRebelFactions.IsRebels(holder.Tag))
 			{
 				taker = neighbour.Controller;
 			}
 		}
-		if (outside.Count != land)
-		{
-			if (friendly)
-			{
-				return false;
-			}
-		}
-		else
-		{
-			taker = AllOutside(state, holder, outside);
-		}
-		if (taker is not { } to)
-		{
-			return false;
-		}
-		CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
-		return province.Controller == to;
+		return beside;
 	}
 
 	/// <summary>
-	/// Where no land neighbour is in a real area: nobody where any of them is held by the holder's side or by a country
-	/// fighting beside it that is no enemy of it. Otherwise, where one enemy holds the enemy neighbours, that one if it
-	/// holds the first of them, as the original's; **where two or more do, the one holding the most, ties to the one met
-	/// first** - a departure in every game (<c>docs/compatibility.md</c>, entry 53), where the original keeps the land in
-	/// place for good.
+	/// A province in no area with no land neighbour in a real area. **Its block** is found by a walk from it, breadth first,
+	/// each province's ways out in their order, the impassable ones and the sea left out: a neighbour held by its holder's
+	/// side - its own among it - or by a country fighting beside it that is no enemy is a friend's, and a friend's
+	/// neighbour with no land neighbour in a real area joins the block and is walked in turn. **The block is kept** where
+	/// a friend's neighbour has a land neighbour in a real area and would stay by that walk (<see cref="BesideArea"/>,
+	/// for its own holder); a friend's neighbour that would go keeps nothing and is passed over. Every other neighbour of
+	/// the block is outside it, each once, in the order met. Of those, where the enemies of the holder are one country,
+	/// it takes the block if it holds the first; **where they are two or more, the one holding the most takes it, ties to
+	/// the one met first**. The order is the walk's from the block's lowest-numbered province - the first the hour reaches
+	/// - wherever the walk began, so every province of a block held by one country is answered alike. Taken, every
+	/// province of the block whose holder the taker is an enemy of goes to it at once, in the walk's order, so a block
+	/// never parts by the order the hour reaches its provinces. With no friend beside it the block is the province alone
+	/// and this is the original's rule but for two or more enemies, where the original keeps the province for good
+	/// (<c>docs/compatibility.md</c>, entry 53). Answers whether the province changed hands.
 	/// </summary>
-	private static CCountryTag? AllOutside(CGameState state, CCountry holder, List<CProvince> outside)
+	private static bool Stranded(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province)
+	{
+		if (!Walk(state, network, holder, province, out List<CProvince> block, out List<CProvince> outside))
+		{
+			return false;
+		}
+		CProvince lowest = province;
+		foreach (CProvince member in block)
+		{
+			if (member.Id < lowest.Id)
+			{
+				lowest = member;
+			}
+		}
+		if (lowest != province)
+		{
+			Walk(state, network, holder, lowest, out block, out outside);
+		}
+		if (Taker(state, holder, outside) is not { } to)
+		{
+			return false;
+		}
+		bool changed = false;
+		foreach (CProvince taken in block)
+		{
+			if (CMovementRules.IsEnemy(state, taken.Controller, to))
+			{
+				CProvinceHands.SetController(state, taken, to, consequences: true, peaceful: true);
+				changed |= taken.Controller == to;
+			}
+		}
+		return changed;
+	}
+
+	/// <summary>
+	/// The walk of <see cref="Stranded"/> from <paramref name="start"/>, friends told by <paramref name="holder"/>: the
+	/// block and its neighbours outside it in the order met, or false where a friend's neighbour keeps the block. The
+	/// same holder gives the same block, and the same answer, from any of its provinces.
+	/// </summary>
+	private static bool Walk(CGameState state, CSupplyNetwork network, CCountry holder, CProvince start,
+		out List<CProvince> block, out List<CProvince> outside)
+	{
+		block = new List<CProvince> { start };
+		outside = new List<CProvince>();
+		var met = new HashSet<int> { start.Id };
+		for (int i = 0; i < block.Count; i++)
+		{
+			foreach (CProvinceEdge edge in block[i].Edges)
+			{
+				if (edge.Kind == EProvinceEdgeKind.Impassable)
+				{
+					continue;
+				}
+				CProvince neighbour = state.Province(edge.To);
+				if (neighbour.IsSea || !met.Add(neighbour.Id))
+				{
+					continue;
+				}
+				CCountryTag? tag = neighbour.Controller;
+				if (!CRebelFactions.IsRebels(tag) && state.Country(tag) is { } other && IsFriend(state, holder, other))
+				{
+					if (!BesideArea(state, network, other, neighbour, out CCountryTag? taker))
+					{
+						block.Add(neighbour);
+					}
+					else if (taker is null)
+					{
+						return false;
+					}
+					continue;
+				}
+				outside.Add(neighbour);
+			}
+		}
+		return true;
+	}
+
+	/// <summary>Ground the holder's side holds, its own among it, or a country's fighting beside it that is no enemy.</summary>
+	private static bool IsFriend(CGameState state, CCountry holder, CCountry other) =>
+		CSupplyRelations.IsSameSide(holder, other)
+		|| CSupplyRelations.IsFightingWith(state, holder, other) && !CMovementRules.IsEnemy(state, holder.Tag, other.Tag);
+
+	/// <summary>
+	/// Who takes a stranded block, of the neighbours outside it in the order met: where one country holds the enemy
+	/// neighbours, that one if it holds the first of them, as the original's; where two or more do, the one holding the
+	/// most, ties to the one met first.
+	/// </summary>
+	private static CCountryTag? Taker(CGameState state, CCountry holder, List<CProvince> outside)
 	{
 		CCountryTag? first = outside.Count > 0 ? outside[0].Controller : null;
 		var enemies = new List<CCountryTag>();
 		var held = new List<int>();
 		foreach (CProvince neighbour in outside)
 		{
-			CCountryTag? tag = neighbour.Controller;
-			if (!CRebelFactions.IsRebels(tag) && state.Country(tag) is { } other)
-			{
-				if (CSupplyRelations.IsSameSide(holder, other))
-				{
-					return null;
-				}
-				if (CSupplyRelations.IsFightingWith(state, holder, other) && !CMovementRules.IsEnemy(state, holder.Tag, tag))
-				{
-					return null;
-				}
-			}
-			if (CMovementRules.IsEnemy(state, holder.Tag, tag) && tag is { } enemy)
+			if (neighbour.Controller is { } enemy && CMovementRules.IsEnemy(state, holder.Tag, enemy))
 			{
 				int at = enemies.IndexOf(enemy);
 				if (at < 0)
