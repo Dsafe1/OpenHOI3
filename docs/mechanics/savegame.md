@@ -985,7 +985,9 @@ load makes it again and ours did not; or lost in the original too and not yet li
   does (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `CCombats.ApplyModifiers`): the AI's odds read them before the
   battle's next hour. Until the same day only a land battle's were; the rest waited for their hour. **Only two draw on
   the generator, and only while a battle has not fought a round past its first**: a battle at sea, one draw for each of
-  the attacker's fleets with a submarine, and a bombing of ships, one draw for the bombers - their chance of a surprise.
+  the attacker's fleets with a submarine - one for each attacking submarine under an enhanced game's define
+  `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, a win as the game is entered kept through the round's own roll
+  (`navalcombat.md`, section 3) - and a bombing of ships, one draw for the bombers - their chance of a surprise.
   A saved battle has fought a round past its first unless it was saved before its first round, so only such a battle
   draws as a game is entered, and it draws again in that first round. In a new game the original's entering comes
   before the two days and finds no battle; here the pass after them finds the first hour's, past their first round, and

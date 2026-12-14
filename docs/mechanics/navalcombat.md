@@ -199,10 +199,16 @@ nothing. In the original's order:
   fleet on the side; one that wins has the bonus for the first `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS`
   rounds, as the side has it in the original's rule, and one that loses has none in that battle. So
   a side draws once for each of its submarines where it drew once for each fleet until one won.
-  What a ship won is held on the side (`CCombatSide.SurprisedShips`) and, like the side's own
-  surprise, not in the save: a surprise still within its rounds is gone after a load
-  (`enhanced.md`, *A whole game's replay*). Without the line, or in a faithful game, the original's
-  rule. BlackICE gives it as 1.
+  **A submarine that joins the battle after its first round rolls nothing and has no surprise**,
+  where under the original's rule it shares the side's for the rounds that are left: that the roll
+  is made in the first round alone is the engine's, `[exe]`, and only whose roll it is the
+  define's. What a ship won is held on the side
+  (`CCombatSide.SurprisedShips`) and, like the side's own surprise, not in the save: a surprise
+  still within its rounds is gone after a load (`enhanced.md`, *A whole game's replay*). **A battle
+  saved before its first round** rolls each attacking submarine as the game is entered and again
+  in that round, and a win of either stands - the two chances the side's own roll has there
+  (`savegame.md`, section 20), and the generator a draw ahead for each submarine. Without the line,
+  or in a faithful game, the original's rule. BlackICE gives it as 1.
 - ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made since 2026-10-15 (`weather.md`).
 - **The sea itself is asked by nothing, and it is built so.** `confirmed`
   (`reversing/findings/FINDINGS-combatmods.md`, section 11): the terrain is asked for in a land

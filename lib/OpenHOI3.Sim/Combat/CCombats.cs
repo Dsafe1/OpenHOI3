@@ -38,7 +38,9 @@ public static class CCombats
 	/// What the hour's circumstances make of both sides of a battle, by its kind: the attacker's side first and then the
 	/// defender's, as each kind's own hour asks them and as entering a game asks them of every battle on the list
 	/// (<c>docs/mechanics/savegame.md</c>, section 20). A battle at sea and a bombing of ships draw on the game's
-	/// generator for a surprise while they have not fought a round past their first; the others draw nothing.
+	/// generator for a surprise while they have not fought a round past their first - a battle at sea once for each
+	/// attacking fleet with a submarine, or once for each attacking submarine under an enhanced game's define
+	/// <see cref="CNavalModifiers.SurprisePerShip"/>; the others draw nothing.
 	/// </summary>
 	public static void ApplyModifiers(CGameState state, CCombat combat)
 	{
