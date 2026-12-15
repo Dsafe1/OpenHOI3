@@ -2428,8 +2428,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   land beside it is anchored, would lose its land within a week; nothing of the kind moves in the base game's eight
   starts' first ten days. Since a review of 2026-12-15 a neutral's ground keeps no block and a block goes only to an
   enemy whose land beside it is anchored to its side's ground in an area. Still kept where it is for good, as in the
-  original: one enemy beside a neutral holding the first neighbour - left so on the user's word of the same day. **Not
-  yet looked at over a whole game**: the user is to play 1936 to 1960 with it before it is pushed.
+  original: one enemy beside a neutral holding the first neighbour - left so on the user's word of the same day. **Played
+  over a whole game** on 2026-12-15: BlackICE headless from 1936.1.1 to 1960.1.2 on main with this rule, 0 Lua errors,
+  no stall, every year written; the hand-overs it made were not looked at one by one.
 - **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.
