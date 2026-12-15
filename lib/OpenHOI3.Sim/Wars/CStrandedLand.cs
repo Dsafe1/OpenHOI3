@@ -21,11 +21,11 @@ public static class CStrandedLand
 	/// <item>where any is in a real area, the province goes to the holder of the last such neighbour that is an enemy of
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
 	/// operate in, its own among it, which keeps it where it is - the original's;</item>
-	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and once a week, at the hour the
-	/// agents' areas are set again (<see cref="IsWeeklyHour"/>), where that rule keeps it, the province and the friends'
-	/// land in no area joined to it as one stranded block (<see cref="Stranded"/>), kept where its side's ground in an
-	/// area keeps any of it, and otherwise handed over whole to an enemy whose land beside it is anchored - which the
-	/// original does not do (<c>docs/compatibility.md</c>, entry 53).</item>
+	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and, in an enhanced game with the fix
+	/// <see cref="Rules.EFix.StrandedLandBlocks"/>, once a week, at the hour the agents' areas are set again
+	/// (<see cref="IsWeeklyHour"/>), where that rule keeps it, the province and the friends' land in no area joined to it
+	/// as one stranded block (<see cref="Stranded"/>), kept where its side's ground in an area keeps any of it, and
+	/// otherwise handed over whole to an enemy whose land beside it is anchored - which the original does not do.</item>
 	/// </list>
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
@@ -53,7 +53,7 @@ public static class CStrandedLand
 		bool changed = Alone(state, holder, province);
 		long looked = System.Diagnostics.Stopwatch.GetTimestamp();
 		state.Profile?.Add(AlonePart, looked - start);
-		if (changed || !IsWeeklyHour(state))
+		if (changed || !IsWeeklyHour(state) || !state.Rules.Has(Rules.EFix.StrandedLandBlocks))
 		{
 			return changed;
 		}
@@ -181,8 +181,8 @@ public static class CStrandedLand
 	/// the most takes it, ties to the one met first**. The order is the walk's from the block's lowest-numbered province -
 	/// the first the hour reaches - wherever the walk began, so every province of a block held by one country is
 	/// answered alike. Taken, every province of the block whose holder the taker is an enemy of goes to it at once, in
-	/// the walk's order, so a block never parts by the order the hour reaches its provinces
-	/// (<c>docs/compatibility.md</c>, entry 53). Answers whether the province changed hands.
+	/// the walk's order, so a block never parts by the order the hour reaches its provinces. The enhanced game's fix
+	/// <see cref="Rules.EFix.StrandedLandBlocks"/> alone. Answers whether the province changed hands.
 	/// </summary>
 	private static bool Stranded(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province)
 	{

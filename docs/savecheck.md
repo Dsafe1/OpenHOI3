@@ -1134,11 +1134,12 @@ province's `strategic_resource_efficiency` added to its resource's efficiency (`
 `headless <install> 1936.2.10 hash` and the same with `mod="BlackICE GitHub"` gave the same 40 midnights each before
 and after - as they must, no province holding the kind unless a player's covert operation gives it.
 
-**Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; `compatibility.md`, entry 53), on
-main's build and the branch's: `headless <install> <ten days on> from=<start> hash` from each of the eight bookmarks -
-1936.1.1, 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22, 1941.12.11, 1943.2.1 and 1944.6.20 - gave the same 10 midnights
-each, every part of the hash, so the start saves' controllers the rule gives (the 15 provinces of section 11, every
-one of them a single enemy's) are as they were; the original's start saves were not at hand for `write <install> new
+**Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; built for every game until it was
+made the enhanced fix `stranded_land_blocks` on 2026-12-15, below - so the runs of this paragraph and the next two had
+it on in every game, a faithful one too), on main's build and the branch's: `headless <install> <ten days on>
+from=<start> hash` from each of the eight bookmarks - 1936.1.1, 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22,
+1941.12.11, 1943.2.1 and 1944.6.20 - gave the same 10 midnights each, every part of the hash, so the start saves'
+controllers the rule gives (the 15 provinces of section 11, every one of them a single enemy's) are as they were; the original's start saves were not at hand for `write <install> new
 <start save>` itself. BlackICE's game of the end of the war, `headless <install> 1944.1.3 load=<its 1944 save>
 "mod=BlackICE GitHub" userdir=<a folder naming that checkout> inspect=RSI hash`: Ghat (5579) the Italian Social
 Republic's on main's build, France's at the first hour on the branch's, the Republic holding 125 provinces where 126;
@@ -1177,6 +1178,24 @@ France's at the week's hour, the White Sea's nine Finland's with it, the Republi
 midnight; so the anchors changed no answer there, Britain's and France's land round Ghat anchored enough to take it. The
 profile of the 1956 save: the week's walk with its anchors 3 ms in 112 runs, as without them, the step 0.89 ms an hour,
 4,526 ms a day.
+
+**As the enhanced fix `stranded_land_blocks`** (2026-12-15, at the maintainer's request; `mechanics/war.md`, section
+11; `enhanced.md`), main's build (`c21e6265`) and the fix's set side by side in one sitting. **A faithful game**: the
+eight starts, `headless <install> <ten days on> from=<start> hash`, 80 of 80 midnights the same, every part of the hash.
+**The base game enhanced**, `headless <install> 1936.2.1 enhanced hash`: the fix's with the fix 31 of 31 midnights main's
+whole - no land is handed over by the blocks in that month, five weekly hours among it - and with
+`without=stranded_land_blocks` 31 of 31 the same in every part but the rules'. **BlackICE's 1956 save** of that game,
+enhanced, its rules naming none of the fixes it goes without (`headless <install> 1956.1.4 load=<its 1956 save>
+userdir=<a copy of that game's player's folder> "mod=BlackICE GitHub" inspect=RSI tell=RSI hash`): with the fix Ghat
+goes at the first hour, the Republic's surrender progress 1000, it capitulates to Britain at the first midnight and is
+at war with nobody an hour later; on main's build and on the fix's `without=stranded_land_blocks` the Republic holds
+Ghat and capitulates to nobody, those two the same at 3 of 3 midnights in every part but the rules', and the fix's
+parting from them from the first midnight in the generator, the countries, the diplomacy, the provinces, the units,
+the wars and the theatres. The Lua with no error in any run. The load's warnings the same count on every build: the
+base game's 165 to 186 by the start, the install's province bitmap colours and localisation header rows; BlackICE's
+33,344 - 28 more than the runs above, the mod's checkout having changed between, the texts of its localisation with
+no English. The unit tests: 21 in `StrandedLandTests`, two of them the fix off and the faithful game at the weekly
+hour; the air battle's and the bombing's test maps, given roads while the rule was every game's, are main's again.
 
 ## `replaycheck`
 

@@ -897,31 +897,18 @@ of which this entry's missing word of who chose was one.
 | why | a save written on a thread of its own fails after the menu has closed, and an autosave with no window at all; a full disk or a folder with no right to write would otherwise lose the player a game they believe saved |
 | to undo | `CSession.SayWrittenSaves` calling `CDiagnostics.Warn` alone, as before |
 
-## 53. Land in no area cut off from its side's areas goes whole to the enemy around it, the one holding the most
+## ~~53. Land in no area cut off from its side's areas goes whole to the enemy around it, the one holding the most~~
 
-**Decided** 2026-12-14 by the user, for every game, enhanced or not - asked as a rule for all, not as an enhanced
-game's fix - after a BlackICE game of 1936 to 1960 in which the Italian Social Republic kept Ghat (5579), in the
-Libyan desert, from 1943 to 1956 and on: one level of infrastructure, every neighbour of one level and held by Britain
-or France, both its enemies, and by 1956 its one province, so the Republic never capitulated and the European war went
-on for a decade. Built in four steps, each on the user's word, none of them left its branch before the next: on
-2026-12-14 the enemy holding the most of two or more takes such a province; the same day, land in no area held by
-one side is one block, which goes whole; on 2026-12-15 the original's rule runs every hour as the original runs it
-and the blocks are looked at only once a week, at the original's own weekly hour - hour 1 of a day of the year
-divisible by 7, at which each AI agent's area is set again (`mechanics/agents.md`, section 3); and the same day,
-after a review, only the side's own ground in an area keeps a block - a neutral's beside it keeps nothing - and a
-block goes only to an enemy whose land beside it is anchored to that enemy's side's ground in an area, so two blocks
-stranded against each other leave each other where they are. **What it is not**: it does not make every province no
-army can reach change hands. The original's rule still acts every hour where it acts; a block beside its side's
-ground in an area stays, as does one beside a neutral holding the first neighbour with one enemy, and one whose
-enemies are all stranded themselves.
-
-| | |
-| --- | --- |
-| the original | in each province's hour, an owned province in no supply area whose land neighbours are all in no area too stays where any neighbour is held by its holder's side or a country fighting beside it that is no enemy; otherwise it goes to the enemy holding the first neighbour where every enemy among them is that one, and at the first enemy that is not it stays where it is - for good where two enemies hold the land around it, or a friend's land in no area is beside it, no land unit being able to stand in a province in no area, so no army can take it (`mechanics/war.md`, section 11; `reversing/findings/FINDINGS-laterstart.md`, section 20) [exe] |
-| here | every hour the original's rule, as the original runs it (`CStrandedLand.Alone`). **At hour 1 of a day of the year divisible by 7**, counted from nought on 1 January, where that rule keeps the province, **it is one of a block** (`CStrandedLand.Stranded`): a walk from it, breadth first in the ways' order, the impassable ones and the sea left out, through friends' land - the holder's side, or a country fighting beside it that is no enemy. A friend's province with a land neighbour in a real area that its own holder may operate in **keeps the block**; one with a land neighbour in a real area held by an enemy of its holder goes by the original's rule and keeps nothing; any other - with none, or only a neutral's - joins the block. The block's other neighbours, each once, in the order of the walk from its lowest-numbered province, decide - **an enemy's counting only where it is anchored**: kept by ground in an area its holder may operate in, or joined through its side's land in no area to a province so kept (never the rebels'). One counted enemy takes the block if it holds the first of those counted and the neutrals', as the original's; **two or more, the one holding the most, ties to the one met first**; none, and the block stays. Every province of the block whose holder the taker is an enemy of goes to it at once, with its consequences and peacefully as any of the pass's changes. The branch for a province with a neighbour in a real area is the original's, every hour |
-| a mod loses | nothing a file says: the rule is the engine's, and no define or script reaches it. A game in which such land stood between two enemies, or behind the front beside a friend's, plays otherwise from the week's hour - nothing changes in the first ten days of any of the base game's eight starts (`docs/savecheck.md`, `headless`); BlackICE's 1944 save of that game hands Ghat to France and nine Soviet provinces by the White Sea to Finland at its first day's hour 1, the week's. A country with no real area at all, at war with a neighbour whose land beside it is anchored, loses its land so within a week |
-| why | the user's choice; a country held up by land no army can reach never capitulates, and its whole side's war goes on with it |
-| to undo | have `CStrandedLand.Run` call `Alone` at every hour, the week's among them - the original's rule whole |
+~~**Decided** 2026-12-14 by the user, for every game, enhanced or not, after a BlackICE game of 1936 to 1960 in which
+the Italian Social Republic kept Ghat (5579), in the Libyan desert, from 1943 to 1956 and on - one level of
+infrastructure, every neighbour of one level and held by Britain or France, both its enemies - and so never
+capitulated: land in no area cut off from its side's areas, which the original's rule keeps for good between two
+enemies or beside a friend's land in no area, was one block, looked at once a week and handed over whole to an enemy
+around it whose land is anchored to its side's areas, between two or more the one holding the most.~~ **Moved into the
+enhanced mode on 2026-12-15, at the maintainer's request, before it left its branch**: the rule is the enhanced game's
+fix `stranded_land_blocks` (`enhanced.md`, *What is built*, and the fault *Land in no area is handed over unevenly*;
+`mechanics/war.md`, section 11), and a game that is not enhanced runs the original's rule every hour, as it always
+did. There is nothing left to depart in.
 
 ## Stricter, with the same meaning
 

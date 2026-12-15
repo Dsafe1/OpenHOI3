@@ -2419,18 +2419,21 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   posts are drained in a turn of their own beside the frames or with the next hours (`performance.md`, section 17)
   depends on when a frame comes, so two runs of one save at the top speed need not play the same game. Being looked
   into separately; nothing of it is established yet.
-- **Land in no area that no army can reach** (2026-12-14; `war.md`, section 11; `compatibility.md`, entry 53): land in
-  no area cut off from its side's areas is one block, taken whole by the enemy around it - between two or more, the
-  one holding the most - in every game, which ends BlackICE's Ghat; looked at once a week since 2026-12-15, at the
-  original's weekly hour for the AI agents' areas, the original's own rule every hour. **To watch**: it also hands over
-  a holder's own hinterland once the front cuts it off - nine Soviet provinces by the White Sea to Finland at the week's
-  hour of BlackICE's 1944 save of that game - and a country with no real area at all, at war with a neighbour whose
-  land beside it is anchored, would lose its land within a week; nothing of the kind moves in the base game's eight
-  starts' first ten days. Since a review of 2026-12-15 a neutral's ground keeps no block and a block goes only to an
-  enemy whose land beside it is anchored to its side's ground in an area. Still kept where it is for good, as in the
-  original: one enemy beside a neutral holding the first neighbour - left so on the user's word of the same day. **Played
-  over a whole game** on 2026-12-15: BlackICE headless from 1936.1.1 to 1960.1.2 on main with this rule, 0 Lua errors,
-  no stall, every year written; the hand-overs it made were not looked at one by one.
+- **The enhanced fix `stranded_land_blocks`: land in no area that no army can reach** (2026-12-14 and 15; `war.md`,
+  section 11; `enhanced.md`): land in no area cut off from its side's areas is one block, taken whole by the enemy
+  around it whose land is anchored to its side's areas - between two or more, the one holding the most - at the
+  original's weekly hour for the AI agents' areas, the original's own rule every hour; which ends BlackICE's Ghat.
+  Built for every game and made an enhanced game's fix at the maintainer's request on 2026-12-15, before it landed; a
+  game that is not enhanced is main's. **To watch**: it also hands over a holder's own hinterland once the front cuts
+  it off - nine Soviet provinces by the White Sea to Finland at the week's hour of BlackICE's 1944 save of that game -
+  and a country with no real area at all, at war with a neighbour whose land beside it is anchored, would lose its land
+  within a week. Still kept where it is for good, as in the original: one enemy beside a neutral holding the first
+  neighbour - left so on the user's word of 2026-12-15. **Played over a whole game** on 2026-12-15, while it was every
+  game's: BlackICE headless from 1936.1.1 to 1960.1.2, 0 Lua errors, no stall, every year written; the hand-overs it
+  made were not looked at one by one. **Whether it is a fix or a mod's choice** (off unless named under `with`) was
+  decided provisionally, a fix, as the original's behaviour is a fault listed in `enhanced.md`; BlackICE's
+  `common/openhoi_enhanced.txt`, which names the fixes in its comments, does not name it yet - the mod's repository,
+  not this one.
 - **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.
