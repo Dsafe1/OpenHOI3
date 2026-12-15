@@ -1225,23 +1225,30 @@ history: `git show 257ed568:CLAUDE.md`.
   is now drawn on under. The original's layout of a bar read for it: the track and the slider's room run between the
   end buttons' whole boxes, as here. Tried with `--click` on Germany's 56 divisions, the slider dragged to its foot as
   the check - `selection.md`, section 5.1; `interface.md`, section 2
-- The enhanced fix `stranded_land_blocks`, 2026-12-14 and 15 (`CStrandedLand.Stranded`, `IsWeeklyHour`, `Anchored`):
+- The enhanced mode's choice `stranded_land_blocks`, a contributor's, 2026-12-14 and 15 (`CStrandedLand.Stranded`,
+  `Anchored`; `EChoice`; the week's hour asked of `CAgentWeek.IsWeeklyHour`, the one test the agents' hour asks too
+  since this landed, where each wrote its own):
   land in no supply area that the original's hourly rule keeps - between two enemies, or beside a friend's land in no
   area, where it is for good, no army being able to take it - is looked at again at the original's weekly hour for the
   AI agents' areas, hour 1 of a day of the year divisible by 7, as a block of its side's land in no area: kept where
   its side's own ground in an area is beside it, and otherwise taken whole by an enemy around it whose land is
   anchored to its side's areas, between two or more the one holding the most, ties to the one met first in the walk
-  from its lowest-numbered province. The original's rule runs every hour, under the fix too. BlackICE's Ghat, the
-  Italian Social Republic's last province from 1943 to 1956, had kept the European war going. Built over the two days
-  for every game, on the user's word - first every hour, then once a week, then, after a review, with the anchors and
-  a neutral's ground keeping nothing - and **made an enhanced game's fix at the maintainer's request on 2026-12-15,
-  before it landed**, a faithful game running the original's rule alone as before (`compatibility.md`, entry 53,
-  struck through). Both arms tested: two enemies, a tie, a block of two from either end, a block kept by its side's
+  from its lowest-numbered province. The original's rule runs every hour, with the choice too. BlackICE's Ghat, the
+  Italian Social Republic's last province from 1943 to 1956, had kept the European war going. Built on its branch over
+  the two days for every game - first every hour, then once a week, then, after a review, with the anchors and
+  a neutral's ground keeping nothing - then as a fix, and **made a mod's choice on the user's word of 2026-12-15,
+  before it landed**: off unless named under `with`, a rule of ours that hands over a holder's own hinterland too, and
+  the fault *Land in no area is handed over unevenly* left as not mended, its two cases standing. A game that is not
+  enhanced, or does not name the choice, runs the original's rule alone as before. Both arms tested: two enemies, a
+  tie, a block of two from either end, a block kept by its side's
   area and one whose keeper goes, a neutral's ground, two blocks against each other, two holders, the rebels, and
-  without the fix and in a faithful game the original's answers. The profile's two parts time the week's walk and the
-  hour's look: on BlackICE's 1956 save of that game 0.4 and 0.3 ms a game day of some 5,000. A faithful game's eight
-  starts hash as main's; that game's 1956 save sees Ghat handed over and the Republic capitulate at the first midnight
-  with the fix, and neither without it - `war.md`, section 11; `enhanced.md`; `savecheck.md`
+  without the choice and in a faithful game the original's answers. Two things the review found are told in the spec
+  as built so: a lone province beside a neutral's area is never looked at, and an enemy's province in an area of one
+  province is no anchor. The profile's two parts time the week's walk and the
+  hour's look: on BlackICE's 1956 save of that game 0.4 and 0.3 ms a game day of some 5,000. Run by its
+  contributor as the fix it then was: a faithful game's eight starts hashed as main's; that game's 1956 save saw Ghat
+  handed over and the Republic capitulate at the first midnight with it, and neither without it. As the choice, on
+  the rebase onto main: see `savecheck.md` - `war.md`, section 11; `enhanced.md`; `savecheck.md`
 
 ## The diary
 

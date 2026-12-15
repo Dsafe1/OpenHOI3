@@ -384,14 +384,4 @@ public enum EFix
 	/// between Paris and Besançon, or France and Dakar (docs/mechanics/agents.md, section 10.3).
 	/// </summary>
 	BombersSettle,
-
-	/// <summary>
-	/// Land in no supply area cut off from its side's areas is one block, looked at once a week - at the original's own
-	/// weekly hour for the AI agents' areas - where the original's hourly rule keeps it, and handed over whole to an
-	/// enemy around it whose land is anchored to its side's areas, between two or more the one holding the most. The
-	/// original's rule, which runs every hour under the fix too, keeps such land for good where two enemies hold the land
-	/// around it or a friend's land in no area is beside it, and no army can take it: BlackICE's Ghat kept the Italian
-	/// Social Republic from capitulating for over a decade (docs/mechanics/war.md, section 11).
-	/// </summary>
-	StrandedLandBlocks,
 }

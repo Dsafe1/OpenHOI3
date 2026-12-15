@@ -21,9 +21,9 @@ public static class CStrandedLand
 	/// <item>where any is in a real area, the province goes to the holder of the last such neighbour that is an enemy of
 	/// its holder - none where its holder is the rebels - unless one such neighbour's ground is ground its holder may
 	/// operate in, its own among it, which keeps it where it is - the original's;</item>
-	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and, in an enhanced game with the fix
-	/// <see cref="Rules.EFix.StrandedLandBlocks"/>, once a week, at the hour the agents' areas are set again
-	/// (<see cref="IsWeeklyHour"/>), where that rule keeps it, the province and the friends' land in no area joined to it
+	/// <item>where none is, every hour the original's rule (<see cref="Alone"/>); and, in an enhanced game whose mod
+	/// names the choice <see cref="Rules.EChoice.StrandedLandBlocks"/>, once a week, at the hour the agents' areas are set again
+	/// (<see cref="Agents.CAgentWeek.IsWeeklyHour"/>), where that rule keeps it, the province and the friends' land in no area joined to it
 	/// as one stranded block (<see cref="Stranded"/>), kept where its side's ground in an area keeps any of it, and
 	/// otherwise handed over whole to an enemy whose land beside it is anchored - which the original does not do.</item>
 	/// </list>
@@ -53,7 +53,7 @@ public static class CStrandedLand
 		bool changed = Alone(state, holder, province);
 		long looked = System.Diagnostics.Stopwatch.GetTimestamp();
 		state.Profile?.Add(AlonePart, looked - start);
-		if (changed || !IsWeeklyHour(state) || !state.Rules.Has(Rules.EFix.StrandedLandBlocks))
+		if (changed || !Agents.CAgentWeek.IsWeeklyHour(state) || !state.Rules.Chooses(Rules.EChoice.StrandedLandBlocks))
 		{
 			return changed;
 		}
@@ -65,18 +65,6 @@ public static class CStrandedLand
 	/// <summary>The profile's parts: the week's walk of the blocks, and the original's look at land alone every hour.</summary>
 	private const string BlocksPart = CTickProfile.PartPrefix + "the stranded blocks walked";
 	private const string AlonePart = CTickProfile.PartPrefix + "the stranded land looked at alone";
-
-	/// <summary>
-	/// The hour the blocks are looked at: hour 1 of a day of the year divisible by 7, counted from nought on 1 January -
-	/// the original's own week, at which each agent's area is set again (<c>docs/mechanics/agents.md</c>, section 3).
-	/// Of the date alone, so the same after a load.
-	/// </summary>
-	public static bool IsWeeklyHour(CGameState state)
-	{
-		CDate date = state.Date;
-		int dayOfYear = date.DayNumber - new CDate(date.Year, 1, 1).DayNumber;
-		return state.TotalHours % CGameState.HoursPerDay == 1 && dayOfYear % 7 == 0;
-	}
 
 	/// <summary>
 	/// The original's rule for a province in no area with no land neighbour in a real area, every hour: its land
@@ -181,8 +169,8 @@ public static class CStrandedLand
 	/// the most takes it, ties to the one met first**. The order is the walk's from the block's lowest-numbered province -
 	/// the first the hour reaches - wherever the walk began, so every province of a block held by one country is
 	/// answered alike. Taken, every province of the block whose holder the taker is an enemy of goes to it at once, in
-	/// the walk's order, so a block never parts by the order the hour reaches its provinces. The enhanced game's fix
-	/// <see cref="Rules.EFix.StrandedLandBlocks"/> alone. Answers whether the province changed hands.
+	/// the walk's order, so a block never parts by the order the hour reaches its provinces. The enhanced game's choice
+	/// <see cref="Rules.EChoice.StrandedLandBlocks"/> alone. Answers whether the province changed hands.
 	/// </summary>
 	private static bool Stranded(CGameState state, CSupplyNetwork network, CCountry holder, CProvince province)
 	{

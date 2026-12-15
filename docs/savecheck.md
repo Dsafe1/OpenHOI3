@@ -1134,9 +1134,10 @@ province's `strategic_resource_efficiency` added to its resource's efficiency (`
 `headless <install> 1936.2.10 hash` and the same with `mod="BlackICE GitHub"` gave the same 40 midnights each before
 and after - as they must, no province holding the kind unless a player's covert operation gives it.
 
-**Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; built for every game until it was
-made the enhanced fix `stranded_land_blocks` on 2026-12-15, below - so the runs of this paragraph and the next two had
-it on in every game, a faithful one too), on main's build and the branch's: `headless <install> <ten days on>
+**Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; a contributor's, built on its branch for
+every game, then as a fix, and landed as the enhanced mode's choice `stranded_land_blocks` on 2026-12-15, below - so
+the runs of this paragraph and the next two had it on in every game, a faithful one too, and every run of these four
+paragraphs is its contributor's), on main's build and the branch's: `headless <install> <ten days on>
 from=<start> hash` from each of the eight bookmarks - 1936.1.1, 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22,
 1941.12.11, 1943.2.1 and 1944.6.20 - gave the same 10 midnights each, every part of the hash, so the start saves'
 controllers the rule gives (the 15 provinces of section 11, every one of them a single enemy's) are as they were; the original's start saves were not at hand for `write <install> new
@@ -1165,7 +1166,7 @@ the first midnight as before. **What the walk cost**, `profile <install> 7 save=
 GitHub"`, seven days as Germany: the step `CStrandedLand.Run and CProvinceModifiers.RebuildMoved` 2.47 ms an hour on
 main's build, 1.09 with the walk made every hour, 1.04 once a week - most of it the moved buildings' making and the
 supply network's refresh, and main's game a different one from the first hour, the Republic not capitulating; of it,
-on the probe that walks every hour (`IsWeeklyHour` answering yes, reversed after; the rebuilt library byte for byte the
+on the probe that walks every hour (the rule's test of the hour, `CAgentWeek.IsWeeklyHour` since, answering yes, reversed after; the rebuilt library byte for byte the
 one profiled), **the walk 16 ms in 7 days, 112 provinces an hour, 2.3 ms a game day**; once a week 3 ms in its one
 hour and the original's look every other hour 2 ms, 0.7 ms a day together. The day: 6,519 ms on main, 5,046 with the
 walk every hour, 5,091 once a week, 5,062 on the probe - the spread the game's own. The profile's two parts are
@@ -1179,8 +1180,9 @@ midnight; so the anchors changed no answer there, Britain's and France's land ro
 profile of the 1956 save: the week's walk with its anchors 3 ms in 112 runs, as without them, the step 0.89 ms an hour,
 4,526 ms a day.
 
-**As the enhanced fix `stranded_land_blocks`** (2026-12-15, at the maintainer's request; `mechanics/war.md`, section
-11; `enhanced.md`), main's build (`c21e6265`) and the fix's set side by side in one sitting. **A faithful game**: the
+**As an enhanced fix**, which it was on its branch for a day (2026-12-15; `mechanics/war.md`, section
+11; `enhanced.md`) - on unless gone without, so "with the fix" below is the choice named and
+`without=stranded_land_blocks` the choice left unnamed - main's build (`c21e6265`) and the fix's set side by side in one sitting. **A faithful game**: the
 eight starts, `headless <install> <ten days on> from=<start> hash`, 80 of 80 midnights the same, every part of the hash.
 **The base game enhanced**, `headless <install> 1936.2.1 enhanced hash`: the fix's with the fix 31 of 31 midnights main's
 whole - no land is handed over by the blocks in that month, five weekly hours among it - and with
@@ -1196,6 +1198,16 @@ base game's 165 to 186 by the start, the install's province bitmap colours and l
 33,344 - 28 more than the runs above, the mod's checkout having changed between, the texts of its localisation with
 no English. The unit tests: 21 in `StrandedLandTests`, two of them the fix off and the faithful game at the weekly
 hour; the air battle's and the bombing's test maps, given roads while the rule was every game's, are main's again.
+
+**As the choice it landed as** (2026-12-15, the review's runs, on the branch rebased onto main `72cdcc39`, main's
+build and the branch's side by side, optimised): `headless <install> 1936.1.16 hash`, a faithful game, 15 of 15
+midnights the same whole; the same with `enhanced`, the choice not named, 15 of 15 the same whole - the blocks are
+never reached; and the branch's with `enhanced with=stranded_land_blocks` against its own without, 15 of 15 the same
+in every part but the rules', three weekly hours among them - the base game's first fortnight hands nothing over by
+the blocks, so this shows the choice read and hashed and no more. The Lua with no error and 165 warnings while
+loading in all five, the install's own. **Not run again as the choice**: BlackICE's 1944 and 1956 saves, which are
+their contributor's; what the blocks hand over is held by the 21 tests of `StrandedLandTests`, every world's rules
+naming the choice, two of them without it and in a faithful game.
 
 ## `replaycheck`
 
