@@ -2577,7 +2577,61 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   province out of its area only when it changes hands or a game is entered, so a capital bombed down to no
   infrastructure stays in its area until the next load, where ours drops it at the network's next making. Neither
   decided nor built; an enemy's capital in no area hands the AI no war industry (`moving.md`, section 12, step 4a), and
-  some sixty places ask the capital's area.
+  some sixty places ask the capital's area - the next entry.
+- **A capital in no supply area: the issue, and two ways to mend it. Parked on the user's word of 2026-12-15, to be
+  looked at again after the next BlackICE release.** Nothing of it is built.
+  - **The issue.** A province is in a supply area only with more than one level of infrastructure built (`supply.md`,
+    section 2). A country's **acting capital** that falls to one level or none is in no area, and about sixty places
+    in the simulation ask for "the area of the acting capital" and get none (`grep "AreaOf(.*ActingCapital"` under
+    `lib/`). Read through, for the country itself: its supplies and fuel are not shared out to its home factories
+    (`CSupplyMaking`), its core home IC counts as nothing (`CIndustrialCapacity`), no province is "home" for its
+    resources (`CResources.IsHome`), its AI's strategies are not made (`CAiStrategies.Make`); and for its enemies:
+    no agent is handed its war industry, so nobody bombs it, by strategic bombing or a nuke (`CSeaTargets.WarIndustry`;
+    `moving.md`, section 12, step 4a), and its air bases are left off the enemy's list (`CAirBaseLists`). The same
+    question is asked by trade, lend-lease, the convoys, tribute, the invasion planner, the sealift and more - **not
+    read through**, each would have to be before anything is claimed of it. And the province itself: no land unit
+    may stand in land in no area (`movement.md`, section 3), so no army can take the capital, and it changes hands only
+    by the hourly rule for land in no area, with no fight (`war.md`, section 11).
+  - **How it came up.** BlackICE's atomic bomb events (18050 to 18055, `events/Manhattan_project.txt`) took twenty
+    levels off every building of the province from 2026-12-12, `infra` among them; a building effect has no floor
+    (`effects.md`, section 5), so Tokyo went to ten below nought. In a BlackICE game of the AI's the USA's bombs on
+    Japan stopped with that one. A contributor's PR #22 (the fix `ai_industry_capital_cut_off`: the war industry
+    handed out from the holder's areas beside a cut-off capital) mends the bombing alone; reviewed 2026-12-15 and
+    **not taken** - sound, but one of the sixty.
+  - **What was done instead, 2026-12-15.** BlackICE's six events no longer touch `infra` and `extra_infra` (its
+    `a89ebb915`), so its bomb no longer cuts a capital off; and the enhanced fix `building_effect_floor` keeps an
+    effect from leaving a level below nought (`enhanced.md`). **Neither mends the issue**: nought is not above one
+    level, a save in which a bomb of 12 to 15 December fell keeps its capital below nought, and any other effect that
+    takes a capital's infrastructure to one level does the same - BlackICE has some eighty lines taking one to three
+    levels of `infra` off a province.
+  - **The original is not the same in play.** It takes a province out of its area only when it changes hands or as a
+    game is entered, so there the capital stays in its area until the next load and then is out for good; ours is out
+    at the network's next making (the entry above). Whatever is built should say which of the two it follows.
+  - **Way one: the capital counts, whatever its infrastructure** (the one proposed). The network's test of whether
+    a province can be in an area - two copies in `CSupplyNetworks`, the builder's and the one-off walk's - also takes
+    a province that is the acting capital of the country holding it. The network is then the one from before the
+    bomb, the pieces the capital had split joined again by the real walk; all sixty places are answered with no
+    change to any of them; the capital can be marched into and fought over again; and the game holds, saves and
+    sends nothing new, the network being made from the state. **To check first**: supply through a province of no
+    infrastructure - the throughput and the depot's worth have never been asked about one inside an area, and may
+    want a floor; that every move of an acting capital has the network made again, a government going back to its
+    original capital among them; and that an exile's seat in its faction leader's capital does not count for the
+    exile. It changes more than the AI - land units may enter the capital again - which its entry in
+    `enhanced.md` would have to say.
+  - **Way two: the government moves out of a capital in no area** (the user's question). `CActingCapital.Update`
+    already moves a lost seat to the best province the country holds that is in an area - victory points and IC,
+    times the provinces of its area, three times on the seat's continent (`war.md`, section 14); a seat held but in no
+    area would be treated as lost, and the rule that takes the government back to its original capital would ask the
+    same, or the two undo each other every hour. Less code, the original's own mechanism, a key the original's save
+    has, and the declared capital - `capital`, `is_capital`, the surrender - untouched. **What rules it out as it
+    stands: the stockpile is the pool of the province the government sits in, and a seat that moves leaves it where
+    it was** (`stockpile.md`: the Netherlands' goods lie in Amsterdam with the government in Batavia), so a bomb on
+    the capital would strand the country's whole stockpile there until the government goes back - worse than the
+    fault - unless a second rule of ours carries the pool there and back. It also leaves the bombed province in no
+    area, so no army can enter it, and new units, the Lua and the convoys follow the new seat.
+  - **Leaning**: way one. Way two if the government should be seen to move after a bomb, and then the stockpile is
+    decided first. Either would be a fix of the enhanced mode, and PR #22's four tests (`WarIndustryTests`) and its
+    control - a BlackICE save of 1 July 1946, the contributor's - are what to set it beside.
 - **The fix `bombers_settle` is built and not watched in play** (2026-12-14, branch `french-air`; `enhanced.md`,
   *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
   rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941
