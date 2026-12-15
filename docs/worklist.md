@@ -2568,6 +2568,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     holds the targets that build gave: the first split after its load no longer marks those, and the sealift
     releases them as surplus - unless they are aboard already, when they land where they were bound.
 
+- **The fix `building_effect_floor` floors the effect alone** (2026-12-15; `effects.md`, section 5): a building a
+  save holds below nought - a game in which BlackICE's bomb events of 12 to 15 December fell - stays there until an
+  effect touches it; lifting them at a load, or wherever a level is set, was not asked for. Not watched in play: tested
+  on the rule, and BlackICE's bomb events not run with it.
+- **A province whose infrastructure falls in play leaves its area here and not in the original** (found 2026-12-15;
+  `supply.md`, section 2, *Ours*; `reversing/findings/FINDINGS-extrainfra.md`, section 3): the original takes a
+  province out of its area only when it changes hands or a game is entered, so a capital bombed down to no
+  infrastructure stays in its area until the next load, where ours drops it at the network's next making. Neither
+  decided nor built; an enemy's capital in no area hands the AI no war industry (`moving.md`, section 12, step 4a), and
+  some sixty places ask the capital's area.
 - **The fix `bombers_settle` is built and not watched in play** (2026-12-14, branch `french-air`; `enhanced.md`,
   *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
   rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941

@@ -268,6 +268,42 @@ public class EffectTests
 	}
 
 	[Fact]
+	public void A_building_taken_below_nought_is_held_there_and_under_the_fix_building_effect_floor_is_at_nought()
+	{
+		// Province 2 has three levels of industry. The original's: twenty off leaves seventeen below nought, built and
+		// working both - in a faithful game, and in an enhanced one that goes without the fix.
+		var without = new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.BuildingEffectFloor });
+		foreach (OpenHOI3.Sim.Rules.CRules rules in new[] { new OpenHOI3.Sim.Rules.CRules(), without })
+		{
+			CGameState original = State();
+			original.Rules.CopyFrom(rules);
+			Run(original, "industry = -20", Ger, 2);
+			Assert.Equal(CFixedPoint.FromInt(-17), original.Province(2).BuildingMaxLevel(ScriptWorld.Industry));
+			Assert.Equal(CFixedPoint.FromInt(-17), original.Province(2).BuildingLevel(ScriptWorld.Industry));
+		}
+
+		// An enhanced game's fix: nought, built and working.
+		CGameState enhanced = State();
+		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Run(enhanced, "industry = -20", Ger, 2);
+		Assert.Equal(CFixedPoint.Zero, enhanced.Province(2).BuildingMaxLevel(ScriptWorld.Industry));
+		Assert.Equal(CFixedPoint.Zero, enhanced.Province(2).BuildingLevel(ScriptWorld.Industry));
+		// What stays above nought is taken off as ever, and a level added is added to nought.
+		Run(enhanced, "industry = 2", Ger, 2);
+		Run(enhanced, "industry = -1", Ger, 2);
+		Assert.Equal(CFixedPoint.One, enhanced.Province(2).BuildingMaxLevel(ScriptWorld.Industry));
+
+		// A level a save holds below nought stays until an effect touches the building, and is then at nought or above.
+		CGameState loaded = State();
+		loaded.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		loaded.Province(2).SetBuildingLevel(ScriptWorld.Industry, CFixedPoint.FromInt(-17));
+		Run(loaded, "industry = 3", Ger, 2);
+		Assert.Equal(CFixedPoint.Zero, loaded.Province(2).BuildingMaxLevel(ScriptWorld.Industry));
+		Run(loaded, "industry = 3", Ger, 2);
+		Assert.Equal(CFixedPoint.FromInt(3), loaded.Province(2).BuildingMaxLevel(ScriptWorld.Industry));
+	}
+
+	[Fact]
 	public void A_post_is_given_to_a_minister_declared_for_it()
 	{
 		CGameState state = State();

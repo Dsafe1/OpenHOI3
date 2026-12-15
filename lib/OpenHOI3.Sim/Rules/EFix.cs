@@ -384,4 +384,13 @@ public enum EFix
 	/// between Paris and Besançon, or France and Dakar (docs/mechanics/agents.md, section 10.3).
 	/// </summary>
 	BombersSettle,
+
+	/// <summary>
+	/// A building effect never leaves a level below nought: <c>industry = -20</c> on a province with three levels leaves
+	/// none, where the original adds the figure to what is built with no floor and holds, and saves, seventeen below
+	/// nought - built and working both. A level below nought counts as it stands wherever a building's level is added
+	/// up, and for infrastructure of one level or none the province is in no supply area. BlackICE's atomic bomb events
+	/// take twenty levels off every building of the province (docs/mechanics/effects.md, section 5).
+	/// </summary>
+	BuildingEffectFloor,
 }

@@ -67,7 +67,9 @@ public static class CNamedEffects
 
 	/// <summary>
 	/// Whole levels added to what is built, all of it working: a level added repairs the rest. No cap
-	/// and no floor; a naval base needs a port.
+	/// and no floor; a naval base needs a port. In an enhanced game with the fix
+	/// <see cref="Rules.EFix.BuildingEffectFloor"/> what comes out below nought is nought - so a building a save holds
+	/// below nought is at nought, or above, the next time an effect touches it.
 	/// </summary>
 	private static void Build(CGameState state, CProvince province, string key, CFixedPoint levels)
 	{
@@ -89,7 +91,12 @@ public static class CNamedEffects
 		{
 			return;
 		}
-		province.SetBuildingLevel(building, built + CFixedPoint.FromInt((int)CConditions.WholeOf(levels)));
+		CFixedPoint level = built + CFixedPoint.FromInt((int)CConditions.WholeOf(levels));
+		if (level < CFixedPoint.Zero && state.Rules.Has(Rules.EFix.BuildingEffectFloor))
+		{
+			level = CFixedPoint.Zero;
+		}
+		province.SetBuildingLevel(building, level);
 		CProvinceModifiers.RebuildOne(state, province);
 	}
 }

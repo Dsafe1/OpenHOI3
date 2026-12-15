@@ -965,6 +965,20 @@ Begun 2026-11-21; as of 2026-11-27.
   the fix it then was**, by its contributor: the base game's eight starts hashed as main's, and BlackICE's 1956 save
   of that game saw Ghat handed over and the Republic capitulate with it, and neither without it (`savecheck.md`).
 
+- ✅ **`building_effect_floor`, 2026-12-15**, on the user's word ("cap the provinces at 0"), after BlackICE's
+  atomic bomb events of 2026-12-12, which take twenty levels off every building of the province hit: a script's
+  `<building> = N` adds N to what is built with no floor, so a province of ten levels of infrastructure is left ten
+  below nought, built and working, and a save holds it so. A level below nought counts as it stands wherever levels
+  are added up, and infrastructure of one level or none puts the province in no supply area - Tokyo, Japan's acting
+  capital, in a BlackICE game of the AI's, after which no agent was handed Japan's war industry
+  (`mechanics/moving.md`, section 12, step 4a). Under the fix what an effect leaves below nought is nought
+  (`CNamedEffects.Build`; `mechanics/effects.md`, section 5). **The effect alone**: a level a save already holds below
+  nought stays until an effect next touches that building, and is then at nought or above; nothing lifts it at a
+  load. And nought is still not above one level: an effect that takes a province's infrastructure to nought leaves it
+  in no area, as before - BlackICE's events no longer touch `infra` and `extra_infra` since the same day. Nothing of
+  its own is kept. Both arms tested, a faithful game's and one without the fix among them (`EffectTests`); the base
+  game's first fortnight hashes as main's, faithful and enhanced (`savecheck.md`).
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -1186,6 +1200,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 ## Script
 
 - ✅ **`PHI` and `PAN` are never scopes.** **Mended by the fix `tags_spelled_like_words`, 2026-11-30.** The two tags are spelled like the original's own words `phi` and `pan`, which it takes no tag from, so `PHI = { ... }` as an effect never runs and as a trigger is dropped. `script.md`, 7. *Bug.* Risk: small - BlackICE's Philippines events then do what they say.
+- ✅ **A building effect takes a level below nought.** **Mended by the fix `building_effect_floor`, 2026-12-15.** `<building> = N` adds N to what is built with no floor: twenty off three levels is seventeen below nought, built and working, and saved so. The original's own events hardly reach it - a save of the base game holds one `land_fort` at -2 - but BlackICE's atomic bomb takes twenty off every building. `effects.md`, 5. *Oversight.* Risk: small - a province's figures where a mod's event overshoots.
 - ❌ **`create_alliance` checks nothing.** A second one makes a second alliance on the list. `agreements.md`. *Oversight.* Risk: small.
 - ❌ **Tribute landing in a harbour is counted nowhere.** The overlord's ledgers leave it out. `stockpile.md`, 7. *Display.* Risk: none.
 - ❌ **A unit loaded by `load_oob` keeps experience the file does not give at "none",** and gets no leader. `units.md`. *Oversight.* Risk: small.

@@ -1209,6 +1209,15 @@ loading in all five, the install's own. **Not run again as the choice**: BlackIC
 their contributor's; what the blocks hand over is held by the 21 tests of `StrandedLandTests`, every world's rules
 naming the choice, two of them without it and in a faithful game.
 
+**The enhanced fix `building_effect_floor`** (2026-12-15, `mechanics/effects.md`, section 5), the branch's build
+beside main's runs of the same day (`72cdcc39`; the stranded land's commits between hashed as it): `headless <install>
+1936.1.16 hash`, a faithful game, 15 of 15 midnights the same whole; with `enhanced`, 15 of 15 the same whole - no
+effect of the base game's takes a building below nought in that fortnight, so this shows nothing else moved and no
+more; and with `enhanced without=building_effect_floor` against its own with the fix, 15 of 15 the same in every part
+but the rules'. The Lua with no error and 165 warnings while loading in all, the install's own. The rule is held by
+`EffectTests`: twenty off three levels is seventeen below nought in a faithful game and without the fix, and nought
+with it. BlackICE's bomb events were not run with it.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February

@@ -158,7 +158,7 @@ what the original's removal does then was not read.
 | --- | --- | --- |
 | `change_manpower` | **the province's** manpower | += v, never below nought |
 | `leadership` | **the province's** leadership | += v, never below nought |
-| `<building> = N` | the level built | += N, and **all of it working** - a bombed building is repaired. No cap at the building's most, no floor. A naval base where the province has no port is refused |
+| `<building> = N` | the level built | += N, and **all of it working** - a bombed building is repaired. No cap at the building's most, no floor: twenty off three levels is seventeen below nought, built and working, held and saved so (*seen*: the original's saves hold a `land_fort` at `-2.000 -2.000` and BlackICE's a `weather_fort` at `-6.000 -6.000`). Nothing happens where nothing is built and N is nought or less. **An enhanced game's fix `building_effect_floor`** (2026-12-15): what comes out below nought is nought (`docs/enhanced.md`). A naval base where the province has no port is refused |
 | `strategic_resource = R` | the province's resource | `none` takes it away |
 | `change_province_name = "X"` | the province's name, written exactly | - |
 | `add_core = X` | a core | **a number: that province becomes a core of the scope's country**; a tag or `this` (by owner): the scope's province becomes a core of that country; `from`: **FROM's province** becomes a core of the scope's country. Nothing for a country that is none or a core already there; added at the end of the province's list |

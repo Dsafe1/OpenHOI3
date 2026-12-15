@@ -102,6 +102,12 @@ one's edges in order.
 province out of one, splitting what it leaves in two where it must, merging two of the new
 holder's where the province joins them. This makes them all again, which comes to the same
 areas; what could differ is the order of an area's provinces after a merge, and with it a tie.
+**Not the same where a province's infrastructure changes in play** (found 2026-12-15, not built;
+`reversing/findings/FINDINGS-extrainfra.md`, section 3): the original makes its areas from scratch only as a game is
+entered, and in play a building's level set by an effect only ever *joins* a province to an area, where its figure
+rises past the least - a fall takes it out of none. So a province an event takes to one level or none stays in its
+area until it changes hands or the game is loaded; ours is out of it at the network's next making, which is how a
+loaded game of the original's has it. The worklist's *Loose ends* has it.
 
 *Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 16). A long war
 makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
