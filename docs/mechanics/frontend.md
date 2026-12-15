@@ -39,7 +39,10 @@ No button has a tooltip [exe]. A click on the map does nothing here; the map is 
 made at the start date, the start selected, and the Historical Start tab shown; nothing in the save list ticked and
 nothing loaded (B.1). The camera over the map's (2900, 1600), its rows counted from the bottom [exe] (A.2), at a zoom of
 ours, 1.43, which frames Europe from Ireland to Turkey as a screenshot of the original does (*measured*).
-**That zoom is fixed**: the wheel does nothing on the lobby's map, decided on 2026-11-09. A chosen country is
+**That zoom is fixed**: the wheel does nothing on the lobby's map, decided on 2026-11-09. **The map moves as a
+game's does otherwise**: the arrows, and the pointer at the screen's edge - by the enhanced game's option where the
+folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until 2026-12-15, the
+user's report). A chosen country is
 lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided on
 2026-11-09; the amount of the lift is the in-game selection's, set beside no screenshot of the lobby).
 

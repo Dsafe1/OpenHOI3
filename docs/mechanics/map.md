@@ -267,8 +267,9 @@ depends on.
   unread, every frame a key was held, and a corner's two ways shortened to one diagonal.
 - **The edge is built since 2026-11-21** (`CMapEdgeScroll`, `CMapView`): after the keys, four tests of the pointer
   against the view's edges with the six pixels; only in the window that has the keyboard, and not
-  where the wheel is held either - the lobby, a main window, the menu - which is *ours*, what the original does under
-  a window not being read. **A pointer past an edge scrolls on** (the user's, 2026-11-22: moved onto a second
+  under a main window, the menu or a window over the whole screen - which is *ours*, what the original does under
+  a window not being read. **The lobby's map scrolls at the edge too** (2026-12-15, the user's report that it did
+  not): it was held with the lobby's wheel until then, which is the lobby's alone (`frontend.md`, section 3). **A pointer past an edge scrolls on** (the user's, 2026-11-22: moved onto a second
   screen "it keeps scrolling"): the pointer is asked of the screen and measured from the window's corner in the
   screen's pixels, the window hearing nothing of a pointer that has left it. *Ours* - what the original does with a
   pointer off its window was not read. Clicking into another program takes the keyboard and stops it. A run driven by `--click` or `--screenshot` has it

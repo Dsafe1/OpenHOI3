@@ -2166,7 +2166,8 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// Whether the wheel, and the pointer at the screen's edge, are to leave the map alone: a main window or the menu is
-	/// up, or a window of the drawing library's stands over the whole screen.
+	/// up, or a window of the drawing library's stands over the whole screen. The lobby holds its wheel by itself
+	/// (<see cref="IsLobby"/>) and not its edges.
 	/// </summary>
 	public Func<bool>? WheelHeld { get; set; }
 
@@ -2222,10 +2223,11 @@ public partial class CMapView : Node2D
 			steps = CMapScroll.Keys(!heldDown && Input.IsKeyPressed(Key.Up), !heldDown && Input.IsKeyPressed(Key.Down),
 				!heldAcross && Input.IsKeyPressed(Key.Left), !heldAcross && Input.IsKeyPressed(Key.Right));
 		}
-		// The pointer at the screen's edge: only in the window that has the keyboard, and not where the wheel is held
-		// either - the lobby, a main window, the menu. Asked of the screen and not of the window, which hears nothing of
-		// a pointer that has left it: past an edge, on a second screen, it scrolls on.
-		if (EdgeScrolling && !WheelStill && GetWindow().HasFocus())
+		// The pointer at the screen's edge: only in the window that has the keyboard, and not under a main window, the
+		// menu or a window over the whole screen - the lobby's map scrolls so, its wheel alone held. Asked of the screen
+		// and not of the window, which hears nothing of a pointer that has left it: past an edge, on a second screen, it
+		// scrolls on.
+		if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
 		{
 			Vector2I pointer = DisplayServer.MouseGetPosition() - GetWindow().Position;
 			Vector2I view = GetWindow().Size;

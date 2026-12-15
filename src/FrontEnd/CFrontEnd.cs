@@ -249,6 +249,14 @@ public partial class CFrontEnd : Node
 		if (Content.Rules.CRulesReader.IsEnhanced(_directories))
 		{
 			_options.EnhancedPath = CEnhancedSettingsFile.DefaultPath(_directories);
+			// The edge's scrolling, set there, is the lobby's map's at once.
+			_options.EnhancedApplied += enhanced =>
+			{
+				if (_mapView is not null)
+				{
+					_mapView.EdgeScrolling = enhanced.EdgeScrolling && !CSession.IsScriptedRun();
+				}
+			};
 		}
 		layer.AddChild(_options);
 		_options.HideWindow();
@@ -860,6 +868,7 @@ public partial class CFrontEnd : Node
 		// view enters the tree, so that its surface is made in that style alone and not in the terrain's first, which the
 		// lobby never draws - 0.6 s of a still window (loadingscreen.md, section 3).
 		_mapView.IsLobby = true;
+		_mapView.EdgeScrolling = EdgeScrolling();
 		_mapView.Mode = CMapView.MapMode.Political;
 		AddChild(_mapView);
 		MoveChild(_mapView, 0);
@@ -872,6 +881,17 @@ public partial class CFrontEnd : Node
 			_lobby?.ProvinceClicked(province);
 			LightChosen();
 		};
+	}
+
+	/// <summary>
+	/// Whether the lobby's map moves with the pointer at the screen's edge, as a game's does: always in a faithful game,
+	/// as the enhanced game's option says in an enhanced one, and never in a run a script drives.
+	/// </summary>
+	private bool EdgeScrolling()
+	{
+		bool wanted = !Content.Rules.CRulesReader.IsEnhanced(_directories)
+			|| CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(_directories)).EdgeScrolling;
+		return wanted && !CSession.IsScriptedRun();
 	}
 
 	/// <summary>Every province the chosen country owns lit on the map, in place of the one clicked.</summary>

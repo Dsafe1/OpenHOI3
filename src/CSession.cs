@@ -2362,8 +2362,7 @@ public partial class CSession : Node
 	private void ApplyEnhancedSettings(Content.Settings.CEnhancedSettings settings)
 	{
 		EnhancedSettings = settings;
-		bool scripted = UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
-		_mapView.EdgeScrolling = settings.EdgeScrolling && !scripted;
+		_mapView.EdgeScrolling = settings.EdgeScrolling && !IsScriptedRun();
 		if (_events is not null)
 		{
 			_events.Place = settings.EventWindow;
@@ -3258,6 +3257,15 @@ public partial class CSession : Node
 			default:
 				return;
 		}
+	}
+
+	/// <summary>
+	/// Whether a script drives this run - <c>--click=</c> or <c>--screenshot=</c> - whose pointer lies wherever it was
+	/// left: the map's scrolling at the screen's edge is off in it, in the lobby and in a game.
+	/// </summary>
+	internal static bool IsScriptedRun()
+	{
+		return UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
 	}
 
 	/// <summary>

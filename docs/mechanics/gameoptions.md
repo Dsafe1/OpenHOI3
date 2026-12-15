@@ -342,7 +342,8 @@ original would draw, its contents never hidden.
   - *Save on a timer*: Off, then 5, 10, 15, 20, 30, 45, 60, 90, 120, 180 and 240 minutes of real time. The file may
     hold any figure from 1 to 240; one between two steps goes to the step beside it at the first press;
   - *Scroll at the screen's edge*: On, Off - Off leaves the map still with the pointer at an edge, the arrow keys and
-    the drag as they were (`map.md`, section 8);
+    the drag as they were (`map.md`, section 8); the lobby's map as well as a game's, at once where it is set in
+    the front end;
   - *Event windows*: Default, On the left, In the middle - where a country event's `EventWindow` stands across the
     screen: nought, or half of what the screen is wider than the window, at the height its file gives it. Default
     leaves it where the file puts it. A province's event window is never moved. The next window shown goes by it; no
