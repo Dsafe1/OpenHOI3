@@ -66,6 +66,7 @@ public sealed class CLuaWindows : IModPages
 	// The parts this class speaks to after they are added; the others only answer the pages.
 	private readonly CLuaPageCalls _calls;
 	private readonly CLuaFixSwitches _fixes;
+	private readonly CLuaReseed _reseed;
 	private readonly CLuaProfile _profile;
 	private readonly CLuaLogs _logs = new();
 	private readonly CLuaInterface _interface = new();
@@ -85,6 +86,7 @@ public sealed class CLuaWindows : IModPages
 		_calls = new CLuaPageCalls(localise);
 		// The rules the folders give a new game, which a fix that acts as the files are read went by.
 		_fixes = new CLuaFixSwitches(_game, Content.Rules.CRulesReader.Read(directories, _ => { }));
+		_reseed = new CLuaReseed(_game);
 		_profile = new CLuaProfile(_game);
 
 		// The global's second step (CLuaGlobal): what a page is given, beside the Files, Enhanced and Fixes every state
@@ -109,9 +111,10 @@ public sealed class CLuaWindows : IModPages
 			// Playthrough
 			global.Add(new CLuaPlaythrough(_game, localise));
 
-			// A read and the order that changes what it reads: Conversion, SetConversion; Rules, SetFix.
+			// A read and the order that changes what it reads: Conversion, SetConversion; Rules, SetFix; Seed, Reseed.
 			global.Add(new CLuaConversions(_game));
 			global.Add(_fixes);
+			global.Add(_reseed);
 
 			// The program itself and not the game: Profile, Logs, Interface.
 			global.Add(_profile);
@@ -178,7 +181,11 @@ public sealed class CLuaWindows : IModPages
 	public Func<bool> MayGiveHostOrders
 	{
 		get => _fixes.MayGiveHostOrders;
-		set => _fixes.MayGiveHostOrders = value;
+		set
+		{
+			_fixes.MayGiveHostOrders = value;
+			_reseed.MayGiveHostOrders = value;
+		}
 	}
 
 	/// <summary>

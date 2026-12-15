@@ -51,7 +51,9 @@ For each, as it runs, a `CReplayStep` keeps:
   stand in another order (2026-11-20; `multiplayer.md`, section 3). A decision the game's pass calls is kept where it
   did only this, too.
 
-A step that seeds the generator again cannot be recorded, and stops the run.
+A step that seeds the generator again cannot be recorded, and stops the run. **An order may**: `CReseedCommand`, the
+game seeded again for testing by hand, carries its seed and runs between hours like any command, so a recording keeps
+it and a playback seeds the same (`mechanics/modwindows.md`, section 6.6.1).
 
 **Not marked, and run in a replay too**, being parts of the game the AI's steps would otherwise change without a command:
 

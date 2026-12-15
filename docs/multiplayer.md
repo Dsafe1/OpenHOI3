@@ -301,7 +301,9 @@ other machines reach it by.
 - **An order that is the host's alone is no client's to give** (`IHostOrder`, 2026-11-27): the same check drops
   it whoever sent it, and the host's own orders are posted without passing that check. The one such order was
   `CSetFixCommand`, a fix of an enhanced game switched while it runs (`enhanced.md`, *What is built*) - decided
-  with it, "Host only." - and since 2026-12-14 `CSetChoiceCommand` is a second, a mod's choice switched the same way. A client's screen does not offer it either (`CLuaWindows.MayGiveHostOrders`).
+  with it, "Host only." - and since 2026-12-14 `CSetChoiceCommand` is a second, a mod's choice switched the same way,
+  and since 2026-12-15 `CReseedCommand` a third, the game seeded again for testing by hand, the seed in the order
+  (`mechanics/modwindows.md`, section 6.6.1). A client's screen does not offer them either (`CLuaWindows.MayGiveHostOrders`).
 
 **A machine joining a running game, checked**: `OpenHOI3.SaveCheck joinmachines <install> <date joined> <until>` -
 a host plays alone to the first date, saves, the save is sent to a second machine line by line, **both load it, each

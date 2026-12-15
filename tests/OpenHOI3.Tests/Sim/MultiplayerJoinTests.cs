@@ -206,6 +206,38 @@ public class MultiplayerJoinTests
 		Assert.False(COrderCheck.MayGive(new CSetFixCommand("minister_tech_decay", false), null));
 		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), Ger));
 		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), null));
+		Assert.False(COrderCheck.MayGive(new CReseedCommand(42), Ger));
+		Assert.False(COrderCheck.MayGive(new CReseedCommand(42), null));
+	}
+
+	[Fact]
+	public void AGameSeededAgainRollsAsANewGameOfThatSeedAndTheOrderGoesToEveryMachineWithItsSeed()
+	{
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) }, System.Array.Empty<CCountry>());
+		state.Seed = 1;
+		for (int i = 0; i < 25; i++)
+		{
+			state.Random.Next();
+			state.SharedAiRandom.Next();
+		}
+
+		// It goes as every order goes - to the other machines and into a recording - with the seed chosen where it was given.
+		CCommand sent = CWire.Read(CWire.Write(new CReseedCommand(4294967295)), state);
+		Assert.Equal(4294967295u, Assert.IsType<CReseedCommand>(sent).Seed);
+		Assert.True(sent.MayExecute(state));
+		sent.Execute(state);
+
+		// Both generators start again from it: what follows is a new game's of that seed, and a save counts from nought.
+		var fresh = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) }, System.Array.Empty<CCountry>());
+		fresh.Seed = 4294967295;
+		Assert.Equal(4294967295u, state.Seed);
+		Assert.Equal(0, state.Random.Draws);
+		Assert.Equal(0, state.SharedAiRandom.Draws);
+		for (int i = 0; i < 10; i++)
+		{
+			Assert.Equal(fresh.Random.Next(), state.Random.Next());
+			Assert.Equal(fresh.SharedAiRandom.Next(), state.SharedAiRandom.Next());
+		}
 	}
 
 	[Fact]

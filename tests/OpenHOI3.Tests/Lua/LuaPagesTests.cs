@@ -912,6 +912,86 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageReadsTheGamesSeedAndSeedsItAgainWhereItsMachineMay()
+	{
+		Page("seed", "local ImGui = OpenHOI3.ImGui return { "
+			+ "Collect = function(player) return OpenHOI3.Seed() end, "
+			+ "Draw = function(data, player) "
+			+ "ImGui.Text(tostring(data.seed) .. ' ' .. tostring(data.may_change)) "
+			+ "if ImGui.Button('Reseed') then "
+			+ "ImGui.Text(tostring(OpenHOI3.Reseed(1234))) "
+			+ "ImGui.Text(tostring(OpenHOI3.Reseed(-1))) "
+			+ "ImGui.Text(tostring(OpenHOI3.Reseed(1.5))) "
+			+ "ImGui.Text(type(OpenHOI3.Reseed())) end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			state.Seed = 77;
+			CModPage page = windows.Pages[0];
+			windows.Collect(state, page, Ger);
+			var canvas = new CRecordingCanvas();
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text 77 true", canvas.Calls[0]);
+
+			// The seed given is ordered; one that is no whole number of 32 bits is none; none given, one drawn at random.
+			canvas.Calls.Clear();
+			canvas.Pressed.Add("Reseed");
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal(new[] { "Text 1234", "Text nil", "Text nil", "Text number" }, canvas.Calls.TakeLast(4));
+			var posted = windows.TakePosted();
+			Assert.Equal(2, posted.Count);
+			Assert.Equal(1234u, Assert.IsType<OpenHOI3.Sim.Commands.CReseedCommand>(posted[0]).Seed);
+			Assert.IsType<OpenHOI3.Sim.Commands.CReseedCommand>(posted[1]);
+			posted[0].Execute(state);
+			windows.Collect(state, page, Ger);
+			canvas.Calls.Clear();
+			canvas.Pressed.Clear();
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text 1234 true", canvas.Calls[0]);
+
+			// On a machine that is not the host's the page is told so and its order is not taken.
+			windows.MayGiveHostOrders = () => false;
+			windows.Collect(state, page, Ger);
+			canvas.Calls.Clear();
+			canvas.Pressed.Add("Reseed");
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text 1234 false", canvas.Calls[0]);
+			Assert.Equal(new[] { "Text nil", "Text nil", "Text nil", "Text nil" }, canvas.Calls.TakeLast(4));
+			Assert.Empty(windows.TakePosted());
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void ASeedDrawnAtRandomIsAWholeNumberOfThirtyTwoBitsAndTheyDoNotShareTheirLeadingBits()
+	{
+		// Thirty-two presses in a row: each seed whole and in range, and their two highest bits not all alike - which a seed
+		// from the clock's ticks, folded, would have been, every one of an afternoon beginning with the same figure.
+		Page("seeds", "local ImGui = OpenHOI3.ImGui return { "
+			+ "Collect = function(player) return OpenHOI3.Seed() end, "
+			+ "Draw = function(data, player) "
+			+ "if ImGui.Button('Draw') then local tops, whole = {}, true "
+			+ "for i = 1, 32 do local s = OpenHOI3.Reseed() "
+			+ "if s == nil or s < 0 or s > 4294967295 or math.floor(s) ~= s then whole = false else tops[math.floor(s / 1073741824)] = true end end "
+			+ "local count = 0 for _ in pairs(tops) do count = count + 1 end "
+			+ "ImGui.Text(tostring(whole) .. ' ' .. tostring(count > 1)) end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			CModPage page = windows.Pages[0];
+			windows.Collect(state, page, Ger);
+			var canvas = new CRecordingCanvas();
+			canvas.Pressed.Add("Draw");
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text true true", canvas.Calls[^1]);
+			Assert.Equal(32, windows.TakePosted().Count);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsACountrysOffMapIcAndItsTrickleback()
 	{
 		Page("figures", "local ImGui = OpenHOI3.ImGui return { "

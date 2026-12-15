@@ -220,6 +220,7 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
 - `OpenHOI3.Profile` - the engine's own timing, section 6.5;
 - `OpenHOI3.Rules()`, `OpenHOI3.SetFix(name, on)` and `OpenHOI3.SetChoice(name, on)` - an enhanced game's fixes and
   its mod's choices, read and switched, section 6.6;
+- `OpenHOI3.Seed()` and `OpenHOI3.Reseed([seed])` - the game's seed, read and given again, section 6.6.1;
 - `OpenHOI3.Logs` - the program's log, section 6.7;
 - `OpenHOI3.Wiki` - the Wiki opened at a page, section 6.8;
 - `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
@@ -388,6 +389,37 @@ page with no screen. And on 2026-11-27 in the client, on BlackICE's working copy
 with a line put into the page for the run and taken out again that gave the order for `air_defence_counts`, 42 of
 43, the game paused. **No box was ticked by the mouse** - a scripted click does not reach the library's window
 (section 8) - so the ticking is to be tried by hand, and so is what a client sees between two machines.
+
+#### 6.6.1 The game's seed: `OpenHOI3.Seed` and `OpenHOI3.Reseed`
+
+For testing by hand (2026-12-15, the user's word: a colleague testing the balance found "the battles always play the
+same"). A game's rolls follow from its seed and the order they are made in, and a save keeps both - which is what a
+replay needs - so a battle played again from one save goes the same way every time. Nothing like it is in the
+original or in BiceLib.
+
+- **`OpenHOI3.Seed()`**, asked in `Collect`: nil with no game, else `seed`, the seed the game rolls from now, and
+  `may_change`, whether this machine may seed it again - the host, or whoever plays alone
+  (`CLuaWindows.MayGiveHostOrders`).
+- **`OpenHOI3.Reseed([seed])`** - **an order**, section 6.1: `CReseedCommand`, which may be given while drawing,
+  with the seed given - a whole number from 0 to 4294967295 - or one drawn at random over the whole range, from the
+  program's own source. **Not from the clock**, as a new game's is: its ticks' two halves folded together change only
+  in their low digits from one press to the next minutes later, so every seed of an afternoon began with the same
+  figure (the user's, 2026-12-15, on the first build). Answers the seed ordered, or nil for a seed that is no such number and on a machine that may not
+  give it. **The seed is chosen where the order is given and carried in it**, so every machine playing runs it with
+  the same, and a recording keeps it and plays it back; the host's alone, an `IHostOrder`. Run, it seeds both of the
+  game's generators again - the game's own and the AI's, which the AI's runs side by side and the scripts' draws come
+  from (`CGameState.Seed`) - each from its first draw; a save made after holds the new seed and the draws since, and
+  goes on from there. A command runs between hours, never inside a step of the AI's, so a recording's check that no
+  step seeds a generator again (`CReplay`) is not crossed.
+
+BlackICE's page is Random Seed, under its Debug tab after Rule Choices: the seed, a button that reseeds at random,
+and a box for a seed to give again. Checked by `LuaPagesTests` - the seed read, a seed given, refused and drawn at
+random, the order run and seen at the next gathering, a machine that may not - and `MultiplayerJoinTests`:
+the order refused from a client, written for the wire and read back with its seed, and both generators after it
+drawing as a new game's of that seed. `OpenHOI3.SaveCheck pages <install> engine/seed mod="BlackICE GitHub"` draws
+the page with no screen: on 2026-12-15, BlackICE's checkout, 39 pages, the page between Rule Choices and Logs, "Seed:
+1" - a tool's game's seed - the button and the box, no Lua error. **The button has not been pressed by the mouse**
+(section 8): that is to be tried by hand.
 
 ### 6.7 The program's log: `OpenHOI3.Logs`
 
