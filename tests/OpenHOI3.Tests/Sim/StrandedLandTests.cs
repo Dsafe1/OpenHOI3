@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Revolts;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Wars;
 
 namespace OpenHOI3.Tests.Sim;
@@ -10,7 +12,9 @@ namespace OpenHOI3.Tests.Sim;
 /// <summary>
 /// Land in no area handed to the enemy beside it, in each province's hour, against <c>docs/mechanics/war.md</c>, section
 /// 11. The map is Cyp's at the Day of Infamy: a Soviet province of one level of infrastructure on the coast, and beside it
-/// Finland's own ground and Soviet ground Finland holds, each of two levels.
+/// Finland's own ground and Soviet ground Finland holds, each of two levels. Every world is an enhanced game's with the
+/// fix <c>stranded_land_blocks</c>, which the blocks are; the original's rule is the same in any game, and the last
+/// tests hold the blocks' cases to it without the fix and in a faithful game.
 /// </summary>
 public class StrandedLandTests
 {
@@ -75,10 +79,21 @@ public class StrandedLandTests
 		};
 		CCountry karelia = Country(Kar, 0);
 		karelia.Overlord = Sov;
-		return new CGameState(new CDate(1941, 12, 11), provinces,
+		var state = new CGameState(new CDate(1941, 12, 11), provinces,
 			new[] { Country(Sov, Murmansk), Country(Fin, Pecenga), Country(Swe, Kemi), Country(Eng, Hull), karelia, Country(Reb, 0) },
 			buildings: CTestRoads.With(), wars: atWar ? new[] { war } : null);
+		state.Rules.CopyFrom(Enhanced);
+		return state;
 	}
+
+	/// <summary>An enhanced game's rules, the fix <c>stranded_land_blocks</c> among them: every world's but where a test says.</summary>
+	private static CRules Enhanced => new(Array.Empty<EFix>());
+
+	/// <summary>An enhanced game's rules without the fix.</summary>
+	private static CRules EnhancedWithoutFix => new(new[] { EFix.StrandedLandBlocks });
+
+	/// <summary>The faithful game's rules: no fix.</summary>
+	private static CRules Faithful => new();
 
 	private static void Join(CGameState state, int from, int to)
 	{
@@ -428,6 +443,56 @@ public class StrandedLandTests
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.False(CStrandedLand.Run(Weekly(state), state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void Without_the_fix_and_in_a_faithful_game_two_enemies_around_it_keep_it_where_it_is_at_the_weekly_hour_too()
+	{
+		foreach (CRules rules in new[] { EnhancedWithoutFix, Faithful })
+		{
+			// Britain's three to Finland's one, as above, where the fix gives it to Britain.
+			CGameState state = TwoEnemies(Eng, Eng);
+			state.Province(Titovka).Controller = Eng;
+			state = Weekly(Anchored(state));
+			state.Rules.CopyFrom(rules);
+			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Sov, state.Province(Cyp).Controller);
+			// Two each, where the fix gives it to Finland, met first.
+			state = Weekly(Anchored(TwoEnemies(Eng, Eng)));
+			state.Rules.CopyFrom(rules);
+			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Sov, state.Province(Cyp).Controller);
+		}
+	}
+
+	[Fact]
+	public void Without_the_fix_and_in_a_faithful_game_a_block_keeps_itself_where_it_is_at_the_weekly_hour_too()
+	{
+		foreach (CRules rules in new[] { EnhancedWithoutFix, Faithful })
+		{
+			// Cyp and Titovka the Soviet Union's among Finland's Pecenga: each keeps the other, from either end.
+			foreach (int start in new[] { Cyp, Titovka })
+			{
+				CGameState state = Weekly(Anchored(World(neighbourInfrastructure: 1)));
+				state.Rules.CopyFrom(rules);
+				state.Province(Titovka).Controller = Sov;
+				Assert.False(CStrandedLand.Run(state, state.Province(start)));
+				Assert.Equal(Sov, state.Province(Cyp).Controller);
+				Assert.Equal(Sov, state.Province(Titovka).Controller);
+			}
+			// Titovka beside Sweden's Kemi keeps Cyp, as the original's: a friend's province beside it.
+			CGameState neutral = Weekly(Anchored(World(neighbourInfrastructure: 1)));
+			neutral.Rules.CopyFrom(rules);
+			neutral.Province(Titovka).Controller = Sov;
+			Join(neutral, Titovka, Kemi);
+			Assert.False(CStrandedLand.Run(neutral, neutral.Province(Cyp)));
+			Assert.Equal(Sov, neutral.Province(Cyp).Controller);
+			// The original's rule still acts every hour, the week's among them: one enemy holding the first goes as ever.
+			CGameState single = Weekly(World(neighbourInfrastructure: 1));
+			single.Rules.CopyFrom(rules);
+			Assert.True(CStrandedLand.Run(single, single.Province(Cyp)));
+			Assert.Equal(Fin, single.Province(Cyp).Controller);
+		}
 	}
 
 	[Fact]

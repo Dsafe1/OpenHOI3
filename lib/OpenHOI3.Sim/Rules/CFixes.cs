@@ -64,6 +64,7 @@ public static class CFixes
 		(EFix.RecallSparesShipped, "recall_spares_shipped"),
 		(EFix.OobBlockNumbers, "oob_block_numbers"),
 		(EFix.BombersSettle, "bombers_settle"),
+		(EFix.StrandedLandBlocks, "stranded_land_blocks"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

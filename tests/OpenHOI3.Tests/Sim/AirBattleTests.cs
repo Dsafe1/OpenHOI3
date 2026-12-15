@@ -129,11 +129,11 @@ public class AirBattleTests
 				Land(East, "East", Pol, 50, false, Edge(Warsaw)),
 				lake,
 			},
-			new[] { germany, poland }, buildings: CTestRoads.With(NavalBase, AirBase), defines: defines, wars: wars)
+			new[] { germany, poland }, buildings: new[] { NavalBase, AirBase }, defines: defines, wars: wars)
 		{
 			MapWidth = 1000,
 			MapHeight = 1000,
-		}.Paved(); // the land in an area, so no province of it is handed over as stranded (war.md, section 11)
+		};
 	}
 
 	private static CUnit Air(CGameState state, CCountry country, int province, params CSubUnitType[] wings)

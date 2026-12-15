@@ -944,6 +944,21 @@ Begun 2026-11-21; as of 2026-11-27.
   every part; and a BlackICE save of 25 November whose line was `enhanced`, played on ten days on both builds, every
   midnight the same but the rules' - and a copy of it given `openhoi_rules_form=2`, the eighteen then read off, parting
   at every midnight, the control.
+- ✅ **`stranded_land_blocks`, 2026-12-15**, after a BlackICE game of the AI's from 1936 to 1960 in which the Italian
+  Social Republic kept Ghat (5579), in the Libyan desert, from 1943 to 1956 and on, and so never capitulated: one level
+  of infrastructure, every neighbour of one level and held by Britain or France, both its enemies. Land in no supply
+  area changes hands only by the original's hourly rule, no land unit being able to stand in it, and that rule keeps it
+  for good between two enemies or beside a friend's land in no area (*Diplomacy and war*, below). Under the fix the
+  original's rule still runs every hour as it is, and at the original's own weekly hour - hour 1 of a day of the year
+  divisible by 7, at which the AI agents' areas are set again - land it keeps is looked at again as a **block** of its
+  side's land in no area: kept where its side's own ground in an area is beside it, and otherwise handed over whole to
+  an enemy around it whose land is anchored to that enemy's side's areas, between two or more the one holding the
+  most (`CStrandedLand.Stranded`; `mechanics/war.md`, section 11). Nothing of its own is kept: of the date, the map, the
+  holders and the wars alone. Built on 2026-12-14 and 15 for every game, on the user's word, and **moved here on
+  2026-12-15 at the maintainer's request, before it landed** (`compatibility.md`, entry 53, struck through). A name a
+  mod may go without; BlackICE does not. Both arms tested; the base game's eight starts hash as main's; BlackICE's 1956
+  save of that game sees Ghat handed over and the Republic capitulate with the fix, and neither without it
+  (`savecheck.md`).
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -1292,7 +1307,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Diplomacy and war
 
-- ❌ **Land in no area is handed over unevenly.** An owned province of one level of infrastructure or none goes to the enemy around it every hour with no unit near: beside an area to the last enemy neighbour, a neutral beside it passed over; with no area beside it, a neutral holding the first neighbour keeps it where it is. **Two enemies around it, or a friend's land in no area beside it, kept it where it was for good - changed for every game on the user's word of 2026-12-14, not as a fix: land in no area cut off from its side's areas goes whole to the enemy around it whose land is anchored to its side's areas, between two the one holding the most, looked at once a week since 2026-12-15** (`compatibility.md`, entry 53, after BlackICE's Ghat). `war.md`, 11 and oddity 29. *Oversight.* Risk: small; fronts in the desert, the Arctic and on islands.
+- ✅ **Land in no area is handed over unevenly.** An owned province of one level of infrastructure or none goes to the enemy around it every hour with no unit near: beside an area to the last enemy neighbour, a neutral beside it passed over; with no area beside it, a neutral holding the first neighbour keeps it where it is, and so do two enemies around it, or a friend's land in no area beside it - for good, no army being able to take it. **Mended by the fix `stranded_land_blocks`, 2026-12-15**, after BlackICE's Ghat: once a week, land in no area that the original's rule keeps and that is cut off from its side's areas goes whole to the enemy around it whose land is anchored to its side's areas, between two or more the one holding the most. One enemy beside a neutral holding the first neighbour still keeps it, as the original's. `war.md`, 11 and oddity 29. *Oversight.* Risk: small; fronts in the desert, the Arctic and on islands, and a holder's own hinterland once the front cuts it off.
 - ❌ **Casus belli made in play do nothing.** **Kept, by the user's word of 2026-11-26: the two effects take a tag and no type, and no file of the base game or BlackICE uses them.** Each is of the null type, and the condition answers by the types' `is_valid`. `war.md`, 9 and oddity 6. *Dead.* Risk: war goals.
 - ❌ **Casus belli fields unused:** `months`, `truce_months`, `peace_cost_factor`, `penalty_factor`, `prerequisites`, `is_valid_join`, `mutual`, `war_name` and others. `war.md`, 2. *Dead.* Risk: only if brought to life.
 - ❌ **`call_ally` is read and does nothing.** **Kept, by the user's word of 2026-11-26 - "a leftover from EU3".** `war.md`, 9. *Dead.* Risk: small.
