@@ -549,7 +549,7 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   it goes to the holder of **the last** such neighbour that is an enemy of its holder - nobody, where its holder is the
   rebels. Neighbours in no area are not looked at.
 - **Where none is - the original's, every hour, in every game** (`CStrandedLand.Alone`), and in a game that is not
-  enhanced the whole rule: it stays where any of them is held by its holder's side - its own among it - or by a
+  enhanced, or whose mod does not name the choice below, the whole rule: it stays where any of them is held by its holder's side - its own among it - or by a
   country fighting beside it that is no enemy; otherwise it goes to the enemy holding **the first** neighbour, if
   every enemy among them is that one, and stays at the first enemy that is not. Since no land unit may stand in a
   province in no area (`movement.md`, section 3), no army can ever take it, so what this keeps it keeps for good. In a
@@ -557,20 +557,23 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   1956 and on - every neighbour of one level, held by Britain and France; by 1956 the Republic's one province - so the
   Republic never came to hold nothing, never capitulated (section 13), and kept the European war going for over a
   decade. And two such provinces side by side, held by one side, keep each other so.
-- **Where none is - an enhanced game's fix `stranded_land_blocks`, once a week** (`docs/enhanced.md`, *What is
-  built*; `CStrandedLand.Stranded`), built on the user's word of 2026-12-14 and 15 for every game and made the fix at
-  the maintainer's request on 2026-12-15, before it landed (`docs/compatibility.md`, entry 53, struck through): **at
+- **Where none is - an enhanced game's choice `stranded_land_blocks`, once a week** (`docs/enhanced.md`, *What is
+  built*; `CStrandedLand.Stranded`): a contributor's rule of 2026-12-14 and 15, built on its branch for every game and
+  then as a fix, and **made a mod's choice on the user's word of 2026-12-15, before it landed** - off unless the mod
+  names it under `with`, being a rule of ours that hands over a holder's own hinterland too, and no mending of the
+  original's. Where this bullet says whose word a part of the rule was, it is its contributor's: **at
   hour 1 of a day of the year divisible by 7**, counted from nought on 1 January - the original's own week, at which
-  each agent's area is set again (`agents.md`, section 3, step 1); every hour, that one too, the original's rule above
+  each agent's area is set again (`agents.md`, section 3, step 1; one test in the code for the two,
+  `CAgentWeek.IsWeeklyHour`); every hour, that one too, the original's rule above
   first, so each of its handings over, a later start's among them, keeps its hour. Of the date alone: nothing kept,
-  the same after a load, and a host may switch the fix in a running game. At that hour, **where the
+  the same after a load, and a host may switch the choice in a running game. At that hour, **where the
   original's rule keeps the province**, it is one of **a block**, found by a walk from it, breadth first, each
   province's ways out in their order, the impassable ones and the sea left out. A neighbour held by a friend - its
   holder's side, its own among it, or a country fighting beside it that is no enemy - is looked at by the first
   bullet's walk, for its own holder: **with a land neighbour in a real area its holder may operate in, it keeps the
   whole block where it is**; with one held by an enemy of its holder, it goes by that rule, keeps nothing and is
   passed over; with none, or only a neutral's, it joins the block and is walked in turn - **a neutral's ground keeps
-  no block** (the user's word of 2026-12-15, after a review). Every other neighbour of the block is **outside**, each
+  no block** (its contributor's word of 2026-12-15, after a review). Every other neighbour of the block is **outside**, each
   once, in the order met. **An enemy's province outside counts only where it is anchored**: kept, by the first
   bullet's walk for its own holder, by ground in an area that holder may operate in, or, beside none or only a
   neutral's, joined through its side's land in no area to a province so kept - the same walk from it; one beside an
@@ -591,12 +594,19 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   game's 1944 save, its first day's hour 1, and in its 1956 save the Republic capitulates at the first midnight; and
   **land of the holder's own, cut off from every real area of its side, goes whole to the enemy around it** - in that
   1944 save, nine Soviet provinces by the White Sea, Kharlovka, Iokanga, Ponoy, Onega and five more, to Finland at that
-  hour, where the original keeps them Soviet. Without the fix, neither: Ghat stays the Republic's. A country with no
+  hour, where the original keeps them Soviet. Without the choice, neither: Ghat stays the Republic's. A country with no
   real area at all, at war with a neighbour whose land beside it is anchored, would lose its land so within a week;
   nothing of the kind changed hands in the first ten days of any of the base game's eight starts while the rule was
   every game's.
-- **What looks wrong in the fix's rule, and is built so**: one enemy not holding the first neighbour - a neutral holding it -
-  still leaves the block where it is, where two enemies would take it (left so on the user's word of 2026-12-14); land
+- **What looks wrong in the choice's rule, and is built so**: one enemy not holding the first neighbour - a neutral holding it -
+  still leaves the block where it is, where two enemies would take it (left so on its contributor's word of
+  2026-12-14); **a province with a neutral's ground in an area beside it is never looked at of itself** - the first
+  bullet's walk answers for it, and keeps it - so one alone between two enemies stays for good, where the same
+  province joined to a friend's that has no area beside it goes with that one's block (found in the review of
+  2026-12-15, a test's probe: kept, with Sweden's ground beside it, where it went without); **an enemy's province
+  that is itself in an area is asked for its anchor like any other**, by the ground in an area beside it, so one in
+  an area of one province is no anchor - reached only through a block's province held by a country that is not at war
+  with that enemy, which is why such a province is beside the block at all (the same review, the same way); land
   a block's rule would hand over waits up to a week for the hour; the original's own rule still hands a province with
   no friend beside it to a single enemy holding its first neighbour every hour, whether or not that enemy's land is
   anchored; and a block of two holders is walked by the friends of the holder of the province the hour reaches first,
@@ -611,9 +621,10 @@ levels; Wadi al Hamim (5554) Britain's at 1941.12.11 beside Britain's Bahi; four
 Daraj (9307) given back to Italy and Apamama Japan's at 1943.2.1; Munda and Buala Japan's and three of New Guinea the
 United States' at 1944.6.20 - every one of the 15, each with the `history` entry at the hour the save writes for it, and
 every province's owner and controller the save's at all eight start dates. Every one of the 15 is a single enemy's with no
-friend beside it, so the fix's blocks leave them so too: while the blocks were every game's, every hour and then once a
-week, ten days from each of the eight starts hashed as the build before them at every midnight; and as the fix, a game
-that is not enhanced hashes as main's (`docs/savecheck.md`, `headless`).
+friend beside it, so the choice's blocks leave them so too: while the blocks were every game's on their branch, every
+hour and then once a week, ten days from each of the eight starts hashed as the build before them at every midnight; and
+a game that is not enhanced, or whose mod does not name the choice, never reaches the blocks
+(`docs/savecheck.md`, `headless`).
 
 ## 12. The surrender progress
 
@@ -923,9 +934,10 @@ war. Ours: the lines are made once the world stands, each country's in turn, aft
 29. Land in no area changes hands with no unit anywhere near it (section 11): beside an area the last enemy
     neighbour takes it and a neutral beside it is passed over; with no area beside it, a neutral holding the first
     neighbour keeps it where it is, and so do two enemies around it, and a friend's province in no area beside it -
-    for good, no unit being able to stand there. **The second and the third are mended by the enhanced game's fix
-    `stranded_land_blocks`** (2026-12-15): land in no area cut off from its side's areas is one block, which the enemy
-    holding the most of its anchored neighbours takes whole, looked at once a week (`docs/enhanced.md`).
+    for good, no unit being able to stand there. **The last two are what a mod's choice `stranded_land_blocks` hands
+    over** (2026-12-15): land in no area cut off from its side's areas is one block, which the enemy holding the most
+    of its anchored neighbours takes whole, looked at once a week (`docs/enhanced.md`). The first two - the neutral
+    passed over, and the neutral holding the first neighbour - stand with it too.
 30. In the surrender mode (section 13) the annexer owns land its enemy holds; the candidate chosen for a province is
     read off areas' first provinces mid-walk, so control can spread from one of the annexed's areas to the next; a
     fleet at sea goes to the first candidate wherever it is; a unit going over leaves its subordinates behind, each

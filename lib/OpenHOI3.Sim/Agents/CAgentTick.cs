@@ -22,7 +22,7 @@ public static class CAgentTick
 		int a6 = (number + 6) % CGameState.HoursPerDay;
 		int a9 = (number + 9) % CGameState.HoursPerDay;
 
-		if (agent.AreaDirty || (hour == 1 && dayOfYear % 7 == 0))
+		if (agent.AreaDirty || CAgentWeek.IsWeeklyHour(state))
 		{
 			CAgentProfile.Time(state, "the area", () => CAgentArea.Set(state, country, agent));
 		}

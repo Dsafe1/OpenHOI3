@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Agents;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Revolts;
@@ -13,8 +14,8 @@ namespace OpenHOI3.Tests.Sim;
 /// Land in no area handed to the enemy beside it, in each province's hour, against <c>docs/mechanics/war.md</c>, section
 /// 11. The map is Cyp's at the Day of Infamy: a Soviet province of one level of infrastructure on the coast, and beside it
 /// Finland's own ground and Soviet ground Finland holds, each of two levels. Every world is an enhanced game's with the
-/// fix <c>stranded_land_blocks</c>, which the blocks are; the original's rule is the same in any game, and the last
-/// tests hold the blocks' cases to it without the fix and in a faithful game.
+/// choice <c>stranded_land_blocks</c>, which the blocks are; the original's rule is the same in any game, and the last
+/// tests hold the blocks' cases to it without the choice and in a faithful game.
 /// </summary>
 public class StrandedLandTests
 {
@@ -86,13 +87,13 @@ public class StrandedLandTests
 		return state;
 	}
 
-	/// <summary>An enhanced game's rules, the fix <c>stranded_land_blocks</c> among them: every world's but where a test says.</summary>
-	private static CRules Enhanced => new(Array.Empty<EFix>());
+	/// <summary>An enhanced game's rules with the choice <c>stranded_land_blocks</c>: every world's but where a test says.</summary>
+	private static CRules Enhanced => new(Array.Empty<EFix>(), new[] { EChoice.StrandedLandBlocks });
 
-	/// <summary>An enhanced game's rules without the fix.</summary>
-	private static CRules EnhancedWithoutFix => new(new[] { EFix.StrandedLandBlocks });
+	/// <summary>An enhanced game's rules whose mod does not name the choice: every fix, and no block.</summary>
+	private static CRules EnhancedWithoutChoice => new(Array.Empty<EFix>());
 
-	/// <summary>The faithful game's rules: no fix.</summary>
+	/// <summary>The faithful game's rules: no fix and no choice.</summary>
 	private static CRules Faithful => new();
 
 	private static void Join(CGameState state, int from, int to)
@@ -130,9 +131,9 @@ public class StrandedLandTests
 	/// </summary>
 	private static CGameState Weekly(CGameState state)
 	{
-		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		Assert.False(CAgentWeek.IsWeeklyHour(state));
 		state.SetClock(new CDate(1942, 1, 1).DayNumber * (long)CGameState.HoursPerDay + 1);
-		Assert.True(CStrandedLand.IsWeeklyHour(state));
+		Assert.True(CAgentWeek.IsWeeklyHour(state));
 		return state;
 	}
 
@@ -217,14 +218,14 @@ public class StrandedLandTests
 		// Hour 1 of every seventh day of the year from 1 January, and no other.
 		CGameState state = World();
 		state.SetClock(new CDate(1942, 1, 8).DayNumber * (long)CGameState.HoursPerDay + 1);
-		Assert.True(CStrandedLand.IsWeeklyHour(state));
+		Assert.True(CAgentWeek.IsWeeklyHour(state));
 		state.SetClock(new CDate(1942, 1, 8).DayNumber * (long)CGameState.HoursPerDay + 2);
-		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		Assert.False(CAgentWeek.IsWeeklyHour(state));
 		state.SetClock(new CDate(1942, 1, 9).DayNumber * (long)CGameState.HoursPerDay + 1);
-		Assert.False(CStrandedLand.IsWeeklyHour(state));
+		Assert.False(CAgentWeek.IsWeeklyHour(state));
 		// 31 December 1942 is the 364th day: a week's hour, and 1 January 1943 the next, a day after.
 		state.SetClock(new CDate(1942, 12, 31).DayNumber * (long)CGameState.HoursPerDay + 1);
-		Assert.True(CStrandedLand.IsWeeklyHour(state));
+		Assert.True(CAgentWeek.IsWeeklyHour(state));
 
 		// A block of two among one enemy, and a province between two enemies: kept at any other hour, as the original
 		// keeps them, and handed over at the week's.
@@ -446,18 +447,18 @@ public class StrandedLandTests
 	}
 
 	[Fact]
-	public void Without_the_fix_and_in_a_faithful_game_two_enemies_around_it_keep_it_where_it_is_at_the_weekly_hour_too()
+	public void Without_the_choice_and_in_a_faithful_game_two_enemies_around_it_keep_it_where_it_is_at_the_weekly_hour_too()
 	{
-		foreach (CRules rules in new[] { EnhancedWithoutFix, Faithful })
+		foreach (CRules rules in new[] { EnhancedWithoutChoice, Faithful })
 		{
-			// Britain's three to Finland's one, as above, where the fix gives it to Britain.
+			// Britain's three to Finland's one, as above, where the choice gives it to Britain.
 			CGameState state = TwoEnemies(Eng, Eng);
 			state.Province(Titovka).Controller = Eng;
 			state = Weekly(Anchored(state));
 			state.Rules.CopyFrom(rules);
 			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
 			Assert.Equal(Sov, state.Province(Cyp).Controller);
-			// Two each, where the fix gives it to Finland, met first.
+			// Two each, where the choice gives it to Finland, met first.
 			state = Weekly(Anchored(TwoEnemies(Eng, Eng)));
 			state.Rules.CopyFrom(rules);
 			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
@@ -466,9 +467,9 @@ public class StrandedLandTests
 	}
 
 	[Fact]
-	public void Without_the_fix_and_in_a_faithful_game_a_block_keeps_itself_where_it_is_at_the_weekly_hour_too()
+	public void Without_the_choice_and_in_a_faithful_game_a_block_keeps_itself_where_it_is_at_the_weekly_hour_too()
 	{
-		foreach (CRules rules in new[] { EnhancedWithoutFix, Faithful })
+		foreach (CRules rules in new[] { EnhancedWithoutChoice, Faithful })
 		{
 			// Cyp and Titovka the Soviet Union's among Finland's Pecenga: each keeps the other, from either end.
 			foreach (int start in new[] { Cyp, Titovka })

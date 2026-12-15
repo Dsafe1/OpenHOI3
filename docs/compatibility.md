@@ -897,19 +897,6 @@ of which this entry's missing word of who chose was one.
 | why | a save written on a thread of its own fails after the menu has closed, and an autosave with no window at all; a full disk or a folder with no right to write would otherwise lose the player a game they believe saved |
 | to undo | `CSession.SayWrittenSaves` calling `CDiagnostics.Warn` alone, as before |
 
-## ~~53. Land in no area cut off from its side's areas goes whole to the enemy around it, the one holding the most~~
-
-~~**Decided** 2026-12-14 by the user, for every game, enhanced or not, after a BlackICE game of 1936 to 1960 in which
-the Italian Social Republic kept Ghat (5579), in the Libyan desert, from 1943 to 1956 and on - one level of
-infrastructure, every neighbour of one level and held by Britain or France, both its enemies - and so never
-capitulated: land in no area cut off from its side's areas, which the original's rule keeps for good between two
-enemies or beside a friend's land in no area, was one block, looked at once a week and handed over whole to an enemy
-around it whose land is anchored to its side's areas, between two or more the one holding the most.~~ **Moved into the
-enhanced mode on 2026-12-15, at the maintainer's request, before it left its branch**: the rule is the enhanced game's
-fix `stranded_land_blocks` (`enhanced.md`, *What is built*, and the fault *Land in no area is handed over unevenly*;
-`mechanics/war.md`, section 11), and a game that is not enhanced runs the original's rule every hour, as it always
-did. There is nothing left to depart in.
-
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they
