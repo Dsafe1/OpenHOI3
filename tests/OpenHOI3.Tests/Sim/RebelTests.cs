@@ -347,7 +347,7 @@ public class RebelTests
 		state.Province(3).Controller = RebelWorld.Reb;
 		state.Province(3).RebelsTook = state.Date.AddMonths(-24);
 		// An enhanced game, with every fix.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.NoRebelIndependence }));
 		long before = state.Random.Draws;
 
 		// Held long enough: the original would roll its fifteen in a hundred every month.
@@ -363,7 +363,7 @@ public class RebelTests
 		Assert.DoesNotContain(state.Wars, war => war.IsRevolutionary);
 
 		// The control: an enhanced game without the fix rolls.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.NoRebelIndependence }));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		CRebelFactionMonth.RunMonthly(state);
 		Assert.Equal(1, state.Random.Draws - before);
 	}

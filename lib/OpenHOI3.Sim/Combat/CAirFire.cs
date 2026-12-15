@@ -79,7 +79,7 @@ public static class CAirFire
 		// An enhanced game's fix air_defence_counts: a wing meets as many of the hour's shots as its defence is whole, as a
 		// unit does on land, each of those avoided at the better chance. The shots it has met are counted here and kept
 		// nowhere: this side fires once an hour.
-		bool defended = state.Rules.Has(Rules.EFix.AirDefenceCounts);
+		bool defended = state.Rules.Chooses(Rules.EChoice.AirDefenceCounts);
 		long better = defines[military, defines.Has(military, DefendedAvoidChance) ? DefendedAvoidChance : CLandFire.ChanceToAvoid].Raw;
 		better = Math.Min(better, MostAvoided) / CFixedPoint.Scale;
 		Dictionary<CSubUnit, long>? met = defended ? new Dictionary<CSubUnit, long>() : null;

@@ -116,7 +116,7 @@ public static class CCombatTactics
 	/// </summary>
 	public static long SurpriseChance(CGameState state, CCombatSide side)
 	{
-		if (!state.Rules.Has(Rules.EFix.TraitSurpriseChance) || CCombatLeaders.HighestRanked(side)?.Unit is not { } unit)
+		if (!state.Rules.Chooses(Rules.EChoice.TraitSurpriseChance) || CCombatLeaders.HighestRanked(side)?.Unit is not { } unit)
 		{
 			return 0;
 		}

@@ -95,14 +95,14 @@ public class EspionageScreenTests
 			Assert.Equal("§R3§W", CEspionageScreenText.ChosenSpies(germany, poland, state));
 
 			// The fix: political intel always, intel during peace only towards a country ours is not at war with.
-			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.MinisterIntel }));
 			Assert.Equal(atWar ? 500 : 700, OpenHOI3.Sim.Intelligence.CCountryIntel.Factor(state, germany, poland));
 			Assert.Equal(atWar ? "§Y3§W" : "§G3§W", CEspionageScreenText.ChosenSpies(germany, poland, state));
 			// Nothing of it towards itself, and the bare figure is the original's still.
 			Assert.Equal(0, OpenHOI3.Sim.Intelligence.CCountryIntel.Bonus(state, germany, germany));
 			Assert.Equal(300, OpenHOI3.Sim.Intelligence.CCountryIntel.Factor(germany, poland));
 
-			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.MinisterIntel }));
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 			Assert.Equal(300, OpenHOI3.Sim.Intelligence.CCountryIntel.Factor(state, germany, poland));
 		}
 	}

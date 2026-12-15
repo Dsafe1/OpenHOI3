@@ -1088,7 +1088,7 @@ land battle is passed over. **The `combat` block stays the original's but for a 
 the list is as long as the battles are large: some twenty kilobytes for a 1941 save's twenty battles. Display only,
 and not in the state's hash.
 
-**And at the save's top, the air reserves still on their way to another airfield** under the fix `air_reserve_rebase`
+**And at the save's top, the air reserves still on their way to another airfield** under the choice `air_reserve_rebase`
 (`CSaveReserveRebase`; `fleetsandair.md`, section 5.1), where there are any:
 
     openhoi_reserve_rebase = { 5012 6230 }

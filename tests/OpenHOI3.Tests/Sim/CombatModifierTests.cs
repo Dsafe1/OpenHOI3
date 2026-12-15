@@ -558,14 +558,14 @@ public class CombatModifierTests
 		Assert.Equal(200, At("31"));            // the heat whole however hot
 		Assert.Equal(200, At("50"));
 
-		// An enhanced game that goes without both: the same.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[]
-			{ OpenHOI3.Sim.Rules.EFix.LandColdFromThreshold, OpenHOI3.Sim.Rules.EFix.LandHeatByDegrees }));
+		// An enhanced game that chooses neither: the same.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.Equal(-520, At("3"));
 		Assert.Equal(200, At("31"));
 
 		// With them: nought at each threshold, a twentieth of each degree beyond it by the define.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.LandColdFromThreshold, OpenHOI3.Sim.Rules.EChoice.LandHeatByDegrees }));
 		Assert.Equal(0, At("5"));
 		Assert.Equal(130, At("3"));             // (5 - 3) / 20 by 1.3
 		Assert.Equal(325, At("0"));
@@ -585,11 +585,13 @@ public class CombatModifierTests
 		Assert.Equal(6, At("-1.1"));            // a tenth of a degree, 5 by 1.3 cut to 6
 		Assert.Equal(65, At("-2"));
 
-		// Each fix alone.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.LandColdFromThreshold }));
+		// Each choice alone.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.LandHeatByDegrees }));
 		Assert.Equal(136, At("-1.1"));          // the original's step: 2.1 / 20 by 1.3
 		Assert.Equal(10, At("31"));
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.LandHeatByDegrees }));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.LandColdFromThreshold }));
 		Assert.Equal(6, At("-1.1"));
 		Assert.Equal(200, At("31"));
 	}

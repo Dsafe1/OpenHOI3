@@ -799,10 +799,10 @@ public sealed class LuaPagesTests : IDisposable
 			+ "Draw = function(data, player) "
 			+ "ImGui.Text(tostring(data.enhanced) .. ' ' .. tostring(data.may_change) .. ' ' .. #data.fixes) "
 			+ "for _, fix in ipairs(data.fixes) do "
-			+ "if fix.name == 'southern_seasons' or fix.name == 'tech_repair_cost' then "
+			+ "if fix.name == 'minister_tech_decay' or fix.name == 'tech_repair_cost' then "
 			+ "ImGui.Text(fix.name .. ' ' .. tostring(fix.on) .. ' ' .. tostring(fix.at_load)) end end "
 			+ "if ImGui.Button('Off') then "
-			+ "ImGui.Text(tostring(OpenHOI3.SetFix('southern_seasons', false))) "
+			+ "ImGui.Text(tostring(OpenHOI3.SetFix('minister_tech_decay', false))) "
 			+ "ImGui.Text(tostring(OpenHOI3.SetFix('no_such_fix', false))) end end }");
 		(CAiScripts scripts, CLuaWindows windows) = Load();
 		using (scripts)
@@ -816,7 +816,7 @@ public sealed class LuaPagesTests : IDisposable
 			int fixes = OpenHOI3.Sim.Rules.CFixes.All.Count();
 			// Every fix by its name, in the names' order: on, and whether it acts only as the files are read. One that
 			// does is on by the folders' rules and not the game's own - and these folders have no rules file.
-			Assert.Equal(new[] { $"Text true true {fixes}", "Text southern_seasons true false", "Text tech_repair_cost false true" },
+			Assert.Equal(new[] { $"Text true true {fixes}", "Text minister_tech_decay true false", "Text tech_repair_cost false true" },
 				canvas.Calls.Take(3));
 
 			// The order is kept for the screen to post; a name that is no fix is none.
@@ -828,15 +828,15 @@ public sealed class LuaPagesTests : IDisposable
 			Assert.Single(posted);
 			Assert.True(posted[0].MayExecute(state));
 			posted[0].Execute(state);
-			Assert.False(state.Rules.Has(OpenHOI3.Sim.Rules.EFix.SouthernSeasons));
-			Assert.Equal("enhanced without southern_seasons", state.Rules.Text);
+			Assert.False(state.Rules.Has(OpenHOI3.Sim.Rules.EFix.MinisterTechDecay));
+			Assert.Equal("enhanced without minister_tech_decay", state.Rules.Text);
 
 			// Gathered again, the page sees it off.
 			windows.Collect(state, page, Ger);
 			canvas.Calls.Clear();
 			canvas.Pressed.Clear();
 			windows.Draw(page, Ger, canvas);
-			Assert.Contains("Text southern_seasons false false", canvas.Calls);
+			Assert.Contains("Text minister_tech_decay false false", canvas.Calls);
 
 			// On a machine that is not the host's the page is told so and its order is not taken.
 			windows.MayGiveHostOrders = () => false;
@@ -861,7 +861,7 @@ public sealed class LuaPagesTests : IDisposable
 			+ "for _, choice in ipairs(data.choices) do ImGui.Text(choice.name .. ' ' .. tostring(choice.on)) end "
 			+ "if ImGui.Button('On') then "
 			+ "ImGui.Text(tostring(OpenHOI3.SetChoice('sub_surprise_per_ship', true))) "
-			+ "ImGui.Text(tostring(OpenHOI3.SetChoice('southern_seasons', true))) end end }");
+			+ "ImGui.Text(tostring(OpenHOI3.SetChoice('minister_tech_decay', true))) end end }");
 		(CAiScripts scripts, CLuaWindows windows) = Load();
 		using (scripts)
 		{
@@ -873,10 +873,11 @@ public sealed class LuaPagesTests : IDisposable
 			var canvas = new CRecordingCanvas();
 			windows.Draw(page, Ger, canvas);
 			// Every choice by its name, in the names' order, and whether the game is played with it.
+			int choices = OpenHOI3.Sim.Rules.CChoices.All.Count();
 			Assert.Equal(new[]
 			{
-				"Text true 4", "Text ai_lends_no_units true", "Text lone_brigade_takes_no_place false",
-				"Text no_exhaustion_to_neutrality false", "Text sub_surprise_per_ship false",
+				$"Text true {choices}", "Text ai_lends_no_units true", "Text air_defence_counts false",
+				"Text air_reserve_rebase false", "Text amphibious_defence false",
 			}, canvas.Calls.Take(5));
 
 			// The order is kept for the screen to post; a name that is no choice - a fix's - is none.
@@ -903,7 +904,7 @@ public sealed class LuaPagesTests : IDisposable
 			canvas.Calls.Clear();
 			canvas.Pressed.Add("On");
 			windows.Draw(page, Ger, canvas);
-			Assert.Equal("Text false 4", canvas.Calls[0]);
+			Assert.Equal($"Text false {choices}", canvas.Calls[0]);
 			Assert.Equal("Text false", canvas.Calls[^2]);
 			Assert.Empty(windows.TakePosted());
 			Assert.Empty(_reports);

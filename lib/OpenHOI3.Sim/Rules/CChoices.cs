@@ -7,7 +7,8 @@ namespace OpenHOI3.Sim.Rules;
 /// <summary>
 /// The mod's choices by the names a mod's file and a save know them under - lower case with underscores, matched case
 /// and all, as a fix's is (<see cref="CFixes"/>). A name, once given out, is kept: a mod's file and every enhanced save
-/// hold it. No choice bears a fix's name, so one word names one rule.
+/// hold it. No choice bears a fix's name, so one word names one rule - and a fix moved among the choices keeps the name it
+/// had (<see cref="FormerFixes"/>).
 /// </summary>
 public static class CChoices
 {
@@ -17,6 +18,24 @@ public static class CChoices
 		(EChoice.LoneBrigadeTakesNoPlace, "lone_brigade_takes_no_place"),
 		(EChoice.NoExhaustionToNeutrality, "no_exhaustion_to_neutrality"),
 		(EChoice.SubSurprisePerShip, "sub_surprise_per_ship"),
+		(EChoice.RadarEfficiency, "radar_efficiency"),
+		(EChoice.TraitSurpriseChance, "trait_surprise_chance"),
+		(EChoice.PlaceUnresearchedBuilding, "place_unresearched_building"),
+		(EChoice.MinisterIntel, "minister_intel"),
+		(EChoice.WeightedSongs, "weighted_songs"),
+		(EChoice.CtrlUnassignSelected, "ctrl_unassign_selected"),
+		(EChoice.SealiftLineNeed, "sealift_line_need"),
+		(EChoice.SeaTerrainCombat, "sea_terrain_combat"),
+		(EChoice.SeaDefenceCounts, "sea_defence_counts"),
+		(EChoice.GarrisonsBySea, "garrisons_by_sea"),
+		(EChoice.LandColdFromThreshold, "land_cold_from_threshold"),
+		(EChoice.LandHeatByDegrees, "land_heat_by_degrees"),
+		(EChoice.AirDefenceCounts, "air_defence_counts"),
+		(EChoice.AmphibiousDefence, "amphibious_defence"),
+		(EChoice.SouthernSeasons, "southern_seasons"),
+		(EChoice.NoRebelIndependence, "no_rebel_independence"),
+		(EChoice.AirReserveRebase, "air_reserve_rebase"),
+		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),
 	};
 
 	/// <summary>
@@ -30,6 +49,21 @@ public static class CChoices
 		("military", "OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE", EChoice.LoneBrigadeTakesNoPlace),
 		("diplomacy", "OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY", EChoice.NoExhaustionToNeutrality),
 		("military", "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP", EChoice.SubSurprisePerShip),
+	};
+
+	/// <summary>
+	/// The choices that were fixes until 2026-12-15, the user's word that day: rules a mod may want or not, where nothing
+	/// of the original's is wrong, which an enhanced game had on unless its mod named them under <c>without</c>. A line
+	/// of rules written before then is read with each of them played that its game did not go without
+	/// (<see cref="CRules.Parse"/>), so a game saved before the move plays on as it did.
+	/// </summary>
+	public static IReadOnlyList<EChoice> FormerFixes { get; } = new[]
+	{
+		EChoice.RadarEfficiency, EChoice.TraitSurpriseChance, EChoice.PlaceUnresearchedBuilding, EChoice.MinisterIntel,
+		EChoice.WeightedSongs, EChoice.CtrlUnassignSelected, EChoice.SealiftLineNeed, EChoice.SeaTerrainCombat,
+		EChoice.SeaDefenceCounts, EChoice.GarrisonsBySea, EChoice.LandColdFromThreshold, EChoice.LandHeatByDegrees,
+		EChoice.AirDefenceCounts, EChoice.AmphibiousDefence, EChoice.SouthernSeasons, EChoice.NoRebelIndependence,
+		EChoice.AirReserveRebase, EChoice.SimplifiedTerrainSea,
 	};
 
 	/// <summary>Every choice, in the order of their names.</summary>

@@ -2504,7 +2504,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   tuned to the original's arithmetic and the mod does not go without either fix**: its -5 and 0.6 gave 30% at -5
   degrees and give nought there now, 15% at -10; its heat of 0.05 above 35 gave 5% and gives a quarter of a hundredth
   a degree. The figures are the mod's to set again, or its `common/openhoi_enhanced.txt` to go without the two.
-- **The fix `garrisons_by_sea` is corrected and not watched in play** (2026-12-07, branch `garrison-loop`;
+- **The choice `garrisons_by_sea` is corrected and not watched in play** (2026-12-07, branch `garrison-loop`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 7.2), after a tester's BlackICE game showed a division
   crossing the Pacific nine times: measured with the savegame tool's `load` and `voyages=` on three BlackICE saves, both
   arms, and by the hashes, not seen in the client. **Left of it, each found in those runs**:
@@ -3062,7 +3062,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to
   1940, both arms, not by where the armies stand on the map. ~~Next, agreed the same day: garrisons stranded behind
-  water~~ - built the same day as the fix `garrisons_by_sea` (branch `stranded-garrisons`; `mechanics/moving.md`,
+  water~~ - built the same day as the choice `garrisons_by_sea` (branch `stranded-garrisons`; `mechanics/moving.md`,
   section 7.2), measured on the friend's save with the savegame tool's `load` and not watched in the client either.
   **Left of it**: the sealift's port for an area is the one near the objectives, so Belfast's divisions sail round
   Scotland to Sunderland and the move takes five weeks; and a passenger at sea at war is let go by the sealift, the

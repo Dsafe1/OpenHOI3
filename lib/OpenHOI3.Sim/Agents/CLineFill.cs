@@ -97,7 +97,7 @@ public static class CLineFill
 		// One not yet aboard is given the area's sealift target as it stands now, where its own is another - one given before
 		// the area's port changed, say - so that all bound for an area share the plan's one embark and debark.
 		agent.LineShipped.Clear();
-		if (state.Rules.Has(Rules.EFix.SealiftLineNeed))
+		if (state.Rules.Chooses(Rules.EChoice.SealiftLineNeed))
 		{
 			var areaTargets = new Dictionary<CSupplyArea, int>();
 			foreach (CUnit unit in agent.Land)
@@ -566,7 +566,7 @@ public static class CLineFill
 	private static List<CSupplyArea>? SeaAreas(CGameState state, CCountry country, CAgent agent, out CSupplyArea? from)
 	{
 		from = null;
-		if (!state.Rules.Has(Rules.EFix.SealiftLineNeed) || CSealift.SumCapacity(country) < 1
+		if (!state.Rules.Chooses(Rules.EChoice.SealiftLineNeed) || CSealift.SumCapacity(country) < 1
 			|| CAgents.TheatreOf(state, country, agent) is not { } theatre || CTheatreProvinces.LargestArea(theatre) is not { } largest)
 		{
 			return null;

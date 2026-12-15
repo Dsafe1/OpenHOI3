@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Content.Launch;
@@ -134,6 +135,49 @@ public class RulesReaderTests : IDisposable
 		Assert.Equal(enhanced.Rules.Text, loaded.Rules.Text);
 		Assert.Equal("openhoi3-test", loaded.SavedByEngine);
 		Assert.Empty(report.UnreadKeys);
+		Assert.Contains($"openhoi_rules_form={CSaveTop.RulesForm}", writer.Text);
+	}
+
+	[Fact]
+	public void ASaveFromBeforeTheFixesMovedPlaysTheFormerFixesItDidNotGoWithout()
+	{
+		// Written before 2026-12-15: no form, and air_defence_counts among the fixes gone without, as BlackICE's were.
+		ClausewitzNode old = ClausewitzParser.Parse(
+			"openhoi_rules=\"enhanced without air_defence_counts minister_tech_decay with ai_lends_no_units\"\n");
+		Assert.Equal(1, CSaveTop.RulesFormOf(old));
+		CGameState loaded = State();
+		var report = new CSaveReport();
+		foreach (ClausewitzNode node in old.Children)
+		{
+			Assert.True(CSaveTop.Read(loaded, node, report, CSaveTop.RulesFormOf(old)));
+		}
+		Assert.Empty(report.UnreadKeys);
+		Assert.False(loaded.Rules.Has(EFix.MinisterTechDecay));
+		Assert.True(loaded.Rules.Chooses(EChoice.AiLendsNoUnits));
+		Assert.False(loaded.Rules.Chooses(EChoice.AirDefenceCounts));
+		foreach (EChoice former in CChoices.FormerFixes.Where(former => former != EChoice.AirDefenceCounts))
+		{
+			Assert.True(loaded.Rules.Chooses(former));
+		}
+
+		// Written again, it is the new form, and read back the same.
+		var writer = new CSaveTextWriter();
+		CSaveTop.WriteRules(writer, loaded);
+		ClausewitzNode again = ClausewitzParser.Parse(writer.Text);
+		Assert.Equal(CSaveTop.RulesForm, CSaveTop.RulesFormOf(again));
+		CGameState reloaded = State();
+		foreach (ClausewitzNode node in again.Children)
+		{
+			Assert.True(CSaveTop.Read(reloaded, node, report, CSaveTop.RulesFormOf(again)));
+		}
+		Assert.Equal(loaded.Rules.Text, reloaded.Rules.Text);
+
+		// A line of the new form naming a former fix among the fixes is told of, and plays nothing it did not choose.
+		CGameState plain = State();
+		Assert.True(CSaveTop.Read(plain, ClausewitzParser.Parse("openhoi_rules=\"enhanced without southern_seasons\"\n").Children[0],
+			report, CSaveTop.RulesForm));
+		Assert.Single(report.UnreadKeys);
+		Assert.Empty(plain.Rules.With);
 	}
 
 	[Fact]

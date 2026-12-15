@@ -325,7 +325,7 @@ no trait here. The difficulty is built since 2026-11-06 (`frontend.md`, section 
 added on 2026-10-10 with `bombing.md`, when the reading for it named their technology keys.
 **A wing's defence is worked out and nothing uses it**: only its attack decides anything.
 
-**An enhanced game's fix `air_defence_counts`** (2026-11-27) uses it, as the land battle uses a unit's
+**An enhanced game's choice `air_defence_counts`** (2026-11-27) uses it, as the land battle uses a unit's
 (`landcombat.md`, section 5):
 
     defence = the target wing's air_defence x what the hour made of its defence

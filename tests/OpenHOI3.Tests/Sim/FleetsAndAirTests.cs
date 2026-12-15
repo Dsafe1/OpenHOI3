@@ -454,7 +454,7 @@ public class FleetsAndAirTests
 	public void UnderTheFixAnAirReserveThatMovesItsWingToAnotherBaseHalvesItsOrganisationOnceOnArrival()
 	{
 		CGameState state = State(out CCountry country);
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.AirReserveRebase }));
 		CUnit wing = ReserveFlownToHamburg(state, country);
 		// Halved the first look it was there, and not again for every hour it lies there.
 		Assert.Equal(CFixedPoint.FromInt(30), wing.SubUnits[0].Organisation);
@@ -472,7 +472,7 @@ public class FleetsAndAirTests
 	public void AReserveOnItsWayKeepsItsDebtThroughAnEnhancedSaveAndAFaithfulOneHoldsNone()
 	{
 		CGameState state = State(out CCountry country);
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.AirReserveRebase }));
 		CUnit wing = Wing(state, country, Kiel);
 		CUnitOrders.Give(state, country, wing, EUnitOrder.AirReserve, Hamburg);
 		Assert.True(wing.Mission.RebaseOwed);

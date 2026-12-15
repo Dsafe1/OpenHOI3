@@ -314,7 +314,7 @@ public sealed class CWikiAccess
 	}
 
 	/// <summary>
-	/// The reader's espionage factor towards <paramref name="tag"/> today (in <c>1.0</c> units, <c>EFix.MinisterIntel</c>
+	/// The reader's espionage factor towards <paramref name="tag"/> today (in <c>1.0</c> units, <c>EChoice.MinisterIntel</c>
 	/// in it where the fix is on) and whether less than one whole spy is held there; <c>(1, false)</c> for a live country.
 	/// </summary>
 	public (double Factor, bool HasNone) LiveSpyFactor(string tag)

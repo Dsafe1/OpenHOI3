@@ -97,6 +97,8 @@ public static class CSaveLoader
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
 		bool automateTrade = false;
+		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
+		int rulesForm = CSaveTop.RulesFormOf(root);
 
 		// Each entry is let go of once it is read, so the tree shrinks as the state grows (performance.md, section 10);
 		// what is read after the loop is kept by its own.
@@ -210,7 +212,7 @@ public static class CSaveLoader
 					break;
 				default:
 					// The counters, the game's flags, the victory conditions, the fired events and the weather's fronts.
-					if (!CSaveTop.Read(state, node, report))
+					if (!CSaveTop.Read(state, node, report, rulesForm))
 					{
 						report.Unread("top", node.Key);
 					}

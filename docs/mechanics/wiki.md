@@ -5998,7 +5998,7 @@ puppet), or its archives fell: annexed and given no land since (`annexed`), or s
 
 `F` is the reader's espionage factor towards it (`CCountryIntel.Factor`, in thousandths made whole): its spies there over
 ten, less the country's `counter_intelligence` - its ideology's and government's modifiers and its ministers' traits -
-and, under the fix `minister_intel`, plus the reader's `offmap_political_intel` and, at peace, `peace_offmap_intel`
+and, under the choice `minister_intel`, plus the reader's `offmap_political_intel` and, at peace, `peace_offmap_intel`
 (`intelligence.md`, section 1). The figures are `CWikiAccess.PublicLagDays` 365, `LeastLagDays` 14 and `LagExponent`
 1.6, ours every one: the original has no such rule. Typical cases, each lag the formula's (checked by
 `The_lag_follows_the_formula_at_its_edges_and_in_the_typical_cases`):

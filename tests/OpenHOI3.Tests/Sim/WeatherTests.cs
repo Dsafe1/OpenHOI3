@@ -111,13 +111,13 @@ public class WeatherTests
 
 		// Without the fix an enhanced game keeps the original's south.
 		CGameState without = World(new CDate(1936, 7, 3));
-		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SouthernSeasons }));
+		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.Equal(3, CClimate.Of(without, south));
 	}
 
 	private static CGameState Enhanced(CGameState state)
 	{
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.SouthernSeasons }));
 		return state;
 	}
 

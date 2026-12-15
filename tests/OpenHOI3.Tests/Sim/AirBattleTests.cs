@@ -731,7 +731,7 @@ public class AirBattleTests
 			CGameState state = State(out CCountry germany, out CCountry poland);
 			if (mended)
 			{
-				state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+				state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.AirDefenceCounts }));
 			}
 			state.Defines.Set(CManpower.MilitarySection, CAirFire.AvoidChance, CFixedPoint.Zero);
 			state.Defines.Set(CManpower.MilitarySection, CAirFire.CriticalChance, CFixedPoint.Zero);

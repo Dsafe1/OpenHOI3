@@ -38,7 +38,7 @@ public static class CCountryIntel
 	/// <summary>What the fix <c>minister_intel</c> adds to the figure, in thousandths; nothing without it.</summary>
 	public static long Bonus(CGameState state, CCountry us, CCountry them)
 	{
-		if (!state.Rules.Has(Rules.EFix.MinisterIntel) || us == them)
+		if (!state.Rules.Chooses(Rules.EChoice.MinisterIntel) || us == them)
 		{
 			return 0;
 		}

@@ -32,7 +32,7 @@ What reads it:
 estimate of strength, not F. **`peace_offmap_intel` and `offmap_political_intel` are read by nothing** found, so
 three minister types do nothing by them.
 
-**An enhanced game's fix `minister_intel`** (2026-11-27) gives the two a meaning, which is *ours* - what they were
+**An enhanced game's choice `minister_intel`** (2026-11-27) gives the two a meaning, which is *ours* - what they were
 meant to do is nowhere in the original, and the user took the rule as proposed: both are added to F, in its own
 thousandths, so 0.1 is worth one spy.
 

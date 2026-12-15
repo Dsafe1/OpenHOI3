@@ -60,13 +60,13 @@ public static class CBuildingLines
 	/// asked for the underground; built and queued below <c>max_level</c>; a port where it needs one; none of what
 	/// excludes it and all of what it needs. <paramref name="placing"/> is the question asked for a finished building
 	/// waiting to be placed: in an enhanced game that one alone passes the first test outright
-	/// (<see cref="Rules.EFix.PlaceUnresearchedBuilding"/>), so a building an event hands a country that has not
+	/// (<see cref="Rules.EChoice.PlaceUnresearchedBuilding"/>), so a building an event hands a country that has not
 	/// researched it can be put down; an order, the AI's question and every other asker keep it.
 	/// </summary>
 	public static bool IsAllowed(CGameState state, CCountry country, CBuilding building, CProvince province,
 		bool placing = false)
 	{
-		bool unresearched = placing && state.Rules.Has(Rules.EFix.PlaceUnresearchedBuilding);
+		bool unresearched = placing && state.Rules.Chooses(Rules.EChoice.PlaceUnresearchedBuilding);
 		if (!unresearched && !IsAvailable(state, country, building))
 		{
 			return false;

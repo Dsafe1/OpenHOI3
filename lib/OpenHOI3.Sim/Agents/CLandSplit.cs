@@ -213,7 +213,7 @@ public static class CLandSplit
 	{
 		// An enhanced game's fix garrisons_by_sea: a garrison on its way by sea counts in the block it is shipped to alone, and
 		// a block still short once its own ground is spent takes from another by sea (docs/mechanics/moving.md, section 7.2).
-		bool bySea = state.Rules.Has(Rules.EFix.GarrisonsBySea);
+		bool bySea = state.Rules.Chooses(Rules.EChoice.GarrisonsBySea);
 		var wanted = new Dictionary<CSupplyGroup, int>();
 		// Each block's first target's area, the best scored, where a garrison shipped to the block is sent (the fix).
 		var firstArea = new Dictionary<CSupplyGroup, CSupplyArea>();

@@ -155,7 +155,7 @@ public static class CLanding
 		}
 		long cap = state.Defines[CManpower.MilitarySection, PenaltyDecrease].Raw;
 		// An enhanced game's fix amphibious_defence: the ships' own tables counted, and the penalty never made worse.
-		bool mended = state.Rules.Has(Rules.EFix.AmphibiousDefence);
+		bool mended = state.Rules.Chooses(Rules.EChoice.AmphibiousDefence);
 		// The landing unit's share of the fleet's invasion defence: one, and for each of its brigades what the fleet's table
 		// gives that kind.
 		IReadOnlyDictionary<string, CFixedPoint> extra = FleetExtraDefence(fleet, mended);

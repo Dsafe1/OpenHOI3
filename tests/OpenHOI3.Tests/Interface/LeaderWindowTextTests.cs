@@ -264,7 +264,7 @@ public class LeaderWindowTextTests
 		// A faithful game has no such click: the country's own command is posted.
 		Assert.Null(CLeaderWindowText.RemoveFromSelected(state, germany, selected));
 
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.CtrlUnassignSelected }));
 		List<OpenHOI3.Sim.Commands.CCommand> commands = CLeaderWindowText.RemoveFromSelected(state, germany, selected)!;
 		OpenHOI3.Sim.Commands.CCommand only = Assert.Single(commands);
 		Assert.True(only.MayExecute(state));
@@ -275,7 +275,7 @@ public class LeaderWindowTextTests
 		// Nothing to take a leader off is nothing posted, and not everybody's.
 		Assert.Empty(CLeaderWindowText.RemoveFromSelected(state, germany, new[] { unled, foreign })!);
 		// A game that goes without the fix has the original's.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.CtrlUnassignSelected }));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.Null(CLeaderWindowText.RemoveFromSelected(state, germany, selected));
 	}
 

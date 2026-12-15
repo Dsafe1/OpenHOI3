@@ -218,7 +218,7 @@ nothing. In the original's order:
   battle alone, so the `attack` and `defence` of a sea terrain - in `map/terrain.txt`, in a
   ship's unit file (`arctic_sea = { attack = -0.25 defence = -0.1 }`) or in a technology's
   block for a ship type - do nothing in a fight, whatever a mod writes. The block's `movement`
-  does reach a fleet's speed (`movement.md`). **An enhanced game's fix `sea_terrain_combat`**
+  does reach a fleet's speed (`movement.md`). **An enhanced game's choice `sea_terrain_combat`**
   (2026-12-05) asks it: for each ship, the terrain's own figures and the ship's own for that
   terrain, its technologies in them - the two `attack`s on the ship's attack and the two
   `defence`s on its defence, **whichever side of the battle the ship is on** (the user's word:
@@ -226,7 +226,7 @@ nothing. In the original's order:
   takes one or the other by the side, `landcombat.md`, section 4) - noted as the terrain's
   where either is not nothing, after the lack of supplies and before the weather, which is
   where the land has it. *Ours*, the original having no rule. A ship's defence is read by
-  nothing in the original's fight, so **the `defence` half counts only with the fix
+  nothing in the original's fight, so **the `defence` half counts only with the choice
   `sea_defence_counts`** (section 5), as does every other thing the table puts on a ship's
   defence - the poor screens first.
 
@@ -322,7 +322,7 @@ original's fight (`reversing/findings/FINDINGS-airdefence.md`); `hull` is what p
 as a plain divisor, and every shot is avoided at the one flat chance. A crowded fleet is hit
 harder: its penalty widens both of the dice thrown against it.
 
-**An enhanced game's fix `sea_defence_counts`** (2026-12-05, the user's choice of four ways to
+**An enhanced game's choice `sea_defence_counts`** (2026-12-05, the user's choice of four ways to
 make a sea terrain's `defence` protect a ship: "4 would be the best since it also activates
 the sea_defence stat"). A ship meets shots with its defence as a unit does on land and, under
 `air_defence_counts`, a wing in the air (`aircombat.md`, section 8):

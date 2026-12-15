@@ -89,13 +89,13 @@ public class MapModeColoursTests
 
 		// An enhanced game: the air mode's style, whose water takes the provinces' colours.
 		CGameState enhanced = State();
-		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.SimplifiedTerrainSea }));
 		Assert.True(CSimplifiedTerrainColours.ColoursSea(enhanced));
 		Assert.Equal(18, CSimplifiedTerrainColours.Style(enhanced));
 
 		// An enhanced game whose mod does not want the fix: the original's.
 		CGameState without = State();
-		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SimplifiedTerrainSea }));
+		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.False(CSimplifiedTerrainColours.ColoursSea(without));
 		Assert.Equal(8, CSimplifiedTerrainColours.Style(without));
 	}

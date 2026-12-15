@@ -197,7 +197,7 @@ public class IntelligenceTests
 		C(state, Ger).Technology.Add(CRadarIntel.RadarEfficiency, CFixedPoint.FromInt(-1));
 		CProvinceIntel.Rebuild(state);
 		Assert.Equal(2, Known(state, Wilds, Ger));
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.RadarEfficiency }));
 		CProvinceIntel.Rebuild(state);
 		Assert.Equal(0, Known(state, Wilds, Ger));
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules());

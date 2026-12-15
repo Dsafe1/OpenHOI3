@@ -66,7 +66,7 @@ public static class CNavalFire
 		// An enhanced game's fix sea_defence_counts: a ship meets as many of the hour's shots as its defence is whole, as a
 		// unit does on land, each of those avoided at the better chance. The shots it has met are counted here and kept
 		// nowhere: this side fires once an hour.
-		System.Collections.Generic.Dictionary<CSubUnit, long>? met = state.Rules.Has(Rules.EFix.SeaDefenceCounts)
+		System.Collections.Generic.Dictionary<CSubUnit, long>? met = state.Rules.Chooses(Rules.EChoice.SeaDefenceCounts)
 			? new System.Collections.Generic.Dictionary<CSubUnit, long>()
 			: null;
 

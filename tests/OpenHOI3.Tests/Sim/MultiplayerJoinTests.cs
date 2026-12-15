@@ -202,8 +202,8 @@ public class MultiplayerJoinTests
 		// One that names no country is let through.
 		Assert.True(COrderCheck.MayGive(new CFogOfWarCommand(true), null));
 		// An order that is the host's alone - a change of the game's rules - is no client's to give, whoever it plays.
-		Assert.False(COrderCheck.MayGive(new CSetFixCommand("southern_seasons", false), Ger));
-		Assert.False(COrderCheck.MayGive(new CSetFixCommand("southern_seasons", false), null));
+		Assert.False(COrderCheck.MayGive(new CSetFixCommand("minister_tech_decay", false), Ger));
+		Assert.False(COrderCheck.MayGive(new CSetFixCommand("minister_tech_decay", false), null));
 		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), Ger));
 		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), null));
 	}
@@ -236,7 +236,7 @@ public class MultiplayerJoinTests
 
 		// A name that is no choice - a fix's among them - is refused.
 		Assert.False(new CSetChoiceCommand("no_such_choice", true).MayExecute(state));
-		Assert.False(new CSetChoiceCommand("southern_seasons", true).MayExecute(state));
+		Assert.False(new CSetChoiceCommand("minister_tech_decay", true).MayExecute(state));
 	}
 
 	[Fact]
@@ -244,24 +244,24 @@ public class MultiplayerJoinTests
 	{
 		var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) }, System.Array.Empty<CCountry>());
 		// A faithful game has no fixes to switch.
-		Assert.False(new CSetFixCommand("southern_seasons", true).MayExecute(state));
+		Assert.False(new CSetFixCommand("minister_tech_decay", true).MayExecute(state));
 
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SouthernSeasons }));
-		var on = new CSetFixCommand("southern_seasons", true);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		var on = new CSetFixCommand("minister_tech_decay", true);
 		Assert.True(on.MayExecute(state));
 		on.Execute(state);
-		Assert.True(state.Rules.Has(OpenHOI3.Sim.Rules.EFix.SouthernSeasons));
+		Assert.True(state.Rules.Has(OpenHOI3.Sim.Rules.EFix.MinisterTechDecay));
 		Assert.Equal("enhanced", state.Rules.Text);
-		new CSetFixCommand("air_defence_counts", false).Execute(state);
-		Assert.Equal("enhanced without air_defence_counts", state.Rules.Text);
+		new CSetFixCommand("offmap_ic", false).Execute(state);
+		Assert.Equal("enhanced without offmap_ic", state.Rules.Text);
 
 		// It goes as every order goes - to the other machines and into a recording - and does there what it did here.
-		CCommand sent = CWire.Read(CWire.Write(new CSetFixCommand("air_defence_counts", true)), state);
+		CCommand sent = CWire.Read(CWire.Write(new CSetFixCommand("offmap_ic", true)), state);
 		Assert.IsType<CSetFixCommand>(sent);
 		Assert.True(sent.MayExecute(state));
 		sent.Execute(state);
 		Assert.Equal("enhanced", state.Rules.Text);
-		new CSetFixCommand("air_defence_counts", false).Execute(state);
+		new CSetFixCommand("offmap_ic", false).Execute(state);
 
 		// A name that is no fix, and a fix a running game cannot take back, are refused.
 		Assert.False(new CSetFixCommand("no_such_fix", true).MayExecute(state));

@@ -32,4 +32,143 @@ public enum EChoice
 	/// The original rolls once a fleet for the whole side (<c>docs/mechanics/navalcombat.md</c>, section 3).
 	/// </summary>
 	SubSurprisePerShip,
+
+	/// <summary>
+	/// A country's <c>radar_efficiency</c> lengthens the reach of its radar stations, where the original reads it
+	/// nowhere (<c>docs/mechanics/intelligence.md</c>, section 4).
+	/// </summary>
+	RadarEfficiency,
+
+	/// <summary>
+	/// A leader's <c>surprise_chance</c> is his side's chance, where it picks its tactic second, of taking the one
+	/// that counters the other's outright (<c>docs/mechanics/landcombat.md</c>, section 11).
+	/// </summary>
+	TraitSurpriseChance,
+
+	/// <summary>
+	/// A finished building waiting to be placed may go in a province whether or not the country has researched it,
+	/// every other test of the placing standing (<c>docs/mechanics/buildinglines.md</c>, section 6).
+	/// </summary>
+	PlaceUnresearchedBuilding,
+
+	/// <summary>
+	/// The two modifiers the original reads nowhere add to how well a country knows another, the figure one spy raises
+	/// by a tenth: <c>offmap_political_intel</c> towards every country and <c>peace_offmap_intel</c> towards one it is
+	/// not at war with. The rule is ours (<c>docs/mechanics/intelligence.md</c>, section 1).
+	/// </summary>
+	MinisterIntel,
+
+	/// <summary>
+	/// The next song is drawn among those that may play, each as likely as its chance, where the original takes the
+	/// heaviest of chance times a roll of five to nine, so that a factor of 2 beats every factor of 1 outright
+	/// (<c>docs/mechanics/music.md</c>, section 2.2). Nothing of the game hangs on it.
+	/// </summary>
+	WeightedSongs,
+
+	/// <summary>
+	/// With Ctrl held, the confirmation of the leader window's "remove all" takes the leaders off the selected units
+	/// alone, a command a unit, and off nobody where none of them has one (<c>docs/mechanics/leaders.md</c>,
+	/// section 12). Changes which orders a player can give at once.
+	/// </summary>
+	CtrlUnassignSelected,
+
+	/// <summary>
+	/// The AI's line ships what it cannot walk: a division it would send or pull to a short position in an area of the
+	/// theatre cut off by land is given the area's sealift target and left to the sealift, only as many as the area's
+	/// harbours can feed, and each area's sealift need is at least what its positions want. The original fills an area only
+	/// up to its need while the line fills its positions only by land, so an area cut off by land - Germany's East Prussia
+	/// behind the Polish corridor - stays short (docs/mechanics/moving.md, sections 7.3 and 15).
+	/// </summary>
+	SealiftLineNeed,
+
+	/// <summary>
+	/// The sea a battle is fought on counts for each ship: the terrain's own <c>attack</c> and the ship's for that
+	/// terrain on the ship's attack, their <c>defence</c> on its defence, whichever side it is on. The original asks the
+	/// terrain in a land battle alone, so a ship's <c>arctic_sea = { attack = -0.25 defence = -0.1 }</c> and a naval
+	/// technology's does nothing in a fight. A ship's defence is read by nothing without <see cref="SeaDefenceCounts"/>
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 3).
+	/// </summary>
+	SeaTerrainCombat,
+
+	/// <summary>
+	/// A ship's defence counts in a battle at sea as a unit's does on land: the whole part of its <c>sea_defence</c>, by
+	/// what the hour makes of its defence, is how many shots it can meet that hour, each avoided at the better chance,
+	/// where the original loads the figure, works the hour's defence out and reads neither
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 5).
+	/// </summary>
+	SeaDefenceCounts,
+
+	/// <summary>
+	/// A block of land short of garrisons takes them from another by sea: where none of its own ground is left to mark, the
+	/// best division another block has spare - one dropped as surplus there, or any not kept as a garrison - is marked and
+	/// given the block's sealift target, and the sealift ships it; on its way it counts as the block's garrison, and is
+	/// not released as surplus nor sent anywhere on its own ground; it keeps its garrison mark aboard and ashore, and
+	/// the sealift fills no area with a marked garrison. A block short by its own garrison targets takes so; the
+	/// garrisons a theatre has beyond its targets, which the split counts for the block of its largest area, are
+	/// brought there by sea only where that is home - the theatre holds the capital and the block is the capital's -
+	/// and are left where they stand anywhere else; and none is shipped in for a garrison the count leaves out for a
+	/// while that has not gone - one the invasion planner holds for a day. The original marks a block's garrisons only from
+	/// divisions standing in it or bound there by land, so those a vanished front leaves on an island stay for good -
+	/// Northern Ireland keeping 35 against the 5 its garrisons want while Great Britain lacks 43
+	/// (docs/mechanics/moving.md, section 7.2).
+	/// </summary>
+	GarrisonsBySea,
+
+	/// <summary>
+	/// The cold in a land battle counts from <c>LANDLOWTEMPERATURETHRESHOLD</c>: a twentieth of how far below it the
+	/// temperature is, by <c>LANDLOWTEMPERATUREIMPACT</c>, so it starts at nought at the threshold, above nought or below.
+	/// The original takes a twentieth of the threshold and the temperature added and turned about, so a threshold below
+	/// nought starts with a step - twice the threshold's twentieth - and one above nought is a bonus to the attack from
+	/// the threshold turned about up to the threshold (docs/mechanics/landcombat.md, section 4).
+	/// </summary>
+	LandColdFromThreshold,
+
+	/// <summary>
+	/// The heat in a land battle grows with the temperature as the mended cold does: a twentieth of how far above
+	/// <c>LANDHIGHTEMPERATURETHRESHOLD</c> the temperature is, by <c>LANDHIGHTEMPERATUREIMPACT</c>. The original takes the
+	/// define whole at any temperature above the threshold (docs/mechanics/landcombat.md, section 4).
+	/// </summary>
+	LandHeatByDegrees,
+
+	/// <summary>
+	/// A wing's defence counts in an air battle as a unit's does on land: the whole part of its <c>air_defence</c>, by
+	/// what the hour makes of it, is how many shots it can meet that hour, each avoided at the better chance, where the
+	/// original works the defence out and reads it nowhere (<c>docs/mechanics/aircombat.md</c>, section 8).
+	/// </summary>
+	AirDefenceCounts,
+
+	/// <summary>
+	/// A ship type's <c>extra_amphibious_defence</c> counts: the fleet's table for a landing brigade's kind is its
+	/// ships' own added up, where the original asks a table that is always empty. And a landing with no invasion
+	/// defence has the define's penalty exactly, where the original's is a hundredth worse
+	/// (<c>docs/mechanics/transport.md</c>, section 9).
+	/// </summary>
+	AmphibiousDefence,
+
+	/// <summary>
+	/// The south has seasons: a province's latitude is how far it lies from the map's middle either way, where the
+	/// original's is nought everywhere south of it - so the south takes the season table's own southern column, the
+	/// cold of its high latitudes and days that lengthen and shorten (<c>docs/mechanics/weather.md</c>, section 1).
+	/// </summary>
+	SouthernSeasons,
+
+	/// <summary>
+	/// A rising never frees a country of itself: a rebel faction's month never grants its independence. The original, once
+	/// the land wanted has been held its <c>defect_delay</c>, frees the country fifteen times in a hundred each month, with
+	/// a revolutionary war on each owner - BlackICE's Indochina freed from France in July 1937 - which the user found makes
+	/// no sense for the period. A mod's <c>release_vassal = REB</c> still frees one (docs/mechanics/rebels.md, section 12).
+	/// </summary>
+	NoRebelIndependence,
+
+	/// <summary>
+	/// An air reserve that moves its unit to another airfield costs the unit half its wings' organisation on arrival, as
+	/// a change of base does; the original's reserve moves it for nothing (docs/mechanics/fleetsandair.md, section 5.1).
+	/// </summary>
+	AirReserveRebase,
+
+	/// <summary>
+	/// The simplified terrain map mode colours the sea by its terrain, as it colours the land
+	/// (<c>docs/mechanics/mapmodes.md</c>, section 6). Display only: it moves no figure of a game.
+	/// </summary>
+	SimplifiedTerrainSea,
 }

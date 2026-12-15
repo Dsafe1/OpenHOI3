@@ -25,6 +25,16 @@ public static class CSaveTop
 	/// <summary>An enhanced save's own key for the rules its game is played by, as <see cref="Sim.Rules.CRules.Text"/> writes them.</summary>
 	public const string RulesKey = "openhoi_rules";
 
+	/// <summary>
+	/// An enhanced save's own key for the form its rules line is written in: <see cref="RulesForm"/> since 2026-12-15, when
+	/// eighteen fixes became choices. A save without it was written before, and its line is read the old way
+	/// (<see cref="Sim.Rules.CChoices.FormerFixes"/>).
+	/// </summary>
+	public const string RulesFormKey = "openhoi_rules_form";
+
+	/// <summary>The form of the rules line this engine writes: 2, the first form being every save's before the key.</summary>
+	public const int RulesForm = 2;
+
 	/// <summary>An enhanced save's own key for the version of the engine that wrote it (<c>docs/launcher.md</c>, section 8).</summary>
 	public const string EngineKey = "openhoi_engine";
 
@@ -53,6 +63,7 @@ public static class CSaveTop
 		{
 			return;
 		}
+		writer.Int(RulesFormKey, RulesForm);
 		writer.Quoted(RulesKey, state.Rules.Text);
 		writer.Quoted(EngineKey, state.EngineVersion);
 		if (state.ReplayLink is { } link)
@@ -71,14 +82,23 @@ public static class CSaveTop
 		state.GamePlay.WikiIntel = EWikiIntelRule.Open;
 	}
 
+	/// <summary>The form of the save's rules line: its <see cref="RulesFormKey"/>, or 1 where it has none.</summary>
+	public static int RulesFormOf(ClausewitzNode root)
+	{
+		return root.Get(RulesFormKey) is { IsBlock: false } form ? (int)CSaveValues.Whole(form.Value) : 1;
+	}
+
 	/// <summary>Reads a top-level key this holds; false for any other.</summary>
-	public static bool Read(CGameState state, ClausewitzNode node, CSaveReport report)
+	/// <param name="rulesForm">The form the save's rules line is written in (<see cref="RulesFormOf"/>).</param>
+	public static bool Read(CGameState state, ClausewitzNode node, CSaveReport report, int rulesForm = RulesForm)
 	{
 		switch (node.Key)
 		{
 			// A game carries its rules: a save's own stand, whatever the folders it is loaded under say (enhanced.md, The shape).
+			// A line of the first form names the former fixes among those gone without, and plays every other.
 			case RulesKey when !node.IsBlock:
-				if (Sim.Rules.CRules.Parse(node.Value ?? "", name => report.Unread("top", $"{RulesKey}, the fix or choice '{name}'")) is { } rules)
+				if (Sim.Rules.CRules.Parse(node.Value ?? "", name => report.Unread("top", $"{RulesKey}, the fix or choice '{name}'"),
+					beforeFixesMoved: rulesForm < 2) is { } rules)
 				{
 					state.Rules.CopyFrom(rules);
 				}
@@ -114,6 +134,9 @@ public static class CSaveTop
 				return true;
 			case EngineKey when !node.IsBlock:
 				state.SavedByEngine = node.Value ?? "";
+				return true;
+			// Read before the loop (RulesFormOf), for the rules line.
+			case RulesFormKey when !node.IsBlock:
 				return true;
 			case WikiIntelKey when !node.IsBlock:
 				// yes or no (CWikiIntelRuleNames); another word is reported and read as off.

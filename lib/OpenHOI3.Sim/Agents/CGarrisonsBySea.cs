@@ -36,7 +36,7 @@ public static class CGarrisonsBySea
 	/// </summary>
 	public static bool IsShipped(CGameState state, Func<int, CSupplyArea?> areaOf, CUnit unit)
 	{
-		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && SeaGroup(areaOf, unit) is not null;
+		return state.Rules.Chooses(Rules.EChoice.GarrisonsBySea) && unit.IsGarrison && SeaGroup(areaOf, unit) is not null;
 	}
 
 	/// <summary>
@@ -45,7 +45,7 @@ public static class CGarrisonsBySea
 	/// </summary>
 	public static bool KeepsItsMark(CGameState state, CUnit unit)
 	{
-		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && unit.SealiftTarget > 0;
+		return state.Rules.Chooses(Rules.EChoice.GarrisonsBySea) && unit.IsGarrison && unit.SealiftTarget > 0;
 	}
 
 	/// <summary>
@@ -56,7 +56,7 @@ public static class CGarrisonsBySea
 	/// </summary>
 	public static bool IsKeptFromTheSealift(CGameState state, CUnit unit)
 	{
-		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && !unit.IsStranded;
+		return state.Rules.Chooses(Rules.EChoice.GarrisonsBySea) && unit.IsGarrison && !unit.IsStranded;
 	}
 
 	/// <summary>

@@ -621,12 +621,12 @@ public class NavalCombatTests
 		long plainDefender = theirs.SubUnits[0].CombatAttack.Raw;
 
 		// An enhanced game that goes without the fix: the same.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SeaTerrainCombat }));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Hour();
 		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
 
 		// With it: the sea's attack and the ship's own on its attack, the two defences on its defence ...
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.SeaTerrainCombat }));
 		Hour();
 		Assert.Equal<(long, long)?>((-300, -80), Sea(ours.SubUnits[0]));
 		Assert.Equal(plainAttack * 700 / 1000, ours.SubUnits[0].CombatAttack.Raw);
@@ -711,8 +711,8 @@ public class NavalCombatTests
 			return theirs.SubUnits[0].PendingStrengthDamage;
 		}
 
-		var all = new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>());
-		var without = new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SeaDefenceCounts });
+		var all = new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.SeaDefenceCounts, OpenHOI3.Sim.Rules.EChoice.SeaTerrainCombat });
+		var without = new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.SeaTerrainCombat });
 
 		// The original's: every shot lands, the ship's defence of a thousand doing nothing - and an enhanced game that
 		// goes without the fix is the same game, draw for draw.

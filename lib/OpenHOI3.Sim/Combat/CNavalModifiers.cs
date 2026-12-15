@@ -34,7 +34,7 @@ public static class CNavalModifiers
 		long weather = province.Weather.WindSpeed.Raw * defines[CWeatherEffects.WeatherSection, WindModifier].Raw / CFixedPoint.Scale
 			+ province.Weather.Precipitation.Raw * defines[CWeatherEffects.WeatherSection, RainModifier].Raw / CFixedPoint.Scale;
 
-		bool seaCounts = state.Rules.Has(Rules.EFix.SeaTerrainCombat);
+		bool seaCounts = state.Rules.Chooses(Rules.EChoice.SeaTerrainCombat);
 
 		// The surprise is asked for as the round before left it, and made again here.
 		bool surprised = side.HadSurprise;

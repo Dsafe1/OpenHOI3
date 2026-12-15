@@ -38,7 +38,7 @@ public static class CAirReserve
 		if (unit.Base != unit.OrderProvince)
 		{
 			unit.Base = unit.OrderProvince;
-			unit.Mission.RebaseOwed = state.Rules.Has(Rules.EFix.AirReserveRebase);
+			unit.Mission.RebaseOwed = state.Rules.Chooses(Rules.EChoice.AirReserveRebase);
 		}
 		if (unit.Location != unit.OrderProvince)
 		{

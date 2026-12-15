@@ -512,11 +512,11 @@ public class TransportTests
 
 		// An enhanced game's fix amphibious_defence counts the ships' own tables, once for each brigade of the kind named:
 		// three infantry brigades weigh 1 + 3 x 0.25, so the cut is 1.75 of 3.5, a half, and -700 x (1010 - 500) / 1000 is -357.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.AmphibiousDefence }));
 		Assert.Equal(division.SubUnits.Count * 250 + 1000, 1750);
 		Assert.Equal(-357, CLanding.CutPenalty(state, division, -700));
 		Assert.Equal(CFixedPoint.Parse("0.25"), CLanding.FleetExtraDefence(craft, summed: true)[Infantry.Key]);
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.AmphibiousDefence }));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.Equal(-507, CLanding.CutPenalty(state, division, -700));
 	}
 
@@ -524,7 +524,7 @@ public class TransportTests
 	public void AnEnhancedGamesLandingPenaltyIsNeverMadeWorseAndStillLeavesItsHundredth()
 	{
 		CGameState state = State(out CCountry germany, out _);
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.AmphibiousDefence }));
 		CUnit plain = Fleet(state, germany, Bight, TransportShip);
 		CUnit division = Division(state, germany, Bight);
 		CTransport.Board(plain, division);

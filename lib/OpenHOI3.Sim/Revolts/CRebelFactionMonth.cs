@@ -35,7 +35,7 @@ public static class CRebelFactionMonth
 	/// </summary>
 	public static void Run(CGameState state, CRebelFaction faction)
 	{
-		if (faction.Independence is null || state.Rules.Has(Rules.EFix.NoRebelIndependence))
+		if (faction.Independence is null || state.Rules.Chooses(Rules.EChoice.NoRebelIndependence))
 		{
 			return;
 		}

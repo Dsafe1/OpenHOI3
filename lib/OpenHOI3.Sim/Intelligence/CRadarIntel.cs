@@ -54,7 +54,7 @@ public sealed class CRadarIntel
 	{
 		_state = state;
 		_lists = lists;
-		_efficiency = state.Rules.Has(Rules.EFix.RadarEfficiency);
+		_efficiency = state.Rules.Chooses(Rules.EChoice.RadarEfficiency);
 		_range = state.Defines.Has(CManpower.MilitarySection, RadarRange) ? state.Defines[CManpower.MilitarySection, RadarRange].Raw : 0;
 		_radio = state.Defines.Has(CManpower.MilitarySection, BaseRadioStrength)
 			? state.Defines[CManpower.MilitarySection, BaseRadioStrength].Raw

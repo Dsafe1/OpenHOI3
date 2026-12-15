@@ -223,7 +223,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    *What looks wrong and is built so.* **A block short of garrisons takes them only from its own ground**, so the divisions
    a vanished front leaves behind water stay for good: a BlackICE save of June 1941, its Irish front gone, keeps 35 in
    Northern Ireland against the 5 its garrisons want while Great Britain's block lacks 43 - and the drop never lets a
-   garrison-brigade division go, so a block holding too many of those keeps them all. **An enhanced game's fix
+   garrison-brigade division go, so a block holding too many of those keeps them all. **An enhanced game's choice
    `garrisons_by_sea`** (`CGarrisonsBySea`):
    - a division with a sealift target in another block than the one it stands in counts as a garrison of that block alone,
      and may be marked for it alone;
@@ -396,7 +396,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    within 80) is sent, one at a time while the position is short, to a position with nobody, or to one with somebody only beside a hostile route or under an attack going against it, and is no
    longer held back - "short" and "nobody" by the pull's own count.
 
-**An enhanced game's fix `sealift_line_need`** (2026-12-02, `docs/enhanced.md`; on wherever the country can carry a unit by
+**An enhanced game's choice `sealift_line_need`** (2026-12-02, `docs/enhanced.md`; on wherever the country can carry a unit by
 sea, and the original's way otherwise): the line ships what it cannot walk - **one way, from the theatre's largest area
 into its others, and only to a position short of what it wants**. In step 6 a position the division cannot reach by land,
 short of its want, in another area of the theatre the sealift may ship it to (`MayShip`, section 15, step 3), is weighed
@@ -1046,7 +1046,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    target, else where they are bound, else where they stand, lies there. **For the human's delegated AI** the plan's
    objectives stamped with the theatre are counted by their areas, and while those outside the theatre's largest area
    outnumber the ones in it by more than its surplus (have less need), its need is lowered one at a time, not under one
-   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing). **An enhanced game's fix
+   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing). **An enhanced game's choice
    `sealift_line_need`** raises each area's need, before anything else, to what the line's positions in it want together
    where that is more, a position wanting nobody or shut out by a small front counting nothing (7.3, the fix's paragraph).
 2. **Released**: a target in a real area out of the theatre, but a headquarters' in land the country may use; while an
@@ -1098,7 +1098,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    missing until 2026-11-12, `reversing/findings/FINDINGS-liveread.md`, section 59: in a new game's second hour Italy's
    targets were seven divisions for Somaliland, where the original's are 23 Marzo for Rodos and an Eritrean division for
    the Dodecanese, and Sardinia and Dalmatia's two divisions swapped.) It is given the target and marched where it can walk, else listed for the sea.
-   **An enhanced game's fix `garrisons_by_sea`: a division the split has marked a garrison is no candidate**, unless
+   **An enhanced game's choice `garrisons_by_sea`: a division the split has marked a garrison is no candidate**, unless
    stranded - it is its block's, and a unit keeps that mark going aboard and coming ashore while it holds the target
    it was shipped with, where the original clears it at both (section 7.2).
 5. **Headquarters** whose land children stand mostly in another area are given that area's port, and not moved. **One standing in no area - aboard at sea - has no area of its own**, so any area its children stand in will do:
@@ -1493,7 +1493,7 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   division need (`agents.md`, 7.5), and nothing sets the one against the other. Germany's East Prussia, behind the Polish
   corridor, stays short: the area of Cranz needing 10 and having 10 with its fronts short more than 20, in a BlackICE game
   here and in the user's test game in the original (2026-12-02; `enhanced.md`, *AI*) - mended in an enhanced game by the
-  fix `sealift_line_need` (7.3).
+  choice `sealift_line_need` (7.3).
 
 ## 19. Ours
 

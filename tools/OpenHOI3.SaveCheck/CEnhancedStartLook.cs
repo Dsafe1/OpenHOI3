@@ -45,7 +45,7 @@ internal static class CEnhancedStartLook
 		Console.WriteLine($"rules: {(state.Rules.Enhanced ? state.Rules.Text : "the faithful game's")}");
 		foreach (EFix fix in new[]
 		{
-			EFix.HistoricalModelChoice, EFix.QueuedHistoricalModel, EFix.PlaceUnresearchedBuilding, EFix.OobLeaderRanks,
+			EFix.HistoricalModelChoice, EFix.QueuedHistoricalModel, EFix.OobLeaderRanks,
 			EFix.HistoryLeaderRanks, EFix.SavedEventCandidates,
 		})
 		{

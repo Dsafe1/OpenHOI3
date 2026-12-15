@@ -273,7 +273,7 @@ original's choice was compiled to an empty loop. **No province ever defects.**
      `NORMAL_WAR_NAME` "$ORDER$$FIRST$-$SECOND$ War";
    - the faction goes.
 
-**An enhanced game's fix `no_rebel_independence`** (2026-12-03, `docs/enhanced.md`): the month does nothing - no
+**An enhanced game's choice `no_rebel_independence`** (2026-12-03, `docs/enhanced.md`): the month does nothing - no
 candidates, no draw, no independence - so a rising never frees a country of itself and its faction stands until it is
 beaten. The user's word, on BlackICE's Indochina freed from France in July 1937: it "makes no sense in this WW2
 context". Only the month is switched off: `release_vassal = REB` below, which is a mod's script asking, still frees the

@@ -123,7 +123,7 @@ counter's is here (`docs/compatibility.md`, entry 38; decided 2026-11-29).
 Each province in its terrain's `color` from `map/terrain.txt` [mod] × b, each part held at 1. The water drawn as the
 terrain mode draws it. **Tooltip**: the terrain mode's part.
 
-**The sea, in an enhanced game** (the fix `simplified_terrain_sea`, 2026-11-21; `docs/enhanced.md`, *What is built*).
+**The sea, in an enhanced game** (the choice `simplified_terrain_sea`, 2026-11-21; `docs/enhanced.md`, *What is built*).
 The original works out a colour for every sea province in this mode and then draws the water plain: the mode's map
 style, 8, chooses the water that does not read the provinces' colours, which only the styles of the air and naval modes
 do [exe] - a fault, kept in the faithful game. With the fix the mode sets the air mode's style, 18, and each sea

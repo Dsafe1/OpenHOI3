@@ -139,7 +139,7 @@ public class BuildingLineTests
 		// Germany has not researched the air base: the original lets it go nowhere.
 		Assert.False(CBuildingLines.CanDeployIn(state, germany, AirBase, state.Province(4)));
 
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.PlaceUnresearchedBuilding }));
 		Assert.True(CBuildingLines.CanDeployIn(state, germany, AirBase, state.Province(4)));
 		// Every other test stands: Lodz is Poland's, and a whole level of air base is no place for another.
 		Assert.False(CBuildingLines.CanDeployIn(state, germany, AirBase, state.Province(5)));

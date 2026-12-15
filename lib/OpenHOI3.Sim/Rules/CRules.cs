@@ -105,7 +105,11 @@ public sealed class CRules
 	/// The rules a line of <see cref="Text"/> says. A fix's or a choice's name this engine does not know - a later
 	/// engine's - is handed to <paramref name="unknown"/> and left out; anything else that is not such a line gives null.
 	/// </summary>
-	public static CRules? Parse(string text, Action<string>? unknown = null)
+	/// <param name="beforeFixesMoved">
+	/// A line written before 2026-12-15, when the rules of <see cref="CChoices.FormerFixes"/> were fixes: each of them it
+	/// names among the fixes gone without is off, and each it does not name is played, as it was when the line was written.
+	/// </param>
+	public static CRules? Parse(string text, Action<string>? unknown = null, bool beforeFixesMoved = false)
 	{
 		string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		if (words.Length == 0)
@@ -118,6 +122,7 @@ public sealed class CRules
 		}
 		var without = new List<EFix>();
 		var with = new List<EChoice>();
+		var formerFixesWithout = new HashSet<EChoice>();
 		// The fixes gone without come first and the choices after them: once the choices have begun, a name is a choice's.
 		bool choices = false;
 		foreach (string name in words.Skip(words.Length > 1 && words[1] == WithoutWord ? 2 : 1))
@@ -130,6 +135,10 @@ public sealed class CRules
 			{
 				without.Add(fix);
 			}
+			else if (!choices && beforeFixesMoved && CChoices.Named(name) is { } former && CChoices.FormerFixes.Contains(former))
+			{
+				formerFixesWithout.Add(former);
+			}
 			else if (choices && CChoices.Named(name) is { } choice)
 			{
 				with.Add(choice);
@@ -138,6 +147,10 @@ public sealed class CRules
 			{
 				unknown?.Invoke(name);
 			}
+		}
+		if (beforeFixesMoved)
+		{
+			with.AddRange(CChoices.FormerFixes.Where(former => !formerFixesWithout.Contains(former) && !with.Contains(former)));
 		}
 		return new CRules(without, with);
 	}

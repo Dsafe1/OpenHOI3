@@ -146,7 +146,7 @@ public class WikiIntelTests
 		{
 			TechnologyFolders = new[] { "armour_folder" },
 		};
-		state.Rules.CopyFrom(new CRules(withoutFixes ?? Array.Empty<EFix>()));
+		state.Rules.CopyFrom(new CRules(withoutFixes ?? Array.Empty<EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.MinisterIntel }));
 		state.GamePlay.WikiIntel = rule;
 		state.FogOfWar = true;
 		state.SpyCheat = false;
@@ -358,13 +358,13 @@ public class WikiIntelTests
 		NextHour(state);
 		Assert.Equal(365, y.Wiki.Access(state, "GER").LagOf("SOV"));
 
-		// EFix.MinisterIntel's two modifiers count in the factor; without the fix they do not.
+		// EChoice.MinisterIntel's two modifiers count in the factor; without the fix they do not.
 		SetSpies(state, Ger, Sov, wholeSpies: 5);
 		SetCounterIntel(state, Sov, 0);
 		state.Country(Ger)!.Modifier.Set(CCountryIntel.PoliticalIntel, new CFixedPoint(150));
 		NextHour(state);
 		Assert.Equal(0.65, y.Wiki.Access(state, "GER").LiveSpyFactor("SOV").Factor, precision: 3);
-		state.Rules.CopyFrom(new CRules(new[] { EFix.MinisterIntel }));
+		state.Rules.CopyFrom(new CRules(System.Array.Empty<EFix>()));
 		NextHour(state);
 		Assert.Equal(0.5, y.Wiki.Access(state, "GER").LiveSpyFactor("SOV").Factor, precision: 3);
 	}

@@ -48,7 +48,7 @@ public static class CDaylight
 	/// </summary>
 	public static long Latitude(CGameState state, CProvince province)
 	{
-		if (!state.Rules.Has(Rules.EFix.SouthernSeasons))
+		if (!state.Rules.Chooses(Rules.EChoice.SouthernSeasons))
 		{
 			return LatitudeNorth(state, province);
 		}

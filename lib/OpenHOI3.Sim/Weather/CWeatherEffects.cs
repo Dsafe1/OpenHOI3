@@ -83,7 +83,7 @@ public static class CWeatherEffects
 		long low = defines[WeatherSection, LandLowTemperatureThreshold].Raw;
 		if (temperature < low)
 		{
-			long below = state.Rules.Has(Rules.EFix.LandColdFromThreshold) ? low - temperature : -(low + temperature);
+			long below = state.Rules.Chooses(Rules.EChoice.LandColdFromThreshold) ? low - temperature : -(low + temperature);
 			effect += below / 20
 				* defines[WeatherSection, LandLowTemperatureImpact].Raw / Scale
 				* (Scale - country.Modifier[WinterEffects].Raw) / Scale;
@@ -92,7 +92,7 @@ public static class CWeatherEffects
 		if (temperature > high)
 		{
 			long heat = defines[WeatherSection, LandHighTemperatureImpact].Raw;
-			if (state.Rules.Has(Rules.EFix.LandHeatByDegrees))
+			if (state.Rules.Chooses(Rules.EChoice.LandHeatByDegrees))
 			{
 				heat = (temperature - high) / 20 * heat / Scale;
 			}

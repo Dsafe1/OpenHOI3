@@ -1025,7 +1025,7 @@ public class AgentTests
 		Assert.False(division.IsHeldBack);
 
 		// The fix: the garrison the split shipped keeps its mark, so the sealift does not take it back the hour it lands.
-		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.GarrisonsBySea }));
 		Land(garrison: true, target: 11);
 		Assert.True(division.IsGarrison);
 		Assert.False(division.IsHeldBack);
@@ -1037,7 +1037,7 @@ public class AgentTests
 		Assert.False(division.IsGarrison);
 
 		// Without the fix, the original's again.
-		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.GarrisonsBySea, false);
+		state.Rules.Set(OpenHOI3.Sim.Rules.EChoice.GarrisonsBySea, false);
 		Land(garrison: true, target: 11);
 		Assert.False(division.IsGarrison);
 	}

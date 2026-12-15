@@ -57,7 +57,7 @@ public static class CSealift
 		}
 		// An enhanced game's fix sealift_line_need: an area is shipped at least what the line's positions in it want, which
 		// the line can fill only by land (docs/mechanics/moving.md, section 15; docs/enhanced.md, AI).
-		if (state.Rules.Has(Rules.EFix.SealiftLineNeed))
+		if (state.Rules.Chooses(Rules.EChoice.SealiftLineNeed))
 		{
 			RaiseToLineWants(need, agent.LinePositions, network.AreaOfDelegate);
 		}
@@ -233,7 +233,7 @@ public static class CSealift
 		// An enhanced game's fix sealift_line_need: a division the line counted at a short position on its way by sea is the
 		// line's, and is not released as surplus - an area's have counts its garrisons and reserves too, so the line's sends
 		// would otherwise be undone in the hour they are made (docs/mechanics/moving.md, section 7.3).
-		HashSet<int>? lineShipped = state.Rules.Has(Rules.EFix.SealiftLineNeed) ? agent.LineShipped : null;
+		HashSet<int>? lineShipped = state.Rules.Chooses(Rules.EChoice.SealiftLineNeed) ? agent.LineShipped : null;
 		foreach (CSupplyArea area in areas)
 		{
 			while (have.GetValueOrDefault(area) > need[area])

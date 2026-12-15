@@ -208,7 +208,7 @@ public sealed class GarrisonsBySeaTests
 		Assert.False(CGarrisonsBySea.IsKeptFromTheSealift(state, division));
 		Assert.False(CGarrisonsBySea.KeepsItsMark(state, division));
 
-		state.Rules.CopyFrom(new CRules(System.Array.Empty<EFix>()));
+		state.Rules.CopyFrom(new CRules(System.Array.Empty<EFix>(), new[] { OpenHOI3.Sim.Rules.EChoice.GarrisonsBySea }));
 		Assert.True(CGarrisonsBySea.IsShipped(state, AreaOf, division));
 		Assert.True(CGarrisonsBySea.IsKeptFromTheSealift(state, division));
 		// Aboard and ashore it keeps its mark while it holds its target; one let go of it, or never marked, is as any unit.
@@ -233,7 +233,7 @@ public sealed class GarrisonsBySeaTests
 		Assert.False(CGarrisonsBySea.IsKeptFromTheSealift(state, division));
 		// And without the fix.
 		division.IsGarrison = true;
-		state.Rules.Set(EFix.GarrisonsBySea, false);
+		state.Rules.Set(EChoice.GarrisonsBySea, false);
 		Assert.False(CGarrisonsBySea.IsShipped(state, AreaOf, division));
 		Assert.False(CGarrisonsBySea.IsKeptFromTheSealift(state, division));
 	}
