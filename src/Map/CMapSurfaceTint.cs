@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace OpenHOI3.Map;
+
+/// <summary>
+/// A colour laid over each province, over the map as its mode draws it (<c>docs/mechanics/mapdraw.md</c>, section 8): the
+/// land and its beaches drawn once more with their own meshes, and the sea's quad over the water, each pixel its
+/// province's colour as strong as its alpha. Ours, for an enhanced game's weather figures shaded over the terrain
+/// (<c>custommapmodes.md</c>, section 9); made the first time one is wanted, and drawn by no off-screen view.
+/// </summary>
+public partial class CMapSurface
+{
+	private const string TintLandPath = "res://src/Map/MapTintLand.gdshader";
+	private const string TintSeaPath = "res://src/Map/MapTintSea.gdshader";
+
+	/// <summary>The tint's render layer, after the trees'.</summary>
+	private const uint TintLayer = 1u << 15;
+
+	/// <summary>
+	/// Where the tint is sorted among the transparent meshes of its priority: after all of them, the beaches and the near
+	/// water - a higher offset is drawn later. The other way the near water, drawn over it, hid the sea's whole. Its
+	/// instances stand at their tiles' middles, thousands of units apart, so it is put well past any of those.
+	/// </summary>
+	private const float TintSorting = 100_000f;
+
+	private readonly Image _tintImage = Image.CreateEmpty(LookupSize, LookupSize, false, Image.Format.Rgba8);
+	private ImageTexture? _tintTexture;
+	private Node3D? _tintNode;
+	private readonly List<(CSurfaceTile Part, MeshInstance3D Instance)> _tintTiles = new();
+	private readonly List<ShaderMaterial> _tintMaterials = new();
+	private readonly byte[] _tintBytes = new byte[LookupSize * LookupSize * 4];
+	private bool _tintShown;
+
+	/// <summary>Whether the tint is made ahead with the ways and the sea's techniques, its first showing not to stop the map: an enhanced game's.</summary>
+	public bool PreparesTint { get; set; }
+
+	/// <summary>
+	/// The colours laid over the provinces, or none. Copied: the caller may write into them again.
+	/// </summary>
+	/// <param name="colours">RGBA8, a province's four bytes at id × 4; its alpha is how much of the colour is laid.</param>
+	/// <param name="provinces">The province raster as a texture, its low byte red, north at the top.</param>
+	public void SetTint(byte[]? colours, Texture2D? provinces = null)
+	{
+		if (!IsInsideTree())
+		{
+			return;
+		}
+		bool shown = colours is not null;
+		if (colours is not null)
+		{
+			MakeTint();
+			int count = Math.Min(colours.Length, _tintBytes.Length);
+			bool changed = !colours.AsSpan(0, count).SequenceEqual(_tintBytes.AsSpan(0, count));
+			if (changed)
+			{
+				Buffer.BlockCopy(colours, 0, _tintBytes, 0, count);
+				_tintImage.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, _tintBytes);
+				_tintTexture!.Update(_tintImage);
+			}
+			_tintMaterials[^1].SetShaderParameter("province_ids", provinces);
+		}
+		if (shown != _tintShown)
+		{
+			_tintShown = shown;
+			ApplyCullMask();
+		}
+	}
+
+	/// <summary>The tint's three materials - the land's, the beaches' and, last, the sea's - and an instance of each mesh, where never made.</summary>
+	private void MakeTint()
+	{
+		if (_tintNode is not null)
+		{
+			return;
+		}
+		_tintTexture = ImageTexture.CreateFromImage(_tintImage);
+		var landShader = GD.Load<Shader>(TintLandPath);
+		var land = new ShaderMaterial { Shader = landShader };
+		var beach = new ShaderMaterial { Shader = landShader };
+		beach.SetShaderParameter("beach", true);
+		var sea = new ShaderMaterial { Shader = GD.Load<Shader>(TintSeaPath), RenderPriority = SeaPriority };
+		_tintMaterials.AddRange(new[] { land, beach, sea });
+		foreach (ShaderMaterial material in _tintMaterials)
+		{
+			material.SetShaderParameter("tint", _tintTexture);
+		}
+		_tintNode = new Node3D { Name = "Tint" };
+		AddChild(_tintNode);
+		foreach (CSurfaceTile part in _parts)
+		{
+			AddTint($"Land{part.Tile.Index}", part, part.LandMesh, land, part.Tile.LandPositions);
+			if (part.BeachMesh is { } mesh)
+			{
+				AddTint($"Beach{part.Tile.Index}", part, mesh, beach, part.Tile.BeachPositions);
+			}
+		}
+		MeshInstance3D water = Instance("Sea", _seaMesh, sea, TintLayer);
+		water.SortingOffset = TintSorting;
+		_tintNode.AddChild(water);
+		ApplyTintView();
+		if (_camera is { } camera)
+		{
+			_culling.Apply(camera, _screen);
+		}
+	}
+
+	private void AddTint<T>(string name, CSurfaceTile part, ArrayMesh mesh, ShaderMaterial material, T[] positions) where T : System.Numerics.INumber<T>
+	{
+		MeshInstance3D instance = Instance(name, mesh, material, TintLayer);
+		_tintNode!.AddChild(instance);
+		_culling.AddTile(instance, part.Tile.Middle(_columns), positions, 2);
+		instance.SortingOffset = TintSorting;
+		PlaceTint(part, instance);
+		_tintTiles.Add((part, instance));
+	}
+
+	/// <summary>A tile's tint at the tile's middle, at the copy of the map the tile is drawn at.</summary>
+	private void PlaceTint(CSurfaceTile part, MeshInstance3D instance)
+	{
+		(int middleX, int middleY) = part.Tile.Middle(_columns);
+		instance.Position = new Vector3(middleX + part.Shift, 0, middleY);
+	}
+
+	/// <summary>The tint given the camera, and its tiles the copies of the map they are drawn at.</summary>
+	private void ApplyTintView()
+	{
+		if (_camera is null || _tintNode is null)
+		{
+			return;
+		}
+		foreach (ShaderMaterial material in _tintMaterials.SkipLast(1))
+		{
+			material.SetShaderParameter("map_view", Matrix(_camera.ViewAt));
+			material.SetShaderParameter("map_projection", Matrix(_camera.Projection));
+		}
+		_tintMaterials[^1].SetShaderParameter("view_projection", Matrix(_camera.ViewProjection));
+		_tintMaterials[^1].SetShaderParameter("camera_place", new Vector2(_camera.X, _camera.Z));
+		foreach ((CSurfaceTile part, MeshInstance3D instance) in _tintTiles)
+		{
+			if (instance.Position.X != part.Tile.Middle(_columns).X + part.Shift)
+			{
+				PlaceTint(part, instance);
+			}
+		}
+	}
+
+	/// <summary>The tint's instances let go of the meshes they share, which are given back after them, and its materials given back.</summary>
+	private void ReleaseTint()
+	{
+		foreach (Node node in _tintNode?.GetChildren() ?? new Godot.Collections.Array<Node>())
+		{
+			if (node is MeshInstance3D instance)
+			{
+				instance.Mesh = null;
+				instance.MaterialOverride = null;
+			}
+		}
+		foreach (ShaderMaterial material in _tintMaterials)
+		{
+			material.Dispose();
+		}
+		_tintMaterials.Clear();
+		_tintTiles.Clear();
+		_tintTexture?.Dispose();
+		_tintTexture = null;
+		_tintImage.Dispose();
+	}
+}

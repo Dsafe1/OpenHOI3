@@ -46,14 +46,30 @@ public static class CCustomMapColours
 		return Rgb(other, 90 + 165 * shade / 10, other);
 	}
 
+	/// <summary>The colour of a source's shade: its own ramp's, whatever the palette, where it has one.</summary>
+	public static CColor Shade(CCustomMapSource source, string palette, int shade) =>
+		source.Ramp is { } ramp ? ramp[Math.Clamp(shade, 1, ramp.Length) - 1].Colour : Shade(palette, shade);
+
 	/// <summary>
-	/// A province's colour: for a source that hides what is not seen, dark grey unseen; grey where it has nothing to
+	/// What a source with colours of its own lays over a province's ground, or none where it has nothing to show there or the
+	/// province is a sea the source is not shown of (section 9).
+	/// </summary>
+	public static CCustomMapShade? Over(CGameState state, CProvince province, CCustomMapSource source, CCustomMapScale scale) =>
+		source.Ramp is { } ramp && (source.Sea || !province.IsSea) && source.Value(state, province) is { } value
+			? ramp[scale.Shade(source, value) - 1] : null;
+
+	/// <summary>
+	/// A province's colour: for a source with colours of its own, its shade's, light grey where it has nothing to show; for a source that hides what is not seen, dark grey unseen; grey where it has nothing to
 	/// show, light where the player sees into it and dark where not; else its shade, and the lowest where it is not
 	/// seen - that there is some, and not how much.
 	/// </summary>
 	public static CColor Of(CGameState state, CProvince province, CCountryTag? player, CCustomMapSource source, CCustomMapScale scale,
 		string palette)
 	{
+		if (source.Ramp is not null)
+		{
+			return Over(state, province, source, scale)?.Colour ?? Light;
+		}
 		bool seen = player is { } tag && CProvinceIntel.Level(state, province, tag) >= Seen;
 		if (source.HiddenUnseen && !seen)
 		{

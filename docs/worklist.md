@@ -266,6 +266,10 @@ be a utility.** **Next**, as the user placed the Inspector's other two on 2026-1
 *Interface*), in the game's own interface: **the unit inspector** - built 2026-11-22 as the card of a whole unit,
 opened from the ribbon over its brigades in an enhanced game (`mechanics/brigadecard.md`, section 7), tried with
 `--click` and not reviewed in play - and
+**the weather's custom map modes** - built 2026-12-16 (`custommapmodes.md`, section 9), their colours and how strongly they
+are laid over the terrain to be judged in play; and, found with them, the tiles' rivers, borders and surf may be drawn in
+the reverse of the order `CMapCulling.Add` means, which gives each later mesh a lower sorting offset where a higher one
+is drawn later (`mapdraw.md`, section 8) - not looked into;
 **the custom map mode** - built 2026-11-24 as a list a right click on the Infrastructure, Resources or Supply
 button opens, each kind on the button it belongs to by the user's choice (`mechanics/custommapmodes.md`), tried with
 `--click` and not reviewed in play; **the custom sliders** - built 2026-11-24 as the first native pages, windows of

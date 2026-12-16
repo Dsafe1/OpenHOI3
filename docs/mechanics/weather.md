@@ -203,6 +203,9 @@ launched, modulo 1000, so the rain and the lightning run with the frame rate and
 falling back to nothing (C.3.1). **Should the full art ever come back, that clock is built as read** -
 decided on 2026-11-07: "Keep it as read for now."
 
+**An enhanced game** may shade the map by one of the weather's eight figures in this mode, over the terrain or in its
+place: `custommapmodes.md`, section 9.
+
 **Its tooltip** takes the place of the province's name and owner:
 
     Temperature: -1.1C            TEMPERATURE, 1 place, "C"

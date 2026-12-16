@@ -17,4 +17,7 @@ public enum ECustomMapUnit
 
 	/// <summary>Thousandths of a whole, written as whole percent.</summary>
 	Percent,
+
+	/// <summary>Thousandths of a degree, written to the nearest degree.</summary>
+	Degrees,
 }

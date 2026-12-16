@@ -1229,7 +1229,7 @@ public partial class CSession : Node
 			var messageLog = new CMessageLogView
 			{
 				ModeButtonsTakeRightClicks = _enhancedGame,
-				// An enhanced game's: the three buttons with a list say so (custommapmodes.md, section 2).
+				// An enhanced game's: the four buttons with a list say so (custommapmodes.md, section 2).
 				ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
 					? gui.Localisation.Localise(Interface.Map.CCustomMapLegend.ListHint)
 					: null,
@@ -1285,7 +1285,7 @@ public partial class CSession : Node
 			if (_enhancedGame)
 			{
 				var customModes = new CCustomMapModes();
-				customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, () => GameBusy);
+				customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, EnhancedSettings.WeatherDisplay != "full", () => GameBusy);
 				layer.AddChild(customModes);
 				_customMapModes = customModes;
 				customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
@@ -1293,6 +1293,12 @@ public partial class CSession : Node
 				customModes.PaletteChanged += palette =>
 				{
 					EnhancedSettings = EnhancedSettings with { MapPalette = palette };
+					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
+						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
+				};
+				customModes.ShadedChanged += shaded =>
+				{
+					EnhancedSettings = EnhancedSettings with { WeatherDisplay = shaded ? "shaded" : "full" };
 					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
 						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
 				};
@@ -2752,10 +2758,12 @@ public partial class CSession : Node
 			_executedSeen = _simulation.Executed;
 			_unitsMoved = true;
 		}
-		// The weather's pictures follow the hour; its colours do not (weather.md, section 6).
+		// The weather's pictures follow the hour; its colours do not (weather.md, section 6) - but an enhanced game's
+		// figures of it do (custommapmodes.md, section 9).
 		if (_hourPassed)
 		{
 			_mapView.Counters?.RefreshWeather();
+			_mapView.HourPassed();
 		}
 		if (_ordered || _hourPassed)
 		{
@@ -4174,16 +4182,22 @@ public partial class CSession : Node
 			else if (argument.StartsWith("--custommap=", System.StringComparison.Ordinal))
 			{
 				// An enhanced game's custom map source by its kind and key, as its list would choose it:
-				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy.
-				string[] parts = argument["--custommap=".Length..].Split(':', 2);
+				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy,
+				// --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
+				string[] parts = argument["--custommap=".Length..].Split(':');
+				if (parts.Length == 3 && parts[2] is "full" or "shaded")
+				{
+					_mapView.CustomShaded = parts[2] == "shaded";
+				}
 				CMapView.MapMode? customHost = parts[0] switch
 				{
 					"buildings" => CMapView.MapMode.Infrastructure,
 					"resources" => CMapView.MapMode.Resources,
 					"supply" => CMapView.MapMode.Supply,
+					"weather" => CMapView.MapMode.Weather,
 					_ => null,
 				};
-				if (_customMapModes is not null && customHost is { } mode && parts.Length == 2 && CCustomMapModes.KindOf(mode) is { } kind
+				if (_customMapModes is not null && customHost is { } mode && parts.Length >= 2 && CCustomMapModes.KindOf(mode) is { } kind
 					&& Interface.Map.CCustomMapSources.Find(State, kind, parts[1]) is { } source)
 				{
 					_mapView.SetCustom(source, mode, _customMapModes.Palette);

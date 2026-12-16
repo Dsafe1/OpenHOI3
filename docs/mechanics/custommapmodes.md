@@ -10,26 +10,28 @@ For this I think we could just make the Map-Mode buttons right click-able to ope
 upgrade selection)." And on 2026-11-24, asked whether each kind should go on the button it belongs to or all on the
 Victory Points button as the DLL has it: "Yes do the first."
 
-`CCustomMapSource`, `CCustomMapSources`, `CCustomMapScale`, `CCustomMapColours`, `CCustomMapLegend` in
+`CCustomMapSource`, `CCustomMapSources`, `CWeatherMapSources`, `CCustomMapShade`, `CCustomMapScale`, `CCustomMapColours`, `CCustomMapLegend` in
 `lib/OpenHOI3.Interface/Map`; `CCustomMapModes` in `src/Screens`; the painting in `CMapView.RefreshColours`.
 
 ## 1. In a line
 
-A right click on the Infrastructure, Resources or Supply map mode button opens a list; a row chosen, the mode shades
-every land province by that one figure in ten shades, with a legend; a left click on any map mode button is the
-game's own mode again.
+A right click on the Infrastructure, Resources, Supply or Weather map mode button opens a list; a row chosen, the mode
+shades every land province by that one figure in ten shades, with a legend; a left click on any map mode button is the
+game's own mode again. The weather's figures have colours of their own and may be laid over the terrain instead of in
+its place (section 9).
 
 ## 2. The list
 
-**In an enhanced game** a right click on one of three buttons opens `openhoi_mapmode_list`, its foot on the button
+**In an enhanced game** a right click on one of four buttons opens `openhoi_mapmode_list`, its foot on the button
 and its right edge on the button's, kept on the screen. A second right click on the same button shuts it, and so
-does a left click on any map mode button. Those three buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
+does a left click on any map mode button. Those four buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
 
 | button | kind | its rows |
 | --- | --- | --- |
 | Infrastructure | a building's level | every building the game defines, in `buildings.txt`'s order, by its own name |
 | Resources | a resource's amount | Energy, Metal, Rare Materials, Crude Oil, Manpower, Leadership |
 | Supply | a supply figure | the eleven of section 3 |
+| Weather | a figure of the weather | the eight of section 9 |
 
 The first row is always `OPENHOI_MAPMODE_GAME_OWN`, the mode as the game has it. A row pressed shuts the list, sets
 the button's mode and, but for that first row, the source.
@@ -139,9 +141,57 @@ province at 1 or more - the goods' own test. The DLL adds the same two.
 ## 8. Trying it
 
 `--custommap=<kind>:<key>` sets a source as its list would: `--custommap=supply:depot_distance`,
-`--custommap=buildings:industry`, `--custommap=resources:energy`.
+`--custommap=buildings:industry`, `--custommap=resources:energy`, `--custommap=weather:temperature` - a weather figure with
+`:shaded` or `:full` after it, drawn so for the run whatever the player's setting.
 
 Tried with `--click` on 2026-11-24 - the list from a right click, a row chosen, the legend - and not reviewed in
 play.
 
 **The list goes at a click elsewhere and when a main screen opens** (2026-11-25): a press of the left or right button anywhere but on the list shuts it and is left to whatever it was meant for, and so does a country screen or the Statistics coming up (`CCustomMapModes._Input`, `ScreenOpen`). A second right click on the list's own button still shuts it and does not open it again.
+
+## 9. The weather's figures, and shading over the terrain
+
+Asked for on 2026-12-16: eight figures on the Weather button - "temperature with a red - green - blue scale", mud, frozen,
+precipitation, overcast, humidity, wind speed and pressure - and "this time I would like to test how it looks if the custom
+mapmode only adds to the way the map is drawn", with a switch between that and the usual way. `CWeatherMapSources` in
+`lib/OpenHOI3.Interface/Map`; the tint in `CMapSurfaceTint` (`mapdraw.md`, section 8).
+
+| key | what | shade starts | colours | the sea |
+| --- | --- | --- | --- | --- |
+| `temperature` | degrees | -50, then 20, 10 and 5 under `LANDLOWTEMPERATURETHRESHOLD`; it, and two even steps to `LANDHIGHTEMPERATURETHRESHOLD`, to the whole degree; over that, and 5 and 10 over it | four blues, three greens, three reds | yes |
+| `mud` | the share muddy. Nothing at nought | tenths | browns | no |
+| `frozen` | the share frozen. Nothing at nought | tenths | pale blue to white | no |
+| `precipitation` | the same of what falls | tenths | blues | yes |
+| `overcast` | the same of the sky clouded | tenths | light to dark grey | yes |
+| `humidity` | percent. Nothing at nought | tenths | sea greens | yes |
+| `wind_speed` | km/h. Nothing under 1 | 1, 2, 5, 10, 15, 20, 30, 45, 70, 100 | violets | yes |
+| `pressure` | millibars | five even steps from `PRESSUREMIN` to `PRESSUREDEFAULT`, it, and four more to `PRESSUREMAX` | violets below, oranges above, nothing laid at rest | yes |
+
+**Where the figures live**: the two temperatures and the three pressures are `[defines]`, the `weather` block - BlackICE's
+blues end at 5 degrees and its reds begin over 27, the base game's at -1 and 20; every colour, strength and other start is
+this engine's. **The blues and the reds are where the rules are**: a temperature under the one threshold is cold to a land
+unit and one over the other hot (`weather.md`, section 5), and at either it is neither.
+
+- **Shown of every province**, whatever the player knows of it, as the weather's pictures and its tooltip are.
+- **Colours of its own**, so the palette does not change them, and the legend's `palette` button is put away for the
+  button `display`.
+- **They follow the hour**, at most four times a second, where the game's own weather colours do not (`weather.md`,
+  section 6): shaded, the tint alone is made again, half a millisecond; in full, the map's colours.
+
+**The two ways of drawing them**, `display` in the legend (`OPENHOI_MAPMODE_DISPLAY_SHADED`, `_FULL`), kept in
+`openhoi_settings.txt` as `mapmode_weather = shaded` or `full`:
+
+- **shaded**, the default: the weather mode as the game draws it - the terrain's own picture, the water, the borders, the
+  weather's pictures - and each province's colour laid over its ground and its sea, as strongly as its shade says (0.15 to
+  0.8, the stronger the further from ordinary). A province with nothing to show is left as it is.
+- **full**: as every other custom map mode: the land in the General techniques' flat colours, light grey where there is
+  nothing to show, and for a figure shown of the sea the water in the provinces' colours, by the map style the air mode
+  has. Mud and frost leave the sea as it is. The weather's pictures stay.
+
+A mod that declares no `display` has the figures shaded. *Only the weather's*: the other three buttons' sources are drawn
+as they were; what shading over their host modes would look like was not asked or tried.
+
+**Seen in the client** on 2026-12-16, BlackICE's saves of June and November 1941: all eight shaded, the temperature in
+full, the list, a row and the button by the mouse's own events, close in and over the whole world, across the map's edge,
+and the fronts moved on after 20 hours. The flat map, where the install has no surface to draw, is shaded in its own
+colours and was not looked at. **To be judged in play**: the colours and how strongly each is laid.

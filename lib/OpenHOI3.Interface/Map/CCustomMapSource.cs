@@ -34,6 +34,15 @@ public sealed class CCustomMapSource
 	/// <summary>Whether nothing of it is shown of a province the player does not see into, not even that there is something.</summary>
 	public bool HiddenUnseen { get; init; }
 
+	/// <summary>
+	/// Its own ten colours, shade 1 first, whatever palette the player chose; none for a source shaded in the palette. A
+	/// source with its own is a figure of the weather, shown of every province as the weather's tooltip is.
+	/// </summary>
+	public CCustomMapShade[]? Ramp { get; init; }
+
+	/// <summary>Whether it is shown of the sea's provinces too; a source without it leaves the sea as its host mode has it.</summary>
+	public bool Sea { get; init; }
+
 	/// <summary>A province's value, or none where it has nothing to show.</summary>
 	public required Func<CGameState, CProvince, long?> Value { get; init; }
 }

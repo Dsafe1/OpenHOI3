@@ -221,6 +221,104 @@ public class CustomMapModeTests
 		Assert.Equal("OPENHOI_MAPMODE_PALETTE_HEAT", CCustomMapLegend.PaletteKey("heat"));
 	}
 
+	/// <summary>The weather's defines as BlackICE has them: the cold tells under 5 degrees and the heat over 27.</summary>
+	private static CGameState WeatherState()
+	{
+		CGameState state = State();
+		foreach ((string name, int value) in new[]
+		{
+			("LANDLOWTEMPERATURETHRESHOLD", 5), ("LANDHIGHTEMPERATURETHRESHOLD", 27), ("PRESSUREMIN", 870), ("PRESSUREMAX", 1090), ("PRESSUREDEFAULT", 1013),
+		})
+		{
+			state.Defines.Set("weather", name, CFixedPoint.FromInt(value));
+		}
+		return state;
+	}
+
+	[Fact]
+	public void TheWeathersFiguresAreListedInOrderAndMudAndFrostAreTheLandsAlone()
+	{
+		CGameState state = WeatherState();
+		List<CCustomMapSource> sources = CCustomMapSources.Of(state, ECustomMapKind.Weather);
+		Assert.Equal(new[] { "temperature", "mud", "frozen", "precipitation", "overcast", "humidity", "wind_speed", "pressure" },
+			sources.Select(source => source.Key));
+		Assert.Equal(new[] { "mud", "frozen" }, sources.Where(source => !source.Sea).Select(source => source.Key));
+		Assert.All(sources, source =>
+		{
+			Assert.Equal(10, source.Ramp!.Length);
+			Assert.Equal(10, source.Bands.Length);
+			Assert.True(source.Bands.Zip(source.Bands.Skip(1)).All(pair => pair.First <= pair.Second), source.Key);
+			Assert.All(source.Ramp, shade => Assert.InRange(shade.Strength, 0f, 0.85f));
+		});
+	}
+
+	[Fact]
+	public void TheTemperatureIsBlueUnderTheColdThresholdRedOverTheHotOneAndGreenBetween()
+	{
+		CGameState state = WeatherState();
+		CCustomMapSource temperature = Source(state, ECustomMapKind.Weather, "temperature");
+		CCustomMapScale scale = CCustomMapScale.Of(state, temperature);
+		int Shade(string degrees)
+		{
+			state.Province(Berlin).Weather.Temperature = CFixedPoint.Parse(degrees);
+			return scale.Shade(temperature, temperature.Value(state, state.Province(Berlin))!.Value);
+		}
+		// As the rules ask: cold under the one threshold, hot over the other, neither at them.
+		Assert.Equal((1, 1, 4, 5), (Shade("-50"), Shade("-15.001"), Shade("4.999"), Shade("5")));
+		Assert.Equal((7, 8, 10, 10), (Shade("27"), Shade("27.001"), Shade("37"), Shade("50")));
+		static char Hue(CColor colour) => colour.B > colour.R && colour.B > colour.G ? 'b' : colour.R > colour.G ? 'r' : 'g';
+		Assert.Equal("bbbbgggrrr", string.Concat(temperature.Ramp!.Select(shade => Hue(shade.Colour))));
+		Assert.Equal(new[] { "-50°", "-15°", "-5°", "0°", "5°", "12°", "20°", "27°", "32°", "37°" },
+			Enumerable.Range(1, 10).Select(shade => CCustomMapLegend.Under(Localise, temperature, scale, shade)));
+	}
+
+	[Fact]
+	public void AWeatherFigureIsShownOfEveryProvinceAndLaysNothingWhereThereIsNone()
+	{
+		CGameState state = WeatherState();
+		CProvince warszawa = state.Province(Warszawa);
+		CCustomMapSource mud = Source(state, ECustomMapKind.Weather, "mud");
+		CCustomMapScale scale = CCustomMapScale.Of(state, mud);
+		Assert.Null(CCustomMapColours.Over(state, warszawa, mud, scale));
+		Assert.Equal(CCustomMapColours.Light, CCustomMapColours.Of(state, warszawa, Ger, mud, scale, "green"));
+		// Seen whatever the player knows of the province, and in its own colours whatever the palette.
+		warszawa.Weather.Muddyness = CFixedPoint.Parse("0.45");
+		Assert.Equal(mud.Ramp![4], CCustomMapColours.Over(state, warszawa, mud, scale));
+		Assert.Equal(mud.Ramp[4].Colour, CCustomMapColours.Of(state, warszawa, Ger, mud, scale, "heat"));
+		Assert.Equal("40%", CCustomMapLegend.Under(Localise, mud, scale, 5));
+
+		// The sea has no mud, but a wind.
+		var sea = new CProvince(3, "", isSea: true);
+		sea.Weather.Muddyness = CFixedPoint.One;
+		sea.Weather.WindSpeed = CFixedPoint.FromInt(50);
+		Assert.Null(CCustomMapColours.Over(state, sea, mud, scale));
+		CCustomMapSource wind = Source(state, ECustomMapKind.Weather, "wind_speed");
+		Assert.Equal(wind.Ramp![7], CCustomMapColours.Over(state, sea, wind, CCustomMapScale.Of(state, wind)));
+		// A breath of wind is none, and humidity is kept in percent already.
+		sea.Weather.WindSpeed = CFixedPoint.Parse("0.9");
+		Assert.Null(wind.Value(state, sea));
+		sea.Weather.Humidity = CFixedPoint.FromInt(55);
+		Assert.Equal(550, Source(state, ECustomMapKind.Weather, "humidity").Value(state, sea));
+
+		CCustomMapSource pressure = Source(state, ECustomMapKind.Weather, "pressure");
+		CCustomMapScale rest = CCustomMapScale.Of(state, pressure);
+		// Violet under the pressure at rest, orange above it, and at rest the one shade that lays nothing.
+		Assert.Equal((1, 5, 6, 7), (rest.Shade(pressure, 870000), rest.Shade(pressure, 1012999), rest.Shade(pressure, 1013000), rest.Shade(pressure, 1029000)));
+		Assert.Equal(0f, pressure.Ramp![5].Strength);
+		Assert.Equal("[OPENHOI_MAPMODE_PRESSURE_DESC]", CCustomMapLegend.Notes(Localise, pressure, rest));
+	}
+
+	[Fact]
+	public void HowTheWeatherIsDrawnIsKeptWithTheEnhancedSettings()
+	{
+		var problems = new List<string>();
+		Assert.Equal("shaded", CEnhancedSettings.Default.WeatherDisplay);
+		var settings = new CEnhancedSettings(WeatherDisplay: "full");
+		Assert.Equal(settings, CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(settings), "test", problems.Add));
+		Assert.Empty(problems);
+		Assert.Equal("OPENHOI_MAPMODE_DISPLAY_FULL", CCustomMapLegend.DisplayKey(shaded: false));
+	}
+
 	[Fact]
 	public void ThePaletteIsKeptWithTheEnhancedSettingsAndTheResourcesTooltipGainsTwoLines()
 	{

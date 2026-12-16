@@ -53,7 +53,8 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
-	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null)
+	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced
@@ -85,6 +86,14 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	public const string DefaultMapPalette = "green";
 
 	public static readonly string[] MapPalettes = { "green", "heat" };
+
+	/// <summary>
+	/// How the weather's custom map modes are drawn: one of <see cref="WeatherDisplays"/>, shaded over the terrain or in full
+	/// colours as every other custom map mode (custommapmodes.md, section 9).
+	/// </summary>
+	public const string DefaultWeatherDisplay = "shaded";
+
+	public static readonly string[] WeatherDisplays = { "shaded", "full" };
 
 	/// <summary>The look of a mod's windows: one of <see cref="WindowThemes"/>.</summary>
 	public const string DefaultWindowTheme = "dark";
@@ -132,6 +141,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
+			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,
 			WikiWindow = WikiWindow is { Width: >= LeastWikiWidth, Height: >= LeastWikiHeight } ? WikiWindow : null,

@@ -37,11 +37,16 @@ public partial class CCustomMapModes : Control
 	/// <summary>Raised when the legend's button changes the palette, with the new one: the player's setting.</summary>
 	public event Action<string>? PaletteChanged;
 
+	/// <summary>Raised when the legend's button changes how the weather's figures are drawn, shaded or in full: the player's setting.</summary>
+	public event Action<bool>? ShadedChanged;
+
 	/// <summary>Raised when the list chose: the host mode is to be shown, with the source set or cleared already.</summary>
 	public event Action<CMapView.MapMode>? Chosen;
 
-	public void Setup(CGuiContext context, CSimulation simulation, CMapView mapView, string palette, Func<bool> busy)
+	/// <param name="shaded">Whether the weather's figures are shaded over the terrain, or drawn in full (custommapmodes.md, section 9).</param>
+	public void Setup(CGuiContext context, CSimulation simulation, CMapView mapView, string palette, bool shaded, Func<bool> busy)
 	{
+		mapView.CustomShaded = shaded;
 		_context = context;
 		_simulation = simulation;
 		_mapView = mapView;
@@ -62,6 +67,7 @@ public partial class CCustomMapModes : Control
 		CMapView.MapMode.Infrastructure => ECustomMapKind.Buildings,
 		CMapView.MapMode.Resources => ECustomMapKind.Resources,
 		CMapView.MapMode.Supply => ECustomMapKind.Supply,
+		CMapView.MapMode.Weather => ECustomMapKind.Weather,
 		_ => null,
 	};
 
@@ -189,6 +195,10 @@ public partial class CCustomMapModes : Control
 			{
 				palette.Pressed += TogglePalette;
 			}
+			if (window.TryFindButton("display") is { } display)
+			{
+				display.Pressed += ToggleDisplay;
+			}
 			if (window.TryFindButton("close") is { } close)
 			{
 				close.Pressed += () => _mapView.ClearCustom();
@@ -218,7 +228,7 @@ public partial class CCustomMapModes : Control
 			// A swatch is a white built-in picture, given its shade's colour here.
 			if (window.TryFindIcon("swatch_" + shade) is { } swatch)
 			{
-				CColor colour = CCustomMapColours.Shade(Palette, shade);
+				CColor colour = CCustomMapColours.Shade(source, Palette, shade);
 				swatch.Modulate = new Color(colour.R, colour.G, colour.B);
 			}
 			if (window.FindTextBox("under_" + shade) is { } under)
@@ -229,6 +239,13 @@ public partial class CCustomMapModes : Control
 		if (window.TryFindButton("palette") is { } palette)
 		{
 			palette.SetText(localise(CCustomMapLegend.PaletteKey(Palette)));
+			palette.Visible = source.Ramp is null;
+		}
+		// A source with colours of its own has no palette to choose, and may be shaded over the terrain instead.
+		if (window.TryFindButton("display") is { } display)
+		{
+			display.SetText(localise(CCustomMapLegend.DisplayKey(_mapView.CustomShaded)));
+			display.Visible = source.Ramp is not null;
 		}
 		string notes = CCustomMapLegend.Notes(localise, source, scale);
 		foreach (string name in new[] { "background", "help" })
@@ -238,6 +255,14 @@ public partial class CCustomMapModes : Control
 				icon.Tooltip = () => new CTooltip { Text = notes };
 			}
 		}
+	}
+
+	private void ToggleDisplay()
+	{
+		_mapView.CustomShaded = !_mapView.CustomShaded;
+		// The legend says the other from the next frame.
+		_shown = null;
+		ShadedChanged?.Invoke(_mapView.CustomShaded);
 	}
 
 	private void TogglePalette()

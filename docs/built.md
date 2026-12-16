@@ -1257,6 +1257,12 @@ history: `git show 257ed568:CLAUDE.md`.
   always the film's 16:9, inside the map's edges, remembered for the session. The export and the map frame a film by one
   function (`CWikiVideoFit.Framed`). Tested on the rules, and tried with the mouse's own events on BlackICE's June 1941,
   the film's view that drawn - `video.md`, section 8, *The picker*
+- The weather's eight figures as custom map modes, 2026-12-16, asked for that day (`CWeatherMapSources`, `CCustomMapShade`,
+  `CMapSurfaceTint`): on the Weather button's list, each in colours of its own, the temperature's blues and reds at the
+  defines' cold and heat, the sea's provinces too but for mud and frost, following the hour. Shaded over the terrain by a
+  tint of our own over the land's meshes and the water, or in full as the other custom modes, by a button of the legend
+  that is kept. Tested on the bands, the colours and the setting; seen in the client on BlackICE's 1941 saves -
+  `custommapmodes.md`, section 9; `mapdraw.md`, section 8
 
 ## The diary
 

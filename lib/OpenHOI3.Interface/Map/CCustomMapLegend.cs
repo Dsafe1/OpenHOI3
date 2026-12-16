@@ -27,6 +27,9 @@ public static class CCustomMapLegend
 	/// <summary>What the palette button says, by the palette in use.</summary>
 	public static string PaletteKey(string palette) => CCustomMapSources.TextPrefix + "PALETTE_" + CCustomMapColours.Palette(palette).ToUpperInvariant();
 
+	/// <summary>What the display button says: the weather shaded over the terrain, or in full colours (section 9).</summary>
+	public static string DisplayKey(bool shaded) => CCustomMapSources.TextPrefix + (shaded ? "DISPLAY_SHADED" : "DISPLAY_FULL");
+
 	/// <summary>
 	/// What stands under a shade, 1 to 10: for a level its own number; else the value the shade starts at - which for a
 	/// source where more is worse run the other way, the largest under the first.
@@ -42,6 +45,7 @@ public static class CCustomMapLegend
 		{
 			ECustomMapUnit.Cost => start >= CSupplyNetwork.Unreached ? localise(CutOff) : start.ToString(CultureInfo.InvariantCulture),
 			ECustomMapUnit.Percent => (start / 10).ToString(CultureInfo.InvariantCulture) + "%",
+			ECustomMapUnit.Degrees => Math.Round(start / 1000.0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "°",
 			_ => Amount(start),
 		};
 	}
@@ -91,7 +95,11 @@ public static class CCustomMapLegend
 		{
 			Line(localise(LevelNote));
 		}
-		Line(localise(source.HiddenUnseen ? GreySupplyNote : GreyNote));
+		// The weather is shown of every province: no grey says what is not seen.
+		if (source.Ramp is null)
+		{
+			Line(localise(source.HiddenUnseen ? GreySupplyNote : GreyNote));
+		}
 		return text.ToString();
 	}
 }

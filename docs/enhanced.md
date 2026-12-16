@@ -367,6 +367,9 @@ Begun 2026-11-21; as of 2026-11-27.
   `OpenHOI3.Gui`, a page that names a `window`, a `host` screen and an `opener` - the user's choice over moving a
   mod's logic into the engine. BlackICE's two slider AI pages are the first, behind buttons on the production and
   technology screens.
+- ✅ **The weather's figures as custom map modes, 2026-12-16** (`mechanics/custommapmodes.md`, section 9): temperature, mud,
+  frost, precipitation, cloud, humidity, wind and pressure on the Weather button's list, shaded over the terrain or, by the
+  legend's button, in full colours as the others.
 - ✅ **Custom map modes, 2026-11-24** (`mechanics/custommapmodes.md`): a right click on the Infrastructure, Resources
   or Supply map mode button lists what else the mode can shade the land by - a building's level, a resource's
   amount, one of eleven supply figures - in ten shades of one of two palettes, with a legend. Display only. With it

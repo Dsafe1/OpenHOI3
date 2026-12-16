@@ -40,6 +40,7 @@ public static class CCustomMapSources
 		{
 			ECustomMapKind.Buildings => Buildings(state),
 			ECustomMapKind.Resources => Resources(),
+			ECustomMapKind.Weather => CWeatherMapSources.Of(state),
 			_ => Supply(),
 		};
 	}

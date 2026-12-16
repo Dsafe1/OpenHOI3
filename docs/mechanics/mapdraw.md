@@ -477,3 +477,20 @@ while the game's map does not change for it. The original has nothing like it.
   views go first; a view let go gives back its materials and textures.
 - **Not drawn**: the trees, the names, the counters, the 2D layers' pictures and lines, the selection, the battle
   plans, the fronts and the rings.
+
+## 8. A tint over the provinces
+
+**Ours** (2026-12-16; `CMapSurfaceTint`, `MapTintLand.gdshader`, `MapTintSea.gdshader`), for an enhanced game's weather figures
+(`custommapmodes.md`, section 9): a colour and a strength for each province laid over the map as its style draws it, where
+the terrain modes' Graphical technique takes no province's colour and the water's Color techniques lay one at a fixed 0.8.
+
+- **The land and the beaches** are drawn once more with their own meshes, their vertices placed as `terrain_2_0.fx`
+  places them, each instance at its tile's middle; two materials serve every tile. Their province is read as the effect
+  reads it, so the tint ends exactly where the land does.
+- **The sea** is the water's quad once more, a tenth of a unit over it, each pixel's province read from the raster's
+  texture, the four nearest texels blended. The land hides it by its depth.
+- **The order**: the land's at the land's priority and before the rivers, the sea's at the water's and before the surf, each
+  put after the other transparent meshes of its priority by its sorting offset - **a higher offset is drawn later**; with
+  a lower one the near water, which is blended, was drawn over the tint and hid it, where the far water is not and did not.
+- On a render layer of its own, so that the camera's mask shows and hides it and no off-screen view draws it. Made with the
+  ways under the loading screen in an enhanced game: made as it was first wanted, the first frame took 340 ms.

@@ -337,7 +337,7 @@ public partial class CMapSurface : Node3D
 	{
 		uint Sea(string? technique) => technique is not null && _seaWays.TryGetValue(technique, out var sea) ? sea.Layer : 0;
 		_camera3D.CullMask = BaseLayer | (_shownWay >= 0 ? WayLayer(_shownWay) : 0) | (_bordersShown ? BorderLayer : 0) | Sea(_shownSea)
-			| (Far ? SurfFarLayer : SurfNearLayer) | (_treesShown ? TreeLayer : 0);
+			| (Far ? SurfFarLayer : SurfNearLayer) | (_treesShown ? TreeLayer : 0) | (_tintShown ? TintLayer : 0);
 	}
 
 	/// <summary>
@@ -359,7 +359,7 @@ public partial class CMapSurface : Node3D
 		return _camera is not null && PrepareNext();
 	}
 
-	/// <summary>Makes the first way, then the first sea technique, that nothing has made yet; nothing once all are.</summary>
+	/// <summary>Makes the first way, then the first sea technique, then the tint where a game may want it, that nothing has made yet; nothing once all are.</summary>
 	private bool PrepareNext()
 	{
 		for (int way = 0; way < CSurfaceTile.Ways; way++)
@@ -380,6 +380,11 @@ public partial class CMapSurface : Node3D
 				MakeSea(sea);
 				return true;
 			}
+		}
+		if (PreparesTint && _tintNode is null)
+		{
+			MakeTint();
+			return true;
 		}
 		_prepareIn = int.MaxValue;
 		return false;
@@ -590,6 +595,7 @@ public partial class CMapSurface : Node3D
 				}
 			}
 		}
+		ApplyTintView();
 		ApplyBorderHeight(_camera.Height);
 		ApplyWaterBorderView(_camera);
 		ApplyCopies(_camera);
@@ -663,7 +669,7 @@ public partial class CMapSurface : Node3D
 
 	/// <summary>
 	/// The surface given to another view of the same map: what the last view drew on it wiped - the selection, the
-	/// hierarchy's lines, the fronts, the air bases' rings, the click's marks, the battle plans and the trees' snow - every
+	/// tint, the hierarchy's lines, the fronts, the air bases' rings, the click's marks, the battle plans and the trees' snow - every
 	/// layer shown again, and
 	/// the corners of this view's own borders taken, since their bytes carry over from one change of hands to the next of one
 	/// game alone. The meshes, the materials and every way and sea technique already made are kept, which is the point.
@@ -680,6 +686,7 @@ public partial class CMapSurface : Node3D
 			return;
 		}
 		SetSelection(_ => false);
+		SetTint(null);
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
@@ -744,6 +751,7 @@ public partial class CMapSurface : Node3D
 		}
 		_copyMaterials.Clear();
 		_copied.Clear();
+		ReleaseTint();
 		// The ways' instances share each tile's meshes, which are given back once, after them.
 		foreach (Node3D? way in _wayNodes)
 		{

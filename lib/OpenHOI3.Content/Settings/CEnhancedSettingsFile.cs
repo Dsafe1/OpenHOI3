@@ -51,6 +51,7 @@ public static class CEnhancedSettingsFile
 	private const string WindowKeyKey = "window_key";
 	private const string WindowThemeKey = "window_theme";
 	private const string MapPaletteKey = "mapmode_palette";
+	private const string WeatherDisplayKey = "mapmode_weather";
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
@@ -121,6 +122,9 @@ public static class CEnhancedSettingsFile
 				case MapPaletteKey when Array.IndexOf(CEnhancedSettings.MapPalettes, value) >= 0:
 					settings = settings with { MapPalette = value };
 					break;
+				case WeatherDisplayKey when Array.IndexOf(CEnhancedSettings.WeatherDisplays, value) >= 0:
+					settings = settings with { WeatherDisplay = value };
+					break;
 				case WindowModeKey when Mode(value) is { } mode:
 					settings = settings with { WindowMode = mode };
 					break;
@@ -175,6 +179,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{WindowKeyKey} = \"{held.WindowKey}\"\n");
 		text.Append(CultureInfo.InvariantCulture, $"{WindowThemeKey} = {held.WindowTheme}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{MapPaletteKey} = {held.MapPalette}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{WeatherDisplayKey} = {held.WeatherDisplay}\n");
 		// The window's mode only once the player has chosen one.
 		if (held.WindowMode is { } mode)
 		{
