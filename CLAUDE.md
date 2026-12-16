@@ -369,6 +369,13 @@ these ways, each looking like a result until a control showed the test was dead:
 - **Never commit unless asked.** A commit message is **one line**, with no body and **no
   attribution trailer** - no `Co-Authored-By`, no "Generated with" - whatever a tool adds by
   default.
+- **Always build an export after finishing a feature** (the user's word, 2026-12-16): `tools/build_both.ps1`, in the
+  worktree the feature was built in, started once to see that it runs - without being asked for it.
+- **Always start a test game in the background, and without a console** (the user's word, 2026-12-16): the user is at the
+  same machine. Godot's windowed program, never the `_console` one, which opens a console window of its own - its output
+  redirected to files by `Start-Process` all the same; `window/size/no_focus=true` in the worktree's own `override.cfg`,
+  and for an export in one beside a scratch copy of it, so that the window takes no focus; and the window sent behind the
+  others as it appears.
 - **Undo a probe by reversing the edit, never by `git checkout`, `restore` or `reset`.** Files
   here routinely carry days of uncommitted work; a checkout to drop a one-line probe once put a
   file back to its commit of two days before, and it had to be rebuilt from a transcript. Plan
