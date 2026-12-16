@@ -45,6 +45,21 @@ public enum EMapCheck
 	/// <summary>A port that stands on land, and so opens onto no sea.</summary>
 	PortOnLand,
 
+	/// <summary>A river painted so that it is not drawn, or not joined, or never ends.</summary>
+	RiverPaint,
+
+	/// <summary>Units that stand on a river, so that every way out of the province is a crossing.</summary>
+	UnitsOnRiver,
+
+	/// <summary>A border that is a crossing one way and none the other.</summary>
+	RiverOneWay,
+
+	/// <summary>A border that is a crossing with no river anywhere on it.</summary>
+	RiverElsewhere,
+
+	/// <summary>A river all along a border that is no crossing.</summary>
+	RiverUncounted,
+
 	/// <summary>What the map's loader said of the files themselves.</summary>
 	MapFiles,
 }

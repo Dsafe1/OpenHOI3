@@ -9,6 +9,7 @@ the launcher and speaks in plain sentences. It is the first of three stages of a
 | **1** | **the inspector**: what a province is, which file says so, and what looks wrong. Reads only | built, this document |
 | 2 | painting terrain and climate, moving positions | built the same day, `mapeditor.md` |
 | 3 | province shapes: borders, the coast, splits, merges | built the same day, `mapshapes.md` |
+| 4 | rivers, and the ways between provinces: crossings, straits, canals | built the same day, `maprivers.md` |
 
 ## 1. In a line
 
@@ -49,7 +50,7 @@ a picture's pixel - and a Ctrl and a click opens the file. What is amiss is oran
 | Temperature | the base, from its climate and from its paint; its land neighbours' middle; what its history file's terrain would give |
 | Temperature by season | what the weather is drawn to in each season, by day and by night, from the rules the game uses |
 | Places | the points of its units, its name, its port and every building; one the file does not give says what is taken instead |
-| Neighbours | each with its way - a strait, a canal and through what, a river between; a click goes there |
+| Neighbours | each with its way - a strait, a canal and through what, a river between - and where that is said or met; a click goes there |
 | Belongs to | its continent and every region that lists it |
 
 The sheet that would have answered the question that began this:
@@ -83,6 +84,7 @@ terrain:
 
 - **by province**: what the check found, where the paint and the history file differ, the terrain by each, the base
   temperature, how far it is off the neighbours, the climate, the continents, one region;
+- **the rivers**, by pixel, with the borders coloured by what they are to who crosses them (`maprivers.md`, section 2);
 - **by pixel**: `terrain.bmp` in the colours `terrain.txt` gives its palette numbers or in those of its own palette, and `climate.bmp`
   by the temperature it gives. A province's one colour hides what tips it over: 2046 is 42 pixels against 40.
 
@@ -105,10 +107,11 @@ The map's own drawing does the rest: province names and borders, the zoom, the m
 | `sea_painted_as_land`, `no_pixels` | sea with land's paint where its units stand; a row with no pixel of its colour | 0, 0 | 2, 0 |
 | `coast_differs` | land painted as water in `terrain.bmp`, or sea as land | 9 | 14 |
 | `port_on_land` | a port whose point is no water, and so opens onto no sea | 1 | 34 |
+| `river_paint`, `units_on_river`, `river_one_way`, `river_elsewhere`, `river_uncounted` | the rivers and their crossings (`maprivers.md`, section 2) | 2, 1, 17, 8, 0 | 2, 16, 452, 283, 5 |
 | `map_files` | what the map's loader complains of | 5 | 16 |
 
 BlackICE's checkout `87ecd368c`, 2026-12-16: 422 of its own and 354 the base game has too, which is why those are put aside. (412 and
-314 before the two checks of the coast.)
+314 before the two checks of the coast; 450 and 1,093 with the rivers'.)
 
 - **The base game is the measure.** A finding its own map has too, for the same province, is the base game's: the window
   shows those only with a tick. Run on the base game alone, everything is its own.

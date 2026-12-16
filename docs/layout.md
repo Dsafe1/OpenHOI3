@@ -144,7 +144,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     MapCheck/           ours: what a mod's map files say of each province and where, and what looks wrong in them
                         (docs/mapinspector.md)
     MapEdit/            ours: a mod's map changed and saved - the brush, the points, what a colour stands for, Mend,
-                        the provinces' shapes (docs/mapeditor.md, docs/mapshapes.md)
+                        the provinces' shapes (docs/mapeditor.md, docs/mapshapes.md), its rivers (docs/maprivers.md)
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
     Gui/                the interface files' declarations, and font descriptors
@@ -253,6 +253,7 @@ docs/compatibility.md   where a valid file of the original's is treated differen
 docs/mapinspector.md    the map inspector: a province's sheet, the views, the checks
 docs/mapeditor.md       the map editor: painting, moving points, saving, the colours, Mend
 docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
+docs/maprivers.md       the map editor: rivers, river crossings, straits and canals
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
 tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library
 ```

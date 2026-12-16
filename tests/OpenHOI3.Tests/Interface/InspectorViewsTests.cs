@@ -86,4 +86,20 @@ public sealed class InspectorViewsTests : MapCheckFixture
 		Assert.Equal(all.Length, all.Select(CInspectorViews.Title).Distinct().Count());
 		Assert.Equal(all.Length, all.Select(CInspectorViews.Explanation).Distinct().Count());
 	}
+
+	[Fact]
+	public void TheRiversAreShownByTheirWidthAndWhatIsNoneIsClear()
+	{
+		CInspectorViews views = Views(out _);
+		CColor?[] palette = views.Palette(EInspectorView.Rivers);
+		Assert.Equal((null, null), (palette[CRiverFacts.Water], palette[CRiverFacts.Land]));
+		Assert.All(Enumerable.Range(0, CRiverFacts.Water), number => Assert.NotNull(palette[number]));
+		// Darker the wider, and the ten with a mouth as the ten without.
+		Assert.All(Enumerable.Range(CRiverFacts.First, 9), number => Assert.True(palette[number]!.Value.G > palette[number + 1]!.Value.G));
+		Assert.Equal(palette[CRiverFacts.First], palette[CRiverFacts.First + 10]);
+		// Every colour a border is drawn in is in the legend, and no two are alike.
+		CColor?[] borders = Enum.GetValues<ERiverBorder>().Select(CInspectorViews.BorderColour).Where(colour => colour is not null).ToArray();
+		Assert.Equal(4, borders.Distinct().Count());
+		Assert.All(borders, colour => Assert.Contains(views.Legend(EInspectorView.Rivers), one => one.Colour == colour));
+	}
 }

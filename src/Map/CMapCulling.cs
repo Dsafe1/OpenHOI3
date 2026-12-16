@@ -64,6 +64,16 @@ public sealed class CMapCulling
 	/// <summary>Whether meshes are hidden at all: <c>--nocull</c> draws every one, as before 2026-11-19.</summary>
 	public bool Enabled { get; set; } = true;
 
+	/// <summary>How many meshes were ever added, which a mesh's place among those of its priority goes by.</summary>
+	private int _added;
+
+	/// <summary>Meshes forgotten that are given back.</summary>
+	public void Remove(IReadOnlySet<MeshInstance3D> instances)
+	{
+		_entries.RemoveAll(entry => instances.Contains(entry.Instance));
+		_warming.RemoveAll(entry => instances.Contains(entry.Instance));
+	}
+
 	/// <summary>How far apart in Godot's sorting of transparent meshes two meshes added one after the other are put.</summary>
 	private const float SortingStep = 0.001f;
 
@@ -76,7 +86,7 @@ public sealed class CMapCulling
 	/// </summary>
 	public void Add(MeshInstance3D instance, float x0, float z0, float x1, float z1, float middleX)
 	{
-		instance.SortingOffset = -_entries.Count * SortingStep;
+		instance.SortingOffset = -_added++ * SortingStep;
 		var entry = new Entry(instance, x0, z0, x1, z1, middleX) { WarmUntil = _frame + WarmFrames };
 		_entries.Add(entry);
 		_warming.Add(entry);

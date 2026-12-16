@@ -98,6 +98,11 @@ public sealed partial class CMapInspector
 		Tool(EMapTool.Split, "Split", "A part of the province chosen made a province of its own.");
 		ImGui.SameLine();
 		Tool(EMapTool.Merge, "Merge", "The province chosen taken in by one beside it.");
+		Tool(EMapTool.River, "Draw a river", "The left mouse button sets point after point of a new river in rivers.bmp.");
+		ImGui.SameLine();
+		Tool(EMapTool.Stretch, "Change a river", "The left mouse button chooses a river, or a stretch of it, to be widened or erased.");
+		ImGui.SameLine();
+		Tool(EMapTool.Ways, "Crossings and straits", "What the border of two provinces is: a river, a strait, a canal, impassable. Written into adjacencies.csv.");
 		ImGui.Separator();
 		if (!ImGui.BeginChild("tool"))
 		{
@@ -123,6 +128,15 @@ public sealed partial class CMapInspector
 				break;
 			case EMapTool.Merge:
 				DrawMerge(em);
+				break;
+			case EMapTool.River:
+				DrawRiver(em);
+				break;
+			case EMapTool.Stretch:
+				DrawStretch(em);
+				break;
+			case EMapTool.Ways:
+				DrawWays(em);
 				break;
 			default:
 				Wrapped(Dim, "Choose what to change. Everything can be undone, and nothing is written into the mod before Save is pressed. " +
@@ -289,6 +303,7 @@ public sealed partial class CMapInspector
 			return;
 		}
 		CImGuiText.TextColored(Heading, CImGuiText.Shown($"{_province} {Called(_province)}"));
+		WarnOfUnits(how: false);
 		Wrapped(Dim, "Drag a mark on the map. Bring back puts a point that is too far off into the province, and a port onto the water beside it.");
 		(EMapPoint Kind, int Nth)? brought = null;
 		if (ImGui.BeginTable("points", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg))
@@ -298,14 +313,14 @@ public sealed partial class CMapInspector
 				ImGui.PushID((int)kind * 1000 + nth);
 				((double x, double y), bool given) = _editor!.Point(_province, kind, nth);
 				double away = CMapChecks.Away(Facts.Shape(_province), x, y);
-				bool far = away > CMapChecks.BuildingReach;
+				bool far = away > CMapChecks.BuildingReach, wet = kind == EMapPoint.Units && Facts.Rivers.UnitsOnRiver(_province);
 				ImGui.TableNextRow();
 				ImGui.TableNextColumn();
-				CImGuiText.TextColored(far ? Amiss : ImGui.GetStyle().Colors[(int)ImGuiCol.Text], CImGuiText.Shown(_editor.NameOf(_province, kind, nth)));
+				CImGuiText.TextColored(far || wet ? Amiss : ImGui.GetStyle().Colors[(int)ImGuiCol.Text], CImGuiText.Shown(_editor.NameOf(_province, kind, nth)));
 				ImGui.TableNextColumn();
 				ImGui.TextUnformatted($"{x.ToString("0.#", CultureInfo.InvariantCulture)}, {y.ToString("0.#", CultureInfo.InvariantCulture)}");
 				ImGui.TableNextColumn();
-				CImGuiText.TextColored(far ? Amiss : Dim, away > 0 ? $"{away.ToString("N0", CultureInfo.InvariantCulture)} pixels outside" : given ? "" : "not in positions.txt");
+				CImGuiText.TextColored(far || wet ? Amiss : Dim, wet ? "on a river" : away > 0 ? $"{away.ToString("N0", CultureInfo.InvariantCulture)} pixels outside" : given ? "" : "not in positions.txt");
 				ImGui.TableNextColumn();
 				if (ImGui.SmallButton("Bring back"))
 				{

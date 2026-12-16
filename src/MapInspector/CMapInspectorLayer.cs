@@ -143,6 +143,85 @@ public partial class CMapInspectorLayer : Node2D
 		}
 	}
 
+	private IReadOnlyList<(int At, Color Colour)> _river = Array.Empty<(int, Color)>();
+	private IReadOnlyList<(Vector2[] Line, Color Colour, Vector2? Met)> _walks = Array.Empty<(Vector2[], Color, Vector2?)>();
+	private IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box)> _crossings = Array.Empty<(Vector2[], Color, Rect2)>();
+
+	/// <summary>Of the map what was seen, and about it, as the borders were last drawn: beyond it they are drawn again.</summary>
+	private Rect2 _drawnFor;
+
+	/// <summary>The zoom from which a border that is a plain river crossing is drawn: further off it is the river's own line.</summary>
+	private const float CrossingsFrom = 2.5f;
+
+	/// <summary>The pixels of a river being drawn, or of the stretch chosen.</summary>
+	public void ShowRiver(IReadOnlyList<(int At, Color Colour)> pixels)
+	{
+		if (!pixels.SequenceEqual(_river))
+		{
+			_river = pixels;
+			QueueRedraw();
+		}
+	}
+
+	/// <summary>The lines the crossings of a province are judged by, each with the river pixel it meets.</summary>
+	public void ShowWalks(IReadOnlyList<(Vector2[] Line, Color Colour, Vector2? Met)> walks)
+	{
+		if (walks.Count != _walks.Count || walks.Where((walk, nth) => walk.Colour != _walks[nth].Colour || walk.Met != _walks[nth].Met || !walk.Line.SequenceEqual(_walks[nth].Line)).Any())
+		{
+			_walks = walks;
+			QueueRedraw();
+		}
+	}
+
+	/// <summary>The borders by what they are to who crosses them.</summary>
+	public void ShowCrossings(IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box)> borders)
+	{
+		if (borders.Count > 0 || _crossings.Count > 0)
+		{
+			_crossings = borders;
+			QueueRedraw();
+		}
+	}
+
+	private Rect2 Seen() => GetViewportTransform().AffineInverse() * GetViewportRect();
+
+	private void Rivers(float pixel)
+	{
+		if (_crossings.Count > 0)
+		{
+			Rect2 seen = Seen();
+			_drawnFor = seen.GrowIndividual(seen.Size.X / 2, seen.Size.Y / 2, seen.Size.X / 2, seen.Size.Y / 2);
+			foreach (IGrouping<Color, (Vector2[] Line, Color Colour, Rect2 Box)> kind in _crossings.Where(one => _drawnFor.Intersects(one.Box, includeBorders: true)).GroupBy(one => one.Colour))
+			{
+				if (_drawnAt < CrossingsFrom && kind.Key == PlainCrossing)
+				{
+					continue;
+				}
+				Vector2[] lines = kind.SelectMany(one => one.Line).ToArray();
+				DrawMultiline(lines, Edge, 4.5f * pixel);
+				DrawMultiline(lines, kind.Key, 2.5f * pixel);
+			}
+		}
+		foreach ((int at, Color colour) in _river)
+		{
+			DrawRect(new Rect2(at % _facts.Map.Width, _facts.Map.Height - 1 - at / _facts.Map.Width, 1, 1), colour);
+		}
+		foreach ((Vector2[] line, Color colour, Vector2? met) in _walks)
+		{
+			DrawPolyline(line, Edge, 8f * pixel);
+			DrawPolyline(line, colour, 4.5f * pixel);
+		}
+		foreach (Vector2 met in _walks.Where(walk => walk.Met is not null).Select(walk => walk.Met!.Value).Distinct())
+		{
+			DrawArc(met, MarkPixels * 3 * pixel, 0, Mathf.Tau, 24, Edge, LinePixels * 4.5f * pixel);
+			DrawArc(met, MarkPixels * 3 * pixel, 0, Mathf.Tau, 24, Wrong, LinePixels * 2.5f * pixel);
+		}
+	}
+
+	private static readonly Color PlainCrossing = Godotly(OpenHOI3.Interface.MapInspect.CInspectorViews.BorderColour(ERiverBorder.River)!.Value);
+
+	private static Color Godotly(OpenHOI3.Sim.CColor colour) => new(colour.R, colour.G, colour.B);
+
 	private static readonly Color Changed = new(1f, 0.9f, 0.15f), Part = new(1f, 0.1f, 0.8f, 0.5f);
 
 	/// <summary>A point in the mouse's hand: marked there, and not where it stands.</summary>
@@ -193,7 +272,7 @@ public partial class CMapInspectorLayer : Node2D
 	public override void _Process(double delta)
 	{
 		// Kept one size on the screen: drawn again as the zoom changes, and not otherwise.
-		if (GetViewportTransform().Scale.X != _drawnAt)
+		if (GetViewportTransform().Scale.X != _drawnAt || _crossings.Count > 0 && !_drawnFor.Encloses(Seen()))
 		{
 			QueueRedraw();
 		}
@@ -210,6 +289,7 @@ public partial class CMapInspectorLayer : Node2D
 		CMap map = _facts.Map;
 		Pixels(pixel);
 		Shapes(pixel);
+		Rivers(pixel);
 		if (_facts.OnMap(_province))
 		{
 			if (_facts.IsLand(_province))
@@ -232,7 +312,7 @@ public partial class CMapInspectorLayer : Node2D
 			}
 			CMapPosition name = _facts.Text(_province), unit = _facts.Unit(_province);
 			Mark(Place(EMapPoint.Name, 0, name.X, name.Y), Text, "name", pixel);
-			Mark(Place(EMapPoint.Units, 0, unit.X, unit.Y), Unit, "units", pixel);
+			Mark(Place(EMapPoint.Units, 0, unit.X, unit.Y), _facts.Rivers.UnitsOnRiver(_province) ? Wrong : Unit, _facts.Rivers.UnitsOnRiver(_province) ? "units, on a river" : "units", pixel);
 			foreach (CMapPiece piece in _facts.Pieces(_province).Skip(1).Where(piece => piece.Pixels < CMapChecks.Stray))
 			{
 				DrawArc(At(piece.X, piece.Y), MarkPixels * 3 * pixel, 0, Mathf.Tau, 24, Wrong, LinePixels * pixel);

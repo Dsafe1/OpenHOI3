@@ -70,6 +70,8 @@ public sealed partial class CMapInspector
 	{
 		EndPainting();
 		_tool = tool;
+		(_draft, _leg) = (null, null);
+		Pick(null);
 		ShowAll();
 		ShowBorders();
 		if (tool == EMapTool.Climate && _view != EInspectorView.ClimatePixels)
@@ -94,6 +96,8 @@ public sealed partial class CMapInspector
 				return TakePoint(press.Position);
 			case InputEventMouseButton or InputEventMouseMotion when _tool is EMapTool.Borders or EMapTool.Coast or EMapTool.Split or EMapTool.Merge:
 				return ShapeInput(input);
+			case InputEventMouseButton or InputEventMouseMotion when _tool is EMapTool.River or EMapTool.Stretch or EMapTool.Ways:
+				return RiverInput(input);
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press:
 				(float x, float y) = _mapView.WorldAt(press.Position);
 				_painting = true;
@@ -256,7 +260,8 @@ public sealed partial class CMapInspector
 		}
 		if (touched.Picture is { } picture)
 		{
-			Renumber(picture == EMapPicture.Climate ? EInspectorView.ClimatePixels : EInspectorView.TerrainPixels, at => _editor!.NumberAt(picture, at % map.Width, at / map.Width));
+			Renumber(picture switch { EMapPicture.Climate => EInspectorView.ClimatePixels, EMapPicture.Rivers => EInspectorView.Rivers, _ => EInspectorView.TerrainPixels },
+				at => _editor!.NumberAt(picture, at % map.Width, at / map.Width));
 		}
 		if (touched.Shapes)
 		{
@@ -277,6 +282,7 @@ public sealed partial class CMapInspector
 		{
 			return;
 		}
+		ShowRivers(touched);
 		_views.Refresh();
 		if (touched.Colour is not null)
 		{
@@ -336,7 +342,8 @@ public sealed partial class CMapInspector
 		CMap map = Facts.Map;
 		bool held = _hold && _painting && _heldTo > 0 && _tool is EMapTool.Terrain or EMapTool.Climate;
 		_layer.ShowPart(_tool == EMapTool.Split ? _part : Array.Empty<int>(), _cutFrom is { } from ? (new Vector2((float)from.X, map.Height - (float)from.Y), new Vector2(x, map.Height - y)) : null);
-		_layer.ShowBrush(over && HasBrush
+		MarkRivers(over, x, y);
+		_layer.ShowBrush(over && IsRiverTool(_tool) && y >= 0 && y < map.Height ? new[] { ((int)MathF.Floor(x), (int)MathF.Floor(y)) } : over && HasBrush
 			? CBrush.Pixels(x, y, _brush).Where(at => at.Y >= 0 && at.Y < map.Height && (!held || Facts.ProvinceAt(at.X, at.Y) == _heldTo)).ToList()
 			: Array.Empty<(int, int)>());
 		_layer.ShowDragged(_dragged is { } hand ? (hand.Kind, hand.Nth, new Vector2(x, map.Height - y)) : null);
@@ -360,7 +367,23 @@ public sealed partial class CMapInspector
 	/// <summary>Ctrl and Z, Y and S, where no box is typed in.</summary>
 	private bool EditKey(InputEventKey key)
 	{
-		if (_editor is null || !key.Pressed || !key.CtrlPressed || ImGui.GetIO().WantTextInput)
+		if (_editor is null || !key.Pressed || ImGui.GetIO().WantTextInput)
+		{
+			return false;
+		}
+		if (_draft is not null && key.Keycode is (Key.Enter or Key.KpEnter or Key.Escape))
+		{
+			if (key.Keycode == Key.Escape)
+			{
+				(_draft, _leg) = (null, null);
+			}
+			else if (_draft.MayFinish)
+			{
+				FinishRiver();
+			}
+			return true;
+		}
+		if (!key.CtrlPressed)
 		{
 			return false;
 		}
@@ -384,6 +407,12 @@ public sealed partial class CMapInspector
 	private void Undo()
 	{
 		EndPainting();
+		if (_draft is not null)
+		{
+			// The last thing done is the last point set.
+			PointBack();
+			return;
+		}
 		string? what = _editor!.CanUndo?.Title;
 		Show(_editor.Undo(), whole: true);
 		if (what is not null)
@@ -420,6 +449,8 @@ public sealed partial class CMapInspector
 		{
 			Note(saved.Files.Count == 0 ? "Nothing had changed." : $"Saved {string.Join(", ", saved.Files.Select(Path.GetFileName))}");
 		}
+		// The files the provinces are named in may be others now.
+		_mentions = null;
 		if (saved.Problem is null && saved.Reads && goesOn)
 		{
 			ReloadRequested?.Invoke(Keep());

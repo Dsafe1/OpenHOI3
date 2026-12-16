@@ -492,8 +492,10 @@ public sealed partial class CMapInspector
 
 	private void Note(string text)
 	{
-		_note = text;
-		_noteFor = 4;
+		// What a change did to the river crossings is said with it.
+		string crossed = _crossedAt == Engine.GetProcessFrames() ? _crossed : "";
+		_note = text.Length > 0 && crossed.Length > 0 ? $"{text}. {crossed}" : text + crossed;
+		_noteFor = 4 + _note.Length / 25.0;
 	}
 
 	/// <summary>What lies under the pointer on the map, in a line at the screen's foot, and what was last copied.</summary>

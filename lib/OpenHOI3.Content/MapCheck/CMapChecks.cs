@@ -52,6 +52,11 @@ public static class CMapChecks
 		EMapCheck.SeaPaintedAsLand => "Sea painted as land",
 		EMapCheck.CoastDiffers => "Coast painted elsewhere",
 		EMapCheck.PortOnLand => "Port on land",
+		EMapCheck.RiverPaint => "River painted wrongly",
+		EMapCheck.UnitsOnRiver => "Units stand on a river",
+		EMapCheck.RiverOneWay => "River crossing one way only",
+		EMapCheck.RiverElsewhere => "River crossing with no river on the border",
+		EMapCheck.RiverUncounted => "River along a border that is no crossing",
 		_ => "Faults in the map files",
 	};
 
@@ -71,7 +76,9 @@ public static class CMapChecks
 	{
 		var found = new List<CMapFinding>();
 		CMap map = facts.Map;
-		foreach (int id in provinces)
+		HashSet<int> all = provinces.ToHashSet();
+		Rivers(facts, sources, all, found);
+		foreach (int id in all)
 		{
 			if (!facts.OnMap(id))
 			{
@@ -121,6 +128,54 @@ public static class CMapChecks
 			}
 		}
 		return found;
+	}
+
+	/// <summary>The rivers (<c>docs/maprivers.md</c>, section 2): a border's finding is the province's the crossing is from, or of the lower number.</summary>
+	private static void Rivers(CMapFacts facts, CMapSources sources, HashSet<int> provinces, List<CMapFinding> found)
+	{
+		int width = facts.Map.Width;
+		CFilePlace At(int x, int y) => sources.Picture("rivers", "rivers.bmp", x, y);
+		foreach (CRiverFault fault in facts.Rivers.Faults.Where(fault => provinces.Contains(facts.Raster[fault.At])))
+		{
+			(int x, int y) = (fault.At % width, fault.At / width);
+			found.Add(new CMapFinding(EMapCheck.RiverPaint, facts.Raster[fault.At], fault.Kind switch
+			{
+				ERiverFault.Ring => "A river goes round in a ring here. The original would follow it for ever and never finish loading.",
+				ERiverFault.NoSource => $"{Count(fault.Pixels, "river pixel")} here that no source leads to: not drawn, but whoever walks over {(fault.Pixels == 1 ? "it" : "them")} crosses a river.",
+				ERiverFault.LoneSource => "A river's source with no river beside it: nothing is drawn.",
+				ERiverFault.StopsShort => "A river ends here a pixel or two short of another, with no junction to join them.",
+				_ => "A river's junction here has no river beyond it.",
+			}, At(x, y), $"{x},{y}"));
+		}
+		foreach (int id in provinces.Where(id => id < facts.Count))
+		{
+			if (facts.Rivers.UnitsOnRiver(id))
+			{
+				CMapPosition unit = facts.Unit(id);
+				found.Add(new CMapFinding(EMapCheck.UnitsOnRiver, id, "Its units stand on a river pixel, so every way out of it is a river crossing.", sources.Position(id, "unit") ?? At(unit.X, unit.Y)));
+			}
+			foreach (int other in facts.IsLand(id) ? facts.Neighbours(id) : Array.Empty<int>())
+			{
+				if (facts.Rivers.Border(id, other) is not { } border)
+				{
+					continue;
+				}
+				CProvinceWay way = border.From(id);
+				(EMapCheck Check, string Text)? said = border.Kind switch
+				{
+					ERiverBorder.OneWay when way.IsRiver => (EMapCheck.RiverOneWay, $"The way to {Where(facts, other)} is a river crossing, the way back is none."),
+					ERiverBorder.Elsewhere when id < other => (EMapCheck.RiverElsewhere, $"The way to {Where(facts, other)} is a river crossing, and back, but no river touches their border."),
+					ERiverBorder.Uncounted when id < other => (EMapCheck.RiverUncounted, $"A river runs all along the border with {Where(facts, other)}, but no way over it is a crossing."),
+					_ => null,
+				};
+				if (said is { } one)
+				{
+					// A row that makes it a crossing has no pixel, and is none of these.
+					CMapPosition unit = facts.Unit(id);
+					found.Add(new CMapFinding(one.Check, id, one.Text, way.Met is { } met ? At(met.X, met.Y) : At(unit.X, unit.Y), other.ToString(CultureInfo.InvariantCulture)));
+				}
+			}
+		}
 	}
 
 	private static void Temperature(CMapFacts facts, CMapSources sources, int id, List<CMapFinding> found)

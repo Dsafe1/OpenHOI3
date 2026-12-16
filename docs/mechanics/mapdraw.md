@@ -187,7 +187,7 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   west [exe] - and the log says why. On this machine the player's folder's `map.bin` is the original's rebuild of TFH's,
   newer than every file, and its 722 sources are the bitmap's in order; the one TFH ships is older than all ten, some by
   hundredths of a second as the install was written, so a player who never ran the original gets the builder's list -
-  the same 722. *Ours*: a tile's rivers - by their source's tile - in one
+  the same 722. *Ours*: they are made anew where the map editor draws one (`maprivers.md`); a tile's rivers - by their source's tile - in one
   mesh, under 65,536 vertices, with three materials for the copies of the map as the sea zones' borders have; a loop of
   river pixels, which the original would walk for
   ever, cut and reported; vTime in seconds - its unit not read, and the flow's and the foam's speed were found

@@ -1276,6 +1276,8 @@ history: `git show 257ed568:CLAUDE.md`.
 - Province shapes in the map editor, 2026-12-16, its third stage (`Content/MapEdit`, `src/MapInspector`): borders and the coast moved with a
   brush, a province split off another with all eight files written, two made one where no script names the one that goes. BlackICE's own
   four splits made again give their maker's files; a map with a split and 26 merges plays - `mapshapes.md`
+- Rivers in the map editor, 2026-12-16 (`Content/MapCheck/CRiverFacts`, `Content/MapEdit`, `src/MapInspector`): drawn from point to point with their sources and
+  junctions, widened, erased; a view of which borders are a river crossing and why, with five checks; the rows of `adjacencies.csv` - rivers, straits, canals, walls - set by hand - `maprivers.md`
 
 ## The diary
 

@@ -67,6 +67,7 @@ public sealed class CInspectorViews
 		EInspectorView.TerrainPixels => "terrain.bmp, pixel by pixel",
 		EInspectorView.TerrainPalette => "terrain.bmp, as a paint program shows it",
 		EInspectorView.Provinces => "Provinces",
+		EInspectorView.Rivers => "Rivers and river crossings",
 		EInspectorView.Temperature => "Base temperature",
 		EInspectorView.OffNeighbours => "Colder or warmer than the neighbours",
 		EInspectorView.Climate => "Climate",
@@ -86,6 +87,7 @@ public sealed class CInspectorViews
 		EInspectorView.TerrainPixels => "Each pixel of terrain.bmp in the colour of the terrain that terrain.txt gives its palette number.",
 		EInspectorView.TerrainPalette => "Each pixel of terrain.bmp in the colour of its own palette.",
 		EInspectorView.Provinces => "Whose each pixel of provinces.bmp is, every province unlike those beside it. Blue is sea.",
+		EInspectorView.Rivers => "Each pixel of rivers.bmp, and the borders by what they are to who crosses them. A border is a river crossing where the line from the one province's units to the other's meets any river pixel, or where adjacencies.csv says so.",
 		EInspectorView.Temperature => "What the climate and the painted terrain give a province, before the season, the night and the clouds.",
 		EInspectorView.OffNeighbours => "How far a province's base temperature is from the middle of its land neighbours'.",
 		EInspectorView.Climate => "What climate.bmp gives at the point where a province's units stand.",
@@ -95,7 +97,7 @@ public sealed class CInspectorViews
 	};
 
 	/// <summary>Whether a view is of a picture's pixels and not of the provinces.</summary>
-	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.ClimatePixels or EInspectorView.Provinces;
+	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.ClimatePixels or EInspectorView.Provinces or EInspectorView.Rivers;
 
 	/// <summary>The regions by name, in their file's order.</summary>
 	public IReadOnlyList<string> Regions => _facts.Map.Regions.Select(region => region.Name).Distinct().ToList();
@@ -161,11 +163,39 @@ public sealed class CInspectorViews
 		{
 			palette[index] = view == EInspectorView.ClimatePixels ? Heated(ClimateDegrees(index))
 				: view == EInspectorView.Provinces ? SlotColour(index)
+				: view == EInspectorView.Rivers ? RiverColour(index)
 				: view == EInspectorView.TerrainPalette ? _facts.TerrainBitmap?.PaletteColour(index) is var (red, green, blue) ? Rgb(red, green, blue) : null
 				: definition.CategoryOfIndex is { } of && of[index] >= 0 ? definition.Categories[of[index]].Color : null;
 		}
 		return palette;
 	}
+
+	private static readonly CColor Spring = Rgb(40, 230, 60), Joins = Rgb(240, 40, 40), Undrawn = Rgb(140, 20, 220);
+
+	/// <summary>The colour of a number of rivers.bmp, as the game's own palette has them: a source green, a junction red, a river from light to dark with its width. Null for no river.</summary>
+	public static CColor? RiverColour(int number) => number switch
+	{
+		CRiverFacts.Source => Spring,
+		CRiverFacts.Junction => Joins,
+		>= CRiverFacts.First and <= CRiverFacts.LastRiver => Wide((number - CRiverFacts.First) % 10),
+		// Nothing follows it, but who walks over it crosses a river.
+		< CRiverFacts.Water => Undrawn,
+		_ => null,
+	};
+
+	/// <summary>The colour of a river's width, 0 the narrowest to 9.</summary>
+	private static CColor Wide(int width) => new(0.55f - 0.055f * width, 0.95f - 0.085f * width, 1f - 0.035f * width);
+
+	/// <summary>The colour a border is drawn in on the view of the rivers; null for one that is none.</summary>
+	public static CColor? BorderColour(ERiverBorder border) => border switch
+	{
+		ERiverBorder.River => Rgb(235, 245, 255),
+		ERiverBorder.OneWay => Rgb(255, 150, 20),
+		// Not red, which the map draws the countries' borders in.
+		ERiverBorder.Elsewhere => Rgb(255, 60, 230),
+		ERiverBorder.Uncounted => Rgb(255, 235, 60),
+		_ => null,
+	};
 
 	/// <summary>The last palette number a land province has in the view of the provinces; the sea has those after it.</summary>
 	private const int LandSlots = 190, SeaSlots = 60;
@@ -231,6 +261,13 @@ public sealed class CInspectorViews
 				return Heat.Select(stop => (stop.Colour, stop.At.ToString("0", CultureInfo.InvariantCulture) + "°")).ToList();
 			case EInspectorView.OffNeighbours:
 				return new[] { (Colder, $"colder, strongest at {FarOff:0}°"), (Warmer, $"warmer, strongest at {FarOff:0}°") };
+			case EInspectorView.Rivers:
+				return new[]
+				{
+					(Spring, "source"), (Wide(0), "narrow"), (Wide(9), "wide"), (Joins, "junction"), (BorderColour(ERiverBorder.River)!.Value, "border that is a river crossing"),
+					(BorderColour(ERiverBorder.OneWay)!.Value, "one way only"), (BorderColour(ERiverBorder.Elsewhere)!.Value, "a crossing, but no river on it"),
+					(BorderColour(ERiverBorder.Uncounted)!.Value, "a river on it, but no crossing"),
+				};
 			case EInspectorView.Continents:
 				return _facts.Map.ContinentNames.Select((name, index) => (Several[index % Several.Length], name)).ToList();
 			default:

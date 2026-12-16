@@ -26,4 +26,13 @@ public enum EMapTool
 
 	/// <summary>It chooses a province, to be taken in by one beside it.</summary>
 	Merge,
+
+	/// <summary>It sets the points a new river runs through.</summary>
+	River,
+
+	/// <summary>It chooses a river, or a stretch of one, to be widened or erased.</summary>
+	Stretch,
+
+	/// <summary>It chooses two provinces, whose way is set by hand: a river, a strait, a canal, a wall.</summary>
+	Ways,
 }

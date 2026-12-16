@@ -39,6 +39,9 @@ public sealed class CMapFacts
 	private readonly List<int[]> _neighbours;
 	private readonly List<bool> _sea;
 	private readonly int[] _counts;
+	private readonly bool[] _waterNumbers;
+	private readonly List<CExplicitAdjacency> _ways;
+	private Dictionary<(int, int), CExplicitAdjacency> _rowOf = new();
 
 	private CMapFacts(CDirectorySettings directories, CMap map, List<string> problems, Dictionary<int, CProvinceFile> files,
 		List<string> leftOut, Dictionary<int, (string, int)> names)
@@ -76,7 +79,12 @@ public sealed class CMapFacts
 			&& Path.GetFileName(file).StartsWith("climate", StringComparison.OrdinalIgnoreCase)) ?? "";
 		ClimateBitmap = File.Exists(climate) && CBitmapFile.Read(climate) is { BitsPerPixel: 8 } picture && picture.Width == map.Width
 			&& picture.Height == map.Height ? picture : null;
+		RiverBitmap = map.RiversFile is { } rivers ? CBitmapFile.Read(rivers) : null;
+		_waterNumbers = WaterNumbers();
+		_ways = map.ExplicitAdjacencies.ToList();
+		FindRows();
 		FindOffCoast();
+		Rivers = new CRiverFacts(this);
 	}
 
 	private readonly Dictionary<int, (int Count, int First)> _offCoast = new();
@@ -147,6 +155,68 @@ public sealed class CMapFacts
 
 	/// <summary>The points of a province's buildings, in the file's order.</summary>
 	public IReadOnlyList<CBuildingPosition> Buildings(int id) => _buildings[id];
+
+	// ------------------------------------------------------------------------------------------------- the ways between them
+
+	/// <summary>Whether terrain.bmp paints a place, <c>y * width + x</c>, as water: a river ends there.</summary>
+	public bool IsWaterAt(int at) => TerrainBitmap is { } terrain && _waterNumbers[terrain.StoredRow(Map.Height - 1 - at / Map.Width)[at % Map.Width]];
+
+	/// <summary>The rows of adjacencies.csv, the editor's changes with them.</summary>
+	public IReadOnlyList<CExplicitAdjacency> Ways => _ways;
+
+	/// <summary>What the rivers come to, and which borders are a crossing.</summary>
+	public CRiverFacts Rivers { get; }
+
+	private void FindRows()
+	{
+		_rowOf = new Dictionary<(int, int), CExplicitAdjacency>();
+		foreach (CExplicitAdjacency way in _ways)
+		{
+			// Of several rows for two provinces the last is the one that stays.
+			_rowOf[Two(way.From, way.To)] = way;
+		}
+	}
+
+	private static (int, int) Two(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
+
+	/// <summary>The row of adjacencies.csv that counts for two provinces, or null.</summary>
+	public CExplicitAdjacency? WayRow(int a, int b) => _rowOf.TryGetValue(Two(a, b), out CExplicitAdjacency row) ? row : null;
+
+	/// <summary>The rows for two provinces put in the place of those there are: their neighbours are <see cref="Reshape"/>'s to find.</summary>
+	internal void SetWays(int a, int b, IEnumerable<CExplicitAdjacency> rows)
+	{
+		_ways.RemoveAll(way => Two(way.From, way.To) == Two(a, b));
+		_ways.AddRange(rows);
+		FindRows();
+	}
+
+	/// <summary>
+	/// What the way from one province to another is, as <see cref="CMapGraph"/> makes it: what a row says, and where that leaves it plain a
+	/// river if the walk between their points meets one.
+	/// </summary>
+	public CProvinceWay Way(int from, int to)
+	{
+		CExplicitAdjacency? row = WayRow(from, to);
+		EProvinceEdgeKind kind = row is { } written ? CMapGraph.KindOf(written.Kind) : EProvinceEdgeKind.Plain;
+		(int X, int Y)? met = null;
+		if (kind == EProvinceEdgeKind.Plain && RiverBitmap is { } rivers)
+		{
+			met = CMapGraph.RiverMet(WalkPoint(from, to), WalkPoint(to, from), Map.Width, rivers);
+			kind = met is null ? kind : EProvinceEdgeKind.River;
+		}
+		return new CProvinceWay(kind, row?.Through ?? 0, row?.Kind, met);
+	}
+
+	/// <summary>Where the walk of a way begins or ends in a province: where its units stand, and for land on the way to the sea its port.</summary>
+	public CMapPosition WalkPoint(int id, int other)
+	{
+		if (IsSea(id) || !IsSea(other))
+		{
+			return _unit[id];
+		}
+		CBuildingPosition? port = _buildings[id].Where(one => one.Building == "naval_base").Cast<CBuildingPosition?>().LastOrDefault();
+		return port is { } at ? new CMapPosition((int)at.X, (int)at.Y) : id < Map.NavalBasePositions.Count ? Map.NavalBasePositions[id] : _unit[id];
+	}
 
 	/// <summary>The terrain, the climate and the temperature of some provinces worked out again, what they come from having changed.</summary>
 	internal void Refresh(IEnumerable<int> provinces)
@@ -229,7 +299,7 @@ public sealed class CMapFacts
 		}
 		foreach (int id in about)
 		{
-			IEnumerable<int> ways = Map.ExplicitAdjacencies.Where(way => way.From == id || way.To == id).Select(way => way.From == id ? way.To : way.From);
+			IEnumerable<int> ways = _ways.Where(way => way.From == id || way.To == id).Select(way => way.From == id ? way.To : way.From);
 			_neighbours[id] = Touching(id).Concat(ways).Distinct().Order().ToArray();
 		}
 		return about;
@@ -401,6 +471,9 @@ public sealed class CMapFacts
 
 	/// <summary>climate.bmp, or null where there is none of the map's size.</summary>
 	public CBitmapFile? ClimateBitmap { get; }
+
+	/// <summary>rivers.bmp, or null where there is none of the map's size.</summary>
+	public CBitmapFile? RiverBitmap { get; }
 
 	/// <summary>The map and its history files read, the mods of <paramref name="directories"/> laid over the install.</summary>
 	public static CMapFacts Read(CDirectorySettings directories)

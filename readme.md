@@ -220,6 +220,7 @@ The documents a contributor needs:
 | [`docs/mapinspector.md`](docs/mapinspector.md) | the map inspector, for mapmakers: what a mod's map files say of a province, and what looks wrong in them |
 | [`docs/mapeditor.md`](docs/mapeditor.md) | the map editor in it: painting terrain and climate, moving points, mending wrong weather |
 | [`docs/mapshapes.md`](docs/mapshapes.md) | province shapes in it: borders, the coast, provinces split and merged |
+| [`docs/maprivers.md`](docs/maprivers.md) | rivers in it, and what is a river crossing, a strait or a canal |
 | [`docs/launcher.md`](docs/launcher.md) | the launcher, how a mod names its engine, releases and the pipeline that builds them |
 | [`docs/multiplayer.md`](docs/multiplayer.md) | playing one game on several machines |
 | [`docs/replay.md`](docs/replay.md) | recording a game and playing it back, and the state's hash |

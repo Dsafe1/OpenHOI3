@@ -181,6 +181,10 @@ public sealed class CProvinceSheet
 		}
 		CMapPosition unit = facts.Unit(id), text = facts.Text(id);
 		Add("Units", facts.IsSea(id) ? "text_position" : "unit", unit.X, unit.Y);
+		if (facts.Rivers.UnitsOnRiver(id))
+		{
+			rows.Add(new CSheetRow("", "on a river pixel, so every way out is a crossing", sources.Picture("rivers", "rivers.bmp", unit.X, unit.Y), Amiss: true));
+		}
 		Add("Name", "text_position", text.X, text.Y);
 		if (!facts.IsSea(id))
 		{
@@ -198,16 +202,31 @@ public sealed class CProvinceSheet
 		return rows;
 	}
 
-	private static List<CSheetRow> Neighbours(CMapFacts facts, CMapSources sources, int id) => facts.Neighbours(id)
-		.Select(to => (To: to, Edge: id < facts.Map.ProvinceCount ? facts.Map.Edges[id].FirstOrDefault(edge => edge.To == to) : default))
-		.Select(one => (one.To, one.Edge.Kind, one.Edge.Through)).Select(edge => new CSheetRow(edge.To.ToString(CultureInfo.InvariantCulture), facts.Name(edge.To) + edge.Kind switch
+	/// <summary>Each way to a neighbour, and why a river is one: a row of adjacencies.csv, or the pixel its walk meets (<c>docs/maprivers.md</c>, section 1).</summary>
+	private static List<CSheetRow> Neighbours(CMapFacts facts, CMapSources sources, int id) => facts.Neighbours(id).Select(to =>
+	{
+		CProvinceWay way = facts.Way(id, to);
+		CRiverBorder? border = facts.Rivers.Border(id, to);
+		string said = way.Kind switch
 		{
-			EProvinceEdgeKind.River => ", across a river",
-			EProvinceEdgeKind.Crossing => edge.Through > 0 ? $", crossing through {edge.Through} {facts.Name(edge.Through)}" : ", a crossing",
+			EProvinceEdgeKind.River => ", across a river" + (border?.Kind switch
+			{
+				ERiverBorder.OneWay => ", but the way back is not",
+				ERiverBorder.Elsewhere => ", though none is on the border",
+				_ => "",
+			}),
+			EProvinceEdgeKind.Crossing => way.Through > 0 ? $", crossing through {way.Through} {facts.Name(way.Through)}" : ", a crossing",
 			EProvinceEdgeKind.Impassable => ", no way through",
-			_ => facts.IsSea(edge.To) ? ", sea" : "",
-		}, facts.Map.ExplicitAdjacencies.Any(row => row.From == id && row.To == edge.To || row.From == edge.To && row.To == id)
-			? sources.Adjacency(id, edge.To) : null, Goes: edge.To)).ToList();
+			_ => border?.Kind switch
+			{
+				ERiverBorder.OneWay => ", no river, but the way back is across one",
+				ERiverBorder.Uncounted => ", no crossing, though a river runs along the border",
+				_ => way.Row is { } row ? $", {row}" : facts.IsSea(to) ? ", sea" : "",
+			},
+		};
+		return new CSheetRow(to.ToString(CultureInfo.InvariantCulture), facts.Name(to) + said, way.Row is not null ? sources.Adjacency(id, to)
+			: way.Met is { } met && border is not null ? sources.Picture("rivers", "rivers.bmp", met.X, met.Y) : null, Goes: to);
+	}).ToList();
 
 	private static List<CSheetRow> Belongs(CMapFacts facts, CMapSources sources, int id)
 	{

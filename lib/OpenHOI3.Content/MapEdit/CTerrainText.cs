@@ -12,8 +12,6 @@ namespace OpenHOI3.Content.MapEdit;
 /// </summary>
 public sealed class CTerrainText
 {
-	private static readonly Regex ClimateLine = new(@"^#[ \t]*climate\.bmp as of [0-9a-f]+[^\r\n]*\r?\n?", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-
 	private readonly byte[] _bytes;
 	private readonly Dictionary<int, CScriptSpan> _entries = new();
 
@@ -40,8 +38,8 @@ public sealed class CTerrainText
 	public int Shared(int index) => _entries.TryGetValue(index, out CScriptSpan? entry) ? _entries.Values.Count(other => ReferenceEquals(other, entry)) : 0;
 
 	/// <summary>The file with palette numbers given a terrain and a look.</summary>
-	/// <param name="climate">What marks climate.bmp's contents, or null to leave the file's mark as it is (<see cref="WithClimate"/>).</param>
-	public byte[] With(IEnumerable<(int Index, string Type, int Priority)> colours, string? climate = null)
+	/// <param name="marks">The pictures saved with it, <c>climate</c> or <c>rivers</c>, each with what marks its contents; one not named keeps its mark (<see cref="WithMark"/>).</param>
+	public byte[] With(IEnumerable<(int Index, string Type, int Priority)> colours, IEnumerable<(string Picture, string Mark)>? marks = null)
 	{
 		string line = CScriptSpans.LineEnd(_bytes);
 		var edits = new List<(int, int, string)>();
@@ -70,18 +68,19 @@ public sealed class CTerrainText
 			}
 		}
 		byte[] made = CScriptSpans.With(_bytes, edits);
-		return climate is null ? made : WithClimate(made, climate);
+		return (marks ?? Array.Empty<(string, string)>()).Aggregate(made, (bytes, one) => WithMark(bytes, one.Picture, one.Mark));
 	}
 
 	/// <summary>
-	/// A line at the file's end that says which climate.bmp it goes with. The original makes its map cache again only where one
-	/// of seven files changed and climate.bmp is none of them, terrain.txt is (<c>mechanics/map.md</c>, section 6): without a
-	/// change here a painted climate does nothing there.
+	/// A line at the file's end that says which climate.bmp or rivers.bmp it goes with. The original makes its map cache again only where one
+	/// of seven files changed and neither is one of them, terrain.txt is (<c>mechanics/map.md</c>, section 6): without a
+	/// change here a painted climate does nothing there, and a river drawn is no crossing.
 	/// </summary>
-	private static byte[] WithClimate(byte[] bytes, string climate)
+	private static byte[] WithMark(byte[] bytes, string picture, string mark)
 	{
-		string line = CScriptSpans.LineEnd(bytes), text = ClimateLine.Replace(System.Text.Encoding.Latin1.GetString(bytes), "");
+		var before = new Regex($@"^#[ \t]*{picture}\.bmp as of [0-9a-f]+[^\r\n]*\r?\n?", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+		string line = CScriptSpans.LineEnd(bytes), text = before.Replace(System.Text.Encoding.Latin1.GetString(bytes), "");
 		string end = text.Length == 0 || text.EndsWith('\n') ? "" : line;
-		return System.Text.Encoding.Latin1.GetBytes($"{text}{end}# climate.bmp as of {climate}: changed with it, so that the game reads the climate again{line}");
+		return System.Text.Encoding.Latin1.GetBytes($"{text}{end}# {picture}.bmp as of {mark}: changed with it, so that the game reads the {picture} again{line}");
 	}
 }

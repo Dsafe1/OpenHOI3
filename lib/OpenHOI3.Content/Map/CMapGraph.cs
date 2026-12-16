@@ -194,69 +194,35 @@ public static class CMapGraph
 		CMapPosition start = !fromSea && toSea ? positions.NavalBase[from] : positions.Unit[from];
 		CMapPosition end = fromSea && !toSea ? positions.NavalBase[edge.To] : positions.Unit[edge.To];
 
-		int bearing = Bearing(start, end);
-		int x = start.X;
-		int y = start.Y;
-		int across = x - end.X;
 		long distance = 0;
 		EProvinceEdgeKind kind = edge.Kind;
-
-		while (x != end.X || y != end.Y)
+		for (var walk = new CMapWalk(start, end, width); !walk.Ended; walk.Step())
 		{
-			int category = CTerrainReader.CategoryAt(terrain, definition, x, y);
+			int category = CTerrainReader.CategoryAt(terrain, definition, walk.X, walk.Y);
 			distance += (category < 0 ? UnknownCost : definition.Categories[category].MovementCost).Raw;
-			if (kind == EProvinceEdgeKind.Plain && rivers is not null
-				&& x >= 0 && y >= 0 && x < rivers.Width && y < rivers.Height
-				&& rivers.StoredRow(rivers.Height - 1 - y)[x] < NoRiver)
+			if (kind == EProvinceEdgeKind.Plain && rivers is not null && IsRiver(rivers, walk.X, walk.Y))
 			{
 				kind = EProvinceEdgeKind.River;
 			}
+		}
+		return edge with { Kind = kind, Distance = new CFixedPoint(distance), Bearing = Bearing(start, end) };
+	}
 
-			if (Math.Abs(across) > width / 2)
-			{
-				// The other way round the map is shorter: step away, and wrap.
-				if (end.X < x)
-				{
-					x++;
-					across++;
-				}
-				else if (x < end.X)
-				{
-					x--;
-					across--;
-				}
-				if (x < 0)
-				{
-					x += width;
-					across += width;
-				}
-				if (x >= width)
-				{
-					x -= width;
-					across -= width;
-				}
-			}
-			else if (x < end.X)
-			{
-				x++;
-				across++;
-			}
-			else if (x > end.X)
-			{
-				x--;
-				across--;
-			}
+	/// <summary>Whether a pixel of the river bitmap is a river's to a walk: any number under 254, y counting north.</summary>
+	public static bool IsRiver(CBitmapFile rivers, int x, int y) => x >= 0 && y >= 0 && x < rivers.Width && y < rivers.Height
+		&& rivers.StoredRow(rivers.Height - 1 - y)[x] < NoRiver;
 
-			if (y < end.Y)
+	/// <summary>The first river pixel the walk from one point to another meets, or null.</summary>
+	public static (int X, int Y)? RiverMet(CMapPosition start, CMapPosition end, int width, CBitmapFile rivers)
+	{
+		for (var walk = new CMapWalk(start, end, width); !walk.Ended; walk.Step())
+		{
+			if (IsRiver(rivers, walk.X, walk.Y))
 			{
-				y++;
-			}
-			else if (y > end.Y)
-			{
-				y--;
+				return (walk.X, walk.Y);
 			}
 		}
-		return edge with { Kind = kind, Distance = new CFixedPoint(distance), Bearing = bearing };
+		return null;
 	}
 
 	/// <summary>

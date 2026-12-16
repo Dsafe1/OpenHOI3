@@ -8,4 +8,7 @@ public enum EMapPicture
 
 	/// <summary><c>climate.bmp</c>: each pixel a number the temperature is worked out of.</summary>
 	Climate,
+
+	/// <summary><c>rivers.bmp</c>: each pixel no river, a source, a junction or a river of a width.</summary>
+	Rivers,
 }

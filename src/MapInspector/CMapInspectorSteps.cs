@@ -115,6 +115,21 @@ public sealed partial class CMapInspector
 					Cut((fromX, fromY), (toX, toY));
 				}
 				break;
+			case "point" when of.Split(',') is [var pointX, var pointY]:
+				// As a click of the tool in hand: point:3150,1740 - of a river's to draw, or to choose.
+				int at = int.Parse(pointY, CultureInfo.InvariantCulture) * Facts.Map.Width + int.Parse(pointX, CultureInfo.InvariantCulture);
+				if (_tool == EMapTool.Stretch)
+				{
+					Pick(Facts.Rivers.Nearest(at, 2));
+				}
+				else
+				{
+					SetPoint(at);
+				}
+				break;
+			case "other" when int.TryParse(of, NumberStyles.None, CultureInfo.InvariantCulture, out int other):
+				_other = other;
+				break;
 			case "name":
 				_splitName = of;
 				break;

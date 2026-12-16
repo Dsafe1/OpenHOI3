@@ -27,6 +27,9 @@ public enum EInspectorView
 	/// <summary>The provinces as provinces.bmp has them, each in a colour of its own.</summary>
 	Provinces,
 
+	/// <summary>rivers.bmp, pixel by pixel, with the borders coloured by what they are to who crosses them.</summary>
+	Rivers,
+
 	/// <summary>The base of each province's temperature.</summary>
 	Temperature,
 

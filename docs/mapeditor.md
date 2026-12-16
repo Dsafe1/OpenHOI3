@@ -47,7 +47,7 @@ follow at the end of a stroke, those of the provinces beside it too.
 - **Whole or not at all**: each file is written beside its place and moved into it. As it was before the first save of a sitting it is
   kept in the player's folder, `map/openhoi/backups/<date and time>`.
 - **Refused where a file is no longer what was read** - a paint program's work, or git's - and nothing is written then.
-- **A saved climate writes a comment at the end of `terrain.txt`**, its figure changing with the picture. The original makes its map cache
+- **A saved climate - or river (`maprivers.md`) - writes a comment at the end of `terrain.txt`**, its figure changing with the picture. The original makes its map cache
   again only where one of seven files changed, and `climate.bmp` is none of them while `terrain.txt` is (`mechanics/map.md`, section 6): a
   climate painted alone does nothing there, silently.
 - Before a reload or the end loses something not saved, it is asked about.
@@ -99,4 +99,4 @@ them by a probe taken out again: 2046 painted right by hand, the saved file diff
 
 ## 7. Left out
 
-Province shapes and the coast, which are stage 3 (`mapshapes.md`); rivers, which come after it; a province's `city`; a name's size and slant.
+Province shapes and the coast, which are stage 3 (`mapshapes.md`); rivers and the ways of `adjacencies.csv`, which are `maprivers.md`; a province's `city`; a name's size and slant.

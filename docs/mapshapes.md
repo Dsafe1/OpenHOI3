@@ -89,5 +89,5 @@ coast moved. Nothing of it on BlackICE's own checkout.
 
 ## 8. Left out
 
-Rivers, which are next (the user's word, 2026-12-16); straits and canals (`adjacencies.csv`); making a region or a continent; giving a province
+Rivers, straits and canals, which are `maprivers.md`; making a region or a continent; giving a province
 that is there another number.

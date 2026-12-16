@@ -272,7 +272,8 @@ the reverse of the order `CMapCulling.Add` means, which gives each later mesh a 
 is drawn later (`mapdraw.md`, section 8) - not looked into;
 **the map inspector** - built 2026-12-16 as the first stage of a map editor (`mapinspector.md`), not yet used by a mapmaker;
 its stage 2, **the map editor** (`mapeditor.md`), built the same day: BlackICE's own map is its maker's to mend, the first province of it seen right in the original too. Stage 3, **province shapes** (`mapshapes.md`), built the same day and tried on a copy alone: one merge is to be
-tried in the original first, which nobody has seen with a province without a pixel. **Next: rivers** in the same window, the user's word;
+tried in the original first, which nobody has seen with a province without a pixel. **Rivers** and the ways between provinces (`maprivers.md`), built the same day, and seen
+by the user to work in the original;
 **the custom map mode** - built 2026-11-24 as a list a right click on the Infrastructure, Resources or Supply
 button opens, each kind on the button it belongs to by the user's choice (`mechanics/custommapmodes.md`), tried with
 `--click` and not reviewed in play; **the custom sliders** - built 2026-11-24 as the first native pages, windows of

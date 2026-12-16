@@ -159,7 +159,8 @@ public sealed partial class CMapInspector : Control
 	/// <summary>A click on the map: whose the pixel is now, which the map as read may have another's.</summary>
 	private void OnSelected(int province)
 	{
-		if (_selecting || _editor is null)
+		// None: everything let go, with Escape. The mouse may be anywhere then.
+		if (_selecting || _editor is null || province <= 0)
 		{
 			Choose(province);
 			return;
@@ -172,10 +173,12 @@ public sealed partial class CMapInspector : Control
 	private void Choose(int province)
 	{
 		_province = province;
+		// The other end of a way was chosen for the province before.
+		_other = 0;
 		_finding = null;
 		_sheet = province <= 0 ? null : CProvinceSheet.Of(_content.Report, province, Called(province), _content.World);
 		// The shape tools choose provinces as they work: their tab stays in front.
-		_toProvince = province > 0 && _tool is not (EMapTool.Borders or EMapTool.Coast or EMapTool.Split or EMapTool.Merge);
+		_toProvince = province > 0 && _tool is not (EMapTool.Borders or EMapTool.Coast or EMapTool.Split or EMapTool.Merge or EMapTool.River or EMapTool.Ways);
 		ShowBorders();
 		Mark();
 	}
@@ -212,7 +215,7 @@ public sealed partial class CMapInspector : Control
 	{
 		// The two views of terrain.bmp differ in their colours alone.
 		EInspectorView which = view == EInspectorView.TerrainPalette ? EInspectorView.TerrainPixels : view;
-		CBitmapFile? bitmap = which == EInspectorView.ClimatePixels ? Facts.ClimateBitmap : Facts.TerrainBitmap;
+		CBitmapFile? bitmap = which switch { EInspectorView.ClimatePixels => Facts.ClimateBitmap, EInspectorView.Rivers => Facts.RiverBitmap, _ => Facts.TerrainBitmap };
 		if (which != EInspectorView.Provinces && bitmap is null)
 		{
 			return null;

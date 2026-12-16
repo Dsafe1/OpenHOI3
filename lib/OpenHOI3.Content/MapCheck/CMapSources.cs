@@ -39,6 +39,7 @@ public sealed class CMapSources
 		_positionLines = null;
 		_paints = null;
 		_categories = null;
+		_adjacencies = null;
 	}
 
 	/// <summary>A file of the map's by the key default.map names it by - <c>terrain</c>, <c>positions</c> - or its usual name.</summary>

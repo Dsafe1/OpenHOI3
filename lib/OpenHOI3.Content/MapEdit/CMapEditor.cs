@@ -97,10 +97,14 @@ public sealed partial class CMapEditor
 
 	private static string Plain(string folder) => Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-	private CBitmapFile? Bitmap(EMapPicture picture) => picture == EMapPicture.Terrain ? Facts.TerrainBitmap : Facts.ClimateBitmap;
+	private CBitmapFile? Bitmap(EMapPicture picture) => picture switch { EMapPicture.Terrain => Facts.TerrainBitmap, EMapPicture.Climate => Facts.ClimateBitmap, _ => Facts.RiverBitmap };
 
-	private string PictureFile(EMapPicture picture) => picture == EMapPicture.Terrain ? Report.Sources.FileOf("terrain", "terrain.bmp")
-		: Report.Sources.FileOf("climate", "climate.bmp");
+	private string PictureFile(EMapPicture picture) => picture switch
+	{
+		EMapPicture.Terrain => Report.Sources.FileOf("terrain", "terrain.bmp"),
+		EMapPicture.Climate => Report.Sources.FileOf("climate", "climate.bmp"),
+		_ => Report.Sources.FileOf("rivers", "rivers.bmp"),
+	};
 
 	private string PositionsFile => Report.Sources.FileOf("positions", "positions.txt");
 
@@ -118,7 +122,7 @@ public sealed partial class CMapEditor
 	/// </summary>
 	public bool MayPaint(EMapPicture picture, int at, byte number)
 	{
-		if (picture == EMapPicture.Climate)
+		if (picture != EMapPicture.Terrain)
 		{
 			return true;
 		}
@@ -254,7 +258,7 @@ public sealed partial class CMapEditor
 					bitmap.Set(bitmap.Height - 1 - pixel.At / bitmap.Width, pixel.At % bitmap.Width, forward ? pixel.Now : pixel.Was);
 				}
 				List<int> places = paint.Pixels.Select(one => one.At).ToList();
-				return Told(Under(places), paint.Picture, places, null);
+				return paint.Picture == EMapPicture.Rivers ? ToldRivers(places) : Told(Under(places), paint.Picture, places, null);
 			}
 			case CPointChange point:
 			{
@@ -269,7 +273,8 @@ public sealed partial class CMapEditor
 				{
 					_unitsOutside.Add(point.Province);
 				}
-				return Told(new HashSet<int> { point.Province }, null, Array.Empty<int>(), null);
+				CRiverUpdate rivers = Facts.Rivers.Changed(new[] { point.Province });
+				return Told(new HashSet<int> { point.Province }, null, Array.Empty<int>(), null) with { Crossings = rivers.Changes };
 			}
 			case CColourChange colour:
 			{
@@ -278,6 +283,8 @@ public sealed partial class CMapEditor
 				Facts.Definition.PriorityOfIndex![colour.Index] = forward ? colour.PriorityNow : colour.PriorityWas;
 				return Told(Enumerable.Range(1, Math.Max(0, Facts.Count - 1)).ToHashSet(), null, Array.Empty<int>(), colour.Index);
 			}
+			case CWayChange way:
+				return ApplyWay(way, forward);
 			default:
 				return ApplyShape(change, forward);
 		}
@@ -386,12 +393,13 @@ public sealed partial class CMapEditor
 		try
 		{
 			files.AddRange(ShapeFiles());
+			files.AddRange(WayFiles());
 		}
 		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidOperationException)
 		{
 			return new CSaveResult(Array.Empty<string>(), $"Not saved: {failed.Message}");
 		}
-		string? climate = null;
+		var marks = new List<(string, string)>();
 		foreach (EMapPicture picture in Enum.GetValues<EMapPicture>())
 		{
 			if (Bitmap(picture) is not { } bitmap || SHA256.HashData(bitmap.Bytes.Span) is var now && now.AsSpan().SequenceEqual(_pictureRead[picture]))
@@ -399,7 +407,10 @@ public sealed partial class CMapEditor
 				continue;
 			}
 			files.Add(new CPendingFile(PictureFile(picture), _pictureRead[picture], bitmap.Bytes.ToArray(), () => _pictureRead[picture] = now));
-			climate = picture == EMapPicture.Climate ? Convert.ToHexString(now.AsSpan(0, 4)).ToLowerInvariant() : climate;
+			if (picture is EMapPicture.Climate or EMapPicture.Rivers)
+			{
+				marks.Add((picture == EMapPicture.Climate ? "climate" : "rivers", Convert.ToHexString(now.AsSpan(0, 4)).ToLowerInvariant()));
+			}
 		}
 		// A province made here is written as a block of its own, and one taken in by another has its taken out.
 		List<(int, EMapPoint, int, (double, double)?)> points = _pointRead.Where(one => !_gone.ContainsKey(one.Key.Province) && _new.All(made => made.Id != one.Key.Province))
@@ -418,9 +429,9 @@ public sealed partial class CMapEditor
 		}
 		List<(int, string, int)> colours = _colourRead.Where(one => (Facts.Definition.CategoryOfIndex[one.Key], Facts.Definition.PriorityOfIndex![one.Key]) != one.Value)
 			.Select(one => (one.Key, Facts.Definition.Categories[Facts.Definition.CategoryOfIndex[one.Key]].Name, Facts.Definition.PriorityOfIndex![one.Key])).ToList();
-		if (colours.Count > 0 || climate is not null)
+		if (colours.Count > 0 || marks.Count > 0)
 		{
-			byte[] now = new CTerrainText(_terrainTextRead).With(colours, climate);
+			byte[] now = new CTerrainText(_terrainTextRead).With(colours, marks);
 			files.Add(new CPendingFile(TerrainTextFile, SHA256.HashData(_terrainTextRead), now, () =>
 			{
 				_terrainTextRead = now;

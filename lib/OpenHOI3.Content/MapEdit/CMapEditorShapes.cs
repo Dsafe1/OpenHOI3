@@ -151,8 +151,10 @@ public sealed partial class CMapEditor
 				_unitsOutside.Add(id);
 			}
 		}
+		CRiverUpdate rivers = Facts.Rivers.Changed(changed, follows: painted);
+		about.UnionWith(rivers.Provinces);
 		CMapTouched told = Told(about, painted ? EMapPicture.Terrain : null, pixels, null);
-		return told with { Shapes = true };
+		return told with { Shapes = true, Crossings = rivers.Changes };
 	}
 
 	/// <summary>Whether a province has other pixels than as the map was read.</summary>
@@ -335,6 +337,10 @@ public sealed partial class CMapEditor
 		if (Facts.IsSea(gone) != Facts.IsSea(into))
 		{
 			return "One is land and the other sea.";
+		}
+		if (WaysUnsaved(gone))
+		{
+			return "A row of adjacencies.csv for it was changed here. Save that first.";
 		}
 		return Facts.Touching(gone).Contains(into) ? null : "The two do not touch.";
 	}
