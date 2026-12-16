@@ -63,8 +63,17 @@ if (-not (Test-Path (Join-Path $root '.godot\imported'))) {
 
 $mode = if ($Debug) { '--export-debug' } else { '--export-release' }
 $exe = Join-Path $out 'OpenHOI3.exe'
-# The editor's binary is a GUI program; piping it through Out-Host makes PowerShell wait for it.
-& $Godot --headless --path $root $mode 'Windows' $exe 2>&1 | Out-Host
+# The editor's binary is a GUI program; piping it through Out-Host makes PowerShell wait for it. It waits for the pipe to
+# close, which the compiler's helpers hold open where this export is the first to start them - they stay for some
+# quarter of an hour to be used again, and the build stood still so long. So here they end with the compiling.
+$helpers = $env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation
+$env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation = '1', 'false'
+try {
+    & $Godot --headless --path $root $mode 'Windows' $exe 2>&1 | Out-Host
+}
+finally {
+    $env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation = $helpers
+}
 if (-not (Test-Path $exe)) {
     throw "The export made no $exe. Are the Godot 4.7.1 .NET export templates installed?"
 }
