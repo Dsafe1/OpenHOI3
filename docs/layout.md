@@ -13,7 +13,8 @@ src/Debug/              ours: the debug menu of developer switches, on Shift and
 src/Multiplayer/        this machine's part in a game between machines: a host's or a client's connections,
                         kept across the sessions of it
 src/Loading/            the loading screen, and the steps of the front end's and a game's making it runs
-src/MapInspector/       ours: the map inspector, a mod's map looked at without a game (docs/mapinspector.md)
+src/MapInspector/       ours: the map inspector, a mod's map looked at and edited without a game (docs/mapinspector.md,
+                        docs/mapeditor.md)
 src/Screenshots/        F11 and F12, the screen's picture and the whole map's
 src/Audio/              the music and the sound effects, one player of each for the whole run
 src/FrontEnd/           the main menu and the lobby, with the world they offer, and the game Play
@@ -142,6 +143,8 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
       Cache/            the map cache made from the map files, in the original's formats
     MapCheck/           ours: what a mod's map files say of each province and where, and what looks wrong in them
                         (docs/mapinspector.md)
+    MapEdit/            ours: a mod's map changed and saved - the brush, the points, what a colour stands for, Mend
+                        (docs/mapeditor.md)
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
     Gui/                the interface files' declarations, and font descriptors
@@ -248,6 +251,7 @@ launcher/OpenHOI3.Launcher/ the launcher, in Avalonia: the window that lists the
 docs/mechanics/         one spec per system: what the original computes, and how sure that is
 docs/compatibility.md   where a valid file of the original's is treated differently on purpose
 docs/mapinspector.md    the map inspector: a province's sheet, the views, the checks
+docs/mapeditor.md       the map editor: painting, moving points, saving, the colours, Mend
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
 tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library
 ```

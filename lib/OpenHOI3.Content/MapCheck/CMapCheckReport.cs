@@ -15,10 +15,18 @@ public sealed class CMapCheckReport
 	{
 		Facts = facts;
 		Sources = sources;
-		All = all;
 		Silence = silence;
-		Old = all.Where(one => baseGame.Contains(one.Key)).ToHashSet();
-		Silenced = all.Where(one => !Old.Contains(one) && silence.Silences(one)).ToHashSet();
+		_baseGame = baseGame;
+		Sort(all);
+	}
+
+	private readonly HashSet<(EMapCheck, int, string)> _baseGame;
+
+	private void Sort(List<CMapFinding> all)
+	{
+		All = all;
+		Old = all.Where(one => _baseGame.Contains(one.Key)).ToHashSet();
+		Silenced = all.Where(one => !Old.Contains(one) && Silence.Silences(one)).ToHashSet();
 		New = all.Where(one => !Old.Contains(one) && !Silenced.Contains(one)).ToList();
 	}
 
@@ -27,18 +35,26 @@ public sealed class CMapCheckReport
 	public CMapSources Sources { get; }
 
 	/// <summary>Everything found.</summary>
-	public IReadOnlyList<CMapFinding> All { get; }
+	public IReadOnlyList<CMapFinding> All { get; private set; } = Array.Empty<CMapFinding>();
 
 	/// <summary>What the base game's own map has too. Empty where no mod is laid over it, everything being its own.</summary>
-	public IReadOnlySet<CMapFinding> Old { get; }
+	public IReadOnlySet<CMapFinding> Old { get; private set; } = new HashSet<CMapFinding>();
 
 	/// <summary>What the mod says is meant so.</summary>
-	public IReadOnlySet<CMapFinding> Silenced { get; }
+	public IReadOnlySet<CMapFinding> Silenced { get; private set; } = new HashSet<CMapFinding>();
 
 	/// <summary>The rest: what is worth looking at.</summary>
-	public IReadOnlyList<CMapFinding> New { get; }
+	public IReadOnlyList<CMapFinding> New { get; private set; } = Array.Empty<CMapFinding>();
 
 	public CMapSilence Silence { get; }
+
+	/// <summary>Some provinces checked again, the map editor having changed what they go by.</summary>
+	internal void CheckAgain(IReadOnlySet<int> provinces)
+	{
+		List<CMapFinding> all = All.Where(one => one.Province == 0 || !provinces.Contains(one.Province)).ToList();
+		all.AddRange(CMapChecks.Of(Facts, Sources, provinces));
+		Sort(CMapChecks.InOrder(all));
+	}
 
 	/// <summary>The files read and checked, and with mods the base game's beside them.</summary>
 	public static CMapCheckReport Make(CDirectorySettings directories)

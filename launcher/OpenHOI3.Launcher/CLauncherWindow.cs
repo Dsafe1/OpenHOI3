@@ -35,7 +35,7 @@ public sealed class CLauncherWindow : Window
 	private readonly Button _play = new() { Content = "Play", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
 
 	/// <summary>The map inspector on the mods chosen (<c>docs/mapinspector.md</c>), where their engine has one.</summary>
-	private readonly Button _inspect = new() { Content = "Inspect map", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
+	private readonly Button _inspect = new() { Content = "Map editor", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
 	private readonly List<CheckBox> _boxes = new();
 
 	/// <summary>The player's choice to play on the launcher's own engine whatever the mods name (<see cref="CEngineChoice"/>), remembered.</summary>
@@ -210,8 +210,8 @@ public sealed class CLauncherWindow : Window
 		_play.IsEnabled = _gameRoot is not null && choice.Engine is not null;
 		_inspect.IsEnabled = _play.IsEnabled && choice.Engine!.MapInspector;
 		ToolTip.SetTip(_inspect, _play.IsEnabled && !_inspect.IsEnabled
-			? $"Engine {choice.Engine!.Version} has no map inspector: it is an older one."
-			: "The map of the mods chosen without a game: what its files say of each province, and what looks wrong in them.");
+			? $"Engine {choice.Engine!.Version} has no map editor: it is an older one."
+			: "The map of the mods chosen without a game: what its files say of each province, what looks wrong in them, and painting it right.");
 		if (_gameRoot is null)
 		{
 			_status.Text = "";

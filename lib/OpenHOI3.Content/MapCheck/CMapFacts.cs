@@ -15,7 +15,9 @@ namespace OpenHOI3.Content.MapCheck;
 /// <summary>
 /// Everything the map files say of the provinces, put side by side: the map as the game loads it, each province's history
 /// file, the terrain painted about its name, its pieces, and the base of its temperature by its paint and by its history
-/// (<c>docs/mapinspector.md</c>, section 3). Reads the files alone, and no game.
+/// (<c>docs/mapinspector.md</c>, section 3). Reads the files alone, and no game. What the map editor changes - the two
+/// painted pictures, the points and what a palette number means - is held here apart from the loaded map, which stays as it
+/// was read: everything told of a province goes by these.
 /// </summary>
 public sealed class CMapFacts
 {
@@ -26,6 +28,13 @@ public sealed class CMapFacts
 	private readonly Dictionary<string, CTerrain> _terrains;
 	private readonly IReadOnlyList<CMapPiece>[] _pieces;
 	private readonly double[] _base;
+	private readonly CTerrain?[] _terrain;
+	private readonly byte[] _climate;
+	private readonly CMapPosition[] _unit;
+	private readonly CMapPosition[] _text;
+	private readonly CMapPoint[] _city;
+	private readonly CBuildingPosition[][] _buildings;
+	private readonly int[] _counts;
 
 	private CMapFacts(CDirectorySettings directories, CMap map, List<string> problems, Dictionary<int, CProvinceFile> files,
 		List<string> leftOut, Dictionary<int, (string, int)> names)
@@ -39,21 +48,95 @@ public sealed class CMapFacts
 		_terrains = map.Terrains.GroupBy(terrain => terrain.Name, StringComparer.OrdinalIgnoreCase)
 			.ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 		_pieces = FindPieces(map);
+		_terrain = map.Terrain.ToArray();
+		_climate = map.ClimateIndex.ToArray();
+		_unit = map.Positions.ToArray();
+		_text = map.TextPositions.ToArray();
+		_city = map.CityPositions.ToArray();
+		_buildings = map.BuildingPositions.Select(of => of.ToArray()).ToArray();
+		CTerrainReader.Definition read = map.TerrainDefinition;
+		Definition = read.Categories is null ? new CTerrainReader.Definition(Array.Empty<CTerrain>(), Enumerable.Repeat(-1, 256).ToArray())
+			: read with { CategoryOfIndex = read.CategoryOfIndex.ToArray(), PriorityOfIndex = read.PriorityOfIndex?.ToArray() };
+		_counts = new int[Math.Max(Definition.Categories.Length, 1)];
 		_base = new double[map.ProvinceCount];
 		for (int id = 1; id < _base.Length; id++)
 		{
-			_base[id] = BaseWith(id, map.Terrain[id]);
+			_base[id] = BaseWith(id, _terrain[id]);
 		}
 		TerrainBitmap = map.TerrainFile is { } painted ? CBitmapFile.Read(painted) : null;
 		string climate = map.SourceFiles.FirstOrDefault(file => file.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase)
 			&& Path.GetFileName(file).StartsWith("climate", StringComparison.OrdinalIgnoreCase)) ?? "";
-		ClimateBitmap = File.Exists(climate) && CBitmapFile.Read(climate) is { BitsPerPixel: 8 } read && read.Width == map.Width
-			&& read.Height == map.Height ? read : null;
+		ClimateBitmap = File.Exists(climate) && CBitmapFile.Read(climate) is { BitsPerPixel: 8 } picture && picture.Width == map.Width
+			&& picture.Height == map.Height ? picture : null;
 	}
 
 	public CDirectorySettings Directories { get; }
 
 	public CMap Map { get; }
+
+	/// <summary>What terrain.txt says of each palette number, the editor's changes with it: arrays of this map's own.</summary>
+	public CTerrainReader.Definition Definition { get; }
+
+	/// <summary>The terrain of a province by its paint, which the weather goes by.</summary>
+	public CTerrain? Terrain(int id) => _terrain[id];
+
+	/// <summary>The palette number of climate.bmp where a province's units stand.</summary>
+	public byte Climate(int id) => id < _climate.Length ? _climate[id] : (byte)0;
+
+	/// <summary>Where a province's units stand.</summary>
+	public CMapPosition Unit(int id) => _unit[id];
+
+	/// <summary>Where a province's name is written, which its painted terrain is counted about.</summary>
+	public CMapPosition Text(int id) => _text[id];
+
+	public CMapPoint City(int id) => _city[id];
+
+	/// <summary>The points of a province's buildings, in the file's order.</summary>
+	public IReadOnlyList<CBuildingPosition> Buildings(int id) => _buildings[id];
+
+	/// <summary>The terrain, the climate and the temperature of some provinces worked out again, what they come from having changed.</summary>
+	internal void Refresh(IEnumerable<int> provinces)
+	{
+		foreach (int id in provinces)
+		{
+			if (TerrainBitmap is { } terrain)
+			{
+				_terrain[id] = CTerrainReader.TerrainOf(terrain, Map.Raster, Definition, _unit[id], _text[id], id, Map.IsSea(id), _counts);
+			}
+			if (ClimateBitmap is { } climate && id < _climate.Length && Map.ProvinceCount > id)
+			{
+				CMapPosition at = _unit[id];
+				_climate[id] = at.X >= 0 && at.Y >= 0 && at.X < climate.Width && at.Y < climate.Height
+					? climate.StoredRow(climate.Height - 1 - at.Y)[at.X] : Map.ClimateIndex[id];
+			}
+			_base[id] = BaseWith(id, _terrain[id]);
+		}
+	}
+
+	/// <summary>A point put somewhere, as positions.txt would then have it read: <see cref="Refresh"/> is the caller's to ask for.</summary>
+	/// <param name="nth">Which of the province's buildings, for a building; nought otherwise.</param>
+	internal void Move(int id, EMapPoint kind, int nth, double x, double y)
+	{
+		switch (kind)
+		{
+			case EMapPoint.Units:
+				_unit[id] = new CMapPosition((int)x, (int)y);
+				break;
+			case EMapPoint.Name:
+				_text[id] = new CMapPosition((int)x, (int)y);
+				if (Map.IsSea(id))
+				{
+					_unit[id] = _text[id];
+				}
+				break;
+			case EMapPoint.City:
+				_city[id] = new CMapPoint((float)x, (float)y);
+				break;
+			default:
+				_buildings[id][nth] = _buildings[id][nth] with { X = (float)x, Y = (float)y };
+				break;
+		}
+	}
 
 	/// <summary>What the map's loader said of the files.</summary>
 	public IReadOnlyList<string> Problems { get; }
@@ -119,7 +202,7 @@ public sealed class CMapFacts
 		HistoryFile(id)?.Terrain is { } name && _terrains.TryGetValue(name, out CTerrain? terrain) ? terrain : null;
 
 	/// <summary>Whether its history file names a terrain of another kind than its paint.</summary>
-	public bool TerrainsDiffer(int id) => HistoryTerrain(id) is { } said && !ReferenceEquals(said, Map.Terrain[id]);
+	public bool TerrainsDiffer(int id) => HistoryTerrain(id) is { } said && !ReferenceEquals(said, _terrain[id]);
 
 	/// <summary>The base of its temperature in degrees, as the weather works it out: by its paint.</summary>
 	public double Base(int id) => _base[id];
@@ -147,11 +230,11 @@ public sealed class CMapFacts
 		{
 			return Array.Empty<CPaintShare>();
 		}
-		CTerrainReader.Definition definition = Map.TerrainDefinition;
+		CTerrainReader.Definition definition = Definition;
 		var counts = new int[definition.Categories.Length];
-		CTerrainReader.CountAround(terrain, Map.Raster, definition, Map.TextPositions[id], id, counts);
+		CTerrainReader.CountAround(terrain, Map.Raster, definition, _text[id], id, counts);
 		var byIndex = new int[256];
-		CMapPosition text = Map.TextPositions[id];
+		CMapPosition text = _text[id];
 		const int half = CTerrainReader.Window / 2;
 		for (int x = text.X - half; x < text.X + half; x++)
 		{
@@ -197,7 +280,7 @@ public sealed class CMapFacts
 	private CBitmapFile? _provinces;
 
 	private double BaseWith(int id, CTerrain? terrain) =>
-		CProvinceWeather.MapBase(id < Map.ClimateIndex.Count ? Map.ClimateIndex[id] : 0, terrain).Raw / (double)CFixedPoint.Scale;
+		CProvinceWeather.MapBase(Climate(id), terrain).Raw / (double)CFixedPoint.Scale;
 
 	/// <summary>Each province's history as the game finds it: every file whose name begins with its number, read in the game's order.</summary>
 	private static (Dictionary<int, CProvinceFile>, List<string>) ReadHistory(CDirectorySettings directories, int count)

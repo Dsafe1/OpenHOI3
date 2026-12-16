@@ -547,10 +547,13 @@ public partial class Main : Control
 			RemoveChild(old);
 			old.QueueFree();
 		}
-		MapInspector.CMapInspectorContent content = await MapInspector.CMapInspectorContent.Load(screen, _directories, _surfaces, _language, before);
+		// The map of the folder it is edited in, where that is not the mod's own (docs/mapeditor.md, section 3).
+		CDirectorySettings directories = kept?.Folder is { } folder && _directories.Mods.Count > 0
+			? _directories.WithMods(_directories.Mods.Select((mod, place) => place == 0 ? mod with { Folder = folder } : mod).ToList()) : _directories;
+		MapInspector.CMapInspectorContent content = await MapInspector.CMapInspectorContent.Load(screen, directories, _surfaces, _language, before);
 		content.Gui.Cursors = _cursors;
 		var inspector = new MapInspector.CMapInspector();
-		inspector.Setup(_directories, content, _surfaces, kept);
+		inspector.Setup(directories, content, _surfaces, kept);
 		inspector.ReloadRequested += now => Guarded(ShowMapInspector(content, now));
 		await screen.OnMain(CLoadingSteps.World, () =>
 		{

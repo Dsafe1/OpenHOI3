@@ -7,18 +7,19 @@ the launcher and speaks in plain sentences. It is the first of three stages of a
 | stage | what | state |
 | --- | --- | --- |
 | **1** | **the inspector**: what a province is, which file says so, and what looks wrong. Reads only | built, this document |
-| 2 | painting terrain and climate, moving positions | an idea |
+| 2 | painting terrain and climate, moving positions | built the same day, `mapeditor.md` |
 | 3 | province shapes: borders, splits, merges, numbers | an idea |
 
 ## 1. In a line
 
 Started from the launcher for a chosen mod, with no campaign: the mod's map as the game draws it, a click on a province
 telling everything the map files say of it and where, the map coloured by any of those figures, and a list of suspicious
-places to walk through. **It writes nothing**: not into the mod, not into the install. And no game loads any of it.
+places to walk through. **It writes nothing** until its *Edit* tab is used (`mapeditor.md`), and never into the install. No game
+loads any of it.
 
 ## 2. How it is started
 
-- **The launcher's *Inspect map***, beside *Play*, on the mods ticked (`launcher.md`, section 5). Greyed, with the reason in
+- **The launcher's *Map editor***, beside *Play*, on the mods ticked (`launcher.md`, section 5). Greyed, with the reason in
   its tooltip, where the engine the choice is played on has none.
 - **The engine's switch `--mapinspector`**, after the `--`; `--mapinspector=2046` begins on that province.
 - **From the command line, without a window**: `OpenHOI3.SaveCheck mapcheck` (`savecheck.md`) prints the list of section 5.
@@ -29,7 +30,8 @@ Closing its window ends the program.
 
 **Reload the map files** reads the map and the history files again, for work beside a paint program, and keeps where the map
 was looked at, the province, the view and the list. It takes some six seconds on BlackICE. The cache the land is drawn from
-is built again only where its stamp says the files changed (`mechanics/mapcache.md`). The localisation and the interface are
+is built again only where its stamp says the files changed (`mechanics/mapcache.md`), and the ground is drawn from the new one - until the map editor was built, later that day, it was not: the tiles' pictures
+were kept by their files' names, which a new cache has too. The localisation and the interface are
 kept as they were first read.
 
 ## 3. The province's sheet
@@ -81,8 +83,8 @@ terrain:
 
 - **by province**: what the check found, where the paint and the history file differ, the terrain by each, the base
   temperature, how far it is off the neighbours, the climate, the continents, one region;
-- **by pixel**: `terrain.bmp` in the colours `terrain.txt` gives its palette numbers, and `climate.bmp` by the temperature it
-  gives. A province's one colour hides what tips it over: 2046 is 42 pixels against 40.
+- **by pixel**: `terrain.bmp` in the colours `terrain.txt` gives its palette numbers or in those of its own palette, and `climate.bmp`
+  by the temperature it gives. A province's one colour hides what tips it over: 2046 is 42 pixels against 40.
 
 The map's own drawing does the rest: province names and borders, the zoom, the mouse.
 
@@ -144,12 +146,12 @@ list and the title bar's buttons. (The click on a search result ended the progra
 
 ## 7. Left out of this stage
 
-Any writing; the pressure zones; a running game's units, resources and buildings; localisation and event references to
+The pressure zones; a running game's units, resources and buildings; localisation and event references to
 provinces, which are the script validator's; the original's own map cache; the tool in other languages.
 
 ## 8. Not decided
 
 1. **Whether the check runs on BlackICE's pull requests by itself.** It would need the base game's map files where it runs, which
    may not be published there. By hand at first.
-2. **The 241 provinces.** Repainting is the true mending, and stage 2's work. The other way is a choice of the enhanced mode by
-   which the weather asks the history file's terrain, for this engine alone; worth its own decision.
+2. ~~The 241 provinces.~~ **To be repainted**, the user's word of 2026-12-16, with stage 2's *Mend* (`mapeditor.md`, section 5) - not by a
+   choice of the enhanced mode.

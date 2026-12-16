@@ -278,52 +278,53 @@ public static class CTerrainReader
 	public static CTerrain?[] FindTerrain(CBitmapFile terrain, ReadOnlySpan<ushort> provinceRaster,
 		Definition definition, CMapPositions positions, Func<int, bool> isSea)
 	{
-		int width = terrain.Width;
-		int height = terrain.Height;
 		int provinceCount = positions.Unit.Length;
-		int categoryCount = definition.Categories.Length;
-		var counts = new int[Math.Max(categoryCount, 1)];
+		var counts = new int[Math.Max(definition.Categories.Length, 1)];
 		var result = new CTerrain?[provinceCount];
-
-		int firstLand = -1;
-		for (int category = 0; category < categoryCount; category++)
-		{
-			if (!definition.Categories[category].IsWater)
-			{
-				firstLand = category;
-				break;
-			}
-		}
-
 		for (int id = 1; id < provinceCount; id++)
 		{
-			int chosen = CategoryAt(terrain, definition, positions.Unit[id].X, positions.Unit[id].Y);
-			CMapPosition text = positions.Text[id];
-
-			if (id == ProvinceTakenAtItsText)
-			{
-				chosen = CategoryAt(terrain, definition, text.X, text.Y);
-			}
-			else if (!isSea(id))
-			{
-				CountAround(terrain, provinceRaster, definition, text, id, counts);
-				int most = 0;
-				for (int category = 0; category < categoryCount; category++)
-				{
-					if (counts[category] > most)             // strictly more, so the first declared wins a tie
-					{
-						most = counts[category];
-						chosen = category;
-					}
-				}
-			}
-
-			if (!isSea(id) && chosen >= 0 && definition.Categories[chosen].IsWater && firstLand >= 0)
-			{
-				chosen = firstLand;
-			}
-			result[id] = chosen < 0 ? null : definition.Categories[chosen];
+			result[id] = TerrainOf(terrain, provinceRaster, definition, positions.Unit[id], positions.Text[id], id, isSea(id), counts);
 		}
 		return result;
+	}
+
+	/// <summary>One province's terrain, by <see cref="FindTerrain"/>'s rule.</summary>
+	/// <param name="counts">Room for one figure a category, written over.</param>
+	public static CTerrain? TerrainOf(CBitmapFile terrain, ReadOnlySpan<ushort> provinceRaster, Definition definition, CMapPosition unit,
+		CMapPosition text, int id, bool isSea, int[] counts)
+	{
+		int chosen = CategoryAt(terrain, definition, unit.X, unit.Y);
+		if (id == ProvinceTakenAtItsText)
+		{
+			chosen = CategoryAt(terrain, definition, text.X, text.Y);
+		}
+		else if (!isSea)
+		{
+			CountAround(terrain, provinceRaster, definition, text, id, counts);
+			int most = MostPainted(counts);
+			chosen = most >= 0 ? most : chosen;
+		}
+		if (!isSea && chosen >= 0 && definition.Categories[chosen].IsWater)
+		{
+			int firstLand = Array.FindIndex(definition.Categories, category => !category.IsWater);
+			chosen = firstLand >= 0 ? firstLand : chosen;
+		}
+		return chosen < 0 ? null : definition.Categories[chosen];
+	}
+
+	/// <summary>The category counted most often, the one declared first of equals; -1 where nothing was counted.</summary>
+	public static int MostPainted(ReadOnlySpan<int> counts)
+	{
+		int chosen = -1;
+		int most = 0;
+		for (int category = 0; category < counts.Length; category++)
+		{
+			if (counts[category] > most)             // strictly more, so the first declared wins a tie
+			{
+				most = counts[category];
+				chosen = category;
+			}
+		}
+		return chosen;
 	}
 }

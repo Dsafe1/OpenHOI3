@@ -53,7 +53,7 @@ public sealed class CProvinceSheet
 			Part("Temperature", Temperature(facts, sources, id));
 			if (world is not null && id < world.Provinces.Count)
 			{
-				Part("Temperature it is drawn to, by season", Seasons(world, world.Provinces[id]));
+				Part("Temperature it is drawn to, by season", Seasons(world, world.Provinces[id], CProvinceWeather.MapBase(facts.Climate(id), facts.Terrain(id))));
 			}
 			Part("Places", Places(facts, sources, id));
 			Part("Neighbours", Neighbours(facts, sources, id));
@@ -97,16 +97,16 @@ public sealed class CProvinceSheet
 
 	private static List<CSheetRow> Terrain(CMapFacts facts, CMapSources sources, int id)
 	{
-		CMap map = facts.Map;
 		var rows = new List<CSheetRow>();
-		CTerrain? painted = map.Terrain[id];
+		CTerrain? painted = facts.Terrain(id);
 		CTerrain? said = facts.HistoryTerrain(id);
 		rows.Add(new CSheetRow("In the game", (said ?? painted)?.Name ?? "none"));
 		if (facts.HistoryFile(id)?.Terrain is { } written)
 		{
 			rows.Add(new CSheetRow("By its history file", written, sources.History(id, one => one.TerrainLine), Amiss: said is null));
 		}
-		rows.Add(new CSheetRow("By its paint", painted?.Name ?? "none", Amiss: facts.TerrainsDiffer(id)));
+		// Another terrain than the history file's is no fault in itself: it is where the weather is another by it.
+		rows.Add(new CSheetRow("By its paint", painted?.Name ?? "none", Amiss: facts.TerrainsDiffer(id) && Math.Abs(facts.Base(id) - facts.BaseByHistory(id)) >= CMapChecks.Near));
 		foreach (CPaintShare share in facts.Painted(id).Take(5))
 		{
 			(CFilePlace place, string entry) = sources.Paint(share.Index);
@@ -117,11 +117,10 @@ public sealed class CProvinceSheet
 
 	private static List<CSheetRow> Temperature(CMapFacts facts, CMapSources sources, int id)
 	{
-		CMap map = facts.Map;
-		CMapPosition unit = map.Positions[id];
-		int climate = id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0;
+		CMapPosition unit = facts.Unit(id);
+		int climate = facts.Climate(id);
 		double fromClimate = CProvinceWeather.MapBase(climate, null).Raw / (double)CFixedPoint.Scale;
-		CTerrain? painted = map.Terrain[id];
+		CTerrain? painted = facts.Terrain(id);
 		var rows = new List<CSheetRow>
 		{
 			new("Base", Degrees(facts.Base(id))),
@@ -144,11 +143,11 @@ public sealed class CProvinceSheet
 	/// The temperature each season pulls it toward, by day and by night, in a clear sky over ground that is not frozen - by
 	/// the rule the game's weather goes by (<see cref="CProvinceWeather.BaseTemperature(CGameState, CProvince)"/>).
 	/// </summary>
-	private static List<CSheetRow> Seasons(CGameState world, CProvince province)
+	private static List<CSheetRow> Seasons(CGameState world, CProvince province, CFixedPoint mapBase)
 	{
 		var plain = new CProvince(province.Id, province.Name, province.IsSea)
 		{
-			BaseTemperature = province.BaseTemperature, PositionX = province.PositionX, PositionY = province.PositionY,
+			BaseTemperature = mapBase, PositionX = province.PositionX, PositionY = province.PositionY,
 			CentreX = province.CentreX, CentreY = province.CentreY, IsNorthern = province.IsNorthern,
 		};
 		string At(int season, bool night)
@@ -179,14 +178,14 @@ public sealed class CProvinceSheet
 				(place is null ? ", the middle of its box: positions.txt gives none" : "") +
 				(away > 0 ? $", {away.ToString("N0", CultureInfo.InvariantCulture)} pixels outside its box" : ""), place, Amiss: away > CMapChecks.BuildingReach));
 		}
-		CMapPosition unit = map.Positions[id], text = map.TextPositions[id];
+		CMapPosition unit = facts.Unit(id), text = facts.Text(id);
 		Add("Units", map.IsSea(id) ? "text_position" : "unit", unit.X, unit.Y);
 		Add("Name", "text_position", text.X, text.Y);
 		if (!map.IsSea(id))
 		{
-			CMapPoint city = map.CityPositions[id];
+			CMapPoint city = facts.City(id);
 			Add("City", "city", city.X, city.Y);
-			foreach (CBuildingPosition building in map.BuildingPositions[id])
+			foreach (CBuildingPosition building in facts.Buildings(id))
 			{
 				Add(building.Building, building.Building, building.X, building.Y);
 			}

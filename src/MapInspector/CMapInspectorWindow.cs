@@ -38,7 +38,7 @@ public sealed partial class CMapInspector
 		ImGui.SetNextWindowPos(new Vec2(12, 12), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new Vec2(Math.Min(44 * em, screen.X * 0.45f), screen.Y - 24), ImGuiCond.FirstUseEver);
 		bool open = true;
-		if (_frame.Begin("Map inspector###openhoi_mapinspector", ref open))
+		if (_frame.Begin("Map editor###openhoi_mapinspector", ref open))
 		{
 			DrawTop(em);
 			if (ImGui.BeginTabBar("parts"))
@@ -55,15 +55,40 @@ public sealed partial class CMapInspector
 					DrawList();
 					ImGui.EndTabItem();
 				}
+				if (Tab("Edit", ref _toEdit))
+				{
+					DrawEdit(em);
+					ImGui.EndTabItem();
+				}
+				_mendInFront = Tab("Mend", ref _toMend);
+				if (_mendInFront)
+				{
+					DrawMend(em);
+					ImGui.EndTabItem();
+				}
+				if (Tab("Colours", ref _toColours))
+				{
+					DrawColours(em);
+					ImGui.EndTabItem();
+				}
 				ImGui.EndTabBar();
 			}
 		}
+		else
+		{
+			_mendInFront = false;
+		}
+		DrawLeaving();
 		ImGui.End();
 		DrawPointer();
 		if (!open)
 		{
 			// The window is the program: shut, there is nothing left to do here.
-			GetTree().Quit();
+			Leave(EMapLeave.Quit);
+		}
+		else if (_startEditing)
+		{
+			StartEditing();
 		}
 	}
 
@@ -82,12 +107,13 @@ public sealed partial class CMapInspector
 		ImGui.SameLine(ImGui.GetWindowWidth() - ImGui.GetStyle().WindowPadding.X - ImGui.CalcTextSize("Reload the map files").X - ImGui.GetStyle().FramePadding.X * 2);
 		if (ImGui.Button("Reload the map files"))
 		{
-			ReloadRequested?.Invoke(Keep());
+			Leave(EMapLeave.Reload);
 		}
 		if (ImGui.IsItemHovered())
 		{
 			CImGuiText.SetTooltip("Reads the map and the history files again, for changes made in another program.");
 		}
+		DrawEditRow();
 
 		ImGui.SetNextItemWidth(16 * em);
 		bool enter = ImGui.InputTextWithHint("##find", "Number or name of a province", ref _search, 64, ImGuiInputTextFlags.EnterReturnsTrue);
@@ -133,6 +159,7 @@ public sealed partial class CMapInspector
 			{
 				if (ImGui.Selectable(CInspectorViews.Title(view), view == _view))
 				{
+					_onlyNumber = null;
 					Look(view);
 				}
 				if (ImGui.IsItemHovered())
@@ -373,9 +400,9 @@ public sealed partial class CMapInspector
 		}
 		CMapFinding? goes = null;
 		int number = 0;
-		if (_listed is null || _listedWith != (_showsOld, _showsSilenced))
+		if (_listed is null || _listedWith != (_showsOld, _showsSilenced, MapVersion))
 		{
-			_listedWith = (_showsOld, _showsSilenced);
+			_listedWith = (_showsOld, _showsSilenced, MapVersion);
 			_listed = report.All.Where(one => report.Old.Contains(one) ? _showsOld : !report.Silenced.Contains(one) || _showsSilenced)
 				.GroupBy(one => one.Check).ToList();
 		}
@@ -437,7 +464,7 @@ public sealed partial class CMapInspector
 
 	/// <summary>The findings as the list has them, gathered again as a tick of it changes.</summary>
 	private List<IGrouping<EMapCheck, CMapFinding>>? _listed;
-	private (bool, bool) _listedWith;
+	private (bool, bool, int) _listedWith;
 
 	private void DrawFindingMenu(CMapFinding finding)
 	{
@@ -488,8 +515,8 @@ public sealed partial class CMapInspector
 				if (Facts.TerrainBitmap is { } terrain)
 				{
 					int index = terrain.StoredRow(map.Height - 1 - y)[x];
-					int category = map.TerrainDefinition.CategoryOfIndex[index];
-					text += $"    terrain {index} {(category >= 0 ? map.TerrainDefinition.Categories[category].Name : "unknown")}";
+					int category = Facts.Definition.CategoryOfIndex[index];
+					text += $"    terrain {index} {(category >= 0 ? Facts.Definition.Categories[category].Name : "unknown")}";
 				}
 				if (Facts.ClimateBitmap is { } climate)
 				{

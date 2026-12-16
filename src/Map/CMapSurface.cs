@@ -509,7 +509,7 @@ public partial class CMapSurface : Node3D
 		float height = plain?.GetHeight() ?? 1;
 		(int x, int y, int w, int h) = tile.LandRectangle(_columns);
 		(int midX, int midY) = tile.Middle(_columns);
-		Texture2D? index = _cache.Find(CQuadCache.TextureFile(tile.Index)) is { } indexFile ? _gui.Textures.LoadFromFile(indexFile) : null;
+		Texture2D? index = GroundOf(tile.Index);
 		{
 			Set(material, translations, "ColorMapWidth", width);
 			Set(material, translations, "ColorMapHeight", height);

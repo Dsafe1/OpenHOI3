@@ -134,7 +134,7 @@ is cut at a '-' as the original's reading of its line cuts it: a mod whose file 
 - **`--mod=`** names a mod by its virtual path, which the developer's switch takes as it is (`mechanics/mods.md`,
   section 3).
 - **`--mapinspector`**, since 2026-12-16, brings up the map inspector in place of the game (`mapinspector.md`): the button
-  *Inspect map* beside *Play*. It is sent only to an engine whose `engine.txt` says `mapinspector = yes`; for any other the
+  *Map editor* beside *Play* (*Inspect map* until the editor was built, later that day). It is sent only to an engine whose `engine.txt` says `mapinspector = yes`; for any other the
   button is greyed and its tooltip says why. **Checked on 2026-12-16** with the window drawn off the screen and
   a stand-in for the engine, which was started with the line above and `--mapinspector`; with one that does not say it, greyed.
 

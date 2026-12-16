@@ -8,6 +8,7 @@ using ImGuiNET;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.MapCheck;
+using OpenHOI3.Content.MapEdit;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.MapInspect;
 using OpenHOI3.Map;
@@ -18,7 +19,8 @@ namespace OpenHOI3.MapInspector;
 /// <summary>
 /// The map inspector (<c>docs/mapinspector.md</c>): a mod's map with no game on it, a window telling what its files say of
 /// the province clicked and what looks wrong, and the map coloured by any of it. Started by <c>--mapinspector</c>, the
-/// launcher's <i>Inspect map</i>. It writes nothing: not into the mod, not into the install.
+/// launcher's <i>Map editor</i>. It writes into the mod where its Edit tab is used and saved (<c>docs/mapeditor.md</c>), and
+/// never into the install.
 /// </summary>
 public sealed partial class CMapInspector : Control
 {
@@ -40,7 +42,8 @@ public sealed partial class CMapInspector : Control
 	private Vector2 _mouse;
 	private CProvinceSheet? _sheet;
 	private CMapFinding? _finding;
-	private readonly Dictionary<EInspectorView, (ImageTexture Numbers, ImageTexture Colours)> _pixelViews = new();
+	private readonly Dictionary<EMapPicture, ImageTexture> _pixelNumbers = new();
+	private readonly Dictionary<(EInspectorView, byte?), ImageTexture> _pixelColours = new();
 
 	private CMapFacts Facts => _content.Report.Facts;
 
@@ -92,6 +95,13 @@ public sealed partial class CMapInspector : Control
 			_toList = kept.ListInFront;
 			_toProvince = !_toList;
 			Look(kept.View);
+			_folder = kept.Folder;
+			if (kept.Editing)
+			{
+				BeginEditing();
+				(_terrainNumber, _climateNumber, _brush, _hold) = (kept.Terrain, kept.Climate, kept.Brush, kept.Hold);
+				Use(kept.Tool);
+			}
 		}
 		else
 		{
@@ -155,22 +165,31 @@ public sealed partial class CMapInspector : Control
 		_mapView.RefreshColours();
 	}
 
-	/// <summary>A painted picture and its palette as textures, made the first time it is looked at.</summary>
+	/// <summary>A painted picture and its palette as textures, each made the first time it is looked at.</summary>
 	private (ImageTexture Numbers, ImageTexture Colours)? PixelView(EInspectorView view)
 	{
-		if (_pixelViews.TryGetValue(view, out var made))
-		{
-			return made;
-		}
-		if ((view == EInspectorView.ClimatePixels ? Facts.ClimateBitmap : Facts.TerrainBitmap) is not { } bitmap)
+		EMapPicture which = view == EInspectorView.ClimatePixels ? EMapPicture.Climate : EMapPicture.Terrain;
+		if ((which == EMapPicture.Climate ? Facts.ClimateBitmap : Facts.TerrainBitmap) is not { } bitmap)
 		{
 			return null;
 		}
-		// The file's first row is the northernmost, and so is a texture's top.
-		var numbers = new byte[bitmap.Width * bitmap.Height];
-		for (int row = 0; row < bitmap.Height; row++)
+		if (!_pixelNumbers.TryGetValue(which, out ImageTexture? shown))
 		{
-			bitmap.StoredRow(row)[..bitmap.Width].CopyTo(numbers.AsSpan(row * bitmap.Width));
+			// The file's first row is the northernmost, and so is a texture's top.
+			var numbers = new byte[bitmap.Width * bitmap.Height];
+			for (int row = 0; row < bitmap.Height; row++)
+			{
+				bitmap.StoredRow(row)[..bitmap.Width].CopyTo(numbers.AsSpan(row * bitmap.Width));
+			}
+			// Kept, for what the editor paints to be sent again.
+			Image picture = Image.CreateFromData(bitmap.Width, bitmap.Height, false, Image.Format.R8, numbers);
+			_numbers[which] = (picture, numbers);
+			_pixelNumbers[which] = shown = ImageTexture.CreateFromImage(picture);
+		}
+		byte? only = which == EMapPicture.Terrain ? _onlyNumber : null;
+		if (_pixelColours.TryGetValue((view, only), out ImageTexture? made))
+		{
+			return (shown, made);
 		}
 		var colours = new byte[256 * 4];
 		OpenHOI3.Sim.CColor?[] palette = _views.Palette(view);
@@ -181,20 +200,23 @@ public sealed partial class CMapInspector : Control
 				colours[index * 4] = (byte)(colour.R * 255);
 				colours[index * 4 + 1] = (byte)(colour.G * 255);
 				colours[index * 4 + 2] = (byte)(colour.B * 255);
-				colours[index * 4 + 3] = 225;
+				colours[index * 4 + 3] = only is null || only == index ? (byte)225 : (byte)0;
 			}
 		}
-		using Image picture = Image.CreateFromData(bitmap.Width, bitmap.Height, false, Image.Format.R8, numbers);
+		if (only is { } one)
+		{
+			// One number alone, in a colour nothing on the map has.
+			(colours[one * 4], colours[one * 4 + 1], colours[one * 4 + 2]) = (255, 0, 200);
+		}
 		using Image row256 = Image.CreateFromData(256, 1, false, Image.Format.Rgba8, colours);
-		made = (ImageTexture.CreateFromImage(picture), ImageTexture.CreateFromImage(row256));
-		_pixelViews[view] = made;
-		return made;
+		_pixelColours[(view, only)] = made = ImageTexture.CreateFromImage(row256);
+		return (shown, made);
 	}
 
 	private CMapInspectorKept Keep()
 	{
 		(Vector2 centre, float zoom) = _mapView.View;
-		return new CMapInspectorKept(centre, zoom, _province, _view, _region, _showsOld, _showsSilenced, _points, _listInFront);
+		return new CMapInspectorKept(centre, zoom, _province, _view, _region, _showsOld, _showsSilenced, _points, _listInFront, _folder, _editor is not null, _tool, _terrainNumber, _climateNumber, _brush, _hold);
 	}
 
 	/// <summary>While the library wants the mouse, a mouse event is the library's alone, as the AI debugger's window has it.</summary>
@@ -203,6 +225,11 @@ public sealed partial class CMapInspector : Control
 		if (@event is InputEventMouse mouse)
 		{
 			_mouse = mouse.Position;
+		}
+		if (@event is InputEventKey key && EditKey(key))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
 		}
 		if (@event is InputEventMouse && ImGui.GetIO().WantCaptureMouse)
 		{
@@ -215,5 +242,7 @@ public sealed partial class CMapInspector : Control
 	{
 		Step(delta);
 		DrawWindow();
+		DrawChanges();
+		MarkEdit();
 	}
 }

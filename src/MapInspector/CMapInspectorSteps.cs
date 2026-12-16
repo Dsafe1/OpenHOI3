@@ -10,7 +10,8 @@ namespace OpenHOI3.MapInspector;
 /// <summary>
 /// A developer's steps in the map inspector: <c>--inspectortry=</c> with steps between <c>;</c> - <c>province:2046</c>,
 /// <c>view:TerrainPixels</c>, <c>region:poland_region</c>, <c>list:painted_temperature</c>, <c>find:pinsk</c>,
-/// <c>zoom:20</c>, <c>wait:2</c>, <c>shot:path.png</c>, <c>reload</c>, <c>quit</c>, and <c>click:</c> with one step of
+/// <c>zoom:20</c>, <c>tab:mend</c>, <c>edit</c> or <c>edit:C:/a/mod</c>, <c>tool:Terrain</c>, <c>number:226</c>,
+/// <c>brush:5</c>, <c>kind:swamp</c>, <c>save</c>, <c>wait:2</c>, <c>shot:path.png</c>, <c>reload</c>, <c>quit</c>, and <c>click:</c> with one step of
 /// <c>--click=</c>'s after it (<see cref="Debug.CClickScript"/>) - which reaches the map, and not this window.
 /// </summary>
 public sealed partial class CMapInspector
@@ -79,8 +80,38 @@ public sealed partial class CMapInspector
 			case "click":
 				_clicking = new Debug.CClickScript(this).Run(of);
 				break;
+			case "tab":
+				(_toProvince, _toList, _toEdit, _toMend, _toColours) = (of == "province", of == "list", of == "edit", of == "mend", of == "colours");
+				break;
+			case "edit":
+				if (of.Length > 0)
+				{
+					_folderText = of;
+				}
+				else if (_folderText.Length == 0)
+				{
+					_folderText = _directories.Mods[0].Folder ?? "";
+				}
+				_startEditing = true;
+				break;
+			case "tool" when Enum.TryParse(of, ignoreCase: true, out EMapTool tool):
+				Use(tool);
+				break;
+			case "number" when byte.TryParse(of, NumberStyles.None, CultureInfo.InvariantCulture, out byte number):
+				(_terrainNumber, _climateNumber) = _tool == EMapTool.Climate ? (_terrainNumber, number) : (number, _climateNumber);
+				break;
+			case "brush" when int.TryParse(of, NumberStyles.None, CultureInfo.InvariantCulture, out int size):
+				_brush = size;
+				break;
+			case "kind":
+				_toMend = true;
+				ChooseKind(of);
+				break;
+			case "save":
+				SaveMap();
+				break;
 			case "reload":
-				ReloadRequested?.Invoke(Keep());
+				Leave(EMapLeave.Reload);
 				break;
 			case "quit":
 				GetTree().Quit();

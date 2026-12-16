@@ -35,7 +35,7 @@ an enhanced mode holds what goes beyond the original.
 | `docs/compatibility.md` | every deliberate departure from the original |
 | `docs/enhanced.md`, `docs/blackice.md` | the enhanced mode, the faults of the original kept for it, and BlackICE's release on it |
 | `docs/layout.md` | the folders and what each is for |
-| `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md` | those five |
+| `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md`, `docs/mapeditor.md` | those six |
 
 **This file holds the rules and none of the state.** It was 195 KB until 2026-11-29, most of
 it lists of what was built and what each check had given, parts of them long overtaken. When

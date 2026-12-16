@@ -47,6 +47,72 @@ public partial class CMapInspectorLayer : Node2D
 		QueueRedraw();
 	}
 
+	private IReadOnlyList<(int X, int Y)> _brush = Array.Empty<(int, int)>();
+	private IReadOnlyList<(int X, int Y, Color Colour)> _proposed = Array.Empty<(int, int, Color)>();
+	private (EMapPoint Kind, int Nth, Vector2 At)? _dragged;
+
+	/// <summary>The pixels the brush would paint where the mouse is, outlined.</summary>
+	public void ShowBrush(IReadOnlyList<(int X, int Y)> pixels)
+	{
+		if (!pixels.SequenceEqual(_brush))
+		{
+			_brush = pixels;
+			QueueRedraw();
+		}
+	}
+
+	/// <summary>The pixels Mend proposes, each in the colour of what it would be.</summary>
+	public void ShowProposed(IReadOnlyList<(int X, int Y, Color Colour)> pixels)
+	{
+		_proposed = pixels;
+		QueueRedraw();
+	}
+
+	/// <summary>A point in the mouse's hand: marked there, and not where it stands.</summary>
+	/// <param name="at">On the map as drawn.</param>
+	public void ShowDragged((EMapPoint Kind, int Nth, Vector2 At)? point)
+	{
+		if (point != _dragged)
+		{
+			_dragged = point;
+			QueueRedraw();
+		}
+	}
+
+	private void Pixels(float pixel)
+	{
+		Rect2 seen = GetViewportTransform().AffineInverse() * GetViewportRect();
+		foreach ((int x, int y, Color colour) in _proposed)
+		{
+			var at = new Rect2(x, _facts.Map.Height - 1 - y, 1, 1);
+			if (seen.Intersects(at))
+			{
+				DrawRect(at, colour);
+				DrawRect(at, Text, filled: false, pixel);
+			}
+		}
+		var under = _brush.ToHashSet();
+		foreach ((int x, int y) in _brush)
+		{
+			float left = x, top = _facts.Map.Height - 1 - y;
+			void Side((int, int) beside, Vector2 from, Vector2 to)
+			{
+				if (!under.Contains(beside))
+				{
+					DrawLine(from, to, Outline, 3 * pixel);
+					DrawLine(from, to, Text, pixel);
+				}
+			}
+			Side((x - 1, y), new Vector2(left, top), new Vector2(left, top + 1));
+			Side((x + 1, y), new Vector2(left + 1, top), new Vector2(left + 1, top + 1));
+			Side((x, y + 1), new Vector2(left, top), new Vector2(left + 1, top));
+			Side((x, y - 1), new Vector2(left, top + 1), new Vector2(left + 1, top + 1));
+		}
+	}
+
+	/// <summary>Where a point is marked: in the mouse's hand, or where it stands.</summary>
+	private Vector2 Place(EMapPoint kind, int nth, double x, double y) => _dragged is { } held && held.Kind == kind && held.Nth == nth ? held.At : At(x, y);
+
 	public override void _Process(double delta)
 	{
 		// Kept one size on the screen: drawn again as the zoom changes, and not otherwise.
@@ -65,28 +131,30 @@ public partial class CMapInspectorLayer : Node2D
 		_drawnAt = GetViewportTransform().Scale.X;
 		float pixel = 1f / Math.Max(0.01f, _drawnAt);
 		CMap map = _facts.Map;
+		Pixels(pixel);
 		if (_facts.OnMap(_province))
 		{
 			if (_facts.IsLand(_province))
 			{
-				CMapPosition text = map.TextPositions[_province];
+				CMapPosition text = _facts.Text(_province);
 				const int half = CTerrainReader.Window / 2;
 				// From ten west and ten south of the point, twenty each way: the pixels' outer edges.
 				var corner = new Vector2(text.X - half, map.Height - (text.Y + half));
 				DrawRect(new Rect2(corner, new Vector2(CTerrainReader.Window, CTerrainReader.Window)), Square, filled: false, LinePixels * pixel);
-				foreach (CBuildingPosition building in map.BuildingPositions[_province])
+				for (int nth = 0; nth < _facts.Buildings(_province).Count; nth++)
 				{
+					CBuildingPosition building = _facts.Buildings(_province)[nth];
 					bool far = CMapChecks.Away(map.Shapes[_province], building.X, building.Y) > CMapChecks.BuildingReach;
-					Mark(At(building.X, building.Y), far ? Wrong : building.Building == "naval_base" ? Port : Building, building.Building, pixel);
+					Mark(Place(EMapPoint.Building, nth, building.X, building.Y), far ? Wrong : building.Building == "naval_base" ? Port : Building, building.Building, pixel);
 					if (far)
 					{
 						DrawLine(At(map.Shapes[_province].CentreX, map.Shapes[_province].CentreY), At(building.X, building.Y), Wrong, LinePixels * pixel);
 					}
 				}
 			}
-			CMapPosition name = map.TextPositions[_province], unit = map.Positions[_province];
-			Mark(At(name.X, name.Y), Text, "name", pixel);
-			Mark(At(unit.X, unit.Y), Unit, "units", pixel);
+			CMapPosition name = _facts.Text(_province), unit = _facts.Unit(_province);
+			Mark(Place(EMapPoint.Name, 0, name.X, name.Y), Text, "name", pixel);
+			Mark(Place(EMapPoint.Units, 0, unit.X, unit.Y), Unit, "units", pixel);
 			foreach (CMapPiece piece in _facts.Pieces(_province).Skip(1).Where(piece => piece.Pixels < CMapChecks.Stray))
 			{
 				DrawArc(At(piece.X, piece.Y), MarkPixels * 3 * pixel, 0, Mathf.Tau, 24, Wrong, LinePixels * pixel);

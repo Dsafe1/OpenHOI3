@@ -321,7 +321,8 @@ its 10,621 land provinces come out differently** - most of them between neighbou
 mountain and hills (76), plains and forest (72), plains and hills (57) - and two sea
 provinces are a land category, being painted so at their point. (measured, 2026-10-09)
 
-**Not established:** what `priority` on an index entry means. Nothing here reads it.
+**`priority` on an index entry** is which picture of the texture sheet the ground is drawn with (`mapcache.md`, section 10;
+`docs/mapeditor.md`, section 1): said here to be not established until 2026-12-16, long after the cache was read.
 
 Each category's `movement_cost` is read too. It has nothing to do with the province's own
 terrain: it is what a pixel of that terrain adds to a distance (`movement.md`, section 2).
@@ -362,7 +363,7 @@ colours over the terrain's picture, and the stripes with them (`mapdraw.md`, sec
 
 ## What is not established, in one place
 
-- for **terrain**: what `priority` on an index entry means, and where the original puts a port that `positions.txt`
+- for **terrain**: ~~what `priority` on an index entry means~~ (the picture it is drawn with), and where the original puts a port that `positions.txt`
   does not place. ~~Which terrain about one land province in two hundred takes~~: **settled 2026-11-13** - none of the
   48 had a `text_position`, and the original counts round its default text point, two pixels south of the centre, where
   ours counted round the centre; the name is still drawn about the middle of the box, as screenshots of the original

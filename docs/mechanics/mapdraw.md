@@ -497,3 +497,6 @@ the terrain modes' Graphical technique takes no province's colour and the water'
 - **By pixel instead of by province** (`SetPixelTint`, 2026-12-16), for the map inspector (`docs/mapinspector.md`, section 4): a
   texture of the map's size holding a picture's palette numbers, and one of 256 colours they are looked up in, with no
   blending between pixels. `SetTint` goes back to the provinces. No game uses it.
+- **A tile's ground by another picture** (`SetGround`, 2026-12-16), for the map editor (`docs/mapeditor.md`, section 2): the tile's
+  terrain-index picture (section 4, tex1) put in the place of the cache's in every way the tile is drawn. Each surface reads the cache's
+  pictures itself now and not through the texture loader, which keeps a file by its name.

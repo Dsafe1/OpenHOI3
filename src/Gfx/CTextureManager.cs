@@ -220,6 +220,9 @@ public sealed class CTextureManager
 	/// </summary>
 	public static Image? DecodeFile(string absolutePath) => LoadImageAbsolute(absolutePath);
 
+	/// <summary>A .dds made in memory read as a file's would be.</summary>
+	public static Image? DecodeBytes(byte[] dds, string name) => LoadDds(dds, name);
+
 	private static Image? LoadImageAbsolute(string absolutePath)
 	{
 		byte[] bytes;

@@ -56,9 +56,20 @@ public static class CMapChecks
 	/// <summary>Everything found, kind by kind and within a kind by the province's number.</summary>
 	public static List<CMapFinding> Run(CMapFacts facts, CMapSources sources)
 	{
+		List<CMapFinding> found = Of(facts, sources, Enumerable.Range(1, Math.Max(0, facts.Map.ProvinceCount - 1)));
+		found.AddRange(facts.Problems.Select(said => Located(facts, sources, FromLoader(said))));
+		return InOrder(found);
+	}
+
+	/// <summary>Findings as they are listed.</summary>
+	internal static List<CMapFinding> InOrder(IEnumerable<CMapFinding> found) => found.OrderBy(one => one.Check).ThenBy(one => one.Province).ToList();
+
+	/// <summary>What is found of some provinces alone, the files' own faults left out.</summary>
+	internal static List<CMapFinding> Of(CMapFacts facts, CMapSources sources, IEnumerable<int> provinces)
+	{
 		var found = new List<CMapFinding>();
 		CMap map = facts.Map;
-		for (int id = 1; id < map.ProvinceCount; id++)
+		foreach (int id in provinces)
 		{
 			if (!facts.OnMap(id))
 			{
@@ -72,9 +83,9 @@ public static class CMapChecks
 			}
 			if (map.IsSea(id))
 			{
-				if (map.Terrain[id] is { IsWater: false } ground)
+				if (facts.Terrain(id) is { IsWater: false } ground)
 				{
-					CMapPosition unit = map.Positions[id];
+					CMapPosition unit = facts.Unit(id);
 					found.Add(new CMapFinding(EMapCheck.SeaPaintedAsLand, id, $"It is sea, but the terrain painted where its units stand is {ground.Name}.",
 						sources.Picture("terrain", "terrain.bmp", unit.X, unit.Y)));
 				}
@@ -97,8 +108,7 @@ public static class CMapChecks
 				found.Add(new CMapFinding(EMapCheck.NoContinent, id, "No continent lists it.", sources.Continent(id)));
 			}
 		}
-		found.AddRange(facts.Problems.Select(said => Located(facts, sources, FromLoader(said))));
-		return found.OrderBy(one => one.Check).ThenBy(one => one.Province).ToList();
+		return found;
 	}
 
 	private static void Temperature(CMapFacts facts, CMapSources sources, int id, List<CMapFinding> found)
@@ -113,7 +123,7 @@ public static class CMapChecks
 			return;
 		}
 		IReadOnlyList<CPaintShare> painted = facts.Painted(id);
-		CTerrain? paint = facts.Map.Terrain[id];
+		CTerrain? paint = facts.Terrain(id);
 		CTerrain said = facts.HistoryTerrain(id)!;
 		string shares = painted.Count == 0 ? "" : " (" + string.Join(", ", painted.Take(3).Select(share => $"{share.Terrain.Name} {share.Pixels}")) + " pixels)";
 		string text = $"Its paint makes it {Math.Round(Math.Abs(off)):0} degrees {(off < 0 ? "colder" : "warmer")} than its neighbours: " +
@@ -148,7 +158,7 @@ public static class CMapChecks
 	private static void Places(CMapFacts facts, CMapSources sources, int id, List<CMapFinding> found)
 	{
 		CMap map = facts.Map;
-		CMapPosition unit = map.Positions[id];
+		CMapPosition unit = facts.Unit(id);
 		if (map.ProvinceAt(unit.X, unit.Y) is var under && (under != id || Outside(map, unit.Y)))
 		{
 			found.Add(new CMapFinding(EMapCheck.UnitsOutside, id, $"Its units stand in {Where(facts, under)}, not in it.{Centre(sources, id, "unit")}",
@@ -156,7 +166,7 @@ public static class CMapChecks
 		}
 		// A small island's name is written in the sea beside it on purpose: told of only where no land of the province is left
 		// in the square its terrain is counted in, so that the terrain comes from one pixel instead.
-		CMapPosition text = map.TextPositions[id];
+		CMapPosition text = facts.Text(id);
 		if (map.ProvinceAt(text.X, text.Y) != id && facts.TerrainBitmap is not null && facts.Painted(id).Count == 0)
 		{
 			found.Add(new CMapFinding(EMapCheck.NameOutside, id, $"Its name is written so far from it, in {Where(facts, map.ProvinceAt(text.X, text.Y))}, that none of its " +
@@ -164,7 +174,7 @@ public static class CMapChecks
 				sources.Position(id, "text_position") ?? sources.Definition(id)));
 		}
 		CProvinceShape shape = map.Shapes[id];
-		foreach (CBuildingPosition building in map.BuildingPositions[id])
+		foreach (CBuildingPosition building in facts.Buildings(id))
 		{
 			double away = Away(shape, building.X, building.Y);
 			if (away > BuildingReach)

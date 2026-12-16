@@ -94,6 +94,26 @@ public sealed class CBitmapFile
 		return new ReadOnlySpan<byte>(_bytes, _pixelOffset + index * _stride, Width * BytesPerPixel);
 	}
 
+	/// <summary>The whole file as held, for the map editor to write back: nothing but the pixels set is other than it was read.</summary>
+	internal ReadOnlyMemory<byte> Bytes => _bytes;
+
+	/// <summary>One pixel of an 8-bit bitmap's row, set: the map editor's alone (<c>docs/mapeditor.md</c>).</summary>
+	internal void Set(int storedRow, int x, byte index)
+	{
+		if (BitsPerPixel != 8 || x < 0 || x >= Width || storedRow < 0 || storedRow >= Height)
+		{
+			throw new ArgumentOutOfRangeException(nameof(x), $"no 8-bit pixel {x} of row {storedRow}");
+		}
+		_bytes[_pixelOffset + storedRow * _stride + x] = index;
+	}
+
+	/// <summary>The colour an 8-bit bitmap's palette gives an index, as a paint program shows it.</summary>
+	public (byte Red, byte Green, byte Blue) PaletteColour(int index)
+	{
+		int at = FileHeaderSize + BinaryPrimitives.ReadInt32LittleEndian(_bytes.AsSpan(FileHeaderSize)) + index * 4;
+		return BitsPerPixel == 8 && at + 3 < _pixelOffset ? (_bytes[at + 2], _bytes[at + 1], _bytes[at]) : ((byte)0, (byte)0, (byte)0);
+	}
+
 	/// <summary>An 8-bit bitmap's palette indices, <c>[y * Width + x]</c> with y counted from the south, as the map's are read.</summary>
 	public byte[] NorthRaster()
 	{

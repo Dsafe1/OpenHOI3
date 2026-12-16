@@ -39,16 +39,22 @@ public sealed class CInspectorViews
 
 	private readonly CMapCheckReport _report;
 	private readonly CMapFacts _facts;
-	private readonly HashSet<int> _found;
-	private readonly HashSet<int> _old;
+	private HashSet<int> _found = new();
+	private HashSet<int> _old = new();
 	private Dictionary<string, HashSet<int>>? _regions;
 
 	public CInspectorViews(CMapCheckReport report)
 	{
 		_report = report;
 		_facts = report.Facts;
-		_found = report.New.Select(one => one.Province).ToHashSet();
-		_old = report.Old.Concat(report.Silenced).Select(one => one.Province).ToHashSet();
+		Refresh();
+	}
+
+	/// <summary>The findings taken anew, the map editor having changed them.</summary>
+	public void Refresh()
+	{
+		_found = _report.New.Select(one => one.Province).ToHashSet();
+		_old = _report.Old.Concat(_report.Silenced).Select(one => one.Province).ToHashSet();
 	}
 
 	public static string Title(EInspectorView view) => view switch
@@ -59,6 +65,7 @@ public sealed class CInspectorViews
 		EInspectorView.PaintedTerrain => "Terrain by the paint",
 		EInspectorView.HistoryTerrain => "Terrain by the history file",
 		EInspectorView.TerrainPixels => "terrain.bmp, pixel by pixel",
+		EInspectorView.TerrainPalette => "terrain.bmp, as a paint program shows it",
 		EInspectorView.Temperature => "Base temperature",
 		EInspectorView.OffNeighbours => "Colder or warmer than the neighbours",
 		EInspectorView.Climate => "Climate",
@@ -76,6 +83,7 @@ public sealed class CInspectorViews
 		EInspectorView.PaintedTerrain => "The terrain painted most around the province's name in terrain.bmp. The weather goes by it.",
 		EInspectorView.HistoryTerrain => "The terrain the province's file in history/provinces names. Uncoloured where it names none, and the paint counts.",
 		EInspectorView.TerrainPixels => "Each pixel of terrain.bmp in the colour of the terrain that terrain.txt gives its palette number.",
+		EInspectorView.TerrainPalette => "Each pixel of terrain.bmp in the colour of its own palette.",
 		EInspectorView.Temperature => "What the climate and the painted terrain give a province, before the season, the night and the clouds.",
 		EInspectorView.OffNeighbours => "How far a province's base temperature is from the middle of its land neighbours'.",
 		EInspectorView.Climate => "What climate.bmp gives at the point where a province's units stand.",
@@ -85,7 +93,7 @@ public sealed class CInspectorViews
 	};
 
 	/// <summary>Whether a view is of a picture's pixels and not of the provinces.</summary>
-	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.ClimatePixels;
+	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.ClimatePixels;
 
 	/// <summary>The regions by name, in their file's order.</summary>
 	public IReadOnlyList<string> Regions => _facts.Map.Regions.Select(region => region.Name).Distinct().ToList();
@@ -106,13 +114,13 @@ public sealed class CInspectorViews
 			case EInspectorView.TerrainsDiffer when land:
 				return new CCustomMapShade(!_facts.TerrainsDiffer(id) ? Alike : TellsApart(id) ? FarApart : Apart, _facts.TerrainsDiffer(id) ? Strong : 0.35f);
 			case EInspectorView.PaintedTerrain when land:
-				return Of(_facts.Map.Terrain[id]);
+				return Of(_facts.Terrain(id));
 			case EInspectorView.HistoryTerrain when land:
 				return Of(_facts.HistoryTerrain(id));
 			case EInspectorView.Temperature:
 				return new CCustomMapShade(Heated(_facts.Base(id)), Strong);
 			case EInspectorView.Climate:
-				return new CCustomMapShade(Heated(ClimateDegrees(_facts.Map.ClimateIndex[id])), Strong);
+				return new CCustomMapShade(Heated(ClimateDegrees(_facts.Climate(id))), Strong);
 			case EInspectorView.OffNeighbours when land && _facts.OffNeighbours(id) is { } off && Math.Abs(off) >= 1:
 				return new CCustomMapShade(off < 0 ? Colder : Warmer, (float)(0.15 + 0.7 * Math.Min(1, Math.Abs(off) / FarOff)));
 			case EInspectorView.Continents when land && ContinentIndex(id) is >= 0 and var index:
@@ -146,10 +154,11 @@ public sealed class CInspectorViews
 	public CColor?[] Palette(EInspectorView view)
 	{
 		var palette = new CColor?[256];
-		CTerrainReader.Definition definition = _facts.Map.TerrainDefinition;
+		CTerrainReader.Definition definition = _facts.Definition;
 		for (int index = 0; index < palette.Length; index++)
 		{
 			palette[index] = view == EInspectorView.ClimatePixels ? Heated(ClimateDegrees(index))
+				: view == EInspectorView.TerrainPalette ? _facts.TerrainBitmap?.PaletteColour(index) is var (red, green, blue) ? Rgb(red, green, blue) : null
 				: definition.CategoryOfIndex is { } of && of[index] >= 0 ? definition.Categories[of[index]].Color : null;
 		}
 		return palette;
@@ -165,7 +174,7 @@ public sealed class CInspectorViews
 			case EInspectorView.TerrainsDiffer:
 				return new[] { (Alike, "the same"), (Apart, "different"), (FarApart, "different, and the weather with it") };
 			case EInspectorView.PaintedTerrain:
-				return Terrains(id => _facts.Map.Terrain[id]);
+				return Terrains(_facts.Terrain);
 			case EInspectorView.HistoryTerrain:
 				return Terrains(_facts.HistoryTerrain);
 			case EInspectorView.TerrainPixels:
@@ -184,7 +193,7 @@ public sealed class CInspectorViews
 	/// <summary>The terrains terrain.bmp has a pixel of, the most painted first.</summary>
 	private List<(CColor, string)> PaintedTerrains()
 	{
-		if (_facts.TerrainBitmap is not { } bitmap || _facts.Map.TerrainDefinition.CategoryOfIndex is not { } of)
+		if (_facts.TerrainBitmap is not { } bitmap || _facts.Definition.CategoryOfIndex is not { } of)
 		{
 			return new List<(CColor, string)>();
 		}
@@ -197,7 +206,7 @@ public sealed class CInspectorViews
 			}
 		}
 		return Enumerable.Range(0, painted.Length).Where(index => painted[index] > 0 && of[index] >= 0).GroupBy(index => of[index])
-			.OrderByDescending(group => group.Sum(index => painted[index])).Select(group => _facts.Map.TerrainDefinition.Categories[group.Key])
+			.OrderByDescending(group => group.Sum(index => painted[index])).Select(group => _facts.Definition.Categories[group.Key])
 			.Select(terrain => (terrain.Color, terrain.Name)).ToList();
 	}
 

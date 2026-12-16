@@ -271,8 +271,8 @@ are laid over the terrain judged good by the user that day; and, found with them
 the reverse of the order `CMapCulling.Add` means, which gives each later mesh a lower sorting offset where a higher one
 is drawn later (`mapdraw.md`, section 8) - not looked into;
 **the map inspector** - built 2026-12-16 as the first stage of a map editor (`mapinspector.md`), not yet used by a mapmaker;
-its stages 2, painting terrain and climate and moving positions, and 3, province shapes, are ideas, and its section 8 holds
-what is not decided;
+its stage 2, **the map editor** (`mapeditor.md`), built the same day and tried on a copy alone: BlackICE's own map is its maker's to mend,
+and whether the original takes a colour with another's picture is to be looked at there first. Stage 3, province shapes, is an idea;
 **the custom map mode** - built 2026-11-24 as a list a right click on the Infrastructure, Resources or Supply
 button opens, each kind on the button it belongs to by the user's choice (`mechanics/custommapmodes.md`), tried with
 `--click` and not reviewed in play; **the custom sliders** - built 2026-11-24 as the first native pages, windows of

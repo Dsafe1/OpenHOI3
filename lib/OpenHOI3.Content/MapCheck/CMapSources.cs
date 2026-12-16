@@ -32,6 +32,18 @@ public sealed class CMapSources
 		_directories = facts.Directories;
 	}
 
+	/// <summary>The files' lines forgotten, to be read again: the map editor has saved into them.</summary>
+	internal void Forget()
+	{
+		_positions = null;
+		_positionLines = null;
+		_paints = null;
+		_categories = null;
+	}
+
+	/// <summary>A file of the map's by the key default.map names it by - <c>terrain</c>, <c>positions</c> - or its usual name.</summary>
+	public string FileOf(string key, string usual) => MapFile(key, usual);
+
 	/// <summary>The map's file default.map names by a key, or its usual name.</summary>
 	private string MapFile(string key, string usual)
 	{
