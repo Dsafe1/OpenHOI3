@@ -22,6 +22,7 @@ using OpenHOI3.Sim.Research;
 using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
+using OpenHOI3.Sim.Weather;
 
 namespace OpenHOI3.Content;
 
@@ -133,8 +134,7 @@ public static class CGameStateLoader
 				SeaIndex = map.SeaIndex[id],
 				// The weather's start: climate.bmp's index at the unit point, 0.150 of a degree a step from 100, and the
 				// map terrain's own temperature (weather.md, section 1).
-				BaseTemperature = new CFixedPoint((id < map.ClimateIndex.Count ? map.ClimateIndex[id] - 100 : -100) * 150L
-					+ (map.Terrain[id]?.Temperature.Raw ?? 0)),
+				BaseTemperature = CProvinceWeather.MapBase(id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0, map.Terrain[id]),
 				IsNorthern = map.Positions[id].Y >= map.Height / 2,
 			};
 		}

@@ -7,4 +7,5 @@ namespace OpenHOI3.Content.Launch;
 /// <param name="Version">What a mod's <c>engine</c> line names it by, compared case and all.</param>
 /// <param name="Executable">The program to start, absolute.</param>
 /// <param name="Contract">The version of the command line it understands (<see cref="CLaunchContract"/>).</param>
-public sealed record CEngine(string Folder, string Version, string Executable, int Contract);
+/// <param name="MapInspector">Whether it has the map inspector, and so takes <see cref="CLaunchContract.MapInspectorSwitch"/>.</param>
+public sealed record CEngine(string Folder, string Version, string Executable, int Contract, bool MapInspector = false);

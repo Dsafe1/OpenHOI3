@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Content.MapCheck;
+using OpenHOI3.Interface.Map;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Weather;
+
+namespace OpenHOI3.Interface.MapInspect;
+
+/// <summary>
+/// The map inspector's views (<c>docs/mapinspector.md</c>, section 4): what each lays over a province and how strongly, the
+/// colours of the two painted pictures, and the legend. Every colour but a terrain's own is ours.
+/// </summary>
+public sealed class CInspectorViews
+{
+	private const float Strong = 0.72f;
+
+	/// <summary>The temperatures from cold to hot, the degrees each colour stands at and what lies between mixed.</summary>
+	private static readonly (double At, CColor Colour)[] Heat =
+	{
+		(-30, Rgb(10, 20, 110)), (-15, Rgb(45, 100, 225)), (0, Rgb(150, 200, 255)), (7, Rgb(70, 200, 130)), (15, Rgb(90, 190, 50)),
+		(22, Rgb(235, 215, 60)), (30, Rgb(215, 45, 30)),
+	};
+
+	/// <summary>So many degrees off its neighbours is the strongest colour.</summary>
+	private const double FarOff = 20;
+
+	private static readonly CColor Colder = Rgb(40, 80, 235), Warmer = Rgb(230, 50, 30), Found = Rgb(255, 120, 0), Old = Rgb(225, 225, 225),
+		Alike = Rgb(120, 200, 110), Apart = Rgb(250, 190, 60), FarApart = Rgb(225, 45, 35);
+
+	private static readonly CColor[] Several =
+	{
+		Rgb(230, 120, 60), Rgb(80, 150, 230), Rgb(120, 200, 90), Rgb(220, 200, 70), Rgb(180, 110, 220), Rgb(80, 200, 200), Rgb(235, 130, 170), Rgb(160, 130, 90),
+	};
+
+	private readonly CMapCheckReport _report;
+	private readonly CMapFacts _facts;
+	private readonly HashSet<int> _found;
+	private readonly HashSet<int> _old;
+	private Dictionary<string, HashSet<int>>? _regions;
+
+	public CInspectorViews(CMapCheckReport report)
+	{
+		_report = report;
+		_facts = report.Facts;
+		_found = report.New.Select(one => one.Province).ToHashSet();
+		_old = report.Old.Concat(report.Silenced).Select(one => one.Province).ToHashSet();
+	}
+
+	public static string Title(EInspectorView view) => view switch
+	{
+		EInspectorView.Plain => "The map alone",
+		EInspectorView.Findings => "What the check found",
+		EInspectorView.TerrainsDiffer => "Where paint and history file differ",
+		EInspectorView.PaintedTerrain => "Terrain by the paint",
+		EInspectorView.HistoryTerrain => "Terrain by the history file",
+		EInspectorView.TerrainPixels => "terrain.bmp, pixel by pixel",
+		EInspectorView.Temperature => "Base temperature",
+		EInspectorView.OffNeighbours => "Colder or warmer than the neighbours",
+		EInspectorView.Climate => "Climate",
+		EInspectorView.ClimatePixels => "climate.bmp, pixel by pixel",
+		EInspectorView.Continents => "Continents",
+		_ => "A region",
+	};
+
+	/// <summary>What a view is for, in a sentence.</summary>
+	public static string Explanation(EInspectorView view) => view switch
+	{
+		EInspectorView.Plain => "The map as the game draws it.",
+		EInspectorView.Findings => "Orange: something to look at. Pale: only what the base game has too, or what the mod has silenced.",
+		EInspectorView.TerrainsDiffer => "Fights and movement go by the history file's terrain, the weather by the painted one. Red: the two make 5 degrees or more of difference to the weather.",
+		EInspectorView.PaintedTerrain => "The terrain painted most around the province's name in terrain.bmp. The weather goes by it.",
+		EInspectorView.HistoryTerrain => "The terrain the province's file in history/provinces names. Uncoloured where it names none, and the paint counts.",
+		EInspectorView.TerrainPixels => "Each pixel of terrain.bmp in the colour of the terrain that terrain.txt gives its palette number.",
+		EInspectorView.Temperature => "What the climate and the painted terrain give a province, before the season, the night and the clouds.",
+		EInspectorView.OffNeighbours => "How far a province's base temperature is from the middle of its land neighbours'.",
+		EInspectorView.Climate => "What climate.bmp gives at the point where a province's units stand.",
+		EInspectorView.ClimatePixels => "Each pixel of climate.bmp by the temperature it gives.",
+		EInspectorView.Continents => "The continent continent.txt lists a province on.",
+		_ => "The provinces one region of region.txt lists.",
+	};
+
+	/// <summary>Whether a view is of a picture's pixels and not of the provinces.</summary>
+	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.ClimatePixels;
+
+	/// <summary>The regions by name, in their file's order.</summary>
+	public IReadOnlyList<string> Regions => _facts.Map.Regions.Select(region => region.Name).Distinct().ToList();
+
+	/// <summary>What a view lays over a province, or null for nothing.</summary>
+	/// <param name="region">The region shown in the view of one.</param>
+	public CCustomMapShade? Over(EInspectorView view, int id, string region = "")
+	{
+		if (!_facts.OnMap(id))
+		{
+			return null;
+		}
+		bool land = _facts.IsLand(id);
+		switch (view)
+		{
+			case EInspectorView.Findings:
+				return _found.Contains(id) ? new CCustomMapShade(Found, 0.8f) : _old.Contains(id) ? new CCustomMapShade(Old, 0.35f) : null;
+			case EInspectorView.TerrainsDiffer when land:
+				return new CCustomMapShade(!_facts.TerrainsDiffer(id) ? Alike : TellsApart(id) ? FarApart : Apart, _facts.TerrainsDiffer(id) ? Strong : 0.35f);
+			case EInspectorView.PaintedTerrain when land:
+				return Of(_facts.Map.Terrain[id]);
+			case EInspectorView.HistoryTerrain when land:
+				return Of(_facts.HistoryTerrain(id));
+			case EInspectorView.Temperature:
+				return new CCustomMapShade(Heated(_facts.Base(id)), Strong);
+			case EInspectorView.Climate:
+				return new CCustomMapShade(Heated(ClimateDegrees(_facts.Map.ClimateIndex[id])), Strong);
+			case EInspectorView.OffNeighbours when land && _facts.OffNeighbours(id) is { } off && Math.Abs(off) >= 1:
+				return new CCustomMapShade(off < 0 ? Colder : Warmer, (float)(0.15 + 0.7 * Math.Min(1, Math.Abs(off) / FarOff)));
+			case EInspectorView.Continents when land && ContinentIndex(id) is >= 0 and var index:
+				return new CCustomMapShade(Several[index % Several.Length], 0.6f);
+			case EInspectorView.Region when Members(region).Contains(id):
+				return new CCustomMapShade(Found, 0.7f);
+			default:
+				return null;
+		}
+	}
+
+	private static CCustomMapShade? Of(CTerrain? terrain) => terrain is null ? null : new CCustomMapShade(terrain.Color, Strong);
+
+	/// <summary>Whether the two terrains make five degrees or more of difference to the weather.</summary>
+	private bool TellsApart(int id) => Math.Abs(_facts.Base(id) - _facts.BaseByHistory(id)) >= CMapChecks.Near;
+
+	private int ContinentIndex(int id) => _facts.Map.ContinentNames.ToList().IndexOf(_facts.Map.Continents[id]);
+
+	private HashSet<int> Members(string region)
+	{
+		_regions ??= _facts.Map.Regions.GroupBy(one => one.Name).ToDictionary(group => group.Key, group => group.SelectMany(one => one.Provinces).ToHashSet());
+		return _regions.TryGetValue(region, out HashSet<int>? members) ? members : _none;
+	}
+
+	private static readonly HashSet<int> _none = new();
+
+	/// <summary>The degrees a palette index of climate.bmp gives.</summary>
+	public static double ClimateDegrees(int index) => CProvinceWeather.MapBase(index, null).Raw / (double)CFixedPoint.Scale;
+
+	/// <summary>The colour of each palette index of the picture a view by pixel shows; null for an index terrain.txt knows nothing of.</summary>
+	public CColor?[] Palette(EInspectorView view)
+	{
+		var palette = new CColor?[256];
+		CTerrainReader.Definition definition = _facts.Map.TerrainDefinition;
+		for (int index = 0; index < palette.Length; index++)
+		{
+			palette[index] = view == EInspectorView.ClimatePixels ? Heated(ClimateDegrees(index))
+				: definition.CategoryOfIndex is { } of && of[index] >= 0 ? definition.Categories[of[index]].Color : null;
+		}
+		return palette;
+	}
+
+	/// <summary>A view's legend: a colour and what it stands for.</summary>
+	public IReadOnlyList<(CColor Colour, string Text)> Legend(EInspectorView view)
+	{
+		switch (view)
+		{
+			case EInspectorView.Findings:
+				return new[] { (Found, "to look at"), (Old, "the base game's too, or silenced") };
+			case EInspectorView.TerrainsDiffer:
+				return new[] { (Alike, "the same"), (Apart, "different"), (FarApart, "different, and the weather with it") };
+			case EInspectorView.PaintedTerrain:
+				return Terrains(id => _facts.Map.Terrain[id]);
+			case EInspectorView.HistoryTerrain:
+				return Terrains(_facts.HistoryTerrain);
+			case EInspectorView.TerrainPixels:
+				return PaintedTerrains();
+			case EInspectorView.Temperature or EInspectorView.Climate or EInspectorView.ClimatePixels:
+				return Heat.Select(stop => (stop.Colour, stop.At.ToString("0", CultureInfo.InvariantCulture) + "°")).ToList();
+			case EInspectorView.OffNeighbours:
+				return new[] { (Colder, $"colder, strongest at {FarOff:0}°"), (Warmer, $"warmer, strongest at {FarOff:0}°") };
+			case EInspectorView.Continents:
+				return _facts.Map.ContinentNames.Select((name, index) => (Several[index % Several.Length], name)).ToList();
+			default:
+				return Array.Empty<(CColor, string)>();
+		}
+	}
+
+	/// <summary>The terrains terrain.bmp has a pixel of, the most painted first.</summary>
+	private List<(CColor, string)> PaintedTerrains()
+	{
+		if (_facts.TerrainBitmap is not { } bitmap || _facts.Map.TerrainDefinition.CategoryOfIndex is not { } of)
+		{
+			return new List<(CColor, string)>();
+		}
+		var painted = new long[256];
+		for (int row = 0; row < bitmap.Height; row++)
+		{
+			foreach (byte index in bitmap.StoredRow(row)[..bitmap.Width])
+			{
+				painted[index]++;
+			}
+		}
+		return Enumerable.Range(0, painted.Length).Where(index => painted[index] > 0 && of[index] >= 0).GroupBy(index => of[index])
+			.OrderByDescending(group => group.Sum(index => painted[index])).Select(group => _facts.Map.TerrainDefinition.Categories[group.Key])
+			.Select(terrain => (terrain.Color, terrain.Name)).ToList();
+	}
+
+	/// <summary>The terrains some land province has, the commonest first, each with how many.</summary>
+	private List<(CColor, string)> Terrains(Func<int, CTerrain?> of) => Enumerable.Range(1, Math.Max(0, _facts.Map.ProvinceCount - 1)).Where(_facts.IsLand).Select(of)
+		.Where(terrain => terrain is not null).GroupBy(terrain => terrain!).OrderByDescending(group => group.Count()).ThenBy(group => group.Key.Name, StringComparer.Ordinal)
+		.Select(group => (group.Key.Color, $"{group.Key.Name} {group.Count()}")).ToList();
+
+	/// <summary>The colour of a temperature, mixed between the two it lies between.</summary>
+	public static CColor Heated(double degrees)
+	{
+		for (int i = 1; i < Heat.Length; i++)
+		{
+			if (degrees < Heat[i].At)
+			{
+				float part = (float)Math.Clamp((degrees - Heat[i - 1].At) / (Heat[i].At - Heat[i - 1].At), 0, 1);
+				CColor a = Heat[i - 1].Colour, b = Heat[i].Colour;
+				return new CColor(a.R + (b.R - a.R) * part, a.G + (b.G - a.G) * part, a.B + (b.B - a.B) * part);
+			}
+		}
+		return Heat[^1].Colour;
+	}
+
+	private static CColor Rgb(int r, int g, int b) => new(r / 255f, g / 255f, b / 255f);
+}

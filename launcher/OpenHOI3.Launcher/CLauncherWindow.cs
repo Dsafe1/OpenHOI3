@@ -33,6 +33,9 @@ public sealed class CLauncherWindow : Window
 	private readonly StackPanel _modRows = new() { Spacing = 6 };
 	private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 	private readonly Button _play = new() { Content = "Play", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
+
+	/// <summary>The map inspector on the mods chosen (<c>docs/mapinspector.md</c>), where their engine has one.</summary>
+	private readonly Button _inspect = new() { Content = "Inspect map", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
 	private readonly List<CheckBox> _boxes = new();
 
 	/// <summary>The player's choice to play on the launcher's own engine whatever the mods name (<see cref="CEngineChoice"/>), remembered.</summary>
@@ -75,6 +78,9 @@ public sealed class CLauncherWindow : Window
 		var choose = new Button { Content = "Choose...", VerticalAlignment = VerticalAlignment.Center };
 		choose.Click += async (_, _) => await ChooseInstall();
 		_play.Click += (_, _) => Play();
+		_inspect.Click += (_, _) => Play(mapInspector: true);
+		// Greyed, it says why.
+		ToolTip.SetShowOnDisabled(_inspect, true);
 		_ownOverMods.Click += (_, _) =>
 		{
 			Refresh();
@@ -106,8 +112,9 @@ public sealed class CLauncherWindow : Window
 		};
 
 		var playRow = new DockPanel { LastChildFill = true };
-		DockPanel.SetDock(_play, Dock.Right);
-		playRow.Children.Add(_play);
+		var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { _inspect, _play } };
+		DockPanel.SetDock(buttons, Dock.Right);
+		playRow.Children.Add(buttons);
 		playRow.Children.Add(new Border { Padding = new Thickness(0, 0, 12, 0), Child = _status });
 		var bottom = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), Children = { _ownOverMods, playRow } };
 
@@ -201,6 +208,10 @@ public sealed class CLauncherWindow : Window
 		}
 		CEngineChoiceResult choice = Choice();
 		_play.IsEnabled = _gameRoot is not null && choice.Engine is not null;
+		_inspect.IsEnabled = _play.IsEnabled && choice.Engine!.MapInspector;
+		ToolTip.SetTip(_inspect, _play.IsEnabled && !_inspect.IsEnabled
+			? $"Engine {choice.Engine!.Version} has no map inspector: it is an older one."
+			: "The map of the mods chosen without a game: what its files say of each province, and what looks wrong in them.");
 		if (_gameRoot is null)
 		{
 			_status.Text = "";
@@ -253,7 +264,9 @@ public sealed class CLauncherWindow : Window
 		Remember();
 	}
 
-	private void Play()
+	/// <summary>Starts the engine the choice is played on, and closes.</summary>
+	/// <param name="mapInspector">The map inspector in place of the game (<c>docs/mapinspector.md</c>).</param>
+	private void Play(bool mapInspector = false)
 	{
 		CEngineChoiceResult choice = Choice();
 		if (_gameRoot is null || choice.Engine is not { } engine)
@@ -262,7 +275,7 @@ public sealed class CLauncherWindow : Window
 		}
 		List<CMod> chosen = CModPicks.Chosen(_mods, _picks);
 		var start = new ProcessStartInfo(engine.Executable) { WorkingDirectory = engine.Folder, UseShellExecute = false };
-		foreach (string argument in CLaunchContract.Arguments(_gameRoot, chosen.Select(mod => mod.VirtualPath)))
+		foreach (string argument in CLaunchContract.Arguments(_gameRoot, chosen.Select(mod => mod.VirtualPath), mapInspector))
 		{
 			start.ArgumentList.Add(argument);
 		}

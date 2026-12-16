@@ -109,6 +109,12 @@ if (args.Length > 0 && args[0] == "modsurvey")
 	return CModSurvey.Run(args);
 }
 
+// What looks wrong in a mod's map files (docs/mapinspector.md, section 5).
+if (args.Length > 0 && args[0] == "mapcheck")
+{
+	return CMapCheckCommand.Run(args);
+}
+
 // The file checksum against the figure the original logs (docs/mechanics/checksum.md, section 6).
 if (args.Length > 0 && args[0] == "checksum")
 {

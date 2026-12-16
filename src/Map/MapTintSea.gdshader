@@ -10,6 +10,10 @@ uniform vec2 camera_place;
 uniform sampler2D tint : filter_nearest, repeat_disable;
 // The province raster, its low byte red and its high byte green, north at the top.
 uniform sampler2D province_ids : filter_nearest, repeat_disable;
+// A picture of the map's size laid over it pixel by pixel instead, as over the land.
+uniform bool by_pixel;
+uniform sampler2D pixels : filter_nearest, repeat_disable;
+uniform sampler2D pixel_colours : filter_nearest, repeat_disable;
 
 varying vec2 place;
 
@@ -46,6 +50,11 @@ void fragment() {
 	vec4 laid = mix(
 		mix(laid_at(corner, size), laid_at(corner + ivec2(1, 0), size), part.x),
 		mix(laid_at(corner + ivec2(0, 1), size), laid_at(corner + ivec2(1, 1), size), part.x), part.y);
+	if (by_pixel) {
+		ivec2 texel = ivec2(clamp(vec2(place.x, 1.0 - place.y) * vec2(textureSize(pixels, 0)), vec2(0.0), vec2(textureSize(pixels, 0) - 1)));
+		laid = texelFetch(pixel_colours, ivec2(int(round(texelFetch(pixels, texel, 0).r * 255.0)), 0), 0);
+		laid.rgb *= laid.a;
+	}
 	ALBEDO = to_linear(laid.a > 0.0 ? laid.rgb / laid.a : vec3(0.0));
 	ALPHA = laid.a;
 }

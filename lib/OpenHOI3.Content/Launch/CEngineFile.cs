@@ -7,8 +7,8 @@ namespace OpenHOI3.Content.Launch;
 
 /// <summary>
 /// The <c>engine.txt</c> beside an engine, which says what it is without its being started (<c>docs/launcher.md</c>,
-/// section 2): <c>version</c>, <c>executable</c> - relative to the folder - and <c>contract</c>. Written by
-/// <c>tools/build_engine.ps1</c>; ours, so UTF-8.
+/// section 2): <c>version</c>, <c>executable</c> - relative to the folder - <c>contract</c>, and <c>mapinspector = yes</c>
+/// where it has the map inspector. Written by <c>tools/build_engine.ps1</c>; ours, so UTF-8.
 /// </summary>
 public static class CEngineFile
 {
@@ -62,6 +62,7 @@ public static class CEngineFile
 		string? version = null;
 		string? executable = null;
 		int? contract = null;
+		bool mapInspector = false;
 		foreach (ClausewitzNode entry in root.Children)
 		{
 			switch (entry.Key)
@@ -74,6 +75,9 @@ public static class CEngineFile
 					break;
 				case "contract":
 					contract = int.TryParse(entry.Value, out int number) ? number : null;
+					break;
+				case "mapinspector":
+					mapInspector = entry.Value == "yes";
 					break;
 				default:
 					warn?.Invoke($"{file}: '{entry.Key}' is not a key of {FileName}; ignored");
@@ -96,7 +100,7 @@ public static class CEngineFile
 			warn?.Invoke($"{file} names {executable}, a program for {system}, which this system cannot run");
 			return null;
 		}
-		return new CEngine(Path.GetFullPath(folder), version, program, contract.Value);
+		return new CEngine(Path.GetFullPath(folder), version, program, contract.Value, mapInspector);
 	}
 
 	/// <summary>
@@ -141,10 +145,11 @@ public static class CEngineFile
 	};
 
 	/// <summary>The file's text for an engine: what <c>tools/build_engine.ps1</c> writes, and what a test writes.</summary>
-	public static string Text(string version, string executable, int contract)
+	public static string Text(string version, string executable, int contract, bool mapInspector = true)
 	{
 		return "# The engine in this folder, as the launcher reads it (docs/launcher.md).\n"
-			+ $"version = \"{version}\"\nexecutable = \"{executable}\"\ncontract = {contract}\n";
+			+ $"version = \"{version}\"\nexecutable = \"{executable}\"\ncontract = {contract}\n"
+			+ (mapInspector ? "mapinspector = yes\n" : "");
 	}
 
 	/// <summary>

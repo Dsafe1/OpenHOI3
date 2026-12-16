@@ -238,6 +238,33 @@ public static class CTerrainReader
 	}
 
 	/// <summary>
+	/// How many of a province's own pixels in the square about its name's point each category is painted on, into
+	/// <paramref name="counts"/>, one for each category: what a land province's terrain is chosen by.
+	/// </summary>
+	public static void CountAround(CBitmapFile terrain, ReadOnlySpan<ushort> provinceRaster, Definition definition, CMapPosition text, int id,
+		int[] counts)
+	{
+		int width = terrain.Width;
+		int height = terrain.Height;
+		Array.Clear(counts);
+		for (int x = text.X - Window / 2; x < text.X + Window / 2; x++)
+		{
+			for (int y = text.Y - Window / 2; y < text.Y + Window / 2; y++)
+			{
+				if (x < 0 || y < 0 || x >= width || y >= height || provinceRaster[y * width + x] != id)
+				{
+					continue;
+				}
+				int category = definition.CategoryOfIndex[terrain.StoredRow(height - 1 - y)[x]];
+				if (category >= 0)
+				{
+					counts[category]++;
+				}
+			}
+		}
+	}
+
+	/// <summary>
 	/// The terrain of each province, or null where nothing is painted that the
 	/// definition knows:
 	///
@@ -279,22 +306,7 @@ public static class CTerrainReader
 			}
 			else if (!isSea(id))
 			{
-				Array.Clear(counts);
-				for (int x = text.X - Window / 2; x < text.X + Window / 2; x++)
-				{
-					for (int y = text.Y - Window / 2; y < text.Y + Window / 2; y++)
-					{
-						if (x < 0 || y < 0 || x >= width || y >= height || provinceRaster[y * width + x] != id)
-						{
-							continue;
-						}
-						int category = definition.CategoryOfIndex[terrain.StoredRow(height - 1 - y)[x]];
-						if (category >= 0)
-						{
-							counts[category]++;
-						}
-					}
-				}
+				CountAround(terrain, provinceRaster, definition, text, id, counts);
 				int most = 0;
 				for (int category = 0; category < categoryCount; category++)
 				{

@@ -195,6 +195,13 @@ public static class CProvinceWeather
 	}
 
 	/// <summary>
+	/// The base of a province's temperature, which the map alone gives: 0.150 of a degree for each step of climate.bmp's
+	/// palette index from 100, and its terrain's own temperature (<c>docs/mechanics/weather.md</c>, section 1).
+	/// </summary>
+	public static CFixedPoint MapBase(int climateIndex, CTerrain? terrain) =>
+		new((climateIndex - 100) * 150L + (terrain?.Temperature.Raw ?? 0));
+
+	/// <summary>
 	/// The temperature a province is pulled toward: its base, and a season's term - colder still at a high latitude in
 	/// winter, with a wind chill on frozen ground below -3 - and night's; then cloud's chill where it is over 10 degrees or
 	/// at sea, and four degrees more where it is under 3 and anything falls.

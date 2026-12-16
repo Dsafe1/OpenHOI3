@@ -49,9 +49,11 @@ starting it - ours, so UTF-8:
     version = "openhoi3-0.1.0"
     executable = "OpenHOI3.exe"
     contract = 1
+    mapinspector = yes
 
 `version` is what a mod's descriptor names, compared case and all; `executable` is relative to the folder; `contract` is
-the version of the command line the engine understands (section 5). An engine folder with no `engine.txt`, or one
+the version of the command line the engine understands (section 5); `mapinspector = yes`, since 2026-12-16, that it has the map
+inspector, and an engine without the line has none. An engine folder with no `engine.txt`, or one
 whose program is not there, is no engine. **Nor is one whose program is built for another system** (since 2026-12-01,
 `CEngineFile.SystemOf`): `engine.txt` does not say the system, so the program's first bytes are read - `MZ` Windows,
 `\x7FELF` Linux, a Mach-O header macOS - and a Linux launcher passes over a mod's Windows engine, saying so, rather than
@@ -131,9 +133,15 @@ is cut at a '-' as the original's reading of its line cuts it: a mod whose file 
   before anything else, ahead of the install the engine stands in (`Main.FindInstall`, `CDirectorySettings.Named`).
 - **`--mod=`** names a mod by its virtual path, which the developer's switch takes as it is (`mechanics/mods.md`,
   section 3).
+- **`--mapinspector`**, since 2026-12-16, brings up the map inspector in place of the game (`mapinspector.md`): the button
+  *Inspect map* beside *Play*. It is sent only to an engine whose `engine.txt` says `mapinspector = yes`; for any other the
+  button is greyed and its tooltip says why. **Checked on 2026-12-16** with the window drawn off the screen and
+  a stand-in for the engine, which was started with the line above and `--mapinspector`; with one that does not say it, greyed.
 
 **`CLaunchContract.Version` is 1**, and is raised whenever a switch changes its meaning or the engine gains one it must
-not ignore; `engine.txt` states it and the launcher matches it exactly. The player's folder is not moved by the launcher,
+not ignore; `engine.txt` states it and the launcher matches it exactly. **Raising it makes every launcher given out refuse
+every engine built since, for playing too**, so what an engine has beyond playing is a key of `engine.txt` of its own, as the
+map inspector is: an older launcher passes over a key it does not know. The player's folder is not moved by the launcher,
 so `-userdir=` is not passed.
 
 ## 6. Finding the install, and what is remembered

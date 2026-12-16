@@ -53,6 +53,32 @@ public sealed class LaunchContractTests : IDisposable
 	}
 
 	[Fact]
+	public void TheMapInspectorIsASwitchAfterTheMods()
+	{
+		List<string> arguments = CLaunchContract.Arguments(@"C:\HOI3", new[] { "mod/A.mod" }, mapInspector: true);
+		Assert.Equal(new[] { "--", @"--install=C:\HOI3", "--mod=mod/A.mod", "--mapinspector" }, arguments);
+		Assert.True(CLaunchContract.WantsMapInspector(arguments));
+		Assert.Null(CLaunchContract.InspectedProvince(arguments));
+		Assert.Equal(2046, CLaunchContract.InspectedProvince(new[] { "--mapinspector=2046" }));
+		Assert.True(CLaunchContract.Is("--mapinspector=2046"));
+		// A word that only begins so is another's.
+		Assert.False(CLaunchContract.WantsMapInspector(new[] { "--mapinspectors", "--mod=x" }));
+	}
+
+	[Fact]
+	public void AnEngineSaysWhetherItHasTheMapInspector()
+	{
+		string folder = _fixture.Engine(System.IO.Path.Combine(_fixture.Root, "engine"), "openhoi3-2.0");
+		Assert.True(CEngineFile.Read(folder)!.MapInspector);
+		// One built before there was any says nothing of it, and is still played on.
+		System.IO.File.WriteAllText(System.IO.Path.Combine(folder, CEngineFile.FileName),
+			CEngineFile.Text("openhoi3-1.0", "OpenHOI3.exe", CLaunchContract.Version, mapInspector: false));
+		CEngine older = CEngineFile.Read(folder)!;
+		Assert.False(older.MapInspector);
+		Assert.Same(older, CEngineChoice.Choose(new List<CMod>(), older).Engine);
+	}
+
+	[Fact]
 	public void AFolderThatIsNoInstallIsNotTaken()
 	{
 		Assert.Null(CDirectorySettings.Named(_fixture.Root));

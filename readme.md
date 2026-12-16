@@ -217,6 +217,7 @@ The documents a contributor needs:
 | [`docs/compatibility.md`](docs/compatibility.md) | where a valid file of the original's is treated differently on purpose |
 | [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, and the enhanced mode that mends some of them |
 | [`docs/blackice.md`](docs/blackice.md) | how the enhanced mode reaches BlackICE: the plan, step by step, and what of it is built |
+| [`docs/mapinspector.md`](docs/mapinspector.md) | the map inspector, for mapmakers: what a mod's map files say of a province, and what looks wrong in them |
 | [`docs/launcher.md`](docs/launcher.md) | the launcher, how a mod names its engine, releases and the pipeline that builds them |
 | [`docs/multiplayer.md`](docs/multiplayer.md) | playing one game on several machines |
 | [`docs/replay.md`](docs/replay.md) | recording a game and playing it back, and the state's hash |

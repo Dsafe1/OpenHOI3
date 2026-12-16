@@ -321,6 +321,12 @@ public partial class Main : Control
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
+		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).
+		if (CLaunchContract.WantsMapInspector(CSession.UserArguments()))
+		{
+			Guarded(ShowMapInspector());
+			return;
+		}
 		PlayTitleOnFirstFrame();
 		if (CSession.UserArguments().Any(SaysWhatToPlay))
 		{
@@ -523,6 +529,43 @@ public partial class Main : Control
 		_cursors.Show(Content.Cursors.ECursor.Busy);
 		screen.Localisation = localisation;
 		return screen;
+	}
+
+	private MapInspector.CMapInspector? _inspector;
+
+	/// <summary>
+	/// The map inspector read and shown under the loading screen - and, as its window asks for a reload, read again and put in
+	/// the place of the one there was, which keeps what it was looking at (docs/mapinspector.md, section 6).
+	/// </summary>
+	private async Task ShowMapInspector(MapInspector.CMapInspectorContent? before = null, MapInspector.CMapInspectorKept? kept = null)
+	{
+		CLoadingScreen screen = OpenLoadingScreen(before?.Localisation);
+		await screen.Drawn();
+		if (_inspector is { } old)
+		{
+			_inspector = null;
+			RemoveChild(old);
+			old.QueueFree();
+		}
+		MapInspector.CMapInspectorContent content = await MapInspector.CMapInspectorContent.Load(screen, _directories, _surfaces, _language, before);
+		content.Gui.Cursors = _cursors;
+		var inspector = new MapInspector.CMapInspector();
+		inspector.Setup(_directories, content, _surfaces, kept);
+		inspector.ReloadRequested += now => Guarded(ShowMapInspector(content, now));
+		await screen.OnMain(CLoadingSteps.World, () =>
+		{
+			AddChild(inspector);
+			MoveChild(inspector, 0);
+		}, steps: 2);
+		_inspector = inspector;
+		await screen.Settled();
+		screen.QueueFree();
+		_cursors.Show(Content.Cursors.ECursor.Normal);
+		_menuReached = true;
+		if (kept is null && CLaunchContract.InspectedProvince(CSession.UserArguments()) is { } province)
+		{
+			inspector.GoTo(province);
+		}
 	}
 
 	/// <summary>A new front end, any game ended first; called deferred, at the end of a frame.</summary>

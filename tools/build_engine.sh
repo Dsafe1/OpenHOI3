@@ -115,7 +115,7 @@ if [[ -z "$contract" ]]; then
     echo "CLaunchContract.Version was not found, so engine.txt cannot say which command line this engine understands." >&2
     exit 1
 fi
-printf '# The engine in this folder, as the launcher reads it (docs/launcher.md).\nversion = "%s"\nexecutable = "OpenHOI3.x86_64"\ncontract = %s\n' \
+printf '# The engine in this folder, as the launcher reads it (docs/launcher.md).\nversion = "%s"\nexecutable = "OpenHOI3.x86_64"\ncontract = %s\nmapinspector = yes\n' \
     "$version" "$contract" > "$out/engine.txt"
 
 echo "Exported $out, engine $version"

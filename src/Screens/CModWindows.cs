@@ -441,7 +441,7 @@ public sealed partial class CModWindows : Node
 	/// A tab begun with flags and no close box: the binding's own call with flags asks for the box's variable, which
 	/// would draw one, so the library is asked directly.
 	/// </summary>
-	private static unsafe bool BeginTab(string label, ImGuiTabItemFlags flags)
+	internal static unsafe bool BeginTab(string label, ImGuiTabItemFlags flags)
 	{
 		byte[] text = System.Text.Encoding.UTF8.GetBytes(label + "\0");
 		fixed (byte* pointer = text)

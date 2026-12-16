@@ -1263,6 +1263,11 @@ history: `git show 257ed568:CLAUDE.md`.
   tint of our own over the land's meshes and the water, or in full as the other custom modes, by a button of the legend
   that is kept. Tested on the bands, the colours and the setting; seen in the client on BlackICE's 1941 saves -
   `custommapmodes.md`, section 9; `mapdraw.md`, section 8
+- The map inspector, 2026-12-16, the first stage of a map editor, asked for that day (`Content/MapCheck`,
+  `Interface/MapInspect`, `src/MapInspector`): the launcher's *Inspect map* shows a mod's map with no game - a province's
+  sheet with the file and line of each thing said of it, twelve views of which two go pixel by pixel, its points marked, and a
+  list of what looks wrong that the base game's map has not. The same list from the command line, `mapcheck`. It writes
+  nothing. Tested on a map of six provinces; seen in the client on BlackICE, with the mouse's own events - `mapinspector.md`
 
 ## The diary
 

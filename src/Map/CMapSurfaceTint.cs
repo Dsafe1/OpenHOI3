@@ -61,12 +61,39 @@ public partial class CMapSurface
 				_tintTexture!.Update(_tintImage);
 			}
 			_tintMaterials[^1].SetShaderParameter("province_ids", provinces);
+			foreach (ShaderMaterial material in _tintMaterials)
+			{
+				material.SetShaderParameter("by_pixel", false);
+			}
 		}
 		if (shown != _tintShown)
 		{
 			_tintShown = shown;
 			ApplyCullMask();
 		}
+	}
+
+	/// <summary>
+	/// A picture of the map's size laid over it pixel by pixel, in place of the provinces' colours: the map inspector's
+	/// views of the painted pictures (<c>docs/mapinspector.md</c>, section 4). <see cref="SetTint"/> puts an end to it.
+	/// </summary>
+	/// <param name="numbers">Each pixel's palette number in its red, north at the top.</param>
+	/// <param name="colours">256 texels in a row: each number's colour, its alpha how much of it is laid.</param>
+	public void SetPixelTint(Texture2D numbers, Texture2D colours)
+	{
+		if (!IsInsideTree())
+		{
+			return;
+		}
+		MakeTint();
+		foreach (ShaderMaterial material in _tintMaterials)
+		{
+			material.SetShaderParameter("pixels", numbers);
+			material.SetShaderParameter("pixel_colours", colours);
+			material.SetShaderParameter("by_pixel", true);
+		}
+		_tintShown = true;
+		ApplyCullMask();
 	}
 
 	/// <summary>The tint's three materials - the land's, the beaches' and, last, the sea's - and an instance of each mesh, where never made.</summary>

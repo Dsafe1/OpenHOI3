@@ -27,6 +27,7 @@ something to be set beside; they are not what it gives today.
 | `shaders` | its own |
 | `quads` | its own |
 | `mapcache` | its own |
+| `mapcheck` | its own |
 | `battleplans` | its own |
 | `navaldist` | its own |
 | `battle` | its own |
@@ -407,6 +408,16 @@ over it - its first screenshot was upside down.
 from the map files and sets every file beside a cache the original wrote, the player's Documents folder's with none given: on 2026-11-08, every file byte for byte on `Hearts of Iron 3` and on
 `GitHub/BlackICE` against `Documents\Paradox Interactive\Hearts of Iron III\BlackICE GitHub\map\cache` with `1140`, in 2.3 s each (`docs/mechanics/mapcache.md`). A cache's own count of `rand` calls is the last figure; `1140` for that one, and it varies from one of the original's runs to the next. Run it after touching
 `Content/Map/Cache`, the province raster, the map's edges, the distances by sea or terrain.txt's reading.
+
+## `mapcheck`
+
+`OpenHOI3.SaveCheck mapcheck <install> ["mod=<name>"] [all] [check=<name>] [province=<number>]` lists what looks wrong in a mod's
+map files, each with the file and line or pixel to mend, less what the base game's map has too and what the mod's
+`map/openhoi/mapcheck.txt` silences (`docs/mapinspector.md`, section 5). `all` lists those as well, `check=` one kind, and
+`province=` prints a province's whole sheet. It answers 1 where anything is left. On 2026-12-16: BlackICE's checkout
+`87ecd368c`, 412 and 314 the base game's too, 1758, 2046 and 7545 among the 241 painted too cold or too warm; the base game
+alone, 388 of its own; 2 s each. It is a check of a mod and not of this engine, and covers of it the map's loaders, the terrain
+counted about a province's name and the weather's base.
 
 ## `battleplans`
 

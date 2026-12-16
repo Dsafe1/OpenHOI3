@@ -971,10 +971,29 @@ public partial class CMapView : Node2D
 
 	private static readonly int TintSection = Debug.CFrameSections.Register("map tint");
 
+	/// <summary>
+	/// A colour laid over each province, its alpha how much of it, over whatever mode is up: the map inspector's views
+	/// (<c>docs/mapinspector.md</c>, section 4); null for none. <see cref="RefreshColours"/> after setting it.
+	/// </summary>
+	public Func<int, Color?>? Shading { get; set; }
+
 	private void RefreshTintCore()
 	{
 		if (_surface is null)
 		{
+			return;
+		}
+		if (Shading is { } shading)
+		{
+			if (_tintBytes.Length != _map.ProvinceCount * 4)
+			{
+				_tintBytes = new byte[_map.ProvinceCount * 4];
+			}
+			for (int id = 1; id < _map.ProvinceCount; id++)
+			{
+				PutColour(_tintBytes, id, shading(id) ?? new Color(0, 0, 0, 0));
+			}
+			_surface.SetTint(_tintBytes, _provinceIds);
 			return;
 		}
 		if (CustomShown is not { Ramp: not null } source || !_customShaded || CustomScale is not { } scale)
@@ -996,7 +1015,8 @@ public partial class CMapView : Node2D
 	}
 
 	/// <summary>The flat map's colour with a weather figure shaded over it, as the surface's tint would be.</summary>
-	private Color Shaded(CProvince province, Color ground) =>
+	private Color Shaded(CProvince province, Color ground) => _surface is null && Shading?.Invoke(province.Id) is { } laidOver
+		? ground.Lerp(new Color(laidOver.R, laidOver.G, laidOver.B), laidOver.A) :
 		_surface is null && _customShaded && CustomShown is { } source && CustomScale is { } scale
 		&& Interface.Map.CCustomMapColours.Over(_state, province, source, scale) is { } laid
 			? ground.Lerp(new Color(laid.Colour.R, laid.Colour.G, laid.Colour.B), laid.Strength) : ground;
@@ -1141,7 +1161,7 @@ public partial class CMapView : Node2D
 			}
 			else if (_mode == MapMode.Terrain)
 			{
-				colour = province.Terrain?.Color.ToGodot() ?? UnownedColour;
+				colour = Shaded(province, province.Terrain?.Color.ToGodot() ?? UnownedColour);
 			}
 			else if (_mode == MapMode.Supply)
 			{

@@ -194,4 +194,4 @@ as they were; what shading over their host modes would look like was not asked o
 **Seen in the client** on 2026-12-16, BlackICE's saves of June and November 1941: all eight shaded, the temperature in
 full, the list, a row and the button by the mouse's own events, close in and over the whole world, across the map's edge,
 and the fronts moved on after 20 hours. The flat map, where the install has no surface to draw, is shaded in its own
-colours and was not looked at. **To be judged in play**: the colours and how strongly each is laid.
+colours and was not looked at. **The colours and how strongly each is laid were judged good by the user**, 2026-12-16.

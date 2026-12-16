@@ -494,3 +494,6 @@ the terrain modes' Graphical technique takes no province's colour and the water'
   a lower one the near water, which is blended, was drawn over the tint and hid it, where the far water is not and did not.
 - On a render layer of its own, so that the camera's mask shows and hides it and no off-screen view draws it. Made with the
   ways under the loading screen in an enhanced game: made as it was first wanted, the first frame took 340 ms.
+- **By pixel instead of by province** (`SetPixelTint`, 2026-12-16), for the map inspector (`docs/mapinspector.md`, section 4): a
+  texture of the map's size holding a picture's palette numbers, and one of 256 colours they are looked up in, with no
+  blending between pixels. `SetTint` goes back to the provinces. No game uses it.
