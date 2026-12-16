@@ -633,7 +633,27 @@ public partial class Main : Control
 		// The recordings no save leads to any more, cleared at the main menu, where nothing of this run's records - on a
 		// worker, the saves' tops read (docs/replay.md, section 10.1).
 		string saveFolder = frontEnd.SaveFolder;
+		if (Content.Rules.CRulesReader.IsEnhanced(_directories))
+		{
+			MakeReplayFolders(saveFolder);
+		}
 		_ = Task.Run(() => ClearRecordings(saveFolder));
+	}
+
+	/// <summary>
+	/// Makes the folders a replay is put in and written to (docs/replay.md, section 17): an enhanced game's alone, whose
+	/// lobby has the buttons - a faithful game's folder of saves is the original's too.
+	/// </summary>
+	private static void MakeReplayFolders(string saveFolder)
+	{
+		try
+		{
+			Content.Replays.CReplayArchive.MakeFolders(saveFolder);
+		}
+		catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
+		{
+			CDiagnostics.Warn($"Replays: the import and export folders were not made: {failed.Message}");
+		}
 	}
 
 	/// <summary>Clears the recordings beside a folder of saves that no save leads to, and says what it took.</summary>

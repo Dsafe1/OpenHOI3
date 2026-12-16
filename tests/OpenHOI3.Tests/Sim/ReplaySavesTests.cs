@@ -365,10 +365,14 @@ public class ReplaySavesTests
 
 			// Taken in elsewhere: nothing waits until the file is put in the import folder.
 			Assert.Empty(CReplayArchive.Waiting(theirs));
-			Directory.CreateDirectory(CReplayArchive.ImportFolder(theirs));
+			CReplayArchive.MakeFolders(theirs);
+			Assert.True(Directory.Exists(CReplayArchive.ExportFolder(theirs)));
+			Assert.Empty(CReplayArchive.Waiting(theirs));
 			string dropped = Path.Combine(CReplayArchive.ImportFolder(theirs), "Germany1936" + CReplayArchive.Extension);
 			File.Copy(exported!, dropped);
 			File.WriteAllText(Path.Combine(CReplayArchive.ImportFolder(theirs), "notes.txt"), "not one");
+			// Made again, as at every start, they keep what is in them.
+			CReplayArchive.MakeFolders(theirs);
 			Assert.Equal(new[] { dropped }, CReplayArchive.Waiting(theirs));
 			// A save of that name is there already and is another: the import's is put beside it.
 			File.WriteAllText(Path.Combine(theirs, "Germany1936.hoi3"), "another game");

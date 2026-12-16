@@ -30,6 +30,16 @@ public static class CReplayArchive
 	public static string ImportFolder(string saveFolder) => Path.Combine(saveFolder, ImportFolderName);
 
 	/// <summary>
+	/// The import and the export folder made where they are not there, with the folder of saves above them, so that a
+	/// player given a replay finds the folder to put it in. One that is there is left as it is.
+	/// </summary>
+	public static void MakeFolders(string saveFolder)
+	{
+		Directory.CreateDirectory(ImportFolder(saveFolder));
+		Directory.CreateDirectory(ExportFolder(saveFolder));
+	}
+
+	/// <summary>
 	/// The save and its recordings written as one file into the export folder, replacing one of that name: the file's
 	/// path, or null where the save names no recording that can be followed back to a start.
 	/// </summary>

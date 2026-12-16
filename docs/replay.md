@@ -676,6 +676,10 @@ three "always shown (except for in MP) ... but greyed out depending on what is a
   recordings beside them, one already there left alone, and the file moved into `import/imported`, so that it does
   not wait again. The chat names each save (`OPENHOI_IMPORT_REPLAY_DONE`, or `_FAILED` for a file that is none), and
   the Saved Games list is shown again. The save is then a save as any other: loaded, watched, taken over.
+- **Both folders are made as the main menu comes up** (2026-12-16, on the user's word; `CReplayArchive.MakeFolders`),
+  with `save games/openhoi` above them, so that a player given a replay has somewhere to put it: until then the import
+  folder was his to make by hand. An enhanced game's alone - a faithful game's lobby has no such buttons, and its
+  folder of saves is the original's.
 - **Only what an export writes is taken out of a file**: a save's plain name at the top, and under `replays/` names
   of letters and digits with the two extensions. Nothing is written outside the two folders, whatever a file holds.
 
