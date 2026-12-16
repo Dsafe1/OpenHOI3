@@ -100,7 +100,8 @@ public sealed partial class CMapInspector : Control
 			{
 				BeginEditing();
 				(_terrainNumber, _climateNumber, _brush, _hold) = (kept.Terrain, kept.Climate, kept.Brush, kept.Hold);
-				Use(kept.Tool);
+				// The tool alone: the map is looked at as it was.
+				_tool = kept.Tool;
 			}
 		}
 		else

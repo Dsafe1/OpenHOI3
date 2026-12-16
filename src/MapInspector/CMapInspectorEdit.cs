@@ -65,16 +65,13 @@ public sealed partial class CMapInspector
 		}
 	}
 
+	/// <summary>A tool taken up, the map looked at as it was - but to paint climate, which nothing but its own picture shows.</summary>
 	private void Use(EMapTool tool)
 	{
 		EndPainting();
 		_tool = tool;
 		ShowAll();
-		if (tool == EMapTool.Terrain && _view is not (EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.Plain))
-		{
-			Look(EInspectorView.TerrainPixels);
-		}
-		else if (tool == EMapTool.Climate && _view != EInspectorView.ClimatePixels)
+		if (tool == EMapTool.Climate && _view != EInspectorView.ClimatePixels)
 		{
 			Look(EInspectorView.ClimatePixels);
 		}

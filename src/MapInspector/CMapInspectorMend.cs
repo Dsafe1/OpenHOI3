@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Linq;
 using ImGuiNET;
 using OpenHOI3.Content.MapEdit;
-using OpenHOI3.Interface.MapInspect;
 using OpenHOI3.Screens;
 
 namespace OpenHOI3.MapInspector;
@@ -86,11 +85,6 @@ public sealed partial class CMapInspector
 	{
 		_kind = wanted;
 		_without.Clear();
-		ShowAll();
-		if (_view is not (EInspectorView.TerrainPixels or EInspectorView.Plain or EInspectorView.TerrainPalette))
-		{
-			Look(EInspectorView.TerrainPixels);
-		}
 	}
 
 	/// <summary>A terrain no colour stands for offered one that is painted nowhere.</summary>

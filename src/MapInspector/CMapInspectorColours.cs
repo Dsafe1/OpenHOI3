@@ -237,7 +237,8 @@ public sealed partial class CMapInspector
 	{
 		if (_onlyNumber is not null)
 		{
-			ShowOnly(null);
+			_onlyNumber = null;
+			Look(_view);
 		}
 	}
 

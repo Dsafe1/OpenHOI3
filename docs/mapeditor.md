@@ -23,7 +23,8 @@ plain mountain and 18 degrees too cold.
 folder its maker works in - BlackICE's in the install is. Another folder's map is then read in its place, so that what is seen is
 what is edited. The folder is remembered for that mod in `openhoi_mapeditor.txt` in the player's folder (`CMapEditorFolders`). Then:
 
-- **Paint terrain**: a terrain and one of its looks, or a right click on the map to take what is there; a brush of 1 to 40 pixels,
+- **Paint terrain**, on whichever view of the map is up - no tool but the climate's changes it (the user's word, 2026-12-16): a
+  terrain and one of its looks, or a right click on the map to take what is there; a brush of 1 to 40 pixels,
   Ctrl and the wheel too; held to the province the stroke begins in, or free. **Land is painted on land only and water on water
   only**: the coast is made where the two meet, and is stage 3's.
 - **Paint climate**: the same, chosen by its degrees. Only the one pixel a province's units stand on counts for it.
@@ -61,13 +62,13 @@ comment of what it was. Water stays water and land land.
 
 **Three of BlackICE's are painted nowhere**: 36, 232 and 237. The user's word, 2026-12-16: they are to stand for `hills_desert`,
 `mountain_jungle` and `hills_jungle`, the three most needed. The editor offers each where *Mend* wants it and writes it when saved.
-**Not seen in the original yet**: that a number may take another's picture is read from how the original builds its cache
-(`mechanics/mapcache.md`, section 10). One such province is to be looked at there before the rest are painted.
+**That a number may take another's picture** was read from how the original builds its cache (`mechanics/mapcache.md`, section
+10), and **seen in the original on 2026-12-16**, by the user: a province mended with 232 "looks exactly like Openhoi3".
 
 ## 5. Mend
 
 The provinces of the check *Painted too cold or too warm*, **one kind at a time** (the user's word): a kind is the terrain their
-history files name. What would be painted is shown on the map, a list says how many pixels each takes and how far off it is before
+history files name. What would be painted is shown on the map, whichever way it is looked at, a list says how many pixels each takes and how far off it is before
 and after, a province can be left out, and nothing is painted until the button is pressed (`CMender`).
 
 - **What it paints with**: the history file's terrain where a number stands for it. Else one as good for the weather - within 5
