@@ -151,7 +151,10 @@ left: the lines straight, a curve along the land's spine the next step; a line u
 over Germany and Poland in 1941) read only with care; the letters' cost, some 13 ms a frame over Europe, not cut; and
 the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
 likely high); the film's
-size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
+size, fixed at 1920 by 1080; **the area drawn by hand** (2026-12-16, `video.md`, section 8, *The picker*) to be judged in
+play - left: no area across the map's eastern edge, a film's counters and words being placed by the map's own pixels
+(the Pacific's preset crosses it, and theirs past the edge should be missing: read in the code, not looked at), and no
+`area=` in the Wiki's `video` URL command; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
 caption too long for the room right of the date moves its band left (`CWikiVideoTitles`) until it runs over the date in

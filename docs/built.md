@@ -1251,6 +1251,12 @@ history: `git show 257ed568:CLAUDE.md`.
   contributor as the fix it then was: a faithful game's eight starts hashed as main's; that game's 1956 save saw Ghat
   handed over and the Republic capitulate at the first midnight with it, and neither without it. As the choice, on
   the rebase onto main: see `savecheck.md` - `war.md`, section 11; `enhanced.md`; `savecheck.md`
+- A map video's area drawn by hand, 2026-12-16, asked for that day (`CWikiVideoBox`, `CWikiVideoPicker`,
+  `CWikiVideoWorld`, `CWikiVideoDialogPicker`): the video dialog shows the world with the film's part of it marked,
+  whatever the region and the zoom, and an area of the player's own is drawn there, moved and sized with the mouse -
+  always the film's 16:9, inside the map's edges, remembered for the session. The export and the map frame a film by one
+  function (`CWikiVideoFit.Framed`). Tested on the rules, and tried with the mouse's own events on BlackICE's June 1941,
+  the film's view that drawn - `video.md`, section 8, *The picker*
 
 ## The diary
 

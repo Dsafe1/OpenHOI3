@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Sim;
@@ -37,12 +36,10 @@ public static class CWikiVideoArea
 	public static CWikiMapView? View(string area, CGameState state, CMap map, double aspect)
 	{
 		double minX, minY, maxX, maxY;
-		string[] parts = area.Split(',');
-		bool typed = parts.Length == 4 && parts.All(p => int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out _));
-		if (typed)
+		CWikiMapView? typed = CWikiVideoBox.Parse(area);
+		if (typed is { } box)
 		{
-			int[] box = parts.Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
-			(minX, minY, maxX, maxY) = (box[0], box[1], box[0] + box[2], box[1] + box[3]);
+			(minX, minY, maxX, maxY) = (box.X, box.Y, box.X + box.Width, box.Y + box.Height);
 		}
 		else if (IsWorld(area))
 		{
@@ -70,7 +67,7 @@ public static class CWikiVideoArea
 			return null;
 		}
 		CWikiMapView shaped = Shape(minX, minY, maxX, maxY, aspect, map.Height);
-		return typed || IsWorld(area) ? shaped : KeptToRows(shaped, aspect, map.Height);
+		return typed is not null || IsWorld(area) ? shaped : KeptToRows(shaped, aspect, map.Height);
 	}
 
 	private static bool IsWorld(string area) => area.Equals("world", StringComparison.OrdinalIgnoreCase);

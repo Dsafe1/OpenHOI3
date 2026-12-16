@@ -122,6 +122,43 @@ public sealed class WikiVideoCaptionSidesTests : IDisposable
 		return frames;
 	}
 
+	/// <summary>
+	/// The dialog's map of the world (section 8, <i>The picker</i>) shows who held the land at the film's last hour, not what
+	/// the record holds after it.
+	/// </summary>
+	[Fact]
+	public void The_dialogs_map_shows_the_land_at_the_hour_asked()
+	{
+		CMap map = Map();
+		CWikiRecord r = Record(map);
+		string Held(long hour)
+		{
+			CWikiMapScene scene = CWikiVideoWorld.Scene(r, CWikiMapPlaces.Of(map), hour);
+			Assert.Equal(new CWikiMapView(0, 0, 8, 4), scene.View);
+			return CWikiMapColouring.Of(scene, scene.Moments[0], scene.Mode).Holder(2);
+		}
+		Assert.Equal("POL", Held(Day(3, 23)));
+		Assert.Equal("GER", Held(Day(4, 23)));
+	}
+
+	/// <summary>The one framing the film and the dialog's map share: a box typed as it is, zoomed about its middle and, inside the map, kept inside it.</summary>
+	[Fact]
+	public void A_box_is_framed_as_typed_and_zoomed_out_it_stays_on_the_map()
+	{
+		CMap map = Map();
+		CWikiMapView? Framed(string area, int zoom, CWikiMapView? given = null) => CWikiVideoFit.Framed(given, area, zoom, 2, State(map), map, null);
+		Assert.Equal(new CWikiMapView(4, 2, 4, 2), Framed("4,2,4,2", 100));
+		Assert.Equal(new CWikiMapView(0, 0, 8, 4), Framed("4,2,4,2", 50));
+		Assert.Equal(new CWikiMapView(5, 2, 2, 1), Framed("4,2,4,2", 200));
+		// Past the edge as typed, as the switch always took it.
+		Assert.Equal(new CWikiMapView(6, 2, 4, 2), Framed("6,2,4,2", 100));
+		// A page's view stands whatever the area says; an area of no name frames nothing.
+		Assert.Equal(new CWikiMapView(1, 1, 2, 1), Framed("europe", 100, new CWikiMapView(1, 1, 2, 1)));
+		Assert.Null(Framed("nowhere", 100));
+	}
+
+	private static CGameState State(CMap map) => Record(map).State;
+
 	[Fact]
 	public void A_country_joining_after_the_opener_left_joins_against_the_side_as_it_stood()
 	{

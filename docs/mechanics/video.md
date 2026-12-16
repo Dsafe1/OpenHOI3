@@ -56,7 +56,8 @@ refused, the refusal naming both.
   the map draws, is refused with 1.
 - **The zoom**, `--video-zoom=`, in hundredths from 50 to 200, 100 by default (8 December 2026; `CWikiVideoFit.Zoomed`,
   `ZoomOf`): the area zoomed about its middle - 150 shows two thirds of its width and height, 50 twice - no wider than the
-  map, moved back onto its rows, and, but for `world` and a box typed, no taller than the world's rows. `150%` is taken
+  map, moved back onto its rows, and, but for `world` and a box typed, no taller than the world's rows; a box typed that
+  lies between the map's edges is kept between them zoomed out (16 December 2026). `150%` is taken
   as `150`; out of its bounds, or no whole number, it is refused with 1 before anything is read. A URL command's
   `zoom=150%` is taken alike since 9 December 2026 (`wiki.md`, section 5, *URL commands*); it was refused until then.
 - **The speed** is the war's days a second, `--video-speed=`, from 1 to 60: 8 by default, so 1939-1945's some 2,080
@@ -930,14 +931,18 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   the film's last hour, so a border moving on the last frames may be drawn from up to four days beyond the cut.
 
 **The dialog**, *Map video* (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
-- **Of:** the page's title, on a war's or a campaign's page while its own area is the region;
+- **Of:** what the film is called, on a war's or a campaign's page: the page's title while its own area or a custom one is
+  the region, else the preset's name. There whatever the region (16 December 2026; until then only with the page's own
+  area): a line come or gone moved the map under a pointer drawing on it;
 - **the region**: the page's own map - *This campaign's area*, *This war's area*, or *Around this page's map* - where it
-  has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world);
+  has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world), and
+  *Custom area…* (*The picker*, below);
 - **the zoom** (`WIKI_VIDEO_ZOOM`, "Zoom"; 8 December 2026, section 1), a slider from 50% to 200%, 100% at first, the
   region zoomed about its middle (`CWikiVideoPlan.Zoom`); its tooltip (`WIKI_VIDEO_ZOOM_TIP`) "Closer or wider about the
   region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen." Filled afresh for each page, as
   the region is; one out of bounds (typed with Ctrl+click) refused by Save, "The zoom is from 50% to 200%."
   (`WIKI_VIDEO_BAD_ZOOM`);
+- **the map** of what the two give, on which an area is drawn (*The picker*, below);
 - **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *This war's days* (or *This campaign's
   days*), on such a page, putting back its own span and speed (`CWikiVideoPlan.SubjectSpan`), and *Whole playthrough*
   the record's first day and the game's; the record's span is said under them, and a film is cut to it;
@@ -1032,6 +1037,38 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   chosen, so that file is taken away as the making begins (`CWikiVideoPlan.Replacing`, 2026-12-06; until then it was
   given " (2)" too).
 
+**The picker** (16 December 2026, asked for that day; `CWikiVideoDialogPicker`, its rules `CWikiVideoPicker` and
+`CWikiVideoBox`, its scene `CWikiVideoWorld`). Under the zoom stands a map of the world, the part the film will show clear
+and edged, the rest shaded - whatever the region and the zoom, worked out by the one function the export frames its film
+by (`CWikiVideoFit.Framed`), so that the two cannot part. A region past the map's edge, the Pacific's, is marked at both
+ends (`CWikiVideoBox.Columns`).
+- **An area of one's own is drawn on it with the mouse.** Over a preset's or the page's region any drag draws one. Once it
+  is the player's own, a drag inside it moves it, one of a corner sizes it - the corner across stays - and one beside it,
+  or with Shift anywhere, draws another. A click that is not dragged changes nothing. *Custom area…* in the list of
+  regions (`WIKI_VIDEO_AREA_CUSTOM_CHOICE`) gives the one drawn last, kept for the session, or else makes the region there
+  is the player's own to move and size.
+- **It is always the film's shape**, 16:9 (decided that day), so that the film shows exactly what was drawn; **never
+  across the map's edge**, as the counters and the words are placed by the map's own pixels; and no smaller than a fitted
+  area, 8% of the map's height (`CWikiVideoFit.LeastShare`).
+- **Drawing sets the zoom back to 100%.** Zoomed after, the area shown is the zoomed one, and taking hold of it makes the
+  zoom part of it.
+- **It is the plan's region as the text a box is typed as** (`Region`, `x,y,width,height`), so the export, the estimate and
+  what its figures are kept by take it as they take `--video-area=`'s. A war's or a campaign's film keeps the page's name
+  over it; any other is called *Custom area* (`WIKI_VIDEO_AREA_CUSTOM`).
+- **The wheel** brings the map closer about the pointer, to eight times, and the right button pulls it. A region chosen
+  comes into view: close about one narrower than a fifth of the map, the whole map for a wider.
+- **The land is in the political colours as it was held on the film's last day**, never past the film's last hour - so
+  under the fog of war a year before the game's day, and the map shows nothing the film would not. Made again as that day
+  is changed, in 3 to 4 ms on BlackICE's save of June 1941; drawn once by the Wiki's own map renderer, at 1,080 rows.
+- The estimate waits while an area is being drawn.
+
+**Seen in the client** on 16 December 2026 with the mouse's own events (`--click`), BlackICE's save of 14 June 1941: an
+area drawn over Eastern Europe, moved, sized by two corners - the corner across the same to the pixel - the wheel, the
+Pacific's two ends, the world, a custom area at 150% and 50%, the list; and three frames filmed of the area as drawn, the
+film's view the picker's figures. The first such run found the *Of* line's fault, above. **By its tests alone**: the right
+button's pull and Shift, which `--click` has no drag for; an MP4's estimate with a custom area, this machine having no
+ffmpeg.
+
 **Filled for the page.** A campaign: its area, from its first battle's start to its last's end, or to the game's day
 while one is still fought - its page's dates. A war: its area, from its declaration (`war_started`), or the record's
 first day where it was under way before, to its end (`war_ended`) or the game's day - its page's. Any other page: Europe,
@@ -1086,7 +1123,8 @@ in the surface's list, with its lookups, fog and materials, until it is freed, a
 surface was made again (until 2026-12-04). Nothing of the game is changed and nothing is written into the
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
-**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,fps=30,format=webm,file=PATH`
+**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video:area=2800/1407/745/419` sets a custom area, its figures parted by
+slashes; `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,fps=30,format=webm,file=PATH`
 sets its boxes (`format=` is `webm`, `mp4` or `png`; `fps=` the frames a second, `shading=` `factions`, `political` or
 `mixed`, and `overlay=` `numbers`, `counters`, `counters-and-numbers` or `nothing`, the three kept for the session as the dialog's are; `zoom=`
 the zoom in hundredths, `150` or `150%`; a speed, frames a second or zoom out of bounds refused by Save as the dialog's

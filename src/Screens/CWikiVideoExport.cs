@@ -194,15 +194,13 @@ public sealed partial class CWikiVideoExport : Node
 			: Task.FromResult<string?>(null);
 		var record = new CWikiRecord(State, words) { Map = Map };
 		double aspect = (double)Size.X / Size.Y;
-		if ((View ?? (CWikiVideoFit.IsSubject(Area) ? CWikiVideoFit.Subject(record, Area, aspect) : CWikiVideoArea.View(Area, State, Map, aspect))) is not { } area)
+		// Zoomed about its middle (video.md, section 1).
+		if (CWikiVideoFit.Framed(View, Area, Zoom, aspect, State, Map, record) is not { } view)
 		{
 			return Fail(words.Text("WIKI_VIDEO_FAILED_AREA",
 				"no such area as $AREA$ - one of $NAMES$, campaign:N or war:N fought on land, or x,y,width,height in map pixels",
 				("AREA", Area), ("NAMES", string.Join(", ", CWikiVideoArea.Names))));
 		}
-		// Zoomed about its middle (video.md, section 1): the world's and a box typed may run past the world's rows, as they do unzoomed.
-		bool unkept = View is null && (Area.Equals("world", StringComparison.OrdinalIgnoreCase) || Area.Contains(','));
-		CWikiMapView view = CWikiVideoFit.Zoomed(area, Zoom, aspect, Map.Width, Map.Height, keptToRows: !unkept);
 		// Under a rule that restricts the reader's Wiki, never past a year before the game's day (video.md, section 8).
 		long last = Math.Min(State.TotalHours, Until ?? long.MaxValue);
 		if (Until is { } until && until < record.Began - record.Began % CGameState.HoursPerDay)

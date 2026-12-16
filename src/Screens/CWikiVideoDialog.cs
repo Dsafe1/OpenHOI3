@@ -24,7 +24,7 @@ namespace OpenHOI3.Screens;
 /// written, its length and its size. The game is left paused. Its windows are the Wiki's own, drawn with Dear ImGui;
 /// nothing here changes the game or writes into the install.
 /// </summary>
-public sealed class CWikiVideoDialog
+public sealed partial class CWikiVideoDialog
 {
 	/// <summary>The film's size, as the developer's switch makes it by default.</summary>
 	private static readonly Vector2I FilmSize = new(1920, 1080);
@@ -209,6 +209,7 @@ public sealed class CWikiVideoDialog
 		_outputTyped = false;
 		_fault = "";
 		Rename();
+		_picker = null;
 		_open = true;
 		_resultShown = false;
 	}
@@ -243,7 +244,9 @@ public sealed class CWikiVideoDialog
 		{
 			return;
 		}
-		_plan.Title = _plan.Region == CWikiVideoPlan.PageRegion && _pageTitle.Length > 0 ? _pageTitle : RegionName(_plan.Region);
+		// A war's or a campaign's film is called by it over an area drawn by hand too.
+		bool ofPage = _plan.Region == CWikiVideoPlan.PageRegion || _plan.SubjectSpan is not null && CWikiVideoBox.Parse(_plan.Region) is not null;
+		_plan.Title = ofPage && _pageTitle.Length > 0 ? _pageTitle : RegionName(_plan.Region);
 		if (!_outputTyped)
 		{
 			string folder = Path.GetFullPath(Path.Combine(UserFolder(), CWikiExport.Folder));
@@ -265,6 +268,7 @@ public sealed class CWikiVideoDialog
 		"asia" => _w.Text("WIKI_VIDEO_AREA_ASIA", "Asia"),
 		"pacific" => _w.Text("WIKI_VIDEO_AREA_PACIFIC", "The Pacific"),
 		"world" => _w.Text("WIKI_VIDEO_AREA_WORLD", "The world"),
+		_ when CWikiVideoBox.Parse(region) is not null => _w.Text("WIKI_VIDEO_AREA_CUSTOM", "Custom area"),
 		_ => region,
 	};
 
@@ -386,10 +390,11 @@ public sealed class CWikiVideoDialog
 		bool changed = false;
 		float field = 22 * ImGui.GetFontSize();
 
-		// What the film is of, where the page's own subject is chosen.
-		if (plan.SubjectSpan is not null && plan.Region == CWikiVideoPlan.PageRegion && _pageTitle.Length > 0)
+		// What the film is of, on a war's or a campaign's page: the page's subject, or the preset chosen instead. There
+		// whatever the region, as a line come or gone would move the map under a pointer drawing on it.
+		if (plan.SubjectSpan is not null)
 		{
-			ImGui.TextUnformatted(_w.Text("WIKI_VIDEO_SUBJECT", "Of: $TITLE$", ("TITLE", _pageTitle)));
+			ImGui.TextUnformatted(_w.Text("WIKI_VIDEO_SUBJECT", "Of: $TITLE$", ("TITLE", plan.Title)));
 		}
 
 		// The region: the page's own map first, where it has one, then the presets.
@@ -404,6 +409,7 @@ public sealed class CWikiVideoDialog
 			{
 				changed |= Choice(preset, plan);
 			}
+			changed |= CustomChoice(plan);
 			ImGui.EndCombo();
 		}
 		// The zoom about the region's middle: closer past 100, wider under it.
@@ -418,6 +424,8 @@ public sealed class CWikiVideoDialog
 			CImGuiText.SetTooltip(_w.Text("WIKI_VIDEO_ZOOM_TIP",
 				"Closer or wider about the region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen."));
 		}
+		// Where that is on the map, and an area of the player's own drawn there.
+		changed |= DrawPicker(plan, field * 1.6f);
 
 		// The days.
 		string from = plan.From, to = plan.To;
@@ -565,7 +573,8 @@ public sealed class CWikiVideoDialog
 		long? low = null;
 		if (presets && frames > 0 && !Making)
 		{
-			low = Estimator.Estimate(plan, EWikiVideoPreset.Low, ImGui.GetIO().DeltaTime, _gameBusy());
+			// Not begun while the area is being drawn, however still the pointer is held.
+			low = Estimator.Estimate(plan, EWikiVideoPreset.Low, ImGui.GetIO().DeltaTime, _gameBusy() || _picker is { Held: not EWikiVideoGrip.None });
 		}
 		if (presets)
 		{
@@ -1045,7 +1054,8 @@ public sealed class CWikiVideoDialog
 	/// A step of <c>--wikitry=</c>'s <c>video</c> (<see cref="CWikiWindow"/>): with nothing, the dialog opened for the page
 	/// shown; <c>region=europe</c>, <c>from=1940-05-10</c>, <c>to=1940-06-25</c>, <c>speed=4</c>, <c>format=webm</c> (or
 	/// <c>mp4</c>, <c>png</c>), <c>shading=factions</c> (or <c>mixed</c>, <c>political</c>), <c>overlay=numbers</c> (or
-	/// <c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
+	/// <c>counters</c>, <c>counters-and-numbers</c>, <c>nothing</c>) and <c>file=NAME</c> set its boxes, several apart by ',';
+	/// <c>area=2800/1407/745/419</c> a custom area, its figures parted by slashes; <c>days</c> presses the page's own
 	/// days, <c>export</c> Save, <c>cancel</c> Cancel, and <c>snap=PATH</c> saves a picture of the screen - the only two the
 	/// Wiki's steps play while a video is being made.
 	/// </summary>
@@ -1130,6 +1140,10 @@ public sealed class CWikiVideoDialog
 			{
 				case "region":
 					plan.Region = value;
+					break;
+				// A custom area, its figures parted by slashes: area=2600/1300/640/360.
+				case "area" when CWikiVideoBox.Parse(value.Replace('/', ',')) is { } box:
+					SetCustom(plan, box);
 					break;
 				case "from":
 					plan.From = value;

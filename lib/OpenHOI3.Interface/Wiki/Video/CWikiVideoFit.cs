@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim;
 
 namespace OpenHOI3.Interface.Wiki.Video;
 
@@ -154,6 +156,26 @@ public static class CWikiVideoFit
 		}
 		string figure = text.Trim().TrimEnd('%');
 		return int.TryParse(figure, NumberStyles.None, CultureInfo.InvariantCulture, out int zoom) && zoom >= LeastZoom && zoom <= MostZoom ? zoom : null;
+	}
+
+	/// <summary>
+	/// The part of the map a film shows, as its choices frame it - the export's, and the dialog's map's, so that the one
+	/// shows what the other films: <paramref name="given"/>, a page's view, or else the area named (<see cref="Subject"/>,
+	/// <see cref="CWikiVideoArea.View"/>), zoomed about its middle. The world's and a box typed may run past the world's
+	/// rows zoomed, as they do unzoomed; a box inside the map's edges is kept inside them. Null where there is no such area.
+	/// </summary>
+	/// <param name="record">The record a campaign's or a war's area is read from; null where the area names none.</param>
+	public static CWikiMapView? Framed(CWikiMapView? given, string area, int zoom, double aspect, CGameState state, CMap map, CWikiRecord? record)
+	{
+		if ((given ?? (IsSubject(area) ? record is null ? null : Subject(record, area, aspect) : CWikiVideoArea.View(area, state, map, aspect))) is not { } view)
+		{
+			return null;
+		}
+		CWikiMapView? box = given is null ? CWikiVideoBox.Parse(area) : null;
+		bool unkept = box is not null || given is null && area.Equals("world", StringComparison.OrdinalIgnoreCase);
+		CWikiMapView zoomed = Zoomed(view, zoom, aspect, map.Width, map.Height, keptToRows: !unkept);
+		return zoom != DefaultZoom && box is { X: >= 0 } b && b.X + b.Width <= map.Width
+			? CWikiVideoBox.Inside(zoomed, aspect, map.Width, map.Height) : zoomed;
 	}
 
 	/// <summary>
