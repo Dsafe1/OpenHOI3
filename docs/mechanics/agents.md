@@ -543,6 +543,17 @@ own units and counted every division.
 
 ## 9. The aircraft wanted (`min`, section E.7)
 
+**`min` is one count for each unit type, at the type's place in the unit database** (`CSubUnitType.DatabaseIndex`): the
+empty type first, then the `units` files in the byte order of their names, capitals first [mod: units/*.txt]. *Measured*
+2026-12-16 on three of the original's BlackICE saves, 1936 and 1938: every place with a count is, in that order, a type
+this section or 9.1 names - interceptor, tactical bomber, multi-role, naval bomber, CAS, transport plane, garrison,
+infantry, light armour, motorized. Until then the two writers here counted in the order of the names folded to capitals
+while everything that reads the counts used the database's, so under BlackICE a want for infantry was read as one for
+`gunther_rall` and one for garrisons as `eng_twentieth_indian` - on the theatres' and the production screen's needs, in
+Build, in the air units' distribution (10.3) and in what the production script is told the theatres need. The base game's
+two orders agree on the interceptor, the tactical and naval bombers and the multi-role, which is all its saves hold, so
+no check had shown it.
+
 On the full pass, the plan's min is zeroed and, each where its type is available and usable: **interceptor** and
 **tactical bomber** = (the agent's brigades + 3 x its division need) / 40, the need being `EstimateAreaNeed`'s count over the
 theatre's areas (CAS for the tactical bomber where that is not available); **transport planes** = the agent's airborne

@@ -1278,6 +1278,7 @@ history: `git show 257ed568:CLAUDE.md`.
   four splits made again give their maker's files; a map with a split and 26 merges plays - `mapshapes.md`
 - Rivers in the map editor, 2026-12-16 (`Content/MapCheck/CRiverFacts`, `Content/MapEdit`, `src/MapInspector`): drawn from point to point with their sources and
   junctions, widened, erased; a view of which borders are a river crossing and why, with five checks; the rows of `adjacencies.csv` - rivers, straits, canals, walls - set by hand - `maprivers.md`
+- what a plan wants built counted at each type's place in the unit database, 2026-12-16, for every game, as the original's saves hold it: the two passes that write the counts used another order than everything that reads them, so under BlackICE a theatre asked for `gunther_rall` and `eng_twentieth_indian` where it wanted infantry and garrisons, Build could order neither, and the air units' distribution and the production script were told the same; found by the user on the production screen, and tried there on his Ireland save of October 1939 - 4 and 23 of the two before, 1 garrison and 9 infantry after, Build ordering two divisions (`CAircraftWants.IndexOf`; `agents.md`, section 9)
 
 ## The diary
 

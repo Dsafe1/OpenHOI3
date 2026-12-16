@@ -1219,12 +1219,6 @@ public sealed class CGameState
 	/// <summary>The provinces each country holds, kept by <see cref="Countries.CHeldProvinces"/> until one changes hands.</summary>
 	public Countries.CHeldProvinces? HeldProvinces { get; set; }
 
-	/// <summary>
-	/// The unit types in the order the AI's plans count them, made once by <see cref="Agents.CAircraftWants.Order"/>:
-	/// <see cref="SubUnitTypes"/> never changes in a game. Derived, and never saved.
-	/// </summary>
-	internal List<Units.CSubUnitType>? PlanTypeOrder { get; set; }
-
 	/// <summary>Every continent a province is on, gathered once by the <c>continent</c> condition. Derived, and never saved.</summary>
 	internal HashSet<string>? ContinentNames { get; set; }
 

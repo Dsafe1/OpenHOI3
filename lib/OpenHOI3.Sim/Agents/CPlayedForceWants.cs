@@ -359,13 +359,13 @@ public static class CPlayedForceWants
 
 	private static int Get(CGameState state, int[] want, CSubUnitType? type)
 	{
-		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
+		int index = type is not null ? CAircraftWants.IndexOf(type) : -1;
 		return index > 0 ? want[index] : 0;
 	}
 
 	private static void Add(CGameState state, int[] want, CSubUnitType? type, int count)
 	{
-		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
+		int index = type is not null ? CAircraftWants.IndexOf(type) : -1;
 		if (index > 0)
 		{
 			want[index] += count;
@@ -374,7 +374,7 @@ public static class CPlayedForceWants
 
 	private static void Set(CGameState state, int[] want, CSubUnitType? type, int count)
 	{
-		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
+		int index = type is not null ? CAircraftWants.IndexOf(type) : -1;
 		if (index > 0)
 		{
 			want[index] = count;

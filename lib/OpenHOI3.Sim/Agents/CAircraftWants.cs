@@ -30,51 +30,17 @@ public static class CAircraftWants
 	/// <summary>Brigades each division the theatre calls for counts as.</summary>
 	private const int PerDivision = 3;
 
-	/// <summary>
-	/// The unit types in the original's order: the unit files as the folder lists them, which on NTFS is by their names
-	/// folded to capitals - taken here as the types' keys so ordered (inferred). Made once a game, the types never
-	/// changing in one, each key folded once and not at every comparison.
-	/// </summary>
-	public static IReadOnlyList<CSubUnitType> Order(CGameState state)
-	{
-		if (state.PlanTypeOrder is { } made)
-		{
-			return made;
-		}
-		var folded = new List<(string Key, CSubUnitType Type)>(state.SubUnitTypes.Count);
-		foreach (CSubUnitType type in state.SubUnitTypes.Values)
-		{
-			folded.Add((type.Key.ToUpperInvariant(), type));
-		}
-		folded.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
-		var types = new List<CSubUnitType>(folded.Count);
-		foreach ((_, CSubUnitType type) in folded)
-		{
-			types.Add(type);
-		}
-		state.PlanTypeOrder = types;
-		return types;
-	}
-
 	/// <summary>The place in the plan's counts of the type that stands for a named type, or -1 where none does.</summary>
 	public static int IndexOf(CGameState state, ENamedType named)
 	{
-		return CNamedTypes.Find(state, named) is { } type ? IndexOf(state, type) : -1;
+		return CNamedTypes.Find(state, named) is { } type ? IndexOf(type) : -1;
 	}
 
-	/// <summary>A type's place in the plan's counts: one past its place in the order.</summary>
-	public static int IndexOf(CGameState state, CSubUnitType type)
-	{
-		IReadOnlyList<CSubUnitType> types = Order(state);
-		for (int index = 0; index < types.Count; index++)
-		{
-			if (ReferenceEquals(types[index], type))
-			{
-				return index + 1;
-			}
-		}
-		return -1;
-	}
+	/// <summary>
+	/// A type's place in the plan's counts: its place in the original's database of types, the one order every reader of them
+	/// counts in and the original's saves write them in.
+	/// </summary>
+	public static int IndexOf(CSubUnitType type) => type.DatabaseIndex;
 
 	/// <summary>The plan's counts padded with noughts to one a type, as setting its area does.</summary>
 	public static void Pad(CGameState state, CUnitPlan plan)
@@ -106,22 +72,22 @@ public static class CAircraftWants
 		int planes = TransportPlanes(agent, transportPlane);
 		if (planes != 0)
 		{
-			min[IndexOf(state, transportPlane!)] = planes;
+			min[IndexOf(transportPlane!)] = planes;
 		}
 		// The tactical bombers' count, or the CAS that stands in for them: multi-role asks for half of either.
 		int tactical = 0;
 		if (Usable(state, country, EAiWant.Interceptor) is { } interceptor)
 		{
-			min[IndexOf(state, interceptor)] = want;
+			min[IndexOf(interceptor)] = want;
 		}
 		if (Usable(state, country, EAiWant.TacticalBomber) is { } bomber)
 		{
-			min[IndexOf(state, bomber)] = want;
+			min[IndexOf(bomber)] = want;
 			tactical = want;
 		}
 		if (Usable(state, country, EAiWant.StrategicBomber) is { } strategic)
 		{
-			min[IndexOf(state, strategic)] = StrategicBombers(state, agent);
+			min[IndexOf(strategic)] = StrategicBombers(state, agent);
 		}
 		long naval = NavalScore(agent);
 		agent.EnemySightings.Clear();
@@ -131,12 +97,12 @@ public static class CAircraftWants
 		}
 		if (Usable(state, country, EAiWant.NavalBomber) is { } navalBomber)
 		{
-			min[IndexOf(state, navalBomber)] = (int)System.Math.Round(naval / 1000m, System.MidpointRounding.ToEven);
+			min[IndexOf(navalBomber)] = (int)System.Math.Round(naval / 1000m, System.MidpointRounding.ToEven);
 		}
 		if (Usable(state, country, EAiWant.MultiRole) is { } multiRole)
 		{
 			// Half the tactical bombers, half the naval score and half the transport planes, rounded to even once.
-			min[IndexOf(state, multiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m + planes / 2m,
+			min[IndexOf(multiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m + planes / 2m,
 				System.MidpointRounding.ToEven);
 		}
 		if (!Same(unit.Plan.Min, min))

@@ -105,7 +105,7 @@ public class AgentTests
 		}
 		var fascism = new CIdeologyGroup("fascism", 200000, 200000) { Faction = "axis" };
 		var democracy = new CIdeologyGroup("democracy", 0, -146000) { Faction = "allies" };
-		return new CGameState(new CDate(1936, 1, 1), provinces.ToArray(), countries.ToArray(), buildings: new[] { TestRoads.Infra })
+		var state = new CGameState(new CDate(1936, 1, 1), provinces.ToArray(), countries.ToArray(), buildings: new[] { TestRoads.Infra })
 		{
 			IdeologyGroups = new[] { fascism, democracy },
 			MapWidth = 100000,
@@ -126,6 +126,18 @@ public class AgentTests
 				Navy = "$NUM$$ORDER$ Navy", Air = "$NUM$$ORDER$ Air wing", Ordinals = new[] { "th", "st", "nd", "rd" },
 			},
 		};
+		NumberTypes(state);
+		return state;
+	}
+
+	/// <summary>The types numbered as the loader numbers them: in the byte order of their names, capitals first.</summary>
+	private static void NumberTypes(CGameState state)
+	{
+		int place = 0;
+		foreach (CSubUnitType type in state.SubUnitTypes.Values.OrderBy(type => type.Key, System.StringComparer.Ordinal))
+		{
+			type.DatabaseIndex = ++place;
+		}
 	}
 
 	private static int _nextId = 1000;
@@ -897,16 +909,36 @@ public class AgentTests
 	}
 
 	[Fact]
-	public void The_aircraft_wanted_are_counted_by_the_types_in_the_files_order()
+	public void A_plans_wants_are_counted_in_the_order_of_the_types_database()
 	{
 		CGameState state = World();
-		// destroyer, hq_brigade, infantry_brigade, interceptor, tactical_bomber, battleship - by their names in capitals.
-		Assert.Equal(new[] { "battleship", "destroyer", "hq_brigade", "infantry_brigade", "interceptor", "tactical_bomber" },
-			CAircraftWants.Order(state).Select(t => t.Key));
 		Assert.Equal(5, CAircraftWants.IndexOf(state, ENamedType.Interceptor));
 		var plan = new CUnitPlan();
 		CAircraftWants.Pad(state, plan);
 		Assert.Equal(7, plan.Min.Count);
+	}
+
+	[Fact]
+	public void What_a_played_plan_wants_is_what_its_theatre_asks_for_where_names_with_capitals_come_first()
+	{
+		CGameState state = World();
+		// Two whose names in capitals would stand after the infantry's, and in byte order stand before everything.
+		var types = (Dictionary<string, CSubUnitType>)state.SubUnitTypes;
+		types["JAP_unique_hq"] = Type("JAP_unique_hq", EUnitBranch.Land);
+		types["USA_unique_hq"] = Type("USA_unique_hq", EUnitBranch.Land);
+		NumberTypes(state);
+		CCountry germany = state.Country(Ger)!;
+		state.Played.Add(Ger);
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		headquarters.Plan.Active = true;
+		agent.InvasionBrigadeNeed = 2;
+
+		CPlayedForceWants.Update(state, germany, agent);
+		Drain(state);
+
+		int[] needs = CPlanWants.Needed(state, headquarters, null)!;
+		CSubUnitType wanted = Assert.Single(state.SubUnitTypes.Values, type => needs[type.DatabaseIndex] > 0);
+		Assert.Equal("infantry_brigade", wanted.Key);
 	}
 
 	// ---- a landed unit hung under a theatre's headquarters (moving.md, section 15)
@@ -1166,6 +1198,7 @@ public class AgentTests
 		var types = (Dictionary<string, CSubUnitType>)state.SubUnitTypes;
 		types["paratrooper_brigade"] = Type("paratrooper_brigade", EUnitBranch.Land, ("transport_weight", 5));
 		types["transport_plane"] = Type("transport_plane", EUnitBranch.Air, ("transport_capability", 10));
+		NumberTypes(state);
 		CCountry germany = state.Country(Ger)!;
 		(CAgent agent, CUnit headquarters) = Bound(state);
 		// Two airborne divisions, 15 and 10 of weight: 25 over a capacity of 10 is 2.5, rounded to even.
@@ -1221,11 +1254,6 @@ public class AgentTests
 	{
 		CGameState state = World();
 		CCountry germany = state.Country(Ger)!;
-		int place = 0;
-		foreach (CSubUnitType type in state.SubUnitTypes.Values)
-		{
-			type.DatabaseIndex = ++place;
-		}
 		(CAgent agent, CUnit headquarters) = Bound(state);
 		Unit(state, EUnitKind.Division, 3, "infantry_brigade", 1, parent: headquarters);
 		// Three interceptors and two infantry brigades wanted; one infantry brigade and the headquarters' own brigade had.
