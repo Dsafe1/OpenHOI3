@@ -1915,3 +1915,41 @@ peace's save to 1960.1.3, the midnights 9256e9b5a07224e7 and c89467d5da481190, t
 check. `supplybench` with `checkkept`, 300 makings, none thrown. `reload` (a new game of the base game to 1 February
 1936, saved, loaded and played 48 hours beside the game played on) tells the same paths as the build before, none of
 them the network's. All tests pass.
+
+## 31. Beside the original again, 2026-12-16
+
+The comparison of section 2 (6 December) made again after the work of sections 22 to 30, with the late war and BlackICE
+in it, which that one had not. The user's machine, one program at a time, the top speed, some 200 seconds each, **one
+run each**; this engine an export of `e05312b2`, by `--run --perf=200`. Played as **Ireland** in all of them: a country
+out of the war, not one at the centre of it.
+
+| days a minute | this engine | the original | |
+| --- | --- | --- | --- |
+| the base game, a save of 1 January 1936, 14:00 | **221** | 117 | 1.9 times |
+| the base game, a save of 20 June 1944 | **80** | 48 | 1.7 times |
+| BlackICE, a new game of 1 January 1936 | **87** | 45 | 1.9 times |
+
+In hours run: this engine 17,674, 6,367 and 6,946 in 200 seconds; the original 9,462 in 202.7, 3,857 in 202.3 and 3,620
+in 202.9. The original by the minute: 128, 109, 113; 45, 49, 49; 42, 47, 46. Its 117 is the 118 of 6 December, so the two
+days can be set side by side; none of its runs was stopped by a message.
+
+**The late war has turned.** On 21 November a day of 1944 took 1,047 ms here to the original's 809, and one of 1941 798
+to 682 (`docs/worklist.md`). Those were timed without the original's drawing, and headless here, so they are not the same
+measure as this table's.
+
+*Read with it*:
+
+- Both engines had a player's folder of their own with the same settings - the interface's size 1920 by 1080, a monthly
+  autosave, the music off - and their windows behind others. This engine's frames not waiting on the screen: 312, 309
+  and 499 a second. The original's were not counted.
+- In the same 200 seconds this engine comes further into the game - from January 1936 to January 1938 where the original
+  comes to January 1937 - so its figure holds later and heavier months than the original's.
+- **BlackICE is not the same game in the two**: the original runs it with BiceLib, this engine in the enhanced mode with
+  its playthrough record. That is how each is played.
+- BlackICE was begun as a new game because the original crashed on entering a save of 28 November, some 275 of the mod's
+  commits old, as it gave a battle its terrain's modifier - probably a battle the mod as it is now no longer fits, not
+  proven. This engine played that save, at 81 days a minute.
+- The original's clock was read from outside, as on 6 December, at the start and about once a minute; nothing was hooked
+  while it ran.
+
+**Not measured**: BlackICE late in the war, in the original.

@@ -2675,8 +2675,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   or how fast the game ran on it: the mod's Engine Profiler page (`modwindows.md`, section 6.5) and `--perf=` are
   what there is to ask for. What would matter of the machine: the graphics adapter and what draws (an integrated
   one, or a fall back from `forward_plus`), and the processors' count - the unit AI, the trading and the weather
-  run side by side, as the original's unit AI does. **Not measured: the original under BlackICE**, which is the
-  pair the tester set side by side.
+  run side by side, as the original's unit AI does. **The original under BlackICE**, which is the pair the tester set
+  side by side, was measured on the user's machine on 16 December 2026: a new game 45 days a minute to this engine's 87
+  (`docs/performance.md`, section 31). Not measured: the two under BlackICE late in the war.
 - **Chinese text, what is left after 5 December 2026** (`interface.md`, section 6, *Text of another character set*;
   `localisation.md`, section 4; `savegame.md`, section 28; the project's issue 8). **The game holds bytes and the
   drawing reads characters**, at the user's word that day, after two ways that carried characters into the game's
