@@ -192,7 +192,10 @@ public static class CTechnologyScreenText
 			: EQueueBackground.Red;
 	}
 
-	/// <summary>The heading of the panel for one technology: its name and, in brackets, the level it would be.</summary>
+	/// <summary>
+	/// The line under the heading of the panel for one technology, <c>name_expl</c>: its name and, in brackets, the
+	/// level it would be. The heading itself, <c>name</c>, is <see cref="LevelName"/>.
+	/// </summary>
 	public static string DetailName(string name, CTechnology technology, int level)
 	{
 		int next = technology.IsSingleLevel ? 1 : level + 1;

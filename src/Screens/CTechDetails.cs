@@ -24,8 +24,8 @@ public sealed class CTechDetails
 	private readonly CGuiIcon? _photo;
 	private readonly CGuiIcon? _finished;
 	private readonly CGuiIcon? _researching;
-	private readonly CGuiTextBox? _name;
 	private readonly CGuiTextBox? _levelName;
+	private readonly CGuiTextBox? _technologyName;
 	private readonly CGuiTextBox? _description;
 	private readonly CGuiTextBox? _difficulty;
 	private readonly CGuiTextBox? _year;
@@ -48,8 +48,9 @@ public sealed class CTechDetails
 		_photo = window.FindIcon("photo");
 		_finished = window.FindIcon("tech_status_finnished");
 		_researching = window.FindIcon("tech_status_researching");
-		_name = window.FindTextBox("name");
-		_levelName = window.FindTextBox("name_expl");
+		// The heading, "name", is the level's own name; "name_expl" under it is the technology's.
+		_levelName = window.FindTextBox("name");
+		_technologyName = window.FindTextBox("name_expl");
 		_description = window.FindTextBox("desc");
 		_difficulty = window.FindTextBox("difficulty");
 		_year = window.FindTextBox("year");
@@ -88,8 +89,8 @@ public sealed class CTechDetails
 	}
 
 	/// <summary>
-	/// Makes the panel for a technology, as the original does when one is pressed in the tree or the queue: its name,
-	/// its level's name, year and difficulty, its picture and description, and the rows of what its level does. None of
+	/// Makes the panel for a technology, as the original does when one is pressed in the tree or the queue: its level's
+	/// name, its own name, year and difficulty, its picture and description, and the rows of what its level does. None of
 	/// it is made again until something is pressed - a level finished meanwhile leaves the old figures up, as the
 	/// original's panel does (<c>technologyscreen.md</c>, section 7).
 	/// </summary>
@@ -104,14 +105,14 @@ public sealed class CTechDetails
 		_shown = technology;
 		ShowOnce(state, country, technology);
 
-		if (_name is not null)
-		{
-			_name.Text = CTechnologyScreenText.DetailName(name, technology, level);
-		}
 		if (_levelName is not null)
 		{
 			_levelName.Text = CTechnologyScreenText.LevelName(_context.Localisation.Find, country.Tag.Value, technology,
 				name, technology.IsSingleLevel ? level : level + 1);
+		}
+		if (_technologyName is not null)
+		{
+			_technologyName.Text = CTechnologyScreenText.DetailName(name, technology, level);
 		}
 		if (_difficulty is not null)
 		{

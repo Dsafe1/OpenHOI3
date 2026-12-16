@@ -1280,6 +1280,7 @@ history: `git show 257ed568:CLAUDE.md`.
   junctions, widened, erased; a view of which borders are a river crossing and why, with five checks; the rows of `adjacencies.csv` - rivers, straits, canals, walls - set by hand - `maprivers.md`
 - what a plan wants built counted at each type's place in the unit database, 2026-12-16, for every game, as the original's saves hold it: the two passes that write the counts used another order than everything that reads them, so under BlackICE a theatre asked for `gunther_rall` and `eng_twentieth_indian` where it wanted infantry and garrisons, Build could order neither, and the air units' distribution and the production script were told the same; found by the user on the production screen, and tried there on his Ireland save of October 1939 - 4 and 23 of the two before, 1 garrison and 9 infantry after, Build ordering two divisions (`CAircraftWants.IndexOf`; `agents.md`, section 9)
 - the folders a replay is imported from and exported to made as the main menu comes up, 2026-12-16, in an enhanced game: a player given a replay had to make `save games/openhoi/import` by hand (`CReplayArchive.MakeFolders`; `replay.md`, section 17)
+- the two names of the panel for one technology the right way round, 2026-12-16, for every game: the level's own name in the heading and the technology's with the level in brackets under it - `MP 38` over `Small Arms (2)` - where the reading, and so this, had them swapped; found by the user beside the original (`CTechDetails`; `technologyscreen.md`, section 7)
 
 ## The diary
 

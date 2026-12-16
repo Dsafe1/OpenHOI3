@@ -7,7 +7,7 @@ addresses and no offsets. Each rule says how sure it is - `confirmed`, `likely`,
 the paragraph is marked **Ours**.
 
 Source: `reversing/findings/FINDINGS-countryviews.md`, section 5, read for this. **Nothing
-in it was checked against a running game.**
+in it was checked against a running game** but what a section says was.
 
 What the screen shares with the others the top bar opens is `countryviews.md`; its four
 sliders are `sliders.md`; what research does is `research.md`. Colours are written `§R`,
@@ -180,12 +180,16 @@ its folder.
 `tech_details` in its place:
 
 - **`photo`** is the picture `gfx/pictures/tech/` + key + `.tga`, if the install has one;
-- **`name`** is the name and, in brackets, the level it would be: `Agriculture (5)`; a
-  technology of one level always reads `(1)`;
-- **`name_expl`** is the name of that level - **where a model's name comes from**: the text
-  of `TAG_key_level` if there is one, else of `key_level`, else the technology's own name,
-  with `: ` and the level for one of many. `inferred`: the separator between the three
-  parts was not read, and is taken from the keys the localisation files have;
+- **`name`**, the heading, is the name of the level - **where a model's name comes from**:
+  the text of `TAG_key_level` if there is one, `TAG` the played country's, else of
+  `key_level`, else the technology's own name, with `: ` and the level for one of many. The
+  level is the one it would be, the country's plus one; **for a technology of one level it is
+  the country's own**, 0 until it has it and 1 after. The texts are the localisation's, `[mod]`;
+  the keys' pattern and the order they are tried in are `[exe]`;
+- **`name_expl`**, the line under it, is the technology's name and, in brackets, the level it
+  would be: `Agriculture (5)`; a technology of one level always reads `(1)`. **These two were
+  built the other way round until 2026-12-16**, as the reading had them; the user saw it
+  against the original, and the routine read again agrees with the original's screen;
 - **`desc`** is the text of key + `_desc`;
 - `difficulty`, `year` and `input_box` as on an entry - but the input icons are the
   larger `icon_` + category, `likely`;
