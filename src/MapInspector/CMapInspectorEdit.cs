@@ -28,8 +28,8 @@ public sealed partial class CMapInspector
 	private CMapEditor? _editor;
 	private CGroundPictures? _ground;
 	private readonly HashSet<int> _groundDue = new();
-	private readonly Dictionary<EMapPicture, (Image Picture, byte[] Numbers)> _numbers = new();
-	private readonly HashSet<EMapPicture> _numbersDue = new();
+	private readonly Dictionary<EInspectorView, (Image Picture, byte[] Numbers)> _numbers = new();
+	private readonly HashSet<EInspectorView> _numbersDue = new();
 	private EMapTool _tool = EMapTool.Choose;
 	private byte _terrainNumber, _climateNumber = 110;
 	private int _brush = 3;
@@ -71,6 +71,7 @@ public sealed partial class CMapInspector
 		EndPainting();
 		_tool = tool;
 		ShowAll();
+		ShowBorders();
 		if (tool == EMapTool.Climate && _view != EInspectorView.ClimatePixels)
 		{
 			Look(EInspectorView.ClimatePixels);
@@ -86,15 +87,17 @@ public sealed partial class CMapInspector
 		}
 		switch (input)
 		{
-			case InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel when _tool != EMapTool.Points:
+			case InputEventMouseButton { Pressed: true, CtrlPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel when HasBrush:
 				_brush = Math.Clamp(_brush + (wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1), 1, CBrush.Largest);
 				return true;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press when _tool == EMapTool.Points:
 				return TakePoint(press.Position);
+			case InputEventMouseButton or InputEventMouseMotion when _tool is EMapTool.Borders or EMapTool.Coast or EMapTool.Split or EMapTool.Merge:
+				return ShapeInput(input);
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press:
 				(float x, float y) = _mapView.WorldAt(press.Position);
 				_painting = true;
-				_heldTo = Facts.Map.ProvinceAt((int)MathF.Floor(x), (int)MathF.Floor(y));
+				_heldTo = Facts.ProvinceAt((int)MathF.Floor(x), (int)MathF.Floor(y));
 				_paintedTo = (x, y);
 				_editor.BeginStroke(Painted);
 				PaintAt(x, y);
@@ -121,6 +124,9 @@ public sealed partial class CMapInspector
 		}
 	}
 
+	/// <summary>Whether the tool paints with the brush.</summary>
+	private bool HasBrush => _tool is EMapTool.Terrain or EMapTool.Climate or EMapTool.Borders or EMapTool.Coast || _tool == EMapTool.Split && !_cutting;
+
 	private EMapPicture Painted => _tool == EMapTool.Climate ? EMapPicture.Climate : EMapPicture.Terrain;
 
 	private byte PaintNumber => _tool == EMapTool.Climate ? _climateNumber : _terrainNumber;
@@ -131,7 +137,7 @@ public sealed partial class CMapInspector
 		CMap map = Facts.Map;
 		IEnumerable<int> places = CBrush.Pixels(x, y, _brush).Where(at => at.Y >= 0 && at.Y < map.Height)
 			.Select(at => (X: (at.X % map.Width + map.Width) % map.Width, at.Y))
-			.Where(at => !_hold || _heldTo <= 0 || map.ProvinceAt(at.X, at.Y) == _heldTo).Select(at => at.Y * map.Width + at.X);
+			.Where(at => !_hold || _heldTo <= 0 || Facts.ProvinceAt(at.X, at.Y) == _heldTo).Select(at => at.Y * map.Width + at.X);
 		Show(_editor!.Paint(places, PaintNumber), whole: false);
 	}
 
@@ -169,7 +175,7 @@ public sealed partial class CMapInspector
 		{
 			yield break;
 		}
-		if (!Facts.Map.IsSea(_province))
+		if (!Facts.IsSea(_province))
 		{
 			yield return (EMapPoint.Units, 0);
 		}
@@ -236,16 +242,33 @@ public sealed partial class CMapInspector
 		{
 			_groundDue.UnionWith(ground.Touched(touched));
 		}
-		if (touched.Picture is { } picture && _numbers.TryGetValue(picture, out (Image Picture, byte[] Numbers) numbers))
+		CMap map = Facts.Map;
+		void Renumber(EInspectorView view, Func<int, byte> number)
 		{
-			CMap map = Facts.Map;
-			foreach (int at in touched.Pixels)
+			if (_numbers.TryGetValue(view, out (Image Picture, byte[] Numbers) numbers))
 			{
-				numbers.Numbers[(map.Height - 1 - at / map.Width) * map.Width + at % map.Width] = _editor!.NumberAt(picture, at % map.Width, at / map.Width);
+				foreach (int at in touched.Pixels)
+				{
+					numbers.Numbers[(map.Height - 1 - at / map.Width) * map.Width + at % map.Width] = number(at);
+				}
+				_numbersDue.Add(view);
 			}
-			_numbersDue.Add(picture);
 		}
-		if (_province > 0 && touched.Provinces.Contains(_province))
+		if (touched.Picture is { } picture)
+		{
+			Renumber(picture == EMapPicture.Climate ? EInspectorView.ClimatePixels : EInspectorView.TerrainPixels, at => _editor!.NumberAt(picture, at % map.Width, at / map.Width));
+		}
+		if (touched.Shapes)
+		{
+			Renumber(EInspectorView.Provinces, at => _views.Slot(Facts.Raster[at]));
+			ShowBorders();
+		}
+		if (whole && !Facts.OnMap(_province))
+		{
+			// The one looked at is gone: undone, or taken in by another.
+			Choose(0);
+		}
+		else if (_province > 0 && touched.Provinces.Contains(_province) && (whole || !touched.Shapes))
 		{
 			_sheet = CProvinceSheet.Of(_content.Report, _province, Called(_province), _content.World);
 			Mark();
@@ -276,7 +299,7 @@ public sealed partial class CMapInspector
 	/// <summary>What a frame sends to the graphics card of what changed since the last.</summary>
 	private void DrawChanges()
 	{
-		foreach (EMapPicture picture in _numbersDue)
+		foreach (EInspectorView picture in _numbersDue)
 		{
 			(Image image, byte[] numbers) = _numbers[picture];
 			image.SetData(Facts.Map.Width, Facts.Map.Height, false, Image.Format.R8, numbers);
@@ -292,7 +315,8 @@ public sealed partial class CMapInspector
 		{
 			using var file = new MemoryStream();
 			_ground!.Build(tile).Write(file);
-			if (CTextureManager.DecodeBytes(file.ToArray(), $"the ground of tile {tile}") is { } image)
+			using Image? image = CTextureManager.DecodeBytes(file.ToArray(), $"the ground of tile {tile}");
+			if (image is not null)
 			{
 				surface.SetGround(tile, ImageTexture.CreateFromImage(image));
 			}
@@ -310,10 +334,12 @@ public sealed partial class CMapInspector
 		bool over = _editor is not null && !ImGui.GetIO().WantCaptureMouse;
 		(float x, float y) = _mapView.WorldAt(_mouse);
 		CMap map = Facts.Map;
-		_layer.ShowBrush(over && _tool is EMapTool.Terrain or EMapTool.Climate && over
-			? CBrush.Pixels(x, y, _brush).Where(at => at.Y >= 0 && at.Y < map.Height && (!_hold || !_painting || _heldTo <= 0 || map.ProvinceAt(at.X, at.Y) == _heldTo)).ToList()
+		bool held = _hold && _painting && _heldTo > 0 && _tool is EMapTool.Terrain or EMapTool.Climate;
+		_layer.ShowPart(_tool == EMapTool.Split ? _part : Array.Empty<int>(), _cutFrom is { } from ? (new Vector2((float)from.X, map.Height - (float)from.Y), new Vector2(x, map.Height - y)) : null);
+		_layer.ShowBrush(over && HasBrush
+			? CBrush.Pixels(x, y, _brush).Where(at => at.Y >= 0 && at.Y < map.Height && (!held || Facts.ProvinceAt(at.X, at.Y) == _heldTo)).ToList()
 			: Array.Empty<(int, int)>());
-		_layer.ShowDragged(_dragged is { } held ? (held.Kind, held.Nth, new Vector2(x, map.Height - y)) : null);
+		_layer.ShowDragged(_dragged is { } hand ? (hand.Kind, hand.Nth, new Vector2(x, map.Height - y)) : null);
 		CMendPlan? plan = _mendInFront ? _plan : null;
 		if (!ReferenceEquals(plan, _planShown))
 		{
@@ -348,7 +374,7 @@ public sealed partial class CMapInspector
 				Redo();
 				return true;
 			case Key.S:
-				SaveMap();
+				AskToSave();
 				return true;
 			default:
 				return false;
@@ -378,7 +404,8 @@ public sealed partial class CMapInspector
 	}
 
 	/// <summary>The changes written into the mod's folder; false, and said why, where they were not.</summary>
-	private bool SaveMap()
+	/// <param name="goesOn">Whether the map is worked on after: read again then, where provinces were made or done away with.</param>
+	private bool SaveMap(bool goesOn = true)
 	{
 		EndPainting();
 		if (!_editor!.IsUnsaved)
@@ -392,6 +419,10 @@ public sealed partial class CMapInspector
 		if (saved.Problem is null)
 		{
 			Note(saved.Files.Count == 0 ? "Nothing had changed." : $"Saved {string.Join(", ", saved.Files.Select(Path.GetFileName))}");
+		}
+		if (saved.Problem is null && saved.Reads && goesOn)
+		{
+			ReloadRequested?.Invoke(Keep());
 		}
 		return saved.Problem is null;
 	}

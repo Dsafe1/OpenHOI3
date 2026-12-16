@@ -14,7 +14,7 @@ namespace OpenHOI3.Content.MapEdit;
 /// means, changed in memory, each change undone and done again, the facts and the findings following - and written into the
 /// mod's folder when asked, and only then.
 /// </summary>
-public sealed class CMapEditor
+public sealed partial class CMapEditor
 {
 	private readonly List<CMapChange> _done = new();
 	private readonly List<CMapChange> _undone = new();
@@ -47,9 +47,8 @@ public sealed class CMapEditor
 		}
 		_positionsRead = Read(PositionsFile);
 		_terrainTextRead = Read(TerrainTextFile);
-		CMap map = Facts.Map;
-		_unitsOutside = Enumerable.Range(1, Math.Max(0, map.ProvinceCount - 1))
-			.Where(id => Facts.OnMap(id) && map.ProvinceAt(Facts.Unit(id).X, Facts.Unit(id).Y) != id).ToList();
+		_unitsOutside = Enumerable.Range(1, Math.Max(0, Facts.Count - 1))
+			.Where(id => Facts.OnMap(id) && Facts.ProvinceAt(Facts.Unit(id).X, Facts.Unit(id).Y) != id).ToList();
 	}
 
 	private static byte[] Read(string path) => File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>();
@@ -64,12 +63,14 @@ public sealed class CMapEditor
 	/// <summary>Counted up at every change, for what is worked out of the map and kept.</summary>
 	public int Version { get; private set; }
 
-	public CMapChange? CanUndo => _done.Count > 0 && _stroke is null ? _done[^1] : null;
+	public CMapChange? CanUndo => _done.Count > 0 && !IsStroking ? _done[^1] : null;
 
-	public CMapChange? CanRedo => _undone.Count > 0 && _stroke is null ? _undone[^1] : null;
+	private bool IsStroking => _stroke is not null || _shaping is not null;
+
+	public CMapChange? CanRedo => _undone.Count > 0 && !IsStroking ? _undone[^1] : null;
 
 	/// <summary>Whether there is anything to save.</summary>
-	public bool IsUnsaved => _stroke is not null || !ReferenceEquals(_savedAt, _done.LastOrDefault());
+	public bool IsUnsaved => IsStroking || !ReferenceEquals(_savedAt, _done.LastOrDefault());
 
 	/// <summary>Why a folder's map may not be edited, or null: the base game is never written into.</summary>
 	public static string? Refusal(CDirectorySettings directories, string? folder)
@@ -169,7 +170,7 @@ public sealed class CMapEditor
 	{
 		if (_stroke is not { } stroke)
 		{
-			return null;
+			return EndShaping();
 		}
 		_stroke = null;
 		List<CPaintedPixel> pixels = stroke.Select(one => new CPaintedPixel(one.Key, one.Value, NumberAt(_strokeOn, one.Key % Facts.Map.Width, one.Key / Facts.Map.Width)))
@@ -191,7 +192,7 @@ public sealed class CMapEditor
 		foreach (int place in places)
 		{
 			at.Add(place);
-			int id = map.ProvinceAt(place % map.Width, place / map.Width);
+			int id = Facts.ProvinceAt(place % map.Width, place / map.Width);
 			if (id > 0)
 			{
 				provinces.Add(id);
@@ -262,7 +263,7 @@ public sealed class CMapEditor
 				_pointRead.TryAdd(key, (point.Was, point.WasGiven));
 				_pointNow[key] = ((x, y), forward || point.WasGiven);
 				Facts.Move(point.Province, point.Kind, point.Nth, x, y);
-				bool outside = Facts.Map.ProvinceAt(Facts.Unit(point.Province).X, Facts.Unit(point.Province).Y) != point.Province;
+				bool outside = Facts.ProvinceAt(Facts.Unit(point.Province).X, Facts.Unit(point.Province).Y) != point.Province;
 				_unitsOutside.Remove(point.Province);
 				if (outside)
 				{
@@ -275,10 +276,10 @@ public sealed class CMapEditor
 				_colourRead.TryAdd(colour.Index, (colour.Was, colour.PriorityWas));
 				Facts.Definition.CategoryOfIndex[colour.Index] = forward ? colour.Now : colour.Was;
 				Facts.Definition.PriorityOfIndex![colour.Index] = forward ? colour.PriorityNow : colour.PriorityWas;
-				return Told(Enumerable.Range(1, Math.Max(0, Facts.Map.ProvinceCount - 1)).ToHashSet(), null, Array.Empty<int>(), colour.Index);
+				return Told(Enumerable.Range(1, Math.Max(0, Facts.Count - 1)).ToHashSet(), null, Array.Empty<int>(), colour.Index);
 			}
 			default:
-				throw new InvalidOperationException($"no such change: {change.GetType().Name}");
+				return ApplyShape(change, forward);
 		}
 	}
 
@@ -286,7 +287,7 @@ public sealed class CMapEditor
 	private CMapTouched Told(HashSet<int> provinces, EMapPicture? picture, IReadOnlyList<int> pixels, byte? colour)
 	{
 		Facts.Refresh(provinces);
-		var about = provinces.Concat(provinces.SelectMany(id => Facts.Map.Neighbours[id])).Where(id => id > 0).ToHashSet();
+		var about = provinces.Concat(provinces.SelectMany(Facts.Neighbours)).Where(id => id > 0).ToHashSet();
 		Report.CheckAgain(about);
 		return new CMapTouched(about, picture, pixels, colour);
 	}
@@ -326,8 +327,7 @@ public sealed class CMapEditor
 	/// </summary>
 	public (double X, double Y) PlaceFor(int province, EMapPoint kind, int nth)
 	{
-		CMap map = Facts.Map;
-		CProvinceShape shape = map.Shapes[province];
+		CProvinceShape shape = Facts.Shape(province);
 		bool port = kind == EMapPoint.Building && Facts.Buildings(province)[nth].Building == "naval_base";
 		(int X, int Y) best = (shape.CentreX, shape.CentreY);
 		double nearest = double.MaxValue;
@@ -336,16 +336,16 @@ public sealed class CMapEditor
 			for (int x = shape.MinX - 1; x <= shape.MaxX + 1; x++)
 			{
 				double away = (x - shape.CentreX) * (double)(x - shape.CentreX) + (y - shape.CentreY) * (double)(y - shape.CentreY);
-				int under = map.ProvinceAt(x, y);
-				if (away < nearest && (port ? under > 0 && map.IsSea(under) && Beside(x, y) : under == province))
+				int under = Facts.ProvinceAt(x, y);
+				if (away < nearest && (port ? under > 0 && Facts.IsSea(under) && Beside(x, y) : under == province))
 				{
 					(best, nearest) = ((x, y), away);
 				}
 			}
 		}
 		return best;
-		bool Beside(int x, int y) => map.ProvinceAt(x - 1, y) == province || map.ProvinceAt(x + 1, y) == province
-			|| map.ProvinceAt(x, y - 1) == province || map.ProvinceAt(x, y + 1) == province;
+		bool Beside(int x, int y) => Facts.ProvinceAt(x - 1, y) == province || Facts.ProvinceAt(x + 1, y) == province
+			|| Facts.ProvinceAt(x, y - 1) == province || Facts.ProvinceAt(x, y + 1) == province;
 	}
 
 	/// <summary>What a point is called in the window.</summary>
@@ -382,7 +382,15 @@ public sealed class CMapEditor
 	public CSaveResult Save(string backups)
 	{
 		EndStroke();
-		var files = new List<(string Source, byte[] Read, byte[] Now, Action Kept)>();
+		List<CPendingFile> files = new();
+		try
+		{
+			files.AddRange(ShapeFiles());
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidOperationException)
+		{
+			return new CSaveResult(Array.Empty<string>(), $"Not saved: {failed.Message}");
+		}
 		string? climate = null;
 		foreach (EMapPicture picture in Enum.GetValues<EMapPicture>())
 		{
@@ -390,16 +398,19 @@ public sealed class CMapEditor
 			{
 				continue;
 			}
-			files.Add((PictureFile(picture), _pictureRead[picture], bitmap.Bytes.ToArray(), () => _pictureRead[picture] = now));
+			files.Add(new CPendingFile(PictureFile(picture), _pictureRead[picture], bitmap.Bytes.ToArray(), () => _pictureRead[picture] = now));
 			climate = picture == EMapPicture.Climate ? Convert.ToHexString(now.AsSpan(0, 4)).ToLowerInvariant() : climate;
 		}
-		List<(int, EMapPoint, int, (double, double)?)> points = _pointRead.Select(one => (one.Key, one.Value, Now: Point(one.Key.Province, one.Key.Kind, one.Key.Nth)))
+		// A province made here is written as a block of its own, and one taken in by another has its taken out.
+		List<(int, EMapPoint, int, (double, double)?)> points = _pointRead.Where(one => !_gone.ContainsKey(one.Key.Province) && _new.All(made => made.Id != one.Key.Province))
+			.Select(one => (one.Key, one.Value, Now: Point(one.Key.Province, one.Key.Kind, one.Key.Nth)))
 			.Where(one => one.Value.Given != one.Now.Given || one.Now.Given && one.Value.At != one.Now.At)
 			.Select(one => (one.Key.Province, one.Key.Kind, one.Key.Nth, one.Now.Given ? one.Now.At : ((double, double)?)null)).ToList();
-		if (points.Count > 0)
+		if (points.Count > 0 || ChangesProvinces)
 		{
-			byte[] now = new CPositionsText(_positionsRead).With(points);
-			files.Add((PositionsFile, SHA256.HashData(_positionsRead), now, () =>
+			byte[] now = new CPositionsText(_positionsRead).With(points,
+				_new.Select(one => (one.Id, one.Name, Point(one.Id, EMapPoint.Name).At, Facts.Buildings(one.Id))).ToList(), _gone.Keys.ToList());
+			files.Add(new CPendingFile(PositionsFile, SHA256.HashData(_positionsRead), now, () =>
 			{
 				_positionsRead = now;
 				_positions = null;
@@ -410,7 +421,7 @@ public sealed class CMapEditor
 		if (colours.Count > 0 || climate is not null)
 		{
 			byte[] now = new CTerrainText(_terrainTextRead).With(colours, climate);
-			files.Add((TerrainTextFile, SHA256.HashData(_terrainTextRead), now, () =>
+			files.Add(new CPendingFile(TerrainTextFile, SHA256.HashData(_terrainTextRead), now, () =>
 			{
 				_terrainTextRead = now;
 				_terrainText = null;
@@ -419,18 +430,26 @@ public sealed class CMapEditor
 		var written = new List<string>();
 		try
 		{
-			List<(string Source, byte[] Read, byte[] Now, Action Kept, string Target)> placed = files.Select(one => (one.Source, one.Read, one.Now, one.Kept, TargetOf(one.Source))).ToList();
-			foreach ((string source, byte[] read, _, _, string target) in placed)
+			List<(CPendingFile File, string Target)> placed = files.Select(one => (one, TargetOf(one.Source))).ToList();
+			foreach ((CPendingFile file, string target) in placed)
 			{
+				if (file.Read is null)
+				{
+					if (File.Exists(target))
+					{
+						return new CSaveResult(written, $"{target} is there already, and would be written over. Nothing was saved. Give the new province another name, or move that file away.");
+					}
+					continue;
+				}
 				// Where the mod has the file it has to be the one that was read; where it has not, the one it was read from is copied.
-				string held = File.Exists(target) ? target : source;
-				if (!SHA256.HashData(File.ReadAllBytes(held)).AsSpan().SequenceEqual(read))
+				string held = File.Exists(target) ? target : file.Source;
+				if (!SHA256.HashData(Read(held)).AsSpan().SequenceEqual(file.Read))
 				{
 					return new CSaveResult(written, $"{held} has been changed by another program since it was read. Nothing was saved, so as not to overwrite that. " +
 						"Reload the map files to go on from what is there; what you have not saved here is then lost.");
 				}
 			}
-			foreach ((_, _, byte[] now, Action kept, string target) in placed)
+			foreach ((CPendingFile file, string target) in placed)
 			{
 				if (File.Exists(target) && _backedUp.Add(target))
 				{
@@ -438,12 +457,19 @@ public sealed class CMapEditor
 					Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
 					File.Copy(target, copy, overwrite: true);
 				}
-				Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-				string beside = target + ".openhoi_new";
-				File.WriteAllBytes(beside, now);
-				File.Move(beside, target, overwrite: true);
+				if (file.Now is null)
+				{
+					File.Delete(target);
+				}
+				else
+				{
+					Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+					string beside = target + ".openhoi_new";
+					File.WriteAllBytes(beside, file.Now);
+					File.Move(beside, target, overwrite: true);
+				}
 				written.Add(target);
-				kept();
+				file.Kept();
 			}
 		}
 		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
@@ -460,7 +486,7 @@ public sealed class CMapEditor
 		}
 		Report.Sources.Forget();
 		_savedAt = _done.LastOrDefault();
-		return new CSaveResult(written, null);
+		return new CSaveResult(written, null, Reads: ChangesProvinces);
 	}
 
 	/// <summary>Where a file of the map's is saved: itself where the folder holds it, else its like in the folder.</summary>

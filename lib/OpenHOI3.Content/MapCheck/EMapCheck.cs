@@ -39,6 +39,12 @@ public enum EMapCheck
 	/// <summary>A sea province painted as land.</summary>
 	SeaPaintedAsLand,
 
+	/// <summary>Land painted as water, or water as land: the two pictures' coasts apart.</summary>
+	CoastDiffers,
+
+	/// <summary>A port that stands on land, and so opens onto no sea.</summary>
+	PortOnLand,
+
 	/// <summary>What the map's loader said of the files themselves.</summary>
 	MapFiles,
 }

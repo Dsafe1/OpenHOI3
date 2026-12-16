@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Content.Map;
 using OpenHOI3.Content.MapCheck;
 
 namespace OpenHOI3.Content.MapEdit;
@@ -16,10 +17,13 @@ public sealed class CPositionsText
 	private readonly byte[] _bytes;
 	private readonly Dictionary<int, List<(int Start, int End)>> _blocks = new();
 
+	/// <summary>Where each province's number stands, a block each: what a block taken out is cut from.</summary>
+	private readonly Dictionary<int, List<int>> _heads = new();
+
 	public CPositionsText(byte[] bytes)
 	{
 		_bytes = bytes;
-		int at = 0, depth = 0, id = 0;
+		int at = 0, depth = 0, id = 0, head = 0;
 		bool sign = false;
 		while (CScriptSpans.Next(bytes, ref at, bytes.Length, out int start, out int end))
 		{
@@ -31,8 +35,10 @@ public sealed class CPositionsText
 					if (!_blocks.TryGetValue(id, out List<(int, int)>? of))
 					{
 						_blocks[id] = of = new List<(int, int)>();
+						_heads[id] = new List<int>();
 					}
 					of.Add((end, bytes.Length));
+					_heads[id].Add(head);
 				}
 			}
 			else if (first == (byte)'}')
@@ -50,6 +56,7 @@ public sealed class CPositionsText
 			}
 			else if (depth == 0 && !sign)
 			{
+				head = start;
 				id = int.TryParse(System.Text.Encoding.Latin1.GetString(bytes, start, end - start), NumberStyles.None, CultureInfo.InvariantCulture, out int read) ? read : 0;
 			}
 			sign = false;
@@ -95,11 +102,14 @@ public sealed class CPositionsText
 		? (double.Parse(found.X.Value, CultureInfo.InvariantCulture), double.Parse(found.Y.Value, CultureInfo.InvariantCulture)) : null;
 
 	/// <summary>The file with points given, or - for null - given no longer.</summary>
-	public byte[] With(IEnumerable<(int Province, EMapPoint Kind, int Nth, (double X, double Y)? At)> points)
+	/// <param name="added">Blocks of provinces new to the file: a name above each, the name's point and the buildings'.</param>
+	/// <param name="gone">Provinces whose blocks are taken out.</param>
+	public byte[] With(IEnumerable<(int Province, EMapPoint Kind, int Nth, (double X, double Y)? At)> points,
+		IReadOnlyList<(int Id, string Name, (double X, double Y) At, IReadOnlyList<CBuildingPosition> Buildings)>? added = null, IReadOnlyCollection<int>? gone = null)
 	{
 		string line = CScriptSpans.LineEnd(_bytes);
 		var edits = new List<(int, int, string)>();
-		string added = "";
+		string written = "";
 		foreach ((int province, EMapPoint kind, int nth, (double X, double Y)? at) in points)
 		{
 			if (Find(province, kind, nth) is { } found)
@@ -133,16 +143,51 @@ public sealed class CPositionsText
 				}
 				else
 				{
-					added += $"{province} = {line}{{{line}{entry}}}{line}";
+					written += $"{province} = {line}{{{line}{entry}}}{line}";
 				}
 			}
 		}
-		if (added.Length > 0)
+		foreach ((int id, string name, (double X, double Y) at, IReadOnlyList<CBuildingPosition> buildings) in added ?? Array.Empty<(int, string, (double, double), IReadOnlyList<CBuildingPosition>)>())
+		{
+			written += $"#{name}{line}{id} = {line}{{{line}\ttext_position={line}\t{{{line}\t\tx={Number(at.X)}{line}\t\ty={Number(at.Y)}{line}\t}}{line}";
+			if (buildings.Count > 0)
+			{
+				written += $"building_position = {line}\t{{{line}" + string.Concat(buildings.Select(one =>
+					$"{one.Building}={line}\t\t{{{line}\t\t\tx={Number(one.X)}{line}\t\t\ty={Number(one.Y)}{line}\t\t}}{line}{line}")) + $"\t}}{line}";
+			}
+			// Empty, as the file's own tool leaves it in every block.
+			written += $"building_nudge = {line}\t{{{line}\t}}{line}}}{line}";
+		}
+		foreach (int id in gone ?? Array.Empty<int>())
+		{
+			for (int block = 0; _blocks.TryGetValue(id, out List<(int Start, int End)>? of) && block < of.Count; block++)
+			{
+				edits.Add(Whole(_heads[id][block], Math.Min(of[block].End + 1, _bytes.Length)));
+			}
+		}
+		if (written.Length > 0)
 		{
 			bool ended = _bytes.Length == 0 || _bytes[^1] == (byte)'\n';
-			edits.Add((_bytes.Length, _bytes.Length, (ended ? "" : line) + added));
+			edits.Add((_bytes.Length, _bytes.Length, (ended ? "" : line) + written));
 		}
 		return CScriptSpans.With(_bytes, edits);
+	}
+
+	/// <summary>A block from its number to its closing brace, with the name's comment right above it and the end of its line.</summary>
+	private (int, int, string) Whole(int start, int end)
+	{
+		int from = CScriptSpans.LineStart(_bytes, start);
+		if (_bytes.AsSpan(from, start - from).IndexOfAnyExcept((byte)' ', (byte)'\t') >= 0)
+		{
+			return (start, end, "");
+		}
+		int above = from > 0 ? CScriptSpans.LineStart(_bytes, from - 1) : from;
+		if (above < from && _bytes[above] == (byte)'#')
+		{
+			from = above;
+		}
+		int stop = _bytes.AsSpan(end).IndexOf((byte)'\n');
+		return (from, stop >= 0 && _bytes.AsSpan(end, stop).IndexOfAnyExcept((byte)' ', (byte)'\t', (byte)'\r') < 0 ? end + stop + 1 : end, "");
 	}
 
 	/// <summary>A number as the file's own tool writes it.</summary>

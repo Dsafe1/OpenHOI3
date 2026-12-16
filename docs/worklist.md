@@ -271,7 +271,8 @@ are laid over the terrain judged good by the user that day; and, found with them
 the reverse of the order `CMapCulling.Add` means, which gives each later mesh a lower sorting offset where a higher one
 is drawn later (`mapdraw.md`, section 8) - not looked into;
 **the map inspector** - built 2026-12-16 as the first stage of a map editor (`mapinspector.md`), not yet used by a mapmaker;
-its stage 2, **the map editor** (`mapeditor.md`), built the same day: BlackICE's own map is its maker's to mend, the first province of it seen right in the original too. Stage 3, province shapes, is an idea;
+its stage 2, **the map editor** (`mapeditor.md`), built the same day: BlackICE's own map is its maker's to mend, the first province of it seen right in the original too. Stage 3, **province shapes** (`mapshapes.md`), built the same day and tried on a copy alone: one merge is to be
+tried in the original first, which nobody has seen with a province without a pixel. **Next: rivers** in the same window, the user's word;
 **the custom map mode** - built 2026-11-24 as a list a right click on the Infrastructure, Resources or Supply
 button opens, each kind on the button it belongs to by the user's choice (`mechanics/custommapmodes.md`), tried with
 `--click` and not reviewed in play; **the custom sliders** - built 2026-11-24 as the first native pages, windows of
@@ -2411,6 +2412,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A run ended with an error of the .NET runtime's as it quit** (2026-12-16; the map editor, one run of some sixty that day; exit code
+  -1073741795, in coreclr), 517 textures told of as leaked. Thought to have been the 2,700 ground pictures of the map's tiles, which each surface
+  had held since that day's morning without giving them back: they are given back with it now (`CMapSurfaceGround.ReleaseGround`). **Not
+  brought about again**, with or without that, by three ways of forcing the runtime's clean-up at the end - so not proven. Look at the exit
+  code of scripted runs.
 - **A faction's order over a save** (2026-12-13; `savegame.md`, section 14): written leader first and seated again in
   the file's order, so a load keeps a faction's leader - **the original's own order and its load's**, read that day
   (`reversing/findings/FINDINGS-faction.md`, section 13; a load not yet watched in the running game). One thing left:

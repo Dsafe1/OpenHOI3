@@ -8,7 +8,7 @@ the launcher and speaks in plain sentences. It is the first of three stages of a
 | --- | --- | --- |
 | **1** | **the inspector**: what a province is, which file says so, and what looks wrong. Reads only | built, this document |
 | 2 | painting terrain and climate, moving positions | built the same day, `mapeditor.md` |
-| 3 | province shapes: borders, splits, merges, numbers | an idea |
+| 3 | province shapes: borders, the coast, splits, merges | built the same day, `mapshapes.md` |
 
 ## 1. In a line
 
@@ -103,9 +103,12 @@ The map's own drawing does the rest: province names and borders, the zoom, the m
 | `no_history`, `several_histories` | land with no history file the game reads, or more than one | 1, 0 | 0, 52 |
 | `unknown_terrain` | a history file's terrain that `terrain.txt` does not have | 0 | 0 |
 | `sea_painted_as_land`, `no_pixels` | sea with land's paint where its units stand; a row with no pixel of its colour | 0, 0 | 2, 0 |
+| `coast_differs` | land painted as water in `terrain.bmp`, or sea as land | 9 | 14 |
+| `port_on_land` | a port whose point is no water, and so opens onto no sea | 1 | 34 |
 | `map_files` | what the map's loader complains of | 5 | 16 |
 
-BlackICE's checkout `87ecd368c`, 2026-12-16: 412 of its own and 314 the base game has too, which is why those are put aside.
+BlackICE's checkout `87ecd368c`, 2026-12-16: 422 of its own and 354 the base game has too, which is why those are put aside. (412 and
+314 before the two checks of the coast.)
 
 - **The base game is the measure.** A finding its own map has too, for the same province, is the base game's: the window
   shows those only with a tick. Run on the base game alone, everything is its own.

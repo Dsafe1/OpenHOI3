@@ -107,6 +107,17 @@ public sealed class CBitmapFile
 		_bytes[_pixelOffset + storedRow * _stride + x] = index;
 	}
 
+	/// <summary>One pixel of a 24-bit bitmap's row, set: the map editor's alone.</summary>
+	internal void SetColour(int storedRow, int x, (byte Red, byte Green, byte Blue) colour)
+	{
+		if (BitsPerPixel != 24 || x < 0 || x >= Width || storedRow < 0 || storedRow >= Height)
+		{
+			throw new ArgumentOutOfRangeException(nameof(x), $"no 24-bit pixel {x} of row {storedRow}");
+		}
+		int at = _pixelOffset + storedRow * _stride + x * 3;
+		(_bytes[at], _bytes[at + 1], _bytes[at + 2]) = (colour.Blue, colour.Green, colour.Red);
+	}
+
 	/// <summary>The colour an 8-bit bitmap's palette gives an index, as a paint program shows it.</summary>
 	public (byte Red, byte Green, byte Blue) PaletteColour(int index)
 	{

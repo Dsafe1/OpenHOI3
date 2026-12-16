@@ -415,8 +415,8 @@ from the map files and sets every file beside a cache the original wrote, the pl
 map files, each with the file and line or pixel to mend, less what the base game's map has too and what the mod's
 `map/openhoi/mapcheck.txt` silences (`docs/mapinspector.md`, section 5). `all` lists those as well, `check=` one kind, and
 `province=` prints a province's whole sheet. It answers 1 where anything is left. On 2026-12-16: BlackICE's checkout
-`87ecd368c`, 412 and 314 the base game's too, 1758, 2046 and 7545 among the 241 painted too cold or too warm; the base game
-alone, 388 of its own; 2 s each. It is a check of a mod and not of this engine, and covers of it the map's loaders, the terrain
+`87ecd368c`, 422 and 354 the base game's too, 1758, 2046 and 7545 among the 241 painted too cold or too warm; the base game
+alone, 436 of its own; 2 s each (412, 314 and 388 before the two checks of the coast). It is a check of a mod and not of this engine, and covers of it the map's loaders, the terrain
 counted about a province's name and the weather's base.
 
 ## `battleplans`

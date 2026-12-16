@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content.MapCheck;
 using OpenHOI3.Interface.MapInspect;
@@ -106,6 +107,16 @@ public sealed partial class CMapInspector
 			case "kind":
 				_toMend = true;
 				ChooseKind(of);
+				break;
+			case "part":
+				// As a drag of the cut: part:3150,1740,3160,1730.
+				if (of.Split(',').Select(one => double.Parse(one, CultureInfo.InvariantCulture)).ToArray() is [var fromX, var fromY, var toX, var toY])
+				{
+					Cut((fromX, fromY), (toX, toY));
+				}
+				break;
+			case "name":
+				_splitName = of;
 				break;
 			case "save":
 				SaveMap();

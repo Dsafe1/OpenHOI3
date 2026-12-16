@@ -68,7 +68,7 @@ public static class CMender
 		{
 			for (int x = Math.Max(0, text.X - half); x < Math.Min(map.Width, text.X + half); x++)
 			{
-				if (map.ProvinceAt(x, y) == id)
+				if (facts.ProvinceAt(x, y) == id)
 				{
 					places.Add(y * map.Width + x);
 				}
@@ -198,7 +198,7 @@ public static class CMender
 	/// <summary>The numbers painted in the box about a province, so many pixels wider every way.</summary>
 	private static IEnumerable<byte> Box(CMapFacts facts, int id, int more)
 	{
-		CProvinceShape shape = facts.Map.Shapes[id];
+		CProvinceShape shape = facts.Shape(id);
 		for (int y = Math.Max(0, shape.MinY - more); y <= Math.Min(facts.Map.Height - 1, shape.MaxY + more); y++)
 		{
 			for (int x = Math.Max(0, shape.MinX - more); x <= Math.Min(facts.Map.Width - 1, shape.MaxX + more); x++)

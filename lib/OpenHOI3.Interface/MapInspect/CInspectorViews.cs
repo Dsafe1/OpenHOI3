@@ -66,6 +66,7 @@ public sealed class CInspectorViews
 		EInspectorView.HistoryTerrain => "Terrain by the history file",
 		EInspectorView.TerrainPixels => "terrain.bmp, pixel by pixel",
 		EInspectorView.TerrainPalette => "terrain.bmp, as a paint program shows it",
+		EInspectorView.Provinces => "Provinces",
 		EInspectorView.Temperature => "Base temperature",
 		EInspectorView.OffNeighbours => "Colder or warmer than the neighbours",
 		EInspectorView.Climate => "Climate",
@@ -84,6 +85,7 @@ public sealed class CInspectorViews
 		EInspectorView.HistoryTerrain => "The terrain the province's file in history/provinces names. Uncoloured where it names none, and the paint counts.",
 		EInspectorView.TerrainPixels => "Each pixel of terrain.bmp in the colour of the terrain that terrain.txt gives its palette number.",
 		EInspectorView.TerrainPalette => "Each pixel of terrain.bmp in the colour of its own palette.",
+		EInspectorView.Provinces => "Whose each pixel of provinces.bmp is, every province unlike those beside it. Blue is sea.",
 		EInspectorView.Temperature => "What the climate and the painted terrain give a province, before the season, the night and the clouds.",
 		EInspectorView.OffNeighbours => "How far a province's base temperature is from the middle of its land neighbours'.",
 		EInspectorView.Climate => "What climate.bmp gives at the point where a province's units stand.",
@@ -93,7 +95,7 @@ public sealed class CInspectorViews
 	};
 
 	/// <summary>Whether a view is of a picture's pixels and not of the provinces.</summary>
-	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.ClimatePixels;
+	public static bool ByPixel(EInspectorView view) => view is EInspectorView.TerrainPixels or EInspectorView.TerrainPalette or EInspectorView.ClimatePixels or EInspectorView.Provinces;
 
 	/// <summary>The regions by name, in their file's order.</summary>
 	public IReadOnlyList<string> Regions => _facts.Map.Regions.Select(region => region.Name).Distinct().ToList();
@@ -137,7 +139,7 @@ public sealed class CInspectorViews
 	/// <summary>Whether the two terrains make five degrees or more of difference to the weather.</summary>
 	private bool TellsApart(int id) => Math.Abs(_facts.Base(id) - _facts.BaseByHistory(id)) >= CMapChecks.Near;
 
-	private int ContinentIndex(int id) => _facts.Map.ContinentNames.ToList().IndexOf(_facts.Map.Continents[id]);
+	private int ContinentIndex(int id) => id < _facts.Map.Continents.Count ? _facts.Map.ContinentNames.ToList().IndexOf(_facts.Map.Continents[id]) : -1;
 
 	private HashSet<int> Members(string region)
 	{
@@ -158,10 +160,56 @@ public sealed class CInspectorViews
 		for (int index = 0; index < palette.Length; index++)
 		{
 			palette[index] = view == EInspectorView.ClimatePixels ? Heated(ClimateDegrees(index))
+				: view == EInspectorView.Provinces ? SlotColour(index)
 				: view == EInspectorView.TerrainPalette ? _facts.TerrainBitmap?.PaletteColour(index) is var (red, green, blue) ? Rgb(red, green, blue) : null
 				: definition.CategoryOfIndex is { } of && of[index] >= 0 ? definition.Categories[of[index]].Color : null;
 		}
 		return palette;
+	}
+
+	/// <summary>The last palette number a land province has in the view of the provinces; the sea has those after it.</summary>
+	private const int LandSlots = 190, SeaSlots = 60;
+
+	private readonly Dictionary<int, byte> _slots = new();
+
+	/// <summary>The palette number a province is shown by in the view of the provinces: none beside it has it. 0 for no province.</summary>
+	public byte Slot(int id)
+	{
+		if (id <= 0 || id >= _facts.Count)
+		{
+			return 0;
+		}
+		if (_slots.TryGetValue(id, out byte slot))
+		{
+			return slot;
+		}
+		HashSet<byte> beside = _facts.Neighbours(id).Select(next => _slots.GetValueOrDefault(next)).ToHashSet();
+		(int first, int count) = _facts.IsSea(id) ? (LandSlots + 1, SeaSlots) : (1, LandSlots);
+		// Numbers far apart are colours far apart: a step of no common part with the count goes through them all.
+		int at = id * 37 % count;
+		while (beside.Contains((byte)(first + at)) && beside.Count < count)
+		{
+			at = (at + 37) % count;
+		}
+		return _slots[id] = (byte)(first + at);
+	}
+
+	private static CColor? SlotColour(int slot)
+	{
+		if (slot is <= 0 or > LandSlots + SeaSlots)
+		{
+			return null;
+		}
+		if (slot > LandSlots)
+		{
+			int of = slot - LandSlots;
+			return Rgb(30 + of * 7 % 50, 70 + of * 13 % 70, 150 + of * 11 % 90);
+		}
+		// Round the colours from red over green to violet, the blues left to the sea, in three depths.
+		float hue = slot * 0.618034f % 1f * 0.82f, depth = 0.95f - slot % 3 * 0.18f, pale = 0.55f - slot % 2 * 0.2f;
+		float around = (hue < 0.5f ? hue : hue + 0.18f) * 6f;
+		float Part(float shift) => depth * (pale + (1 - pale) * Math.Clamp(Math.Abs((around + shift) % 6f - 3f) - 1f, 0f, 1f));
+		return new CColor(Part(0f), Part(4f), Part(2f));
 	}
 
 	/// <summary>A view's legend: a colour and what it stands for.</summary>
@@ -211,7 +259,7 @@ public sealed class CInspectorViews
 	}
 
 	/// <summary>The terrains some land province has, the commonest first, each with how many.</summary>
-	private List<(CColor, string)> Terrains(Func<int, CTerrain?> of) => Enumerable.Range(1, Math.Max(0, _facts.Map.ProvinceCount - 1)).Where(_facts.IsLand).Select(of)
+	private List<(CColor, string)> Terrains(Func<int, CTerrain?> of) => Enumerable.Range(1, Math.Max(0, _facts.Count - 1)).Where(_facts.IsLand).Select(of)
 		.Where(terrain => terrain is not null).GroupBy(terrain => terrain!).OrderByDescending(group => group.Count()).ThenBy(group => group.Key.Name, StringComparer.Ordinal)
 		.Select(group => (group.Key.Color, $"{group.Key.Name} {group.Count()}")).ToList();
 

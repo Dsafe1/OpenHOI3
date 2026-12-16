@@ -21,7 +21,7 @@ public sealed partial class CMapInspector
 	private string? _folder;
 	private string _folderText = "";
 	private string? _folderProblem, _saveProblem;
-	private bool _toEdit;
+	private bool _toEdit, _editInFront;
 	private EMapLeave? _leaving;
 
 	/// <summary>The answer of the system's dialog, which may come on another thread.</summary>
@@ -46,7 +46,7 @@ public sealed partial class CMapInspector
 		ImGui.SameLine();
 		if (Button("Save", editor.IsUnsaved, $"Writes the changed map files into {editor.Folder} (Ctrl+S)"))
 		{
-			SaveMap();
+			AskToSave();
 		}
 		ImGui.SameLine();
 		CImGuiText.TextColored(editor.IsUnsaved ? Amiss : Dim, editor.IsUnsaved ? "Changes not saved" : "All saved");
@@ -91,6 +91,13 @@ public sealed partial class CMapInspector
 		Tool(EMapTool.Climate, "Paint climate", "The left mouse button paints climate.bmp, which the temperature goes by.");
 		ImGui.SameLine();
 		Tool(EMapTool.Points, "Move points", "The left mouse button drags a point of the province chosen: its units, its name, its buildings.");
+		Tool(EMapTool.Borders, "Move borders", "The left mouse button gives pixels to the province chosen: land to land, sea to sea.");
+		ImGui.SameLine();
+		Tool(EMapTool.Coast, "Move the coast", "The left mouse button gives pixels to the province chosen, land made of sea and sea of land.");
+		ImGui.SameLine();
+		Tool(EMapTool.Split, "Split", "A part of the province chosen made a province of its own.");
+		ImGui.SameLine();
+		Tool(EMapTool.Merge, "Merge", "The province chosen taken in by one beside it.");
 		ImGui.Separator();
 		if (!ImGui.BeginChild("tool"))
 		{
@@ -107,6 +114,15 @@ public sealed partial class CMapInspector
 				break;
 			case EMapTool.Points:
 				DrawPoints(em);
+				break;
+			case EMapTool.Borders or EMapTool.Coast:
+				DrawBorders(em);
+				break;
+			case EMapTool.Split:
+				DrawSplit(em);
+				break;
+			case EMapTool.Merge:
+				DrawMerge(em);
 				break;
 			default:
 				Wrapped(Dim, "Choose what to change. Everything can be undone, and nothing is written into the mod before Save is pressed. " +
@@ -197,13 +213,17 @@ public sealed partial class CMapInspector
 
 	// ----------------------------------------------------------------------------------------------------------- the brushes
 
-	private void DrawBrush(float em)
+	private void DrawBrush(float em, bool hold = true)
 	{
 		ImGui.SetNextItemWidth(14 * em);
 		ImGui.SliderInt("Brush", ref _brush, 1, CBrush.Largest, _brush == 1 ? "%d pixel" : "%d pixels");
 		if (ImGui.IsItemHovered())
 		{
 			CImGuiText.SetTooltip("How many pixels across. Ctrl and the mouse wheel over the map change it too.");
+		}
+		if (!hold)
+		{
+			return;
 		}
 		ImGui.Checkbox("Stay in the province the stroke begins in", ref _hold);
 		Wrapped(Dim, "Left button: paint. Right button: take the paint under the mouse. Middle button: move the map.");
@@ -277,7 +297,7 @@ public sealed partial class CMapInspector
 			{
 				ImGui.PushID((int)kind * 1000 + nth);
 				((double x, double y), bool given) = _editor!.Point(_province, kind, nth);
-				double away = CMapChecks.Away(Facts.Map.Shapes[_province], x, y);
+				double away = CMapChecks.Away(Facts.Shape(_province), x, y);
 				bool far = away > CMapChecks.BuildingReach;
 				ImGui.TableNextRow();
 				ImGui.TableNextColumn();
@@ -345,10 +365,14 @@ public sealed partial class CMapInspector
 		if (ImGui.BeginPopupModal(name, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove))
 		{
 			ImGui.TextUnformatted(what == EMapLeave.Quit ? "There are changes to the map that are not saved." : "There are changes to the map that are not saved. Reading the files again loses them.");
+			if (_editor is { ChangesProvinces: true })
+			{
+				ImGui.TextUnformatted(OtherMap);
+			}
 			if (ImGui.Button(what == EMapLeave.Quit ? "Save and close" : "Save and reload"))
 			{
 				// Not saved, the window says why and nothing is lost.
-				go = SaveMap() ? what : null;
+				go = SaveMap(goesOn: false) ? what : null;
 				_leaving = null;
 			}
 			ImGui.SameLine();

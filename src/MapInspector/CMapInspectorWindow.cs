@@ -55,7 +55,8 @@ public sealed partial class CMapInspector
 					DrawList();
 					ImGui.EndTabItem();
 				}
-				if (Tab("Edit", ref _toEdit))
+				_editInFront = Tab("Edit", ref _toEdit);
+				if (_editInFront)
 				{
 					DrawEdit(em);
 					ImGui.EndTabItem();
@@ -79,6 +80,7 @@ public sealed partial class CMapInspector
 			_mendInFront = false;
 		}
 		DrawLeaving();
+		DrawSaving();
 		ImGui.End();
 		DrawPointer();
 		if (!open)
@@ -510,7 +512,7 @@ public sealed partial class CMapInspector
 			int x = ((int)MathF.Floor(east) % map.Width + map.Width) % map.Width, y = (int)MathF.Floor(north);
 			if (y >= 0 && y < map.Height)
 			{
-				int id = map.ProvinceAt(x, y);
+				int id = Facts.ProvinceAt(x, y);
 				text = $"{(id > 0 ? $"{id} {Called(id)}" : "No province")}    pixel {x}, {y}";
 				if (Facts.TerrainBitmap is { } terrain)
 				{

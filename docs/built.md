@@ -1273,6 +1273,9 @@ history: `git show 257ed568:CLAUDE.md`.
   overview of terrain.bmp's 256 colours, where one may be given another terrain or look; and *Mend*, which proposes the fewest pixels
   for the provinces painted too cold or too warm, a kind at a time - BlackICE's 241 to nought on a copy. Tested on the six provinces;
   every control tried with the mouse's own events - `mapeditor.md`
+- Province shapes in the map editor, 2026-12-16, its third stage (`Content/MapEdit`, `src/MapInspector`): borders and the coast moved with a
+  brush, a province split off another with all eight files written, two made one where no script names the one that goes. BlackICE's own
+  four splits made again give their maker's files; a map with a split and 26 merges plays - `mapshapes.md`
 
 ## The diary
 

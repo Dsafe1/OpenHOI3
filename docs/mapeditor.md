@@ -26,7 +26,7 @@ what is edited. The folder is remembered for that mod in `openhoi_mapeditor.txt`
 - **Paint terrain**, on whichever view of the map is up - no tool but the climate's changes it (the user's word, 2026-12-16): a
   terrain and one of its looks, or a right click on the map to take what is there; a brush of 1 to 40 pixels,
   Ctrl and the wheel too; held to the province the stroke begins in, or free. **Land is painted on land only and water on water
-  only**: the coast is made where the two meet, and is stage 3's.
+  only**: the coast is made where the two meet, and has a tool of its own (`mapshapes.md`).
 - **Paint climate**: the same, chosen by its degrees. Only the one pixel a province's units stand on counts for it.
 - **Move points**: the units', the name's and the buildings' marks dragged on the map. *Bring back* puts one that is too far off into
   the province, and a port onto the water beside it.
@@ -99,5 +99,4 @@ them by a probe taken out again: 2046 painted right by hand, the saved file diff
 
 ## 7. Left out
 
-Province shapes, the coast, rivers, new provinces and their numbers, which are stage 3; `region.txt`, `continent.txt` and the history
-files; a province's `city`; a name's size and slant.
+Province shapes and the coast, which are stage 3 (`mapshapes.md`); rivers, which come after it; a province's `city`; a name's size and slant.

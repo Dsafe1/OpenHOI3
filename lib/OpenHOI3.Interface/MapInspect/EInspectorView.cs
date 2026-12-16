@@ -24,6 +24,9 @@ public enum EInspectorView
 	/// <summary>terrain.bmp in the colours of its own palette, as a paint program shows it.</summary>
 	TerrainPalette,
 
+	/// <summary>The provinces as provinces.bmp has them, each in a colour of its own.</summary>
+	Provinces,
+
 	/// <summary>The base of each province's temperature.</summary>
 	Temperature,
 

@@ -22,7 +22,7 @@ public partial class CMapInspectorLayer : Node2D
 	private const float NamesFrom = 10f;
 
 	private static readonly Color Unit = new(1f, 0.85f, 0.2f), Text = new(1f, 1f, 1f), Building = new(0.5f, 0.9f, 1f), Port = new(0.35f, 0.65f, 1f),
-		Square = new(1f, 1f, 1f, 0.9f), Wrong = new(1f, 0.25f, 0.2f), Outline = new(0f, 0f, 0f, 0.85f);
+		Square = new(1f, 1f, 1f, 0.9f), Wrong = new(1f, 0.25f, 0.2f), Edge = new(0f, 0f, 0f, 0.85f);
 
 	private CMapFacts _facts = null!;
 	private Font? _font;
@@ -68,6 +68,83 @@ public partial class CMapInspectorLayer : Node2D
 		QueueRedraw();
 	}
 
+	private Vector2[] _borders = Array.Empty<Vector2>(), _chosen = Array.Empty<Vector2>();
+	private IReadOnlyCollection<int> _part = Array.Empty<int>();
+	private (Vector2 From, Vector2 To)? _cut;
+
+	/// <summary>The borders of provinces whose shape was changed, as they are now: the map draws them as they were read. And those of the one worked on.</summary>
+	public void ShowBorders(IEnumerable<int> changed, int chosen)
+	{
+		_borders = changed.Where(_facts.OnMap).SelectMany(Outline).ToArray();
+		_chosen = _facts.OnMap(chosen) ? Outline(chosen).ToArray() : Array.Empty<Vector2>();
+		QueueRedraw();
+	}
+
+	/// <summary>Each side of a province's pixels another lies beyond, its two ends.</summary>
+	private IEnumerable<Vector2> Outline(int id)
+	{
+		foreach (int at in _facts.Pixels(id))
+		{
+			int x = at % _facts.Map.Width, y = at / _facts.Map.Width;
+			float left = x, top = _facts.Map.Height - 1 - y;
+			if (_facts.ProvinceAt(x - 1, y) != id)
+			{
+				yield return new Vector2(left, top);
+				yield return new Vector2(left, top + 1);
+			}
+			if (_facts.ProvinceAt(x + 1, y) != id)
+			{
+				yield return new Vector2(left + 1, top);
+				yield return new Vector2(left + 1, top + 1);
+			}
+			if (_facts.ProvinceAt(x, y + 1) != id)
+			{
+				yield return new Vector2(left, top);
+				yield return new Vector2(left + 1, top);
+			}
+			if (_facts.ProvinceAt(x, y - 1) != id)
+			{
+				yield return new Vector2(left, top + 1);
+				yield return new Vector2(left + 1, top + 1);
+			}
+		}
+	}
+
+	/// <summary>The part of a province that is to be one of its own, and the line it is being cut along.</summary>
+	public void ShowPart(IReadOnlyCollection<int> part, (Vector2 From, Vector2 To)? cut)
+	{
+		if (!ReferenceEquals(part, _part) || cut != _cut)
+		{
+			(_part, _cut) = (part, cut);
+			QueueRedraw();
+		}
+	}
+
+	private void Shapes(float pixel)
+	{
+		foreach (int at in _part)
+		{
+			DrawRect(new Rect2(at % _facts.Map.Width, _facts.Map.Height - 1 - at / _facts.Map.Width, 1, 1), Part);
+		}
+		if (_borders.Length > 0)
+		{
+			DrawMultiline(_borders, Edge, 4 * pixel);
+			DrawMultiline(_borders, Changed, 2 * pixel);
+		}
+		if (_chosen.Length > 0)
+		{
+			DrawMultiline(_chosen, Edge, 5 * pixel);
+			DrawMultiline(_chosen, Text, 2.5f * pixel);
+		}
+		if (_cut is { } line)
+		{
+			DrawLine(line.From, line.To, Edge, 5 * pixel);
+			DrawLine(line.From, line.To, Wrong, 2.5f * pixel);
+		}
+	}
+
+	private static readonly Color Changed = new(1f, 0.9f, 0.15f), Part = new(1f, 0.1f, 0.8f, 0.5f);
+
 	/// <summary>A point in the mouse's hand: marked there, and not where it stands.</summary>
 	/// <param name="at">On the map as drawn.</param>
 	public void ShowDragged((EMapPoint Kind, int Nth, Vector2 At)? point)
@@ -99,7 +176,7 @@ public partial class CMapInspectorLayer : Node2D
 			{
 				if (!under.Contains(beside))
 				{
-					DrawLine(from, to, Outline, 3 * pixel);
+					DrawLine(from, to, Edge, 3 * pixel);
 					DrawLine(from, to, Text, pixel);
 				}
 			}
@@ -132,6 +209,7 @@ public partial class CMapInspectorLayer : Node2D
 		float pixel = 1f / Math.Max(0.01f, _drawnAt);
 		CMap map = _facts.Map;
 		Pixels(pixel);
+		Shapes(pixel);
 		if (_facts.OnMap(_province))
 		{
 			if (_facts.IsLand(_province))
@@ -144,11 +222,11 @@ public partial class CMapInspectorLayer : Node2D
 				for (int nth = 0; nth < _facts.Buildings(_province).Count; nth++)
 				{
 					CBuildingPosition building = _facts.Buildings(_province)[nth];
-					bool far = CMapChecks.Away(map.Shapes[_province], building.X, building.Y) > CMapChecks.BuildingReach;
+					bool far = CMapChecks.Away(_facts.Shape(_province), building.X, building.Y) > CMapChecks.BuildingReach;
 					Mark(Place(EMapPoint.Building, nth, building.X, building.Y), far ? Wrong : building.Building == "naval_base" ? Port : Building, building.Building, pixel);
 					if (far)
 					{
-						DrawLine(At(map.Shapes[_province].CentreX, map.Shapes[_province].CentreY), At(building.X, building.Y), Wrong, LinePixels * pixel);
+						DrawLine(At(_facts.Shape(_province).CentreX, _facts.Shape(_province).CentreY), At(building.X, building.Y), Wrong, LinePixels * pixel);
 					}
 				}
 			}
@@ -169,7 +247,7 @@ public partial class CMapInspectorLayer : Node2D
 
 	private void Mark(Vector2 at, Color colour, string name, float pixel)
 	{
-		DrawCircle(at, (MarkPixels + 1.5f) * pixel, Outline);
+		DrawCircle(at, (MarkPixels + 1.5f) * pixel, Edge);
 		DrawCircle(at, MarkPixels * pixel, colour);
 		_names.Add((at, colour, name));
 	}
@@ -195,7 +273,7 @@ public partial class CMapInspectorLayer : Node2D
 			}
 			written.Add(place);
 			DrawSetTransform(place.Position + new Vector2(0, TextPixels * pixel), 0f, new Vector2(scale, scale));
-			DrawStringOutline(_font, Vector2.Zero, name, HorizontalAlignment.Left, -1, FontSize, 8, Outline);
+			DrawStringOutline(_font, Vector2.Zero, name, HorizontalAlignment.Left, -1, FontSize, 8, Edge);
 			DrawString(_font, Vector2.Zero, name, HorizontalAlignment.Left, -1, FontSize, colour);
 		}
 		DrawSetTransform(Vector2.Zero);

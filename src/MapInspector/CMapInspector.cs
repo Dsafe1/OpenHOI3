@@ -42,7 +42,7 @@ public sealed partial class CMapInspector : Control
 	private Vector2 _mouse;
 	private CProvinceSheet? _sheet;
 	private CMapFinding? _finding;
-	private readonly Dictionary<EMapPicture, ImageTexture> _pixelNumbers = new();
+	private readonly Dictionary<EInspectorView, ImageTexture> _pixelNumbers = new();
 	private readonly Dictionary<(EInspectorView, byte?), ImageTexture> _pixelColours = new();
 
 	private CMapFacts Facts => _content.Report.Facts;
@@ -81,16 +81,16 @@ public sealed partial class CMapInspector : Control
 		_layer = new CMapInspectorLayer();
 		_layer.Setup(Facts);
 		_mapView.AddChild(_layer);
-		_mapView.ProvinceSelected += Choose;
+		_mapView.ProvinceSelected += OnSelected;
 		if (_kept is { } kept)
 		{
 			_showsOld = kept.ShowsOld;
 			_showsSilenced = kept.ShowsSilenced;
 			_points = kept.Points;
 			_mapView.View = (kept.Centre, kept.Zoom);
-			if (kept.Province > 0 && kept.Province < Facts.Map.ProvinceCount)
+			if (Facts.OnMap(kept.Province))
 			{
-				_mapView.Select(kept.Province);
+				Select(kept.Province);
 			}
 			_toList = kept.ListInFront;
 			_toProvince = !_toList;
@@ -102,6 +102,7 @@ public sealed partial class CMapInspector : Control
 				(_terrainNumber, _climateNumber, _brush, _hold) = (kept.Terrain, kept.Climate, kept.Brush, kept.Hold);
 				// The tool alone: the map is looked at as it was.
 				_tool = kept.Tool;
+				(_toEdit, _toProvince) = (kept.EditInFront, _toProvince && !kept.EditInFront);
 			}
 		}
 		else
@@ -113,7 +114,7 @@ public sealed partial class CMapInspector : Control
 	/// <summary>A province gone to: its sheet shown and the map over it, as near as its points can be told apart.</summary>
 	public void GoTo(int province, CMapFinding? finding = null)
 	{
-		if (province <= 0 || province >= Facts.Map.ProvinceCount)
+		if (province <= 0 || province >= Facts.Count)
 		{
 			if (finding?.Place.Pixel is { } pixel)
 			{
@@ -123,10 +124,48 @@ public sealed partial class CMapInspector : Control
 			}
 			return;
 		}
-		_mapView.Select(province);
+		Select(province);
 		_finding = finding;
-		_mapView.CentreOn(province, _mapView.View.Zoom < NearZoom ? NearZoom : null);
+		if (province < Facts.Map.ProvinceCount && !_content.Map.Shapes[province].IsEmpty)
+		{
+			_mapView.CentreOn(province, _mapView.View.Zoom < NearZoom ? NearZoom : null);
+		}
+		else
+		{
+			CProvinceShape shape = Facts.Shape(province);
+			_mapView.LookAt(shape.CentreX, shape.CentreY, Math.Max(NearZoom, _mapView.View.Zoom));
+		}
 		Mark();
+	}
+
+	/// <summary>Whether a province is being chosen by its number, and not by a click on the map.</summary>
+	private bool _selecting;
+
+	/// <summary>A province chosen by its number: marked on the map where the map as read has it.</summary>
+	private void Select(int province)
+	{
+		_selecting = true;
+		if (province < Facts.Map.ProvinceCount)
+		{
+			_mapView.Select(province);
+		}
+		_selecting = false;
+		if (_province != province)
+		{
+			Choose(province);
+		}
+	}
+
+	/// <summary>A click on the map: whose the pixel is now, which the map as read may have another's.</summary>
+	private void OnSelected(int province)
+	{
+		if (_selecting || _editor is null)
+		{
+			Choose(province);
+			return;
+		}
+		(float x, float y) = _mapView.WorldAt(_mouse);
+		Choose(Facts.ProvinceAt((int)MathF.Floor(x), (int)MathF.Floor(y)));
 	}
 
 	/// <summary>A province chosen, by a click on the map or by the window.</summary>
@@ -135,14 +174,16 @@ public sealed partial class CMapInspector : Control
 		_province = province;
 		_finding = null;
 		_sheet = province <= 0 ? null : CProvinceSheet.Of(_content.Report, province, Called(province), _content.World);
-		_toProvince = province > 0;
+		// The shape tools choose provinces as they work: their tab stays in front.
+		_toProvince = province > 0 && _tool is not (EMapTool.Borders or EMapTool.Coast or EMapTool.Split or EMapTool.Merge);
+		ShowBorders();
 		Mark();
 	}
 
 	/// <summary>What the game calls a province, beside its file's name where that is another.</summary>
 	private string Called(int province)
 	{
-		string game = _content.World.Provinces[province].Name, file = Facts.Name(province);
+		string game = province < _content.World.Provinces.Count ? _content.World.Provinces[province].Name : "", file = Facts.Name(province);
 		return game.Length == 0 || game.StartsWith("PROV", StringComparison.Ordinal) || game == file ? file : $"{game} ({file})";
 	}
 
@@ -169,25 +210,39 @@ public sealed partial class CMapInspector : Control
 	/// <summary>A painted picture and its palette as textures, each made the first time it is looked at.</summary>
 	private (ImageTexture Numbers, ImageTexture Colours)? PixelView(EInspectorView view)
 	{
-		EMapPicture which = view == EInspectorView.ClimatePixels ? EMapPicture.Climate : EMapPicture.Terrain;
-		if ((which == EMapPicture.Climate ? Facts.ClimateBitmap : Facts.TerrainBitmap) is not { } bitmap)
+		// The two views of terrain.bmp differ in their colours alone.
+		EInspectorView which = view == EInspectorView.TerrainPalette ? EInspectorView.TerrainPixels : view;
+		CBitmapFile? bitmap = which == EInspectorView.ClimatePixels ? Facts.ClimateBitmap : Facts.TerrainBitmap;
+		if (which != EInspectorView.Provinces && bitmap is null)
 		{
 			return null;
 		}
+		(int width, int height) = (Facts.Map.Width, Facts.Map.Height);
 		if (!_pixelNumbers.TryGetValue(which, out ImageTexture? shown))
 		{
 			// The file's first row is the northernmost, and so is a texture's top.
-			var numbers = new byte[bitmap.Width * bitmap.Height];
-			for (int row = 0; row < bitmap.Height; row++)
+			var numbers = new byte[width * height];
+			for (int row = 0; row < height; row++)
 			{
-				bitmap.StoredRow(row)[..bitmap.Width].CopyTo(numbers.AsSpan(row * bitmap.Width));
+				if (which == EInspectorView.Provinces)
+				{
+					ReadOnlySpan<ushort> provinces = Facts.Raster.Slice((height - 1 - row) * width, width);
+					for (int x = 0; x < width; x++)
+					{
+						numbers[row * width + x] = _views.Slot(provinces[x]);
+					}
+				}
+				else
+				{
+					bitmap!.StoredRow(row)[..width].CopyTo(numbers.AsSpan(row * width));
+				}
 			}
 			// Kept, for what the editor paints to be sent again.
-			Image picture = Image.CreateFromData(bitmap.Width, bitmap.Height, false, Image.Format.R8, numbers);
+			Image picture = Image.CreateFromData(width, height, false, Image.Format.R8, numbers);
 			_numbers[which] = (picture, numbers);
 			_pixelNumbers[which] = shown = ImageTexture.CreateFromImage(picture);
 		}
-		byte? only = which == EMapPicture.Terrain ? _onlyNumber : null;
+		byte? only = which == EInspectorView.TerrainPixels ? _onlyNumber : null;
 		if (_pixelColours.TryGetValue((view, only), out ImageTexture? made))
 		{
 			return (shown, made);
@@ -201,7 +256,7 @@ public sealed partial class CMapInspector : Control
 				colours[index * 4] = (byte)(colour.R * 255);
 				colours[index * 4 + 1] = (byte)(colour.G * 255);
 				colours[index * 4 + 2] = (byte)(colour.B * 255);
-				colours[index * 4 + 3] = only is null || only == index ? (byte)225 : (byte)0;
+				colours[index * 4 + 3] = view == EInspectorView.Provinces ? (byte)165 : only is null || only == index ? (byte)225 : (byte)0;
 			}
 		}
 		if (only is { } one)
@@ -217,7 +272,7 @@ public sealed partial class CMapInspector : Control
 	private CMapInspectorKept Keep()
 	{
 		(Vector2 centre, float zoom) = _mapView.View;
-		return new CMapInspectorKept(centre, zoom, _province, _view, _region, _showsOld, _showsSilenced, _points, _listInFront, _folder, _editor is not null, _tool, _terrainNumber, _climateNumber, _brush, _hold);
+		return new CMapInspectorKept(centre, zoom, _province, _view, _region, _showsOld, _showsSilenced, _points, _listInFront, _folder, _editor is not null, _tool, _terrainNumber, _climateNumber, _brush, _hold, _editInFront);
 	}
 
 	/// <summary>While the library wants the mouse, a mouse event is the library's alone, as the AI debugger's window has it.</summary>

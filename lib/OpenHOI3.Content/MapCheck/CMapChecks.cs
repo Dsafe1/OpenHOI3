@@ -50,13 +50,15 @@ public static class CMapChecks
 		EMapCheck.NoHistory => "No history file",
 		EMapCheck.SeveralHistories => "Several history files",
 		EMapCheck.SeaPaintedAsLand => "Sea painted as land",
+		EMapCheck.CoastDiffers => "Coast painted elsewhere",
+		EMapCheck.PortOnLand => "Port on land",
 		_ => "Faults in the map files",
 	};
 
 	/// <summary>Everything found, kind by kind and within a kind by the province's number.</summary>
 	public static List<CMapFinding> Run(CMapFacts facts, CMapSources sources)
 	{
-		List<CMapFinding> found = Of(facts, sources, Enumerable.Range(1, Math.Max(0, facts.Map.ProvinceCount - 1)));
+		List<CMapFinding> found = Of(facts, sources, Enumerable.Range(1, Math.Max(0, facts.Count - 1)));
 		found.AddRange(facts.Problems.Select(said => Located(facts, sources, FromLoader(said))));
 		return InOrder(found);
 	}
@@ -76,12 +78,17 @@ public static class CMapChecks
 				// A number definition.csv skips is the loader's to report.
 				if (facts.Defined(id).Line > 0)
 				{
-					found.Add(new CMapFinding(EMapCheck.NoPixels, id, "definition.csv has a colour for it, but no pixel of provinces.bmp is that colour.",
+					found.Add(new CMapFinding(EMapCheck.NoPixels, id, "definition.csv has a colour for it, but no pixel of provinces.bmp is that colour. A province split off takes its number.",
 						sources.Definition(id)));
 				}
 				continue;
 			}
-			if (map.IsSea(id))
+			if (facts.OffCoast(id) is { Count: > 0 } off)
+			{
+				found.Add(new CMapFinding(EMapCheck.CoastDiffers, id, $"{Count(off.Count, "pixel")} of it {(off.Count == 1 ? "is" : "are")} {(facts.IsSea(id) ? "sea in provinces.bmp and land" : "land in provinces.bmp and water")} in terrain.bmp.",
+					sources.Picture("terrain", "terrain.bmp", off.First % map.Width, off.First / map.Width)));
+			}
+			if (facts.IsSea(id))
 			{
 				if (facts.Terrain(id) is { IsWater: false } ground)
 				{
@@ -91,19 +98,24 @@ public static class CMapChecks
 				}
 				continue;
 			}
+			// A province the editor made is in no file yet: what its files say of it is looked at once they are written.
+			bool written = id < map.ProvinceCount;
 			Temperature(facts, sources, id, found);
-			History(facts, sources, id, found);
+			if (written)
+			{
+				History(facts, sources, id, found);
+			}
 			Places(facts, sources, id, found);
 			foreach (CMapPiece piece in facts.Pieces(id).Skip(1).Where(piece => piece.Pixels < Stray))
 			{
 				found.Add(new CMapFinding(EMapCheck.StrayPixels, id, $"{Count(piece.Pixels, "pixel")} of its colour {(piece.Pixels == 1 ? "lies" : "lie")} apart from it.",
 					sources.Picture("provinces", "provinces.bmp", piece.X, piece.Y), $"{piece.X},{piece.Y}"));
 			}
-			if (sources.Regions(id).Count == 0)
+			if (written && sources.Regions(id).Count == 0)
 			{
 				found.Add(new CMapFinding(EMapCheck.NoRegion, id, "No region lists it.", sources.RegionFile));
 			}
-			if (map.Continents[id].Length == 0)
+			if (written && map.Continents[id].Length == 0)
 			{
 				found.Add(new CMapFinding(EMapCheck.NoContinent, id, "No continent lists it.", sources.Continent(id)));
 			}
@@ -159,7 +171,7 @@ public static class CMapChecks
 	{
 		CMap map = facts.Map;
 		CMapPosition unit = facts.Unit(id);
-		if (map.ProvinceAt(unit.X, unit.Y) is var under && (under != id || Outside(map, unit.Y)))
+		if (facts.ProvinceAt(unit.X, unit.Y) is var under && (under != id || Outside(map, unit.Y)))
 		{
 			found.Add(new CMapFinding(EMapCheck.UnitsOutside, id, $"Its units stand in {Where(facts, under)}, not in it.{Centre(sources, id, "unit")}",
 				sources.Position(id, "unit") ?? sources.Definition(id)));
@@ -167,15 +179,21 @@ public static class CMapChecks
 		// A small island's name is written in the sea beside it on purpose: told of only where no land of the province is left
 		// in the square its terrain is counted in, so that the terrain comes from one pixel instead.
 		CMapPosition text = facts.Text(id);
-		if (map.ProvinceAt(text.X, text.Y) != id && facts.TerrainBitmap is not null && facts.Painted(id).Count == 0)
+		if (facts.ProvinceAt(text.X, text.Y) != id && facts.TerrainBitmap is not null && facts.Painted(id).Count == 0)
 		{
-			found.Add(new CMapFinding(EMapCheck.NameOutside, id, $"Its name is written so far from it, in {Where(facts, map.ProvinceAt(text.X, text.Y))}, that none of its " +
+			found.Add(new CMapFinding(EMapCheck.NameOutside, id, $"Its name is written so far from it, in {Where(facts, facts.ProvinceAt(text.X, text.Y))}, that none of its " +
 				$"land is in the square around the name its terrain is counted in.{Centre(sources, id, "text_position")}",
 				sources.Position(id, "text_position") ?? sources.Definition(id)));
 		}
-		CProvinceShape shape = map.Shapes[id];
+		CProvinceShape shape = facts.Shape(id);
 		foreach (CBuildingPosition building in facts.Buildings(id))
 		{
+			// The water its point falls on is the sea a port opens onto; far from the province it is another finding's.
+			if (building.Building == "naval_base" && Away(shape, building.X, building.Y) <= BuildingReach && !facts.IsSea(facts.ProvinceAt((int)building.X, (int)building.Y))
+				&& facts.Neighbours(id).Any(facts.IsSea))
+			{
+				found.Add(new CMapFinding(EMapCheck.PortOnLand, id, "Its naval_base stands on land, so its port opens onto no sea.", sources.Position(id, building.Building) ?? sources.Definition(id)));
+			}
 			double away = Away(shape, building.X, building.Y);
 			if (away > BuildingReach)
 			{

@@ -776,6 +776,7 @@ public partial class CMapSurface : Node3D
 			part.Border?.Dispose();
 		}
 		_parts.Clear();
+		ReleaseGround();
 		foreach ((ShaderMaterial material, CGodotShader?[] _, uint _) in _seaWays.Values)
 		{
 			material.Dispose();

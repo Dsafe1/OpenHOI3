@@ -68,13 +68,14 @@ public sealed class CProvinceSheet
 		(string defined, int line) = facts.Defined(id);
 		var rows = new List<CSheetRow>
 		{
-			new("definition.csv", line == 0 ? "no row" : defined.Length > 0 ? defined : "no name", sources.Definition(id), Amiss: line == 0),
+			id >= map.ProvinceCount ? new("definition.csv", $"{defined}, a row of its own once it is saved")
+				: new("definition.csv", line == 0 ? "no row" : defined.Length > 0 ? defined : "no name", sources.Definition(id), Amiss: line == 0),
 		};
 		if (!facts.OnMap(id))
 		{
 			return rows;
 		}
-		bool sea = map.IsSea(id);
+		bool sea = facts.IsSea(id);
 		if (facts.HistoryFile(id) is { } file)
 		{
 			rows.Add(new CSheetRow("History file", file.Title, sources.History(id)));
@@ -90,7 +91,7 @@ public sealed class CProvinceSheet
 		}
 		IReadOnlyList<CMapPiece> pieces = facts.Pieces(id);
 		rows.Add(new CSheetRow("Kind", sea ? "sea" : "land"));
-		rows.Add(new CSheetRow("Size", CMapChecks.Count(map.Shapes[id].PixelCount, "pixel") +
+		rows.Add(new CSheetRow("Size", CMapChecks.Count(facts.Shape(id).PixelCount, "pixel") +
 			(pieces.Count > 1 ? $" in {pieces.Count} pieces: {string.Join(", ", pieces.Take(8).Select(piece => piece.Pixels))}{(pieces.Count > 8 ? ", ..." : "")}" : "")));
 		return rows;
 	}
@@ -173,15 +174,15 @@ public sealed class CProvinceSheet
 		void Add(string label, string key, double x, double y)
 		{
 			CFilePlace? place = sources.Position(id, key);
-			double away = CMapChecks.Away(map.Shapes[id], x, y);
+			double away = CMapChecks.Away(facts.Shape(id), x, y);
 			rows.Add(new CSheetRow(label, $"{x.ToString("0.#", CultureInfo.InvariantCulture)}, {y.ToString("0.#", CultureInfo.InvariantCulture)}" +
 				(place is null ? ", the middle of its box: positions.txt gives none" : "") +
 				(away > 0 ? $", {away.ToString("N0", CultureInfo.InvariantCulture)} pixels outside its box" : ""), place, Amiss: away > CMapChecks.BuildingReach));
 		}
 		CMapPosition unit = facts.Unit(id), text = facts.Text(id);
-		Add("Units", map.IsSea(id) ? "text_position" : "unit", unit.X, unit.Y);
+		Add("Units", facts.IsSea(id) ? "text_position" : "unit", unit.X, unit.Y);
 		Add("Name", "text_position", text.X, text.Y);
-		if (!map.IsSea(id))
+		if (!facts.IsSea(id))
 		{
 			CMapPoint city = facts.City(id);
 			Add("City", "city", city.X, city.Y);
@@ -189,7 +190,7 @@ public sealed class CProvinceSheet
 			{
 				Add(building.Building, building.Building, building.X, building.Y);
 			}
-			if (map.PortSea[id] > 0)
+			if (id < map.PortSea.Count && map.PortSea[id] > 0)
 			{
 				rows.Add(new CSheetRow("Port opens onto", $"{map.PortSea[id]} {facts.Name(map.PortSea[id])}", Goes: map.PortSea[id]));
 			}
@@ -197,21 +198,26 @@ public sealed class CProvinceSheet
 		return rows;
 	}
 
-	private static List<CSheetRow> Neighbours(CMapFacts facts, CMapSources sources, int id) => facts.Map.Edges[id]
-		.OrderBy(edge => edge.To).Select(edge => new CSheetRow(edge.To.ToString(CultureInfo.InvariantCulture), facts.Name(edge.To) + edge.Kind switch
+	private static List<CSheetRow> Neighbours(CMapFacts facts, CMapSources sources, int id) => facts.Neighbours(id)
+		.Select(to => (To: to, Edge: id < facts.Map.ProvinceCount ? facts.Map.Edges[id].FirstOrDefault(edge => edge.To == to) : default))
+		.Select(one => (one.To, one.Edge.Kind, one.Edge.Through)).Select(edge => new CSheetRow(edge.To.ToString(CultureInfo.InvariantCulture), facts.Name(edge.To) + edge.Kind switch
 		{
 			EProvinceEdgeKind.River => ", across a river",
 			EProvinceEdgeKind.Crossing => edge.Through > 0 ? $", crossing through {edge.Through} {facts.Name(edge.Through)}" : ", a crossing",
 			EProvinceEdgeKind.Impassable => ", no way through",
-			_ => facts.Map.IsSea(edge.To) ? ", sea" : "",
+			_ => facts.IsSea(edge.To) ? ", sea" : "",
 		}, facts.Map.ExplicitAdjacencies.Any(row => row.From == id && row.To == edge.To || row.From == edge.To && row.To == id)
 			? sources.Adjacency(id, edge.To) : null, Goes: edge.To)).ToList();
 
 	private static List<CSheetRow> Belongs(CMapFacts facts, CMapSources sources, int id)
 	{
 		var rows = new List<CSheetRow>();
-		string continent = facts.Map.Continents[id];
-		if (!facts.Map.IsSea(id))
+		string continent = id < facts.Map.Continents.Count ? facts.Map.Continents[id] : "";
+		if (id >= facts.Map.ProvinceCount)
+		{
+			return rows;
+		}
+		if (!facts.IsSea(id))
 		{
 			rows.Add(new CSheetRow("Continent", continent.Length > 0 ? continent : "none", sources.Continent(id), Amiss: continent.Length == 0));
 		}
