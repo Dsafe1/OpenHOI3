@@ -364,10 +364,42 @@ With no `lobby`, the lobby opens at once over the map, as the original's does.
 Measured 2026-12-17 under BlackICE: 767 frames over the four seconds, the longest 61 ms - the first, as the lobby is made
 under the menu - and none other over 50 ms.
 
-## 8. Checked
+## 8. Window motion
+
+`interface/openhoi/windows.txt`, in the same folder, read in an enhanced game alone: any number of `window_motion`
+blocks, **each for every window of one name** in the `.gui` files, wherever it is made - the name taken as the files take
+it, case aside. A window given a motion by several layers takes the frontmost's; given two in one file, the first, the
+second reported. A key the engine does not know is reported, a figure out of its range held to it.
+
+    window_motion = {
+        window = "victory_conditions_window"
+        in = { time = 0.32 slide = { 560 0 } fade = yes blur = 12 }    # as it is shown
+        out = { time = 0.24 slide = { 560 0 } fade = yes blur = 6 }    # as it is hidden
+    }
+
+`time` is seconds (0.25 where not written, 0.01 to 5); `slide` canvas units across and down (nought where not written);
+`fade` yes where not written; `blur` canvas units (nought, 0 to 40). Either way may be left out, and that way is at once.
+
+- **It is drawn alone.** The window is shown and hidden at once for every screen that asks - what it holds, its buttons,
+  what it says - and nothing waits on its motion; so a game is the same with it or without, and a save never sees it.
+- **In**: the window starts `slide` away from its place and comes to it eased (1 − (1 − *t*)³), **kept within its own
+  place** - its children clipped to the rectangle it stands in at rest, as a drawer is within its cabinet - fading up
+  where `fade` (its alpha at 1.6*t*, held to 1). Where `blur`, the part of its place it has come into is drawn from the
+  screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
+  beside it is blurred.
+- **Out**: the frame on screen is read back where the window was - the window already gone for the game - and that
+  picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur` and faded where `fade`, then let go.
+- **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
+  it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.
+- A motion cut short - the window hidden as it comes in, shown as it goes - is put back where it stands at once.
+
+The original reads none of it, and shows and hides every window at once. Checked by `FrontEndLookTests` and by
+screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame into coming in, and a frame into going out.
+
+## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
-entrance, the loading line, the button looks' reader, and the lobby's arrival and camera (with `MapSurfaceCameraTests`'s lean). Looked at in runs of BlackICE's working copy on 2026-12-16 - screenshots of the loading screen, the strike and
+entrance, the loading line, the button looks' reader, the window motions' reader, and the lobby's arrival and camera (with `MapSurfaceCameraTests`'s lean). Looked at in runs of BlackICE's working copy on 2026-12-16 - screenshots of the loading screen, the strike and
 the menu, frame times logged through the loading, the fade and the menu - and tried by the user three times, whose words
 shaped sections 3, 4.2 and 4.4.
 

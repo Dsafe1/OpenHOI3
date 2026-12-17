@@ -59,6 +59,12 @@ public sealed class CGuiContext
 	/// <summary>How an enhanced game's mod would have the map's surface drawn (<c>docs/mechanics/mapdraw.md</c>, section 9).</summary>
 	public Content.Map.CMapLook MapLook { get; init; } = Content.Map.CMapLook.None;
 
+	/// <summary>
+	/// A mod's motions for its windows as they are shown and hidden, <c>interface/openhoi/windows.txt</c>
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 8); none in a faithful game.
+	/// </summary>
+	public Content.Frontend.CWindowMotions WindowMotions { get; init; } = Content.Frontend.CWindowMotions.None;
+
 	private CButtonShader? _buttonShader;
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>
@@ -98,6 +104,8 @@ public sealed class CGuiContext
 			ButtonLooks = Content.Frontend.CButtonLookReader.Read(directories),
 			// And how it would have the map's surface drawn (mapdraw.md, section 9).
 			MapLook = Content.Map.CMapLookReader.Read(directories),
+			// And how its windows come in and go out (frontendlook.md, section 8).
+			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
 		};
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		textures.SpriteOf = context.Sprites.Find;

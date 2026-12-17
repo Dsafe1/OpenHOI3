@@ -178,6 +178,12 @@ public partial class CGuiWindow : CGuiObject
 					break;
 			}
 		}
+
+		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
+		if (context.WindowMotions.Find(type.Name) is { } motion)
+		{
+			CWindowMotion.Attach(this, motion);
+		}
 	}
 
 	/// <summary>
