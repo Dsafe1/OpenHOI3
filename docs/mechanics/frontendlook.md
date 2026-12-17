@@ -445,6 +445,14 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   freed only once its `MotionOut` has passed, so the picture of the way out, which stands beside the window, plays out;
   an answered event's window goes out at the click while its answer is taken. With no motion both go at once, as before.
   Checked on 2026-12-17 by screenshots of BlackICE's popups and events, a popup 0.06 s after its OK half faded.
+- **An offer's dialog** (`COfferAskDialog`, the diplomatic requests' `DefaultDialog`) the same way: readied hidden and
+  shown once filled, and on an answer hidden and freed once its way out has passed.
+- **An event's window with a mod's view over its description** (`window_view` naming `Description`) grows where its
+  options would cover the view: to the height that puts its first option `CEventWindowLayout.ViewGap` (10) under the
+  view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by
+  as much as it then crosses the screen's foot, 10 kept. A window that has room stays as its file has it. The
+  background a mod gives such a window should stretch (a corneredTileSpriteType). Display only; checked on BlackICE's
+  six- and nine-option events, 2026-12-17 (`EventTextTests`).
 - **A native page's opener** is put up hidden and then shown, so a motion it is given plays as its host screen opens
   (`CNativePages`); covered and uncovered, it is shown and hidden quietly.
 

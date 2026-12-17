@@ -84,6 +84,19 @@ public class EventTextTests
 	}
 
 	[Fact]
+	public void A_window_with_a_view_over_its_description_grows_so_that_its_options_stand_under_the_view()
+	{
+		var offset = new CGuiPoint(18, 40);
+
+		// Four options under a view ending at 544: the first at 760 - 5 x 40 = 560, clear of it - the window stays.
+		Assert.Equal(760, CEventWindowLayout.GrownHeight(760, 4, offset, 544f));
+		// Nine: 544 + 10 + 10 x 40 - and the first option then stands at 554, ten under the view.
+		int grown = CEventWindowLayout.GrownHeight(760, 9, offset, 544f);
+		Assert.Equal(954, grown);
+		Assert.Equal(554, CEventWindowLayout.OptionPosition(grown, 9, 0, offset).Y);
+	}
+
+	[Fact]
 	public void The_provinces_window_is_for_a_scope_with_a_province_whatever_the_event()
 	{
 		Assert.Equal("Event_Province_Window", CEventWindowLayout.WindowName(CEventScope.Start(ScriptWorld.Ger, 2)));
