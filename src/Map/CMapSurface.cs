@@ -42,6 +42,8 @@ public partial class CMapSurface : Node3D
 	{
 		["ViewMatrix"] = SharedView,
 		["ProjectionMatrix"] = SharedProjection,
+		// Ours: the clock, for a land effect that reads it by this name - an enhanced mod's selected province pulsing.
+		["OpenhoiTime"] = SharedTime,
 	};
 
 	private static readonly Dictionary<string, string> TimedShared = new(Shared) { ["vTime"] = SharedTime };
@@ -126,6 +128,7 @@ public partial class CMapSurface : Node3D
 		RegisterShared();
 		_lookup0Texture = ImageTexture.CreateFromImage(_lookup0);
 		_lookup1Texture = ImageTexture.CreateFromImage(_lookup1);
+		_selectionTexture = ImageTexture.CreateFromImage(_selectionImage);
 		_sea0Texture = ImageTexture.CreateFromImage(_sea0);
 		_sea1Texture = ImageTexture.CreateFromImage(_sea1);
 		_fogTexture = ImageTexture.CreateFromImage(_fog);
@@ -458,14 +461,15 @@ public partial class CMapSurface : Node3D
 			// that asks for it by this name - an enhanced mod's map colours, to know how near a border each point is
 			// (shaders.md, section 2). No file of the original's names it.
 			SetTexture(material, translations, "OpenhoiCountryMap", _sea0Texture);
-			// And the map's distance fields, where the effect reads them (CMapSurfaceFields).
+			// And the map's distance fields, where the effect reads them (CMapSurfaceFields), and which provinces are selected.
 			BindFields(material, translations, water: false);
+			SetTexture(material, translations, "OpenhoiSelection", _selectionTexture);
 			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
 			// names - a picture the original's political ways are not given, such as the colour map without its shading.
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
-					&& named != FieldTexture
+					&& named != FieldTexture && named != "OpenhoiSelection"
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));
@@ -2541,10 +2545,18 @@ public partial class CMapSurface : Node3D
 		bool changed0 = false;
 		bool changed1 = false;
 		static byte Lift(byte value) => value >= 230 ? (byte)255 : (byte)(value + 25);
+		bool selectionChanged = false;
 		for (int id = 1; id < count; id++)
 		{
 			int at = id * 4;
 			bool selected = _selected(id);
+			// Ours: which provinces are selected, for a land effect that marks them (OpenhoiSelection).
+			byte mark = selected ? (byte)255 : (byte)0;
+			if (_selectionBytes[id] != mark)
+			{
+				_selectionBytes[id] = mark;
+				selectionChanged = true;
+			}
 			if (_style == 0)
 			{
 				byte lit = selected ? (byte)25 : (byte)0;
@@ -2560,6 +2572,11 @@ public partial class CMapSurface : Node3D
 			changed1 |= selected
 				? Set(bytes1, at, Lift(_seconds[at]), Lift(_seconds[at + 1]), Lift(_seconds[at + 2]), 255)
 				: Set(bytes1, at, _seconds[at], _seconds[at + 1], _seconds[at + 2], _seconds[at + 3]);
+		}
+		if (selectionChanged || !_lookupsMade)
+		{
+			_selectionImage.SetData(LookupSize, LookupSize, false, Image.Format.R8, _selectionBytes);
+			_selectionTexture.Update(_selectionImage);
 		}
 		if (changed0 || whole || !_lookupsMade)
 		{
@@ -2587,6 +2604,14 @@ public partial class CMapSurface : Node3D
 		bytes[at + 3] = a;
 		return true;
 	}
+
+	/// <summary>
+	/// Ours: a byte for each province, as the lookups lay them out, 255 where it is selected - given to a land effect that
+	/// asks for <c>OpenhoiSelection</c>, an enhanced mod's glow along a selected province's edge.
+	/// </summary>
+	private readonly byte[] _selectionBytes = new byte[LookupSize * LookupSize];
+	private readonly Image _selectionImage = Image.CreateEmpty(LookupSize, LookupSize, false, Image.Format.R8);
+	private ImageTexture _selectionTexture = null!;
 
 	/// <summary>The lookups' bytes as their images were last given them, written again in place.</summary>
 	private readonly byte[] _lookupBytes0 = new byte[LookupSize * LookupSize * 4];
