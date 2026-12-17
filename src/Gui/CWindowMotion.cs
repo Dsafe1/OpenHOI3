@@ -33,6 +33,9 @@ public sealed class CWindowMotion
 	private ColorRect? _focus;
 	private bool _moving;
 
+	/// <summary>What the window draws, in its own coordinates: its size, and every child shown that reaches past it.</summary>
+	private Rect2 _bounds;
+
 	private CWindowMotion(CGuiWindow window, CWindowMotionLook look)
 	{
 		_window = window;
@@ -45,7 +48,7 @@ public sealed class CWindowMotion
 		{
 			if (_moving)
 			{
-				_window.DrawRect(new Rect2(-_slid, _window.Size), Colors.White);
+				_window.DrawRect(new Rect2(_bounds.Position - _slid, _bounds.Size), Colors.White);
 			}
 		};
 	}
@@ -91,6 +94,7 @@ public sealed class CWindowMotion
 		}
 		_offsets = new Vector4(_window.OffsetLeft, _window.OffsetTop, _window.OffsetRight, _window.OffsetBottom);
 		_modulate = _window.Modulate;
+		_bounds = Bounds();
 		_moving = true;
 		if (move.Slide != System.Numerics.Vector2.Zero)
 		{
@@ -130,8 +134,8 @@ public sealed class CWindowMotion
 		if (_focus?.Material is ShaderMaterial material)
 		{
 			// Over the part of its place the window has come into, so that nothing beside it is blurred.
-			Vector2 place = new(_window.Position.X - slide.X, _window.Position.Y - slide.Y);
-			Rect2 shown = new Rect2(place, _window.Size).Intersection(new Rect2(_window.Position, _window.Size));
+			Vector2 at = _window.Position + _bounds.Position;
+			Rect2 shown = new Rect2(at - slide, _bounds.Size).Intersection(new Rect2(at, _bounds.Size));
 			_focus.Position = shown.Position;
 			_focus.Size = shown.Size;
 			// The blur in the canvas's units, as the screen is drawn.
@@ -169,6 +173,38 @@ public sealed class CWindowMotion
 		}
 	}
 
+	/// <summary>
+	/// The window's size, grown by every child shown that reaches past it - a list taller than the window the file
+	/// declares, a foot placed under it - in the window's coordinates.
+	/// </summary>
+	private Rect2 Bounds()
+	{
+		var bounds = new Rect2(Vector2.Zero, _window.Size);
+		Transform2D toWindow = _window.GetGlobalTransform().AffineInverse();
+		Grow(_window, toWindow, ref bounds);
+		return bounds;
+	}
+
+	private static void Grow(Node node, Transform2D toWindow, ref Rect2 bounds)
+	{
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is not Control control || !control.Visible)
+			{
+				continue;
+			}
+			if (control.Size.X > 0f && control.Size.Y > 0f)
+			{
+				bounds = bounds.Merge(toWindow * control.GetGlobalRect());
+			}
+			// What a child clips to itself - a list's rows scrolled out of it - is not drawn past it.
+			if (!control.ClipContents)
+			{
+				Grow(control, toWindow, ref bounds);
+			}
+		}
+	}
+
 	// ------------------------------------------------------------------------------------------------ out
 	private void GoOut(CWindowMoveLook move)
 	{
@@ -182,7 +218,8 @@ public sealed class CWindowMotion
 			return;
 		}
 		Transform2D toScreen = _window.GetGlobalTransformWithCanvas();
-		Rect2 onScreen = toScreen * new Rect2(Vector2.Zero, _window.Size);
+		Rect2 bounds = Bounds();
+		Rect2 onScreen = toScreen * bounds;
 		var region = new Rect2I((Vector2I)onScreen.Position.Round(), (Vector2I)onScreen.Size.Round())
 			.Intersection(new Rect2I(Vector2I.Zero, shot.GetSize()));
 		if (region.Size.X < 2 || region.Size.Y < 2)
@@ -196,14 +233,14 @@ public sealed class CWindowMotion
 		var cabinet = new Control
 		{
 			Name = _window.Name + "Going", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
-			Position = _window.Position, Size = _window.Size,
+			Position = _window.Position + bounds.Position, Size = bounds.Size,
 		};
 		var ghost = new TextureRect
 		{
 			Texture = ImageTexture.CreateFromImage(picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = Control.MouseFilterEnum.Ignore,
 			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps, Material = material,
-			Size = _window.Size,
+			Size = bounds.Size,
 		};
 		cabinet.AddChild(ghost);
 		parent.AddChild(cabinet);
