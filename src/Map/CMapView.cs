@@ -2206,8 +2206,15 @@ public partial class CMapView : Node2D
 			}
 			return;
 		}
+		// A sea zone selects nothing and lets everything go, a battle's window with it, as Shift and a click on it does
+		// (provinceview.md, section 1; combatview.md, section 1).
+		if (sea)
+		{
+			ClearSelection();
+			return;
+		}
 		SelectUnit(null);
-		Select(sea ? 0 : province);
+		Select(province);
 	}
 
 	/// <summary>
