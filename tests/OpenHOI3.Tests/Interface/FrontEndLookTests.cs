@@ -464,7 +464,7 @@ public class FrontEndLookTests
 		CWindowMotions motions = CWindowMotionReader.Parse("""
 			window_motion = {
 				window = "victory_conditions_window"
-				in = { time = 0.32 slide = { 560 0 } blur = 12 }
+				in = { time = 0.32 slide = { 560 0 } blur = 12 delay = 0.25 }
 				out = { time = 9 slide = { 560 0 } fade = no shake = 1 }
 			}
 			window_motion = { window = "VICTORY_conditions_window" in = { time = 1 } }
@@ -474,7 +474,7 @@ public class FrontEndLookTests
 			""", problems.Add);
 		Assert.Equal(2, motions.Count);
 		CWindowMotionLook look = motions.Find("Victory_Conditions_Window")!;
-		Assert.Equal(new CWindowMoveLook { Time = 0.32f, Slide = new Vector2(560f, 0f), Fade = true, Blur = 12f }, look.In);
+		Assert.Equal(new CWindowMoveLook { Time = 0.32f, Slide = new Vector2(560f, 0f), Fade = true, Blur = 12f, Delay = 0.25f }, look.In);
 		// A figure out of its range is held to it and reported; a key the engine does not know is reported.
 		Assert.Equal(new CWindowMoveLook { Time = 5f, Slide = new Vector2(560f, 0f), Fade = false, Blur = 0f }, look.Out);
 		CWindowMotionLook other = motions.Find("other")!;

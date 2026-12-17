@@ -379,7 +379,9 @@ second reported. A key the engine does not know is reported, a figure out of its
     }
 
 `time` is seconds (0.25 where not written, 0.01 to 5); `slide` canvas units across and down (nought where not written);
-`fade` yes where not written; `blur` canvas units (nought, 0 to 40). Either way may be left out, and that way is at once.
+`fade` yes where not written; `blur` canvas units (nought, 0 to 40); `delay`, a way in's alone, seconds the window waits
+unseen before it comes in (nought, 0 to 5) - for a window that rides on another's motion, such as a button a mod lays on a
+page that drops in. Either way may be left out, and that way is at once.
 
 - **It is drawn alone.** The window is shown and hidden at once for every screen that asks - what it holds, its buttons,
   what it says - and nothing waits on its motion; so a game is the same with it or without, and a save never sees it.
@@ -395,10 +397,20 @@ second reported. A key the engine does not know is reported, a figure out of its
 - **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
   it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.
 - A motion cut short - the window hidden as it comes in, shown as it goes - is put back where it stands at once.
+- **Shown or hidden without its motion** (`CGuiWindow.ShowQuietly`) where the window is not opened or closed but
+  covered: the production screen put away behind a builder of its own (`CCountryView.PutAway`), a native page's opener
+  under one of the screen's own windows.
+- **A country screen** (`CCountryView`) shows and hides its own window where the window has a motion - the window hidden
+  quietly, the screen put up, the window shown, so the way in plays - and on closing keeps the screen's node up until the
+  way out has played, the screen counting as shut at once (`IsOpen`) and what stands behind the window (`topcolor_*`)
+  gone with it; opened again meanwhile, the hide is dropped. A screen whose window has none opens and shuts at once, as before.
+- **A native page's opener** is put up hidden and then shown, so a motion it is given plays as its host screen opens
+  (`CNativePages`); covered and uncovered, it is shown and hidden quietly.
 
 The original reads none of it, and shows and hides every window at once. Checked by `FrontEndLookTests` and by
 screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame into coming in, and a frame into going out;
-and of its outliner and message log, the same day.
+and of its outliner and message log, the same day; and of its production screen, the page dropping out of the top bar's
+tab plate 0.15 s after F2 with the Sliders AI and Trade AI openers still unseen, and at rest with both on it.
 
 ## 9. Checked
 

@@ -108,6 +108,7 @@ public static class CWindowMotionReader
 			Slide = block.Pair("slide", Vector2.Zero, -4000f, 4000f),
 			Fade = block.Bool("fade", true),
 			Blur = block.Float("blur", 0f, 0f, 40f),
+			Delay = block.Float("delay", 0f, 0f, 5f),
 		};
 		block.Done();
 		return move;

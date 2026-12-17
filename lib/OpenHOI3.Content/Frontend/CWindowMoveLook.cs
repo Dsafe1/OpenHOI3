@@ -16,4 +16,10 @@ public sealed record CWindowMoveLook
 	public Vector2 Slide { get; init; } = Vector2.Zero;
 	public bool Fade { get; init; } = true;
 	public float Blur { get; init; }
+
+	/// <summary>
+	/// How long the window waits, unseen, before it comes in, in seconds: for a window that rides on another's motion,
+	/// such as a button laid on a page that drops in. Only a way in waits.
+	/// </summary>
+	public float Delay { get; init; }
 }
