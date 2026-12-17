@@ -453,6 +453,12 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   (`CProvinceView`) is one window kept for the game, readied hidden without its motion, so the way in plays as a
   province is selected and the way out as the selection goes. Checked on 2026-12-17 by screenshots of BlackICE's, which
   rise from the foot and sink back.
+- **What a motion moves is what the window draws** (`CWindowMotion.Bounds`): the rectangles of its children shown, a
+  window, a list box or a box of overlapping elements inside it counted by what they hold - never the size the window's
+  own file declares, which counts only where it holds nothing shown. BlackICE's province view is declared 400 by 300
+  with its picture hung 141 above its place and 349 wide, and its battle window 600 wide with all it shows in 378: taken
+  by the declared size, the way out's picture held a strip of the map beside them and cut the top off. Seen in play by
+  the user on 2026-12-17; checked by a frame of each 0.07 s into its way out.
 - **An event's window with a mod's view over its description** (`window_view` naming `Description`) grows where its
   options would cover the view: to the height that puts its first option `CEventWindowLayout.ViewGap` (10) under the
   view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by
