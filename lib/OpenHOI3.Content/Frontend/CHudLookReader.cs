@@ -51,7 +51,11 @@ public static class CHudLookReader
 	private static CHudLook Read(ClausewitzNode root, string file, Action<string> warn)
 	{
 		var block = new CFrontEndLookReader.CBlock(root, file, warn);
-		var look = new CHudLook { ShortManpower = block.Bool("short_manpower", false) };
+		var look = new CHudLook
+		{
+			ShortManpower = block.Bool("short_manpower", false),
+			MapTooltipOffset = block.Pair("map_tooltip_offset", System.Numerics.Vector2.Zero, -2000f, 2000f),
+		};
 		block.Done();
 		return look;
 	}
