@@ -44,6 +44,13 @@ public partial class CGuiWindow : CGuiObject
 	public bool MotionHeld { get; set; }
 
 	private CWindowMotion? _motion;
+	private CWindowView? _view;
+
+	/// <summary>A mod's view over part of the window back at its corner, for a screen that shows other things in it.</summary>
+	public void ResetView()
+	{
+		_view?.Reset();
+	}
 
 	/// <summary>
 	/// What the window shows is about to change while it stays up: a mod's <c>change</c> for it plays, the window as it
@@ -220,6 +227,11 @@ public partial class CGuiWindow : CGuiObject
 			_motion = CWindowMotion.Attach(this, motion);
 			HasMotion = motion.In is not null || motion.Out is not null;
 			MotionOut = motion.Out?.Time ?? 0f;
+		}
+		// A mod's view over part of the window, its elements drawn larger and scrolled (frontendlook.md, section 8.1).
+		if (context.WindowMotions.FindView(type.Name) is { } viewLook)
+		{
+			_view = CWindowView.Attach(this, viewLook);
 		}
 	}
 

@@ -9,11 +9,25 @@ public sealed class CWindowMotions
 	public static readonly CWindowMotions None = new(new Dictionary<string, CWindowMotionLook>());
 
 	private readonly IReadOnlyDictionary<string, CWindowMotionLook> _byWindow;
+	private readonly IReadOnlyDictionary<string, CWindowViewLook> _views;
 
-	public CWindowMotions(IReadOnlyDictionary<string, CWindowMotionLook> byWindow)
+	public CWindowMotions(IReadOnlyDictionary<string, CWindowMotionLook> byWindow,
+		IReadOnlyDictionary<string, CWindowViewLook>? views = null)
 	{
 		_byWindow = byWindow;
+		_views = views ?? new Dictionary<string, CWindowViewLook>();
 	}
+
+	/// <summary>How many views the layers declare.</summary>
+	public int ViewCount => _views.Count;
+
+	/// <summary>The view over part of the window of that name; null where none is declared.</summary>
+	public CWindowViewLook? FindView(string window)
+	{
+		return window.Length > 0 && _views.TryGetValue(window, out CWindowViewLook? look) ? look : null;
+	}
+
+	internal static Dictionary<string, CWindowViewLook> NewViewTable() => new(StringComparer.OrdinalIgnoreCase);
 
 	public int Count => _byWindow.Count;
 

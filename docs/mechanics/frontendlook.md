@@ -421,6 +421,31 @@ screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame int
 and of its outliner and message log, the same day; and of its production screen, the page dropping out of the top bar's
 tab plate 0.15 s after F2 with the Sliders AI and Trade AI openers still unseen, and at rest with both on it.
 
+### 8.1 A view over part of a window
+
+In the same file, a `window_view` takes some of a window's own elements into a view over part of it, drawn larger and
+scrolled (`CWindowViewLook`, `src/Gui/CWindowView`):
+
+    window_view = {
+        window = "country_technology"      # the window whose elements the view takes
+        at = { 262 109 }                   # the view's corner, in the window's units
+        size = { 602 585 }                 # and its size
+        scale = 1.3                        # how much larger what it takes is drawn (1 where not written, 0.25 to 4)
+        elements = { tech_tree bg_tech_* } # by name; a name ending in * takes every element whose name begins so
+    }
+
+- The elements are moved into the view as the window is made, in their order, the view standing where the first of
+  them stood; each keeps its place relative to the others, what stood at `at` standing at the view's corner, and
+  keeps its name, so a screen finds and fills them as before - the technology screen its tree and its folders'
+  pictures, which it looks up among the window's own elements before they move.
+- What they show is clipped to the view and drawn `scale` times larger. The wheel scrolls it down and up, with Shift
+  across, and the right or the middle button drags it - over the view alone, the events taken before what is in it;
+  thin bars on its right and lower edges say where it stands. It scrolls no further than what is up in it reaches, and
+  a screen may put it back at its corner (`CGuiWindow.ResetView`), as the technology screen does on another folder.
+- Without the file, or in the original, the elements stand where the window's file puts them, at their own size.
+- One view a window; given two in one file, the first, the second reported; one wanting its window, its size or its
+  elements is reported and left out.
+
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
