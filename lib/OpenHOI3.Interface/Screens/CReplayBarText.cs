@@ -31,11 +31,12 @@ public static class CReplayBarText
 	public const string Next = ">>";
 
 	public const string PreviousTip = "Goes back to the save before this point - or, where the replay has run on past a "
-		+ "save, to that save: $DATE$ - and stops there. Right click to choose the save. The replay stands at save $AT$ of "
-		+ "$COUNT$; 0 is its start.";
+		+ "save, to that save: $DATE$ - and stops there. Right click to choose the save; one marked * is loaded at once. "
+		+ "The replay stands at save $AT$ of $COUNT$; 0 is its start.";
 
-	public const string NextTip = "Runs on at the top speed to the next save, $DATE$, and stops there. Right click to choose "
-		+ "the save. The replay stands at save $AT$ of $COUNT$; 0 is its start.";
+	public const string NextTip = "Goes on to the next save, $DATE$, and stops there: loaded at once where the game was "
+		+ "loaded there as it was played, else run to at the top speed. Right click to choose the save; one marked * is "
+		+ "loaded at once. The replay stands at save $AT$ of $COUNT$; 0 is its start.";
 
 	public const string SavesStartKey = "OPENHOI_REPLAY_SAVES_START";
 	public const string SavesStart = "the start";
@@ -58,14 +59,14 @@ public static class CReplayBarText
 
 	/// <summary>
 	/// A row of the list of saves a right click opens: when the place stands, and the saves that name it - or, for the
-	/// first, that it is the start; "?" for a time not read.
+	/// first, that it is the start; "?" for a time not read. Marked where the place is loaded at once, not run to.
 	/// </summary>
 	public static string SaveRow(Func<string, string> localise, CReplaySeekView view, int place)
 	{
 		string when = view.Hours is { } hours && hours[place] >= 0 ? When(localise, hours[place]) : "?";
 		IReadOnlyList<string> named = view.Saves is { } saves ? saves[place] : Array.Empty<string>();
 		string names = place == 0 ? CReplayText.Text(localise, SavesStartKey, SavesStart) : string.Join(", ", named);
-		return names.Length == 0 ? when : when + " - " + names;
+		return (names.Length == 0 ? when : when + " - " + names) + (view.AtOnce(place) ? " *" : "");
 	}
 
 	/// <summary>The country looked through as the bar writes it: its flag, where text draws one, and its name.</summary>

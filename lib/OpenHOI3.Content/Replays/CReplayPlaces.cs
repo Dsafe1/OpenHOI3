@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Replay;
 
 namespace OpenHOI3.Content.Replays;
 
@@ -7,22 +8,30 @@ namespace OpenHOI3.Content.Replays;
 /// The places a playback of a chain of recordings can be moved to (<c>docs/replay.md</c>, section 18): the start, then
 /// every save of every recording in the order they were made - the menu's and the autosaves, each a mark. A recording's
 /// last mark is where the next was begun from, so it is not a place of its own but the next recording's start, mark
-/// nought; the last recording's last mark is the save being watched, and the last place.
+/// nought; the last recording's last mark is the save being watched, and the last place. A recording begun from a save
+/// written in a playback (section 13) names no mark but the entries played: its start is a place after every mark
+/// passed before it.
 /// </summary>
 public sealed class CReplayPlaces
 {
 	private readonly List<(int Recording, int Mark)> _places = new();
 
-	/// <param name="untilMarks">Each recording's mark it is played back to, first to last.</param>
-	public CReplayPlaces(IReadOnlyList<int> untilMarks)
+	/// <param name="untils">Where each recording is played back to, first to last.</param>
+	public CReplayPlaces(IReadOnlyList<CReplayLink> untils)
 	{
 		_places.Add((0, 0));
-		for (int recording = 0; recording < untilMarks.Count; recording++)
+		for (int recording = 0; recording < untils.Count; recording++)
 		{
-			bool last = recording == untilMarks.Count - 1;
-			for (int mark = 1; mark <= untilMarks[recording]; mark++)
+			CReplayLink until = untils[recording];
+			bool last = recording == untils.Count - 1;
+			int marks = last || until.ByEntries ? until.Mark : until.Mark - 1;
+			for (int mark = 1; mark <= marks; mark++)
 			{
-				_places.Add(!last && mark == untilMarks[recording] ? (recording + 1, 0) : (recording, mark));
+				_places.Add((recording, mark));
+			}
+			if (!last)
+			{
+				_places.Add((recording + 1, 0));
 			}
 		}
 	}
@@ -65,6 +74,17 @@ public sealed class CReplayPlaces
 			return at;
 		}
 		return at > 0 ? at - 1 : null;
+	}
+
+	/// <summary>
+	/// The recording to load to reach <paramref name="to"/> from <paramref name="at"/>, the playback being in
+	/// <paramref name="recording"/> - back, or on past a load the player made; null where it is run to from where the
+	/// playback stands: ahead, with no start kept on the way. Null too for a place behind that no start leads to.
+	/// </summary>
+	public int? LoadFor(int to, int at, int recording, Func<int, bool> hasStart)
+	{
+		int? start = StartFor(to, hasStart);
+		return to > at && start <= recording ? null : start;
 	}
 
 	/// <summary>

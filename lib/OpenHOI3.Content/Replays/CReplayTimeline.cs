@@ -34,30 +34,31 @@ public sealed class CReplayTimeline
 	public static CReplayTimeline Read(IReadOnlyList<CReplaySegment> chain, CReplayPlaces places, byte[] startSave,
 		string saveFolder)
 	{
-		// Each recording's marks, with the hours ticked before each.
+		// Each recording's marks, with the hours ticked before each, and the hour each recording begins at.
 		var markHours = new List<Dictionary<int, long>>();
+		var startHours = new List<long>();
 		long start = HoursOfSave(startSave);
 		foreach (CReplaySegment segment in chain)
 		{
-			Dictionary<int, long>? ticked = start < 0 ? null : TicksBeforeMarks(segment.Path);
+			startHours.Add(start);
 			var hours = new Dictionary<int, long>();
-			if (ticked is not null)
+			long next = -1;
+			if (start >= 0 && TicksBefore(segment.Path, segment.Until) is { } ticked)
 			{
-				foreach ((int mark, long ticks) in ticked)
+				foreach ((int mark, long ticks) in ticked.Marks)
 				{
 					hours[mark] = start + ticks;
 				}
+				next = ticked.Until < 0 ? -1 : start + ticked.Until;
 			}
 			markHours.Add(hours);
-			start = hours.TryGetValue(segment.UntilMark, out long next) ? next : -1;
+			start = next;
 		}
 		var placeHours = new long[places.Count];
 		for (int index = 0; index < places.Count; index++)
 		{
 			(int recording, int mark) = places[index];
-			placeHours[index] = mark == 0
-				? recording == 0 ? HoursOfSave(startSave) : Lookup(markHours[recording - 1], chain[recording - 1].UntilMark)
-				: Lookup(markHours[recording], mark);
+			placeHours[index] = mark == 0 ? startHours[recording] : Lookup(markHours[recording], mark);
 		}
 		return new CReplayTimeline(placeHours, SavesByPlace(chain, places, saveFolder));
 	}
@@ -86,8 +87,12 @@ public sealed class CReplayTimeline
 		return (long)new Sim.CDate(year, month, day).DayNumber * Sim.CGameState.HoursPerDay + hour;
 	}
 
-	/// <summary>A recording's marks, each with the hours' ticks before it; null where the file cannot be read.</summary>
-	public static Dictionary<int, long>? TicksBeforeMarks(string path)
+	/// <summary>
+	/// A recording's marks as far as a place in it, each with the hours' ticks before it, and the ticks before the place
+	/// itself - a mark, or so many entries, an entry a line - or -1 where the recording ends before it; null where the
+	/// file cannot be read.
+	/// </summary>
+	private static (Dictionary<int, long> Marks, long Until)? TicksBefore(string path, CReplayLink until)
 	{
 		try
 		{
@@ -98,8 +103,16 @@ public sealed class CReplayTimeline
 			reader.ReadLine();
 			var marks = new Dictionary<int, long>();
 			long ticks = 0;
-			while (reader.ReadLine() is { } line)
+			for (int entries = 0; ; entries++)
 			{
+				if (until.ByEntries && entries == until.Entries || !until.ByEntries && marks.ContainsKey(until.Mark))
+				{
+					return (marks, ticks);
+				}
+				if (reader.ReadLine() is not { } line)
+				{
+					return (marks, -1);
+				}
 				if (line.StartsWith("{\"k\":\"t\"", StringComparison.Ordinal))
 				{
 					ticks++;
@@ -110,7 +123,6 @@ public sealed class CReplayTimeline
 					marks[document.RootElement.GetProperty("m").GetInt32()] = ticks;
 				}
 			}
-			return marks;
 		}
 		catch (Exception failed) when (failed is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
 		{
@@ -118,7 +130,10 @@ public sealed class CReplayTimeline
 		}
 	}
 
-	/// <summary>The saves in the folder that name a place of the chain - by a save's mark, not a playback's place - newest first.</summary>
+	/// <summary>
+	/// The saves in the folder that name a place of the chain, newest first: by a save's mark, or - the start of a
+	/// recording begun from a save written in a playback - by the same count of entries.
+	/// </summary>
 	private static IReadOnlyList<IReadOnlyList<string>> SavesByPlace(IReadOnlyList<CReplaySegment> chain, CReplayPlaces places,
 		string saveFolder)
 	{
@@ -142,14 +157,18 @@ public sealed class CReplayTimeline
 		foreach (string path in Directory.EnumerateFiles(saveFolder).OrderByDescending(File.GetLastWriteTimeUtc))
 		{
 			if (!Path.GetFileName(path).EndsWith("hoi3", StringComparison.Ordinal)
-				|| CReplayClearing.PlaceOf(path) is not { ByEntries: false } link
+				|| CReplayClearing.PlaceOf(path) is not { } link
 				|| !recordings.TryGetValue(link.Segment, out int recording) || link.Mark > chain[recording].UntilMark)
 			{
 				continue;
 			}
-			// A recording's last mark but the last's is the next one's start.
-			(int Recording, int Mark) place = recording < chain.Count - 1 && link.Mark == chain[recording].UntilMark
-				? (recording + 1, 0) : (recording, link.Mark);
+			// The place a recording but the last is played to is the next one's start.
+			bool nextStart = recording < chain.Count - 1 && link == chain[recording].Until;
+			if (link.ByEntries && !nextStart)
+			{
+				continue;
+			}
+			(int Recording, int Mark) place = nextStart ? (recording + 1, 0) : (recording, link.Mark);
 			int index = places.IndexOf(place.Recording, place.Mark);
 			if (places[index] == place)
 			{

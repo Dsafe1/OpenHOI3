@@ -294,7 +294,7 @@ internal static class CReplayLoadCheck
 	}
 
 	/// <summary>A save's text without the line that names its place in a recording.</summary>
-	private static string WithoutPlace(byte[] save)
+	internal static string WithoutPlace(byte[] save)
 	{
 		string text = System.Text.Encoding.Latin1.GetString(save);
 		int at = text.IndexOf(CSaveTop.ReplayKey + "=\"", StringComparison.Ordinal);

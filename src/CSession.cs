@@ -3645,7 +3645,7 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// The playback stopped for good here, nothing more run or said, because another game is being loaded in this
-	/// session's place - a start of the recording, for a seek back.
+	/// session's place - a start of a recording, for a seek back or on past a load.
 	/// </summary>
 	public void GiveWayToReload()
 	{
@@ -4673,6 +4673,11 @@ public partial class CSession : Node
 		if (clicks is not null && PlaysClicks)
 		{
 			await Click(clicks);
+			if (_crossing)
+			{
+				// The playback goes on in the session being loaded, which runs the switches for itself.
+				return;
+			}
 		}
 
 		if (screenshot is null)

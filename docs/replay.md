@@ -742,27 +742,35 @@ which save to go to"): the mod's window `openhoi_replay_saves` under the bar, wi
 `openhoi_replay_save_entry` rows, each a button `pick`; with neither declared there is no list. A row is when the place
 stands and the saves in the folder that name it - "0:00, 4 January, 1936 - one" - the first "the start"
 (`OPENHOI_REPLAY_SAVES_START`), an autosave written over since, nothing; the place the playback stands at is greyed.
-A row chosen moves the playback there as a button would: on to a place ahead, back through a start to one behind
-(`Main.SeekTo`). **When each place stands** is read once as the playback begins, beside it (`CReplayTimeline`): the
+A row chosen moves the playback there as a button would (`Main.SeekTo`). **A row marked `*` is loaded at once**, being a
+place the player loaded the game at whose start is kept; any other is run to from the nearest start before it. **When each place stands** is read once as the playback begins, beside it (`CReplayTimeline`): the
 first recording's start is the date its start save names, each place its recording's start and the hours ticked
 before its mark - a tick an hour - and each later recording's start the place it was begun from; the saves that
 name a place are found by their tops' `openhoi_replay`, as the clearing finds them (section 10.1).
 
 - **The places** (`CReplayPlaces`): the start, then every save of every recording in the order made - the menu's and
   every autosave, each a mark. A recording's last mark is where the next was begun from, so it is the next one's
-  start; the last recording's last mark is the save being watched.
-- **Next** runs the playback at the top speed to the next place and stops it there, paused, at the speed it had
+  start; the last recording's last mark is the save being watched. **A game taken over from a playback** (section 13)
+  begins at no mark but after so many entries, and its start is a place of its own after the marks passed before it -
+  since 2026-12-17; until then the last of those marks stood for it, with that mark's date, and where there was none
+  before it the list left it out.
+- **Where the player loaded a save ahead, the playback goes there at once** (2026-12-17, "could we jump directly to
+  those points in the replay?"): next, or a row chosen, loads the last start kept at or before the place, as going back
+  does, and plays none of the hours up to it (`CReplayPlaces.LoadFor`). It is the game the crossing would have
+  given, since a crossing loads that same start. Until then a place ahead was always run to, each load on the way made
+  in turn.
+- **Next** within a recording runs the playback at the top speed to the next place and stops it there, paused, at the speed it had
   before. A second press while it runs moves the target a place on. **It stops before the hour after the save
   begins** (`CReplay.StopAtMark`, `CReplayStoppedException` from `BeforeHour`): the game stands where the player saved
   it, as a crossing does; asked again, the playback goes on from there. On the way **nothing pauses by itself**
-  (`CPace.Seeking`: a message, a window); a player's own pause holds. A place in a later recording is reached across
-  the loads on the way, the seek going on in each session made (`Main.ContinueSeek`, as the session takes the clock
+  (`CPace.Seeking`: a message, a window); a player's own pause holds. A place in a later recording with no start kept
+  on the way - one made before 2026-11-30 - is reached across the loads on the way, the seek going on in each session made (`Main.ContinueSeek`, as the session takes the clock
   up - before the frames under the loading screen, which ran an hour of a clock carried running).
 - **Previous** goes to the place before where the playback stands at a place it stopped at - at the save being
   watched once the playback has ended there - and else to the place it last passed. Backwards there is nothing to
   run: **the nearest start at or before the place is loaded** in the session's place - the recording's own, or for a
   recording made before that day the nearest before it that keeps one - and the playback runs on from it to the place.
-  So any move costs at most one recording's length of running.
+  So any move, back or on, costs at most one recording's length of running.
 - **The viewer's notes on the Wiki go along** (`wiki.md`, section 8): a crossing and a seek's reload each load a
   save as a game sent is loaded (`Main.LoadNetGame`), keeping the notes of the session it replaces - the first save's,
   and whatever the viewer has written since - and not those of the save on the way. By intent: a playback is watched
@@ -782,6 +790,13 @@ playback of one recording "the start" chosen from its end reloaded it to 1 Janua
 chain with recordings of before that day, a host's recording. *Of the trial*: a playback started by the switches runs
 them again in each session after a crossing (section 10.4) - and so after a seek's reload - its `--click` among them.
 
+**Going on at once, tried** on 2026-12-17 with `--click` and `--hash` on a copy of the user's Ireland game under BlackICE, two
+recordings, saved and loaded on 10 October 1936 at 10h: that save's row chosen at the start of January loads it and stands
+there, and the 50 midnights after it are those of the client run through the load; the row of 1 November loads the same
+start and runs on to it, 22 of 22; on an export 10 of 10, in 42 s with both loads. A `--click=` script's session that gives
+way to such a load stops there, as `--days=` did, and the next session runs the switches for itself. **Not tried**: a
+chain with a game taken over in the client - its places and dates are under test - and a host's.
+
 **Not built: within one long recording.** A war played without a load is one recording, and a move back in it runs
 from its start - up to half an hour of a whole war. Three ways, each with a cost, are kept for later: copies of the
 game kept in memory while watching, which a move back within the session would return to - exact only where nothing
@@ -791,6 +806,14 @@ whole game's replay*), which would make every save a start.
 
 ## Not established
 
+- **A playback of nine months ends a little off the game that was played** (found 2026-12-17). The user's Ireland game of
+  that morning, BlackICE, 1 January to 10 October 1936 at 10h: the save a playback writes there is not the save the player
+  made, though every step of the recording fitted - three countries' manpower (3,704.439 for 3,736.962 in one),
+  one stock of fuel, one unit's `movement_progress` and four `staging_province` lines the playback lacks, beside the
+  record's own blocks. The tool and the client play back alike, 282 of 282 midnights, so it is the playback that parts
+  from the game, and what does it is not known: a recording holds no hashes to say on which day. **The next recording is
+  not touched**: a crossing loads the start kept, the player's own save. `OpenHOI3.SaveCheck replaysave` says where a
+  crossing's save differs and leaves both files with `saveto=` (`savecheck.md`).
 - **What else of the AI writes the game directly** in what the checks so far have not reached; the hash names it the day it
   shows.
 - **Whether the Lua answers a call from outside the AI's steps the same** where its own memory has moved on in the recording

@@ -8,6 +8,7 @@ using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.Replays;
 using OpenHOI3.Content.Saves;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Lua;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -66,7 +67,7 @@ internal static class CReplaySaveCheck
 				CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 				CCountryTag? player = segment.Header.Played.Count > 0 ? segment.Header.Played[0] : null;
 				// A start is loaded with its player; a save played on with its own, the country chosen taken up after, as
-				// the lobby's Play does. The lobby's choices are left as the save has them: a look, not the client.
+				// the lobby's Play does. The lobby's choices are the recording's header's, as the client's playback takes them.
 				CGameState state = CSaveLoader.Load(directories, map, localisation, countries, crossing, first ? player : null, scripts,
 					_ => { }).State;
 				// A game between machines: the others of its countries taken up, as every machine takes them.
@@ -77,6 +78,10 @@ internal static class CReplaySaveCheck
 						OpenHOI3.Sim.Commands.CSetPlayedCommand.Take(state, country);
 					}
 				}
+				if (segment.Header.Options is { } options)
+				{
+					CLobbyOptionValues.Apply(options, state.GamePlay, state.Automation);
+				}
 				if (!first && player is { } chosen)
 				{
 					bool automated = state.Played.Any(played => state.AutomateTrade.Remove(played));
@@ -86,6 +91,11 @@ internal static class CReplaySaveCheck
 					{
 						state.AutomateTrade.Add(chosen);
 					}
+					OpenHOI3.Sim.Settings.CAutomation.SetMinisters(state);
+					OpenHOI3.Sim.Modifiers.CCountryModifiers.Rebuild(state);
+				}
+				else if (segment.Header.Net && segment.Header.Options is not null)
+				{
 					OpenHOI3.Sim.Settings.CAutomation.SetMinisters(state);
 					OpenHOI3.Sim.Modifiers.CCountryModifiers.Rebuild(state);
 				}
@@ -134,6 +144,22 @@ internal static class CReplaySaveCheck
 					return 1;
 				}
 				CSaveFiles.Write(state, localisation.Localise, crossing);
+				// The next recording is of the save the player loaded: its start where that is kept, as the client loads it, and
+				// the save written here only where it is not. The two are the same but for the place they name, or it is said.
+				if (index + 1 < chain.Count && CReplayStore.ReadStart(store, chain[index + 1].Header.Segment ?? "") is { } kept)
+				{
+					if (CReplayLoadCheck.WithoutPlace(kept) != CReplayLoadCheck.WithoutPlace(CSaveArchive.ReadBytes(crossing)))
+					{
+						Console.WriteLine($"recording {index + 1}: the save written at its end is not the start recording {index + 2} keeps");
+						if (saveTo is not null)
+						{
+							string pair = Path.Combine(Path.GetFullPath(saveTo), $"recording_{index + 2}_");
+							File.Copy(crossing, pair + "written.hoi3", overwrite: true);
+							File.WriteAllBytes(pair + "kept.hoi3", kept);
+						}
+					}
+					File.WriteAllBytes(crossing, kept);
+				}
 			}
 		}
 		finally

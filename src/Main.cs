@@ -937,7 +937,7 @@ public partial class Main : Control
 		_replayAt = 0;
 		_replaySwitched = switched;
 		_replayStore = store;
-		_replayPlaces = new Content.Replays.CReplayPlaces(chain.Select(segment => segment.UntilMark).ToList());
+		_replayPlaces = new Content.Replays.CReplayPlaces(chain.Select(segment => segment.Until).ToList());
 		_seekTarget = null;
 		_standing = (0, -1);
 		// When each place stands and which saves name it, read beside the playback for the bar (section 18).
@@ -1008,7 +1008,7 @@ public partial class Main : Control
 		bool standing = _seekTarget is not null || Standing(session, at);
 		Content.Replays.CReplayTimeline? timeline = _replayTimeline;
 		return new Interface.Screens.CReplaySeekView(places.Previous(at, standing), places.Next(at), at, places.Count - 1,
-			timeline?.Hours, timeline?.Saves);
+			timeline?.Hours, timeline?.Saves, place => places[place].Mark == 0 && HasStart(places[place].Recording));
 	}
 
 	/// <summary>The replay bar's previous (-1) or next (+1) save (docs/replay.md, section 18), a second press moving a seek's target on.</summary>
@@ -1022,10 +1022,11 @@ public partial class Main : Control
 	}
 
 	/// <summary>
-	/// The playback moved to a place (docs/replay.md, section 18). Ahead: it runs at the top speed to the place and stops
-	/// there. Behind - or the place it last passed, where it has played on from it: the nearest start at or before the
-	/// place is loaded - the recording's own where it has one - and the playback runs on from it to the place. The place
-	/// it stands at: nothing.
+	/// The playback moved to a place (docs/replay.md, section 18). Behind - or the place it last passed, where it has
+	/// played on from it - the nearest start at or before the place is loaded, the recording's own where it has one, and
+	/// the playback runs on from it to the place. Ahead the same where the player loaded a save on the way and its start
+	/// is kept: the hours up to it are not played. Ahead with none on the way, it runs on at the top speed from where it
+	/// stands. The place it stands at: nothing.
 	/// </summary>
 	private void SeekTo(CSession session, int to)
 	{
@@ -1039,17 +1040,17 @@ public partial class Main : Control
 		}
 		_seekSpeed ??= session.Speed;
 		_seekTarget = to;
-		// A place still ahead - the next, or a seek's target moved back but not past where the playback stands - is run to.
-		if (to > SeekAt(session))
+		// A start at or before the place, loaded in this session's place: back, or on past a load the player made.
+		int? from = places.LoadFor(to, SeekAt(session), _replayAt, HasStart);
+		byte[]? start = from is null ? null
+			: Content.Replays.CReplayStore.ReadStart(_replayStore!, _replayChain![from.Value].Header.Segment ?? "");
+		// A place still ahead - the next, or a seek's target moved back but not past where the playback stands - is run to
+		// where no start kept lies on the way, or it cannot be read.
+		if (start is null && to > SeekAt(session))
 		{
 			RunTowardsTarget(session);
 			return;
 		}
-		// Back: a start at or before the place, loaded in this session's place.
-		int? from = places.StartFor(to, index =>
-			System.IO.File.Exists(Content.Replays.CReplayStore.StartPathOf(_replayStore!, _replayChain![index].Header.Segment ?? "")));
-		byte[]? start = from is null ? null
-			: Content.Replays.CReplayStore.ReadStart(_replayStore!, _replayChain![from.Value].Header.Segment ?? "");
 		if (start is null)
 		{
 			GD.Print("--replay: no start of a recording at or before that save is kept; the playback stays where it is.");
@@ -1057,10 +1058,14 @@ public partial class Main : Control
 			return;
 		}
 		_replayAt = from!.Value;
-		GD.Print($"--replay: back to save {to}; from the start of recording {_replayAt + 1} of {_replayChain!.Count}.");
+		GD.Print($"--replay: to save {to}; from the start of recording {_replayAt + 1} of {_replayChain!.Count}.");
 		session.GiveWayToReload();
 		Guarded(PlayRecording(null, start));
 	}
+
+	/// <summary>Whether the save a recording of the chain begins from is kept beside it.</summary>
+	private bool HasStart(int recording) => System.IO.File.Exists(
+		Content.Replays.CReplayStore.StartPathOf(_replayStore!, _replayChain![recording].Header.Segment ?? ""));
 
 	/// <summary>The playback set running to the seek's target: to its mark where it is in this recording, else to the recording's end.</summary>
 	private void RunTowardsTarget(CSession session)

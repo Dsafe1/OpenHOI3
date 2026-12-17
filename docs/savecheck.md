@@ -1262,7 +1262,12 @@ each date into the folder as `played_<year>_<month>_<day>.hoi3` and stops after 
 like before any save of theirs, to load with `load ... trace=TAG`, since a playback runs none of the AI's steps and a
 trace of one says nothing. A BlackICE game wants `"mod=BlackICE GitHub"`, or it stops fitting on its first day. On the
 user's Ireland game, thirteen dates from April 1936 to June 1937 in about twenty minutes, which is how France's idle
-divisions in Indochina were found (`mechanics/moving.md`, section 7.7). Run it after touching `Sim/Replay`,
+divisions in Indochina were found (`mechanics/moving.md`, section 7.7). **Since 2026-12-17 `replaysave` crosses as the client does**: each later recording is
+played with its header's lobby choices from the start it keeps, where the tool had loaded the save written at the crossing,
+which need not be the player's; it says where the two differ, and with `saveto=` leaves them as `recording_2_kept.hoi3` and
+`recording_2_written.hoi3`. On the user's Ireland game of that day, hashes beside the client's: 488 of 488 midnights across its
+load, where before the 206 after it were others - and the two saves did differ (`docs/replay.md`, *Not established*).
+Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
 
 **A Chinese game** (2026-12-05; `mechanics/savegame.md`, section 28): a Chinese translation of BlackICE 12 laid over
