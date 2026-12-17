@@ -356,4 +356,31 @@ public class TopBarTextTests
 		Assert.Equal(1, CTopBarText.PauseFrame(paused: true));
 		Assert.Equal(2, CTopBarText.PauseFrame(paused: false));
 	}
+
+	[Theory]
+	[InlineData(2580000, "2.58M")]
+	[InlineData(2589999, "2.58M")]
+	[InlineData(25812345, "25.8M")]
+	[InlineData(258999999, "258M")]
+	[InlineData(850000, "850K")]
+	[InlineData(9567, "9.56K")]
+	[InlineData(12500, "12.5K")]
+	[InlineData(999, "999")]
+	[InlineData(0, "0")]
+	[InlineData(-1500, "-1.50K")]
+	public void ShortManpowerIsMenToThreeFiguresCutDown(long men, string expected)
+	{
+		// The figure is held in thousands, so its raw thousandths are the men themselves.
+		Assert.Equal(expected, CTopBarText.ShortManpower(new CFixedPoint(men)));
+	}
+
+	[Fact]
+	public void TheHudFileAsksForShortManpowerAndSaysWhatItDoesNotKnow()
+	{
+		var problems = new System.Collections.Generic.List<string>();
+		Assert.True(OpenHOI3.Content.Frontend.CHudLookReader.Parse("short_manpower = yes\nshort_money = yes", problems.Add).ShortManpower);
+		Assert.Single(problems);
+		Assert.Contains("short_money", problems[0], System.StringComparison.Ordinal);
+		Assert.False(OpenHOI3.Content.Frontend.CHudLookReader.Parse("").ShortManpower);
+	}
 }
