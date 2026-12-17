@@ -231,6 +231,11 @@ public partial class CGuiWindow : CGuiObject
 			HasMotion = motion.In is not null || motion.Out is not null;
 			MotionOut = motion.Out?.Time ?? 0f;
 		}
+		// The music hushed while the window is shown, where a mod asks (frontendlook.md, section 8.4).
+		if (context.WindowMotions.FindHush(type.Name) is { } hush)
+		{
+			Audio.CMusicHush.Attach(this, hush);
+		}
 		// A mod's view over part of the window, its elements drawn larger and scrolled (frontendlook.md, section 8.1).
 		if (context.WindowMotions.FindView(type.Name) is { } viewLook)
 		{

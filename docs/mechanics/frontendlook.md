@@ -501,6 +501,26 @@ A mod's window `openhoi_theatre_forces` (a listbox `forces_list`, rows `openhoi_
 `count`, `name`) shows the chosen theatre's forces a row a type in place of the one line of them: `theatresscreen.md`,
 section 9.
 
+### 8.4 The music hushed behind a window
+
+Any number of `window_hush` blocks in the same `interface/openhoi/windows.txt`, each for every window of one name:
+
+    window_hush = {
+        window = "menu_settings"
+        fade = 0.8      # seconds the music takes to die away (0.6 where not written, 0.01 to 10)
+        back = 1.0      # seconds it takes to come back (0.8)
+        echo = 0.55     # how strong its echo is, nought for none (0.5, 0 to 1)
+    }
+
+While such a window is on screen (`CMusicHush`, asked each frame by `CMusic`) the music muffles - a low-pass filter
+sweeping from 20 kHz down to 650 Hz - and dies away over `fade`, eased, while its echo comes up: two taps, 310 and 620
+milliseconds, panned apart, and a feedback that rings on. Hushed, the track stops where it is (its stream paused) and the
+echo rings out for some seconds. With no such window shown it plays on from there, coming back over `back` as the filter
+opens and the echo is let go. The music goes through a bus of its own for it, `OpenHOI3Music`, sent to the master, its two
+effects switched off at rest. Presentation only: nothing of the game hears it, and a game's songs are picked as before -
+none while the music is stopped. Without a hush declared nothing changes. BlackICE hushes its two options windows. The
+reader is tested in `FrontEndLookTests`; the sound itself by ear.
+
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
