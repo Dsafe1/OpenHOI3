@@ -237,7 +237,7 @@ public sealed class CWindowMotion
 
 	/// <summary>
 	/// The window's size, grown by every child shown that reaches past it - a list taller than the window the file
-	/// declares, a foot placed under it - in the window's coordinates.
+	/// declares, a foot placed under it - in the window's coordinates; a window inside it by what it holds.
 	/// </summary>
 	private Rect2 Bounds()
 	{
@@ -255,7 +255,11 @@ public sealed class CWindowMotion
 			{
 				continue;
 			}
-			if (control.Size.X > 0f && control.Size.Y > 0f)
+			// A window inside the window draws nothing of its own - its picture, where it has one, is a child of it - so it
+			// counts by what it holds, not by the size its file declares: BlackICE's technology sliders' window is 1024
+			// wide, reaching over the map, with all it holds on the page.
+			bool holder = control is CGuiWindow && !control.ClipContents;
+			if (!holder && control.Size.X > 0f && control.Size.Y > 0f)
 			{
 				bounds = bounds.Merge(toWindow * control.GetGlobalRect());
 			}

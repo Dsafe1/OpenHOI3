@@ -395,7 +395,10 @@ what holds it, in the frame before, so a screen opening on another folder shows 
 - **In**: the window starts `slide` away from its place and comes to it eased (1 − (1 − *t*)³), **kept within its own
   place** - its children clipped to the rectangle it stands in at rest, as a drawer is within its cabinet: its size,
   grown by every child shown that reaches past it (a list taller than the window the file declares, a foot the engine
-  puts under it), what a child clips to itself left out - fading up
+  puts under it), what a child clips to itself left out, and **a window inside it counted by what it holds, not by the
+  size its file declares** - it draws nothing of its own (BlackICE's technology sliders' window is declared 1024 wide,
+  over the map, with all it holds on the page; counted by its size the way out slid a strip of the map up with the page,
+  found 2026-12-17) - fading up
   where `fade` (its alpha at 1.6*t*, held to 1), and from `zoom` to its own size about the middle of its place - a
   window larger than its place clipped to it, as a slide is. Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
