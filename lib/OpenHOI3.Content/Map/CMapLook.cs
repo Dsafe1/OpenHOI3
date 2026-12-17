@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace OpenHOI3.Content.Map;
 
 /// <summary>
@@ -11,7 +13,13 @@ namespace OpenHOI3.Content.Map;
 /// that height as before.
 /// </param>
 /// <param name="BorderCutoff">The height under which the land borders are drawn, in place of <c>border_cutoff</c>; null keeps it.</param>
-public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null)
+/// <param name="CountryColours">
+/// A colour for each country tag given one, drawn on the map in place of its own while the effect files draw the mod's
+/// map colours - the player's Daltonic map colours off (shaders.md, section 2). Only the map: the game keeps each
+/// country's own colour for everything else, the ledger, the charts and the original. Null for none.
+/// </param>
+public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
+	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();

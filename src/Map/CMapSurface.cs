@@ -455,11 +455,14 @@ public partial class CMapSurface : Node3D
 			// that asks for it by this name - an enhanced mod's map colours, to know how near a border each point is
 			// (shaders.md, section 2). No file of the original's names it.
 			SetTexture(material, translations, "OpenhoiCountryMap", _sea0Texture);
+			// And the map's distance fields, where the effect reads them (CMapSurfaceFields).
+			BindFields(material, translations, water: false);
 			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
 			// names - a picture the original's political ways are not given, such as the colour map without its shading.
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
+					&& named != FieldTexture
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));
@@ -1066,6 +1069,9 @@ public partial class CMapSurface : Node3D
 	private readonly Node3D _rivers = new() { Name = "Rivers" };
 	private readonly Node3D _surf = new() { Name = "Surf" };
 
+	/// <summary>The surf's materials, near and far, a copy each for the map west, where it is and east; null until made.</summary>
+	private (ShaderMaterial[] Near, ShaderMaterial[] Far)? _surfMaterials;
+
 	/// <summary>The surf's meshes, each drawn by two instances, one for each technique, and so given back apart.</summary>
 	private readonly List<ArrayMesh> _surfMeshes = new();
 
@@ -1189,6 +1195,7 @@ public partial class CMapSurface : Node3D
 		}
 		ShaderMaterial[] nearMaterials = Materials(near.Shader, near.Translation, "shore_alpha.tga");
 		ShaderMaterial[] farMaterials = Materials(far.Shader, far.Translation, "shore_alpha_outline.tga");
+		_surfMaterials = (nearMaterials, farMaterials);
 		int skipped = 0;
 		foreach (CQuadTile tile in _tiles)
 		{
@@ -2140,6 +2147,12 @@ public partial class CMapSurface : Node3D
 		(int midX, int midY) = part.Tile.Middle(_columns);
 		Set(border, BorderAll, "WorldMatrix", Matrix(CD3DMatrix.Translation(midX, 0, midY)));
 		SetTexture(border, BorderAll, "tex4", _borderLookupTexture);
+		// Ours: the map's size and its map of province colours, where the border's effect asks for them - an enhanced
+		// mod's borders telling a country's from a province's (shaders.md, section 2). The original's file asks for
+		// neither.
+		Set(border, BorderAll, "MapWidth", (float)_map.Width);
+		Set(border, BorderAll, "MapHeight", (float)_map.Height);
+		SetTexture(border, BorderAll, "OpenhoiCountryMap", _sea0Texture);
 	}
 
 	/// <summary>A D3DCOLOR, 0xAARRGGBB, as the shader reads it: each channel over 255.</summary>
@@ -2213,6 +2226,8 @@ public partial class CMapSurface : Node3D
 		SetTexture(material, translations, "FOWTex", _fogTexture);
 		SetTexture(material, translations, "color0", _sea0Texture);
 		SetTexture(material, translations, "color1", _sea1Texture);
+		// Ours: the map's distance fields, where the water's effect reads them - an enhanced mod's coast (CMapSurfaceFields).
+		BindFields(material, translations, water: true);
 		SetTexture(material, translations, "stripes", File("stripes.dds"));
 	}
 
@@ -2404,6 +2419,7 @@ public partial class CMapSurface : Node3D
 		_knownWell = knownWell;
 		WriteLookups();
 		BuildSeaRasters();
+		FollowFieldColours();
 		BuildFog(knownWell);
 	}
 

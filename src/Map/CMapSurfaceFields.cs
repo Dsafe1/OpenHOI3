@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using OpenHOI3.Content.Shaders;
+using OpenHOI3.Interface.Map;
+
+namespace OpenHOI3.Map;
+
+/// <summary>
+/// Ours: the map's distance fields (<see cref="CMapDistanceFields"/>) for a land or water effect that asks for them by
+/// <see cref="FieldTexture"/>'s name - an enhanced mod's map look drawing its borders and coasts as smooth lines
+/// (<c>docs/mechanics/mapdraw.md</c>, section 9; <c>shaders.md</c>, section 2). Made the first time an effect asks, the
+/// borders between colours made again on a worker whenever the map's colours change, and handed to the texture on the
+/// main thread once done. No file of the original's asks for it, so a game without such a mod never makes it.
+/// </summary>
+public partial class CMapSurface
+{
+	/// <summary>The texture's name in an effect file.</summary>
+	public const string FieldTexture = "OpenhoiBorderField";
+
+	private CMapDistanceFields? _fields;
+	private Image? _fieldImage;
+	private ImageTexture? _fieldTexture;
+	private uint[] _fieldColours = Array.Empty<uint>();
+	private Task? _fieldTask;
+	private bool _fieldAgain;
+
+	/// <summary>Whether any of the translations reads the fields.</summary>
+	private static bool AsksFields(CGodotShader?[] translations) =>
+		translations.Any(t => t?.Textures.Any(texture => texture.Texture == FieldTexture) == true);
+
+	/// <summary>The materials handed a stand-in while the fields are made, each with its translations.</summary>
+	private readonly List<(ShaderMaterial Material, CGodotShader?[] Translations)> _fieldWaiting = new();
+
+	private ImageTexture? _landStandIn;
+	private ImageTexture? _waterStandIn;
+
+	/// <summary>
+	/// The fields given to a material that reads them: the fields' texture once made; until then a stand-in of a single
+	/// pixel - for the land far from every border and well inland, for the water well out to sea - and the fields begun
+	/// on a worker the first time, with the map's colours as they then stand, so that the map is drawn at once and its
+	/// lines come when ready (about a second, behind the menu).
+	/// </summary>
+	private void BindFields(ShaderMaterial material, CGodotShader?[] translations, bool water)
+	{
+		if (!AsksFields(translations))
+		{
+			return;
+		}
+		if (_fieldTexture is { } made)
+		{
+			SetTexture(material, translations, FieldTexture, made);
+			return;
+		}
+		_fieldWaiting.Add((material, translations));
+		SetTexture(material, translations, FieldTexture, water ? _waterStandIn ??= StandIn(0) : _landStandIn ??= StandIn(255));
+		if (_fieldTask is null && _fields is null)
+		{
+			uint[] colours = FieldColours();
+			_fieldColours = colours;
+			int width = _map.Width;
+			int height = _map.Height;
+			ushort[] raster = _map.Raster.ToArray();
+			int provinces = _map.ProvinceCount;
+			bool[] land = new bool[provinces];
+			for (int id = 1; id < provinces; id++)
+			{
+				land[id] = !_map.IsSea(id);
+			}
+			_fieldTask = Task.Run(() =>
+			{
+				var watch = Stopwatch.StartNew();
+				var fields = new CMapDistanceFields(width, height, raster, provinces, id => id < land.Length && land[id]);
+				long first = watch.ElapsedMilliseconds;
+				fields.SetColours(colours);
+				_fields = fields;
+				GD.Print($"Map fields: {width} x {height}, provinces and coast in {first} ms, colours in {watch.ElapsedMilliseconds - first} ms, on a worker.");
+			});
+			_fieldTask.ContinueWith(_ => Callable.From(FieldsDone).CallDeferred());
+		}
+	}
+
+	/// <summary>A one-pixel stand-in for the fields: every border far, the coast as given in its blue.</summary>
+	private static ImageTexture StandIn(byte coast)
+	{
+		Image image = Image.CreateFromData(1, 1, false, Image.Format.Rgba8, new byte[] { 255, 255, coast, 0x11 });
+		return ImageTexture.CreateFromImage(image);
+	}
+
+	/// <summary>Each province's colour as the fields compare them: the map's first colour, without what is known in its alpha.</summary>
+	private uint[] FieldColours()
+	{
+		var colours = new uint[_seaFirst.Length];
+		for (int id = 0; id < colours.Length; id++)
+		{
+			colours[id] = _seaFirst[id] & 0xFFFFFF;
+		}
+		return colours;
+	}
+
+	/// <summary>
+	/// The borders between colours made again where the map's colours changed - on a worker, one run at a time, the
+	/// last change followed once a run is done.
+	/// </summary>
+	private void FollowFieldColours()
+	{
+		if (_fields is null)
+		{
+			return;
+		}
+		uint[] colours = FieldColours();
+		if (colours.AsSpan().SequenceEqual(_fieldColours))
+		{
+			return;
+		}
+		if (_fieldTask is not null)
+		{
+			_fieldAgain = true;
+			return;
+		}
+		_fieldColours = colours;
+		CMapDistanceFields fields = _fields;
+		_fieldTask = Task.Run(() => fields.SetColours(colours));
+		_fieldTask.ContinueWith(_ => Callable.From(FieldsDone).CallDeferred());
+	}
+
+	/// <summary>
+	/// On the main thread: the run's fields handed to the texture - made, and given to every material that waited for
+	/// it, the first time - and the colours followed again if they moved on.
+	/// </summary>
+	private void FieldsDone()
+	{
+		Task? task = _fieldTask;
+		_fieldTask = null;
+		if (!IsInstanceValid(this))
+		{
+			return;
+		}
+		if (task is { IsFaulted: true })
+		{
+			GD.PushError($"Map fields: {task.Exception?.GetBaseException().Message}");
+		}
+		else if (_fields is not null)
+		{
+			if (_fieldTexture is null)
+			{
+				_fieldImage = Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
+				_fieldTexture = ImageTexture.CreateFromImage(_fieldImage);
+				foreach ((ShaderMaterial material, CGodotShader?[] translations) in _fieldWaiting)
+				{
+					SetTexture(material, translations, FieldTexture, _fieldTexture);
+				}
+				_fieldWaiting.Clear();
+			}
+			else if (_fieldImage is not null)
+			{
+				_fieldImage.SetData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
+				_fieldTexture.Update(_fieldImage);
+			}
+		}
+		if (_fieldAgain || _fields is not null)
+		{
+			_fieldAgain = false;
+			FollowFieldColours();
+		}
+	}
+}

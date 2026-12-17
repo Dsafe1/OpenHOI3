@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Content.Frontend;
 
@@ -51,6 +54,33 @@ public static class CMapLookReader
 		return Read(ClausewitzParser.Parse(text), "text", warn) ?? CMapLook.None;
 	}
 
+	/// <summary><c>country_colours = { GER = { 86 109 95 } ... }</c>: a tag and its red, green and blue, 0 to 255.</summary>
+	private static IReadOnlyDictionary<string, Sim.CColor>? CountryColours(CFrontEndLookReader.CBlock block)
+	{
+		IReadOnlyList<ClausewitzNode> entries = block.Entries("country_colours");
+		if (entries.Count == 0)
+		{
+			return null;
+		}
+		var colours = new Dictionary<string, Sim.CColor>(StringComparer.Ordinal);
+		foreach (ClausewitzNode entry in entries)
+		{
+			List<string> figures = entry.IsBlock ? entry.Children.Where(c => c.Key is null && c.Value is not null).Select(c => c.Value!).ToList() : new();
+			if (entry.Key is not { Length: 3 } tag || figures.Count != 3
+				|| !figures.All(f => int.TryParse(f, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v is >= 0 and <= 255))
+			{
+				block.ReportAt(entry, $"country_colours' '{entry.Key ?? entry.Value}' is not a tag and three figures from 0 to 255");
+				continue;
+			}
+			if (!colours.TryAdd(tag, new Sim.CColor(int.Parse(figures[0], CultureInfo.InvariantCulture) / 255f,
+				int.Parse(figures[1], CultureInfo.InvariantCulture) / 255f, int.Parse(figures[2], CultureInfo.InvariantCulture) / 255f)))
+			{
+				block.ReportAt(entry, $"country_colours gives {tag} twice; the first is kept");
+			}
+		}
+		return colours;
+	}
+
 	private static CMapLook? Read(ClausewitzNode root, string file, Action<string> warn)
 	{
 		CMapLook? look = null;
@@ -60,7 +90,8 @@ public static class CMapLookReader
 			{
 				var block = new CFrontEndLookReader.CBlock(node, file, warn);
 				look = new CMapLook(block.Bool("near_at_every_height", false),
-					block.Has("border_cutoff") ? block.Float("border_cutoff", 500f, 0f, 100000f) : null);
+					block.Has("border_cutoff") ? block.Float("border_cutoff", 500f, 0f, 100000f) : null,
+					CountryColours(block));
 				block.Done();
 				continue;
 			}
