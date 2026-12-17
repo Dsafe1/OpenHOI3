@@ -533,10 +533,13 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
   above `tilt_from`, the whole `tilt_close` (radians, at most 1.1) under `tilt_to`, eased between
   (`CMapLook.TiltAt`) - **while the effect files draw the mod's map** (the player's Legacy map off), in the lobby and in
   a game; the lobby's arrival leans by its own figures, the more of the two taken (`CMapView.ShownTilt`). The pointer
-  finds the province under it through the leant camera (`CMapSurfaceCamera.GroundAt`). Not built yet: what is drawn
-  flat over the map - the counters, the names, the arrows, the texts, the box - fades out as the camera leans, as in
-  the lobby's arrival; placing them on the leant ground is the next step (the user's word, 2026-12-17: "Lets see what
-  you can build").
+  finds the province under it through the leant camera (`CMapSurfaceCamera.GroundAt`). The counters, the buildings'
+  pictures (capitals, ports, airfields, forts, factories) and the battle markers stand where their places show on the
+  leant ground, upright, scaled by their distance from the eye (`CLeanView.Place`; `CUnitCounters.Lean`,
+  `CLeanDraw`) - a stack's items moved and scaled about its place, so a counter is drawn as ever - and the pointer
+  finds a stack where it is drawn. Not built yet: the names, the arrows and paths, the hierarchy's lines, the map
+  texts, the box, and the air, naval, resource and weather modes' pictures fade out as the camera leans; laying them
+  on the leant ground is the next step (the user's word, 2026-12-17: "Lets see what you can build").
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).

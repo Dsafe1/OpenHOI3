@@ -139,6 +139,9 @@ public partial class CBattleMarkers : Node2D
 	/// <summary>The player's <c>counter_distance</c>: under it the near marker is drawn (mapunits.md, section 7).</summary>
 	public Func<float> CounterDistance { get; set; } = () => CMapCamera.CounterDistance;
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	public void ViewChanged(float zoom, Rect2 view)
 	{
 		_zoom = zoom;
@@ -169,14 +172,14 @@ public partial class CBattleMarkers : Node2D
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(marker.Place.X + copy * _map.Width, marker.Place.Y);
-				if (!_view.Grow(half).HasPoint(here))
+				if (!_view.Grow(half).HasPoint(here) || CLeanDraw.Place(Lean, here) is not ({ } at, float scale))
 				{
 					continue;
 				}
-				DrawSetTransform(here, marker.Turn, Vector2.One);
+				DrawSetTransform(at, marker.Turn, new Vector2(scale, scale));
 				DrawTextureRectRegion(picture.Texture, new Rect2(-half, -half, 2f * half, 2f * half), source);
 				DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-				DrawNumber(picture, marker.Text, here + (BadgeMiddle * half).Rotated(marker.Turn), half);
+				DrawNumber(picture, marker.Text, at + (BadgeMiddle * half * scale).Rotated(marker.Turn), half * scale);
 			}
 		}
 	}

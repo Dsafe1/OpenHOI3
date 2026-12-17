@@ -1493,7 +1493,23 @@ public partial class CMapView : Node2D
 		_camera.Position = position;
 
 		Vector2 seen = GetViewportRect().Size / _camera.Zoom;
-		_counters?.ViewChanged(_camera.Zoom.X, new Rect2(position - seen / 2f, seen));
+		var view = new Rect2(position - seen / 2f, seen);
+		// Leant, the counters drawn where their places show on its ground, over all it sees (CLeanView).
+		float tilt = ShownTilt;
+		CLeanView? lean = null;
+		if (tilt > 0f)
+		{
+			Vector2 size = GetViewportRect().Size;
+			lean = new CLeanView(new System.Numerics.Vector2(position.X, position.Y), _camera.Zoom.X,
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt);
+			(System.Numerics.Vector2 min, System.Numerics.Vector2 max) = lean.Seen();
+			view = new Rect2(min.X, min.Y, max.X - min.X, max.Y - min.Y);
+		}
+		if (_counters is not null)
+		{
+			_counters.Lean = lean;
+		}
+		_counters?.ViewChanged(_camera.Zoom.X, view);
 		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
 		CameraMoved?.Invoke();
 	}
@@ -1531,13 +1547,15 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_overlaysShown = shown;
-		foreach (CanvasItem? layer in new CanvasItem?[] { _names, _provinceNames, PlanSigns, _counters, _mapTexts, _box })
+		foreach (CanvasItem? layer in new CanvasItem?[] { _names, _provinceNames, PlanSigns, _mapTexts, _box })
 		{
 			if (layer is not null)
 			{
 				layer.Modulate = new Color(1, 1, 1, shown);
 			}
 		}
+		// The counters stand on the leant ground (CUnitCounters.Lean); the rest of their layer fades as the others do.
+		_counters?.FadeAllButCounters(shown);
 	}
 
 	/// <summary>Raised whenever the camera moves or its height changes: what the minimap's frame follows.</summary>

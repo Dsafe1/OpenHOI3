@@ -521,6 +521,43 @@ public partial class CUnitCounters : Node2D
 		Redraw.Request();
 	}
 
+	/// <summary>
+	/// Ours, where a mod's map look leans the camera (<c>docs/mechanics/mapdraw.md</c>, section 9): each stack drawn where
+	/// its place shows on the leant ground, standing up, scaled for its distance (<see cref="CLeanView.Place"/>), and the
+	/// pointer's stack found the same way; null, as everywhere else, draws them flat as the original does.
+	/// </summary>
+	public CLeanView? Lean
+	{
+		get => _lean;
+		set
+		{
+			_lean = value;
+			_buildings.Lean = value;
+			_markers.Lean = value;
+		}
+	}
+
+	private CLeanView? _lean;
+
+	/// <summary>The layers that stand on the leant ground with the counters, and do not fade.</summary>
+	private bool StandsLeant(CanvasItem layer) => ReferenceEquals(layer, _plates) || ReferenceEquals(layer, _buildings)
+		|| ReferenceEquals(layer, _markers);
+
+	/// <summary>
+	/// Every layer of this one but the counters themselves at so much of their clearness: what the leant camera cannot yet
+	/// place on its ground fades out as it leans.
+	/// </summary>
+	public void FadeAllButCounters(float shown)
+	{
+		foreach (Node child in GetChildren())
+		{
+			if (child is CanvasItem layer && !StandsLeant(layer))
+			{
+				layer.Modulate = new Color(1, 1, 1, shown);
+			}
+		}
+	}
+
 	/// <summary>Told by the map view whenever what is on screen changes.</summary>
 	public void ViewChanged(float zoom, Rect2 view)
 	{
@@ -580,6 +617,7 @@ public partial class CUnitCounters : Node2D
 		Rid item = _items[_itemsUsed++];
 		RenderingServer.CanvasItemClear(item);
 		RenderingServer.CanvasItemSetMaterial(item, new Rid());
+		RenderingServer.CanvasItemSetTransform(item, Transform2D.Identity);
 		return item;
 	}
 
@@ -911,7 +949,17 @@ public partial class CUnitCounters : Node2D
 				var here = new Vector2(place.X + copy * _map.Width, place.Y);
 				if (view.HasPoint(here))
 				{
+					int first = _itemsUsed;
 					DrawStack(kind, stack, here);
+					// Leant: the stack's items moved and scaled about its place to where the place shows.
+					if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
+					{
+						var moved = new Transform2D(0f, new Vector2(scale, scale), 0f, new Vector2(flat.X, flat.Y) - here * scale);
+						for (int at = first; at < _itemsUsed; at++)
+						{
+							RenderingServer.CanvasItemSetTransform(_items[at], moved);
+						}
+					}
 				}
 			}
 		}
@@ -1054,6 +1102,13 @@ public partial class CUnitCounters : Node2D
 			return null;
 		}
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale);
+		// Leant, the pointer's point of the 2D view - where its ground is drawn - and each stack's counters looked for about
+		// where that stack is drawn, the reach widened as a near stack is drawn larger.
+		Vector2? pointer = Lean?.Place(new System.Numerics.Vector2(point.X, point.Y)) is ({ } at, _) ? new Vector2(at.X, at.Y) : null;
+		if (pointer is not null)
+		{
+			reach *= 4f;
+		}
 		float x = Mathf.PosMod(point.X, _map.Width);
 		CMapStack? found = null;
 		int width = _map.Width;
@@ -1069,6 +1124,14 @@ public partial class CUnitCounters : Node2D
 			CMapStack stack = _stacks[index];
 			// The point, moved onto the copy of the map this stack's place is given on.
 			var local = new Vector2(x + Mathf.Round((place.X - x) / _map.Width) * _map.Width, point.Y);
+			if (pointer is { } flatPointer)
+			{
+				if (Lean!.Place(new System.Numerics.Vector2(place.X, place.Y)) is not ({ } drawnAt, float scale))
+				{
+					continue;
+				}
+				local = place + (flatPointer - new Vector2(drawnAt.X, drawnAt.Y)) / scale;
+			}
 			List<CMapCounter> drawn = Drawn(stack);
 			int top = drawn.Count - 1;
 			if (top >= 0 && RectOf(kind, drawn[top], place, top).HasPoint(local))

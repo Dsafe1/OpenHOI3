@@ -97,4 +97,27 @@ public class MapSurfaceCameraTests
 		// the top of the screen sees farther north - fewer rows down - than from straight down
 		Assert.True(leant.GroundAt(new Vector2(960, 50)).Y < flat.GroundAt(new Vector2(960, 50)).Y);
 	}
+
+	[Fact]
+	public void A_point_leant_is_drawn_where_its_ground_shows_upright_and_scaled_by_distance()
+	{
+		var screen = new Vector2(1920, 1080);
+		var centre = new Vector2(2000, 800);
+		var flat = new CLeanView(centre, 4f, screen, 5616, 2160, 0f);
+		(Vector2 at, float scale) = flat.Place(new Vector2(2010, 790))!.Value;
+		Assert.Equal(2010f, at.X, 2);
+		Assert.Equal(790f, at.Y, 2);
+		Assert.Equal(1f, scale, 3);
+		var lean = new CLeanView(centre, 4f, screen, 5616, 2160, 0.5f);
+		// the ground under a point of the screen is drawn back at that point
+		Vector2 ground = lean.Camera.GroundAt(new Vector2(300, 200));
+		(Vector2 back, float far) = lean.Place(ground)!.Value;
+		Assert.Equal(centre.X + (300 - 960) / 4f, back.X, 1);
+		Assert.Equal(centre.Y + (200 - 540) / 4f, back.Y, 1);
+		// farther north is farther away and drawn smaller; the middle is at the camera's height
+		Assert.True(far < 1f);
+		Assert.Equal(1f, lean.Place(centre)!.Value.Scale, 2);
+		(Vector2 min, Vector2 max) = lean.Seen();
+		Assert.True(min.Y < centre.Y - 540 / 4f && max.Y > centre.Y);
+	}
 }
