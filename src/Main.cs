@@ -523,6 +523,9 @@ public partial class Main : Control
 	}
 
 	/// <summary>A loading screen over everything, its lines written from the localisation given where one is read.</summary>
+	/// <summary>Seconds the loading screen takes to go to black before a game opens from it under the new map look.</summary>
+	private const float OpeningFadeOut = 0.9f;
+
 	private CLoadingScreen OpenLoadingScreen(CLocalisation? localisation = null)
 	{
 		var screen = new CLoadingScreen { Name = "LoadingScreen" };
@@ -1700,6 +1703,12 @@ public partial class Main : Control
 		if (_seekTarget is null)
 		{
 			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+		}
+		// Ours, under an enhanced mod's map look: the loading screen goes to black, and the game comes up from it
+		// (CSession.Begin).
+		if (session.OpensFromBlack)
+		{
+			await screen.FadeToBlack(OpeningFadeOut);
 		}
 		screen.QueueFree();
 		// The game's first frame: the title theme stopped and a song picked, in whichever country is played then.

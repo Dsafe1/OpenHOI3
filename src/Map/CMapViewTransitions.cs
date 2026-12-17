@@ -107,6 +107,38 @@ public partial class CMapView
 		SetZoom(CMapCamera.ZoomAt(from, GetViewportRect().Size.Y));
 	}
 
+	/// <summary>The map's coming into focus: where it starts, its delay and length, and how far through it is.</summary>
+	private (float Blur, float Dark, float Delay, float Seconds, float Done)? _focusing;
+
+	/// <summary>
+	/// The map drawn blurred by <paramref name="blur"/> and darkened by <paramref name="dark"/>, both easing to nought over
+	/// <paramref name="seconds"/> after <paramref name="delay"/> - the game's opening coming up from black
+	/// (<see cref="Focus"/>). Under the new look alone; a frame's step held to a thirtieth of a second, so that the long
+	/// first frames of a game do not pass it by.
+	/// </summary>
+	public void PlayFocus(float blur, float dark, float delay, float seconds)
+	{
+		if (!NewLook)
+		{
+			return;
+		}
+		_focusing = (blur, dark, delay, Mathf.Max(seconds, 0.01f), 0f);
+		Focus = (blur, dark);
+	}
+
+	private void StepFocus(double delta)
+	{
+		if (_focusing is not { } focusing)
+		{
+			return;
+		}
+		float done = focusing.Done + Mathf.Min((float)delta, 1f / 30f);
+		float s = Mathf.Clamp((done - focusing.Delay) / focusing.Seconds, 0f, 1f);
+		s = s * s * s * (s * (s * 6f - 15f) + 10f);
+		Focus = (focusing.Blur * (1f - s), focusing.Dark * (1f - s));
+		_focusing = done >= focusing.Delay + focusing.Seconds ? null : focusing with { Done = done };
+	}
+
 	/// <summary>The opening ended where it is: the player took the camera.</summary>
 	private void StopOpening() => _opening = null;
 

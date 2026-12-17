@@ -583,6 +583,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height
   it opens at over 3.1 seconds, eased (`CMapView.PlayOpening`, from `CSession.Begin`); a turn of the wheel or a drag
   ends it. Not in a scripted run unless it asks with `--animate`; a session that takes another's view over keeps it.
+  **It comes up from black** (the user's word, 2026-12-17: "fade in from black, so with a fade out after loading is
+  completed, and also focus in from a blur"): the loading screen goes to black over 0.9 seconds (`Main.StartSession`,
+  `CSession.OpensFromBlack`), then the map is drawn black and blurred by 5 mipmap levels, both easing away over 2.5
+  seconds (`CMapView.PlayFocus`, through the screen pass's `Focus`), and the interface's layers fade in from 1.4 to 2.5
+  seconds (`CSession.FadeHudIn`). A window opened during it is shown at once.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
