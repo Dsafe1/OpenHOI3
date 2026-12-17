@@ -203,9 +203,12 @@ public sealed class CGuiTypes
 		foreach ((string name, string file, int line) in listed)
 		{
 			int marked = 0;
+			// "window/element": the element of that name in a window of that name alone - for a name many windows use,
+			// such as "name".
+			int slash = name.IndexOf('/');
 			foreach (CGuiType type in _types.Values)
 			{
-				marked += Mark(type, name, mark);
+				marked += slash < 0 ? Mark(type, name, mark) : MarkIn(type, name[..slash], name[(slash + 1)..], mark);
 			}
 			if (marked == 0)
 			{
@@ -229,6 +232,27 @@ public sealed class CGuiTypes
 			{
 				marked += Mark(child, name, mark);
 			}
+		}
+		return marked;
+	}
+
+	/// <summary>The elements named <paramref name="name"/> directly in each window named <paramref name="window"/>, at any depth.</summary>
+	private static int MarkIn(CGuiType type, string window, string name, Action<CGuiType> mark)
+	{
+		if (type is not CGuiWindowType windowType)
+		{
+			return 0;
+		}
+		int marked = 0;
+		bool named = windowType.Name.Equals(window, StringComparison.OrdinalIgnoreCase);
+		foreach (CGuiType child in windowType.Children)
+		{
+			if (named && child.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+			{
+				mark(child);
+				marked++;
+			}
+			marked += MarkIn(child, window, name, mark);
 		}
 		return marked;
 	}
