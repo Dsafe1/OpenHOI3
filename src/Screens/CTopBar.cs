@@ -430,7 +430,7 @@ public partial class CTopBar : Control
 		Set(_dissent, CTopBarText.Dissent(state, country));
 		Set(_nationalUnity, CTopBarText.NationalUnity(country));
 		Set(_diplomacy, CTopBarText.Diplomacy(country));
-		Set(_manpower, CTopBarText.Manpower(country));
+		Set(_manpower, _context.HudLook.ShortManpower ? CTopBarText.ShortManpower(country.Manpower) : CTopBarText.Manpower(country));
 		Set(_leadership, CTopBarText.OfficerRatio(country));
 		Set(_espionage, CTopBarText.Spies(country));
 

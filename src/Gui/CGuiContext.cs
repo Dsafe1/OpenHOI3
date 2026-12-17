@@ -65,6 +65,9 @@ public sealed class CGuiContext
 	/// </summary>
 	public Content.Frontend.CWindowMotions WindowMotions { get; init; } = Content.Frontend.CWindowMotions.None;
 
+	/// <summary>A mod's choices for how the in-game interface writes its figures, <c>interface/openhoi/hud.txt</c>.</summary>
+	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
+
 	private CButtonShader? _buttonShader;
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>
@@ -106,6 +109,8 @@ public sealed class CGuiContext
 			MapLook = Content.Map.CMapLookReader.Read(directories),
 			// And how its windows come in and go out (frontendlook.md, section 8).
 			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
+			// And how its in-game interface writes its figures (topbar.md, section 15).
+			HudLook = Content.Frontend.CHudLookReader.Read(directories),
 		};
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		textures.SpriteOf = context.Sprites.Find;
