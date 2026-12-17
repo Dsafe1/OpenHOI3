@@ -70,7 +70,23 @@ public partial class COutliner : Control
 		_settings = settings;
 	}
 
-	public bool IsOpen => Visible;
+	public bool IsOpen => Open;
+
+	/// <summary>
+	/// Open or shut: its window shown or hidden - so that a mod's motion for the window plays as the button opens and shuts
+	/// it (frontendlook.md, section 8) - where a screen covering it hides the whole of it at once (<see cref="SetCovered"/>).
+	/// </summary>
+	private bool Open
+	{
+		get => _window?.Visible == true;
+		set
+		{
+			if (_window is not null)
+			{
+				_window.Visible = value;
+			}
+		}
+	}
 
 	public override void _Ready()
 	{
@@ -104,7 +120,7 @@ public partial class COutliner : Control
 			_switches[section] = checkbox;
 		}
 		// Ten in the settings is the outliner open (outliner.md, section 3).
-		Visible = _settings.Contains(10);
+		Open = _settings.Contains(10);
 	}
 
 	/// <summary>The top bar's button: open it where it is shut, shut it where it is open.</summary>
@@ -114,12 +130,12 @@ public partial class COutliner : Control
 		{
 			return;
 		}
-		Visible = !Visible;
-		if (Visible)
+		Open = !Open;
+		if (Open)
 		{
 			_shown = null;
 		}
-		Remember(COutlinerSettings.Open, Visible);
+		Remember(COutlinerSettings.Open, Open);
 		Toggled?.Invoke();
 	}
 
@@ -147,20 +163,26 @@ public partial class COutliner : Control
 		_covered = covered;
 		// Shut and opened as the button shuts and opens it, the settings' list with it: a game left while a screen covers
 		// the outliner is written with it shut, as the original's is (outliner.md, section 1).
+		// The whole of it hidden first and shown last, so that its window is shut and opened unseen, with no motion.
 		if (covered)
 		{
-			_openWhenUncovered = Visible;
-			if (Visible)
+			Visible = false;
+			_openWhenUncovered = Open;
+			if (Open)
 			{
-				Visible = false;
+				Open = false;
 				Remember(COutlinerSettings.Open, false);
 			}
 		}
-		else if (_openWhenUncovered)
+		else
 		{
+			if (_openWhenUncovered)
+			{
+				Open = true;
+				_shown = null;
+				Remember(COutlinerSettings.Open, true);
+			}
 			Visible = true;
-			_shown = null;
-			Remember(COutlinerSettings.Open, true);
 		}
 		Toggled?.Invoke();
 	}
@@ -179,7 +201,7 @@ public partial class COutliner : Control
 
 	private void ProcessFrame()
 	{
-		if (!Visible || _list is null)
+		if (!Visible || !Open || _list is null)
 		{
 			return;
 		}
