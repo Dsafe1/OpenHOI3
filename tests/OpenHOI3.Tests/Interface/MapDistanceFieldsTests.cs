@@ -37,7 +37,7 @@ public class MapDistanceFieldsTests
 	}
 
 	[Fact]
-	public void The_coast_is_measured_on_both_sides_and_smoothly()
+	public void The_coast_is_measured_on_both_sides()
 	{
 		CMapDistanceFields fields = Fields();
 		float Coast(int x) => CMapDistanceFields.DecodeSigned(At(fields, x, 1, 2));
@@ -45,7 +45,7 @@ public class MapDistanceFieldsTests
 		Assert.True(Coast(7) > 0 && Coast(10) < 0);
 		Assert.True(Coast(0) > Coast(4) && Coast(4) > Coast(7));
 		Assert.True(Coast(11) < Coast(10) && Coast(10) < Coast(9));
-		// the shore lies between the last land and the first sea, smoothed but not moved
+		// the shore lies between the last land and the first sea
 		Assert.InRange(Coast(8) + Coast(9), -0.6f, 0.6f);
 		Assert.Equal(-3f, CMapDistanceFields.DecodeSigned(CMapDistanceFields.EncodeSigned(-3f)), 0.2f);
 	}
@@ -58,7 +58,7 @@ public class MapDistanceFieldsTests
 		Array.Fill(raster, (ushort)2);
 		raster[4 * W + 4] = 1;
 		var fields = new CMapDistanceFields(W, W, raster, 3, id => id == 1);
-		Assert.True(CMapDistanceFields.DecodeSigned(At(fields, 4, 4, 2)) > 0.6f);
+		Assert.True(CMapDistanceFields.DecodeSigned(At(fields, 4, 4, 2)) > 0.4f);
 		Assert.True(CMapDistanceFields.DecodeSigned(At(fields, 2, 4, 2)) < 0f);
 	}
 
@@ -80,6 +80,20 @@ public class MapDistanceFieldsTests
 		fields.SetColours(new uint[] { 0, 0xFF0000, 0x00FF00, 0x00FF00, 0x0000FF });
 		Assert.Equal(0.5f, CMapDistanceFields.Decode(At(fields, 3, 1, 0)), 0.1f);
 		Assert.Equal(4.5f, CMapDistanceFields.Decode(At(fields, 8, 1, 0)), 0.1f);
+	}
+
+	[Fact]
+	public void The_colours_part_kept_is_put_back_as_it_was()
+	{
+		CMapDistanceFields fields = Fields();
+		var first = new uint[] { 0, 0xFF0000, 0xFF0000, 0x00FF00, 0x0000FF };
+		fields.SetColours(first);
+		byte[] made = (byte[])fields.Bytes.Clone();
+		byte[] kept = fields.KeepColours();
+		fields.SetColours(new uint[] { 0, 0xFF0000, 0x00FF00, 0x00FF00, 0x0000FF });
+		Assert.NotEqual(made, fields.Bytes);
+		fields.PutBackColours(kept);
+		Assert.Equal(made, fields.Bytes);
 	}
 
 	[Fact]

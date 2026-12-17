@@ -147,6 +147,53 @@ public partial class CMapSurface
 		return colours;
 	}
 
+	private bool _followQueued;
+
+	/// <summary>
+	/// The colours' part of the fields for the last few sets of colours made, newest first: a mode left and come back to
+	/// - the political map after another - is put back at once, not made again with its borders hidden meanwhile.
+	/// </summary>
+	private readonly List<(uint[] Colours, byte[] Kept)> _fieldsKept = new();
+
+	private const int FieldsKept = 3;
+
+	/// <summary>The fields just made kept for their colours.</summary>
+	private void KeepFields()
+	{
+		if (_fields is null)
+		{
+			return;
+		}
+		_fieldsKept.RemoveAll(k => k.Colours.AsSpan().SequenceEqual(_fieldColours));
+		_fieldsKept.Insert(0, (_fieldColours, _fields.KeepColours()));
+		if (_fieldsKept.Count > FieldsKept)
+		{
+			_fieldsKept.RemoveAt(_fieldsKept.Count - 1);
+		}
+	}
+
+	/// <summary>
+	/// The fields' colours followed at the end of the frame, once: a mode's way is shown and its colours given in the same
+	/// frame, in either order, and followed between the two the fields would be made for the last mode's colours - and
+	/// hidden while made again, a moment without borders on switching to the political map.
+	/// </summary>
+	private void QueueFollowFields()
+	{
+		if (_followQueued)
+		{
+			return;
+		}
+		_followQueued = true;
+		Callable.From(() =>
+		{
+			_followQueued = false;
+			if (IsInstanceValid(this))
+			{
+				FollowFieldColours();
+			}
+		}).CallDeferred();
+	}
+
 	/// <summary>
 	/// The borders between colours made again where the map's colours changed - on a worker, one run at a time, the
 	/// last change followed once a run is done.
@@ -178,6 +225,22 @@ public partial class CMapSurface
 		{
 			_fieldAgain = true;
 			return;
+		}
+		// Colours made before: their fields put back at once.
+		foreach ((uint[] keptColours, byte[] kept) in _fieldsKept)
+		{
+			if (keptColours.AsSpan().SequenceEqual(colours))
+			{
+				_fieldColours = keptColours;
+				_fields.PutBackColours(kept);
+				if (_fieldImage is not null && _fieldTexture is not null)
+				{
+					_fieldImage.SetData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
+					_fieldTexture.Update(_fieldImage);
+				}
+				SetFieldsFresh(true);
+				return;
+			}
 		}
 		_fieldColours = colours;
 		CMapDistanceFields fields = _fields;
@@ -218,6 +281,10 @@ public partial class CMapSurface
 				_fieldImage.SetData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
 				_fieldTexture.Update(_fieldImage);
 			}
+		}
+		if (task is { IsFaulted: false } && _fields is not null)
+		{
+			KeepFields();
 		}
 		if (_fieldAgain || _fields is not null)
 		{
