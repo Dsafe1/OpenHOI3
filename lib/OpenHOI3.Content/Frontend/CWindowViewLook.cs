@@ -28,6 +28,15 @@ public sealed record CWindowViewLook
 	/// </summary>
 	public IReadOnlyList<string> Elements { get; init; } = new List<string>();
 
+	/// <summary>
+	/// How the view comes up and goes, where a screen shows and hides it as a whole - the technology screen's tree as a
+	/// folder is opened from its home and left for it (<c>technologyhome</c>, frontendlook.md section 8.2): its zoom and
+	/// fade, as a window's motion has them. None: at once.
+	/// </summary>
+	public CWindowMoveLook? In { get; init; }
+
+	public CWindowMoveLook? Out { get; init; }
+
 	/// <summary>Whether the view takes the element of that name.</summary>
 	public bool Takes(string name)
 	{

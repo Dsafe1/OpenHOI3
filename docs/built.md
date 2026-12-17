@@ -1312,6 +1312,10 @@ history: `git show 257ed568:CLAUDE.md`.
 - A view over part of a window, 2026-12-17, ours and an enhanced game's (`CWindowViewLook`, `src/Gui/CWindowView`): a
   mod's elements drawn larger in a clipped rectangle and scrolled by the wheel or a drag - BlackICE's technology tree at
   1.3, at the user's word ("make each item in the tree bigger and scrollable") - `frontendlook.md`, section 8.1
+- The technology screen's home, 2026-12-17, ours and an enhanced game's (`CTechnologyView.BuildHome`, `CWindowView.Show`,
+  a motion's `zoom`): a mod's home of the folders the screen opens on, its tiles opening a folder's tree and a back key
+  leading home, the two zooming one into the other "similar to phone apps", and the tree dragged with the left button
+  too - at the user's word and sketch - `frontendlook.md`, sections 8 to 8.2; `technologyscreen.md`, section 8
 
 ## The diary
 

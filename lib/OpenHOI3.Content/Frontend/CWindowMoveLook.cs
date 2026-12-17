@@ -22,4 +22,10 @@ public sealed record CWindowMoveLook
 	/// such as a button laid on a page that drops in. Only a way in waits.
 	/// </summary>
 	public float Delay { get; init; }
+
+	/// <summary>
+	/// How large the window is at the far end, about its middle: from there as it comes in, to there as it goes out - 1
+	/// is its own size, above it nearer, below it further off. A phone's screens zoom so as one opens over another.
+	/// </summary>
+	public float Zoom { get; init; } = 1f;
 }

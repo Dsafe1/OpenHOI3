@@ -381,7 +381,9 @@ second reported. A key the engine does not know is reported, a figure out of its
 `time` is seconds (0.25 where not written, 0.01 to 5); `slide` canvas units across and down (nought where not written);
 `fade` yes where not written; `blur` canvas units (nought, 0 to 40); `delay`, a way in's alone, seconds the window waits
 unseen before it comes in (nought, 0 to 5) - for a window that rides on another's motion, such as a button a mod lays on a
-page that drops in. Either way may be left out, and that way is at once. A third, `change = { ... }`, is how what the
+page that drops in; `zoom`, how large the window is at the far end about its middle (1 where not written, 0.25 to 4) -
+above 1 nearer, below further off, as a phone's screens zoom one over another. Either way may be left out, and that way
+is at once. A third, `change = { ... }`, is how what the
 window shows goes when a screen shows other things in it while the window stays up - the technology screen's
 `tech_tree` on another folder: the frame on screen is read back where the window is, and that picture goes as a way out
 would, over the window as it is next - a cross-fade where it fades. A screen asks for it (`CGuiWindow.PlayChange`): the
@@ -394,7 +396,8 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   place** - its children clipped to the rectangle it stands in at rest, as a drawer is within its cabinet: its size,
   grown by every child shown that reaches past it (a list taller than the window the file declares, a foot the engine
   puts under it), what a child clips to itself left out - fading up
-  where `fade` (its alpha at 1.6*t*, held to 1). Where `blur`, the part of its place it has come into is drawn from the
+  where `fade` (its alpha at 1.6*t*, held to 1), and from `zoom` to its own size about the middle of its place - a
+  window larger than its place clipped to it, as a slide is. Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
   beside it is blurred.
 - **Out**: the frame on screen is read back where the window was - the same rectangle, in the window's pixels: the
@@ -402,7 +405,8 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   picture standing for that part alone (until 2026-12-17 the stretch was left out and a window reaching past the
   screen's edge was drawn stretched, shifting the picture by up to a fiftieth of the screen, which a slide hid and a
   cross-fade did not) - the window already gone for the game - and that
-  picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur` and faded where `fade`, then let go.
+  picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur`, faded where `fade` and zoomed
+  to `zoom` about its middle (eased 1 − (1 − *t*)², clipped to the place), then let go.
 - **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
   it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.
 - A motion cut short - the window hidden as it comes in, shown as it goes - is put back where it stands at once.
@@ -432,6 +436,8 @@ scrolled (`CWindowViewLook`, `src/Gui/CWindowView`):
         size = { 602 585 }                 # and its size
         scale = 1.3                        # how much larger what it takes is drawn (1 where not written, 0.25 to 4)
         elements = { tech_tree bg_tech_* } # by name; a name ending in * takes every element whose name begins so
+        in = { time = 0.32 zoom = 0.86 fade = yes }   # as a screen shows it as a whole (none: at once)
+        out = { time = 0.24 zoom = 0.86 fade = yes }  # as a screen hides it
     }
 
 - The elements are moved into the view as the window is made, in their order, the view standing where the first of
@@ -440,11 +446,30 @@ scrolled (`CWindowViewLook`, `src/Gui/CWindowView`):
   pictures, which it looks up among the window's own elements before they move.
 - What they show is clipped to the view and drawn `scale` times larger. The wheel scrolls it down and up, with Shift
   across, and the right or the middle button drags it - over the view alone, the events taken before what is in it;
-  thin bars on its right and lower edges say where it stands. It scrolls no further than what is up in it reaches, and
+  the left button too (the user's word, 2026-12-17), once the mouse has moved six pixels with it held: until then the
+  press is the elements' own, a click or a double click, and from then the press it went down with counts for nothing
+  (`CGuiButton.CancelHold`), so letting go over a technology chooses none. The drag goes by where the mouse is from
+  event to event, not the event's relative motion, which a scripted drag leaves at nought. Thin bars on its right and
+  lower edges say where it stands.
+- **A screen may show and hide the view as a whole** (`CWindowView.Show`) - the technology screen as a folder is opened
+  from its home and left for it (8.2): it comes up from its `in` zoom and fade - the elements zoomed about the view's
+  middle, still clipped to the view - and goes to its `out` ones, then is hidden; at once where the look has no way. It scrolls no further than what is up in it reaches, and
   a screen may put it back at its corner (`CGuiWindow.ResetView`), as the technology screen does on another folder.
 - Without the file, or in the original, the elements stand where the window's file puts them, at their own size.
 - One view a window; given two in one file, the first, the second reported; one wanting its window, its size or its
   elements is reported and left out.
+
+### 8.2 The technology screen's home
+
+Ours, in an enhanced game, where a mod declares the window `openhoi_tech_home` (`technologyscreen.md`, section 8): the
+screen opens on it, no folder chosen; the home's button `openhoi_techhome_<folder>` - the folder's key, `nation_folder`
+- opens that folder, and the window `openhoi_tech_bar`, shown while a folder is open, has `openhoi_tech_back`, which goes
+back to the home, and the text `openhoi_tech_folder`, the open folder's name: the mod's `openhoi_techfolder_<folder>`
+where its tables give one, else the game's own `<folder>`. Both windows are made by the engine as parts of the screen's
+window, at its corner, and take their `window_motion`s like any; the original's folder buttons `techtree_<folder>` are
+put away. As a folder opens, the home is hidden and the screen's view (8.1) shown - each going as its look says, so a mod
+zooms the home past the eye as the tree comes up from further off - and as it is left, the reverse, the tree kept as it
+was, unseen, until another folder is opened. A technology chosen from the queue opens its folder as before.
 
 ## 9. Checked
 
