@@ -30,6 +30,9 @@ public sealed class CWindowMotion
 	private Vector4 _offsets;
 	private Vector2 _slid;
 	private Color _modulate = Colors.White;
+	private Vector2 _scale = Vector2.One;
+	private Vector2 _pivot;
+	private float _zoom = 1f;
 	private ColorRect? _focus;
 	private bool _moving;
 
@@ -46,9 +49,16 @@ public sealed class CWindowMotion
 		// The window's clip, drawn by the window itself and kept where its place is however far it has slid.
 		window.Draw += () =>
 		{
-			if (_moving)
+			if (_moving && _window.ClipChildren != CanvasItem.ClipChildrenMode.Disabled)
 			{
-				_window.DrawRect(new Rect2(_bounds.Position - _slid, _bounds.Size), Colors.White);
+				var clip = new Rect2(_bounds.Position - _slid, _bounds.Size);
+				if (_zoom != 1f)
+				{
+					// Drawn in the window's own units, which are zoomed: the place itself, unzoomed, on screen.
+					Vector2 pivot = _window.PivotOffset;
+					clip = new Rect2(pivot + (clip.Position - pivot) / _zoom, clip.Size / _zoom);
+				}
+				_window.DrawRect(clip, Colors.White);
 			}
 		};
 	}
@@ -117,9 +127,15 @@ public sealed class CWindowMotion
 		}
 		_offsets = new Vector4(_window.OffsetLeft, _window.OffsetTop, _window.OffsetRight, _window.OffsetBottom);
 		_modulate = _window.Modulate;
+		_scale = _window.Scale;
+		_pivot = _window.PivotOffset;
 		_bounds = Bounds();
 		_moving = true;
-		if (move.Slide != System.Numerics.Vector2.Zero)
+		if (move.Zoom != 1f)
+		{
+			_window.PivotOffset = _bounds.Position + _bounds.Size / 2f;
+		}
+		if (move.Slide != System.Numerics.Vector2.Zero || move.Zoom > 1f)
 		{
 			_window.ClipChildren = CanvasItem.ClipChildrenMode.Only;
 		}
@@ -157,6 +173,11 @@ public sealed class CWindowMotion
 		_window.OffsetTop = _offsets.Y + slide.Y;
 		_window.OffsetRight = _offsets.Z + slide.X;
 		_window.OffsetBottom = _offsets.W + slide.Y;
+		if (move.Zoom != 1f)
+		{
+			_zoom = Mathf.Lerp(move.Zoom, 1f, e);
+			_window.Scale = _scale * _zoom;
+		}
 		if (move.Fade)
 		{
 			_window.Modulate = new Color(_modulate, _modulate.A * Mathf.Clamp(t * 1.6f, 0f, 1f));
@@ -197,6 +218,12 @@ public sealed class CWindowMotion
 			_window.OffsetBottom = _offsets.W;
 			_window.Modulate = _modulate;
 			_window.ClipChildren = CanvasItem.ClipChildrenMode.Disabled;
+			if (_zoom != 1f)
+			{
+				_window.Scale = _scale;
+				_window.PivotOffset = _pivot;
+				_zoom = 1f;
+			}
 			_slid = Vector2.Zero;
 			_moving = false;
 			_window.QueueRedraw();
@@ -280,7 +307,7 @@ public sealed class CWindowMotion
 			Texture = ImageTexture.CreateFromImage(picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = Control.MouseFilterEnum.Ignore,
 			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps, Material = material,
-			Size = bounds.Size,
+			Size = bounds.Size, PivotOffset = bounds.Size / 2f,
 		};
 		cabinet.AddChild(ghost);
 		parent.AddChild(cabinet);
@@ -291,6 +318,10 @@ public sealed class CWindowMotion
 		{
 			float e = t * t;
 			ghost.Position = new Vector2(move.Slide.X, move.Slide.Y) * e;
+			if (move.Zoom != 1f)
+			{
+				ghost.Scale = Vector2.One * Mathf.Lerp(1f, move.Zoom, 1f - (1f - t) * (1f - t));
+			}
 			material.SetShaderParameter("lod", move.Blur > 0f ? Mathf.Log(1f + move.Blur * scale * e) / Mathf.Log(2f) : 0f);
 			material.SetShaderParameter("alpha", move.Fade ? 1f - t : 1f);
 		}), 0f, 1f, move.Time);

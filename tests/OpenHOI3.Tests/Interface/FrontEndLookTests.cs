@@ -468,9 +468,11 @@ public class FrontEndLookTests
 				size = { 608 560 }
 				scale = 1.3
 				elements = { tech_tree bg_tech_* }
+				in = { time = 0.32 zoom = 0.86 }
 			}
 			window_view = { window = "other" size = { 10 10 } }
 			window_motion = { window = "tech_tree" change = { time = 0.2 } }
+			window_motion = { window = "openhoi_tech_home" out = { zoom = 9 } }
 			""", problems.Add);
 		Assert.Equal(1, motions.ViewCount);
 		CWindowViewLook view = motions.FindView("COUNTRY_TECHNOLOGY")!;
@@ -481,9 +483,15 @@ public class FrontEndLookTests
 		Assert.True(view.Takes("bg_tech_nation_folder"));
 		Assert.False(view.Takes("tech_details"));
 		Assert.NotNull(motions.Find("tech_tree"));
+		// A view's ways in and out, and a motion's zoom - 1 where not written, a figure past its range held to it.
+		Assert.Equal(0.86f, view.In!.Zoom);
+		Assert.True(view.In.Fade);
+		Assert.Null(view.Out);
+		Assert.Equal(1f, motions.Find("tech_tree")!.Change!.Zoom);
+		Assert.Equal(4f, motions.Find("openhoi_tech_home")!.Out!.Zoom);
 		Assert.Null(motions.FindView("other"));
 		Assert.Contains(problems, p => p.Contains("left out", StringComparison.Ordinal));
-		Assert.Single(problems);
+		Assert.Equal(2, problems.Count);     // and the zoom past its range
 	}
 
 	[Fact]

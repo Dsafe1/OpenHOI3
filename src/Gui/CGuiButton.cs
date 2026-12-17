@@ -757,6 +757,19 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>Whether Ctrl was held on the input event that last raised <see cref="Pressed"/>.</summary>
 	public bool LastPressCtrl { get; private set; }
 
+	/// <summary>
+	/// Ours: a press that went down on the button let go of without counting - the mouse dragging what the button lies on
+	/// (a mod's view, <c>frontendlook.md</c>, section 8.1) - so that coming up over it presses nothing.
+	/// </summary>
+	public void CancelHold()
+	{
+		if (_held)
+		{
+			_held = false;
+			Tint();
+		}
+	}
+
 	/// <summary>The sound a click makes, and a checkbox's tick: its own key, else its sprite's, else <c>click</c>.</summary>
 	private string _clickSound = Interface.Sound.CClickSound.Default;
 

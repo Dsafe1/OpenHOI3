@@ -142,6 +142,8 @@ public static class CWindowMotionReader
 			Size = block.Pair("size", Vector2.Zero, 0f, 8000f),
 			Scale = block.Float("scale", CWindowViewLook.DefaultScale, 0.25f, 4f),
 			Elements = block.Words("elements"),
+			In = block.Block("in") is { } moveIn ? Move(moveIn) : null,
+			Out = block.Block("out") is { } moveOut ? Move(moveOut) : null,
 		};
 		block.Done();
 		if (view.Window.Length == 0 || view.Size.X <= 0f || view.Size.Y <= 0f || view.Elements.Count == 0)
@@ -161,6 +163,7 @@ public static class CWindowMotionReader
 			Fade = block.Bool("fade", true),
 			Blur = block.Float("blur", 0f, 0f, 40f),
 			Delay = block.Float("delay", 0f, 0f, 5f),
+			Zoom = block.Float("zoom", 1f, 0.25f, 4f),
 		};
 		block.Done();
 		return move;

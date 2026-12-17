@@ -7,8 +7,9 @@ namespace OpenHOI3.Gui;
 /// <summary>
 /// A mod's view over part of a window (<c>docs/mechanics/frontendlook.md</c>, section 8.1): the elements its look names,
 /// taken out of the window into a rectangle of it, drawn larger by the look's scale, clipped to the rectangle, and scrolled
-/// by the wheel - across with Shift - or dragged with the right or middle button. Thin bars on its edges say where it
-/// stands. The elements keep their names and their places relative to one another, so a screen finds and fills them as
+/// by the wheel - across with Shift - or dragged with any button, the left one once it has moved a few units, the press
+/// it went down with then counting for nothing. Thin bars on its edges say where it stands. A screen may show and hide
+/// it as a whole, zooming and fading as its look's way in and out say. The elements keep their names and their places relative to one another, so a screen finds and fills them as
 /// before; what stood at the rectangle's corner stands at the view's.
 /// </summary>
 public sealed partial class CWindowView : Control
@@ -16,13 +17,25 @@ public sealed partial class CWindowView : Control
 	private const float BarWidth = 4f;
 	private const float WheelStep = 60f;
 
+	/// <summary>How far the left button moves, in screen pixels, before a press becomes a drag.</summary>
+	private const float DragThreshold = 6f;
+
 	private readonly Control _content = new() { Name = "Content", MouseFilter = MouseFilterEnum.Ignore };
 	private readonly float _scale;
+	private readonly CWindowViewLook _look;
 	private Vector2 _scroll;
 	private bool _dragging;
+	private bool _leftDown;
+	private bool _leftDragging;
+	private Vector2 _leftFrom;
+	private Vector2 _lastAt;
+	private float _zoom = 1f;
+	private Tween? _tween;
+	private bool _shown = true;
 
 	private CWindowView(CWindowViewLook look)
 	{
+		_look = look;
 		_scale = look.Scale;
 		Name = "OpenhoiView";
 		ClipContents = true;
@@ -61,6 +74,61 @@ public sealed partial class CWindowView : Control
 			control.Position = position - corner;
 		}
 		return view;
+	}
+
+	/// <summary>Whether the screen has the view shown: up, or coming up.</summary>
+	public bool Shown => _shown;
+
+	/// <summary>
+	/// The view shown or hidden as a whole, by a screen: coming up from its look's <c>in</c> zoom and fade, going to its
+	/// <c>out</c> one and then hidden; at once where the look has none, or <paramref name="quietly"/>.
+	/// </summary>
+	public void Show(bool shown, bool quietly = false)
+	{
+		if (shown == _shown && !quietly)
+		{
+			return;
+		}
+		_shown = shown;
+		_tween?.Kill();
+		_tween = null;
+		_leftDown = _leftDragging = _dragging = false;
+		CWindowMoveLook? move = shown ? _look.In : _look.Out;
+		if (quietly || move is null || !IsVisibleInTree() && !shown || GetParent() is CanvasItem { } parent && !parent.IsVisibleInTree())
+		{
+			Step(1f, null, shown);
+			Visible = shown;
+			return;
+		}
+		Visible = true;
+		Step(0f, move, shown);
+		_tween = CreateTween();
+		_tween.TweenMethod(Callable.From<float>(t => Step(t, move, shown)), 0f, 1f, move.Time);
+		_tween.TweenCallback(Callable.From(() =>
+		{
+			Step(1f, null, shown);
+			Visible = shown;
+			_tween = null;
+		}));
+	}
+
+	/// <summary>The view at <paramref name="t"/> of its way in or out: zoomed about its middle, faded.</summary>
+	private void Step(float t, CWindowMoveLook? move, bool shown)
+	{
+		if (move is null)
+		{
+			_zoom = 1f;
+			Modulate = Colors.White;
+			Apply();
+			return;
+		}
+		// In: from the far end to rest, slowing as it comes; out: from rest to the far end, quickening as it goes.
+		float e = shown ? 1f - Mathf.Pow(1f - t, 3f) : t * t;
+		float far = shown ? 1f - e : e;
+		_zoom = Mathf.Lerp(1f, move.Zoom, far);
+		float alpha = move.Fade ? (shown ? Mathf.Clamp(t * 1.6f, 0f, 1f) : 1f - t) : 1f;
+		Modulate = new Color(1f, 1f, 1f, alpha);
+		Apply();
 	}
 
 	/// <summary>Back to the view's corner: for a screen that shows other things in it.</summary>
@@ -112,7 +180,10 @@ public sealed partial class CWindowView : Control
 	{
 		Vector2 room = Room();
 		_scroll = new Vector2(Mathf.Clamp(_scroll.X, 0f, room.X), Mathf.Clamp(_scroll.Y, 0f, room.Y));
-		_content.Position = -_scroll;
+		// Zoomed about the view's middle, which stays where it is.
+		Vector2 middle = Size / 2f;
+		_content.Scale = new Vector2(_scale, _scale) * _zoom;
+		_content.Position = middle - (middle + _scroll) * _zoom;
 		QueueRedraw();
 	}
 
@@ -124,7 +195,9 @@ public sealed partial class CWindowView : Control
 		}
 		if (@event is InputEventMouseButton button)
 		{
-			bool inside = GetGlobalRect().HasPoint(GetGlobalMousePosition());
+			// Where the event itself says the mouse is - a scripted click's too - in the view's own units.
+			Vector2 local = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
+			bool inside = new Rect2(Vector2.Zero, Size).HasPoint(local);
 			if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && button.Pressed && inside)
 			{
 				float step = button.ButtonIndex == MouseButton.WheelUp ? -WheelStep : WheelStep;
@@ -141,18 +214,55 @@ public sealed partial class CWindowView : Control
 			}
 			else if (button.ButtonIndex is MouseButton.Right or MouseButton.Middle)
 			{
-				_dragging = button.Pressed && inside;
+				_dragging = button.Pressed && inside && _shown;
+				_lastAt = button.Position;
 				if (_dragging)
 				{
 					GetViewport().SetInputAsHandled();
 				}
 			}
+			else if (button.ButtonIndex == MouseButton.Left)
+			{
+				// Left alone it is the elements' own: a press, a double press. Only once the mouse has moved with it held does
+				// it drag the view, the press it went down with then counting for nothing.
+				_leftDown = button.Pressed && inside && _shown;
+				_leftFrom = button.Position;
+				_lastAt = button.Position;
+				if (!button.Pressed)
+				{
+					_leftDragging = false;
+				}
+			}
 		}
-		else if (@event is InputEventMouseMotion motion && _dragging)
+		else if (@event is InputEventMouseMotion motion && (_dragging || _leftDown))
 		{
-			_scroll -= motion.Relative / GetGlobalTransformWithCanvas().Scale;
+			if (_leftDown && !_dragging && !_leftDragging)
+			{
+				if (motion.Position.DistanceTo(_leftFrom) < DragThreshold)
+				{
+					return;
+				}
+				_leftDragging = true;
+				CancelHolds(_content);
+			}
+			// From where the mouse last was, not the event's own relative motion, which a scripted drag leaves at nought.
+			Vector2 moved = motion.Position - _lastAt;
+			_lastAt = motion.Position;
+			_scroll -= moved / GetGlobalTransformWithCanvas().Scale;
 			Apply();
 			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	private static void CancelHolds(Node node)
+	{
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is CGuiButton button)
+			{
+				button.CancelHold();
+			}
+			CancelHolds(child);
 		}
 	}
 

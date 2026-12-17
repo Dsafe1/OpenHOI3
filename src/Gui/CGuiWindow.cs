@@ -46,6 +46,9 @@ public partial class CGuiWindow : CGuiObject
 	private CWindowMotion? _motion;
 	private CWindowView? _view;
 
+	/// <summary>A mod's view over part of the window (<c>frontendlook.md</c>, section 8.1), if it declares one.</summary>
+	public CWindowView? View => _view;
+
 	/// <summary>A mod's view over part of the window back at its corner, for a screen that shows other things in it.</summary>
 	public void ResetView()
 	{
