@@ -1084,6 +1084,7 @@ public partial class CMapView : Node2D
 	{
 		var started = Debug.CFrameSections.Start();
 		RefreshColoursCore();
+		UpdateFronts();
 		Debug.CFrameSections.Stop(ColoursSection, started);
 	}
 

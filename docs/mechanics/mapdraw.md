@@ -575,6 +575,12 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   glow at each owned land province's label with smaller lights about it, by its industry, infrastructure and victory
   points, made once (`CMapViewSun`). BlackICE's files darken the night side to a cold blue and light its towns. The
   lobby stands at one in the afternoon. The land effects read the map's textures with rows counted from the south.
+- **Fronts**: the land effects may read `OpenhoiFronts`, at half the map's size how far each point is from a border
+  between two provinces whose controllers are enemies (`CMovementRules.IsEnemy`) - made on a worker (`CMapFronts`,
+  `CMapSurfaceFronts`) whenever who holds what or who fights whom has changed, as the colours are made again
+  (`CMapViewFronts`); not in the lobby. BlackICE's files redden the land along them and make them glow, pulsing, and
+  draw occupied land as thin diagonal stripes of the owner's colour over the holder's, fixed to the map, in place of
+  the stripes' picture.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
