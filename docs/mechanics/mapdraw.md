@@ -564,7 +564,12 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   the lookups, 255 where a province is selected and 128 where a whole country is (the lobby's chosen nation,
   `CMapView.Light`), written with the lookups' lift (`CMapSurface.WriteLookups`), and `OpenhoiTime`, the map's clock
   (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing - a whole
-  country's only along its outer edge, its borders and coast, and not each of its provinces'.
+  country's only along its outer edge, its borders and coast, and not each of its provinces'. **The selection is read
+  pixel by pixel**: the land effects may read `OpenhoiProvinceIds`, which province each map pixel is, its number's low
+  byte in red and high in green as the lookups are laid out, made with the fields (`CMapSurfaceFields`) - the land's
+  mesh carries a province only coarsely, and a glow found through it lit a shape that was not the province's (the
+  user's report, 2026-12-17). For the same reason, under the look a selected province's lookups are **not lifted**
+  (`CMapSurface.WriteLookups`), and keep what is known of it in their alpha.
 - **Relief**: the land effects may read `OpenhoiRelief`, a soft height of the land at half the map's size made from
   terrain.bmp - each palette index's terrain a height by its name, a mountain's the most, a highland's and a hill's
   less, the rest nought, blurred (`CMapRelief`) - made with the distance fields on their worker; BlackICE's files light

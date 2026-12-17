@@ -534,6 +534,7 @@ public partial class CMapSurface : Node3D
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
 					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture && named != LightsTexture
+					&& named != ProvinceIdTexture
 					&& named != FrontsTexture
 					&& asked.File is { } file)
 				{
@@ -2631,17 +2632,21 @@ public partial class CMapSurface : Node3D
 			}
 			if (_style == 0)
 			{
-				byte lit = selected ? (byte)25 : (byte)0;
+				// Ours: not under a mod's map look, which marks the selection along its true edge (below).
+				byte lit = selected && !KnowledgeInAlpha ? (byte)25 : (byte)0;
 				changed0 |= Set(bytes0, at, _knownWell(id) >= 1f ? (byte)255 : (byte)128, lit, 0, 255);
 				changed1 |= Set(bytes1, at, _seconds[at], lit, _seconds[at + 2], 255);
 				continue;
 			}
 			// The colour's alpha as written - the air window's "nothing" nought, the air and naval modes' a half - but full
-			// where selected.
-			changed0 |= selected
+			// where selected. Ours: under a mod's map look the selected province is not lifted, its alpha what is known of
+			// it - the look marks it from OpenhoiSelection along its true edge, where the lift would follow the land's
+			// mesh, which is coarser than the province (mapdraw.md, section 9).
+			bool lifted = selected && !KnowledgeInAlpha;
+			changed0 |= lifted
 				? Set(bytes0, at, Lift(_colours[at]), Lift(_colours[at + 1]), Lift(_colours[at + 2]), 255)
 				: Set(bytes0, at, _colours[at], _colours[at + 1], _colours[at + 2], _colours[at + 3]);
-			changed1 |= selected
+			changed1 |= lifted
 				? Set(bytes1, at, Lift(_seconds[at]), Lift(_seconds[at + 1]), Lift(_seconds[at + 2]), 255)
 				: Set(bytes1, at, _seconds[at], _seconds[at + 1], _seconds[at + 2], _seconds[at + 3]);
 		}
