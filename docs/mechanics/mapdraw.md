@@ -597,6 +597,17 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   `CSession.OpensFromBlack`), then the map is drawn black and blurred by 5 mipmap levels, both easing away over 2.5
   seconds (`CMapView.PlayFocus`, through the screen pass's `Focus`), and the interface's layers fade in from 1.4 to 2.5
   seconds (`CSession.FadeHudIn`). A window opened during it is shown at once.
+- **The camera glides where it is sent** (the user's word, 2026-12-18: "quick but smooth"): every `CMapView.CentreOn` -
+  a major's flag or a country chosen in the lobby, the outliner, a battle, a message's or a unit's Go To, the theatres,
+  the Wiki - takes the camera from where it is to the province, and to the height asked where one is, over 0.3 seconds
+  near and up to 0.65 across the world (0.3 + 0.12 log2(1 + the distance in screens at the present zoom)), its place by a
+  smoother step and its height as a ratio; a journey of more than 1.2 screens lifts the camera on the way, by 0.12 of
+  its height for each screen past that, at most 0.45, highest halfway (`CMapViewTransitions.GlideTo`). A frame's step
+  is held to a thirtieth of a second. The wheel, a drag, the keys or an edge scrolling, the minimap and any camera put
+  in place at once end it where it is. A game's first place (`CentreOnFrom`, its opening) and the lobby's arrival
+  (`LookAt`) stay at once. With the player's Legacy map on, without the mod's look, before the view is on screen, and in
+  a scripted run unless it asks with `--animate`, the camera is put there at once, as the original puts it. Checked by
+  frames of a glide from the lobby's American flag, Europe to Washington, 2026-12-18.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
