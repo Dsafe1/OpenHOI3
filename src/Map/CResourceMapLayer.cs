@@ -36,13 +36,16 @@ public partial class CResourceMapLayer : Node2D
 		QueueRedraw();
 	}
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	public override void _Draw()
 	{
 		foreach (CResourceMapIcon icon in _icons)
 		{
 			// A world point, drawn half a pixel east and south of it as a building's picture is (mapdraw.md, section 3).
 			_pictures.Draw(this, icon.Picture, CWorldPoint.ToMap(icon.X, icon.Y, _map.Height).ToGodot(), 1f, 0, _view,
-				_map.Width);
+				_map.Width, Lean);
 		}
 	}
 }

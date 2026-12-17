@@ -537,9 +537,12 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
   pictures (capitals, ports, airfields, forts, factories) and the battle markers stand where their places show on the
   leant ground, upright, scaled by their distance from the eye (`CLeanView.Place`; `CUnitCounters.Lean`,
   `CLeanDraw`) - a stack's items moved and scaled about its place, so a counter is drawn as ever - and the pointer
-  finds a stack where it is drawn. Not built yet: the names, the arrows and paths, the hierarchy's lines, the map
-  texts, the box, and the air, naval, resource and weather modes' pictures fade out as the camera leans; laying them
-  on the leant ground is the next step (the user's word, 2026-12-17: "Lets see what you can build").
+  finds a stack where it is drawn. So do the air, naval and resource modes' pictures and the air bases' rings, the
+  allied objectives' flags and the weather's pictures. The country and province names, the battle plans' signs, the
+  map texts, the selection box and a hierarchy's lines lie on the leant ground in perspective: `MapLean.gdshader`, a
+  vertex shader given to those layers while leant, moves every point they draw to where it shows (a straight line on
+  the ground stays one on the screen). The arrows and paths are laid on it by moving their edges (`CPathArrows.Lean`).
+  In the lobby's arrival the names fade as before, as it was made to.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).

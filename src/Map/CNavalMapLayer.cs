@@ -83,12 +83,15 @@ public partial class CNavalMapLayer : Node2D
 	/// </summary>
 	private Vector2 PlaceOf(float x, float y) => CWorldPoint.ToMap(x, y, _map.Height).ToGodot();
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	public override void _Draw()
 	{
 		foreach (Large large in _large)
 		{
 			_pictures.Draw(this, CNavalMapIcons.NavalBasePicture, PlaceOf(large.X, large.Y), large.Size, large.Frame, _view,
-				_map.Width);
+				_map.Width, Lean);
 		}
 		float step = CAirMapIcons.IconOffset;
 		for (int id = 1; id < _flags.Length && id < _map.LabelPositions.Count; id++)
@@ -117,7 +120,7 @@ public partial class CNavalMapLayer : Node2D
 		}
 	}
 
-	private void Icon(string name, Vector2 place) => _pictures.Draw(this, name, place, 1f, 0, _view, _map.Width);
+	private void Icon(string name, Vector2 place) => _pictures.Draw(this, name, place, 1f, 0, _view, _map.Width, Lean);
 
 	/// <summary>
 	/// The province whose large naval base picture is at a point of the map, or 0: what a click on a port asks in this
