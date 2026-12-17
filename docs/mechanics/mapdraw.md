@@ -566,6 +566,9 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   (`CMapViewFronts`); not in the lobby. BlackICE's files redden the land along them and make them glow, pulsing, and
   draw occupied land as thin diagonal stripes of the owner's colour over the holder's, fixed to the map, in place of
   the stripes' picture.
+- **Fog of war as fog**: BlackICE's land effects read what is known of each province from the alpha of
+  `OpenhoiCountryMap` (the colours' raster, filtered, so the fog's edge is soft) and draw a slow grey fog drifting over
+  land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
