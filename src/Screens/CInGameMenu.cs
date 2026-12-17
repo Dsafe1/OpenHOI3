@@ -158,6 +158,17 @@ public sealed partial class CInGameMenu : Control
 	/// </summary>
 	public void Open()
 	{
+		Open(back: false);
+	}
+
+	/// <summary>
+	/// The opening; <paramref name="back"/> where it is the way back from one of the menu's windows to its buttons, which
+	/// the original makes by hiding the menu and opening it again: where a mod gives the menu's windows motions, the menu
+	/// itself is then hidden and shown quietly, so that only the window left goes out and the buttons come in
+	/// (frontendlook.md, section 8). A first opening puts the windows away quietly, so none goes out as the menu comes up.
+	/// </summary>
+	private void Open(bool back)
+	{
 		if (_window is null)
 		{
 			return;
@@ -171,9 +182,16 @@ public sealed partial class CInGameMenu : Control
 			_pausedBefore = !_simulation.Pace.PauseByItself();
 		}
 		_up = true;
-		_window.Visible = true;
+		if (back)
+		{
+			_window.ShowQuietly(true);
+		}
+		else
+		{
+			_window.Visible = true;
+		}
 		SetBlocking(true);
-		HideWindows();
+		HideWindows(quietly: !back);
 		if (_panel is not null)
 		{
 			_panel.Visible = true;
@@ -194,9 +212,9 @@ public sealed partial class CInGameMenu : Control
 		}
 		if (_save is { Visible: true } || _settings is { Visible: true } || _options is { IsShown: true })
 		{
-			_window.Visible = false;
+			_window.ShowQuietly(false);
 			_options?.HideWindow();
-			Open();
+			Open(back: true);
 			return;
 		}
 		_options?.HideWindow();
@@ -234,11 +252,19 @@ public sealed partial class CInGameMenu : Control
 		}
 	}
 
-	private void HideWindows()
+	private void HideWindows(bool quietly = false)
 	{
 		foreach (CGuiWindow? window in new[] { _panel, _save, _settings })
 		{
-			if (window is not null)
+			if (window is null)
+			{
+				continue;
+			}
+			if (quietly)
+			{
+				window.ShowQuietly(false);
+			}
+			else
 			{
 				window.Visible = false;
 			}

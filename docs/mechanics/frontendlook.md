@@ -281,6 +281,8 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
         over_text_color = { 1 1 1 }        # under the mouse; the rest colour where not written
         chosen_text_color = { 1 1 1 }      # chosen; the over colour where not written
         lightning = 0.9                    # how much of the menu scene's flash the picture catches
+        text_align = left                  # where the words sit across the picture: centre (the original's), left, right
+        text_inset = 60                    # and how far in from the picture's edge, left or right
     }
 
 - **Glass** is drawn behind the button's picture, where the picture is: the screen as drawn so far behind it, taken each
@@ -294,6 +296,10 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
   that moves to 1 in `over_in` seconds and back to nought in `over_out`, eased (3*s*² − 2*s*³); a button switched off
   has none of it, and one hidden is back at rest at once. The words go from `text_color` to `over_text_color` with it,
   each channel the font's colour times what makes it the colour asked for.
+- **`text_align`** and **`text_inset`** place the button's words across its picture, where the original centres them:
+  from the picture's left edge, `text_inset` in, or ending `text_inset` from its right - a list of words down the left of
+  a menu, each word's button as wide as the row so the whole row answers the mouse (BlackICE's game menu, 2026-12-17).
+  Only a button drawn with a sprite; tested in `FrontEndLookTests`.
 - **`chosen`** is a picture shown over the button's own while a screen marks it the chosen one of its kind, and its
   words take `chosen_text_color` then; a chosen button does not turn to `over`. **Two screens mark one**: the game
   options - the tab whose window is shown, from each opening and each tab clicked (`CGameOptionsWindow.MarkTab`) - and
@@ -420,6 +426,19 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   quietly, the screen put up, the window shown, so the way in plays - and on closing keeps the screen's node up until the
   way out has played, the screen counting as shut at once (`IsOpen`) and what stands behind the window (`topcolor_*`)
   gone with it; opened again meanwhile, the hide is dropped. A screen whose window has none opens and shuts at once, as before.
+- **`stagger = { step time slide }`** on a way in brings the window's own shown parts in one after another as it comes
+  in: each, in the file's order, waits `step` seconds more than the one before (a twentieth where not written, 0 to 2),
+  then comes from `slide` to its place over `time` (three tenths, 0.01 to 5), eased as the window is, faded up - a
+  menu's words arriving one by one (BlackICE's game menu and options tabs, 2026-12-17). The window's own motion goes on
+  around them; a `delay` delays them too. Cut short, every part is put back where it rests. Tested in `FrontEndLookTests`.
+- **A blur on the way in reads the screen before the window is drawn where the window holds glass**, so a window wholly
+  covered by its own glass - a veil over the screen - stays unseen until the blur ends: such a window comes in by its
+  fade alone (found 2026-12-17, BlackICE's game menu).
+- **The game menu** (`ingamemenu.md`) opens its windows quietly where it first comes up, so none goes out as it does; and
+  the original's way back from one of its windows to the buttons - the menu hidden and opened again - hides and shows the
+  menu itself quietly, so only the window left goes out and the buttons come in, not the whole menu again.
+- **A confirmation dialog** (`CConfirmDialog`, the original's `DefaultDialog` and its kin) given a motion is put up hidden
+  and then shown, so its way in plays; closed, it is hidden before it is freed, so its way out plays as a picture.
 - **A native page's opener** is put up hidden and then shown, so a motion it is given plays as its host screen opens
   (`CNativePages`); covered and uncovered, it is shown and hidden quietly.
 

@@ -37,6 +37,10 @@ public partial class CGuiCaption : Control
 	private int _width;
 	private int _height;
 	private int _borderX;
+
+	/// <summary>On a picture: where a mod's button look puts the words, and how far in (frontendlook.md, section 6).</summary>
+	private EGuiTextFormat _spriteFormat = EGuiTextFormat.Centre;
+	private float _inset;
 	private int _borderY;
 	private bool _cut;
 	private readonly List<List<CTextRun>> _lines = new();
@@ -57,8 +61,11 @@ public partial class CGuiCaption : Control
 	/// A sprite button's caption: laid out in the box <see cref="CButtonCaption.SpriteBox"/> gives, from the button's upper
 	/// left corner, and shown as far as that box less the border.
 	/// </summary>
-	public void InitialiseSprite(string text, CGuiFont? font, int width, int height, int borderX, int borderY, bool cut)
+	public void InitialiseSprite(string text, CGuiFont? font, int width, int height, int borderX, int borderY, bool cut,
+		EGuiTextFormat format = EGuiTextFormat.Centre, float inset = 0f)
 	{
+		_spriteFormat = format;
+		_inset = inset;
 		Name = "Text";
 		_font = font;
 		_layout = ELayout.Sprite;
@@ -167,7 +174,8 @@ public partial class CGuiCaption : Control
 			float width = Width(line);
 			float x = _layout switch
 			{
-				ELayout.Sprite => CTextBoxPlacement.LineStart(EGuiTextFormat.Centre, true, _width, _borderX, width),
+				ELayout.Sprite => CTextBoxPlacement.LineStart(_spriteFormat, true, _width, _borderX, width)
+					+ (_spriteFormat == EGuiTextFormat.Left ? _inset : _spriteFormat == EGuiTextFormat.Right ? -_inset : 0f),
 				ELayout.Text => CGuiLayout.TextStart(_format, _orientation, 0, _width, width, widest),
 				_ => _format switch
 				{

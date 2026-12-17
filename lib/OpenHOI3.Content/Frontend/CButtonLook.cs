@@ -29,4 +29,12 @@ public sealed record CButtonLook
 	public Vector3? OverTextColour { get; init; }
 	public Vector3? ChosenTextColour { get; init; }
 	public float Lightning { get; init; }
+
+	/// <summary>
+	/// Where the words sit across the picture - the original centres them - and how far in from the picture's edge they
+	/// start where they are not centred: a list of words down the left of a menu (frontendlook.md, section 6).
+	/// </summary>
+	public EButtonTextAlign TextAlign { get; init; } = EButtonTextAlign.Centre;
+
+	public float TextInset { get; init; }
 }

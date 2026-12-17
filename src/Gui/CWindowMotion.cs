@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Content.Frontend;
 
@@ -161,7 +162,80 @@ public sealed class CWindowMotion
 			_tween.TweenCallback(Callable.From(() => StepIn(move, 0f)));
 		}
 		_tween.TweenMethod(Callable.From<float>(t => StepIn(move, t)), 0f, 1f, move.Time);
-		_tween.TweenCallback(Callable.From(Stop));
+		_tween.TweenCallback(Callable.From(StopMove));
+		if (move.Stagger is { } stagger)
+		{
+			StaggerIn(stagger, move.Delay);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ stagger
+	/// <summary>The window's shown parts, each where it rests and how it was tinted, while they come in one by one.</summary>
+	private readonly List<(Control Part, Vector2 Home, Color Modulate)> _staggered = new();
+
+	private Tween? _staggerTween;
+
+	/// <summary>
+	/// Each of the window's own shown parts, in the file's order, from the stagger's slide to its place, faded up, a step
+	/// later than the one before; the window's own motion goes on around them (frontendlook.md, section 8).
+	/// </summary>
+	private void StaggerIn(CWindowStaggerLook stagger, float delay)
+	{
+		StopStagger();
+		var slide = new Vector2(stagger.Slide.X, stagger.Slide.Y);
+		foreach (Node child in _window.GetChildren())
+		{
+			if (child is Control { Visible: true } part && part != _focus)
+			{
+				_staggered.Add((part, part.Position, part.Modulate));
+			}
+		}
+		if (_staggered.Count == 0)
+		{
+			return;
+		}
+		foreach ((Control part, Vector2 rest, Color modulate) in _staggered)
+		{
+			part.Modulate = new Color(modulate, 0f);
+			part.Position = rest + slide;
+		}
+		float total = delay + stagger.Step * (_staggered.Count - 1) + stagger.Time;
+		_staggerTween = _window.CreateTween();
+		_staggerTween.TweenMethod(Callable.From<float>(now =>
+		{
+			for (int i = 0; i < _staggered.Count; i++)
+			{
+				(Control part, Vector2 rest, Color modulate) = _staggered[i];
+				if (!GodotObject.IsInstanceValid(part))
+				{
+					continue;
+				}
+				float t = Mathf.Clamp((now - delay - stagger.Step * i) / stagger.Time, 0f, 1f);
+				float e = 1f - MathF.Pow(1f - t, 3f);
+				part.Position = rest + slide * (1f - e);
+				part.Modulate = new Color(modulate, modulate.A * Mathf.Clamp(t * 1.6f, 0f, 1f));
+			}
+		}), 0f, total, total);
+		_staggerTween.TweenCallback(Callable.From(StopStagger));
+	}
+
+	/// <summary>The parts put back where they rest, whole, the stagger cut short or done.</summary>
+	private void StopStagger()
+	{
+		if (_staggerTween is not null)
+		{
+			_staggerTween.Kill();
+			_staggerTween = null;
+		}
+		foreach ((Control part, Vector2 rest, Color modulate) in _staggered)
+		{
+			if (GodotObject.IsInstanceValid(part))
+			{
+				part.Position = rest;
+				part.Modulate = modulate;
+			}
+		}
+		_staggered.Clear();
 	}
 
 	private void StepIn(CWindowMoveLook move, float t)
@@ -202,8 +276,15 @@ public sealed class CWindowMotion
 		_window.QueueRedraw();
 	}
 
-	/// <summary>A motion in cut short and the window put back where its place is.</summary>
+	/// <summary>A motion in cut short and the window and its parts put back where their places are.</summary>
 	private void Stop()
+	{
+		StopStagger();
+		StopMove();
+	}
+
+	/// <summary>The window's own motion in done or cut short, the window put back where its place is.</summary>
+	private void StopMove()
 	{
 		if (_tween is not null)
 		{

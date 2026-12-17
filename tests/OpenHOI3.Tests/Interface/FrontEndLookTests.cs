@@ -495,6 +495,43 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void AWayInMayBringTheWindowsPartsInOneAfterAnother()
+	{
+		var problems = new List<string>();
+		CWindowMotions motions = CWindowMotionReader.Parse("""
+			window_motion = { window = "menu_panel" in = { time = 0.2 stagger = { step = 0.06 time = 0.35 slide = { -48 0 } } } }
+			window_motion = { window = "menu_save" in = { stagger = { } } out = { time = 0.2 } }
+			window_motion = { window = "plain" in = { time = 0.2 } }
+			""", problems.Add);
+		CWindowStaggerLook stagger = motions.Find("menu_panel")!.In!.Stagger!;
+		Assert.Equal(0.06f, stagger.Step);
+		Assert.Equal(0.35f, stagger.Time);
+		Assert.Equal(new Vector2(-48f, 0f), stagger.Slide);
+		// Not written: a twentieth of a second apart, three tenths each, from where they rest.
+		Assert.Equal(new CWindowStaggerLook(), motions.Find("menu_save")!.In!.Stagger);
+		Assert.Null(motions.Find("plain")!.In!.Stagger);
+		Assert.Empty(problems);
+	}
+
+	[Fact]
+	public void AButtonLookMayPutItsWordsLeftOrRightOnItsPicture()
+	{
+		var problems = new List<string>();
+		CButtonLooks looks = CButtonLookReader.Parse("""
+			button_look = { sprite = "GFX_left" text_align = left text_inset = 40 }
+			button_look = { sprite = "GFX_right" text_align = right }
+			button_look = { sprite = "GFX_plain" }
+			button_look = { sprite = "GFX_odd" text_align = sideways }
+			""", problems.Add);
+		Assert.Equal(EButtonTextAlign.Left, looks.Find("GFX_left")!.TextAlign);
+		Assert.Equal(40f, looks.Find("GFX_left")!.TextInset);
+		Assert.Equal(EButtonTextAlign.Right, looks.Find("GFX_right")!.TextAlign);
+		Assert.Equal(EButtonTextAlign.Centre, looks.Find("GFX_plain")!.TextAlign);
+		Assert.Equal(EButtonTextAlign.Centre, looks.Find("GFX_odd")!.TextAlign);
+		Assert.Single(problems);
+	}
+
+	[Fact]
 	public void WindowMotionsAreFoundByTheirWindowAndWhatIsNotKnownIsReported()
 	{
 		var problems = new List<string>();
