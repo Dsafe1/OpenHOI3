@@ -609,5 +609,5 @@ different sizes (the user's report, 2026-12-17). The fields are presentation onl
 being drawn, and nothing of the game's. **The coast's distance is smoothed by about a pixel** (`CMapDistanceFields.
 CoastSmoothing`, a Gaussian of deviation 1, an island or cape that would be lost kept to its own shape): the map's coast
 runs in pixel steps that the beaches already round in the terrain view, and a band measured from it showed them (the
-user, 2026-12-17: "lighter, akin to what the province borders are"). The land is not cut to it - the coast drawn is the
-game's meshes' - only what an effect measures from the coast.
+user, 2026-12-17: "lighter, akin to what the province borders are"); BlackICE's files cut the land and its beaches
+to that line, so the coast's edge and its band run smooth together.
