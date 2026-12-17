@@ -295,9 +295,10 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
   has none of it, and one hidden is back at rest at once. The words go from `text_color` to `over_text_color` with it,
   each channel the font's colour times what makes it the colour asked for.
 - **`chosen`** is a picture shown over the button's own while a screen marks it the chosen one of its kind, and its
-  words take `chosen_text_color` then; a chosen button does not turn to `over`. **The one screen that marks one is the
-  game options**: the tab whose window is shown, from each opening and each tab clicked (`CGameOptionsWindow.MarkTab`) -
-  the original marks none (`gameoptions.md`, section 1), and a faithful game shows nothing of it.
+  words take `chosen_text_color` then; a chosen button does not turn to `over`. **Two screens mark one**: the game
+  options - the tab whose window is shown, from each opening and each tab clicked (`CGameOptionsWindow.MarkTab`) - and
+  the top bar - the tab of the country screen open, asked each frame (`CTopBar.OpenScreen`, `topbar.md`, section 15).
+  The original marks none (`gameoptions.md`, section 1), and a faithful game shows nothing of it.
 - **An icon** drawn with the sprite takes the look's glass and nothing else - a window's background so becomes frosted
   glass, as the game options' is in BlackICE.
 - **`lightning`**: the picture is drawn again over itself, added, at the main menu scene's flash (section 4.3) times
