@@ -580,7 +580,7 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
 - **Fronts**: the land effects may read `OpenhoiFronts`, at half the map's size how far each point is from a border
   between two provinces whose controllers are enemies (`CMovementRules.IsEnemy`) - made on a worker (`CMapFronts`,
   `CMapSurfaceFronts`) whenever who holds what or who fights whom has changed, as the colours are made again
-  (`CMapViewFronts`); not in the lobby. BlackICE's files redden the land along them and make them glow, pulsing, and
+  (`CMapViewFronts`); not in the lobby. BlackICE's files lay a faint warm glow over the border there, slowly pulsing (made subtle at the user's word, 2026-12-17: "too on the nose"), and
   draw occupied land as thin diagonal stripes of the owner's colour over the holder's, fixed to the map, in place of
   the stripes' picture.
 - **Fog of war as fog**: BlackICE's land effects read what is known of each province from the alpha of
