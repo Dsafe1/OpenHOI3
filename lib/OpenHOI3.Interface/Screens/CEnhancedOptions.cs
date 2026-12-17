@@ -14,7 +14,7 @@ public sealed class CEnhancedOptions
 	public static readonly int[] MinuteSteps = { 0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240 };
 
 	/// <summary>The rows, in the order they stand below the autosave frequency.</summary>
-	public static readonly string[] Rows = { "premonth", "timed", "edge", "event", "daltonic" };
+	public static readonly string[] Rows = { "premonth", "timed", "edge", "event", "legacy" };
 
 	public int PreMonthDays { get; private set; }
 
@@ -24,7 +24,7 @@ public sealed class CEnhancedOptions
 
 	public EEventWindowPlace EventWindow { get; private set; }
 
-	public bool DaltonicMapColours { get; private set; }
+	public bool LegacyMap { get; private set; }
 
 	/// <summary>Every row made again from the settings.</summary>
 	public void Refresh(CEnhancedSettings settings)
@@ -34,7 +34,7 @@ public sealed class CEnhancedOptions
 		TimedMinutes = held.TimedMinutes;
 		EdgeScrolling = held.EdgeScrolling;
 		EventWindow = held.EventWindow;
-		DaltonicMapColours = held.DaltonicMapColours;
+		LegacyMap = held.LegacyMap;
 	}
 
 	/// <summary>
@@ -46,7 +46,7 @@ public sealed class CEnhancedOptions
 	public CEnhancedSettings Apply(CEnhancedSettings now)
 	{
 		return now with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow,
-			DaltonicMapColours = DaltonicMapColours };
+			LegacyMap = LegacyMap };
 	}
 
 	/// <summary>A row stepped up or down by its arrows.</summary>
@@ -64,8 +64,8 @@ public sealed class CEnhancedOptions
 			case "edge":
 				EdgeScrolling = !EdgeScrolling;
 				break;
-			case "daltonic":
-				DaltonicMapColours = !DaltonicMapColours;
+			case "legacy":
+				LegacyMap = !LegacyMap;
 				break;
 			case "event":
 				EventWindow = (EEventWindowPlace)Wrap((int)EventWindow + by, 3);

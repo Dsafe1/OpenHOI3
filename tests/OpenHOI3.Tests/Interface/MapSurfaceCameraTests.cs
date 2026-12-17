@@ -77,4 +77,24 @@ public class MapSurfaceCameraTests
 		Assert.True(leant.FootZ0 < leant.Z);
 		Assert.Equal(0.9f, leant.Tilt);
 	}
+
+	[Fact]
+	public void The_ground_under_the_screen_is_the_2D_views_from_straight_down_and_farther_north_leant()
+	{
+		var screen = new Vector2(1920, 1080);
+		var centre = new Vector2(2000, 800);
+		var flat = new CMapSurfaceCamera(centre, 4f, screen, 5616, 2160);
+		Vector2 middle = flat.GroundAt(screen / 2f);
+		Assert.Equal(centre.X, middle.X, 2);
+		Assert.Equal(centre.Y, middle.Y, 2);
+		Vector2 corner = flat.GroundAt(new Vector2(100, 50));
+		Assert.Equal(centre.X + (100 - 960) / 4f, corner.X, 1);
+		Assert.Equal(centre.Y + (50 - 540) / 4f, corner.Y, 1);
+		var leant = new CMapSurfaceCamera(centre, 4f, screen, 5616, 2160, 0.5f);
+		Vector2 leantMiddle = leant.GroundAt(screen / 2f);
+		Assert.Equal(centre.X, leantMiddle.X, 1);
+		Assert.Equal(centre.Y, leantMiddle.Y, 1);
+		// the top of the screen sees farther north - fewer rows down - than from straight down
+		Assert.True(leant.GroundAt(new Vector2(960, 50)).Y < flat.GroundAt(new Vector2(960, 50)).Y);
+	}
 }

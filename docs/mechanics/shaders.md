@@ -36,7 +36,7 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
 - **Names this engine defines** (*Ours*, 2026-12-17; `Content/Shaders/CEngineDefines`): before a file's first line, in
   an enhanced game alone - the original's compiler defines none, so a mod's file keeps a part for this engine in
   `#ifdef` and the original reads the other. One so far: **`OPENHOI3_MAP_COLOURS`**, unless the player has chosen the
-  Daltonic map colours (`gameoptions.md`, section 5). The names change with that choice: every file is then read and
+  Legacy map (`gameoptions.md`, section 5). The names change with that choice: every file is then read and
   translated again as it is next asked for (`CEffectShaders.SetDefines`), and the map's land and beaches take their
   shaders again where they stand, and the sea its techniques (`CMapSurfaceDefines`); what else was made under the old
   names keeps drawing. **While it is defined, the map's colours carry what the player knows in their alpha**: where a

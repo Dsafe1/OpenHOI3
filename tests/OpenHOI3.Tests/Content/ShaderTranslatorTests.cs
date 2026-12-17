@@ -349,10 +349,10 @@ technique off { pass p { PixelShader = compile ps_2_0 PS(); } }";
 	}
 
 	[Fact]
-	public void The_map_colours_are_defined_in_an_enhanced_game_unless_the_player_chose_the_Daltonic_ones()
+	public void The_map_colours_are_defined_in_an_enhanced_game_unless_the_player_chose_the_legacy_map()
 	{
 		Assert.Equal(new[] { CEngineDefines.MapColours }, CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default));
-		Assert.Empty(CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default with { DaltonicMapColours = true }));
+		Assert.Empty(CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default with { LegacyMap = true }));
 		Assert.Empty(CEngineDefines.For(false, OpenHOI3.Content.Settings.CEnhancedSettings.Default));
 	}
 }

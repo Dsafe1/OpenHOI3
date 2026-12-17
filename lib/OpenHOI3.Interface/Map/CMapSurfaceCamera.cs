@@ -35,6 +35,8 @@ public sealed class CMapSurfaceCamera
 	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, float tilt = 0f)
 	{
 		MapWidth = mapWidth;
+		_mapHeight = mapHeight;
+		_screen = screen;
 		Height = screen.Y / zoom / (2f * MathF.Tan(FieldOfView / 2f));
 		X = centre.X - 0.5f;
 		Z = mapHeight - 0.5f - centre.Y;
@@ -91,6 +93,29 @@ public sealed class CMapSurfaceCamera
 	}
 
 	public int MapWidth { get; }
+
+	private readonly int _mapHeight;
+	private readonly Vector2 _screen;
+
+	/// <summary>
+	/// The point of the map under a point of the screen, in map pixels with rows counting down as the 2D view has them:
+	/// the ray through it met with the ground - from straight down, the 2D view's own (centre + offset / zoom); leant
+	/// back, farther north toward the top of the screen. A ray at or over the horizon is taken eight heights out.
+	/// </summary>
+	public Vector2 GroundAt(Vector2 screenPoint)
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		Vector3 up = Vector3.Cross(forward, right);
+		float tanY = MathF.Tan(FieldOfView / 2f);
+		float tanX = tanY * _screen.X / _screen.Y;
+		float sx = 2f * screenPoint.X / _screen.X - 1f;
+		float sy = 1f - 2f * screenPoint.Y / _screen.Y;
+		Vector3 ray = forward + right * (sx * tanX) + up * (sy * tanY);
+		float t = ray.Y < -1e-4f ? MathF.Min(-_eye.Y / ray.Y, 8f * Height / ray.Length()) : 8f * Height / ray.Length();
+		Vector3 hit = _eye + ray * t;
+		return new Vector2(X + hit.X + 0.5f, _mapHeight - 0.5f - (Z + hit.Z));
+	}
 
 	/// <summary>The camera's height.</summary>
 	public float Height { get; }

@@ -8,7 +8,7 @@ using OpenHOI3.Gfx;
 namespace OpenHOI3.Map;
 
 /// <summary>
-/// The ways of drawing the land made again under the effect files' names as they now stand - the Daltonic map colours
+/// The ways of drawing the land made again under the effect files' names as they now stand - the Legacy map
 /// switched, which the terrain's file may read (<c>docs/mechanics/shaders.md</c>, section 2): each material of a way
 /// already made given the new shader and its parameters again, where it stands, so that nothing else is made anew.
 /// </summary>
@@ -41,7 +41,7 @@ public partial class CMapSurface
 
 	/// <summary>
 	/// The colour a country is drawn in on the political map: the mod's map look's where it gives the map colours of its
-	/// own and the effect files draw them (the Daltonic map colours off); null for each country's own
+	/// own and the effect files draw them (the Legacy map off); null for each country's own
 	/// (<c>docs/mechanics/mapdraw.md</c>, section 9).
 	/// </summary>
 	public System.Func<OpenHOI3.Sim.Countries.CCountry, OpenHOI3.Sim.CColor>? CountryColour =>

@@ -11,7 +11,7 @@ namespace OpenHOI3.Content.Shaders;
 public static class CEngineDefines
 {
 	/// <summary>
-	/// The map in a mod's own colours: defined in an enhanced game unless the player has chosen the Daltonic map colours,
+	/// The map in a mod's own colours: defined in an enhanced game unless the player has chosen the Legacy map,
 	/// which keep what the file draws without it.
 	/// </summary>
 	public const string MapColours = "OPENHOI3_MAP_COLOURS";
@@ -20,7 +20,7 @@ public static class CEngineDefines
 	public static IReadOnlyList<string> For(bool enhanced, CEnhancedSettings settings)
 	{
 		var names = new List<string>();
-		if (enhanced && !settings.DaltonicMapColours)
+		if (enhanced && !settings.LegacyMap)
 		{
 			names.Add(MapColours);
 		}

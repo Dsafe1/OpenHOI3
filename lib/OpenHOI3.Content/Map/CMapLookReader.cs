@@ -91,7 +91,10 @@ public static class CMapLookReader
 				var block = new CFrontEndLookReader.CBlock(node, file, warn);
 				look = new CMapLook(block.Bool("near_at_every_height", false),
 					block.Has("border_cutoff") ? block.Float("border_cutoff", 500f, 0f, 100000f) : null,
-					CountryColours(block));
+					CountryColours(block),
+					block.Float("tilt_close", 0f, 0f, 1.1f),
+					block.Float("tilt_from", 300f, 0f, 100000f),
+					block.Float("tilt_to", 60f, 0f, 100000f));
 				block.Done();
 				continue;
 			}
