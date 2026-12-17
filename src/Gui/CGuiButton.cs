@@ -25,6 +25,9 @@ public partial class CGuiButton : CGuiObject
 	private TextureRect? _rect;
 	private CGuiCaption? _caption;
 	private CGuiFont? _font;
+
+	/// <summary>A mod's look for the buttons of its sprite, where it has one (<c>docs/mechanics/frontendlook.md</c>, section 6).</summary>
+	private CButtonLookParts? _lookParts;
 	private Interface.Input.CShortcut _shortcut = Interface.Input.CShortcut.None;
 	private int _frame = 1;
 	private bool _hovered;
@@ -101,6 +104,22 @@ public partial class CGuiButton : CGuiObject
 		}
 	}
 
+	private bool _chosen;
+
+	/// <summary>
+	/// Whether a screen marks the button the chosen one of its kind - the open tab of the game options. Nothing of the
+	/// original's shows it; a mod's look may (<c>docs/mechanics/frontendlook.md</c>, section 6).
+	/// </summary>
+	public bool Chosen
+	{
+		get => _chosen;
+		set
+		{
+			_chosen = value;
+			_lookParts?.SetChosen(value, _caption);
+		}
+	}
+
 	/// <summary>Whether the mouse is being held down on it now.</summary>
 	public bool IsDown => _held && !Off;
 
@@ -130,7 +149,29 @@ public partial class CGuiButton : CGuiObject
 		ShowFrame();
 		RemakeCaption();
 		ShowBlank();
+		ApplyLook();
 		return true;
+	}
+
+	/// <summary>
+	/// The mod's look for the buttons of this sprite put on it, any it had taken off: nothing in a faithful game, where no
+	/// look is read, nor on a button that draws nothing.
+	/// </summary>
+	private void ApplyLook()
+	{
+		_lookParts?.Remove();
+		_lookParts = null;
+		if (_context is not null && _rect is not null && _sprite is not null && _texture is not null && !IsBlank
+			&& _context.ButtonLooks.Find(_sprite.Name) is { } look)
+		{
+			_lookParts = CButtonLookParts.Make(look, this, _rect, _texture, _sprite.FrameCount, ShownFrame, _context.Textures, _font);
+			_lookParts.Rest(_caption);
+			_lookParts.SetChosen(_chosen, _caption);
+		}
+		if (IsInsideTree())
+		{
+			FollowVisibility();
+		}
 	}
 
 	/// <summary>
@@ -206,6 +247,7 @@ public partial class CGuiButton : CGuiObject
 		MouseEntered += () => SetHovered(true);
 		MouseExited += () => SetHovered(false);
 		MakeTooltipBox(type, context);
+		ApplyLook();
 		// A button's own over, down and up sounds, played by the look it shows each frame (sound.md, section 5); a
 		// checkbox's upsound is its untick sound instead, and it plays neither of the other two.
 		if (!IsCheckbox && (type.OverSound.Length > 0 || type.DownSound.Length > 0 || type.UpSound.Length > 0))
@@ -221,11 +263,12 @@ public partial class CGuiButton : CGuiObject
 	}
 
 	/// <summary>
-	/// Whether the button has anything to do each frame: its state sounds or its own tooltip box. One with neither is never
-	/// called; one with either only while it is shown - the engine's call each frame of every button of every window, shut
+	/// Whether the button has anything to do each frame: its state sounds, its own tooltip box or a mod's look. One with none is never
+	/// called; one with any only while it is shown - the engine's call each frame of every button of every window, shut
 	/// or not, was the most of a paused frame on a long game's screens (docs/performance.md, section 14).
 	/// </summary>
-	private bool WantsFrames => _tooltipBox is not null || _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
+	private bool WantsFrames => _tooltipBox is not null || _lookParts is not null
+		|| _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
 
 	/// <summary>The engine turns processing on as the button is ready, for the <c>_Process</c> it has: it is set by what the button wants.</summary>
 	public override void _Ready()
@@ -259,6 +302,7 @@ public partial class CGuiButton : CGuiObject
 				_tooltipBox.Visible = false;
 				_overSeconds = -1;
 			}
+			_lookParts?.Rest(_caption);
 		}
 		SetProcess(shown && WantsFrames);
 	}
@@ -330,6 +374,7 @@ public partial class CGuiButton : CGuiObject
 		var started = Debug.CFrameSections.Start();
 		PlayStateSounds();
 		ShowTooltipBox(delta);
+		_lookParts?.Advance(delta, _hovered && !Off && !_chosen, _caption);
 		Debug.CFrameSections.Stop(ProcessSection, started);
 	}
 

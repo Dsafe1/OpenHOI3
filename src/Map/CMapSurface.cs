@@ -195,7 +195,14 @@ public partial class CMapSurface : Node3D
 		}
 	}
 
-	private bool Far => _level > 0;
+	/// <summary>
+	/// Whether the far view's ways are drawn: above <c>terrain_sheet_heights</c>' first height, unless the mod's map look
+	/// has the near view's at every height (mapdraw.md, section 9).
+	/// </summary>
+	private bool Far => _level > 0 && !_gui.MapLook.NearAtEveryHeight;
+
+	/// <summary>The height under which the land borders are drawn: default.map's, or the mod's map look's.</summary>
+	private float BorderCutoff => _gui.MapLook.BorderCutoff ?? _map.BorderCutoff;
 
 	/// <summary>
 	/// The player's <c>simpleWater</c>: the sea drawn by water.fx's simple techniques, a flat colour, where on, and by the near
@@ -351,6 +358,13 @@ public partial class CMapSurface : Node3D
 	private int _prepareIn = 2 * PrepareGap;
 
 	/// <summary>
+	/// Whether the ways and seas are not made a frame at a time for now: while a mod's animated main menu stands over the
+	/// map, whose frames each making would stop for some 400 ms (<c>docs/mechanics/frontendlook.md</c>, section 4.4).
+	/// <see cref="PrepareNow"/>, the loading screen's step, makes them whatever this says.
+	/// </summary>
+	public bool PrepareHeld { get; set; }
+
+	/// <summary>
 	/// The loading screen's step: the next way or sea technique nothing has made yet, made now rather than in play, so that
 	/// no first choice of a map mode stops the map (<c>docs/mechanics/loadingscreen.md</c>). Answers false once all are made.
 	/// </summary>
@@ -397,7 +411,7 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
-		(string landTechnique, string beachTechnique, bool far, bool political) = Way(way);
+		(string landTechnique, string beachTechnique, _, _) = Way(way);
 		var land = Terrain(landTechnique, LandStates);
 		var beach = Terrain(beachTechnique, BeachStates);
 		CGodotShader?[] translations = { land.Translation, beach.Translation };
@@ -405,9 +419,6 @@ public partial class CMapSurface : Node3D
 		var node = new Node3D { Name = $"Way{way}" };
 		AddChild(node);
 		_wayNodes[way] = node;
-		Texture2D? colourMap = File(political ? "colormap_political.dds" : "colormap.dds");
-		Texture2D? overlay = far ? File("map_overlay_tile.dds") : File("noise_test2.dds");
-		Texture2D? sheet = far ? File("texturesheet2.tga") : File("texturesheet.tga");
 		foreach (CSurfaceTile part in _parts)
 		{
 			var landMaterial = new ShaderMaterial { Shader = land.Shader };
@@ -423,12 +434,36 @@ public partial class CMapSurface : Node3D
 				node.AddChild(beachInstance);
 				_culling.AddTile(beachInstance, part.Tile.Middle(_columns), part.Tile.BeachPositions, 2);
 			}
-			foreach (ShaderMaterial material in part.Materials(way))
+			SetWayMaterials(part, way, translations);
+		}
+	}
+
+	/// <summary>A tile's materials of a way given the tile's parameters and the way's pictures.</summary>
+	private void SetWayMaterials(CSurfaceTile part, int way, CGodotShader?[] translations)
+	{
+		(_, _, bool far, bool political) = Way(way);
+		Texture2D? colourMap = File(political ? "colormap_political.dds" : "colormap.dds");
+		Texture2D? overlay = far ? File("map_overlay_tile.dds") : File("noise_test2.dds");
+		Texture2D? sheet = far ? File("texturesheet2.tga") : File("texturesheet.tga");
+		foreach (ShaderMaterial material in part.Materials(way))
+		{
+			SetTile(part, material, translations);
+			SetTexture(material, translations, "tex4", colourMap);
+			SetTexture(material, translations, "tex5", overlay);
+			SetTexture(material, translations, "tex6", sheet);
+			// Ours: the map of every province's colour, which the sea's techniques are given as color0, for a land effect
+			// that asks for it by this name - an enhanced mod's map colours, to know how near a border each point is
+			// (shaders.md, section 2). No file of the original's names it.
+			SetTexture(material, translations, "OpenhoiCountryMap", _sea0Texture);
+			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
+			// names - a picture the original's political ways are not given, such as the colour map without its shading.
+			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
-				SetTile(part, material, translations);
-				SetTexture(material, translations, "tex4", colourMap);
-				SetTexture(material, translations, "tex5", overlay);
-				SetTexture(material, translations, "tex6", sheet);
+				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
+					&& asked.File is { } file)
+				{
+					SetTexture(material, translations, named, File(file));
+				}
 			}
 		}
 	}
@@ -536,17 +571,17 @@ public partial class CMapSurface : Node3D
 	// ----------------------------------------------------------------------------------------------------------- camera
 
 	/// <summary>The 2D view's middle, zoom and the screen: the camera made again where any has changed.</summary>
-	public void SetView(Vector2 centre, float zoom, Vector2 screen)
+	public void SetView(Vector2 centre, float zoom, Vector2 screen, float tilt = 0f)
 	{
 		if (_camera is { } last && last.X == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
 			&& Mathf.IsEqualApprox(last.Height, screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f)))
-			&& _screen == screen)
+			&& _screen == screen && last.Tilt == Math.Clamp(tilt, 0f, CMapSurfaceCamera.MostTilt))
 		{
 			return;
 		}
 		_screen = screen;
 		_camera = new CMapSurfaceCamera(new System.Numerics.Vector2(centre.X, centre.Y), zoom,
-			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height);
+			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, tilt);
 		if (IsInsideTree())
 		{
 			ApplyView();
@@ -813,7 +848,7 @@ public partial class CMapSurface : Node3D
 		// water.fx's Time: a sawtooth from −100 to nought, a hundred seconds round [exe] - held at nought with --stillwater,
 		// so that two runs' pictures can be set beside each other pixel for pixel.
 		_clock = StillWater ? 0 : (_clock + delta) % 100.0;
-		if (_camera is not null && --_prepareIn <= 0)
+		if (_camera is not null && !PrepareHeld && --_prepareIn <= 0)
 		{
 			_prepareIn = PrepareGap;
 			PrepareNext();
@@ -1327,11 +1362,16 @@ public partial class CMapSurface : Node3D
 	{
 		float halfHeight = camera.Height * MathF.Tan(CMapSurfaceCamera.FieldOfView / 2f) + 2;
 		float halfWidth = (halfHeight - 2) * (_screen.X / MathF.Max(1, _screen.Y)) + 2;
+		// Leant back, the camera's footprint (frontendlook.md, section 7).
+		(float zFrom, float zTo, float xFrom, float xTo) = camera.Tilt > 0f
+			? (camera.FootZ0 - 2, camera.FootZ1 + 2, camera.FootX0 - 2, camera.FootX1 + 2)
+			: (camera.Z - halfHeight, camera.Z + halfHeight, camera.X - halfWidth, camera.X + halfWidth);
+		xTo = MathF.Min(xTo, xFrom + _map.Width);
 		int rows = count / columns;
-		int rowFrom = Math.Max(0, (int)MathF.Floor((camera.Z - halfHeight) / CQuadTile.Size));
-		int rowTo = Math.Min(rows - 1, (int)MathF.Floor((camera.Z + halfHeight) / CQuadTile.Size));
+		int rowFrom = Math.Max(0, (int)MathF.Floor(zFrom / CQuadTile.Size));
+		int rowTo = Math.Min(rows - 1, (int)MathF.Floor(zTo / CQuadTile.Size));
 		var columnsSeen = new SortedSet<int>();
-		for (int x = (int)MathF.Floor(camera.X - halfWidth); x <= (int)MathF.Ceiling(camera.X + halfWidth); x++)
+		for (int x = (int)MathF.Floor(xFrom); x <= (int)MathF.Ceiling(xTo); x++)
 		{
 			columnsSeen.Add(((x % _map.Width) + _map.Width) % _map.Width / CQuadTile.Size);
 		}
@@ -2068,7 +2108,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>The land borders shown only under `border_cutoff`, so never in the far view, with the picture the height takes.</summary>
 	private void ApplyBorderHeight(float height)
 	{
-		bool shown = height < _map.BorderCutoff;
+		bool shown = height < BorderCutoff;
 		if (shown != _bordersShown)
 		{
 			_bordersShown = shown;
@@ -2147,6 +2187,22 @@ public partial class CMapSurface : Node3D
 		var effect = _gui.Effects.Get(WaterFile, technique, EShaderTarget.Spatial, device: WaterStates);
 		var material = new ShaderMaterial { Shader = effect.Shader, RenderPriority = SeaPriority };
 		CGodotShader?[] translations = { effect.Translation };
+		SetSeaMaterial(material, translations);
+		uint layer = 1u << (FirstSeaLayer + _seaWays.Count);
+		_seaWays[technique] = (material, translations, layer);
+		MeshInstance3D sea = Instance($"Sea{technique}", _seaMesh, material, layer);
+		sea.Visible = _surf.Visible;
+		_seas.Add(sea);
+		AddChild(sea);
+		if (_camera is { } camera)
+		{
+			SetSeaCamera(material, translations, camera);
+		}
+	}
+
+	/// <summary>A sea's material given the pictures and figures water.fx is fed.</summary>
+	private void SetSeaMaterial(ShaderMaterial material, CGodotShader?[] translations)
+	{
 		Texture2D? water = File("colormap_water.dds");
 		float w = water?.GetWidth() ?? 1;
 		float h = water?.GetHeight() ?? 1;
@@ -2158,16 +2214,6 @@ public partial class CMapSurface : Node3D
 		SetTexture(material, translations, "color0", _sea0Texture);
 		SetTexture(material, translations, "color1", _sea1Texture);
 		SetTexture(material, translations, "stripes", File("stripes.dds"));
-		uint layer = 1u << (FirstSeaLayer + _seaWays.Count);
-		_seaWays[technique] = (material, translations, layer);
-		MeshInstance3D sea = Instance($"Sea{technique}", _seaMesh, material, layer);
-		sea.Visible = _surf.Visible;
-		_seas.Add(sea);
-		AddChild(sea);
-		if (_camera is { } camera)
-		{
-			SetSeaCamera(material, translations, camera);
-		}
 	}
 
 	private void SetSeaCamera(ShaderMaterial material, CGodotShader?[] translations, CMapSurfaceCamera camera)

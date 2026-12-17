@@ -78,6 +78,9 @@ track plays once and the music then stays silent.
 
 ## 3. The main menu and loading
 
+**A mod may give its own title music instead**, an enhanced game's, in two parts split at its drop and round and round
+after (`frontendlook.md`, section 3). What follows is the original's, and what a mod that declares none gets.
+
 The title theme, `music/titletheme_heartsofiron.mp3` [exe], starts as the program's loading begins, before its first
 loading screen, where the master volume is above nought, and plays through the main menu, the lobby and the making of a
 game, until the game's first frame stops it [exe].

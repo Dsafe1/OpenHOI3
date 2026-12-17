@@ -226,6 +226,11 @@ public partial class CFrontEnd : Node
 			string path = _directories.Resolve(Interface.Screens.CCreditsText.File);
 			return System.IO.File.Exists(path) ? System.IO.File.ReadAllBytes(path) : null;
 		});
+		// A mod's main menu, where it declares one (frontendlook.md, section 4).
+		if (Look.MainMenu is { } menuLook)
+		{
+			_menu.SetLook(menuLook, _directories, () => Settings);
+		}
 		// The Quick Start panel first where the settings say simple, as the original picks its first view (bookmarks.md,
 		// section 4); the toggle keeps simple in step.
 		_menu.Begin(Settings.Simple);
@@ -239,6 +244,11 @@ public partial class CFrontEnd : Node
 		_lobbyOptions.Setup(this);
 		layer.AddChild(_lobbyOptions);
 		_lobbyOptions.Changed += line => _lobby.Say(line);
+		if (Look.Lobby is not null)
+		{
+			_lobbyEntrance = new CLobbyEntrance();
+			layer.AddChild(_lobbyEntrance);
+		}
 		_lobbyOptions.Imported += () => _lobby.ShowSavedGames();
 		_options = new CGameOptionsWindow();
 		_options.Setup(_gui, () => Settings, settings => Settings = settings, CGameOptionsWindow.DisplayModes(Settings),
@@ -357,11 +367,15 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public void Begin()
 	{
+		_menu?.Enter();
 		if (_first)
 		{
 			RunClicks();
 		}
 	}
+
+	/// <summary>What the mod declares of the front end's look (<c>docs/mechanics/frontendlook.md</c>); set before the node enters the tree.</summary>
+	public Content.Frontend.CFrontEndLook Look { get; set; } = Content.Frontend.CFrontEndLook.None;
 
 	/// <summary>The localisation the front end was made with, which the loading screen writes its lines from.</summary>
 	public CLocalisation Localisation => _localisation;
@@ -372,6 +386,11 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public override void _ExitTree()
 	{
+		// The surface goes on to the game, which makes what is left of it as it loads.
+		if (_mapView?.Surface3D is { } surface)
+		{
+			surface.PrepareHeld = false;
+		}
 		if (_handedOver)
 		{
 			return;
@@ -502,6 +521,12 @@ public partial class CFrontEnd : Node
 	/// <summary>The lobby of a game between machines kept in step: a host says how its lobby stands, a client shows it.</summary>
 	public override void _Process(double delta)
 	{
+		// The map's ways not made under a mod's animated menu, each stopping it; the lobby, where the map is seen, makes them.
+		if (_mapView?.Surface3D is { } surface)
+		{
+			surface.PrepareHeld = Look.MainMenu?.Scene is not null && _menu is not null && _menu.Visible
+				|| _lobbyEntrance?.Playing == true;
+		}
 		if (_lobby is null || _menu is null)
 		{
 			return;
@@ -641,6 +666,7 @@ public partial class CFrontEnd : Node
 			}
 			NetLobbyLeft?.Invoke();
 		}
+		_lobbyEntrance?.Finish();
 		if (SaveLoaded)
 		{
 			MakeWorld();
@@ -658,13 +684,27 @@ public partial class CFrontEnd : Node
 		}
 	}
 
-	/// <summary>Single Player: the main menu hidden and the lobby open on the start (frontend.md, section 3).</summary>
+	/// <summary>
+	/// Single Player: the main menu hidden and the lobby open on the start (frontend.md, section 3) - or, where the mod
+	/// declares the lobby's arrival, the menu faded off the map as the camera comes up and the lobby's elements come in
+	/// (frontendlook.md, section 7). A run a script drives has it at once, unless <c>--animate</c> says otherwise.
+	/// </summary>
 	private void OpenLobby()
 	{
-		_menu.Visible = false;
 		_lobby.Open();
 		ShowOptions();
+		if (Look.Lobby is { } arrival && _lobbyEntrance is not null
+			&& (!CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate")))
+		{
+			_lobbyEntrance.Begin(arrival, _menu, _mapView,
+				new Node[] { _lobby, _lobbyOptions ?? (Node)_lobby });
+			return;
+		}
+		_menu.Visible = false;
 	}
+
+	/// <summary>The lobby's arrival, where the mod declares one.</summary>
+	private CLobbyEntrance? _lobbyEntrance;
 
 	/// <summary>
 	/// The Options panel shown with the world's choices, as the original's shows it as the lobby opens and after each save

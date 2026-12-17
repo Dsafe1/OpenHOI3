@@ -148,6 +148,13 @@ public sealed class CMapCulling
 	/// </summary>
 	public static bool Sees(CMapSurfaceCamera camera, float aspect, float x0, float z0, float x1, float z1, float middleX)
 	{
+		if (camera.Tilt > 0f)
+		{
+			// Leant back, the ground seen is the camera's footprint (frontendlook.md, section 7).
+			float shifted = camera.Shift(middleX);
+			return x1 + shifted >= camera.FootX0 - Margin && x0 + shifted <= camera.FootX1 + Margin
+				&& z1 >= camera.FootZ0 - Margin && z0 <= camera.FootZ1 + Margin;
+		}
 		float halfZ = camera.Height * MathF.Tan(CMapSurfaceCamera.FieldOfView / 2f) + Margin;
 		float halfX = (halfZ - Margin) * aspect + Margin;
 		float shift = camera.Shift(middleX);

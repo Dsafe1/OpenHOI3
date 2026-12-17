@@ -22,6 +22,35 @@ public sealed class CEffectShaders
 		_directories = directories;
 	}
 
+	private HashSet<string> _defines = new(System.StringComparer.Ordinal);
+
+	/// <summary>The names defined before every file's first line (<see cref="Content.Shaders.CEngineDefines"/>).</summary>
+	public IReadOnlyCollection<string> Defines => _defines;
+
+	/// <summary>How many times the names have changed: a user of the shaders made under other names makes them again.</summary>
+	public int DefinesVersion { get; private set; }
+
+	/// <summary>Told once the names have changed, every file to be read again under them.</summary>
+	public event System.Action? DefinesChanged;
+
+	/// <summary>
+	/// The names defined, every file read and translated again under them from the next asking where they differ from
+	/// those before. What was made before keeps drawing until its user asks again.
+	/// </summary>
+	public void SetDefines(IEnumerable<string> names)
+	{
+		var next = new HashSet<string>(names, System.StringComparer.Ordinal);
+		if (next.SetEquals(_defines))
+		{
+			return;
+		}
+		_defines = next;
+		_effects.Clear();
+		_shaders.Clear();
+		DefinesVersion++;
+		DefinesChanged?.Invoke();
+	}
+
 	/// <summary>
 	/// An effect file as read, or null where no layer has it - reported once, at <paramref name="namedIn"/> and
 	/// <paramref name="line"/> where the first asker knows where the file is named (<c>docs/mechanics/logs.md</c>, section 4).
@@ -30,7 +59,7 @@ public sealed class CEffectShaders
 	{
 		if (!_effects.TryGetValue(file, out CFxEffect? effect))
 		{
-			effect = CFxEffectReader.Read(_directories, file);
+			effect = CFxEffectReader.Read(_directories, file, _defines);
 			_effects[file] = effect;
 			if (effect is null)
 			{

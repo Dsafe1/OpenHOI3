@@ -500,3 +500,25 @@ the terrain modes' Graphical technique takes no province's colour and the water'
 - **A tile's ground by another picture** (`SetGround`, 2026-12-16), for the map editor (`docs/mapeditor.md`, section 2): the tile's
   terrain-index picture (section 4, tex1) put in the place of the cache's in every way the tile is drawn. Each surface reads the cache's
   pictures itself now and not through the texture loader, which keeps a file by its name.
+
+## 9. A mod's map look
+
+*Ours*, 2026-12-17, for BlackICE's rework of every screen (`frontendlook.md`): `interface/openhoi/maplook.txt`, read in an
+enhanced game alone from the frontmost layer whose file has one (`Content/Map/CMapLookReader`), over what
+`map/default.map` says - which the original reads too, and draws by.
+
+    map_look = {
+        near_at_every_height = yes   # the near view's ways, pictures and sea at every height
+        border_cutoff = 3000         # the land borders drawn under this height, in place of default.map's
+    }
+
+- **`near_at_every_height`**: the surface never takes the far view's ways - `terrain_sheet_heights`' first height
+  passed, the land, the beaches and the sea are drawn by the near view's techniques with its pictures - so the map
+  keeps one look as the camera rises, the lobby's arrival through it (the user's report: "like a different shader is
+  applied"). What else goes by that height is as before: the country names, the counters and the rest of the far
+  view (`CMapView.InFarView`).
+- **`border_cutoff`**: the land borders, the provinces' among them, drawn under this height; the picture they take by
+  the height is default.map's as before.
+
+With no file, or a key not given, the map is drawn as default.map says. The player's *Daltonic map colours* does not
+touch it: it is the effect files' colours alone (`shaders.md`, section 2).

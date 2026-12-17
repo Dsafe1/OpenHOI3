@@ -36,6 +36,14 @@ Four choices sit under all of it:
 
 ## Next up
 
+**A mod's front end look - begun 2026-12-16** (`mechanics/frontendlook.md`), the start of the user's rework of
+BlackICE's every screen ("a mix of cyberpunk and CoD: World at War"), on branch `frontend-scene` and BlackICE's
+`openhoi-frontend` (its art, music and `interface/openhoi/frontend.txt`, not committed). Built: the reader, the
+slideshow, the title music's parts, the scene with its lightning, the entrance, no Quick Start, elements hidden; tested
+in `FrontEndLookTests`. Tried by the user three times the same day:
+the fade, the smoke, the lettering, the colour and the punch reworked at the user's word, the slideshow held through the main
+thread's steps, the slideshow timed to the music, the first strike bright with no fade-in - approved by the user the same day. Then the buttons, the same evening: `interface/openhoi/buttons.txt` gives the buttons of a sprite glass that blurs the screen behind them, a picture for the mouse faded in and out, their words' colours and the lightning on their frames, the glass coming in with the mouse where a look says; and the loading slideshow its line placed where it says, with a shadow and a rule (sections 2 and 6). Tried by the user: smoked-glass plates and a band of glass across the loading screen's foot were not liked ("not sold"; the band covered the pictures' subjects); mock-ups then chose words alone, centred, glass behind the one under the mouse, and the line small in the lower left - built so, the user's "not bad". Then the game options window (2026-12-17), from a mock-up the user took at once ("wow. just. wow."): BlackICE lays both windows out anew - wider, centred, a name and its control a row - with pictures and fonts of their own, the engine's own rows with them; the engine adds glass on an icon and the open tab marked chosen (`frontendlook.md`, section 6). Then the Single Player screen (2026-12-17): the lobby's arrival - the menu faded off the map while the map's camera comes up from low and leant back, the panels in by groups (`frontendlook.md`, section 7) - and the *Daltonic map colours* row, the engine defining `OPENHOI3_MAP_COLOURS` for the effect files unless it is on (`gameoptions.md`, section 5; `shaders.md`, section 2), BlackICE's terrain file drawing its countries rich over the relief with it; the lobby's panels mocked up in the options window's style, awaiting the user's word. Nothing committed and no export built yet. **Next**: the user's word on the lobby's arrival, colours and panels; then the lobby's panels built, a grade over its map, and the next screens.
+
 **The AI debugger - begun 2026-12-01** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision
 journal, is built for the land AI whole: the commitment, the land block - split, line, garrisons, reserve, fallback,

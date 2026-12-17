@@ -1094,11 +1094,13 @@ public partial class CMapView : Node2D
 			CustomScale = customScale;
 		}
 		bool changed = false;
+		bool knowledgeInAlpha = _surface?.KnowledgeInAlpha == true;
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
 			CProvince province = _state.Provinces[id];
 			Color colour;
 			Color? stripe = null;
+			bool dimmed = false;
 			if (id == 0)
 			{
 				colour = NothingColour;
@@ -1195,13 +1197,16 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CResourceMapColours.Of(_state, province, Player);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+				dimmed = true;
 			}
 			else if (_mode == MapMode.SimplifiedTerrain)
 			{
 				colour = CSimplifiedTerrainColours.Of(_state, province, Player).ToGodot();
+				dimmed = true;
 			}
 			else if (_mode == MapMode.Region)
 			{
+				dimmed = true;
 				colour = (_continentPainting
 					? CRegionMapColours.OfContinent(_state, province, Player, ContinentColours)
 					: CRegionMapColours.Of(_state, province, Player, RegionColours)).ToGodot();
@@ -1218,6 +1223,7 @@ public partial class CMapView : Node2D
 			}
 			else if (theatres is not null)
 			{
+				dimmed = true;
 				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
 				colour = (theatres.TryGetValue(id, out CColor painted)
 					? CSimplifiedTerrainColours.Scaled(painted, b)
@@ -1230,6 +1236,15 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, Player, IsLobby);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+				dimmed = !IsLobby;
+			}
+			// Where the effect files draw the mod's own map colours, what the player knows of the province goes in the
+			// colours' alpha, their own brightness kept, for the files to show as they choose (shaders.md, section 2).
+			if (dimmed && knowledgeInAlpha)
+			{
+				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
+				colour = Undimmed(colour, b);
+				stripe = stripe is { } s ? Undimmed(s, b) : null;
 			}
 			changed |= PutColour(_paletteBytes, id, colour);
 			changed |= PutColour(_stripeBytes, id, stripe ?? colour);
@@ -1262,6 +1277,12 @@ public partial class CMapView : Node2D
 	/// channel times 255, kept between 0 and 255 and cut to a whole byte, not rounded - answering whether any of its four
 	/// bytes changed.
 	/// </summary>
+	/// <summary>A colour dimmed by how little is known of its province brought back to its own, that brightness its alpha.</summary>
+	private static Color Undimmed(Color colour, float b)
+	{
+		return b <= 0f ? colour : new Color(Math.Min(colour.R / b, 1f), Math.Min(colour.G / b, 1f), Math.Min(colour.B / b, 1f), b);
+	}
+
 	private static bool PutColour(byte[] bytes, int id, Color colour)
 	{
 		int at = id * 4;
@@ -1471,8 +1492,38 @@ public partial class CMapView : Node2D
 
 		Vector2 seen = GetViewportRect().Size / _camera.Zoom;
 		_counters?.ViewChanged(_camera.Zoom.X, new Rect2(position - seen / 2f, seen));
-		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size);
+		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, Tilt);
 		CameraMoved?.Invoke();
+	}
+
+	/// <summary>
+	/// Ours, for a mod's lobby (<c>docs/mechanics/frontendlook.md</c>, section 7): how far the map's 3D camera leans back
+	/// from looking straight down, in radians. What is drawn flat over the map - the names, the counters, the texts and
+	/// the box - cannot lean with it, and fades out as it leans. Nought everywhere else.
+	/// </summary>
+	public float Tilt { get; set; }
+
+	private float _overlaysShown = 1f;
+
+	/// <summary>The effect files' names the colours were last made for (<see cref="CMapSurface.DefinesMade"/>).</summary>
+	private int _coloursUnder = -1;
+
+	/// <summary>The flat layers over the map as clear as the tilt allows.</summary>
+	private void ShowOverlays()
+	{
+		float shown = 1f - Mathf.SmoothStep(0.01f, 0.12f, Tilt);
+		if (shown == _overlaysShown)
+		{
+			return;
+		}
+		_overlaysShown = shown;
+		foreach (CanvasItem? layer in new CanvasItem?[] { _names, _provinceNames, PlanSigns, _counters, _mapTexts, _box })
+		{
+			if (layer is not null)
+			{
+				layer.Modulate = new Color(1, 1, 1, shown);
+			}
+		}
 	}
 
 	/// <summary>Raised whenever the camera moves or its height changes: what the minimap's frame follows.</summary>
@@ -2432,7 +2483,14 @@ public partial class CMapView : Node2D
 			UpdateHover(GetViewport().GetMousePosition());
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
-		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size);
+		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, Tilt);
+		ShowOverlays();
+		// The colours made again where the effect files' names have changed: what is known goes in their alpha or not.
+		if (_surface is { } drawn && drawn.DefinesMade != _coloursUnder && !GameBusy)
+		{
+			_coloursUnder = drawn.DefinesMade;
+			RefreshColours();
+		}
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;

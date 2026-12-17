@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using OpenHOI3.Content.Frontend;
+using OpenHOI3.Interface.Frontend;
+using OpenHOI3.Interface.Loading;
+using OpenHOI3.Interface.Music;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>A mod's front end look: <c>docs/mechanics/frontendlook.md</c>.</summary>
+public class FrontEndLookTests
+{
+	private const string Whole = """
+		loading_slideshow = {
+			folder = "gfx\loadingscreens\openhoi"
+			hold = 2
+			fade = 0.7
+			order = name
+		}
+		title_music = {
+			file = "music/openhoi/title.mp3"
+			drop = 43
+			fade_out = 0.6
+			intro_loop = 4.5
+			hit = 44.56
+		}
+		main_menu = {
+			quick_start = no
+			hide = { tutorial_button credits_button }
+			scene = {
+				darken = 0.35
+				grain = 0.06
+				push = 1.05
+				push_time = 30
+				layer = { texture = "gfx/openhoi/sky.png" }
+				layer = {
+					texture = "gfx/openhoi/smoke.png"
+					alpha = 0.8
+					lit = 1.5
+					drift = { 0.004 -0.001 }
+					flow = { -0.001 -0.006 }
+					flow_cycle = 8
+					flow_turbulence = 0.5
+					lit_tint = { 0.75 0.85 1 }
+					warp = 0.015
+					mask = "gfx/openhoi/sky_mask.png"
+					clip = "gfx/openhoi/embers_clip.png"
+					flicker = 0.3
+					blend = screen
+				}
+				lightning = {
+					every = { 14 5 }
+					flashes = { 1 3 }
+					sounds = { "sound/openhoi/thunder1.wav" "sound/openhoi/thunder2.wav" }
+				}
+			}
+			entrance = {
+				elements = { single_player_button exit_button }
+				from = { -40 60 }
+				stagger = 0.2
+			}
+		}
+		""";
+
+	[Fact]
+	public void TheFileIsReadWhole()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse(Whole, problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal(new CLoadingSlideshowLook("gfx/loadingscreens/openhoi", 2f, 0.7f, Shuffled: false), look.Slideshow);
+		Assert.Equal(new CTitleMusicLook("music/openhoi/title.mp3", 43f, 0.6f, 4.5f, 44.56f), look.TitleMusic);
+		CMainMenuLook menu = look.MainMenu!;
+		Assert.False(menu.QuickStart);
+		Assert.Equal(new[] { "tutorial_button", "credits_button" }, menu.Hide);
+		CMenuSceneLook scene = menu.Scene!;
+		Assert.Equal(0.35f, scene.Darken);
+		Assert.Equal(2, scene.Layers.Count);
+		// What a layer leaves out is the engine's: whole, still, lit by nothing, laid over by its alpha.
+		Assert.Equal(new CMenuLayerLook { Texture = "gfx/openhoi/sky.png" }, scene.Layers[0]);
+		CMenuLayerLook smoke = scene.Layers[1];
+		Assert.Equal(0.8f, smoke.Alpha);
+		// No lit_alpha: a flash changes its colour alone.
+		Assert.Equal(0.8f, smoke.LitAlpha);
+		Assert.Equal(new Vector2(0.004f, -0.001f), smoke.Drift);
+		Assert.Equal(new Vector2(-0.001f, -0.006f), smoke.Flow);
+		Assert.Equal(8f, smoke.FlowCycle);
+		Assert.Equal(0.5f, smoke.FlowTurbulence);
+		Assert.Equal(new Vector3(0.75f, 0.85f, 1f), smoke.LitTint);
+		Assert.Equal(EMenuLayerBlend.Screen, smoke.Blend);
+		Assert.Equal("gfx/openhoi/embers_clip.png", smoke.Clip);
+		Assert.Equal(0.3f, smoke.Flicker);
+		Assert.Equal(3f, smoke.FlickerSpeed);
+		Assert.Equal(1.05f, scene.Push);
+		Assert.Equal(30f, scene.PushTime);
+		// A range written backwards is the same range.
+		Assert.Equal(5f, scene.Lightning!.EveryMin);
+		Assert.Equal(14f, scene.Lightning.EveryMax);
+		Assert.Equal(2, scene.Lightning.Sounds.Count);
+		Assert.Equal(new Vector2(-40f, 60f), menu.Entrance!.From);
+		Assert.Equal(0.2f, menu.Entrance.Stagger);
+		Assert.Equal(0.5f, menu.Entrance.Delay);
+	}
+
+	[Fact]
+	public void WhatTheEngineDoesNotKnowIsReportedAndPassedOver()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = { hold = 0.1 fade = 9 speed = 3 }
+			title_music = { drop = 10 }
+			main_menu = { scene = { layer = { alpha = 0.5 } darken = 2 } quick_start = maybe }
+			colour = red
+			""", problems.Add);
+		// The hold held to its least, the fade to the hold; the unknown key reported.
+		Assert.Equal(0.25f, look.Slideshow!.Hold);
+		Assert.Equal(0.25f, look.Slideshow.Fade);
+		Assert.True(look.Slideshow.Shuffled);
+		// Music with no file and a layer with no texture are left out.
+		Assert.Null(look.TitleMusic);
+		Assert.Empty(look.MainMenu!.Scene!.Layers);
+		Assert.Equal(1f, look.MainMenu.Scene.Darken);
+		Assert.True(look.MainMenu.QuickStart);
+		Assert.Contains(problems, p => p.Contains("'speed'"));
+		Assert.Contains(problems, p => p.Contains("names no file"));
+		Assert.Contains(problems, p => p.Contains("names no texture"));
+		Assert.Contains(problems, p => p.Contains("darken of 2 is held to 1"));
+		Assert.Contains(problems, p => p.Contains("quick_start is yes or no"));
+		Assert.Contains(problems, p => p.Contains("'colour' is not a block"));
+		Assert.Equal(8, problems.Count);
+	}
+
+	[Fact]
+	public void TheSlideshowHoldsThenCrossfadesAndGoesRound()
+	{
+		var show = new CSlideshow(3, hold: 2f, fade: 0.5f, shuffled: false, _ => 0);
+		Assert.Equal((0, -1, 1f), show.Current);
+		Assert.Equal(1, show.Next);
+		show.Advance(1.4, mayChange: true);
+		Assert.Equal((0, -1, 1f), show.Current);
+		// At a hold less the fade, the second comes in over the first: halfway into its fade, half the share.
+		show.Advance(0.1, true);
+		Assert.True(show.Fading);
+		show.Advance(0.25, true);
+		(int shown, int under, float share) = show.Current;
+		Assert.Equal((1, 0), (shown, under));
+		Assert.Equal(0.5f, share, 3);
+		show.Advance(0.25, true);
+		Assert.False(show.Fading);
+		Assert.Equal((1, -1, 1f), show.Current);
+		// Round past the last to the first.
+		for (int i = 0; i < 4; i++)
+		{
+			show.Advance(1.0, true);
+		}
+		Assert.Equal(0, show.Current.Shown);
+		Assert.Equal((-1, -1, 0f), new CSlideshow(0, 2f, 0.5f, false, _ => 0).Current);
+	}
+
+	[Fact]
+	public void TheSlideshowHoldsWhereNoChangeIsAllowedAndFinishesAFadeUnderWay()
+	{
+		var show = new CSlideshow(3, hold: 2f, fade: 0.5f, shuffled: false, _ => 0);
+		// The main thread's work: the picture holds however long it takes.
+		show.Advance(10, mayChange: false);
+		Assert.Equal((0, -1, 1f), show.Current);
+		// Allowed again, the next comes in at once.
+		show.Advance(0.01, true);
+		Assert.True(show.Fading);
+		// A fade under way goes on to its end whatever is allowed, and the next then holds.
+		show.Advance(0.6, false);
+		Assert.False(show.Fading);
+		show.Advance(5, false);
+		Assert.Equal((1, -1, 1f), show.Current);
+	}
+
+	[Fact]
+	public void AShuffledSlideshowHoldsEachPictureOnceAndDoesNotBeginWithTheLast()
+	{
+		var random = new Random(7);
+		for (int run = 0; run < 50; run++)
+		{
+			var show = new CSlideshow(6, 2f, 0.7f, shuffled: true, random.Next, notFirst: 3);
+			Assert.Equal(Enumerable.Range(0, 6), show.Order.OrderBy(i => i));
+			Assert.NotEqual(3, show.Order[0]);
+		}
+	}
+
+	[Fact]
+	public void ACoveringPictureFillsTheScreenAndIsCentred()
+	{
+		// A 16:9 picture on a 16:10 screen: scaled to the height, the sides cut equally.
+		(Vector2 at, Vector2 size) = CLoadingLayout.Cover(1680f, 1050f, 1920f, 1080f);
+		Assert.Equal(1050f, size.Y, 3);
+		Assert.Equal(1866.667f, size.X, 2);
+		Assert.Equal(-(size.X - 1680f) / 2f, at.X, 3);
+		Assert.Equal(0f, at.Y, 3);
+	}
+
+	[Fact]
+	public void TheIntroGoesBackBeforeTheDropAndFadesInLoudness()
+	{
+		Assert.Null(CTitleCue.IntroSeek(42.9, drop: 43f, introLoop: 4.5f));
+		Assert.Equal(4.5, CTitleCue.IntroSeek(43.0, 43f, 4.5f));
+		Assert.Equal(1f, CTitleCue.FadeGain(0, 0.6f));
+		Assert.Equal(0.5f, CTitleCue.FadeGain(0.3, 0.6f), 4);
+		Assert.Equal(0f, CTitleCue.FadeGain(0.7, 0.6f));
+		// Half the loudness is six decibels down.
+		Assert.Equal(-6.02f, CTitleCue.Decibels(0f, 0.5f), 2);
+		Assert.Equal(-80f, CTitleCue.Decibels(-3f, 0f));
+	}
+
+	[Fact]
+	public void AStrikeFlashesItsFlashesDiesAwayAndBringsItsThunder()
+	{
+		var look = new CLightningLook
+		{
+			EveryMin = 5f, EveryMax = 5f, FlashesMin = 2, FlashesMax = 2, Flash = 0.1f, Gap = 0.1f, Afterglow = 0.5f,
+			Sounds = new List<string> { "a.wav", "b.wav" }, SoundDelayMin = 1f, SoundDelayMax = 1f,
+		};
+		// Every draw the top of its range: the strengths 1, the second sound.
+		var lightning = new CLightning(look, () => 0.999999);
+		Assert.Equal(double.PositiveInfinity, lightning.NextStrike);
+		lightning.Strike(10);
+		Assert.Equal(15, lightning.NextStrike, 3);
+		Assert.Equal(0f, lightning.Flash(10));
+		Assert.Equal(1f, lightning.Flash(10.01), 2);
+		// Dark between the two flashes, the second at 10.2, and the last dying away over the afterglow.
+		Assert.Equal(0f, lightning.Flash(10.15));
+		Assert.Equal(1f, lightning.Flash(10.21), 2);
+		Assert.InRange(lightning.Flash(10.5), 0.1f, 0.9f);
+		Assert.Equal(0f, lightning.Flash(10.8));
+		Assert.Empty(lightning.Thunders(10.9));
+		Assert.Equal(new[] { 1 }, lightning.Thunders(11.0));
+		Assert.Empty(lightning.Thunders(12));
+		// The lightning's own strike when it is due.
+		lightning.Advance(15);
+		Assert.Equal(1f, lightning.Flash(15.01), 2);
+		// The entrance's strike is at full strength whatever the draw.
+		var dim = new CLightning(look, () => 0.0);
+		dim.Strike(0);
+		Assert.Equal(0.55f, dim.Flash(0.01), 2);
+		dim.Strike(10, full: true);
+		Assert.Equal(1f, dim.Flash(10.01), 2);
+	}
+
+	[Fact]
+	public void ThePushCreepsInAndBackEasedAtBothEnds()
+	{
+		Assert.Equal(1f, CMenuPush.Scale(1.06f, 40f, 0));
+		Assert.Equal(1.03f, CMenuPush.Scale(1.06f, 40f, 20), 4);
+		Assert.Equal(1.06f, CMenuPush.Scale(1.06f, 40f, 40), 4);
+		Assert.Equal(1f, CMenuPush.Scale(1.06f, 40f, 80), 4);
+		// Slow at the ends: a tenth of the way in time is under a fortieth of the way in size.
+		Assert.True(CMenuPush.Scale(1.06f, 40f, 4) - 1f < 0.06f / 40f);
+		Assert.Equal(1f, CMenuPush.Scale(1f, 40f, 20));
+	}
+
+	[Fact]
+	public void TheEntranceRevealsThenBringsInEachElementInTurn()
+	{
+		var entrance = new CEntrance(new CEntranceLook
+		{
+			Reveal = 0.4f, Elements = new List<string> { "a", "b" }, From = new Vector2(0f, 60f), Delay = 0.5f, Stagger = 0.2f, Time = 0.5f,
+		});
+		Assert.Equal(0f, entrance.Revealed(0));
+		Assert.Equal(1f, entrance.Revealed(0.4));
+		Assert.Equal((new Vector2(0f, 60f), 0f, false), entrance.Element(0, 0.5));
+		(Vector2 offset, float alpha, bool arrived) = entrance.Element(0, 0.75);
+		// Halfway in time, seven eighths of the way: it eases out.
+		Assert.Equal(7.5f, offset.Y, 3);
+		Assert.Equal(0.875f, alpha, 3);
+		Assert.False(arrived);
+		Assert.True(entrance.Element(0, 1.0).Arrived);
+		Assert.False(entrance.Element(1, 1.0).Arrived);
+		Assert.False(entrance.Over(1.1));
+		Assert.True(entrance.Over(1.21));
+	}
+
+	[Fact]
+	public void ALoadingLineIsPlacedWhereItSaysAndDefaultsTheRest()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = {
+				line = { align = right margin = 40 bottom = 70 shadow = 0.5 rule = 90 rule_color = { 1 0 0 } }
+			}
+			""", problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal(new CLoadingLineLook(ELoadingLineAlign.Right, 40f, 70f, 0.5f, 90f, new Vector3(1f, 0f, 0f)), look.Slideshow!.Line);
+
+		CFrontEndLook plain = CFrontEndLookReader.Parse("loading_slideshow = { line = { } }", problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal(new CLoadingLineLook(ELoadingLineAlign.Left, CLoadingLineLook.DefaultMargin, CLoadingLineLook.DefaultBottom,
+			CLoadingLineLook.DefaultShadow, 0f, CLoadingLineLook.DefaultRuleColour), plain.Slideshow!.Line);
+		Assert.Null(CFrontEndLookReader.Parse("loading_slideshow = { }", problems.Add).Slideshow!.Line);
+
+		CFrontEndLookReader.Parse("loading_slideshow = { line = { align = up } }", problems.Add);
+		Assert.Single(problems);
+	}
+
+	[Fact]
+	public void ButtonLooksAreFoundByTheirSpriteAndWhatIsNotKnownIsReported()
+	{
+		var problems = new List<string>();
+		CButtonLooks looks = CButtonLookReader.Parse("""
+			button_look = {
+				sprite = "GFX_frontend_button"
+				glass = { shape = over blur = 3 darken = 0.1 }
+				over = "gfx/openhoi/interface/lit.png"
+				over_in = 0.1
+				over_out = 0.4
+				over_text_color = { 1 1 1 }
+				lightning = 0.9
+			}
+			button_look = { sprite = "GFX_other" text_color = { 0.5 0.5 0.5 } chosen = "mark.png" chosen_text_color = { 1 0 0 } shine = 2 }
+			button_look = { sprite = "gfx_frontend_button" lightning = 3 }
+			button_look = { over = "x.png" }
+			buttons = { }
+			""", problems.Add);
+		Assert.Equal(2, looks.Count);
+		CButtonLook look = looks.Find("gfx_FRONTEND_button")!;
+		Assert.Equal(new CGlassLook(3f, 0.1f, CGlassLook.DefaultTint, CGlassLook.DefaultGrain, WithOver: true), look.Glass);
+		Assert.Equal("gfx/openhoi/interface/lit.png", look.Over);
+		Assert.Equal(0.1f, look.OverIn);
+		Assert.Equal(0.4f, look.OverOut);
+		Assert.Null(look.TextColour);
+		Assert.Equal(Vector3.One, look.OverTextColour);
+		Assert.Equal(0.9f, look.Lightning);
+
+		CButtonLook other = looks.Find("GFX_other")!;
+		Assert.Null(other.Glass);
+		Assert.Equal("", other.Over);
+		Assert.Equal(new Vector3(0.5f, 0.5f, 0.5f), other.TextColour);
+		Assert.Null(other.OverTextColour);
+		Assert.Equal("mark.png", other.Chosen);
+		Assert.Equal(new Vector3(1f, 0f, 0f), other.ChosenTextColour);
+		Assert.Equal("", look.Chosen);
+		Assert.Null(look.ChosenTextColour);
+		Assert.Null(looks.Find("GFX_nothing"));
+
+		// shine unknown, the sprite twice, a look with no sprite, a block that is no look
+		Assert.Equal(4, problems.Count);
+		Assert.Contains(problems, p => p.Contains("shine"));
+		Assert.Contains(problems, p => p.Contains("twice"));
+		Assert.Contains(problems, p => p.Contains("names no sprite"));
+		Assert.Contains(problems, p => p.Contains("'buttons'"));
+	}
+
+	[Fact]
+	public void TheLobbysArrivalIsReadAndItsCameraComesUpToTheLobbysView()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			lobby = {
+				fade = 1.24
+				camera = { tilt = 0.95 height = 260 from = { 0 170 } time = 4 }
+				group = { elements = { a b } from = { -320 0 } delay = 2 stagger = 0.5 time = 1 }
+				group = { elements = { c } }
+				spin = 3
+			}
+			""", problems.Add);
+		CLobbyLook lobby = look.Lobby!;
+		Assert.Equal(1.24f, lobby.Fade);
+		Assert.Equal(0.95f, lobby.Camera!.Tilt);
+		Assert.Equal(260f, lobby.Camera.Height);
+		Assert.Equal(new Vector2(0, 170), lobby.Camera.From);
+		Assert.Equal(2, lobby.Groups.Count);
+		Assert.Equal(new[] { "a", "b" }, lobby.Groups[0].Elements);
+		Assert.Single(problems);
+		Assert.Contains("spin", problems[0]);
+
+		var arrival = new CLobbyArrival(lobby);
+		// The menu over the map at first, gone after its fade.
+		Assert.Equal(1f, arrival.Menu(0));
+		Assert.Equal(0f, arrival.Menu(1.24));
+		// The camera from its start, leant back and low, south of the lobby's middle, to the lobby's own view.
+		(float tilt, float height, Vector2 offset) = arrival.Camera(0, 900f);
+		Assert.Equal(0.95f, tilt, 3);
+		Assert.Equal(260f, height, 1);
+		Assert.Equal(new Vector2(0, 170), offset);
+		(tilt, height, offset) = arrival.Camera(2, 900f);
+		Assert.Equal(0.475f, tilt, 3);
+		Assert.Equal(MathF.Sqrt(260f * 900f), height, 1);
+		(tilt, height, offset) = arrival.Camera(4, 900f);
+		Assert.Equal(0f, tilt);
+		Assert.Equal(900f, height, 1);
+		Assert.Equal(Vector2.Zero, offset);
+		// The second of a group starts its stagger after the first; nothing is over before the last element has come.
+		Assert.Equal(0f, arrival.Element(0, 1, 2.4).Alpha);
+		Assert.True(arrival.Element(0, 1, 3.5).Arrived);
+		Assert.False(arrival.Over(3.9));
+		Assert.True(arrival.Over(4));
+	}
+
+	[Fact]
+	public void AMapLookIsReadWithWhatItLeavesAsDefaultMapSays()
+	{
+		var problems = new List<string>();
+		OpenHOI3.Content.Map.CMapLook look = OpenHOI3.Content.Map.CMapLookReader.Parse("""
+			map_look = { near_at_every_height = yes border_cutoff = 3000 glow = 1 }
+			map_look = { border_cutoff = 10 }
+			""", problems.Add);
+		Assert.True(look.NearAtEveryHeight);
+		Assert.Equal(3000f, look.BorderCutoff);
+		// glow unknown; a second look not read
+		Assert.Equal(2, problems.Count);
+		OpenHOI3.Content.Map.CMapLook plain = OpenHOI3.Content.Map.CMapLookReader.Parse("map_look = { }", problems.Add);
+		Assert.False(plain.NearAtEveryHeight);
+		Assert.Null(plain.BorderCutoff);
+	}
+}

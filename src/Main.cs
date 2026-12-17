@@ -312,6 +312,9 @@ public partial class Main : Control
 		_music.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
 		_music.GameBusy = () => _session?.GameBusy == true;
 		AddChild(_music);
+		// What the mod declares of the front end's look: its slideshow, its title music, its main menu (frontendlook.md).
+		_look = Content.Frontend.CFrontEndLookReader.Read(directories);
+		_music.SetTitle(_look.TitleMusic);
 		// The sound effects, by the same settings (docs/mechanics/sound.md); every screen's files are given them.
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
@@ -523,7 +526,7 @@ public partial class Main : Control
 	private CLoadingScreen OpenLoadingScreen(CLocalisation? localisation = null)
 	{
 		var screen = new CLoadingScreen { Name = "LoadingScreen" };
-		screen.Setup(_directories, firstOnly: _menuReached);
+		screen.Setup(_directories, firstOnly: _menuReached, _look.Slideshow);
 		AddChild(screen);
 		// Busy while anything loads, as the original's is through its load and a game's launch (cursors.md, section 2).
 		_cursors.Show(Content.Cursors.ECursor.Busy);
@@ -591,7 +594,7 @@ public partial class Main : Control
 		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language);
 		content.Gui.Sounds = _sounds;
 		content.Gui.Cursors = _cursors;
-		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces };
+		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces, Look = _look };
 		frontEnd.Setup(_directories, content, first: !_frontEndShown);
 		_frontEndShown = true;
 		frontEnd.PlayRequested += chosen => Guarded(Play(chosen));
@@ -624,6 +627,21 @@ public partial class Main : Control
 		if (known is not null)
 		{
 			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+		}
+		// A mod's title music: the loading's part faded out with the screen, and the drop with the menu's entrance
+		// (frontendlook.md, sections 3 and 5).
+		if (_look.TitleMusic is { } title && _music.IntroPlaying)
+		{
+			await System.Threading.Tasks.Task.WhenAll(_music.EndIntro(), screen.FadeToBlack(title.FadeOut));
+		}
+		// From the drop to the hit the screen stays black, the track's own lead-in heard, and the entrance comes on the hit.
+		if (_music.Drop() && _look.TitleMusic is { } cue && cue.Hit > cue.Drop)
+		{
+			ulong until = Time.GetTicksMsec() + (ulong)((cue.Hit - cue.Drop + 1f) * 1000f);
+			while ((_music.TitlePosition ?? cue.Hit) < cue.Hit && Time.GetTicksMsec() < until)
+			{
+				await screen.Drawn();
+			}
 		}
 		screen.QueueFree();
 		// The front end's own cursor, normal, set as it becomes the screen (cursors.md, section 2).
@@ -674,6 +692,9 @@ public partial class Main : Control
 			CDiagnostics.Warn($"Replays: the recordings were not cleared: {failed.Message}");
 		}
 	}
+
+	/// <summary>What the mod declares of the front end's look, read once for the run (<c>docs/mechanics/frontendlook.md</c>).</summary>
+	private Content.Frontend.CFrontEndLook _look = Content.Frontend.CFrontEndLook.None;
 
 	/// <summary>Whether a front end has been shown, the first alone playing the developer's clicks.</summary>
 	private bool _frontEndShown;
