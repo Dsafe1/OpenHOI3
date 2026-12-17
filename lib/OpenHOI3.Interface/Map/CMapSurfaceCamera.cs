@@ -103,6 +103,14 @@ public sealed class CMapSurfaceCamera
 	private readonly int _mapHeight;
 	private readonly Vector2 _screen;
 
+	/// <summary>The eye from the view's middle on the ground, and the way it looks, its right and its up.</summary>
+	public (Vector3 Eye, Vector3 Forward, Vector3 Right, Vector3 Up) Axes()
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		return (_eye, forward, right, Vector3.Cross(forward, right));
+	}
+
 	/// <summary>
 	/// Where a point of the map, in map pixels with rows counting down, is on the screen, and how far in front of the eye
 	/// it is along the way it looks - the map's copy nearest the camera taken. Nought or less for a point behind the eye.

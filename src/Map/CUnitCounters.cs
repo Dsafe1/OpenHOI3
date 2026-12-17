@@ -64,6 +64,7 @@ public partial class CUnitCounters : Node2D
 
 	/// <summary>The node <see cref="_paths"/> hang under: hidden where no counter is drawn, as no way is then.</summary>
 	private Node2D _pathLayer = null!;
+	private Node2D _arrowLayer = null!;
 
 	/// <summary>Whether the ways are to be laid again at the next drawing: the selection or the game changed.</summary>
 	private bool _pathsStale = true;
@@ -186,9 +187,9 @@ public partial class CUnitCounters : Node2D
 		AddChild(_hierarchy);
 
 		// The selected units' ways, over the lines and under the counters.
-		var arrowLayer = new Node2D { Name = "Arrows" };
-		AddChild(arrowLayer);
-		_arrows.SetParent(arrowLayer);
+		_arrowLayer = new Node2D { Name = "Arrows" };
+		AddChild(_arrowLayer);
+		_arrows.SetParent(_arrowLayer);
 		_pathLayer = new Node2D { Name = "Paths" };
 		AddChild(_pathLayer);
 		_paths.SetParent(_pathLayer);
@@ -534,6 +535,13 @@ public partial class CUnitCounters : Node2D
 			_lean = value;
 			_buildings.Lean = value;
 			_markers.Lean = value;
+			_arrows.Lean = value;
+			_paths.Lean = value;
+			_airMap.Lean = value;
+			_navalMap.Lean = value;
+			_resourceMap.Lean = value;
+			_objectives.Lean = value;
+			_weather.Lean = value;
 		}
 	}
 
@@ -541,22 +549,27 @@ public partial class CUnitCounters : Node2D
 
 	/// <summary>The layers that stand on the leant ground with the counters, and do not fade.</summary>
 	private bool StandsLeant(CanvasItem layer) => ReferenceEquals(layer, _plates) || ReferenceEquals(layer, _buildings)
-		|| ReferenceEquals(layer, _markers);
+		|| ReferenceEquals(layer, _markers) || ReferenceEquals(layer, _pathLayer) || ReferenceEquals(layer, _arrowLayer)
+		|| ReferenceEquals(layer, _airMap) || ReferenceEquals(layer, _navalMap) || ReferenceEquals(layer, _resourceMap)
+		|| ReferenceEquals(layer, _objectives) || ReferenceEquals(layer, _weather);
 
 	/// <summary>
 	/// Every layer of this one but the counters themselves at so much of their clearness: what the leant camera cannot yet
 	/// place on its ground fades out as it leans.
 	/// </summary>
-	public void FadeAllButCounters(float shown)
+	public void FadeAllButCounters(float shown, float laid)
 	{
 		foreach (Node child in GetChildren())
 		{
 			if (child is CanvasItem layer && !StandsLeant(layer))
 			{
-				layer.Modulate = new Color(1, 1, 1, shown);
+				layer.Modulate = new Color(1, 1, 1, ReferenceEquals(layer, _hierarchy) ? laid : shown);
 			}
 		}
 	}
+
+	/// <summary>The lines of a selected unit's hierarchy, which the map view lays on the leant ground.</summary>
+	public CanvasItem Hierarchy => _hierarchy;
 
 	/// <summary>Told by the map view whenever what is on screen changes.</summary>
 	public void ViewChanged(float zoom, Rect2 view)

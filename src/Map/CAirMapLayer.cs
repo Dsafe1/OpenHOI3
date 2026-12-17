@@ -170,6 +170,9 @@ public partial class CAirMapLayer : Node2D
 		return CWorldPoint.ToMap(x, y, _map.Height).ToGodot();
 	}
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	public override void _Draw()
 	{
 		DrawCircles();
@@ -216,13 +219,13 @@ public partial class CAirMapLayer : Node2D
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(centre.X + copy * _map.Width, centre.Y);
-				if (!_view.Grow(radius).HasPoint(here))
+				if (!_view.Grow(radius).HasPoint(here) || CLeanDraw.Place(Lean, here) is not ({ } at, float scale))
 				{
 					continue;
 				}
 				foreach (Vector2 mirror in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
 				{
-					DrawSetTransform(here, 0f, mirror);
+					DrawSetTransform(at, 0f, mirror * scale);
 					DrawTextureRect(ring, new Rect2(-radius, -radius, radius, radius), false, colour);
 				}
 			}
@@ -243,9 +246,10 @@ public partial class CAirMapLayer : Node2D
 		for (int copy = -1; copy <= 1; copy++)
 		{
 			var here = new Vector2(place.X + copy * _map.Width, place.Y);
-			if (_view.Grow(half).HasPoint(here))
+			if (_view.Grow(half).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 			{
-				DrawTextureRectRegion(picture.Texture, new Rect2(here.X - half, here.Y - half, 2f * half, 2f * half), source);
+				float shown = half * scale;
+				DrawTextureRectRegion(picture.Texture, new Rect2(at.X - shown, at.Y - shown, 2f * shown, 2f * shown), source);
 			}
 		}
 	}

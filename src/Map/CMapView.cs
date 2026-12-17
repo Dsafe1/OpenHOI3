@@ -1510,19 +1510,10 @@ public partial class CMapView : Node2D
 		Vector2 seen = GetViewportRect().Size / _camera.Zoom;
 		var view = new Rect2(position - seen / 2f, seen);
 		// Leant, the counters drawn where their places show on its ground, over all it sees (CLeanView).
-		float tilt = ShownTilt;
-		CLeanView? lean = null;
-		if (tilt > 0f)
+		if (UpdateLean() is { } lean)
 		{
-			Vector2 size = GetViewportRect().Size;
-			lean = new CLeanView(new System.Numerics.Vector2(position.X, position.Y), _camera.Zoom.X,
-				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt);
 			(System.Numerics.Vector2 min, System.Numerics.Vector2 max) = lean.Seen();
 			view = new Rect2(min.X, min.Y, max.X - min.X, max.Y - min.Y);
-		}
-		if (_counters is not null)
-		{
-			_counters.Lean = lean;
 		}
 		_counters?.ViewChanged(_camera.Zoom.X, view);
 		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
@@ -1545,10 +1536,88 @@ public partial class CMapView : Node2D
 	/// </summary>
 	private float CloseTilt => _surface is { KnowledgeInAlpha: true } ? _mapLook.TiltAt(CameraHeight) : 0f;
 
+	/// <summary>
+	/// The leant camera's view for what is drawn over the map, made for the camera as it stands: the counters and the
+	/// buildings stand on its ground (CUnitCounters.Lean), and the names, the plans, the texts, the box and the hierarchy's
+	/// lines are laid on it by MapLean.gdshader - where the height leans it; the lobby's arrival fades them instead, as
+	/// it was made to. Null, and every layer flat, with no lean.
+	/// </summary>
+	private CLeanView? UpdateLean()
+	{
+		float tilt = ShownTilt;
+		CLeanView? lean = null;
+		if (tilt > 0f)
+		{
+			Vector2 size = GetViewportRect().Size;
+			lean = new CLeanView(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt);
+		}
+		if (_counters is not null)
+		{
+			_counters.Lean = lean;
+		}
+		bool drape = lean is not null && Tilt <= 0f;
+		if (drape)
+		{
+			_leanMaterial ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Map/MapLean.gdshader") };
+			CMapSurfaceCamera camera = lean!.Camera;
+			(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward, System.Numerics.Vector3 right, System.Numerics.Vector3 up) = camera.Axes();
+			Vector2 size = GetViewportRect().Size;
+			float tanY = Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f);
+			_leanMaterial.SetShaderParameter("lean_origin", new Vector2(camera.X, camera.Z));
+			_leanMaterial.SetShaderParameter("lean_eye", new Vector3(eye.X, eye.Y, eye.Z));
+			_leanMaterial.SetShaderParameter("lean_forward", new Vector3(forward.X, forward.Y, forward.Z));
+			_leanMaterial.SetShaderParameter("lean_right", new Vector3(right.X, right.Y, right.Z));
+			_leanMaterial.SetShaderParameter("lean_up", new Vector3(up.X, up.Y, up.Z));
+			_leanMaterial.SetShaderParameter("lean_tan", new Vector2(tanY * size.X / size.Y, tanY));
+			_leanMaterial.SetShaderParameter("lean_centre", _camera.Position);
+			_leanMaterial.SetShaderParameter("lean_zoom", _camera.Zoom.X);
+			_leanMaterial.SetShaderParameter("lean_screen", size);
+			_leanMaterial.SetShaderParameter("lean_map", new Vector2(_map.Width, _map.Height));
+		}
+		foreach (CanvasItem? layer in DrapedLayers())
+		{
+			if (layer is null)
+			{
+				continue;
+			}
+			if (drape)
+			{
+				layer.Material = _leanMaterial;
+			}
+			else if (ReferenceEquals(layer.Material, _leanMaterial))
+			{
+				layer.Material = null;
+			}
+		}
+		_draped = drape;
+		return lean;
+	}
+
+	private ShaderMaterial? _leanMaterial;
+
+	/// <summary>Whether the layers are laid on the leant ground now.</summary>
+	private bool _draped;
+
+	/// <summary>The layers MapLean.gdshader lays on the leant ground.</summary>
+	private IEnumerable<CanvasItem?> DrapedLayers()
+	{
+		yield return _names;
+		yield return _provinceNames;
+		yield return PlanSigns;
+		yield return _mapTexts;
+		yield return _box;
+		if (_counters is not null)
+		{
+			yield return _counters.Hierarchy;
+		}
+	}
+
 	/// <summary>The lean the 3D camera is given: the lobby's arrival's or the height's, the more.</summary>
 	public float ShownTilt => Mathf.Max(Tilt, CloseTilt);
 
 	private float _overlaysShown = 1f;
+	private float _overlaysLaid = 1f;
 
 	/// <summary>The effect files' names the colours were last made for (<see cref="CMapSurface.DefinesMade"/>).</summary>
 	private int _coloursUnder = -1;
@@ -1557,20 +1626,24 @@ public partial class CMapView : Node2D
 	private void ShowOverlays()
 	{
 		float shown = 1f - Mathf.SmoothStep(0.01f, 0.12f, ShownTilt);
-		if (shown == _overlaysShown)
+		// Laid on the leant ground, the names and the rest stay; in the lobby's arrival they fade.
+		float laid = _draped ? 1f : shown;
+		if (shown == _overlaysShown && laid == _overlaysLaid)
 		{
 			return;
 		}
 		_overlaysShown = shown;
+		_overlaysLaid = laid;
 		foreach (CanvasItem? layer in new CanvasItem?[] { _names, _provinceNames, PlanSigns, _mapTexts, _box })
 		{
 			if (layer is not null)
 			{
-				layer.Modulate = new Color(1, 1, 1, shown);
+				layer.Modulate = new Color(1, 1, 1, laid);
 			}
 		}
-		// The counters stand on the leant ground (CUnitCounters.Lean); the rest of their layer fades as the others do.
-		_counters?.FadeAllButCounters(shown);
+		// The counters stand on the leant ground (CUnitCounters.Lean) and the hierarchy's lines lie on it; the rest of
+		// their layer fades as the others do.
+		_counters?.FadeAllButCounters(shown, laid);
 	}
 
 	/// <summary>Raised whenever the camera moves or its height changes: what the minimap's frame follows.</summary>
@@ -2555,6 +2628,10 @@ public partial class CMapView : Node2D
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
 		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
+		if (ShownTilt > 0f || _draped)
+		{
+			UpdateLean();
+		}
 		ShowOverlays();
 		// The colours made again where the effect files' names have changed: what is known goes in their alpha or not.
 		if (_surface is { } drawn && drawn.DefinesMade != _coloursUnder && !GameBusy)
