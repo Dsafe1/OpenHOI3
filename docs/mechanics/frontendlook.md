@@ -447,6 +447,12 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   Checked on 2026-12-17 by screenshots of BlackICE's popups and events, a popup 0.06 s after its OK half faded.
 - **An offer's dialog** (`COfferAskDialog`, the diplomatic requests' `DefaultDialog`) the same way: readied hidden and
   shown once filled, and on an answer hidden and freed once its way out has passed.
+- **A battle's window** (`CCombatWindow`, `combatview.md` section 1) the same way: readied hidden, shown once its two
+  sides are hung and filled; whatever lets the battle go hides it and frees it once its way out has passed, the battle
+  let go at once (its sounds stop, another battle's window may come up over it). **The province view**
+  (`CProvinceView`) is one window kept for the game, readied hidden without its motion, so the way in plays as a
+  province is selected and the way out as the selection goes. Checked on 2026-12-17 by screenshots of BlackICE's, which
+  rise from the foot and sink back.
 - **An event's window with a mod's view over its description** (`window_view` naming `Description`) grows where its
   options would cover the view: to the height that puts its first option `CEventWindowLayout.ViewGap` (10) under the
   view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by

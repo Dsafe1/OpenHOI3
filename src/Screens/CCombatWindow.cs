@@ -85,6 +85,12 @@ public partial class CCombatWindow : Control
 		}
 		_window = window;
 		_combat = combat;
+		// A mod's motion for the window plays as it is first shown, so it is put up hidden and shown once it is filled
+		// (frontendlook.md, section 8).
+		if (window.HasMotion)
+		{
+			window.ShowQuietly(false);
+		}
 		AddChild(window);
 		// An enhanced game's Alt and a click on the window: the battle's page; on a leader or a unit, his or its (wiki.md,
 		// section 1).
@@ -172,6 +178,10 @@ public partial class CCombatWindow : Control
 		}
 		_shown = new List<string>();
 		Refresh();
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
 		Toggled?.Invoke();
 		return true;
 	}
@@ -182,7 +192,16 @@ public partial class CCombatWindow : Control
 		{
 			return;
 		}
-		_window.QueueFree();
+		// With a mod's motion the window plays its way out and is freed after it; the battle is let go at once.
+		if (_window is { HasMotion: true, Visible: true } going && IsInsideTree())
+		{
+			going.Visible = false;
+			GetTree().CreateTimer(going.MotionOut + 0.05f).Timeout += going.QueueFree;
+		}
+		else
+		{
+			_window.QueueFree();
+		}
 		_window = null;
 		_combat = null;
 		_attacker = null;

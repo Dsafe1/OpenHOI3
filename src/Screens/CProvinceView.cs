@@ -137,7 +137,8 @@ public sealed partial class CProvinceView : Control
 				mission.RightPressed += () => StepMission(mission, forward: false);
 			}
 		}
-		_window.Visible = false;
+		// Hidden without a mod's motion playing: it plays as the view is shown and put away (frontendlook.md, section 8).
+		_window.ShowQuietly(false);
 	}
 
 	/// <summary>
