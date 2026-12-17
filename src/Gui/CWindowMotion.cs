@@ -67,6 +67,11 @@ public sealed class CWindowMotion
 			return;
 		}
 		_shown = _window.Visible;
+		if (_window.MotionHeld)
+		{
+			Stop();
+			return;
+		}
 		bool parentShown = _window.GetParent() is CanvasItem parent && parent.IsVisibleInTree();
 		if (_shown)
 		{
@@ -114,6 +119,13 @@ public sealed class CWindowMotion
 		}
 		StepIn(move, 0f);
 		_tween = _window.CreateTween();
+		if (move.Delay > 0f)
+		{
+			// Unseen while it waits, then in as declared.
+			_window.Modulate = new Color(_modulate, 0f);
+			_tween.TweenInterval(move.Delay);
+			_tween.TweenCallback(Callable.From(() => StepIn(move, 0f)));
+		}
 		_tween.TweenMethod(Callable.From<float>(t => StepIn(move, t)), 0f, 1f, move.Time);
 		_tween.TweenCallback(Callable.From(Stop));
 	}
@@ -130,6 +142,11 @@ public sealed class CWindowMotion
 		if (move.Fade)
 		{
 			_window.Modulate = new Color(_modulate, _modulate.A * Mathf.Clamp(t * 1.6f, 0f, 1f));
+		}
+		else
+		{
+			// Seen again after a wait, whole.
+			_window.Modulate = _modulate;
 		}
 		if (_focus?.Material is ShaderMaterial material)
 		{

@@ -113,4 +113,8 @@ button, Apply answered "Applied". With it none of the mod's three AI settings pa
 
 **A window a unit is ordered from counts as the production screen shut**: while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
 
+**An opener is put up hidden and then shown** (2026-12-17), so that a `window_motion` a mod gives it plays as the host
+screen opens - BlackICE's two openers wait for its production page to have dropped and fade in on it (`delay`,
+`frontendlook.md`, section 8); covered and uncovered it is shown and hidden at once.
+
 **A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.

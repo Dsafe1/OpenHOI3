@@ -191,7 +191,16 @@ public abstract partial class CCountryView : Control
 		}
 	}
 
-	public bool IsOpen => Visible;
+	/// <summary>
+	/// Whether the screen is open. Its node may stay up a moment longer than that: where a mod gives the screen's window
+	/// a way out, the node is hidden only once it has played (<see cref="Close"/>).
+	/// </summary>
+	public bool IsOpen => _open;
+
+	private bool _open;
+
+	/// <summary>Counts the closings, so that a hide waiting on a way out that the screen was opened again during is dropped.</summary>
+	private int _closings;
 
 	/// <summary>
 	/// Puts the screen away behind a window of its own - the production screen's builders - or brings it back: its main
@@ -201,20 +210,35 @@ public abstract partial class CCountryView : Control
 	/// </summary>
 	protected void PutAway(bool away)
 	{
-		if (Window is not null)
-		{
-			Window.Visible = !away;
-		}
+		// Never with the window's motion: the screen is not opened or closed, only covered.
+		Window?.ShowQuietly(!away);
 	}
 
 	public void Open()
 	{
 		Make();
-		if (Window is null || Visible)
+		if (Window is null || _open)
 		{
 			return;
 		}
-		Visible = true;
+		_open = true;
+		_closings++;
+		if (Window.HasMotion)
+		{
+			// A mod's way in for the screen's window (frontendlook.md, section 8): it plays where the window itself is shown
+			// and what holds it is already up - so the window hidden quietly, the screen put up, and the window shown.
+			Window.ShowQuietly(false);
+			if (_topColour is not null)
+			{
+				_topColour.Visible = true;
+			}
+			Visible = true;
+			Window.Visible = true;
+		}
+		else
+		{
+			Visible = true;
+		}
 		ShowSkin();
 		Opened();
 		Refresh();
@@ -224,19 +248,41 @@ public abstract partial class CCountryView : Control
 
 	public void Close()
 	{
-		if (!Visible)
+		if (!_open)
 		{
 			return;
 		}
 		Closing();
-		Visible = false;
+		_open = false;
+		if (Window is { HasMotion: true, MotionOut: > 0f } window && Visible && IsInsideTree())
+		{
+			// The window's way out plays inside the screen's node, so the node stays up until it has: the window hidden
+			// now, what stands behind it with it, and the node once the way out is over - unless the screen was opened again.
+			window.Visible = false;
+			if (_topColour is not null)
+			{
+				_topColour.Visible = false;
+			}
+			int closing = ++_closings;
+			GetTree().CreateTimer(window.MotionOut + 0.05).Timeout += () =>
+			{
+				if (!_open && closing == _closings)
+				{
+					Visible = false;
+				}
+			};
+		}
+		else
+		{
+			Visible = false;
+		}
 		Toggled?.Invoke();
 	}
 
 	/// <summary>Every frame while it is up, as the original does.</summary>
 	public override void _Process(double delta)
 	{
-		if (Visible && Window is not null)
+		if (_open && Window is not null)
 		{
 			var started = Debug.CFrameSections.Start();
 			ShowSkin();

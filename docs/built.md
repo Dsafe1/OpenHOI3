@@ -1337,6 +1337,10 @@ history: `git show 257ed568:CLAUDE.md`.
   `interface/openhoi/windows.txt` gives a window of a name a way in and out - a slide kept within its own place, a fade, a
   pull from a blur into focus coming in, and going out a picture of it read back from the screen - drawn alone, the window
   shown and hidden at once for the game. Asked for by the user with BlackICE's victory conditions drawer - `frontendlook.md`, section 8
+- A country screen's window moved by a mod's motion, 2026-12-17, ours and an enhanced game's (`CCountryView`, `CGuiWindow.ShowQuietly`,
+  `CNativePages`): the screen shows and hides its own window so the motion plays, and keeps its node up until the way out has;
+  a way in that waits (`delay`), and a native page's opener coming in as its host opens. Asked for by the user: BlackICE's
+  production page "dropping down, like you are pulling the page through its bookmark" - `frontendlook.md`, section 8
 
 ## The diary
 

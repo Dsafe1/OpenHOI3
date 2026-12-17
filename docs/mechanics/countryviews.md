@@ -106,6 +106,12 @@ last raised, so:
 The Statistics is made anew each time it opens, and so stands over every window too. At first
 an event's window always came up under the screens here.
 
+**A mod's motion for a screen's window** (ours, 2026-12-17; `frontendlook.md`, section 8): where an enhanced game's mod
+gives the screen's window a `window_motion`, the screen shows and hides that window itself, so the motion plays, and on
+shutting keeps its node up until the way out has played. The screen counts as shut at once - the toggle, the top bar's
+marked tab, the picture behind the screens and the outliner go by that - and the production screen put away behind a
+builder is shown and hidden quietly. BlackICE drops its production page out of the top bar's tab plate so.
+
 ## 5. Ours
 
 - **A screen is a class of its own in `src/Screens`, over a base, `CCountryView`**, as in

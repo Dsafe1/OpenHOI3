@@ -132,12 +132,16 @@ public partial class CNativePages : Control
 			// The opener stands while the host screen is open, and the window goes with the screen.
 			if (hosted && page.Page.Opener.Length > 0)
 			{
+				bool fresh = false;
 				if (hostOpen && page.Opener is null && CGuiWindow.Create(_context, page.Page.Opener) is { } opener)
 				{
 					page.Opener = opener;
 					AddChild(opener);
 					// Under every page's window.
 					MoveChild(opener, 0);
+					// Put up hidden, so that showing it below plays a way in a mod gives it (frontendlook.md, section 8).
+					opener.ShowQuietly(false);
+					fresh = true;
 					CShown mine = page;
 					if (opener.TryFindButton(OpenerButton) is { } button)
 					{
@@ -154,7 +158,16 @@ public partial class CNativePages : Control
 				// by standing under them.
 				if (page.Opener is not null)
 				{
-					page.Opener.Visible = !_hostCovered(page.Page.Host);
+					bool uncovered = !_hostCovered(page.Page.Host);
+					if (fresh)
+					{
+						page.Opener.Visible = uncovered;
+					}
+					else if (page.Opener.Visible != uncovered)
+					{
+						// Covered and uncovered by a window of the screen's own: at once.
+						page.Opener.ShowQuietly(uncovered);
+					}
 				}
 			}
 			if (hosted && !hostOpen && page.Window is not null)

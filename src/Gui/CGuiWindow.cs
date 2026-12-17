@@ -27,6 +27,30 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>How many of its children are of kinds nothing draws yet.</summary>
 	public int Unbuilt { get; private set; }
 
+	/// <summary>
+	/// How long the window's way out a mod declares takes, in seconds: nought where it declares none
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 8). Whoever hides what holds the window waits that long, or the way
+	/// out is hidden with it.
+	/// </summary>
+	public float MotionOut { get; private set; }
+
+	/// <summary>Whether a mod gave the window a motion at all.</summary>
+	public bool HasMotion { get; private set; }
+
+	/// <summary>
+	/// Set while the window is shown or hidden without its motion - a screen put away behind a window of its own, or a
+	/// window readied hidden before it is first shown.
+	/// </summary>
+	public bool MotionHeld { get; set; }
+
+	/// <summary>The window shown or hidden at once, its motion not played.</summary>
+	public void ShowQuietly(bool shown)
+	{
+		MotionHeld = true;
+		Visible = shown;
+		MotionHeld = false;
+	}
+
 	private bool _dragging;
 
 	/// <summary>Where the mouse was when the drag last moved the window: it is the step from there that moves it again.</summary>
@@ -183,6 +207,8 @@ public partial class CGuiWindow : CGuiObject
 		if (context.WindowMotions.Find(type.Name) is { } motion)
 		{
 			CWindowMotion.Attach(this, motion);
+			HasMotion = true;
+			MotionOut = motion.Out?.Time ?? 0f;
 		}
 	}
 
