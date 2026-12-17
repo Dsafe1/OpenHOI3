@@ -410,5 +410,15 @@ public class FrontEndLookTests
 		OpenHOI3.Content.Map.CMapLook plain = OpenHOI3.Content.Map.CMapLookReader.Parse("map_look = { }", problems.Add);
 		Assert.False(plain.NearAtEveryHeight);
 		Assert.Null(plain.BorderCutoff);
+		Assert.Null(plain.CountryColours);
+
+		problems.Clear();
+		OpenHOI3.Content.Map.CMapLook coloured = OpenHOI3.Content.Map.CMapLookReader.Parse("""
+			map_look = { country_colours = { GER = { 86 109 95 } ITA = { 110 151 300 } FRA = { 99 131 } GER = { 0 0 0 } } }
+			""", problems.Add);
+		Assert.Single(coloured.CountryColours!);
+		Assert.Equal(new OpenHOI3.Sim.CColor(86 / 255f, 109 / 255f, 95 / 255f), coloured.CountryColours!["GER"]);
+		// ITA's 300, FRA's two figures, GER twice
+		Assert.Equal(3, problems.Count);
 	}
 }

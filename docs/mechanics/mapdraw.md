@@ -525,6 +525,7 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
     map_look = {
         near_at_every_height = yes   # the near view's ways, pictures and sea at every height
         border_cutoff = 3000         # the land borders drawn under this height, in place of default.map's
+        country_colours = { GER = { 86 109 95 } ... }
     }
 
 - **`near_at_every_height`**: the surface never takes the far view's ways - `terrain_sheet_heights`' first height
@@ -534,6 +535,18 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
   view (`CMapView.InFarView`).
 - **`border_cutoff`**: the land borders, the provinces' among them, drawn under this height; the picture they take by
   the height is default.map's as before.
+- **`country_colours`** - `GER = { 86 109 95 }`, a tag and its red, green and blue from 0 to 255: the colour a country
+  is drawn in on the political map, in the lobby and in a game, **while the effect files draw the mod's map colours**
+  (the player's Daltonic map colours off; `shaders.md`, section 2) - a tag not given keeps its own. Only the map's
+  palette: the country's own colour is what the game holds, and the ledger, the charts, a save and the original see
+  that (`CPoliticalMapColours`'s `colourOf`; `CMapSurface.CountryColour`).
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Daltonic map colours* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
+
+A mod's land and water effects may also ask for **the map's distance fields** (`OpenhoiBorderField`; `shaders.md`,
+section 2): how far each pixel is from a border between two colours of the map, between two provinces and from the
+coast. BlackICE draws its borders and coasts from them rather than from `borders*.tga` and the surf: the original's
+border pictures are a chain of tiles a pixel each, red dashes for a country, which close up reads as blocks of
+different sizes (the user's report, 2026-12-17). The fields are presentation only, made from the map and the colours
+being drawn, and nothing of the game's.

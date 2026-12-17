@@ -457,6 +457,28 @@ public static class CFrontEndLookReader
 			return words;
 		}
 
+		/// <summary>A block's entries as they stand, each a key and its node: for a table such as one of colours by tag.</summary>
+		public IReadOnlyList<ClausewitzNode> Entries(string key)
+		{
+			ClausewitzNode? node = Take(key);
+			if (node is null)
+			{
+				return Array.Empty<ClausewitzNode>();
+			}
+			if (!node.IsBlock)
+			{
+				Report(node, $"{_node.Key}'s {key} is a block");
+				return Array.Empty<ClausewitzNode>();
+			}
+			return node.Children;
+		}
+
+		/// <summary>Told of a fault at an entry of the block.</summary>
+		public void ReportAt(ClausewitzNode at, string message)
+		{
+			Report(at, message);
+		}
+
 		public CBlock? Block(string key)
 		{
 			ClausewitzNode? node = Take(key);

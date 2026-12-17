@@ -47,8 +47,22 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
 - **A land effect may ask for the map of province colours** (*Ours*, 2026-12-17): a texture named `OpenhoiCountryMap`
   in the terrain's file is given the raster the sea's techniques take as `color0` - 1024 by 1024 over the whole map,
   each texel its province's colour as the palette has it, alpha and all (`mapdraw.md`, section 5) - so that a mod's
-  colours can tell how near a border each point is. No file of the original's names it, and one that does not ask is
-  given nothing.
+  colours can tell how near a border each point is - and the borders' technique too, with `MapWidth` and `MapHeight`,
+  so that a border can tell a country's from a province's by the colours on its two sides. Any other texture of a land
+  effect named `Openhoi...` is given the picture of `map/terrain` its annotation names. No file of the original's names
+  any of them, and one that does not ask is given nothing. With the names changed the borders' technique is taken
+  again as the land's is (`CMapSurfaceDefines`), and so is the surf's (`beach.fx`).
+- **A land or water effect may ask for the map's distance fields** (*Ours*, 2026-12-17): a texture named
+  `OpenhoiBorderField` is given `CMapDistanceFields` - the map's own size, four bytes a pixel: red the distance to the
+  nearest border between two land colours of the map (two countries in the political mode; squared over 48 pixels),
+  green to the nearest border between two land provinces (in 32nds of a pixel), blue the coast's signed distance
+  (land more than nought, smoothed over about a pixel so that the coast's steps run as curves, an island or cape the
+  smoothing would take kept as drawn), alpha a class of the colour (upper four bits) and of the province (lower), each
+  differing from its neighbours', nought at sea. With the classes an effect tells on which side of a border each of
+  four pixels lies and measures the border smoothly between them, so that it can draw borders and the coast as smooth
+  lines of any width. The fields are made on a worker the first time an effect asks (about a second; a one-pixel
+  stand-in is given until then), and the colours' part again on a worker whenever the map's colours change
+  (`CMapSurfaceFields`). The original's files ask for nothing of the kind.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`
   parameters and semantics, statements (blocks, declarations, `if`, `for`, `while`, `return`, `break`, `continue`,

@@ -37,6 +37,16 @@ public partial class CMapSurface
 	/// </summary>
 	public bool KnowledgeInAlpha => System.Linq.Enumerable.Contains(_gui.Effects.Defines, CEngineDefines.MapColours);
 
+	/// <summary>
+	/// The colour a country is drawn in on the political map: the mod's map look's where it gives the map colours of its
+	/// own and the effect files draw them (the Daltonic map colours off); null for each country's own
+	/// (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </summary>
+	public System.Func<OpenHOI3.Sim.Countries.CCountry, OpenHOI3.Sim.CColor>? CountryColour =>
+		KnowledgeInAlpha && _gui.MapLook.CountryColours is { Count: > 0 } colours
+			? country => colours.TryGetValue(country.Tag.Value, out OpenHOI3.Sim.CColor colour) ? colour : country.Color
+			: null;
+
 	/// <summary>The effects' names the ways now draw under, as counted: the map view makes its colours again when it moves.</summary>
 	public int DefinesMade => _definesMade;
 
@@ -69,6 +79,35 @@ public partial class CMapSurface
 					beachMaterial.Shader = beach.Shader;
 				}
 				SetWayMaterials(part, way, translations);
+			}
+		}
+		// The borders' technique, of the same file.
+		_borderAll = null;
+		Shader? borderShader = Terrain(BorderTechnique, BorderStates).Shader;
+		foreach (CSurfaceTile part in _parts)
+		{
+			if (part.Border is { } border)
+			{
+				border.Shader = borderShader;
+				SetBorderTile(part);
+			}
+			// Each tile's world matrix given again where it stands, at the next view.
+			part.Shift = float.NaN;
+		}
+		_borderPicture = -1;
+		ApplyView();
+		// The surf's two techniques, where made: beach.fx may read the names as well.
+		if (_surfMaterials is ({ } nearSurf, { } farSurf))
+		{
+			Shader? nearShader = _gui.Effects.Get(SurfFile, "BeachShader", EShaderTarget.Spatial, device: SurfStates, shared: TimedShared).Shader;
+			Shader? farShader = _gui.Effects.Get(SurfFile, "BeachShaderColor", EShaderTarget.Spatial, device: SurfStates, shared: TimedShared).Shader;
+			foreach (ShaderMaterial material in nearSurf)
+			{
+				material.Shader = nearShader;
+			}
+			foreach (ShaderMaterial material in farSurf)
+			{
+				material.Shader = farShader;
 			}
 		}
 		// The sea's techniques, each where made.
