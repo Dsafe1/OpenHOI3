@@ -146,11 +146,16 @@ public static class CTechnologyTooltips
 
 	/// <summary>
 	/// A line of the queue, by which of its elements is under the mouse - what its buttons do,
-	/// or the level being researched - and then what research efficiency is made of.
+	/// or the level being researched - and then what research efficiency is made of. Given the game, an enhanced one
+	/// adds under the line itself, though not its buttons, how the level's cost and days were come to
+	/// (<see cref="CResearchCostText"/>).
 	/// </summary>
-	public static string QueueLine(Func<string, string> localise, CCountry country, CTechnology technology, string element)
+	/// <param name="leadership">What the queue gives the project of a day's research leadership.</param>
+	public static string QueueLine(Func<string, string> localise, CCountry country, CTechnology technology, string element,
+		CGameState? state = null, CFixedPoint leadership = default)
 	{
 		var text = new StringBuilder();
+		bool line = false;
 		switch (element.ToLowerInvariant())
 		{
 			case "tech_prio_maxup":
@@ -169,6 +174,7 @@ public static class CTechnologyTooltips
 				text.Append(localise("TECH_SUSPEND"));
 				break;
 			default:
+				line = true;
 				if (technology.AdditionalOffset != 0)
 				{
 					text.Append(CTextTemplate.Fill(localise("TECH_TREE_INFO"),
@@ -191,6 +197,11 @@ public static class CTechnologyTooltips
 			{
 				text.Append(sources);
 			}
+		}
+		if (line && state is not null)
+		{
+			string cost = CResearchCostText.Block(localise, state, country, technology, leadership);
+			text.Append(text.Length == 0 ? cost.TrimStart('\n') : cost);
 		}
 		return text.ToString();
 	}

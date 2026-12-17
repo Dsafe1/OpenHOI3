@@ -24,6 +24,13 @@ Add to it whenever a spec records something of the original's that looks like a 
   changed since, what it still holds (`mechanics/productionscreen.md`, section 8; `CProductionCostText`). Words by the
   keys `OPENHOI_PRODUCTION_COST_...`, the heading's switching it on. A building's, a convoy's and a brigade's change of
   type's lines the same day, each by its own price, by the user's word. *Display.* Risk: none.
+- ✅ **The research queue says how a level's cost and days were worked out.** Asked for on 2026-12-17, like the
+  production queue's. Built the same day: in an enhanced game whose localisation has the texts, a line of the research
+  queue adds, under the original's tooltip, a table of the difficulty's cost, each theory's and practical's share of the
+  bonus with the country's level and the weight, nuclear research, the cap, the cost in leadership-days, then the research
+  efficiency, the penalty for researching ahead of time, the leadership the line is given a day, what is left of it and
+  the days - the line's own (`mechanics/technologyscreen.md`, section 9; `CResearchCostText`). Words by the keys
+  `OPENHOI_RESEARCH_COST_...`, the heading's switching it on. *Display.* Risk: none.
 - ✅ **A search in the leader window.** Asked for on 2026-12-12, with a place for the button under the window's close
   button and for the search over the trait filters, the game's own checkbox for its ticks: names, traits or both, and a
   box to type in. Built the same day, as two windows a mod declares (`mechanics/leaders.md`, section 12;

@@ -31,8 +31,11 @@ public static class CResearch
 	/// </summary>
 	public const string NullCategory = "nocategory";
 
-	private const string Efficiency = "research_efficiency";
-	private const string NuclearResearch = "nuke_research";
+	/// <summary>The modifier and technology effect that make research quicker or slower.</summary>
+	public const string Efficiency = "research_efficiency";
+
+	/// <summary>The modifier that makes a technology marked <c>is_nuclear</c> cheaper.</summary>
+	public const string NuclearResearch = "nuke_research";
 
 	/// <summary>What a technology of no difficulty costs, and what each point of difficulty adds, in thousandths.</summary>
 	private const long CostPerLevel = 125000;
@@ -42,10 +45,10 @@ public static class CResearch
 	private const long DifficultyStep = 100;
 
 	/// <summary>A technology is never made more than this much cheaper.</summary>
-	private const long MostBonus = 900;
+	public const long MostBonus = 900;
 
 	/// <summary>Research never runs at less than this, whatever the modifiers say.</summary>
-	private const long LeastEfficiency = 100;
+	public const long LeastEfficiency = 100;
 
 	/// <summary>An ability counts up to this towards a bonus, and counts from this.</summary>
 	private const long AbilityCounted = 20000;
@@ -85,11 +88,17 @@ public static class CResearch
 		return counted * 100 / CFixedPoint.Scale;
 	}
 
+	/// <summary>What a level of a technology costs before any bonus, in leadership-days: its difficulty's.</summary>
+	public static CFixedPoint PlainCost(CTechnology technology)
+	{
+		return new CFixedPoint((technology.Difficulty * CFixedPoint.Scale * DifficultyStep / CFixedPoint.Scale + CFixedPoint.Scale)
+			* CostPerLevel / CFixedPoint.Scale);
+	}
+
 	/// <summary>What a level of a technology costs the country, in leadership-days.</summary>
 	public static CFixedPoint Cost(CCountry country, CTechnology technology)
 	{
-		long cost = (technology.Difficulty * CFixedPoint.Scale * DifficultyStep / CFixedPoint.Scale + CFixedPoint.Scale)
-			* CostPerLevel / CFixedPoint.Scale;
+		long cost = PlainCost(technology).Raw;
 
 		long bonus = 0;
 		foreach ((string category, CFixedPoint weight) in technology.ResearchBonusFrom)

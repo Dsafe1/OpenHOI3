@@ -329,7 +329,12 @@ public partial class CTechnologyView : CCountryView
 				line.Pressed += () => Select(technology);
 				line.Cancelled += () => ToggleResearch(technology);
 				line.Reordered += by => Reorder(technology, by);
-				line.Window.SetTooltips(element => new CTooltip { Text = CTechnologyTooltips.QueueLine(localise, Player, technology, element) });
+				line.Window.SetTooltips(element => new CTooltip
+				{
+					Text = CTechnologyTooltips.QueueLine(localise, Player, technology, element, Simulation.State,
+						CResearch.ShareOut(Simulation.State, Player, CLeadership.Allocated(Player, ELeadershipCategory.Research))
+							.GetValueOrDefault(technology.Name)),
+				});
 				_queueList.Add(line.Window);
 				_queue.Add(line);
 			}

@@ -299,6 +299,29 @@ sources come to two characters or more, or technology adds above nothing, a line
 `MODIFIER_RESEARCH_EFFICIENCY` and `:` and a line; what technology adds as on the leadership label,
 where above nothing; and the sources, where two characters or more.
 
+*Ours:* **how a line's cost and days were come to**, an enhanced game's, asked for by the user on 2026-12-17 beside
+the production queue's (`productionscreen.md`, section 8; `CResearchCostText`). Under everything above, over the
+line itself and not its five buttons, a blank line, the heading `OPENHOI_RESEARCH_COST_HEAD` and a table of one column
+of figures, worked as `research.md`, sections 2 and 3, have it:
+
+- **the cost**: the plain cost of the technology's difficulty, in leadership-days; for each category it names in
+  `research_bonus_from` its share of the bonus, with the country's level in it and its weight - a level under 5 makes it
+  dearer; nuclear research for a technology marked `is_nuclear`; what the most bonus, nine tenths, gives back where the
+  bonus comes to more; the multiplier, where there is any bonus; and the cost, `CResearch.Cost`;
+- **the days**: the research efficiency the cost is divided by, and the least it may be, a tenth, where that bites; the
+  year's penalty it is multiplied by, for a level researched before the year it is due; the leadership the queue gives
+  the project a day (`CResearch.ShareOut`), which divides it; what is left of the level, where some is done; and the
+  days, `CResearch.DaysToFinish` - the line's own date's, `?` where a day gains nothing.
+
+A level researched early ends with `OPENHOI_RESEARCH_COST_NEWYEAR`: the days are today's penalty's, as the line's date
+is, and the penalty falls every New Year. Fourteen keys `OPENHOI_RESEARCH_COST_...` in the mod's
+`localisation/openhoi/texts.csv`, the heading's switching the block on. A divisor is written `/`: the tooltip's font
+drew `÷` so like `+` that it read as one. The figures between the first row and each total are each rounded to a
+thousandth, so they need not multiply out to it exactly; the totals are the two functions'. Display only. Seen on
+2026-12-17 with BlackICE, the mouse's own events: Germany's Small Arms on 1 January 1936, 162.5 with two categories and
+Grand Battleplan Doctrine at nought adding a twentieth, x0.942, 153.075 leadership-days; efficiency 1.21, x6 for
+1938, one leadership a day - 763 days, the line's 3 February 1938.
+
 **The panel for one technology:**
 
 - **a category icon** of `input_box`: `TECH_ICON_SPEED_MOD` with the category, the country's skill
