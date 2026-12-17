@@ -16,6 +16,13 @@ Add to it whenever a spec records something of the original's that looks like a 
 
 ## Asked for
 
+- 🟡 **The front end's look, a mod's own.** Asked for on 2026-12-16 for BlackICE: the loading screen's pictures
+  fading one into the next by the clock, the title music in two parts split at its drop, the main menu animated -
+  smoke drifting, lightning lighting it, the name barely there and flaring with each strike - its buttons coming in
+  on the drop, and no Quick Start; then its buttons as frosted glass lit under the mouse. Built the same day as what a mod
+  declares in `interface/openhoi/frontend.txt` and `buttons.txt` (`mechanics/frontendlook.md`); with nothing declared the front end is the original's. Left: the main thread's
+  steps under the loading screen, which stop the slideshow. *Display.* Risk: none.
+
 - 🟡 **Everything BiceLib adds to the original.** BiceLib, the DLL the BlackICE mod injects into the game, adds tooltips, hooks and patches; all of them should be considered for the enhanced engine. They are not listed here: they are written up as behaviour, with no address in it, in the mod's own `docs/bicelib/features.md`, which is what this project reads of BiceLib and all it reads (*The shape*, below). Its offsets are no part of this project. **The normal engine gives none of them** - decided: making compatibility patches for a DLL made for another binary is not prudent; the normal engine is finished first, and BlackICE tests the original's own modding API (it runs without the DLL, but for the max infrastructure fix, `docs/compatibility.md`, entry 29). The enhanced engine takes BiceLib's patches and mechanics in outright, with **an API for mod-defined native interface elements** in place of BiceLib's overlay. A first attempt at giving them to the normal engine as a Lua shim, `OpenHOI3.BiceLib`, was taken back off main and discarded; the enhanced engine starts afresh, natively.
 - ✅ **Shipped inside its mod.** Decided: a mod written for the enhanced engine ships the version of it the mod was made for, in the mod's own folder under `tfh/mod/`, laid over `tfh/` and the install as the normal engine lays a mod, and names it in its descriptor; the launcher runs that version. Its saves record the engine they were made with, and whatever players check between them checks it too, the file checksum not covering it. `launcher.md`.
 - ✅ **The production queue says how a line's cost and time were worked out.** Asked for: the tooltip of

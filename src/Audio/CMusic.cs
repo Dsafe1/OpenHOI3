@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content;
+using OpenHOI3.Content.Frontend;
 using OpenHOI3.Content.Music;
 using OpenHOI3.Content.Settings;
 using OpenHOI3.Interface.Music;
@@ -67,7 +69,119 @@ public partial class CMusic : Node
 	{
 		if (Audible && _game is null)
 		{
+			if (_title is { } title)
+			{
+				PlayTitleFrom(title, 0f, ETitlePart.Intro);
+				return;
+			}
 			Play(CMusicTracks.Title);
+		}
+	}
+
+	/// <summary>A mod's title music in its parts, in the place of the title theme (<c>docs/mechanics/frontendlook.md</c>, section 3).</summary>
+	private CTitleMusicLook? _title;
+
+	/// <summary>Which part of the mod's title music plays; none where something else does, or nothing.</summary>
+	private ETitlePart _titlePart;
+
+	private enum ETitlePart
+	{
+		None,
+		Intro,
+		Fading,
+		Loop,
+	}
+
+	/// <summary>The share of the music's loudness the track plays at: below one only as the loading's part fades.</summary>
+	private float _gain = 1f;
+
+	private ulong _fadeFrom;
+	private TaskCompletionSource? _faded;
+
+	/// <summary>The mod's title music, where it declares one; set before the first loading screen.</summary>
+	public void SetTitle(CTitleMusicLook? title)
+	{
+		_title = title;
+	}
+
+	/// <summary>Whether the mod's title music's loading part is playing.</summary>
+	public bool IntroPlaying => _titlePart == ETitlePart.Intro && _player.Playing;
+
+	/// <summary>
+	/// The first loading over: the loading's part faded out over its time, done when it is silent - at once where it is not
+	/// playing.
+	/// </summary>
+	public Task EndIntro()
+	{
+		if (_titlePart != ETitlePart.Intro || !_player.Playing || _title is null)
+		{
+			return Task.CompletedTask;
+		}
+		_titlePart = ETitlePart.Fading;
+		_fadeFrom = Time.GetTicksUsec();
+		_faded = new TaskCompletionSource();
+		return _faded.Task;
+	}
+
+	/// <summary>
+	/// The main menu comes on: the mod's title music from its drop - true where it so starts - unless a track of another kind is playing - the end of
+	/// a game's march, which goes on into the menu - or the music is already round on the whole track.
+	/// </summary>
+	public bool Drop()
+	{
+		if (_title is not { } title || _game is not null || !Audible || _titlePart == ETitlePart.Loop)
+		{
+			return false;
+		}
+		if (_titlePart == ETitlePart.None && _player.Playing)
+		{
+			return false;
+		}
+		PlayTitleFrom(title, title.Drop, ETitlePart.Loop);
+		return _titlePart == ETitlePart.Loop;
+	}
+
+	/// <summary>Where the mod's title music is, in seconds of its track; null where it is not playing.</summary>
+	public double? TitlePosition => _titlePart != ETitlePart.None && _player.Playing ? _player.GetPlaybackPosition() : null;
+
+	private void PlayTitleFrom(CTitleMusicLook title, float seconds, ETitlePart part)
+	{
+		Play(title.File, seconds);
+		_titlePart = _player.Playing ? part : ETitlePart.None;
+		_gain = 1f;
+		_faded?.TrySetResult();
+		_faded = null;
+		ApplyVolume();
+	}
+
+	/// <summary>The mod's title music kept to its part: the intro sent back before the drop, the fade, the whole track round.</summary>
+	private void FollowTitle()
+	{
+		if (_title is not { } title)
+		{
+			return;
+		}
+		switch (_titlePart)
+		{
+			case ETitlePart.Intro when _player.Playing:
+				if (CTitleCue.IntroSeek(_player.GetPlaybackPosition(), title.Drop, title.IntroLoop) is { } back)
+				{
+					_player.Seek((float)back);
+				}
+				break;
+			case ETitlePart.Fading:
+				_gain = CTitleCue.FadeGain((Time.GetTicksUsec() - _fadeFrom) / 1_000_000d, title.FadeOut);
+				if (_gain <= 0f)
+				{
+					_player.Stop();
+					_faded?.TrySetResult();
+					_faded = null;
+				}
+				break;
+			case ETitlePart.Loop when _ended:
+				_ended = false;
+				PlayTitleFrom(title, 0f, ETitlePart.Loop);
+				break;
 		}
 	}
 
@@ -159,6 +273,10 @@ public partial class CMusic : Node
 	{
 		CUserSettings settings = _settings();
 		float decibels = CMusicTracks.Decibels(settings.MasterVolume, settings.MusicVolume);
+		if (_gain < 1f)
+		{
+			decibels = CTitleCue.Decibels(decibels, _gain);
+		}
 		if (decibels != _volumeSent)
 		{
 			_volumeSent = decibels;
@@ -172,6 +290,7 @@ public partial class CMusic : Node
 	public override void _Process(double delta)
 	{
 		ApplyVolume();
+		FollowTitle();
 		if (_game is null || !Audible)
 		{
 			return;
@@ -239,7 +358,7 @@ public partial class CMusic : Node
 	}
 
 	/// <summary>A track of the install's, through its layers, played from its start over what plays; a file that will not load is left out and what plays goes on.</summary>
-	private void Play(string gameRelative)
+	private void Play(string gameRelative, float fromSeconds = 0f)
 	{
 		string path = _directories.Resolve(gameRelative);
 		if (!File.Exists(path))
@@ -255,14 +374,20 @@ public partial class CMusic : Node
 		_player.Stream = stream;
 		_ended = false;
 		// The volume first: a track started before the first frame's look would otherwise begin at the player's full volume.
+		_titlePart = ETitlePart.None;
+		_gain = 1f;
 		ApplyVolume();
-		_player.Play();
-		GD.Print($"new song {gameRelative}");
+		_player.Play(fromSeconds);
+		GD.Print($"new song {gameRelative}" + (fromSeconds > 0f ? $" from {fromSeconds:0.##} s" : ""));
 	}
 
 	private void Stop()
 	{
 		_player.Stop();
 		_ended = false;
+		_titlePart = ETitlePart.None;
+		_gain = 1f;
+		_faded?.TrySetResult();
+		_faded = null;
 	}
 }

@@ -4,6 +4,9 @@ Read from `reversing/findings/FINDINGS-loadingscreen.md`. Figures marked [exe] a
 the install's files. Built in `src/Loading` (`CLoadingScreen`, `CLoadingPicture`, `CLoadingSteps`) and `Interface/Loading`
 (`CLoadingPictures`, `CLoadingLayout`), with `Content/Gui/CTrueTypeFontReader` for its font.
 
+**A mod may show its own slideshow instead**, an enhanced game's: pictures fading one into the next by the clock
+(`frontendlook.md`, section 2). What follows is the original's, and what a mod that declares none gets.
+
 ## 1. The picture
 
 The pictures are every file whose name ends in `dds` in `gfx/loadingscreens`, over the install's layers, one a name, in

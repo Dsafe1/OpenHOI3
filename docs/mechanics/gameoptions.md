@@ -14,7 +14,8 @@ confirmed in the original. `confirmed` unless marked.
   It pauses nothing of its own - the menu has. Nothing in it has a tooltip [exe].
 - **The tabs** `settings_tab_1` to `_4` [mod: settings.gui] are **plain buttons**, not checkboxes: each hides the tab
   shown and shows `menu_settings_GAME`, `_VIDEO`, `_AUDIO` or `_CONTROLS` in its place [exe]. Nothing marks the one
-  chosen. **The window opens on Video the first time** and afterwards on the tab last shown [exe].
+  chosen. *Ours:* the tab's button is marked chosen, which only a mod's button look shows - in an enhanced game, a
+  picture and a colour for its words (`frontendlook.md`, section 6); BlackICE's amber line under the open tab. **The window opens on Video the first time** and afterwards on the tab last shown [exe].
 - **Each opening makes every control again from the settings** - all but the autosave frequency's, which is read from
   them once, as the window is made [exe]. So what was not applied is dropped at the next opening, the autosave choice
   apart.
@@ -311,6 +312,11 @@ others', the room between the arrows holding no more. Tried with `--click` in Bl
 three displays: the row under the refresh rate in both windows, the right arrow stepping from "1: 2560x1440" to
 "2: 1920x1080", and Apply writing `adapter=1`.
 
+**Since 2026-12-17 BlackICE lays both windows out anew** in its front end's look (`frontendlook.md`, section 6), on its
+`openhoi-frontend` branch: 560 by 700, centred, each row its name on the left and its control on the right, with
+pictures and fonts of its own and its two `openhoi_` windows laid out with them - so the stretched frames above, the
+in-game menu's picture among them, are no longer what either window shows there. Every element keeps its name.
+
 ### Audio
 
 `mastervolume_slider`, `effectvolume_slider`, `musicvolume_slider`: 0 to 100, step 1 [mod: settings.gui], into
@@ -344,7 +350,7 @@ original would draw, its contents never hidden.
 - **The mod's interface files declare them**, as they declare every element (the user's word: "it should
   become its own elements in the .gui files", the utility's windows having to come the same way): one window,
   `openhoi_game_options`, which the engine makes as a part of `menu_settings_GAME`, so that its position is measured
-  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge` and `event`: `openhoi_<row>_label`,
+  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event` and `daltonic`: `openhoi_<row>_label`,
   whose text is the file's own; `openhoi_<row>_value`, which the screen writes; and the arrows
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
@@ -377,6 +383,13 @@ original would draw, its contents never hidden.
     asked for after BlackICE's file had the other four - and a file without it is not told of it, the row simply not
     there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
     keep the compressed saves' box above the window's buttons.
+  - *Daltonic map colours* (the user's name for it, 2026-12-17): Off, On - **Off lets the mod's effect files draw the
+    map in colours of their own, On keeps the colours they draw without** (the row `daltonic`, the key
+    `daltonic_map_colours`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
+    is on (`shaders.md`, section 2), and Apply has the map's ways of drawing the land take the files again at once, in
+    the front end and in a game. With a mod whose files name nothing of it, the row changes nothing. BlackICE's
+    terrain file draws its countries rich over the ground's relief where it is defined, and the original's colours
+    otherwise - the original, which defines nothing, draws those.
 - **Every word is the localisation's** (the user's word: "Please dont build it in. Always use
   localisation."): the engine words nothing, and a key no table has shows as itself, as every missing text does. A
   label's key is whatever its file says. A value's is the engine's (`CEnhancedOptionsText`): `OPENHOI_OPT_OFF`,
@@ -390,7 +403,7 @@ original would draw, its contents never hidden.
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
   original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, five keys:
   `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`, `popup_window` - the last two
-  `default`, `left` or `centre`). A failure to write is told as
+  `default`, `left` or `centre`, `daltonic_map_colours`). A failure to write is told as
   the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And

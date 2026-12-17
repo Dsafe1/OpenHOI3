@@ -51,6 +51,13 @@ public partial class CGuiIcon : CGuiObject
 
 		Place(type, Vector2.Zero);
 		Use(context.Sprites.Find(type.Sprite), type.Sprite);
+		// A mod's look for the sprite gives an icon its glass alone (docs/mechanics/frontendlook.md, section 6).
+		if (_sprite is not null && _texture is not null && _rect is not null
+			&& context.ButtonLooks.Find(_sprite.Name) is { Glass: not null } look)
+		{
+			CButtonLookParts.Make(look with { Over = "", Chosen = "", Lightning = 0f, OverTextColour = null },
+				this, _rect, _texture, _sprite.FrameCount, _frame, context.Textures, null);
+		}
 		Turn();
 		MouseExited += () => HoverOver(null);
 	}

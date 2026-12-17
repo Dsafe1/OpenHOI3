@@ -32,6 +32,7 @@ public static class CEnhancedOptionsText
 		},
 		"timed" => options.TimedMinutes == 0 ? Off : TimedMinutes,
 		"edge" => options.EdgeScrolling ? On : Off,
+		"daltonic" => options.DaltonicMapColours ? On : Off,
 		"event" => PlaceKey(options.EventWindow),
 		// The message popups' row says its places in the event windows' words.
 		"popup" => PlaceKey(options.MessagePopup),

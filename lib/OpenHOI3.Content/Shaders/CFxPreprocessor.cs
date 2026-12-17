@@ -22,9 +22,17 @@ public static class CFxPreprocessor
 	/// <param name="source">The file's text.</param>
 	/// <param name="readInclude">The text of a file an <c>#include</c> names, or null where there is none.</param>
 	/// <param name="problem">Told of each directive it cannot follow.</param>
-	public static string Process(string source, Func<string, string?> readInclude, Action<string> problem)
+	/// <param name="predefined">Names defined before the file's first line, as the engine's own - none in the original,
+	/// whose compiler defines nothing - so that a file can keep a part for this engine in <c>#ifdef</c> (shaders.md,
+	/// section 2).</param>
+	public static string Process(string source, Func<string, string?> readInclude, Action<string> problem,
+		IEnumerable<string>? predefined = null)
 	{
 		var defines = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (string name in predefined ?? Array.Empty<string>())
+		{
+			defines[name] = "1";
+		}
 		var output = new StringBuilder();
 		Run(source, defines, readInclude, problem, output, 0);
 		return output.ToString();

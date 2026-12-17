@@ -126,4 +126,28 @@ public class MapSurfaceCameraTests
 		Assert.Equal(new[] { 0, 1, 2 }, new[] { next.CopyInSlot(0), next.CopyInSlot(1), next.CopyInSlot(2) });
 		Assert.Equal(2, CMapSurfaceCamera.SlotOf(-1));
 	}
+
+	[Fact]
+	public void Leant_back_the_camera_sees_further_north_and_the_ground_at_its_middle_stays_there()
+	{
+		var screen = new Vector2(1920, 1080);
+		var centre = new Vector2(2900, 559.5f);
+		var level = new CMapSurfaceCamera(centre, 1.43f, screen, 5616, 2160);
+		var leant = new CMapSurfaceCamera(centre, 1.43f, screen, 5616, 2160, tilt: 0.9f);
+
+		// Straight down, the footprint is the screen's rectangle of the 2D view.
+		float half = level.Height * System.MathF.Tan(CMapSurfaceCamera.FieldOfView / 2);
+		Assert.Equal(level.Z - half, level.FootZ0, 0.5f);
+		Assert.Equal(level.Z + half, level.FootZ1, 0.5f);
+		Assert.Equal(level.X - half * 1920 / 1080, level.FootX0, 0.5f);
+
+		// Leant back, the view's middle is still the middle of the screen, and far more of the north is seen.
+		float[] world = CD3DMatrix.Translation(0, 0, 0);
+		Vector2 at = OnScreen(leant, world, Vector3.Zero, screen);
+		Assert.Equal(960, at.X, 0.5f);
+		Assert.Equal(540, at.Y, 0.5f);
+		Assert.True(leant.FootZ1 > level.FootZ1 + 2 * half);
+		Assert.True(leant.FootZ0 < leant.Z);
+		Assert.Equal(0.9f, leant.Tilt);
+	}
 }

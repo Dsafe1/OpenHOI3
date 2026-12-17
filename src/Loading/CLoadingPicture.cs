@@ -33,10 +33,50 @@ public partial class CLoadingPicture : Control
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="firstOnly">Whether the first main menu has come up, after which only the first picture shows.</param>
-	public void Setup(CDirectorySettings directories, bool firstOnly)
+	/// <param name="slideshow">A mod's slideshow, shown in the place of the original's pictures where its folder has any.</param>
+	public void Setup(CDirectorySettings directories, bool firstOnly, Content.Frontend.CLoadingSlideshowLook? slideshow = null)
 	{
 		_directories = directories;
 		_firstOnly = firstOnly;
+		_slideshowLook = slideshow;
+	}
+
+	private Content.Frontend.CLoadingSlideshowLook? _slideshowLook;
+
+	/// <summary>The mod's slideshow (<c>docs/mechanics/frontendlook.md</c>, section 2); null where none is shown.</summary>
+	private CSlideshow? _slideshow;
+	private string[] _slides = Array.Empty<string>();
+	private readonly Dictionary<int, Texture2D?> _slideTextures = new();
+	private readonly Dictionary<int, System.Threading.Tasks.Task<Image?>> _slideDecoding = new();
+
+	/// <summary>
+	/// Whether the slideshow may begin a fade: while the screen's work runs on a thread of its own, the frames coming at
+	/// their pace. Work on the main thread stops them, and is let run while a picture holds (<see cref="CLoadingScreen"/>).
+	/// </summary>
+	public bool MayChange { get; set; }
+
+	/// <summary>Whether a fade is under way, which main-thread work waits out.</summary>
+	public bool Fading => _slideshow?.Fading == true;
+
+	/// <summary>The longest frame the slideshow moves on by: a longer one stops it, never jumps it.</summary>
+	private const double LongestStep = 0.05;
+
+	/// <summary>The picture the last slideshow ended on, which the next does not begin with.</summary>
+	private static int _lastSlide = -1;
+
+	/// <summary>The extensions of a slideshow's pictures, case aside.</summary>
+	private static readonly string[] SlideExtensions = { ".dds", ".tga", ".png", ".jpg", ".jpeg" };
+
+	/// <summary>The black the whole screen fades to, from when and over how long; no fade where the time is nought.</summary>
+	private ulong _blackFrom;
+	private float _blackSeconds;
+
+	/// <summary>The whole screen faded to black over so many seconds, from now: as the mod's title music's loading part fades.</summary>
+	public void FadeToBlack(float seconds)
+	{
+		_blackFrom = Time.GetTicksUsec();
+		_blackSeconds = Math.Max(seconds, 0.001f);
+		SetProcess(true);
 	}
 
 	/// <summary>The progress line; each replaces the last.</summary>
@@ -49,6 +89,7 @@ public partial class CLoadingPicture : Control
 			{
 				_line = value;
 				QueueRedraw();
+				_front?.QueueRedraw();
 			}
 		}
 	}
@@ -70,6 +111,178 @@ public partial class CLoadingPicture : Control
 		_pictures = new CLoadingPictures(_files.Length, _firstOnly);
 		_textBackground = _textures.LoadFromGamePath(TextBackground);
 		_font = new CLoadingFont(_directories);
+		if (_slideshowLook is { } look)
+		{
+			_slides = _directories.ListFiles(look.Folder, "*")
+				.Where(file => SlideExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
+				.ToArray();
+			if (_slides.Length > 0)
+			{
+				_slideshow = new CSlideshow(_slides.Length, look.Hold, look.Fade, look.Shuffled, Random.Shared.Next, _lastSlide);
+				// The first picture at once, the screen being up from the first frame; the rest decoded ahead on threads.
+				int first = _slideshow.Current.Shown;
+				_slideTextures[first] = CTextureManager.DecodeFile(_slides[first]) is { } image ? ImageTexture.CreateFromImage(image) : null;
+			}
+		}
+		if (_slideshowLook?.Line is { } line && _slideshow is not null)
+		{
+			_lineLook = line;
+			_front = new Control { Name = "Front", MouseFilter = MouseFilterEnum.Ignore };
+			_front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			_front.Draw += DrawFront;
+			AddChild(_front);
+		}
+		SetProcess(_slideshow is not null);
+	}
+
+	/// <summary>Where the mod's slideshow writes its line, where it says; the node that draws it over the pictures.</summary>
+	private Content.Frontend.CLoadingLineLook? _lineLook;
+	private Control? _front;
+
+	/// <summary>The shadow's offsets about each letter: two rings, the inner drawn the darker.</summary>
+	private static readonly (Vector2 At, float Share)[] ShadowTaps = MakeShadowTaps();
+
+	private static (Vector2, float)[] MakeShadowTaps()
+	{
+		var taps = new List<(Vector2, float)>();
+		for (int i = 0; i < 8; i++)
+		{
+			float angle = i * Mathf.Tau / 8f;
+			taps.Add((new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 2f, 0.16f));
+			taps.Add((new Vector2(Mathf.Cos(angle + 0.39f), Mathf.Sin(angle + 0.39f)) * 5f, 0.07f));
+		}
+		return taps.ToArray();
+	}
+
+	/// <summary>
+	/// The mod's line where it says (<c>docs/mechanics/frontendlook.md</c>, section 2): from its side, its middle above the
+	/// foot, a soft shadow drawn as the line again in black about it, and its rule beneath; then the black the screen fades to.
+	/// </summary>
+	private void DrawFront()
+	{
+		if (_front is null || _lineLook is not { } look)
+		{
+			return;
+		}
+		if (_line.Length > 0 && _font is not null)
+		{
+			float width = _font.Width(_line);
+			float left = look.Align switch
+			{
+				Content.Frontend.ELoadingLineAlign.Centre => (Size.X - width) / 2f,
+				Content.Frontend.ELoadingLineAlign.Right => Size.X - look.Margin - width,
+				_ => look.Margin,
+			};
+			left = Mathf.Round(left);
+			float middle = Mathf.Round(Size.Y - look.Bottom);
+			if (look.Shadow > 0f)
+			{
+				foreach ((Vector2 at, float share) in ShadowTaps)
+				{
+					_font.DrawFrom(_front, left + at.X, middle + at.Y + 1f, _line, new Color(0f, 0f, 0f, share * look.Shadow));
+				}
+			}
+			_font.DrawFrom(_front, left, middle, _line, Colors.White);
+			if (look.Rule > 0f)
+			{
+				var colour = new Color(look.RuleColour.X, look.RuleColour.Y, look.RuleColour.Z);
+				float ruleLeft = look.Align == Content.Frontend.ELoadingLineAlign.Right ? left + width - look.Rule
+					: look.Align == Content.Frontend.ELoadingLineAlign.Centre ? Mathf.Round((Size.X - look.Rule) / 2f) : left;
+				float y = middle + 18f;
+				_front.DrawRect(new Rect2(ruleLeft - 1f, y - 2f, look.Rule + 2f, 5f), colour with { A = 0.18f });
+				_front.DrawRect(new Rect2(ruleLeft, y, look.Rule, 1.5f), colour);
+			}
+		}
+		DrawBlack(_front);
+	}
+
+
+	/// <summary>The slideshow's picture, once decoded; the next ones started decoding ahead of it.</summary>
+	private Texture2D? Slide(int index)
+	{
+		if (index < 0)
+		{
+			return null;
+		}
+		if (_slideTextures.TryGetValue(index, out Texture2D? texture))
+		{
+			return texture;
+		}
+		if (!_slideDecoding.TryGetValue(index, out System.Threading.Tasks.Task<Image?>? decoding))
+		{
+			string file = _slides[index];
+			_slideDecoding[index] = System.Threading.Tasks.Task.Run(() => CTextureManager.DecodeFile(file));
+			return null;
+		}
+		if (!decoding.IsCompleted)
+		{
+			return null;
+		}
+		_slideDecoding.Remove(index);
+		texture = decoding.Result is { } image ? ImageTexture.CreateFromImage(image) : null;
+		_slideTextures[index] = texture;
+		return texture;
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_slideshow is not null)
+		{
+			// The next picture may only come in once it is read: until then the one shown holds on. It is made a texture while
+			// a picture holds, never in a fade, which the upload would stop for a frame.
+			int next = _slideshow.Next;
+			bool ready = next < 0 || _slideTextures.ContainsKey(next) || (!_slideshow.Fading && Slide(next) is not null);
+			_slideshow.Advance(Math.Min(delta, LongestStep), MayChange && ready);
+			_lastSlide = _slideshow.Current.Shown;
+		}
+		QueueRedraw();
+		_front?.QueueRedraw();
+	}
+
+	/// <summary>The slideshow drawn: the picture coming in over the one under it, each covering the screen.</summary>
+	private bool DrawSlideshow(float width, float height)
+	{
+		if (_slideshow is null)
+		{
+			return false;
+		}
+		(int shown, int under, float share) = _slideshow.Current;
+		Texture2D? coming = Slide(shown);
+		Texture2D? below = Slide(under);
+		if (coming is null)
+		{
+			// Not decoded yet: the one before stands.
+			share = 1f;
+			coming = below;
+			below = null;
+		}
+		if (below is not null && share < 1f)
+		{
+			DrawCovering(below, width, height, 1f);
+		}
+		if (coming is not null)
+		{
+			DrawCovering(coming, width, height, share);
+		}
+		return true;
+	}
+
+	private void DrawCovering(Texture2D picture, float width, float height, float alpha)
+	{
+		Vector2 own = picture.GetSize();
+		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = CLoadingLayout.Cover(width, height, own.X, own.Y);
+		DrawTextureRect(picture, new Rect2(at.X, at.Y, size.X, size.Y), tile: false, modulate: new Color(1f, 1f, 1f, alpha));
+	}
+
+	/// <summary>The black the screen is fading to, over all of it.</summary>
+	private void DrawBlack(CanvasItem? on = null)
+	{
+		if (_blackSeconds <= 0f)
+		{
+			return;
+		}
+		float share = Math.Clamp((float)((Time.GetTicksUsec() - _blackFrom) / 1_000_000d / _blackSeconds), 0f, 1f);
+		(on ?? this).DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, share));
 	}
 
 	private readonly Dictionary<int, Texture2D?> _loaded = new();
@@ -96,20 +309,26 @@ public partial class CLoadingPicture : Control
 		// Without the strip's picture the original draws no loading screen at all.
 		if (_textBackground is null)
 		{
+			DrawBlack();
 			return;
 		}
-		if (Picture(_pictures.Shown) is { } picture)
+		if (!DrawSlideshow(width, height) && Picture(_pictures.Shown) is { } picture)
 		{
 			(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = CLoadingLayout.Picture(width, height);
 			DrawTextureRect(picture, new Rect2(at.X, at.Y, size.X, size.Y), tile: false);
 		}
-		(System.Numerics.Vector2 stripAt, System.Numerics.Vector2 stripSize) = CLoadingLayout.Strip(width, height);
-		DrawTextureRect(_textBackground, new Rect2(stripAt.X, stripAt.Y, stripSize.X, stripSize.Y), tile: false);
-		if (_line.Length == 0)
+		if (_front is not null)
 		{
+			// The mod's line takes the strip's place; it and the black are drawn by the node in front.
 			return;
 		}
-		(System.Numerics.Vector2 boxAt, System.Numerics.Vector2 boxSize) = CLoadingLayout.Text(width, height);
-		_font?.DrawCentred(this, new Vector2(boxAt.X, boxAt.Y), new Vector2(boxSize.X, boxSize.Y), _line);
+		(System.Numerics.Vector2 stripAt, System.Numerics.Vector2 stripSize) = CLoadingLayout.Strip(width, height);
+		DrawTextureRect(_textBackground, new Rect2(stripAt.X, stripAt.Y, stripSize.X, stripSize.Y), tile: false);
+		if (_line.Length > 0)
+		{
+			(System.Numerics.Vector2 boxAt, System.Numerics.Vector2 boxSize) = CLoadingLayout.Text(width, height);
+			_font?.DrawCentred(this, new Vector2(boxAt.X, boxAt.Y), new Vector2(boxSize.X, boxSize.Y), _line);
+		}
+		DrawBlack();
 	}
 }

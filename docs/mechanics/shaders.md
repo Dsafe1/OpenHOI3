@@ -33,6 +33,22 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   covers its declarations alone; object-like `#define` and `#undef`, a macro replaced word by word, again inside what
   replaced it, never inside itself or inside a number (the `f` of `0.5f`); `#ifdef`, `#ifndef`, `#else`, `#endif`,
   nested. A directive it does not follow is reported.
+- **Names this engine defines** (*Ours*, 2026-12-17; `Content/Shaders/CEngineDefines`): before a file's first line, in
+  an enhanced game alone - the original's compiler defines none, so a mod's file keeps a part for this engine in
+  `#ifdef` and the original reads the other. One so far: **`OPENHOI3_MAP_COLOURS`**, unless the player has chosen the
+  Daltonic map colours (`gameoptions.md`, section 5). The names change with that choice: every file is then read and
+  translated again as it is next asked for (`CEffectShaders.SetDefines`), and the map's land and beaches take their
+  shaders again where they stand, and the sea its techniques (`CMapSurfaceDefines`); what else was made under the old
+  names keeps drawing. **While it is defined, the map's colours carry what the player knows in their alpha**: where a
+  mode halves a province's colour for a province known below 2 (`CVictoryPointMapColours.Brightness` - the political
+  mode out of the lobby, the region, resource and simplified terrain modes, the theatres), the colour is given whole
+  and its alpha is that half, 0.5, or 1 (`CMapView.Undimmed`) - so that a file can show little knowledge its own way
+  rather than as a darker colour. The original's palette is as it was wherever the name is not defined.
+- **A land effect may ask for the map of province colours** (*Ours*, 2026-12-17): a texture named `OpenhoiCountryMap`
+  in the terrain's file is given the raster the sea's techniques take as `color0` - 1024 by 1024 over the whole map,
+  each texel its province's colour as the palette has it, alpha and all (`mapdraw.md`, section 5) - so that a mod's
+  colours can tell how near a border each point is. No file of the original's names it, and one that does not ask is
+  given nothing.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`
   parameters and semantics, statements (blocks, declarations, `if`, `for`, `while`, `return`, `break`, `continue`,

@@ -15,6 +15,10 @@ not coming back. `confirmed` unless marked. **[exe]** a rule the executable hold
 
 ## 2. The main menu
 
+**A mod may give the main menu a scene of its own**, an enhanced game's - layers that drift and are lit by lightning in
+the backdrop's place, an entrance, elements hidden and no Quick Start (`frontendlook.md`, sections 4 and 5). What
+follows is the original's, and what a mod that declares none gets.
+
 `temp_frontend.gui`'s `country_selection_panel` [mod] - the tiled `Background`, the opaque `frontend_backdrop` over the
 whole of the map, the engine's logo and `version_label` - with `mainmenu_panel` shown on it.
 
@@ -70,7 +74,9 @@ first chosen. Choosing one: the world at its date held to the defines' range (a 
 `shield` for each of the bookmark's `country` entries** [mod: lobby.gui]:
 each unturned shield's corner `shield_offset` from the last, the row centred on `shield_position` from the bottom middle,
 and each turned a quarter about its middle by its type's `rotation`, so that the flags stand upright and apart (the
-middle one's middle at x 960 and all at y 845, as on a screenshot of the original - *measured*); each with SHORTCUT_SHIELD
+middle one's middle at x 960 and all at y 845, as on a screenshot of the original - *measured*; placed again whenever
+the screen's size changes - until 2026-12-17 once, by the size the lobby opened at, and a window made full screen after
+left the row off the middle, reported by the user); each with SHORTCUT_SHIELD
 and choosing its country, the map going to its capital. With no bookmark read the list is one row of the defines'
 start date alone, and no shields (*Ours*).
 

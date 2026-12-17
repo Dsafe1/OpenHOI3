@@ -78,6 +78,7 @@ public partial class CLobby : Control
 		_shields = new Control { Name = "Shields", MouseFilter = MouseFilterEnum.Ignore };
 		_shields.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(_shields);
+		_shields.Resized += PlaceShields;
 
 		_newGameTab = _window.TryFindButton("newgame_tab");
 		_savedGamesTab = _window.TryFindButton("savedgame_tab");
@@ -573,6 +574,31 @@ public partial class CLobby : Control
 	/// A shield of <c>lobby.gui</c>'s top-level <c>shield</c> for each of the start's countries, in the bookmark's order,
 	/// centred on <c>shield_position</c> from the bottom middle and <c>shield_offset</c> apart.
 	/// </summary>
+	private const string ShieldIndex = "shield_index";
+	private CGuiPoint _shieldAt;
+	private CGuiPoint _shieldOffset;
+	private int _shieldCount;
+
+	/// <summary>
+	/// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
+	/// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at y 845 - and
+	/// placed again whenever the screen's size changes, as the window is made full screen or the interface's scale is
+	/// set (until 2026-12-17 placed once, by the size the lobby opened at).
+	/// </summary>
+	private void PlaceShields()
+	{
+		Vector2 canvas = _shields.Size;
+		float first = canvas.X / 2 + _shieldAt.X - _shieldOffset.X * _shieldCount / 2f;
+		foreach (Node child in _shields.GetChildren())
+		{
+			if (child is Control shield && shield.HasMeta(ShieldIndex))
+			{
+				int i = shield.GetMeta(ShieldIndex).AsInt32();
+				shield.Position = new Vector2(first + _shieldOffset.X * i, canvas.Y + _shieldAt.Y);
+			}
+		}
+	}
+
 	private void MakeShields()
 	{
 		ClearShields();
@@ -582,11 +608,9 @@ public partial class CLobby : Control
 		}
 		CGuiPoint at = _context.Types.FindPosition("shield_position")?.Position ?? default;
 		CGuiPoint offset = _context.Types.FindPosition("shield_offset")?.Position ?? default;
-		// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
-		// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at
-		// y 845.
-		Vector2 canvas = GetViewportRect().Size;
-		float first = canvas.X / 2 + at.X - offset.X * start.Countries.Count / 2f;
+		_shieldAt = at;
+		_shieldOffset = offset;
+		_shieldCount = start.Countries.Count;
 		for (int i = 0; i < start.Countries.Count; i++)
 		{
 			if (World.Country(start.Countries[i]) is not { } country)
@@ -598,7 +622,7 @@ public partial class CLobby : Control
 			shield.Name = "shield_" + country.Tag.Value;
 			_shields.AddChild(shield);
 			shield.SetCountry(country);
-			shield.Position = new Vector2(first + offset.X * i, canvas.Y + at.Y);
+			shield.SetMeta(ShieldIndex, i);
 			CCountryTag tag = country.Tag;
 			shield.Pressed += () =>
 			{
@@ -610,6 +634,7 @@ public partial class CLobby : Control
 				Text = Interface.Text.CTextTemplate.Fill(Localise("SHORTCUT_SHIELD"), ("TAG", country.Name)),
 			};
 		}
+		PlaceShields();
 	}
 
 	private void ClearShields()

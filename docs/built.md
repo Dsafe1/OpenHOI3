@@ -1327,6 +1327,12 @@ history: `git show 257ed568:CLAUDE.md`.
 - a quiet front's limit and reserve, on the user's word, the third piece of the "Phony War": `max_divisions` of an entry is the most divisions the AI lines up in a province facing it, and what the line has no room for is held back behind it (`CQuietFronts.LimitAt`, `.Surplus` and `.NextOverLimit`, `CCommitment`, `CLineFill`, `CReservePlacing`; `moving.md`, section 11.7); BlackICE's file limits both sides of the Rhine
 - prepared fronts, on the user's word: a mod's `common/openhoi_prepared_fronts.txt` has the AI line up along a border with at least so many divisions, or count it for no more than so many, while a trigger holds for the country; a country faced with a least is kept clear of land units, and `from_allies` counts the faction members' borders, the land of those at peace opened to its agents for it (`CHostLands`) (`CPreparedFrontReader`, `CPreparedFronts`; `moving.md`, section 11.8; the runs in `savecheck.md`)
 - the enhanced fix `allied_access_attacks`, on the user's word: a land unit attacks out of the land of a friend at peace though it has military access there, which in the original closes that border (`CMovementRules.MayLandUnitStep`; `movement.md`, section 3)
+- A mod's front end look, 2026-12-16, ours and an enhanced game's (`Content/Frontend`, `Interface/Frontend`, `src/FrontEnd/CMenuScene`):
+  `interface/openhoi/frontend.txt` gives the loading screen a slideshow by the clock, the title music two parts split at its drop,
+  and the main menu a scene of layers - drifting, warped, lit by lightning with its thunder - an entrance timed to the drop, no
+  Quick Start and elements hidden; and `interface/openhoi/buttons.txt` a look for the buttons of a sprite - glass blurring
+  the screen behind, a picture under the mouse, the words' colours, the frame catching the lightning - with the loading
+  line placed where the mod says; an icon's glass and the game options' open tab marked chosen, for a look to show. Asked for by the user as the start of BlackICE's new look - `frontendlook.md`
 
 ## The diary
 
