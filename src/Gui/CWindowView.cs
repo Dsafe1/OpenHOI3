@@ -79,6 +79,9 @@ public sealed partial class CWindowView : Control
 	/// <summary>Whether the screen has the view shown: up, or coming up.</summary>
 	public bool Shown => _shown;
 
+	/// <summary>Where the view's rectangle ends, down its window, in the window's own units.</summary>
+	public float Bottom => _look.At.Y + _look.Size.Y;
+
 	/// <summary>
 	/// The view shown or hidden as a whole, by a screen: coming up from its look's <c>in</c> zoom and fade, going to its
 	/// <c>out</c> one and then hidden; at once where the look has none, or <paramref name="quietly"/>.
