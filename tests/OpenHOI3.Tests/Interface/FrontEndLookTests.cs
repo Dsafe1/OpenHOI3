@@ -357,6 +357,7 @@ public class FrontEndLookTests
 			lobby = {
 				fade = 1.24
 				camera = { tilt = 0.95 height = 260 from = { 0 170 } time = 4 }
+				focus = { blur = 5 dark = 0.6 delay = 1 time = 2 }
 				group = { elements = { a b } from = { -320 0 } delay = 2 stagger = 0.5 time = 1 }
 				group = { elements = { c } }
 				spin = 3
@@ -367,6 +368,7 @@ public class FrontEndLookTests
 		Assert.Equal(0.95f, lobby.Camera!.Tilt);
 		Assert.Equal(260f, lobby.Camera.Height);
 		Assert.Equal(new Vector2(0, 170), lobby.Camera.From);
+		Assert.Equal(new CLobbyFocusLook { Blur = 5f, Dark = 0.6f, Delay = 1f, Time = 2f }, lobby.Focus);
 		Assert.Equal(2, lobby.Groups.Count);
 		Assert.Equal(new[] { "a", "b" }, lobby.Groups[0].Elements);
 		Assert.Single(problems);
@@ -388,6 +390,12 @@ public class FrontEndLookTests
 		Assert.Equal(0f, tilt);
 		Assert.Equal(900f, height, 1);
 		Assert.Equal(Vector2.Zero, offset);
+		// The map out of focus and dark until its delay, half way at the middle of its time, sharp and light after.
+		Assert.Equal((5f, 0.6f), arrival.Focus(0.5));
+		(float blur, float dark) = arrival.Focus(2);
+		Assert.Equal(2.5f, blur, 3);
+		Assert.Equal(0.3f, dark, 3);
+		Assert.Equal((0f, 0f), arrival.Focus(3));
 		// The second of a group starts its stagger after the first; nothing is over before the last element has come.
 		Assert.Equal(0f, arrival.Element(0, 1, 2.4).Alpha);
 		Assert.True(arrival.Element(0, 1, 3.5).Arrived);

@@ -36,9 +36,9 @@ public class MapSunTests
 	{
 		var places = new List<(Vector2, float, int)> { (new Vector2(200, 120), 1f, 7) };
 		byte[] lights = CNightLights.Make(400, 240, places, out int w, out int h);
-		Assert.Equal(100, w);
-		Assert.Equal(60, h);
-		Assert.True(lights[30 * w + 50] > 100);
+		Assert.Equal(200, w);
+		Assert.Equal(120, h);
+		Assert.True(lights[60 * w + 100] > 100);
 		Assert.Equal(0, lights[5 * w + 5]);
 		Assert.Equal(lights, CNightLights.Make(400, 240, places, out _, out _));
 	}

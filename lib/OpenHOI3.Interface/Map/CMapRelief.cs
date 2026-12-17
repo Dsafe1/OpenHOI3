@@ -16,7 +16,7 @@ public static class CMapRelief
 	public const int Step = 2;
 
 	/// <summary>The blur's deviation, in texels of the relief.</summary>
-	public const float Softness = 2.5f;
+	public const float Softness = 1.3f;
 
 	/// <summary>The height a terrain's name gives: by the words BlackICE's and the original's names are made of.</summary>
 	public static float HeightOf(string name, bool isWater)

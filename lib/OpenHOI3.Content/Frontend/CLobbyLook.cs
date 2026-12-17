@@ -15,6 +15,9 @@ public sealed record CLobbyLook
 	/// <summary>The camera's coming up; null where it stands at the lobby's view at once.</summary>
 	public CLobbyCameraLook? Camera { get; init; }
 
+	/// <summary>The map coming into focus; null where it is sharp from the first frame.</summary>
+	public CLobbyFocusLook? Focus { get; init; }
+
 	/// <summary>The elements' groups, each coming in as the main menu's entrance does; its reveal not read.</summary>
 	public IReadOnlyList<CEntranceLook> Groups { get; init; } = new List<CEntranceLook>();
 }

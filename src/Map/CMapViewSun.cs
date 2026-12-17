@@ -85,7 +85,7 @@ public partial class CMapView
 			}
 			float factories = industry is null ? 0f : (float)province.BuildingLevel(industry).Raw / 1000f;
 			float roads = infrastructure is null ? 0f : (float)province.BuildingLevel(infrastructure).Raw / 1000f;
-			float strength = Mathf.Clamp(0.03f + 0.08f * factories + 0.012f * roads + 0.035f * Mathf.Min(province.Points, 10), 0f, 1f);
+			float strength = Mathf.Clamp(0.07f * factories + 0.01f * Mathf.Max(0f, roads - 3f) + 0.03f * Mathf.Min(province.Points, 10), 0f, 1f);
 			// The world's point, its y counted from the south, as the land effects read the map's textures.
 			var label = _map.LabelPositions[province.Id];
 			var place = new System.Numerics.Vector2(label.X + 0.5f, label.Y + 0.5f);
