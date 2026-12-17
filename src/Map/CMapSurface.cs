@@ -468,7 +468,7 @@ public partial class CMapSurface : Node3D
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
-					&& named != FieldTexture && named != "OpenhoiSelection"
+					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));

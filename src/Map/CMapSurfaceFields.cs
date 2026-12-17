@@ -67,6 +67,15 @@ public partial class CMapSurface
 	private ImageTexture? _landStandIn;
 	private ImageTexture? _waterStandIn;
 
+	/// <summary>The texture's name in an effect file for the land's relief (<see cref="CMapRelief"/>).</summary>
+	public const string ReliefTexture = "OpenhoiRelief";
+
+	private ImageTexture? _relief;
+	private ImageTexture? _reliefStandIn;
+	private byte[]? _reliefBytes;
+	private int _reliefWidth;
+	private int _reliefHeight;
+
 	/// <summary>
 	/// The fields given to a material that reads them: the fields' texture once made; until then a stand-in of a single
 	/// pixel - for the land far from every border and well inland, for the water well out to sea - and the fields begun
@@ -85,10 +94,16 @@ public partial class CMapSurface
 		if (_fieldTexture is { } made)
 		{
 			SetTexture(material, translations, FieldTexture, made);
+			SetTexture(material, translations, ReliefTexture, _relief);
 			return;
 		}
 		_fieldWaiting.Add((material, translations));
 		SetTexture(material, translations, FieldTexture, water ? _waterStandIn ??= StandIn(0) : _landStandIn ??= StandIn(255));
+		if (_reliefStandIn is null)
+		{
+			_reliefStandIn = ImageTexture.CreateFromImage(Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 0 }));
+		}
+		SetTexture(material, translations, ReliefTexture, _reliefStandIn);
 		if (_fieldTask is null && _fields is null)
 		{
 			uint[] colours = FieldColours();
@@ -102,12 +117,34 @@ public partial class CMapSurface
 			{
 				land[id] = !_map.IsSea(id);
 			}
+			// The relief's heights by each terrain palette index (CMapRelief), made with the fields.
+			string? terrainFile = _map.TerrainFile;
+			var definition = _map.TerrainDefinition;
+			float[] heightOfIndex = new float[256];
+			if (definition.CategoryOfIndex is { } categoryOf && definition.Categories is { } categories)
+			{
+				for (int index = 0; index < heightOfIndex.Length && index < categoryOf.Length; index++)
+				{
+					int category = categoryOf[index];
+					heightOfIndex[index] = category >= 0 && category < categories.Length
+						? CMapRelief.HeightOf(categories[category].Name, categories[category].IsWater)
+						: 0f;
+				}
+			}
 			_fieldTask = Task.Run(() =>
 			{
 				var watch = Stopwatch.StartNew();
 				var fields = new CMapDistanceFields(width, height, raster, provinces, id => id < land.Length && land[id]);
 				long first = watch.ElapsedMilliseconds;
 				fields.SetColours(colours);
+				if (terrainFile is not null && System.IO.File.Exists(terrainFile))
+				{
+					byte[] terrain = OpenHOI3.Content.Map.CBitmapFile.Read(terrainFile).NorthRaster();
+					if (terrain.Length == width * height)
+					{
+						_reliefBytes = CMapRelief.Make(width, height, terrain, heightOfIndex, out _reliefWidth, out _reliefHeight);
+					}
+				}
 				_fields = fields;
 				GD.Print($"Map fields: {width} x {height}, provinces and coast in {first} ms, colours in {watch.ElapsedMilliseconds - first} ms, on a worker.");
 			});
@@ -274,9 +311,15 @@ public partial class CMapSurface
 			{
 				_fieldImage = Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
 				_fieldTexture = ImageTexture.CreateFromImage(_fieldImage);
+				if (_reliefBytes is { } relief)
+				{
+					_relief = ImageTexture.CreateFromImage(Image.CreateFromData(_reliefWidth, _reliefHeight, false, Image.Format.R8, relief));
+					_reliefBytes = null;
+				}
 				foreach ((ShaderMaterial material, CGodotShader?[] translations) in _fieldWaiting)
 				{
 					SetTexture(material, translations, FieldTexture, _fieldTexture);
+					SetTexture(material, translations, ReliefTexture, _relief ?? _reliefStandIn);
 				}
 				_fieldWaiting.Clear();
 			}
