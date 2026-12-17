@@ -90,6 +90,7 @@ public static class CWindowMotionReader
 			Window = window,
 			In = block.Block("in") is { } moveIn ? Move(moveIn) : null,
 			Out = block.Block("out") is { } moveOut ? Move(moveOut) : null,
+			Change = block.Block("change") is { } change ? Move(change) : null,
 		};
 		block.Done();
 		if (window.Length == 0)

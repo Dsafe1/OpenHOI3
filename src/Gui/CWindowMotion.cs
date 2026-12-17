@@ -54,13 +54,31 @@ public sealed class CWindowMotion
 	}
 
 	/// <summary>The window given the motion its look declares.</summary>
-	public static void Attach(CGuiWindow window, CWindowMotionLook look)
+	public static CWindowMotion Attach(CGuiWindow window, CWindowMotionLook look)
 	{
-		_ = new CWindowMotion(window, look);
+		return new CWindowMotion(window, look);
 	}
+
+	/// <summary>
+	/// What the window shows is about to change, in this frame, while it stays up: the frame on screen is kept where the
+	/// window is and goes as the look's <c>change</c> says, over what the window shows next - a cross-fade where it fades.
+	/// Nothing where the look has no <c>change</c>, or the window is not on screen.
+	/// </summary>
+	public void Change()
+	{
+		// Only over what was on screen in the window the frame before: not as it, or the screen holding it, comes up.
+		if (_look.Change is { } change && _window.IsVisibleInTree() && !_moving && Engine.GetProcessFrames() > _seenFrame + 1)
+		{
+			GoOut(change);
+		}
+	}
+
+	/// <summary>The frame the window last came on screen or went off it, its own showing or its parent's.</summary>
+	private ulong _seenFrame;
 
 	private void Changed()
 	{
+		_seenFrame = Engine.GetProcessFrames();
 		if (_window.Visible == _shown)
 		{
 			// A parent shown or hidden: the window goes with it, as it always has.
@@ -234,7 +252,9 @@ public sealed class CWindowMotion
 		{
 			return;
 		}
-		Transform2D toScreen = _window.GetGlobalTransformWithCanvas();
+		// From the window's units to the picture's pixels: the canvas's own transform and then the stretch from the canvas to
+		// the window it is drawn in - a 1080-high canvas on a window of another height - which the picture is read at.
+		Transform2D toScreen = _window.GetViewport().GetFinalTransform() * _window.GetGlobalTransformWithCanvas();
 		Rect2 bounds = Bounds();
 		Rect2 onScreen = toScreen * bounds;
 		var region = new Rect2I((Vector2I)onScreen.Position.Round(), (Vector2I)onScreen.Size.Round())
@@ -243,6 +263,9 @@ public sealed class CWindowMotion
 		{
 			return;
 		}
+		// What lies off the screen is not in the picture: the picture stands for the part of the window on screen alone,
+		// put back in the window's own units, or a window reaching past the screen's edge is drawn stretched and shifted.
+		bounds = toScreen.AffineInverse() * new Rect2(region.Position, region.Size);
 		Image picture = shot.GetRegion(region);
 		picture.GenerateMipmaps();
 		_ghostShader ??= GD.Load<Shader>("res://src/Gui/WindowGhost.gdshader");

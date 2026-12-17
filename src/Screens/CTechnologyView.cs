@@ -184,6 +184,11 @@ public partial class CTechnologyView : CCountryView
 		{
 			return;
 		}
+		if (_treeFolder.Length > 0)
+		{
+			// Another folder: a mod's change for the tree plays, the folder that was fading over the one that comes.
+			_treeWindow.PlayChange();
+		}
 		_treeFolder = _folder;
 		foreach (CTechTreeEntry old in _tree)
 		{
