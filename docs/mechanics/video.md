@@ -506,9 +506,10 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   and the British at home a fourth. A division in an enemy's province or at sea is counted with its side's land beside
   it, or not at all.
 - **Written** (`CWikiVideoLabels`): a group facing an enemy from 30,000 men, one facing none from 250,000, and only where
-  its divisions' middle is in the view; at the middle of its divisions weighted by their men, gliding there from
+  its divisions' middle is in the view; on its own land beside the front (*Behind the front*, below; until 17 December
+  2026 at the middle of its divisions weighted by their men, which is mostly on the front), gliding there from
   the last frame's place 0.18 of the way a day, less a frame where a frame is less than a day (*The frames*; the same
-  army: the nearest of its side and front within 160 map pixels of the last frame's); kept
+  army: of its side and front, the one whose divisions' middle was nearest, within 160 map pixels of it); kept
   off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
   legend's corner and the credit's (`CWikiVideoLabels.CreditCorner`, section 6); in a letterboxed film, on the map
   between the bands, a hundredth of the view clear of each (`CWikiVideoLabels.Bands`, section 1). **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
@@ -519,7 +520,8 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
     army in France;
   - two of a side whose figures would cover each other where they stand are **one army**: their men summed, at their
     middle weighted by their men, the larger's front;
-  - the largest first, each where it would be if that is free, or else **nudged** to the nearest free place on its own
+  - the largest first, each where it would be if that is free, or else **nudged** to the nearest free place clear of the
+    fronts, about there or about where it belongs, and failing that on its own
     stretch of land - steps of 0.6 of its capitals' height across and 0.4 up, seven each way, the nearest first;
   - one with no such place that would cover an army of its side is **merged** into it, and the frame's placing begun
     again;
@@ -527,6 +529,20 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
     neutral's, where it would read as theirs;
   - and only else **left out**; then at most nine, the largest first.
   A nudged place is where it glides from the next frame, so that a figure stays where it was put rather than jumping.
+- **Behind the front** (17 December 2026; `CWikiVideoGround`, `CWikiVideoCellSums`): most of an army's divisions stand on
+  its front, so their middle is on it too, and a figure written there covered the very provinces a film is watched for.
+  Each army's figure therefore **belongs** at the place in view that costs least, its cost counted in its capitals'
+  heights: the way from its divisions' middle, and half the way from where it belonged the frame before, so that it goes
+  with its army and changes places only for a better one; 10 for a front under it or within 0.6 of a capital of it, and
+  as much again for every five capitals of the front's line there; and by the share of its box over each, 12 for land
+  changing hands, 24 for another camp's land, 14 for a neutral's and 2 for the sea. Its middle is on its side's land -
+  3 more off its army's own stretch - or at sea, 5 more; never on another's or a neutral's. **Land changing hands** is
+  every province whose colour in the film's shading changes from two days before the frame to twelve after it, as the
+  record has it and never past the film's last day: told ahead, so that a figure has glided away by the time its
+  province is taken. The largest army first, each clear of the larger's places, the legend and the credit. The view is
+  cut into 135 rows of cells for it, eight pixels of 1080 a cell. On its way from one place to another a figure may
+  cross a front. The weights are ours, set by looking; a page's map keeps its own placing
+  (`CWikiCampaignMap.Labels`, `wiki.md`, section 5a).
 
 **Lettered** (8 December 2026; `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
 `CWikiVideoLetterShape`, `CWikiVideoLetterFitter`, `src/Screens/CWikiVideoLetterInk`) - the overlay *Counters and
@@ -689,6 +705,17 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   weighted middle; a garrison written with a larger army facing none, and not with a front; one of another side nudged
   onto its own land; one with no room there put over the sea, never over another's land; however crowded, no figure
   over another or over the legend; armies standing in a letterboxed film's bands written on the map between them.
+- **Behind the front** (17 December 2026; section 4). `WikiVideoGroundTests.cs`: two armies on one front each written
+  on its own side of it, beside it and no further off than needed; a figure off land about to change hands; one going
+  with a front that moves, never over it, no more than two capitals a day; one on a beachhead too small for it over the
+  sea beside it; the cells counted. **Counted** by the savegame tool (`savecheck.md`, `video`) on BlackICE's nine-year
+  game, September 1939 to 1945, 7,302 frames of Europe: 41.0% of the figures over a front's line before and 0.8% after,
+  over a province as it changed hands 2.3% and 0.1%, their way a frame 1.1 map pixels and 0.7; the walk 2.9 ms a frame
+  and 5.5. **Looked at** in the client on the same game, frames of September 1939, June 1941 to January 1942 and April
+  and September 1944: the eastern front, Poland's and the Low Countries' clear, a figure on each side. Two things seen
+  and left: an army whose whole land is taken within twelve days - Poland's from 14 September 1939 - is written over
+  the sea beside it, some way off; and over the whole world, where a figure is as large as a country, 6.1% still lie
+  over a front (70.7% before).
 - **Looked at** (4 December 2026, the world letterboxed): `--video-area=world` on the vanilla 1938 save, 5 to 16 July
   1937, and on the vanilla 1940 save, 30 August to 6 September 1939, frames read as PNGs: the map's whole width on its rows,
   the Americas to Japan, Australia and New Zealand, the bands 234 rows each; the date and "Germany declares war on Poland" with its day in the

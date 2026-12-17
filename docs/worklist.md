@@ -151,7 +151,8 @@ left: the lines straight, a curve along the land's spine the next step; a line u
 over Germany and Poland in 1941) read only with care; the letters' cost, some 13 ms a frame over Europe, not cut; and
 the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
 likely high); the film's
-size, fixed at 1920 by 1080; **the area drawn by hand** (2026-12-16, `video.md`, section 8, *The picker*) to be judged in
+size, fixed at 1920 by 1080; **the figures behind the front** (2026-12-17, `video.md`, section 4) to be judged in a
+film as it runs - left: an army whose whole land is about to fall is written some way off over the sea; **the area drawn by hand** (2026-12-16, `video.md`, section 8, *The picker*) to be judged in
 play - left: no area across the map's eastern edge, a film's counters and words being placed by the map's own pixels
 (the Pacific's preset crosses it, and theirs past the edge should be missing: read in the code, not looked at), and no
 `area=` in the Wiki's `video` URL command; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out

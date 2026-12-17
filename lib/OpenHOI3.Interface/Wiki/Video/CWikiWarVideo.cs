@@ -554,6 +554,11 @@ public sealed class CWikiWarVideo
 		(int[] side, int[] stretch, _, List<CWikiVideoArmy> armies) = Grouped();
 		int count = _holder.Length;
 		Armies = armies;
+		_ground ??= new CWikiVideoGround(Scene.View, _map.ProvinceAt);
+		HashSet<int> changing = Changing();
+		int CampOf(int id) => id <= 0 || id >= count || _map.IsSea(id) ? 0 : side[id] != 0 ? side[id] : -1;
+		_ground.Lay(CampOf, id => id < count ? stretch[id] : 0,
+			(a, b) => a > 0 && b < count && CampOf(a) != 0 && CampOf(b) != 0 && _sides.Enemies(_holder[a], _holder[b]), changing.Contains);
 		var labels = new CWikiMapItems<CWikiMapLabel>();
 		labels.Items.AddRange(_placer.Place(armies, (x, y) =>
 		{
@@ -562,10 +567,36 @@ public sealed class CWikiWarVideo
 		}, (x, y) =>
 		{
 			// The sea 0, a side's land its camp, land of none -1.
-			int id = _map.ProvinceAt(x, y);
-			return id <= 0 || id >= count || _map.IsSea(id) ? 0 : side[id] != 0 ? side[id] : -1;
-		}));
+			return CampOf(_map.ProvinceAt(x, y));
+		}, _ground));
 		return labels;
+	}
+
+	private CWikiVideoGround? _ground;
+
+	/// <summary>
+	/// The days of the war before a province changes hands that the figures leave it, and the days after it that they keep
+	/// off it: long enough ahead that a figure has glided away by then.
+	/// </summary>
+	private const int ChangingAhead = 12, ChangingAfter = 2;
+
+	/// <summary>
+	/// The provinces whose colour changes about the frame's hour, as the record has them: none past the film's last hour,
+	/// so that no figure tells of what the film does not.
+	/// </summary>
+	private HashSet<int> Changing()
+	{
+		var changing = new HashSet<int>();
+		long until = Math.Min(_hour + ChangingAhead * CGameState.HoursPerDay, To);
+		for (int row = _controller.FirstAtOrAfter(_hour - ChangingAfter * CGameState.HoursPerDay); row < _controller.Count && _controller.Hours[row] <= until; row++)
+		{
+			string from = _r.Text(_controller[row, _cFrom]), to = _r.Text(_controller[row, _cTo]);
+			if (Mode == EWikiMapMode.Factions ? _sides.SideOf(from) != _sides.SideOf(to) : from != to)
+			{
+				changing.Add(_controller[row, _cProvince]);
+			}
+		}
+		return changing;
 	}
 
 	private CWikiVideoLetters? _letters;

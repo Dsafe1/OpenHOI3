@@ -42,7 +42,9 @@ public sealed class CWikiVideoLabels
 
 	private readonly CWikiMapView _view;
 	private readonly (double X, double Y, double W, double H) _legend;
-	private readonly List<(int Side, int Enemy, double X, double Y)> _yesterday = new();
+
+	/// <summary>The last frame's figures: whose, where each was written, where its army stood and where it belonged.</summary>
+	private readonly List<(int Side, int Enemy, double X, double Y, (double X, double Y) Army, (double X, double Y) Belongs)> _yesterday = new();
 
 	/// <param name="legendLines">The legend's lines in the bottom left corner, and the most letters of one: kept clear.</param>
 	public CWikiVideoLabels(CWikiMapView view, int legendLines = 0, int legendLetters = 0)
@@ -81,9 +83,11 @@ public sealed class CWikiVideoLabels
 	/// The day's labels: <paramref name="given"/> the armies to be written, <paramref name="stretchAt"/> the stretch of land at
 	/// a map pixel (0 none), for keeping a nudged label on its own army's land; <paramref name="sideAt"/> the side whose land
 	/// is at a map pixel - 0 the sea, -1 land of no side - so that a label nudged off its own land goes over the sea or its
-	/// side's other land, never over another's. Without it, anywhere.
+	/// side's other land, never over another's. Without it, anywhere. With <paramref name="ground"/>, laid for the frame,
+	/// each is written on its own land beside the front (<see cref="CWikiVideoGround"/>); without it, where its army stands.
 	/// </summary>
-	public List<CWikiMapLabel> Place(IEnumerable<CWikiVideoArmy> given, Func<int, int, int> stretchAt, Func<int, int, int>? sideAt = null)
+	public List<CWikiMapLabel> Place(IEnumerable<CWikiVideoArmy> given, Func<int, int, int> stretchAt, Func<int, int, int>? sideAt = null,
+		CWikiVideoGround? ground = null)
 	{
 		List<CWikiVideoArmy> armies = given.OrderByDescending(a => a.Men).ToList();
 		// A garrison - an army facing no enemy, as the British in Ulster - near a larger one of its side also facing none,
@@ -149,7 +153,6 @@ public sealed class CWikiVideoLabels
 			{
 				armies.RemoveRange(MostLabels, armies.Count - MostLabels);
 			}
-			List<(double X, double Y)> wanted = Glided(armies);
 			var boxes = new List<(double X, double Y, double W, double H, int Army)>();
 			if (_legend.W > 0)
 			{
@@ -159,6 +162,7 @@ public sealed class CWikiVideoLabels
 			{
 				boxes.Add((credit.X, credit.Y, credit.W, credit.H, -1));
 			}
+			List<((double X, double Y) At, (double X, double Y) Belongs)> wanted = Glided(armies, ground, boxes);
 			var written = new List<(int Army, double X, double Y)>();
 			int from = -1, into = -1;
 			for (int k = 0; k < armies.Count; k++)
@@ -166,8 +170,14 @@ public sealed class CWikiVideoLabels
 				CWikiVideoArmy army = armies[k];
 				int height = HeightOf(army.Men);
 				(double w, double t) = SizeOf(CWikiWords.Figure(army.Men), height);
-				(double x0, double y0) = Inside(wanted[k].X, wanted[k].Y, w, t);
-				(double X, double Y)? at = Free(x0, y0, w, t, height, boxes,
+				(double x0, double y0) = Inside(wanted[k].At.X, wanted[k].At.Y, w, t);
+				// On its way to where it belongs, over whatever lies between, unless another is there: then beside it, clear of the
+				// fronts, or at once where it belongs.
+				(double X, double Y)? at = ground is null ? null
+					: !boxes.Any(b => Overlap((b.X, b.Y, b.W, b.H), (x0, y0, w, t))) ? (x0, y0)
+					: Free(x0, y0, w, t, height, boxes, (x, y) => ground.Open(army, x, y, w, t, height))
+						?? Free(wanted[k].Belongs.X, wanted[k].Belongs.Y, w, t, height, boxes, (x, y) => ground.Open(army, x, y, w, t, height));
+				at ??= Free(x0, y0, w, t, height, boxes,
 					(x, y) => army.Stretches.Contains(stretchAt((int)Math.Round(x), (int)Math.Round(y))));
 				if (at is null)
 				{
@@ -201,7 +211,7 @@ public sealed class CWikiVideoLabels
 			var labels = new List<CWikiMapLabel>();
 			foreach ((int k, double x, double y) in written)
 			{
-				_yesterday.Add((armies[k].Side, armies[k].Enemy, x, y));
+				_yesterday.Add((armies[k].Side, armies[k].Enemy, x, y, (armies[k].X, armies[k].Y), wanted[k].Belongs));
 				labels.Add(new CWikiMapLabel
 				{
 					At = CWikiMapPoint.At((int)Math.Round(x), (int)Math.Round(y)),
@@ -213,11 +223,17 @@ public sealed class CWikiVideoLabels
 		}
 	}
 
-	/// <summary>Where each army would be written: gliding from the same army's place yesterday - the nearest of its side and front not yet taken.</summary>
-	private List<(double X, double Y)> Glided(List<CWikiVideoArmy> armies)
+	/// <summary>
+	/// Where each army would be written, and where it belongs: gliding from the same army's place yesterday - of its side and
+	/// front not yet taken, the one whose army stood nearest - to where it stands, or with <paramref name="ground"/> to its
+	/// place there, clear of the <paramref name="boxes"/> and of the larger armies' places.
+	/// </summary>
+	private List<((double X, double Y) At, (double X, double Y) Belongs)> Glided(List<CWikiVideoArmy> armies, CWikiVideoGround? ground,
+		List<(double X, double Y, double W, double H, int Army)> boxes)
 	{
 		var taken = new HashSet<int>();
-		var wanted = new List<(double X, double Y)>();
+		var kept = boxes.Select(b => (b.X, b.Y, b.W, b.H)).ToList();
+		var wanted = new List<((double X, double Y) At, (double X, double Y) Belongs)>();
 		foreach (CWikiVideoArmy army in armies)
 		{
 			double x = army.X, y = army.Y;
@@ -227,7 +243,9 @@ public sealed class CWikiVideoLabels
 			{
 				if (!taken.Contains(i) && _yesterday[i].Side == army.Side && _yesterday[i].Enemy == army.Enemy)
 				{
-					double d = Math.Sqrt((_yesterday[i].X - x) * (_yesterday[i].X - x) + (_yesterday[i].Y - y) * (_yesterday[i].Y - y));
+					// By where the army stood, which its figure may be written well away from; by the figure where it is not.
+					(double ox, double oy) = ground is null ? (_yesterday[i].X, _yesterday[i].Y) : _yesterday[i].Army;
+					double d = Math.Sqrt((ox - x) * (ox - x) + (oy - y) * (oy - y));
 					if (d < bestDistance)
 					{
 						best = i;
@@ -235,13 +253,26 @@ public sealed class CWikiVideoLabels
 					}
 				}
 			}
+			if (ground is not null)
+			{
+				int height = HeightOf(army.Men);
+				(double w, double t) = SizeOf(CWikiWords.Figure(army.Men), height);
+				(double xLo, double xHi, double yLo, double yHi) = Room(w, t);
+				if (ground.Place(army, best >= 0 ? _yesterday[best].Belongs : null, w, t, height, (px, py) => px >= xLo && px <= xHi && py >= yLo && py <= yHi
+					&& !kept.Any(b => Overlap(b, (px, py, w, t)))) is { } place)
+				{
+					(x, y) = place;
+					kept.Add((x, y, w, t));
+				}
+			}
+			(double X, double Y) belongs = (x, y);
 			if (best >= 0)
 			{
 				taken.Add(best);
 				x = _yesterday[best].X + (x - _yesterday[best].X) * Glide;
 				y = _yesterday[best].Y + (y - _yesterday[best].Y) * Glide;
 			}
-			wanted.Add((x, y));
+			wanted.Add(((x, y), belongs));
 		}
 		return wanted;
 	}

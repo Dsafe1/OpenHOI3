@@ -130,6 +130,7 @@ internal static class CVideoCheck
 		int n = 0;
 		string lastCaption = "";
 		var steps = new CCounterSteps();
+		var figures = new CFiguresOverFront(map);
 		while (video.Next() is { } frame)
 		{
 			if (frame.Sweep is { } swept)
@@ -150,6 +151,10 @@ internal static class CVideoCheck
 				Console.WriteLine($"  {when}: caption \"{frame.Caption}\"");
 			}
 			lastCaption = frame.Caption;
+			if (overlay == EWikiVideoOverlay.Numbers)
+			{
+				figures.Frame(frame.Moment);
+			}
 			if (counted)
 			{
 				steps.Frame(frame.Moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items));
@@ -183,6 +188,10 @@ internal static class CVideoCheck
 		Console.WriteLine($"walked {n} frames in {clock.ElapsedMilliseconds} ms" +
 			(sweeps is null ? "" : $"; sweeps under way in {sweptFrames} of them, at most {mostUnderWay} at once; " +
 				$"{heldBack} provinces in {heldFrames} frames kept their holder's before a sweep not yet begun"));
+		if (overlay == EWikiVideoOverlay.Numbers)
+		{
+			Console.WriteLine(figures.Told());
+		}
 		if (counted)
 		{
 			Console.WriteLine(steps.Told());

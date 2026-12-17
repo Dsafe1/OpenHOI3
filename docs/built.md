@@ -1257,6 +1257,11 @@ history: `git show 257ed568:CLAUDE.md`.
   always the film's 16:9, inside the map's edges, remembered for the session. The export and the map frame a film by one
   function (`CWikiVideoFit.Framed`). Tested on the rules, and tried with the mouse's own events on BlackICE's June 1941,
   the film's view that drawn - `video.md`, section 8, *The picker*
+- A map video's figures behind the front, 2026-12-17, asked for that day (`CWikiVideoGround`, `CWikiVideoCellSums`):
+  *Numbers* wrote each army's men at its divisions' middle, mostly on the front and over the provinces changing hands;
+  each is now written on its own land beside the front, off what changes hands from two days before to twelve after.
+  Over BlackICE's nine-year game 41% of Europe's figures lay over a front and 0.8% do - `video.md`, sections 4 and 7;
+  `savecheck.md`, `video`
 - The weather's eight figures as custom map modes, 2026-12-16, asked for that day (`CWeatherMapSources`, `CCustomMapShade`,
   `CMapSurfaceTint`): on the Weather button's list, each in colours of its own, the temperature's blues and reds at the
   defines' cold and heat, the sea's provinces too but for mud and frost, following the hour. Shaded over the terrain by a

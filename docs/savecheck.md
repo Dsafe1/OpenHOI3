@@ -1522,6 +1522,14 @@ alone and `speed=8 fps=8 overlay=counters` the same text and the same four frame
 and `speed=8 fps=8` over 25 August 1939 to 1 July 1940 (`every=20`, no frames) the same text; `speed=4 fps=30`, 120
 frames of 3.2 hours, the hours 03:00, 06:00, 09:00, 12:00, 15:00, 19:00, 22:00 and the next day's 01:00 on, the front
 of 22 June 1941 30 pairs at 15:00 and 97 at 19:00, "Germany declares war on the Soviet Union" at 19:00.
+With `overlay=numbers` (17 December 2026, `video.md`, section 4, *Behind the front*) it tells at the end how the
+figures lie to the front over every frame, counted from the frames alone (`CFiguresOverFront`): how many over a front's
+line, over a province as it changed hands and over two sides' land, the map pixels a figure moves a frame, and the jumps
+of more than two capitals' heights. BlackICE's nine-year game's 1945 save, from 1 September 1939 at 8 days and 30
+frames, over a front's line before and after the figures were put behind it: `europe` 41.0% and 0.8%, `east` (political)
+27.5% and 0.8%, `mediterranean` 24.0% and 1.1%, `asia` (mixed) 55.6% and 0.2%, `war:1` 23.9% and 7.0%, `world` 70.7%
+and 6.1%; over a province as it changed hands 2.3% and 0.1% in Europe, 7.6% and 0.4% over the world; as many jumps as
+before or fewer but for the Mediterranean's, 76 for 71, and `war:1`'s, 45 for 44, and Europe's, 211 for 210.
 With `overlay=counters` (8 December 2026, `video.md`, section 4, *Moving*) it also tells the divisions' legs over the
 film - how many glided, jumped and to or from the sea, how many glides set out as the record has it and how many
 estimated, a glide's hours at its quarters, and the moves between provinces that do not touch and how far apart; where
