@@ -43,6 +43,17 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	public bool MotionHeld { get; set; }
 
+	private CWindowMotion? _motion;
+
+	/// <summary>
+	/// What the window shows is about to change while it stays up: a mod's <c>change</c> for it plays, the window as it
+	/// was going over the window as it is next (<c>docs/mechanics/frontendlook.md</c>, section 8). Nothing without one.
+	/// </summary>
+	public void PlayChange()
+	{
+		_motion?.Change();
+	}
+
 	/// <summary>The window shown or hidden at once, its motion not played.</summary>
 	public void ShowQuietly(bool shown)
 	{
@@ -206,8 +217,8 @@ public partial class CGuiWindow : CGuiObject
 		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
 		if (context.WindowMotions.Find(type.Name) is { } motion)
 		{
-			CWindowMotion.Attach(this, motion);
-			HasMotion = true;
+			_motion = CWindowMotion.Attach(this, motion);
+			HasMotion = motion.In is not null || motion.Out is not null;
 			MotionOut = motion.Out?.Time ?? 0f;
 		}
 	}

@@ -381,7 +381,12 @@ second reported. A key the engine does not know is reported, a figure out of its
 `time` is seconds (0.25 where not written, 0.01 to 5); `slide` canvas units across and down (nought where not written);
 `fade` yes where not written; `blur` canvas units (nought, 0 to 40); `delay`, a way in's alone, seconds the window waits
 unseen before it comes in (nought, 0 to 5) - for a window that rides on another's motion, such as a button a mod lays on a
-page that drops in. Either way may be left out, and that way is at once.
+page that drops in. Either way may be left out, and that way is at once. A third, `change = { ... }`, is how what the
+window shows goes when a screen shows other things in it while the window stays up - the technology screen's
+`tech_tree` on another folder: the frame on screen is read back where the window is, and that picture goes as a way out
+would, over the window as it is next - a cross-fade where it fades. A screen asks for it (`CGuiWindow.PlayChange`): the
+technology screen as its tree is made on another folder; none plays over a window that came on screen, itself or with
+what holds it, in the frame before, so a screen opening on another folder shows no picture of what was behind it.
 
 - **It is drawn alone.** The window is shown and hidden at once for every screen that asks - what it holds, its buttons,
   what it says - and nothing waits on its motion; so a game is the same with it or without, and a save never sees it.
@@ -392,7 +397,11 @@ page that drops in. Either way may be left out, and that way is at once.
   where `fade` (its alpha at 1.6*t*, held to 1). Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
   beside it is blurred.
-- **Out**: the frame on screen is read back where the window was - the same rectangle - - the window already gone for the game - and that
+- **Out**: the frame on screen is read back where the window was - the same rectangle, in the window's pixels: the
+  canvas's transform and then the stretch from the 1080-high canvas to the window, and only the part on the screen, the
+  picture standing for that part alone (until 2026-12-17 the stretch was left out and a window reaching past the
+  screen's edge was drawn stretched, shifting the picture by up to a fiftieth of the screen, which a slide hid and a
+  cross-fade did not) - the window already gone for the game - and that
   picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur` and faded where `fade`, then let go.
 - **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
   it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.

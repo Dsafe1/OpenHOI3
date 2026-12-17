@@ -468,7 +468,7 @@ public class FrontEndLookTests
 				out = { time = 9 slide = { 560 0 } fade = no shake = 1 }
 			}
 			window_motion = { window = "VICTORY_conditions_window" in = { time = 1 } }
-			window_motion = { window = "other" }
+			window_motion = { window = "other" change = { time = 0.2 slide = { 0 0 } } }
 			window_motion = { in = { time = 1 } }
 			windows = { }
 			""", problems.Add);
@@ -480,6 +480,9 @@ public class FrontEndLookTests
 		CWindowMotionLook other = motions.Find("other")!;
 		Assert.Null(other.In);
 		Assert.Null(other.Out);
+		// A change alone: how what the window shows goes when a screen shows other things in it.
+		Assert.Equal(new CWindowMoveLook { Time = 0.2f }, other.Change);
+		Assert.Null(look.Change);
 		Assert.Null(motions.Find("nothing"));
 		Assert.Contains(problems, p => p.Contains("time", StringComparison.Ordinal));
 		Assert.Contains(problems, p => p.Contains("shake", StringComparison.Ordinal));

@@ -1306,6 +1306,9 @@ history: `git show 257ed568:CLAUDE.md`.
   `CNativePages`): the screen shows and hides its own window so the motion plays, and keeps its node up until the way out has;
   a way in that waits (`delay`), and a native page's opener coming in as its host opens. Asked for by the user: BlackICE's
   production page "dropping down, like you are pulling the page through its bookmark" - `frontendlook.md`, section 8
+- A window's change, 2026-12-17, ours and an enhanced game's (`CGuiWindow.PlayChange`, `CTechnologyView.BuildTree`): what
+  a window shows going as a picture over what it shows next, the technology tree cross-fading between folders at the
+  user's word ("fade in fade out to the new ones"); and the way out's picture read through the canvas's stretch - `frontendlook.md`, section 8
 
 ## The diary
 

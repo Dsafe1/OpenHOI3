@@ -11,4 +11,10 @@ public sealed record CWindowMotionLook
 	public string Window { get; init; } = "";
 	public CWindowMoveLook? In { get; init; }
 	public CWindowMoveLook? Out { get; init; }
+
+	/// <summary>
+	/// How what the window shows goes when a screen shows other things in it - the technology screen's tree on another
+	/// folder: the window as it was, a picture, goes as <c>out</c> would over the window as it now is. Left out for none.
+	/// </summary>
+	public CWindowMoveLook? Change { get; init; }
 }
