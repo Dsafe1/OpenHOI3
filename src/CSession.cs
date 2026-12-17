@@ -359,15 +359,48 @@ public partial class CSession : Node
 		// Ours, in an enhanced mod's map look: the camera comes down onto the player's country, and a change of mode fades
 		// from here on (CMapViewTransitions) - not in a scripted run unless it asks with --animate.
 		_mapView.FadesModes = true;
-		if (_carried is null && (!IsScriptedRun() || UserArguments().Contains("--animate")))
+		if (OpensFromBlack)
 		{
 			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);
+			// The map up from black and out of a blur as the camera comes down, and the interface after it.
+			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f);
+			FadeHudIn(OpeningSeconds * 0.45f, OpeningSeconds * 0.35f);
 		}
 		if (_carried is null || SwitchesAgain)
 		{
 			RunDeveloperArguments();
 		}
 	}
+
+	/// <summary>
+	/// Whether the game opens under the new map look with its opening (<see cref="Begin"/>): a game started, not one made
+	/// again around the same game, and not in a run a script drives unless it asks with --animate. The loading screen
+	/// fades to black before it (Main.StartSession).
+	/// </summary>
+	public bool OpensFromBlack => _carried is null && _mapView.NewLook
+		&& (!IsScriptedRun() || UserArguments().Contains("--animate"));
+
+	/// <summary>Each of the interface's layers brought from clear to solid, after a delay, over so many seconds.</summary>
+	private void FadeHudIn(float delay, float seconds)
+	{
+		if (_hud is null)
+		{
+			return;
+		}
+		foreach (Node child in _hud.GetChildren())
+		{
+			if (child is CanvasItem item && item.Visible)
+			{
+				item.Modulate = new Color(item.Modulate, 0f);
+				Tween tween = CreateTween();
+				tween.TweenInterval(delay);
+				tween.TweenProperty(item, "modulate:a", 1f, seconds).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+			}
+		}
+	}
+
+	/// <summary>How blurred the map is as the game opens, in halvings of the screen's detail.</summary>
+	private const float OpeningBlur = 5f;
 
 	/// <summary>How many times higher the opening starts than the height the game opens at, and how long it takes.</summary>
 	private const float OpeningHigher = 1.4f;

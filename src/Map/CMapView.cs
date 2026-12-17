@@ -2623,6 +2623,7 @@ public partial class CMapView : Node2D
 	{
 		StepModeFade(delta);
 		StepOpening(delta);
+		StepFocus(delta);
 		StepSun(delta);
 		StepScreen();
 		Vector2 before = _camera.Position;

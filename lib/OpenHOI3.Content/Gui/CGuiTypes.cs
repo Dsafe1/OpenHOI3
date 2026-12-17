@@ -176,8 +176,17 @@ public sealed class CGuiTypes
 	/// </summary>
 	public const string UnscaledKey = "openhoi_unscaled";
 
+	/// <summary>
+	/// Ours, beside <see cref="UnscaledKey"/>: the names of text boxes whose text stays on one line, drawn smaller where it
+	/// is too wide (<see cref="CGuiType.OneLine"/>) - <c>openhoi_one_line = { selected_nation_label }</c>.
+	/// </summary>
+	public const string OneLineKey = "openhoi_one_line";
+
 	/// <summary>The names listed, each with where it was listed, in the order read.</summary>
 	private readonly List<(string Name, string File, int Line)> _unscaled = new();
+
+	/// <summary>The names listed under <see cref="OneLineKey"/>, as <see cref="_unscaled"/>.</summary>
+	private readonly List<(string Name, string File, int Line)> _oneLine = new();
 
 	/// <summary>
 	/// Every element of a listed name marked, at the top level and inside any window, once all the files are read - a
@@ -185,34 +194,40 @@ public sealed class CGuiTypes
 	/// </summary>
 	private void MarkUnscaled()
 	{
-		foreach ((string name, string file, int line) in _unscaled)
+		MarkListed(_unscaled, UnscaledKey, type => type.KeepsSize = true);
+		MarkListed(_oneLine, OneLineKey, type => type.OneLine = true);
+	}
+
+	private void MarkListed(List<(string Name, string File, int Line)> listed, string key, Action<CGuiType> mark)
+	{
+		foreach ((string name, string file, int line) in listed)
 		{
 			int marked = 0;
 			foreach (CGuiType type in _types.Values)
 			{
-				marked += Mark(type, name);
+				marked += Mark(type, name, mark);
 			}
 			if (marked == 0)
 			{
 				_file = file;
-				Complain(line, $"{UnscaledKey} names '{name}', which no element is called");
+				Complain(line, $"{key} names '{name}', which no element is called");
 			}
 		}
 	}
 
-	private static int Mark(CGuiType type, string name)
+	private static int Mark(CGuiType type, string name, Action<CGuiType> mark)
 	{
 		int marked = 0;
 		if (type.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
 		{
-			type.KeepsSize = true;
+			mark(type);
 			marked++;
 		}
 		if (type is CGuiWindowType window)
 		{
 			foreach (CGuiType child in window.Children)
 			{
-				marked += Mark(child, name);
+				marked += Mark(child, name, mark);
 			}
 		}
 		return marked;
@@ -254,13 +269,14 @@ public sealed class CGuiTypes
 			{
 				continue;
 			}
-			if (top.Key.Equals(UnscaledKey, StringComparison.OrdinalIgnoreCase) && top.IsBlock)
+			bool unscaled = top.Key.Equals(UnscaledKey, StringComparison.OrdinalIgnoreCase);
+			if ((unscaled || top.Key.Equals(OneLineKey, StringComparison.OrdinalIgnoreCase)) && top.IsBlock)
 			{
 				foreach (ClausewitzNode listed in top.Children)
 				{
 					if ((listed.Key ?? listed.Value) is { Length: > 0 } name && !listed.IsBlock)
 					{
-						_unscaled.Add((name, file, listed.Line));
+						(unscaled ? _unscaled : _oneLine).Add((name, file, listed.Line));
 					}
 				}
 				continue;
