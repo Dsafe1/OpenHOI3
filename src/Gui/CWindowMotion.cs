@@ -335,7 +335,9 @@ public sealed class CWindowMotion
 	{
 		foreach (Node child in node.GetChildren())
 		{
-			if (child is not Control control || !control.Visible)
+			// A text box's rectangle is the room its file gives the text, not what it draws, and lies on a picture of the
+			// window's: BlackICE's province view's covert operations' figure is 190 wide from 315, far past the view.
+			if (child is not Control control || !control.Visible || control is CGuiTextBox)
 			{
 				continue;
 			}
@@ -359,6 +361,87 @@ public sealed class CWindowMotion
 	}
 
 	// ------------------------------------------------------------------------------------------------ out
+	/// <summary>
+	/// The picture of the screen made the window's alone: its alpha that of the window's pictures shown, laid together, and
+	/// whole over its keys and lists' own rectangles. <paramref name="region"/> is where the picture lies on the screen.
+	/// </summary>
+	private void CutToWindow(Image picture, Rect2I region)
+	{
+		var mask = Image.CreateEmpty(region.Size.X, region.Size.Y, false, Image.Format.Rgba8);
+		Transform2D final = _window.GetViewport().GetFinalTransform();
+		LayMask(_window, final, region, mask);
+		picture.Convert(Image.Format.Rgba8);
+		byte[] pixels = picture.GetData();
+		byte[] cover = mask.GetData();
+		for (int i = 3; i < pixels.Length; i += 4)
+		{
+			pixels[i] = (byte)(pixels[i] * cover[i] / 255);
+		}
+		picture.SetData(region.Size.X, region.Size.Y, false, Image.Format.Rgba8, pixels);
+	}
+
+	private static void LayMask(Node node, Transform2D final, Rect2I region, Image mask)
+	{
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is not Control control || !control.Visible || control is CGuiTextBox)
+			{
+				continue;
+			}
+			Rect2 onScreen = final * control.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, control.Size);
+			var at = new Rect2I((Vector2I)onScreen.Position.Round() - region.Position, (Vector2I)onScreen.Size.Round());
+			if (control is TextureRect { Texture: { } texture } && at.Size.X > 0 && at.Size.Y > 0
+				&& Picture(texture) is { } image)
+			{
+				// The picture as drawn, stretched to its rectangle: its alpha laid over what is there.
+				image.Resize(at.Size.X, at.Size.Y, Image.Interpolation.Bilinear);
+				mask.BlendRect(image, new Rect2I(Vector2I.Zero, at.Size), at.Position);
+			}
+			else if (control is CGuiButton && at.Size.X > 0 && at.Size.Y > 0)
+			{
+				// A key drawn by itself counts whole; a list counts by its rows, as declared lists run past their windows.
+				Rect2I whole = at.Intersection(new Rect2I(Vector2I.Zero, region.Size));
+				if (whole.Size.X > 0 && whole.Size.Y > 0)
+				{
+					mask.FillRect(whole, Colors.White);
+				}
+			}
+			if (!control.ClipContents)
+			{
+				LayMask(control, final, region, mask);
+			}
+		}
+	}
+
+	/// <summary>
+	/// A texture's picture, uncompressed: a frame of a sprite is an atlas over a texture that may be compressed, which
+	/// Godot cannot cut a region from as it is.
+	/// </summary>
+	private static Image? Picture(Texture2D texture)
+	{
+		Image? image = texture is AtlasTexture { Atlas: { } atlas } part ? atlas.GetImage() : texture.GetImage();
+		if (image is null || image.IsEmpty())
+		{
+			return null;
+		}
+		if (image.IsCompressed() && image.Decompress() != Error.Ok)
+		{
+			return null;
+		}
+		image.Convert(Image.Format.Rgba8);
+		if (texture is AtlasTexture { Atlas: not null } frame)
+		{
+			var region = new Rect2I((Vector2I)frame.Region.Position, (Vector2I)frame.Region.Size)
+				.Intersection(new Rect2I(Vector2I.Zero, image.GetSize()));
+			if (region.Size.X < 1 || region.Size.Y < 1)
+			{
+				return null;
+			}
+			image = image.GetRegion(region);
+		}
+		return image;
+	}
+
 	private void GoOut(CWindowMoveLook move)
 	{
 		if (!_window.IsInsideTree() || _window.GetParent() is not Control parent)
@@ -385,6 +468,9 @@ public sealed class CWindowMotion
 		// put back in the window's own units, or a window reaching past the screen's edge is drawn stretched and shifted.
 		bounds = toScreen.AffineInverse() * new Rect2(region.Position, region.Size);
 		Image picture = shot.GetRegion(region);
+		// Only the window's own pixels go: what lies under it where it is see-through - the map under a background's clear
+		// edge or its glow - stays where it is rather than going with it.
+		CutToWindow(picture, region);
 		picture.GenerateMipmaps();
 		_ghostShader ??= GD.Load<Shader>("res://src/Gui/WindowGhost.gdshader");
 		var material = new ShaderMaterial { Shader = _ghostShader };

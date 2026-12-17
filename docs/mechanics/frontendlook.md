@@ -459,6 +459,13 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   with its picture hung 141 above its place and 349 wide, and its battle window 600 wide with all it shows in 378: taken
   by the declared size, the way out's picture held a strip of the map beside them and cut the top off. Seen in play by
   the user on 2026-12-17; checked by a frame of each 0.07 s into its way out.
+  **A text box counts for nothing** - its rectangle is the room its file gives the text, lying on a picture of the
+  window's (BlackICE's province view's covert operations' figure is 190 wide from 315, past the view) - and **the way
+  out's picture is cut to the window's own pixels** (`CutToWindow`): its alpha is that of every picture the window
+  shows - each stretched over its rectangle, a sprite's frame cut from its texture - laid together, and whole over a
+  key; a list counts by its rows. So the map under a background's clear edge or glow stays where it is instead of going
+  down with the window, as the user saw it do on 2026-12-18. Checked by frames of both 0.07 s into their way out, the
+  map's lines running on unbroken through the fading windows.
 - **An event's window with a mod's view over its description** (`window_view` naming `Description`) grows where its
   options would cover the view: to the height that puts its first option `CEventWindowLayout.ViewGap` (10) under the
   view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by
