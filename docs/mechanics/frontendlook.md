@@ -384,18 +384,21 @@ second reported. A key the engine does not know is reported, a figure out of its
 - **It is drawn alone.** The window is shown and hidden at once for every screen that asks - what it holds, its buttons,
   what it says - and nothing waits on its motion; so a game is the same with it or without, and a save never sees it.
 - **In**: the window starts `slide` away from its place and comes to it eased (1 − (1 − *t*)³), **kept within its own
-  place** - its children clipped to the rectangle it stands in at rest, as a drawer is within its cabinet - fading up
+  place** - its children clipped to the rectangle it stands in at rest, as a drawer is within its cabinet: its size,
+  grown by every child shown that reaches past it (a list taller than the window the file declares, a foot the engine
+  puts under it), what a child clips to itself left out - fading up
   where `fade` (its alpha at 1.6*t*, held to 1). Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
   beside it is blurred.
-- **Out**: the frame on screen is read back where the window was - the window already gone for the game - and that
+- **Out**: the frame on screen is read back where the window was - the same rectangle - - the window already gone for the game - and that
   picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur` and faded where `fade`, then let go.
 - **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
   it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.
 - A motion cut short - the window hidden as it comes in, shown as it goes - is put back where it stands at once.
 
 The original reads none of it, and shows and hides every window at once. Checked by `FrontEndLookTests` and by
-screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame into coming in, and a frame into going out.
+screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame into coming in, and a frame into going out;
+and of its outliner and message log, the same day.
 
 ## 9. Checked
 
