@@ -72,6 +72,7 @@ public partial class CMusic : Node
 
 	/// <summary>How far the music is hushed, nought to one; the hush it goes by; when its echo has rung out.</summary>
 	private float _hush;
+	private float _hushFloor;
 	private CWindowHushLook? _hushLook;
 	private ulong _ringsUntil;
 
@@ -101,9 +102,9 @@ public partial class CMusic : Node
 	}
 
 	/// <summary>
-	/// A mod's hush (frontendlook.md, section 8.4): with a hushing window on screen the music muffles and dies away through
-	/// its echo over the hush's fade, then stops where it is, the echo ringing out; with none it plays on from there and
-	/// comes back over the hush's way back, the echo let go.
+	/// A mod's hush (frontendlook.md, section 8.4): with a hushing window on screen the music muffles and goes down to the
+	/// hush's level over its fade, through its echo where it has one - to nothing and stopped where the level is nought, the
+	/// echo ringing out; with none it comes back over the hush's way back, from where it stopped, the echo let go.
 	/// </summary>
 	private void FollowHush(double delta)
 	{
@@ -118,7 +119,8 @@ public partial class CMusic : Node
 		}
 		bool hushed = shown is not null;
 		_hush = Mathf.MoveToward(_hush, hushed ? 1f : 0f, (float)delta / (hushed ? look.Fade : look.Back));
-		if (hushed && _hush >= 1f && _player.Playing && !_player.StreamPaused)
+		_hushFloor = look.Level;
+		if (hushed && look.Level <= 0f && _hush >= 1f && _player.Playing && !_player.StreamPaused)
 		{
 			_player.StreamPaused = true;
 			_ringsUntil = Time.GetTicksMsec() + 4000;
@@ -357,7 +359,7 @@ public partial class CMusic : Node
 	{
 		CUserSettings settings = _settings();
 		float decibels = CMusicTracks.Decibels(settings.MasterVolume, settings.MusicVolume);
-		float gain = _gain * (1f - _hush * _hush * (3f - 2f * _hush));
+		float gain = _gain * (1f - _hush * _hush * (3f - 2f * _hush) * (1f - _hushFloor));
 		if (gain < 1f)
 		{
 			decibels = CTitleCue.Decibels(decibels, gain);
