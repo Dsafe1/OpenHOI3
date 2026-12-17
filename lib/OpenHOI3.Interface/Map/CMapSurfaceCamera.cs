@@ -104,6 +104,28 @@ public sealed class CMapSurfaceCamera
 	private readonly Vector2 _screen;
 
 	/// <summary>
+	/// Where a point of the map, in map pixels with rows counting down, is on the screen, and how far in front of the eye
+	/// it is along the way it looks - the map's copy nearest the camera taken. Nought or less for a point behind the eye.
+	/// </summary>
+	public (Vector2 Screen, float Depth) Project(Vector2 mapPoint)
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		Vector3 up = Vector3.Cross(forward, right);
+		var relative = new Vector3(Wrap(mapPoint.X - 0.5f - X), 0f, _mapHeight - 0.5f - mapPoint.Y - Z) - _eye;
+		float depth = Vector3.Dot(relative, forward);
+		if (depth <= 1e-3f)
+		{
+			return (new Vector2(float.NaN, float.NaN), depth);
+		}
+		float tanY = MathF.Tan(FieldOfView / 2f);
+		float tanX = tanY * _screen.X / _screen.Y;
+		float sx = Vector3.Dot(relative, right) / (depth * tanX);
+		float sy = Vector3.Dot(relative, up) / (depth * tanY);
+		return (new Vector2((sx + 1f) / 2f * _screen.X, (1f - sy) / 2f * _screen.Y), depth);
+	}
+
+	/// <summary>
 	/// The point of the map under a point of the screen, in map pixels with rows counting down as the 2D view has them:
 	/// the ray through it met with the ground - from straight down, the 2D view's own (centre + offset / zoom); leant
 	/// back, farther north toward the top of the screen. A ray at or over the horizon is taken eight heights out.
