@@ -3239,8 +3239,13 @@ public partial class CSession : Node
 				break;
 			case Key.Escape:
 				// What nothing took first - the map lets a selection go on the first, a shown button with the shortcut
-				// takes its own - opens the in-game menu, or closes it (ingamemenu.md, section 1).
-				_menu?.Toggle();
+				// takes its own - shuts the Wiki or the mod window where one is shown though it was not clicked last
+				// (the user's word, 2026-12-17; wiki.md, section 5), and else opens the in-game menu, or closes it
+				// (ingamemenu.md, section 1).
+				if (!HideAWindow())
+				{
+					_menu?.Toggle();
+				}
 				break;
 			case Key.KpAdd or Key.Plus or Key.Equal:
 				// A change of speed clicks, by key as by button (sound.md, section 7).
@@ -3265,6 +3270,27 @@ public partial class CSession : Node
 			default:
 				return;
 		}
+	}
+
+	/// <summary>
+	/// The Wiki or the mod window hidden, whichever is shown - both, the one that had the focus later, which stands in
+	/// front: one an Escape. Answers whether one was.
+	/// </summary>
+	private bool HideAWindow()
+	{
+		CWikiWindow? wiki = _wikiView is { IsShown: true } shownWiki ? shownWiki : null;
+		CModWindows? mod = _modWindowsView is { IsShown: true } shownMod ? shownMod : null;
+		if (wiki is not null && (mod is null || wiki.FocusedFrame >= mod.FocusedFrame))
+		{
+			wiki.Hide();
+			return true;
+		}
+		if (mod is not null)
+		{
+			mod.Hide();
+			return true;
+		}
+		return false;
 	}
 
 	/// <summary>

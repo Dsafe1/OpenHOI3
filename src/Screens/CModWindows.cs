@@ -98,6 +98,18 @@ public sealed partial class CModWindows : Node
 	private bool _focused;
 
 	/// <summary>
+	/// Whether the last press of a button was outside every window of the library's - on the map, on the game's
+	/// interface: the library may keep the focus through it (a right click), but Escape is the game's then.
+	/// </summary>
+	private bool _clickedOutside;
+
+	/// <summary>
+	/// The frame the window last had the focus in: of it and the Wiki, both shown and neither clicked last, the one
+	/// focused later stands in front and is shut first by an Escape the game left (<c>CSession._UnhandledInput</c>).
+	/// </summary>
+	public ulong FocusedFrame { get; private set; }
+
+	/// <summary>
 	/// Whether the console or the chat is open: an arrow is theirs then, though this window was clicked last, unless a
 	/// box of the window's is typed into. The session's, given when the window is made.
 	/// </summary>
@@ -270,9 +282,13 @@ public sealed partial class CModWindows : Node
 	public void Toggle()
 	{
 		_shown = !_shown;
-		// Shown again, what it shows is gathered afresh.
+		// Shown again, what it shows is gathered afresh; and the library gives it the focus.
 		_gathered = null;
+		_clickedOutside = false;
 	}
+
+	/// <summary>The window hidden, as its cross hides it: an Escape that nothing else took (<c>CSession._UnhandledInput</c>).</summary>
+	public void Hide() => _shown = false;
 
 	/// <summary>
 	/// The window shown on a page, by the page's name - its path below the pages' folder, or its file's name alone:
@@ -282,6 +298,7 @@ public sealed partial class CModWindows : Node
 	{
 		_shown = true;
 		_gathered = null;
+		_clickedOutside = false;
 		foreach (CModPageGroup group in Groups() ?? new List<CModPageGroup>())
 		{
 			if (group.Pages.FirstOrDefault(page => page.Name == pageName || page.Name.EndsWith("/" + pageName, StringComparison.Ordinal)) is { } found)
@@ -352,6 +369,25 @@ public sealed partial class CModWindows : Node
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		if (@event is InputEventMouseButton { Pressed: true })
+		{
+			_clickedOutside = !ImGui.GetIO().WantCaptureMouse;
+		}
+		// Escape while the window has the keyboard - clicked last, nothing outside since, the console and the chat shut -
+		// and over nothing of it that uses the key: no box typed into, no popup, which the library shuts on it, no element
+		// being picked. It hides the window, before the map's selection or the in-game menu can have it (the user's word,
+		// 2026-12-17).
+		if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } escape && HasKeyboard && !_clickedOutside
+			&& !KeysElsewhere() && !ImGui.GetIO().WantTextInput && Inspector?.Picking != true
+			&& !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))
+		{
+			if (!escape.Echo)
+			{
+				_shown = false;
+			}
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		bool mouse = @event is InputEventMouse && ImGui.GetIO().WantCaptureMouse;
 		bool arrow = @event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } && HasKeyboard
 			&& (!KeysElsewhere() || ImGui.GetIO().WantTextInput);
@@ -391,6 +427,10 @@ public sealed partial class CModWindows : Node
 		// it is drawn while its bar stands alone, and it has no keyboard then.
 		bool began = _frame.Begin(_localise(WindowTitle) + "###openhoi_windows", ref shown);
 		_focused = began && ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+		if (_focused)
+		{
+			FocusedFrame = Engine.GetProcessFrames();
+		}
 		if (began)
 		{
 			if (ImGui.BeginTabBar("openhoi_groups"))

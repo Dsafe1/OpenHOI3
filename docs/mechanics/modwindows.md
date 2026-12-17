@@ -138,7 +138,13 @@ switches others on and off, here "only … a single window. The tabs on this win
 main, and the pages from those windows should be listed vertically on the left side." Its first shape here, a menu of
 tick boxes with a window to each page, lasted an afternoon.
 
-The **Insert** key shows and hides it - the key the overlay had - until the player chooses another (section 6.4). It is titled by the key `OPENHOI_WINDOWS_MENU`, and
+The **Insert** key shows and hides it - the key the overlay had - until the player chooses another (section 6.4).
+**Escape hides it** too (the user's word, 2026-12-17), as it shuts the Wiki (`wiki.md`, section 5, which has the
+order): while the window has the keyboard - clicked last, nothing outside it since, the console and the chat shut -
+and nothing of it uses the key - no box typed into, no popup, no element being picked (section 6.9), no key being
+chosen (section 6.4) - Escape hides it and nothing behind it sees the key (`CModWindows._Input`); shown but not clicked
+last, it is hidden by an Escape the game leaves - after a selection on the map lets go - instead of the in-game menu
+opening, the Wiki first where that was focused later. It is titled by the key `OPENHOI_WINDOWS_MENU`, and
 within it (`CModWindows`):
 
 - **a tab along the top for each group of pages**, named by the group's key localised;
@@ -578,8 +584,9 @@ the whole screen, and its bar stands meanwhile where the window stood before it 
 - **The layout put back** (`OpenHOI3.Window.ResetLayout()`, section 6.4) puts this window back as a window first,
   from its bar or the whole screen (`CWindowFrame.Reset`).
 
-**Not decided, and so not built**: whether a full window leaves the game's top bar in sight; what Escape does to
-one; a key for it - F11 is the screenshot's; whether the state is kept from one game to the next.
+**Not decided, and so not built**: whether a full window leaves the game's top bar in sight; a key for it - F11 is
+the screenshot's; whether the state is kept from one game to the next. Escape shuts a full window as it shuts the
+window in any state (section 5; decided 2026-12-17).
 
 **Checked**, 12 December 2026, in the client at 1760 by 990, the library's `imgui.ini` in a folder of the run's own
 and made anew each run - the player's holds where he left each window. `WindowFrameTests` has each state's place and

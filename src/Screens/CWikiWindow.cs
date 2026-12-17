@@ -162,9 +162,19 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
 	private readonly ConditionalWeakTable<CWikiPage, Dictionary<object, int>> _parts = new();
 
-	/// <summary>The keys the window takes from the game while it has them: Ctrl+F, Ctrl+W, Home, End, Escape over the find bar.</summary>
+	/// <summary>
+	/// The keys the window takes from the game while it has them: Ctrl+F, Ctrl+W, Home, End, Escape over the find bar -
+	/// and Escape over nothing else, which shuts the window (<see cref="_keyShut"/>).
+	/// </summary>
 	private bool _hasKeys, _clickedOutside;
-	private bool _keyFind, _keyClose, _keyNewTab, _keyHome, _keyEnd, _keyEscape;
+	private bool _keyFind, _keyClose, _keyNewTab, _keyHome, _keyEnd, _keyEscape, _keyShut;
+
+	/// <summary>
+	/// The frame the window last had the focus in, as the library gives it: of it and the mod window, both shown and
+	/// neither clicked last, the one focused later stands in front and is shut first by an Escape the game left
+	/// (<c>CSession._UnhandledInput</c>).
+	/// </summary>
+	public ulong FocusedFrame { get; private set; }
 
 	/// <summary>Find in page: whether the bar is shown, what it finds, the places found on the page shown and the one gone to.</summary>
 	private bool _finding, _findFocus, _findSelectAll;
@@ -389,8 +399,17 @@ public sealed partial class CWikiWindow : Node
 		_shown = !_shown;
 		if (_shown)
 		{
+			// Shown, the library gives it the focus, and so its keys: a click outside it before it was hidden does not count.
+			_clickedOutside = false;
 			Load(Tab);
 		}
+	}
+
+	/// <summary>The window shut, as its cross shuts it: an Escape that nothing else took (<c>CSession._UnhandledInput</c>).</summary>
+	public void Hide()
+	{
+		_shown = false;
+		_hasKeys = false;
 	}
 
 	/// <summary>

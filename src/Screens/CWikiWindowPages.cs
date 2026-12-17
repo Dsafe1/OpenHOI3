@@ -414,6 +414,14 @@ public sealed partial class CWikiWindow
 			{
 				_keyEscape = true;
 			}
+			else if (!typing && !ctrl && key.Keycode == Key.Escape
+				&& !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))
+			{
+				// Escape over nothing of the window's that uses it - no box typed into, no find bar, no popup, which the
+				// library shuts on it - shuts the window, before the map's selection or the in-game menu can have it (the
+				// user's word, 2026-12-17).
+				_keyShut |= !key.Echo;
+			}
 			else
 			{
 				return;
@@ -510,8 +518,10 @@ public sealed partial class CWikiWindow
 		}
 		if (!_shown)
 		{
-			// Hidden, it has no keys: Home, End and Ctrl+W go to the game.
+			// Hidden, it has no keys: Home, End and Ctrl+W go to the game. An Escape owed from before it was hidden by
+			// other means is not to shut it again as it is next shown.
 			_hasKeys = false;
+			_keyShut = false;
 			return;
 		}
 		// The last child is the first asked for input; the mod window keeps that place while it is shown.
@@ -608,11 +618,13 @@ public sealed partial class CWikiWindow
 		{
 			ImGui.End();
 		}
-		if (!open)
+		// Escape is read here and not with the window's other keys (TakeKeys), which are read and let go as it is drawn.
+		if (!open || _keyShut)
 		{
 			_shown = false;
 			_hasKeys = false;
 		}
+		_keyShut = false;
 		ServeModPage(_shown ? Tab.Page?.ModPage : null);
 		if (_go is { } go)
 		{
@@ -665,6 +677,10 @@ public sealed partial class CWikiWindow
 		}
 		_id = 0;
 		_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+		if (_hasKeys)
+		{
+			FocusedFrame = Engine.GetProcessFrames();
+		}
 		// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
 		if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
 		{

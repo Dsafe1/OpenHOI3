@@ -3549,7 +3549,22 @@ the dates of a timeline, a table's headings (a gallery would have nothing to go 
 walk is `CWikiFind`, in the interface library, tested (`WikiFindTests`). Ctrl+F, Ctrl+W, Home, End and Escape over the
 find bar are the window's own while it has the keyboard - it was clicked last, and nothing outside it since - and reach
 neither the library nor the game (`CWikiWindow._Input`, before the session's own input). Collapsed to its title bar,
-or hidden, it has not the keyboard, however it was clicked.
+or hidden, it has not the keyboard, however it was clicked. Shown again, it has it once more: the library focuses a
+window as it appears.
+
+**Escape shuts the window** (the user's word, 2026-12-17: "if I have the Utility, or the Wiki open, make esc close
+them. Right now that press does nothing to them" - while the window had the focus the library's own layer took the key,
+and the game never saw it). In this order: a box typed into lets the key go to the box, which it leaves (a note's box
+keeps its text, section 8.1); the find bar open, Escape shuts the bar; a popup open, the library shuts it; and else,
+while the window has the keyboard, Escape shuts the window, and nothing behind it sees the key. Where the window is
+shown but something else was clicked last - the map, the game's interface - Escape goes to the game as before, and
+what the game leaves - a selection on the map lets go first - shuts the window instead of opening the in-game menu
+(`CSession._UnhandledInput`, `HideAWindow`); with the mod window shown too, the one focused later, which stands in
+front, goes first, one a press (`modwindows.md`, section 5). With neither shown, Escape opens the menu as it always
+did (`ingamemenu.md`, section 1). **Checked** 2026-12-17 in the client under BlackICE, by `--click=`'s `esc` beside a
+control run that pressed nothing: the Wiki shut with nothing behind it; after a click on the map, the first Escape shut
+it and the next opened the menu; with both windows shown, the mod window (shown last) went first and the Wiki next;
+with neither, the menu opened.
 
 **The infobox
 floats** at the top right, 340 wide - about an encyclopedia's 22 em, its labels' column as wide as its widest label
