@@ -2622,6 +2622,7 @@ public partial class CMapView : Node2D
 	{
 		StepModeFade(delta);
 		StepOpening(delta);
+		StepSun(delta);
 		Vector2 before = _camera.Position;
 		if (!_pulled)
 		{

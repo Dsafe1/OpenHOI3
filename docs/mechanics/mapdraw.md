@@ -567,6 +567,14 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   terrain.bmp - each palette index's terrain a height by its name, a mountain's the most, a highland's and a hill's
   less, the rest nought, blurred (`CMapRelief`) - made with the distance fields on their worker; BlackICE's files light
   it from the north-west, so the ranges stand out under the colours. The original's map holds no heights.
+- **Day and night** (`day_night = yes`, with `globe_greenwich`, `globe_equator` - counted from the south, as the
+  positions file counts - `globe_degree_x` and `globe_degree_y` saying where the map's longitudes and latitudes are):
+  the sun overhead at the longitude the game's hour puts it, Greenwich's, its declination by the day of the year
+  (`CMapSun`), eased between the hours, handed to every effect as `OpenhoiSun` and `OpenhoiGlobe` (global uniforms;
+  the sea's material given them each frame); and the land's lights (`CNightLights`), at a quarter of the map's size, a
+  glow at each owned land province's label with smaller lights about it, by its industry, infrastructure and victory
+  points, made once (`CMapViewSun`). BlackICE's files darken the night side to a cold blue and light its towns. The
+  lobby stands at one in the afternoon. The land effects read the map's textures with rows counted from the south.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height

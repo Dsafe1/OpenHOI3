@@ -24,9 +24,14 @@ namespace OpenHOI3.Content.Map;
 /// </param>
 /// <param name="TiltFrom">The camera's height above which it does not lean.</param>
 /// <param name="TiltTo">The height under which it leans the whole <paramref name="TiltClose"/>.</param>
+/// <param name="DayNight">Whether the map has day and night by the game's hour, while the effect files draw the mod's map.</param>
+/// <param name="Globe">
+/// Where the map's longitudes and latitudes are, for the day and night: the column of Greenwich, the row of the equator
+/// counted from the south as the positions files count, and the map pixels a degree is across and up.
+/// </param>
 public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
 	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null, float TiltClose = 0f, float TiltFrom = 300f,
-	float TiltTo = 60f)
+	float TiltTo = 60f, bool DayNight = false, (float Greenwich, float Equator, float DegreeX, float DegreeY) Globe = default)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();
