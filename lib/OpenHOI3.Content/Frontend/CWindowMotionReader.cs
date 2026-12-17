@@ -18,6 +18,8 @@ public static class CWindowMotionReader
 
 	public const string MotionKey = "window_motion";
 
+	public const string ViewKey = "window_view";
+
 	/// <summary>What the folders declare; <see cref="CWindowMotions.None"/> in a faithful game and where no layer has the file.</summary>
 	public static CWindowMotions Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
@@ -27,6 +29,7 @@ public static class CWindowMotionReader
 			return CWindowMotions.None;
 		}
 		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
+		Dictionary<string, CWindowViewLook> views = CWindowMotions.NewViewTable();
 		foreach (string folder in directories.LayerFolders(Path.GetDirectoryName(FileName)!.Replace('\\', '/')))
 		{
 			if (CPathCase.Find(Path.Combine(folder, Path.GetFileName(FileName))) is not { } path)
@@ -35,9 +38,9 @@ public static class CWindowMotionReader
 			}
 			try
 			{
-				foreach (CWindowMotionLook look in Read(ClausewitzParser.ParseFile(path), path, warn))
+				foreach (object look in Read(ClausewitzParser.ParseFile(path), path, warn))
 				{
-					table.TryAdd(look.Window, look);
+					Add(look, table, views);
 				}
 			}
 			catch (Exception e) when (e is IOException or FormatException)
@@ -45,28 +48,57 @@ public static class CWindowMotionReader
 				warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
 			}
 		}
-		return table.Count == 0 ? CWindowMotions.None : new CWindowMotions(table);
+		return table.Count == 0 && views.Count == 0 ? CWindowMotions.None : new CWindowMotions(table, views);
 	}
 
 	/// <summary>One file's text. For tests, which have no folder.</summary>
 	public static CWindowMotions Parse(string text, Action<string>? warn = null)
 	{
 		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
-		foreach (CWindowMotionLook look in Read(ClausewitzParser.Parse(text), "text", warn ?? CDiagnostics.Problem))
+		Dictionary<string, CWindowViewLook> views = CWindowMotions.NewViewTable();
+		foreach (object look in Read(ClausewitzParser.Parse(text), "text", warn ?? CDiagnostics.Problem))
 		{
-			table.TryAdd(look.Window, look);
+			Add(look, table, views);
 		}
-		return new CWindowMotions(table);
+		return new CWindowMotions(table, views);
 	}
 
-	private static IEnumerable<CWindowMotionLook> Read(ClausewitzNode root, string file, Action<string> warn)
+	private static void Add(object look, Dictionary<string, CWindowMotionLook> table, Dictionary<string, CWindowViewLook> views)
+	{
+		if (look is CWindowMotionLook motion)
+		{
+			table.TryAdd(motion.Window, motion);
+		}
+		else if (look is CWindowViewLook view)
+		{
+			views.TryAdd(view.Window, view);
+		}
+	}
+
+	private static IEnumerable<object> Read(ClausewitzNode root, string file, Action<string> warn)
 	{
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var seenViews = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (ClausewitzNode node in root.Children)
 		{
+			if (string.Equals(node.Key, ViewKey, StringComparison.OrdinalIgnoreCase) && node.IsBlock)
+			{
+				if (View(new CFrontEndLookReader.CBlock(node, file, warn)) is { } view)
+				{
+					if (seenViews.Add(view.Window))
+					{
+						yield return view;
+					}
+					else
+					{
+						warn(CDiagnostics.Located(file, node.Line, $"{view.Window} is given a {ViewKey} twice in one file; the first is taken"));
+					}
+				}
+				continue;
+			}
 			if (!string.Equals(node.Key, MotionKey, StringComparison.OrdinalIgnoreCase) || !node.IsBlock)
 			{
-				warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a {MotionKey} block, which is all {FileName} holds"));
+				warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a {MotionKey} or {ViewKey} block, which is all {FileName} holds"));
 				continue;
 			}
 			if (Look(new CFrontEndLookReader.CBlock(node, file, warn)) is not { } look)
@@ -99,6 +131,25 @@ public static class CWindowMotionReader
 			return null;
 		}
 		return look;
+	}
+
+	private static CWindowViewLook? View(CFrontEndLookReader.CBlock block)
+	{
+		var view = new CWindowViewLook
+		{
+			Window = block.Text("window", ""),
+			At = block.Pair("at", Vector2.Zero, -4000f, 4000f),
+			Size = block.Pair("size", Vector2.Zero, 0f, 8000f),
+			Scale = block.Float("scale", CWindowViewLook.DefaultScale, 0.25f, 4f),
+			Elements = block.Words("elements"),
+		};
+		block.Done();
+		if (view.Window.Length == 0 || view.Size.X <= 0f || view.Size.Y <= 0f || view.Elements.Count == 0)
+		{
+			block.Report($"a {ViewKey} wants a window, a size and the elements it takes, and is left out");
+			return null;
+		}
+		return view;
 	}
 
 	private static CWindowMoveLook Move(CFrontEndLookReader.CBlock block)

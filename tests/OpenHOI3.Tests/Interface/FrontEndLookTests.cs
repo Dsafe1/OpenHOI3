@@ -458,6 +458,35 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void AWindowsViewTakesTheElementsItNamesAndOneWantingAPartIsLeftOut()
+	{
+		var problems = new List<string>();
+		CWindowMotions motions = CWindowMotionReader.Parse("""
+			window_view = {
+				window = "country_technology"
+				at = { 256 105 }
+				size = { 608 560 }
+				scale = 1.3
+				elements = { tech_tree bg_tech_* }
+			}
+			window_view = { window = "other" size = { 10 10 } }
+			window_motion = { window = "tech_tree" change = { time = 0.2 } }
+			""", problems.Add);
+		Assert.Equal(1, motions.ViewCount);
+		CWindowViewLook view = motions.FindView("COUNTRY_TECHNOLOGY")!;
+		Assert.Equal(new Vector2(256f, 105f), view.At);
+		Assert.Equal(new Vector2(608f, 560f), view.Size);
+		Assert.Equal(1.3f, view.Scale);
+		Assert.True(view.Takes("tech_tree"));
+		Assert.True(view.Takes("bg_tech_nation_folder"));
+		Assert.False(view.Takes("tech_details"));
+		Assert.NotNull(motions.Find("tech_tree"));
+		Assert.Null(motions.FindView("other"));
+		Assert.Contains(problems, p => p.Contains("left out", StringComparison.Ordinal));
+		Assert.Single(problems);
+	}
+
+	[Fact]
 	public void WindowMotionsAreFoundByTheirWindowAndWhatIsNotKnownIsReported()
 	{
 		var problems = new List<string>();

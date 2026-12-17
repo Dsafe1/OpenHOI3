@@ -1309,6 +1309,9 @@ history: `git show 257ed568:CLAUDE.md`.
 - A window's change, 2026-12-17, ours and an enhanced game's (`CGuiWindow.PlayChange`, `CTechnologyView.BuildTree`): what
   a window shows going as a picture over what it shows next, the technology tree cross-fading between folders at the
   user's word ("fade in fade out to the new ones"); and the way out's picture read through the canvas's stretch - `frontendlook.md`, section 8
+- A view over part of a window, 2026-12-17, ours and an enhanced game's (`CWindowViewLook`, `src/Gui/CWindowView`): a
+  mod's elements drawn larger in a clipped rectangle and scrolled by the wheel or a drag - BlackICE's technology tree at
+  1.3, at the user's word ("make each item in the tree bigger and scrollable") - `frontendlook.md`, section 8.1
 
 ## The diary
 
