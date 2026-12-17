@@ -1144,7 +1144,7 @@ public partial class Main : Control
 			CReplayFile file = CReplayFile.Open(segment.Path, state);
 			state.Replay = CReplay.Replaying(file, segment.Until);
 			return file;
-		}, switched: _replaySwitched, asSaved: !first);
+		}, switched: _replaySwitched, asSaved: !first, recorded: segment.Header);
 	}
 
 	/// <summary>
@@ -1480,9 +1480,10 @@ public partial class Main : Control
 	/// <param name="over">What is written over the loading screen where a game being played gives way; null for nothing.</param>
 	/// <param name="taken">Run on the game as loaded, before it is entered: answers the recording the session is to own.</param>
 	/// <param name="asSaved">Whether the save is loaded with its own player, the countries given taken up by <paramref name="taken"/>.</param>
+	/// <param name="recorded">The recording about to be played back, whose headless game's stand-ins the game is loaded with.</param>
 	private async Task LoadNetGame(byte[] bytes, IReadOnlyList<CCountryTag> played, CLoadingScreen? screen = null,
 		string? over = "Syncing games...", System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
-		bool asSaved = false)
+		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
 		// The game is here whole: what said how far it had come gives way to the loading screen's own line.
@@ -1565,7 +1566,7 @@ public partial class Main : Control
 			Content.Map.CMap map = left?.Read.Map ?? Content.Map.CMap.Load(_directories);
 			var scripts = new OpenHOI3.Lua.CAiScripts(_directories);
 			(Sim.CGameState state, _) = Content.Saves.CSaveLoader.Load(_directories, map, localisation, countries, path,
-				played.Count > 0 && !asSaved ? played[0] : null, scripts);
+				played.Count > 0 && !asSaved ? played[0] : null, scripts, standIns: recorded?.StandIns, standInAnswers: recorded?.StandInAnswers);
 			foreach (CCountryTag other in asSaved ? Enumerable.Empty<CCountryTag>() : played.Skip(1))
 			{
 				if (!state.Played.Contains(other) && state.Country(other) is { } country)

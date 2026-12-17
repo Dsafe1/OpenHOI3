@@ -916,6 +916,19 @@ table made once, saves written whole beside their files): the same run to 1960.1
 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496; and `profile <install> 3 save=<1960 save> warm=1 hash` the
 end hash and the record's digest (`393602E66B428443`) of the build before.
 
+**`recordreplay`**, with `saves=FOLDER` (2026-12-17), records the game beside its saves as the client records one
+(`docs/replay.md`, section 10.2): a recording in the folder's `replays`, each save a mark in it and naming its place. With
+`load=` it goes on from the place that save names, the save kept as the recording's start, so a long game saved and loaded
+is **one run a stretch**, each a process of its own: a new game is written as its first save and the run ends, then
+`headless <install> <next date> load=<last save> saves=FOLDER quarterly=PREFIX recordreplay`, and on. `compress` writes the
+saves compressed. The last save's `replaysave ... hash` plays the whole chain back, to set beside the runs' own `hash`.
+**BlackICE's `autoexec.lua` reads part of its scripts by a path of the working folder's, `tfh/mod/BlackICE GitHub/script`**,
+which the tool makes the install: a long run on a copy of the mod wants `OPENHOI3_WORKDIR` set to a folder whose
+`tfh/mod/BlackICE GitHub` is that copy, or files moved into the install as a stretch loads leave its AI without scripts - every
+minister's function "there is no function", seen so on 2026-12-17. **That day**, BlackICE with its own set-up to 1945.1.1, 36
+stretches: the Lua without an error, nothing thrown, below nought only Free France's money for 8 days twice; about 220 s a
+quarter in 1942 to 1944; and played back whole in 3,663 s, **3,285 of 3,285 midnights the same** across 35 loads.
+
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten
 days from 1 September 1939 with Germany's journal, without it and on main's build before it, the ten midnights the same;

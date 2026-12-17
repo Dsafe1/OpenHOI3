@@ -157,7 +157,12 @@ public sealed class CReplayFile : IDisposable
 			root.TryGetProperty("options", out JsonElement options)
 				? options.EnumerateArray().Select(option => option.GetInt32()).ToList() : null,
 			root.TryGetProperty("net", out JsonElement net) && net.GetBoolean(),
-			root.TryGetProperty("files", out JsonElement files) ? files.GetString() ?? "" : "");
+			root.TryGetProperty("files", out JsonElement files) ? files.GetString() ?? "" : "",
+			root.TryGetProperty("standins", out JsonElement standIns)
+				? standIns.EnumerateArray().Select(tag => new CCountryTag(tag.GetString()!)).ToList() : null,
+			root.TryGetProperty("answers", out JsonElement answers)
+				? answers.EnumerateObject().Select(answer => KeyValuePair.Create(
+					int.Parse(answer.Name, System.Globalization.CultureInfo.InvariantCulture), answer.Value.GetString() ?? "")).ToList() : null);
 	}
 
 	private static string HeaderLine(CReplayHeader header)
@@ -200,6 +205,24 @@ public sealed class CReplayFile : IDisposable
 					json.WriteNumberValue(option);
 				}
 				json.WriteEndArray();
+			}
+			if (header.StandIns is { Count: > 0 })
+			{
+				json.WriteStartArray("standins");
+				foreach (CCountryTag tag in header.StandIns)
+				{
+					json.WriteStringValue(tag.Value);
+				}
+				json.WriteEndArray();
+			}
+			if (header.StandInAnswers is { Count: > 0 })
+			{
+				json.WriteStartObject("answers");
+				foreach ((int id, string option) in header.StandInAnswers)
+				{
+					json.WriteString(id.ToString(System.Globalization.CultureInfo.InvariantCulture), option);
+				}
+				json.WriteEndObject();
 			}
 			json.WriteEndObject();
 		});

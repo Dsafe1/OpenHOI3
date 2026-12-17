@@ -69,7 +69,7 @@ internal static class CReplaySaveCheck
 				// A start is loaded with its player; a save played on with its own, the country chosen taken up after, as
 				// the lobby's Play does. The lobby's choices are the recording's header's, as the client's playback takes them.
 				CGameState state = CSaveLoader.Load(directories, map, localisation, countries, crossing, first ? player : null, scripts,
-					_ => { }).State;
+					_ => { }, standIns: segment.Header.StandIns, standInAnswers: segment.Header.StandInAnswers).State;
 				// A game between machines: the others of its countries taken up, as every machine takes them.
 				foreach (CCountryTag other in first ? segment.Header.Played.Skip(1) : Enumerable.Empty<CCountryTag>())
 				{

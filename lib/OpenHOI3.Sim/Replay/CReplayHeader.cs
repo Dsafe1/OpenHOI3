@@ -13,8 +13,11 @@ namespace OpenHOI3.Sim.Replay;
 /// loaded with all the countries played - the host's first. And the play checksum of the machine that recorded it, in
 /// hexadecimal (<c>docs/mechanics/checksum.md</c>, section 8): the files a playback has to be run with, which a playback
 /// elsewhere is set beside (section 17) - empty where it was not worked out yet, and in a recording made before
-/// 2026-11-30.
+/// 2026-11-30. And a headless game's stand-ins with the options their events are answered by, by event id
+/// (<see cref="CGameState.StandIns"/>, <see cref="CGameState.StandInAnswers"/>), which no save holds and a playback has to
+/// be given as the game was; null for none, as in every game of a person's.
 /// </summary>
 public sealed record CReplayHeader(IReadOnlyList<CCountryTag> Played, uint Seed, string? Segment = null,
 	CReplayLink? Parent = null, string Made = "", IReadOnlyList<int>? Options = null, bool Net = false,
-	string PlayChecksum = "");
+	string PlayChecksum = "", IReadOnlyList<CCountryTag>? StandIns = null,
+	IReadOnlyList<KeyValuePair<int, string>>? StandInAnswers = null);

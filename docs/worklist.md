@@ -2416,7 +2416,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A playback of nine months ended a little off the game played** (2026-12-17; the user's Ireland game): three countries'
   manpower, a fuel stock, a unit's movement and four staging provinces, every step having fitted. Not from the jump to a
   load, and put right at each load. To be found by playing a game recorded with its hashes beside its playback, with
-  frames between its hours as a player's has (`replay.md`, *Not established*).
+  frames between its hours as a player's has (`replay.md`, *Not established*). The staging provinces are apart from the rest: a
+  headless game shows them alone, so the AI writes them outside what its steps record.
 - **The replay's list has no row for the end of a playback that ends at a save written in a playback** (2026-12-17): the
   last row is the last save passed before it, and back from the end goes past that one.
 - **A run ended with an error of the .NET runtime's as it quit** (2026-12-16; the map editor, one run of some sixty that day; exit code

@@ -310,6 +310,29 @@ public class ReplaySavesTests
 	}
 
 	[Fact]
+	public void AHeadlessGamesRecordingNamesItsStandInAndTheAnswersOfItsEvents()
+	{
+		string folder = Folder();
+		string store = CReplayStore.Folder(folder);
+		try
+		{
+			var standIns = new[] { new CCountryTag("BOL") };
+			var answers = new[] { KeyValuePair.Create(48957, "Normal"), KeyValuePair.Create(50163, "Normal Soviets") };
+			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "a", StandIns: standIns, StandInAnswers: answers)).File.Dispose();
+			CReplayHeader read = CReplayFile.ReadHeader(CReplayStore.PathOf(store, "a"));
+			Assert.Equal(standIns, read.StandIns);
+			Assert.Equal(answers, read.StandInAnswers);
+			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "b")).File.Dispose();
+			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandIns);
+			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandInAnswers);
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
+
+	[Fact]
 	public void ARecordingKeepsTheLobbysChoicesAndANewGamesRecordingTheSaveItBeginsFrom()
 	{
 		string folder = Folder();

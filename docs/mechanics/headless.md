@@ -472,7 +472,9 @@ country, and a save written by the tool must load in the client as a game nobody
 again to a game it loads - the mod's file, `setup=` or `player=` (`reload` takes `standin=TAG` or `standin=none`, its
 `player=` being a person's) - and the answers with it, as the save is loaded. **`headless` with `load=` plays the save on as the stand-in's**,
 its events answered as listed, but **takes no set-up decision**: the game took them when it was new, and its save holds
-what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless save loaded in
+what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless game's recording names
+the stand-in and the answers in its header** (2026-12-17; `CReplayHeader`), and every playback of it, the client's too, loads
+its game with them: without them the country would be the AI's and the playback another game. **A headless save loaded in
 the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done.
 
 **BlackICE** is best played as **Bolivia**, a far minor. The first choice was `OMG`, its landless manager country:

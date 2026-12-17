@@ -413,6 +413,12 @@ BlackICE's 1960 save that load peaked at 10.0 GB where an unrecorded one peaks a
 (`performance.md`, section 13). What is recorded is the same, byte for byte: the first game was never read after its
 save was written.
 
+**A headless game is recorded so too** (2026-12-17): `OpenHOI3.SaveCheck headless ... saves=FOLDER recordreplay`
+(`savecheck.md`) keeps its recordings in the folder's `replays`, each save a mark, and with `load=` goes on from the place
+the save names. Its header names nobody as playing and holds the game's stand-in and its events' answers
+(`mechanics/headless.md`, section 6), which no save has. Its saves name no player, so a playback in the client is looked on
+through the country chosen in the lobby or by `--country=`.
+
 ### 10.3 Playing back
 
 `--replay=<save>.hoi3` (`Main.PlaySaveRecording`): the chain to the save is found, the first recording's start loaded
@@ -814,6 +820,12 @@ whole game's replay*), which would make every save a start.
   from the game, and what does it is not known: a recording holds no hashes to say on which day. **The next recording is
   not touched**: a crossing loads the start kept, the player's own save. `OpenHOI3.SaveCheck replaysave` says where a
   crossing's save differs and leaves both files with `saveto=` (`savecheck.md`).
+  **A headless game of nine years told the two parts of it apart** (the same day; BlackICE to 1 January 1945, saved and loaded
+  each quarter, `savecheck.md`, `recordreplay`): its hours run back to back, every midnight was played back the same, and at 32
+  of its 35 loads the save written differed from the game's in nothing but `staging_province` - up to 159 lines, missing or
+  another - and once in an `ops_area`'s `min`. So **the AI writes a unit's staging province outside what a step records**, which
+  the hash does not hold and only a game taken over from a playback reads; and the manpower, the fuel and the movement, which
+  this run never showed, are left to what a game played with frames between its hours does.
 - **What else of the AI writes the game directly** in what the checks so far have not reached; the hash names it the day it
   shows.
 - **Whether the Lua answers a call from outside the AI's steps the same** where its own memory has moved on in the recording
