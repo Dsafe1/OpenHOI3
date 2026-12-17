@@ -523,12 +523,17 @@ public partial class CMapSurface : Node3D
 			{
 				SetTexture(material, translations, LightsTexture, _lights);
 			}
+			if (Names(translations, FrontsTexture, texture: true).Length > 0)
+			{
+				SetTexture(material, translations, FrontsTexture, Fronts());
+			}
 			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
 			// names - a picture the original's political ways are not given, such as the colour map without its shading.
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
 					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture && named != LightsTexture
+					&& named != FrontsTexture
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));
