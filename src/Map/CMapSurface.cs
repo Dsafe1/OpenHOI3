@@ -315,6 +315,8 @@ public partial class CMapSurface : Node3D
 		}
 		_shownSea = sea;
 		ApplyCullMask();
+		// The fields follow the colours of a way that reads them (CMapSurfaceFields).
+		FollowFieldColours();
 	}
 
 	private string? _shownSea;

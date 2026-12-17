@@ -3979,7 +3979,8 @@ public partial class CSession : Node
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file
 	/// left as it is (read as the map is made, not here),
-	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map)
+	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map,
+	/// <c>--mode=political</c> on the political)
 	/// (<c>supply</c>, <c>air</c> and <c>revolt</c> on those),
 	/// <c>--screen=production</c> or <c>--screen=technology</c> opens that screen and
 	/// <c>--screen=deploy</c> the menu a finished unit is placed from,
@@ -4136,6 +4137,10 @@ public partial class CSession : Node
 			else if (argument == "--mode=terrain")
 			{
 				_mapView.Mode = CMapView.MapMode.Terrain;
+			}
+			else if (argument == "--mode=political")
+			{
+				_mapView.Mode = CMapView.MapMode.Political;
 			}
 			else if (argument == "--mode=supply")
 			{
