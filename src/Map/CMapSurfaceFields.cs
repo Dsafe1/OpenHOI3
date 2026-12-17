@@ -72,6 +72,17 @@ public partial class CMapSurface
 
 	private ImageTexture? _relief;
 	private ImageTexture? _reliefStandIn;
+
+	/// <summary>
+	/// The texture's name in an effect file for which province each map pixel is: red the number's low byte, green its
+	/// high, as the lookups are laid out - so that a land effect finds a province's entry in them pixel by pixel, along
+	/// its true edge, where the land's mesh gives it only coarsely. Made with the fields.
+	/// </summary>
+	public const string ProvinceIdTexture = "OpenhoiProvinceIds";
+
+	private ImageTexture? _provinceIds;
+	private ImageTexture? _provinceIdStandIn;
+	private byte[]? _provinceIdBytes;
 	private byte[]? _reliefBytes;
 	private int _reliefWidth;
 	private int _reliefHeight;
@@ -95,6 +106,7 @@ public partial class CMapSurface
 		{
 			SetTexture(material, translations, FieldTexture, made);
 			SetTexture(material, translations, ReliefTexture, _relief);
+			SetTexture(material, translations, ProvinceIdTexture, _provinceIds);
 			return;
 		}
 		_fieldWaiting.Add((material, translations));
@@ -104,6 +116,8 @@ public partial class CMapSurface
 			_reliefStandIn = ImageTexture.CreateFromImage(Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 0 }));
 		}
 		SetTexture(material, translations, ReliefTexture, _reliefStandIn);
+		_provinceIdStandIn ??= ImageTexture.CreateFromImage(Image.CreateFromData(1, 1, false, Image.Format.Rg8, new byte[] { 0, 0 }));
+		SetTexture(material, translations, ProvinceIdTexture, _provinceIdStandIn);
 		if (_fieldTask is null && _fields is null)
 		{
 			uint[] colours = FieldColours();
@@ -137,6 +151,13 @@ public partial class CMapSurface
 				var fields = new CMapDistanceFields(width, height, raster, provinces, id => id < land.Length && land[id]);
 				long first = watch.ElapsedMilliseconds;
 				fields.SetColours(colours);
+				var ids = new byte[raster.Length * 2];
+				for (int at = 0; at < raster.Length; at++)
+				{
+					ids[at * 2] = (byte)(raster[at] & 0xFF);
+					ids[at * 2 + 1] = (byte)(raster[at] >> 8);
+				}
+				_provinceIdBytes = ids;
 				if (terrainFile is not null && System.IO.File.Exists(terrainFile))
 				{
 					byte[] terrain = OpenHOI3.Content.Map.CBitmapFile.Read(terrainFile).NorthRaster();
@@ -316,10 +337,16 @@ public partial class CMapSurface
 					_relief = ImageTexture.CreateFromImage(Image.CreateFromData(_reliefWidth, _reliefHeight, false, Image.Format.R8, relief));
 					_reliefBytes = null;
 				}
+				if (_provinceIdBytes is { } ids)
+				{
+					_provinceIds = ImageTexture.CreateFromImage(Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rg8, ids));
+					_provinceIdBytes = null;
+				}
 				foreach ((ShaderMaterial material, CGodotShader?[] translations) in _fieldWaiting)
 				{
 					SetTexture(material, translations, FieldTexture, _fieldTexture);
 					SetTexture(material, translations, ReliefTexture, _relief ?? _reliefStandIn);
+					SetTexture(material, translations, ProvinceIdTexture, _provinceIds ?? _provinceIdStandIn);
 				}
 				_fieldWaiting.Clear();
 			}
