@@ -15,12 +15,33 @@ namespace OpenHOI3.Content.Map;
 /// <param name="BorderCutoff">The height under which the land borders are drawn, in place of <c>border_cutoff</c>; null keeps it.</param>
 /// <param name="CountryColours">
 /// A colour for each country tag given one, drawn on the map in place of its own while the effect files draw the mod's
-/// map colours - the player's Daltonic map colours off (shaders.md, section 2). Only the map: the game keeps each
+/// map colours - the player's Legacy map off (shaders.md, section 2). Only the map: the game keeps each
 /// country's own colour for everything else, the ledger, the charts and the original. Null for none.
 /// </param>
+/// <param name="TiltClose">
+/// How far the map's camera leans back from straight down when closest, in radians, while the effect files draw the mod's
+/// map - the player's Legacy map off: nought, the original's camera at every height.
+/// </param>
+/// <param name="TiltFrom">The camera's height above which it does not lean.</param>
+/// <param name="TiltTo">The height under which it leans the whole <paramref name="TiltClose"/>.</param>
 public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
-	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null)
+	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null, float TiltClose = 0f, float TiltFrom = 300f,
+	float TiltTo = 60f)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();
+
+	/// <summary>
+	/// How far the camera leans at a height: nothing above <see cref="TiltFrom"/>, the whole <see cref="TiltClose"/> under
+	/// <see cref="TiltTo"/>, eased between.
+	/// </summary>
+	public float TiltAt(float height)
+	{
+		if (TiltClose <= 0f || TiltFrom <= TiltTo)
+		{
+			return 0f;
+		}
+		float s = System.Math.Clamp((TiltFrom - height) / (TiltFrom - TiltTo), 0f, 1f);
+		return TiltClose * s * s * (3f - 2f * s);
+	}
 }

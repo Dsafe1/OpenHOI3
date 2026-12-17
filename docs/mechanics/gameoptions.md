@@ -350,7 +350,7 @@ original would draw, its contents never hidden.
 - **The mod's interface files declare them**, as they declare every element (the user's word: "it should
   become its own elements in the .gui files", the utility's windows having to come the same way): one window,
   `openhoi_game_options`, which the engine makes as a part of `menu_settings_GAME`, so that its position is measured
-  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event` and `daltonic`: `openhoi_<row>_label`,
+  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event` and `legacy`: `openhoi_<row>_label`,
   whose text is the file's own; `openhoi_<row>_value`, which the screen writes; and the arrows
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
@@ -383,9 +383,10 @@ original would draw, its contents never hidden.
     asked for after BlackICE's file had the other four - and a file without it is not told of it, the row simply not
     there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
     keep the compressed saves' box above the window's buttons.
+  - *Legacy map* (the user's names for it: Daltonic map colours, then Legacy map, 2026-12-17): Off, On - **Off lets the mod's effect files draw the
   - *Daltonic map colours* (the user's name for it, 2026-12-17): Off, On - **Off lets the mod's effect files draw the
-    map in colours of their own, On keeps the colours they draw without** (the row `daltonic`, the key
-    `daltonic_map_colours`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
+    map in colours of their own, On keeps the colours they draw without** (the row `legacy`, the key
+    `legacy_map`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
     is on (`shaders.md`, section 2), and Apply has the map's ways of drawing the land take the files again at once, in
     the front end and in a game. With a mod whose files name nothing of it, the row changes nothing. BlackICE's
     terrain file draws its countries rich over the ground's relief where it is defined, and the original's colours
@@ -403,7 +404,7 @@ original would draw, its contents never hidden.
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
   original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, five keys:
   `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`, `popup_window` - the last two
-  `default`, `left` or `centre`, `daltonic_map_colours`). A failure to write is told as
+  `default`, `left` or `centre`, `legacy_map`). A failure to write is told as
   the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And

@@ -238,6 +238,7 @@ public partial class CMapView : Node2D
 		CMapSurfaceKeeper keeper, IReadOnlyList<CQuadTile>? read = null)
 	{
 		IReadOnlyList<CQuadTile> tiles = read ?? CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
+		_mapLook = gui.MapLook;
 		// The borders' corners are this view's own: their bytes carry over from one change of hands to the next. A copy of
 		// those read from the cache once (CMapSurfaceKeeper.Corners).
 		_corners = keeper.Corners(cache, _map);
@@ -1508,7 +1509,7 @@ public partial class CMapView : Node2D
 
 		Vector2 seen = GetViewportRect().Size / _camera.Zoom;
 		_counters?.ViewChanged(_camera.Zoom.X, new Rect2(position - seen / 2f, seen));
-		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, Tilt);
+		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
 		CameraMoved?.Invoke();
 	}
 
@@ -1519,6 +1520,18 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public float Tilt { get; set; }
 
+	/// <summary>The mod's map look, where it has the camera lean when close (<see cref="CMapLook.TiltAt"/>).</summary>
+	private CMapLook _mapLook = CMapLook.None;
+
+	/// <summary>
+	/// How far the camera leans for the height, where the mod's map look asks and the effect files draw its map (the
+	/// player's Legacy map off): nought otherwise (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </summary>
+	private float CloseTilt => _surface is { KnowledgeInAlpha: true } ? _mapLook.TiltAt(CameraHeight) : 0f;
+
+	/// <summary>The lean the 3D camera is given: the lobby's arrival's or the height's, the more.</summary>
+	public float ShownTilt => Mathf.Max(Tilt, CloseTilt);
+
 	private float _overlaysShown = 1f;
 
 	/// <summary>The effect files' names the colours were last made for (<see cref="CMapSurface.DefinesMade"/>).</summary>
@@ -1527,7 +1540,7 @@ public partial class CMapView : Node2D
 	/// <summary>The flat layers over the map as clear as the tilt allows.</summary>
 	private void ShowOverlays()
 	{
-		float shown = 1f - Mathf.SmoothStep(0.01f, 0.12f, Tilt);
+		float shown = 1f - Mathf.SmoothStep(0.01f, 0.12f, ShownTilt);
 		if (shown == _overlaysShown)
 		{
 			return;
@@ -1598,6 +1611,16 @@ public partial class CMapView : Node2D
 
 	private Vector2 ScreenToMap(Vector2 screen)
 	{
+		float tilt = ShownTilt;
+		if (tilt > 0f)
+		{
+			// Leant, the ground under the pointer is where its ray meets it (CMapSurfaceCamera.GroundAt).
+			Vector2 size = GetViewportRect().Size;
+			var camera = new CMapSurfaceCamera(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt: tilt);
+			System.Numerics.Vector2 ground = camera.GroundAt(new System.Numerics.Vector2(screen.X, screen.Y));
+			return new Vector2(ground.X, ground.Y);
+		}
 		return _camera.Position + (screen - GetViewportRect().Size / 2f) / _camera.Zoom;
 	}
 
@@ -2513,7 +2536,7 @@ public partial class CMapView : Node2D
 			UpdateHover(GetViewport().GetMousePosition());
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
-		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, Tilt);
+		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
 		ShowOverlays();
 		// The colours made again where the effect files' names have changed: what is known goes in their alpha or not.
 		if (_surface is { } drawn && drawn.DefinesMade != _coloursUnder && !GameBusy)

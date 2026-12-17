@@ -858,7 +858,7 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { CompressSaves = compress };
 				_storedCompress = compress;
 			}
-			// The map's colours follow the Daltonic choice at once (shaders.md, section 2).
+			// The map's colours follow the Legacy map choice at once (shaders.md, section 2).
 			_context.Effects.SetDefines(Content.Shaders.CEngineDefines.For(true, enhanced));
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
