@@ -2503,12 +2503,19 @@ public partial class CMapSurface : Node3D
 	private Func<int, bool> _selected = _ => false;
 
 	/// <summary>
+	/// Whether the selection is a whole country's, the lobby's chosen nation: marked 128 in <c>OpenhoiSelection</c> rather
+	/// than 255, so that an effect lights the country's outer edge and not each province's.
+	/// </summary>
+	private bool _selectionWhole;
+
+	/// <summary>
 	/// The provinces selected, which the lookups lift (<c>FINDINGS-mapdraw.md</c>, B.9): both lookups written again, as the
 	/// original's refresh writes them whole after any change of the selection, the sea's rasters and the fog untouched.
 	/// </summary>
-	public void SetSelection(Func<int, bool> selected)
+	public void SetSelection(Func<int, bool> selected, bool whole = false)
 	{
 		_selected = selected;
+		_selectionWhole = whole;
 		if (IsInsideTree() && _colours.Length > 0)
 		{
 			WriteLookups();
@@ -2544,7 +2551,7 @@ public partial class CMapSurface : Node3D
 			int at = id * 4;
 			bool selected = _selected(id);
 			// Ours: which provinces are selected, for a land effect that marks them (OpenhoiSelection).
-			byte mark = selected ? (byte)255 : (byte)0;
+			byte mark = !selected ? (byte)0 : _selectionWhole ? (byte)128 : (byte)255;
 			if (_selectionBytes[id] != mark)
 			{
 				_selectionBytes[id] = mark;

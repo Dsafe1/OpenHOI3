@@ -231,6 +231,7 @@ public static class CFrontEndLookReader
 		{
 			Fade = block.Float("fade", 1.2f, 0f, 30f),
 			Camera = block.Block("camera") is { } camera ? LobbyCamera(camera) : null,
+			Focus = block.Block("focus") is { } focus ? LobbyFocus(focus) : null,
 			Groups = block.Blocks("group").Select(Entrance).ToList(),
 		};
 		block.Done();
@@ -244,6 +245,19 @@ public static class CFrontEndLookReader
 			Tilt = block.Float("tilt", 0.9f, 0f, 1.1f),
 			Height = block.Float("height", 330f, 40f, 3000f),
 			From = block.Pair("from", new Vector2(0f, 250f), -6000f, 6000f),
+			Delay = block.Float("delay", 0f, 0f, 60f),
+			Time = block.Float("time", 3f, 0f, 60f),
+		};
+		block.Done();
+		return look;
+	}
+
+	private static CLobbyFocusLook LobbyFocus(CBlock block)
+	{
+		var look = new CLobbyFocusLook
+		{
+			Blur = block.Float("blur", 4f, 0f, 8f),
+			Dark = block.Float("dark", 0.6f, 0f, 1f),
 			Delay = block.Float("delay", 0f, 0f, 60f),
 			Time = block.Float("time", 3f, 0f, 60f),
 		};

@@ -546,8 +546,10 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
 
 Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at the user's asking:
 - **A selected province's edge glows**: the land effects may read `OpenhoiSelection`, a byte a province laid out as
-  the lookups, 255 where selected (written with the lookups' lift, `CMapSurface.WriteLookups`), and `OpenhoiTime`, the
-  map's clock (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing.
+  the lookups, 255 where a province is selected and 128 where a whole country is (the lobby's chosen nation,
+  `CMapView.Light`), written with the lookups' lift (`CMapSurface.WriteLookups`), and `OpenhoiTime`, the map's clock
+  (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing - a whole
+  country's only along its outer edge, its borders and coast, and not each of its provinces'.
 - **Relief**: the land effects may read `OpenhoiRelief`, a soft height of the land at half the map's size made from
   terrain.bmp - each palette index's terrain a height by its name, a mountain's the most, a highland's and a hill's
   less, the rest nought, blurred (`CMapRelief`) - made with the distance fields on their worker; BlackICE's files light
@@ -556,9 +558,9 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   positions file counts - `globe_degree_x` and `globe_degree_y` saying where the map's longitudes and latitudes are):
   the sun overhead at the longitude the game's hour puts it, Greenwich's, its declination by the day of the year
   (`CMapSun`), eased between the hours, handed to every effect as `OpenhoiSun` and `OpenhoiGlobe` (global uniforms;
-  the sea's material given them each frame); and the land's lights (`CNightLights`), at a quarter of the map's size, a
-  glow at each owned land province's label with smaller lights about it, by its industry, infrastructure and victory
-  points, made once (`CMapViewSun`). BlackICE's files darken the night side to a cold blue and light its towns. The
+  the sea's material given them each frame); and the land's lights (`CNightLights`), at half the map's size, a
+  small glow at each owned land province's label with smaller lights about it, by its industry, its infrastructure
+  above 3 and its victory points - a province with none of them dark - made once (`CMapViewSun`). BlackICE's files darken the night side to a cold blue and light its towns. The
   lobby stands at one in the afternoon. The land effects read the map's textures with rows counted from the south.
 - **Fronts**: the land effects may read `OpenhoiFronts`, at half the map's size how far each point is from a border
   between two provinces whose controllers are enemies (`CMovementRules.IsEnemy`) - made on a worker (`CMapFronts`,
@@ -571,13 +573,15 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's.
 - **The screen pass** (`tilt_shift`, `vignette`, `grain`, `grade` in the map look, all nought by default): the map as
   drawn - the surface and what lies over it, not the interface - read back over itself by `MapScreen.gdshader` on a
-  layer of the map view's own under the interface's (`CMapViewScreen`): blurred towards the top of the screen as the
-  camera leans, by `tilt_shift` mipmap levels at the most lean, and graded - a vignette, film grain, cold shadows and
+  layer of the map view's own under the interface's (`CMapViewScreen`): blurred along its margins as the camera leans -
+  the top sixth of the screen and the bottom twelfth, half as much there, at the user's word that it be "a very subtle
+  effect on the margins" - by `tilt_shift` mipmap levels at the most lean, held out of focus as the lobby arrives
+  (`CMapView.Focus`, `frontendlook.md`, section 7), and graded - a vignette, film grain, cold shadows and
   warm lights. The map-mode fade's frame is laid over it, so it is not graded twice.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
-- **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
-  it opens at over 2.6 seconds, eased (`CMapView.PlayOpening`, from `CSession.Begin`); a turn of the wheel or a drag
+- **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height
+  it opens at over 3.1 seconds, eased (`CMapView.PlayOpening`, from `CSession.Begin`); a turn of the wheel or a drag
   ends it. Not in a scripted run unless it asks with `--animate`; a session that takes another's view over keeps it.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not

@@ -298,6 +298,12 @@ mod's picture has to stand alone there. Checked by `FrontEndLookTests` and by sc
             delay = 0
             time = 3.72             # how long it takes to come to the lobby's view
         }
+        focus = {
+            blur = 5                # the map's blur at the start, in halvings of the screen's detail, to 8
+            dark = 0.65             # how much of its light is held back at the start, 0 to 1
+            delay = 0.62
+            time = 3.1              # how long it takes to come sharp and to its full light
+        }
         group = {                   # any number: each as the main menu's entrance (section 5), its reveal not read
             elements = { frontend_tabs_bg newgame_tab ... }
             from = { -320 0 }
@@ -321,6 +327,11 @@ lean was their choice of two. **Single Player opens the lobby as before** - on i
   lean with it, and fades out as the camera leans past a tenth of a radian (`CMapView.Tilt`). Leant, the meshes
   hidden where the camera does not see them are chosen by the ground the screen's four corners see, a ray over the
   horizon taken eight heights (`CMapCulling`), and the far plane is moved past the farthest of them.
+- **The map comes into focus** (`focus`, asked for by the user on 2026-12-17: "blurry and darkened at first, then
+  gets on focus and at normal brightness, harmonic"): drawn blurred by `blur` and darkened by `dark` at first, both
+  easing to nought over `time` after `delay` as the camera does (`CLobbyArrival.Focus`, `CMapView.Focus`). It is drawn
+  by the map's screen pass (`mapdraw.md`, section 9), so only under a mod's map look with the player's Legacy map off;
+  otherwise the map is sharp from the first frame.
 - **Each group's elements come in** as the main menu's entrance's do: moved from `from` and from clear to solid. An
   element is found by name among the lobby's windows and the Options panel's - `Shields`, the row of the start's flags,
   among them - and one no window has is reported. A run a script drives has none of it unless given `--animate`.

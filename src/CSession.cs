@@ -370,8 +370,8 @@ public partial class CSession : Node
 	}
 
 	/// <summary>How many times higher the opening starts than the height the game opens at, and how long it takes.</summary>
-	private const float OpeningHigher = 2.4f;
-	private const float OpeningSeconds = 2.6f;
+	private const float OpeningHigher = 1.4f;
+	private const float OpeningSeconds = 3.1f;
 
 	/// <summary>
 	/// Whether the developer switches are run in a session that takes another's place: a playback gone on into its next

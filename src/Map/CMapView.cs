@@ -1947,10 +1947,10 @@ public partial class CMapView : Node2D
 	{
 		_selection.Clear();
 		_selection.AddRange(provinces);
-		LightSelection();
+		LightSelection(whole: true);
 	}
 
-	private void LightSelection()
+	private void LightSelection(bool whole = false)
 	{
 		_selectionImage.Fill(Colors.Black);
 		foreach (int province in _selection)
@@ -1960,7 +1960,7 @@ public partial class CMapView : Node2D
 		_selectionTexture.Update(_selectionImage);
 		// On the surface the selected provinces are lifted in its lookups, and nothing marks the one under the mouse (B.9).
 		var lit = new HashSet<int>(_selection);
-		_surface?.SetSelection(lit.Contains);
+		_surface?.SetSelection(lit.Contains, whole);
 	}
 
 	/// <summary>The units selected, in the order selected.</summary>

@@ -14,11 +14,18 @@ public partial class CMapView
 	private ColorRect? _screenRect;
 	private ShaderMaterial? _screenMaterial;
 
+	/// <summary>
+	/// The map held out of focus - its blur in halvings of the screen's detail and how much of its light is held back -
+	/// which the lobby's arrival eases to nought (<c>frontendlook.md</c>, section 7). Drawn only under the new look.
+	/// </summary>
+	public (float Blur, float Dark) Focus { get; set; }
+
 	/// <summary>The pass made where the look asks for any of it, its strengths set for the lean as it now is.</summary>
 	private void StepScreen()
 	{
 		CMapLook look = _mapLook;
-		bool wanted = NewLook && (look.TiltShift > 0f || look.Vignette > 0f || look.Grain > 0f || look.Grade > 0f);
+		bool wanted = NewLook && (look.TiltShift > 0f || look.Vignette > 0f || look.Grain > 0f || look.Grade > 0f
+			|| Focus.Blur > 0f || Focus.Dark > 0f);
 		if (!wanted)
 		{
 			if (_screenLayer is not null)
@@ -43,5 +50,7 @@ public partial class CMapView
 		_screenMaterial.SetShaderParameter("vignette", look.Vignette);
 		_screenMaterial.SetShaderParameter("grain", look.Grain);
 		_screenMaterial.SetShaderParameter("grade", look.Grade);
+		_screenMaterial.SetShaderParameter("focus_blur", Focus.Blur);
+		_screenMaterial.SetShaderParameter("focus_dark", Focus.Dark);
 	}
 }

@@ -47,6 +47,22 @@ public sealed class CLobbyArrival
 		return (camera.Tilt * (1f - e), rise, camera.From * (1f - e));
 	}
 
+	/// <summary>
+	/// The map's focus at a time: its blur, in halvings of the screen's detail, and how much of its light is still held
+	/// back, 0 to 1 - both easing to nought as the camera's move does.
+	/// </summary>
+	public (float Blur, float Dark) Focus(double seconds)
+	{
+		if (_look.Focus is not { } focus)
+		{
+			return (0f, 0f);
+		}
+		float s = focus.Time <= 0f ? (seconds >= focus.Delay ? 1f : 0f)
+			: Math.Clamp((float)((seconds - focus.Delay) / focus.Time), 0f, 1f);
+		float e = s * s * s * (s * (6f * s - 15f) + 10f);
+		return (focus.Blur * (1f - e), focus.Dark * (1f - e));
+	}
+
 	/// <summary>Element <paramref name="index"/> of group <paramref name="group"/>: its offset, its alpha, whether it has arrived.</summary>
 	public (Vector2 Offset, float Alpha, bool Arrived) Element(int group, int index, double seconds)
 	{
@@ -57,6 +73,7 @@ public sealed class CLobbyArrival
 	public bool Over(double seconds)
 	{
 		double camera = _look.Camera is { } c ? c.Delay + c.Time : 0;
-		return seconds >= Math.Max(_look.Fade, camera) && _groups.All(group => group.Over(seconds));
+		double focus = _look.Focus is { } f ? f.Delay + f.Time : 0;
+		return seconds >= Math.Max(_look.Fade, Math.Max(camera, focus)) && _groups.All(group => group.Over(seconds));
 	}
 }

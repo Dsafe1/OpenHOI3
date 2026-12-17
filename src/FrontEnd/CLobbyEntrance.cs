@@ -130,6 +130,8 @@ public partial class CLobbyEntrance : Control
 			(float tilt, float height, System.Numerics.Vector2 offset) = _arrival.Camera(seconds, _targetHeight);
 			_map.View = (_target.Centre + new Vector2(offset.X, offset.Y), CMapCamera.ZoomAt(height, _map.GetViewportRect().Size.Y));
 			_map.Tilt = tilt;
+			(float blur, float dark) = _arrival.Focus(seconds);
+			_map.Focus = (blur, dark);
 		}
 		for (int g = 0; g < _groups.Count; g++)
 		{
@@ -166,6 +168,7 @@ public partial class CLobbyEntrance : Control
 		if (_map is not null && GodotObject.IsInstanceValid(_map))
 		{
 			_map.Tilt = 0f;
+			_map.Focus = (0f, 0f);
 			_map.View = _target;
 		}
 		foreach (List<(Control Element, Vector2 Place)> group in _groups)

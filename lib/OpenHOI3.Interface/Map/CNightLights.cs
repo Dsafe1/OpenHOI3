@@ -6,13 +6,13 @@ namespace OpenHOI3.Interface.Map;
 
 /// <summary>
 /// Ours, for an enhanced mod's map look (<c>docs/mechanics/mapdraw.md</c>, section 9): the lights of the land at night,
-/// a byte a texel at a quarter of the map's size - each place a glow as strong as it is given, with a few smaller lights
+/// a byte a texel at half the map's size - each place a glow as strong as it is given, with a few smaller lights
 /// scattered about it, the same for the same place every time.
 /// </summary>
 public static class CNightLights
 {
 	/// <summary>How many map pixels a texel of the lights is across.</summary>
-	public const int Step = 4;
+	public const int Step = 2;
 
 	/// <param name="places">Each place in map pixels, in the texture's rows, its strength from 0 to 1, and a number to scatter by.</param>
 	public static byte[] Make(int mapWidth, int mapHeight, IEnumerable<(Vector2 Place, float Strength, int Seed)> places,
@@ -28,15 +28,15 @@ public static class CNightLights
 				continue;
 			}
 			var middle = place / Step;
-			Glow(light, w, h, middle, 0.45f + 0.8f * strength, strength);
+			Glow(light, w, h, middle, 0.5f + 0.9f * strength, strength);
 			var random = new Random(seed);
 			int around = 2 + (int)(6f * strength);
 			for (int i = 0; i < around; i++)
 			{
 				float angle = (float)random.NextDouble() * MathF.Tau;
-				float reach = 1.5f + (float)random.NextDouble() * (2.5f + 3f * strength);
+				float reach = 2.5f + (float)random.NextDouble() * (4f + 5f * strength);
 				var at = middle + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * reach;
-				Glow(light, w, h, at, 0.4f, strength * (0.3f + 0.4f * (float)random.NextDouble()));
+				Glow(light, w, h, at, 0.45f, strength * (0.3f + 0.4f * (float)random.NextDouble()));
 			}
 		}
 		var bytes = new byte[w * h];
