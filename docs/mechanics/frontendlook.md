@@ -439,6 +439,12 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   menu itself quietly, so only the window left goes out and the buttons come in, not the whole menu again.
 - **A confirmation dialog** (`CConfirmDialog`, the original's `DefaultDialog` and its kin) given a motion is put up hidden
   and then shown, so its way in plays; closed, it is hidden before it is freed, so its way out plays as a picture.
+- **A message's popup and an event's window** (`CMessagePopup`, `CEventWindowView`; `messages.md` section 4, `events.md`
+  section 10) given a motion are readied hidden and shown once filled and placed - the popup after its cascade has put
+  it - so the way in plays at its place. Closed, answered or let go, the window is hidden and the node that holds it is
+  freed only once its `MotionOut` has passed, so the picture of the way out, which stands beside the window, plays out;
+  an answered event's window goes out at the click while its answer is taken. With no motion both go at once, as before.
+  Checked on 2026-12-17 by screenshots of BlackICE's popups and events, a popup 0.06 s after its OK half faded.
 - **A native page's opener** is put up hidden and then shown, so a motion it is given plays as its host screen opens
   (`CNativePages`); covered and uncovered, it is shown and hidden quietly.
 

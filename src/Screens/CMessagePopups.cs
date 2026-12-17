@@ -79,5 +79,9 @@ public sealed partial class CMessagePopups : Control
 		(float x, float y) = CPopupPlacement.Place(fileX, window.Position.Y, window.Size.X, window.Size.Y,
 			screen.X, screen.Y, _count, keepOnScreen);
 		window.Position = new Vector2(x, y);
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
 	}
 }
