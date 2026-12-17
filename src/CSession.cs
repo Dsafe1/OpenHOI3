@@ -1664,7 +1664,9 @@ public partial class CSession : Node
 			: _mapView.HoveredUnit is { } unit
 				? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
 				: ProvinceTooltip(_mapView.HoveredProvince);
-		tooltips.MapTooltipAnchor = () => _minimap?.Corner;
+		// A mod's look may move it, the minimap having more about it (tooltips.md, section 7).
+		Vector2 offset = new(gui.HudLook.MapTooltipOffset.X, gui.HudLook.MapTooltipOffset.Y);
+		tooltips.MapTooltipAnchor = () => _minimap?.Corner + offset;
 		AddChild(tooltips);
 
 		// The gamma setting over all of it, and what else of the settings shows at once; the multisampling the original

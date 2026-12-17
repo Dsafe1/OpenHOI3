@@ -112,6 +112,9 @@ the mouse's own - one routine with a part for each map mode - and its point is *
 on the map the mouse is. Nothing under the mouse gives an empty tooltip. `confirmed`: corrected on 2026-11-07
 (`reversing/findings/FINDINGS-minimap.md`, section 8; `minimap.md`, section 6), where this said 50 left of the mouse
 and 20 above it - the original's routine takes the minimap's corner, which the fact base had read as the camera's.
+*An enhanced game's*, for a mod's look: `map_tooltip_offset = { x y }` in `interface/openhoi/hud.txt` moves that point by
+so many canvas units, the box still standing above it - BlackICE lays its map modes and keys about the minimap, which
+the box would stand on (2026-12-17). Nothing where the file does not say it; tested by `TopBarTextTests`.
 
 **What it says** was read whole on 2026-10-11 (`reversing/findings/FINDINGS-provincetooltip.md`)
 and is built (`CProvinceTooltip`), all of it in `text`, in this order:

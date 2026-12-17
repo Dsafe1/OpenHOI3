@@ -10,4 +10,11 @@ public sealed record CHudLook
 
 	/// <summary>The top bar's manpower in men, short - 2.58M, 850K - not in the thousands the original writes.</summary>
 	public bool ShortManpower { get; init; }
+
+	/// <summary>
+	/// How far the map's tooltip moves from where the original puts it - 50 left of the minimap's upper left corner and
+	/// 20 above it - in canvas units, the box still standing above its point: for a mod that lays more about its minimap
+	/// (<c>docs/mechanics/tooltips.md</c>, section 7). Nothing where not chosen.
+	/// </summary>
+	public System.Numerics.Vector2 MapTooltipOffset { get; init; }
 }

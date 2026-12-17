@@ -382,5 +382,8 @@ public class TopBarTextTests
 		Assert.Single(problems);
 		Assert.Contains("short_money", problems[0], System.StringComparison.Ordinal);
 		Assert.False(OpenHOI3.Content.Frontend.CHudLookReader.Parse("").ShortManpower);
+		Assert.Equal(new System.Numerics.Vector2(40, -36),
+			OpenHOI3.Content.Frontend.CHudLookReader.Parse("map_tooltip_offset = { 40 -36 }").MapTooltipOffset);
+		Assert.Equal(System.Numerics.Vector2.Zero, OpenHOI3.Content.Frontend.CHudLookReader.Parse("").MapTooltipOffset);
 	}
 }
