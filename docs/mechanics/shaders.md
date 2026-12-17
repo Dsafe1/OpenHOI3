@@ -61,8 +61,12 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   differing from its neighbours', nought at sea. With the classes an effect tells on which side of a border each of
   four pixels lies and measures the border smoothly between them, so that it can draw borders and the coast as smooth
   lines of any width. The fields are made on a worker the first time an effect asks (about a second; a one-pixel
-  stand-in is given until then), and the colours' part again on a worker whenever the map's colours change
-  (`CMapSurfaceFields`). The original's files ask for nothing of the kind.
+  stand-in is given until then), and the colours' part again on a worker whenever the colours of a way that reads
+  them change - not the terrain mode's, every province's own (`CMapSurfaceFields`). Such an effect is also given
+  `OpenhoiFieldsFresh`, 1 while the colours' part is the colours drawn and 0 while it is first made or made again for
+  a mode just shown (more than one province in fifty changed), so that it can leave its lines out rather than draw
+  the last mode's borders a moment; a few provinces changing hands keep the lines, shown a moment late. The rivers'
+  effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`
   parameters and semantics, statements (blocks, declarations, `if`, `for`, `while`, `return`, `break`, `continue`,

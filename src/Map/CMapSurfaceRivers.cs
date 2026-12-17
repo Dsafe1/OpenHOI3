@@ -79,6 +79,9 @@ public partial class CMapSurface
 			Set(material, translations, "AbsoluteWorldMatrix", Matrix(CD3DMatrix.Translation(0, 0, 0)));
 			SetTexture(material, translations, "tex1", File("river_movement.tga"));
 			SetTexture(material, translations, "tex3", water);
+			// Ours: the map's distance fields, where the river's effect reads them - an enhanced mod's border shown
+			// through a river along it (CMapSurfaceFields).
+			BindFields(material, translations, water: false);
 		}
 		ShaderMaterial[] bodies = _riverBodies ??= CopyMaterials(effect.Shader, translations, RiverPriority, material =>
 		{

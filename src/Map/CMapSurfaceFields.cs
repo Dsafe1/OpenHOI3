@@ -32,6 +32,31 @@ public partial class CMapSurface
 	private static bool AsksFields(CGodotShader?[] translations) =>
 		translations.Any(t => t?.Textures.Any(texture => texture.Texture == FieldTexture) == true);
 
+	/// <summary>Every material that reads the fields, with its translations: told whether they are fresh.</summary>
+	private readonly Dictionary<ShaderMaterial, CGodotShader?[]> _fieldMaterials = new();
+
+	/// <summary>
+	/// Whether the fields' borders are the map's colours as now drawn: not while they are first made, nor while the
+	/// colours of a mode just shown are being followed - an effect leaves its lines out meanwhile, rather than draw the
+	/// last mode's borders (every province's, from the terrain mode's colours) for a moment.
+	/// </summary>
+	private bool _fieldsFresh;
+
+	private void SetFieldsFresh(bool fresh)
+	{
+		_fieldsFresh = fresh;
+		foreach ((ShaderMaterial material, CGodotShader?[] translations) in _fieldMaterials)
+		{
+			Set(material, translations, FreshName, fresh ? 1f : 0f);
+		}
+	}
+
+	/// <summary>The figure an effect is given, 1 while the fields are fresh and 0 while not.</summary>
+	public const string FreshName = "OpenhoiFieldsFresh";
+
+	/// <summary>Whether the way's land reads the fields.</summary>
+	private bool WayAsksFields(int way) => way >= 0 && _wayTranslations[way] is { } translations && AsksFields(translations);
+
 	/// <summary>The materials handed a stand-in while the fields are made, each with its translations.</summary>
 	private readonly List<(ShaderMaterial Material, CGodotShader?[] Translations)> _fieldWaiting = new();
 
@@ -48,8 +73,11 @@ public partial class CMapSurface
 	{
 		if (!AsksFields(translations))
 		{
+			_fieldMaterials.Remove(material);
 			return;
 		}
+		_fieldMaterials[material] = translations;
+		Set(material, translations, FreshName, _fieldsFresh ? 1f : 0f);
 		if (_fieldTexture is { } made)
 		{
 			SetTexture(material, translations, FieldTexture, made);
@@ -90,6 +118,24 @@ public partial class CMapSurface
 		return ImageTexture.CreateFromImage(image);
 	}
 
+	/// <summary>How many provinces' colours differ between the two.</summary>
+	private static int Changed(uint[] now, uint[] before)
+	{
+		if (now.Length != before.Length)
+		{
+			return now.Length;
+		}
+		int changed = 0;
+		for (int id = 0; id < now.Length; id++)
+		{
+			if (now[id] != before[id])
+			{
+				changed++;
+			}
+		}
+		return changed;
+	}
+
 	/// <summary>Each province's colour as the fields compare them: the map's first colour, without what is known in its alpha.</summary>
 	private uint[] FieldColours()
 	{
@@ -107,14 +153,26 @@ public partial class CMapSurface
 	/// </summary>
 	private void FollowFieldColours()
 	{
-		if (_fields is null)
+		// Only for a way that reads them: the terrain mode's colours are every province's own, and followed they would
+		// be stale borders on the next political map.
+		if (_fields is null || !WayAsksFields(_shownWay))
 		{
 			return;
 		}
 		uint[] colours = FieldColours();
 		if (colours.AsSpan().SequenceEqual(_fieldColours))
 		{
+			if (_fieldTask is null && !_fieldsFresh)
+			{
+				SetFieldsFresh(true);
+			}
 			return;
+		}
+		// A mode's colours just shown - many provinces changed at once - hide the lines until made again; a few
+		// provinces changing hands, as in a war's day, keep them drawn meanwhile, the change shown a moment late.
+		if (_fieldsFresh && Changed(colours, _fieldColours) > colours.Length / 50)
+		{
+			SetFieldsFresh(false);
 		}
 		if (_fieldTask is not null)
 		{

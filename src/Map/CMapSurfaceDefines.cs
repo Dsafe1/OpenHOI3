@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content.Shaders;
 using OpenHOI3.Gfx;
@@ -108,6 +110,17 @@ public partial class CMapSurface
 			foreach (ShaderMaterial material in farSurf)
 			{
 				material.Shader = farShader;
+			}
+		}
+		// The rivers' technique, where made, given the fields where it now reads them.
+		if (_riverBodies is not null || _riverMouths is not null)
+		{
+			var river = _gui.Effects.Get(RiverFile, RiverTechnique, EShaderTarget.Spatial, device: RiverStates, shared: TimedShared);
+			CGodotShader?[] riverTranslations = { river.Translation };
+			foreach (ShaderMaterial material in (_riverBodies ?? Array.Empty<ShaderMaterial>()).Concat(_riverMouths ?? Array.Empty<ShaderMaterial>()))
+			{
+				material.Shader = river.Shader;
+				BindFields(material, riverTranslations, water: false);
 			}
 		}
 		// The sea's techniques, each where made.
