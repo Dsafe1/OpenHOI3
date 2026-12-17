@@ -476,6 +476,12 @@ put away. As a folder opens, the home is hidden and the screen's view (8.1) show
 zooms the home past the eye as the tree comes up from further off - and as it is left, the reverse, the tree kept as it
 was, unseen, until another folder is opened. A technology chosen from the queue opens its folder as before.
 
+### 8.3 The theatres screen's list of forces
+
+A mod's window `openhoi_theatre_forces` (a listbox `forces_list`, rows `openhoi_theatre_force_entry` with `counter`,
+`count`, `name`) shows the chosen theatre's forces a row a type in place of the one line of them: `theatresscreen.md`,
+section 9.
+
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the

@@ -22,6 +22,7 @@ public sealed partial class CTheatreView : CCountryView
 	private CGuiListBox? _own;
 	private CGuiListBox? _allied;
 	private CGuiListBox? _areas;
+	private CGuiListBox? _forces;
 	private CGuiWindow? _selected;
 	private CGuiButton? _goTo;
 	private CGuiButton? _build;
@@ -58,6 +59,47 @@ public sealed partial class CTheatreView : CCountryView
 		if (_build is not null)
 		{
 			_build.Pressed += Build;
+		}
+		BuildForces();
+	}
+
+	/// <summary>
+	/// Ours: a mod's list of the forces, a row a type, in place of the line of them (theatresscreen.md, section 9). Without
+	/// the mod's window the line stays.
+	/// </summary>
+	private void BuildForces()
+	{
+		if (_selected is null || Context.Types.FindWindow(CTheatreScreenText.ForcesWindowName) is null
+			|| CGuiWindow.Create(Context, CTheatreScreenText.ForcesWindowName) is not { } forces)
+		{
+			return;
+		}
+		_selected.AddChild(forces);
+		_forces = forces.FindListBox(CTheatreScreenText.ForcesListName);
+		if (_forces is not null && _selected.FindTextBox("forces") is { } line)
+		{
+			line.Visible = false;
+		}
+	}
+
+	private void FillForces(CTheatre theatre, CUnit headquarters)
+	{
+		if (_forces is null)
+		{
+			return;
+		}
+		_forces.Clear();
+		Func<string, string> localise = Context.Localisation.Localise;
+		foreach ((string type, int count) in CTheatreScreenText.ForceCounts(Simulation.State, theatre, headquarters))
+		{
+			if (CGuiWindow.CreateEntry(Context, CTheatreScreenText.ForceRowName) is not { } row)
+			{
+				return;
+			}
+			Set(row.FindTextBox("counter"), CTheatreScreenText.Counter(type));
+			Set(row.FindTextBox("count"), count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Set(row.FindTextBox("name"), localise(type));
+			_forces.Add(row);
 		}
 	}
 
@@ -153,6 +195,7 @@ public sealed partial class CTheatreView : CCountryView
 		Set(_selected.FindTextBox("air_stance"), localise(CTheatreScreenText.AirStanceKey(plan.AirStance)));
 		Set(_selected.FindTextBox("naval_stance"), localise(CTheatreScreenText.NavalStanceKey(plan.NavalStance)));
 		Set(_selected.FindTextBox("forces"), CTheatreScreenText.Forces(state, theatre, headquarters));
+		FillForces(theatre, headquarters);
 		_filledFor = headquarters;
 		_needs = CTheatreScreenText.Needs(state, Player, headquarters, null);
 		Set(_selected.FindTextBox("immediate_needs"), CTheatreScreenText.NeedsText(localise, state, _needs));
