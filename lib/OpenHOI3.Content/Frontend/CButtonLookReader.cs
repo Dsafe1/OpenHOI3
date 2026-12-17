@@ -97,6 +97,13 @@ public static class CButtonLookReader
 			OverTextColour = block.Has("over_text_color") ? block.Triple("over_text_color", Vector3.One, 0f, 1f) : null,
 			ChosenTextColour = block.Has("chosen_text_color") ? block.Triple("chosen_text_color", Vector3.One, 0f, 1f) : null,
 			Lightning = block.Float("lightning", 0f, 0f, 4f),
+			TextAlign = block.Choice("text_align", "centre", "centre", "left", "right") switch
+			{
+				"left" => EButtonTextAlign.Left,
+				"right" => EButtonTextAlign.Right,
+				_ => EButtonTextAlign.Centre,
+			},
+			TextInset = block.Float("text_inset", 0f, 0f, 2000f),
 		};
 		block.Done();
 		if (sprite.Length == 0)

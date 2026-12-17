@@ -164,8 +164,21 @@ public static class CWindowMotionReader
 			Blur = block.Float("blur", 0f, 0f, 40f),
 			Delay = block.Float("delay", 0f, 0f, 5f),
 			Zoom = block.Float("zoom", 1f, 0.25f, 4f),
+			Stagger = block.Block("stagger") is { } stagger ? Stagger(stagger) : null,
 		};
 		block.Done();
 		return move;
+	}
+
+	private static CWindowStaggerLook Stagger(CFrontEndLookReader.CBlock block)
+	{
+		var stagger = new CWindowStaggerLook
+		{
+			Step = block.Float("step", 0.05f, 0f, 2f),
+			Time = block.Float("time", 0.3f, 0.01f, 5f),
+			Slide = block.Pair("slide", Vector2.Zero, -4000f, 4000f),
+		};
+		block.Done();
+		return stagger;
 	}
 }

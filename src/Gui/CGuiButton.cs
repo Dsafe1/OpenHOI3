@@ -445,7 +445,18 @@ public partial class CGuiButton : CGuiObject
 			{
 				(int width, int height, bool cut) = Interface.Text.CButtonCaption.SpriteBox(_texture.GetWidth(),
 					_texture.GetHeight(), _sprite.FrameCount, type.BorderSize.X, type.BorderSize.Y);
-				_caption.InitialiseSprite(text, _font, width, height, type.BorderSize.X, type.BorderSize.Y, cut);
+				(EGuiTextFormat align, float inset) = (EGuiTextFormat.Centre, 0f);
+				if (_context.ButtonLooks.Find(_sprite.Name) is { } look)
+				{
+					align = look.TextAlign switch
+					{
+						OpenHOI3.Content.Frontend.EButtonTextAlign.Left => EGuiTextFormat.Left,
+						OpenHOI3.Content.Frontend.EButtonTextAlign.Right => EGuiTextFormat.Right,
+						_ => EGuiTextFormat.Centre,
+					};
+					inset = look.TextInset;
+				}
+				_caption.InitialiseSprite(text, _font, width, height, type.BorderSize.X, type.BorderSize.Y, cut, align, inset);
 			}
 			else
 			{

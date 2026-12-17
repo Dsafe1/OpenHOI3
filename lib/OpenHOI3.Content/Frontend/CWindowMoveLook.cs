@@ -28,4 +28,7 @@ public sealed record CWindowMoveLook
 	/// is its own size, above it nearer, below it further off. A phone's screens zoom so as one opens over another.
 	/// </summary>
 	public float Zoom { get; init; } = 1f;
+
+	/// <summary>A way in's parts coming in one after another; null for all at once with the window.</summary>
+	public CWindowStaggerLook? Stagger { get; init; }
 }
