@@ -31,6 +31,12 @@ Add to it whenever a spec records something of the original's that looks like a 
   efficiency, the penalty for researching ahead of time, the leadership the line is given a day, what is left of it and
   the days - the line's own (`mechanics/technologyscreen.md`, section 9; `CResearchCostText`). Words by the keys
   `OPENHOI_RESEARCH_COST_...`, the heading's switching it on. *Display.* Risk: none.
+- ✅ **The consumer goods slider says how its need was worked out.** Asked for on 2026-12-17, like the two queues'.
+  Built the same day: in an enhanced game whose localisation has the texts, the slider's tooltip adds a table of the
+  peace or war figure, the standing army's term, the least or most the demand may be, the dissent modifier and the
+  need, each as a share of IC and in IC, then the setting and what a day does to dissent at it - the slider's need and
+  the top bar's change (`mechanics/sliders.md`, section 6; `CConsumerGoodsCostText`). Words by the keys
+  `OPENHOI_GOODS_COST_...`, the heading's switching it on. *Display.* Risk: none.
 - ✅ **A search in the leader window.** Asked for on 2026-12-12, with a place for the button under the window's close
   button and for the search over the trait filters, the game's own checkbox for its ticks: names, traits or both, and a
   box to type in. Built the same day, as two windows a mod declares (`mechanics/leaders.md`, section 12;

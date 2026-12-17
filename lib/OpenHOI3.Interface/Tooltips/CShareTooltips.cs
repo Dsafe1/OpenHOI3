@@ -149,6 +149,9 @@ public static class CShareTooltips
 			string colour = change.Raw < 0 ? CColouredText.In(CColouredText.Green) : CColouredText.In(CColouredText.Red) + "+";
 			text.Append('\n').Append(CTextTemplate.Fill(localise("DCG_DISSENT"), ("VAL", colour + Rounded(change, 2) + White))).Append(' ');
 		}
+
+		// An enhanced game's account of the need and the setting under it (sliders.md, section 6).
+		text.Append(CConsumerGoodsCostText.Block(localise, state, country, share));
 		return text.ToString();
 	}
 

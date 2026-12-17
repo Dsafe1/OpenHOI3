@@ -252,6 +252,22 @@ its own way. *Ours:* Production
 says what it spent as the day's spending of its queue. Nothing influences anybody, so the upkeep is
 nothing.
 
+*Ours:* **how the consumer goods need was come to, and what the setting does to dissent**, an enhanced game's, asked
+for by the user on 2026-12-17 beside the two queues' (`productionscreen.md`, section 8; `technologyscreen.md`, section
+9; `CConsumerGoodsCostText`). Under the original's text, a blank line, the heading `OPENHOI_GOODS_COST_HEAD` and a
+table with a column of shares of IC and one of IC, worked as `production.md`, section 3, has it: the country's peace
+figure, or its war figure at war; at peace the standing army's term, with the land brigades in service, the IC and the
+effective neutrality it is worked from; the least or the most the demand may be, 1% and 99%, where that bites; the
+`dissent` modifier, where not nought; then the need - `CProduction.Needed`, the slider's own; where the slider is set;
+and a day's change in dissent at that setting, `CProduction.DissentChange` - the top bar's - red where it rises and
+green where it falls. Under it `OPENHOI_GOODS_COST_NOTE`, how a share under or over the need moves dissent. The setting
+and the change are worked in 32768ths and rounded to be shown, the setting to a hundredth of a percent and its IC to a
+hundredth, as the slider shows them: cut to thousandths, a fifth would read 19.9%. Thirteen keys
+`OPENHOI_GOODS_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's switching the block on. Display
+only. Seen on 2026-12-17 with BlackICE, the mouse's own events: Germany on 1 January 1936, its peace figure -21.5% and
+the army's +7.2% held at the least, 1%, and the dissent modifier's -1% taking it to the slider's need of nought; set at
+4.96%, 13.34 IC, dissent -0.05 a day, as the original's line says.
+
 ## What is not established, in one place
 
 1. **Little was seen running.** The sliders were tried on 2026-10-08: dragging
