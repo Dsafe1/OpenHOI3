@@ -5,8 +5,8 @@ namespace OpenHOI3.Map;
 
 /// <summary>
 /// Ours, under an enhanced mod's map look (the player's Legacy map off; <c>docs/mechanics/mapdraw.md</c>, section 9):
-/// a change of map mode faded in from the last frame rather than cut, and a game opening with the camera coming down onto
-/// the player's country.
+/// a change of map mode faded in from the last frame rather than cut, a game opening with the camera coming down onto
+/// the player's country, and the camera gliding to a province it is sent to rather than jumping.
 /// </summary>
 public partial class CMapView
 {
@@ -139,8 +139,68 @@ public partial class CMapView
 		_focusing = done >= focusing.Delay + focusing.Seconds ? null : focusing with { Done = done };
 	}
 
-	/// <summary>The opening ended where it is: the player took the camera.</summary>
-	private void StopOpening() => _opening = null;
+	/// <summary>The opening, and a glide, ended where they are: the player took the camera.</summary>
+	private void StopOpening()
+	{
+		_opening = null;
+		_glide = null;
+	}
+
+	// ----------------------------------------------------------------------------------------------------- the glide
+
+	/// <summary>
+	/// Whether the camera glides where it is sent - a province chosen in the lobby, the outliner, a battle, a message's
+	/// Go To - set once the view is on screen; never while a game is made behind the loading screen, and never with the
+	/// player's Legacy map on, where it is put there at once as the original puts it.
+	/// </summary>
+	public bool Glides { get; set; }
+
+	/// <summary>A glide's two ends - the camera's place and height - its length and how far through it is; null when none.</summary>
+	private (Vector2 From, Vector2 To, float HeightFrom, float HeightTo, float Lift, float Seconds, float Done)? _glide;
+
+	/// <summary>
+	/// The camera taken to <paramref name="to"/> at <paramref name="height"/> over a moment: a third of a second near, up to
+	/// two thirds across the world, eased in and out; a journey of more than a screen lifts the camera a little on the way,
+	/// so the map is seen travelling rather than smeared. False where it is not to glide, for the caller to put it there.
+	/// </summary>
+	private bool GlideTo(Vector2 to, float height)
+	{
+		if (!Glides || !NewLook || !IsVisibleInTree() || CameraSettings?.Invoke().Legacy == true)
+		{
+			return false;
+		}
+		Vector2 screen = GetViewportRect().Size;
+		Vector2 from = _camera.Position;
+		// How far, in screens at the present zoom.
+		float screens = (to - from).Length() * _camera.Zoom.X / Mathf.Max(screen.Y, 1f);
+		if (screens < 0.02f && Mathf.Abs(height - CameraHeight) < 0.5f)
+		{
+			return false;
+		}
+		float seconds = Mathf.Clamp(0.3f + 0.12f * Mathf.Log(1f + screens) / Mathf.Log(2f), 0.3f, 0.65f);
+		float lift = screens > 1.2f ? Mathf.Min(0.45f, 0.12f * (screens - 1.2f)) : 0f;
+		_opening = null;
+		_glide = (from, to, CameraHeight, height, lift, seconds, 0f);
+		return true;
+	}
+
+	/// <summary>A frame of the glide: the place by a smoother step, the height as a ratio between its ends, lifted in the middle.</summary>
+	private void StepGlide(double delta)
+	{
+		if (_glide is not { } glide)
+		{
+			return;
+		}
+		// A frame's step held to a thirtieth: a long frame - a province's view filled - would otherwise skip the start.
+		float done = glide.Done + Mathf.Min((float)delta, 1f / 30f);
+		float t = Mathf.Clamp(done / glide.Seconds, 0f, 1f);
+		float s = t * t * t * (t * (t * 6f - 15f) + 10f);
+		float height = glide.HeightFrom * Mathf.Pow(glide.HeightTo / glide.HeightFrom, s) * (1f + glide.Lift * Mathf.Sin(Mathf.Pi * t));
+		_camera.Position = glide.From.Lerp(glide.To, s);
+		SetZoom(CMapCamera.ZoomAt(Mathf.Min(height, HighestHeight()), GetViewportRect().Size.Y));
+		ClampCamera();
+		_glide = done >= glide.Seconds ? null : glide with { Done = done };
+	}
 
 	/// <summary>A frame of the opening: the height between its two by a smoother step, as a ratio, so the fall slows evenly.</summary>
 	private void StepOpening(double delta)

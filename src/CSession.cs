@@ -359,6 +359,8 @@ public partial class CSession : Node
 		// Ours, in an enhanced mod's map look: the camera comes down onto the player's country, and a change of mode fades
 		// from here on (CMapViewTransitions) - not in a scripted run unless it asks with --animate.
 		_mapView.FadesModes = true;
+		// The camera glides where it is sent - not in a run a script drives, whose clicks need it where it was put.
+		_mapView.Glides = !IsScriptedRun() || UserArguments().Contains("--animate");
 		if (OpensFromBlack)
 		{
 			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);

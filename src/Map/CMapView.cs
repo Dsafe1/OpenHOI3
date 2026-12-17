@@ -1866,6 +1866,7 @@ public partial class CMapView : Node2D
 	private void StopEase(bool height)
 	{
 		_aimWanted = null;
+		_glide = null;
 		if (height)
 		{
 			_heightWanted = null;
@@ -1899,14 +1900,25 @@ public partial class CMapView : Node2D
 		}
 		CProvinceShape shape = _map.Shapes[provinceId];
 		StopEase(height: zoom is not null);
-		_camera.Position = new Vector2(shape.CentreX + 0.5f, _map.DisplayRow(shape.CentreY) + 0.5f);
-		SetZoom(zoom ?? _camera.Zoom.X);
+		var at = new Vector2(shape.CentreX + 0.5f, _map.DisplayRow(shape.CentreY) + 0.5f);
+		float atZoom = zoom ?? _camera.Zoom.X;
+		// Under a mod's map look, once on screen, it glides there (CMapViewTransitions); otherwise at once, as the original.
+		if (GlideTo(at, CMapCamera.HeightAt(atZoom, GetViewportRect().Size.Y)))
+		{
+			return;
+		}
+		_camera.Position = at;
+		SetZoom(atZoom);
 	}
 
 	/// <summary>A province in the middle of the screen, seen from a height of the original's camera.</summary>
 	public void CentreOnFrom(int provinceId, float height)
 	{
+		// A game's first place: at once, its opening coming down onto it.
+		bool glides = Glides;
+		Glides = false;
 		CentreOn(provinceId, CMapCamera.ZoomAt(height, GetViewportRect().Size.Y));
+		Glides = glides;
 	}
 
 	/// <summary>
@@ -2580,6 +2592,7 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
+		_glide = null;
 		System.Numerics.Vector2 moved = CMapScroll.Move(steps, CMapScroll.Step(delta, speed, CameraHeight));
 		Vector2 by = new(moved.X, moved.Y);		if (legacy)
 		{
@@ -2623,6 +2636,7 @@ public partial class CMapView : Node2D
 	{
 		StepModeFade(delta);
 		StepOpening(delta);
+		StepGlide(delta);
 		StepFocus(delta);
 		StepSun(delta);
 		StepScreen();

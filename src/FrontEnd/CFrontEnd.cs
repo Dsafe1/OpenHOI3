@@ -918,6 +918,8 @@ public partial class CFrontEnd : Node
 		// lobby never draws - 0.6 s of a still window (loadingscreen.md, section 3).
 		_mapView.IsLobby = true;
 		_mapView.EdgeScrolling = EdgeScrolling();
+		// A country chosen glides the camera to it under a mod's map look (CMapViewTransitions) - not in a scripted run.
+		_mapView.Glides = !CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate");
 		_mapView.Mode = CMapView.MapMode.Political;
 		AddChild(_mapView);
 		MoveChild(_mapView, 0);
