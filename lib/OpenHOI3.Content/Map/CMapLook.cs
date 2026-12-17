@@ -29,9 +29,14 @@ namespace OpenHOI3.Content.Map;
 /// Where the map's longitudes and latitudes are, for the day and night: the column of Greenwich, the row of the equator
 /// counted from the south as the positions files count, and the map pixels a degree is across and up.
 /// </param>
+/// <param name="TiltShift">How far the top of the screen is blurred when the camera leans its most, in mipmap levels.</param>
+/// <param name="Vignette">How much the screen's corners are darkened over the map.</param>
+/// <param name="Grain">The strength of a film grain over the map.</param>
+/// <param name="Grade">How far the map's shadows go cold and its lights warm.</param>
 public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
 	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null, float TiltClose = 0f, float TiltFrom = 300f,
-	float TiltTo = 60f, bool DayNight = false, (float Greenwich, float Equator, float DegreeX, float DegreeY) Globe = default)
+	float TiltTo = 60f, bool DayNight = false, (float Greenwich, float Equator, float DegreeX, float DegreeY) Globe = default,
+	float TiltShift = 0f, float Vignette = 0f, float Grain = 0f, float Grade = 0f)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();

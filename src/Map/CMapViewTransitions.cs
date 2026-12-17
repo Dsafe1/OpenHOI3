@@ -15,7 +15,7 @@ public partial class CMapView
 
 	/// <summary>
 	/// The last frame before a change of map mode, laid over the screen under the interface - a layer of its own, the
-	/// view's first child, so under the interface's layer made after it - and faded out.
+	/// view's own, so under the interface's layer made after the view - and faded out.
 	/// </summary>
 	private TextureRect? _modeFade;
 	private CanvasLayer? _modeFadeLayer;
@@ -52,8 +52,8 @@ public partial class CMapView
 			};
 			_modeFade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
 			_modeFadeLayer.AddChild(_modeFade);
+			// After the screen pass's layer (CMapViewScreen), so the frame kept - already graded - is not graded again.
 			AddChild(_modeFadeLayer);
-			MoveChild(_modeFadeLayer, 0);
 		}
 		_modeFade.Texture = ImageTexture.CreateFromImage(shot);
 		_modeFade.Modulate = Colors.White;
