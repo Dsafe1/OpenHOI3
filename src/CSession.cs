@@ -1166,6 +1166,13 @@ public partial class CSession : Node
 				view.CloseRequested += () => Toggle(view);
 			}
 		}
+		_topBar.OpenScreen = () => _production?.IsOpen == true ? "topbarbutton_prod"
+			: _technology?.IsOpen == true ? "topbarbutton_tech"
+			: _diplomacy?.IsOpen == true ? "topbarbutton_diplo"
+			: _politics?.IsOpen == true ? "topbarbutton_politics"
+			: _espionage?.IsOpen == true ? "topbarbutton_intelligence"
+			: _theatres?.IsOpen == true ? "topbarbutton_theatre"
+			: null;
 		_topBar.StatisticsPressed += () => _statistics?.Toggle();
 		_topBar.StrategicWarfarePressed += () => _warfare?.Toggle();
 

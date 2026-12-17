@@ -36,7 +36,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   player's notes stay in the save untouched (section 8), to come back once the rule is on again. The rule is the host's,
   in the lobby alone; a save's record is dropped at Play as it is turned off, and begun at the load as it is turned on.
 - A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
-  declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read.
+  declares one (in `topbar`, or in its own window `openhoi_topbar`, `topbar.md`, section 15), else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read.
   **The engine's own** (6 December 2026; `CTopBar.DressWikiButton`, `CWikiButtonFace`) stands 10 from the right and 8
   from the top, in the look and size of the game's alert icons - the small square buttons under the top bar
   (`alerts.md`): a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped)
