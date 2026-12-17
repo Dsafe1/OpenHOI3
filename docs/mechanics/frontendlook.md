@@ -82,6 +82,14 @@ menu - shows the folder's pictures one after another by the clock, in place of t
         shadow = 0.8        # a soft shadow behind its letters, nought for none
         rule = 70           # a rule beneath it so long, from its start (its end, written from the right); nought for none
         rule_color = { 1 0.62 0.25 }
+        plate = "gfx/openhoi/loading/plate.png"   # a picture under it all, flush to the corner on the line's side
+        number = yes        # the line written after its step's number: "03 // CREATING THE WORLD..."
+        segments = {        # a row lit one for each step so far, in rule_color
+            count = 24  width = 13  height = 8  gap = 6
+            left = 28           # in from the line's side
+            bottom = 40         # the row's top above the screen's foot
+            off_color = { 0.18 0.19 0.21 }
+        }
     }
 
 The line is `Loading_Font` as ever. The shadow is the line drawn again in black about itself, two rings of eight, the
@@ -89,6 +97,14 @@ inner a sixth dark and the outer a fourteenth, times `shadow`, a pixel down; the
 middle, on a faint wider band of its colour. The fade to black at the loading's end covers them with the rest. Asked for
 the same evening: a band of glass across the foot, built first, "covers the lower part of the image that in many cases is
 the most important part" - the user's word, so the whole picture is seen now.
+
+**The plate, the number and the segments** - ours, 2026-12-17, for BlackICE's "iron rails" look (the user's choice of
+mock-ups): the plate is drawn first, at its own size, flush to the screen's foot and to the line's side (the right for
+`align = right`, the left otherwise). A step is each new line the screen shows (`CLoadingPicture.Line`), counted from 1
+for each loading screen; `number` writes it before the line in two figures, and the segments light one for each step
+so far, the last lit the step under way, the rest drawn in `off_color`. **A load says nothing of how many steps it will
+take**, so the row counts steps and is no share of the whole - no percentage is written - and past its last segment it
+stays full.
 
 **The main thread.** A frame is drawn only while the main thread is free, and the steps the loading screen runs there
 hold it for seconds: on 2026-12-16 the front end's map 1.5 s and its windows with the first frames of the map 1.9 s, under
@@ -146,6 +162,7 @@ every panel. It covers the screen, each layer's picture fitted as the slideshow'
         vignette = 0.6       # the corners darkened, 0 to 1
         push = 1.06          # the layers drawn up to this much larger, slowly, and back: the camera creeping in
         push_time = 40       # the seconds from the push's widest to its deepest
+        rise = 0.1           # the whole scene lifted by this share of the screen's height (ours, 2026-12-17)
         layer = {
             texture = "gfx/openhoi/frontend/smoke.png"
             alpha = 1            # 0 to 1
@@ -184,7 +201,10 @@ length. A layer with a flow takes no `glitch`.
 
 **The push** scales the layers - never the grain, the vignette or the black over them - about the screen's middle, from
 1 to `push` over `push_time` seconds and back, along a half cosine, so that it is slow at both ends; its clock is the
-program's, so it goes on where it was across a return to the menu. **The clip** limits where a layer shows, where
+program's, so it goes on where it was across a return to the menu. **The rise** lifts the layers - not the grain,
+the vignette or the black - by `rise` of the screen's height, so that the scene's foot stands clear of a bar a mod lays
+along the screen's foot, which covers what is left below (the user's word, 2026-12-17, for BlackICE's foot bar: "the
+background has to be pushed up so that it would still be visible"). **The clip** limits where a layer shows, where
 the mask limits where its picture moves: sparks flowing up a tiled texture shown only over the fires. **The flicker**
 multiplies the alpha by one less `flicker` times a noise of time, 0 to 1, changing `flicker_speed` times a second.
 

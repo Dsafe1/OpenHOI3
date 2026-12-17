@@ -116,7 +116,26 @@ public static class CFrontEndLookReader
 			block.Float("bottom", CLoadingLineLook.DefaultBottom, 0f, 4000f),
 			block.Float("shadow", CLoadingLineLook.DefaultShadow, 0f, 1f),
 			block.Float("rule", 0f, 0f, 4000f),
-			block.Triple("rule_color", CLoadingLineLook.DefaultRuleColour, 0f, 1f));
+			block.Triple("rule_color", CLoadingLineLook.DefaultRuleColour, 0f, 1f))
+		{
+			Plate = block.Text("plate", "") is { Length: > 0 } plate ? plate : null,
+			Number = block.Bool("number", false),
+			Segments = block.Block("segments") is { } segments ? Segments(segments) : null,
+		};
+		block.Done();
+		return look;
+	}
+
+	private static CLoadingSegmentsLook Segments(CBlock block)
+	{
+		var look = new CLoadingSegmentsLook(
+			(int)block.Float("count", 12f, 1f, 200f),
+			block.Float("width", 12f, 1f, 400f),
+			block.Float("height", 8f, 1f, 400f),
+			block.Float("gap", 6f, 0f, 400f),
+			block.Float("left", 0f, 0f, 4000f),
+			block.Float("bottom", 30f, 0f, 4000f),
+			block.Triple("off_color", CLoadingSegmentsLook.DefaultOff, 0f, 1f));
 		block.Done();
 		return look;
 	}
@@ -158,6 +177,7 @@ public static class CFrontEndLookReader
 			Vignette = block.Float("vignette", 0f, 0f, 1f),
 			Push = block.Float("push", 1f, 1f, 2f),
 			PushTime = block.Float("push_time", 40f, 1f, 3600f),
+			Rise = block.Float("rise", 0f, 0f, 0.5f),
 			Layers = block.Blocks("layer").Select(Layer).Where(layer => layer is not null).Select(layer => layer!).ToList(),
 			Lightning = block.Block("lightning") is { } lightning ? Lightning(lightning) : null,
 		};

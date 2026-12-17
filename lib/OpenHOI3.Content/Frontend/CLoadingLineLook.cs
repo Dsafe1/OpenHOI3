@@ -10,6 +10,18 @@ namespace OpenHOI3.Content.Frontend;
 /// </summary>
 public sealed record CLoadingLineLook(ELoadingLineAlign Align, float Margin, float Bottom, float Shadow, float Rule, Vector3 RuleColour)
 {
+	/// <summary>
+	/// A picture drawn under the line at the screen's corner on the line's side, flush to that side and to the foot, at
+	/// its own size in the screen's pixels (the original's gfx path); null for none.
+	/// </summary>
+	public string? Plate { get; init; }
+
+	/// <summary>Whether the line is written after its step's number in the load, two figures and a double slash: "03 // ".</summary>
+	public bool Number { get; init; }
+
+	/// <summary>The steps lit under the line; null for none.</summary>
+	public CLoadingSegmentsLook? Segments { get; init; }
+
 	public const float DefaultMargin = 60f;
 	public const float DefaultBottom = 58f;
 	public const float DefaultShadow = 0.8f;
