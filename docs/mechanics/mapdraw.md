@@ -563,6 +563,10 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
 - **A selected province's edge glows**: the land effects may read `OpenhoiSelection`, a byte a province laid out as
   the lookups, 255 where selected (written with the lookups' lift, `CMapSurface.WriteLookups`), and `OpenhoiTime`, the
   map's clock (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing.
+- **Relief**: the land effects may read `OpenhoiRelief`, a soft height of the land at half the map's size made from
+  terrain.bmp - each palette index's terrain a height by its name, a mountain's the most, a highland's and a hill's
+  less, the rest nought, blurred (`CMapRelief`) - made with the distance fields on their worker; BlackICE's files light
+  it from the north-west, so the ranges stand out under the colours. The original's map holds no heights.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
