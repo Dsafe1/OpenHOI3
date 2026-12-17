@@ -569,6 +569,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
 - **Fog of war as fog**: BlackICE's land effects read what is known of each province from the alpha of
   `OpenhoiCountryMap` (the colours' raster, filtered, so the fog's edge is soft) and draw a slow grey fog drifting over
   land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's.
+- **The screen pass** (`tilt_shift`, `vignette`, `grain`, `grade` in the map look, all nought by default): the map as
+  drawn - the surface and what lies over it, not the interface - read back over itself by `MapScreen.gdshader` on a
+  layer of the map view's own under the interface's (`CMapViewScreen`): blurred towards the top of the screen as the
+  camera leans, by `tilt_shift` mipmap levels at the most lean, and graded - a vignette, film grain, cold shadows and
+  warm lights. The map-mode fade's frame is laid over it, so it is not graded twice.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
