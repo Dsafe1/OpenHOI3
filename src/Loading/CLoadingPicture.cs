@@ -79,6 +79,12 @@ public partial class CLoadingPicture : Control
 		SetProcess(true);
 	}
 
+	/// <summary>How many lines this screen has shown, the one now shown among them: the mod's line's step number.</summary>
+	private int _steps;
+
+	/// <summary>The picture under the mod's line, where its look has one.</summary>
+	private Texture2D? _plate;
+
 	/// <summary>The progress line; each replaces the last.</summary>
 	public string Line
 	{
@@ -88,6 +94,10 @@ public partial class CLoadingPicture : Control
 			if (_line != value)
 			{
 				_line = value;
+				if (value.Length > 0)
+				{
+					_steps++;
+				}
 				QueueRedraw();
 				_front?.QueueRedraw();
 			}
@@ -127,6 +137,7 @@ public partial class CLoadingPicture : Control
 		if (_slideshowLook?.Line is { } line && _slideshow is not null)
 		{
 			_lineLook = line;
+			_plate = line.Plate is { } plate ? _textures.LoadFromGamePath(plate) : null;
 			_front = new Control { Name = "Front", MouseFilter = MouseFilterEnum.Ignore };
 			_front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 			_front.Draw += DrawFront;
@@ -164,9 +175,30 @@ public partial class CLoadingPicture : Control
 		{
 			return;
 		}
-		if (_line.Length > 0 && _font is not null)
+		var ruleColour = new Color(look.RuleColour.X, look.RuleColour.Y, look.RuleColour.Z);
+		bool right = look.Align == Content.Frontend.ELoadingLineAlign.Right;
+		// Ours, a mod's: the plate flush to the corner on the line's side, under it all.
+		if (_plate is { } plate)
 		{
-			float width = _font.Width(_line);
+			Vector2 size = plate.GetSize();
+			_front.DrawTexture(plate, new Vector2(right ? Size.X - size.X : 0f, Size.Y - size.Y));
+		}
+		// And the steps lit under the line, the one now under way the last.
+		if (look.Segments is { } segments)
+		{
+			float x0 = right ? Size.X - segments.Left - segments.Count * (segments.Width + segments.Gap) + segments.Gap : segments.Left;
+			float top = Mathf.Round(Size.Y - segments.Bottom);
+			var off = new Color(segments.Off.X, segments.Off.Y, segments.Off.Z);
+			for (int k = 0; k < segments.Count; k++)
+			{
+				float x = Mathf.Round(x0 + k * (segments.Width + segments.Gap));
+				_front.DrawRect(new Rect2(x, top, segments.Width, segments.Height), k < _steps ? ruleColour : off);
+			}
+		}
+		string shown = look.Number && _steps > 0 && _line.Length > 0 ? $"{_steps:00} // {_line}" : _line;
+		if (shown.Length > 0 && _font is not null)
+		{
+			float width = _font.Width(shown);
 			float left = look.Align switch
 			{
 				Content.Frontend.ELoadingLineAlign.Centre => (Size.X - width) / 2f,
@@ -179,13 +211,13 @@ public partial class CLoadingPicture : Control
 			{
 				foreach ((Vector2 at, float share) in ShadowTaps)
 				{
-					_font.DrawFrom(_front, left + at.X, middle + at.Y + 1f, _line, new Color(0f, 0f, 0f, share * look.Shadow));
+					_font.DrawFrom(_front, left + at.X, middle + at.Y + 1f, shown, new Color(0f, 0f, 0f, share * look.Shadow));
 				}
 			}
-			_font.DrawFrom(_front, left, middle, _line, Colors.White);
+			_font.DrawFrom(_front, left, middle, shown, Colors.White);
 			if (look.Rule > 0f)
 			{
-				var colour = new Color(look.RuleColour.X, look.RuleColour.Y, look.RuleColour.Z);
+				Color colour = ruleColour;
 				float ruleLeft = look.Align == Content.Frontend.ELoadingLineAlign.Right ? left + width - look.Rule
 					: look.Align == Content.Frontend.ELoadingLineAlign.Centre ? Mathf.Round((Size.X - look.Rule) / 2f) : left;
 				float y = middle + 18f;

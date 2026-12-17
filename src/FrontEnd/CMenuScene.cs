@@ -171,6 +171,10 @@ public partial class CMenuScene : Control
 		float push = CMenuPush.Scale(_look.Push, _look.PushTime, Time.GetTicksMsec() / 1000d);
 		_stage.PivotOffset = _stage.Size / 2f;
 		_stage.Scale = new Vector2(push, push);
+		// Lifted by the look's rise, the foot left to the bar that covers it.
+		float rise = -_look.Rise * Size.Y;
+		_stage.OffsetTop = rise;
+		_stage.OffsetBottom = rise;
 		if (_overlay is not null)
 		{
 			float shown = _entering is null ? (_entrance is null || _started ? 1f : 0f) : Math.Max(_entering.Revealed(now), flash);

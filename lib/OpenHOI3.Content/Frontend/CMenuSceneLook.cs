@@ -18,6 +18,12 @@ public sealed record CMenuSceneLook
 
 	/// <summary>The seconds from the push's widest to its deepest; it goes back as slowly.</summary>
 	public float PushTime { get; init; } = 40f;
+
+	/// <summary>
+	/// How far the whole scene is lifted, as a share of the screen's height, nought for none: so that what is at its foot
+	/// stands clear of a bar a mod lays along the screen's foot, which covers what is left below.
+	/// </summary>
+	public float Rise { get; init; }
 	public IReadOnlyList<CMenuLayerLook> Layers { get; init; } = new List<CMenuLayerLook>();
 	public CLightningLook? Lightning { get; init; }
 }

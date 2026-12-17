@@ -34,6 +34,7 @@ public class FrontEndLookTests
 				grain = 0.06
 				push = 1.05
 				push_time = 30
+				rise = 0.1
 				layer = { texture = "gfx/openhoi/sky.png" }
 				layer = {
 					texture = "gfx/openhoi/smoke.png"
@@ -95,6 +96,7 @@ public class FrontEndLookTests
 		Assert.Equal(3f, smoke.FlickerSpeed);
 		Assert.Equal(1.05f, scene.Push);
 		Assert.Equal(30f, scene.PushTime);
+		Assert.Equal(0.1f, scene.Rise);
 		// A range written backwards is the same range.
 		Assert.Equal(5f, scene.Lightning!.EveryMin);
 		Assert.Equal(14f, scene.Lightning.EveryMax);
@@ -299,6 +301,31 @@ public class FrontEndLookTests
 
 		CFrontEndLookReader.Parse("loading_slideshow = { line = { align = up } }", problems.Add);
 		Assert.Single(problems);
+	}
+
+	[Fact]
+	public void ALoadingLineMayStandOnAPlateNumberedOverItsSteps()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = {
+				line = {
+					number = yes
+					plate = "gfx/openhoi/loading/plate.png"
+					segments = { count = 24 width = 13 height = 8 gap = 6 left = 28 bottom = 40 }
+				}
+			}
+			""", problems.Add);
+		Assert.Empty(problems);
+		CLoadingLineLook line = look.Slideshow!.Line!;
+		Assert.True(line.Number);
+		Assert.Equal("gfx/openhoi/loading/plate.png", line.Plate);
+		Assert.Equal(new CLoadingSegmentsLook(24, 13f, 8f, 6f, 28f, 40f, CLoadingSegmentsLook.DefaultOff), line.Segments);
+
+		CLoadingLineLook plain = CFrontEndLookReader.Parse("loading_slideshow = { line = { } }", problems.Add).Slideshow!.Line!;
+		Assert.False(plain.Number);
+		Assert.Null(plain.Plate);
+		Assert.Null(plain.Segments);
 	}
 
 	[Fact]
