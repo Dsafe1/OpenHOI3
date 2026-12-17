@@ -56,8 +56,8 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   `OpenhoiBorderField` is given `CMapDistanceFields` - the map's own size, four bytes a pixel: red the distance to the
   nearest border between two land colours of the map (two countries in the political mode; squared over 48 pixels),
   green to the nearest border between two land provinces (in 32nds of a pixel), blue the coast's signed distance
-  (land more than nought, smoothed over about a pixel so that the coast's steps run as curves, an island or cape the
-  smoothing would take kept as drawn), alpha a class of the colour (upper four bits) and of the province (lower), each
+  (land more than nought; `CoastSmoothing` can smooth it so that the coast's steps run as curves, an island or cape
+  the smoothing would take kept as drawn - off since the user chose the map's own coast, 2026-12-17), alpha a class of the colour (upper four bits) and of the province (lower), each
   differing from its neighbours', nought at sea. With the classes an effect tells on which side of a border each of
   four pixels lies and measures the border smoothly between them, so that it can draw borders and the coast as smooth
   lines of any width. The fields are made on a worker the first time an effect asks (about a second; a one-pixel
@@ -65,7 +65,9 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   them change - not the terrain mode's, every province's own (`CMapSurfaceFields`). Such an effect is also given
   `OpenhoiFieldsFresh`, 1 while the colours' part is the colours drawn and 0 while it is first made or made again for
   a mode just shown (more than one province in fifty changed), so that it can leave its lines out rather than draw
-  the last mode's borders a moment; a few provinces changing hands keep the lines, shown a moment late. The rivers'
+  the last mode's borders a moment; a few provinces changing hands keep the lines, shown a moment late. The colours'
+  part of the last three sets of colours made is kept, so a mode come back to - the political map after another - has
+  its borders at once. The colours are followed once a frame, at its end, after both the way and the colours are set. The rivers'
   effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`

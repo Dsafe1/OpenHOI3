@@ -13,8 +13,8 @@ namespace OpenHOI3.Interface.Map;
 /// <item>red: the distance to a border between two land colours - two countries in the political mode - as
 /// <see cref="Reach"/> times the byte over 255, squared (fine near the border, coarse far from it);</item>
 /// <item>green: the distance to a border between two land provinces, in 32nds of a pixel, up to about 8;</item>
-/// <item>blue: the distance to the coast, more than nought on land and less at sea, smoothed over a few pixels so that
-/// the coast's steps run as curves: 127.5 and a half of 127.5 times the square root of the distance's share of
+/// <item>blue: the distance to the coast, more than nought on land and less at sea (<see cref="CoastSmoothing"/> may
+/// smooth it, so that the coast's steps run as curves): 127.5 and a half of 127.5 times the square root of the distance's share of
 /// <see cref="Reach"/>, signed (<see cref="EncodeSigned"/>);</item>
 /// <item>alpha: a class of the pixel's colour in its upper four bits and of its province in its lower four, each 1 to 15
 /// and differing from every neighbour's where that can be, nought at sea - so that an effect can tell on which side of
@@ -112,6 +112,36 @@ public sealed class CMapDistanceFields
 		});
 	}
 
+	/// <summary>The colours' part of the fields as they now stand - red, and alpha's upper bits - to be put back later.</summary>
+	public byte[] KeepColours()
+	{
+		var kept = new byte[_raster.Length * 2];
+		byte[] bytes = Bytes;
+		Parallel.For(0, _height, y =>
+		{
+			for (int at = y * _width, end = at + _width; at < end; at++)
+			{
+				kept[at * 2] = bytes[at * 4];
+				kept[at * 2 + 1] = (byte)(bytes[at * 4 + 3] & 0xF0);
+			}
+		});
+		return kept;
+	}
+
+	/// <summary>The colours' part put back as <see cref="KeepColours"/> kept it.</summary>
+	public void PutBackColours(byte[] kept)
+	{
+		byte[] bytes = Bytes;
+		Parallel.For(0, _height, y =>
+		{
+			for (int at = y * _width, end = at + _width; at < end; at++)
+			{
+				bytes[at * 4] = kept[at * 2];
+				bytes[at * 4 + 3] = (byte)((bytes[at * 4 + 3] & 0x0F) | kept[at * 2 + 1]);
+			}
+		});
+	}
+
 	/// <summary>The province and coast fields, and the provinces' classes, which the map's colours never change.</summary>
 	private void MakeProvincesAndCoast()
 	{
@@ -161,6 +191,14 @@ public sealed class CMapDistanceFields
 			{
 				_scratch[at] = -_scratch[at];
 			}
+		}
+		if (CoastSmoothing <= 0f)
+		{
+			for (int at = 0; at < _raster.Length; at++)
+			{
+				bytes[at * 4 + 2] = EncodeSigned(_scratch[at]);
+			}
+			return;
 		}
 		float[] raw = (float[])_scratch.Clone();
 		Smooth(_scratch, CoastSmoothing);
@@ -286,8 +324,11 @@ public sealed class CMapDistanceFields
 		return MathF.Sign(s) * s * s * Reach;
 	}
 
-	/// <summary>How far, in map pixels, the coast is smoothed: the Gaussian's deviation.</summary>
-	public const float CoastSmoothing = 1.2f;
+	/// <summary>
+	/// How far, in map pixels, the coast is smoothed: the Gaussian's deviation; nought for the coast as the map has it,
+	/// which the user chose (2026-12-17) - the smoothing is kept for a look that wants it.
+	/// </summary>
+	public const float CoastSmoothing = 0f;
 
 	/// <summary>How much land, in map pixels, smoothing may take before the land's own shape is kept instead.</summary>
 	private const float IslandFrom = 0.45f;

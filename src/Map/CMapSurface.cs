@@ -316,7 +316,7 @@ public partial class CMapSurface : Node3D
 		_shownSea = sea;
 		ApplyCullMask();
 		// The fields follow the colours of a way that reads them (CMapSurfaceFields).
-		FollowFieldColours();
+		QueueFollowFields();
 	}
 
 	private string? _shownSea;
@@ -2421,7 +2421,7 @@ public partial class CMapSurface : Node3D
 		_knownWell = knownWell;
 		WriteLookups();
 		BuildSeaRasters();
-		FollowFieldColours();
+		QueueFollowFields();
 		BuildFog(knownWell);
 	}
 
