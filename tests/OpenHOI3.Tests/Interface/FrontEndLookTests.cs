@@ -518,7 +518,7 @@ public class FrontEndLookTests
 	{
 		var problems = new List<string>();
 		CWindowMotions motions = CWindowMotionReader.Parse("""
-			window_hush = { window = "menu_settings" fade = 0.7 back = 1.2 echo = 0.4 }
+			window_hush = { window = "menu_settings" fade = 0.7 back = 1.2 echo = 0.4 level = 0.3 }
 			window_hush = { window = "menu_settings_ingame" }
 			window_hush = { fade = 1 }
 			window_motion = { window = "menu_settings" in = { time = 0.3 } }
@@ -528,6 +528,7 @@ public class FrontEndLookTests
 		Assert.Equal(0.7f, hush.Fade);
 		Assert.Equal(1.2f, hush.Back);
 		Assert.Equal(0.4f, hush.Echo);
+		Assert.Equal(0.3f, hush.Level);
 		// Not written: six tenths to die away, eight to come back, the echo at half.
 		Assert.Equal(new CWindowHushLook { Window = "menu_settings_ingame" }, motions.FindHush("menu_settings_ingame"));
 		Assert.NotNull(motions.Find("menu_settings"));

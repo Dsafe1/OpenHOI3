@@ -140,6 +140,7 @@ public static class CWindowMotionReader
 			Fade = block.Float("fade", 0.6f, 0.01f, 10f),
 			Back = block.Float("back", 0.8f, 0.01f, 10f),
 			Echo = block.Float("echo", 0.5f, 0f, 1f),
+			Level = block.Float("level", 0f, 0f, 1f),
 		};
 		block.Done();
 		if (hush.Window.Length == 0)
