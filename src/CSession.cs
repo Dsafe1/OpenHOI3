@@ -1659,7 +1659,10 @@ public partial class CSession : Node
 		tooltips.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.TooltipsOnScreen);
 		tooltips.Scrolls = () => State.Rules.Has(Sim.Rules.EFix.TooltipScroll);
 		// Over a counter the map's tooltip is the unit's own, else the province's (tooltips.md, section 7.1).
-		tooltips.MapTooltip = _ => _mapView.HoveredBase is { } hoveredBase
+		// None while the game menu is up: the map behind it is out of reach, the pointer off the window or not
+		// (ingamemenu.md, section 1) - the province last under it was still named over the menu.
+		tooltips.MapTooltip = _ => _menu is { IsOpen: true } ? null
+			: _mapView.HoveredBase is { } hoveredBase
 			? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
 			: _mapView.HoveredUnit is { } unit
 				? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
