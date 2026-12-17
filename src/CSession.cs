@@ -325,6 +325,11 @@ public partial class CSession : Node
 			// the loading screen makes ready is the one the game opens on.
 			_mapView.CentreOnFrom(played.ActingCapital, CMapCamera.StartHeight);
 		}
+		// Ours, in an enhanced mod's map look: the game opens on the political map (docs/mechanics/mapdraw.md, section 9).
+		if (_carried is null && _mapView.NewLook)
+		{
+			_mapView.Mode = CMapView.MapMode.Political;
+		}
 	}
 
 	/// <summary>
@@ -351,11 +356,22 @@ public partial class CSession : Node
 	/// </summary>
 	public void Begin()
 	{
+		// Ours, in an enhanced mod's map look: the camera comes down onto the player's country, and a change of mode fades
+		// from here on (CMapViewTransitions) - not in a scripted run unless it asks with --animate.
+		_mapView.FadesModes = true;
+		if (_carried is null && (!IsScriptedRun() || UserArguments().Contains("--animate")))
+		{
+			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);
+		}
 		if (_carried is null || SwitchesAgain)
 		{
 			RunDeveloperArguments();
 		}
 	}
+
+	/// <summary>How many times higher the opening starts than the height the game opens at, and how long it takes.</summary>
+	private const float OpeningHigher = 2.4f;
+	private const float OpeningSeconds = 2.6f;
 
 	/// <summary>
 	/// Whether the developer switches are run in a session that takes another's place: a playback gone on into its next

@@ -651,6 +651,11 @@ public partial class CMapView : Node2D
 		get => _mode;
 		set
 		{
+			// Ours, in the mod's look: the change faded in from the frame on screen (CMapViewTransitions).
+			if (value != _mode)
+			{
+				FadeModeFrom();
+			}
 			_mode = value;
 			if (_counters is not null)
 			{
@@ -1722,6 +1727,7 @@ public partial class CMapView : Node2D
 	/// </summary>
 	private void WheelNotch(Vector2 screen, bool inwards)
 	{
+		StopOpening();
 		if (_notched)
 		{
 			return;
@@ -2229,6 +2235,7 @@ public partial class CMapView : Node2D
 				}
 				break;
 			case InputEventMouseMotion motion when _dragging:
+				StopOpening();
 				_camera.Position -= motion.Relative / _camera.Zoom;
 				ShiftAim(-motion.Relative / _camera.Zoom);
 				ClampCamera();
@@ -2584,6 +2591,8 @@ public partial class CMapView : Node2D
 
 	private void ProcessFrame(double delta)
 	{
+		StepModeFade(delta);
+		StepOpening(delta);
 		Vector2 before = _camera.Position;
 		if (!_pulled)
 		{

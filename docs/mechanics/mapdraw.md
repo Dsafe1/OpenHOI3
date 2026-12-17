@@ -544,6 +544,16 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
   the ground stays one on the screen). The arrows and paths are laid on it by moving their edges (`CPathArrows.Lean`).
   In the lobby's arrival the names fade as before, as it was made to.
 
+Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at the user's asking:
+- **A selected province's edge glows**: the land effects may read `OpenhoiSelection`, a byte a province laid out as
+  the lookups, 255 where selected (written with the lookups' lift, `CMapSurface.WriteLookups`), and `OpenhoiTime`, the
+  map's clock (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing.
+- **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
+  out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
+- **A game opens on the political map**, the camera coming down onto the player's country from 2.4 times the height
+  it opens at over 2.6 seconds, eased (`CMapView.PlayOpening`, from `CSession.Begin`); a turn of the wheel or a drag
+  ends it. Not in a scripted run unless it asks with `--animate`; a session that takes another's view over keeps it.
+
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
 

@@ -54,8 +54,12 @@ public partial class CMapSurface
 	/// <summary>The figure an effect is given, 1 while the fields are fresh and 0 while not.</summary>
 	public const string FreshName = "OpenhoiFieldsFresh";
 
-	/// <summary>Whether the way's land reads the fields.</summary>
-	private bool WayAsksFields(int way) => way >= 0 && _wayTranslations[way] is { } translations && AsksFields(translations);
+	/// <summary>
+	/// Whether the way's land reads the fields' colours: a political way's, the terrain's reading only their provinces and
+	/// coast, which the colours do not change.
+	/// </summary>
+	private bool WayAsksFields(int way) => way >= 0 && Way(way).Political && _wayTranslations[way] is { } translations
+		&& AsksFields(translations);
 
 	/// <summary>The materials handed a stand-in while the fields are made, each with its translations.</summary>
 	private readonly List<(ShaderMaterial Material, CGodotShader?[] Translations)> _fieldWaiting = new();
