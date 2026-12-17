@@ -166,6 +166,13 @@ public sealed partial class CWindowView : Control
 	{
 		Transform2D toContent = _content.GetGlobalTransform().AffineInverse();
 		Rect2 rect = toContent * control.GetGlobalRect();
+		if (control is CGuiTextBox text)
+		{
+			// A text reaches as far as the lines it draws, not the most its file lets it have: a description scrolled in
+			// a view goes no further than its last line.
+			var drawn = new Rect2(Vector2.Zero, new Vector2(control.Size.X, Mathf.Min(control.Size.Y, text.DrawnHeight)));
+			rect = toContent * control.GetGlobalTransform() * drawn;
+		}
 		foreach (Node child in control.GetChildren())
 		{
 			if (child is Control inner && inner.Visible && inner.Size.X > 0f && !control.ClipContents)
