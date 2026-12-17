@@ -57,9 +57,93 @@ public partial class CMusic : Node
 	{
 		// Music plays on through a paused game, as the original's does.
 		ProcessMode = ProcessModeEnum.Always;
-		_player = new AudioStreamPlayer { Name = "Player" };
+		_player = new AudioStreamPlayer { Name = "Player", Bus = MakeBus() };
 		_player.Finished += () => _ended = true;
 		AddChild(_player);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the hush
+	/// <summary>The music's own bus, sent on to the master: a low-pass filter and an echo, both at rest until a hush.</summary>
+	private const string BusName = "OpenHOI3Music";
+
+	private int _bus = -1;
+	private AudioEffectLowPassFilter? _muffle;
+	private AudioEffectDelay? _echo;
+
+	/// <summary>How far the music is hushed, nought to one; the hush it goes by; when its echo has rung out.</summary>
+	private float _hush;
+	private CWindowHushLook? _hushLook;
+	private ulong _ringsUntil;
+
+	private string MakeBus()
+	{
+		_bus = AudioServer.GetBusIndex(BusName);
+		if (_bus < 0)
+		{
+			AudioServer.AddBus();
+			_bus = AudioServer.BusCount - 1;
+			AudioServer.SetBusName(_bus, BusName);
+			AudioServer.SetBusSend(_bus, "Master");
+			_muffle = new AudioEffectLowPassFilter { CutoffHz = 20000f, Resonance = 0.6f };
+			_echo = new AudioEffectDelay
+			{
+				Dry = 1f,
+				Tap1Active = true, Tap1DelayMs = 310f, Tap1LevelDb = -80f, Tap1Pan = -0.25f,
+				Tap2Active = true, Tap2DelayMs = 620f, Tap2LevelDb = -80f, Tap2Pan = 0.25f,
+				FeedbackActive = true, FeedbackDelayMs = 310f, FeedbackLevelDb = -80f, FeedbackLowpass = 3200f,
+			};
+			AudioServer.AddBusEffect(_bus, _muffle);
+			AudioServer.AddBusEffect(_bus, _echo);
+			AudioServer.SetBusEffectEnabled(_bus, 0, false);
+			AudioServer.SetBusEffectEnabled(_bus, 1, false);
+		}
+		return BusName;
+	}
+
+	/// <summary>
+	/// A mod's hush (frontendlook.md, section 8.4): with a hushing window on screen the music muffles and dies away through
+	/// its echo over the hush's fade, then stops where it is, the echo ringing out; with none it plays on from there and
+	/// comes back over the hush's way back, the echo let go.
+	/// </summary>
+	private void FollowHush(double delta)
+	{
+		CWindowHushLook? shown = CMusicHush.Shown();
+		if (shown is not null)
+		{
+			_hushLook = shown;
+		}
+		if (_hushLook is not { } look || _bus < 0)
+		{
+			return;
+		}
+		bool hushed = shown is not null;
+		_hush = Mathf.MoveToward(_hush, hushed ? 1f : 0f, (float)delta / (hushed ? look.Fade : look.Back));
+		if (hushed && _hush >= 1f && _player.Playing && !_player.StreamPaused)
+		{
+			_player.StreamPaused = true;
+			_ringsUntil = Time.GetTicksMsec() + 4000;
+		}
+		else if (!hushed && _player.StreamPaused)
+		{
+			_player.StreamPaused = false;
+		}
+		float e = _hush * _hush * (3f - 2f * _hush);
+		bool working = _hush > 0f || Time.GetTicksMsec() < _ringsUntil;
+		AudioServer.SetBusEffectEnabled(_bus, 0, working);
+		AudioServer.SetBusEffectEnabled(_bus, 1, working && look.Echo > 0f);
+		if (_muffle is not null)
+		{
+			_muffle.CutoffHz = Mathf.Lerp(20000f, 650f, e);
+		}
+		if (_echo is not null)
+		{
+			// The echo comes up as the music goes and stays up while it is stopped, so the last of it rings on.
+			float wet = hushed || _player.StreamPaused ? Mathf.Clamp(_hush * 1.6f, 0f, 1f) * look.Echo : e * look.Echo;
+			float db = wet <= 0.001f ? -80f : Mathf.LinearToDb(wet);
+			_echo.Tap1LevelDb = db - 2f;
+			_echo.Tap2LevelDb = db - 7f;
+			_echo.FeedbackLevelDb = wet <= 0.001f ? -80f : db - 5f;
+		}
 	}
 
 	private bool Audible => _settings().MasterVolume > 0f;
@@ -273,9 +357,10 @@ public partial class CMusic : Node
 	{
 		CUserSettings settings = _settings();
 		float decibels = CMusicTracks.Decibels(settings.MasterVolume, settings.MusicVolume);
-		if (_gain < 1f)
+		float gain = _gain * (1f - _hush * _hush * (3f - 2f * _hush));
+		if (gain < 1f)
 		{
-			decibels = CTitleCue.Decibels(decibels, _gain);
+			decibels = CTitleCue.Decibels(decibels, gain);
 		}
 		if (decibels != _volumeSent)
 		{
@@ -289,7 +374,13 @@ public partial class CMusic : Node
 
 	public override void _Process(double delta)
 	{
+		FollowHush(delta);
 		ApplyVolume();
+		if (_player.StreamPaused)
+		{
+			// Hushed: nothing follows on from a song that has stopped where it was.
+			return;
+		}
 		FollowTitle();
 		if (_game is null || !Audible)
 		{

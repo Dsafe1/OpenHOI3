@@ -20,6 +20,8 @@ public static class CWindowMotionReader
 
 	public const string ViewKey = "window_view";
 
+	public const string HushKey = "window_hush";
+
 	/// <summary>What the folders declare; <see cref="CWindowMotions.None"/> in a faithful game and where no layer has the file.</summary>
 	public static CWindowMotions Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
@@ -30,6 +32,7 @@ public static class CWindowMotionReader
 		}
 		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
 		Dictionary<string, CWindowViewLook> views = CWindowMotions.NewViewTable();
+		Dictionary<string, CWindowHushLook> hushes = CWindowMotions.NewHushTable();
 		foreach (string folder in directories.LayerFolders(Path.GetDirectoryName(FileName)!.Replace('\\', '/')))
 		{
 			if (CPathCase.Find(Path.Combine(folder, Path.GetFileName(FileName))) is not { } path)
@@ -40,7 +43,7 @@ public static class CWindowMotionReader
 			{
 				foreach (object look in Read(ClausewitzParser.ParseFile(path), path, warn))
 				{
-					Add(look, table, views);
+					Add(look, table, views, hushes);
 				}
 			}
 			catch (Exception e) when (e is IOException or FormatException)
@@ -48,7 +51,7 @@ public static class CWindowMotionReader
 				warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
 			}
 		}
-		return table.Count == 0 && views.Count == 0 ? CWindowMotions.None : new CWindowMotions(table, views);
+		return table.Count == 0 && views.Count == 0 && hushes.Count == 0 ? CWindowMotions.None : new CWindowMotions(table, views, hushes);
 	}
 
 	/// <summary>One file's text. For tests, which have no folder.</summary>
@@ -56,15 +59,22 @@ public static class CWindowMotionReader
 	{
 		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
 		Dictionary<string, CWindowViewLook> views = CWindowMotions.NewViewTable();
+		Dictionary<string, CWindowHushLook> hushes = CWindowMotions.NewHushTable();
 		foreach (object look in Read(ClausewitzParser.Parse(text), "text", warn ?? CDiagnostics.Problem))
 		{
-			Add(look, table, views);
+			Add(look, table, views, hushes);
 		}
-		return new CWindowMotions(table, views);
+		return new CWindowMotions(table, views, hushes);
 	}
 
-	private static void Add(object look, Dictionary<string, CWindowMotionLook> table, Dictionary<string, CWindowViewLook> views)
+	private static void Add(object look, Dictionary<string, CWindowMotionLook> table, Dictionary<string, CWindowViewLook> views,
+		Dictionary<string, CWindowHushLook> hushes)
 	{
+		if (look is CWindowHushLook hush)
+		{
+			hushes.TryAdd(hush.Window, hush);
+			return;
+		}
 		if (look is CWindowMotionLook motion)
 		{
 			table.TryAdd(motion.Window, motion);
@@ -81,6 +91,14 @@ public static class CWindowMotionReader
 		var seenViews = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (ClausewitzNode node in root.Children)
 		{
+			if (string.Equals(node.Key, HushKey, StringComparison.OrdinalIgnoreCase) && node.IsBlock)
+			{
+				if (Hush(new CFrontEndLookReader.CBlock(node, file, warn)) is { } hush)
+				{
+					yield return hush;
+				}
+				continue;
+			}
 			if (string.Equals(node.Key, ViewKey, StringComparison.OrdinalIgnoreCase) && node.IsBlock)
 			{
 				if (View(new CFrontEndLookReader.CBlock(node, file, warn)) is { } view)
@@ -98,7 +116,7 @@ public static class CWindowMotionReader
 			}
 			if (!string.Equals(node.Key, MotionKey, StringComparison.OrdinalIgnoreCase) || !node.IsBlock)
 			{
-				warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a {MotionKey} or {ViewKey} block, which is all {FileName} holds"));
+				warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a {MotionKey}, {ViewKey} or {HushKey} block, which is all {FileName} holds"));
 				continue;
 			}
 			if (Look(new CFrontEndLookReader.CBlock(node, file, warn)) is not { } look)
@@ -112,6 +130,24 @@ public static class CWindowMotionReader
 			}
 			yield return look;
 		}
+	}
+
+	private static CWindowHushLook? Hush(CFrontEndLookReader.CBlock block)
+	{
+		var hush = new CWindowHushLook
+		{
+			Window = block.Text("window", ""),
+			Fade = block.Float("fade", 0.6f, 0.01f, 10f),
+			Back = block.Float("back", 0.8f, 0.01f, 10f),
+			Echo = block.Float("echo", 0.5f, 0f, 1f),
+		};
+		block.Done();
+		if (hush.Window.Length == 0)
+		{
+			block.Report($"a {HushKey} names no window, and is left out");
+			return null;
+		}
+		return hush;
 	}
 
 	private static CWindowMotionLook? Look(CFrontEndLookReader.CBlock block)
