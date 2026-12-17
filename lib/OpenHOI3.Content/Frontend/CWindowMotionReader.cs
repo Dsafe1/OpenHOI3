@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using OpenHOI3.Content.Clausewitz;
+
+namespace OpenHOI3.Content.Frontend;
+
+/// <summary>
+/// Reads a mod's <c>interface/openhoi/windows.txt</c> (<c>docs/mechanics/frontendlook.md</c>, section 8): in an enhanced
+/// game alone, every <c>window_motion</c> of every layer's file, a window's motion taken from the frontmost layer that gives
+/// it one. A key the engine does not know is reported and passed over, a figure out of its range reported and held to it.
+/// </summary>
+public static class CWindowMotionReader
+{
+	/// <summary>The file, relative to a layer, in the folder the original never opens.</summary>
+	public const string FileName = "interface/openhoi/windows.txt";
+
+	public const string MotionKey = "window_motion";
+
+	/// <summary>What the folders declare; <see cref="CWindowMotions.None"/> in a faithful game and where no layer has the file.</summary>
+	public static CWindowMotions Read(CDirectorySettings directories, Action<string>? warn = null)
+	{
+		warn ??= CDiagnostics.Problem;
+		if (!Rules.CRulesReader.IsEnhanced(directories))
+		{
+			return CWindowMotions.None;
+		}
+		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
+		foreach (string folder in directories.LayerFolders(Path.GetDirectoryName(FileName)!.Replace('\\', '/')))
+		{
+			if (CPathCase.Find(Path.Combine(folder, Path.GetFileName(FileName))) is not { } path)
+			{
+				continue;
+			}
+			try
+			{
+				foreach (CWindowMotionLook look in Read(ClausewitzParser.ParseFile(path), path, warn))
+				{
+					table.TryAdd(look.Window, look);
+				}
+			}
+			catch (Exception e) when (e is IOException or FormatException)
+			{
+				warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
+			}
+		}
+		return table.Count == 0 ? CWindowMotions.None : new CWindowMotions(table);
+	}
+
+	/// <summary>One file's text. For tests, which have no folder.</summary>
+	public static CWindowMotions Parse(string text, Action<string>? warn = null)
+	{
+		Dictionary<string, CWindowMotionLook> table = CWindowMotions.NewTable();
+		foreach (CWindowMotionLook look in Read(ClausewitzParser.Parse(text), "text", warn ?? CDiagnostics.Problem))
+		{
+			table.TryAdd(look.Window, look);
+		}
+		return new CWindowMotions(table);
+	}
+
+	private static IEnumerable<CWindowMotionLook> Read(ClausewitzNode root, string file, Action<string> warn)
+	{
+		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (ClausewitzNode node in root.Children)
+		{
+			if (!string.Equals(node.Key, MotionKey, StringComparison.OrdinalIgnoreCase) || !node.IsBlock)
+			{
+				warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a {MotionKey} block, which is all {FileName} holds"));
+				continue;
+			}
+			if (Look(new CFrontEndLookReader.CBlock(node, file, warn)) is not { } look)
+			{
+				continue;
+			}
+			if (!seen.Add(look.Window))
+			{
+				warn(CDiagnostics.Located(file, node.Line, $"{look.Window} is given a {MotionKey} twice in one file; the first is taken"));
+				continue;
+			}
+			yield return look;
+		}
+	}
+
+	private static CWindowMotionLook? Look(CFrontEndLookReader.CBlock block)
+	{
+		string window = block.Text("window", "");
+		var look = new CWindowMotionLook
+		{
+			Window = window,
+			In = block.Block("in") is { } moveIn ? Move(moveIn) : null,
+			Out = block.Block("out") is { } moveOut ? Move(moveOut) : null,
+		};
+		block.Done();
+		if (window.Length == 0)
+		{
+			block.Report($"a {MotionKey} names no window, and is left out");
+			return null;
+		}
+		return look;
+	}
+
+	private static CWindowMoveLook Move(CFrontEndLookReader.CBlock block)
+	{
+		var move = new CWindowMoveLook
+		{
+			Time = block.Float("time", CWindowMoveLook.DefaultTime, 0.01f, 5f),
+			Slide = block.Pair("slide", Vector2.Zero, -4000f, 4000f),
+			Fade = block.Bool("fade", true),
+			Blur = block.Float("blur", 0f, 0f, 40f),
+		};
+		block.Done();
+		return move;
+	}
+}

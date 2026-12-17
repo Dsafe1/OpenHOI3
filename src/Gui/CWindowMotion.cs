@@ -1,0 +1,222 @@
+using System;
+using Godot;
+using OpenHOI3.Content.Frontend;
+
+namespace OpenHOI3.Gui;
+
+/// <summary>
+/// A window's motion as a mod declares it in <c>interface/openhoi/windows.txt</c> (<c>docs/mechanics/frontendlook.md</c>,
+/// section 8). Drawn alone: the window is shown and hidden at once for every screen that asks, and nothing waits on it.
+/// <list type="bullet">
+/// <item>In: the window slides from <c>slide</c> away to its place, kept within that place as a drawer within its cabinet,
+/// fades up, and its place is pulled from a blur into focus.</item>
+/// <item>Out: the frame on screen is kept where the window was - the window already gone - and that picture slides,
+/// blurs and fades away within the same place.</item>
+/// </list>
+/// Only where the window itself is shown or hidden and its parent stays on screen; a window hidden in the frame it was
+/// shown is not seen to go.
+/// </summary>
+public sealed class CWindowMotion
+{
+	private static Shader? _focusShader;
+	private static Shader? _ghostShader;
+
+	private readonly CGuiWindow _window;
+	private readonly CWindowMotionLook _look;
+	private bool _shown;
+	private ulong _shownFrame;
+
+	private Tween? _tween;
+	private Vector4 _offsets;
+	private Vector2 _slid;
+	private Color _modulate = Colors.White;
+	private ColorRect? _focus;
+	private bool _moving;
+
+	private CWindowMotion(CGuiWindow window, CWindowMotionLook look)
+	{
+		_window = window;
+		_look = look;
+		_shown = window.Visible;
+		_shownFrame = Engine.GetProcessFrames();
+		window.VisibilityChanged += Changed;
+		// The window's clip, drawn by the window itself and kept where its place is however far it has slid.
+		window.Draw += () =>
+		{
+			if (_moving)
+			{
+				_window.DrawRect(new Rect2(-_slid, _window.Size), Colors.White);
+			}
+		};
+	}
+
+	/// <summary>The window given the motion its look declares.</summary>
+	public static void Attach(CGuiWindow window, CWindowMotionLook look)
+	{
+		_ = new CWindowMotion(window, look);
+	}
+
+	private void Changed()
+	{
+		if (_window.Visible == _shown)
+		{
+			// A parent shown or hidden: the window goes with it, as it always has.
+			return;
+		}
+		_shown = _window.Visible;
+		bool parentShown = _window.GetParent() is CanvasItem parent && parent.IsVisibleInTree();
+		if (_shown)
+		{
+			_shownFrame = Engine.GetProcessFrames();
+			Stop();
+			if (parentShown && _look.In is { } moveIn)
+			{
+				ComeIn(moveIn);
+			}
+			return;
+		}
+		Stop();
+		if (parentShown && _look.Out is { } moveOut && Engine.GetProcessFrames() > _shownFrame + 1)
+		{
+			GoOut(moveOut);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ in
+	private void ComeIn(CWindowMoveLook move)
+	{
+		if (!_window.IsInsideTree() || _window.GetParent() is not Control parent)
+		{
+			return;
+		}
+		_offsets = new Vector4(_window.OffsetLeft, _window.OffsetTop, _window.OffsetRight, _window.OffsetBottom);
+		_modulate = _window.Modulate;
+		_moving = true;
+		if (move.Slide != System.Numerics.Vector2.Zero)
+		{
+			_window.ClipChildren = CanvasItem.ClipChildrenMode.Only;
+		}
+		if (move.Blur > 0f)
+		{
+			_focusShader ??= GD.Load<Shader>("res://src/Gui/WindowFocus.gdshader");
+			var material = new ShaderMaterial { Shader = _focusShader };
+			_focus = new ColorRect
+			{
+				Name = _window.Name + "Focus", Color = Colors.White, Material = material,
+				MouseFilter = Control.MouseFilterEnum.Ignore,
+			};
+			parent.AddChild(_focus);
+			parent.MoveChild(_focus, _window.GetIndex() + 1);
+		}
+		StepIn(move, 0f);
+		_tween = _window.CreateTween();
+		_tween.TweenMethod(Callable.From<float>(t => StepIn(move, t)), 0f, 1f, move.Time);
+		_tween.TweenCallback(Callable.From(Stop));
+	}
+
+	private void StepIn(CWindowMoveLook move, float t)
+	{
+		float e = 1f - MathF.Pow(1f - t, 3f);
+		var slide = new Vector2(move.Slide.X, move.Slide.Y) * (1f - e);
+		_slid = slide;
+		_window.OffsetLeft = _offsets.X + slide.X;
+		_window.OffsetTop = _offsets.Y + slide.Y;
+		_window.OffsetRight = _offsets.Z + slide.X;
+		_window.OffsetBottom = _offsets.W + slide.Y;
+		if (move.Fade)
+		{
+			_window.Modulate = new Color(_modulate, _modulate.A * Mathf.Clamp(t * 1.6f, 0f, 1f));
+		}
+		if (_focus?.Material is ShaderMaterial material)
+		{
+			// Over the part of its place the window has come into, so that nothing beside it is blurred.
+			Vector2 place = new(_window.Position.X - slide.X, _window.Position.Y - slide.Y);
+			Rect2 shown = new Rect2(place, _window.Size).Intersection(new Rect2(_window.Position, _window.Size));
+			_focus.Position = shown.Position;
+			_focus.Size = shown.Size;
+			// The blur in the canvas's units, as the screen is drawn.
+			float scale = _window.GetGlobalTransformWithCanvas().Scale.Y;
+			material.SetShaderParameter("radius", move.Blur * scale);
+			material.SetShaderParameter("amount", 1f - e);
+		}
+		_window.QueueRedraw();
+	}
+
+	/// <summary>A motion in cut short and the window put back where its place is.</summary>
+	private void Stop()
+	{
+		if (_tween is not null)
+		{
+			_tween.Kill();
+			_tween = null;
+		}
+		if (_moving)
+		{
+			_window.OffsetLeft = _offsets.X;
+			_window.OffsetTop = _offsets.Y;
+			_window.OffsetRight = _offsets.Z;
+			_window.OffsetBottom = _offsets.W;
+			_window.Modulate = _modulate;
+			_window.ClipChildren = CanvasItem.ClipChildrenMode.Disabled;
+			_slid = Vector2.Zero;
+			_moving = false;
+			_window.QueueRedraw();
+		}
+		if (_focus is not null)
+		{
+			_focus.QueueFree();
+			_focus = null;
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ out
+	private void GoOut(CWindowMoveLook move)
+	{
+		if (!_window.IsInsideTree() || _window.GetParent() is not Control parent)
+		{
+			return;
+		}
+		Image? shot = _window.GetViewport().GetTexture().GetImage();
+		if (shot is null || shot.IsEmpty())
+		{
+			return;
+		}
+		Transform2D toScreen = _window.GetGlobalTransformWithCanvas();
+		Rect2 onScreen = toScreen * new Rect2(Vector2.Zero, _window.Size);
+		var region = new Rect2I((Vector2I)onScreen.Position.Round(), (Vector2I)onScreen.Size.Round())
+			.Intersection(new Rect2I(Vector2I.Zero, shot.GetSize()));
+		if (region.Size.X < 2 || region.Size.Y < 2)
+		{
+			return;
+		}
+		Image picture = shot.GetRegion(region);
+		picture.GenerateMipmaps();
+		_ghostShader ??= GD.Load<Shader>("res://src/Gui/WindowGhost.gdshader");
+		var material = new ShaderMaterial { Shader = _ghostShader };
+		var cabinet = new Control
+		{
+			Name = _window.Name + "Going", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
+			Position = _window.Position, Size = _window.Size,
+		};
+		var ghost = new TextureRect
+		{
+			Texture = ImageTexture.CreateFromImage(picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = Control.MouseFilterEnum.Ignore,
+			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps, Material = material,
+			Size = _window.Size,
+		};
+		cabinet.AddChild(ghost);
+		parent.AddChild(cabinet);
+		parent.MoveChild(cabinet, _window.GetIndex() + 1);
+		float scale = toScreen.Scale.Y;
+		Tween tween = cabinet.CreateTween();
+		tween.TweenMethod(Callable.From<float>(t =>
+		{
+			float e = t * t;
+			ghost.Position = new Vector2(move.Slide.X, move.Slide.Y) * e;
+			material.SetShaderParameter("lod", move.Blur > 0f ? Mathf.Log(1f + move.Blur * scale * e) / Mathf.Log(2f) : 0f);
+			material.SetShaderParameter("alpha", move.Fade ? 1f - t : 1f);
+		}), 0f, 1f, move.Time);
+		tween.TweenCallback(Callable.From(cabinet.QueueFree));
+	}
+}

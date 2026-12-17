@@ -1333,6 +1333,10 @@ history: `git show 257ed568:CLAUDE.md`.
   Quick Start and elements hidden; and `interface/openhoi/buttons.txt` a look for the buttons of a sprite - glass blurring
   the screen behind, a picture under the mouse, the words' colours, the frame catching the lightning - with the loading
   line placed where the mod says; an icon's glass and the game options' open tab marked chosen, for a look to show. Asked for by the user as the start of BlackICE's new look - `frontendlook.md`
+- A mod's window motion, 2026-12-17, ours and an enhanced game's (`Content/Frontend/CWindowMotionReader`, `src/Gui/CWindowMotion`):
+  `interface/openhoi/windows.txt` gives a window of a name a way in and out - a slide kept within its own place, a fade, a
+  pull from a blur into focus coming in, and going out a picture of it read back from the screen - drawn alone, the window
+  shown and hidden at once for the game. Asked for by the user with BlackICE's victory conditions drawer - `frontendlook.md`, section 8
 
 ## The diary
 

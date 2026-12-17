@@ -456,4 +456,36 @@ public class FrontEndLookTests
 		// ITA's 300, FRA's two figures, GER twice
 		Assert.Equal(3, problems.Count);
 	}
+
+	[Fact]
+	public void WindowMotionsAreFoundByTheirWindowAndWhatIsNotKnownIsReported()
+	{
+		var problems = new List<string>();
+		CWindowMotions motions = CWindowMotionReader.Parse("""
+			window_motion = {
+				window = "victory_conditions_window"
+				in = { time = 0.32 slide = { 560 0 } blur = 12 }
+				out = { time = 9 slide = { 560 0 } fade = no shake = 1 }
+			}
+			window_motion = { window = "VICTORY_conditions_window" in = { time = 1 } }
+			window_motion = { window = "other" }
+			window_motion = { in = { time = 1 } }
+			windows = { }
+			""", problems.Add);
+		Assert.Equal(2, motions.Count);
+		CWindowMotionLook look = motions.Find("Victory_Conditions_Window")!;
+		Assert.Equal(new CWindowMoveLook { Time = 0.32f, Slide = new Vector2(560f, 0f), Fade = true, Blur = 12f }, look.In);
+		// A figure out of its range is held to it and reported; a key the engine does not know is reported.
+		Assert.Equal(new CWindowMoveLook { Time = 5f, Slide = new Vector2(560f, 0f), Fade = false, Blur = 0f }, look.Out);
+		CWindowMotionLook other = motions.Find("other")!;
+		Assert.Null(other.In);
+		Assert.Null(other.Out);
+		Assert.Null(motions.Find("nothing"));
+		Assert.Contains(problems, p => p.Contains("time", StringComparison.Ordinal));
+		Assert.Contains(problems, p => p.Contains("shake", StringComparison.Ordinal));
+		Assert.Contains(problems, p => p.Contains("twice", StringComparison.Ordinal));
+		Assert.Contains(problems, p => p.Contains("names no window", StringComparison.Ordinal));
+		Assert.Contains(problems, p => p.Contains("'windows'", StringComparison.Ordinal));
+		Assert.Equal(5, problems.Count);
+	}
 }
