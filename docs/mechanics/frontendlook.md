@@ -450,7 +450,9 @@ scrolled (`CWindowViewLook`, `src/Gui/CWindowView`):
   press is the elements' own, a click or a double click, and from then the press it went down with counts for nothing
   (`CGuiButton.CancelHold`), so letting go over a technology chooses none. The drag goes by where the mouse is from
   event to event, not the event's relative motion, which a scripted drag leaves at nought. Thin bars on its right and
-  lower edges say where it stands.
+  lower edges say where it stands. A text it takes reaches as far as the lines it draws, not the height its file allows
+  it, so a long description given room in its file scrolls to its last line and no further - BlackICE's technology
+  panel's `desc`, in a view of its own over `tech_details`, put back at its top as another technology is chosen.
 - **A screen may show and hide the view as a whole** (`CWindowView.Show`) - the technology screen as a folder is opened
   from its home and left for it (8.2): it comes up from its `in` zoom and fade - the elements zoomed about the view's
   middle, still clipped to the view - and goes to its `out` ones, then is hidden; at once where the look has no way. It scrolls no further than what is up in it reaches, and

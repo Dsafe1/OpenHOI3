@@ -49,6 +49,7 @@ public partial class CTechnologyView : CCountryView
 	private CGuiWindow? _skillsWindow;
 	private CGuiListBox? _queueList;
 	private CTechDetails? _details;
+	private CGuiWindow? _detailsWindow;
 	private CTechnology? _selected;
 
 	/// <summary>Whether a press has asked for the panel to be made again, which is the only time it is.</summary>
@@ -126,6 +127,7 @@ public partial class CTechnologyView : CCountryView
 
 		if (window.FindWindow("tech_details") is { } details)
 		{
+			_detailsWindow = details;
 			_details = new CTechDetails(Context, details) { Visible = false };
 			_details.StartPressed += () => ToggleResearch(_selected);
 			_details.ClosePressed += () => Select(null);
@@ -452,6 +454,8 @@ public partial class CTechnologyView : CCountryView
 	private void Select(CTechnology? technology)
 	{
 		_selected = technology;
+		// A mod's view over the panel (its description scrolled) back at its top for another technology.
+		_detailsWindow?.ResetView();
 		_detailsAsked = technology is not null;
 		if (technology is not null && technology.Folder.Length > 0
 			&& _folders.Any(folder => folder.Folder.Equals(technology.Folder, StringComparison.OrdinalIgnoreCase)))
