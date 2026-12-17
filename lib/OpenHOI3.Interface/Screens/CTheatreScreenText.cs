@@ -25,6 +25,15 @@ public static class CTheatreScreenText
 	public const string TheatreRowName = "theatre_entry";
 	public const string AreaRowName = "area_entry";
 
+	/// <summary>
+	/// Ours: a mod's list of the theatre's forces, a window it declares in its <c>interface/openhoi/</c> files and the screen
+	/// puts in <c>selected_theatre</c>, with the list <see cref="ForcesListName"/> of rows <see cref="ForceRowName"/>
+	/// (<c>docs/mechanics/theatresscreen.md</c>, section 9).
+	/// </summary>
+	public const string ForcesWindowName = "openhoi_theatre_forces";
+	public const string ForcesListName = "forces_list";
+	public const string ForceRowName = "openhoi_theatre_force_entry";
+
 	private const long GoodRatio = 750;
 	private const long AverageRatio = 500;
 	private const int MostNamedObjectives = 3;
@@ -179,9 +188,18 @@ public static class CTheatreScreenText
 	/// <summary>The line of forces: every brigade under the headquarters' theatre, by type.</summary>
 	public static string Forces(CGameState state, CTheatre theatre, CUnit headquarters)
 	{
+		return Counts(ForceCounts(state, theatre, headquarters));
+	}
+
+	/// <summary>
+	/// Every brigade under the headquarters' theatre counted by type, in the order the line of forces names them, the types
+	/// with none left out - the line's counts, which a mod's list of forces shows a row each (section 9).
+	/// </summary>
+	public static List<(string Type, int Count)> ForceCounts(CGameState state, CTheatre theatre, CUnit headquarters)
+	{
 		if (state.Country(headquarters.Owner) is not { } owner)
 		{
-			return "";
+			return new List<(string Type, int Count)>();
 		}
 		var counts = new Dictionary<string, int>();
 		foreach (CUnit unit in owner.AllUnits())
@@ -195,8 +213,11 @@ public static class CTheatreScreenText
 				counts[brigade.Type.Key] = counts.GetValueOrDefault(brigade.Type.Key) + 1;
 			}
 		}
-		return Counts(state.SubUnitTypes.Keys.Select(type => (type, counts.GetValueOrDefault(type))));
+		return state.SubUnitTypes.Keys.Select(type => (type, counts.GetValueOrDefault(type))).Where(row => row.Item2 > 0).ToList();
 	}
+
+	/// <summary>The text that draws a type's counter, as the line of forces draws it: the mark and the type.</summary>
+	public static string Counter(string type) => CCounterIcons.Mark + type;
 
 	/// <summary>
 	/// The plan's objectives in words, empty where the plan is off or has none: up to three by name, joined by commas and an
