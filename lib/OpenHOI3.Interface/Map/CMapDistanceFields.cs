@@ -325,10 +325,12 @@ public sealed class CMapDistanceFields
 	}
 
 	/// <summary>
-	/// How far, in map pixels, the coast is smoothed: the Gaussian's deviation; nought for the coast as the map has it,
-	/// which the user chose (2026-12-17) - the smoothing is kept for a look that wants it.
+	/// How far, in map pixels, the coast's distance is smoothed: the Gaussian's deviation. Lightly - about a pixel, so that
+	/// the map's pixel steps run as the beaches already round them in the terrain view, and the shape is kept (the user,
+	/// 2026-12-17: "lighter, akin to what the province borders are"). The land itself is not cut to it: the coast drawn is
+	/// the game's meshes', and only what an effect measures from the coast - BlackICE's band along it - is smoothed.
 	/// </summary>
-	public const float CoastSmoothing = 0f;
+	public const float CoastSmoothing = 1.0f;
 
 	/// <summary>How much land, in map pixels, smoothing may take before the land's own shape is kept instead.</summary>
 	private const float IslandFrom = 0.45f;

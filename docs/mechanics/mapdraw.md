@@ -577,7 +577,9 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   the stripes' picture.
 - **Fog of war as fog**: BlackICE's land effects read what is known of each province from the alpha of
   `OpenhoiCountryMap` (the colours' raster, filtered, so the fog's edge is soft) and draw a slow grey fog drifting over
-  land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's.
+  land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's. From the heights where the country
+  names show (a screen pixel 1.05 to 1.5 map pixels) the fog and the veil fade away and the map is the plain political
+  map (the user, 2026-12-17).
 - **The screen pass** (`tilt_shift`, `vignette`, `grain`, `grade` in the map look, all nought by default): the map as
   drawn - the surface and what lies over it, not the interface - read back over itself by `MapScreen.gdshader` on a
   layer of the map view's own under the interface's (`CMapViewScreen`): blurred along its margins as the camera leans -
@@ -604,4 +606,8 @@ section 2): how far each pixel is from a border between two colours of the map, 
 coast. BlackICE draws its borders and coasts from them rather than from `borders*.tga` and the surf: the original's
 border pictures are a chain of tiles a pixel each, red dashes for a country, which close up reads as blocks of
 different sizes (the user's report, 2026-12-17). The fields are presentation only, made from the map and the colours
-being drawn, and nothing of the game's.
+being drawn, and nothing of the game's. **The coast's distance is smoothed by about a pixel** (`CMapDistanceFields.
+CoastSmoothing`, a Gaussian of deviation 1, an island or cape that would be lost kept to its own shape): the map's coast
+runs in pixel steps that the beaches already round in the terrain view, and a band measured from it showed them (the
+user, 2026-12-17: "lighter, akin to what the province borders are"). The land is not cut to it - the coast drawn is the
+game's meshes' - only what an effect measures from the coast.
