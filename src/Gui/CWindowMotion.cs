@@ -317,18 +317,21 @@ public sealed class CWindowMotion
 	}
 
 	/// <summary>
-	/// The window's size, grown by every child shown that reaches past it - a list taller than the window the file
-	/// declares, a foot placed under it - in the window's coordinates; a window inside it by what it holds.
+	/// What the window draws, in its own coordinates: every child shown - a list taller than the window the file
+	/// declares, a foot placed under it, a background hung above its place - and a window inside it by what it holds.
+	/// The window itself draws nothing, so the size its file declares counts only where it holds nothing shown:
+	/// BlackICE's province view is declared 400 by 300 with its picture reaching 141 above and 349 wide, and its battle
+	/// window 600 wide with all of it in 378 - the declared size would take the map beside them into the motion.
 	/// </summary>
 	private Rect2 Bounds()
 	{
-		var bounds = new Rect2(Vector2.Zero, _window.Size);
+		Rect2? bounds = null;
 		Transform2D toWindow = _window.GetGlobalTransform().AffineInverse();
 		Grow(_window, toWindow, ref bounds);
-		return bounds;
+		return bounds ?? new Rect2(Vector2.Zero, _window.Size);
 	}
 
-	private static void Grow(Node node, Transform2D toWindow, ref Rect2 bounds)
+	private static void Grow(Node node, Transform2D toWindow, ref Rect2? bounds)
 	{
 		foreach (Node child in node.GetChildren())
 		{
@@ -339,10 +342,13 @@ public sealed class CWindowMotion
 			// A window inside the window draws nothing of its own - its picture, where it has one, is a child of it - so it
 			// counts by what it holds, not by the size its file declares: BlackICE's technology sliders' window is 1024
 			// wide, reaching over the map, with all it holds on the page.
-			bool holder = control is CGuiWindow && !control.ClipContents;
+			// A list box and a box of overlapping elements are holders too - a background they have is a child: the
+			// province view's list of neighbours is declared 200 wide from 252, past the view's 349.
+			bool holder = control is CGuiWindow or CGuiListBox or CGuiOverlappingBox && !control.ClipContents;
 			if (!holder && control.Size.X > 0f && control.Size.Y > 0f)
 			{
-				bounds = bounds.Merge(toWindow * control.GetGlobalRect());
+				Rect2 drawn = toWindow * control.GetGlobalRect();
+				bounds = bounds is { } so_far ? so_far.Merge(drawn) : drawn;
 			}
 			// What a child clips to itself - a list's rows scrolled out of it - is not drawn past it.
 			if (!control.ClipContents)
