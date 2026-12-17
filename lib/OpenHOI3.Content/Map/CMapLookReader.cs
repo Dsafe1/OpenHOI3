@@ -94,7 +94,10 @@ public static class CMapLookReader
 					CountryColours(block),
 					block.Float("tilt_close", 0f, 0f, 1.1f),
 					block.Float("tilt_from", 300f, 0f, 100000f),
-					block.Float("tilt_to", 60f, 0f, 100000f));
+					block.Float("tilt_to", 60f, 0f, 100000f),
+					block.Bool("day_night", false),
+					(block.Float("globe_greenwich", 0f, -100000f, 100000f), block.Float("globe_equator", 0f, -100000f, 100000f),
+						block.Float("globe_degree_x", 1f, 0.01f, 10000f), block.Float("globe_degree_y", 1f, 0.01f, 10000f)));
 				block.Done();
 				continue;
 			}

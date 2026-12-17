@@ -44,6 +44,8 @@ public partial class CMapSurface : Node3D
 		["ProjectionMatrix"] = SharedProjection,
 		// Ours: the clock, for a land effect that reads it by this name - an enhanced mod's selected province pulsing.
 		["OpenhoiTime"] = SharedTime,
+		["OpenhoiSun"] = SharedSun,
+		["OpenhoiGlobe"] = SharedGlobe,
 	};
 
 	private static readonly Dictionary<string, string> TimedShared = new(Shared) { ["vTime"] = SharedTime };
@@ -171,7 +173,61 @@ public partial class CMapSurface : Node3D
 			RenderingServer.GlobalShaderParameterAdd(name, RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
 		}
 		RenderingServer.GlobalShaderParameterAdd(SharedTime, RenderingServer.GlobalShaderParameterType.Float, 0f);
+		RenderingServer.GlobalShaderParameterAdd(SharedSun, RenderingServer.GlobalShaderParameterType.Vec4, Vector4.Zero);
+		RenderingServer.GlobalShaderParameterAdd(SharedGlobe, RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0, 0, 1, 1));
 	}
+
+	/// <summary>
+	/// Ours, for an enhanced mod's day and night (<c>docs/mechanics/mapdraw.md</c>, section 9): the sun - the longitude it
+	/// is overhead at and its declination, in degrees, and how much of the night to draw - and where the map's longitudes
+	/// and latitudes are, as shares of its width and height: Greenwich's column, the equator's row counted from the south,
+	/// a degree across and up.
+	/// </summary>
+	private const string SharedSun = "fx_map_sun";
+	private const string SharedGlobe = "fx_map_globe";
+
+	/// <summary>The sun and the globe given to every effect that reads them; the sea's material is given them as well.</summary>
+	public void SetSun(Vector4 sun, Vector4 globe)
+	{
+		RenderingServer.GlobalShaderParameterSet(SharedSun, sun);
+		RenderingServer.GlobalShaderParameterSet(SharedGlobe, globe);
+		foreach ((ShaderMaterial material, CGodotShader?[] translations, _) in _seaWays.Values)
+		{
+			Set(material, translations, "OpenhoiSun", sun);
+			Set(material, translations, "OpenhoiGlobe", globe);
+		}
+	}
+
+	/// <summary>The lights of the land at night (<see cref="CNightLights"/>), given to the land effects as OpenhoiLights.</summary>
+	public void SetNightLights(byte[] lights, int width, int height)
+	{
+		Image image = Image.CreateFromData(width, height, false, Image.Format.R8, lights);
+		if (_lights is null || _lights.GetWidth() != width || _lights.GetHeight() != height)
+		{
+			_lights = ImageTexture.CreateFromImage(image);
+			for (int way = 0; way < CSurfaceTile.Ways; way++)
+			{
+				if (_wayTranslations[way] is not { } translations)
+				{
+					continue;
+				}
+				foreach (CSurfaceTile part in _parts)
+				{
+					foreach (ShaderMaterial material in part.Materials(way))
+					{
+						SetTexture(material, translations, LightsTexture, _lights);
+					}
+				}
+			}
+			return;
+		}
+		_lights.Update(image);
+	}
+
+	private ImageTexture? _lights;
+
+	/// <summary>The lights' texture's name in an effect file.</summary>
+	public const string LightsTexture = "OpenhoiLights";
 
 	private static bool _registered;
 
@@ -463,12 +519,16 @@ public partial class CMapSurface : Node3D
 			// And the map's distance fields, where the effect reads them (CMapSurfaceFields), and which provinces are selected.
 			BindFields(material, translations, water: false);
 			SetTexture(material, translations, "OpenhoiSelection", _selectionTexture);
+			if (_lights is not null)
+			{
+				SetTexture(material, translations, LightsTexture, _lights);
+			}
 			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
 			// names - a picture the original's political ways are not given, such as the colour map without its shading.
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
 			{
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
-					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture
+					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture && named != LightsTexture
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));
