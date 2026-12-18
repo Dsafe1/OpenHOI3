@@ -71,7 +71,7 @@ A line is on where the mod's localisation has its text, unless its row says othe
 | How a line's cost and time were worked out | A line of the production queue | `OPENHOI_PRODUCTION_COST_...`; the heading's key switches it on | [`productionscreen.md`](mechanics/productionscreen.md), section 8 |
 | How a level's cost and days were worked out | A line of the research queue | `OPENHOI_RESEARCH_COST_...`; the heading's key switches it on | [`technologyscreen.md`](mechanics/technologyscreen.md), section 9 |
 | How the need was worked out | The consumer goods slider | `OPENHOI_GOODS_COST_...`; the heading's key switches it on | [`sliders.md`](mechanics/sliders.md), section 6 |
-| A leader's skill with his highest | The leader window | `OPENHOI_LEADER_SKILL` | [`leaders.md`](mechanics/leaders.md), section 12 |
+| A leader's skill with his max skill | The leader window | `OPENHOI_LEADER_SKILL` | [`leaders.md`](mechanics/leaders.md), section 12 |
 | What a `load_oob` file would do | An option's tooltip | `OPENHOI_LOAD_OOB_...`; `OPENHOI_LOAD_OOB_UNITS` switches it on | [`scripttext.md`](mechanics/scripttext.md) |
 | A land unit's summed figures and the damage it dealt and took | A unit in a battle's window | `OPENHOI_BATTLE_STATS_...`, `OPENHOI_BATTLE_DAMAGE_...`; `OPENHOI_BATTLE_STATS_BASE` switches it on | [`combatview.md`](mechanics/combatview.md), section 12 |
 | Whether a design may be dropped by parachute, and what a combined arms group gives | The division designer | `OPENHOI_DESIGNER_PARADROP_...`, `OPENHOI_DESIGNER_CA_...` | [`builders.md`](mechanics/builders.md), section 11 |

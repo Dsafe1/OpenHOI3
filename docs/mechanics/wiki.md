@@ -1973,12 +1973,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 - **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
   993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
-  force; 25 rows shown): the commander, his rank, his skill and the most it may reach, how far his experience is to the
-  next (a dash at the most), his traits (each a link to its page), what he commands - else, muted, "No command", "Not in service" or "Left
+  force; 25 rows shown): the commander, his rank, his skill and his max skill - not a cap but how fast he learns
+  (`leaders.md`, section 2) -, how far his experience is to the next, at or past his max skill too (a dash only at
+  the skill nothing raises a leader past), his traits (each a link to its page), what he commands - else, muted, "No command", "Not in service" or "Left
   service", sorted after every command; one whose history puts him in service on a day still to come says the day,
   "From 1 Jun 1941", and sorts among those not in service by it, before those with none - and the battles he fought
   and won, as on his page. Those in service first,
-  then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
+  then by skill, then by max skill: what one looks for in choosing a commander. 2,014 for BlackICE's
   Germany build in 21 ms.
 - **Trait** (`wiki://trait/desert_fox`, the game's name for its title - or, for a key the localisation lacks, the key
   itself, as the game shows it: BlackICE's "GER_tag", localised under "german_tag", is "GER_tag" wherever the Wiki names

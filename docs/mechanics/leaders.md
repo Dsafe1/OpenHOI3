@@ -611,9 +611,10 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
 
 ### An enhanced game's
 
-- **A skill with the highest beside it** (after BiceLib's `activateLeaderListShowMaxSkill`): in a row and at the
+- **A skill with his max skill beside it** (after BiceLib's `activateLeaderListShowMaxSkill`): in a row and at the
   window's head a leader's skill is the text the localisation gives under `OPENHOI_LEADER_SKILL`, with `$SKILL$`
-  and `$MAX$` - his `max_skill`, which caps what experience brings him. BlackICE's is `$SKILL$ ($MAX$)`, `3 (5)`.
+  and `$MAX$` - his `max_skill`, which is not a cap but how fast he learns (section 2): a third as fast once he is
+  at it. BlackICE's is `$SKILL$ ($MAX$)`, `3 (5)`.
   With no such key the number stands alone, and the empty leader's is the plain 0 always. No switch: the words are
   the mod's, and a mod that gives none sees the original's.
 - **Ctrl on "remove all"** (the choice `ctrl_unassign_selected`, after BiceLib's `activateCtrlUnassignSelected`):

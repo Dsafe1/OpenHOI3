@@ -117,7 +117,7 @@ public static class CLeaderWindowText
 
 	/// <summary>
 	/// His skill as the window writes it, in a row and at its head: the number, and in an enhanced game whose
-	/// localisation gives <see cref="SkillKey"/> that text, with his highest skill beside it. The empty leader's is
+	/// localisation gives <see cref="SkillKey"/> that text, with his max skill beside it. The empty leader's is
 	/// the plain 0 always.
 	/// </summary>
 	public static string Skill(CGameState state, CLeader? leader, Func<string, string> localise)

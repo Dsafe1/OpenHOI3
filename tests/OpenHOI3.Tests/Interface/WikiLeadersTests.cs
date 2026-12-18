@@ -63,9 +63,23 @@ public class WikiLeadersTests
 		Assert.Equal("No command", Says(army.Rows[0].Cells[6]));
 		Assert.True(army.Rows[0].Cells[6].Single().Muted);
 		Assert.Equal("Not in service", Says(army.Rows[2].Cells[6]));
-		// At the most he may reach, nothing to the next.
-		Assert.Equal("–", Says(army.Rows[2].Cells[4]));
+		// At his max skill he learns on - it is no cap - so how far he is to the next still stands.
+		Assert.Equal("0%", Says(army.Rows[2].Cells[4]));
 		Assert.Contains("has four commanders", Says(page.Lead));
+	}
+
+	[Fact]
+	public void Only_the_skill_nothing_raises_a_leader_past_has_nothing_to_the_next()
+	{
+		(CGameState state, CWiki wiki) = World();
+		// Past his max skill and half of the way from skill 7 to skill 8.
+		state.Leaders[1].Skill = 7;
+		state.Leaders[1].Experience = CFixed15.FromInt(29000);
+		state.Leaders[2].Skill = CLeaders.MostSkill;
+		CWikiTable army = wiki.Page(state, new CWikiAddress(EWikiKind.Leaders, "GER"))!.Sections[0].Blocks.Single().Table!;
+		Assert.Equal(new[] { "Rommel", "Guderian", "Reserve" }, army.Rows.Select(r => Says(r.Cells[0])));
+		Assert.Equal("–", Says(army.Rows[0].Cells[4]));
+		Assert.Equal("50%", Says(army.Rows[2].Cells[4]));
 	}
 
 	[Fact]

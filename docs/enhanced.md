@@ -526,7 +526,7 @@ Begun 2026-11-21, in the order built; [`enhanced-features.md`](enhanced-features
 - ✅ **The display lines after BiceLib's, 2026-11-26** - "Go ahead and build it", each put to the user first. What
   BiceLib writes in hard-coded English is written here **in the mod's words**: a line is on where the
   localisation has its key (`localisation/openhoi/`), so these are no fixes and need no switch -
-  - ✅ a leader's skill with his highest, in the leader window (`mechanics/leaders.md`, section 12);
+  - ✅ a leader's skill with his max skill, in the leader window (`mechanics/leaders.md`, section 12);
   - ✅ `kill_leader`'s unit, place and bracket, for a text that asks (`mechanics/scripttext.md`);
   - ✅ what a `load_oob` file would do, counted off the engine's own reading of it (`mechanics/scripttext.md`);
   - ✅ the manpower tooltip's need by branch, rotation, attrition and trickleback (`mechanics/topbar.md`, section
@@ -1073,7 +1073,7 @@ names of keys and defines not built yet are proposals.
 
 - ✅ Variables filled where a text asks for them: the unit, place and manner of a `kill_leader`; the manpower tooltip's
   reinforcement need by land, air and navy with its four further figures. **Built 2026-11-26.**
-- ✅ Lines of the engine's own under new keys: a leader's skill with his highest, what a `load_oob` file would do, a
+- ✅ Lines of the engine's own under new keys: a leader's skill with his max skill, what a `load_oob` file would do, a
   unit's summed figures and damage in a battle's tooltip, whether a design may be dropped by parachute and which
   brigades stop it, what a combined-arms group gives, and manpower and leadership in the resources map mode's tooltip.
   **Built 2026-11-26**, the keys `OPENHOI_LEADER_SKILL`, `OPENHOI_LOAD_OOB_...`, `OPENHOI_BATTLE_STATS_...`,

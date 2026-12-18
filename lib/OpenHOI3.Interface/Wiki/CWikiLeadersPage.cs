@@ -77,12 +77,14 @@ public static class CWikiLeadersPage
 				(w.Text("WIKI_COL_MAX_SKILL", "Max"), true), (w.Text("WIKI_COL_TO_NEXT", "To next"), true), (w.Text("WIKI_COL_TRAITS", "Traits"), false),
 				(w.Text("WIKI_COL_COMMAND", "Command"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
 			});
-			// The best first, as one looks for a commander: in service before not, then by skill, then by what he may reach.
+			// The best first, as one looks for a commander: in service before not, then by skill, then by his max skill -
+			// not a cap, but the higher it is the faster he still learns.
 			foreach (CLeader leader in these.OrderByDescending(l => active.Contains(l) || l.Unit is not null).ThenByDescending(l => l.Skill).ThenByDescending(l => l.MaxSkill))
 			{
 				var battles = r.LeaderBattles(leader.Id);
 				int won = battles.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
-				bool rising = leader.Skill < leader.MaxSkill && leader.Skill < CLeaders.MostSkill;
+				// His max skill does not stop him: at it or past it he learns on, more slowly.
+				bool rising = leader.Skill < CLeaders.MostSkill;
 				long toNext = rising ? CLeaderTooltip.ExperienceShare(leader, r.State.Rules.Enhanced) : -1;
 				string traits = string.Join(", ", leader.Traits.Select(t => w.TraitName(t.Key)));
 				bool left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), leader.Id).Count > 0;
@@ -107,7 +109,7 @@ public static class CWikiLeadersPage
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
 					Leader(r, leader.Id), Plain(CLeaderTooltip.RankName(w.Game, leader)), Plain(leader.Skill.ToString()), Plain(leader.MaxSkill.ToString()),
-					// Nothing to the next for one at the most he may reach; else how far, nought included.
+					// Nothing to the next for one at the skill nothing raises a leader past; else how far, nought included.
 					rising ? Plain(Math.Max(0, toNext / 10) + "%") : new() { new CWikiRun("–", Muted: true) },
 					traits.Length > 0 ? Traits(r, leader.Traits, ", ") : new() { new CWikiRun("–", Muted: true) },
 					command,
