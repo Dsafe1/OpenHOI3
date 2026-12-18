@@ -2,6 +2,8 @@
 
 The normal engine does what the original does, its faults included. An **enhanced** mode changes or fixes some of them (*The shape* and *What is built*, below). This file is the list of what it changes and of what it might: an entry not marked as built is a candidate, and nothing about it is decided.
 
+**To look up what an enhanced game has, read [`enhanced-features.md`](enhanced-features.md)**: everything built, by subject, with how a player reaches it and what a mod supplies. This file is the candidates, the decisions and the history of each; whatever is marked built here has its row there, in the same session.
+
 **The marks.** ✅ built - in the enhanced mode, or in every game where the entry says so. 🟡 built in part, the entry saying what is left. ❌ not built, which includes what was decided to be kept as the original's. *The shape* is what was decided of the mode itself and carries none.
 
 Add to it whenever a spec records something of the original's that looks like a mistake. Say what it does, why it is a candidate, and where it is written down. When the enhanced engine takes one up, mark it done here and leave the normal engine as it is.
@@ -260,7 +262,7 @@ is `blackice.md`.
 
 ### What is built
 
-Begun 2026-11-21; as of 2026-11-27.
+Begun 2026-11-21, in the order built; [`enhanced-features.md`](enhanced-features.md) has the same by subject.
 
 - ✅ **The file is `common/openhoi_enhanced.txt`** (`CRulesReader`), in any layer; its being there makes every game made
   from those folders an enhanced one. The name carries the prefix everything of this engine's in a mod carries, or

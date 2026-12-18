@@ -33,6 +33,7 @@ an enhanced mode holds what goes beyond the original.
 | `docs/mechanics/*.md` | a spec for each system: formulas, orderings, what was checked and what is not established |
 | `docs/savecheck.md` | every command of the savegame tool, what it covers and what it gave |
 | `docs/compatibility.md` | every deliberate departure from the original |
+| `docs/enhanced-features.md` | everything an enhanced game has that is built, for a player and a modder to look up: what is on screen, the fixes, the choices, what a mod supplies |
 | `docs/enhanced.md`, `docs/blackice.md` | the enhanced mode, the faults of the original kept for it, and BlackICE's release on it |
 | `docs/layout.md` | the folders and what each is for |
 | `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md`, `docs/mapeditor.md`, `docs/mapshapes.md`, `docs/maprivers.md` | those eight |
@@ -432,6 +433,16 @@ these ways, each looking like a result until a control showed the test was dead:
   from; `docs/built.md` for a piece that lands; `docs/savecheck.md` for a check or its result.
   `readme.md` is the public overview: update it only when what a player or a contributor needs
   to know changes.
+- **Whatever an enhanced game gains gets its row in `docs/enhanced-features.md`, in the
+  session it is built** (the user's word, 2026-12-18): a fix, a choice, a window a mod
+  declares, a text that switches a line on, a define, a key in a unit's file or a save. That
+  page is where a player and a modder find out what the mode gives - what it is, how a player
+  reaches it, what the mod supplies; `docs/enhanced.md` keeps the candidates and the decisions.
+  `EnhancedFeaturesTests` fails for a fix, a choice, an `openhoi_` name or an `OPENHOI_` key
+  the page lacks, and for a row left behind when one is renamed or taken out. **It cannot
+  tell whether a row says the right thing, and it does not see a feature that brings no new
+  name** - a gesture, a figure added to an existing tooltip - so those are written by hand.
+  When a rule changes what it does, change its row too.
 - **Scripts go in the scratchpad, written with the `Write` tool, not a bash heredoc**:
   heredocs here mangle apostrophes, turn `\Users` into a `\U` escape and have turned every
   `\n` inside C# strings into a real line break. Edit a source file with the `Edit` tool, not

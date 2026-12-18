@@ -2414,6 +2414,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A player has no page in the game that says what an enhanced game has** (2026-12-18). `enhanced-features.md` is the
+  catalogue, a document. In the game the fixes and the choices are listed only on BlackICE's Debug pages, and nothing
+  lists the rest. Left open on the user's word: the mod window that would hold such a page is BlackICE's alone so far,
+  and he wants to look at that first.
 - **A playback of nine months ended a little off the game played** (2026-12-17; the user's Ireland game): three countries'
   manpower, a fuel stock, a unit's movement and four staging provinces, every step having fitted. Not from the jump to a
   load, and put right at each load. To be found by playing a game recorded with its hashes beside its playback, with

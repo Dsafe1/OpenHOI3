@@ -53,7 +53,11 @@ What is deliberately different from the original is listed in
 [`docs/compatibility.md`](docs/compatibility.md). Faults of the original are kept so that it plays
 the same. **An enhanced mode mends some of them**: a mod turns it on with a file of its own,
 `common/openhoi_enhanced.txt`, and a game made without one is the faithful game.
-[`docs/enhanced.md`](docs/enhanced.md) lists the faults, what the mode is and what of it is built.
+It also holds what goes beyond the original: an in-game Wiki of the playthrough, replays of a whole
+game, more map modes, a search for leaders, tooltips that show how a cost was worked out, windows a
+mod draws itself. [`docs/enhanced-features.md`](docs/enhanced-features.md) lists everything an
+enhanced game has, how a player reaches it and what a mod supplies for it;
+[`docs/enhanced.md`](docs/enhanced.md) lists the faults and what is planned.
 
 **The base game came first; mods are being played now.** A mod is laid over the install as the
 original lays it, and several may be played together. BlackICE, the largest, is played on it in
@@ -215,7 +219,8 @@ The documents a contributor needs:
 | --- | --- |
 | [`docs/mechanics/`](docs/mechanics/) | one specification per system |
 | [`docs/compatibility.md`](docs/compatibility.md) | where a valid file of the original's is treated differently on purpose |
-| [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, and the enhanced mode that mends some of them |
+| [`docs/enhanced-features.md`](docs/enhanced-features.md) | everything an enhanced game has that is built: what the player sees, the fixes, the choices, and what a mod supplies for each |
+| [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, the enhanced mode that mends some of them, and what is planned for it |
 | [`docs/blackice.md`](docs/blackice.md) | how the enhanced mode reaches BlackICE: the plan, step by step, and what of it is built |
 | [`docs/mapinspector.md`](docs/mapinspector.md) | the map inspector, for mapmakers: what a mod's map files say of a province, and what looks wrong in them |
 | [`docs/mapeditor.md`](docs/mapeditor.md) | the map editor in it: painting terrain and climate, moving points, mending wrong weather |

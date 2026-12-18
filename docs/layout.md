@@ -250,12 +250,14 @@ tools/build_*.sh        the same three for Linux (docs/linux.md, section 5)
 launcher/OpenHOI3.Launcher/ the launcher, in Avalonia: the window that lists the mods and starts an engine
 docs/mechanics/         one spec per system: what the original computes, and how sure that is
 docs/compatibility.md   where a valid file of the original's is treated differently on purpose
+docs/enhanced-features.md   everything an enhanced game has that is built, kept in step with the sources by a test
 docs/mapinspector.md    the map inspector: a province's sheet, the views, the checks
 docs/mapeditor.md       the map editor: painting, moving points, saving, the colours, Mend
 docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
 docs/maprivers.md       the map editor: rivers, river crossings, straits and canals
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
-tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library
+tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library; Docs/: a document set
+                        beside the sources it describes (docs/enhanced-features.md)
 ```
 
 Nothing under `lib/` references Godot, and `OpenHOI3.Sim` references nothing at all. The
