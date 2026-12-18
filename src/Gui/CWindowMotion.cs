@@ -654,6 +654,7 @@ public sealed class CWindowMotion
 		// put back in the window's own units, or a window reaching past the screen's edge is drawn stretched and shifted.
 		bounds = toScreen.AffineInverse() * new Rect2(region.Position, region.Size);
 		Image picture = shot.GetRegion(region);
+		shot.Dispose();
 		// Only the window's own pixels go: what lies under it where it is see-through - the map under a background's clear
 		// edge or its glow - stays where it is rather than going with it.
 		CutToWindow(picture, region);
@@ -670,9 +671,11 @@ public sealed class CWindowMotion
 			Name = _window.Name + "Going", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
 			Position = _window.Position + bounds.Position, Size = bounds.Size,
 		};
+		ImageTexture ghostTexture = ImageTexture.CreateFromImage(picture);
+		picture.Dispose();
 		var ghost = new TextureRect
 		{
-			Texture = ImageTexture.CreateFromImage(picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			Texture = ghostTexture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = Control.MouseFilterEnum.Ignore,
 			TextureFilter = blurred ? CanvasItem.TextureFilterEnum.LinearWithMipmaps : CanvasItem.TextureFilterEnum.Linear,
 			Material = material,
@@ -694,6 +697,12 @@ public sealed class CWindowMotion
 			material.SetShaderParameter("lod", move.Blur > 0f ? Mathf.Log(1f + move.Blur * scale * e) / Mathf.Log(2f) : 0f);
 			material.SetShaderParameter("alpha", move.Fade ? 1f - t : 1f);
 		}), 0f, 1f, move.Time);
-		tween.TweenCallback(Callable.From(cabinet.QueueFree));
+		tween.TweenCallback(Callable.From(() =>
+		{
+			// The screen's picture given back with the ghost, not left to the collector.
+			ghost.Texture = null;
+			ghostTexture.Dispose();
+			cabinet.QueueFree();
+		}));
 	}
 }

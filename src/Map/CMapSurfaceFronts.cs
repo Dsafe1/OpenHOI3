@@ -32,7 +32,8 @@ public partial class CMapSurface
 		{
 			var far = new byte[maker.Width * maker.Height];
 			System.Array.Fill(far, (byte)255);
-			_frontsTexture.Update(Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, far));
+			using Image cleared = Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, far);
+			_frontsTexture.Update(cleared);
 		}
 	}
 
@@ -78,7 +79,8 @@ public partial class CMapSurface
 		}
 		if (task.IsCompletedSuccessfully && generation == _frontsGeneration && _frontMaker is { } maker)
 		{
-			Fronts().Update(Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, task.Result));
+			using Image made = Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, task.Result);
+			Fronts().Update(made);
 		}
 		else if (task.IsFaulted)
 		{

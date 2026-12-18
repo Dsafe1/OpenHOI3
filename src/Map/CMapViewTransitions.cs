@@ -55,7 +55,11 @@ public partial class CMapView
 			// After the screen pass's layer (CMapViewScreen), so the frame kept - already graded - is not graded again.
 			AddChild(_modeFadeLayer);
 		}
+		// The last picture and the screen's read given back at once: engine images left to the collector pile up.
+		Texture2D? before = _modeFade.Texture;
 		_modeFade.Texture = ImageTexture.CreateFromImage(shot);
+		before?.Dispose();
+		shot.Dispose();
 		_modeFade.Modulate = Colors.White;
 		_modeFade.Visible = true;
 		_modeFadeLeft = ModeFadeSeconds;

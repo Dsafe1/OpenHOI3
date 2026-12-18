@@ -594,7 +594,10 @@ public partial class CMusic : Node
 			GD.Print($"WARNING: music: {gameRelative} could not be read.");
 			return;
 		}
+		// The last song's data given back at once rather than left to the collector, which sees only its wrapper.
+		AudioStream? before = _player.Stream;
 		_player.Stream = stream;
+		before?.Dispose();
 		_ended = false;
 		// The volume first: a track started before the first frame's look would otherwise begin at the player's full volume.
 		_titlePart = ETitlePart.None;
