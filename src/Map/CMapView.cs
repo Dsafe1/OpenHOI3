@@ -118,6 +118,13 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public event Action<IReadOnlyList<CUnit>, int, bool>? UnitsOrdered;
 
+	/// <summary>
+	/// Ours: the right button let go over a province where it went down with no unit selected, nothing being placed and
+	/// no theatre being painted - what the original does nothing with. The session opens Diplomacy on its owner in an
+	/// enhanced game.
+	/// </summary>
+	public event Action<int>? ProvinceAsked;
+
 	/// <summary>Ctrl and a digit with units selected: the group is to become them (selection.md, section 7).</summary>
 	public event Action<int, IReadOnlyList<CUnit>>? GroupStored;
 
@@ -2258,6 +2265,12 @@ public partial class CMapView : Node2D
 				{
 					_rightPress = null;
 					UnitsOrdered?.Invoke(new List<CUnit>(_units.Units), target, button.ShiftPressed);
+				}
+				else if (_rightPress is { } at && (button.Position - at).Length() <= ClickSlack && _units.Count == 0
+					&& _places is null && _mode != MapMode.TheatreEditor && ProvinceAtScreen(button.Position) is int asked && asked > 0)
+				{
+					_rightPress = null;
+					ProvinceAsked?.Invoke(asked);
 				}
 				else
 				{

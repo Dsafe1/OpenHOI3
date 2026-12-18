@@ -349,9 +349,31 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 	}
 
+	/// <summary>A country to open on, in the place of the selected province's owner; taken as the screen opens.</summary>
+	private CCountry? _openOn;
+
+	/// <summary>
+	/// Ours: the screen on a country - a province's owner the right button asked for (CSession): chosen at once where the
+	/// screen is open, else as it opens.
+	/// </summary>
+	public void ShowCountry(CCountry country)
+	{
+		if (IsOpen)
+		{
+			Choose(country);
+			return;
+		}
+		_openOn = country;
+	}
+
 	protected override void Opened()
 	{
-		if (SelectedProvince?.Invoke() is > 0 and var province
+		if (_openOn is { } asked)
+		{
+			_chosen = asked;
+			_openOn = null;
+		}
+		else if (SelectedProvince?.Invoke() is > 0 and var province
 			&& State.Country(State.Province(province).Owner) is { } owner)
 		{
 			_chosen = owner;
