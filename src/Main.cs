@@ -315,6 +315,7 @@ public partial class Main : Control
 		// What the mod declares of the front end's look: its slideshow, its title music, its main menu (frontendlook.md).
 		_look = Content.Frontend.CFrontEndLookReader.Read(directories);
 		_music.SetTitle(_look.TitleMusic);
+		_music.SetGameStart(_look.GameStart);
 		// The sound effects, by the same settings (docs/mechanics/sound.md); every screen's files are given them.
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
@@ -718,6 +719,8 @@ public partial class Main : Control
 		{
 			return;
 		}
+		// A mod's game start: its sound, and its song under the loading screen (frontendlook.md, section 3).
+		_music.StartGame();
 		CLoadingScreen screen = OpenLoadingScreen(frontEnd.Localisation);
 		await screen.Drawn();
 		_startSettings = frontEnd.Settings;

@@ -20,6 +20,7 @@ public static class CFrontEndLookReader
 
 	public const string SlideshowKey = "loading_slideshow";
 	public const string TitleMusicKey = "title_music";
+	public const string GameStartKey = "game_start";
 	public const string MainMenuKey = "main_menu";
 	public const string LobbyKey = "lobby";
 
@@ -42,7 +43,7 @@ public static class CFrontEndLookReader
 			{
 				CFrontEndLook its = Read(ClausewitzParser.ParseFile(path), path, warn);
 				look = new CFrontEndLook(look.Slideshow ?? its.Slideshow, look.TitleMusic ?? its.TitleMusic, look.MainMenu ?? its.MainMenu,
-					look.Lobby ?? its.Lobby);
+					look.Lobby ?? its.Lobby, look.GameStart ?? its.GameStart);
 			}
 			catch (Exception e) when (e is IOException or FormatException)
 			{
@@ -64,6 +65,7 @@ public static class CFrontEndLookReader
 		CTitleMusicLook? music = null;
 		CMainMenuLook? menu = null;
 		CLobbyLook? lobby = null;
+		CGameStartLook? start = null;
 		foreach (ClausewitzNode node in root.Children)
 		{
 			var block = new CBlock(node, file, warn);
@@ -78,16 +80,19 @@ public static class CFrontEndLookReader
 				case MainMenuKey when node.IsBlock:
 					menu = Menu(block);
 					break;
+				case GameStartKey when node.IsBlock:
+					start = Start(block);
+					break;
 				case LobbyKey when node.IsBlock:
 					lobby = Lobby(block);
 					break;
 				default:
 					warn(CDiagnostics.Located(file, node.Line, $"'{node.Key ?? node.Value}' is not a block of {FileName}; it may hold "
-						+ $"{SlideshowKey}, {TitleMusicKey}, {MainMenuKey} and {LobbyKey}"));
+						+ $"{SlideshowKey}, {TitleMusicKey}, {GameStartKey}, {MainMenuKey} and {LobbyKey}"));
 					break;
 			}
 		}
-		return new CFrontEndLook(slideshow, music, menu, lobby);
+		return new CFrontEndLook(slideshow, music, menu, lobby, start);
 	}
 
 	private static CLoadingSlideshowLook Slideshow(CBlock block)
@@ -150,6 +155,19 @@ public static class CFrontEndLookReader
 		if (file.Length == 0)
 		{
 			block.Report("title_music names no file, and is left out");
+			return null;
+		}
+		return look;
+	}
+
+	private static CGameStartLook? Start(CBlock block)
+	{
+		var look = new CGameStartLook(block.Text("sound", ""), block.Text("music", ""),
+			block.Float("dim", CGameStartLook.DefaultDim, 0f, 1f), block.Float("fade_in", CGameStartLook.DefaultFadeIn, 0f, 60f));
+		block.Done();
+		if (look.Sound.Length == 0 && look.Music.Length == 0)
+		{
+			block.Report("game_start names neither a sound nor music, and is left out");
 			return null;
 		}
 		return look;
