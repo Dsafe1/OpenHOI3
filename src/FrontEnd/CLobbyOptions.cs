@@ -521,6 +521,25 @@ public partial class CLobbyOptions : Control
 		return home;
 	}
 
+	/// <summary>
+	/// Shows on a rule's tick whether the rule is on, as a decision's alert shows its own (<c>events.md</c>, section 12): a
+	/// <c>checkboxType</c> by its ticked frame - a click has already turned it, and this agrees - kept while the box is
+	/// greyed, so that a machine that joined sees what the host chose; any other button by an X in its text, a field with
+	/// no picture of a tick of its own.
+	/// </summary>
+	private static void Tick(CGuiButton button, bool on)
+	{
+		if (button.IsCheckbox)
+		{
+			button.KeepsTickWhileOff = true;
+			button.Checked = on;
+		}
+		else
+		{
+			button.SetText(on ? "X" : "");
+		}
+	}
+
 	/// <summary>Every box written again from the front end's choices.</summary>
 	public void Refresh()
 	{
@@ -530,23 +549,22 @@ public partial class CLobbyOptions : Control
 		}
 		if (_rules?.TryFindButton(StatisticsButton) is { } statistics)
 		{
-			// A tick with no picture of its own: a field that shows an X while it is on.
-			statistics.SetText(_frontEnd.ChosenPlay.CollectStatistics ? "X" : "");
+			Tick(statistics, _frontEnd.ChosenPlay.CollectStatistics);
 			statistics.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(OtherFilesButton) is { } otherFiles)
 		{
-			otherFiles.SetText(_frontEnd.ChosenPlay.AllowOtherFiles ? "X" : "");
+			Tick(otherFiles, _frontEnd.ChosenPlay.AllowOtherFiles);
 			otherFiles.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(ReplayButton) is { } replay)
 		{
-			replay.SetText(_frontEnd.ChosenPlay.RecordReplay ? "X" : "");
+			Tick(replay, _frontEnd.ChosenPlay.RecordReplay);
 			replay.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(WikiIntelButton) is { } wikiIntel)
 		{
-			wikiIntel.SetText(_frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar ? "X" : "");
+			Tick(wikiIntel, _frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar);
 			wikiIntel.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
