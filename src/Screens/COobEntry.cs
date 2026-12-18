@@ -49,6 +49,12 @@ public sealed class COobEntry
 		Unit = unit;
 		CGuiWindow actual = window.FindWindow("oob_actual_entry") ?? window;
 		actual.Position = new Vector2(level * COobBrowserText.Indent, actual.Position.Y);
+		// Ours: a mod's branch drawn from the row towards its commander's, shown on every row but the roots
+		// (oobbrowser.md, *Ours*).
+		if (actual.TryFindElement(COobBrowserText.BranchName) is Control branch)
+		{
+			branch.Visible = level > 0;
+		}
 		_name = actual.FindTextBox("unit_name");
 		_info = actual.FindTextBox("unit_info");
 		_photo = actual.FindIcon("leader_photo");
@@ -156,7 +162,8 @@ public sealed class COobEntry
 		}
 		if (_drag is not null)
 		{
-			_drag.SetFrame(selected || (dragging && allowed && over) ? 2 : 1);
+			// Its unit's kind's run where a mod's picture has one (CUnitTint).
+			_drag.SetFrame(Interface.Screens.CUnitTint.Frame(selected || (dragging && allowed && over) ? 2 : 1, 2, _drag.FrameCount, Unit));
 			_drag.Disabled = dragging && !allowed;
 		}
 		if (_expand is not null)

@@ -84,7 +84,13 @@ public partial class COobBrowser : Control
 	private bool SplitShown => _split is { Window.Visible: true };
 
 	/// <summary>How much of the screen's left the browser takes.</summary>
-	public float TotalWidth => !_open ? 0f : COobBrowserText.WindowWidth * (SplitShown ? 2 : 1);
+	public float TotalWidth => !_open ? 0f : ViewWidth * (SplitShown ? 2 : 1);
+
+	/// <summary>
+	/// A view's width: its window's, as its file gives it - the original's file's is the width the original keeps
+	/// (<see cref="COobBrowserText.WindowWidth"/>), and a mod's wider window pushes the unit panel as far.
+	/// </summary>
+	private float ViewWidth => _window is { } window && window.Size.X > 0f ? window.Size.X : COobBrowserText.WindowWidth;
 
 	/// <summary>Where its file puts the browser across, which the deploy menu pushes it aside from.</summary>
 	private float _baseX;

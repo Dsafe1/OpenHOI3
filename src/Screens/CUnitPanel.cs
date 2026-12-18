@@ -222,11 +222,27 @@ public partial class CUnitPanel : Control
 	/// <summary>The panel stands this far from the screen's left, beside the order of battle browser.</summary>
 	public void SetLeft(float x)
 	{
-		if (_window is not null)
+		if (_window is null)
 		{
-			_window.Position = new Vector2(x, _window.Position.Y);
+			return;
 		}
+		_slide?.Kill();
+		_slide = null;
+		// A mod's motion for the panel: it slides to its new place while it is up, rather than jumping (frontendlook.md, s. 8).
+		if (_window is { HasMotion: true } && _window.IsVisibleInTree() && Math.Abs(_window.Position.X - x) > 0.5f)
+		{
+			_slide = CreateTween();
+			_slide.TweenProperty(_window, "position:x", x, SlideSeconds).SetTrans(Tween.TransitionType.Cubic)
+				.SetEase(Tween.EaseType.Out);
+			return;
+		}
+		_window.Position = new Vector2(x, _window.Position.Y);
 	}
+
+	private Tween? _slide;
+
+	/// <summary>How long the panel takes to slide beside the order of battle as it opens or shuts.</summary>
+	private const float SlideSeconds = 0.26f;
 
 	/// <summary>Raised when the panel asks for the map to show a province.</summary>
 	public event Action<int>? ProvinceWanted;
@@ -248,7 +264,7 @@ public partial class CUnitPanel : Control
 		_player = player;
 	}
 
-	public bool IsOpen => Visible;
+	public bool IsOpen => (_unit is not null && _list is not null) || _multi is { Visible: true };
 
 	/// <summary>Raised by the multi-unit panel to change the units selected (selection.md, section 5).</summary>
 	public event Action<Action<CSelection>>? SelectionChanging;
@@ -332,7 +348,9 @@ public partial class CUnitPanel : Control
 
 	private void ShowPanels()
 	{
-		Visible = (_unit is not null && _list is not null) || _multi is { Visible: true };
+		// A mod's motion for the panel plays its way out: the node stays up, the window it holds hidden and drawn going
+		// (frontendlook.md, section 8).
+		Visible = IsOpen || _window is { HasMotion: true };
 	}
 
 	public override void _Process(double delta)

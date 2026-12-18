@@ -63,6 +63,8 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 		if (window.FindButton("select") is { } select)
 		{
 			select.Pressed += () => Selected?.Invoke();
+			// Its unit's kind's frame where a mod's picture has one (CUnitTint).
+			select.SetFrame(Interface.Screens.CUnitTint.Frame(1, 1, select.FrameCount, unit));
 			// Held, the row's unit is picked up for the order of battle browser (oobbrowser.md, section 6).
 			select.HeldDown += () => DragStarted?.Invoke();
 		}
