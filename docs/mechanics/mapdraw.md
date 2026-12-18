@@ -634,6 +634,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   wanted is the original's throughout - a notch's target and pull, the keys' and the screen's edges' steps - only how
   the camera comes to it is ours. A frame's step is held to a twentieth. With the player's Legacy map on, or without
   the mod's look, the original's ease.
+- **The camera moves by a paced frame time** (the user, 2026-12-18: the whole map "jittery" scrolling at the screen's
+  edges, on a screen of 180 Hz): the scroll's step and the spring take the frame's time held to 1.15 times the median of
+  the last 31 frames' (`CFramePace`). After a slow frame the engine's smoothed frame time pays the time back over the
+  next frames - seven of 21.6 and 8.3 ms where 5.5 were shown, measured - and the map lurched with it. A frame rate that
+  falls and stays down moves the median after it within sixteen frames. Under the same conditions as the spring.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
