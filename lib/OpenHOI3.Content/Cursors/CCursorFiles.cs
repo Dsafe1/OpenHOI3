@@ -9,10 +9,15 @@ namespace OpenHOI3.Content.Cursors;
 /// <c>gfx/cursors/</c> and the name, **the install's own folder alone** - the original hands the path to Windows, past
 /// its own search of the layers, so neither Their Finest Hour's folder nor a mod's is read (*inferred*). A file missing
 /// or not read leaves its cursor to the system's arrow, and says so. See <c>docs/mechanics/cursors.md</c>, section 1.
+/// *Ours*: in an enhanced game a mod's own, by the same name in <c>gfx/openhoi/cursors/</c> of the frontmost layer that
+/// has one, stands for the install's - a folder the original never opens, so the mod stays valid in it (section 5).
 /// </summary>
 public static class CCursorFiles
 {
 	public const string Folder = "gfx/cursors/";
+
+	/// <summary>Where an enhanced mod's own cursors are, by the original's names.</summary>
+	public const string ModFolder = "gfx/openhoi/cursors/";
 
 	public static readonly string[] Names =
 	{
@@ -25,9 +30,14 @@ public static class CCursorFiles
 	{
 		warn ??= CDiagnostics.Warn;
 		var cursors = new CCursorImage?[Names.Length];
+		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
 		for (int number = 0; number < Names.Length; number++)
 		{
 			string path = CPathCase.Correct(Path.Combine(directories.GameRoot, Folder + Names[number]));
+			if (enhanced && directories.Resolve(ModFolder + Names[number]) is { } own && File.Exists(own))
+			{
+				path = own;
+			}
 			if (!File.Exists(path))
 			{
 				warn($"cursors: '{Folder}{Names[number]}' is not in the install; the system's arrow stands for it");
