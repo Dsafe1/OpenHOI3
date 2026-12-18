@@ -23,6 +23,13 @@ public static class CBattlePlanText
 
 	public static string ToolTip(int tool) => ToolTips[tool];
 
+	/// <summary>Ours: the mod's window that holds the pen's key, and the key; the key's tooltip, the mod's words.</summary>
+	public const string PenWindowName = "openhoi_plan_pen";
+
+	public const string PenButtonName = "pen";
+
+	public const string PenTip = "OPENHOI_BP_TOOLTIP_TOOL_PEN";
+
 	/// <summary>A file row's name: after the last slash and before the first point.</summary>
 	public static string FileNameShown(string path)
 	{

@@ -13,13 +13,19 @@ namespace OpenHOI3.Interface.BattlePlans;
 public static class CArrowMesh
 {
 	/// <summary>How far apart, squared, two points are left.</summary>
-	private const float Spacing = 25f;
+	public const float Spacing = 25f;
 
 	/// <summary>A last segment shorter than this, squared, is not sampled.</summary>
 	private const float ShortestTail = 0.05f;
 
 	/// <summary>The first point twice; then a new point when the last but one is over five away; and the last always follows.</summary>
-	public static void AddPoint(List<(float X, float Y)> points, float x, float y)
+	public static void AddPoint(List<(float X, float Y)> points, float x, float y) => AddPoint(points, x, y, Spacing);
+
+	/// <summary>The pen's spacing, squared: a point a map pixel and a half from the last.</summary>
+	public const float PenSpacing = 2.25f;
+
+	/// <summary>As <see cref="AddPoint(List{ValueTuple{float, float}}, float, float)"/>, the points this far apart, squared.</summary>
+	public static void AddPoint(List<(float X, float Y)> points, float x, float y, float spacing)
 	{
 		if (points.Count == 0)
 		{
@@ -28,7 +34,7 @@ public static class CArrowMesh
 			return;
 		}
 		(float X, float Y) previous = points[^2];
-		if (Squared(x - previous.X, y - previous.Y) > Spacing)
+		if (Squared(x - previous.X, y - previous.Y) > spacing)
 		{
 			points.Add((x, y));
 		}
