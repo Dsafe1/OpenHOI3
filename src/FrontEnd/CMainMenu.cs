@@ -17,6 +17,37 @@ public partial class CMainMenu : Control
 	public const string WindowName = "country_selection_panel";
 	public const string PanelName = "mainmenu_panel";
 
+	/// <summary>
+	/// Ours, a mod's own (frontendlook.md, section 4.2): a section beside the main menu's entries that continues the newest
+	/// save - its <c>continue_button</c> (and <c>continue_flag</c>) start it, the front end writing its country's flag into
+	/// <c>continue_flag</c>, its name into <c>continue_country</c> and its date into <c>continue_date</c> - shown only where a
+	/// save is there to continue.
+	/// </summary>
+	public const string ContinueName = "openhoi_menu_continue";
+
+	/// <summary>
+	/// Ours, a mod's own: a section whose <c>credits_key</c> opens the credits, as the panel's own does - named apart from
+	/// it, which a mod's look may hide by its name.
+	/// </summary>
+	public const string CreditsSideName = "openhoi_menu_credits";
+
+	private CGuiWindow? _continue;
+	private CGuiWindow? _creditsSide;
+	private bool _continuable;
+
+	/// <summary>The section that continues the newest save, where the mod declares one.</summary>
+	public CGuiWindow? ContinueWindow => _continue;
+
+	/// <summary>The section's key pressed: the newest save to be started.</summary>
+	public event Action? ContinuePressed;
+
+	/// <summary>Whether there is a save to continue: the section is shown with the menu only then.</summary>
+	public void SetContinuable(bool continuable)
+	{
+		_continuable = continuable;
+		ShowPanel(_window?.FindWindow(PanelName) is { Visible: true } || _window?.FindWindow(QuickPanelName) is { Visible: true });
+	}
+
 	/// <summary>The panels of the window other than the main menu, which the original shows as other views.</summary>
 	private static readonly string[] OtherPanels =
 	{
@@ -264,6 +295,24 @@ public partial class CMainMenu : Control
 			ShowPanel(false);
 			Credits.Open();
 		});
+		// A mod's sections beside the entries, made as parts of the menu's window, so its entrance can bring them in.
+		_continue = CGuiWindow.Create(_context, ContinueName);
+		if (_continue is not null)
+		{
+			_window.AddChild(_continue);
+			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
+			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
+		}
+		_creditsSide = CGuiWindow.Create(_context, CreditsSideName);
+		if (_creditsSide is not null)
+		{
+			_window.AddChild(_creditsSide);
+			Bind(_creditsSide, "credits_key", () =>
+			{
+				ShowPanel(false);
+				Credits.Open();
+			});
+		}
 		Bind(menuPanel, "single_player_button", () => SinglePlayerPressed?.Invoke());
 		Bind(menuPanel, "settings_button", () => SettingsPressed?.Invoke());
 		Bind(menuPanel, "exit_button", () => ExitPressed?.Invoke());
@@ -389,6 +438,14 @@ public partial class CMainMenu : Control
 		if (_window?.FindWindow(QuickPanelName) is { } quickPanel)
 		{
 			quickPanel.Visible = shown && QuickShown;
+		}
+		if (_continue is not null)
+		{
+			_continue.Visible = shown && !QuickShown && _continuable;
+		}
+		if (_creditsSide is not null)
+		{
+			_creditsSide.Visible = shown && !QuickShown;
 		}
 	}
 

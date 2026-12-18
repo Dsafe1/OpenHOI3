@@ -241,6 +241,25 @@ scene is up, the map makes none**; the lobby, where the map is seen, makes them 
 what is left under its loading screen, which it does whatever was made before. Measured 2026-12-16: a stop of 409 ms
 120 ms into the fade before, none over 50 ms through the fade and the menu's first twenty seconds after.
 
+### 4.5 A mod's sections beside the entries
+
+*Ours*, asked for by the user on 2026-12-18 ("a CONTINUE LAST SAVE button on the lower left side ... with a flag of the
+player country as well as the date. And on the right side ... a credits button"). Two windows a mod may declare, which
+`CMainMenu` makes as parts of the main menu's window - so the entrance (section 5) can name them among its elements - and
+shows and hides with its panel (never over the Quick Start panel):
+
+- **`openhoi_menu_continue`** continues the newest save: the newest of the saves the lobby lists (`CSaveFiles.List`,
+  newest first, the enhanced folder in an enhanced game), its header read (`CSaveHeader`) and its player's flag written
+  into `continue_flag` (`SetCountry`), the country's name into `continue_country` and the save's date and hour into
+  `continue_date` (`CLobbyText.Date`). `continue_button` and `continue_flag` load the save into the front end's world
+  and play it as its player at once - what clicking its row in the lobby and then Play does (`CFrontEnd.ContinueNewest`).
+  **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
+- **`openhoi_menu_credits`**: its `credits_key` opens the credits as the panel's own `credits_button` does - named
+  apart from it, since a mod's look may hide `credits_button` by its name (section 4.1).
+
+The engine words nothing in either: the label is the mod's localisation. Checked on 2026-12-18 by screenshots of
+BlackICE's two sections in the foot bar, the continue section under the pointer, and a click on it starting the save.
+
 ## 5. The entrance
 
     entrance = {
