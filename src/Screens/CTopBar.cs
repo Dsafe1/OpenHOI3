@@ -412,7 +412,7 @@ public partial class CTopBar : Control
 		CGameState state = _simulation.State;
 		Set(_date, CTopBarText.Date(state, _context.Localisation.Localise));
 		CClock clock = _simulation.Clock;
-		_speedIndicator?.SetFrame(CTopBarText.SpeedFrame(clock.Paused, clock.Speed));
+		_speedIndicator?.SetFrame(CTopBarText.SpeedFrame(clock.Paused, clock.Speed, _speedIndicator.FrameCount, state.Rules.Enhanced));
 		_pauseBar?.SetFrame(CTopBarText.PauseFrame(clock.Paused));
 
 		if (Player is not { } country)

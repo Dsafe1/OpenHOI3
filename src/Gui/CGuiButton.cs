@@ -598,6 +598,9 @@ public partial class CGuiButton : CGuiObject
 	}
 
 	/// <summary>Shows a frame of the sprite sheet, counted from one.</summary>
+	/// <summary>How many frames the button's sprite holds.</summary>
+	public int FrameCount => Math.Max(1, _sprite?.FrameCount ?? 1);
+
 	public void SetFrame(int frame)
 	{
 		if (frame == _frame)

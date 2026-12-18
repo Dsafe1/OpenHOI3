@@ -352,6 +352,12 @@ public class TopBarTextTests
 		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3));
 		Assert.Equal(2, CTopBarText.SpeedFrame(paused: false, speed: 0));
 		Assert.Equal(6, CTopBarText.SpeedFrame(paused: false, speed: CClock.SpeedCount - 1));
+		// Ours: an enhanced game's indicator with frames for the speeds paused shows the speed set while paused.
+		Assert.Equal(10, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 11, enhanced: true));
+		Assert.Equal(7, CTopBarText.SpeedFrame(paused: true, speed: 0, frames: 11, enhanced: true));
+		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 11, enhanced: false));
+		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 6, enhanced: true));
+		Assert.Equal(5, CTopBarText.SpeedFrame(paused: false, speed: 3, frames: 11, enhanced: true));
 
 		Assert.Equal(1, CTopBarText.PauseFrame(paused: true));
 		Assert.Equal(2, CTopBarText.PauseFrame(paused: false));
