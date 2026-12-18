@@ -401,20 +401,30 @@ public sealed class CWindowMotion
 	/// </summary>
 	private void CutToWindow(Image picture, Rect2I region)
 	{
-		var mask = Image.CreateEmpty(region.Size.X, region.Size.Y, false, Image.Format.Rgba8);
+		// The cover is laid by hand, a byte a pixel, from each texture's alpha read once and kept: laid through the engine's
+		// pictures - every icon's sheet read back, uncompressed, cut, stretched and blended - a country screen's took 55 to
+		// 90 ms each time it was closed, and the screen stood still that long before it went.
+		var cover = new byte[region.Size.X * region.Size.Y];
 		Transform2D final = _window.GetViewport().GetFinalTransform();
-		LayMask(_window, final, region, mask);
+		LayCover(_window, final, region, cover);
 		picture.Convert(Image.Format.Rgba8);
 		byte[] pixels = picture.GetData();
-		byte[] cover = mask.GetData();
-		for (int i = 3; i < pixels.Length; i += 4)
+		for (int i = 0, at = 3; i < cover.Length; i++, at += 4)
 		{
-			pixels[i] = (byte)(pixels[i] * cover[i] / 255);
+			int covered = cover[i];
+			if (covered != 255)
+			{
+				pixels[at] = (byte)(pixels[at] * covered / 255);
+			}
 		}
 		picture.SetData(region.Size.X, region.Size.Y, false, Image.Format.Rgba8, pixels);
 	}
 
-	private static void LayMask(Node node, Transform2D final, Rect2I region, Image mask)
+	/// <summary>
+	/// The window's cover laid into <paramref name="cover"/>, a byte a pixel of <paramref name="region"/>, row by row:
+	/// each picture's alpha over what is there, in the order the window draws them.
+	/// </summary>
+	private static void LayCover(Node node, Transform2D final, Rect2I region, byte[] cover)
 	{
 		foreach (Node child in node.GetChildren())
 		{
@@ -425,35 +435,90 @@ public sealed class CWindowMotion
 			Rect2 onScreen = final * control.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, control.Size);
 			var at = new Rect2I((Vector2I)onScreen.Position.Round() - region.Position, (Vector2I)onScreen.Size.Round());
 			if (control is TextureRect { Texture: { } texture } && at.Size.X > 0 && at.Size.Y > 0
-				&& Picture(texture) is { } image)
+				&& Alpha(texture) is var (alpha, from))
 			{
 				// The picture as drawn, stretched to its rectangle: its alpha laid over what is there.
-				image.Resize(at.Size.X, at.Size.Y, Image.Interpolation.Bilinear);
-				mask.BlendRect(image, new Rect2I(Vector2I.Zero, at.Size), at.Position);
+				LayAlpha(alpha, from, at, region.Size, cover);
 			}
 			else if (control is CGuiButton && at.Size.X > 0 && at.Size.Y > 0)
 			{
 				// A key drawn by itself counts whole; a list counts by its rows, as declared lists run past their windows.
 				Rect2I whole = at.Intersection(new Rect2I(Vector2I.Zero, region.Size));
-				if (whole.Size.X > 0 && whole.Size.Y > 0)
+				for (int y = whole.Position.Y; y < whole.End.Y; y++)
 				{
-					mask.FillRect(whole, Colors.White);
+					Array.Fill(cover, (byte)255, y * region.Size.X + whole.Position.X, whole.Size.X);
 				}
 			}
 			if (!control.ClipContents)
 			{
-				LayMask(control, final, region, mask);
+				LayCover(control, final, region, cover);
 			}
 		}
 	}
 
 	/// <summary>
-	/// A texture's picture, uncompressed: a frame of a sprite is an atlas over a texture that may be compressed, which
-	/// Godot cannot cut a region from as it is.
+	/// A texture's alpha, a byte a pixel, kept from one going window to the next. <see cref="Data"/> is null where the
+	/// texture has none - it covers all it is drawn over.
 	/// </summary>
-	private static Image? Picture(Texture2D texture)
+	private sealed class CAlphaPlane
 	{
-		Image? image = texture is AtlasTexture { Atlas: { } atlas } part ? atlas.GetImage() : texture.GetImage();
+		public int Width;
+		public int Height;
+		public byte[]? Data;
+	}
+
+	/// <summary>
+	/// The planes read so far, by their texture's instance; null where a texture's picture could not be read. The
+	/// interface's textures are made once and kept (<c>CTextureManager</c>), so a plane is read once in a game.
+	/// </summary>
+	private static readonly Dictionary<ulong, CAlphaPlane?> _planes = new();
+
+	private static long _planeBytes;
+
+	/// <summary>Past this the planes are dropped and read again as they are asked for: textures made anew and let go.</summary>
+	private const long PlaneBytesKept = 96L * 1024 * 1024;
+
+	private const int PlanesKept = 4096;
+
+	/// <summary>
+	/// A texture's alpha, and the part of it the texture shows: a frame of a sprite is an atlas over a sheet, which is
+	/// read whole, once, for all its frames. Null where there is no picture to read.
+	/// </summary>
+	private static (CAlphaPlane Plane, Rect2I From)? Alpha(Texture2D texture)
+	{
+		Texture2D whole = texture is AtlasTexture { Atlas: { } atlas } ? atlas : texture;
+		ulong id = whole.GetInstanceId();
+		if (!_planes.TryGetValue(id, out CAlphaPlane? plane))
+		{
+			plane = ReadPlane(whole);
+			if (_planeBytes > PlaneBytesKept || _planes.Count >= PlanesKept)
+			{
+				_planes.Clear();
+				_planeBytes = 0;
+			}
+			_planes[id] = plane;
+			_planeBytes += plane?.Data?.Length ?? 0;
+		}
+		if (plane is null)
+		{
+			return null;
+		}
+		var from = new Rect2I(0, 0, plane.Width, plane.Height);
+		if (texture is AtlasTexture { Atlas: not null } frame)
+		{
+			from = new Rect2I((Vector2I)frame.Region.Position, (Vector2I)frame.Region.Size).Intersection(from);
+		}
+		if (from.Size.X < 1 || from.Size.Y < 1)
+		{
+			return null;
+		}
+		return (plane, from);
+	}
+
+	/// <summary>A texture's picture read back and uncompressed, and its alpha taken out of it.</summary>
+	private static CAlphaPlane? ReadPlane(Texture2D texture)
+	{
+		using Image? image = texture.GetImage();
 		if (image is null || image.IsEmpty())
 		{
 			return null;
@@ -462,18 +527,94 @@ public sealed class CWindowMotion
 		{
 			return null;
 		}
-		image.Convert(Image.Format.Rgba8);
-		if (texture is AtlasTexture { Atlas: not null } frame)
+		var plane = new CAlphaPlane { Width = image.GetWidth(), Height = image.GetHeight() };
+		if (image.DetectAlpha() == Image.AlphaMode.None)
 		{
-			var region = new Rect2I((Vector2I)frame.Region.Position, (Vector2I)frame.Region.Size)
-				.Intersection(new Rect2I(Vector2I.Zero, image.GetSize()));
-			if (region.Size.X < 1 || region.Size.Y < 1)
-			{
-				return null;
-			}
-			image = image.GetRegion(region);
+			return plane;
 		}
-		return image;
+		image.Convert(Image.Format.Rgba8);
+		byte[] pixels = image.GetData();
+		var data = new byte[plane.Width * plane.Height];
+		for (int i = 0, at = 3; i < data.Length; i++, at += 4)
+		{
+			data[i] = pixels[at];
+		}
+		plane.Data = data;
+		return plane;
+	}
+
+	/// <summary>
+	/// The part <paramref name="from"/> of a texture's alpha stretched to <paramref name="at"/> - between its pixels, as
+	/// it is drawn - and laid over the cover there: what is covered whole already is left, what is not is covered by as
+	/// much of the rest as the alpha says.
+	/// </summary>
+	private static void LayAlpha(CAlphaPlane plane, Rect2I from, Rect2I at, Vector2I size, byte[] cover)
+	{
+		int left = Math.Max(at.Position.X, 0);
+		int right = Math.Min(at.End.X, size.X);
+		int top = Math.Max(at.Position.Y, 0);
+		int bottom = Math.Min(at.End.Y, size.Y);
+		if (left >= right || top >= bottom)
+		{
+			return;
+		}
+		if (plane.Data is not { } data)
+		{
+			for (int y = top; y < bottom; y++)
+			{
+				Array.Fill(cover, (byte)255, y * size.X + left, right - left);
+			}
+			return;
+		}
+		// For each column of the cover: the two columns of the texture it lies between, and how far towards the second,
+		// in 256ths.
+		int count = right - left;
+		int[] first = System.Buffers.ArrayPool<int>.Shared.Rent(count * 3);
+		try
+		{
+			float acrossStep = (float)from.Size.X / at.Size.X;
+			for (int i = 0; i < count; i++)
+			{
+				float across = Math.Clamp((left + i - at.Position.X + 0.5f) * acrossStep - 0.5f, 0f, from.Size.X - 1);
+				int whole = (int)across;
+				first[i * 3] = from.Position.X + whole;
+				first[i * 3 + 1] = from.Position.X + Math.Min(whole + 1, from.Size.X - 1);
+				first[i * 3 + 2] = (int)((across - whole) * 256f);
+			}
+			float downStep = (float)from.Size.Y / at.Size.Y;
+			for (int y = top; y < bottom; y++)
+			{
+				float down = Math.Clamp((y - at.Position.Y + 0.5f) * downStep - 0.5f, 0f, from.Size.Y - 1);
+				int row = (int)down;
+				int upper = (from.Position.Y + row) * plane.Width;
+				int lower = (from.Position.Y + Math.Min(row + 1, from.Size.Y - 1)) * plane.Width;
+				int towardsLower = (int)((down - row) * 256f);
+				int offset = y * size.X + left;
+				for (int i = 0; i < count; i++)
+				{
+					int covered = cover[offset + i];
+					if (covered == 255)
+					{
+						continue;
+					}
+					int a = first[i * 3];
+					int b = first[i * 3 + 1];
+					int towardsB = first[i * 3 + 2];
+					int above = data[upper + a] * 256 + (data[upper + b] - data[upper + a]) * towardsB;
+					int below = data[lower + a] * 256 + (data[lower + b] - data[lower + a]) * towardsB;
+					int alpha = (above * 256 + (below - above) * towardsLower + 32768) >> 16;
+					if (alpha <= 0)
+					{
+						continue;
+					}
+					cover[offset + i] = alpha >= 255 ? (byte)255 : (byte)(covered + (255 - covered) * alpha / 255);
+				}
+			}
+		}
+		finally
+		{
+			System.Buffers.ArrayPool<int>.Shared.Return(first);
+		}
 	}
 
 	private void GoOut(CWindowMoveLook move)
@@ -505,7 +646,12 @@ public sealed class CWindowMotion
 		// Only the window's own pixels go: what lies under it where it is see-through - the map under a background's clear
 		// edge or its glow - stays where it is rather than going with it.
 		CutToWindow(picture, region);
-		picture.GenerateMipmaps();
+		// The halvings the blur is read from, only where the way out blurs.
+		bool blurred = move.Blur > 0f;
+		if (blurred)
+		{
+			picture.GenerateMipmaps();
+		}
 		_ghostShader ??= GD.Load<Shader>("res://src/Gui/WindowGhost.gdshader");
 		var material = new ShaderMaterial { Shader = _ghostShader };
 		var cabinet = new Control
@@ -517,7 +663,8 @@ public sealed class CWindowMotion
 		{
 			Texture = ImageTexture.CreateFromImage(picture), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.Scale, MouseFilter = Control.MouseFilterEnum.Ignore,
-			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps, Material = material,
+			TextureFilter = blurred ? CanvasItem.TextureFilterEnum.LinearWithMipmaps : CanvasItem.TextureFilterEnum.Linear,
+			Material = material,
 			Size = bounds.Size, PivotOffset = bounds.Size / 2f,
 		};
 		cabinet.AddChild(ghost);
