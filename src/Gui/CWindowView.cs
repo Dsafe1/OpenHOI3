@@ -105,7 +105,7 @@ public sealed partial class CWindowView : Control
 		}
 		Visible = true;
 		Step(0f, move, shown);
-		_tween = CreateTween();
+		_tween = CWindowMotion.Unheld(CreateTween());
 		_tween.TweenMethod(Callable.From<float>(t => Step(t, move, shown)), 0f, 1f, move.Time);
 		_tween.TweenCallback(Callable.From(() =>
 		{
