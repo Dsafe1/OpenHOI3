@@ -85,6 +85,17 @@ public class PlayChecksumTests : IDisposable
 	}
 
 	[Fact]
+	public void TheLabelCarriesTheEnginesVersionAfterTheName()
+	{
+		Assert.Equal("OpenHOI3 2026.12.18-4c60c2ad+ (GSKH) 3F9A-01C7    Mod: X",
+			OpenHOI3.Interface.Screens.CVersionText.Label(1499173604, "X", "3F9A-01C7", "openhoi3-2026.12.18-4c60c2ad+"));
+		Assert.Equal("OpenHOI3 1.0 (GSKH)", OpenHOI3.Interface.Screens.CVersionText.Label(1499173604, engine: " openhoi3-1.0 "));
+		// Run from its sources there is no engine.txt, and nothing is written.
+		Assert.Equal("OpenHOI3 (GSKH)", OpenHOI3.Interface.Screens.CVersionText.Label(1499173604, engine: ""));
+		Assert.Equal("OpenHOI3 2026.12.18", OpenHOI3.Interface.Screens.CVersionText.Label(null, engine: "openhoi3-2026.12.18"));
+	}
+
+	[Fact]
 	public void TheSameFilesGiveTheSameFigureAndEveryFileIsCounted()
 	{
 		(byte[] hash, int files) = CPlayChecksum.Compute(

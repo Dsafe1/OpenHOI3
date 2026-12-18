@@ -139,8 +139,10 @@ and hears and nothing a game does. A mod's interface or localisation may therefo
 let play together.
 
 A player is shown its first eight hexadecimal digits in fours, `FBB3-AB63` - **on the main menu, after the
-original's letters**, `OpenHOI3 (GSKH) FBB3-AB63`, once it is worked out beside the menu, some seconds; the label is
-moved left by what it has grown, its box running to the right from a fixed place (as asked for). The
+original's letters**, `OpenHOI3 (GSKH) FBB3-AB63` - with an export's engine version after the name (`frontend.md`,
+*Ours*) - once it is worked out beside the menu, some seconds; the label is
+moved left by what it is longer than the name and the letters, its box running to the right from a fixed place (as
+asked for), so that it ends where they would. The
 lobby's players box, which has no room for it, keeps the label without.
 
 **Checked** by `OpenHOI3.SaveCheck checksum`, which prints it under the original's: on 2026-11-20 Their Finest Hour

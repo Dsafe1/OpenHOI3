@@ -390,7 +390,13 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   press.
 - **The GamersGate store's button, "Buy Bonus Items", is greyed** with a tooltip of ours saying no store is opened (by decision), **and the four links to the publisher's pages are hidden.**
 - **`version_label`** says `OpenHOI3` where the original writes its version name, then in brackets the four letters of its
-  file checksum, the original's for the same files - `OpenHOI3 (GSKH)` for Their Finest Hour (`checksum.md`).
+  file checksum, the original's for the same files - `OpenHOI3 (GSKH)` for Their Finest Hour (`checksum.md`). An
+  engine with an `engine.txt` beside it - an export, not a run from the sources - has its version after the name, without
+  the `openhoi3-` the file writes before it: `OpenHOI3 2026.12.18-4c60c2ad+ (GSKH)` (`launcher.md`). The lobby's
+  `checksum`, which has no room for it, keeps the name and the letters alone. **The label ends where the name and the
+  letters alone would**: the file's box starts at a fixed place with room for little more, and runs to the right, so
+  what comes after them - the version, the play checksum (`checksum.md`, section 8), a mod's name - moves it left rather
+  than off the screen.
 - ~~**The seed of a new game is the game's own**, where the original takes one from the clock at Play~~ - a
   new game takes **its seed from the clock as Play is pressed**, as the original does, and prints it; **`--seed=N`** makes
   the game with that seed instead, the same game again. A replay takes its recording's seed, and a save, which carries it,

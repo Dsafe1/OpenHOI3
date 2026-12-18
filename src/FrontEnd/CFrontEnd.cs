@@ -97,11 +97,20 @@ public partial class CFrontEnd : Node
 	private CFrontEndContent _content = null!;
 
 	/// <summary>
-	/// The main menu's version label: ours, with the original's four letters, and the frontmost mod's localised name where
-	/// one is played (which of several the original names is not read).
+	/// The main menu's version label: ours and the engine's own version, with the original's four letters, and the
+	/// frontmost mod's localised name where one is played (which of several the original names is not read).
 	/// </summary>
 	public string VersionLabel => Interface.Screens.CVersionText.Label(_content.Checksum,
-		_directories.Mods.Count > 0 ? _content.Localisation.Localise(_directories.Mods[0].Name) : null, _playChecksum);
+		_directories.Mods.Count > 0 ? _content.Localisation.Localise(_directories.Mods[0].Name) : null, _playChecksum,
+		EngineVersion);
+
+	/// <summary>
+	/// The engine's own version, by the <c>engine.txt</c> beside the program; empty for one run from its sources. Asked
+	/// once, on the main thread, the engine's calls being that thread's.
+	/// </summary>
+	private string EngineVersion => _engineVersion ??= Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath());
+
+	private string? _engineVersion;
 
 	/// <summary>
 	/// Our own play checksum as a player is shown it, after the original's letters once it is worked out - some seconds,
@@ -131,7 +140,7 @@ public partial class CFrontEnd : Node
 	private void ShowPlayChecksum()
 	{
 		// The engine's own version is asked on this thread, the engine's calls being the main thread's.
-		string engineVersion = _playChecksumWork is null ? Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath()) : "";
+		string engineVersion = _playChecksumWork is null ? EngineVersion : "";
 		_playChecksumWork ??= System.Threading.Tasks.Task.Run(() =>
 		{
 			// Every file that went in, with its length and its own hash, written beside the logs: two players whose
@@ -221,7 +230,7 @@ public partial class CFrontEnd : Node
 		var layer = new CanvasLayer { Name = "Interface" };
 		AddChild(layer);
 		_menu = new CMainMenu();
-		_menu.Setup(_gui, VersionLabel, () =>
+		_menu.Setup(_gui, VersionLabel, LobbyVersionLabel, () =>
 		{
 			string path = _directories.Resolve(Interface.Screens.CCreditsText.File);
 			return System.IO.File.Exists(path) ? System.IO.File.ReadAllBytes(path) : null;

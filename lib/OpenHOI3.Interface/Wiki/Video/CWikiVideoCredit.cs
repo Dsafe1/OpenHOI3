@@ -29,11 +29,7 @@ public static class CWikiVideoCredit
 	/// <param name="mod">The frontmost mod's localised name; null or empty for the base game.</param>
 	public static string Text(CWikiWords w, string? engineVersion, string? play, string? mod)
 	{
-		string engine = CVersionText.Label(null, play: play);
-		if (Version(engineVersion) is { Length: > 0 } version)
-		{
-			engine = play is { Length: > 0 } ? $"{CVersionText.Name} {version} {play}" : $"{CVersionText.Name} {version}";
-		}
+		string engine = CVersionText.Label(null, play: play, engine: engineVersion);
 		string game = mod?.Trim() is { Length: > 0 } name
 			? Clipped(name)
 			: w.Text("WIKI_VIDEO_CREDIT_BASE", "Hearts of Iron III: Their Finest Hour");
@@ -50,11 +46,4 @@ public static class CWikiVideoCredit
 	/// </summary>
 	public static (double W, double H) Corner(string text) =>
 		text.Length == 0 ? (0, 0) : (Margin + LetterShare * Size * text.Length + 12, Margin + 1.3 * Size + 10);
-
-	/// <summary>An engine's version without the "openhoi3-" its file writes before it, which the name already says.</summary>
-	private static string Version(string? version)
-	{
-		string text = version?.Trim() ?? "";
-		return text.StartsWith("openhoi3-", StringComparison.OrdinalIgnoreCase) ? text["openhoi3-".Length..] : text;
-	}
 }

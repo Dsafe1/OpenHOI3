@@ -38,29 +38,48 @@ public partial class CMainMenu : Control
 
 	private string _versionLabel = Interface.Screens.CVersionText.Name;
 
+	/// <summary>The label the box is placed for: our name and the original's letters, which its file leaves room for.</summary>
+	private string _versionReference = Interface.Screens.CVersionText.Name;
+
+	/// <summary>Where the file puts the box, before it is moved for a longer label.</summary>
+	private Vector2? _versionPlace;
+
 	/// <summary>The version label written again, once the play checksum that ends it is worked out.</summary>
 	public void ShowVersion(string label)
 	{
+		_versionLabel = label;
 		if (_window?.FindTextBox("version_label") is { } version)
 		{
-			// The box begins at a fixed place and its text runs to the right, off the screen where it grows: it is moved
-			// left by what the label has grown, so that it ends where it ended.
-			if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && _context.Fonts.Find(type.Font) is { } font)
-			{
-				float grown = Interface.Text.CTextIcons.Measure(label, font.Width) - Interface.Text.CTextIcons.Measure(_versionLabel, font.Width);
-				version.Position -= new Vector2(grown, 0);
-			}
 			version.Text = label;
+			PlaceVersion(version);
 		}
-		_versionLabel = label;
+	}
+
+	/// <summary>
+	/// The box begins at a fixed place and its text runs to the right, off the screen where it is longer than the file left
+	/// room for: it is moved left by what the label is longer than our name and the letters, so that it ends where they
+	/// would - the engine's version, the play checksum and a mod's name all kept on the screen (frontend.md, <i>Ours</i>).
+	/// </summary>
+	private void PlaceVersion(CGuiTextBox version)
+	{
+		_versionPlace ??= version.Position;
+		float longer = 0;
+		if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && _context.Fonts.Find(type.Font) is { } font)
+		{
+			longer = Mathf.Max(0, Interface.Text.CTextIcons.Measure(_versionLabel, font.Width)
+				- Interface.Text.CTextIcons.Measure(_versionReference, font.Width));
+		}
+		version.Position = _versionPlace.Value - new Vector2(longer, 0);
 	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
+	/// <param name="versionReference">The label the version box's place is made for: our name and the original's letters.</param>
 	/// <param name="readCredits">Reads <c>interface/credits.txt</c> as the layers give it, or answers null.</param>
-	public void Setup(CGuiContext context, string versionLabel, Func<byte[]?>? readCredits = null)
+	public void Setup(CGuiContext context, string versionLabel, string versionReference, Func<byte[]?>? readCredits = null)
 	{
 		_context = context;
 		_versionLabel = versionLabel;
+		_versionReference = versionReference;
 		_readCredits = readCredits ?? (() => null);
 	}
 
@@ -91,6 +110,7 @@ public partial class CMainMenu : Control
 		if (_window.FindTextBox("version_label") is { } version)
 		{
 			version.Text = _versionLabel;
+			PlaceVersion(version);
 		}
 		if (_window.FindWindow(PanelName) is not { } menuPanel)
 		{
