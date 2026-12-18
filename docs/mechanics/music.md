@@ -12,7 +12,8 @@ song is picked only while the master volume is above nought [settings: `master_v
 picking, so at a music volume of nought songs go on being picked and played, unheard [exe].
 
 Entering a game - a new one or a save - stops whatever plays on its first frame, the title theme as a rule, and a song is
-picked at once [exe]. Leaving a game by any road stops the music [exe].
+picked at once [exe]. Leaving a game by any road stops the music [exe]. **A mod's game start** (`frontendlook.md`,
+section 3) is the one exception: its song, started dimmed as Play is pressed, goes on at that frame and comes up.
 
 If no song may be picked, nothing plays, and the test is made again every frame until one may [exe].
 

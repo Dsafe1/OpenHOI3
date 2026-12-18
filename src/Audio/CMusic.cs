@@ -9,6 +9,7 @@ using OpenHOI3.Content.Frontend;
 using OpenHOI3.Content.Music;
 using OpenHOI3.Content.Settings;
 using OpenHOI3.Interface.Music;
+using OpenHOI3.Interface.Sound;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Events;
@@ -60,6 +61,102 @@ public partial class CMusic : Node
 		_player = new AudioStreamPlayer { Name = "Player", Bus = MakeBus() };
 		_player.Finished += () => _ended = true;
 		AddChild(_player);
+		_startSound = new AudioStreamPlayer { Name = "StartSound" };
+		AddChild(_startSound);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the game's start
+	/// <summary>A mod's game start, where it declares one (<c>docs/mechanics/frontendlook.md</c>, section 3).</summary>
+	private CGameStartLook? _start;
+
+	private AudioStreamPlayer _startSound = null!;
+
+	/// <summary>The start's song: none, under the loading screen at its dimmed share, or coming up from the first frame.</summary>
+	private EStartPart _startPart;
+
+	private enum EStartPart
+	{
+		None,
+		Dimmed,
+		Rising,
+	}
+
+	private ulong _riseFrom;
+
+	/// <summary>The start's song's path, as it was played.</summary>
+	private string _startSong = "";
+
+	public void SetGameStart(CGameStartLook? start)
+	{
+		_start = start;
+	}
+
+	/// <summary>
+	/// Play pressed, or a save chosen: the mod's start sound at the sound effects' volume, and its song at once under the
+	/// loading screen, at its dimmed share of the music's loudness - in the place of whatever plays. Nothing where the mod
+	/// declares no start or the master volume is nought.
+	/// </summary>
+	public void StartGame()
+	{
+		if (_start is not { } start || !Audible)
+		{
+			return;
+		}
+		if (start.Sound.Length > 0 && LoadSound(start.Sound) is { } sound)
+		{
+			CUserSettings settings = _settings();
+			_startSound.Stream = sound;
+			_startSound.VolumeDb = CSoundVolume.Decibels(100, CSoundVolume.Scale(settings.MasterVolume, settings.SoundFxVolume));
+			_startSound.Play();
+		}
+		if (start.Music.Length > 0)
+		{
+			Play(start.Music, 0f, start.Dim);
+			if (_player.Playing)
+			{
+				_startPart = EStartPart.Dimmed;
+				_startSong = start.Music;
+			}
+		}
+		else
+		{
+			Stop();
+		}
+	}
+
+	private AudioStream? LoadSound(string gameRelative)
+	{
+		string path = _directories.Resolve(gameRelative);
+		if (!File.Exists(path))
+		{
+			GD.Print($"WARNING: music: {gameRelative} is not in the install.");
+			return null;
+		}
+		return Path.GetExtension(path).ToLowerInvariant() switch
+		{
+			".wav" => AudioStreamWav.LoadFromFile(path),
+			".ogg" => AudioStreamOggVorbis.LoadFromFile(path),
+			".mp3" => AudioStreamMP3.LoadFromFile(path),
+			_ => null,
+		};
+	}
+
+	/// <summary>The start's song coming up to the whole of the music's loudness over its fade, smoothly.</summary>
+	private void FollowStart()
+	{
+		if (_startPart != EStartPart.Rising || _start is not { } start)
+		{
+			return;
+		}
+		double t = start.FadeIn <= 0f ? 1d : (Time.GetTicksUsec() - _riseFrom) / 1_000_000d / start.FadeIn;
+		if (t >= 1d)
+		{
+			_startPart = EStartPart.None;
+			_gain = 1f;
+			return;
+		}
+		float s = (float)(t * t * (3d - 2d * t));
+		_gain = start.Dim + (1f - start.Dim) * s;
 	}
 
 	// ------------------------------------------------------------------------------------------------ the hush
@@ -277,7 +374,31 @@ public partial class CMusic : Node
 	/// </summary>
 	public void EnterGame(CGameState state, Func<CCountry?> played, IReadOnlyList<CSong> songs)
 	{
-		Stop();
+		// A mod's start song goes on as the game's first, coming up from its dimmed share; anything else is stopped.
+		bool startSong = _startPart == EStartPart.Dimmed && _player.Playing;
+		if (startSong)
+		{
+			_startPart = EStartPart.Rising;
+			_riseFrom = Time.GetTicksUsec();
+			int index = -1;
+			for (int i = 0; i < songs.Count; i++)
+			{
+				if (string.Equals("music/" + songs[i].Path, _startSong, StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(songs[i].Path, _startSong, StringComparison.OrdinalIgnoreCase))
+				{
+					index = i;
+					break;
+				}
+			}
+			if (index >= 0)
+			{
+				_picker.Chosen(index);
+			}
+		}
+		else
+		{
+			Stop();
+		}
 		_game = state;
 		_loadingInPlace = false;
 		_played = played;
@@ -385,6 +506,7 @@ public partial class CMusic : Node
 	public override void _Process(double delta)
 	{
 		FollowHush(delta);
+		FollowStart();
 		ApplyVolume();
 		if (_player.StreamPaused)
 		{
@@ -459,7 +581,7 @@ public partial class CMusic : Node
 	}
 
 	/// <summary>A track of the install's, through its layers, played from its start over what plays; a file that will not load is left out and what plays goes on.</summary>
-	private void Play(string gameRelative, float fromSeconds = 0f)
+	private void Play(string gameRelative, float fromSeconds = 0f, float gain = 1f)
 	{
 		string path = _directories.Resolve(gameRelative);
 		if (!File.Exists(path))
@@ -476,7 +598,8 @@ public partial class CMusic : Node
 		_ended = false;
 		// The volume first: a track started before the first frame's look would otherwise begin at the player's full volume.
 		_titlePart = ETitlePart.None;
-		_gain = 1f;
+		_startPart = EStartPart.None;
+		_gain = gain;
 		ApplyVolume();
 		_player.Play(fromSeconds);
 		GD.Print($"new song {gameRelative}" + (fromSeconds > 0f ? $" from {fromSeconds:0.##} s" : ""));
@@ -487,6 +610,7 @@ public partial class CMusic : Node
 		_player.Stop();
 		_ended = false;
 		_titlePart = ETitlePart.None;
+		_startPart = EStartPart.None;
 		_gain = 1f;
 		_faded?.TrySetResult();
 		_faded = null;

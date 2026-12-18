@@ -26,6 +26,12 @@ public class FrontEndLookTests
 			intro_loop = 4.5
 			hit = 44.56
 		}
+		game_start = {
+			sound = "sound/openhoi/game_start.wav"
+			music = "music/openhoi/first.mp3"
+			dim = 0.25
+			fade_in = 4
+		}
 		main_menu = {
 			quick_start = no
 			hide = { tutorial_button credits_button }
@@ -73,6 +79,7 @@ public class FrontEndLookTests
 		Assert.Empty(problems);
 		Assert.Equal(new CLoadingSlideshowLook("gfx/loadingscreens/openhoi", 2f, 0.7f, Shuffled: false), look.Slideshow);
 		Assert.Equal(new CTitleMusicLook("music/openhoi/title.mp3", 43f, 0.6f, 4.5f, 44.56f), look.TitleMusic);
+		Assert.Equal(new CGameStartLook("sound/openhoi/game_start.wav", "music/openhoi/first.mp3", 0.25f, 4f), look.GameStart);
 		CMainMenuLook menu = look.MainMenu!;
 		Assert.False(menu.QuickStart);
 		Assert.Equal(new[] { "tutorial_button", "credits_button" }, menu.Hide);
@@ -113,6 +120,7 @@ public class FrontEndLookTests
 		CFrontEndLook look = CFrontEndLookReader.Parse("""
 			loading_slideshow = { hold = 0.1 fade = 9 speed = 3 }
 			title_music = { drop = 10 }
+			game_start = { dim = 0.5 }
 			main_menu = { scene = { layer = { alpha = 0.5 } darken = 2 } quick_start = maybe }
 			colour = red
 			""", problems.Add);
@@ -122,6 +130,7 @@ public class FrontEndLookTests
 		Assert.True(look.Slideshow.Shuffled);
 		// Music with no file and a layer with no texture are left out.
 		Assert.Null(look.TitleMusic);
+		Assert.Null(look.GameStart);
 		Assert.Empty(look.MainMenu!.Scene!.Layers);
 		Assert.Equal(1f, look.MainMenu.Scene.Darken);
 		Assert.True(look.MainMenu.QuickStart);
@@ -131,7 +140,8 @@ public class FrontEndLookTests
 		Assert.Contains(problems, p => p.Contains("darken of 2 is held to 1"));
 		Assert.Contains(problems, p => p.Contains("quick_start is yes or no"));
 		Assert.Contains(problems, p => p.Contains("'colour' is not a block"));
-		Assert.Equal(8, problems.Count);
+		Assert.Contains(problems, p => p.Contains("game_start names neither a sound nor music"));
+		Assert.Equal(9, problems.Count);
 	}
 
 	[Fact]

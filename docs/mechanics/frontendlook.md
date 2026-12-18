@@ -137,6 +137,21 @@ original does, and starts the track at `drop` with the entrance, unless the trac
 **The end-of-game screen** plays the track from `drop` in the place of the original's march or dies irae, round and
 round as at the menu, and it goes on into the menu, whose entrance then comes at once (decided 2026-12-18).
 
+**The game's start** (`game_start`, decided 2026-12-18): as Play is pressed in the lobby, or a save is loaded - the
+same road - the `sound` plays once at the sound effects' volume, and the `music` starts at once in the place of what
+plays, at `dim` (0 to 1, default 0.3) of the music's loudness, under the whole loading screen. At the game's first frame
+it is not stopped as the title theme is: it comes up to the whole loudness over `fade_in` seconds (default 3, eased),
+and plays on as the game's first song - joining the six chosen last where `music/*.txt` declares it, so the rotation
+does not pick it again at once. Either key may be left out; with neither the block is reported and left out. A game
+joined over the network starts without it.
+
+    game_start = {
+    	sound = "sound/openhoi/game_start.wav"
+    	music = "music/openhoi/wretched.mp3"
+    	dim = 0.3
+    	fade_in = 3
+    }
+
 The track's volume is the music's (`music.md`, section 5) and follows the settings as they change. Where the master
 volume is nought nothing starts, as with the original's theme.
 
