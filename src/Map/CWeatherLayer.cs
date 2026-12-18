@@ -136,6 +136,9 @@ public partial class CWeatherLayer : Node2D
 		QueueRedraw();
 	}
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	/// <summary>
 	/// Each picture as tall as twice its scale and as wide as its texture's shape makes that, hung with its middle three
 	/// units over its raised anchor: up off the map drawn as north, as measured on the original. *Ours:* the pictures of
@@ -155,9 +158,11 @@ public partial class CWeatherLayer : Node2D
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(picture.Place.X + copy * _map.Width, picture.Place.Y - Middle);
-				if (_view.Grow(2f * scale + halfWidth).HasPoint(here))
+				if (_view.Grow(2f * scale + halfWidth).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float leant))
 				{
-					texture.DrawRect(picture.Kind.Item, new Rect2(here.X - halfWidth, here.Y - scale, 2f * halfWidth, 2f * scale), false);
+					float width = halfWidth * leant;
+					float height = scale * leant;
+					texture.DrawRect(picture.Kind.Item, new Rect2(at.X - width, at.Y - height, 2f * width, 2f * height), false);
 				}
 			}
 		}

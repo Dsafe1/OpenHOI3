@@ -325,6 +325,11 @@ public partial class CSession : Node
 			// the loading screen makes ready is the one the game opens on.
 			_mapView.CentreOnFrom(played.ActingCapital, CMapCamera.StartHeight);
 		}
+		// Ours, in an enhanced mod's map look: the game opens on the political map (docs/mechanics/mapdraw.md, section 9).
+		if (_carried is null && _mapView.NewLook)
+		{
+			_mapView.Mode = CMapView.MapMode.Political;
+		}
 	}
 
 	/// <summary>
@@ -351,11 +356,57 @@ public partial class CSession : Node
 	/// </summary>
 	public void Begin()
 	{
+		// Ours, in an enhanced mod's map look: the camera comes down onto the player's country, and a change of mode fades
+		// from here on (CMapViewTransitions) - not in a scripted run unless it asks with --animate.
+		_mapView.FadesModes = true;
+		// The camera glides where it is sent - not in a run a script drives, whose clicks need it where it was put.
+		_mapView.Glides = !IsScriptedRun() || UserArguments().Contains("--animate");
+		if (OpensFromBlack)
+		{
+			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);
+			// The map up from black and out of a blur as the camera comes down, and the interface after it.
+			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f, grey: 1f);
+			FadeHudIn(OpeningSeconds * 0.45f, OpeningSeconds * 0.35f);
+		}
 		if (_carried is null || SwitchesAgain)
 		{
 			RunDeveloperArguments();
 		}
 	}
+
+	/// <summary>
+	/// Whether the game opens under the new map look with its opening (<see cref="Begin"/>): a game started, not one made
+	/// again around the same game, and not in a run a script drives unless it asks with --animate. The loading screen
+	/// fades to black before it (Main.StartSession).
+	/// </summary>
+	public bool OpensFromBlack => _carried is null && _mapView.NewLook
+		&& (!IsScriptedRun() || UserArguments().Contains("--animate"));
+
+	/// <summary>Each of the interface's layers brought from clear to solid, after a delay, over so many seconds.</summary>
+	private void FadeHudIn(float delay, float seconds)
+	{
+		if (_hud is null)
+		{
+			return;
+		}
+		foreach (Node child in _hud.GetChildren())
+		{
+			if (child is CanvasItem item && item.Visible)
+			{
+				item.Modulate = new Color(item.Modulate, 0f);
+				Tween tween = CreateTween();
+				tween.TweenInterval(delay);
+				tween.TweenProperty(item, "modulate:a", 1f, seconds).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+			}
+		}
+	}
+
+	/// <summary>How blurred the map is as the game opens, in halvings of the screen's detail.</summary>
+	private const float OpeningBlur = 5f;
+
+	/// <summary>How many times higher the opening starts than the height the game opens at, and how long it takes.</summary>
+	private const float OpeningHigher = 1.4f;
+	private const float OpeningSeconds = 3.1f;
 
 	/// <summary>
 	/// Whether the developer switches are run in a session that takes another's place: a playback gone on into its next
@@ -1117,6 +1168,13 @@ public partial class CSession : Node
 				view.CloseRequested += () => Toggle(view);
 			}
 		}
+		_topBar.OpenScreen = () => _production?.IsOpen == true ? "topbarbutton_prod"
+			: _technology?.IsOpen == true ? "topbarbutton_tech"
+			: _diplomacy?.IsOpen == true ? "topbarbutton_diplo"
+			: _politics?.IsOpen == true ? "topbarbutton_politics"
+			: _espionage?.IsOpen == true ? "topbarbutton_intelligence"
+			: _theatres?.IsOpen == true ? "topbarbutton_theatre"
+			: null;
 		_topBar.StatisticsPressed += () => _statistics?.Toggle();
 		_topBar.StrategicWarfarePressed += () => _warfare?.Toggle();
 
@@ -1498,6 +1556,7 @@ public partial class CSession : Node
 			ShowProvince(_shownProvince);
 		};
 		_mapView.UnitsOrdered += OrderUnits;
+		_mapView.ProvinceAsked += AskDiplomacy;
 		_mapView.GroupStored += StoreGroup;
 		_mapView.BoxReleased += () =>
 		{
@@ -1603,12 +1662,17 @@ public partial class CSession : Node
 		tooltips.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.TooltipsOnScreen);
 		tooltips.Scrolls = () => State.Rules.Has(Sim.Rules.EFix.TooltipScroll);
 		// Over a counter the map's tooltip is the unit's own, else the province's (tooltips.md, section 7.1).
-		tooltips.MapTooltip = _ => _mapView.HoveredBase is { } hoveredBase
+		// None while the game menu is up: the map behind it is out of reach, the pointer off the window or not
+		// (ingamemenu.md, section 1) - the province last under it was still named over the menu.
+		tooltips.MapTooltip = _ => _menu is { IsOpen: true } ? null
+			: _mapView.HoveredBase is { } hoveredBase
 			? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
 			: _mapView.HoveredUnit is { } unit
 				? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
 				: ProvinceTooltip(_mapView.HoveredProvince);
-		tooltips.MapTooltipAnchor = () => _minimap?.Corner;
+		// A mod's look may move it, the minimap having more about it (tooltips.md, section 7).
+		Vector2 offset = new(gui.HudLook.MapTooltipOffset.X, gui.HudLook.MapTooltipOffset.Y);
+		tooltips.MapTooltipAnchor = () => _minimap?.Corner + offset;
 		AddChild(tooltips);
 
 		// The gamma setting over all of it, and what else of the settings shows at once; the multisampling the original
@@ -1824,6 +1888,23 @@ public partial class CSession : Node
 	/// screens' close buttons, the alerts and the rest. Either way the side menus close and **the selection is cleared**, units
 	/// and provinces alike, as the original's toggle ends (countryviews.md, section 1).
 	/// </summary>
+	/// <summary>
+	/// Ours, in an enhanced game: a province right-clicked with nothing selected opens Diplomacy on its owner - or turns
+	/// it to that country where it is open. A province nobody owns, the sea's, does nothing.
+	/// </summary>
+	private void AskDiplomacy(int province)
+	{
+		if (!State.Rules.Enhanced || _diplomacy is null || GameBusy || State.Country(State.Province(province).Owner) is not { } owner)
+		{
+			return;
+		}
+		_diplomacy.ShowCountry(owner);
+		if (!_diplomacy.IsOpen)
+		{
+			Toggle(_diplomacy);
+		}
+	}
+
 	private void Toggle(CCountryView? view)
 	{
 		if (view is null)
@@ -3979,7 +4060,8 @@ public partial class CSession : Node
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file
 	/// left as it is (read as the map is made, not here),
-	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map)
+	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map,
+	/// <c>--mode=political</c> on the political)
 	/// (<c>supply</c>, <c>air</c> and <c>revolt</c> on those),
 	/// <c>--screen=production</c> or <c>--screen=technology</c> opens that screen and
 	/// <c>--screen=deploy</c> the menu a finished unit is placed from,
@@ -4136,6 +4218,10 @@ public partial class CSession : Node
 			else if (argument == "--mode=terrain")
 			{
 				_mapView.Mode = CMapView.MapMode.Terrain;
+			}
+			else if (argument == "--mode=political")
+			{
+				_mapView.Mode = CMapView.MapMode.Political;
 			}
 			else if (argument == "--mode=supply")
 			{

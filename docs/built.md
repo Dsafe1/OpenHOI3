@@ -1292,6 +1292,30 @@ history: `git show 257ed568:CLAUDE.md`.
 - a headless game recorded beside its saves and played on from each, 2026-12-17 (`SaveCheck headless ... recordreplay`), its stand-in and its events' answers named in the recording's header and given to every playback; tried on nine years of BlackICE saved and loaded each quarter, 3,285 of 3,285 midnights played back the same (`CReplayHeader`; `replay.md`, section 10.2)
 - Escape shuts the Wiki and the mod window, 2026-12-17, in an enhanced game: at once while one has the keyboard, else as the game leaves the key - after a selection, before the in-game menu - the one in front first (`CWikiWindow`, `CModWindows`, `CSession.HideAWindow`) - `wiki.md`, section 5; `modwindows.md`, section 5
 - a catalogue of what an enhanced game has, 2026-12-18, a document and its test: every fix and choice by subject, what a player sees with how to reach it and what the mod supplies, the figures and keys, what a save holds, and what carries the engine's prefix in every game; the test fails for a fix, a choice, an `openhoi_` name or an `OPENHOI_` key of the sources the page lacks, for a row left behind, and for a link that leads nowhere (`EnhancedFeaturesTests`, `CRepositoryFiles`) - `enhanced-features.md`
+- A mod's front end look, 2026-12-16, ours and an enhanced game's (`Content/Frontend`, `Interface/Frontend`, `src/FrontEnd/CMenuScene`):
+  `interface/openhoi/frontend.txt` gives the loading screen a slideshow by the clock, the title music two parts split at its drop,
+  and the main menu a scene of layers - drifting, warped, lit by lightning with its thunder - an entrance timed to the drop, no
+  Quick Start and elements hidden; and `interface/openhoi/buttons.txt` a look for the buttons of a sprite - glass blurring
+  the screen behind, a picture under the mouse, the words' colours, the frame catching the lightning - with the loading
+  line placed where the mod says; an icon's glass and the game options' open tab marked chosen, for a look to show. Asked for by the user as the start of BlackICE's new look - `frontendlook.md`
+- A mod's window motion, 2026-12-17, ours and an enhanced game's (`Content/Frontend/CWindowMotionReader`, `src/Gui/CWindowMotion`):
+  `interface/openhoi/windows.txt` gives a window of a name a way in and out - a slide kept within its own place, a fade, a
+  pull from a blur into focus coming in, and going out a picture of it read back from the screen - drawn alone, the window
+  shown and hidden at once for the game. Asked for by the user with BlackICE's victory conditions drawer - `frontendlook.md`, section 8
+- A country screen's window moved by a mod's motion, 2026-12-17, ours and an enhanced game's (`CCountryView`, `CGuiWindow.ShowQuietly`,
+  `CNativePages`): the screen shows and hides its own window so the motion plays, and keeps its node up until the way out has;
+  a way in that waits (`delay`), and a native page's opener coming in as its host opens. Asked for by the user: BlackICE's
+  production page "dropping down, like you are pulling the page through its bookmark" - `frontendlook.md`, section 8
+- A window's change, 2026-12-17, ours and an enhanced game's (`CGuiWindow.PlayChange`, `CTechnologyView.BuildTree`): what
+  a window shows going as a picture over what it shows next, the technology tree cross-fading between folders at the
+  user's word ("fade in fade out to the new ones"); and the way out's picture read through the canvas's stretch - `frontendlook.md`, section 8
+- A view over part of a window, 2026-12-17, ours and an enhanced game's (`CWindowViewLook`, `src/Gui/CWindowView`): a
+  mod's elements drawn larger in a clipped rectangle and scrolled by the wheel or a drag - BlackICE's technology tree at
+  1.3, at the user's word ("make each item in the tree bigger and scrollable") - `frontendlook.md`, section 8.1
+- The technology screen's home, 2026-12-17, ours and an enhanced game's (`CTechnologyView.BuildHome`, `CWindowView.Show`,
+  a motion's `zoom`): a mod's home of the folders the screen opens on, its tiles opening a folder's tree and a back key
+  leading home, the two zooming one into the other "similar to phone apps", and the tree dragged with the left button
+  too - at the user's word and sketch - `frontendlook.md`, sections 8 to 8.2; `technologyscreen.md`, section 8
 
 ## The diary
 

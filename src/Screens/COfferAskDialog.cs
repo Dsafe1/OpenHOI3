@@ -43,6 +43,12 @@ public sealed partial class COfferAskDialog : Control
 		{
 			return;
 		}
+		// Where a mod gives the dialog a motion it is readied hidden and shown once filled, so its way in plays
+		// (frontendlook.md, section 8).
+		if (Window.HasMotion)
+		{
+			Window.ShowQuietly(false);
+		}
 		AddChild(Window);
 		Func<string, string> localise = _context.Localisation.Localise;
 		CGameState state = _simulation.State;
@@ -73,10 +79,18 @@ public sealed partial class COfferAskDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += () => Answer(EOfferStage.Declined);
 		}
+		if (Window.HasMotion)
+		{
+			Window.Visible = true;
+		}
 	}
 
 	public override void _Process(double delta)
 	{
+		if (_answered)
+		{
+			return;
+		}
 		if (!COfferAskText.StaysOpen(_simulation.State, _offer))
 		{
 			Answer(EOfferStage.Declined);
@@ -84,13 +98,23 @@ public sealed partial class COfferAskDialog : Control
 	}
 
 	/// <summary>The answer posted, nothing tested, and the dialog gone.</summary>
+	private bool _answered;
+
 	private void Answer(EOfferStage stage)
 	{
-		if (IsQueuedForDeletion())
+		if (_answered || IsQueuedForDeletion())
 		{
 			return;
 		}
+		_answered = true;
 		_simulation.Post(new COfferCommand(_offer with { Stage = stage }));
+		// Hidden first where a mod gives it a way out, and gone once that has played.
+		if (Window is { HasMotion: true, Visible: true } window && IsInsideTree())
+		{
+			window.Visible = false;
+			GetTree().CreateTimer(window.MotionOut + 0.05f).Timeout += QueueFree;
+			return;
+		}
 		QueueFree();
 	}
 }

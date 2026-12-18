@@ -42,6 +42,10 @@ public partial class CMapSurface : Node3D
 	{
 		["ViewMatrix"] = SharedView,
 		["ProjectionMatrix"] = SharedProjection,
+		// Ours: the clock, for a land effect that reads it by this name - an enhanced mod's selected province pulsing.
+		["OpenhoiTime"] = SharedTime,
+		["OpenhoiSun"] = SharedSun,
+		["OpenhoiGlobe"] = SharedGlobe,
 	};
 
 	private static readonly Dictionary<string, string> TimedShared = new(Shared) { ["vTime"] = SharedTime };
@@ -126,6 +130,7 @@ public partial class CMapSurface : Node3D
 		RegisterShared();
 		_lookup0Texture = ImageTexture.CreateFromImage(_lookup0);
 		_lookup1Texture = ImageTexture.CreateFromImage(_lookup1);
+		_selectionTexture = ImageTexture.CreateFromImage(_selectionImage);
 		_sea0Texture = ImageTexture.CreateFromImage(_sea0);
 		_sea1Texture = ImageTexture.CreateFromImage(_sea1);
 		_fogTexture = ImageTexture.CreateFromImage(_fog);
@@ -168,7 +173,61 @@ public partial class CMapSurface : Node3D
 			RenderingServer.GlobalShaderParameterAdd(name, RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
 		}
 		RenderingServer.GlobalShaderParameterAdd(SharedTime, RenderingServer.GlobalShaderParameterType.Float, 0f);
+		RenderingServer.GlobalShaderParameterAdd(SharedSun, RenderingServer.GlobalShaderParameterType.Vec4, Vector4.Zero);
+		RenderingServer.GlobalShaderParameterAdd(SharedGlobe, RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0, 0, 1, 1));
 	}
+
+	/// <summary>
+	/// Ours, for an enhanced mod's day and night (<c>docs/mechanics/mapdraw.md</c>, section 9): the sun - the longitude it
+	/// is overhead at and its declination, in degrees, and how much of the night to draw - and where the map's longitudes
+	/// and latitudes are, as shares of its width and height: Greenwich's column, the equator's row counted from the south,
+	/// a degree across and up.
+	/// </summary>
+	private const string SharedSun = "fx_map_sun";
+	private const string SharedGlobe = "fx_map_globe";
+
+	/// <summary>The sun and the globe given to every effect that reads them; the sea's material is given them as well.</summary>
+	public void SetSun(Vector4 sun, Vector4 globe)
+	{
+		RenderingServer.GlobalShaderParameterSet(SharedSun, sun);
+		RenderingServer.GlobalShaderParameterSet(SharedGlobe, globe);
+		foreach ((ShaderMaterial material, CGodotShader?[] translations, _) in _seaWays.Values)
+		{
+			Set(material, translations, "OpenhoiSun", sun);
+			Set(material, translations, "OpenhoiGlobe", globe);
+		}
+	}
+
+	/// <summary>The lights of the land at night (<see cref="CNightLights"/>), given to the land effects as OpenhoiLights.</summary>
+	public void SetNightLights(byte[] lights, int width, int height)
+	{
+		Image image = Image.CreateFromData(width, height, false, Image.Format.R8, lights);
+		if (_lights is null || _lights.GetWidth() != width || _lights.GetHeight() != height)
+		{
+			_lights = ImageTexture.CreateFromImage(image);
+			for (int way = 0; way < CSurfaceTile.Ways; way++)
+			{
+				if (_wayTranslations[way] is not { } translations)
+				{
+					continue;
+				}
+				foreach (CSurfaceTile part in _parts)
+				{
+					foreach (ShaderMaterial material in part.Materials(way))
+					{
+						SetTexture(material, translations, LightsTexture, _lights);
+					}
+				}
+			}
+			return;
+		}
+		_lights.Update(image);
+	}
+
+	private ImageTexture? _lights;
+
+	/// <summary>The lights' texture's name in an effect file.</summary>
+	public const string LightsTexture = "OpenhoiLights";
 
 	private static bool _registered;
 
@@ -195,7 +254,14 @@ public partial class CMapSurface : Node3D
 		}
 	}
 
-	private bool Far => _level > 0;
+	/// <summary>
+	/// Whether the far view's ways are drawn: above <c>terrain_sheet_heights</c>' first height, unless the mod's map look
+	/// has the near view's at every height (mapdraw.md, section 9).
+	/// </summary>
+	private bool Far => _level > 0 && !_gui.MapLook.NearAtEveryHeight;
+
+	/// <summary>The height under which the land borders are drawn: default.map's, or the mod's map look's.</summary>
+	private float BorderCutoff => _gui.MapLook.BorderCutoff ?? _map.BorderCutoff;
 
 	/// <summary>
 	/// The player's <c>simpleWater</c>: the sea drawn by water.fx's simple techniques, a flat colour, where on, and by the near
@@ -308,6 +374,8 @@ public partial class CMapSurface : Node3D
 		}
 		_shownSea = sea;
 		ApplyCullMask();
+		// The fields follow the colours of a way that reads them (CMapSurfaceFields).
+		QueueFollowFields();
 	}
 
 	private string? _shownSea;
@@ -349,6 +417,13 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	private const int PrepareGap = 15;
 	private int _prepareIn = 2 * PrepareGap;
+
+	/// <summary>
+	/// Whether the ways and seas are not made a frame at a time for now: while a mod's animated main menu stands over the
+	/// map, whose frames each making would stop for some 400 ms (<c>docs/mechanics/frontendlook.md</c>, section 4.4).
+	/// <see cref="PrepareNow"/>, the loading screen's step, makes them whatever this says.
+	/// </summary>
+	public bool PrepareHeld { get; set; }
 
 	/// <summary>
 	/// The loading screen's step: the next way or sea technique nothing has made yet, made now rather than in play, so that
@@ -397,7 +472,7 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
-		(string landTechnique, string beachTechnique, bool far, bool political) = Way(way);
+		(string landTechnique, string beachTechnique, _, _) = Way(way);
 		var land = Terrain(landTechnique, LandStates);
 		var beach = Terrain(beachTechnique, BeachStates);
 		CGodotShader?[] translations = { land.Translation, beach.Translation };
@@ -405,9 +480,6 @@ public partial class CMapSurface : Node3D
 		var node = new Node3D { Name = $"Way{way}" };
 		AddChild(node);
 		_wayNodes[way] = node;
-		Texture2D? colourMap = File(political ? "colormap_political.dds" : "colormap.dds");
-		Texture2D? overlay = far ? File("map_overlay_tile.dds") : File("noise_test2.dds");
-		Texture2D? sheet = far ? File("texturesheet2.tga") : File("texturesheet.tga");
 		foreach (CSurfaceTile part in _parts)
 		{
 			var landMaterial = new ShaderMaterial { Shader = land.Shader };
@@ -423,12 +495,50 @@ public partial class CMapSurface : Node3D
 				node.AddChild(beachInstance);
 				_culling.AddTile(beachInstance, part.Tile.Middle(_columns), part.Tile.BeachPositions, 2);
 			}
-			foreach (ShaderMaterial material in part.Materials(way))
+			SetWayMaterials(part, way, translations);
+		}
+	}
+
+	/// <summary>A tile's materials of a way given the tile's parameters and the way's pictures.</summary>
+	private void SetWayMaterials(CSurfaceTile part, int way, CGodotShader?[] translations)
+	{
+		(_, _, bool far, bool political) = Way(way);
+		Texture2D? colourMap = File(political ? "colormap_political.dds" : "colormap.dds");
+		Texture2D? overlay = far ? File("map_overlay_tile.dds") : File("noise_test2.dds");
+		Texture2D? sheet = far ? File("texturesheet2.tga") : File("texturesheet.tga");
+		foreach (ShaderMaterial material in part.Materials(way))
+		{
+			SetTile(part, material, translations);
+			SetTexture(material, translations, "tex4", colourMap);
+			SetTexture(material, translations, "tex5", overlay);
+			SetTexture(material, translations, "tex6", sheet);
+			// Ours: the map of every province's colour, which the sea's techniques are given as color0, for a land effect
+			// that asks for it by this name - an enhanced mod's map colours, to know how near a border each point is
+			// (shaders.md, section 2). No file of the original's names it.
+			SetTexture(material, translations, "OpenhoiCountryMap", _sea0Texture);
+			// And the map's distance fields, where the effect reads them (CMapSurfaceFields), and which provinces are selected.
+			BindFields(material, translations, water: false);
+			SetTexture(material, translations, "OpenhoiSelection", _selectionTexture);
+			if (_lights is not null)
 			{
-				SetTile(part, material, translations);
-				SetTexture(material, translations, "tex4", colourMap);
-				SetTexture(material, translations, "tex5", overlay);
-				SetTexture(material, translations, "tex6", sheet);
+				SetTexture(material, translations, LightsTexture, _lights);
+			}
+			if (Names(translations, FrontsTexture, texture: true).Length > 0)
+			{
+				SetTexture(material, translations, FrontsTexture, Fronts());
+			}
+			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
+			// names - a picture the original's political ways are not given, such as the colour map without its shading.
+			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
+			{
+				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
+					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture && named != LightsTexture
+					&& named != ProvinceIdTexture
+					&& named != FrontsTexture
+					&& asked.File is { } file)
+				{
+					SetTexture(material, translations, named, File(file));
+				}
 			}
 		}
 	}
@@ -536,17 +646,17 @@ public partial class CMapSurface : Node3D
 	// ----------------------------------------------------------------------------------------------------------- camera
 
 	/// <summary>The 2D view's middle, zoom and the screen: the camera made again where any has changed.</summary>
-	public void SetView(Vector2 centre, float zoom, Vector2 screen)
+	public void SetView(Vector2 centre, float zoom, Vector2 screen, float tilt = 0f)
 	{
 		if (_camera is { } last && last.X == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
 			&& Mathf.IsEqualApprox(last.Height, screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f)))
-			&& _screen == screen)
+			&& _screen == screen && last.Tilt == Math.Clamp(tilt, 0f, CMapSurfaceCamera.MostTilt))
 		{
 			return;
 		}
 		_screen = screen;
 		_camera = new CMapSurfaceCamera(new System.Numerics.Vector2(centre.X, centre.Y), zoom,
-			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height);
+			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, tilt);
 		if (IsInsideTree())
 		{
 			ApplyView();
@@ -690,6 +800,7 @@ public partial class CMapSurface : Node3D
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
+		ClearFronts();
 		foreach (int unit in _fronts.Keys.ToList())
 		{
 			ClearFront(unit);
@@ -813,7 +924,7 @@ public partial class CMapSurface : Node3D
 		// water.fx's Time: a sawtooth from −100 to nought, a hundred seconds round [exe] - held at nought with --stillwater,
 		// so that two runs' pictures can be set beside each other pixel for pixel.
 		_clock = StillWater ? 0 : (_clock + delta) % 100.0;
-		if (_camera is not null && --_prepareIn <= 0)
+		if (_camera is not null && !PrepareHeld && --_prepareIn <= 0)
 		{
 			_prepareIn = PrepareGap;
 			PrepareNext();
@@ -1031,6 +1142,9 @@ public partial class CMapSurface : Node3D
 	private readonly Node3D _rivers = new() { Name = "Rivers" };
 	private readonly Node3D _surf = new() { Name = "Surf" };
 
+	/// <summary>The surf's materials, near and far, a copy each for the map west, where it is and east; null until made.</summary>
+	private (ShaderMaterial[] Near, ShaderMaterial[] Far)? _surfMaterials;
+
 	/// <summary>The surf's meshes, each drawn by two instances, one for each technique, and so given back apart.</summary>
 	private readonly List<ArrayMesh> _surfMeshes = new();
 
@@ -1154,6 +1268,7 @@ public partial class CMapSurface : Node3D
 		}
 		ShaderMaterial[] nearMaterials = Materials(near.Shader, near.Translation, "shore_alpha.tga");
 		ShaderMaterial[] farMaterials = Materials(far.Shader, far.Translation, "shore_alpha_outline.tga");
+		_surfMaterials = (nearMaterials, farMaterials);
 		int skipped = 0;
 		foreach (CQuadTile tile in _tiles)
 		{
@@ -1327,11 +1442,16 @@ public partial class CMapSurface : Node3D
 	{
 		float halfHeight = camera.Height * MathF.Tan(CMapSurfaceCamera.FieldOfView / 2f) + 2;
 		float halfWidth = (halfHeight - 2) * (_screen.X / MathF.Max(1, _screen.Y)) + 2;
+		// Leant back, the camera's footprint (frontendlook.md, section 7).
+		(float zFrom, float zTo, float xFrom, float xTo) = camera.Tilt > 0f
+			? (camera.FootZ0 - 2, camera.FootZ1 + 2, camera.FootX0 - 2, camera.FootX1 + 2)
+			: (camera.Z - halfHeight, camera.Z + halfHeight, camera.X - halfWidth, camera.X + halfWidth);
+		xTo = MathF.Min(xTo, xFrom + _map.Width);
 		int rows = count / columns;
-		int rowFrom = Math.Max(0, (int)MathF.Floor((camera.Z - halfHeight) / CQuadTile.Size));
-		int rowTo = Math.Min(rows - 1, (int)MathF.Floor((camera.Z + halfHeight) / CQuadTile.Size));
+		int rowFrom = Math.Max(0, (int)MathF.Floor(zFrom / CQuadTile.Size));
+		int rowTo = Math.Min(rows - 1, (int)MathF.Floor(zTo / CQuadTile.Size));
 		var columnsSeen = new SortedSet<int>();
-		for (int x = (int)MathF.Floor(camera.X - halfWidth); x <= (int)MathF.Ceiling(camera.X + halfWidth); x++)
+		for (int x = (int)MathF.Floor(xFrom); x <= (int)MathF.Ceiling(xTo); x++)
 		{
 			columnsSeen.Add(((x % _map.Width) + _map.Width) % _map.Width / CQuadTile.Size);
 		}
@@ -2068,7 +2188,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>The land borders shown only under `border_cutoff`, so never in the far view, with the picture the height takes.</summary>
 	private void ApplyBorderHeight(float height)
 	{
-		bool shown = height < _map.BorderCutoff;
+		bool shown = height < BorderCutoff;
 		if (shown != _bordersShown)
 		{
 			_bordersShown = shown;
@@ -2100,6 +2220,12 @@ public partial class CMapSurface : Node3D
 		(int midX, int midY) = part.Tile.Middle(_columns);
 		Set(border, BorderAll, "WorldMatrix", Matrix(CD3DMatrix.Translation(midX, 0, midY)));
 		SetTexture(border, BorderAll, "tex4", _borderLookupTexture);
+		// Ours: the map's size and its map of province colours, where the border's effect asks for them - an enhanced
+		// mod's borders telling a country's from a province's (shaders.md, section 2). The original's file asks for
+		// neither.
+		Set(border, BorderAll, "MapWidth", (float)_map.Width);
+		Set(border, BorderAll, "MapHeight", (float)_map.Height);
+		SetTexture(border, BorderAll, "OpenhoiCountryMap", _sea0Texture);
 	}
 
 	/// <summary>A D3DCOLOR, 0xAARRGGBB, as the shader reads it: each channel over 255.</summary>
@@ -2147,17 +2273,7 @@ public partial class CMapSurface : Node3D
 		var effect = _gui.Effects.Get(WaterFile, technique, EShaderTarget.Spatial, device: WaterStates);
 		var material = new ShaderMaterial { Shader = effect.Shader, RenderPriority = SeaPriority };
 		CGodotShader?[] translations = { effect.Translation };
-		Texture2D? water = File("colormap_water.dds");
-		float w = water?.GetWidth() ?? 1;
-		float h = water?.GetHeight() ?? 1;
-		Set(material, translations, "MinMaxUV", new Vector4(0.5f / w, 0.5f / h, (w - 0.5f) / w, (h - 0.5f) / h));
-		SetTexture(material, translations, "ColorTex", water);
-		SetTexture(material, translations, "OverlayTex", File("map_overlay_tile.dds"));
-		SetTexture(material, translations, "NormalTex", File("sea_normal.dds"));
-		SetTexture(material, translations, "FOWTex", _fogTexture);
-		SetTexture(material, translations, "color0", _sea0Texture);
-		SetTexture(material, translations, "color1", _sea1Texture);
-		SetTexture(material, translations, "stripes", File("stripes.dds"));
+		SetSeaMaterial(material, translations);
 		uint layer = 1u << (FirstSeaLayer + _seaWays.Count);
 		_seaWays[technique] = (material, translations, layer);
 		MeshInstance3D sea = Instance($"Sea{technique}", _seaMesh, material, layer);
@@ -2168,6 +2284,24 @@ public partial class CMapSurface : Node3D
 		{
 			SetSeaCamera(material, translations, camera);
 		}
+	}
+
+	/// <summary>A sea's material given the pictures and figures water.fx is fed.</summary>
+	private void SetSeaMaterial(ShaderMaterial material, CGodotShader?[] translations)
+	{
+		Texture2D? water = File("colormap_water.dds");
+		float w = water?.GetWidth() ?? 1;
+		float h = water?.GetHeight() ?? 1;
+		Set(material, translations, "MinMaxUV", new Vector4(0.5f / w, 0.5f / h, (w - 0.5f) / w, (h - 0.5f) / h));
+		SetTexture(material, translations, "ColorTex", water);
+		SetTexture(material, translations, "OverlayTex", File("map_overlay_tile.dds"));
+		SetTexture(material, translations, "NormalTex", File("sea_normal.dds"));
+		SetTexture(material, translations, "FOWTex", _fogTexture);
+		SetTexture(material, translations, "color0", _sea0Texture);
+		SetTexture(material, translations, "color1", _sea1Texture);
+		// Ours: the map's distance fields, where the water's effect reads them - an enhanced mod's coast (CMapSurfaceFields).
+		BindFields(material, translations, water: true);
+		SetTexture(material, translations, "stripes", File("stripes.dds"));
 	}
 
 	private void SetSeaCamera(ShaderMaterial material, CGodotShader?[] translations, CMapSurfaceCamera camera)
@@ -2358,6 +2492,7 @@ public partial class CMapSurface : Node3D
 		_knownWell = knownWell;
 		WriteLookups();
 		BuildSeaRasters();
+		QueueFollowFields();
 		BuildFog(knownWell);
 	}
 
@@ -2370,12 +2505,19 @@ public partial class CMapSurface : Node3D
 	private Func<int, bool> _selected = _ => false;
 
 	/// <summary>
+	/// Whether the selection is a whole country's, the lobby's chosen nation: marked 128 in <c>OpenhoiSelection</c> rather
+	/// than 255, so that an effect lights the country's outer edge and not each province's.
+	/// </summary>
+	private bool _selectionWhole;
+
+	/// <summary>
 	/// The provinces selected, which the lookups lift (<c>FINDINGS-mapdraw.md</c>, B.9): both lookups written again, as the
 	/// original's refresh writes them whole after any change of the selection, the sea's rasters and the fog untouched.
 	/// </summary>
-	public void SetSelection(Func<int, bool> selected)
+	public void SetSelection(Func<int, bool> selected, bool whole = false)
 	{
 		_selected = selected;
+		_selectionWhole = whole;
 		if (IsInsideTree() && _colours.Length > 0)
 		{
 			WriteLookups();
@@ -2405,25 +2547,42 @@ public partial class CMapSurface : Node3D
 		bool changed0 = false;
 		bool changed1 = false;
 		static byte Lift(byte value) => value >= 230 ? (byte)255 : (byte)(value + 25);
+		bool selectionChanged = false;
 		for (int id = 1; id < count; id++)
 		{
 			int at = id * 4;
 			bool selected = _selected(id);
+			// Ours: which provinces are selected, for a land effect that marks them (OpenhoiSelection).
+			byte mark = !selected ? (byte)0 : _selectionWhole ? (byte)128 : (byte)255;
+			if (_selectionBytes[id] != mark)
+			{
+				_selectionBytes[id] = mark;
+				selectionChanged = true;
+			}
 			if (_style == 0)
 			{
-				byte lit = selected ? (byte)25 : (byte)0;
+				// Ours: not under a mod's map look, which marks the selection along its true edge (below).
+				byte lit = selected && !KnowledgeInAlpha ? (byte)25 : (byte)0;
 				changed0 |= Set(bytes0, at, _knownWell(id) >= 1f ? (byte)255 : (byte)128, lit, 0, 255);
 				changed1 |= Set(bytes1, at, _seconds[at], lit, _seconds[at + 2], 255);
 				continue;
 			}
 			// The colour's alpha as written - the air window's "nothing" nought, the air and naval modes' a half - but full
-			// where selected.
-			changed0 |= selected
+			// where selected. Ours: under a mod's map look the selected province is not lifted, its alpha what is known of
+			// it - the look marks it from OpenhoiSelection along its true edge, where the lift would follow the land's
+			// mesh, which is coarser than the province (mapdraw.md, section 9).
+			bool lifted = selected && !KnowledgeInAlpha;
+			changed0 |= lifted
 				? Set(bytes0, at, Lift(_colours[at]), Lift(_colours[at + 1]), Lift(_colours[at + 2]), 255)
 				: Set(bytes0, at, _colours[at], _colours[at + 1], _colours[at + 2], _colours[at + 3]);
-			changed1 |= selected
+			changed1 |= lifted
 				? Set(bytes1, at, Lift(_seconds[at]), Lift(_seconds[at + 1]), Lift(_seconds[at + 2]), 255)
 				: Set(bytes1, at, _seconds[at], _seconds[at + 1], _seconds[at + 2], _seconds[at + 3]);
+		}
+		if (selectionChanged || !_lookupsMade)
+		{
+			_selectionImage.SetData(LookupSize, LookupSize, false, Image.Format.R8, _selectionBytes);
+			_selectionTexture.Update(_selectionImage);
 		}
 		if (changed0 || whole || !_lookupsMade)
 		{
@@ -2451,6 +2610,14 @@ public partial class CMapSurface : Node3D
 		bytes[at + 3] = a;
 		return true;
 	}
+
+	/// <summary>
+	/// Ours: a byte for each province, as the lookups lay them out, 255 where it is selected - given to a land effect that
+	/// asks for <c>OpenhoiSelection</c>, an enhanced mod's glow along a selected province's edge.
+	/// </summary>
+	private readonly byte[] _selectionBytes = new byte[LookupSize * LookupSize];
+	private readonly Image _selectionImage = Image.CreateEmpty(LookupSize, LookupSize, false, Image.Format.R8);
+	private ImageTexture _selectionTexture = null!;
 
 	/// <summary>The lookups' bytes as their images were last given them, written again in place.</summary>
 	private readonly byte[] _lookupBytes0 = new byte[LookupSize * LookupSize * 4];

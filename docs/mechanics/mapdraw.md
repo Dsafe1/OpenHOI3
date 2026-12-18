@@ -500,3 +500,146 @@ the terrain modes' Graphical technique takes no province's colour and the water'
 - **A tile's ground by another picture** (`SetGround`, 2026-12-16), for the map editor (`docs/mapeditor.md`, section 2): the tile's
   terrain-index picture (section 4, tex1) put in the place of the cache's in every way the tile is drawn. Each surface reads the cache's
   pictures itself now and not through the texture loader, which keeps a file by its name.
+
+## 9. A mod's map look
+
+*Ours*, 2026-12-17, for BlackICE's rework of every screen (`frontendlook.md`): `interface/openhoi/maplook.txt`, read in an
+enhanced game alone from the frontmost layer whose file has one (`Content/Map/CMapLookReader`), over what
+`map/default.map` says - which the original reads too, and draws by.
+
+    map_look = {
+        near_at_every_height = yes   # the near view's ways, pictures and sea at every height
+        border_cutoff = 3000         # the land borders drawn under this height, in place of default.map's
+        country_colours = { GER = { 86 109 95 } ... }
+        tilt_close = 0.6             # the camera's lean when closest, in radians
+        tilt_from = 220              # the height above which it does not lean
+        tilt_to = 60                 # the height under which it leans the whole tilt_close
+    }
+
+- **`near_at_every_height`**: the surface never takes the far view's ways - `terrain_sheet_heights`' first height
+  passed, the land, the beaches and the sea are drawn by the near view's techniques with its pictures - so the map
+  keeps one look as the camera rises, the lobby's arrival through it (the user's report: "like a different shader is
+  applied"). What else goes by that height is as before: the country names, the counters and the rest of the far
+  view (`CMapView.InFarView`).
+- **`border_cutoff`**: the land borders, the provinces' among them, drawn under this height; the picture they take by
+  the height is default.map's as before.
+- **`country_colours`** - `GER = { 86 109 95 }`, a tag and its red, green and blue from 0 to 255: the colour a country
+  is drawn in on the political map, in the lobby and in a game, **while the effect files draw the mod's map colours**
+  (the player's Legacy map off; `shaders.md`, section 2) - a tag not given keeps its own. Only the map's
+  palette: the country's own colour is what the game holds, and the ledger, the charts, a save and the original see
+  that (`CPoliticalMapColours`'s `colourOf`; `CMapSurface.CountryColour`).
+
+- **`tilt_close`, `tilt_from`, `tilt_to`**: the map's 3D camera leans back from straight down as it comes down - none
+  above `tilt_from`, the whole `tilt_close` (radians, at most 1.1) under `tilt_to`, eased between
+  (`CMapLook.TiltAt`) - **while the effect files draw the mod's map** (the player's Legacy map off), in the lobby and in
+  a game; the lobby's arrival leans by its own figures, the more of the two taken (`CMapView.ShownTilt`). The pointer
+  finds the province under it through the leant camera (`CMapSurfaceCamera.GroundAt`). The counters, the buildings'
+  pictures (capitals, ports, airfields, forts, factories) and the battle markers stand where their places show on the
+  leant ground, upright, scaled by their distance from the eye (`CLeanView.Place`; `CUnitCounters.Lean`,
+  `CLeanDraw`) - a stack's items moved and scaled about its place, so a counter is drawn as ever - and the pointer
+  finds a stack where it is drawn. So do the air, naval and resource modes' pictures and the air bases' rings, the
+  allied objectives' flags and the weather's pictures. The country and province names, the battle plans' signs, the
+  map texts, the selection box and a hierarchy's lines lie on the leant ground in perspective: `MapLean.gdshader`, a
+  vertex shader given to those layers while leant, moves every point they draw to where it shows (a straight line on
+  the ground stays one on the screen). The arrows and paths are laid on it by moving their edges (`CPathArrows.Lean`).
+  **While the game's hours run beside the frame** the counters' drawing is held (`CHeldRedraw`), so leant counters stayed
+  where the camera had been and leapt at each hour's end - at the top speed, scrolling, the whole time (the user,
+  2026-12-18). The stacks drawn are kept with their items, and a camera that moves while the drawing is held places them
+  again for the lean as it is (`CUnitCounters.Relean`), reading nothing of the game. Not yet: a selected unit's path and
+  arrows, and a hierarchy's lines, still wait for the hour's end.
+  In the lobby's arrival the names fade as before, as it was made to.
+
+Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at the user's asking:
+- **A selected province's edge glows**: the land effects may read `OpenhoiSelection`, a byte a province laid out as
+  the lookups, 255 where a province is selected and 128 where a whole country is (the lobby's chosen nation,
+  `CMapView.Light`), written with the lookups' lift (`CMapSurface.WriteLookups`), and `OpenhoiTime`, the map's clock
+  (the global the rivers' `vTime` is); BlackICE's files glow along a selected province's edge, pulsing - a whole
+  country's only along its outer edge, its borders and coast, and not each of its provinces'. **The selection is read
+  pixel by pixel**: the land effects may read `OpenhoiProvinceIds`, which province each map pixel is, its number's low
+  byte in red and high in green as the lookups are laid out, made with the fields (`CMapSurfaceFields`) - the land's
+  mesh carries a province only coarsely, and a glow found through it lit a shape that was not the province's (the
+  user's report, 2026-12-17) - and BlackICE's files read it as they read the borders, between the four nearest pixels,
+  each a distance to the selection's edge signed by whether its province is selected, so that the edge runs where the
+  province's border is drawn and not in the map's pixel steps. For the same reason, under the look a selected province's lookups are **not lifted**
+  (`CMapSurface.WriteLookups`), and keep what is known of it in their alpha.
+- **Relief**: the land effects may read `OpenhoiRelief`, a soft height of the land at half the map's size made from
+  terrain.bmp - each palette index's terrain a height by its name, a mountain's the most, a highland's and a hill's
+  less, the rest nought, blurred (`CMapRelief`) - made with the distance fields on their worker; BlackICE's files light
+  it from the north-west, so the ranges stand out under the colours. The original's map holds no heights.
+- **Day and night** (`day_night = yes`, with `globe_greenwich`, `globe_equator` - counted from the south, as the
+  positions file counts - `globe_degree_x` and `globe_degree_y` saying where the map's longitudes and latitudes are):
+  the sun overhead at the longitude the game's hour puts it, Greenwich's, its declination by the day of the year
+  (`CMapSun`), eased between the hours, handed to every effect as `OpenhoiSun` and `OpenhoiGlobe` (global uniforms;
+  the sea's material given them each frame); and the land's lights (`CNightLights`), at half the map's size, a
+  small glow at each owned land province's label with smaller lights about it, by its industry, its infrastructure
+  above 3 and its victory points - a province with none of them dark - made once (`CMapViewSun`). BlackICE's files darken the night side to a cold blue and light its towns. The
+  lobby stands at one in the afternoon. The land effects read the map's textures with rows counted from the south.
+- **Fronts**: the land effects may read `OpenhoiFronts`, at half the map's size how far each point is from a border
+  between two provinces whose controllers are enemies (`CMovementRules.IsEnemy`) - made on a worker (`CMapFronts`,
+  `CMapSurfaceFronts`) whenever who holds what or who fights whom has changed, as the colours are made again
+  (`CMapViewFronts`); not in the lobby. BlackICE's files lay a faint warm glow over the border there, slowly pulsing (made subtle at the user's word, 2026-12-17: "too on the nose"), and
+  draw occupied land as thin diagonal stripes of the owner's colour over the holder's, fixed to the map, in place of
+  the stripes' picture.
+- **Fog of war as fog**: BlackICE's land effects read what is known of each province from the alpha of
+  `OpenhoiCountryMap` (the colours' raster, filtered, so the fog's edge is soft) and draw a slow grey fog drifting over
+  land known little of, by the clock (`OpenhoiTime`) - nothing new of the engine's. From the heights where the country
+  names show (a screen pixel 1.05 to 1.5 map pixels) the fog and the veil fade away and the map is the plain political
+  map (the user, 2026-12-17).
+- **The screen pass** (`tilt_shift`, `vignette`, `grain`, `grade` in the map look, all nought by default): the map as
+  drawn - the surface and what lies over it, not the interface - read back over itself by `MapScreen.gdshader` on a
+  layer of the map view's own under the interface's (`CMapViewScreen`): blurred along its margins as the camera leans -
+  the top sixth of the screen and the bottom twelfth, half as much there, at the user's word that it be "a very subtle
+  effect on the margins" - by `tilt_shift` mipmap levels at the most lean, held out of focus as the lobby arrives
+  (`CMapView.Focus`, `frontendlook.md`, section 7), and graded - a vignette, film grain, cold shadows and
+  warm lights. The map-mode fade's frame is laid over it, so it is not graded twice.
+- **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
+  out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
+- **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height
+  it opens at over 3.1 seconds, eased (`CMapView.PlayOpening`, from `CSession.Begin`); a turn of the wheel or a drag
+  ends it. Not in a scripted run unless it asks with `--animate`; a session that takes another's view over keeps it.
+  **It comes up from black** (the user's word, 2026-12-17: "fade in from black, so with a fade out after loading is
+  completed, and also focus in from a blur"): the loading screen goes to black over 0.9 seconds (`Main.StartSession`,
+  `CSession.OpensFromBlack`), then the map is drawn black and blurred by 5 mipmap levels, both easing away over 2.5
+  seconds (`CMapView.PlayFocus`, through the screen pass's `Focus`), and the interface's layers fade in from 1.4 to 2.5
+  seconds (`CSession.FadeHudIn`). A window opened during it is shown at once. **It comes up from grey** (the user's word,
+  2026-12-18): the map starts without colour and gains it over 1.6 times the focus's time, about 4 seconds, eased, so the
+  colour arrives last (`FocusGrey`, the pass's `focus_grey`).
+- **The camera glides where it is sent** (the user's word, 2026-12-18: "quick but smooth"): every `CMapView.CentreOn` -
+  a major's flag or a country chosen in the lobby, the outliner, a battle, a message's or a unit's Go To, the theatres,
+  the Wiki - takes the camera from where it is to the province, and to the height asked where one is, over 0.3 seconds
+  near and up to 0.65 across the world (0.3 + 0.12 log2(1 + the distance in screens at the present zoom)), its place by a
+  smoother step and its height as a ratio; a journey of more than 1.2 screens lifts the camera on the way, by 0.12 of
+  its height for each screen past that, at most 0.45, highest halfway (`CMapViewTransitions.GlideTo`). A frame's step
+  is held to a thirtieth of a second. The wheel, a drag, the keys or an edge scrolling, the minimap and any camera put
+  in place at once end it where it is. A game's first place (`CentreOnFrom`, its opening) and the lobby's arrival
+  (`LookAt`) stay at once. With the player's Legacy map on, without the mod's look, before the view is on screen, and in
+  a scripted run unless it asks with `--animate`, the camera is put there at once, as the original puts it. Checked by
+  frames of a glide from the lobby's American flag, Europe to Washington, 2026-12-18.
+- **The camera eases by a spring** (the user's word, 2026-12-18: the original's ease is "smooth but extremely sharp"):
+  where the original closes 0.197 of the gap to the height and the look point wanted every frame - full speed at once,
+  and quicker the higher the frame rate (`docs/enhanced.md`) - the camera here is brought there by a critically damped
+  spring (`CCameraSpring`, `CMapView.EaseCamera`): its speed built up from nought and let down to it, never past the
+  place, about 0.18 seconds to come most of the way, the same at any frame rate; the height's on its logarithm, so every
+  notch alike, and the pan's on the same time, so a notch's pull towards the pointer keeps step with its zoom. What is
+  wanted is the original's throughout - a notch's target and pull, the keys' and the screen's edges' steps - only how
+  the camera comes to it is ours. A frame's step is held to a twentieth. With the player's Legacy map on, or without
+  the mod's look, the original's ease.
+- **The camera moves by a paced frame time** (the user, 2026-12-18: the whole map "jittery" scrolling at the screen's
+  edges, on a screen of 180 Hz): the scroll's step and the spring take the frame's time held to 1.15 times the median of
+  the last 31 frames' (`CFramePace`). After a slow frame the engine's smoothed frame time pays the time back over the
+  next frames - seven of 21.6 and 8.3 ms where 5.5 were shown, measured - and the map lurched with it. A frame rate that
+  falls and stays down moves the median after it within sixteen frames. Under the same conditions as the spring.
+
+With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
+touch it: it is the effect files' colours alone (`shaders.md`, section 2).
+
+A mod's land and water effects may also ask for **the map's distance fields** (`OpenhoiBorderField`; `shaders.md`,
+section 2): how far each pixel is from a border between two colours of the map, between two provinces and from the
+coast. BlackICE draws its borders and coasts from them rather than from `borders*.tga` and the surf: the original's
+border pictures are a chain of tiles a pixel each, red dashes for a country, which close up reads as blocks of
+different sizes (the user's report, 2026-12-17). The fields are presentation only, made from the map and the colours
+being drawn, and nothing of the game's. **The coast's distance is smoothed by about a pixel** (`CMapDistanceFields.
+CoastSmoothing`, a Gaussian of deviation 1, an island or cape that would be lost kept to its own shape): the map's coast
+runs in pixel steps that the beaches already round in the terrain view, and a band measured from it showed them (the
+user, 2026-12-17: "lighter, akin to what the province borders are"); BlackICE's files cut the land and its beaches
+to that line, so the coast's edge and its band run smooth together.

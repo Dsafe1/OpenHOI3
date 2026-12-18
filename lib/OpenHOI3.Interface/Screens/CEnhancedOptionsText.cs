@@ -32,6 +32,7 @@ public static class CEnhancedOptionsText
 		},
 		"timed" => options.TimedMinutes == 0 ? Off : TimedMinutes,
 		"edge" => options.EdgeScrolling ? On : Off,
+		"legacy" => options.LegacyMap ? On : Off,
 		"event" => options.EventWindow switch
 		{
 			EEventWindowPlace.Left => EventLeft,

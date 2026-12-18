@@ -401,4 +401,22 @@ public class EnhancedOptionsTests
 		var province = CEventScope.Start(new OpenHOI3.Sim.Countries.CCountryTag("GER"), 1928);
 		Assert.Null(CEventWindowLayout.PlacedX(province, EEventWindowPlace.Left, 522, 1920));
 	}
+
+	[Fact]
+	public void The_legacy_map_is_off_until_chosen_switched_by_their_row_and_read_back()
+	{
+		Assert.False(CEnhancedSettings.Default.LegacyMap);
+		var options = new CEnhancedOptions();
+		options.Refresh(CEnhancedSettings.Default);
+		Assert.Equal(CEnhancedOptionsText.Off, CEnhancedOptionsText.ValueKey("legacy", options));
+		options.Step("legacy", 1);
+		Assert.Equal(CEnhancedOptionsText.On, CEnhancedOptionsText.ValueKey("legacy", options));
+		CEnhancedSettings applied = options.Apply(CEnhancedSettings.Default);
+		Assert.True(applied.LegacyMap);
+		string text = CEnhancedSettingsFile.Write(applied);
+		Assert.Contains("legacy_map = yes", text);
+		var warnings = new List<string>();
+		Assert.True(CEnhancedSettingsFile.Parse(text, "test", warnings.Add).LegacyMap);
+		Assert.Empty(warnings);
+	}
 }

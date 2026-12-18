@@ -170,7 +170,8 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Windows/            ours: the windows a mod defines, as a screen asks for them - a page, who answers for
                         the pages, and the widgets a page draws with (docs/mechanics/modwindows.md); the mod's
                         Lua answers, in OpenHOI3.Lua, and Dear ImGui draws, in the client and addons/imgui-godot
-    Frontend/           the bookmarks of common/bookmarks.txt, the lobby's Historical Start
+    Frontend/           the bookmarks of common/bookmarks.txt, the lobby's Historical Start; ours: a mod's
+                        interface/openhoi/frontend.txt, the front end's look (docs/mechanics/frontendlook.md)
     Music/              the songs of music/*.txt
     Sound/              the sound effects of interface/sound.sfx
     Cursors/            the original's thirteen mouse cursors by number, and the .cur and .ani files read
@@ -224,9 +225,10 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Script/             what a block of conditions and a block of effects say of
                         themselves: each leaf's line, the blocks, the asterisks
     Messages/           a message, its words, and the log it is kept in
-    Music/              which song plays next, and how loud
+    Music/              which song plays next, and how loud, and a mod's title music in its parts
     Sound/              how loud a sound effect plays, and which a button, a unit and a battle play
-    Loading/            the loading screen's pictures and where its parts stand
+    Loading/            the loading screen's pictures and where its parts stand, and a mod's slideshow by the clock
+    Frontend/           ours: a mod's main menu - the lightning over its scene and its entrance (frontendlook.md)
     Screenshots/        the two pictures a game saves: the map's colours, the names, the frames between and the file
     AiDebug/            what the AI debugger copies out of an AI country's agents, and its words (docs/aidebug.md)
     Windows/            a window of the drawing library's by its title bar's buttons: as the player left it, its

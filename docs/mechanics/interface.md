@@ -1476,6 +1476,16 @@ menu at 70% with its backdrop over the whole screen as at 100%; the diplomacy sc
 haze the same band on both; and the scale taken to 70% by the slider with the backdrop on screen, which stayed.
 The other six country screens were not looked at.
 
+**Text kept to one line** - ours, built 2026-12-17 at the user's word, the lobby's chosen nation's name broken over its
+flag ("UNITED KINGDOM", "REPUBLIC OF CHINA"): a mod lists text boxes under a second top-level key beside `guiTypes`,
+`openhoi_one_line = { selected_nation_label }` (`CGuiTypes.OneLineKey`, `CGuiType.OneLine`), read and matched as
+`openhoi_unscaled` is, a name no element has reported. Such a box's text is not broken into lines - a line break in it
+is a space - and where it is wider than the box's `maxWidth` less its border twice, it is drawn smaller, by the share
+that fits, about the box's corner and kept in the middle of its line's height (`CGuiTextBox._squeeze`). The original
+breaks it, as before; BlackICE's is `interface/openhoi/oneline.gui`. A name may be given with its window,
+`"tech_details/name"`, for the element of that name directly in a window of that name alone - one of the many called
+`name` - in either list.
+
 ## What is not established, in one place
 
 1. ~~**The table of colours a font with no `colorcodes` falls back to**: who fills it, and

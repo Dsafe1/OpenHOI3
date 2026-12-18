@@ -59,6 +59,12 @@ public sealed class CPathArrows
 	/// <summary>Where the arrows' canvas items hang. Has to be given before the first is drawn.</summary>
 	public void SetParent(Node2D parent) => _parent = parent;
 
+	/// <summary>
+	/// Ours, where a mod's map look leans the camera: every arrow's edges moved to where they show on the leant ground, so
+	/// that it lies on it (<see cref="CLeanView.Place"/>); null draws flat.
+	/// </summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	/// <summary>The picture an arrow type is drawn with, falling back to the march's; null where neither loads.</summary>
 	public Texture2D? Texture(string type) => _textures.GetValueOrDefault(type) ?? _textures.GetValueOrDefault(CArrowTypes.Move);
 
@@ -83,14 +89,15 @@ public sealed class CPathArrows
 		{
 			return;
 		}
-		ArrayMesh mesh = Strip(band, _translation);
+		ArrayMesh mesh = Strip(band, _translation, Lean);
 		_meshes.Add(mesh);
 		(Rid item, ShaderMaterial material) = Next();
 		foreach (CShaderUniform uniform in _translation.Uniforms.Where(u => u.FxName == "CurrentProgress" && !u.Shared))
 		{
 			material.SetShaderParameter(uniform.Name, walked);
 		}
-		for (int copy = -1; copy <= 1; copy++)
+		// Leant, the edges are already on the copy nearest the camera.
+		for (int copy = Lean is null ? -1 : 0; copy <= (Lean is null ? 1 : 0); copy++)
 		{
 			RenderingServer.CanvasItemAddMesh(item, mesh.GetRid(), new Transform2D(0f, new Vector2(copy * mapWidth, 0f)),
 				Colors.White, texture.GetRid());
@@ -129,7 +136,7 @@ public sealed class CPathArrows
 	/// upper half (v nought) and the right with its lower edge of that half (v a half); the first set of coordinates the
 	/// cut's place along the arrow, the second its column and v.
 	/// </summary>
-	private static ArrayMesh Strip(List<CArrowSample> band, CGodotShader translation)
+	private static ArrayMesh Strip(List<CArrowSample> band, CGodotShader translation, OpenHOI3.Interface.Map.CLeanView? lean)
 	{
 		int count = band.Count * 2;
 		var vertices = new Vector2[count];
@@ -138,8 +145,8 @@ public sealed class CPathArrows
 		for (int cut = 0; cut < band.Count; cut++)
 		{
 			CArrowSample sample = band[cut];
-			vertices[2 * cut] = new Vector2(sample.Left.X, sample.Left.Y);
-			vertices[2 * cut + 1] = new Vector2(sample.Right.X, sample.Right.Y);
+			vertices[2 * cut] = Laid(lean, new Vector2(sample.Left.X, sample.Left.Y));
+			vertices[2 * cut + 1] = Laid(lean, new Vector2(sample.Right.X, sample.Right.Y));
 			progress[2 * cut] = progress[2 * cut + 1] = new Vector2(sample.Progress, 0f);
 			picture[2 * cut] = new Vector2(sample.Along, 0f);
 			picture[2 * cut + 1] = new Vector2(sample.Along, 0.5f);
@@ -182,5 +189,11 @@ public sealed class CPathArrows
 		var mesh = new ArrayMesh();
 		mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.TriangleStrip, arrays, null, null, format);
 		return mesh;
+	}
+
+	/// <summary>A point of the map where it shows on the leant ground; itself with no lean.</summary>
+	private static Vector2 Laid(OpenHOI3.Interface.Map.CLeanView? lean, Vector2 point)
+	{
+		return lean?.Place(new System.Numerics.Vector2(point.X, point.Y)) is ({ } at, _) ? new Vector2(at.X, at.Y) : point;
 	}
 }

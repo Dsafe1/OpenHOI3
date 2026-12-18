@@ -17,6 +17,38 @@ public partial class CMainMenu : Control
 	public const string WindowName = "country_selection_panel";
 	public const string PanelName = "mainmenu_panel";
 
+	/// <summary>
+	/// Ours, a mod's own (frontendlook.md, section 4.2): a section beside the main menu's entries that continues the newest
+	/// save - its <c>continue_button</c> (and <c>continue_flag</c>) start it, the front end writing its country's flag into
+	/// <c>continue_flag</c>, its name into <c>continue_country</c> and its date into <c>continue_date</c> - shown only where a
+	/// save is there to continue.
+	/// </summary>
+	public const string ContinueName = "openhoi_menu_continue";
+
+	/// <summary>
+	/// Ours, a mod's own: a section whose <c>credits_key</c> rolls the credits over the main menu as it stands and puts
+	/// them away again, its words the mod's <c>OPENHOI_MENU_HIDE_CREDITS</c> while they roll - named apart from the
+	/// panel's own <c>credits_button</c>, which a mod's look may hide by its name.
+	/// </summary>
+	public const string CreditsSideName = "openhoi_menu_credits";
+
+	private CGuiWindow? _continue;
+	private CGuiWindow? _creditsSide;
+	private bool _continuable;
+
+	/// <summary>The section that continues the newest save, where the mod declares one.</summary>
+	public CGuiWindow? ContinueWindow => _continue;
+
+	/// <summary>The section's key pressed: the newest save to be started.</summary>
+	public event Action? ContinuePressed;
+
+	/// <summary>Whether there is a save to continue: the section is shown with the menu only then.</summary>
+	public void SetContinuable(bool continuable)
+	{
+		_continuable = continuable;
+		ShowPanel(_window?.FindWindow(PanelName) is { Visible: true } || _window?.FindWindow(QuickPanelName) is { Visible: true });
+	}
+
 	/// <summary>The panels of the window other than the main menu, which the original shows as other views.</summary>
 	private static readonly string[] OtherPanels =
 	{
@@ -65,6 +97,148 @@ public partial class CMainMenu : Control
 	}
 
 	private Func<byte[]?> _readCredits = () => null;
+
+	private Content.Frontend.CMainMenuLook? _look;
+	private Content.CDirectorySettings? _directories;
+	private Func<Content.Settings.CUserSettings> _settings = () => Content.Settings.CUserSettings.Default;
+
+	/// <summary>
+	/// A mod's main menu (<c>docs/mechanics/frontendlook.md</c>, sections 4 and 5): the Quick Start panel kept away, the
+	/// elements hidden, the scene and the entrance. Has to be given before the node enters the tree, where there is one.
+	/// </summary>
+	public void SetLook(Content.Frontend.CMainMenuLook look, Content.CDirectorySettings directories, Func<Content.Settings.CUserSettings> settings)
+	{
+		_look = look;
+		_directories = directories;
+		_settings = settings;
+	}
+
+	/// <summary>The mod's scene, where it declares one.</summary>
+	private CMenuScene? _scene;
+
+	/// <summary>The entrance's elements, each with the place it comes to and whether the mouse may reach it there.</summary>
+	private readonly System.Collections.Generic.List<(Control Element, Vector2 Place, MouseFilterEnum Filter)> _entering = new();
+	private Interface.Frontend.CEntrance? _entrance;
+	private ulong _enteredAt;
+
+	/// <summary>What the mod's look asks of the menu, once its window is made.</summary>
+	private void ApplyLook()
+	{
+		if (_look is not { } look || _window is null)
+		{
+			return;
+		}
+		// Every element of the name: the Quick Start panel has a tutorial button and a toggle of its own too.
+		foreach (string name in look.Hide)
+		{
+			Godot.Collections.Array<Node> found = _window.FindChildren(name, "", true, false);
+			if (found.Count == 0)
+			{
+				Content.CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the main menu has no element '{name}'");
+			}
+			foreach (Node node in found)
+			{
+				if (node is CanvasItem hidden)
+				{
+					hidden.Visible = false;
+				}
+			}
+		}
+		if (!look.QuickStart)
+		{
+			foreach (Node node in _window.FindChildren(QuickToggleName, "", true, false))
+			{
+				if (node is CanvasItem toggle)
+				{
+					toggle.Visible = false;
+				}
+			}
+		}
+		if (look.Scene is { } scene && _directories is not null)
+		{
+			_scene = new CMenuScene();
+			_scene.Setup(scene, look.Entrance, _directories, _settings);
+			// In the backdrop's place, which it hides: over the map, under every panel.
+			if (_window.FindChild(BackdropName, true, false) is Control backdrop)
+			{
+				backdrop.Visible = false;
+				backdrop.AddSibling(_scene);
+			}
+			else
+			{
+				_window.AddChild(_scene);
+				_window.MoveChild(_scene, 0);
+			}
+		}
+		if (look.Entrance is { } entrance)
+		{
+			foreach (string name in entrance.Elements)
+			{
+				if (Element(name) is { } element)
+				{
+					_entering.Add((element, element.Position, element.MouseFilter));
+					element.Modulate = new Color(element.Modulate, 0f);
+					element.MouseFilter = MouseFilterEnum.Ignore;
+				}
+			}
+		}
+	}
+
+	private const string BackdropName = "frontend_backdrop";
+
+	/// <summary>An element by name - the main menu panel's own first, then the window's at any depth; reported where there is none.</summary>
+	private Control? Element(string name)
+	{
+		if (_window?.FindWindow(PanelName)?.FindChild(name, true, false) is Control own)
+		{
+			return own;
+		}
+		if (_window?.FindChild(name, true, false) is Control found)
+		{
+			return found;
+		}
+		Content.CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the main menu has no element '{name}'");
+		return null;
+	}
+
+	/// <summary>
+	/// The main menu comes on: the entrance begun and the scene's first strike, where the mod declares them
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 5).
+	/// </summary>
+	public void Enter()
+	{
+		_scene?.Enter();
+		if (_look?.Entrance is { } entrance && _entering.Count > 0)
+		{
+			// A run a script drives presses at once: its elements are there from the start.
+			_entrance = new Interface.Frontend.CEntrance(CSession.IsScriptedRun() ? entrance with { Delay = 0f, Stagger = 0f, Time = 0f } : entrance);
+			_enteredAt = Time.GetTicksUsec();
+			SetProcess(true);
+		}
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_entrance is null)
+		{
+			SetProcess(false);
+			return;
+		}
+		double seconds = (Time.GetTicksUsec() - _enteredAt) / 1_000_000d;
+		for (int k = 0; k < _entering.Count; k++)
+		{
+			(Control element, Vector2 place, MouseFilterEnum filter) = _entering[k];
+			(System.Numerics.Vector2 offset, float alpha, bool arrived) = _entrance.Element(k, seconds);
+			element.Position = place + new Vector2(offset.X, offset.Y);
+			element.Modulate = new Color(element.Modulate, alpha);
+			element.MouseFilter = arrived ? filter : MouseFilterEnum.Ignore;
+		}
+		if (_entrance.Over(seconds))
+		{
+			_entrance = null;
+			SetProcess(false);
+		}
+	}
 
 	/// <summary>The credits, made with the menu and shown by its button (frontend.md, section 10).</summary>
 	public CCreditsScreen? Credits { get; private set; }
@@ -122,6 +296,20 @@ public partial class CMainMenu : Control
 			ShowPanel(false);
 			Credits.Open();
 		});
+		// A mod's sections beside the entries, made as parts of the menu's window, so its entrance can bring them in.
+		_continue = CGuiWindow.CreateDeclared(_context, ContinueName);
+		if (_continue is not null)
+		{
+			_window.AddChild(_continue);
+			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
+			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
+		}
+		_creditsSide = CGuiWindow.CreateDeclared(_context, CreditsSideName);
+		if (_creditsSide is not null)
+		{
+			_window.AddChild(_creditsSide);
+			Bind(_creditsSide, "credits_key", ToggleCredits);
+		}
 		Bind(menuPanel, "single_player_button", () => SinglePlayerPressed?.Invoke());
 		Bind(menuPanel, "settings_button", () => SettingsPressed?.Invoke());
 		Bind(menuPanel, "exit_button", () => ExitPressed?.Invoke());
@@ -161,6 +349,8 @@ public partial class CMainMenu : Control
 			store.Disabled = true;
 			store.Tooltip = () => new CTooltip { Text = CLobbyText.StoreNotOffered };
 		}
+		ApplyLook();
+		SetProcess(false);
 	}
 
 	/// <summary>
@@ -205,8 +395,11 @@ public partial class CMainMenu : Control
 	/// <summary>The panel the front end opens on, by the settings' <c>simple</c>; has to be set before the node enters the tree.</summary>
 	public void Begin(bool simple)
 	{
-		QuickShown = simple;
+		QuickShown = simple && QuickStartOffered;
 	}
+
+	/// <summary>Whether the Quick Start panel may be shown: always, unless a mod's look keeps it away.</summary>
+	private bool QuickStartOffered => _look?.QuickStart != false;
 
 	/// <summary>The main menu, not the Quick Start panel, next time a panel is shown: what closing the settings window does.</summary>
 	public void ShowMainMenu()
@@ -220,6 +413,10 @@ public partial class CMainMenu : Control
 
 	private void Switch(bool quick)
 	{
+		if (quick && !QuickStartOffered)
+		{
+			return;
+		}
 		QuickShown = quick;
 		Switched?.Invoke(quick);
 		ShowPanel(true);
@@ -238,6 +435,56 @@ public partial class CMainMenu : Control
 		if (_window?.FindWindow(QuickPanelName) is { } quickPanel)
 		{
 			quickPanel.Visible = shown && QuickShown;
+		}
+		if (_continue is not null)
+		{
+			_continue.Visible = shown && !QuickShown && _continuable;
+		}
+		if (_creditsSide is not null)
+		{
+			_creditsSide.Visible = shown && !QuickShown;
+			if (!shown)
+			{
+				HideCredits();
+			}
+		}
+	}
+
+	/// <summary>The key's words while the credits roll in place, where the mod gives them.</summary>
+	public const string HideCreditsKey = "OPENHOI_MENU_HIDE_CREDITS";
+
+	private string? _creditsWords;
+
+	/// <summary>The credits rolled over the menu, or put away: the side key's words follow.</summary>
+	private void ToggleCredits()
+	{
+		if (Credits is null || _creditsSide?.TryFindButton("credits_key") is not { } key)
+		{
+			return;
+		}
+		if (Credits.IsOpen)
+		{
+			HideCredits();
+			return;
+		}
+		Credits.Open(inPlace: true);
+		_creditsWords ??= key.CaptionText;
+		if (_context.Localisation.Find(HideCreditsKey) is { } hide)
+		{
+			key.SetText(hide);
+		}
+	}
+
+	/// <summary>Credits rolling in place put away, the key's words back - as the menu goes, too.</summary>
+	private void HideCredits()
+	{
+		if (Credits is { IsOpen: true })
+		{
+			Credits.Hide();
+		}
+		if (_creditsWords is { } words && _creditsSide?.TryFindButton("credits_key") is { } key)
+		{
+			key.SetText(words);
 		}
 	}
 

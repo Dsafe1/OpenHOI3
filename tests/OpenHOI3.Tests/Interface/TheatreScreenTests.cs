@@ -101,6 +101,21 @@ public class TheatreScreenTests
 	}
 
 	[Fact]
+	public void TheForcesAreCountedByTypeInTheLinesOrderForAModsList()
+	{
+		CGameState state = World();
+		CUnit headquarters = Headquarters(state);
+		var theatre = new CTheatre(1, Ger) { Headquarters = headquarters.Id };
+		state.Country(Ger)!.Strategy.Theatres.Add(theatre);
+		Division(state, headquarters, 3, "garrison_brigade");
+		Division(state, headquarters, 3);
+		Division(state, headquarters, 4, "garrison_brigade");
+		Assert.Equal(new[] { ("infantry_brigade", 1), ("garrison_brigade", 2) }, CTheatreScreenText.ForceCounts(state, theatre, headquarters));
+		Assert.Equal("1 £infantry_brigade, 2 £garrison_brigade", CTheatreScreenText.Forces(state, theatre, headquarters));
+		Assert.Equal("£garrison_brigade", CTheatreScreenText.Counter("garrison_brigade"));
+	}
+
+	[Fact]
 	public void UpToThreeObjectivesAreNamedWithAnAmpersandBeforeTheLast()
 	{
 		CGameState state = World();

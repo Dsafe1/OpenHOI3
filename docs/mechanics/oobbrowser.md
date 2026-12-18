@@ -63,6 +63,16 @@ picture**, where until 2026-11-13 it kept his portrait when the unit was left wi
 
 The same as the first, with its own rows, scroll and expansion.
 
+## Ours: a mod's look for the browser (2026-12-18)
+
+- **The unit panel stands at the browser's window's own width**, each view's, as its file gives it, where it stood at
+  the original's 373 a view: the original's file is 373 wide, so nothing changes there, and a mod's wider window pushes
+  the panel as far.
+- **A row tinted by its unit's kind**: `drag_button`'s picture with 14 frames or more shows its unit's kind's two (the
+  row and the row lit), in `CUnitTint`'s order (`unitpanel.md`, *Ours*); with fewer, its first two, as before.
+- **`openhoi_branch`**, an element of a mod's row, is shown on every row but the roots: a branch drawn towards the
+  commander's row.
+
 ## 8. What is missing and what is the original's
 
 - **The deploy menu's line** is a source too since 2026-11-13 (`reversing/findings/FINDINGS-deploymenu.md`, section 6,

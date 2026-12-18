@@ -146,7 +146,7 @@ public sealed partial class CEventWindows : Control
 		{
 			if (!open.Contains(waiting))
 			{
-				view.QueueFree();
+				view.Dismiss();
 				_shown.Remove(waiting);
 			}
 		}

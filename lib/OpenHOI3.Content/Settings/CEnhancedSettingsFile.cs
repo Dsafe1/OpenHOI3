@@ -48,6 +48,7 @@ public static class CEnhancedSettingsFile
 	private const string TimedKey = "timed_autosave_minutes";
 	private const string EdgeKey = "edge_scrolling";
 	private const string EventKey = "event_window";
+	private const string LegacyMapKey = "legacy_map";
 	private const string WindowKeyKey = "window_key";
 	private const string WindowThemeKey = "window_theme";
 	private const string MapPaletteKey = "mapmode_palette";
@@ -109,6 +110,9 @@ public static class CEnhancedSettingsFile
 					break;
 				case EdgeKey when value is "yes" or "no":
 					settings = settings with { EdgeScrolling = value == "yes" };
+					break;
+				case LegacyMapKey when value is "yes" or "no":
+					settings = settings with { LegacyMap = value == "yes" };
 					break;
 				case EventKey when Place(value) is { } place:
 					settings = settings with { EventWindow = place };
@@ -175,6 +179,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{TimedKey} = {held.TimedMinutes}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{EdgeKey} = {(held.EdgeScrolling ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{EventKey} = {PlaceName(held.EventWindow)}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{LegacyMapKey} = {(held.LegacyMap ? "yes" : "no")}\n");
 		// A key's name may hold a space - "Page Up" - so it is written in quotes.
 		text.Append(CultureInfo.InvariantCulture, $"{WindowKeyKey} = \"{held.WindowKey}\"\n");
 		text.Append(CultureInfo.InvariantCulture, $"{WindowThemeKey} = {held.WindowTheme}\n");

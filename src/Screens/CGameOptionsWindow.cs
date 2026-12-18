@@ -169,6 +169,20 @@ public sealed partial class CGameOptionsWindow : Control
 	private CGuiWindow? _window;
 	private readonly Dictionary<string, CGuiWindow> _tabs = new();
 	private CGuiWindow? _current;
+
+	/// <summary>Each tab's button and the window it shows, for the mark on the one shown.</summary>
+	private readonly List<(CGuiButton? Button, CGuiWindow? Shows)> _tabButtons = new();
+
+	private void MarkTab()
+	{
+		foreach ((CGuiButton? button, CGuiWindow? shows) in _tabButtons)
+		{
+			if (button is not null)
+			{
+				button.Chosen = shows is not null && ReferenceEquals(shows, _current);
+			}
+		}
+	}
 	private CGuiWindow? _game;
 	private CGuiWindow? _video;
 	private CGuiWindow? _audio;
@@ -241,12 +255,15 @@ public sealed partial class CGameOptionsWindow : Control
 		Bind(_window.FindButton("BackButton"), Close);
 		Bind(_window.FindButton("ApplyButton"), Apply);
 		// The tabs are plain buttons: each shows its window in the current one's place, and nothing marks it chosen.
+		// Ours: the button of the tab shown is marked chosen, which only a mod's look shows (frontendlook.md, section 6).
 		string[] tabs = { "settings_tab_1", "settings_tab_2", "settings_tab_3", "settings_tab_4" };
 		CGuiWindow?[] windows = { _game, _video, _audio, _controls };
 		for (int i = 0; i < tabs.Length; i++)
 		{
 			CGuiWindow? shows = windows[i];
-			Bind(_window.FindButton(tabs[i]), () => ShowTab(shows));
+			CGuiButton? button = _window.FindButton(tabs[i]);
+			_tabButtons.Add((button, shows));
+			Bind(button, () => ShowTab(shows));
 		}
 		_current = _video;
 
@@ -380,6 +397,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_current.Visible = true;
 		}
+		MarkTab();
 		Refresh();
 	}
 
@@ -419,6 +437,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			tab.Visible = true;
 		}
+		MarkTab();
 	}
 
 	/// <summary>Back: the volumes as they were when the window opened, then the menu's close.</summary>
@@ -533,8 +552,11 @@ public sealed partial class CGameOptionsWindow : Control
 			string stepped = row;
 			if (enhanced)
 			{
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
+				// The Legacy map row is newer than the mods' windows: one without it is not a problem.
+				bool optional = row == "legacy";
+				CGuiButton? Key(string name) => optional ? _enhancedWindow.TryFindButton(name) : _enhancedWindow.FindButton(name);
+				Bind(Key(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
+				Bind(Key(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
 				continue;
 			}
 			// Settings an enhanced game alone has: nothing of them is shown in another.
@@ -616,7 +638,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			foreach (string row in CEnhancedOptions.Rows)
 			{
-				if (_enhancedWindow.FindTextBox(CEnhancedOptionRows.ValueName(row)) is { } value)
+				if (_enhancedWindow.TryFindElement(CEnhancedOptionRows.ValueName(row)) is CGuiTextBox value)
 				{
 					value.Text = CEnhancedOptionsText.Value(row, _enhanced, _context.Localisation.Localise);
 				}
@@ -742,6 +764,8 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { CompressSaves = compress };
 				_storedCompress = compress;
 			}
+			// The map's colours follow the Legacy map choice at once (shaders.md, section 2).
+			_context.Effects.SetDefines(Content.Shaders.CEngineDefines.For(true, enhanced));
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
 			{

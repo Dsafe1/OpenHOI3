@@ -36,6 +36,11 @@ public sealed partial class CEventWindowView : Control
 
 	private bool _answered;
 
+	/// <summary>What a grown window keeps between its foot and the screen's.</summary>
+	private const float OnScreenMargin = 10f;
+	private CGuiWindow? _window;
+	private bool _dismissed;
+
 	public COpenEvent Open { get; private set; } = null!;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
@@ -81,6 +86,13 @@ public sealed partial class CEventWindowView : Control
 		{
 			return;
 		}
+		_window = window;
+		// Where a mod gives the window a motion it is readied hidden and shown once it is filled, so its way in plays
+		// (frontendlook.md, section 8).
+		if (window.HasMotion)
+		{
+			window.ShowQuietly(false);
+		}
 		AddChild(window);
 		Name = "Event" + shown.Id;
 		// Put at the left or in the middle where the player chose so, at the height its file gives it.
@@ -122,6 +134,30 @@ public sealed partial class CEventWindowView : Control
 			}
 		}
 		AddOptions(window, scope, Text);
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
+	}
+
+	/// <summary>
+	/// The window put away: at once, or where a mod gives it a way out, hidden and gone once that has played - the
+	/// picture of the window that plays it stands under this node.
+	/// </summary>
+	public void Dismiss()
+	{
+		if (_dismissed)
+		{
+			return;
+		}
+		_dismissed = true;
+		if (_window is { HasMotion: true } window && IsInsideTree())
+		{
+			window.Visible = false;
+			GetTree().CreateTimer(window.MotionOut + 0.05f).Timeout += QueueFree;
+			return;
+		}
+		QueueFree();
 	}
 
 	private void AddOptions(CGuiWindow window, CEventScope scope, System.Func<string, string> text)
@@ -133,6 +169,21 @@ public sealed partial class CEventWindowView : Control
 		CGuiPoint offset = _context.Types.FindPosition(CEventWindowLayout.OffsetName(scope))?.Position ?? default;
 		int height = ((CGuiWindowType)window.GuiType).Size.Y;
 		IReadOnlyList<CEventOption> options = Open.Event.Options;
+		// Ours: where a mod's view stands over the description, the options are not let cover it - the window grows down
+		// by what they would, and is moved up as far as it then crosses the screen's foot (frontendlook.md, section 8).
+		if (window.View is { } view && CEventWindowLayout.GrownHeight(height, options.Count, offset, view.Bottom) is var grown
+			&& grown > height)
+		{
+			height = grown;
+			window.OffsetBottom = window.OffsetTop + height;
+			float room = GetViewportRect().Size.Y - OnScreenMargin;
+			if (window.OffsetBottom > room)
+			{
+				float up = Mathf.Min(window.OffsetBottom - room, window.OffsetTop);
+				window.OffsetTop -= up;
+				window.OffsetBottom -= up;
+			}
+		}
 		for (int i = 0; i < options.Count; i++)
 		{
 			var button = new CGuiButton();
@@ -195,7 +246,7 @@ public sealed partial class CEventWindowView : Control
 			_lastSeen = now;
 			if (_stood >= ShownSeconds)
 			{
-				QueueFree();
+				Dismiss();
 				return;
 			}
 		}
@@ -223,10 +274,18 @@ public sealed partial class CEventWindowView : Control
 		if (Chosen is not null)
 		{
 			// A playback's window: a click puts it away, and answers nothing.
-			QueueFree();
+			Dismiss();
 			return;
 		}
 		_simulation.Post(new CSelectEventOptionCommand(Open.Event, Open.Scope, option));
-		Visible = false;
+		// Its way out plays while the answer is taken; without one it goes at once, as it did.
+		if (_window is { HasMotion: true } shown)
+		{
+			shown.Visible = false;
+		}
+		else
+		{
+			Visible = false;
+		}
 	}
 }

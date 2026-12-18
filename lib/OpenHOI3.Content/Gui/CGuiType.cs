@@ -31,6 +31,13 @@ public abstract class CGuiType
 	/// </summary>
 	public bool KeepsSize { get; internal set; }
 
+	/// <summary>
+	/// Ours: a text box whose text is kept on one line, drawn smaller where it is wider than the box, rather than broken
+	/// into lines - a country's name in a heading that has room for one. Set by the reader for the names a mod lists under
+	/// <c>openhoi_one_line</c> (<c>docs/mechanics/interface.md</c>, section 9).
+	/// </summary>
+	public bool OneLine { get; internal set; }
+
 	public override string ToString()
 	{
 		return $"{Keyword} {Name}";

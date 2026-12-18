@@ -19,7 +19,18 @@ public sealed class CConfirmDialog
 	private CConfirmDialog(Node parent, CGuiWindow window, string title, string text)
 	{
 		_window = window;
-		parent.AddChild(window);
+		// Where a mod gives the dialog a motion it is put up hidden and then shown, so its way in plays
+		// (frontendlook.md, section 8).
+		if (window.HasMotion)
+		{
+			window.ShowQuietly(false);
+			parent.AddChild(window);
+			window.Visible = true;
+		}
+		else
+		{
+			parent.AddChild(window);
+		}
 		if (window.FindTextBox("Title") is { } titleBox)
 		{
 			titleBox.Text = title;
@@ -58,6 +69,11 @@ public sealed class CConfirmDialog
 	{
 		if (IsOpen)
 		{
+			// Hidden first, so a way out a mod gives it plays: the picture of it goes on its own as the window goes.
+			if (_window.HasMotion && _window.Visible)
+			{
+				_window.Visible = false;
+			}
 			_window.QueueFree();
 		}
 	}

@@ -480,6 +480,15 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			_lines.Add(CColouredText.Parse(line));
 		}
+		// Ours: a box a mod keeps to one line draws a line wider than its room smaller (CGuiType.OneLine).
+		_squeeze = 1f;
+		var type = (CGuiTextBoxType)GuiType;
+		if (type.OneLine && _font is not null)
+		{
+			float room = (LaidOutWidth ?? type.MaxWidth) - 2f * type.BorderSize.X;
+			float widest = Widest();
+			_squeeze = room > 0f && widest > room ? room / widest : 1f;
+		}
 		Clip();
 		Redraw();
 	}
@@ -531,7 +540,7 @@ public partial class CGuiTextBox : CGuiObject
 		_clip.Size = new Vector2(Mathf.Max(0f, shownWidth), Mathf.Max(0f, shownHeight));
 	}
 
-	/// <summary>How wide a laid-out line is.</summary>
+	/// <summary>How wide a laid-out line is drawn.</summary>
 	private float LineWidth(List<CTextRun> line)
 	{
 		float width = 0f;
@@ -539,8 +548,14 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			width += CTextIcons.Measure(run.Text, _font!.Width);
 		}
-		return width;
+		return width * _squeeze;
 	}
+
+	/// <summary>
+	/// Ours: how much smaller than its font the text of a box kept to one line is drawn so that it fits its room, 1 where
+	/// it fits as it is (<see cref="CGuiType.OneLine"/>).
+	/// </summary>
+	private float _squeeze = 1f;
 
 	/// <summary>The widest of the laid-out lines.</summary>
 	private float Widest()
@@ -578,6 +593,11 @@ public partial class CGuiTextBox : CGuiObject
 		if (type.IsEdit)
 		{
 			return EditLines(text);
+		}
+		// Ours: a box a mod keeps to one line is not broken; it is drawn smaller where too wide (Relayout).
+		if (type.OneLine)
+		{
+			return new List<string> { text.Replace('\n', ' ') };
 		}
 		CGuiFont font = _font;
 		float Measure(string run) => CTextIcons.Measure(run, font.Width);
@@ -769,10 +789,22 @@ public partial class CGuiTextBox : CGuiObject
 	{
 		Color plain = Colour ?? _font!.Color;
 		Color colour = plain;
+		float s = _squeeze;
+		if (s < 1f)
+		{
+			// Drawn smaller about the box's corner, the line kept in the middle of its own height.
+			item.DrawSetTransform(Vector2.Zero, 0f, new Vector2(s, s));
+			x /= s;
+			top = (top + (1f - s) * _font!.LineHeight * 0.5f) / s;
+		}
 		foreach (CTextRun run in line)
 		{
 			colour = _font!.RunColour(run.Colour, colour, plain);
 			x = _context is null ? x : _context.TextIcons.Draw(item, _font!, run.Text, x, top, colour);
+		}
+		if (s < 1f)
+		{
+			item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 		}
 	}
 

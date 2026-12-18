@@ -27,6 +27,8 @@ public sealed class CUnitParentEntry : CUnitPanelEntry
 			// Set once: the original's has no update either.
 			button.SetText(CPlanRowsText.ParentName(unit) + CPlanRowsText.AggressionMark(unit));
 			button.Pressed += () => Selected?.Invoke();
+			// Its unit's kind's frame where a mod's picture has one (CUnitTint).
+			button.SetFrame(Interface.Screens.CUnitTint.Frame(1, 1, button.FrameCount, unit));
 		}
 	}
 

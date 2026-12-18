@@ -80,7 +80,7 @@ public partial class CTopBar : Control
 	/// </summary>
 	public void HideWikiButton()
 	{
-		if (_window?.FindButton(WikiButtonName) is { } declared)
+		if (DeclaredWikiButton() is { } declared)
 		{
 			declared.Visible = false;
 		}
@@ -98,7 +98,7 @@ public partial class CTopBar : Control
 		{
 			return;
 		}
-		if (_window.FindButton(WikiButtonName) is { } declared)
+		if (DeclaredWikiButton() is { } declared)
 		{
 			Bind(declared, () => WikiPressed?.Invoke());
 			// Its tooltip is the engine's, as every tooltip is a screen's own (tooltips.md): the same words as the engine's
@@ -127,6 +127,48 @@ public partial class CTopBar : Control
 		button.OffsetBottom = 8 + size.Y;
 		button.Pressed += () => WikiPressed?.Invoke();
 		AddChild(button);
+	}
+
+	/// <summary>
+	/// Ours: a window a mod declares in its own interface files, <c>openhoi_topbar</c>, laid over the top bar in this
+	/// engine alone - where a mod puts what the original should not show, such as its Wiki key (<c>wiki.md</c>, section 1).
+	/// </summary>
+	public const string ExtraWindowName = "openhoi_topbar";
+
+	private CGuiWindow? _extra;
+
+	/// <summary>The Wiki key a mod declares: in the top bar's window, else in its <see cref="ExtraWindowName"/>.</summary>
+	private CGuiButton? DeclaredWikiButton() => _window?.TryFindButton(WikiButtonName) ?? _extra?.TryFindButton(WikiButtonName);
+
+	/// <summary>
+	/// Ours: the screen open, by the name of its tab's button - the tab then marked chosen, for a mod's button look to show
+	/// (<c>frontendlook.md</c>, section 6); the original marks none, and a look with no <c>chosen</c> shows nothing of it.
+	/// </summary>
+	public System.Func<string?>? OpenScreen { get; set; }
+
+	private string? _chosenTab;
+
+	private static readonly string[] ScreenTabs =
+	{
+		"topbarbutton_diplo", "topbarbutton_prod", "topbarbutton_tech", "topbarbutton_politics",
+		"topbarbutton_intelligence", "topbarbutton_theatre",
+	};
+
+	private void MarkOpenScreen()
+	{
+		string? open = OpenScreen?.Invoke();
+		if (open == _chosenTab || _window is null)
+		{
+			return;
+		}
+		_chosenTab = open;
+		foreach (string name in ScreenTabs)
+		{
+			if (_window.FindButton(name) is { } tab)
+			{
+				tab.Chosen = name == open;
+			}
+		}
 	}
 
 	/// <summary>The sprite of the alert icons, the game's small square buttons under its top bar (<c>alerts.md</c>).</summary>
@@ -271,6 +313,14 @@ public partial class CTopBar : Control
 			return;
 		}
 		AddChild(_window);
+		if (_context.Types.FindWindow(ExtraWindowName) is not null)
+		{
+			_extra = CGuiWindow.Create(_context, ExtraWindowName);
+			if (_extra is not null)
+			{
+				AddChild(_extra);
+			}
+		}
 
 		_energy = _window.FindTextBox("energy_number");
 		_metal = _window.FindTextBox("metal_number");
@@ -349,6 +399,7 @@ public partial class CTopBar : Control
 	{
 		var started = Debug.CFrameSections.Start();
 		Refresh();
+		MarkOpenScreen();
 		Debug.CFrameSections.Stop(FrameSection, started);
 	}
 
@@ -361,7 +412,7 @@ public partial class CTopBar : Control
 		CGameState state = _simulation.State;
 		Set(_date, CTopBarText.Date(state, _context.Localisation.Localise));
 		CClock clock = _simulation.Clock;
-		_speedIndicator?.SetFrame(CTopBarText.SpeedFrame(clock.Paused, clock.Speed));
+		_speedIndicator?.SetFrame(CTopBarText.SpeedFrame(clock.Paused, clock.Speed, _speedIndicator.FrameCount, state.Rules.Enhanced));
 		_pauseBar?.SetFrame(CTopBarText.PauseFrame(clock.Paused));
 
 		if (Player is not { } country)
@@ -379,7 +430,7 @@ public partial class CTopBar : Control
 		Set(_dissent, CTopBarText.Dissent(state, country));
 		Set(_nationalUnity, CTopBarText.NationalUnity(country));
 		Set(_diplomacy, CTopBarText.Diplomacy(country));
-		Set(_manpower, CTopBarText.Manpower(country));
+		Set(_manpower, _context.HudLook.ShortManpower ? CTopBarText.ShortManpower(country.Manpower) : CTopBarText.Manpower(country));
 		Set(_leadership, CTopBarText.OfficerRatio(country));
 		Set(_espionage, CTopBarText.Spies(country));
 

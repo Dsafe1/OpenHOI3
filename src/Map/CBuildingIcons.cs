@@ -67,6 +67,9 @@ public partial class CBuildingIcons : Node2D
 		QueueRedraw();
 	}
 
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
+
 	public void ViewChanged(Rect2 view)
 	{
 		_view = view;
@@ -162,9 +165,10 @@ public partial class CBuildingIcons : Node2D
 		for (int copy = -1; copy <= 1; copy++)
 		{
 			var here = new Vector2(place.X + copy * _map.Width, place.Y);
-			if (_view.Grow(half).HasPoint(here))
+			if (_view.Grow(half).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 			{
-				DrawTextureRectRegion(picture.Texture, new Rect2(here.X - half, here.Y - half, 2f * half, 2f * half), source);
+				float shown = half * scale;
+				DrawTextureRectRegion(picture.Texture, new Rect2(at.X - shown, at.Y - shown, 2f * shown, 2f * shown), source);
 			}
 		}
 	}

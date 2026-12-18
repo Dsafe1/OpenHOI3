@@ -32,6 +32,9 @@ public static class COobBrowserText
 	/// <summary>How much less than the screen the window stands, and the list than the window.</summary>
 	public const int ScreenMargin = 260;
 
+	/// <summary>Ours: an element of a mod's row drawn towards the commander's row, hidden on the roots.</summary>
+	public const string BranchName = "openhoi_branch";
+
 	public const int ListMargin = 90;
 
 	public const int WindowWidth = 373;

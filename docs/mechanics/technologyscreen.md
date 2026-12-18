@@ -260,6 +260,11 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   work it out** (`CResearch.ShareOut`), so the backgrounds and dates are right the moment
   the queue is changed, before a day has run.
 
+- **A mod's home of the folders** (`frontendlook.md`, section 8.2), an enhanced game's alone: the screen opens on the
+  mod's `openhoi_tech_home`, no folder chosen, and its tiles open the folders, a back key on `openhoi_tech_bar` leading
+  home. Nothing the game holds changes: the folder open is the screen's, as the original's is, and the queue, the
+  choice and the tooltips are as without it. Without the window, the original's folder buttons, one folder always open.
+
 ## 9. Tooltips
 
 Source: `reversing/findings/FINDINGS-techtooltip.md`, read 2026-10-11. Tried with `--click`;

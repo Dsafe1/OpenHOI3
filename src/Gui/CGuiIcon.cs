@@ -48,6 +48,13 @@ public partial class CGuiIcon : CGuiObject
 
 		Place(type, Vector2.Zero);
 		Use(context.Sprites.Find(type.Sprite), type.Sprite);
+		// A mod's look for the sprite gives an icon its glass alone (docs/mechanics/frontendlook.md, section 6).
+		if (_sprite is not null && _texture is not null && _rect is not null
+			&& context.ButtonLooks.Find(_sprite.Name) is { Glass: not null } look)
+		{
+			CButtonLookParts.Make(look with { Over = "", Chosen = "", Lightning = 0f, OverTextColour = null },
+				this, _rect, _texture, _sprite.FrameCount, _frame, context.Textures, null);
+		}
 		Turn();
 		MouseExited += () => HoverOver(null);
 	}
@@ -370,6 +377,9 @@ public partial class CGuiIcon : CGuiObject
 	/// Shows a frame of the sprite sheet, counted from one - or, for a scrolling sprite, slides its picture to that
 	/// frame: (frame - 1) over its steps, the whole of its texture being its picture here.
 	/// </summary>
+	/// <summary>How many frames the icon's sprite holds.</summary>
+	public int FrameCount => System.Math.Max(1, _sprite?.FrameCount ?? 1);
+
 	public void SetFrame(int frame)
 	{
 		if (_scroll is not null && _sprite is not null)

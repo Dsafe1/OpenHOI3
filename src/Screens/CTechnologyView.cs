@@ -49,6 +49,7 @@ public partial class CTechnologyView : CCountryView
 	private CGuiWindow? _skillsWindow;
 	private CGuiListBox? _queueList;
 	private CTechDetails? _details;
+	private CGuiWindow? _detailsWindow;
 	private CTechnology? _selected;
 
 	/// <summary>Whether a press has asked for the panel to be made again, which is the only time it is.</summary>
@@ -56,6 +57,29 @@ public partial class CTechnologyView : CCountryView
 	private long _detailsHour = long.MinValue;
 	private string _folder = "";
 	private string _treeFolder = "\0";
+
+	/// <summary>
+	/// Ours: a mod's home of the folders, the window <see cref="HomeWindowName"/> (technologyscreen.md, section 8;
+	/// frontendlook.md, section 8.2) - the screen opening on it, no folder chosen, and a folder's tile opening its tree,
+	/// with <see cref="BarWindowName"/>'s back key to leave it. Null: the original's folders, one always open.
+	/// </summary>
+	public const string HomeWindowName = "openhoi_tech_home";
+
+	public const string BarWindowName = "openhoi_tech_bar";
+	public const string HomeTilePrefix = "openhoi_techhome_";
+	public const string BackButtonName = "openhoi_tech_back";
+	public const string FolderTitleName = "openhoi_tech_folder";
+
+	/// <summary>A folder's name a mod gives it for its home's bar, before the game's own - the folder's key, <c>nation_folder</c>.</summary>
+	public const string FolderNamePrefix = "openhoi_techfolder_";
+
+	private CGuiWindow? _home;
+	private CGuiWindow? _bar;
+	private CGuiTextBox? _folderTitle;
+	private readonly List<CGuiButton> _homeTiles = new();
+
+	/// <summary>Whether the home was last shown, so that it comes and goes only as the folder does.</summary>
+	private bool? _homeShown;
 
 	protected override string WindowName => "country_technology";
 	protected override string TopColourName => "topcolor_technology";
@@ -83,7 +107,7 @@ public partial class CTechnologyView : CCountryView
 				button.Greying = usable;
 			}
 		}
-		foreach (CGuiObject? part in new CGuiObject?[] { _treeWindow, _skillsWindow, _queueList })
+		foreach (CGuiObject? part in new CGuiObject?[] { _treeWindow, _skillsWindow, _queueList, _home, _bar })
 		{
 			if (part is not null)
 			{
@@ -103,6 +127,7 @@ public partial class CTechnologyView : CCountryView
 
 		if (window.FindWindow("tech_details") is { } details)
 		{
+			_detailsWindow = details;
 			_details = new CTechDetails(Context, details) { Visible = false };
 			_details.StartPressed += () => ToggleResearch(_selected);
 			_details.ClosePressed += () => Select(null);
@@ -125,6 +150,7 @@ public partial class CTechnologyView : CCountryView
 			}
 		}
 
+		BuildHome(window);
 		BuildSkills();
 
 		_sliders = new CSliderPanel(Context, window, "tech_slider", "leadership_slider_start",
@@ -147,6 +173,70 @@ public partial class CTechnologyView : CCountryView
 		{
 			_leadership.Tooltip = () => new CTooltip { Text = CTechnologyTooltips.LeadershipLabel(localise, Simulation.State, Player) };
 		}
+	}
+
+	/// <summary>
+	/// A mod's home of the folders and the bar over an open one, where it declares them: made as parts of the screen's
+	/// window, the original's folder buttons put away, and the screen opening on the home.
+	/// </summary>
+	private void BuildHome(CGuiWindow window)
+	{
+		if (Context.Types.FindWindow(HomeWindowName) is null || CGuiWindow.Create(Context, HomeWindowName) is not { } home)
+		{
+			return;
+		}
+		_home = home;
+		window.AddChild(home);
+		if (Context.Types.FindWindow(BarWindowName) is not null && CGuiWindow.Create(Context, BarWindowName) is { } bar)
+		{
+			_bar = bar;
+			window.AddChild(bar);
+			bar.Visible = false;
+			_folderTitle = bar.FindTextBox(FolderTitleName);
+			if (bar.TryFindButton(BackButtonName) is { } back)
+			{
+				back.Pressed += () => _folder = "";
+			}
+		}
+		foreach ((string folder, CGuiButton? button, CGuiIcon? _) in _folders)
+		{
+			if (button is not null)
+			{
+				button.Visible = false;
+			}
+			if (home.TryFindButton(HomeTilePrefix + folder) is { } tile)
+			{
+				tile.Pressed += () => _folder = folder;
+				_homeTiles.Add(tile);
+			}
+		}
+		_folder = "";
+		window.View?.Show(false, quietly: true);
+	}
+
+	/// <summary>The home shown or the open folder's tree, zooming one into the other as the mod's looks say.</summary>
+	private void ShowHome()
+	{
+		if (_home is null)
+		{
+			return;
+		}
+		bool home = _folder.Length == 0;
+		if (home == _homeShown)
+		{
+			return;
+		}
+		_homeShown = home;
+		_home.Visible = home;
+		if (_bar is not null)
+		{
+			_bar.Visible = !home;
+		}
+		if (!home && _folderTitle is not null)
+		{
+			_folderTitle.Text = Context.Localisation.Find(FolderNamePrefix + _folder) ?? Context.Localisation.Localise(_folder);
+		}
+		Window?.View?.Show(!home);
 	}
 
 	/// <summary>One entry for each theory and practical, where the files give its name a position.</summary>
@@ -185,9 +275,16 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>The tree shows one folder: every technology of it, at the position named after it.</summary>
 	private void BuildTree()
 	{
-		if (_treeWindow is null || _folder == _treeFolder)
+		if (_treeWindow is null || _folder == _treeFolder || _folder.Length == 0)
 		{
 			return;
+		}
+		if (_treeFolder.Length > 0)
+		{
+			// Another folder: a mod's change for the tree plays, the folder that was fading over the one that comes, and a
+			// mod's view of the tree goes back to its corner.
+			_treeWindow.PlayChange();
+			Window?.ResetView();
 		}
 		_treeFolder = _folder;
 		foreach (CTechTreeEntry old in _tree)
@@ -220,9 +317,11 @@ public partial class CTechnologyView : CCountryView
 		CCountry country = Player;
 		Func<string, string> localise = Context.Localisation.Localise;
 
+		// At a mod's home the last folder's picture stays where the tree was, unseen, for the tree to zoom back into.
+		string shown = _folder.Length > 0 || _home is null ? _folder : _treeFolder;
 		foreach ((string folder, CGuiButton? button, CGuiIcon? picture) in _folders)
 		{
-			bool chosen = folder.Equals(_folder, StringComparison.OrdinalIgnoreCase);
+			bool chosen = folder.Equals(shown, StringComparison.OrdinalIgnoreCase);
 			if (picture is not null)
 			{
 				picture.Visible = chosen;
@@ -230,6 +329,7 @@ public partial class CTechnologyView : CCountryView
 			button?.SetFrame(chosen ? 2 : 1);
 		}
 		BuildTree();
+		ShowHome();
 
 		foreach (CTechSkillEntry skill in _skills)
 		{
@@ -359,6 +459,8 @@ public partial class CTechnologyView : CCountryView
 	private void Select(CTechnology? technology)
 	{
 		_selected = technology;
+		// A mod's view over the panel (its description scrolled) back at its top for another technology.
+		_detailsWindow?.ResetView();
 		_detailsAsked = technology is not null;
 		if (technology is not null && technology.Folder.Length > 0
 			&& _folders.Any(folder => folder.Folder.Equals(technology.Folder, StringComparison.OrdinalIgnoreCase)))

@@ -74,6 +74,12 @@ public sealed partial class CMessagePopup : Control
 		{
 			return;
 		}
+		// Where a mod gives the popup a motion it is readied hidden and shown once it stands in its place, so its way in
+		// plays (CMessagePopups.Open; frontendlook.md, section 8).
+		if (Window.HasMotion)
+		{
+			Window.ShowQuietly(false);
+		}
 		AddChild(Window);
 		foreach (string name in new[] { "CenterOK", "AgreeButton", "DeclineButton" })
 		{
@@ -299,9 +305,24 @@ public sealed partial class CMessagePopup : Control
 		button.Pressed += Close;
 	}
 
+	private bool _closed;
+
 	public void Close()
 	{
+		if (_closed)
+		{
+			return;
+		}
+		_closed = true;
 		Closed?.Invoke();
+		// Hidden first where a mod gives it a way out, and gone once that has played: the picture of the window that
+		// plays it stands beside the window, under this node.
+		if (Window is { HasMotion: true, Visible: true } window && IsInsideTree())
+		{
+			window.Visible = false;
+			GetTree().CreateTimer(window.MotionOut + 0.05f).Timeout += QueueFree;
+			return;
+		}
 		QueueFree();
 	}
 }

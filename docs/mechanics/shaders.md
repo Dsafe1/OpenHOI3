@@ -33,6 +33,42 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   covers its declarations alone; object-like `#define` and `#undef`, a macro replaced word by word, again inside what
   replaced it, never inside itself or inside a number (the `f` of `0.5f`); `#ifdef`, `#ifndef`, `#else`, `#endif`,
   nested. A directive it does not follow is reported.
+- **Names this engine defines** (*Ours*, 2026-12-17; `Content/Shaders/CEngineDefines`): before a file's first line, in
+  an enhanced game alone - the original's compiler defines none, so a mod's file keeps a part for this engine in
+  `#ifdef` and the original reads the other. One so far: **`OPENHOI3_MAP_COLOURS`**, unless the player has chosen the
+  Legacy map (`gameoptions.md`, section 5). The names change with that choice: every file is then read and
+  translated again as it is next asked for (`CEffectShaders.SetDefines`), and the map's land and beaches take their
+  shaders again where they stand, and the sea its techniques (`CMapSurfaceDefines`); what else was made under the old
+  names keeps drawing. **While it is defined, the map's colours carry what the player knows in their alpha**: where a
+  mode halves a province's colour for a province known below 2 (`CVictoryPointMapColours.Brightness` - the political
+  mode out of the lobby, the region, resource and simplified terrain modes, the theatres), the colour is given whole
+  and its alpha is that half, 0.5, or 1 (`CMapView.Undimmed`) - so that a file can show little knowledge its own way
+  rather than as a darker colour. The original's palette is as it was wherever the name is not defined.
+- **A land effect may ask for the map of province colours** (*Ours*, 2026-12-17): a texture named `OpenhoiCountryMap`
+  in the terrain's file is given the raster the sea's techniques take as `color0` - 1024 by 1024 over the whole map,
+  each texel its province's colour as the palette has it, alpha and all (`mapdraw.md`, section 5) - so that a mod's
+  colours can tell how near a border each point is - and the borders' technique too, with `MapWidth` and `MapHeight`,
+  so that a border can tell a country's from a province's by the colours on its two sides. Any other texture of a land
+  effect named `Openhoi...` is given the picture of `map/terrain` its annotation names. No file of the original's names
+  any of them, and one that does not ask is given nothing. With the names changed the borders' technique is taken
+  again as the land's is (`CMapSurfaceDefines`), and so is the surf's (`beach.fx`).
+- **A land or water effect may ask for the map's distance fields** (*Ours*, 2026-12-17): a texture named
+  `OpenhoiBorderField` is given `CMapDistanceFields` - the map's own size, four bytes a pixel: red the distance to the
+  nearest border between two land colours of the map (two countries in the political mode; squared over 48 pixels),
+  green to the nearest border between two land provinces (in 32nds of a pixel), blue the coast's signed distance
+  (land more than nought; `CoastSmoothing` can smooth it so that the coast's steps run as curves, an island or cape
+  the smoothing would take kept as drawn - off since the user chose the map's own coast, 2026-12-17), alpha a class of the colour (upper four bits) and of the province (lower), each
+  differing from its neighbours', nought at sea. With the classes an effect tells on which side of a border each of
+  four pixels lies and measures the border smoothly between them, so that it can draw borders and the coast as smooth
+  lines of any width. The fields are made on a worker the first time an effect asks (about a second; a one-pixel
+  stand-in is given until then), and the colours' part again on a worker whenever the colours of a way that reads
+  them change - not the terrain mode's, every province's own (`CMapSurfaceFields`). Such an effect is also given
+  `OpenhoiFieldsFresh`, 1 while the colours' part is the colours drawn and 0 while it is first made or made again for
+  a mode just shown (more than one province in fifty changed), so that it can leave its lines out rather than draw
+  the last mode's borders a moment; a few provinces changing hands keep the lines, shown a moment late. The colours'
+  part of the last three sets of colours made is kept, so a mode come back to - the political map after another - has
+  its borders at once. The colours are followed once a frame, at its end, after both the way and the colours are set. The rivers'
+  effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`
   parameters and semantics, statements (blocks, declarations, `if`, `for`, `while`, `return`, `break`, `continue`,

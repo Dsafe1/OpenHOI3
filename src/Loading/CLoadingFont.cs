@@ -39,6 +39,40 @@ public sealed class CLoadingFont
 		_bitmapFont = CGuiFonts.Load(directories).Find(FontName);
 	}
 
+	/// <summary>How wide a line is drawn, in pixels; nought with no font.</summary>
+	public float Width(string line)
+	{
+		if (_font is not null)
+		{
+			return _font.GetStringSize(line, HorizontalAlignment.Left, -1f, _fontSize).X;
+		}
+		return _bitmapFont?.Width(line) ?? 0f;
+	}
+
+	/// <summary>
+	/// A line from a left edge, its cell's middle at a height, in a colour of its own - a mod's placed line and its shadow
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 2); white the font's own colour.
+	/// </summary>
+	public void DrawFrom(CanvasItem on, float left, float middle, string line, Color tint)
+	{
+		if (line.Length == 0)
+		{
+			return;
+		}
+		if (_font is not null)
+		{
+			float cell = _font.GetHeight(_fontSize);
+			var baseline = new Vector2(left, middle - cell / 2f + _font.GetAscent(_fontSize));
+			on.DrawString(_font, baseline, Interface.Text.CWindows1252.ToDisplay(line), HorizontalAlignment.Left, -1f, _fontSize,
+				_fontColour * tint);
+		}
+		else if (_bitmapFont is not null)
+		{
+			var baseline = new Vector2(left, middle - _bitmapFont.LineHeight / 2f + _bitmapFont.Ascent);
+			_bitmapFont.Draw(on, baseline, line, _bitmapFont.Color * tint);
+		}
+	}
+
 	/// <summary>A line centred across and down a box, in the text's own bytes.</summary>
 	public void DrawCentred(CanvasItem on, Vector2 boxAt, Vector2 boxSize, string line)
 	{

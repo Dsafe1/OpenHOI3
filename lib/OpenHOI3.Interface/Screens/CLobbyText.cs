@@ -67,6 +67,16 @@ public static class CLobbyText
 		"July", "August", "September", "October", "November", "December",
 	};
 
+	/// <summary>
+	/// The day alone, with no hour and no space first: "16 July, 1941" - ours, for the main menu's section that continues
+	/// the newest save, slim in the room beside the entries (frontendlook.md, section 4.5).
+	/// </summary>
+	public static string Day(Func<string, string> localise, long hours)
+	{
+		string dated = Date(localise, hours);
+		return dated[(dated.IndexOf(',', StringComparison.Ordinal) + 1)..].Trim();
+	}
+
 	/// <summary>A row's date: " 13:00, 1 January, 1936", a space first.</summary>
 	public static string Date(Func<string, string> localise, long hours)
 	{

@@ -28,10 +28,25 @@ public partial class CLoadingScreen : CanvasLayer
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="firstOnly">Whether the first main menu has come up, after which every loading screen shows the first picture.</param>
-	public void Setup(CDirectorySettings directories, bool firstOnly)
+	/// <param name="slideshow">A mod's slideshow (<c>docs/mechanics/frontendlook.md</c>, section 2), or null.</param>
+	public void Setup(CDirectorySettings directories, bool firstOnly, Content.Frontend.CLoadingSlideshowLook? slideshow = null)
 	{
 		_directories = directories;
 		_firstOnly = firstOnly;
+		_slideshow = slideshow;
+	}
+
+	private Content.Frontend.CLoadingSlideshowLook? _slideshow;
+
+	/// <summary>The whole screen faded to black over so many seconds, and waited for.</summary>
+	public async Task FadeToBlack(float seconds)
+	{
+		_picture.FadeToBlack(seconds);
+		ulong until = Time.GetTicksUsec() + (ulong)(seconds * 1_000_000);
+		while (Time.GetTicksUsec() < until)
+		{
+			await Drawn();
+		}
 	}
 
 	/// <summary>
@@ -53,7 +68,7 @@ public partial class CLoadingScreen : CanvasLayer
 		Layer = ScreenLayer;
 		ProcessMode = ProcessModeEnum.Always;
 		_picture = new CLoadingPicture { Name = "Picture" };
-		_picture.Setup(_directories, _firstOnly);
+		_picture.Setup(_directories, _firstOnly, _slideshow);
 		AddChild(_picture);
 	}
 
@@ -79,6 +94,7 @@ public partial class CLoadingScreen : CanvasLayer
 		{
 			text = CLoadingSteps.MapModesText;
 		}
+		_picture.Key = key;
 		_picture.Line = _localisation is null ? "" : text ?? _localisation.Localise(key);
 		if (_picture.Line.Length > 0 && ShotPath() is { } path)
 		{
@@ -122,7 +138,15 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
-		await Task.Run(work);
+		_picture.MayChange = true;
+		try
+		{
+			await Task.Run(work);
+		}
+		finally
+		{
+			_picture.MayChange = false;
+		}
 	}
 
 	/// <summary>As <see cref="Work"/>, the work answering something.</summary>
@@ -130,7 +154,15 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
-		return await Task.Run(work);
+		_picture.MayChange = true;
+		try
+		{
+			return await Task.Run(work);
+		}
+		finally
+		{
+			_picture.MayChange = false;
+		}
 	}
 
 	/// <summary>A step that makes nodes or textures: its line shown and drawn, then the work run on the main thread.</summary>
@@ -138,7 +170,20 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
+		await AtRest();
 		work();
+	}
+
+	/// <summary>
+	/// Waits for a mod's slideshow to finish the fade under way, so that what stops the frames stops it on a picture that
+	/// holds (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is.
+	/// </summary>
+	public async Task AtRest()
+	{
+		while (_picture.Fading)
+		{
+			await Drawn();
+		}
 	}
 
 	/// <summary>Waits for the next frame to have been drawn, so that what was just set is on the screen.</summary>

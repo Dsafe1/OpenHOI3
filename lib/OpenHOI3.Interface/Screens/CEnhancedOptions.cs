@@ -4,7 +4,7 @@ using OpenHOI3.Content.Settings;
 namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
-/// The choices an enhanced game adds to the game options' Game tab, as they stand between an opening and Apply: four
+/// The choices an enhanced game adds to the game options' Game tab, as they stand between an opening and Apply: five
 /// rows, each stepped by a pair of arrows as the autosave frequency above them is, each wrapping at its ends. Made again
 /// from the settings at every opening and stored by Apply. <c>docs/mechanics/gameoptions.md</c>, section 5.
 /// </summary>
@@ -14,7 +14,7 @@ public sealed class CEnhancedOptions
 	public static readonly int[] MinuteSteps = { 0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240 };
 
 	/// <summary>The rows, in the order they stand below the autosave frequency.</summary>
-	public static readonly string[] Rows = { "premonth", "timed", "edge", "event" };
+	public static readonly string[] Rows = { "premonth", "timed", "edge", "event", "legacy" };
 
 	public int PreMonthDays { get; private set; }
 
@@ -24,6 +24,8 @@ public sealed class CEnhancedOptions
 
 	public EEventWindowPlace EventWindow { get; private set; }
 
+	public bool LegacyMap { get; private set; }
+
 	/// <summary>Every row made again from the settings.</summary>
 	public void Refresh(CEnhancedSettings settings)
 	{
@@ -32,6 +34,7 @@ public sealed class CEnhancedOptions
 		TimedMinutes = held.TimedMinutes;
 		EdgeScrolling = held.EdgeScrolling;
 		EventWindow = held.EventWindow;
+		LegacyMap = held.LegacyMap;
 	}
 
 	/// <summary>
@@ -42,7 +45,8 @@ public sealed class CEnhancedOptions
 	/// </summary>
 	public CEnhancedSettings Apply(CEnhancedSettings now)
 	{
-		return now with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow };
+		return now with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow,
+			LegacyMap = LegacyMap };
 	}
 
 	/// <summary>A row stepped up or down by its arrows.</summary>
@@ -59,6 +63,9 @@ public sealed class CEnhancedOptions
 				break;
 			case "edge":
 				EdgeScrolling = !EdgeScrolling;
+				break;
+			case "legacy":
+				LegacyMap = !LegacyMap;
 				break;
 			case "event":
 				EventWindow = (EEventWindowPlace)Wrap((int)EventWindow + by, 3);

@@ -27,6 +27,66 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>How many of its children are of kinds nothing draws yet.</summary>
 	public int Unbuilt { get; private set; }
 
+	/// <summary>
+	/// How long the window's way out a mod declares takes, in seconds: nought where it declares none
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 8). Whoever hides what holds the window waits that long, or the way
+	/// out is hidden with it.
+	/// </summary>
+	public float MotionOut { get; private set; }
+
+	/// <summary>Whether a mod gave the window a motion at all.</summary>
+	public bool HasMotion { get; private set; }
+
+	/// <summary>
+	/// Set while the window is shown or hidden without its motion - a screen put away behind a window of its own, or a
+	/// window readied hidden before it is first shown.
+	/// </summary>
+	public bool MotionHeld { get; set; }
+
+	private CWindowMotion? _motion;
+	private CWindowView? _view;
+
+	/// <summary>A mod's view over part of the window (<c>frontendlook.md</c>, section 8.1), if it declares one.</summary>
+	public CWindowView? View => _view;
+
+	/// <summary>A mod's view over part of the window back at its corner, for a screen that shows other things in it.</summary>
+	public void ResetView()
+	{
+		_view?.Reset();
+	}
+
+	/// <summary>
+	/// What the window shows is about to change while it stays up: a mod's <c>change</c> for it plays, the window as it
+	/// was going over the window as it is next (<c>docs/mechanics/frontendlook.md</c>, section 8). Nothing without one.
+	/// </summary>
+	public void PlayChange()
+	{
+		_motion?.Change();
+	}
+
+	/// <summary>
+	/// A window made fresh for a moment - a card, a list - goes: with a mod's motion, hidden and drawn going, freed once its
+	/// way out is over; without, freed at once (frontendlook.md, section 8).
+	/// </summary>
+	public void Leave()
+	{
+		if (!HasMotion || !IsInsideTree() || !Visible)
+		{
+			QueueFree();
+			return;
+		}
+		Visible = false;
+		GetTree().CreateTimer(MotionOut + 0.05f).Timeout += QueueFree;
+	}
+
+	/// <summary>The window shown or hidden at once, its motion not played.</summary>
+	public void ShowQuietly(bool shown)
+	{
+		MotionHeld = true;
+		Visible = shown;
+		MotionHeld = false;
+	}
+
 	private bool _dragging;
 
 	/// <summary>Where the mouse was when the drag last moved the window: it is the step from there that moves it again.</summary>
@@ -36,6 +96,13 @@ public partial class CGuiWindow : CGuiObject
 	private Control? _background;
 
 	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
+	/// <summary>
+	/// A window of a mod's own declaring (<c>openhoi_...</c>), made when the mod declares it and nothing otherwise - with
+	/// no problem reported, the window being optional.
+	/// </summary>
+	public static CGuiWindow? CreateDeclared(CGuiContext context, string name)
+		=> context.Types.FindWindow(name) is null ? null : Create(context, name);
+
 	public static CGuiWindow? Create(CGuiContext context, string name)
 	{
 		CGuiWindowType? type = context.Types.FindWindow(name);
@@ -177,6 +244,24 @@ public partial class CGuiWindow : CGuiObject
 					Unbuilt++;
 					break;
 			}
+		}
+
+		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
+		if (context.WindowMotions.Find(type.Name) is { } motion)
+		{
+			_motion = CWindowMotion.Attach(this, motion);
+			HasMotion = motion.In is not null || motion.Out is not null;
+			MotionOut = motion.Out?.Time ?? 0f;
+		}
+		// The music hushed while the window is shown, where a mod asks (frontendlook.md, section 8.4).
+		if (context.WindowMotions.FindHush(type.Name) is { } hush)
+		{
+			Audio.CMusicHush.Attach(this, hush);
+		}
+		// A mod's view over part of the window, its elements drawn larger and scrolled (frontendlook.md, section 8.1).
+		if (context.WindowMotions.FindView(type.Name) is { } viewLook)
+		{
+			_view = CWindowView.Attach(this, viewLook);
 		}
 	}
 

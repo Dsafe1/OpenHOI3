@@ -394,6 +394,12 @@ IC with a minister's and a law's lines, and manpower's delayed half.
 
 ## 15. Ours
 
+- **The speed shown while paused** (the user, 2026-12-18: "when paused you cant tell what speed is set"): the original's
+  `speed_indicator` has one paused frame that tells no speed (section 12). In an enhanced game, an indicator whose
+  sprite holds 11 frames or more shows the speed set in a pause too, in the five frames after the speeds' - frame 7 for
+  the slowest to 11 for the fastest (`CTopBarText.SpeedFrame`). With fewer frames, or in a faithful game, the original's.
+  BlackICE's draws the set speed's pips there dimmed, red-edged; the original reads only its first six frames.
+
 - ~~**The country played is Germany** unless the game is started with `--country=TAG`.
   There is no screen to choose one on.~~ The country is chosen in the lobby since 2026-11-06 (`frontend.md`), or given
   with `--country=TAG`.
@@ -402,6 +408,20 @@ IC with a minister's and a law's lines, and manpower's delayed half.
   them.
 - **An element the window does not have is skipped and named in the log.** A mod that
   renames `ic_number` loses its IC figure, as it would in the original.
+- **The open screen's tab is marked chosen** (2026-12-17, for a mod's look): each frame the bar asks which country
+  screen is open (`CTopBar.OpenScreen`) and marks that one of `topbarbutton_diplo`, `_prod`, `_tech`, `_politics`,
+  `_intelligence` and `_theatre` chosen, the others not - which a button look's `chosen` picture and colour show
+  (`frontendlook.md`, section 6). The original marks none; with no look it shows nothing.
+- **Manpower written short, where a mod asks** (2026-12-17): an enhanced game's `interface/openhoi/hud.txt` with
+  `short_manpower = yes` (the frontmost layer's file; `CHudLookReader`) has the bar write the manpower - held in
+  thousands, so its raw figure is the men - as men to three figures, cut down as the original cuts its figures: 2.58M,
+  25.8M, 258M, 850K, 9.56K, and men under a thousand (`CTopBarText.ShortManpower`). The original writes the thousands,
+  2580; the tooltip is unchanged. Tested by `TopBarTextTests`. The same file's `map_tooltip_offset = { x y }` moves the
+  map's tooltip from over the minimap's corner (`tooltips.md`, section 7).
+- **A mod's window `openhoi_topbar`** (2026-12-17), declared in its own interface files, is made and laid over the bar
+  in this engine alone, where it has one: the place for what the original should not show. Its
+  `topbarbutton_openhoiwiki` is the Wiki's key when `topbar` has none (`wiki.md`, section 1) - so BlackICE's Wiki key
+  stands beside its Menu and Ledger keys and the original shows no key that does nothing.
 
 ## What is not established, in one place
 

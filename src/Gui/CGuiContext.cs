@@ -50,6 +50,24 @@ public sealed class CGuiContext
 	/// <summary>The install's effect files as Godot shaders, a mod's over the install's (<c>docs/mechanics/shaders.md</c>).</summary>
 	public required CEffectShaders Effects { get; init; }
 
+	/// <summary>
+	/// A mod's looks for the buttons drawn with a sprite, <c>interface/openhoi/buttons.txt</c> (<c>docs/mechanics/frontendlook.md</c>,
+	/// section 6); none in a faithful game.
+	/// </summary>
+	public Content.Frontend.CButtonLooks ButtonLooks { get; init; } = Content.Frontend.CButtonLooks.None;
+
+	/// <summary>How an enhanced game's mod would have the map's surface drawn (<c>docs/mechanics/mapdraw.md</c>, section 9).</summary>
+	public Content.Map.CMapLook MapLook { get; init; } = Content.Map.CMapLook.None;
+
+	/// <summary>
+	/// A mod's motions for its windows as they are shown and hidden, <c>interface/openhoi/windows.txt</c>
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 8); none in a faithful game.
+	/// </summary>
+	public Content.Frontend.CWindowMotions WindowMotions { get; init; } = Content.Frontend.CWindowMotions.None;
+
+	/// <summary>A mod's choices for how the in-game interface writes its figures, <c>interface/openhoi/hud.txt</c>.</summary>
+	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
+
 	private CButtonShader? _buttonShader;
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>
@@ -69,6 +87,9 @@ public sealed class CGuiContext
 	{
 		var textures = new CTextureManager(directories);
 		var effects = new CEffectShaders(directories);
+		// The engine's names for the effect files, by the player's settings (shaders.md, section 2).
+		effects.SetDefines(Content.Shaders.CEngineDefines.For(Content.Rules.CRulesReader.IsEnhanced(directories),
+			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories))));
 		string messageTypesPath = System.IO.Path.Combine(directories.UserFolder, CMessageTypes.CustomFile);
 		var context = new CGuiContext
 		{
@@ -82,6 +103,14 @@ public sealed class CGuiContext
 			// The player's choices over the install's, as the original reads them at every start (ingamemenu.md, section 5).
 			MessageTypes = CMessageTypes.Load(directories, messageTypesPath),
 			Effects = effects,
+			// A mod's looks for the buttons of a sprite, in an enhanced game (frontendlook.md, section 6).
+			ButtonLooks = Content.Frontend.CButtonLookReader.Read(directories),
+			// And how it would have the map's surface drawn (mapdraw.md, section 9).
+			MapLook = Content.Map.CMapLookReader.Read(directories),
+			// And how its windows come in and go out (frontendlook.md, section 8).
+			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
+			// And how its in-game interface writes its figures (topbar.md, section 15).
+			HudLook = Content.Frontend.CHudLookReader.Read(directories),
 		};
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		textures.SpriteOf = context.Sprites.Find;

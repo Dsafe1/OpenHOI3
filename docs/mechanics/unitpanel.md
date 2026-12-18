@@ -666,6 +666,17 @@ nothing under an enhanced game's fix `shown_figures` (2026-11-27), which reads n
 trait's progress shows above nothing and short of the whole. **The original lists them in the
 order the traits lie in its memory; here in the order of the traits file** (*ours*).
 
+## Ours: a mod's look for the panel (2026-12-18)
+
+- **A unit's rows tinted by its kind** (the user: "units should have a slightly different tint based on what they are.
+  hq's (by level), land units, naval, air"): where a mod's picture holds a frame for each kind - division, corps, army,
+  army group, theatre, fleet, air, in that order (`CUnitTint`) - the header's `unitpanel_bg`, a unit above's `unit`
+  button and a unit under it's `select` button show the frame of their unit's kind; with fewer frames, the first, as
+  before. The original's pictures have one frame, so nothing changes there.
+- **The panel's way in and out**: the panel's node stays up while its window has a mod's motion (`windows.txt`), so the
+  window's way out plays as the last unit is let go; selecting another unit writes the panel again in place. Beside the
+  order of battle browser it slides to its new place over 0.26 s rather than jumping.
+
 ## What is not built
 
 What this listed besides is built: the tooltips (section 10, since 2026-10-12; a battle row's are `combatview.md`'s,
