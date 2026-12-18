@@ -463,6 +463,13 @@ what holds it, in the frame before, so a screen opening on another folder shows 
 - **Only the window's own showing and hiding** moves it: a window shown or hidden with its parent goes with it at once, as
   it always has, and none moves while its parent is hidden. A window hidden in the frame it was shown has no picture to go.
 - A motion cut short - the window hidden as it comes in, shown as it goes - is put back where it stands at once.
+- **A motion runs by the clock on the wall, the interface held or not** (`CWindowMotion.Unheld`). While the game's
+  hours run beside the frame the interface is not processed (`tick.md`, section 2), and a tween left bound to a node
+  under it stops with it: at the top speed, where the hours run back to back, an event's way in of 0.28 s took 2 to
+  5 s, which the user saw as the fade slowing with the game's speed. A motion moves, tints and clips what is drawn
+  and reads nothing of the game, so it runs on: now 0.2 to 0.5 s there (*measured*, 43 ways in of events, popups
+  and a country screen in a game run at the top speed). A view's zoom (section 8.1) and the unit panel's slide beside the order of battle
+  the same.
 - **Shown or hidden without its motion** (`CGuiWindow.ShowQuietly`) where the window is not opened or closed but
   covered: the production screen put away behind a builder of its own (`CCountryView.PutAway`), a native page's opener
   under one of the screen's own windows.

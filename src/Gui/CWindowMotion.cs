@@ -91,6 +91,17 @@ public sealed class CWindowMotion
 		};
 	}
 
+	/// <summary>
+	/// A motion's tween made to run by the clock on the wall, whatever its node may do: the interface is held - not
+	/// processed - while the game's hours run beside the frame (<c>CSession.HoldInterface</c>), and a tween left bound to
+	/// a node under it stops with it. At the top speed the hours run back to back, and an event's way in of 0.28 s took
+	/// 2 to 5 s. A motion moves, tints and clips what is drawn and reads nothing of the game, so it may run on.
+	/// </summary>
+	public static Tween Unheld(Tween tween)
+	{
+		return tween.SetPauseMode(Tween.TweenPauseMode.Process);
+	}
+
 	/// <summary>The window given the motion its look declares.</summary>
 	public static CWindowMotion Attach(CGuiWindow window, CWindowMotionLook look)
 	{
@@ -179,7 +190,7 @@ public sealed class CWindowMotion
 			parent.MoveChild(_focus, _window.GetIndex() + 1);
 		}
 		StepIn(move, 0f);
-		_tween = _window.CreateTween();
+		_tween = Unheld(_window.CreateTween());
 		if (move.Delay > 0f)
 		{
 			// Unseen while it waits, then in as declared.
@@ -226,7 +237,7 @@ public sealed class CWindowMotion
 			part.Position = rest + slide;
 		}
 		float total = delay + stagger.Step * (_staggered.Count - 1) + stagger.Time;
-		_staggerTween = _window.CreateTween();
+		_staggerTween = Unheld(_window.CreateTween());
 		_staggerTween.TweenMethod(Callable.From<float>(now =>
 		{
 			for (int i = 0; i < _staggered.Count; i++)
@@ -671,7 +682,7 @@ public sealed class CWindowMotion
 		parent.AddChild(cabinet);
 		parent.MoveChild(cabinet, _window.GetIndex() + 1);
 		float scale = toScreen.Scale.Y;
-		Tween tween = cabinet.CreateTween();
+		Tween tween = Unheld(cabinet.CreateTween());
 		tween.TweenMethod(Callable.From<float>(t =>
 		{
 			float e = t * t;
