@@ -2,7 +2,7 @@
 
 How much a province is minded to rise: an accumulator the day moves while its holder is at war with its owner, held
 down by the troops in and around it, and the figure everything reads - made of it, the holder's and the province's
-modifiers and that suppression. Read out of the original on 2026-09-30 and 2026-10-14
+modifiers and that suppression. Read out of the original
 (`reversing/findings/FINDINGS-occupation.md`, sections 1 and B; `reversing/findings/FINDINGS-revolt.md`, section 3).
 `confirmed` unless marked.
 
@@ -157,8 +157,8 @@ The map's tooltip adds nothing in this mode. The button `mapmode_5` turns it on 
 starts in it.
 
 **The alert** `alert_revoltrisk_in_provinces` ("Possible Partisans") is made and sorted every pass in the original and
-**never shown**: none of its calls passes it. Here it is never shown either - alert 3 among the sixteen built since
-2026-11-09 (`alerts.md`).
+**never shown**: none of its calls passes it. Here it is never shown either - alert 3 among the sixteen built
+(`alerts.md`).
 
 ## What looks wrong and is built so
 
@@ -173,8 +173,8 @@ starts in it.
 
 ## Ours
 
-- ~~**The fog of war is always on**, its switch not being built (`remove_fow`).~~ The fog of war is turned off since
-  2026-11-08 by a switch of the debug menu (Shift and 4) or the console's `debug fow`, for the countries played alone
+- ~~**The fog of war is always on**, its switch not being built (`remove_fow`).~~ The fog of war is turned off
+  by a switch of the debug menu (Shift and 4) or the console's `debug fow`, for the countries played alone
   (`intelligence.md`, section 3; `console.md`). The script's `remove_fow`, the condition and the effect, is still not
   built.
 - **The province's day keeps each province's own suppression for the pass** and works it out again for one whose

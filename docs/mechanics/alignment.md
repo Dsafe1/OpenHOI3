@@ -1,17 +1,17 @@
 # The alignment triangle
 
 Where each country stands between fascism, democracy and communism, and how it drifts. Brought into
-diplomacy's first piece by the decision of 2026-10-12, because threat is weighed on it
+diplomacy's first piece by decision, because threat is weighed on it
 (`diplomacy.md`, section 5); joining, leaving and being invited to a faction stay with factions.
 
 Sources: `reversing/findings/FINDINGS-alignment.md` (the start, the schedule, the terms' gaps, the
-clamp, read 2026-10-12; the start save reproduced for 93 countries of 101 with its inputs given) and
+clamp; the start save reproduced for 93 countries of 101 with its inputs given) and
 `reversing/findings/FINDINGS-politics.md`, sections 1 to 3 (the classes, the distances, the seven
 terms). The country day's order is `FINDINGS-politics.md`, section 4, and `FINDINGS-alignment.md`, section 3;
 what an influence counts is `CountryHasModifier` in the record, which walks the event modifiers
 (`reversing/findings/FINDINGS-countrymodifier.md`); province 0's centre is `CMap::ComputeProvinceGeometry` and the
-raster pass before it (`reversing/findings/FINDINGS-mapcache.md`; the pass that grows the boxes skips id 0, read
-2026-11-15). Thousandths throughout; every division cuts toward nought.
+raster pass before it (`reversing/findings/FINDINGS-mapcache.md`; the pass that grows the boxes skips id 0).
+Thousandths throughout; every division cuts toward nought.
 
 ## 1. The corners
 

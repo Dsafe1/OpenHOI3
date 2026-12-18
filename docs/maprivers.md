@@ -1,6 +1,6 @@
 # Rivers and crossings in the map editor
 
-**Ours, built 2026-12-16**, after province shapes (`mapshapes.md`), in the same window (`mapeditor.md`): a mod's `rivers.bmp` drawn, widened and
+**Ours, built** after province shapes (`mapshapes.md`), in the same window (`mapeditor.md`): a mod's `rivers.bmp` drawn, widened and
 erased, what counts as a river crossing shown with the reason, and the ways of `adjacencies.csv` - rivers, straits, canals, walls - set by hand.
 
 ## 1. What a river is
@@ -39,7 +39,7 @@ For the province chosen the walks are drawn, from its units to each neighbour's,
 each neighbour why it is one: the pixel met, or the row of `adjacencies.csv`.
 
 **Units standing on a river make every way out a crossing**, wherever it leads: 15 provinces of BlackICE's, Budapest one of them. The user's word
-(2026-12-16) is that they are not moved off it by a button but warned of: in *Move points*, in *Crossings and straits*, on the sheet, as a check, and by their
+is that they are not moved off it by a button but warned of: in *Move points*, in *Crossings and straits*, on the sheet, as a check, and by their
 mark on the map, which is red.
 
 **The checks** (`mapinspector.md`, section 5):
@@ -90,7 +90,7 @@ one put before the row of minus ones with the two names as its comment (`CAdjace
   63 times: alike each time, every river followed as it is drawn, none drawn refused; and all undone, the picture as it was read;
 - in the client with the mouse's own events on every control, the window's by a probe taken out again. Saved, the four files differ in what was changed and nothing else.
 
-**Seen in the original** by the user on 2026-12-16: it "works in the original just fine".
+**Seen in the original** by the user: it "works in the original just fine".
 
 ## 6. Left out
 

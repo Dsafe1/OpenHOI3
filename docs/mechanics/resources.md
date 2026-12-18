@@ -46,8 +46,8 @@ Each day, for metal, energy, rare materials and crude oil:
                       *  max(0, 1 + LOCAL_good + GLOBAL_good + LOCAL_RESOURCES + GLOBAL_RESOURCES)
          + what the base IC needs
 
-`confirmed` [exe] for the yield since 2026-11-15 (`CMapProvince::ResourceYield`,
-`reversing/findings/FINDINGS-supplyconvoys.md`, section 8); it was measured until then, as
+`confirmed` [exe] for the yield (`CMapProvince::ResourceYield`,
+`reversing/findings/FINDINGS-supplyconvoys.md`, section 8); it was measured at first, as
 `yield x (1 + GLOBAL_RESOURCES) x (1 + technology)`, and the two agree wherever a province has
 no modifier of its own - every province joined to a capital in 1936.
 
@@ -63,7 +63,7 @@ Piece by piece:
   Prussia's energy is not in Germany's figure; nearly all of Britain's metal is not in
   Britain's. What is cut off waits in a port and is carried by convoy, which is a
   different pool. `confirmed` that cut-off production travels by convoy; (measured) that
-  it is absent from the home figure. **Built 2026-10-10** (`convoys.md`, section 8): the
+  it is absent from the home figure. **Built** (`convoys.md`, section 8): the
   yield of cut-off land is put in its block's largest harbour each day and a resource convoy
   brings it to the stockpile, where it counts as convoyed in.
 - **And a province that draws on a depot in the capital's block counts as joined to it**,
@@ -81,13 +81,13 @@ Piece by piece:
   sum never below nothing. `confirmed` [exe]. **For fuel the holder's is `global_money` and
   for money `global_fuel`**, the original's table having the two the wrong way round
   (`reversing/findings/FINDINGS-supplyconvoys.md`, section 8) - kept, and each given its own by
-  an enhanced game's fix `yield_modifiers`, 2026-11-25 (`docs/enhanced.md`). So an occupied province at `non_core`'s -0.5
+  an enhanced game's fix `yield_modifiers` (`docs/enhanced.md`). So an occupied province at `non_core`'s -0.5
   under laws worth +10% yields 0.6 of itself, not 0.55, and one at `non_core`'s and a
   collaboration government's -1.25 together yields nothing whatever the laws. (measured,
   `firstdays` and `write ... new`, 2026-11-15: every country's metal, energy, rare materials and
   crude oil made at home the save's in all four start saves - Germany's metal 332.084 at
   1941.6.22 and 382.316 at 1941.12.11, and China's 44.990 at 1939.9.1, where multiplying gave
-  312.093, 353.181 and 41.399.) Until 2026-11-15 `LOCAL_RESOURCES` was *Ours*, a factor of
+  312.093, 353.181 and 41.399.) At first `LOCAL_RESOURCES` was *Ours*, a factor of
   its own before the country's.
 - **The technology bonus is per good**, and multiplies rather than adds:
   `metal_production`, `energy_production` and `rares_production`, each worth 5% a level in
@@ -96,7 +96,7 @@ Piece by piece:
 - **Each province is scaled on its own and truncated**, first by the technology and then by
   the modifiers' sum, and the truncated results are summed. Scaling the sum instead is out by a
   few thousandths for a large country. (measured: the United States matches only this way.)
-  `confirmed` [exe] for the order since 2026-11-15; until then this said the laws came first,
+  `confirmed` [exe] for the order; at first this said the laws came first,
   which gave the same figures in 1936 and was a few tenths out for four countries besides
   Germany at 1941.6.22 - the Soviet Union's crude oil 96.324 to the save's 96.510 among them.
 - **"What the base IC needs"** is a fixed amount every country gets whatever it holds, and
@@ -113,7 +113,7 @@ Piece by piece:
   any province - and a capital it does not hold leaves its provinces cut off, so that is all it
   makes at home. `confirmed` (`reversing/findings/FINDINGS-surrender.md`, C.5; `war.md`, section
   14); (measured) every government in exile's `home` in the 1941 start saves is exactly 5, 10
-  and 2.5. Until 2026-11-15 this said a country not holding its capital made nothing.
+  and 2.5. At first this said a country not holding its capital made nothing.
 - **Money is home production too**, and has its own formula: `stockpile.md`, section 4.
 
 **The pool a day leaves, and what entering does to it.** `confirmed` [exe]: the pool of what
@@ -135,16 +135,16 @@ of law - and a loaded game the save's, which the load keeps. (measured, `firstda
 country in the 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22, 1941.12.11 and 1943.2.1 start saves, and of
 every country but Italy in the 1944.6.20 one (18.816 in the save, 21.952 here: an IC of 6 where ours
 is 7, `ic.md`, section 3). The Soviet Union's supplies at 1939 were 161.813 to the save's 163.604
-until 2026-11-16 - its shares set by an IC its purge's dissent had already cut (`production.md`,
+at first - its shares set by an IC its purge's dissent had already cut (`production.md`,
 section 1) - and non-existent Estonia's at 1941 20.050 to 22.914, an IC of 7 for 8 that left out
 the minister its history seats (`ic.md`, section 3). The resources made of every country are the
-save's in all of them, since the modifiers' sum above.) Until 2026-11-15 entering made the
+save's in all of them, since the modifiers' sum above.) At first entering made the
 pool again after the days and put an estimate of the day's money and supplies in it, taken
 after the Lua's laws: Germany 262.005, Britain 161.033 and Ireland 0.728 supplies at 1936,
 Ireland's less than the 3.98 it makes away from its capital, and every non-existent country's
 money one day's where the save has two.
 
-**"Joined to the capital" is "in the capital's area"**, and an area was read on 2026-10-09:
+**"Joined to the capital" is "in the capital's area"**, and an area was read:
 the capital and every province the country controls that touches it through such provinces,
 **each with more than one level of infrastructure** (`supply.md`, section 2). `confirmed`,
 and (measured): until then this was a walk through any land the country controls, which
@@ -231,12 +231,12 @@ production, manpower, leadership and victory points; every country's capital.
   done for the country the player has as for the rest. That much looks like the hand
   that changes the laws before the first screen (section 5); how it is done wants a
   reading, and whether the player's country should get it wants a decision,
-  as the laws did (`docs/compatibility.md`, entry 6). **Both came on 2026-11-02**: the
+  as the laws did (`docs/compatibility.md`, entry 6). **Both have come**: the
   reading found the engine's own new-game pass, which gives every country its levels and
   moves its laws, and the decision was "Yes everyone" - entry 6 reversed with it.
 - ~~*Home production* for three countries: Canada's and Australia's metal, where the save
   has less than ours, and Honduras's energy.~~ All three agree: the first two since the
-  capital's area was read (section 3), Honduras's since 2026-11-14 (`politics.md`, section 7).
+  capital's area was read (section 3), Honduras's later (`politics.md`, section 7).
 - ~~*A country with no provinces has a full government in the save*, where the history files
   give it none.~~ It is the original's filling of empty posts as a new game sets a country up,
   not the AI (`politics.md`, section 7): built, 230 of 230 posts of the 23 such countries the
@@ -248,7 +248,7 @@ no country uses more than this project gives it.
 
 ## What is not established, in one place
 
-- ~~how the original decides a province is **joined to the capital**~~ - read, 2026-10-09:
+- ~~how the original decides a province is **joined to the capital**~~ - read:
   `supply.md`, section 2;
 - ~~why **Honduras's energy** is half a unit a day over the save's~~ - a minister's first type
   for a post is his (section 3);

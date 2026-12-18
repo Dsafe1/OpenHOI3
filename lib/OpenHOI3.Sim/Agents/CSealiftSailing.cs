@@ -312,8 +312,8 @@ public static class CSealiftSailing
 	/// <summary>
 	/// The hours a unit needs to reach embark: the map's distance over its own top speed - and, where it is redeploying, that
 	/// speed and the strategic redeployment's base speed scaled by the working share of the road where it stands, the
-	/// province's infrastructure by its local and global terms held between a hundredth and whole (read on the listing
-	/// 2026-11-28, CAIUnit_SailTransportOrWait). In single precision as the original's.
+	/// province's infrastructure by its local and global terms held between a hundredth and whole (read on the listing,
+	/// CAIUnit_SailTransportOrWait). In single precision as the original's.
 	/// </summary>
 	private static float Hours(CGameState state, CUnit unit, int embark)
 	{

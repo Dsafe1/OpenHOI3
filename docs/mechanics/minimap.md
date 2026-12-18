@@ -26,10 +26,10 @@ names and tooltips; `src/Screens/CMinimapView` builds the minimap and `CMinimapF
 | `minimap_bg_shadow` | a shadow under the frame, in the `menubar` window |
 | `mapmode_1` .. `mapmode_16` | the map mode buttons, in the `menubar` window, two frames each |
 
-The bar's window also has the zoom buttons, `map_zoom_in` and `map_zoom_out`, built since 2026-11-07: a press, or their
+The bar's window also has the zoom buttons, `map_zoom_in` and `map_zoom_out`, built: a press, or their
 shortcuts Page Down and Page Up, takes a fifth of the height the camera wants off it or adds one, held between 40 and
 1000 [exe] (`reversing/findings/FINDINGS-minimap.md`, section 5), about the middle of the screen, and the camera eases to
-it as it does to a wheel notch, at once with `use_legacy_camera` (`mapunits.md`, section 7; since 2026-11-12, where it had
+it as it does to a wheel notch, at once with `use_legacy_camera` (`mapunits.md`, section 7; at first it had
 been there at once). *Ours:* there is no `click`. **The minimap is hidden while a country screen is
 up** - production, technology, diplomacy, politics, intelligence - and shown again when it shuts. Nothing else hides it
 and there is no way to shut it: the file's `minimap_closed` is commented out and nothing reads it. `confirmed`
@@ -63,10 +63,10 @@ tooltip `inferred`.
 
 ## 3. The mode a game starts in
 
-**The terrain mode, with `mapmode_1` down**, a new game and a loaded one alike: nothing keeps a mode. `confirmed`. Since
-2026-11-07 a game here starts so, where it started in the political mode until then; `--mode=` still starts in another.
+**The terrain mode, with `mapmode_1` down**, a new game and a loaded one alike: nothing keeps a mode. `confirmed`.
+A game here starts so, where it started in the political mode at first; `--mode=` still starts in another.
 **The lobby's map, where a country is chosen, is political**: the original's front end sets the political style
-(`reversing/findings/FINDINGS-frontend.md`, A.2), and an account of the original that day: "during country selection it is in
+(`reversing/findings/FINDINGS-frontend.md`, A.2), and an account of the original: "during country selection it is in
 political map mode."
 
 ## 4. The buttons
@@ -99,7 +99,7 @@ From left to right on screen they run 1, 14, 2 to 11, 15, 16, 12, 13 - the file'
 - **No button is ever hidden or greyed** - but the supply mode's, `mapmode_8`, greyed every frame in the Arcade game
   mode, which has no supply network (`reversing/findings/FINDINGS-frontend.md`, D.2); the lobby keeps the game mode at
   Normal here (`frontend.md`, section 4), so it never is - and **no key chooses a mode**. `confirmed`. **Ours:** `Tab` went round the
-  built modes until 2026-11-07; it is gone, the original having no key.
+  built modes at first; it is gone, the original having no key.
 - **Its tooltip is one line**, the localised `MAPMODE_` and its number - "Terrain Mapmode" - but the seventh's is
   `MAPMODE_7G`, "Region Mapmode"; no shortcut line, the buttons having none. `confirmed`
 - The original plays its `click` where the mode changes. **Ours:** there is no sound.
@@ -114,17 +114,17 @@ From left to right on screen they run 1, 14, 2 to 11, 15, 16, 12, 13 - the file'
   is being placed enters 14 again, so placing it takes 14 off and sets the terrain, the first mode left on the list.
   A button pressed during one sets its mode as ever, and its colours; leaving sets the mode the list had.
   `confirmed` (`reversing/findings/FINDINGS-minimap.md`, section 6; `FINDINGS-buildingqueue.md`, B; `FINDINGS-mapmode.md`).
-  Built 2026-11-29; until then the three were drawn over whatever mode was up. *Ours:* the original's layer masks of
+  Built; before that the three were drawn over whatever mode was up. *Ours:* the original's layer masks of
   the three - the same as the simplified terrain's for the first two - are not drawn, as no mode's is here; choosing the same deploy line again enters 14 again in
   the original and not here; switching from a unit's line to a building's lets the unit's 14 go before entering the
   building's, where the original enters a second; the theatre editor opened for another headquarters while open keeps
   its one entry - what the original does then was not read.
 
-Since 2026-11-07 every button's mode is built; until then a button whose mode was not did nothing.
+Every button's mode is built; before that a button whose mode was not did nothing.
 
 - **The minimap's background reaches up behind the buttons' lower part** - `minimap_bg` at 151 above the screen's foot,
   the buttons at 156. The buttons take a press anywhere on them, as in the original. *Ours:* the minimap is drawn over
-  the bar here, so its background lets the mouse through; until a report from testing of 2026-11-07 it took every press
+  the bar here, so its background lets the mouse through; until a report from testing it took every press
   below a button's top five pixels.
 
 **The panel behind the column of buttons** at the screen's right is `menubar_panel_bg`, drawn from the file; nothing in the original asks for it by name [exe].
@@ -141,8 +141,8 @@ rule; that the share is the texture's whole width is `inferred`. Here a texture 
 
 **A province's tooltip stands over the minimap's upper left corner, 50 left of it and 20 above it, wherever on the map
 the mouse is** - the box standing on that point, pulled in only at the screen's right edge. `confirmed`, and the reason
-a screenshot of the original has it over the minimap. Since 2026-11-07 this project's does so; it stood
-over the mouse until then (`tooltips.md`, section 7). With no minimap - the front end - it stands over the mouse.
+a screenshot of the original has it over the minimap. This project's does so; it stood
+over the mouse at first (`tooltips.md`, section 7). With no minimap - the front end - it stands over the mouse.
 
 ## Not established
 

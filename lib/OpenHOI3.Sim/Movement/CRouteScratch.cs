@@ -5,7 +5,7 @@ namespace OpenHOI3.Sim.Movement;
 /// <summary>
 /// The working arrays of a walk over the map - <see cref="CRouteFinder.Find"/>, <c>CConvoyRoute.Find</c> and
 /// <c>CWeatherFronts.PropagateHighPressure</c> - one of each the size of the map, kept from one walk to the next. Ours,
-/// and nothing of the game's: each walk made them afresh until 2026-11-04, half of everything the simulation allocated,
+/// and nothing of the game's: each walk made them afresh at first, half of everything the simulation allocated,
 /// and big enough to land in the large object heap, where they set off every full collection.
 ///
 /// A province has figures from this walk when its stamp is the walk's own, so nothing is cleared between walks; what a

@@ -95,9 +95,9 @@ its 383 days, Germany being on a policy that takes 15% off industrial efficiency
 levels of the technology that gives 2.5% back, and on specialist training.
 
 The original has one more term in each, what technology has done to that one unit type's cost and time, which no
-file of the base game, Their Finest Hour or BlackICE sets - built since 2026-11-28 (`upkeep.md`, section 6).
+file of the base game, Their Finest Hour or BlackICE sets - built (`upkeep.md`, section 6).
 And it has a second way to price a line, for a brigade in the field being turned into
-another type: built since 2026-11-08 (`upgrades.md`, section 3).
+another type: built (`upgrades.md`, section 3).
 
 ## 3. Ordering
 
@@ -131,9 +131,9 @@ another type: built since 2026-11-08 (`upgrades.md`, section 3).
   may have, or if equipment is asked for that is better than the country's. The original's
   command refuses none of this; its windows do (`builders.md`, section 9).
 - The original's command also takes a province and a unit to join, and has a byte that builds the unit at once for
-  nothing. A unit to join is built since 2026-11-08, for a line a brigade's change of type or the theatres screen's
+  nothing. A unit to join is built, for a line a brigade's change of type or the theatres screen's
   Build makes (section 6). **The other two do nothing in the original** [exe], so there is nothing to build
-  (`reversing/findings/FINDINGS-production.md`, corrected 2026-11-28): every one of its callers - the builder
+  (`reversing/findings/FINDINGS-production.md`, as corrected): every one of its callers - the builder
   windows, the theatres screen, the AI, a licence's purchase and the Lua - passes the build-at-once byte as nought, so
   every order is queued; and putting a line on the queue clears its province, so the province the theatres screen and
   the AI pass is kept by no line. ~~It is how the history files make a unit~~: an order of battle's line goes on the
@@ -166,7 +166,7 @@ given (`production.md`, section 1) in the shares' kind of number. For each line 
 - **The share's need** - what its slider shows - is the sum of every line's cost, each
   turned into the shares' kind of number before it is added.
 
-**When the need is counted** (`confirmed`, read 2026-11-15; `reversing/findings/FINDINGS-production.md`;
+**When the need is counted** (`confirmed`, read in `reversing/findings/FINDINGS-production.md`;
 `FINDINGS-laterstart.md`, section 18). The share keeps the figure and counts it again in exactly these
 places: at the end of each day's share, after anything finished has had the queue priced again; when a
 line is ordered - a unit, a single unit, a building, a convoy, a brigade's change of type - or cancelled;
@@ -183,7 +183,7 @@ the days - or a later order's - at the second day's prices, and the changes of l
 made as the game was set up, run after the days (`politics.md`, section 12), price the lines again
 without counting them. *Measured* (`firstdays country=`, no save keeping the need): at 1936 Germany's
 need is 13.984 and Britain's 13.573 on the first screen, where the queue at the prices the start save
-writes - every line's price the save's, 30 of 30 - is 16.159 and 15.523; until 2026-11-15 the change
+writes - every line's price the save's, 30 of 30 - is 16.159 and 15.523; earlier the change
 of law counted it, and the first screen showed those. At the three later starts every country's need
 is its queue at the save's prices, no change of law there moving a price (55, 61 and 45 lines of 55,
 61 and 45 priced as the save). **A loaded game's** need is its queue as the save prices it, less any
@@ -296,13 +296,13 @@ where the start save's are, less at most two days' work (section 9).
 - **A new brigade has its own organisation and nothing else**, whatever its country's
   officers and whether or not it is a reserve: it is given it before it is put in its unit,
   and the ceiling of `organisation.md`, section 2, counts neither for a brigade in no unit.
-- **Each division of a series has a name of its own** (measured, 2026-11-02, not read): in the reference Ireland
+- **Each division of a series has a name of its own** (measured, not read): in the reference Ireland
   game Japan's series that gave "1 'Tokyo' Hoheishidan" went on as "7 'Asahigawa' Hoheishidan" and stands in the queue
   of 1 July 1937 as "12 'Kurume' Hoheishidan, size 2" - the line carries the name of the unit still to come - and the
   'Sendai' series gave 2 'Sendai', 6 'Kumamoto' and 11 'Zentsuji'. The names follow the country's list as new orders take
   them, which is what naming afresh from where the country left off gives. The brigades of all of them are "1st Inf
-  Brigade", "2nd Inf Brigade" and the rest, unchanged. Until then every division of a series here took the line's one
-  name. **Read on 2026-11-21** [exe; `reversing/findings/FINDINGS-buildqueue.md`, section 11], and built whole that
+  Brigade", "2nd Inf Brigade" and the rest, unchanged. Until this was built every division of a series here took the line's one
+  name. **Read** [exe; `reversing/findings/FINDINGS-buildqueue.md`, section 11], and built whole that
   day: nothing is copied from the unit before - **a line is named for its next unit as each one is delivered**. A
   division of several brigades with more to come takes a fresh division name by the routine a new order uses, by its
   first brigade's type, and its brigades are not named again. Every other line - **a ship's, a wing's, one brigade's**
@@ -328,15 +328,15 @@ AI runs, have the experience this gives: 5 of 5.
 
 **The unit's waiting place - its deployment - takes the number after the unit's**, which a
 line passes over for it: a file's line, as above, and a line ordered in play here takes one
-for itself, one for its unit, two passed over and one a brigade the same way (since
-2026-11-05, `savegame.md` section 9; the original's own in the saves leave the two too). A
+for itself, one for its unit, two passed over and one a brigade the same way
+(`savegame.md` section 9; the original's own in the saves leave the two too). A
 save writes the deployment's number, and the original finds a deployment by nothing else.
 `confirmed`
 
 *Ours:* the original gives the next unit of a series the number two after the last, which
 collides with the first brigade's. Here the next of a series takes fresh numbers for its
 unit, passing over two after it, and for its brigades. And a line may be
-aimed at a unit in the field, which the finished brigade then joins: built since 2026-11-08 -
+aimed at a unit in the field, which the finished brigade then joins: built -
 a change of a brigade's type makes one, and the theatres screen's Build one aimed at a
 headquarters (`upgrades.md`, section 4; `theatresscreen.md`).
 
@@ -355,7 +355,7 @@ line already at the end it is sent towards stays. `confirmed`
 - that the province is in the same *area* as the country's capital - an area being a
   block of land under one owner.
 
-**An area was read on 2026-10-09** (`supply.md`, section 2): the capital and every province
+**An area was read** (`supply.md`, section 2): the capital and every province
 the country *controls* that touches it through such provinces, each with more than one level
 of infrastructure. `confirmed`. Until then this took it for land the country owns and holds;
 so land taken from an enemy and joined to the capital may now be placed in, and land behind
@@ -375,7 +375,7 @@ it and 0.186 an hour later, in every run - and so is held back at noon, where ou
 **A unit placed stands among its province's units at once**, last of them, so a unit walking in
 that hour finds it there - and so does one put under a unit in the field; one whose only brigade
 goes into the other never stands anywhere. *Ours, inferred:* that the original's list of a
-province's units takes it as it is placed was not read. Until 2026-11-18 it stood there only
+province's units takes it as it is placed was not read. At first it stood there only
 once the table of who stands where was next made again, at the latest the next hour.
 
 **Or it joins a unit already in the field**, by the same command given that unit as its
@@ -396,8 +396,8 @@ original places it in the nearest province of the capital's area where it could,
 then joins them. Here the command is refused: the menu lists only units standing where
 the new one may be placed, so it takes a change between the listing and the order. And
 the command asks what the menu asks, where the original's asks nothing (`builders.md`,
-section 9, is the same choice). **But for a line dropped on the order of battle browser's row** (since 2026-11-13,
-`mapunits.md`, section 6), which may name any unit of a higher level: then the command takes the original's way - the
+section 9, is the same choice). **But for a line dropped on the order of battle browser's row**
+(`mapunits.md`, section 6), which may name any unit of a higher level: then the command takes the original's way - the
 nearest province of the capital's area where the target's will not do - and asks nothing more.
 
 ## 8. Ours
@@ -407,12 +407,12 @@ nearest province of the capital's area where the target's will not do - and asks
   place. `CDeployment` has where a finished unit may go and whom it may join.
 - ~~**Only the player's queue moves by anything but the day.** There is no AI, so no other
   country orders, cancels or places anything; a unit one of them finishes waits for ever.~~
-  Since 2026-10-16 the production minister in the install's Lua orders units, buildings and
+  The production minister in the install's Lua orders units, buildings and
   convoys for every country nobody plays, and the engine places what they finish
   (`ministers.md`, sections 4 and 6).
 - ~~**Nothing calls the pricing on a change of law**~~ - a change of law prices the queue again
   (`politics.md`, section 9), a new game's Lua changes among them, after its two days.
-- ~~**Convoys are not built.**~~ The original's queue holds three kinds of line, and since 2026-10-15 this one holds all
+- ~~**Convoys are not built.**~~ The original's queue holds three kinds of line, and this one holds all
   three: units, buildings (`buildinglines.md`) and convoys (`convoylines.md`). A convoy line is priced once, when it is
   ordered, and passed over by every pricing of the queue after.
 
@@ -445,12 +445,12 @@ lines were:
 | the experience of a unit finished in between | 5 of 5 |
 | a finished unit waiting to be placed: strength, and organisation | 1 of 1 each |
 
-**Where the lines started is answered** (2026-11-14): six countries' lines - Britain's, the
+**Where the lines started is answered**: six countries' lines - Britain's, the
 United States', Japan's, France's, Belgium's and the Netherlands' - stood where neither their
 history's laws nor the save's put them, because the original priced them under the laws its
 own new-game pass had brought forward (`politics.md`, section 13), and the Lua's changes came
-after the days. The check takes where a new game here put each line, which since the pass of
-2026-11-02 is that. **What still disagrees is the AI's**: the countries an AI runs have had
+after the days. The check takes where a new game here put each line, which since that pass
+was built here is that. **What still disagrees is the AI's**: the countries an AI runs have had
 their shares moved since the last day, so their two days' work on a line is not the check's.
 A new game as a player gets it, with its own production minister, has every line where the
 save does, all 30 (`OpenHOI3.SaveCheck firstdays`). The two lines whose price differs at a
@@ -459,27 +459,27 @@ convoy prices every line again too, and the check does not work those lines forw
 
 ## What is not built
 
-- ~~**The windows a unit is ordered from.**~~ Built 2026-10-08: `builders.md`.
-- ~~**Anywhere to place a unit from.**~~ Built 2026-10-09: the deploy menu, `mapunits.md`,
+- ~~**The windows a unit is ordered from.**~~ Built: `builders.md`.
+- ~~**Anywhere to place a unit from.**~~ Built: the deploy menu, `mapunits.md`,
   sections 5 and 6.
 - ~~**An AI**, to order, to place, and to change the laws that price a queue.~~ Built: the
-  production minister and the placing of a finished unit since 2026-10-16 (`ministers.md`), the
-  politics minister's laws since 2026-10-14 (`politics.md`, section 12).
-- ~~**Convoys**, the queue's third kind of line.~~ Built 2026-10-15: `convoylines.md`; buildings are
+  production minister and the placing of a finished unit (`ministers.md`), the
+  politics minister's laws (`politics.md`, section 12).
+- ~~**Convoys**, the queue's third kind of line.~~ Built: `convoylines.md`; buildings are
   `buildinglines.md`.
 - ~~**Turning a brigade in the field into another type**, and building a brigade for a
-  division that exists.~~ Built 2026-11-08: `upgrades.md`, a line aimed at the unit it joins.
+  division that exists.~~ Built: `upgrades.md`, a line aimed at the unit it joins.
 - ~~**Lend-lease**, and so the IC a queue may spend without resources.~~ Built: `aid.md`, the
   lend-lease IC that production spends first, line by line.
-- ~~**Unlocking unit types by technology.**~~ Built 2026-10-08: `builders.md`, section 2.
+- ~~**Unlocking unit types by technology.**~~ Built: `builders.md`, section 2.
 
 ## What is not established, in one place
 
 - ~~**What refuses an order** in the original.~~ The windows do: `builders.md`.
 - ~~**How a builder window makes a brigade's model.**~~ `builders.md`, section 7.
-- ~~**What bounds an area**, for placing.~~ Read, 2026-10-09: `supply.md`, section 2.
+- ~~**What bounds an area**, for placing.~~ Read: `supply.md`, section 2.
 - **The second rule for placing** that one kind of session uses in place of the area.
 - ~~**Why six countries' lines start where they do**~~ - priced under the laws the new
   game brought forward (section 5).
-- ~~**What a line aimed at a unit does**, past that it joins it.~~ Read 2026-11-08: `upgrades.md`,
+- ~~**What a line aimed at a unit does**, past that it joins it.~~ Read: `upgrades.md`,
   section 4 - where it joins, and when it waits to be placed instead.

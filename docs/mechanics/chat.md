@@ -1,6 +1,6 @@
 # The chat in play
 
-Read 2026-11-20 (`reversing/findings/FINDINGS-ingamechat.md`) and built 2026-11-21, asked for as "the missing chat".
+Read (`reversing/findings/FINDINGS-ingamechat.md`) and built, asked for as "the missing chat".
 **[exe]** hardcoded in the original's executable, **[mod: file]** what a file may change, *Ours* where the reading
 gave nothing or the original's way is not followed. `CChatLog`, `CChatChannels`, `CChatText` in
 `lib/OpenHOI3.Interface/Chat`; `CChatView` in `src/Screens`; the lines' travelling in `src/Multiplayer`.
@@ -29,7 +29,7 @@ two never meet [mod: both files].
 - **Closed**, as it is made: `chat_inbox_window` shown, a window at the upper left with one button, `open`
   [mod: chat.gui]. The button shows its first frame, **and its second while a channel the player is in holds a line
   not read** [exe]. **It blinks between the two for a whisper that came while the chat was closed**, until the chat
-  is opened [exe; since 2026-11-29, `reversing/findings/FINDINGS-ingamechat.md`, section 8.1]: a timer gains each
+  is opened [exe; `reversing/findings/FINDINGS-ingamechat.md`, section 8.1]: a timer gains each
   frame's seconds, held from 0 to 10 and then brought under 1 by whole seconds, and the button shows its first frame
   while it is under half a second and its second from there. One's own whisper and a channel's line put up no blink.
   **The alerts' row begins `alerticon_mp_offset` further on in a game between machines**, clear of the button
@@ -90,8 +90,8 @@ Not built: Tab completing a word, and `/reply ` put in an empty box by a key.
 "System" for the chat's own lines and CHAT_WHISPER_TO "To $NAME$" for a whisper sent; **their order and colours are
 ours** (`CChatText`): `[12:34] ` then the name in yellow, a colon and the text. A whisper that came has a star after
 its sender's name - *ours*, after the mark the original's dead window gives a private line. **A whisper goes into
-every channel the player is in**, the one sent and the one that came, having none of its own [exe; read 2026-11-29,
-`FINDINGS-ingamechat.md`, section 8.1] - until that day it went into the current one alone. A channel keeps its last 200 lines (*ours*).
+every channel the player is in**, the one sent and the one that came, having none of its own [exe;
+`FINDINGS-ingamechat.md`, section 8.1] - at first it went into the current one alone. A channel keeps its last 200 lines (*ours*).
 
 **A line that comes into a channel that is not on screen, or while the window is closed, is not read** [exe], and
 the inbox button and the channel's tab say so.
@@ -129,7 +129,7 @@ the inbox button and the channel's tab say so.
   host waits within three hours (`docs/multiplayer.md`, section 5) - and who is waited for is the line under the
   top bar.
 - The nine other slash commands, the channels players make, completion (sections 2 to 4). ~~The alert's blink~~ is
-  built since 2026-11-29 (section 2).
+  built (section 2).
 - The lobby's chat is another thing: `mechanics/frontend.md`, section 9.
 
 ## 7. Checked
@@ -137,7 +137,7 @@ the inbox button and the channel's tab say so.
 Tests: the channel by a faction's tag, the unread marks, Ctrl and Tab both ways, a faction left, a whisper and
 `/reply`, a typed line's reading with each error, Up and Down, a channel's cap and a row's text.
 
-By two processes, 2026-11-21 (`--say=text|text` on a client types those lines three days in; `--netlog` writes
+By two processes (`--say=text|text` on a client types those lines three days in; `--netlog` writes
 each line that comes to the log): the client's line to General on the host and back on the client; a whisper each
 way, each machine shown the right side of it; "joined channel" on the host as the client came; and on a screenshot
 of the host the window with its two tabs, the lines, the two users with their flags and the box, and - closed -

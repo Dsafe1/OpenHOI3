@@ -14,7 +14,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// The unit page's sections beyond land battles as the review of 2026-12-03 left them (<c>docs/mechanics/wiki.md</c>,
+/// The unit page's sections beyond land battles as the review left them (<c>docs/mechanics/wiki.md</c>,
 /// section 4): a raid on a port's ships told as damage to ships, not aircraft shot down; a passenger lost aboard, or
 /// handed to another fleet, no longer "aboard" for good; a figure under what is shown left out, not said as nought;
 /// raids counted as battles; a fleet's losses by fight shown a battle at a time as its battles' table shows them; and
@@ -209,7 +209,7 @@ public class WikiUnitReviewTests
 
 		CWikiPage page = Page(state, 3);
 		// 1.5 points a battle: a whole one in each battle's row; three in the battles' total and in the fight's row, each the
-		// exact figures added and rounded once (2026-12-04).
+		// exact figures added and rounded once.
 		CWikiTable battles = page.Sections.Single(s => s.Heading == "Battles").Blocks[0].Table!;
 		Assert.Equal("1", Cells(battles, 0)[^1]);
 		Assert.Equal("3", Cells(battles, battles.Rows.Count - 1)[^1]);

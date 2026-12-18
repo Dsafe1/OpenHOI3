@@ -237,7 +237,7 @@ public static class CNavalModifiers
 	/// <summary>
 	/// What the sea of a battle is to one ship, for the fix <c>sea_terrain_combat</c>: the terrain's own figures and the
 	/// ship's for that terrain - with its technologies in them - the two <c>attack</c>s for its attack and the two
-	/// <c>defence</c>s for its defence, whichever side of the battle the ship is on (the user's word, 2026-12-05; a
+	/// <c>defence</c>s for its defence, whichever side of the battle the ship is on (the user's word; a
 	/// land battle takes one or the other by the side). Nothing in a province with no terrain.
 	/// </summary>
 	public static (long Attack, long Defence) SeaTerrain(CTerrain? terrain, CSubUnit ship)

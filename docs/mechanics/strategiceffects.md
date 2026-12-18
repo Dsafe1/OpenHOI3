@@ -2,7 +2,7 @@
 
 `modifier_window` of `interface/modifier_interface.gui`, headed `MODIFIERS_ACHIEVMENTS` - "Strategic Effects": every
 triggered modifier the player's country might have, those it has drawn plain and the others greyed, each with how
-many of its conditions are met. Read out of the original on 2026-10-14
+many of its conditions are met. Read out of the original
 (`reversing/findings/FINDINGS-countrymodifier.md`, section 3; the tally's rules
 `reversing/findings/FINDINGS-triggereval.md`, sections 10 to 12). What a triggered modifier is and when a country
 has one is `modifiers.md`, section 5. `confirmed` unless marked.
@@ -14,8 +14,8 @@ has one is `modifiers.md`, section 5. `confirmed` unless marked.
 - **`menubar_modifiers_button`**, by the minimap in `menubar`, opens it where it is shut and shuts it where it is
   open. Its tooltip is `STRATEGIC_EFFECT_BUTTON_TOOLTIP`, one line.
 - Opening it fills it at once (section 2). It also shuts the window `menubar_goals_button` opens, and that button
-  shuts this one: the two never stand together. The goals window is the victory conditions' window, built since
-  2026-11-08 (`endgame.md`, section 5).
+  shuts this one: the two never stand together. The goals window is the victory conditions' window, built
+  (`endgame.md`, section 5).
 - `close_button` shuts it.
 - **Nothing is shown where nobody is played.**
 
@@ -38,7 +38,7 @@ For each listed entry, in order, on the list's next row:
 - `modifier_effect`: **every value of its modifier**, one line a kind - the kind's own name, `": "`, a coloured sign
   and figure, `§W` (`modifiers.md`, section 8).
 - `modifier_strip`: the frame of the entry's **`icon`**, a 17-frame strip, **counted from one** as every frame is -
-  `icon = 1` its first frame. Corrected 2026-11-27 on the maintainer's look at the original: this said the strip was
+  `icon = 1` its first frame. Corrected on the maintainer's look at the original: this said the strip was
   counted from nought, guessed from the file's icons running 1 to 16 on a strip of 17 frames, and every icon was drawn
   one frame late. What `icon = 0`, or none, draws is not known; *ours* draws the first frame.
 - **Plain where the entry is on P's list, greyed where it is not**: the row's background (`modifier_entry_bg`) and the
@@ -77,7 +77,7 @@ over ten `controls`, says `n / 11`.
 
 - **A row's "?", `modifier_info`, and nothing else in it** says the entry's **`trigger` block's account of itself**
   - the window hands the element to each row in turn, and a row takes it only where it is that row's
-  `modifier_info`. Corrected 2026-10-14 on an account of the original ("It should only show on the '?' icon"), which the
+  `modifier_info`. Corrected on an account of the original ("It should only show on the '?' icon"), which the
   routine then bore out: the first reading had every element of a row answer. In P's scope: a line for each
   condition with a green or red asterisk, as a decision's `allow` and a technology's requirements are written
   (`scripttext.md`, section 3).
@@ -85,7 +85,7 @@ over ten `controls`, says `n / 11`.
 
 ## 7. The event modifiers - ours, an enhanced game's
 
-Asked for on 2026-12-12: the window shows the event modifiers the country holds as well - those an event or a decision
+Asked for: the window shows the event modifiers the country holds as well - those an event or a decision
 gave it by `add_country_modifier`, for some days or for ever (`effects.md`, section 6) - on a tab of their own. Built
 that day (`CEventEffectsText`, `CStrategicEffectsView`, `CStrategicEffectsEntry`). The mod declares two windows in
 `interface/openhoi/` [mod], found by name; with neither, the window is the original's.
@@ -116,7 +116,7 @@ that day (`CEventEffectsText`, `CStrategicEffectsView`, `CStrategicEffectsEntry`
 
 ## 8. A row's values in a list, and a name too wide - ours, an enhanced game's, in both views
 
-Asked for on 2026-12-12, after BlackICE's `AI Zitadelle`, eleven values, ran past its row and out of the window, and
+Asked for after BlackICE's `AI Zitadelle`, eleven values, ran past its row and out of the window, and
 `game_balance_tech_stage_2_cooldown` stood past the name's column. In the original `modifier_effect` is an
 `instantTextBoxType`, whose lines run on past its box (`interface.md`, section 6), and its font leaves a first word of
 any width whole. Built that day (`CModifierCardText`, `CLongWordBreak`).

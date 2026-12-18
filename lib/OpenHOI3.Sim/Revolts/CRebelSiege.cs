@@ -18,7 +18,7 @@ public static class CRebelSiege
 	/// <summary>
 	/// The last day the rebels took the province made again from its history, as a save gives it back: the date of the last
 	/// change in it that made the rebels the holder, or none. The original reads that day from the history as the month
-	/// asks it; ours keeps it on the province, so a loaded game has to have it put back - until 2026-12-03 nothing did,
+	/// asks it; ours keeps it on the province, so a loaded game has to have it put back - at first nothing did,
 	/// and after any load no rising won its country's independence until it took a province again
 	/// (<c>docs/mechanics/rebels.md</c>, section 12).
 	/// </summary>

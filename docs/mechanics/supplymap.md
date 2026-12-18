@@ -73,13 +73,13 @@ shows waits for the next day. `confirmed` as to the order, read for those findin
 this. And on a change of hands or of the diplomatic statuses (`mapmodes.md`, section 1;
 `reversing/findings/FINDINGS-mapmodescountries.md`, section 5: the refresh the diplomatic routines
 ask for runs the supply mode's setter among others). Here at each of those - the diplomatic statuses
-only since 2026-11-18, when the session's list of modes that follow them was found to leave the
+only since the session's list of modes that follow them was found to leave the
 supply mode out - and, *ours*, at once when the fog of war's switch is turned.
 
 ## 3. What it says of a province
 
 The supply mode's part of the tooltip of the province under the mouse (`tooltips.md`, section 7),
-read line for line on 2026-10-11 (`reversing/findings/FINDINGS-provincetooltip.md`, section 6) and
+read line for line (`reversing/findings/FINDINGS-provincetooltip.md`, section 6) and
 built so, `CSupplyMapText`. Every figure to two places; each line starts with a newline.
 
 **On land under two levels of infrastructure:** `TOOLOWINFRA`, and nothing else - whatever the
@@ -123,15 +123,15 @@ The button `mapmode_8` by the minimap turns it on (`minimap.md`, section 4), and
 
 ## Not built
 
-- ~~**Intelligence**, and so what the map shows of anybody else's land.~~ Built 2026-11-18: the
-  colours and the lines ask the player's level of each province (section 2), where until then the
+- ~~**Intelligence**, and so what the map shows of anybody else's land.~~ Built: the
+  colours and the lines ask the player's level of each province (section 2), where before that the
   player knew 9 of the land it held and nothing of any other - so with the fog of war off every
   other country's land stayed grey, which is how it was found.
-- ~~**The map mode buttons.**~~ Built 2026-11-07 (`minimap.md`).
+- ~~**The map mode buttons.**~~ Built (`minimap.md`).
 
 ## Not established
 
 - ~~Whether the original draws anything on the sea in this mode besides what the tooltip says of
   a convoy: the colouring leaves the sea alone, and nothing else was read.~~ It does: an arrow
-  along each of the player's convoys, in this mode and the naval one - read and built
-  2026-11-30, `convoyarrows.md`.
+  along each of the player's convoys, in this mode and the naval one - read and built,
+  `convoyarrows.md`.

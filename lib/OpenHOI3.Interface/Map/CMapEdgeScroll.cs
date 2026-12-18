@@ -18,7 +18,7 @@ public static class CMapEdgeScroll
 	/// Which way the pointer scrolls the map: -1, 0 or 1 across and down. The original's tests are <c>x &lt; left + 6</c>
 	/// and <c>x &gt; right − 6</c> [exe]; the view's right is taken as its last pixel, which was not read, so each edge is
 	/// six pixels wide. A pointer past an edge - off the window, on a second screen beside it - scrolls as one at the
-	/// edge does, so the map goes on moving as the pointer runs out of the window (the user's, 2026-11-22).
+	/// edge does, so the map goes on moving as the pointer runs out of the window (the user's).
 	/// <paramref name="pointer"/> is measured from the view's corner, in its pixels.
 	/// </summary>
 	public static Vector2 Direction(Vector2 pointer, Vector2 view)

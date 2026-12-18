@@ -534,7 +534,7 @@
 /*
 ** OpenHOI3: the original's Lua does its arithmetic on the x87, which Direct3D 9 sets to 24-bit
 ** mantissas on the device's thread, and which every thread that runs the original's AI was seen
-** to hold (control word 0x007F, 2026-11-20; reversing/findings/FINDINGS-luahost.md, section 6).
+** to hold (control word 0x007F; reversing/findings/FINDINGS-luahost.md, section 6).
 ** So each result is rounded to 24 bits of mantissa, to nearest, ties to even, its exponent kept.
 */
 static __inline double ohoi_r24(double x) {

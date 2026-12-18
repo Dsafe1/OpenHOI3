@@ -225,7 +225,7 @@ public static class CGameStateLoader
 		};
 		// The rules the game is played by: the enhanced mode's where a layer turns it on (enhanced.md, The shape).
 		state.Rules.CopyFrom(Rules.CRulesReader.Read(directories, warn));
-		// A define that was a mod's choice until 2026-12-14 is read by nothing now: said, so that a mod's rule is not
+		// A define that was once a mod's choice is read by nothing now: said, so that a mod's rule is not
 		// lost without a word.
 		if (state.Rules.Enhanced)
 		{
@@ -450,7 +450,7 @@ public static class CGameStateLoader
 		// Entering the game gives the relations nobody gave, asking the install's Lua for them.
 		CDiplomacy.SetUpNewGame(state, warn);
 		// And every country has its laws looked at by the install's Lua, the player's too (entry 6 of
-		// docs/compatibility.md, reversed 2026-11-02), what it posts held until the two days are run, and every country
+		// docs/compatibility.md, reversed), what it posts held until the two days are run, and every country
 		// nobody plays is given a politics minister (politics.md, section 12). Ours: after the step above, whose effective
 		// neutrality the laws' allow blocks read.
 		if (played is not null)

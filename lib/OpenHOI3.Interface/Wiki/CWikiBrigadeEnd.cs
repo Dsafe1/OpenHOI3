@@ -10,8 +10,8 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// How a brigade's stay in a unit ended where it never moved out of it (<c>wiki.md</c>, section 4, <i>Unit</i>): its row of
-/// <c>brigade_removed</c> - gone from the game, when and why - or still in it, or not recorded. The table was kept from
-/// 4 December 2026, so a stay of a game recorded before may have ended untold: such a stay is "not recorded" unless the
+/// <c>brigade_removed</c> - gone from the game, when and why - or still in it, or not recorded. The table was not kept
+/// at first, so a stay of a game recorded before may have ended untold: such a stay is "not recorded" unless the
 /// record or the game shows the brigade still in the unit since the table was kept, never guessed either way.
 /// </summary>
 public static class CWikiBrigadeEnd

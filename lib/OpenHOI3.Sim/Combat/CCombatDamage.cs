@@ -115,7 +115,7 @@ public static class CCombatDamage
 			}
 		}
 		// A bombing's: the record shares what is taken out to the bombers that hit each brigade (CDamageTrace); a land battle's,
-		// what is taken off the unit as a whole, its shots asked of it whole (2026-12-04).
+		// what is taken off the unit as a whole, its shots asked of it whole.
 		bool traced = battle is { Kind: not ECombatKind.Land } && state.Rules.Enhanced;
 		bool landTraced = battle is { Kind: ECombatKind.Land } && state.Rules.Enhanced;
 		long unitPending = 0, unitPendingOrganisation = 0, unitStrength = 0, unitOrganisation = 0, unitStrengthAfter = 0, unitOrganisationAfter = 0;
@@ -232,7 +232,7 @@ public static class CCombatDamage
 			manpower = manpower * CFixedPoint.Scale / full;
 		}
 		// The modifier and the technologies' figure of the same name together, held at nought (reversing/findings/
-		// FINDINGS-manpower.md, casualty trickleback; read on the listing 2026-11-21).
+		// FINDINGS-manpower.md, casualty trickleback; read on the listing).
 		long trickleback = TricklebackOf(owner).Raw;
 		manpower = trickleback * manpower / CFixedPoint.Scale;
 		manpower = manpower * CFixedPoint.Scale / (100L * CFixedPoint.Scale);

@@ -80,7 +80,7 @@ shares that have one:
 | reinforcement, upgrades | what reinforcing and upgrading cost, as their shares last counted it (`upkeep.md`, section 8). `confirmed` |
 | supplies | what the units asked for today, in IC (`upkeep.md`, section 8). `confirmed` |
 | research | **the number of projects on the queue.** `confirmed` |
-| diplomacy | the leadership that pays the upkeep of the influences it runs: `INFLUENCE_UPKEEP` [mod: common/defines.lua] for each country it influences, times a thousand over `LEADERSHIP_TO_DIPLOMACY` [mod], cut toward nought - a thousandth below nought where that define is nought. [exe] `confirmed`, read 2026-11-15 |
+| diplomacy | the leadership that pays the upkeep of the influences it runs: `INFLUENCE_UPKEEP` [mod: common/defines.lua] for each country it influences, times a thousand over `LEADERSHIP_TO_DIPLOMACY` [mod], cut toward nought - a thousandth below nought where that define is nought. [exe] `confirmed` |
 
 **When each is worked out.** Consumer goods, research and diplomacy are worked out each time the
 slider is drawn, from what the country holds then; production, reinforcement and upgrades are
@@ -97,13 +97,13 @@ Germany's and Britain's diplomacy needs are 2.000 - one influence each, at an up
 
 *Ours:* supplies, reinforcement and upgrades need what their units ask for
 (`upkeep.md`, section 8) - on a new game's first screen the second day's, and on a loaded game's
-nought for supplies until the first midnight, as the original's (2026-11-15). Production's is the
-original's since 2026-11-15, the change of law no longer counting it, and diplomacy's too: it was
+nought for supplies until the first midnight, as the original's. Production's is the
+original's, the change of law no longer counting it, and diplomacy's too: it was
 nought, "nothing influencing anybody", long after influence was built, and so was the upkeep the
 diplomacy slider's tooltip and the top bar's write.
 
 `confirmed` **`limit`** is hidden unless the share gives a figure above nought to put it at
-(`ja`; "nought or more" here until 2026-11-12), and only lend-lease does - its limit, below. **Where it goes**, in the
+(`ja`; "nought or more" here at first), and only lend-lease does - its limit, below. **Where it goes**, in the
 slider window's coordinates:
 
     x = the bar's x + its least end's button's width + 5 + (the room the knob moves in x the limit's share of the
@@ -114,7 +114,7 @@ The 5 is the original's own figure, not half the knob, so the marker's middle st
 would be at the limit. Its picture is a faint box with a line down its middle, the bar's height, and the knob is drawn
 over it: with a cap near the knob - America's of March 1936, 29 of 281 IC - it is never seen, with a cap well clear -
 Britain's, 71 IC - it stands right of the knob. `confirmed` (`reversing/findings/FINDINGS-lendleaseslider.md`, section 5;
-`reversing/findings/FINDINGS-scrollbar.md`, section 4). Built 2026-11-29 (`CEconomySlider`); until then it was kept
+`reversing/findings/FINDINGS-scrollbar.md`, section 4). Built (`CEconomySlider`); at first it was kept
 hidden.
 
 `confirmed` **The production screen holds lend-lease to that limit**
@@ -126,7 +126,7 @@ agreement given and not yet ended, whatever its state - and otherwise its IC tim
 `aid.md`). So the slider moves under the mouse and springs back; it is neither greyed nor locked. A locked slider is not
 held to it, nor an excess under half a hundredth of an IC [exe]. **The game's own share is not held to it**: a country
 whose screen is not open keeps the share and its IC goes nowhere (`docs/enhanced.md`); the AI's script zeroes its own
-[mod: script/ai_production_minister.lua]. Built 2026-11-12 (`CSliderGroup.SetLimit`, `ClampToLimits`;
+[mod: script/ai_production_minister.lua]. Built (`CSliderGroup.SetLimit`, `ClampToLimits`;
 `CLendLease.SliderLimit`), on a report that the original holds the slider at nought.
 
 ## 3. The sliders always hold the whole between them
@@ -152,7 +152,7 @@ it. The original's floats need the ten rounds and the tolerance; whole numbers d
 right click to unlock". `confirmed` **A locked slider is drawn in grey**: locking is
 disabling the slider's own button, and a disabled button is drawn by the `disable`
 technique of the original's button shader (`interface.md`, section 5). The same
-was seen of the running game on 2026-10-08.
+was seen of the running game.
 
 **Where the lock is kept** (`reversing/findings/FINDINGS-countryviews.md`, section 6, `confirmed` but where marked):
 
@@ -170,21 +170,21 @@ was seen of the running game on 2026-10-08.
   by production - and it never writes them, so a lock set there lasts only while the screen stands. The original's,
   kept (`docs/enhanced.md`). **It is built once, as a game is entered, and again when the played country changes** -
   so a lock set on the production screen in play never shows on the technology screen (the user's check of the
-  original, 2026-11-27: "it does not happen there"); only a loaded save's locks, or another country's on a change of
+  original: "it does not happen there"); only a loaded save's locks, or another country's on a change of
   the played one, are there to be read. *Not seen in the original*: that loaded case; it is the reading's.
 - New countries start with every entry 0.
 
 *Ours:* the screens are made the first time they are opened, where the original makes them as a game is entered;
 nothing but the production screen writes the mirror, so the production screen, reading it then, comes up the same.
 **The technology screen is given the mirror as it stood when the game was entered** (`CTechnologyView.LocksAsEntered`,
-kept by the session as it is made) and starts its sliders by that, as the original's does. Until 2026-11-27 it read
+kept by the session as it is made) and starts its sliders by that, as the original's does. At first it read
 the mirror at its first opening, so that a lock set on the production screen before then came up on it - a
 regression of ours, found by the user in play, and mended in every game. The original writes the mirror straight from its screen and sends no command, it being one client's; here it is
 `CSetSliderLocksCommand`, posted when the locks differ from the country's, as nothing changes the game otherwise.
 
 `confirmed` **`ic_need_button` puts the slider at its need and half a step and locks it there**; pressed on a slider
 already locked it moves it to its need and **leaves it locked** - the path that would let go needs a latch nothing sets
-on these sliders. *Corrected 2026-11-13: this said a press on a locked slider lets go.* For lend-lease it opens the
+on these sliders. *Corrected: this said a press on a locked slider lets go.* For lend-lease it opens the
 lend-lease window and moves nothing.
 
 ## 4. When the game is told
@@ -207,9 +207,9 @@ shares change for any other reason the sliders follow them.
 
 ## 6. Tooltips
 
-Source: `reversing/findings/FINDINGS-productiontooltip.md`, section 4, read 2026-10-11, and
-`reversing/findings/FINDINGS-techtooltip.md`, section 1. Tried with `--click`; reviewed in play
-on 2026-10-11: "Looks good". `confirmed` unless said.
+Source: `reversing/findings/FINDINGS-productiontooltip.md`, section 4, and
+`reversing/findings/FINDINGS-techtooltip.md`, section 1. Tried with `--click`; reviewed in play:
+"Looks good". `confirmed` unless said.
 
 **A slider's tooltip is what its share would do at the slider's position**, before the position is
 sent to the game. Over the slider itself, the second half says `SLIDER_LOCKED_TOOLTIP` when it is
@@ -247,13 +247,13 @@ hundred times the IC; the supply share's sentence runs into its first source; th
 two sentences touch; the reinforcement bonus is cut where everything else is rounded.
 
 The standing army's line is the term the demand takes (`production.md`, section 3) and the land brigades in service the
-hour counted, those waiting to be placed among them - since 2026-11-12; until then it read `0.00` and counted the brigades
+hour counted, those waiting to be placed among them - at first it read `0.00` and counted the brigades
 its own way. *Ours:* Production
 says what it spent as the day's spending of its queue. Nothing influences anybody, so the upkeep is
 nothing.
 
 *Ours:* **how the consumer goods need was come to, and what the setting does to dissent**, an enhanced game's, asked
-for by the user on 2026-12-17 beside the two queues' (`productionscreen.md`, section 8; `technologyscreen.md`, section
+for by the user beside the two queues' (`productionscreen.md`, section 8; `technologyscreen.md`, section
 9; `CConsumerGoodsCostText`). Under the original's text, a blank line, the heading `OPENHOI_GOODS_COST_HEAD` and a
 table with a column of shares of IC and one of IC, worked as `production.md`, section 3, has it: the country's peace
 figure, or its war figure at war; at peace the standing army's term, with the land brigades in service, the IC and the
@@ -264,13 +264,13 @@ green where it falls. Under it `OPENHOI_GOODS_COST_NOTE`, how a share under or o
 and the change are worked in 32768ths and rounded to be shown, the setting to a hundredth of a percent and its IC to a
 hundredth, as the slider shows them: cut to thousandths, a fifth would read 19.9%. Thirteen keys
 `OPENHOI_GOODS_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's switching the block on. Display
-only. Seen on 2026-12-17 with BlackICE, the mouse's own events: Germany on 1 January 1936, its peace figure -21.5% and
+only. Seen with BlackICE, the mouse's own events: Germany on 1 January 1936, its peace figure -21.5% and
 the army's +7.2% held at the least, 1%, and the dissent modifier's -1% taking it to the slider's need of nought; set at
 4.96%, 13.34 IC, dissent -0.05 a day, as the original's line says.
 
 ## What is not established, in one place
 
-1. **Little was seen running.** The sliders were tried on 2026-10-08: dragging
+1. **Little was seen running.** The sliders were tried: dragging
    is right, and a locked slider is grey. The figures beside them were not compared.
 2. **Rounding**: whether `value` and `need` are rounded or cut to two decimals, and the
    term added before the colour's comparison.
@@ -278,4 +278,4 @@ the army's +7.2% held at the least, 1%, and the dissent modifier's -1% taking it
    routine was not found.
 4. **The supplies slider's need.**
 5. **The commands the original sends**, past the once-a-second gate.
-6. ~~**`limit`**: where lend-lease's marker goes.~~ Read 2026-11-29 (section 2).
+6. ~~**`limit`**: where lend-lease's marker goes.~~ Read (section 2).

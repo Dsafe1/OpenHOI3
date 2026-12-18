@@ -11,7 +11,7 @@ namespace OpenHOI3.Content.Launch;
 /// them (<see cref="CModReader.Descriptors"/>), each read as the engine reads it, a refused one kept and said to be.
 /// The original also lists the install's own <c>mod</c> folder and the player's folder's; **only <c>tfh/mod</c> holds
 /// Their Finest Hour's mods** - the install's <c>mod</c> holds the base game's expansions from before it, which are not
-/// mods (the user's account, 2026-11-18) - so the others are not offered (<c>docs/launcher.md</c>, section 4).
+/// mods (the user's account) - so the others are not offered (<c>docs/launcher.md</c>, section 4).
 /// </summary>
 public static class CModList
 {

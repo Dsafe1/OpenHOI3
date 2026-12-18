@@ -2,7 +2,7 @@
 
 OpenHOI3 builds, tests and plays on Linux: from its sources, as a standalone build, and through its launcher. This file
 is the whole of it - what works and how it was checked, how to set a machine up, every change made for it and why, what
-it means for a mod that ships an engine (BlackICE above all), and what is not done. Added 2026-12-01.
+it means for a mod that ships an engine (BlackICE above all), and what is not done.
 
 **Windows is untouched.** Every change below either runs only off Windows (`OperatingSystem.IsWindows()`, a
 `Condition` in a project file, `#if` in C), or does on Linux what Windows already does by itself - a name found without

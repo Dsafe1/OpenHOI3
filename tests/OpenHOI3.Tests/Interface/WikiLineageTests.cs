@@ -253,7 +253,7 @@ public class WikiLineageTests
 	[Fact]
 	public void A_unit_is_listed_in_its_owners_camp_whatever_side_a_late_row_gives_it()
 	{
-		// A record written before 2026-12-05 gave a unit whose fire was settled after it had left a battle a second row, with
+		// An older record gave a unit whose fire was settled after it had left a battle a second row, with
 		// what it dealt then, on the defending side: the German division's at Poznan.
 		Game g = Poland();
 		g.Land(3, 3, g.Day(70), g.Day(71), 2, (20, "GER", 1, 5, 200), (30, "POL", 2, 4, 100), (20, "GER", 2, 1, 0));

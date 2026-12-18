@@ -1,8 +1,8 @@
 # Rebels
 
 What revolt risk comes to: a **rising** - a rebel army put down in a province - and the **rebel faction** it belongs
-to, which marches, takes land, hands land back, and may win a country its independence. Read out of the original on
-2026-09-30, 2026-10-14 and 2026-10-15 (`reversing/findings/FINDINGS-revolt.md`, sections 1, 2 and 5;
+to, which marches, takes land, hands land back, and may win a country its independence. Read out of the original
+(`reversing/findings/FINDINGS-revolt.md`, sections 1, 2 and 5;
 `reversing/findings/FINDINGS-occupation.md`, sections C, D and D.9). `confirmed` unless marked.
 
 This is the third of the four pieces occupation and revolt were cut into (`occupation.md`); the undergrounds, which
@@ -141,7 +141,7 @@ One army a rising, made for the faction:
 6. **No leader.** The army stands in the province and looks for a battle there at once - **a rising where an enemy
    stands starts fighting**. Put there as any land unit entering a province is, it brings its fifteen days of supplies
    and fuel out of its owner's stockpile - of which the rebels have none, so only an exile's or an underground's
-   partisans bring any (`supply.md`, section 14; read 2026-11-15).
+   partisans bring any (`supply.md`, section 14).
 
 **Who is told**, the holder being taken before the battle:
 
@@ -167,7 +167,7 @@ One army a rising, made for the faction:
 - **Land the rebels hold as a new game is entered** has its history's taking by them dated to the game's hour, so the
   month's `defect_delay` (section 9) counts from the start, at a later bookmark too, not from the history's date
   (`reversing/findings/FINDINGS-laterstart.md`, section 7; the date stored being the hour is *inferred* there; built
-  2026-11-15 as `RebelsTook` set for every province the rebels hold, in `CRisings.AtNewGame`). No province of Their Finest
+  as `RebelsTook` set for every province the rebels hold, in `CRisings.AtNewGame`). No province of Their Finest
   Hour's history is the rebels' at any bookmark.
 - **`release = TAG`**: every core of TAG the scope's country owns is released to TAG (section 12). TAG need not exist:
   this is how a country comes back. Nothing where it owns none.
@@ -273,13 +273,13 @@ original's choice was compiled to an empty loop. **No province ever defects.**
      `NORMAL_WAR_NAME` "$ORDER$$FIRST$-$SECOND$ War";
    - the faction goes.
 
-**An enhanced game's choice `no_rebel_independence`** (2026-12-03, `docs/enhanced.md`): the month does nothing - no
+**An enhanced game's choice `no_rebel_independence`** (`docs/enhanced.md`): the month does nothing - no
 candidates, no draw, no independence - so a rising never frees a country of itself and its faction stands until it is
 beaten. The user's word, on BlackICE's Indochina freed from France in July 1937: it "makes no sense in this WW2
 context". Only the month is switched off: `release_vassal = REB` below, which is a mod's script asking, still frees the
 faction's country, and a rebel army still hands land to an independence country that already owns land (section 10).
 
-**`release_vassal = REB`** - built 2026-11-16, read in `FINDINGS-effectrun.md`, section 3.7 step 2, and the record's
+**`release_vassal = REB`** - built, read in `FINDINGS-effectrun.md`, section 3.7 step 2, and the record's
 `RebelFaction_GrantIndependence` and `RebelFaction_CollectIndependenceProvinces` - is the same independence asked by
 script, with three differences [exe]: the faction is **the scope's own rebel faction** (an event's from a rebel scope),
 and with none the effect does nothing; **the provinces are the scope country's own** whose area is the area of the
@@ -316,26 +316,26 @@ owner:
   is empty and nothing gives it leadership - and every country's officer ratio is counted each hour, the rebels'
   among them (`FINDINGS-occupation.md`, D.10): it is nought, and a brigade's ceiling is its figure times the ratio
   (`organisation.md`). So an army made at full organisation is at nought an hour later, and marches and fights so.
-  That is what the rules as read come to, and it was confirmed of the original on 2026-10-15: rebels "dont"
+  That is what the rules as read come to, and it was confirmed of the original: rebels "dont"
   have organisation.
 - **A rebel unit worn to nothing goes.** [exe; `reversing/findings/FINDINGS-effectrun.md`, section 3.12.] In its own
   hour, a unit of the rebels' tag that is in no battle and whose brigades' strength adds up to less than 0.1 - all
   of them together, not each, and a unit with no brigade too - is put on the queue of units to remove, and goes at the
   hour's end as everything queued does (`units.md`, section 9). The rebels have no officers to lose. Built
-  2026-11-21 (`CSpentRebels`); the 0.1 is the executable's own, no define.
+  (`CSpentRebels`); the 0.1 is the executable's own, no define.
 
 ## 14. Against the saves
 
 All twelve of the reference saves hold `rebel=1` and no `rebel_faction` block: **nothing has risen in that game by 20
-April 1936**, which is what the roll's one in 365 on top of the risk's one in thousands leads to. (A BlackICE game of
-2026-11-19 has three disgruntled rabbles risen by 16 March 1936 - in Spain, the Soviet Union and Australia, one to
+April 1936**, which is what the roll's one in 365 on top of the risk's one in thousands leads to. (A BlackICE game
+has three disgruntled rabbles risen by 16 March 1936 - in Spain, the Soviet Union and Australia, one to
 three brigades each - which a load reads and the writer gives back byte for byte; nothing yet sets their rising beside
 ours.) There is nothing to
 set a rising beside, so `OpenHOI3.SaveCheck rebels <install> [occupier] [occupied] [days] [seed] [peace]` is a trial, as the
 battles' are: the occupier at war with the occupied and holding ten of its provinces away from its capital, a rising
 of three in the first of them and another in the occupier's own land where no unit stands, and the days run.
 
-On 2026-10-15, Germany and Poland for thirty days: Zarasai's partisans - "1st Polish Partisans", at -1.0 plus
+Germany and Poland for thirty days: Zarasai's partisans - "1st Polish Partisans", at -1.0 plus
 Germany's partisan efficiency of 14 - **hand Zarasai straight back to Poland** and march off into the land Germany
 holds; at Cranz, nobody there, the "Disgruntled Rabble" take the province, and the siege is won; Berlin would choose
 nationalists freeing the German Democratic Republic, whose original capital it is. The roll makes nothing in thirty
@@ -386,7 +386,7 @@ it; a Chinese rising of 10 February still stands at the end, a unit on its way.
 - **The day the rebels last took a province is kept on the province**, where the original reads it from the province's
   history; it is set where the rebels become its holder with a capture's consequences, and **made again from the
   history as a save is loaded** - the day of the last change in it that made the rebels the holder
-  (`CRebelSiege.RestoreRebelsTook`). Until 2026-12-03 a load left it unset, so after any load no rising won its
+  (`CRebelSiege.RestoreRebelsTook`). At first a load left it unset, so after any load no rising won its
   country's independence until it took a province again: found on the user's BlackICE game, where Indochina was freed
   in a session with no load and never in a game played on from a save of the month before. The history keeps a change
   of holder made without a capture's consequences too, which the kept day leaves out - a peaceful hand-over to the
@@ -394,7 +394,7 @@ it; a Chinese rising of 10 February still stands at the end, a unit on its way.
   8), is in no history and comes back unset - no bookmark of Their Finest Hour has any.
 - **The month's defection is not walked**: the original's walk asks the country to defect to of each province not yet
   due and always finds nobody, draws nothing and changes nothing.
-- ~~**A resilient faction's weighing of the odds is not built**~~: built 2026-11-21 (section 11),
+- ~~**A resilient faction's weighing of the odds is not built**~~: built (section 11),
   from the reading alone: the order its sums are cut in is ours. No type of Their Finest Hour or BlackICE is resilient. A resilient army falling back here leaves its
   battles first, as an order to march does.
 - **A siege won is raised whatever the effect says**, and the interface drops it where the effect's words are one

@@ -1,7 +1,7 @@
 # The record of finished battles
 
-**Ours**: an enhanced game's only (`docs/enhanced.md`, *Interface*). Built 2026-11-22, for BlackICE's Combat Reports
-page, by the user's word of that day: "This one should stay in the utility, but as you said needs the engine to keep
+**Ours**: an enhanced game's only (`docs/enhanced.md`, *Interface*). Built for BlackICE's Combat Reports
+page, by the user's word: "This one should stay in the utility, but as you said needs the engine to keep
 records."
 
 ## 1. What the original has, and what BlackICE's DLL adds to it
@@ -46,7 +46,7 @@ outside.
 ## 3. Where it is and is not
 
 - **In an enhanced save** (`savegame.md`, section 22; `CSaveCombatReports`): **packed, a block a year**, every
-  figure exact - a key a battle until 2026-11-25, which a save written so is still read from. So a game saved and
+  figure exact - a key a battle at first, which a save written so is still read from. So a game saved and
   loaded shows what it showed before - the rule on a whole game's replay (`docs/enhanced.md`) is kept.
 - **Not in the state's hash, nor the play checksum**: nothing in the game reads the record, so it cannot make two
   games play apart. It is made from the battles, which are hashed.
@@ -109,7 +109,7 @@ winner; a bombing with no winner; a faithful game keeping none; a tally between 
 the last battles; the record written into an enhanced save and read back, a faithful one writing nothing, a report
 that is no report left out and told.
 
-On 2026-11-22, BlackICE's working copy played from a linked stand-in install as Ethiopia, which Italy is at war with
+BlackICE's working copy played from a linked stand-in install as Ethiopia, which Italy is at war with
 on the first day, twenty days run with `--click=h480`: five battles in the record, one of them Ethiopia's - a land
 bombing by Italy at Dolo on 18 January, with no winner and nothing lost on either side - shown on BlackICE's Combat
 Reports page with a land battle at Dolo still going. **No battle with losses and a winner was seen on the page**:

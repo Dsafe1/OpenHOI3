@@ -124,8 +124,8 @@ public sealed class CMapCache
 	/// <summary>
 	/// Whether the cache in the folder is one built here, whole: its list of contents is of this stamp and every file it
 	/// names is there at the length it had. The stamp alone does not say so: the original keeps part of a cache in the
-	/// install and part in the player's folder, and a player's folder with the stamp and half the files drew a broken map
-	/// (2026-11-20). A cache with no list - the original's own, whole or not - is built again, once.
+	/// install and part in the player's folder, and a player's folder with the stamp and half the files drew a broken map.
+	/// A cache with no list - the original's own, whole or not - is built again, once.
 	/// </summary>
 	private static bool IsWhole(string folder, uint stamp)
 	{

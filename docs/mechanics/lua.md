@@ -3,16 +3,16 @@
 The original's AI is written in Lua - `script/` in an install, a mod's own over it - and the game
 asks it questions: what relations a new game gives, which laws a country wants, what the AI makes of
 an offer. This is how those scripts are run here: on **LuaJIT's interpreter, answering the C interface
-as the original's Lua 5.1.4 does** - since 2026-11-19, for speed; the original's own Lua 5.1.4, built
-from its source and chosen on 2026-10-12 over a C# interpreter of our own and over MoonSharp, ran them
-until then and stays behind a switch (section 1) - with the classes the original hands them, built one at a time on the
+as the original's Lua 5.1.4 does** - for speed; the original's own Lua 5.1.4, built
+from its source and chosen first over a C# interpreter of our own and over MoonSharp, ran them
+before it and stays behind a switch (section 1) - with the classes the original hands them, built one at a time on the
 simulation. The first slice was what a new game's relations need (`diplomacy.md`, section 2); the
-second, on 2026-10-13, what the AI answers an offer with (section 6).
+second, what the AI answers an offer with (section 6).
 
 Sources: `reversing/findings/FINDINGS-luahost.md` (the state, the files, the two calls of a new game,
-the methods, `==`, the x87; read 2026-10-12), `reversing/findings/FINDINGS-diplostate.md`, A;
+the methods, `==`, the x87), `reversing/findings/FINDINGS-diplostate.md`, A;
 `reversing/findings/FINDINGS-luaapi.md` (the offer's call, what the scripts reach of the API and what
-each part answers; read 2026-10-13; section 11, what BlackICE's scripts reach besides, read 2026-11-16),
+each part answers; section 11, what BlackICE's scripts reach besides),
 `reversing/findings/FINDINGS-diplomacy.md` and
 `reversing/findings/FINDINGS-survivors.md` (which offers ask which function). The interpreters'
 sources and what was changed in them: `native/luajit/readme.md` and `native/lua/readme.md`.
@@ -55,7 +55,7 @@ against the start save comes out the same under both: relations, threat, neutral
 the intelligence minister's priorities at 110 days (`espionageai`) and the theatres' ladders at four
 days (`agents`), on 2026-11-19. **Use 5.1.4 where a run is set beside one of the original's** - the
 recorded draws of `docs/replay.md`, section 9, above all - since only there are the draws spent on
-the same choices. Decided 2026-11-19: "Since the pairs order is unspecified, no code should rely on
+the same choices. Decided: "Since the pairs order is unspecified, no code should rely on
 it." (`docs/compatibility.md`, entry 30.)
 
 ## 2. Calling in and out
@@ -83,7 +83,7 @@ As the original makes it (`FINDINGS-luahost.md`, section 1):
 `math.randomseed` is never called. **The hour's trading has eight states more**, made the same way the
 first time it runs, which the countries' trading runs on side by side as the original's runs on its
 threads (`trade.md`, section 9 and *Ours*). **Every state has a `math.random` of its own**, the game's own
-state since 2026-10-16: the C runtime's `rand()` seeded 1 as a new thread's is. The original's is
+state too: the C runtime's `rand()` seeded 1 as a new thread's is. The original's is
 MSVCR80's `rand`, kept for each OS thread from seed 1 and never seeded again, and Lua 5.1.4's
 `math.random(m)` is `floor((rand() % 32767) / 32767 x m) + 1` (`FINDINGS-ministers.md` A.5) - so its
 draws hang on which worker thread its pool gives a country (*ours*, below). The tech and production
@@ -136,7 +136,7 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | | `IsEnemy(tag)` | not itself, and at war with it or either is `REB` |
 | | `IsFriend(tag, b)` | itself; either is the other's overlord; one overlord over both; one faction; an alliance; fighting a war together and not enemies; with `b`, military access towards it - this country may pass through its land |
 | | `IsGovernmentInExile()` | whether it is in exile (`war.md`, section 14) |
-| | `CanCreatePuppet()`, `GetPossiblePuppets()` | whether it may make a puppet; an iterator over the tags it may (`politics.md`, section 11.1). **`GetPossiblePuppets` is the original's name for it** [exe: its registration string]; ours was `GetPossibleVassals`, a name the original has not, until 2026-11-15, so `ITA.lua`'s `HandlePuppets` failed - which a later start reaches in its first hour, Ethiopia's capital being Italy's |
+| | `CanCreatePuppet()`, `GetPossiblePuppets()` | whether it may make a puppet; an iterator over the tags it may (`politics.md`, section 11.1). **`GetPossiblePuppets` is the original's name for it** [exe: its registration string]; ours was `GetPossibleVassals`, a name the original has not, at first, so `ITA.lua`'s `HandlePuppets` failed - which a later start reaches in its first hour, Ethiopia's capital being Italy's |
 | | `IsLandSafeToJoin(faction)` | false for the null faction; true where the faction's leader is at peace; **otherwise false**, whatever the land - the original's |
 | | `IsMajor()` | `major = yes` in its file, or `GetMaxIC()` over 100 |
 | | `IsNonExileNeighbour(tag)` | a country touching the land this one **controls**, owned by somebody and neither owned nor controlled by this one, and not in exile |
@@ -163,7 +163,7 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | `CGovernment` | `==` | the same government |
 | `CIdeology` | `GetGroup()`, `GetKey()` | its group (`CIdeologyGroup`); its name |
 | `CIdeologyGroup` | `==`, `GetKey()`, `GetFaction()` | the same group; its name; its faction, nil for none |
-| `CProvince` | `GetContinent()`, `GetController()`, `GetOwner()`, `GetProvinceID()`, `GetNumberOfUnits()` | its continent; the tags; its number; how many units stand in it, whoever owns them - the count of its own list (2026-10-16, `FINDINGS-effectrun.md` 1.12; `FIN.lua` and `JAP.lua` sum it over borders) |
+| `CProvince` | `GetContinent()`, `GetController()`, `GetOwner()`, `GetProvinceID()`, `GetNumberOfUnits()` | its continent; the tags; its number; how many units stand in it, whoever owns them - the count of its own list (`FINDINGS-effectrun.md` 1.12; `FIN.lua` and `JAP.lua` sum it over borders) |
 | `CContinent` | `==`, `GetTag()` | the same name; its name |
 | `CString` | `tostring`, `==`, `GetString()` | its text |
 | | `CString(text)` | one made of a Lua string - **only a string**: the original's one constructor takes a `char const*`, and a number or nothing is the error `No matching overload found` |
@@ -197,7 +197,7 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | | `CDistributionSetting` | `_PRODUCTION_LENDLEASE_` 0 to `_PRODUCTION_UPGRADE_` 5, `_PRODUCTION_numof_` 6; `_LEADERSHIP_NCO_` 0 to `_LEADERSHIP_RESEARCH_` 3, `_LEADERSHIP_numof_` 4 |
 | | `CModifier` | the 82 kinds' numbers, 4.7 |
 
-**`CAIIntel(us, them)` is built since 2026-10-13** and reads the spies since 2026-10-14: what it knows comes out of
+**`CAIIntel(us, them)` is built** and reads the spies: what it knows comes out of
 espionage, and its perceived strength rolls the game's generator once for every unit (section 7).
 
 ### 4.1 Iterators
@@ -212,13 +212,13 @@ nothing here yet has a null element to show.
 ### 4.2 Goods, the day and surrender
 
 `GetDailyBalance(g)` is what came in less what went out: home production (and convoyed in, but not
-for supplies or fuel) + sent back + handed over by governments in exile (since 2026-11-14, `topbar.md`, section 2) +
+for supplies or fuel) + sent back + handed over by governments in exile (`topbar.md`, section 2) +
 repaid to it + conversion made + traded for, less sent to -
 repaid away + used + conversion used + convoyed out + traded away - **the day's debt repaid taken off
 the spending**, as the original writes it; the debts move money alone (`aid.md`, section 1).
 `GetDailyExpense(g)` is traded away - repaid away + convoyed out + conversion used + sent to + used.
 Tribute's columns are in each too (`stockpile.md`, section 7). **"Used" is the whole usage**: for supplies and fuel,
-what the network and the units took out of the capital (`supply.md`, section 11) - since 2026-11-15, when it was left
+what the network and the units took out of the capital (`supply.md`, section 11) - when it was left
 out, a country at war read a balance of supplies above nought where the original's is far below: Germany at the
 1941.12.11 start, the save's pools giving about -638 a day, read +55 and reads -720 (*measured*, `firstdays`).
 
@@ -301,7 +301,7 @@ reported.
 
 `country:GetCoreProvinces()` walks the original's list of the country's core provinces, which **holds them in the order the
 cores were added** - a core goes on the end and the list is never sorted (`reversing/findings/FINDINGS-luaapi.md`, section
-12). Built 2026-12-06 for BlackICE's `country/GER.lua`. Each province keeps the place of each of its cores in its country's
+12). Built for BlackICE's `country/GER.lua`. Each province keeps the place of each of its cores in its country's
 list (`CProvince.CorePlaces`), and the method sorts the country's cores by it, the province's number between equals:
 
 - **a new game's history** gives a core its place by the pass of the history's three that added it last - the replay goes
@@ -348,9 +348,9 @@ reported - the original sets 25 before the call and keeps it on a Lua error (a n
 uncaught C++ exception there; here it is the same 25, reported).
 
 **`Laws(country)`**, which the original calls next for every country, the player's included, is
-called so here too, handed the country itself (`politics.md`, section 12; since 2026-10-14) - the player's country
-since 2026-11-02, when the decision to leave it out was reversed (`docs/compatibility.md`, entry 6, struck through;
-`CPoliticsAi`). What it posts is held until the two first days are run and is run then, and since 2026-11-15 the look is
+called so here too, handed the country itself (`politics.md`, section 12) - the player's country
+since the decision to leave it out was reversed (`docs/compatibility.md`, entry 6, struck through;
+`CPoliticsAi`). What it posts is held until the two first days are run and is run then, and the look is
 made once, where it was repeated until it posted nothing (`CPoliticsAi.RunNewGameLaws`, `MostLawPasses`). **`PoliticsMinister_Tick(minister)`**, handed a
 `CAIPoliticsMinister`, is each such country's politics minister's day, in its own hour. What both post
 comes back through `CCurrentGameState.Post` and `CAI:Post`; a failure is reported and ends that call.
@@ -359,16 +359,16 @@ The classes they reach - `CLaw`, `CLawGroup`, `CLawDataBase`, `CMinister`, `CMin
 section 12, with what of them is not built.
 
 **Every minister a script is handed answers `GetCountry()`** - the politics, intelligence, tech, production and foreign
-ministers alike, each the original's `CAIAgent` - its own country (since 2026-11-16; BlackICE's `HandleMobilization` asks
+ministers alike, each the original's `CAIAgent` - its own country (BlackICE's `HandleMobilization` asks
 the politics minister's).
 
 **`IntelligenceMinister_Tick(minister)`**, handed a `CAIEspionageMinister`, is each such country's intelligence
-minister's day, in its own hour (since 2026-10-14). The classes it reaches - `CSpyPresence`, `CIdeologyData`, the two
+minister's day, in its own hour. The classes it reaches - `CSpyPresence`, `CIdeologyData`, the two
 spy commands and six methods of `CCountry` - are in `espionage.md`, section 15.
 
 **`ForeignMinister_EvaluateDecision(minister, decision, scope)`**, handed a `CAIForeignMinister`, a `CDecision` and a
-`CEventScope`, is asked of each diplomatic decision a country nobody plays may take, in its foreign minister's hour
-(since 2026-10-16). **The answer must be a number**, turned into an integer as section 1 says; above nought takes the
+`CEventScope`, is asked of each diplomatic decision a country nobody plays may take, in its foreign minister's hour.
+**The answer must be a number**, turned into an integer as section 1 says; above nought takes the
 decision. A failure, or an answer that is no number, is reported and ends that day's decisions. The classes it reaches,
 `CFlags` and the prepared wars of `CAIStrategy` are in `foreignminister.md`, sections 3 and 4.
 
@@ -398,13 +398,13 @@ eleven functions that take nothing but tags, for every pair of countries. On 202
 the base game had 78 countries owning land, and every one of the eleven answered all 6,006 pairs
 without an error **but `DiploScore_PeaceAction`, which failed at `CAIIntel` every time**; with `CAIIntel`
 built the same day (section 7) all eleven answer every pair. What the scripts met then that was not built is built
-since: espionage on 2026-10-14 (`espionage.md`), the AI's strategy on 2026-10-16 (`aistrategy.md`) and governments in
+since: espionage (`espionage.md`), the AI's strategy (`aistrategy.md`) and governments in
 exile (`war.md`, section 14).
 
 ## 7. `CAIIntel`
 
 `CAIIntel(us, them)` (`reversing/findings/FINDINGS-war.md` C.6) is what one country knows of another's
-strength; only `DiploScore_PeaceAction` makes one. **It reads the spies since 2026-10-14** (`intelligence.md`,
+strength; only `DiploScore_PeaceAction` makes one. **It reads the spies** (`intelligence.md`,
 section 1): with none placed by anybody's mission yet, our level in them is a new game's and the two days'. As it is
 made:
 
@@ -461,11 +461,11 @@ whatever the odds", from a signed draw, was corrected by this reading.
 - **The null tag's country is a placeholder of its own.** The original keeps a placeholder country, `---`, as its
   number 0: `GetCountry()` on the null tag answers it, and `GetDiplomacy()` begins with a status towards it. Here
   `GetCountry()` answers a placeholder no game holds (`CCountry.Placeholder`, `CGameApi.NullCountry`), and a relation
-  of it, or towards the null tag, is a fresh record of nothing - at war with nobody - since 2026-11-16; and since
-  2026-11-30 `GetDiplomacy()` begins with such a record towards it, as the original's does. Most of the install's loops
+  of it, or towards the null tag, is a fresh record of nothing - at war with nobody; and
+  `GetDiplomacy()` begins with such a record towards it, as the original's does. Most of the install's loops
   pass over it on `GetTarget():IsValid()`; Their Finest Hour's licence and influence loops do not, and ask the placeholder
   for its faction, ideology, technology and relations, which it answers as a country in no game does - twenty days of
-  every country's scripts ran with no error (`OpenHOI3.SaveCheck profile`). Until then the first was nil, on the reading that the scripts test `IsValid()` first:
+  every country's scripts ran with no error (`OpenHOI3.SaveCheck profile`). Earlier the first was nil, on the reading that the scripts test `IsValid()` first:
   Their Finest Hour's `JAP.lua` does not - it asks `GetFaction("cominterm")`, misspelt, for its leader's country and
   that for a relation, so Japan's foreign minister failed there each time its one-in-four war roll came up and made
   none of its later rolls (`reversing/findings/FINDINGS-liveread.md`, section 108). What else of the placeholder a
@@ -498,5 +498,5 @@ whatever the odds", from a signed draw, was corrected by this reading.
 
 - What the original does after a non-number answer, which escapes as a C++ exception.
 - Whether the AI's worker threads ran their Lua at 24 bits too.
-- ~~Which `rand` the original's `math.random` is~~ - read 2026-10-16: MSVCR80's, a thread's own from seed 1 (section 3).
+- ~~Which `rand` the original's `math.random` is~~ - read: MSVCR80's, a thread's own from seed 1 (section 3).
 - The order of the original's lists of neighbours and of countries at war: here, declaration order.

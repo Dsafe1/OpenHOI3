@@ -1498,7 +1498,7 @@ public partial class Main : Control
 		FrontEnd.CFrontEnd? frontEnd = _frontEnd;
 		screen ??= OpenLoadingScreen(left?.Read.Localisation ?? frontEnd?.Localisation);
 		// Over the loading screen, what it is for: a game already being played is loaded again only to bring the
-		// machines into step - a machine joined, or one was out of step. Ours (asked for on 2026-11-20).
+		// machines into step - a machine joined, or one was out of step. Ours (asked for).
 		if (old is not null && over is not null)
 		{
 			var syncing = new Label

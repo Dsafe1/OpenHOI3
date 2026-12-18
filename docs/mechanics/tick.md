@@ -29,8 +29,8 @@ earlier. Nothing depends on the epoch.
   the threshold for the current speed, it is set to zero and one hour is due. `confirmed`
 - **There are five speeds, each with its own threshold** - a table of five, not one number
   scaled: **5, 2, 1 and 0.5 real seconds an hour, and 0.0001 at the top speed**, which is an
-  hour every frame. They are fixed in the executable; no define or file sets them. Read
-  2026-11-18, and the live run of 2026-11-10 agreed. `confirmed`
+  hour every frame. They are fixed in the executable; no define or file sets them. Read,
+  and the live run agreed. `confirmed`
 - **Reaching the threshold sets the accumulator back to nought** - the excess over it is
   dropped, not carried. So at most one hour comes due a frame, at every speed, and a long
   stall brings one hour and no burst. `confirmed`
@@ -41,14 +41,14 @@ earlier. Nothing depends on the epoch.
   section 4. `confirmed`
 
 The thresholds, the reset and the one hour a frame are the original's (`CClock`,
-`CSimulation.Advance`). Until 2026-11-18 they were our own - half a second, a quarter, a tenth
+`CSimulation.Advance`). At first they were our own - half a second, a quarter, a tenth
 and a twenty-fifth an hour, as many as a frame's budget held at the top speed, and time owed
 carried over under a cap - which played eight to twelve times the original's pace.
 
 *Ours:* pause is a separate switch rather than a speed, and time that passes while paused is
 not owed when it ends.
 
-*Ours, decided 2026-11-18: the client runs its hours beside the frame*
+*Ours, decided: the client runs its hours beside the frame*
 (`CSimulation.BeginAdvance`, `Collect`). After a frame is drawn, the hour the clock says is due - one at
 most, as above, the real time of every frame since the last added up - is started on a worker thread. The
 frames go on drawing meanwhile, their time owed to the clock: the map's camera pans and zooms and its
@@ -60,7 +60,7 @@ meanwhile, held as it came, is handed to the interface in its order: a click wai
 running. A command posted meanwhile waits too, and joins the queue as the hour is collected
 (`CSimulation.Post`). **What in the held interface waits a time of the real clock reads the clock**, and does not
 add up the times of the frames it is processed in: at the top speed most frames pass the HUD by, and an event
-window's second before its options may be pressed, counted so, came to several (fixed 2026-11-19,
+window's second before its options may be pressed, counted so, came to several (fixed in
 `CEventWindowView`). The interface then has at least that frame with the game to itself before the next
 hour starts, so at the top speed an hour is run for every frame the interface has the game - the
 original's hour a frame. Tools and tests run hours in line (`Advance`, `RunHours`), and both ways run the
@@ -68,7 +68,7 @@ same hours in the same order. Measured 2026-11-18 at the top speed, Germany, wit
 Their Finest Hour 83 frames a second and 55 days a minute, BlackICE 80 and 23 - where with every hour run
 in the frame, under the clock of before, BlackICE drew 8 frames a second.
 
-*Ours, decided 2026-11-19: at the top speed the hours run back to back.* An hour a frame left the worker idle
+*Ours, decided: at the top speed the hours run back to back.* An hour a frame left the worker idle
 for most of each cycle - an hour started only after the frame that collected the last one was drawn, so an
 hour of 14 ms took two or three frames, about 35. So at the top speed alone the worker goes on to the next
 hour as one ends, for `CSimulation.BackToBackSeconds` (a twentieth of a second) of real time, and the frame
@@ -87,13 +87,13 @@ second, or an hour where one is longer. Measured on 2026-11-19, Germany at the t
 minute each: **Their Finest Hour 73 days a minute to 132, BlackICE 35 to 45**, 77 to 85 frames a second both
 ways (`docs/performance.md`, section 2). A run of a tenth of a second gave BlackICE nothing more.
 
-*Ours, decided 2026-12-03: the Wiki's pages are made in an hour's place.* A page of the Wiki's
+*Ours, decided: the Wiki's pages are made in an hour's place.* A page of the Wiki's
 (`docs/mechanics/wiki.md`, section 5) reads the game and can take a second to make, which on the frame's thread
 stood the whole game still. So it is made on the worker instead, as **a reader beside the frame**
 (`CSimulation.BeginReading`): after a frame is drawn, where nothing runs, a page the Wiki wants is started before
 any hour - in a replay run out too, but not while a save is wanted or another game is being loaded in this one's
 place - and **no hour starts until it is collected**, a client's hours from its host neither. **A save is made the
-same way, since 2026-12-13, and before any page**: an autosave once the frame showing its notice is drawn, a save the
+same way, and before any page**: an autosave once the frame showing its notice is drawn, a save the
 menu asked for after the frame it was asked in, each its text made on the worker, the game held for it, and its file
 written on a thread of its own once the game is let go (`CSession.BeginSaving`; `savegame.md`, section 11) - where on
 the frame's thread a save of BlackICE's 1960 game held the window 21 to 24 s (`docs/performance.md`, section 23). The
@@ -123,7 +123,7 @@ after it is collected, the game no longer held - so between machines, orders fro
 and the mods' part reads the game after them (the maintainer's review: this said "the game still as it was"). Between machines a host making a page holds its hours, and so
 its clients', as a slow hour of its would.
 
-*Ours, decided 2026-12-10: the queue drained with no hour runs beside the frame too.* Below the top speed most
+*Ours, decided: the queue drained with no hour runs beside the frame too.* Below the top speed most
 frames bring no hour, and the frame after an hour found that hour's orders waiting in the queue - the AI's, about
 430 an hour on BlackICE's 1960 save - and drained them on its own thread after it was drawn (`BeginAdvance`'s drain
 with no hour). That stood the frames still for 13 ms an hour on average, and for over a second where one AI
@@ -152,7 +152,7 @@ one due at once, and takes the second shape - so which shape a pair of hours tak
 recording keeps the drains (`docs/replay.md`, section 8), and a replay and a machine that follows run what the
 recorded game ran either way. Measured in `docs/performance.md`, section 15.
 
-*Ours, decided 2026-12-10: a reader after the hours* (`CSimulation.AfterHoursBeside`). What the frame that collects
+*Ours, decided: a reader after the hours* (`CSimulation.AfterHoursBeside`). What the frame that collects
 hours would work out from the game before anything else runs - the map's counters, buildings and capitals
 (`mapunits.md`, section 3) - is read on the hours' own thread once they are done, in the same task, before they are
 collected: the game is still the worker's, nothing else reads it, and nothing has run since the last hour. It may only
@@ -213,7 +213,7 @@ section 4) - after every unit's organisation has been seen to. Step 2, a unit's 
 hour, is the return of its organisation; step 3, a country's, is the count of the officers
 its units call for and the ratio that comes of it (`organisation.md`, sections 1 and 3).
 The order matters: a unit's hour uses the ratio the hour before left, and a unit has moved
-before its organisation is seen to. Until 2026-10-09 the march was put at the end of step 2,
+before its organisation is seen to. At first the march was put at the end of step 2,
 from a reading that named the wrong caller.
 
 **The AI is on the hourly schedule but each country's ministers act once a day**, at the
@@ -236,7 +236,7 @@ landing on one hour. `confirmed` A second per-country gate fires at the hour equ
    **Here each step runs for every country in turn**, where the original runs every step of one
    country's day before the next country's. That is the same wherever a country's day reads only
    itself; **where it reads another country, the countries after it in the order have not had their
-   day yet**. **The economy is built so since 2026-11-19**: a country's day's production put in its
+   day yet**. **The economy is built so**: a country's day's production put in its
    stockpile, a puppet's dues, what the sea cuts off of the land it holds gathered in a harbour, its
    debts repaid, its trade (`trade.md`, section 6), its IC, its conversions, the cap a shortage sets and
    its shares, and an exile's pool held, all of one country's before the next's - so a country's trade
@@ -255,7 +255,7 @@ landing on one hour. `confirmed` A second per-country gate fires at the hour equ
    happen. See the note below - this is not where the candidates come from.
 6. **Intelligence is made again**, whole: `intelligence.md`, section 3. And at the end of every hour the provinces
    units left or entered are raised, or the whole made again where the hour changed who holds what or who is allied
-   to whom (section 5). The answer on 2026-10-10 had been that it is probably daily, before the hour's raise was read; on 2026-10-14, with it shown, the decision was "Keep it as read."
+   to whom (section 5). The first answer had been that it is probably daily, before the hour's raise was read; later, with it shown, the decision was "Keep it as read."
 
 Several further steps of the daily pass are called in a known order and are **not yet
 identified**.
@@ -324,7 +324,7 @@ multiplayer test.
 
 *Ours:* the same shape. Nothing changes a game except a command's execution, the hour is a
 command, and commands run in the order they were posted. **The duplicate history is not
-reproduced, by decision of 2026-11-28 ("Document only")**: it guards the original's own network
+reproduced, by the user's decision ("Document only")**: it guards the original's own network
 protocol against a command sent twice, and nothing here can deliver one twice - a serial is
 minted once, as a command is posted (`CSimulation.Post`); in a game of several players every
 command is posted once, on the host, and reaches the clients in its recording over TCP, which
@@ -383,15 +383,15 @@ reserves at 28.000. The engine's own pass moves laws *before* the days (`politic
 the Lua's look is made before them too, but what it posts waits on the queue and is run after them,
 so a save's laws are not the ones its two days ran under (`politics.md`, section 12).
 
-*Ours:* **built on 2026-10-10**: `CTick.RunFirstDays`, which a new game runs as it is made,
+*Ours:* **built**: `CTick.RunFirstDays`, which a new game runs as it is made,
 in that order and with the game "being made" throughout. Three things about it:
 
-- **Since 2026-11-14 the Lua's changes of law are run once the days are**, with the game no
+- **The Lua's changes of law are run once the days are**, with the game no
   longer being made, before the figures of the first screen are worked out and before the AI's
   first pass posts anything (`CPoliticsAi.RunNewGameLaws`). So every country whose laws the Lua
   moves is held to the running game's ceilings, the player's too, and a new game's first screen
   has every brigade's organisation the start save's (`OpenHOI3.SaveCheck firstdays`, 3,792 of
-  3,792). Until then the changes were made before the days and nobody was held; the reserve
+  3,792). At first the changes were made before the days and nobody was held; the reserve
   division sent to attack before the first hour, which kept its own figure for that battle -
   35 for a German reserve, where its ceiling is 14 - is held as the original holds it.
 - **The figures of the first screen are worked out afterwards for a running game**, by the
@@ -401,7 +401,7 @@ in that order and with the game "being made" throughout. Three things about it:
   section 3; `supply.md`, section 11; `upkeep.md`, section 8), so the top bar's ledger and the
   sliders' needs are the second day's. A loaded game's two needs are counted on entering, by the
   original's run of the shares with nothing to spend, and what its units asked for is nought until
-  its first midnight. Until 2026-11-15 the home production and the three needs were estimated here.
+  its first midnight. At first the home production and the three needs were estimated here.
 - **It costs nothing to speak of**: two days at about a tenth of a second each. What a new
   game takes to make - six seconds or so - is the first convoys' routes, about four, and the
   filling, about two, and both were there before.

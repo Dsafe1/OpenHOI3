@@ -5,9 +5,9 @@ original's, which has sixteen map mode buttons and no way to add to what one sho
 
 It stands where BlackICE's utility had its Custom Mapmode page, and its rules are that page's (the mod's
 `docs/bicelib/features.md`, *Custom Mapmode page and the custom map mode*) but for where it is reached from. The
-user's words, 2026-11-22: "This one should also probably be done directly in the engine, skipping the utility step.
+user's words: "This one should also probably be done directly in the engine, skipping the utility step.
 For this I think we could just make the Map-Mode buttons right click-able to open a small list (like the unit
-upgrade selection)." And on 2026-11-24, asked whether each kind should go on the button it belongs to or all on the
+upgrade selection)." And, asked whether each kind should go on the button it belongs to or all on the
 Victory Points button as the DLL has it: "Yes do the first."
 
 `CCustomMapSource`, `CCustomMapSources`, `CWeatherMapSources`, `CCustomMapShade`, `CCustomMapScale`, `CCustomMapColours`, `CCustomMapLegend` in
@@ -144,14 +144,14 @@ province at 1 or more - the goods' own test. The DLL adds the same two.
 `--custommap=buildings:industry`, `--custommap=resources:energy`, `--custommap=weather:temperature` - a weather figure with
 `:shaded` or `:full` after it, drawn so for the run whatever the player's setting.
 
-Tried with `--click` on 2026-11-24 - the list from a right click, a row chosen, the legend - and not reviewed in
+Tried with `--click` - the list from a right click, a row chosen, the legend - and not reviewed in
 play.
 
-**The list goes at a click elsewhere and when a main screen opens** (2026-11-25): a press of the left or right button anywhere but on the list shuts it and is left to whatever it was meant for, and so does a country screen or the Statistics coming up (`CCustomMapModes._Input`, `ScreenOpen`). A second right click on the list's own button still shuts it and does not open it again.
+**The list goes at a click elsewhere and when a main screen opens**: a press of the left or right button anywhere but on the list shuts it and is left to whatever it was meant for, and so does a country screen or the Statistics coming up (`CCustomMapModes._Input`, `ScreenOpen`). A second right click on the list's own button still shuts it and does not open it again.
 
 ## 9. The weather's figures, and shading over the terrain
 
-Asked for on 2026-12-16: eight figures on the Weather button - "temperature with a red - green - blue scale", mud, frozen,
+Asked for: eight figures on the Weather button - "temperature with a red - green - blue scale", mud, frozen,
 precipitation, overcast, humidity, wind speed and pressure - and "this time I would like to test how it looks if the custom
 mapmode only adds to the way the map is drawn", with a switch between that and the usual way. `CWeatherMapSources` in
 `lib/OpenHOI3.Interface/Map`; the tint in `CMapSurfaceTint` (`mapdraw.md`, section 8).
@@ -191,7 +191,7 @@ unit and one over the other hot (`weather.md`, section 5), and at either it is n
 A mod that declares no `display` has the figures shaded. *Only the weather's*: the other three buttons' sources are drawn
 as they were; what shading over their host modes would look like was not asked or tried.
 
-**Seen in the client** on 2026-12-16, BlackICE's saves of June and November 1941: all eight shaded, the temperature in
+**Seen in the client**, BlackICE's saves of June and November 1941: all eight shaded, the temperature in
 full, the list, a row and the button by the mouse's own events, close in and over the whole world, across the map's edge,
 and the fronts moved on after 20 hours. The flat map, where the install has no surface to draw, is shaded in its own
-colours and was not looked at. **The colours and how strongly each is laid were judged good by the user**, 2026-12-16.
+colours and was not looked at. **The colours and how strongly each is laid were judged good by the user**.

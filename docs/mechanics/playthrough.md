@@ -2,7 +2,7 @@
 
 **Ours**: an enhanced game's record of what happened in it - every unit, brigade, battle, leader, war and country's
 changes - kept in the save and read by a mod's pages, for a "wiki of the playthrough": a page for every unit, battle,
-commander and war, as an encyclopaedia has for the real war. Proposed by this fork on 2026-12-01: collect all the data such pages
+commander and war, as an encyclopaedia has for the real war. Proposed by this fork: collect all the data such pages
 need and keep it in the save, so that the pages can be built and their shape found; make it smaller after. Nothing of the
 original's is read here; nothing in the game reads it.
 
@@ -15,7 +15,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
 
 - **An enhanced game's only** (`CPlaythrough.IsRecording`: `Rules.Enhanced`). A faithful game records nothing and its
   save stays the original's key for key.
-- **Behind the lobby's rule to collect statistics** (from 4 December 2026): `IsRecording` also asks
+- **Behind the lobby's rule to collect statistics**: `IsRecording` also asks
   `GamePlay.CollectStatistics`, the rule that already gated the daily statistics (`statisticsrecord.md`, section 6),
   which is unchanged - turning it off drops the playthrough record, and with it the Wiki (`wiki.md`, section 1), on top
   of what it already dropped. One rule, no second one: its control, its place in the lobby's `O` line, its save key
@@ -52,11 +52,11 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
 
 - **At the end of each hour** (`CTick.RunHour`, after the hour's removals - `CPlaythrough.RunHour`): every unit is set
   beside the hour before - made, moved, renamed, given to another owner, put under another headquarters, given another
-  leader, and an air unit or a fleet given another order (its kind or its province; from 2026-12-03) - and every
+  leader, and an air unit or a fleet given another order (its kind or its province) - and every
   brigade (made, moved to another unit); the battles being fought (a battle's start, with each side's
   strength, the first hour it is seen); the wars' sides (a war's start, a country joining or leaving, a war's end - one
-  side empty); the ships sunk (`SunkShips`); and **every pact between two countries** (`CPlaythroughPacts`, from 4
-  December 2026; `EPact`): alliances, non-aggression pacts, guarantees, military access, embargoes, influence, alignment,
+  side empty); the ships sunk (`SunkShips`); and **every pact between two countries** (`CPlaythroughPacts`;
+  `EPact`): alliances, non-aggression pacts, guarantees, military access, embargoes, influence, alignment,
   trade (a pair of countries sending goods one way on one route or more), lend-lease, technology shared and leave to run
   a debt - each made or ended told at the hour it happened in, whatever made or ended it: an offer, a script's effect, a
   declaration of war, a call to arms, an annexation, a puppet made, an exile. Set beside the hour before rather than told
@@ -73,7 +73,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   of the 77 ms an hour of BlackICE's 1940 (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
   **Trade is kept** after measuring it first: two thirds of the rows - 6,929 of 10,088 on BlackICE to 1941 - but some
   46 kB of an 85 MB save; a page shows it as one sentence (`wiki.md`, section 4, *Country*).
-  **An ordinary hour's look is read beside the AI's phase** (2026-12-13, `CTick.RecordBeside`,
+  **An ordinary hour's look is read beside the AI's phase** (`CTick.RecordBeside`,
   `CPlaythrough.MayReadHourBeside`): on a thread of its own while the production and tech ministers, the placing of
   finished units and the unit AI run, where the record has begun, the hour turns no day and nothing is queued for
   removal. Those steps post and write nothing of the game but what the AI keeps for itself - its agents, plans, where
@@ -89,7 +89,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   a difference thrown (`CPlaythrough.BeginLookAside`, `EndLookAside`; `PlaythroughTests`). A step of the AI added later
   that breaks the rule fails the tests and `checkkept`, where it would only have given odd rows. The rows the same, the
   record's digest the same after three days of BlackICE's 1960 save (`performance.md`, section 25).
-- **A land unit setting out** (`unit_set_out`, 2026-12-08), at the same look: where its **heading** - the first province
+- **A land unit setting out** (`unit_set_out`), at the same look: where its **heading** - the first province
   of its path (`CUnit.Path`, the one it is marching into), 0 for none - is other than the hour before's **in an hour it
   is in the province it was in**, a row with the heading: set out, turned, or stopped (0). Where it is in another
   province, `unit_moved` tells the arrival and nothing here does: a march that goes straight on from an arrival sets out
@@ -100,8 +100,8 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   estimates. A heading changed in the province it was already marching to keeps its progress (`CMovement`) and is no
   row: the heading is the same. The heading is a look of the game's, so a save keeps the last look's where a command
   changed it since (section 5).
-- **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country - from 2026-12-04) and
-  every country (ministers, laws, technology levels, faction, overlord, and its capital - from 2026-12-04). A capital is
+- **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country) and
+  every country (ministers, laws, technology levels, faction, overlord, and its capital). A capital is
   moved by the `capital` effect, by a country losing its own (`CActingCapital`, which declares another) and by a release
   (`CRelease`, its first capital given back); the day's look catches every one of them, the row dated by the turn after
   the move, as a law's or a minister's is - two moves in one day are one row, from the first capital to the last.
@@ -115,14 +115,14 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   homeland is never cut out of a home of its own. Land that draws on a depot without a capital of its own - a port its
   convoys supply - is home to its holders too: no pocket, so Italy's East Africa fed by sea is not encircled, and cut from
   the sea (its port taken; a blockade, where a mod has them) it is a pocket cut out of that home; a pocket supplied by
-  sea again ends relieved. Until 2026-12-02 such land was told as a pocket "supplied by sea" (`by_sea`), which no pocket
+  sea again ends relieved. At first such land was told as a pocket "supplied by sea" (`by_sea`), which no pocket
   recorded since has. A **pocket** is a group that is no home, borders an enemy, holds land divisions of its holders, and was
   cut out of a home - some of its land was home at the day before's look, which keeps colonies, islands and landings
   out. **Its divisions** are its holders' units of the kind `division` - a garrison or a mod's corps troops among them,
   never a headquarters, a rebel's or an encircler's - counted where they stand, or, **on the move out of a province an
   enemy now holds, where they are going** (`CPlaythroughPockets.Place`): a division falling back keeps the province it
   left till it arrives, and the enemy may take that behind it. A rising's divisions make no pocket: the rebels hold no
-  home to be cut out of. Until 2 December a division was counted where it stood alone: a BlackICE game's Khartoum
+  home to be cut out of. At first a division was counted where it stood alone: a BlackICE game's Khartoum
   pocket of 1942 "ended overrun" on 7 December as its six last divisions fell back out of Khartoum, taken behind them,
   into Wad Medani, its last province, where all six were destroyed over the next nine days uncounted; and 756 of the
   game's 776 pockets were risings. A save recorded before keeps those rows, which the Wiki leaves out (`wiki.md`,
@@ -131,20 +131,20 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   lost in it meanwhile, and one that never lasted leaves nothing. **A division is lost in it** where it leaves the game
   having been among its divisions at the last look, or standing in its land and of the trapped side - its main holder's,
   or a country's not at war with it and no rising's (`CPlaythroughPockets.Trapped`): an encircler's division lost
-  attacking into it was not in it, and from 2 December 2026 has no row (a save recorded before may keep one, which the
+  attacking into it was not in it, and has no row (a save recorded before may keep one, which the
   Wiki's page leaves out by the war's sides) - one cut off as it falls back out of a
   province taken since stands in none of the pocket's land. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
   ends when nothing does (`CPlaythroughPockets.Judge`): **relieved** where half its land is in one piece with a capital
   again and its holder holds some of that piece - an ally's capital as well as its own, so that Japan's armies in China
   joined to Manchukuo's land again are relieved; **joined** where half its land goes on in another pocket, two having
   met; destroyed where none of its units is left; broken out of where some of them stand on such land; overrun
-  otherwise. Until 2026-12-02 only the holder's own home relieved, and pockets that met were overrun: a tester's game
+  otherwise. At first only the holder's own home relieved, and pockets that met were overrun: a tester's game
   showed Japanese pockets of 121 divisions in China "overrun" again and again, each linked to Manchukuo's land once more.
   A save recorded before keeps those ends. **For its map** (`wiki.md`, section 4) a pocket keeps, while it is followed,
   its land on the day it formed and its land on the first day it held the most divisions, with that day's hour and
   count (`CPocket.Saw`); as a numbered one ends, `pocket_province` is written: its land at each stage - formed, largest,
   last - a row a province, each with the hour the stage stood so and the divisions it held then (`StageRows`); its last
-  land is the last look's, a day before the look that found it gone, and dated so - until 2 December it was dated by
+  land is the last look's, a day before the look that found it gone, and dated so - at first it was dated by
   the end, the day after the divisions it counts were seen. The
   rows are all written at the end's hour, as a table's rows are in time order; the stage's own hour is a column. A
   pocket read from a save made before these were kept has its land as it then stands for its land as it formed, and its
@@ -163,15 +163,15 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     `CPendingUnitRemovals` passes an `EUnitRemoval` (merged, disbanded, no retreat, shattered, sunk, passenger lost, cut
     off, landless, base lost, air unit lost away from base, annexed, exiled, rebels gone, script); a unit the record
     never saw - made and removed within one hour, a convoy's fleet for a raid - is passed over. **Its brigades go with
-    it** (`brigade_removed`, from 2026-12-04), each with the unit's reason - a fleet's ships but, which the game puts on
+    it** (`brigade_removed`), each with the unit's reason - a fleet's ships but, which the game puts on
     the list of the sunk and `ship_sunk` tells;
-  - **a brigade taken out of a unit that stays** (`CPlaythrough.BrigadeRemoved`, from 2026-12-04): a script's
+  - **a brigade taken out of a unit that stays** (`CPlaythrough.BrigadeRemoved`): a script's
     `remove_brigade` (script - a ship so taken goes on the sunk list, as above), an upgrade order taking it out to be
     built again as another type (`CUpgradeRegimentCommand`; upgraded, a reason of `brigade_removed` alone), a passenger
     losing its first brigade at sea to an overloaded fleet (`CTransport.CheckOverload`; passenger lost). A brigade the
     last look saw, in no unit at the next and told nowhere, is told then as gone unexplained (reason 0), by its id - a
     ship sunk since but, `ship_sunk`'s. A brigade made and gone within one hour is passed over, as a unit is;
-  - **a country's replacements** (`country_reinforced`, from 2026-12-04): the reinforcement pass, once a unit's
+  - **a country's replacements** (`country_reinforced`): the reinforcement pass, once a unit's
     brigades have been brought back for the day (`CReinforcement.Run` spending, never its count of the need - which a
     loaded game's entry runs, `CProduction.RunNeedsAtLoad`, setting the game's own figure of the day to nought), tells
     the strength they gained and the manpower it took - the game's `ReinforcementManpowerUsed`, unit by unit; and a
@@ -198,8 +198,8 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
     which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
     transports before and after, the raider's losses;
-  - **damage dealt in every battle** (`CDamageTrace`; in the air, in a bombing and at sea from 2026-12-03, on land from
-    2026-12-04): each shot of an air battle
+  - **damage dealt in every battle** (`CDamageTrace`):
+    each shot of an air battle
     (`CAirFire`), a bomber's (`CBomberFire`), a ship's at sea (`CNavalFire`) and a unit's anti-aircraft guns' in a
     bombing (`CAntiAircraft`) that lands is told with what it put on its target's notes and who fired it; and as each
     brigade, ship or wing is settled in such a battle (`CAirBattle`, `CBombing`, `CNavalLosses`, a land unit bombed in
@@ -212,11 +212,11 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     (`CCombatDamage.SettleUnit`) as its brigades' notes, strength and organisation summed (`TakenUnit`) - so that what a
     unit dealt is told for every land battle it fights, two at once as well, where the game's own count
     (`CBattleDamage`, the battle window's tooltip, left as it is) keeps one battle a unit and starts again at a shot from
-    another. Until 2026-12-04 the record wrote a land battle's damage from that count, losing what a division dealt in
+    another. At first the record wrote a land battle's damage from that count, losing what a division dealt in
     one battle up to a shot from the other. A convoy raid's fight is passed over.
     The shots are the record's for the hour alone, every one settled within it; **the sums per battle and unit are kept
-    until written with the unit's `battle_unit` row**, and in the save while the battle is fought (section 5). Until
-    2026-12-03 the record kept no damage dealt beyond land battles (section 7). Not `CBattleDamage` widened: it holds one
+    until written with the unit's `battle_unit` row**, and in the save while the battle is fought (section 5). At first
+    the record kept no damage dealt beyond land battles (section 7). Not `CBattleDamage` widened: it holds one
     battle a unit and is the land battle window's tooltip, so a division bombed while it fought would have lost its land
     battle's figures there and in the record;
   - **what bombs take off a province** (`CProvinceBombing.Bomb`): each wing's run, a building's level, goods lying there
@@ -240,7 +240,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     leaves, how and to whom - the other party - and the war's end with it where its side is empty, so that the hour's
     look tells it no more; a war's end the record was told no leaving of is told by that look, how not known. A war
     begun and left within one hour is the look's, its sides as it finds them;
-  - **a war found over, and the landless taken off at a load** (2026-12-07). The first look takes the wars' sides as its
+  - **a war found over, and the landless taken off at a load**. The first look takes the wars' sides as its
     baseline and tells nothing, and the game never takes a war off `CGameState.Wars` (`war.md`, section 1), so a war
     already over as the record begins - a save from before the record, or made with it off, or the original's, and a
     new game's at a bookmark whose entry emptied a side - would stay open in the record for good. **Each war the record
@@ -260,7 +260,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     victory points occupied and its national unity;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
     `RaiseDecisionTaken`);
-  - **what a war's end gave** (from 4 December 2026, `CPlaythroughPacts`): **each war goal enforced**
+  - **what a war's end gave** (`CPlaythroughPacts`): **each war goal enforced**
     (`CWarGoalEnforcement.Enforce`, at a capitulation - `war.md`, section 13): its war, actor, the country it was
     enforced on and its type, whether the capitulation made it up - a `conquer` of the victor's where none of the war's
     passed, a `puppet` for a vassal - which the record tells by its not being among the war's goals; whether its actor
@@ -272,7 +272,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
     `government_in_exile`, a liberation. A puppet made and an annexation are `overlord` and `annexed`, and each country's
     leaving `war_side`, as before: the new rows say what brought them, and link to them by hour and country rather than
     copy them.
-- **Why a land battle went as it did** (`CPlaythroughBattleAnalysis`, told by `CBattleTrace`; 2026-12-04): from inside
+- **Why a land battle went as it did** (`CPlaythroughBattleAnalysis`, told by `CBattleTrace`): from inside
   the battle's hour, read and never changed - nothing drawn, nothing set. As each front unit fires (`CLandFire.Fire`), the
   shots it brings against the target it drew and the list the hour made for it (`landcombat.md`, section 4): each thing on
   the list is multiplied in again, as `CCombatModifiers` did, and what each step changed of the unit's attack - weighted by
@@ -292,7 +292,7 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out,
   as is every land battle open in a save without the record. A save made while such a battle is still
   fought lists it (`partial_analysis`), so that it stays without one over any number of saves and loads.
-- **Each ship in a battle at sea** (`CPlaythroughShipDamage`, told by `CDamageTrace.Settled`; 2026-12-07): each round
+- **Each ship in a battle at sea** (`CPlaythroughShipDamage`, told by `CDamageTrace.Settled`): each round
   settles every ship of each side, hit or not (`CNavalLosses.Settle`, `navalcombat.md`, section 5), and the record reads
   what the settling took off it - so the first settling of a ship in a battle gives its strength and organisation before
   it, and each one after its strength and organisation now, the battle's fleet, owner and side, and adds what was taken.
@@ -312,8 +312,8 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
 - **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
-  unseen, and were written on (2026-12-02).
-- **A month's replacements** (`country_reinforced`, 2026-12-04): written at the month's turn as `losses` is, so a row is
+  unseen, and were written on.
+- **A month's replacements** (`country_reinforced`): written at the month's turn as `losses` is, so a row is
   the month before's - the day's passes of the hour the month turns in among them, as that hour's losses are. Every
   country in the game's order, a row for each kind of unit it put anything into, and a row for its divisions, noughts
   where nothing, for every country holding land: a month recorded always has rows, and a country with none in it put
@@ -339,12 +339,12 @@ stockpile's goods are whole units.
 | `brigade_created` | `*brigade *unit *$owner $type $name` | brigades, ships, air wings |
 | `brigade_moved` | `*brigade *from *to` | merges, splits, transfers |
 | `ship_sunk` | `*brigade *$owner $type *by *battle` | by: the brigade that sank it; battle: the one it lost strength in that hour, 0 for none |
-| `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause`; written at the month's turn, so a row is the month before's; the owner the unit's as it lost (2026-12-02: before, its owner at the turn - none for a unit destroyed in the month) |
-| `unit_month` | `*unit *$owner strength *province theatre front organisation experience` | front: its place in its theatre's, -1 for none; organisation and experience its brigades' averages in thousandths of a point (`CUnitTotals.AverageOrganisation`, `AverageExperience`), from 2026-12-03 - an older save's months read nought in both |
+| `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause`; written at the month's turn, so a row is the month before's; the owner the unit's as it lost (at first its owner at the turn - none for a unit destroyed in the month) |
+| `unit_month` | `*unit *$owner strength *province theatre front organisation experience` | front: its place in its theatre's, -1 for none; organisation and experience its brigades' averages in thousandths of a point (`CUnitTotals.AverageOrganisation`, `AverageExperience`) - an older save's months read nought in both |
 | `battle_started` | `*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre` | battles are numbered as first seen; the province's weather then - its picture (`EWeatherPicture`, worked out as the map works it out), temperature in thousandths of a degree, frost and mud in thousandths, night 1 or 0, season (`CProvince.Climate`); the theatres of the province fought over and of the first attacker's |
 | `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
-| `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender - the record's own list (`CPlaythrough.CountriesOf`, 2026-12-05): every country the game put on the side, in its order, and every owner a unit on it had at an hour's end, kept by a save (section 5). The game keeps a side's countries when their units leave, but the original's save does not, and a load makes them again from the units still on the side: until 2026-12-05 a country whose units had all left before a save was missing from its battle's rows after a load - Italy's fleet gone from a sea battle, saved, loaded and ended: GER 1, ENG 2, where the game played through wrote GER 1, ITA 1, ENG 2 (`PlaythroughTests`). The Wiki's battles still being fought read the same list (`OpenBattles`, section 6) |
-| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | side: 1 the attackers', 2 the defenders' - the side's list the unit is on, or, for one on neither - that left the battle and had its fire or its losses of the hour settled after, a second row written at the end - the side its owner fought as (`CPlaythrough.SideOf`: the attackers' where the owner is among their countries and not the defenders' - the record's lists, as `battle_country`'s, so that a load leaves it the same). Until 2026-12-05 a unit on neither list was the defenders', so an attacker that left could have a second row on the wrong side; the Wiki reads a unit's side by its owner (`wiki.md`, section 4, *Battle*). Dealt and taken: the record's own (section 2) - in a land battle dealt a thousand times finer than taken (`CBattleDamage.Fine`), as the game's own count was kept there before 2026-12-04, so that an older save's land rows read the same; in an air battle, a bombing and a naval battle the record's own (section 2; from 2026-12-03, an older save's none), **in thousandths, as taken** - a fighter group's dealt over a long air war would pass a 32-bit column a thousand times finer; organisation dealt as its targets' units' averages, taken summed over its brigades, in either; strength_lost: what the unit lost in this battle, every kind, the record's own count; at the end, the units on each side in their order, then those that lost strength in it and are on neither side by their id - as a save keeps them, so that a load changes no order (2026-12-02: before, in the order they first lost) |
+| `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender - the record's own list (`CPlaythrough.CountriesOf`): every country the game put on the side, in its order, and every owner a unit on it had at an hour's end, kept by a save (section 5). The game keeps a side's countries when their units leave, but the original's save does not, and a load makes them again from the units still on the side: at first a country whose units had all left before a save was missing from its battle's rows after a load - Italy's fleet gone from a sea battle, saved, loaded and ended: GER 1, ENG 2, where the game played through wrote GER 1, ITA 1, ENG 2 (`PlaythroughTests`). The Wiki's battles still being fought read the same list (`OpenBattles`, section 6) |
+| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | side: 1 the attackers', 2 the defenders' - the side's list the unit is on, or, for one on neither - that left the battle and had its fire or its losses of the hour settled after, a second row written at the end - the side its owner fought as (`CPlaythrough.SideOf`: the attackers' where the owner is among their countries and not the defenders' - the record's lists, as `battle_country`'s, so that a load leaves it the same). At first a unit on neither list was the defenders', so an attacker that left could have a second row on the wrong side; the Wiki reads a unit's side by its owner (`wiki.md`, section 4, *Battle*). Dealt and taken: the record's own (section 2) - in a land battle dealt a thousand times finer than taken (`CBattleDamage.Fine`), as the game's own count was kept there at first, so that an older save's land rows read the same; in an air battle, a bombing and a naval battle the record's own (section 2; an older save's none), **in thousandths, as taken** - a fighter group's dealt over a long air war would pass a 32-bit column a thousand times finer; organisation dealt as its targets' units' averages, taken summed over its brigades, in either; strength_lost: what the unit lost in this battle, every kind, the record's own count; at the end, the units on each side in their order, then those that lost strength in it and are on neither side by their id - as a save keeps them, so that a load changes no order (at first in the order they first lost) |
 | `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
 | `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
@@ -356,45 +356,45 @@ stockpile's goods are whole units.
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
 | `leader_left` | `*leader *$country` | out of service: `kill_leader` |
-| `leader_country` | `*leader *$from *$to` | a commander's country changed, as the day turns. Nothing in the game moves one today - not an annexation, a release or an effect - so the table is empty; it keeps a page exact should anything come to. From 2026-12-04 |
-| `war_started` | `*war *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1, which it never leaves. No name: the war keeps its own in the save, and a declared war's is a key, two adjectives and an order the simulation cannot write out in any one language - a page asks the war (`CWarText.Name`; `War(n).name`, section 6). Until 2 December 2026 a `$name` column stood second, the war's debug string; dropped before the record was merged (below) |
+| `leader_country` | `*leader *$from *$to` | a commander's country changed, as the day turns. Nothing in the game moves one today - not an annexation, a release or an effect - so the table is empty; it keeps a page exact should anything come to |
+| `war_started` | `*war *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1, which it never leaves. No name: the war keeps its own in the save, and a declared war's is a key, two adjectives and an order the simulation cannot write out in any one language - a page asks the war (`CWarText.Name`; `War(n).name`, section 6). At first a `$name` column stood second, the war's debug string; dropped before the record was merged (below) |
 | `war_side` | `*war *$country attacking joined how *$by` | joined 1, left 0; how (`ESettlement`) and to whom it left, 0 for a joining and where not known |
-| `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace. How `BeforeRecord` (7, from 2026-12-07; section 2): found over as the record began or went on, no country and no one by, its hour when it was found so and not when it ended - a reader of an older build takes it as a way it does not know |
+| `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace. How `BeforeRecord` (7; section 2): found over as the record began or went on, no country and no one by, its hour when it was found so and not when it ended - a reader of an older build takes it as a way it does not know |
 | `surrender` | `*$country *$to *war occupied unity` | a surrender, before its capitulation: the share of its cores' victory points occupied, in thousandths; its national unity |
 | `province_owner` | `*province *$from *$to how` | every change of owner (`CProvinceHands.ChangeOwner`), told after it is made; how: `ESettlement` |
 | `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades` | the home front in thousandths of a point - threat the one felt from `feared`, threat_posed the most any country feels from it; officers the ratio, 1000 all; the IC's shares in thousandths of the whole |
 | `party_month` | `*$country $party popularity` | each party's popularity a month, in thousandths of a point, by its ideology's name; none, no row |
-| `minister` | `*$country $post *minister from` | from: the minister the post was taken from, 0 for none - so that who held it as the record began is known. From 4 December 2026: an older save's rows read 0, not known |
-| `law` | `*$country $group $law $from` | from: the law it replaced, 0 for none. From 4 December 2026, an older save's 0 |
+| `minister` | `*$country $post *minister from` | from: the minister the post was taken from, 0 for none - so that who held it as the record began is known. An older save's rows read 0, not known |
+| `law` | `*$country $group $law $from` | from: the law it replaced, 0 for none; an older save's 0 |
 | `technology` | `*$country $technology level` | a level changed, as the day turns; a level only ever rises, and one raised two at once (a release raising a country to its oppressor's, an effect) is one row |
-| `technology_start` | `*$country $technology level` | every level above nought each country holds as the record begins, written only where the whole record is empty then (`TellStart`): what the `technology` rows are counted from, so that a country's levels at any hour - a formed country's at its forming too - are this and its rows. An older save's record, begun before, has none. From 2026-12-04 |
+| `technology_start` | `*$country $technology level` | every level above nought each country holds as the record begins, written only where the whole record is empty then (`TellStart`): what the `technology` rows are counted from, so that a country's levels at any hour - a formed country's at its forming too - are this and its rows. An older save's record, begun before, has none |
 | `faction` | `*$country $from $to` | |
 | `overlord` | `*$country *$from *$to` | |
 | `annexed` | `*$country *$by` | |
-| `capital_moved` | `*$country *from *to` | a country's declared capital (`CCountry.Capital`, not the acting one) changed, as the day turns: the provinces, 0 for none. The first rows, written as the record begins to keep it (section 2), have `from` and `to` alike: each capital as it stood then. From 2026-12-04 |
+| `capital_moved` | `*$country *from *to` | a country's declared capital (`CCountry.Capital`, not the acting one) changed, as the day turns: the provinces, 0 for none. The first rows, written as the record begins to keep it (section 2), have `from` and `to` alike: each capital as it stood then |
 | `event` | `*$country event *province` | |
-| `event_answer` | `*$country event option by` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out; by: who (`EEventAnswerer`) - 1 the AI (a country nobody plays, a headless game's stand-in, or a person's whose windows are not shown), 2 a person by the window, 3 time ran out; read from the game as the answer runs, before the event leaves the open ones: open for a person, his; open for a stand-in, the AI's; not open, for a country a person plays whose windows are shown, time ran out (the hourly pass takes it off as it answers); else the AI's. From 4 December 2026 - an older save's answers read 0, not known |
-| `decision` | `*$country $decision by` | by: who took it (`EDecisionTaker`) - 1 the AI (a country nobody plays, or a headless game's stand-in), 2 a person (a country a person plays whose diplomacy he has not handed to the AI), 0 not known: a country a person plays whose diplomacy is handed over, its foreign minister and the person both able to take one. Read from the game as the order runs (`CExecuteDecisionCommand`), so every machine and a replay agree. From 5 December 2026 - an older save's decisions read 0 |
+| `event_answer` | `*$country event option by` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out; by: who (`EEventAnswerer`) - 1 the AI (a country nobody plays, a headless game's stand-in, or a person's whose windows are not shown), 2 a person by the window, 3 time ran out; read from the game as the answer runs, before the event leaves the open ones: open for a person, his; open for a stand-in, the AI's; not open, for a country a person plays whose windows are shown, time ran out (the hourly pass takes it off as it answers); else the AI's. An older save's answers read 0, not known |
+| `decision` | `*$country $decision by` | by: who took it (`EDecisionTaker`) - 1 the AI (a country nobody plays, or a headless game's stand-in), 2 a person (a country a person plays whose diplomacy he has not handed to the AI), 0 not known: a country a person plays whose diplomacy is handed over, its foreign minister and the person both able to take one. Read from the game as the order runs (`CExecuteDecisionCommand`), so every machine and a replay agree. An older save's decisions read 0 |
 | `front_month` | `*$country theatre front *$enemy hot provinces` | |
 | `front_province` | `*$country theatre front *province` | |
-| `bombing` | `*unit *$owner *province *battle $target kind damage` | what a unit's bombs took off a bombing's province (`CProvinceBombing.Bomb`), summed over the bombing by target and written with its `battle_unit` row - as it leaves the bombing or it ends; kind: `EBombingDamage` - 0 a building's level (target: the building's key), 1 goods lying there, 2 the day's making of them (target: the goods' key, `supplies`, `metal`...); damage in thousandths of a level or of goods. From 2026-12-03 |
-| `unit_mission` | `*unit order *province` | an air unit's or a fleet's order each time its kind or its province changes, at the hour's look: order `EUnitOrder`, 0 none - its end; the province it is for. A land unit's orders are its moves, which `unit_moved` keeps, and are not here (section 8). A unit made or in service as the record begins is told with its order where it has one. From 2026-12-03 |
-| `unit_carried` | `*unit *carrier boarded *province landing` | a land unit boarding (1) or getting off (0) a fleet or an air unit (section 2): the province it boarded from or came ashore in; landing 1 where it got off onto an enemy's ground - from the sea, or dropped. From 2026-12-03 |
-| `ship_hit` | `*battle *unit *ship` | an enemy ship a unit's fire took strength off in a battle beyond land (`CDamageTrace`), the ship by its brigade id: a row the first time it is hit in that battle - the record's battle, an engagement - however often after, told as the hit lands; the battle's pairs kept until it ends, and in the save while it is fought (section 5). What the Wiki counts ships hit from, each ship once over a battle or a unit's service: a ship's strength is its type's own pool - 100 in the base game, 110 to 200 by type in BlackICE - so no sum of points says how many ships. From 2026-12-04 |
-| `battle_fire` | `*battle side unit_hours brought fired landing stand_brought stand_had stand_landing shots met beyond hits expected` | a land battle's side (1 attacker, 2 defender) summed over the battle (section 2, *why a land battle went as it did*): the hours of a unit on the front firing at a target; the shots they brought against the targets each drew, before the hour's factors; what they fired; what a landing's progress changed of it after the factors; the same three for the shots they could meet with their defence (defensiveness where defending, toughness - counted twice, the original's - where attacking); the shots rolled for, met by the target's defence, beyond it, and landed; the dice's average of those landed. Shot figures in hundredths of a shot, the average in hundredths of a hit. Written at the battle's end. From 2026-12-04 |
-| `battle_factor` | `*battle side $factor unit_hours figure attack defence` | each thing the hour multiplied in on that side, by the original's name (`BM_TERRAIN`; the engine's own name for one it has none for): the unit-hours it was on a firing unit's list; its figure summed over them, in thousandths (−500 is half off); what it changed of the side's attack and of its defence, in hundredths of a shot - each unit's own step as the hour multiplied it in, in the game's order. So `brought` + every `attack` + `landing` = `fired`, each rounded on its own. From 2026-12-04 |
-| `battle_tactic` | `*battle side $tactic at round first countered skill` | each side's tactic as picked, where both sides picked: at the start of each day of fighting, and where a pick in between gave a side another; at: the hour; round: the battle's rounds by then; first 1 where that side picked first (its leader the less skilled, the attacker of two alike); countered 1 where the other side's tactic counters it, so that it adds nothing; skill: its highest ranked leader's. From 2026-12-04 |
-| `battle_day` | `*battle side at round front reserves strength organisation brigades` | each side at the start of each day of fighting (rounds 0, 24, 48...) and at the battle's end: its units on the front and in reserve, its brigades' strength and organisation summed in thousandths, its brigades. From 2026-12-04 |
-| `produced` | `*$country $type *unit *brigade` | a brigade, ship or air group a production line delivered to its country's deployment queue (`CBuildQueue`, as it delivers a unit - `CPlaythrough.Produced`), a row each, by type: what a country built, told apart from what came into service by an event or stood at the start. From 2026-12-04 |
-| `country_reinforced` | `*$country kind strength manpower delivered` | a month's replacements (section 2), by the paying country and the kind of unit (`EUnitKind`: 4 divisions, 5 fleets, 6 air units, 0-3 headquarters): strength brought back by reinforcement and the manpower it took, in thousandths (manpower's thousandths are men), and the strength of the units production delivered, a line building a brigade again as another type left out. Written at the month's turn, a row the month before's; a divisions' row of noughts for a country holding land that put nothing back. Strength in the unit `losses` is in, so that the two set beside each other say whether a country kept up. From 2026-12-04 |
-| `brigade_removed` | `*brigade unit reason` | a brigade, ship or air wing leaving the game (section 2): the unit it was in, and why (`EUnitRemoval`: its unit's reason where it went with its unit; script, upgraded or passenger lost where it went alone; 0 told nowhere). A ship on the list of the sunk has none - `ship_sunk` tells it. From 2026-12-04 |
-| `pact` | `*$country *$other pact made since` | a pact made (1) or ended (0) at the hour's look, or standing as the record began keeping pacts (2) (section 2); pact: `EPact` - 0 alliance, 1 non-aggression pact, 2 guarantee, 3 military access, 4 embargo, 5 influence, 6 alignment, 7 trade, 8 lend-lease, 9 technology shared, 10 leave to run a debt; country the one that holds it - the guarantor, the one whose units may enter the other's land, the embargoer, the influencer, the one aligning towards the other's faction, the sender of goods, the giver of lend-lease or technology, the one that may run a debt with the other - and an alliance's and a NAP's two in tag order; since: its own start as the game keeps it, an hour - an alliance's, a NAP's, a guarantee's, an embargo's, an influence's, an alignment's, the first trade route's of a pair - else 0. From 2026-12-04 |
-| `war_goal` | `*war *$actor *$country $type unasked peace annexed exiled puppet provinces $region *$third` | a war goal enforced at a capitulation (section 2): unasked 1 where the capitulation made it up; peace 1 where its actor made peace by it; annexed, exiled, puppet 1 where it did so to the country; provinces the changes of owner of the country's provinces while it was enforced (`province_owner`, that hour). From 2026-12-04 |
-| `peace` | `*war *$actor *$recipient provinces` | a peace accepted: who offered it, who accepted it, and the provinces that changed owner by it (`province_owner`, that hour, how Peace). From 2026-12-04 |
-| `exile` | `*$country entered` | a government gone into exile (1) or come home (0). From 2026-12-04 |
-| `battle_ship` | `*battle *ship *unit *$owner side fate strength_start strength_end organisation_start organisation_end strength_taken organisation_taken` | a ship in a battle at sea (section 2, *each ship in a battle at sea*): its fleet as last settled, its owner and side (1 attacker, 2 defender) as first settled; fate `EShipFate` - 0 there at the end, 1 gone with its fleet before the end, 2 sunk, 3 gone from its fleet afloat; its strength and organisation before its first settling and after its last, in thousandths; what the battle's settling took off it, summed. Written as its fleet leaves the battle, by ship, and at the battle's end for the rest, by ship. A ship whose fleet leaves and comes back has two rows. From 2026-12-07 - a battle at sea before, or open in a save from before, has none |
-| `unit_set_out` | `*unit province` | a land unit's heading - its path's first province - changed in an hour it arrived nowhere, or as it is made (section 2): province 0 is a stop. An arrival is `unit_moved`'s alone, and a march going straight on from it no row here. From 2026-12-08 - a record from before has none |
-| `intel_change` | `*$country *$target spies factor allied` | written at every day's turn for a pair of countries only where its state differs from its last row's (`CPlaythroughIntel`, 2026-12-12): `allied` 1 where they share their intelligence (`CProvinceIntel.SharesIntel`; then `spies` and `factor` 0, which the Wiki does not read); else, where the country holds at least one whole spy there (`spies >= 1000`, in thousandths) and `factor` - `CCountryIntel.Factor(state, country, target)` in thousandths - is above nought, the two; else none, `0 0 0` - a spy of factor nought or below gives the year's lag every reader has. A pair whose first country holds no land or has no stockpile, or whose second neither holds land nor is a government in exile, is none - a government in exile is known of, as the Wiki counts its spies and allies today (since the review of 12 December 2026; it was none with every country holding no land, and what spies there gave fell back once they were gone). So a row holds from its day to the day before the pair's next: spies placed and taken away within a month leave their two rows. The pairs' last rows are made again from the table as the record begins, so a game saved and loaded writes what it would have written. Every country's rows, not only a player's: a save may be played on as any country, and its Wiki reads that country's from the start. Read for the day the Wiki's reader knows a country to, which never goes back, and the day each revision was collected (`wiki.md`, section 10); excluded from the simulation hash and play checksum like every table here, and round-trips through `CSavePlaythrough`. It took the place on the same day of `intel_month`, a row a month for each pair the Wiki could read, written by a branch never released: a save's `intel_month` is passed over unread |
+| `bombing` | `*unit *$owner *province *battle $target kind damage` | what a unit's bombs took off a bombing's province (`CProvinceBombing.Bomb`), summed over the bombing by target and written with its `battle_unit` row - as it leaves the bombing or it ends; kind: `EBombingDamage` - 0 a building's level (target: the building's key), 1 goods lying there, 2 the day's making of them (target: the goods' key, `supplies`, `metal`...); damage in thousandths of a level or of goods |
+| `unit_mission` | `*unit order *province` | an air unit's or a fleet's order each time its kind or its province changes, at the hour's look: order `EUnitOrder`, 0 none - its end; the province it is for. A land unit's orders are its moves, which `unit_moved` keeps, and are not here (section 8). A unit made or in service as the record begins is told with its order where it has one |
+| `unit_carried` | `*unit *carrier boarded *province landing` | a land unit boarding (1) or getting off (0) a fleet or an air unit (section 2): the province it boarded from or came ashore in; landing 1 where it got off onto an enemy's ground - from the sea, or dropped |
+| `ship_hit` | `*battle *unit *ship` | an enemy ship a unit's fire took strength off in a battle beyond land (`CDamageTrace`), the ship by its brigade id: a row the first time it is hit in that battle - the record's battle, an engagement - however often after, told as the hit lands; the battle's pairs kept until it ends, and in the save while it is fought (section 5). What the Wiki counts ships hit from, each ship once over a battle or a unit's service: a ship's strength is its type's own pool - 100 in the base game, 110 to 200 by type in BlackICE - so no sum of points says how many ships |
+| `battle_fire` | `*battle side unit_hours brought fired landing stand_brought stand_had stand_landing shots met beyond hits expected` | a land battle's side (1 attacker, 2 defender) summed over the battle (section 2, *why a land battle went as it did*): the hours of a unit on the front firing at a target; the shots they brought against the targets each drew, before the hour's factors; what they fired; what a landing's progress changed of it after the factors; the same three for the shots they could meet with their defence (defensiveness where defending, toughness - counted twice, the original's - where attacking); the shots rolled for, met by the target's defence, beyond it, and landed; the dice's average of those landed. Shot figures in hundredths of a shot, the average in hundredths of a hit. Written at the battle's end |
+| `battle_factor` | `*battle side $factor unit_hours figure attack defence` | each thing the hour multiplied in on that side, by the original's name (`BM_TERRAIN`; the engine's own name for one it has none for): the unit-hours it was on a firing unit's list; its figure summed over them, in thousandths (−500 is half off); what it changed of the side's attack and of its defence, in hundredths of a shot - each unit's own step as the hour multiplied it in, in the game's order. So `brought` + every `attack` + `landing` = `fired`, each rounded on its own |
+| `battle_tactic` | `*battle side $tactic at round first countered skill` | each side's tactic as picked, where both sides picked: at the start of each day of fighting, and where a pick in between gave a side another; at: the hour; round: the battle's rounds by then; first 1 where that side picked first (its leader the less skilled, the attacker of two alike); countered 1 where the other side's tactic counters it, so that it adds nothing; skill: its highest ranked leader's |
+| `battle_day` | `*battle side at round front reserves strength organisation brigades` | each side at the start of each day of fighting (rounds 0, 24, 48...) and at the battle's end: its units on the front and in reserve, its brigades' strength and organisation summed in thousandths, its brigades |
+| `produced` | `*$country $type *unit *brigade` | a brigade, ship or air group a production line delivered to its country's deployment queue (`CBuildQueue`, as it delivers a unit - `CPlaythrough.Produced`), a row each, by type: what a country built, told apart from what came into service by an event or stood at the start |
+| `country_reinforced` | `*$country kind strength manpower delivered` | a month's replacements (section 2), by the paying country and the kind of unit (`EUnitKind`: 4 divisions, 5 fleets, 6 air units, 0-3 headquarters): strength brought back by reinforcement and the manpower it took, in thousandths (manpower's thousandths are men), and the strength of the units production delivered, a line building a brigade again as another type left out. Written at the month's turn, a row the month before's; a divisions' row of noughts for a country holding land that put nothing back. Strength in the unit `losses` is in, so that the two set beside each other say whether a country kept up |
+| `brigade_removed` | `*brigade unit reason` | a brigade, ship or air wing leaving the game (section 2): the unit it was in, and why (`EUnitRemoval`: its unit's reason where it went with its unit; script, upgraded or passenger lost where it went alone; 0 told nowhere). A ship on the list of the sunk has none - `ship_sunk` tells it |
+| `pact` | `*$country *$other pact made since` | a pact made (1) or ended (0) at the hour's look, or standing as the record began keeping pacts (2) (section 2); pact: `EPact` - 0 alliance, 1 non-aggression pact, 2 guarantee, 3 military access, 4 embargo, 5 influence, 6 alignment, 7 trade, 8 lend-lease, 9 technology shared, 10 leave to run a debt; country the one that holds it - the guarantor, the one whose units may enter the other's land, the embargoer, the influencer, the one aligning towards the other's faction, the sender of goods, the giver of lend-lease or technology, the one that may run a debt with the other - and an alliance's and a NAP's two in tag order; since: its own start as the game keeps it, an hour - an alliance's, a NAP's, a guarantee's, an embargo's, an influence's, an alignment's, the first trade route's of a pair - else 0 |
+| `war_goal` | `*war *$actor *$country $type unasked peace annexed exiled puppet provinces $region *$third` | a war goal enforced at a capitulation (section 2): unasked 1 where the capitulation made it up; peace 1 where its actor made peace by it; annexed, exiled, puppet 1 where it did so to the country; provinces the changes of owner of the country's provinces while it was enforced (`province_owner`, that hour) |
+| `peace` | `*war *$actor *$recipient provinces` | a peace accepted: who offered it, who accepted it, and the provinces that changed owner by it (`province_owner`, that hour, how Peace) |
+| `exile` | `*$country entered` | a government gone into exile (1) or come home (0) |
+| `battle_ship` | `*battle *ship *unit *$owner side fate strength_start strength_end organisation_start organisation_end strength_taken organisation_taken` | a ship in a battle at sea (section 2, *each ship in a battle at sea*): its fleet as last settled, its owner and side (1 attacker, 2 defender) as first settled; fate `EShipFate` - 0 there at the end, 1 gone with its fleet before the end, 2 sunk, 3 gone from its fleet afloat; its strength and organisation before its first settling and after its last, in thousandths; what the battle's settling took off it, summed. Written as its fleet leaves the battle, by ship, and at the battle's end for the rest, by ship. A ship whose fleet leaves and comes back has two rows. A battle at sea from before it was kept, or open in a save from before, has none |
+| `unit_set_out` | `*unit province` | a land unit's heading - its path's first province - changed in an hour it arrived nowhere, or as it is made (section 2): province 0 is a stop. An arrival is `unit_moved`'s alone, and a march going straight on from it no row here. A record from before it was kept has none |
+| `intel_change` | `*$country *$target spies factor allied` | written at every day's turn for a pair of countries only where its state differs from its last row's (`CPlaythroughIntel`): `allied` 1 where they share their intelligence (`CProvinceIntel.SharesIntel`; then `spies` and `factor` 0, which the Wiki does not read); else, where the country holds at least one whole spy there (`spies >= 1000`, in thousandths) and `factor` - `CCountryIntel.Factor(state, country, target)` in thousandths - is above nought, the two; else none, `0 0 0` - a spy of factor nought or below gives the year's lag every reader has. A pair whose first country holds no land or has no stockpile, or whose second neither holds land nor is a government in exile, is none - a government in exile is known of, as the Wiki counts its spies and allies today (at first it was none with every country holding no land, and what spies there gave fell back once they were gone). So a row holds from its day to the day before the pair's next: spies placed and taken away within a month leave their two rows. The pairs' last rows are made again from the table as the record begins, so a game saved and loaded writes what it would have written. Every country's rows, not only a player's: a save may be played on as any country, and its Wiki reads that country's from the start. Read for the day the Wiki's reader knows a country to, which never goes back, and the day each revision was collected (`wiki.md`, section 10); excluded from the simulation hash and play checksum like every table here, and round-trips through `CSavePlaythrough`. It took the place of `intel_month`, a row a month for each pair the Wiki could read, written by a branch never released: a save's `intel_month` is passed over unread |
 
 ## 4. In memory
 
@@ -403,7 +403,7 @@ column, the rows of each value. The rows are recorded in time order, so the rows
 halving (`FirstAtOrAfter`), and "the rows of unit 1234 between 1941 and 1943" is a lookup in the unit column's index.
 Nothing scans the record for a question that has an index. Section 8 has what a 1936-1945 game's takes.
 
-Until 4 December 2026 every column doubled and nothing was cut: on BlackICE's save of 1 January 1945, 15.5 million rows,
+At first every column doubled and nothing was cut: on BlackICE's save of 1 January 1945, 15.5 million rows,
 the record's columns and indexes took 709 MB, `battle_factor`'s 304,800 rows in columns of 524,288 and `unit_leader`'s
 4.5 million rows 207 MB; cut to hold their rows exactly once a save was read (`CPlaythroughTable.TrimExcess`), 484 MB,
 `unit_leader` 125, and the process after the load 1,652 MB where it was 1,874 (measured 4 December 2026). On 10 December
@@ -548,7 +548,7 @@ openhoi_playthrough=
 	partial_ships={ <battle> ... }   (where there are any)
 	open_battle_ships={ <battle> <ship> <fleet> "<owner>" <side> <strength at start> <organisation at start> <strength> <organisation> <strength taken> <organisation taken> ... }   (where there are any)
 	pacts_kept=<hour>   (from when pacts and wars' ends are kept; none in a save from before, read from its first pact told standing)
-	reinforced=yes   (partial: the month being tallied began before the tally did; none in a save from before 2026-12-04)
+	reinforced=yes   (partial: the month being tallied began before the tally did; none in a save from before)
 	open_reinforced={ "<country>" <kind> <strength> <manpower> <delivered> ... }   (where there are any)
 	next_pocket=4
 	open_pockets={ p={ number=<pocket> country="<tag>" started=<hour> men=... encircler="<tag>" war=... named=<province>
@@ -577,7 +577,7 @@ openhoi_playthrough=
 
 - **Written only where the game records** (section 1): an enhanced game with the rule to collect statistics on. A save
   that holds the block is read with that rule on, whatever its `collect` says (section 1). `began_at_load` marks a
-  record begun at a load of a save that had none; a save without it - every one from before 4 December 2026 - is read
+  record begun at a load of a save that had none; a save without it - every one from before the mark was kept - is read
   as a record begun with its game, which a record begun at such a load before then was not: its pages call its first
   day the game's start.
 - A table with rows is a block of its name, a `y` for each year: the year, how many rows, and the rows packed
@@ -591,10 +591,10 @@ openhoi_playthrough=
   one past is the year not read, and reported, as below.
 - **A column is added at a table's end, and only there**: a block of fewer columns than its table is an older save's,
   its rows read with nought in the columns it lacks (`war_side`'s how, `war_ended`'s how, `country_month`'s home
-  front, 2 December 2026); one of more is a newer engine's, not read and reported. So a page asks a figure of nought
+  front); one of more is a newer engine's, not read and reported. So a page asks a figure of nought
   whether it was kept: a month whose national unity is nought - never below a point in the game - is one recorded
   before the home front was.
-- **The one column taken out**: `war_started`'s `$name`, the second of four, dropped 2 December 2026 before the record
+- **The one column taken out**: `war_started`'s `$name`, the second of four, dropped before the record
   reached a release (section 3). A save written before has four columns in that table's years, which the loader takes
   for a newer engine's block: not read, and reported (`CSaveReport.Unread`: "war_started, a year"). Its wars lose their start
   rows - the Wiki's war page then has no date it began, a year's page no "broke out", a war no year's category - and
@@ -602,28 +602,28 @@ openhoi_playthrough=
   starts after the load is recorded as ever.
 - **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
   save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
-  have lost in it so far, its countries by side as the record keeps them (`OpenBattleCountries`; `open_battle_countries`,
-  from 2026-12-05: battle, side, country, by battle, side and the order they came - set back as the record starts, and
+  have lost in it so far, its countries by side as the record keeps them (`OpenBattleCountries`; `open_battle_countries`:
+  battle, side, country, by battle, side and the order they came - set back as the record starts, and
   of the game's list, made again from the units on each side, only a country that joins after the load taken; a save
   without it reads the game's list, section 3, `battle_country`), what each unit has dealt and taken in it and what its bombs have taken off (`OpenDealt`;
-  `open_battle_dealt`, `open_bombing`, from 2026-12-03 for battles of other kinds than land, and for land battles from
-  2026-12-04, marked `land_dealt=yes` - a save from before has none: such a battle saved writes what was dealt after the
+  `open_battle_dealt`, `open_bombing`, for land battles
+  marked `land_dealt=yes` - a save from before has none: such a battle saved writes what was dealt after the
   load alone, but a land battle the game's own count, as before; section 7), and the ships each unit's fire has hit in
-  each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`, from 2026-12-04), so that a ship hit before the
+  each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`), so that a ship hit before the
   save and again after is told no second time, each ship of each battle at sea being fought with its figures so far
-  (`OpenShips`; `open_battle_ships`, from 2026-12-07, by battle and ship, marked `ships_kept=yes` - a save without the
+  (`OpenShips`; `open_battle_ships`, by battle and ship, marked `ships_kept=yes` - a save without the
   mark had its open battles at sea begun before, and they write no ship, section 2; `partial_ships` lists such a battle
   while it is fought), so that a battle saved half fought writes each ship whole at its end after a load, the month's losses not yet written, the month's replacements not yet
-  written (`OpenReinforced`; `open_reinforced`, from 2026-12-04) with whether the month is tallied whole
+  written (`OpenReinforced`; `open_reinforced`) with whether the month is tallied whole
   (`reinforced=yes`, or `partial` - section 2; a save without it reads as partial), so that a month saved half way
   writes the whole of it at its turn after a load, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord, capital
-  (from 2026-12-04, its key ` capital`) - as the last day's turn saw it, and each commander's country
-  (`OpenLeaderCountries`; `open_leader_countries`, from 2026-12-04), where the game now holds another, so that a minister changed or a faction joined in the
+  (its key ` capital`) - as the last day's turn saw it, and each commander's country
+  (`OpenLeaderCountries`; `open_leader_countries`), where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
   the land that was home at the last look, so that a pocket keeps its number and a new one is still known as cut out
-  of a home after a load - each with its land as it formed and at its largest (section 2), which a save made before 2
-  December 2026 lacks and reads empty. A fact's kind says how its value was
+  of a home after a load - each with its land as it formed and at its largest (section 2), which an older save
+  lacks and reads empty. A fact's kind says how its value was
   held: `n` a number, `t` a text, `x` not known then.
 - **The open hour** (`OpenHour`, `CPlaythroughOpenHour`): what the hour's look will set beside the game at the next
   hour, where it is other than the game now - what commands run between two hours changed, as the simulation runs a
@@ -632,11 +632,11 @@ openhoi_playthrough=
   whose leaving was told as they left, not to be told again as gone unexplained; the brigades it did not see, and each
   brigade's unit where it is in another or gone; how many wars it knew, where some were begun since, and a known war's
   sides and end as it saw them where they are other; how many ships were sunk since; and each air unit's and fleet's
-  order as it saw it, where it is other now (`missions`, from 2026-12-03); the brigades whose leaving was told as
-  they left (`removed_brigades_told`, from 2026-12-04), not to be told again as gone unexplained; and each pact it saw
-  that is gone now (seen 1) and each standing now it did not see (seen 0), with its own start (`pacts`, from
-  2026-12-04), so that a pact an offer made or ended while paused is told at the next hour after a load; and each land
-  unit's heading as it saw it, where it is other now (`headings`, from 2026-12-08), so that a division ordered to march,
+  order as it saw it, where it is other now (`missions`); the brigades whose leaving was told as
+  they left (`removed_brigades_told`), not to be told again as gone unexplained; and each pact it saw
+  that is gone now (seen 1) and each standing now it did not see (seen 0), with its own start (`pacts`),
+  so that a pact an offer made or ended while paused is told at the next hour after a load; and each land
+  unit's heading as it saw it, where it is other now (`headings`), so that a division ordered to march,
   turned or stopped while paused is told setting out at the next hour after a load (`unit_set_out`). A list of its own,
   not a seventh word of each `units` entry: those are read six at a time, and an older engine reads the list as a key it
   does not know, reported. A save without it - every one from before - takes each loaded unit's own path as its heading,
@@ -645,19 +645,19 @@ openhoi_playthrough=
   loaded game makes as the record starts, so that a war declared, a unit renamed, deployed, moved, attached or given a
   leader, or a fleet disbanded while paused and saved is told at the next hour after the load as without it - by a
   client that joined from the host's save as by the host. Written only where there is any: a save made on the hour has
-  no `open_hour`, and a save from before it was kept (2 December 2026) reads as one made on the hour. **Until then** the
+  no `open_hour`, and a save from before it was kept reads as one made on the hour. **Until then** the
   loaded game was the next hour's baseline, so what commands did between the last hour and a save was never told:
   `war_started`, `war_side`, `unit_created`, `unit_renamed`, `ship_sunk` and the rest lost to a load.
 - **A text in the open part's lists** - a tag, a fact's key or value, a unit's name in the open hour - is quoted with
-  its backslashes and quotes escaped, `\\` and `\"`, as the reader reads them back (2 December 2026): a name the
+  its backslashes and quotes escaped, `\\` and `\"`, as the reader reads them back: a name the
   player typed with a quote in it would otherwise end its word early and shift every entry after it. The tables'
   texts are packed and need none. The unit's own `name="..."` elsewhere in the save is written as the original writes
   it, unescaped.
 - So a game saved and loaded records on as it would have, and **a record read and written again is the same, word for
   word** (`CPlaythroughCheck`, section 8) - a record this engine wrote. **A save from an older engine comes back row
-  for row, not word for word**, the first time it is written again (10 December 2026, `PlaythroughRoundTripTests`):
+  for row, not word for word**, the first time it is written again (`PlaythroughRoundTripTests`):
   - its years of fewer columns are written of all the table's, nought in those they lacked - `decision`'s years from
-    before its `by` (5 December 2026) are two columns read and three written. The rows are the same;
+    before its `by` are two columns read and three written. The rows are the same;
   - a key of the open part it lacked is written - `ships_kept`, `pacts_kept`, `reinforced` - as what reading its
     absence meant;
   - a table the record starts by filling, where it holds nothing, is filled at the load's hour - `capital_moved`'s
@@ -671,17 +671,17 @@ openhoi_playthrough=
   its `by` stays 0, not known. Nothing in the save says who ran a country at the hour of a decision - a person may have
   played any country for any part of the game, and `event_answer`'s `by`, kept a day longer, says who answered an event,
   which for a person's country whose windows are hidden is the AI too - so any figure put there would be a guess
-  (`EDecisionTaker.Unknown` says so). `event_answer`'s years from before 4 December 2026 are read and written so too.
+  (`EDecisionTaker.Unknown` says so). `event_answer`'s years from before its `by` are read and written so too.
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
   known or a year not read is reported (`CSaveReport.Unread`) and left out.
-- **The record knows a unit by its number, and takes a number for one unit.** Until 10 December 2026 a `load_oob` file
+- **The record knows a unit by its number, and takes a number for one unit.** At first a `load_oob` file
   that writes one `unit_deployment` block over and over gave every copy the same number (`units.md`, "A file of units
   as a game runs") - BlackICE's `AI_CAG_buildup` files, twenty "2nd CAG"s a number - and each hour's look set every
   copy beside the one look the record keeps of the number, which the last copy met had left: every copy led, placed
   or standing otherwise than that one was told again, hour after hour, as given a leader, a superior and a province.
   In BlackICE's game to 1960, 14 numbers of up to 20 units each gave 22.6 million rows, four in ten of the record's:
   99.7% of `unit_leader`'s 19.9 million and 58% of `unit_parent`'s - and the Wiki's page at such a number showed one of
-  the copies. **A save written before then is loaded as it is**: its game keeps the shared numbers, and its record its
+  the copies. **A save written before the fix is loaded as it is**: its game keeps the shared numbers, and its record its
   rows, since nothing tells which copy a row was of - so the copies go on being told so in that game. A new game, and
   a file loaded after the fix into an old one, give each copy a number of its own.
 
@@ -715,14 +715,14 @@ every read of the game (`modwindows.md`):
 
 - **Within an hour**: a unit made and removed, or a leader taken off and put back, within one hour; the provinces a unit
   crosses between two hours (a ship crossing several sea zones in one). What the game tells at once is exact.
-- **Damage dealt before the record kept its own**: beyond land battles none before 2026-12-03; in land battles before
-  2026-12-04 the game's count (`CBattleDamage`), which keeps one battle a unit and starts again at a shot from another,
+- **Damage dealt before the record kept its own**: beyond land battles none; in land battles
+  the game's count (`CBattleDamage`), which keeps one battle a unit and starts again at a shot from another,
   so that a division in two land battles at once lost what it had dealt in the first up to then - an older save's land
   rows keep that. A land battle a save from before had open (no `land_dealt` in its open part) writes the game's count
   at its end, as it would have: what was dealt in it before the save only the game kept. So does every land battle
   open in a save with no record's block at all. A save made while such a battle is still fought lists it
   (`legacy_land`, by number), so that a second save and load leaves it so. A save of a game whose record is turned off
-  (the tool's `noplaythrough`, or the rule to collect statistics, section 1) writes no block (`CSavePlaythrough.Write`, 4 December 2026): before, it wrote one
+  (the tool's `noplaythrough`, or the rule to collect statistics, section 1) writes no block (`CSavePlaythrough.Write`): at first it wrote one
   claiming `land_dealt` and the battles' tallies it never kept, and a recording game loaded from it wrote part of each
   open battle as if whole.
 - **Troops carried by a fleet merged into another**: the passengers go with it unseen (section 2); and a passenger
@@ -730,7 +730,7 @@ every read of the game (`modwindows.md`):
 - **Tonnage**: not in the game; convoys are counted in ships.
 - **Retirement**: the leaders' histories hold dates of retirement (`rank = 0`), but the original applies a leader's first
   rank alone (`leaders.md`), and so here; a leader leaves service only by `kill_leader`.
-- **Pacts before 4 December 2026**: a save recorded before has no `pact` rows; loaded, its standing pacts are told at
+- **Pacts before they were kept**: a save recorded before has no `pact` rows; loaded, its standing pacts are told at
   the load (section 2), and what was made and ended before is not known. Nor are the war goals enforced, the peaces'
   offers and the exiles before then. A pact made and ended within one hour is not seen.
 - **A pact's terms**: a trade route's goods, an alignment's or an influence's faction, the categories of technology
@@ -742,7 +742,7 @@ every read of the game (`modwindows.md`):
 - **The home front day by day**: a month's figures alone; the statistics record, where a lobby turns it on, has the
   neutrality, the IC's shares and the parties a day (`statisticsrecord.md`).
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
-  sinking (`ship_sunk`) but not its damage before. In a battle at sea each ship's damage is kept from 2026-12-07
+  sinking (`ship_sunk`) but not its damage before. In a battle at sea each ship's damage is kept
   (`battle_ship`); outside one - a bombing's, attrition - it is its fleet's alone.
 - **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's battle losses are
   its battles' (`battle_ended.war`). Attrition is kept by country, unit and month, not by war, so a war's page has
@@ -754,7 +754,7 @@ every read of the game (`modwindows.md`):
   lender, its losses by the country it serves. **The manpower paid to build a brigade** - taken as it is ordered,
   given back if the line is cancelled, taken again for an upgrade - is not kept: `delivered` is the strength a line
   delivered, the figure `losses` is in.
-- **A brigade's end before 2026-12-04**: a save recorded before has no `brigade_removed` rows; a brigade gone with its
+- **A brigade's end before it was kept**: a save recorded before has no `brigade_removed` rows; a brigade gone with its
   unit then has only its unit's end, and one gone alone none. The Wiki says "not recorded" where it cannot tell
   (`wiki.md`, section 4, *Unit*).
 
@@ -767,8 +767,8 @@ every read of the game (`modwindows.md`):
 - `tests/OpenHOI3.Tests/Sim/PlaythroughOpenHourTests.cs`: a war started, a division renamed, a fleet disbanded, a
   division deployed and a brigade moved by commands between two hours, saved and loaded, told at the next hour and the
   one after row for row as without the load - the disbanding once, as it happened; a save made on the hour keeping no
-  open hour; and the open hour written again the same after a load. And the war part and the rest of a unit's look,
-  2026-12-02: a third country called into a known war, a fourth into another and that war ended by a peace - its sides
+  open hour; and the open hour written again the same after a load. And the war part and the rest of a unit's look:
+  a third country called into a known war, a fourth into another and that war ended by a peace - its sides
   as the last hour saw them kept with its end, the joiner still to be told - a division attached to a corps, the
   corps given a general and set down in another province, and a division lent to another country, by commands but the
   move: the open hour read back entry for entry as written, and the next two hours told row for row as without the
@@ -925,7 +925,7 @@ every read of the game (`modwindows.md`):
   1938, 730 of 730 midnights the same recorded and not, and BlackICE's to October 1936, 273 of 273 (`savecheck.md`):
   `country_reinforced` some 4,100 rows a year in the base game and 4,000 in BlackICE (a row a kind of unit a country
   put anything into, and one for its divisions), `brigade_removed` 65 and some 640.
-- **A battle's men lost against the units' strength** (2026-12-04), when BlackICE master's game to 1945 gave a German
+- **A battle's men lost against the units' strength**, when BlackICE master's game to 1945 gave a German
   divisional commander, Förster of the 345. Infanterie-Division (mot), 636,974 men lost in his three battles of 1939 and
   single battles of half a million. Nothing is counted twice; the figures are the game's. `battle_unit` writes a row a
   stint - a unit's time in an engagement, from joining to leaving or the end - with what it lost in that stint alone
@@ -991,7 +991,7 @@ every read of the game (`modwindows.md`):
   word; in the first hour after the load the one row straight on is told by both, and the loaded game's 115 more are
   its own AI's - the two games part in the first hour, as every reload does (above), `unit_moved` and `unit_mission`
   with them.
-- **Every table back row for row**, 2026-12-10 (section 5). `tests/OpenHOI3.Tests/Sim/PlaythroughRoundTripTests.cs`:
+- **Every table back row for row** (section 5). `tests/OpenHOI3.Tests/Sim/PlaythroughRoundTripTests.cs`:
   three rows in two years of every table, texts and figures of both signs, written, read back row for row and written
   again word for word; and an older save's `decision` year of two columns read with its `by` 0, written of three, and
   word for word from then on. `OpenHOI3.SaveCheck playthrough` now tells the record table by table

@@ -12,7 +12,7 @@ namespace OpenHOI3.Content.Charsets;
 /// character set</i>): the files of <c>script/openhoi/</c>, a mod window's pages and the Wiki's articles. The game holds
 /// every text a character a byte, in its character set - Windows-1252, or GBK in a game whose interface files declare
 /// <c>GB2312</c> - and what a script writes is a text of the game's like any other. **A mod's own Lua is written in
-/// UTF-8**, as every editor saves it (the user's decision, 2026-12-07; the folder is this engine's alone): each of its
+/// UTF-8**, as every editor saves it (the user's decision; the folder is this engine's alone): each of its
 /// files is made the game's character set as it is read, before Lua compiles it, so that a literal is the bytes a table's
 /// text would be - joined with a name of the game's, or set beside one, as one text. A mod whose own
 /// <c>common/openhoi_enhanced.txt</c> says <c>lua_encoding = "game"</c> (<see cref="CRulesReader.LuaIsUtf8"/>) writes it

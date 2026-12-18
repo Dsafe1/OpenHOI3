@@ -8,7 +8,7 @@ namespace OpenHOI3.Sim.Playthrough;
 public enum EDecisionTaker
 {
 	/// <summary>
-	/// Not known: a decision recorded before the record kept who took it (5 December 2026), or one taken for a country a
+	/// Not known: a decision recorded before the record kept who took it, or one taken for a country a
 	/// person plays whose diplomacy he has handed to the AI - either of them may have.
 	/// </summary>
 	Unknown,

@@ -2,7 +2,7 @@
 
 A bookmark is a dated entry point: the lobby's Historical Start lists them, and choosing one moves the world to its date
 before a country is chosen. The Quick Start panel offers four starts of its own, dated in the executable. Built
-2026-11-15 from two readings of that day - `reversing/findings/FINDINGS-bookmarks.md` (the file, the lobby, which
+from two readings - `reversing/findings/FINDINGS-bookmarks.md` (the file, the lobby, which
 history a later date brings) and `reversing/findings/FINDINGS-laterstart.md` (what the new-game pass does once the
 history stands) - and checked against three reference saves made at the first hour of the 1939.9.1, 1941.6.22 and
 1941.12.11 bookmarks (section 5).
@@ -68,7 +68,7 @@ gives what choosing it first would give. `docs/compatibility.md`, entry 27.
 ## 3. The new game at a later date
 
 What a new game does once the history stands is the same at any date (`tick.md`, section 6; `politics.md`, section 13;
-`research.md`, section 9); a later date exercises parts of it a 1936 start does not, and three readings of 2026-11-15
+`research.md`, section 9); a later date exercises parts of it a 1936 start does not, and three readings
 put those right (`reversing/findings/FINDINGS-laterstart.md`, sections 2a, 5 and 10 to 12).
 
 **The history, at the date.** Each history change of controller or owner is a capture, in the original's three passes -
@@ -103,7 +103,7 @@ units in the hour, so Wake Island, taken in the Day of Infamy's first hour, stay
 nobody of a change of diplomacy, so the landless keep their war laws - and starts the played country's strategic warfare
 records of its enemies (`strategicwarfare.md`); rebel-held provinces begin their rebels' clock at the start.
 
-**A second round of 2026-11-15** (`FINDINGS-laterstart.md`, sections 13 to 16; `FINDINGS-alignment.md`, section 2.5):
+**A second round** (`FINDINGS-laterstart.md`, sections 13 to 16; `FINDINGS-alignment.md`, section 2.5):
 
 - **A history war goal is added only where its `is_valid` holds at the date**, the countries' histories having been
   replayed before the wars', and stamps its cooldown a month on from the defines' start date (`war.md`, section 3): so no
@@ -194,7 +194,7 @@ stockpile, the build queue and the brigades' rows again on 2026-11-16:
 - ~~**`protect` towards Belgium**~~, ~~**China's three laws at 1939**~~, ~~**three `last_war` pairs**~~ and ~~**the
   `military_access` line**~~ - settled in the second round (above).
 - **New Zealand's six posts at 1941**: `OfficeManagement`'s picks at war, made in the AI's pass at hour 0, the frame after
-  the entry and before the first hour. **That pass is built since 2026-11-21** (`ministers.md`, section 1) and gives
+  the entry and before the first hour. **That pass is built** (`ministers.md`, section 1) and gives
   the save's Vichy leadership shares; the posts are not to be had. Three politics ministers work in it at the 1941
   dates - France's, Switzerland's and New Zealand's - each drawing one to four times on the AI's generator for which
   of mobilisation, laws, posts and puppets it looks at, and the original runs them on worker threads in no fixed
@@ -223,7 +223,7 @@ stockpile, the build queue and the brigades' rows again on 2026-11-16:
   1941.12.11 start save the save's. **The production need is the second day's**, a change of law repricing the queue without
   counting it (Germany 13.984 at 1936, `buildqueue.md` section 4); the diplomacy slider's need is influence's upkeep; and the
   ledger's Used by Industry is a day's IC in resources before the cap (`sliders.md`, section 2).
-- **The IC a country's set-up works out at its head** (2026-11-16; `production.md`, section 1; `ic.md`, section 3), before
+- **The IC a country's set-up works out at its head** (`production.md`, section 1; `ic.md`, section 3), before
   its history's decisions and before its empty posts are filled: the starting shares divide the standing army by it, so
   the Soviet Union's purge dissent stays out of them (supplies made 163.604 at 1939.9.1, the save's; 1938.9.1 likewise),
   and a country owning no province keeps it, its history's ministers counted - Estonia from 1941 at IC 8, making 22.914.
@@ -274,7 +274,7 @@ control over both your military forces and your production" - while all four bod
 `tools/OpenHOI3.SaveCheck`'s checks that set a new game beside a save of its first hour - `firstdays`, `politics`,
 `diplomacy`, `espionage`, `aistrategy`, `theatres`, `agents`, `techgap`, `supplypass`, `write ... new` and the plain
 start-date check - make their game **at the save's date** (`CStartSave`), so a save made at a bookmark's first hour is a
-start save of that bookmark. The reference saves, of 2026-11-15, Ireland played in each:
+start save of that bookmark. The reference saves, Ireland played in each:
 `Ireland1939_09_01_00.hoi3`, `Ireland1941_06_22_00.hoi3`, `Ireland1941_12_11_00.hoi3`.
 
 The client's `--date=1939.9.1` beside `--country=` begins a game at that date, as the lobby's bookmark of it would.

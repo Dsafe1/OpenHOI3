@@ -24,7 +24,7 @@ public enum EWikiMapMode
 
 	/// <summary>
 	/// Each land province its holder's colour, as the game's political map colours a country's land: offered over every
-	/// map, and a country's own map's, which names it (<see cref="CWikiCountryMap"/>). Not offered from 6 to 8 December 2026.
+	/// map, and a country's own map's, which names it (<see cref="CWikiCountryMap"/>). For two days it was not offered.
 	/// </summary>
 	Political,
 }

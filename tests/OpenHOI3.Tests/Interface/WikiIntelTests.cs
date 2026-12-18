@@ -1368,7 +1368,7 @@ public class WikiIntelTests
 		Assert.StartsWith("Source: Diplomacy [collected: ", Says(z.Wiki.Page(z.State, new CWikiAddress(EWikiKind.Country, "SOV"), "GER")!.Hatnotes[1]), StringComparison.Ordinal);
 	}
 
-	// ---- 12. The pages beside the rule (the review of 2026-12-12) ---------------------------------------------------
+	// ---- 12. The pages beside the rule (the review) ---------------------------------------------------
 
 	[Fact]
 	public void A_sea_zone_nobody_owns_is_seen_at_the_worlds_day_and_no_later()

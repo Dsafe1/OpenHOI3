@@ -468,8 +468,8 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// The side a <c>battle_unit</c> row's unit fought on: its owner's, where the engagement's countries put the owner on
-	/// one side alone, else the row's own. Every unit's owner is one of its side's countries; a record written before
-	/// 2026-12-05 gave a unit whose fire was settled after it had left the battle a second row on the defending side,
+	/// one side alone, else the row's own. Every unit's owner is one of its side's countries; an older record
+	/// gave a unit whose fire was settled after it had left the battle a second row on the defending side,
 	/// whichever side it fought on.
 	/// </summary>
 	public int UnitSide(CPlaythroughTable units, int row)
@@ -1233,7 +1233,7 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// A campaign's id, from the battle that opened it in a war's grouping: that battle's number where its first engagement
-	/// is of the war - every campaign's id until 9 December 2026 - else the number of the battle's first engagement of the
+	/// is of the war - every campaign's id at first - else the number of the battle's first engagement of the
 	/// war. A battle can hold engagements of two wars and open a campaign in each, and its number opens the first
 	/// engagement's war's: the other's is told by its own engagement, a number no battle has and no other campaign takes.
 	/// </summary>
@@ -1544,7 +1544,7 @@ public sealed class CWikiRecord
 	/// The distance between two provinces' centres in the game's kilometres: four to a pixel, the shorter way round the map
 	/// - its east edge beside its west - as the original measures how far apart two provinces are (<c>CMapDistance</c>: its
 	/// "km from" a province, an air unit's range), and as a unit's speed in kilometres an hour covers them. A state given
-	/// no map's width (a test's) does not wrap. Until 3 December 2026 the map's width was taken as the earth's girth, some
+	/// no map's width (a test's) does not wrap. At first the map's width was taken as the earth's girth, some
 	/// 7.1 km a pixel, which the map's rows - stretched north and south away from the equator - make 1.5 times too far in
 	/// Europe and the North Atlantic, and 1.8 times the game's own figure everywhere.
 	/// </summary>
@@ -2349,7 +2349,7 @@ public sealed class CWikiRecord
 	private Dictionary<string, CPlaythroughTable>? _pocketTables;
 
 	/// <summary>
-	/// A pocket table as the record writes it now. A save recorded before 2 December 2026 keeps a rising's pockets - the
+	/// A pocket table as the record writes it now. An older save keeps a rising's pockets - the
 	/// rebels' divisions, which hold no home to be cut out of (<c>playthrough.md</c>, section 2) - whose rows, in every
 	/// pocket table, are left out, so that no page, list, count or search finds one; and divisions lost in a pocket's
 	/// land that were not of its trapped side - an encircler's lost attacking into it - which <c>pocket_unit</c> is read

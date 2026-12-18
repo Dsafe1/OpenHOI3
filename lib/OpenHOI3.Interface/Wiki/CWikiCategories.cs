@@ -840,7 +840,7 @@ public sealed class CWikiCategories
 					}
 				}
 				// Dealt is kept a thousand times finer than taken: thousandths of strength again a battle at a time, then added and
-				// made men once, as a unit's page totals it (2026-12-04), so that the two agree.
+				// made men once, as a unit's page totals it, so that the two agree.
 				var thousandths = new Dictionary<int, long>();
 				foreach (((int u, int _), long figure) in dealt)
 				{

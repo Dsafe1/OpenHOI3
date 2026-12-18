@@ -1,7 +1,7 @@
 # Savegames: the original's `.hoi3`, both ways
 
-A game here is saved in the original's own format and the original's saves load here - the choice of
-2026-11-04, over a format of our own and over a replay. Read out of the original the same day
+A game here is saved in the original's own format and the original's saves load here - chosen
+over a format of our own and over a replay. Read out of the original
 (`reversing/findings/FINDINGS-savegame.md`; the value writers `reversing/findings/FINDINGS-save.md`), and set against
 45 reference saves. `confirmed` unless marked.
 
@@ -9,7 +9,7 @@ A game here is saved in the original's own format and the original's saves load 
 
 ## 1. The stages
 
-1. **The reading** - done: `FINDINGS-savegame.md`, and for the battles `FINDINGS-savedbattle.md` (2026-11-05).
+1. **The reading** - done: `FINDINGS-savegame.md`, and for the battles `FINDINGS-savedbattle.md`.
 2. **The loader** - in increments, each set against the reference saves (sections 4 and 5). **The first is built**:
    the clock, the generator, the played country, every province and country's figures below, the factions. **So is the
    second**: the units, the leaders in service, the queue, what waits to be placed and the templates. **And the third**:
@@ -52,10 +52,10 @@ As the original's [exe], but where *Ours* says otherwise:
    cannot change.
 5. **What the original works out again**, before the first hour: the provinces' and countries' modifiers, the strategic
    resources, IC, manpower, leadership, the manpower each country has to spare once its brigades are refilled - which the
-   production script's first day asks, built since 2026-11-16 (`ministers.md`, section 7) - every country's effective
+   production script's first day asks, built (`ministers.md`, section 7) - every country's effective
    neutrality, every country brought up to date with its
    wars - each pair at war stamping `last_war` the hour loaded, so a peace in the next hundred days leaves a truce
-   (`war.md`, section 4; built 2026-11-12, found by `OpenHOI3.SaveCheck reload`) - and **a fresh AI for every country** - the
+   (`war.md`, section 4; built, found by `OpenHOI3.SaveCheck reload`) - and **a fresh AI for every country** - the
    ministers' first hours, made as the original's load makes them: its list's placeholder country's five ministers first,
    then each country's foreign, production, intelligence, technology and politics minister in turn, one draw each on the
    AI's generator, the intelligence minister's of ten hours and the rest of three, a played country's only for an area
@@ -69,17 +69,17 @@ As the original's [exe], but where *Ours* says otherwise:
    after its `date` [exe]. Nor are the laws moved, technology bought, the order-of-battle files read, history replayed or
    history revolts carried out.
 
-**The supply network is made again once a save is read**, and each country's victory points counted (2026-11-09). Reading the
+**The supply network is made again once a save is read**, and each country's victory points counted. Reading the
 theatres builds it while the pacts are yet to come, and nothing would make it again until a province changed hands, so a puppet
 stood apart from its master for as long as no province did. Found setting a loaded game beside the running original
 (`reversing/findings/FINDINGS-balancing.md`).
 
 **A loaded game is past its AI's first pass.** A game the original has loaded and stands paused at its hour already has every
-agent made and bound and its first pass marked done (read in the running game, 2026-11-09), and it balances from its first hour.
+agent made and bound and its first pass marked done (read in the running game), and it balances from its first hour.
 So a load clears each strategy's "theatres to remake" and marks the pass done and waiting over. **Entering a loaded game runs two AI passes
-at the save's hour, before its first hour** [exe, counted in the running game, 2026-11-10, `reversing/findings/FINDINGS-liveread.md`, section 12]: every agent
+at the save's hour, before its first hour** [exe, counted in the running game, `reversing/findings/FINDINGS-liveread.md`, section 12]: every agent
 is there when the first begins, each agent ticks in both and runs its land block once - **in the second**: the agents tick in the first with no
-unit, that pass binds them, and they tick bound with their full pass pending in the second, whatever the hour (read live 2026-11-11, `reversing/findings/FINDINGS-liveread.md`,
+unit, that pass binds them, and they tick bound with their full pass pending in the second, whatever the hour (read live, `reversing/findings/FINDINGS-liveread.md`,
 section 39). Here the agents are made unbound first (`CUnitAiPass.MakeAgentsOfLoad`), a pass runs and its orders are carried out, and a second pass the same (`CSimulation`). So a save the original writes straight after entering already holds those orders.
 **Each of the two is a country's whole AI pass**, its ministers with its agents [exe, `reversing/findings/FINDINGS-liveread.md`, section 106]:
 the first runs on the main thread, every country in the list's order, the second on the worker threads, and in both every minister counts
@@ -127,10 +127,10 @@ sets the owners, the laws and the technology levels beside the save's and runs t
   `popularity`, `cabinet`, `election`, `last_election`, `duration`, `ministers`), its research queue (`research`)~~ -
   section 12 - ~~its spies and their missions~~ - section 13; its active missions, ~~alignment~~ - section 15 - war exhaustion, ~~AI (`ai`, `ai_hard_strategy`, `ai_event_strategy`)~~ - section 16 - statistics and the rest the
   report lists. A province's
-  `out_of_supply_days` is read and written since 2026-11-14, and entering counts it once more (`supply.md`, section 18).
-  **A province's `capital`** is written since 2026-11-19 by the rule that makes it - its controller's capital or beside
+  `out_of_supply_days` is read and written, and entering counts it once more (`supply.md`, section 18).
+  **A province's `capital`** is written by the rule that makes it - its controller's capital or beside
   it (`supply.md`, section 7) - and taken on a load without being held. **A province's `history`** is held, read and
-  written since the same day (`CProvinceHistory`): a dated block a change made in play, after the buildings - `controller`
+  written (`CProvinceHistory`): a dated block a change made in play, after the buildings - `controller`
   and `owner` as a change of hands sets them, the owner's after the controller's at the same hour; `add_core` and
   `remove_core` where an effect changed the list; `manpower` and `leadership` as an effect left them, the figure as it now
   is. *Measured*: a start save holds none, so nothing is logged while a game is being made; the 189 `add_core` of a
@@ -167,7 +167,7 @@ with everything under it:
   simply after the last read (`units.md`, section 3, *The order of a unit's sub units*): the original's reading of a
   `regiment`, `ship` or `wing` adds it so. A save the original wrote is in that order already, so it is written back as
   it was - `write` on `Germany1936_01_07_22.hoi3` gives a file byte for byte the same before and after the rule was
-  built (2026-11-18); a save whose blocks are in another order is put in this one as it is loaded. `confirmed`
+  built; a save whose blocks are in another order is put in this one as it is loaded. `confirmed`
 - **A carrier's air group is read inside its ship**, the only place it is written, and based where the fleet is.
 - **A land unit aboard a fleet or an aeroplane is read inside its carrier**, and once every unit is read it is put back
   under its land superior by `parent` - at the end of its children - or at the top of its country's units where it has
@@ -177,8 +177,8 @@ with everything under it:
 - **No brigade takes its historical model**: a save never writes one, so a brigade's figures are its type's and its
   levels' and nothing else, and the strength and organisation are as written. **What it is shown as needs none**: the
   original works it out from those levels wherever it shows it, its builder's models where `builder` names one
-  (`units.md`, section 5; read 2026-11-14), and so does this. A brigade's and a line's `builder` are read and written
-  back since the same day, and given in play as the original gives them: a brigade's its owner at its first whole level
+  (`units.md`, section 5), and so does this. A brigade's and a line's `builder` are read and written
+  back, and given in play as the original gives them: a brigade's its owner at its first whole level
   of equipment, a line's its country where no licence names another (`units.md`, section 5).
 
 **The rest of a country's military part:**
@@ -223,7 +223,7 @@ shape; nothing in it needed the executable read again.
 | `active_war`, `previous_war` | the name, `limited`, every `attacker` and `defender` in order, `action` (the hour of its last action), and each `war_goal` - `casus_belli`, `actor`, `receiver`, `country`, `region` - filed under its actor, as the history's goals are; a finished war onto the list of finished wars. A war has no start date in a save |
 | `diplomacy` | `guarantee` (its start; its end is twenty years on, `agreements.md` section 6), `alliance`, `vassal` (the second a puppet of the first), `nap`, `embargo`, `influence` (for its influencer's faction), `align` (for its leader's) and `warning` (kept and written back, nothing more, `agreements.md` section 12), each `first`, `second` and `start_date`; `trade` - `from`, `to`, `start_date`, `trade_from` and `trade_to` in the goods' order (`trade.md`, section 1), and its `convoy`, found among its owner's once every country is read |
 | a country's `convoy` | its number (type 42 - its own count - whose serial is its number here, as a new game numbers convoys), `start`, `end`, `path`, `convoys` (its transports), `escorts`, `start_date`, `last_attack`, `daily`, `trade`, `ship` (a flag for each good it carries, in the goods' order), `lend_lease` and `lendlease_targets` (the giver it serves) |
-| a country | `convoys` and `escorts` (its pool), `mobilize` (written only while mobilised), `slider_locks` (the production screen's slider locks, written for the played country alone and read from any block; `sliders.md`, section 3 - since 2026-11-13) |
+| a country | `convoys` and `escorts` (its pool), `mobilize` (written only while mobilised), `slider_locks` (the production screen's slider locks, written for the played country alone and read from any block; `sliders.md`, section 3) |
 | a province | `drawn`, `last_drawn`, `throughput`, `last_throughput` - what was asked of it and what passed, today and yesterday, which the day's carrying works from (`supply.md`, section 12) |
 | top | `convoy`, the next convoy's number |
 
@@ -291,8 +291,8 @@ first hour prunes to a week as every hour does.
 
 **Checked** with `OpenHOI3.SaveCheck load`, which now sets every battle - kind, province, hours, both sides' units - each
 side's dice, losses, tactic, lists, sunk ships, positioning, `size` and a bomber's tallies, the order of the list of
-battles, whether each unit holds its battle, every finished battle and every sunk ship beside the save. On 2026-11-05,
-all of them in five saves: `Ireland1938_08_03_14.hoi3` - 4 land battles and 3 land bombings, 56 finished, 30 sunk;
+battles, whether each unit holds its battle, every finished battle and every sunk ship beside the save.
+All of them in five saves: `Ireland1938_08_03_14.hoi3` - 4 land battles and 3 land bombings, 56 finished, 30 sunk;
 `Ireland1937_11_02_21` - 2 land and a naval battle, 22 and 27; `Ireland1936_02_02_04` - a land and an air battle and a
 land bombing; `Germany1936_09_02_21` - a land battle and a ground bombing, 22 finished; `Ireland1937_07_05_02` - a naval
 battle, 18 sunk. A day runs on from each without fault.
@@ -390,14 +390,14 @@ A unit's `disengage` comes between its two dates in every save - the fact base h
 written only once there is one - an intercept still waiting in port writes none, as in the saves of July and October
 1937 and the first hour of May 1940's. The loader took both as the fleet it is after, which sent a loaded waiting
 interceptor straight out to sea. The AI's intercept names the enemy fleet it is given on (`moving.md`, section 14), as
-all six of the original's saved intercepts do; until 2026-11-05 it named none, and so wrote no `target`.
+all six of the original's saved intercepts do; at first it named none, and so wrote no `target`.
 
 **A deployment's number** is its unit's and one [exe]: a line's unit takes a number and **two are passed over**, the
 first for the finished unit's deployment - the original's own lines do so, from a file and in play. A line ordered or
 going on to the next of a series here passes them over too now, and a finished unit's deployment takes the first
 (`buildqueue.md`, section 4); a deployment with no number could be found by nothing in the original, and never placed.
 
-**A brigade's, ship's and wing's `home`** - the province it was raised in - is held, read and written since 2026-11-19
+**A brigade's, ship's and wing's `home`** - the province it was raised in - is held, read and written
 (`CSubUnit.Home`), after its `name`. *Measured* on Their Finest Hour's save of 7 January 1936 and BlackICE's of 16 March:
 every brigade of a headquarters made in play has one, its province as it was made - the theatres' on entering (86 and
 66), the agents' corps, armies and army groups (395, all) - and so does every rebel brigade, the province it rose in;
@@ -418,7 +418,7 @@ below the passenger it stood, as the original's load does (*inferred* from its r
 
 **Not held, so not written**: a unit's `country_intel` and a lent unit's
 `expeditionary_owner` and `expeditionary_date`. **A paradrop's `message` and a rebase to a carrier's `carrier_target`**
-are held, read and written since 2026-11-30 [exe; `reversing/findings/FINDINGS-savegame.md`]: the paradrop's mark that it
+are held, read and written [exe; `reversing/findings/FINDINGS-savegame.md`]: the paradrop's mark that it
 has dropped once (`CMission.Told`), `yes` or `no`, **before every other key of its block**, always; the rebase's fleet
 (`CMission.Carrier`) as `{ id type }` after the air order's keys, always - the null pair for none, the fleet's own number
 where it has left the game - with an empty line after it, the fleet found again once every unit is read. In no save;
@@ -449,7 +449,7 @@ factions `diplomacy`, `combat`, every `active_war` and every `previous_war`. **A
 
 | block | written |
 | --- | --- |
-| `diplomacy` | **every pact in the order it was made, whatever its kind** - the original keeps them on one list - each `first`, `second`, the `end_date` the history gave a guarantee, an alliance, a NAP or a puppet (`vassal`) where it gave one - a NAP's since 2026-11-15, the German-Soviet pact's 1941.6.22 at the 1939.9.1 bookmark, and `start_date`; a trade's `to`, `from`, `trade_from` and `trade_to` in the goods' order (lists at column 0), its `convoy` where it has one, then `first` (its `from`), `second` (its `to`) and `start_date` |
+| `diplomacy` | **every pact in the order it was made, whatever its kind** - the original keeps them on one list - each `first`, `second`, the `end_date` the history gave a guarantee, an alliance, a NAP or a puppet (`vassal`) where it gave one - a NAP's too, the German-Soviet pact's 1941.6.22 at the 1939.9.1 bookmark, and `start_date`; a trade's `to`, `from`, `trade_from` and `trade_to` in the goods' order (lists at column 0), its `convoy` where it has one, then `first` (its `from`), `second` (its `to`) and `start_date` |
 | `active_war`, `previous_war` | `name` - a war made in play's written out, "2nd War of German Aggression", as the war list shows it - `limited`, every `attacker` and `defender` in order, `action` (`1.1.1.0` none), `original_attacker` and `original_defender`, `---` in every save, and each `war_goal`'s `casus_belli`, `actor` and `receiver` - and its `country` and `region` where it names them, in no save, so where they go is *inferred* |
 | a country's `convoy` | `id` (type 42), `start`, `end`, `escorts`, `convoys`, `path` (an indented list) where it has one, `last_attack` (`1.1.1.0` never), `start_date`, `daily` - always, each good not nought in a pool's order - `trade`, `ship` (a 1 or 0 for each good, at column 0), `lend_lease`, and `lendlease_targets`, the giver, for a lend-lease convoy |
 | `sunk_ships` | each ship under its owner's tag, as a ship in a fleet is written |
@@ -468,7 +468,7 @@ start, and a guarantee, an alliance and a puppet the end the history or a save g
 **A war's name**: a war made in play is written under its name written out, so the writer is handed the localisation;
 and **a save's name a declaration made is read back into its parts** - the key whose text it fits, its order and its
 adjectives, each a country's - so that a war declared after the load is named against it, as the original's
-`CGameState_IsWarNameTaken` compares names (`war.md`, section 7). Until 2026-11-05 a loaded war kept only its text,
+`CGameState_IsWarNameTaken` compares names (`war.md`, section 7). At first a loaded war kept only its text,
 and a German declaration after loading the 16 July 1941 save would have been "War of German Aggression" a second time.
 
 **A history war's `action`** is the hour the history is folded to, not its first entry's: the start save's war of 3
@@ -480,7 +480,7 @@ war, whatever it holds [mod: history/wars]; one with somebody on both sides on t
 not and began on or before it - its first dated entry, or none at all - is finished, a `previous_war`, and one that
 begins later is neither. So the base game's two files with no war in them - `ContinuationWar.txt`, a comment alone,
 and `SovietJapaneseWar.txt`, all commented out - are **the two nameless `previous_war`s every save of the original
-holds**, and a new game here holds them too since 2026-11-05 (`CWarReader.Read`); they had been missing.
+holds**, and a new game here holds them too (`CWarReader.Read`); they had been missing.
 
 **Not held, so not written**: a `casus_belli` pact (`type`,
 `first`, `second`, `start_date`; two in the 16 July 1941 saves). ~~An `undeclared_war`; a sunk ship's `home`~~ - both
@@ -518,7 +518,7 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   1st of January and of July; `YEARLY`, the 1st of January, the default; `FIVE_YEAR`, the 1st of January of a year
   five divides (`CAutosave.IsDue`).
 - **Written a frame later** in the original: the frame that finds the decision only marks that it has waited, and the
-  next writes, so what it holds hangs on the speed. **Here too it is written a frame later, since 2026-11-25, and no
+  next writes, so what it holds hangs on the speed. **Here too it is written a frame later, and no
   hour of the game is started in between**, so it always holds the turn of the day (`CSession.DecideAutosave`,
   `HoldAutosave`; `docs/compatibility.md`, entry 16). The frame between is the notice's.
 - **Made beside the frames, written on a thread of its own** - *ours*, since 2026-12-13: the original writes on the
@@ -530,15 +530,15 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   same reading at the same hour as the frame's thread made, so the same file. Saves are written one after another in
   the order they were made, the three files shifted along before the next save's, and leaving the game or the program
   waits for the last (`CSession._ExitTree`). Hours a script or `--days` runs with no frame between make a held autosave
-  at once on the frame's thread, and write it the same way. **No save asked for is dropped** (since the review of
-  2026-12-13): where the session goes - the program quit, the game left for the menu, another game loaded in its place
+  at once on the frame's thread, and write it the same way. **No save asked for is dropped**:
+  where the session goes - the program quit, the game left for the menu, another game loaded in its place
   or the session made again around the same game - every save wanted and not yet begun, the menu's and an autosave
   decided on, its notice shown or not, is made then on the frame's thread in the order asked, and written before the
   program may end (`CSession.MakeWantedSavesNow`, `Content/Saves/CSavesWanted`; `SaveArchiveTests`). A failure is
   logged as below by the frame after it - and **shown to the player**, in the original's `DefaultInfoDialog` titled
   `SM_ALERT` with the log line, where the original shows nothing (`docs/compatibility.md`, entry 52); a name the menu's
   save refuses is told the same way. **A file is written whole beside where it goes, then put in its place**
-  (`CSaveArchive.WriteWhole`, since the review of 2026-12-13): under its name and `.writing`, which no list of saves
+  (`CSaveArchive.WriteWhole`): under its name and `.writing`, which no list of saves
   shows - the original's neither, the name not ending in `hoi3` - closed, and moved over the file of its name; an
   autosave's three are shifted along only then. So a program ended during the seconds a large save takes leaves every
   file as it was, where written in place it left a part of one - after the oldest autosave was already deleted - and
@@ -552,7 +552,7 @@ refuse is refused as it is asked (`CInGameMenu.Save`, `CSession.WantSave`).
   every Nth month, one file a save, under a name the reading left part unread. **Not built**: said once, and nothing
   autosaves.
 - **The notice `AUTOSAVING`** stands in the middle of the screen until the file is written (`loadingscreen.md`,
-  section 6; built 2026-11-25 - this line said until then that no message says a save was made, which was the
+  section 6; built - this line said until then that no message says a save was made, which was the
   message log's and not the screen's). A failure is logged, `Failed to write save file`, and here shown in a dialog too
   (above; `docs/compatibility.md`, entry 52).
 
@@ -561,12 +561,12 @@ with `--click`: the dialog listing the reference save folder newest first, offer
 `CONFIRMSAVETEXT` before writing over that save and leaving it untouched on Cancel, and as Italy writing
 `Italy1936_01_01_00.hoi3`, which `OpenHOI3.SaveCheck load` read back. **The hour an autosave holds hangs on the speed
 in the original**: three reference autosaves - `1941.5.1.1`, `1941.6.1.1` and `1941.7.1.1` - were made at speed
-and hold the first hour of the day, and at a slow speed it holds the turn of the day, `.0` (an account of the original, 2026-11-05). Here
+and hold the first hour of the day, and at a slow speed it holds the turn of the day, `.0` (an account of the original). Here
 it always holds the turn of the day, by decision.
 
 ### 11.1 An enhanced game's two extra autosaves
 
-**Ours, built 2026-11-21** (`gameoptions.md`, section 5, where they are chosen; `CExtraAutosaves`). Beside the
+**Ours, built** (`gameoptions.md`, section 5, where they are chosen; `CExtraAutosaves`). Beside the
 original's autosave and never in its place, each with three rotating files of its own, shifted along as the
 original's are, in the folder the game's saves go to - so no set pushes another out:
 
@@ -622,10 +622,10 @@ popularity allots and the last eleven another set. So a country keeps the list a
 and **a game loaded here writes the seats and then the save's list**, 22 figures for a save of 11, and 33 for that one -
 as the original's would.
 
-**`nocategory`**, the null category's ability, is held, read and written since 2026-11-19, first of the abilities
+**`nocategory`**, the null category's ability, is held, read and written, first of the abilities
 (`research.md`, section 4): 0.000 in every reference save but BlackICE's OMG, which its hidden technologies teach.
 **`last_mission_cancel`** is written as the null date every reference save holds, `"1.1.1.0"`, after `saved_templates`
-(section 13). `nukes` is held, read and written since 2026-11-09 (`nukes.md`). `war_exhaustion` is held, read and written since 2026-11-07 (`warexhaustion.md`, section
+(section 13). `nukes` is held, read and written (`nukes.md`). `war_exhaustion` is held, read and written (`warexhaustion.md`, section
 6).
 
 **Checked** with `OpenHOI3.SaveCheck write` and each key's text set beside the save's. On 2026-11-06, in
@@ -655,7 +655,7 @@ first** - nought, its date the null date (`FINDINGS-savegame.md`, B.2, item 14) 
 | `covert_ops_points` | thousandths | its covert-ops points |
 
 A list that ends early leaves the rest nought. **Not held**: `last_mission_cancel`, which belongs to the active missions
-(`active_mission`, `last_mission`), not built - `1.1.1.0` in every reference save, and written so since 2026-11-19.
+(`active_mission`, `last_mission`), not built - `1.1.1.0` in every reference save, and written so.
 
 **Checked** with `OpenHOI3.SaveCheck write` in the eleven saves of section 12, on 2026-11-06: **every country's spies
 the save's byte for byte**. `write <install> new <start save>` gives every key the start save's but `spy_allocation`,
@@ -673,7 +673,7 @@ writes it [exe] (`FINDINGS-savegame.md`, B.2):
 | `rebel_faction` | a block a faction, in the order they rose: its `id` on the rebels' counter (type 39), `type`, `name`, `country`, a `target` each, `independence` (`---` none), `government`, the `province` it rose in, an `army` pair each - the army's number on the same counter - and the `provinces` it has taken, indented | the factions; every type-39 pair a load meets, the armies and their brigades in the REB block too, keeps its number for the save | after `id`, before `fired_events` |
 | `flags` | the game's own flags, each `yes` | each set | after `unit` |
 | `victory_conditions` | a `faction` list a faction - each chosen condition's name and date, `0.1.0.0` none, then the faction's name - and `game_finished` | as the original's loader sets them (`reversing/findings/FINDINGS-factionplay.md`, C.5): each named chosen, with its date, and **met where it has one**; the faction's others not chosen; a name the faction has not is left out and reported | after `flags` |
-| `fired_events` | an `id = { id = N type = 40 }` an event that fires once and has fired | found by its number, put on the list in the save's order | after `rebel_faction`, **as the original's table is walked** [exe]: 511 buckets in turn, an event in bucket `((40 << 16) + id) % 511`, and each bucket's chain from its head, the latest in first (`reversing/findings/FINDINGS-bicereadings.md`, section 1) - since 2026-11-19, BlackICE's save of March 1936 with 22 the first to tell; until then by number. A save loaded and written again turns round two events of one bucket, as the original's own does |
+| `fired_events` | an `id = { id = N type = 40 }` an event that fires once and has fired | found by its number, put on the list in the save's order | after `rebel_faction`, **as the original's table is walked** [exe]: 511 buckets in turn, an event in bucket `((40 << 16) + id) % 511`, and each bucket's chain from its head, the latest in first (`reversing/findings/FINDINGS-bicereadings.md`, section 1) - BlackICE's save of March 1936 with 22 the first to tell; at first by number. A save loaded and written again turns round two events of one bucket, as the original's own does |
 | `weather` | each front, its `direction` and `rotation` in thousandths, `speed` - the hours to its next move - `home` and `provinces` | the fronts, in order | after `sunk_ships` |
 | a faction's `progress` | the victory points its members hold | the game's figure, made again each hour | the first key of its block |
 | a faction's `country` | each member | seated in the file's order, the first named leading (below) | after `progress`, in the faction's order, the leader first |
@@ -688,21 +688,21 @@ not saved either, and start again at nought, as in the original.
 
 **Not held, so not written**: the player's `ai` list and `automate_sliders` and `automate_tech_sliders`;
 `gameplaysettings`. (The three statistics and `strategic_warfare` are held and written since section 15; `count`, the
-draws made on the generator, after `seed`, **whole** since 2026-12-04 - cut to 32 bits, a count past 2,147,483,647 came
+draws made on the generator, after `seed`, **whole** - cut to 32 bits, a count past 2,147,483,647 came
 back negative and a load moved the generator on by nothing; `performance.md`, section 9.)
 
-**A faction's members in their order** (2026-12-13): each faction's `country` keys are written in its order, the leader
+**A faction's members in their order**: each faction's `country` keys are written in its order, the leader
 first, and a load seats the members in the file's order (`CFactionMembership.Join`), the history's seats dropped - so
 the first named leads, leadership being nothing but position (`factions.md`, section 1). After a load the seats are
 counted 1, 2, 3 in the file's order across the factions, and a country put at the front later is seated before them
-all, one joining after them all. Until then the writer named the members in `common/countries.txt`'s order and the loader
+all, one joining after them all. At first the writer named the members in `common/countries.txt`'s order and the loader
 seated none, so they stood in that order after a load, and a leader that had been moved was another after it: a member
 put at the front as its faction's leader went into exile, a leader that left and came back, a joiner standing earlier in
 the countries' list. In a BlackICE game of 2026-12-11 Germany capitulated to the Soviet Union on 22 May 1945 and went
 into exile, Japan put at the head of the Axis; every save after names Germany first, so after a load Germany led again,
 an exile leading its faction comes home at its day's end (`war.md`, section 14), and Germany surrendered at the second
 midnight and was annexed - where the game played on kept it in exile to 1960. **This is the original's own** [exe],
-read on 2026-12-13 (`reversing/findings/FINDINGS-faction.md`, section 13): its writer walks a faction's member list in
+read (`reversing/findings/FINDINGS-faction.md`, section 13): its writer walks a faction's member list in
 its order, the leader first; the reset a load begins with empties every faction's list and leaves every country in no
 faction; and each `country` key then seats its member at the end, with no history entry and no joining of wars. So a
 save of the original's loads here with the leader it had, and one written here loads there with ours. Nothing of it
@@ -728,15 +728,15 @@ Both ways, each where the original writes it in a country block [exe] (`FINDINGS
 | `government_in_exile` | `yes` while in exile | whether it is (`war.md`, section 14) | after `acting_capital`, only while in exile |
 | `strategic_warfare` | `alliance`, `convoy` and `ground_bombing`, each entry `"hour"="value"` at column 0, an empty line after each list | the three lists; each impact their sum, **nothing pruned** - an entry over a week old stays until the day's prune, as the saves hold them | then |
 | `pool` | an exile's own stockpile | it | then these ten, **each written whatever it holds** (`CSaveLedgers`) |
-| `home`, `usage`, `to`, `back`, `convoyed_out` | the day's ledgers so far: made at home, used - by industry, and the supplies and fuel the network and the units took out of the capital (`supply.md`, section 11; one pool since 2026-11-15) - supplies and fuel sent out and come back, carried out by convoy | each | |
+| `home`, `usage`, `to`, `back`, `convoyed_out` | the day's ledgers so far: made at home, used - by industry, and the supplies and fuel the network and the units took out of the capital (`supply.md`, section 11; one pool) - supplies and fuel sent out and come back, carried out by convoy | each | |
 | `traded_for`, `traded_for_sans_allied`, `traded_away`, `traded_away_sans_allied` | paid and paid for, with and without allied supply | each | |
 | `land_battles_fought`, `air_battles_fought`, `naval_battles_fought` | the battles it has fought | each | then, each only above nought |
-| `historical_friends` | `{ TAG TAG }`, on one line, a tag given twice held twice | its historical friends (`aistrategy.md`, section 9.2) | straight before `mobilize`, only where it has any - since 2026-11-21; no reference save holds one |
+| `historical_friends` | `{ TAG TAG }`, on one line, a tag given twice held twice | its historical friends (`aistrategy.md`, section 9.2) | straight before `mobilize`, only where it has any; no reference save holds one |
 | `alignment` | `position = { x y }`, an empty line after it | where it stands on the triangle | after `mobilize` |
 | `lendlease_targets`, `lendlease_distributions`, `lendlease_effectiveness` | whom it gives to, each one's weight and effectiveness | the giving, in order | after `cabinet`, only while it gives (`CSaveLendLease`) |
 | `lend_lease_from`, `lend_lease_from_values` | whom it receives from and what each has sent not yet made IC | the receipts, in order | then, only while it has any |
-| `lend_lease_from_yesterday`, `lend_lease_from_yesterday_values` | the same as its last day copied them, before making IC of them | yesterday's receipts | then, only while it has any (since 2026-11-29) |
-| `lend_lease_income`, `lend_lease_income_yesterday` | the whole of what it has been sent and not made IC; the lend-lease IC its last day made | the income and yesterday's | then, each only where not nought (the second since 2026-11-29; the first was written at nought while it received until then) |
+| `lend_lease_from_yesterday`, `lend_lease_from_yesterday_values` | the same as its last day copied them, before making IC of them | yesterday's receipts | then, only while it has any |
+| `lend_lease_income`, `lend_lease_income_yesterday` | the whole of what it has been sent and not made IC; the lend-lease IC its last day made | the income and yesterday's | then, each only where not nought (earlier the first was written at nought while it received) |
 
 **A country in the lend-lease lists is its number among the countries plus one** - the null country `---` being
 0, as in the spies' lists (section 13): Britain is 3 and the United States 5 in every save.
@@ -744,10 +744,10 @@ Both ways, each where the original writes it in a country block [exe] (`FINDINGS
 **Until this increment a loaded government in exile was no exile**: eight in the 16 July 1941 saves, each using its
 host's stockpile where its own is the save's.
 
-**`prov_vp`**, the victory points of the provinces the country controls, is written since 2026-11-19 by that sum, after
+**`prov_vp`**, the victory points of the provinces the country controls, is written by that sum, after
 `cabinet` - 107 of 107 in a BlackICE start save and in one of March 1936 - and **`offmap_vp`** after it as nought, its
 figure in every reference save. Lend-lease's `lend_lease_from_yesterday`, `lend_lease_from_yesterday_values` and
-`lend_lease_income_yesterday`, not held until 2026-11-29, are held, read and written since (`aid.md`, section 3): the
+`lend_lease_income_yesterday`, not held at first, are held, read and written since (`aid.md`, section 3): the
 lend-lease keys of `Germany1936_03_31_19`, `Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave` written
 back with none missing, none added and none differing.
 
@@ -778,13 +778,13 @@ Both ways (`CSaveAiStrategy`), after the templates [exe] (`FINDINGS-savegame.md`
 
 **What a load does with them** [exe] (FINDINGS-aistrategy.md, A; FINDINGS-liveread.md, section 22): a saved strategy is
 kept until the game is **entered**, and entering makes every country's again, at the save's own hour, so its ten days
-start there - measured on the running game on 2026-11-10, where an earlier reading had the first midnight do it. A load
+start there - measured on the running game, where an earlier reading had the first midnight do it. A load
 here keeps the save's until the entering pass (`CTick.RunEntryPass`), so a save read and written back at once is unchanged. Every country's theatres start marked, as the original's constructor leaves them, so the first hour refreshes the
 loaded ones (`theatres.md`, section 8) - their fronts made again, their headquarters kept. **Until this increment a load
 made every strategy and every theatre again at once**, the theatres from nothing under new numbers - Japan gained a
 headquarters at P'yongyang the save does not have, four hours on from `Germany1936_01_07_22`; it does not now.
 
-**Kept as the save holds them, and acted on by nothing here** (since 2026-11-14; until then a load passed over them
+**Kept as the save holds them, and acted on by nothing here** (at first a load passed over them
 without a word and the writer left them out): `consolidate` and `static`, which the strategies scripts give would set;
 `max_subunits`, `land_perc`, `air_perc`, `naval_perc` and `armor_bias`, which the original works out with the strategy and
 which are not built (`FINDINGS-aistrategy.md`, C), so they stand as loaded - a new game's at nought - when a strategy
@@ -798,7 +798,7 @@ writing in the six saves of section 19.
 
 ## 17. The player's automation and the game's difficulty
 
-Both ways (`CSaveTop`), read 2026-11-06 (`reversing/findings/FINDINGS-frontend.md`, C.3 and D.3; `frontend.md`, section 4):
+Both ways (`CSaveTop`), read (`reversing/findings/FINDINGS-frontend.md`, C.3 and D.3; `frontend.md`, section 4):
 
 - **After `player`**: `ai = { ... }`, the seven flags - diplomacy, production, technology, politics, intelligence,
   Armies, deployment - each 0 or 1 but the sixth, which holds the Armies level, 7 Player Control down to 0 Theatres; then
@@ -818,20 +818,20 @@ Play (`frontend.md`, section 4).
 - A key nothing reads yet is reported, by its block and how often it was met, where the original drops an unknown key
   without a word (*Stricter* in `docs/compatibility.md`).
 - ~~The AI's strategy is made again on a load, where the original keeps the one a save holds; the save's `ai` blocks are
-  not read yet.~~ Kept, as the original keeps it, since 2026-11-06 (section 16).
+  not read yet.~~ Kept, as the original keeps it (section 16).
 - With no `--country=`, the save's own country is played; the original's lobby chooses.
 - A unit's number here is not the save's pair: what the player minted is numbered from the history's counter on, and
   the writer turns it back (sections 5 and 9). Another peer's minting is not told apart and is written as the player's.
 - The top level's `id` is the game's own count of what it minted, where the original gathers the highest of what it
   holds (section 9).
-- ~~The save's empty `PW_TEMPLATE_` templates are left out, as a new game here has none.~~ Kept since 2026-11-29: a
+- ~~The save's empty `PW_TEMPLATE_` templates are left out, as a new game here has none.~~ Kept: a
   new game has its twelve as the original's (`builders.md`, section 5), and a save's are read as written.
 - **What a province held when the supply pass last came to it is not saved, and a loaded game starts with nothing
   there, as the original's does**: the first midnight after a load hands nothing on from one province to the next, so a
-  network's far end gets its first delivery a night late. Seen 2026-11-16 on a recording of the original loading the July
+  network's far end gets its first delivery a night late. Seen on a recording of the original loading the July
   1941 save (`reversing/findings/FINDINGS-liveread.md`, section 116): the Narvik network's northern provinces get
   nothing the first night and the second night's deliveries are the ones OpenHOI3 had made a night early, and with
-  nothing there every one of its provinces is the original's on both nights. Until 2026-11-16 what a province holds
+  nothing there every one of its provinces is the original's on both nights. At first what a province holds
   stood in for it. That was the better guess against two saves of one game played on without a load - organisation
   four hours on from `Germany1936_01_07_22` to `_01_08_02` gives 3,490 brigades with it against 3,442 without (section
   6) - because there the original had the real figures; a load here is the original's load.
@@ -856,9 +856,9 @@ Play (`frontend.md`, section 4).
 - ~~The country a unit's `country_intel` triple names: its first number is a country's, by a numbering not matched to the
   save's order of countries, so the grants are reported and not read.~~ It is the country's place plus one, as
   lend-lease numbers its countries - the original's id of the country, stored so and written and read unchanged (read,
-  section 20); read and written since 2026-11-14.
+  section 20); read and written.
 - ~~The exception the original makes where a carrying fleet is in its passenger's own subtree, the fleet written in the
-  passenger's place: in none of the reference saves, and not handled.~~ Handled since 2026-11-30, both ways (section 9,
+  passenger's place: in none of the reference saves, and not handled.~~ Handled, both ways (section 9,
   *A fleet below its own passenger*); still in no reference save.
 - A naval order's `capital`, `sub_unit` and `other`, the halt figure `stop` and an air order's figure for each air type:
   nothing here holds them, so they are reported.
@@ -874,8 +874,8 @@ Play (`frontend.md`, section 4).
   (`FINDINGS-savedbattle.md`, A.8); a side with no units loads here as it is written, and was not followed further.
 - **Expeditionary forces** - a unit one country has lent another, saved in the receiver's tree with
   `expeditionary_owner` (the lender) and `expeditionary_date` - were not built when this was written; they are since, and
-  the two keys are read (`expeditions.md`; the sweep of 2026-11-14 found neither reported). ~~How the original counts a
-  lent unit's officers needs reading~~ - **read on 2026-11-16**: the lender counts it where the two share a faction, nobody
+  the two keys are read (`expeditions.md`; the sweep of section 19 found neither reported). ~~How the original counts a
+  lent unit's officers needs reading~~ - **read**: the lender counts it where the two share a faction, nobody
   where they do not, and the host never (`organisation.md`, section 1; `reversing/findings/FINDINGS-liveread.md`, section
   107). In the Ireland game's saves Japan has lent divisions to Manchukuo and Mengjiang, the United States one to the
   Philippines, Britain two to France and Germany some to Slovakia; the host counting them within a faction, as built until
@@ -884,18 +884,18 @@ Play (`frontend.md`, section 4).
   counting them, 5,533, 5,986 and 2,757.
 - ~~**Italy's ceiling of organisation in July 1941 is the officer ratio's times 1.05.**~~ It is the triggered modifier
   `veteran_army`, 250 land battles and more being +5% land organisation, the save giving Italy 251 (read in the running game,
-  2026-11-10, `reversing/findings/FINDINGS-liveread.md`, section 5). Ours gives Italy that modifier on a load.
-- ~~**The order the original writes a faction's members in, and whether its load keeps it.**~~ Read on 2026-12-13
+  `reversing/findings/FINDINGS-liveread.md`, section 5). Ours gives Italy that modifier on a load.
+- ~~**The order the original writes a faction's members in, and whether its load keeps it.**~~ Read
   (`reversing/findings/FINDINGS-faction.md`, section 13) [exe]: the faction's own order, the leader first, and a load
-  seats the members in the file's order into lists its reset has emptied - what section 14 does here since that day.
+  seats the members in the file's order into lists its reset has emptied - what section 14 does here now.
   The reading is of the writer, the reset and the loader, with the original's saves of 2026-10-06 as its control (one
   of them names Japan before Germany in the Axis); a load was not watched in the running game, and whether anything
-  after the parse seats a member again was not searched beyond the one routine that adds a member. Until that day the
+  after the parse seats a member again was not searched beyond the one routine that adds a member. Before the reading the
   members were written here in the countries' order and seated in none, the order of joining lost on every load.
 - What the sunk ships answer: `total_of_ours_sunk` and `total_sunk_by_us` are counts over `sunk_ships`, but their
   bodies were not read, so they stay unanswered.
 - A ship's, a brigade's and a wing's `home` is reported throughout the unit tree and among the sunk ships; its
-  `builder`, and a line's, are read since 2026-11-14 (`units.md`, section 5).
+  `builder`, and a line's, are read (`units.md`, section 5).
 - **How the original numbers the brigades of a line ordered in play**: three numbers apart in the saves (4944, 4947,
   4950), where a line here gives them one each after the two passed over. Not read; the numbers are this game's
   (*Ours*), and only their order matters to the rules.
@@ -910,7 +910,7 @@ Play (`frontend.md`, section 4).
 
 The last block of the file, `strategic_warfare`, is read and written whole (`CSaveWarfare`; `strategicwarfare.md`, section 6): byte for byte on `Germany1936_03_31_19`, whose 8 enemies carry whole rings. A game saved before its first day writes the played country as its `player`, as the original, which sets it as a game is entered.
 
-## 19. The sweep of 2026-11-14: what two countries hold, the offers waiting, the casus belli and the rest
+## 19. The sweep: what two countries hold, the offers waiting, the casus belli and the rest
 
 Found by setting six saves of 1936 to 1941 beside both the loader's own report and a save read and written straight back
 (`OpenHOI3.SaveCheck load` and `write ... keys=`), every key left over then looked up in the original's loaders
@@ -951,9 +951,9 @@ Each of these was dropped here, most with no report, and is read and written bot
 **Still read by nothing here, each reported**: a country's `human`, `prov_vp`, `offmap_vp` (worked out again as a game is
 entered - the writer makes the first two again, section 15), `last_mission_cancel` (the null date in every save, written
 so). The original reads all of them. A province's `capital` and `history`,
-`nocategory` and a brigade's, ship's and wing's `home` were on this list until 2026-11-19 (sections 4, 5 and 12), and
-the three `lend_lease_*_yesterday` until 2026-11-29 (section 15).
-`out_of_supply_days` and the top level's three graph statistics were on this list until later the same day
+`nocategory` and a brigade's, ship's and wing's `home` were on this list at first (sections 4, 5 and 12), and
+the three `lend_lease_*_yesterday` too (section 15).
+`out_of_supply_days` and the top level's three graph statistics were on this list until later on the day of the sweep
 (`supply.md`, section 18; `statistics.md`, section 5), and a unit's `country_intel` until the next section.
 
 **Checked** on 2026-11-14 on `Germany1936_01_01_00`, `Germany1936_09_02_21`, `Ireland1938_08_03_14`,
@@ -963,7 +963,7 @@ the writing, and the only figure written otherwise is `last_war` for the pairs a
 ## 20. What a load gives back: the reload check, path by path
 
 `OpenHOI3.SaveCheck reload <install> <date> 24` (`docs/savecheck.md`; the rule it checks is `CLAUDE.md`, *Always*) runs a new game to the date, saves it, loads the
-save as a second game and sets the two beside each other field by field. On 2026-11-14 every path it told at 5 January
+save as a second game and sets the two beside each other field by field. Every path it told at 5 January
 and 1 March 1936, as loaded and as entered, was put in one of four classes: under an entry of `docs/enhanced.md`'s *A
 whole game's replay*; noise in the check itself; the loader's own gap, where the original's save keeps a thing or its
 load makes it again and ours did not; or lost in the original too and not yet listed - each of the last added there.
@@ -983,7 +983,7 @@ load makes it again and ours did not; or lost in the original too and not yet li
 - **Every battle's modifiers** are made again as any game is entered, of every kind - land, sea, air and the
   bombings - the attacker's side and then the defender's, as the original's entering does and as each kind's own hour
   does (`reversing/findings/FINDINGS-savegame.md`, A.5.1; `CCombats.ApplyModifiers`): the AI's odds read them before the
-  battle's next hour. Until the same day only a land battle's were; the rest waited for their hour. **Only two draw on
+  battle's next hour. At first only a land battle's were; the rest waited for their hour. **Only two draw on
   the generator, and only while a battle has not fought a round past its first**: a battle at sea, one draw for each of
   the attacker's fleets with a submarine - one for each attacking submarine under an enhanced game's choice
   `sub_surprise_per_ship`, a win as the game is entered kept through the round's own roll
@@ -1010,18 +1010,18 @@ load makes it again and ours did not; or lost in the original too and not yet li
 save names its leader by, and a unit line's `is_reserve`, read only as a game is made or loaded; whether a game was
 loaded; caches made again on demand; the count of changes of hands since a game began and the stamps that watch it; and
 a battle hour's figures, which stay on a unit after its battle. An array grown only as far as its last entry above
-nought counts its missing tail as nought. **A faction member's seat** and the two counters seats are drawn from, since
-2026-12-13: figures that only order a faction's members, which a load counts again from one in the save's order - the
+nought counts its missing tail as nought. **A faction member's seat** and the two counters seats are drawn from:
+figures that only order a faction's members, which a load counts again from one in the save's order - the
 check sets each faction's members in their order beside the other game's instead (`faction[...].members`), the leader
-first, which is what was lost on every load until that day (section 14).
+first, which is what was lost on every load at first (section 14).
 
 **Still differing and ours**, not the save's: a loaded game's `cabinet` list, kept behind the seats as the original
 appends it (section 12). The order of a country's ministers among the sources of its modifier, which the tooltips list,
 was on this line - the history had put them in its file's order and a load in the posts' order - until the rebuild
-walked the posts in `government_positions.txt`'s order, as the original walks its cabinet's fixed slots, the same
-day (`modifiers.md`, section 4).
+walked the posts in `government_positions.txt`'s order, as the original walks its cabinet's fixed slots
+(`modifiers.md`, section 4).
 
-**Sorted again on 2026-11-21**, the game saved on 1 March 1936, after that day's first frame's AI pass and a new
+**Sorted again**, the game saved on 1 March 1936, after that day's first frame's AI pass and a new
 game's ministers drawn as a load's (`ministers.md`, section 1): **218 paths as loaded and 380 as
 entered**, each read against the classes above. Of the 218, the AI's own - agents, the unit pass, the strategy and its
 theatres, the ministers, the generator - and the listed state the save leaves out make nearly all; the 162 more on
@@ -1108,8 +1108,8 @@ list:
 
 The original writes a figure for every unit type of the database, nearly all nought (section 7): 58 in Their
 Finest Hour and some 1,650 under BlackICE, where a side's list is about ten kilobytes. `size` is read by nothing
-but the battle's end message and the record of finished battles, which add it up - asked and answered so on
-2026-11-26, "Yes, build that for the enhanced save". So an enhanced save names **the types the side has any
+but the battle's end message and the record of finished battles, which add it up - asked and answered so,
+"Yes, build that for the enhanced save". So an enhanced save names **the types the side has any
 of**, in the database's order, each figure as it was: nothing is added up, and the message's count is the same to
 the man. A side with none writes the block empty. Read back it stands as the whole list does - what the joins
 counted of a type it does not name is nought - and a name that is no unit type's is reported and left out. A
@@ -1135,7 +1135,7 @@ those named, nought for none - every number seven bits to a byte with its sign f
 whole deflated at the smallest size. **Every figure is exact.** Every year is packed at each save, which a hundred
 thousand battles make a matter of milliseconds.
 
-**Until 2026-11-25 a battle was a key of its own**, and a save written so is still read:
+**At first a battle was a key of its own**, and a save written so is still read:
 
     openhoi_combat_report={ 17002212 0 1861 GER POL 21900 26700 40500 9000 1 }
 
@@ -1161,7 +1161,7 @@ begun from the save names as its parent. A text that is no such place is reporte
 
 ## 24. An enhanced save's key in a country: the decisions out of its alert
 
-Built 2026-11-28 (`CSaveQuietDecisions`). In a country's block, after the keys of section 21:
+Built (`CSaveQuietDecisions`). In a country's block, after the keys of section 21:
 
     openhoi_quiet_decisions={ road_network trade_zinc }
 
@@ -1173,7 +1173,7 @@ loaded plays on as it would have; what the key keeps is the player's own arrange
 
 ## 25. The allied objectives
 
-Built 2026-11-29 (`CSaveAlliedObjectives`; `provinceview.md`, section 6). At the top, after `inflation_statistics`
+Built (`CSaveAlliedObjectives`; `provinceview.md`, section 6). At the top, after `inflation_statistics`
 and before `selectionGroups` and `strategic_warfare`, the original's place
 (`reversing/findings/FINDINGS-savegame.md`, section B):
 
@@ -1214,12 +1214,12 @@ matched then to the game's own by kind and province. A faithful game writes none
 is reported and left out. Checked by tests and by `OpenHOI3.SaveCheck playthrough`, which writes a loaded save's record
 again and sets it beside the block it was read from - the same, word for word, on 2026-12-01 (`savecheck.md`).
 
-Since 2026-12-04 the block is written only where the game's rule to collect statistics is on (`openhoi_statistics`'
+The block is written only where the game's rule to collect statistics is on (`openhoi_statistics`'
 `collect=yes`, `statisticsrecord.md`, section 5; `playthrough.md`, section 1), and **a save that holds it is read with that rule on**, whatever its
-`collect` says - a save from before may hold `collect=no` beside its record. `began_at_load=yes` in it marks a record
+`collect` says - an older save may hold `collect=no` beside its record. `began_at_load=yes` in it marks a record
 begun at a load of a save that had none.
 
-Since 2026-12-05 the block keeps each open battle's countries by side as the record holds them,
+The block keeps each open battle's countries by side as the record holds them,
 `open_battle_countries={ 49 1 "GER" 49 1 "ITA" 49 2 "ENG" }` - battle, side (1 the attackers, 2 the defenders),
 country. The original's save keeps no side's countries, and a load makes them again from the units still on each side
 (`CSaveCombats`), so a country whose units had all left a battle before the save
@@ -1227,11 +1227,11 @@ would be missing from the battle's `battle_country` rows at its end. Read back, 
 country that joins the side after the load is added to it; a save without the key reads the countries as the load
 makes them (`playthrough.md`, sections 3 and 5).
 
-Since 2026-12-07 the block keeps each ship of each battle at sea being fought (`CSaveShipDamage`; `playthrough.md`,
+The block keeps each ship of each battle at sea being fought (`CSaveShipDamage`; `playthrough.md`,
 `battle_ship`): `ships_kept=yes`, then `open_battle_ships={ 49 301 12 "ENG" 2 100000 30000 76600 18000 23400 12000 }`
 where there are any - battle, ship, its fleet, owner, side, its strength and organisation as first settled, now, and
 what the battle took, eleven words a ship - and `partial_ships={ 48 }`, the battles at sea that keep none. A save
-without `ships_kept` - every one from before - had its open battles at sea begun before the ships were kept: they write
+without `ships_kept` - every older one - had its open battles at sea begun before the ships were kept: they write
 no ship at their end, and a save made after lists them in `partial_ships`, so that a second load keeps them so. An
 older engine reading such a save reports the `battle_ship` table and the three keys as it reports any it does not know
 (`CSaveReport.Unread`) and loads the rest of the record.
@@ -1254,30 +1254,30 @@ no notes and a faithful game write none. A line that is no note is reported (`CS
 game state: the game sent between machines is written without it (`multiplayer.md`; `wiki.md`, section 8). Read and
 written again, the block is the same, word for word (`SaveNotesTests`).
 
-**Revisions** (4 December 2026; `wiki.md`, section 8.1): after each note's line, a line for each of its earlier
+**Revisions** (`wiki.md`, section 8.1): after each note's line, a line for each of its earlier
 revisions kept, the oldest first, `r={ 3 708090 td2lraTovL25vdGUvUGxhbg tPT0gT25l... }` - its number, the game's day it
 was saved, the page it is of and its text, each a `t` and its letters. The note's own text is its latest revision, whose
 number is the last of these and one, 1 where there are none; a note of a save written before revisions is its own
 first revision, saved on the day it was last written. A build without revisions reports the `r` lines unread and loads
 the notes; a line that is no revision is reported and left out.
 
-**A note kept under a page made no more is moved as it is read** (6 December 2026; `CSaveNotes.Read`,
+**A note kept under a page made no more is moved as it is read** (`CSaveNotes.Read`,
 `CPlayerNotes.Move`; `wiki.md`, section 3, *A kind made no more*): a Talk note kept under `wiki://siege/N`, a page
-removed that day, goes to `wiki://pocket/N` with its day, place and revisions. Where the pocket already had notes, the
+since removed, goes to `wiki://pocket/N` with its day, place and revisions. Where the pocket already had notes, the
 siege's text follows the pocket's after a blank line as a new revision, and the siege's own earlier revisions go. An
 article of the player's is never moved. The moved note keeps its stored title ("Siege of X") until it is written
 again; the save written next holds it under the pocket (`SaveNotesTests`, the move and the merge).
 
 ## 28. A Chinese game's save
 
-**Nothing of a save knows of Chinese** (2026-12-05). A game whose text is Chinese holds its texts as their bytes, as
+**Nothing of a save knows of Chinese**. A game whose text is Chinese holds its texts as their bytes, as
 any game does (`localisation.md`, section 4), so a unit named from a translated pattern - `DIVISION_NAME` as
 `第$NUM$$TYPE$师` - is written into a save as those bytes and read back as them: the original's format, byte for byte
 what the original holding the same game would write, with no mark and no conversion. Only the drawing reads two
 bytes as a character (`interface.md`, section 6, *Text of another character set*). The same goes for the game sent
 between machines, a recording's start and the playthrough record, which were never touched.
 
-This section twice said otherwise that day, while a table's texts were made characters as they were read: such a
+This section twice said otherwise, while a table's texts were made characters as they were read: such a
 save was first written whole as UTF-8 behind a mark, then its names were put back into GBK's bytes as it was
 written and read out of them as it was loaded. Neither is built (`docs/compatibility.md`, entry 48, struck).
 
@@ -1300,17 +1300,17 @@ written and read out of them as it was loaded. Neither is built (`docs/compatibi
 
 ## 29. ~~An enhanced save's Wiki tabs~~ - taken out
 
-**Ours**, written and read for a day and taken out on the maintainer's word on 6 December 2026: an enhanced save kept
+**Ours**, written and read for a day and taken out on the maintainer's word: an enhanced save kept
 the Wiki window's open tabs in a block of its own, `openhoi_wiki_tabs`. The tabs are now kept nowhere - they last while
 the game is open, as before (`wiki.md`, section 5, *Tabs*). No save with the block was released; one that holds it
 loads, the block reported unread at the top (`CSaveReport.Unread`) and the rest read as ever.
 
 ## 30. Compressed saves
 
-**Ours**, built 2026-12-09 (`docs/compatibility.md`, entry 49): a save may be written as a **zip archive holding one
+**Ours**, built (`docs/compatibility.md`, entry 49): a save may be written as a **zip archive holding one
 entry, the save's text** byte for byte, deflated. The extension stays `.hoi3`. Whether it is, is the player's
 `compress_saves` in `openhoi_settings.txt` (`gameoptions.md`, sections 3 and 5), in any game. **With no key the game
-says** (`CEnhancedSettings.Compresses`; the user's word, 2026-12-11, where it was built on in any game): **an enhanced
+says** (`CEnhancedSettings.Compresses`; the user's word, where it was built on in any game): **an enhanced
 game's saves are compressed** - they have a folder of their own and keys the original does not know - **and a faithful
 game's are the text**, written as they are into the original's own folder of saves, where a file has to be one the
 original opens.
@@ -1361,14 +1361,14 @@ original opens.
 
 ## 31. An enhanced save's rule of the Wiki's
 
-**Ours** (`CSaveTop.WikiIntelKey`; `wiki.md`, section 10), from 2026-12-12. An enhanced game writes, at the top after
+**Ours** (`CSaveTop.WikiIntelKey`; `wiki.md`, section 10). An enhanced game writes, at the top after
 `openhoi_engine` and any `openhoi_replay`, its Wiki's fog of war **both ways**:
 
     openhoi_wiki_intel=yes
     openhoi_wiki_intel=no
 
 `yes` on, `no` off; a faithful game writes none. Read into `CGamePlaySettings.WikiIntel`. Both ways since a new game's
-fog is on (the lobby's Wiki behaviour Normal, decided the same day): the day's first build wrote `yes` alone, a new
+fog is on (the lobby's Wiki behaviour Normal, decided with it): the first build wrote `yes` alone, a new
 game's fog then being off. **A save without the key is read as off** - `CSaveTop.BeforeRead`, which the loader calls
 before the top is read, sets it off and the key, where there is one, says otherwise - so a save made before the rule,
 and one of that first build with the fog off, loads as it was played, not suddenly hidden. Another word is reported

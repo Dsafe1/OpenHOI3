@@ -41,7 +41,7 @@ public enum EUnitRemoval
 	Stranded,
 	/// <summary>
 	/// A brigade taken out of its unit to be built again as another type, by an upgrade order: told in the record's
-	/// <c>brigade_removed</c> alone, no unit going so (2026-12-04).
+	/// <c>brigade_removed</c> alone, no unit going so.
 	/// </summary>
 	Upgraded,
 }

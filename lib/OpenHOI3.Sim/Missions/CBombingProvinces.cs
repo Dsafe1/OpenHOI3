@@ -147,7 +147,7 @@ public static class CBombingProvinces
 	/// An enhanced game's fix <c>interdiction_target</c>: of the mission's provinces the unit's country sees into, but
 	/// the one it is flying at, the one worth most to interdiction - the enemy's land units on the move weighing a
 	/// hundred times those holding ground (<see cref="LandScore"/>) - the first of equals; and with no enemy in any of
-	/// them one of them by a draw of the game's generator, the user's rule of 2026-11-27, where the original takes the
+	/// them one of them by a draw of the game's generator, the user's rule, where the original takes the
 	/// last of them whoever is there. None seen is none, as before.
 	/// </summary>
 	private static int MostOnTheMove(CGameState state, CUnit unit)

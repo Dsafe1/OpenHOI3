@@ -5,7 +5,7 @@ addresses and no offsets. Each rule says how sure it is - `confirmed`, `likely`,
 [exe] hardcoded in the original, [mod: file] changeable by a mod. Where this project chooses its own behaviour the paragraph
 is marked **Ours**.
 
-Source: `reversing/findings/FINDINGS-convoyarrows.md`, read for this on 2026-11-30 when the arrows were found missing.
+Source: `reversing/findings/FINDINGS-convoyarrows.md`, read for this when the arrows were found missing.
 Built the same day; not yet seen beside the original in play.
 
 Code: `CConvoyArrows` and `CConvoyArrow` in `lib/OpenHOI3.Interface/Map` make the arrows; `CArrowBand.Through` lays the
@@ -60,7 +60,7 @@ within a tenth of the next on both axes is left out, and the next with it, but t
 Each piece is drawn once, at the map's middle and a map's width to either side, as every arrow is.
 
 **Under the buildings.** The original hangs each piece on a province's map anchor, depth-tested about half a unit over
-the surface, and a naval base's picture stands over it - seen in the original by the user on 2026-12-01, the arrows
+the surface, and a naval base's picture stands over it - seen in the original by the user, the arrows
 running under the naval base icons. Here the convoy arrows are a layer of their own beneath every building icon and the
 naval mode's large naval bases, so the same picture covers them; the units' ways and the plan arrows stay over the
 buildings.

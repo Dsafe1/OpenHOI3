@@ -106,7 +106,7 @@ public sealed partial class CWikiWindow
 	/// Each frame, before anything is taken or made: as the window is shut - or, shut while its reader worked, once that
 	/// is collected - what is cheap to make again let go (<see cref="LetGoAsShut"/>). The record's indexes are kept, shut or not, for as long as the game lasts: the next page
 	/// grows them with the rows the hours added meanwhile (<c>CWikiRecord.GrowFrom</c>), where letting them go - as was
-	/// done after two minutes shut, or as soon as the record grew, until the indexes grew (10 December 2026) - would make
+	/// done after two minutes shut, or as soon as the record grew, until the indexes grew - would make
 	/// it read them whole again, five or six seconds on a long BlackICE game (<c>docs/mechanics/wiki.md</c>, section 5,
 	/// <i>What the window holds while it is shut</i>).
 	/// </summary>
@@ -315,7 +315,7 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// The mouse over the window is the window's alone, as the mod window has it (<see cref="CModWindows._Input"/>), as
-	/// tried by hand on 2026-11-22. A scripted click (<c>--click=</c>) does not reach the library's window
+	/// tried by hand. A scripted click (<c>--click=</c>) does not reach the library's window
 	/// (<c>modwindows.md</c>, section 8): what is clicked inside it is tried by hand. While the window has the keyboard -
 	/// it was clicked last, and nothing outside it since - Ctrl+F, Ctrl+W, and Home and End where nothing is typed, are
 	/// its own and reach neither the library nor the game: the game is not to scroll its map on Home while the page does -
@@ -419,7 +419,7 @@ public sealed partial class CWikiWindow
 			{
 				// Escape over nothing of the window's that uses it - no box typed into, no find bar, no popup, which the
 				// library shuts on it - shuts the window, before the map's selection or the in-game menu can have it (the
-				// user's word, 2026-12-17).
+				// user's word).
 				_keyShut |= !key.Echo;
 			}
 			else

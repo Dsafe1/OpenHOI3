@@ -22,7 +22,7 @@ public sealed class CWikiMapColouring
 
 	/// <summary>
 	/// The modes a reader chooses between over a map, the window's first: the mixed, the political and the factions'
-	/// (the political offered again from 8 December 2026, after two days a country's own map's alone).
+	/// (the political offered again, after two days a country's own map's alone).
 	/// </summary>
 	public static readonly IReadOnlyList<EWikiMapMode> Offered = new[] { EWikiMapMode.Mixed, EWikiMapMode.Political, EWikiMapMode.Factions };
 

@@ -74,7 +74,7 @@ public static class CMovementRules
 	/// <para>
 	/// Every "at war" here is a declared war, which the rebels never have with anybody: so a neutral's province the
 	/// rebels hold is closed like the rest of that neutral's ground, and only its owner, a friend of the owner's or the
-	/// rebels themselves may go in - the rebels anywhere. Until 2026-11-30 the rebels counted here, and a revolt on a
+	/// rebels themselves may go in - the rebels anywhere. At first the rebels counted here, and a revolt on a
 	/// border let the neighbour's troops in to fight it.
 	/// </para>
 	/// </summary>

@@ -9,7 +9,7 @@ using OpenHOI3.Content.Saves;
 namespace OpenHOI3.Tests.Content;
 
 /// <summary>
-/// The text format's reader reads as it streams since 2026-12-10 (<c>docs/performance.md</c>, section 10): a token at a
+/// The text format's reader reads as it streams (<c>docs/performance.md</c>, section 10): a token at a
 /// time through a buffer, a block's entries listed once it closes, short words shared and a long bare word kept as bytes.
 /// What it reads must be what the reader before it read, to the line and the report - a misreading here is a wrong
 /// game, not an error. So each text is read by both, from a string and from a stream of its bytes, with buffers from one

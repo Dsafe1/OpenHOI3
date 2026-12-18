@@ -8,11 +8,11 @@ asked and how a decision is taken are the next piece.
 Sources: `reversing/findings/FINDINGS-triggereval.md` (the scope, the composites, `MakeScope`),
 `reversing/findings/FINDINGS-scopetriggers.md` (the scope words, the sets, the relations),
 `reversing/findings/FINDINGS-numtriggers.md` (the numbers and their scales),
-`reversing/findings/FINDINGS-triggerleaves.md` (every other leaf, read 2026-10-12) and
+`reversing/findings/FINDINGS-triggerleaves.md` (every other leaf) and
 `reversing/findings/FINDINGS-triggergrammar.md` (the names that are not keywords). Nothing here was
 tried in a running game.
 
-**The decision on what the simulation does not hold yet, 2026-10-12**: a condition about
+**The decision on what the simulation does not hold yet**: a condition about
 something nothing here keeps - a flag, a government, an ideology, a minister's dates, a spy, a
 threat, a battle's history - **answers false and is reported as unbuilt**. It is not answered from
 the history files or anything else standing in for the system that will own it: "Taking the
@@ -70,7 +70,7 @@ order the countries were declared, and then every other member of its faction th
 list already (`CCountry`'s list of allies, which its rebuild fills in those two passes, and which the
 Lua's `GetAllies` and `GetNumOfAllies` and `num_of_allies` read too:
 `reversing/findings/FINDINGS-scopetriggers.md`, section 1; `reversing/findings/FINDINGS-liveread.md`,
-section 151). From 2026-11-19 to 2026-11-20 ours had the alliances alone, on a reading since corrected:
+section 151). For a time ours had the alliances alone, on a reading since corrected:
 Germany's foreign minister does call Italy into its war on Mongolia in July 1941, and the call is
 thrown away at its post while a diplomat is on his way (`agreements.md`, section 1). **The draw** takes two steps of the original's generator on the scope's state of
 chance - MSVC's `rand`: the state times 214013 plus 2531011, kept to 32 bits - multiplies the two
@@ -158,7 +158,7 @@ A leaf that takes a country reads `this` and `from` in one of four ways:
 | `controls = N` | province N's controller is us | the province comes from the value, so a province scope around it does not matter |
 | `total_ic` | our IC, in whole IC | the value is cut to whole IC first: `= 99.9` is 99 |
 | `dissent`, `national_unity`, `manpower`, `max_manpower` | the figure, a number | |
-| `lost_national` | the share of the country's owned cores it does not hold, made at the head of its day - a core somebody else owns counts in neither, and with none owned it is nought (built 2026-10-16, `FINDINGS-effectrun.md` 1.12) | a share, `0.3` |
+| `lost_national` | the share of the country's owned cores it does not hold, made at the head of its day - a core somebody else owns counts in neither, and with none owned it is nought (`FINDINGS-effectrun.md` 1.12) | a share, `0.3` |
 | `max_manpower_greater_than` | **our manpower**, not our ceiling | one body with `manpower` |
 | `manpower_percentage` | manpower over the ceiling, **a share from 0 to 1**: `= 0.5` is half, `= 50` never | *ours*: false for a ceiling of nought, where the original divides by it |
 | `money`, `energy`, `metal`, `rare_materials`, `crude_oil`, `supplies` | what lies in the pool of **our capital**, a number | there is no `fuel` |
@@ -166,7 +166,7 @@ A leaf that takes a country reads `this` and `from` in one of four ways:
 | `total_amount_of_divisions` | our land units **of more than one brigade** - a corps of one headquarters is none | |
 | `total_amount_of_brigades` | the brigades of our land units **but their headquarters brigades** | |
 | `total_amount_of_ships`, `total_amount_of_planes` | our ships, our wings - not fleets, not air units | the value cut to a whole number |
-| `total_of_ours_sunk` | the ships on the game's list of those that left it whose owner is ours - **sunk, finished by bombs, disbanded or removed with a fleet alike** (built 2026-11-16, `FINDINGS-triggerleaves.md` section 1's table, `FINDINGS-savedbattle.md` B.4) | the value cut to a whole number; with no country in the scope, the ships of nobody |
+| `total_of_ours_sunk` | the ships on the game's list of those that left it whose owner is ours - **sunk, finished by bombs, disbanded or removed with a fleet alike** (`FINDINGS-triggerleaves.md` section 1's table, `FINDINGS-savedbattle.md` B.4) | the value cut to a whole number; with no country in the scope, the ships of nobody |
 | `total_sunk_by_us` | the ships on that list whose sinker can still be found and is **ours now**: a brigade, ship or wing of one of our units, or a ship of ours on the list itself (*inferred*: the list's ships stay registered) - a sinker gone from the game, a wing disbanded, is nobody's, so the figure can fall | as above |
 | `has_leader` | a leader **in service** has exactly that name | case and all |
 | `brigade_exist` | a brigade of ours has exactly that name | case and all |
@@ -227,7 +227,7 @@ having one.
 
 ### 5.1 The war record and `lost_IC`
 
-Built 2026-11-16 from `reversing/findings/FINDINGS-triggerleaves.md`, section 4 [exe]; `CWarRecord`.
+Built from `reversing/findings/FINDINGS-triggerleaves.md`, section 4 [exe]; `CWarRecord`.
 
 | leaf | answers | |
 | --- | --- | --- |
@@ -267,7 +267,7 @@ began, a count can lag the original's until midnight.
 
 ### 5.2 The last battles
 
-Built 2026-11-16 from `reversing/findings/FINDINGS-triggerleaves.md`, sections 1.1, 3.1 and 4.3 [exe];
+Built from `reversing/findings/FINDINGS-triggerleaves.md`, sections 1.1, 3.1 and 4.3 [exe];
 `CLastBattleLosses`, `CBattleConditions`.
 
 `last_battle_winner_losses`, `last_battle_loser_losses`, and the `last_air_` and `last_naval_` pairs ask **one figure
@@ -325,23 +325,23 @@ that makes the `not` true - and **is reported** with the key that asked. Each is
 waits for. They are not answered from the history, by the decision at the top.
 
 **And a condition that holds because of one holds**: an event whose `not = { government = x }`
-is true only because governments are unbuilt fires like any other. Decided on
-2026-10-12, asked whether such an event may fire: "Just fire them." Of the base game's events,
+is true only because governments are unbuilt fires like any other. Decided,
+asked whether such an event may fire: "Just fire them." Of the base game's events,
 five held everywhere on the start date for that reason when it was asked, flags then unbuilt
 (`OpenHOI3.SaveCheck conditions`).
 
-**Flags, variables and the modifiers an event gives answer** since effects were built the same day:
+**Flags, variables and the modifiers an event gives answer** since effects were built:
 `has_country_flag`, `has_global_flag`, `has_province_flag`, `check_variable`,
 `has_country_modifier` and `has_province_modifier` are `effects.md`'s, sections 3 and 6.
 
 The government, the parties and the ministers - `government`, `ideology`, `ideology_group`, `organisation`,
 `popularity`, an ideology's block, `minister_alive`, `has_removable_minister` - and the three strategic-warfare
-impacts answer since 2026-10-14: `politics.md`, section 8. `spies` and `spy_mission_count` answer since the same day:
-`espionage.md`, section 13. `nationalism` answers since 2026-10-14: `occupation.md`, section 5. `revolt_risk`,
-`pure_revolt_risk`, `num_of_revolts` and `revolt_percentage` answer since 2026-10-15: `revolt.md`, section 5.
+impacts answer: `politics.md`, section 8. `spies` and `spy_mission_count` answer:
+`espionage.md`, section 13. `nationalism` answers: `occupation.md`, section 5. `revolt_risk`,
+`pure_revolt_risk`, `num_of_revolts` and `revolt_percentage` answer: `revolt.md`, section 5.
 `truce_with`, `casus_belli`, `has_cb` and `has_wargoal` answer with war's first piece: `war.md`, section 9
-(`CRelationConditions`; this table listed them as unbuilt until 2026-11-16). `total_of_ours_sunk` and
-`total_sunk_by_us` answer since 2026-11-16: section 5.
+(`CRelationConditions`; this table once listed them as unbuilt). `total_of_ours_sunk` and
+`total_sunk_by_us` answer: section 5.
 
 **Unbuilt - what the simulation does not hold yet:**
 
@@ -351,13 +351,13 @@ impacts answer since 2026-10-14: `politics.md`, section 8. `spies` and `spy_miss
 | the AI's missions | `active_mission`, `last_mission`, `is_mission_country`, `is_mission_province` |
 
 **`lost_IC`, `total_sea_battles`, `total_offensives`, `total_defensives`, `total_we_bomb` and the six `last_*_losses`**
-answer since 2026-11-16: sections 5.1 and 5.2.
+answer: sections 5.1 and 5.2.
 
-**`is_blockaded` and `blockade`** answer since 2026-11-14: the scope's province's port blockaded as its controller was
+**`is_blockaded` and `blockade`** answer: the scope's province's port blockaded as its controller was
 last set, compared with the value and false with no province; and the country's share of its home ports cut off, at
 least the figure (`modifiers.md`, section 3, step 8).
 
-**`out_of_supply_days`** answers since 2026-11-14: strictly more days out of supply than its figure, of the scope's
+**`out_of_supply_days`** answers: strictly more days out of supply than its figure, of the scope's
 province, false with none (`supply.md`, section 18).
 
 **`num_of_ports` and `total_num_of_ports`** count the provinces the country owns with a port and a naval base built, whoever holds them and however damaged; the first only those in the same block of land as its acting capital [exe; `reversing/findings/FINDINGS-scriptgaps.md`, section 1].

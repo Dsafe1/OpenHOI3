@@ -5,7 +5,7 @@ unity and its dissent; how its laws and ministers are changed; the screen; and t
 out of the original in one wave (`reversing/findings/FINDINGS-government.md`, sections A to E), with
 what was known before it (`reversing/findings/FINDINGS-effectrun.md` sections 1.4 and 1.5,
 `reversing/findings/FINDINGS-politics.md`, `reversing/findings/FINDINGS-triggerleaves.md`). Built in
-four pieces, by the decision of 2026-10-14: the government's figures and their days; laws and
+four pieces, by decision: the government's figures and their days; laws and
 ministers changed; the screen; the AI's politics.
 
 Figures are thousandths unless said otherwise; a party's figure is thousandths of a percentage point, so
@@ -182,7 +182,7 @@ whether ours puts more such units into battles, or something else, was not looke
 
 So a country fighting in its own land with nobody to count on gets no entry at all, good or bad; one with an ally to
 count on is charged a little for each of its own brigades and credited a great deal for each of the ally's. Built
-2026-11-18 (`CStrategicWarfareImpacts.AlliesFought`). The other six are built; the air raider's since 2026-11-14, with
+(`CStrategicWarfareImpacts.AlliesFought`). The other six are built, the air raider's with
 the raid on convoys from the air (`navalmissions.md`, 8.1 and 8.3).
 
 ## 7. Ministers: the pool and the filling of posts
@@ -205,10 +205,10 @@ the 22 countries the history names nobody for.
 **A minister is the first type his block gives for a post.** `confirmed` (`reversing/findings/FINDINGS-startshares.md`):
 the original appends each post-and-type line of a minister's block to his list of postings in the file's order, and
 asks his type in a post of the first line that names it, so a second line for the same post is read and never used -
-and reported here since 2026-11-25 where it gives another type.
+and reported here where it gives another type.
 (measured) Honduras's armament minister of 1936 is declared a laissez-faire capitalist and then a resource
 industrialist; the start save's energy for Honduras, 17.500, is the first's, where the second's 5% more resources gave
-18.000 until 2026-11-14. The base game declares a post twice or more 270 times, 71 of them with different types -
+18.000 at first. The base game declares a post twice or more 270 times, 71 of them with different types -
 Germany's chief of security 111 a prince of terror and an efficient sociopath among them. *Exe-hardcoded*: the first
 wins; *mod-able*: the blocks. Listed in `docs/enhanced.md`: the second line is dropped without a word.
 
@@ -270,10 +270,10 @@ how the original describes it was not read.
 there), a country joining or leaving a faction, and a puppet made - a country **not at war** has each group's law
 whose `allow` no longer holds replaced by **the last other law of the group, in the file's order, whose `allow`
 does**, posted free and with its message, the player's country included; where none holds the law stays. `allow` is
-asked with the country as the scope, no FROM, no province and no chance. *Corrected 2026-11-15*: the walk goes down the
+asked with the country as the scope, no FROM, no province and no chance. *Corrected*: the walk goes down the
 group's own list, which each law read is linked in front of, so it runs from the file's last law back - the list the new
 game's walk of section 13 goes down too (`reversing/findings/FINDINGS-starttech.md`, section 3); this said "the first"
-until then. (measured) China, made Japan's puppet on the 1939 bookmark's first day, gives up `repression`,
+before that. (measured) China, made Japan's puppet on the 1939 bookmark's first day, gives up `repression`,
 `three_year_draft` and `war_economy` for `legalistic_restrictions`, `volunteer_army` and `basic_mobilisation`, as the
 start save has them, where the file's first allowed would be `limited_restrictions` and `full_civilian_economy`. Made
 while a new game is being made the command keeps neither flag, as every command the original makes before its game is
@@ -334,8 +334,8 @@ one, else its name, and its icon is tinted the party's colour.
 **The parties.** The pie has a slice for every ideology from 1, in the database's order and its colour, each its
 **whole percent rounded half to even** of the popularity summed from 1 - the null party is never in it - and none at
 all where that sum is 1.000 or less. A party at nought has a slice of nought. How the original draws a pie was not
-read: **its slices run from three o'clock against the clock**, from a screenshot of the original on
-2026-10-14, and it is **twice its `size` across with its `scale` not applied and the `.gui` position the top of its
+read: **its slices run from three o'clock against the clock**, from a screenshot of the original,
+and it is **twice its `size` across with its `scale` not applied and the `.gui` position the top of its
 middle** - measured on the shadow the screen's art has under it, which is 100 across with its middle 50 below that
 position, and on which the screenshot's pie sits. The organisation bars are the icons `<ideology>_org`, filled from the foot to
 organisation / 1000 cut to a whole percent, in the party's colour; their sprite has no picture, and a bar with none
@@ -348,12 +348,12 @@ rest in `minister_list2`. A row shows the post's name, the holder's name, his pe
 does - its modifier's values, then **a line for each technology category whose decay it changes**, in the
 categories' order: "Mobile Unit Practical Decay: §G-7.5%", red with a plus for a rise, each line ending in a line
 break, after one break where there are values [exe] (`CMinisterTypeText`; `reversing/findings/FINDINGS-topbartooltip.md`,
-section 10; until 2026-11-29 the decay was not written, as of BlackICE's Ludwig Beck) - his party's colour and his portrait, `gfx/pictures/portraits/<picture>.tga` (`empty_position` where he has
+section 10; at first the decay was not written, as of BlackICE's Ludwig Beck) - his party's colour and his portrait, `gfx/pictures/portraits/<picture>.tga` (`empty_position` where he has
 none); with no holder, "???" twice, nothing for what it does, the colour hidden and **the last portrait left**. **A
 row is drawn again only when the post's holder changes**, and its Replace button is worked out then: pressable where
 the post is changeable and some minister of the pool other than the holder is of an ideology the government accepts
 and has a posting for it. **The row words the button itself**, `REPLACE_MINISTER_B`, whatever the file wrote on it
-[exe] - the files write "Replace", which is no key, so until 2026-12-05 a game in any language but English read
+[exe] - the files write "Replace", which is no key, so at first a game in any language but English read
 "Replace" there. Replace hides the cabinet and lists **every minister of the pool the government accepts
 who has a posting for the post, in the pool's order, the holder among them**; a choice's SELECT is greyed where the
 post is not changeable, and posts `CChangeMinisterCommand` (section 9) with nothing asked. `cancel` brings the cabinet
@@ -377,7 +377,7 @@ happened, its threat is spread over the map from its acting capital (`diplomacy.
 mobilising and taken off again on standing down. **Being mobilised is what calls the reserves up**: a reserve
 brigade is then held neither to the share of its strength nor of its organisation `RESERVES_PENALTY_SIZE` keeps back,
 and the day's reinforcement fills it, doubled by `initial_mobilization`'s `reinforcement_bonus` while that lasts. It
-is one flag, the original's one byte, which a war sets too; until 2026-10-14 the reserves read a second flag of ours
+is one flag, the original's one byte, which a war sets too; at first the reserves read a second flag of ours
 set only at the start, so the button changed nothing a unit felt, which testing found.
 
 **Standing down gives the men back**, after the threat - on every order to stand down, mobilised or not: `confirmed`
@@ -393,13 +393,13 @@ brigades, ships and wings in order, with the flag already cleared:
 
 so a reserve filled up while mobilised is cut back to its peacetime share, and half the men of the cut (0.5 in Their
 Finest Hour) come home: a full reserve brigade of the base game's infantry under a -0.5 penalty goes from 30 to 15 and
-gives back 0.5 x 3.33 x 0.5 = 0.832 manpower. The figures are the brigade's own, with its technologies in. Built 2026-11-18 (`CDemobilisation`). **`revolt`**, "Organized
+gives back 0.5 x 3.33 x 0.5 = 0.832 manpower. The figures are the brigade's own, with its technologies in. Built (`CDemobilisation`). **`revolt`**, "Organized
 Revolt!", raises the exile's ready undergrounds in its own land at once, may be pressed where one is ready, and says how
-many are - built since 2026-10-15 (`undergrounds.md`, section 6). ~~*Not built*: making a puppet and liberating a
-country - both buttons are greyed~~ - built since 2026-11-09 (section 11.1), each greyed where its list is empty:
+many are - built (`undergrounds.md`, section 6). ~~*Not built*: making a puppet and liberating a
+country - both buttons are greyed~~ - built (section 11.1), each greyed where its list is empty:
 `create_puppet` saying `POL_PUPPET_YES` or `POL_PUPPET_NO`, and `liberate_country` `POL_LIB_C_NO_FACTION`,
 `POL_LIB_C_WE_EXILE` or `POL_LIB_C_NO_EXILES`, or `POL_LIB_C_POSSIBLE` with the exiles to be had (`CPuppetRowsText`). The list
-of occupied countries and the choice of an occupation policy are built since 2026-10-14: `occupation.md`, section 4.
+of occupied countries and the choice of an occupation policy are built: `occupation.md`, section 4.
 
 **Strategic warfare.** `convoys_val`, `allies_val` and `bombs_val` are the three impacts of section 6, two places:
 `§R` below nought, `§G+` above, `§Y` at nought.
@@ -438,26 +438,26 @@ and its Ok asks neither `allow` nor the money; the Events and Spies lines end in
 yellow, and its variable is `YEARS` though it counts months; a law costs a country nobody plays nothing; a missing
 minister keeps the last portrait; mobilising is greyed at war, not hidden.
 
-Built 2026-10-14, read out of the original, tried with `--click`: the pie's and a bar's tooltips, a minister replaced
+Built, read out of the original, tried with `--click`: the pie's and a bar's tooltips, a minister replaced
 by Replace and SELECT with the message after it, a law chosen through its confirmation with the money taken and the
 message after it, and mobilising. `--screen=politics` opens it, and `--money=GER:500` gives a country money so that a
 law may be paid for on a new game, where none can be. **It has not been reviewed in play.**
 
 ### 11.1 Making a puppet and liberating a country
 
-Read 2026-11-09, `reversing/findings/FINDINGS-puppetrows.md`; hardcoded but the windows and words. `create_puppet` and `liberate_country` are greyed where their list is empty, and each opens its own window, `puppet_select` or `liberate_select`, its rows filled once as it opens and none greyed; `back_button` shuts it. **Who may be made a puppet** (`CCountryLists.PossibleVassals`): walking the player's land that it holds, its capital left out, and each province's cores, a country with no land of its own, whose capital the player owns, in the order first come on. So occupied land gives nothing. **Who may be liberated**: a government in exile with land, whose declared capital the player holds, that is not its enemy - of any faction, whatever the tooltip's "in our faction" says.
+Read in `reversing/findings/FINDINGS-puppetrows.md`; hardcoded but the windows and words. `create_puppet` and `liberate_country` are greyed where their list is empty, and each opens its own window, `puppet_select` or `liberate_select`, its rows filled once as it opens and none greyed; `back_button` shuts it. **Who may be made a puppet** (`CCountryLists.PossibleVassals`): walking the player's land that it holds, its capital left out, and each province's cores, a country with no land of its own, whose capital the player owns, in the order first come on. So occupied land gives nothing. **Who may be liberated**: a government in exile with land, whose declared capital the player holds, that is not its enemy - of any faction, whatever the tooltip's "in our faction" says.
 
 A row's flag opens a `DefaultDialog` at its own place and (150, 150), the target's name and flag twice and `VASSALPROVNUM`: its cores the player owns and holds for a puppet, its land the player's faction holds for a liberation. A row has no tooltip. A row's line names up to three provinces and otherwise counts them; it can differ from what the command gives, which leaves out the player's capital and takes land the rebels hold.
 
 `CCreateVassalCommand` (a country with no land): its cores given by `CRelease`, as `release` does - armies, technology and the news - then the bond, the overlord's place on the triangle, the relation raised 500 both ways and held to 200, the overlord's government where a new country may have it, every post filled, and its faction with its wars where it has a real one. `CLiberateCountryCommand`: every province the exile owns whose holder is in the liberator's faction goes back to it, no owner changing; across factions the same bond, relation, government and faction; `WE_RETURN_EXILE` or `RETURN_EXILE`; and it is no longer in exile. Two countries with no faction count as one.
 
-**Ours**: a list's order follows the provinces' numbers, where the original's follows the owner's list of provinces. **Not built, by decision of 2026-11-28 ("Document only")**: the original's puppet command makes **a further alliance where the two are already allied**, overlord first, started that hour [exe]. It is reachable - losing all its land ends no country's alliance, so an ally left with nothing whose capital the overlord owns is one - but only by script or a run of peaces, and nothing in Their Finest Hour or BlackICE does it. The new alliance takes the pair and lasts while the puppet bond does; the old one stays on the original's list of pacts and on no pair, so it does nothing in play, is written into every save beside the new one, and is an alliance again after a load, the later of the two taking the pair (`reversing/findings/FINDINGS-puppetrows.md`, step 9). Here the alliance standing is the only one. `enhanced.md` lists it. ~~and the AI's own liberating and puppets, which stay reported as unbuilt (`CLiberateCountryCommand` from Lua, `MayLiberateCountries`, `CanCreatePuppet`)~~ - built since: Lua's `MayLiberateCountries` and `GetPossibleLiberations`, `CanCreatePuppet` and `GetPossiblePuppets` (the original's name, `lua.md`, section 4) answer the two lists, and `CLiberateCountryCommand` and `CCreateVassalCommand` post these commands. `ITA.lua`'s `HandlePuppets` releases Ethiopia so, which a later start reaches in its first hour, Italy owning Ethiopia's capital (`headless.md`, section 5).
+**Ours**: a list's order follows the provinces' numbers, where the original's follows the owner's list of provinces. **Not built, by decision ("Document only")**: the original's puppet command makes **a further alliance where the two are already allied**, overlord first, started that hour [exe]. It is reachable - losing all its land ends no country's alliance, so an ally left with nothing whose capital the overlord owns is one - but only by script or a run of peaces, and nothing in Their Finest Hour or BlackICE does it. The new alliance takes the pair and lasts while the puppet bond does; the old one stays on the original's list of pacts and on no pair, so it does nothing in play, is written into every save beside the new one, and is an alliance again after a load, the later of the two taking the pair (`reversing/findings/FINDINGS-puppetrows.md`, step 9). Here the alliance standing is the only one. `enhanced.md` lists it. ~~and the AI's own liberating and puppets, which stay reported as unbuilt (`CLiberateCountryCommand` from Lua, `MayLiberateCountries`, `CanCreatePuppet`)~~ - built since: Lua's `MayLiberateCountries` and `GetPossibleLiberations`, `CanCreatePuppet` and `GetPossiblePuppets` (the original's name, `lua.md`, section 4) answer the two lists, and `CLiberateCountryCommand` and `CCreateVassalCommand` post these commands. `ITA.lua`'s `HandlePuppets` releases Ethiopia so, which a later start reaches in its first hour, Italy owning Ethiopia's capital (`headless.md`, section 5).
 
 ## 12. The AI's politics
 
 `FINDINGS-government.md`, section E. **The minister is only for the countries nobody plays**; **a new game's look at
 the laws is for every country, the player's too**, as the original's is - ~~the player's laws and ministers are never
-the AI's (`docs/compatibility.md`, entry 6)~~, reversed on 2026-11-02, when it was found that part of
+the AI's (`docs/compatibility.md`, entry 6)~~, reversed when it was found that part of
 what moves the player's laws in the original is the engine's own (section 13). `CPoliticsAi` in `Sim/Politics`; the
 Lua's classes in `lib/OpenHOI3.Lua/Api`.
 
@@ -474,12 +474,12 @@ ceilings, which only a change of law after the days does. So the days are run un
 (section 13), and then the changes are made, each holding its country's brigades to the running game's ceilings and
 pricing its build queue again (section 9). **Behind them on the queue is everything else the entry posted**, the two days'
 among it, run in the order it was posted, each asked first whether it may still run - the drain asks every command so
-(`CPoliticsAi.RunNewGameLaws`). It was dropped until 2026-11-15. So a country leaving a war in the days gives up the laws
+(`CPoliticsAi.RunNewGameLaws`). It was dropped at first. So a country leaving a war in the days gives up the laws
 only the war allowed after the look's changes (China at 1939.9.1: the laws 707 of 707, from 704), and the AI's sliders
 set in the days stand on the first screen (the start save's shares, a look: 34 of 101 countries to five places, from 24 -
 the rest set at the same point from figures that differ). **The look is made once** - the original asks the script once in each
 country's set-up, and each law the script moves goes one step: the 1939.9.1 start save's Soviet Union is one step from
-`volunteer_army`, at `one_year_draft`, where a second look would take it on (*measured*, 2026-11-15). Until then the look
+`volunteer_army`, at `one_year_draft`, where a second look would take it on (*measured*). At first the look
 was repeated until it posted nothing, at most ten times, which gives the 1936 start save the same laws. Each country is
 asked **in its turn of the set-up** (section 13): a country whose turn is still to come has no IC worked out, so the
 script's `ValidFor` of a law with `enemy_ic_ratio` is false while any enemy comes later. **And the script is asked
@@ -493,9 +493,9 @@ went to `volunteer_recruitment` and Germany's reserves started at 70% to the sav
 politics minister as the look is made, which first works after `draw mod 3 + 1` hours, a draw on the game's generator
 each.
 
-Until 2026-11-14 the changes were made at once, before the days. Made after them - with a new game's shares
+At first the changes were made at once, before the days. Made after them - with a new game's shares
 (`production.md`, section 1), its manpower (`manpower.md`, section 4) and a minister's first type for a post (section 7)
-read the same day - a new game is the start save's in every brigade's organisation (3,792 of 3,792, from 962), every
+read at the same time - a new game is the start save's in every brigade's organisation (3,792 of 3,792, from 962), every
 country's dissent (101 of 101, from 85), national unity (101 of 101, from 99) and the alignment of 100 of 101 countries
 (from 80; 93 with the laws and the shares alone) - `OpenHOI3.SaveCheck firstdays`, `politics` and `diplomacy`.
 
@@ -509,15 +509,15 @@ foreign 13, politics 17 - are distinct in a day**, so no two of a country's work
 government in exile runs none of them, its pass ending at its landless units; each works before the country's units
 move.
 
-**The hour before the first (built 2026-11-21).** The original's first AI pass runs at the new game's hour 0, the frame after
+**The hour before the first (built).** The original's first AI pass runs at the new game's hour 0, the frame after
 its entry, before the first hour is played (`reversing/findings/FINDINGS-government.md`, E.1; `FINDINGS-aisched.md`), so
 a minister whose first countdown is one and whose hour is 0 - Italy's, Portugal's, Guangxi's and New Zealand's by the
 numbering - works then. Both 1941 start saves hold New Zealand's foreign minister, minister of security, chiefs of staff,
 army and navy other than its history's - 55004, 55062, 55007, 55082, 55085, where the history names 55040, 55061, 55059,
 55007 and 55009 - and each is exactly the pick of the script's `OfficeManagement` at war (*measured*: all eight posts it
 manages, scored on the ministers' personalities): the script's one-in-eleven branch, drawn on the AI's own generator.
-Until 2026-11-21 the ministers here first worked in the first hour, so the six posts were the history's, 1004 of 1010.
-Since then a game's first frame is that pass (`ministers.md`, section 1; `CTick.RunFirstFrame`), every minister counting
+Before that was built the ministers here first worked in the first hour, so the six posts were the history's, 1004 of 1010.
+Now a game's first frame is that pass (`ministers.md`, section 1; `CTick.RunFirstFrame`), every minister counting
 down once at hour 0 - next to the units' entry pass of `agents.md`, section 2.1 - and what it posts hangs on draws whose
 seeding is ours (`docs/compatibility.md`, entry 11). In that hour, on the 1st, 8th, 15th, 22nd and 29th of the month, it first fills the
 empty posts; and then it runs the Lua's `PoliticsMinister_Tick(minister)`. Nothing while a game is being made. A failure
@@ -544,10 +544,10 @@ What the script is handed is the original's: a law database numbered from the nu
 never nil** - its pool, its ruling party - **the null ideology `noIdeology`, in a group of no name, for a country with
 none**, which is how the rebels are given their laws - whether it is mobilised and its manpower; a minister equal to
 another by his number, his ideology, his posts and his personality in each - **the null type `noMinisterType` in a post
-he has no posting for** (its key was empty here until 2026-11-16; `reversing/findings/FINDINGS-countrymodifier.md`) - the
+he has no posting for** (its key was empty here at first; `reversing/findings/FINDINGS-countrymodifier.md`) - the
 minister type database and the cabinet as a list (`lua.md`, section 4); the posts by number; a law's `ValidFor`,
 its `allow`; `CAI:Post` and `CCurrentGameState.Post`; the three commands; and the AI's war plans (`IsPreparingWar`,
-`IsPreparingWarWith`), the wars its foreign minister has prepared since 2026-10-16 (`foreignminister.md`, section 4).
+`IsPreparingWarWith`), the wars its foreign minister has prepared (`foreignminister.md`, section 4).
 ~~**Not built, and answering false, each reported once**: its own declarations of war
 (`CanDeclareWar`), its personality (`IsMilitarist`), liberating a country (`MayLiberateCountries`,
 `IsCapitalSafeToLiberate`, and `CLiberateCountryCommand` posts nothing) and releasing a puppet (`CanCreatePuppet`).~~
@@ -572,7 +572,7 @@ from 5 to 76.
 
 ## 13. A new game's laws brought forward
 
-Read 2026-11-02 (`reversing/findings/FINDINGS-starttech.md`, section 3), the original's
+Read (`reversing/findings/FINDINGS-starttech.md`, section 3), the original's
 `SetUpCountryLawsAndTechnologyForNewGame`, its first half; the second is the technology's (`research.md`, section 9).
 `confirmed` off the listing. As a new game is entered - **every country, the player's too**, once, before its order of
 battle is read and before the Lua's look of section 12, **never when a save is loaded** - each law group's laws are
@@ -593,7 +593,7 @@ A country with no law in a group takes the latest it is allowed. *Exe-hardcoded*
 laws are section 10's.
 
 **Each country in its turn** (`reversing/findings/FINDINGS-laterstart.md`, section 2; *measured* on the bookmarks' start
-saves, built 2026-11-15). The original's entry sets the countries up one at a time, in the countries' order, and a country's
+saves, built). The original's entry sets the countries up one at a time, in the countries' order, and a country's
 turn begins with its IC, its war and its effective neutrality worked out and then moves its laws. So what a law's `allow`
 reads of the world is what the turns before it have made:
 
@@ -618,7 +618,7 @@ run behind the look's changes (section 9, the peace-time revert; section 12); 70
 
 ## Not established
 
-- Whether anything repeats a new game's look at the laws (section 12): one look since 2026-11-15, which the 1939 start
+- Whether anything repeats a new game's look at the laws (section 12): one look now, which the 1939 start
   save's Soviet Union asks for.
 - The changes of law the two days post - China's after its surrender on the 1939 bookmark's days - and whether the
   original's queue runs them after the entry: ours drops them with the queue's other posts of the days.

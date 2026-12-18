@@ -123,7 +123,7 @@ scrapped there and then, as stopping the giving does: its transports and escorts
 his convoys marked changed for the map's arrows (`convoyarrows.md`, section 3). So a convoy made while
 two countries were across the sea goes the hour they become neighbours. `confirmed`
 (`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's `CCountry::UpdateLendLeaseRoutes`,
-whose test of the way is a flag set only for the sea). Built 2026-12-01; until then the convoy was kept,
+whose test of the way is a flag set only for the sea). Before this was built the convoy was kept,
 its ships held.
 
 **Each day** the giver's lend-lease share - the first of its six - is shared out (`confirmed`,
@@ -175,7 +175,7 @@ is the share of those it has. So a new sea route sends nothing on its first day.
 
 In Their Finest Hour (0.4 and 0.01), a route that loses half its transports keeps 80% of what is left and is whole
 again twenty days on. **The original does not save it**, and a convoy read from a save is made whole, so a load gives
-every lend-lease route its full efficiency back (`docs/enhanced.md`, *A whole game's replay*). Built 2026-11-18
+every lend-lease route its full efficiency back (`docs/enhanced.md`, *A whole game's replay*). Built
 (`CConvoy.LendLeaseEfficiency`).
 
 **The most a country may give**, `TotalIC * (LOW + (HIGH - LOW) * (1 - min(1, EffectiveNeutrality /
@@ -207,19 +207,19 @@ dialog, `LicenceDialog`: section 6.
 ## 5. Kept as read, though they look odd
 
 1. A debt is never lowered, so it is repaid for ever; one under 18.250 is never repaid. **An enhanced game's fix
-   `debt_repaid`** (2026-11-27, *ours*): each payment comes off the debt and the last is what is left; the day's
+   `debt_repaid`** (*ours*): each payment comes off the debt and the last is what is left; the day's
    figure is at least a thousandth, so a small debt is paid too; a debt paid off has no figure. The figure is
    still worked out from the debt as it stands whenever it has been set to nought - by a war, or a day without
    the money - so a debt interrupted so is paid in smaller parts afterwards.
 2. Revoking a debt permission charges the debtor; its message `DEBTREVOKE` names the one told as
-   RECIPIENT. **An enhanced game's fix `debt_revoke_cost`** (2026-11-27): the creditor who revokes pays, and
+   RECIPIENT. **An enhanced game's fix `debt_revoke_cost`**: the creditor who revokes pays, and
    the debtor is told with the two names turned round, so "$RECIPIENT$ have revoked our right" names the creditor.
 3. The Allow Debt dialog names the recipient's faction, not the recipient.
 4. Asking for lend-lease costs the debt's define; offering costs nothing.
 5. An accepted licence the buyer cannot pay turns into a decline; the licence is built at the seller's
    levels in the buyer's queue, a land type as reserves.
 6. The lend-lease cap is enforced by nothing; a receiver whose share is more than the giver's resources
-   allow gets nothing that day. **An enhanced game's fix `lend_lease_partial`** (2026-11-27): such a receiver
+   allow gets nothing that day. **An enhanced game's fix `lend_lease_partial`**: such a receiver
    is given the IC the stockpile does pay for, the giver charged that much, and nothing only where it pays for
    none. The receivers are still served in the order the giving began.
 7. A lend-lease convoy belongs to the receiver and carries nothing.
@@ -258,7 +258,7 @@ chosen or the men wanting. A row's tooltip, on every element of it but the count
 with one unit's men to one place where the men are wanting, else the type's name. **Its delayed half is the
 figures of the seller's version of the type** - the type at the seller's level of each of its technologies - a line
 a figure as a technology's text writes them (`technologyscreen.md`, section 9), with no plus signs
-(`reversing/findings/FINDINGS-tradeaid.md`, section C.2a; built 2026-11-21).
+(`reversing/findings/FINDINGS-tradeaid.md`, section C.2a; built).
 
 **The types listed** [exe; `reversing/findings/FINDINGS-tradeaid.md`, section C.2a], in the types' order, made once
 as the window opens: a type that is buildable (`is_buildable`), that the buyer is among the users of (`usable_by`, or

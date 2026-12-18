@@ -3,8 +3,8 @@
 How the original keeps a country's goods, written as rules this project can implement. No
 addresses and no offsets.
 
-**The starting stockpile was measured first and read afterwards.** It was worked out on
-2026-10-07 from a savegame the original wrote on 1 January 1936, with no mods, and the
+**The starting stockpile was measured first and read afterwards.** It was worked out
+from a savegame the original wrote on 1 January 1936, with no mods, and the
 routine that fills it was found and read the same day. Rules from the fact base are marked
 `confirmed`, `likely` or `inferred` in its vocabulary; what rests on the savegame alone is
 marked **measured**; this project's own choices are marked **Ours**.
@@ -25,7 +25,7 @@ and their order are in `resources.md`, section 1.
   `confirmed`
 - It follows the **acting** capital, the province the government sits in now, which is not
   the same as the capital once a government has moved. A government in exile is the
-  exception and keeps a pool of its own. `confirmed` Both are built since 2026-10-13
+  exception and keeps a pool of its own. `confirmed` Both are built
   (`war.md`, section 14).
 - **Two countries can share one stockpile.** East Germany's capital is Berlin and
   Nationalist Spain's is Madrid, so on the start date what those two are given lands in
@@ -66,7 +66,7 @@ country is set up once, in turn. `confirmed` throughout unless marked.
 - **A subject country's `amount` is held to 1000**, whatever its IC. Manchukuo has a base
   IC of 21 and starts with exactly 1000 metal, 500 rare materials and 2.5 money, not 1890,
   945 and 4.725. (measured, and it is the only subject whose IC is high enough to show it.)
-  `confirmed` too, by the record's reading of the set-up. Built only on 2026-11-14 - the code
+  `confirmed` too, by the record's reading of the set-up. Built only later - the code
   had said there were no subjects yet: every stockpile's metal, rare materials and money is
   the save's since (`OpenHOI3.SaveCheck firstdays`, 78 of 78).
 - **Everything is added to the pool of the country's capital, whoever holds that
@@ -136,7 +136,7 @@ crude oil for 70.
 
 The money rule has a consequence for mods. BlackICE gives nearly every country
 `money = N` in its history file, so under it none of them gets any other money, and each
-starts with exactly what the file says. An account from the mod's side, asked for on 2026-10-07, is
+starts with exactly what the file says. An account from the mod's side is
 that that is what happens in play; it has not been measured.
 
 ## 3. Two days have already passed on the first screen
@@ -148,18 +148,18 @@ yesterday's supply throughput is already filled in. So the original runs its dai
 twice before the player sees anything. That is also when its AI changes the laws
 (`resources.md`, section 5).
 
-**How it runs them was read on 2026-10-10** (`reversing/findings/FINDINGS-supplypass.md`,
+**How it runs them was read** (`reversing/findings/FINDINGS-supplypass.md`,
 section 7): a day, then the filling of the provinces along the supply network, then another
 day - all as a game is entered. `supply.md`, section 16, has it and what follows from the
 order.
 
-*Ours:* **done since 2026-10-10.** A new game starts from section 2 and runs the two days
+*Ours:* **done.** A new game starts from section 2 and runs the two days
 as it is made, the filling between them, so the stockpile of the first screen is two days
 of home production less usage on from the start - and the first daily pass played is the
 first midnight, the third. `tick.md`, section 6, has the order, what is different while
 those days run, and the check.
 
-**Two things more leave the stockpile before the first screen** (2026-11-15): every
+**Two things more leave the stockpile before the first screen**: every
 headquarters the AI makes in the first hour brings its fifteen days of supplies out of it -
 2.010 for a fifth of an `hq_brigade` (`supply.md`, section 14; `theatres.md`, section 10) - and
 a lent unit's lender pays its host for what it draws (`supply.md`, section 13). And the energy
@@ -233,11 +233,11 @@ Three things about it that matter now:
 - A province has a pool. A country's stockpile is its capital's.
 - A new game fills the stockpiles as section 2 says. Wars are read from `history/wars`,
   for who is in each and when it began: a war began on the earliest date its file has an
-  entry for. Puppets are read, and since 2026-11-14 a subject starts with no more than 1000 IC-days, so Manchukuo
+  entry for. Puppets are read, and a subject starts with no more than 1000 IC-days, so Manchukuo
   starts with 1000 metal (section 2).
 - **Supplies and fuel start as section 2 says**, once the units have been made: so many
   days of what they use (`upkeep.md`, sections 1 and 7). War exhaustion is set as the
-  original sets it since 2026-11-07 (`warexhaustion.md`).
+  original sets it (`warexhaustion.md`).
 - Each day a country that owns a province or is in exile has what it produced at home added to
   its stockpile - an exile's to its own pool (`resources.md`, section 3; `war.md`, section 14). Then every country's shares of IC are run (`production.md`): money and
   supplies come in, and what consumer goods and supplies cost in metal, energy and rare
@@ -250,10 +250,10 @@ Three things about it that matter now:
   stands in; what is made away from the capital comes into it a province a day
   (`supply.md`, sections 12 to 15).
 - **The build queue takes from it**, its production share's IC charged as it is spent (`production.md`, section 2;
-  `buildqueue.md`), and so does trade, since 2026-10-13, each route's goods out of one stockpile and into the other
-  (`trade.md`). **Convoys do too**, since 2026-10-10: supplies and fuel leave the stockpile for harbours across the
+  `buildqueue.md`), and so does trade, each route's goods out of one stockpile and into the other
+  (`trade.md`). **Convoys do too**: supplies and fuel leave the stockpile for harbours across the
   sea, and the resources of cut-off land come into it (`convoys.md`, section 6). And a puppet pays its overlord
-  tribute each day, since 2026-11-09 (section 7; `CTribute`).
+  tribute each day (section 7; `CTribute`).
 - **A country that does not exist has an economy all the same**, as in the original: East
   Germany, which does not exist in 1936, earns money, makes supplies and uses IC every
   day, all of it in Berlin's pool. (measured, and `confirmed` since: the daily loop over
@@ -279,7 +279,7 @@ country's usage every day and its home production never, so that is what the sav
 - *The United Kingdom* has 454 more metal and 225 more rare materials than its own 161 IC
   gives it, which is one five-IC country's worth and a little over. What a country that
   does not exist was given, in a capital Britain holds overseas, has reached London by
-  the second day. **How was read on 2026-10-10**: everything lying in cut-off land is moved
+  the second day. **How was read**: everything lying in cut-off land is moved
   to its harbour each day and a convoy brings it home (`convoys.md`, section 8). A game made
   here and run as the original runs its start has London's crude oil to the thousandth, the
   450 with it. This check does not run those two days, so the line stays.
@@ -297,7 +297,7 @@ country's usage every day and its home production never, so that is what the sav
 - ~~how the original runs **two days before the first screen**~~ (section 3); what else those
   two days do besides what the checks here have shown;
 - ~~what moves the goods given to a country that does not exist **out of a capital somebody
-  else holds**~~ - read 2026-10-10: the daily move of everything in cut-off land to its
+  else holds**~~ - read: the daily move of everything in cut-off land to its
   harbour, and the convoy from there (`convoys.md`, section 8);
 - everything in section 4's table beyond home production, usage and money.
 

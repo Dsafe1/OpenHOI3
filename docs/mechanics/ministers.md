@@ -10,8 +10,8 @@ hours are `reversing/findings/FINDINGS-ai.md`. The politics and intelligence min
 `politics.md` section 12 and `espionage.md` section 15; the bridge and the classes are `lua.md`.
 
 **For the countries nobody plays, and for a played country only where he has handed the ministry over**, as the
-original makes the player's tech and production ministers. The handing over is built since 2026-11-06, in the lobby's
-options and by the screens' arrows (`frontend.md`, sections 4.3 and 4.4); until then the player's country had no
+original makes the player's tech and production ministers. The handing over is built, in the lobby's
+options and by the screens' arrows (`frontend.md`, sections 4.3 and 4.4); before that the player's country had no
 minister here.
 
 Figures are thousandths unless said otherwise. A **share** is the 15-bit kind (`CFixed15`, `numbers.md`).
@@ -23,7 +23,7 @@ Figures are thousandths unless said otherwise. A **share** is the 15-bit kind (`
 country first, whose five draw too, then each country in the list's order, its **foreign, production, intelligence,
 tech and politics** minister in turn - each first working `draw % 3 + 1` passes away, the intelligence minister's
 `draw % 10 + 1`, a draw each on the AI's generator and that generator's first; a played country draws only for the
-areas handed over. Until 2026-11-21 a new game drew them minister by minister, the politics ministers' first.
+areas handed over. At first a new game drew them minister by minister, the politics ministers' first.
 
 **The first frame of a game is one AI pass, before any hour is played** (`CTick.RunFirstFrame`, from the
 simulation's making): the whole of a pass, at the hour the game stands at - a new game's start date's hour nought.
@@ -92,7 +92,7 @@ In its hour, in order (`FINDINGS-ministers.md` B.1 and C.1):
    line's Size (`CAI:GetProductionSubUnitCounts`), and every brigade of every unit the country has, and of every finished
    unit waiting to be placed (`GetDeployedSubUnitCounts`). Brigades, not units; nothing asks where a unit is or what it is
    doing. Nothing the script posts moves them until the next day. **And what the theatres are short of**
-   (`GetTheatreSubUnitNeedCounts`, built 2026-12-01): over the country's agents in order, each one's headquarters' want
+   (`GetTheatreSubUnitNeedCounts`, built): over the country's agents in order, each one's headquarters' want
    less what it has, by group (`agents.md`, section 7), added type by type and held at nought or more after each agent
    - so a theatre's surplus takes from the need gathered before it and from none after; the transport ship left out
    where every area the country holds is landlocked. Their Finest Hour's script and BlackICE's have the line that
@@ -153,7 +153,7 @@ of that country's day, the lend-lease call with it. What they post counts from t
 
 `confirmed` **The supply need is handed over in its 15 binary places, not cut to thousandths** [exe]: the setting's need
 is a 48.15 number taken as it stands (`FINDINGS-ministers.md` B.2; `upkeep.md`, section 8), and so is what a script's
-`GetNeeded()` answers for the supply setting. Until 2026-11-19 ours cut it to thousandths first, which lost up to a
+`GetNeeded()` answers for the supply setting. Earlier ours cut it to thousandths first, which lost up to a
 thousandth of IC - half a per cent of a two-IC country's supply share. *Measured* with `firstdays` against the start
 saves: the AI's written `distribution` is the save's for 60 of 78 countries in Their Finest Hour (36 before) and 52 of 80 in
 BlackICE (32 before); given the save's mud and frost in place of a new game's own weather, 73 of 78 and 67 of 80. So what
@@ -171,12 +171,12 @@ country's later stretch too - its shares of leadership to its cabinet, its align
 manpower it has to spare - of which nothing was found to change what the weighing reads, the needs, the stockpile, the
 dissent and the IC.
 
-**A played country's own sliders** (built 2026-11-06, `frontend.md`, section 4.3): where production is the player's and
+**A played country's own sliders** (built, `frontend.md`, section 4.3): where production is the player's and
 his slider automation is above nought, the same call is made for it at the end of its day with **his level, 1 to 3, and
 his lend-lease share as it stands** - its fifteen binary places as a number, never below nought - and no
 `BalanceLendLeaseSliders` after it [exe]. At level 0 nothing is called for it; with production handed over, the AI's call
 at level 0. The production screen's arrow that sets a level above nought sets the sliders by it at once, the
-clock running or not - here too since 2026-11-29 (`CSetSliderAutomationCommand`; `frontend.md`, section 4.4).
+clock running or not - here too (`CSetSliderAutomationCommand`; `frontend.md`, section 4.4).
 
 Their Finest Hour's script raises consumer goods for dissent, scales supplies by the stockpile, sets lend-lease to a
 "preferred" share where the country gives any, and hands the six to **`CAI.FastNormalizeByPriority(level, ...)`**:
@@ -258,7 +258,7 @@ its own arm - **is also put under the headquarters of that province's theatre**,
 after the placing, where the province has a theatre and the theatre a headquarters still in the game (`confirmed`
 on the listing, `reversing/findings/FINDINGS-ministers.md`, B.6: the test of the local player and the attach
 follow the third placing alone). An AI country's units are sorted into its theatres by its agents instead
-(`agents.md`, section 2). Left out until 2026-11-26, when it was missed in play: the player's placed units stood
+(`agents.md`, section 2). Left out until it was missed in play: the player's placed units stood
 under no headquarters.
 
 ## 7. What the scripts reach
@@ -276,11 +276,11 @@ constructions C.7, its provinces and buildings D.1. The ones a reimplementation 
   whole queue; `GetICPart(category)` the share times **all** the IC, whatever it was paid.
 - `CConstruction:IsBuilding()`, `IsConvoy()` and `IsMilitary()`: one of the three true for every line, by its kind - a
   building's, a convoy's (transports and escorts alike) and a unit's - each a virtual the original's three line classes
-  answer with a plain true or false (since 2026-12-06, for BlackICE's `GER.lua`; `reversing/findings/FINDINGS-luaapi.md`,
+  answer with a plain true or false (for BlackICE's `GER.lua`; `reversing/findings/FINDINGS-luaapi.md`,
   section 12).
 - `HasExtraManpowerLeft()`: the spare manpower, made each day - manpower, plus half a year's, less a quarter of build
   manpower for every brigade on the map on top of what it lacks, less each reserve line's men once (C.5) - above nought.
-  **And as a saved game is entered**, which no save holds (`savegame.md`, section 2): until 2026-11-16 a loaded game's
+  **And as a saved game is entered**, which no save holds (`savegame.md`, section 2): at first a loaded game's
   first day read nought, so Yugoslavia's minister in July 1941, with 2.768 to spare, built buildings and not units
   (`reversing/findings/FINDINGS-liveread.md`, section 108).
 - `CountMaxUnitsStillBuildable(type)`: 1,000,000 for a type with no `minimum_of_type` or `max_percentage_of_type`.
@@ -349,8 +349,8 @@ Do not tidy:
   the one state, as before, while a feed of the original's draws is set (`docs/replay.md`, section 9). Under BlackICE,
   ten days of 1936 took the five ministers 296 ms a day where they took 435; what is left is, hour by hour, the one
   heaviest country's run.
-- **The production and tech ministers' scripts run beside the unit AI's pass** (2026-12-13,
-  `CTick.RunMinistersBesideUnits`), which comes out as the four steps in turn - the production minister, the tech
+- **The production and tech ministers' scripts run beside the unit AI's pass**
+  (`CTick.RunMinistersBesideUnits`), which comes out as the four steps in turn - the production minister, the tech
   minister, the placing of finished units, the unit pass - post for post. Every part that writes the game goes first, on
   the game's thread and in the steps' order: both ministers' countdowns and the production minister's desperation, what
   the scripts read that is made on first use (`CReadFirst`), and the placing, whose orders are held back. **What the
@@ -375,7 +375,7 @@ Do not tidy:
   not with the unit AI in turn or traced or the original's draws fed in; not where the scripts run a minister's
   countries in turn. Those go as before, and come out the same. BlackICE's 1960 save: the scripts, about 12 ms an hour,
   waited for 3.3 ms an hour after the pass (`docs/performance.md`, section 25).
-- **What the tech minister's `CanResearch` works out is kept over the run** (2026-12-13, `CResearchKept`): whether the
+- **What the tech minister's `CanResearch` works out is kept over the run** (`CResearchKept`): whether the
   country may research the next level of a technology - the level arithmetic and the technology's `allow` block - is
   worked out at the first ask of a run and answered from then on; whether it is queued is asked each time. BlackICE's
   script asks every technology at each of up to six passes of a run, 7,050 asks of 1,175 technologies, and each of its

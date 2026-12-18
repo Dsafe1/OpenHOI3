@@ -82,7 +82,7 @@ public class PlaythroughRoundTripTests
 	[Fact]
 	public void An_older_saves_decisions_of_two_columns_come_back_with_who_not_known_and_are_the_same_from_then_on()
 	{
-		// A year as a save from before 5 December 2026 packed it: country and decision, no taker.
+		// A year as an older save packed it: country and decision, no taker.
 		var texts = new CPlaythroughTexts();
 		var older = new CPlaythroughTable("decision", "*$country $decision");
 		long hour = 1938 * CSaveCombatReports.HoursInYear + 42;

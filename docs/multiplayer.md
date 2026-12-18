@@ -1,7 +1,7 @@
 # Multiplayer
 
-What is decided about playing one game on several machines, and what of it is built. **It is built since
-2026-11-20, sections 5 to 14** - a host and its clients, the shared lobby, several players of one country, joining a
+What is decided about playing one game on several machines, and what of it is built. **It is built,
+sections 5 to 14** - a host and its clients, the shared lobby, several players of one country, joining a
 game that runs. The file holds what was decided, in the order it was, what was built, and what is still open
 (section 4).
 
@@ -9,8 +9,8 @@ game that runs. The file holds what was decided, in the order it was, what was b
 
 Little. The fact base has the original's commands whole - how one is stamped, written and run in a single ordered loop
 (`reversing/findings/FINDINGS-commands.md`) - and almost nothing of its networking: the transport, the client's side,
-what it does about machines falling out of step and the bodies of its multiplayer commands were never read (a survey of
-2026-11-20). What is known and bears on a design:
+what it does about machines falling out of step and the bodies of its multiplayer commands were never read (a survey).
+What is known and bears on a design:
 
 - only a machine that may post advances the clock, and a client's hour comes to it in the host's tick command
   (`reversing/findings/FINDINGS-tick.md`; the last step *inferred*);
@@ -23,12 +23,10 @@ what it does about machines falling out of step and the bodies of its multiplaye
 
 ## 2. Decided
 
-All on 2026-11-20.
-
 - **The networking is this engine's own.** "We shouldnt get limited by the old in this regard": no wire format, lobby
   protocol or metaserver of the original's is followed. The rules of play stay the original's; a machine running the
   original and one running this cannot share a game, and are not meant to.
-- **The AI runs on the host's machine, always.** This settles the worklist's question of 2026-10-13. A client runs no
+- **The AI runs on the host's machine, always.** This settles the worklist's question. A client runs no
   AI: what the AI does reaches it as commands, with the draws and the unit numbers the AI's steps made - what a replay
   already plays back in the AI's place (`replay.md`).
 - **Every machine runs the whole simulation** (lockstep). A client is sent commands, not state. It is what the engine
@@ -43,7 +41,7 @@ All on 2026-11-20.
 - **Two checksums.** The original's file checksum is kept as it is, so that players can still set a mod's letters
   beside the original's (`mechanics/checksum.md`). A second one of this engine's own covers what the first does not -
   the engine's version, the enhanced engine's rules, and every file a game reads by path and content
-  (`enhanced.md`, *The file checksum*) - and is what machines compare before they play. **Built 2026-11-20** as
+  (`enhanced.md`, *The file checksum*) - and is what machines compare before they play. **Built** as
   `CPlayChecksum` (`mechanics/checksum.md`, section 8): the files that decide how a game goes, the AI's Lua among
   them, and not the interface, the pictures or the localisation. The client does not work it out yet.
 
@@ -60,7 +58,7 @@ All on 2026-11-20.
   and back, and nothing added to it.
 - **Anybody may pause and resume; only the host sets the speed. Nothing pauses by itself**: the in-game menu, the
   Statistics screen and a message whose type pauses stop the clock of a game of one player and of no other, as the
-  original's do. **Built 2026-11-20 as far as it can be without networking**: every pause and change of speed goes
+  original's do. **Built as far as it can be without networking**: every pause and change of speed goes
   through `CPace` (`CSimulation.Pace`), which holds these rules, and nothing in the client writes the clock itself.
   How a client's pause reaches the host's clock is the networking's.
 - **A client loads the AI's Lua to show a chance, and never lets it act.** The diplomacy, trade and licence dialogs
@@ -88,7 +86,7 @@ All on 2026-11-20.
 - **A sweep of the client for state changed outside a command.** Whatever a player's machine writes to the game other
   than by a command parts two machines, and `replaycheck` sees that on the AI's side only. The original has such
   writes of its own - the automation flags, the slider locks (`reversing/findings/FINDINGS-frontend.md`, D.3 and D.4).
-  **Swept on 2026-11-20**, `src/` and `lib/OpenHOI3.Interface` by script over every member the simulation lets be set
+  **Swept**, `src/` and `lib/OpenHOI3.Interface` by script over every member the simulation lets be set
   and every method it defines, the hits read; the screens were not read line by line. No order from a screen writes
   the game itself. What it found:
   - the clock's pause and speed, written from twenty places - mended, above;
@@ -98,14 +96,14 @@ All on 2026-11-20.
   - **who stands where is filled in the order it is asked** (`CGameState.Positions`), and the simulation reads that
     order - the first enemy fleet in a sea province: two units made one after the other end in the order the
     countries are walked in, or in the order they were made where something asked between them (shown by a test);
-  - **both mended 2026-11-20: a screen's look keeps nothing.** A client sets `CGameState.ScreensLook` for the game it
+  - **both mended: a screen's look keeps nothing.** A client sets `CGameState.ScreensLook` for the game it
     shows, and from then on what asks while no command runs - or while a running command has stopped to tell a screen
     of something - is answered from a copy made beside the game and thrown away as the game goes on
     (`CGameState.LooksOnly`); only a running command makes the table or the network the game keeps, and remaps the
     areas. A tool or a test never sets it, and for them nothing has changed. So the game makes both at the moments
     its own commands ask, the same on every machine. *Ours*: until then a screen's asking made them for the game too.
     Not tried in the running client;
-  - **a second sweep, 2026-11-20, for anything else the game keeps that is made on first asking**: 37 such things
+  - **a second sweep for anything else the game keeps that is made on first asking**: 37 such things
     under `lib/OpenHOI3.Sim` and `lib/OpenHOI3.Lua` looked at, and every routine of the simulation a screen calls
     scanned by script for writes; 26 are made from the game as it stands alone, their stamp covering all they read.
     Two more a screen could reach are **mended**: an area's fronts (`CAreaFronts.Of`) kept from a screen's asking
@@ -114,7 +112,7 @@ All on 2026-11-20.
     - **the AI's steps are first askers too.** The host's AI makes the game's table of who stands where and its supply
       network when it asks, a client takes the AI's steps without running them, and so makes both at its next asking
       of its own - another moment. Latent: no order of events that shows it was found, and the state's hash holds
-      neither. **Mended 2026-11-20**: a recording keeps, for each of the AI's steps, whether its asking made either
+      neither. **Mended**: a recording keeps, for each of the AI's steps, whether its asking made either
       (`CReplayStep.MadePositions`, `MadeSupplyNetwork`), and a machine that plays the step back makes them there -
       so nothing of when the AI asks, or of what it is shown, has changed (`replay.md`, section 2);
     - **a dialog's chance asks the game's own Lua state**, whose own random and whatever its scripts keep move by it,
@@ -129,7 +127,7 @@ All on 2026-11-20.
     game between several players takes neither, as the original's shuts its console.
 - **The AI out of the tick**, into a step the host alone runs and that only posts commands (`worklist.md`, *Loose
   ends*), proved by two games in one process, one fed by the other as a replay is, before a socket stands between them.
-  **Much of it is there already, as the replay** (found 2026-11-20): every step of the AI's in the hour and the day is
+  **Much of it is there already, as the replay**: every step of the AI's in the hour and the day is
   marked (`CTick.AiStep`, `CReplay.RunCalledStep`), a recording keeps what each posted, drew and numbered, and a game
   playing one back runs none of them - and `CReplay.Following` feeds one game from another as it runs, which is what
   `OpenHOI3.SaveCheck replaycheck` does for a year of play. So a host is a game that records and a client one that
@@ -188,13 +186,13 @@ All on 2026-11-20.
 
 - Chat's place in play, and what a player is told of the others - who dropped, who paused.
 
-## 4.1 Decided for the network, 2026-11-20
+## 4.1 Decided for the network
 
 - **TCP.** Every line has to come, and in order, which it gives; the traffic is small, and a stall for a lost packet
   is what the window of three hours is for.
 - **The host's port has to be reachable, and nothing is done about it**: on a local or a virtual network it is; over
-  the open one the host forwards the port. One port, which the host may change. **IPv4 and IPv6 both** (built
-  2026-11-20): the host listens on one socket for both families, and an address typed to join is a name or an
+  the open one the host forwards the port. One port, which the host may change. **IPv4 and IPv6 both** (built):
+  the host listens on one socket for both families, and an address typed to join is a name or an
   IPv4 address, which may end in a colon and a port, or an IPv6 address - bare, or in square brackets with a
   colon and a port after them (`CNetAddress`).
 - **A game is sent whole, compressed, with the game paused until every machine has it** (**deflated before it is cut
@@ -213,7 +211,7 @@ All on 2026-11-20.
 - **The lobby is the one there is** - the map, the options, the bookmarks and the saves - with the little the
   original has before it: a player's name, and an address to join in place of its list of servers, there being none.
   Chat and the rest come later.
-- **The lobby is shared** (decided 2026-11-20): the host's lobby listens from the moment it is opened, a machine
+- **The lobby is shared** (decided): the host's lobby listens from the moment it is opened, a machine
   that joins sees the same lobby, each player picks a country on its map, and the host's Play starts the game for
   every machine. Joining a game that is running stays as it is. So the lobby's choices - the bookmark or the save,
   the options, who has which country - have to travel between the machines. **Built**, sections 7, 11 and 13.
@@ -224,7 +222,7 @@ All on 2026-11-20.
   **What the original does with them is not read**: which the second panel is, its title and what its button says
   when it asks for an address. To be read in the fact base or told, before the panel is built.
 
-## 5. A host and its clients - built 2026-11-20, with no network under it
+## 5. A host and its clients, with no network under it
 
 `lib/OpenHOI3.Sim/Multiplayer`: `CHostSession` and `CClientSession`, each handed the lines that came and a way to
 send one. **How a line travels is no part of them** - no socket is built - so everything here runs and is tested in
@@ -268,7 +266,7 @@ between the two. And `OpenHOI3.SaveCheck twomachines <install> [date] [window]`:
 and the install's AI, the host an hour a frame, the client's frame every third of the host's, an order from the
 client's side once a day. On 2026-11-20, to 1 March 1936: **59 days, every midnight's hash the same and the two
 alike at the end**; 7.4 MiB sent to the client, about 128 KiB a game day as plain text, the longest line 163,466
-characters, and 17 KiB to the host. **The lines stay plain text** (decided 2026-11-20), **and compressed they are a
+characters, and 17 KiB to the host. **The lines stay plain text** (decided), **and compressed they are a
 tenth**: the same run's lines to the client as one Deflate stream at its fastest, flushed at every line so that each
 can be read as it comes, are 809 KiB - 10.7% of the text, about 14 KiB a game day - for 144 ms of the host's time
 over the 59 days; Brotli at its fastest, flushed the same way, 37.8%. So what carries the lines compresses them with
@@ -281,7 +279,7 @@ loopback. And `twomachines ... tcp` puts the same real game through it: to 1 Mar
 midnight's hash the same**, the host waiting on 7 of 1,423 frames for the client to catch up - which the run that
 hands the lines across in lists never has it do.
 
-**The tests and the tool listen on the loopback alone** (`CLineListener`'s `loopbackOnly`, 2026-11-28): 127.0.0.1
+**The tests and the tool listen on the loopback alone** (`CLineListener`'s `loopbackOnly`): 127.0.0.1
 and ::1 on one port, two sockets, since a dual-mode socket on ::1 takes no IPv4 connection. Windows Firewall asks
 whether to let a program listen on the network - once for each path, so once more for every worktree's `testhost.exe`
 - and asks nothing of one listening on its loopback. A game's host still listens on every address, which is what
@@ -290,19 +288,19 @@ other machines reach it by.
 **Before and around play** (built the same day):
 
 - **A machine is let in by its play checksum.** Its first line is its checksum and its player's name (`j`); the
-  host answers `y`, or `n` with its own checksum where the two differ (`CHostSession.Admit`). Since 2026-11-25
-  the host may let such a machine in by a rule, and it is told which files differ either way (section 15).
+  host answers `y`, or `n` with its own checksum where the two differ (`CHostSession.Admit`). The
+  host may let such a machine in by a rule, and it is told which files differ either way (section 15).
 - **A game is sent whole, or kept** (`CGameSender`, `CGameReceiver`): the bytes of a save offered by their SHA-256
   (`g`); a machine that holds those bytes says so (`k`) and is sent nothing; any other asks (`t`) and gets them in
   pieces of 48,000 bytes as base64 (`b`), then the end (`G`), and checks them against the hash; it says when it has
   loaded them (`r`). Making the save and loading it are the caller's, the simulation knowing neither.
 - **The host drops an order that is not its sender's country's** (`COrderCheck`), by the field a command names its
   country in - `_owner` or `_country`, which 68 of the 107 commands have; one with neither is let through.
-- **An order that is the host's alone is no client's to give** (`IHostOrder`, 2026-11-27): the same check drops
+- **An order that is the host's alone is no client's to give** (`IHostOrder`): the same check drops
   it whoever sent it, and the host's own orders are posted without passing that check. The one such order was
   `CSetFixCommand`, a fix of an enhanced game switched while it runs (`enhanced.md`, *What is built*) - decided
-  with it, "Host only." - and since 2026-12-14 `CSetChoiceCommand` is a second, a mod's choice switched the same way,
-  and since 2026-12-15 `CReseedCommand` a third, the game seeded again for testing by hand, the seed in the order
+  with it, "Host only." - and `CSetChoiceCommand` is a second, a mod's choice switched the same way,
+  and `CReseedCommand` a third, the game seeded again for testing by hand, the seed in the order
   (`mechanics/modwindows.md`, section 6.6.1). A client's screen does not offer them either (`CLuaWindows.MayGiveHostOrders`).
 
 **A machine joining a running game, checked**: `OpenHOI3.SaveCheck joinmachines <install> <date joined> <until>` -
@@ -324,7 +322,7 @@ The chat in play is no part of the simulation's side: it is the client's, as the
 text in base64, or `d TAG place` for one deleted, which the host applies and passes on to every other machine playing
 (`mechanics/battleplans.md`, section 14). What the client does with the rest is section 6.
 
-## 6. The client - begun 2026-11-20
+## 6. The client
 
 `src/Multiplayer`: `CNetGame`, with `CNetHost` and `CNetClient` - this machine's part in a game between machines.
 **It outlives the sessions that play the game**: every game sent is loaded as a new session around a new
@@ -351,7 +349,7 @@ to each session, and loads the game it says to.
   country. **A client runs no clock**: each frame that has the game to itself it takes the lines that came; after
   the frame is drawn what came of the orders given between hours, and then the hours that are whole, are started
   **beside the frames that follow, as a game of one's are** (`CSimulation.BeginFollowing`), the hours one after
-  another for `BackToBackSeconds`, and no line is taken while they run. Until 2026-12-10 what came between hours -
+  another for `BackToBackSeconds`, and no line is taken while they run. Earlier what came between hours -
   the host's drains with no hour, the AI's orders of its last hour among them - ran on the frame's thread as the
   lines were taken, as the host's own drain did (`tick.md`, section 2). A host's frame takes its clients' lines and
   tells them of the clock while no hour runs beside it.
@@ -360,7 +358,7 @@ to each session, and loads the game it says to.
   "Not available in this game." - as it now does in a replay, where it had said it was done. *Ours.*
 - **A client gone** is dropped at the host's next such frame: the pause, and its country to the AI. **The host
   gone**, or a refusal, ends the game on a client: back to the main menu, the reason in the log. **A client whose
-  host is gone first saves the game as it stands there** (asked for on 2026-11-20, so that a host's crash loses
+  host is gone first saves the game as it stands there** (asked for so that a host's crash loses
   nobody the game; `CSession.SaveAsTheHostIsLost`): to its own saves as `Multiplayer_` and the name the save dialog
   offers, `Multiplayer_United_Kingdom1936_03_17_17.hoi3`, written as that machine's player's. Tried by processes:
   the host stopped, the file written, its `player` the client's country. **And it says so on screen**: the reason
@@ -399,21 +397,21 @@ the clock running as before, 88 midnights the same after it**, to 7 June.
 **What a load between machines loses**, the save being in the original's keys: the production screen's slider
 locks and the automation of every player but the host, which a save keeps for one player; and a headquarters a
 player other than the host had handed to the AI, whose plan `Take` switches off. To be said in `enhanced.md` with
-the snapshot. **The allied objectives** were lost at every such load until 2026-11-29, when the save began keeping
+the snapshot. **The allied objectives** were lost at every such load until the save began keeping
 them (`savegame.md`, section 25); since, a load gives each asker's list back in the save's order and drops a record
 the original's slip left empty - alike on every machine, all loading the same save.
 
-**The player's notes in the Wiki go nowhere** (2026-12-04; `mechanics/wiki.md`, section 8): the game sent is written
+**The player's notes in the Wiki go nowhere** (`mechanics/wiki.md`, section 8): the game sent is written
 without them, and every machine loading it keeps its own. A save holds the notes of the machine that wrote it alone.
 
 **Built since**: the lobby with a name and an address entered on screen (section 7), a country chosen by a player
 joining a game that runs (section 10), the reason a game ended said on screen, a client's own Lua for an offer's
 chance (section 12). A client in step being sent nothing, and a sending that holds up no frame, are section 14. **The chat in play** is
-built since 2026-11-21, from the original's `chat.gui` (`mechanics/chat.md`).
+built from the original's `chat.gui` (`mechanics/chat.md`).
 
-## 7. The shared lobby - built 2026-11-20
+## 7. The shared lobby
 
-Decided the same day (section 4.1). The menu before it is `mechanics/frontend.md`, section 8.
+Decided with the network (section 4.1). The menu before it is `mechanics/frontend.md`, section 8.
 
 - **The host's lobby listens from the moment it is opened**: Host's name given, the lobby comes up and the play
   checksum is worked out beside it, some seconds; then the port opens (`Main.HostLobby`, a `CNetHost` with no country
@@ -429,8 +427,8 @@ Decided the same day (section 4.1). The menu before it is `mechanics/frontend.md
   player with the shield of what each chose, and their number.
 - **The host's Play is greyed while a player has chosen none, or a country that owns no land** - as one may be left
   holding when the host chooses another bookmark, a choice never being refused; its tooltip names the first such
-  player's case, NOT_SELECT or NOT_EXIST, as a client's greyed Play's does (`CLobbyText.WhyNotPlayers`; since
-  2026-11-30, the original's CanStart). Pressed, it makes the game as a game of one's is
+  player's case, NOT_SELECT or NOT_EXIST, as a client's greyed Play's does (`CLobbyText.WhyNotPlayers`;
+  the original's CanStart). Pressed, it makes the game as a game of one's is
   made, the host's country played; the machines in the lobby wait to join with what they chose, and **at the game's
   first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. So a game from the
   lobby is loaded twice on the host.
@@ -441,37 +439,37 @@ Decided the same day (section 4.1). The menu before it is `mechanics/frontend.md
 | --- | --- |
 | `l`, from the host | its lobby as it stands: the bookmark's place, a space, then `name=TAG` for each player with `&` between, the names escaped as a URL's are |
 
-**Checked**, 2026-11-20, two processes driven by `--click` through the menu: the host hosting from the menu and
+**Checked**, two processes driven by `--click` through the menu: the host hosting from the menu and
 choosing Germany, the client joining by address, coming into the lobby and choosing the United Kingdom, the host's
 Play - **the game loaded on both, played by GER and ENG**, each machine its own. The game then stood paused, as a new
-game does, so no midnight was compared after a start from the lobby. **Looked at in play on 2026-11-20, over the
+game does, so no midnight was compared after a start from the lobby. **Looked at in play, over the
 internet too, and found good.**
 
 **Built since**: a save the host loads in its lobby is shown on a client (section 11), and the host's options
 (section 13). **A stand-in still**: the victory conditions the host sets reach the others only in the game sent.
-~~A country that owns no land at the start chosen is refused only as the game starts~~ - since 2026-11-30 it holds
+~~A country that owns no land at the start chosen is refused only as the game starts~~ - it holds
 the host's Play in the lobby, as the original's does; the refusal at the start, a NOT_EXIST in the client's chat and
 the choice let go, stays behind it for a machine joining a game that runs. Checked by two processes: a client on
 Austria, the host's bookmark moved to 1938 - both tooltips say "Austria does not exist at this time." and the host's
 Play does nothing; with both on land, the control, it starts the game.
 
-**Brought in line with the original's lobby the same day**, once it was read
+**Brought in line with the original's lobby**, once it was read
 (`reversing/findings/FINDINGS-multiplayerlobby.md`; `mechanics/frontend.md`, section 9, which says what is and is
 not built of it): a row's "name (Country)", the host's rows with kick and ban (`CNetHost.Kick`: the machine told
 `n kicked`, its connection closed), a client's tabs greyed, **the chat** - a typed line to the host (`C`), who
 tells every machine in the lobby, and the lobby's own lines by their keys (`CLobbyChatLine`) - and a client whose
 host is gone or that was thrown out staying in its dead lobby with one line in its chat until its Back. Tried by
 two processes: the rows, the chat's box and a typed line come back from the host, on a screenshot of the client.
-Kick was looked at in play on 2026-11-20 and works; the ban kept nobody out then and does since (section 13).
+Kick was looked at in play and works; the ban kept nobody out then and does since (section 13).
 
 | added to the lines | |
 | --- | --- |
 | `C`, from a client | what its player typed in the lobby's chat |
 | `C`, from the host | `t`, a name and what that player typed; or `k`, a localisation key and the name of the player it speaks of |
 
-## 8. Several players of one country - built 2026-11-20
+## 8. Several players of one country
 
-Decided that day: "I want co-op. In the original the first player to choose the country is the 'primary' one, and
+Decided: "I want co-op. In the original the first player to choose the country is the 'primary' one, and
 gets event popups." The original's rule is `reversing/findings/FINDINGS-multiplayerlobby.md`, section 2: no
 country is refused, and a human is marked primary where no other human of that country is.
 
@@ -481,7 +479,7 @@ country is refused, and a human is marked primary where no other human of that c
   the host's own among them; a host started by switch chose first). The host tells each machine with its country
   whether it is primary (`a TAG 1` or `a TAG 0`), and tells it again when it becomes so, the one before it gone.
 - **In the lobby a player who shares a country and is not its primary has an asterisk after the row's name**,
-  "name (Country) *" - *ours*, asked for on 2026-11-20; the lobby's line carries it as an asterisk after the tag.
+  "name (Country) *" - *ours*, asked for; the lobby's line carries it as an asterisk after the tag.
 - **Only the primary is shown the country's events** (`CEventWindows.Shows`, by `CNetGame.Primary`). Everything
   else is every player's alike: each may give the country's orders - the host lets an order through that is its
   sender's country's, however many machines play it - and each sees the same screens. *Ours, beyond the events*:
@@ -493,11 +491,11 @@ country is refused, and a human is marked primary where no other human of that c
 **Checked** by three processes: a client asked for Germany, which the host played - sent the game, **played by
 GER alone, the client not primary, 34 midnights the same**; the client stopped - the host paused and **Germany
 stayed played**; a second machine asked for Germany again and was let in, not primary. A second player's orders, the events on the primary's screen alone and a primary handed on were **looked at in
-play on 2026-11-20 and work**.
+play and work**.
 
 ## 9. A game that parts, named
 
-Built 2026-11-20, after a game played over the internet by two players of France was sent again three times in its
+Built after a game played over the internet by two players of France was sent again three times in its
 first months with nothing to say why. **What differed is now written down by both machines.**
 
 - A client that finds its midnight's hash another than the host's sends, with the hour, its hash of each of the
@@ -514,11 +512,11 @@ each, and the tool named the one that differed, `ENG manpower`.
 
 **What made that game part - found the same evening, with the files.** A second game, nothing done in it but an event answered, parted at the same hour, 21 January 1936, in one figure of 44,391: `FRA neutrality`. Germany had reoccupied the Rhineland; France is told by event 1002, whose one option takes 3 off its neutrality. **A player's answer to an event never ran on a client**: the answer holds the event, a recording wrote the event out field by field and read it back as an event of its own, and the answer runs only for one of the game's own events (`CSelectEventOptionCommand.MayExecute`) - so it was dropped wherever it had been read. The host took the 3 off and the client did not. An event is now written as its id and read back as the game's own (`CCommandCodec`), with a test. The AI's answers never showed it: every machine makes those itself, and no check had a player answering an event. No other command holds a thing of the script's by reference. **Not tried between machines since** - it wants an event answered in a game of two.
 
-**A game being loaded to bring machines into step says so**: "Syncing games..." over the loading screen, where a game was already being played (asked for on 2026-11-20; *ours*).
+**A game being loaded to bring machines into step says so**: "Syncing games..." over the loading screen, where a game was already being played (asked for; *ours*).
 
-## 10. Choosing a country to join a game that runs - built 2026-11-20
+## 10. Choosing a country to join a game that runs
 
-Until then a machine that joined a running game from the menu was given the unplayed country owning the most
+Before this was built, a machine that joined a running game from the menu was given the unplayed country owning the most
 land. *Ours*: the original's own screen for it, `CIngameLobby`, is not read.
 
 - **A machine that joins by the menu names no country.** A host whose game runs answers as a host in its lobby
@@ -541,14 +539,14 @@ reached since the joiner chooses on the running game's own map (section 11).
 ~~**What it does not do**: the map is the start's, not the running game's~~ - it is the running game's since the
 same evening, section 11.
 
-- **No hour runs while a machine is in that lobby** (asked for on 2026-11-20: "the running game should be paused
+- **No hour runs while a machine is in that lobby** (asked for: "the running game should be paused
   as long as someone is in the hot-join lobby"): the host's hours are held, not its clock stopped, so the game goes
   on by itself once the machine has joined or gone, and every machine's waiting line says "Waiting for *name* to
   choose a country" (`CNetHost.Choosing`, `CHostSession.AlsoWaitingFor`). Tried by processes: the host stood at one
   hour from the joiner's coming to its joining. A machine that sits there holds the game for everybody until it
   joins or leaves.
 
-## 11. A game sent to be looked at - built 2026-11-20
+## 11. A game sent to be looked at
 
 "It should send over the running game, you could probably also do the lobby-savegame selection sending in the same
 stroke." One thing does both: **the host sends a game that is to be shown in a lobby and not played.**
@@ -568,9 +566,9 @@ stroke." One thing does both: **the host sends a game that is to be shown in a l
 
 **Checked** by two processes: a joiner's lobby of a running game with the header "Saved Game, 15 of February, 1936",
 the host's date, on a screenshot; then the whole of it, the United Kingdom chosen and joined, 71 and 76 midnights
-the same. A save chosen in a host's lobby reaching a client was **looked at in play on 2026-11-20 and works**.
+the same. A save chosen in a host's lobby reaching a client was **looked at in play and works**.
 
-## 12. The Lua a chance is asked of - built 2026-11-20
+## 12. The Lua a chance is asked of
 
 Section 3's last open point. The dialogs of an offer say how likely the recipient's AI is to accept, which is that
 AI's own score function in the install's Lua. Until now the game's own Lua state was asked - the AI's, whose scripts
@@ -601,7 +599,7 @@ keep current, which a client does not run (`replay.md`, section 3):
 **The recipient's AI strategy** (`GetStrategy()` in the alliance, non-aggression, trade, licence, peace and
 break-alliance scores) is made again every ten days in an AI step, which a client plays back and does not run. **A
 game that plays the step back makes the lists itself, right after it** (`CAiStrategies.RunDailyFollowing`, called by
-the tick where `CReplay.IsReplaying`; decided 2026-11-20, "Ok build it"): the same countries on the same days, a
+the tick where `CReplay.IsReplaying`; decided, "Ok build it"): the same countries on the same days, a
 making reading nothing but the game, rolling nothing and posting nothing. It leaves out the two things of a making
 the game's hour reads - the prepared wars' recheck and the theatres' mark - which come with the played-back step
 (`CAiMarks`). The makings at a load and at a change of war, peace or faction were every machine's already.
@@ -610,7 +608,7 @@ the game's hour reads - the prepared wars' recheck and the theatres' mark - whic
 
 `CAIIntel` is worked out from the game as it is asked and is the same everywhere.
 
-## 13. The ban, the port, a save's progress and the host's options - built 2026-11-20
+## 13. The ban, the port, a save's progress and the host's options
 
 Four things asked for together, each checked by processes and screenshots.
 
@@ -626,7 +624,7 @@ Four things asked for together, each checked by processes and screenshots.
   file that never set it stays the original's byte for byte. It is the port a game is hosted on - from the menu,
   or by `--host` with no number - and the port an address that names none is joined at. **The game options' Game
   tab sets it** where a mod declares the row, `openhoi_port_value` (`mechanics/gameoptions.md`, section 3; asked for
-  by the user on 2026-11-30); with none declared, the file alone does.
+  by the user); with none declared, the file alone does.
   **A host's lobby says the port in its own chat** as it opens, "Hosting on port 19390.", or that it could not be
   opened and why; the line is English, the original having none. Checked: hosted and joined on 19555 by the key.
 - **A game being sent says how far it has come.** `CGameReceiver.Percent` is the bytes here over the length the
@@ -635,7 +633,7 @@ Four things asked for together, each checked by processes and screenshots.
   shown to a joiner, and the game sent at Play. The host's own chat says TRANSERING_SAVE as a save is chosen,
   whoever is in the lobby, and again for each machine that comes after it was sent; and SAVE_TRANSFER_DONE and
   SAVE_LOADED once, when every machine in the lobby has said it holds it (`v`) - at once with nobody there
-  (`frontend.md`, section 9; since 2026-11-30). **In play**, where the
+  (`frontend.md`, section 9). **In play**, where the
   game on screen is to be replaced, "Syncing games... N%" stands over it while the game comes, and gives way to
   the loading screen's own "Syncing games..." (`Main`); the line under the top bar says the same figure. *Ours*:
   the original writes the figure on each player's row (`save_progress`), which stays unbuilt. Checked in a
@@ -656,7 +654,7 @@ Four things asked for together, each checked by processes and screenshots.
 | `O`, to a client in the lobby | the host's options: seven numbers |
 | `v`, from a client | the game it was sent to look at is here whole |
 
-## 14. A game not sent where it is held, and sent without waiting - built 2026-11-20
+## 14. A game not sent where it is held, and sent without waiting
 
 Asked for with BlackICE in mind, whose saves are twice the base game's.
 
@@ -677,7 +675,7 @@ Asked for with BlackICE in mind, whose saves are twice the base game's.
   (`CNetClient.KeepView`; `V` carries the name), so that it is there the next time; the original writes it under
   the host's own name, which here would overwrite a file of the player's own. The game that runs, shown to a
   joiner, has no name and is not kept.
-- **A machine joining a game that runs is sent it once, not twice** (asked for the same day): the game it was
+- **A machine joining a game that runs is sent it once, not twice** (asked for): the game it was
   shown in its lobby to choose a country on is the game it joins, the host running no hour while it chooses
   (section 10), so the bytes it holds are offered to the receiver when the game to be played comes. An order
   given by a player meanwhile changes the game and its hash, and it is then sent again. Checked by two processes:
@@ -699,10 +697,10 @@ saved games both times, the two processes sharing one folder, **so a save kept a
 a test gives a link twelve megabytes at once, closes it, and finds every line arrived in order. The host's
 percentage was not seen, a sending between processes of one machine taking no time.
 
-**Since 2026-11-25 the bytes sent hold no place in the host's recording** (`CSession.NetGameBytes`; `replay.md`,
+**The bytes sent hold no place in the host's recording** (`CSession.NetGameBytes`; `replay.md`,
 section 14): a recorded game's save names one, which a client's game does not have.
 
-**The rule to collect statistics gates the Wiki's record too** (2026-12-04; `mechanics/playthrough.md`, section 1),
+**The rule to collect statistics gates the Wiki's record too** (`mechanics/playthrough.md`, section 1),
 so that a host may keep a game's saves small: off, no playthrough record and no Wiki on any machine, and every game
 sent the smaller by it - some 60 MB of a 156 MB BlackICE game in 1945. Nothing new travels: the rule was already the
 host's, in the lobby's `O` line and in the game sent (`collect=`), a client's button greyed. The host's game is taken
@@ -712,7 +710,7 @@ anything a client must match (`CStateHash` reads neither), and machines in step 
 by the base game to 1938 with `hash`, the rule on and off (`OpenHOI3.SaveCheck ... nostatistics`): see
 `savecheck.md`.
 
-**The Wiki's fog of war is the host's too** (2026-12-12; `mechanics/wiki.md`, section 10): the lobby's Wiki behaviour
+**The Wiki's fog of war is the host's too** (`mechanics/wiki.md`, section 10): the lobby's Wiki behaviour
 button `wiki_behavior` - Normal, No fog of war or Disabled - or the `wiki_intel` tick, where the mod declares either,
 a client's greyed and showing the host's choice. The behaviour is no number of its own: it travels as the two rules it
 sets, the rule to keep the record (above) and the fog, which is one more number after the replay rule's in the `O`
@@ -724,9 +722,9 @@ observer's machine, playing none, the whole record. Like the record, **it is in 
 map video is never made between machines (`mechanics/video.md`, section 8), so its cut a year back does not arise.
 Not tried between two processes.
 
-## 15. Other files: the host's rule, and which files differ - built 2026-11-25
+## 15. Other files: the host's rule, and which files differ
 
-Asked for on 2026-11-24 - "Multiplayer enhanced checksum bypass (still check original checksum)", "maybe also show
+Asked for - "Multiplayer enhanced checksum bypass (still check original checksum)", "maybe also show
 which files differed?" - and decided the next day: a tick among the lobby's rules, and "the checksumbypass should be an
 enhanced feature". All of it *ours*; nothing of the original's stands behind it.
 
@@ -765,10 +763,10 @@ has and those the host alone has, and the engine's version and the rules where t
 how many of each and the first few paths - in the refusal (the connect log's second line from the menu), or in its
 own chat where it was let in; and writes all of them to `openhoi3_checksum_diff.txt` beside the logs.
 
-**The figure shown is the figure used** (2026-11-25). The main menu's play checksum is worked out once, as the menu
+**The figure shown is the figure used**. The main menu's play checksum is worked out once, as the menu
 comes up; a machine's token is worked out from the files as they stand when it hosts a lobby or joins a host. A file
 changed in between made the two differ: a host started before a change and a client started after it showed two
-figures, sent the same one, and were let play together whatever the rule - seen that day with two games of one
+figures, sent the same one, and were let play together whatever the rule - seen with two games of one
 install. The menu's label is now written again with each token worked out (`CFrontEnd.ShowPlayChecksum`). The
 original's letters beside it are still the start's, as the original's own are.
 
@@ -776,7 +774,7 @@ original's letters beside it are still the start's, as the original's own are.
 the game goes, the machines' hashes part at a midnight and the game is sent again (section 4) - each midnight, for as
 long as they do.
 
-**Checked** by `MultiplayerOtherFilesTests`, and on 2026-11-25 by two processes, the client's install with one line
+**Checked** by `MultiplayerOtherFilesTests`, and by two processes, the client's install with one line
 added to a script: on the base game the client was refused, with `--otherfiles` too, and said "1 differing:
 script/ai_license.lua"; on BlackICE, an enhanced game, the client's copy of the mod with one line added to its
 `script/ai_license.lua`, it was refused with the rule off and said the file, and with `--otherfiles` let in, the

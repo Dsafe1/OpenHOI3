@@ -16,7 +16,7 @@ using OpenHOI3.Sim.Theatres;
 namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
-/// What the province's tooltip adds in the map modes built on 2026-11-07, each after the province's name and owner, as the
+/// What the province's tooltip adds in the map modes built later, each after the province's name and owner, as the
 /// original writes it. See <c>docs/mechanics/mapmodes.md</c>; the readings are
 /// <c>reversing/findings/FINDINGS-mapmodesfigures.md</c>, <c>FINDINGS-mapmodescountries.md</c> and
 /// <c>FINDINGS-mapmodesrest.md</c>.

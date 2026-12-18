@@ -55,7 +55,7 @@ What a particular screen puts in its elements is that screen's own spec: `topbar
 | `listboxType` | 128 | a scrolling list the code fills | yes |
 | `checkboxType` | 99 | a button that stays down | yes |
 | `scrollbarType` | 34 | four buttons and a range | yes |
-| `shieldtype` | 22 | a country's flag in a frame, in a dialog - an icon on a masked shield sprite (2026-10-12) | yes |
+| `shieldtype` | 22 | a country's flag in a frame, in a dialog - an icon on a masked shield sprite | yes |
 | `OverlappingElementsBoxType` | 21 | a row of things that may overlap | yes |
 | `editBoxType` | 21 | text the player types | shown; typed in where a screen makes it editable (section 8) |
 | `eu3dialogtype` | 15 | a window that may also hold shields | yes |
@@ -65,7 +65,7 @@ BlackICE's: `3dButtonType`, `multiSpriteButtonType`, `threeDguiType`. `confirmed
 
 **A button's words show only on a text sprite.** *Measured*: a `guiButtonType` whose sprite is declared as a plain
 `spriteType` draws no words of its own - not its file's `buttonText`, nor any the code gives it - where one on a
-`textSpriteType` does. Screenshots of the original, 2026-10-14: the research queue's stop button
+`textSpriteType` does. Screenshots of the original: the research queue's stop button
 (`cancel`, `buttonText = "--"`, a plain sprite) shows no "--", and the intelligence screen's `target_priority` (a plain
 sprite, `SEND_SPY_PRIORITY`) shows its words once - the label beside it, `target_priority_label`, saying them; Their
 Finest Hour's file has the button's text sprite commented out. Of Their Finest Hour's buttons with words, 205 are on text
@@ -73,7 +73,7 @@ sprites and 26 on plain ones; of the screens built, the plain ones are those two
 routine was not read; the rule is the screenshots'.
 
 **A button on a text sprite with no font draws nothing at all, and is never under the mouse.** `confirmed` for the
-drawing, `inferred` for the mouse (read 2026-11-16, `reversing/findings/FINDINGS-guistatic.md`, section 6). A text
+drawing, `inferred` for the mouse (read in `reversing/findings/FINDINGS-guistatic.md`, section 6). A text
 sprite's picture is the texture its text is rendered into. A button whose text or font is empty makes its picture from
 the sprite alone, and passes its `buttonFont` as the font to render it with; an empty one renders nothing, so the object
 has no texture, draws nothing, and its shown size stays nought, which is what the mouse is tested against. Setting the
@@ -103,8 +103,8 @@ reads an element a key at a time, each into its own place, so a later one writes
 earlier (`reversing/findings/FINDINGS-guicontainers.md`). It matters once in the base
 game: `brigade_entry_3`'s `select` button has `position = { x=0 y=4 }` and then
 `position = { x= 3 y = 0 }`, and the line it is the ground of sits at the second - drawn
-at the first it was "a little too low and left" beside the original (found in testing,
-2026-10-08; `reversing/findings/FINDINGS-builders.md`, section 6). Elements declared
+at the first it was "a little too low and left" beside the original (found in testing;
+`reversing/findings/FINDINGS-builders.md`, section 6). Elements declared
 inside an element are each their own, however many share a keyword.
 
 **A `format` in quotes is not taken, and the one before it stands.** *Measured*, not read: the
@@ -133,16 +133,16 @@ does neither.
   track stretched between them - a cornered tile keeps its edges - and the slider on the
   track where the value puts it: **the track runs from the end of one button's box to the
   start of the other's, and the slider's room starts at the foot of the upper button's box**,
-  each button measured whole. `confirmed`, read 2026-12-14
+  each button measured whole. `confirmed`, read
   (`reversing/findings/FINDINGS-scrollbar.md`, section 5). *Ours:* **the track is drawn on under
   any lines of an end button's picture that are wholly transparent on its side**, the room
   left as it is. The base game's two arrows each have an empty last row, which at a bar's top
   lies between the arrow and the track, and drawn as read it left a line of whatever is
-  behind the bar there - the map, beside the multi-unit panel (reported 2026-12-14). How the
+  behind the bar there - the map, beside the multi-unit panel (reported). How the
   original's drawing fills it is not read. The slider is dragged and a click on the
   track brings it to the mouse. `likely` the original holds the four numbers in
   thousandths, so a step is never less than one.
-  **An end button** was read on 2026-10-12, after an account of the original - "You can hold
+  **An end button** was read after an account of the original - "You can hold
   the mouse button for them to continue changing the value. Holding CTRL speed that up
   considerably" (`reversing/findings/FINDINGS-scrollbar.md`). `confirmed` unless said:
   - **a press** moves the value by the declared step, except that **a step of exactly a
@@ -150,7 +150,7 @@ does neither.
     ten times that**, 0.10, **with Ctrl a hundred times**, 1.00, and with both a thousand
     times, 10.00. The original asks the two keys by number: that the one is Ctrl is `likely`,
     the builder windows' tooltip naming the same number Ctrl, and that the other is Shift is
-    settled on 2026-10-12: "Its shift.";
+    settled: "Its shift.";
   - **holding it** repeats the press. The first frame starts a clock; on each frame after,
     **the whole time held is counted out in 0.15 s, a press for each** - nothing for 0.15 s,
     then a press a frame, then two, and so on. So it goes faster the longer it is held,
@@ -163,13 +163,13 @@ does neither.
   **A bar that runs up and down has its `leftbutton`, and its least value, at the
   bottom.** `measured`: the list boxes' scrollbar gives its `leftbutton` the picture
   of an arrow pointing down and its `rightbutton` one pointing up, and in the original
-  the arrow at the top points up (reported 2026-10-08, on seeing them the other
+  the arrow at the top points up (reported on seeing them the other
   way round here). So the file's sprites are not swapped, as this project's readme said
   for a long time; the bar is read from the bottom. A list is at its top when its bar
   is at its most.
 - **A list box** has a `size`, a `spacing` and the name of a top-level scrollbar, **and
-  lays what is put in it out in rows.** `confirmed`, read on 2026-10-09
-  (`reversing/findings/FINDINGS-listbox.md`); until then this was drawn by the plain
+  lays what is put in it out in rows.** `confirmed`, read
+  (`reversing/findings/FINDINGS-listbox.md`); before the reading this was drawn by the plain
   reading of the declaration, which was wrong in three ways.
 
       rows  = the box's height / the height of the line last put in, cut to a whole number
@@ -180,7 +180,7 @@ does neither.
     Nothing is cut off at the box's edge, top, bottom or side, and there is never half
     a line at the bottom.
   - **A list emptied and filled anew starts at its top; a few screens put theirs back where it was.** `confirmed`,
-    read 2026-11-29 (`reversing/findings/FINDINGS-listbox.md`, section 6): emptying a list sets its scrollbar's range
+    read (`reversing/findings/FINDINGS-listbox.md`, section 6): emptying a list sets its scrollbar's range
     to nought, which pulls the value to its first row, and filling it again leaves it there (`CGuiListBox.Clear`). A
     screen that keeps the value before emptying and sets it again after brings its list back where it was
     (`ClearKeepingPlace`), as near as it has entries for: **the production screen's four lists, the research queue,
@@ -190,8 +190,8 @@ does neither.
     minister among them, and the diplomacy country list when a tab makes it again. A list that is not emptied keeps its
     place, the screen shown again or not. An explicit scroll (`ScrollTo`, `ShowLast`) still wins. *Ours:* a list that
     can run to hundreds of lines is put in its new order with `Arrange`, which keeps the rows still in it and keeps its
-    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6). **Until 2026-11-29
-    every list kept its place** (*ours*, since 2026-11-21, asked for on seeing the research queue jump to its top at
+    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6). **At first
+    every list kept its place** (*ours*, asked for on seeing the research queue jump to its top at
     every change - which the original does not do, the queue being one it puts back); a player saw the minister
     choice remember where the base game's starts at its top.
   - **A list's scrollbar is never stopped by what holds the list.** A list told whether to take
@@ -202,13 +202,13 @@ does neither.
     never greyed through the list (compatibility.md, entry 19).
   - **The scrollbar stands at the box's top right, moved by `offset`**: at x = the box's width + the
     declaration's `offset` x, y = its `offset` y; with no `offset`, at the right edge and the top. `confirmed`, read
-    2026-11-19 (`reversing/findings/FINDINGS-listbox.md`, section 5). The base game's five `offset`s are all nought;
+    (`reversing/findings/FINDINGS-listbox.md`, section 5). The base game's five `offset`s are all nought;
     BlackICE moves seven bars with it, among them the diplomacy screen's (y -14 and -6) and the outliner's (x -16).
     *Mod-able*: the `.gui` file.
   - **A list box's `priority` and `step` (or `spacing`, the same field) do nothing**, and **`allwaystransparent`**
     keeps the box's background off the original's list of pictures the mouse is found on - inferred, that list's reader
     not found. Here a list box's background never takes the mouse, whatever the file says, which is the original's with
-    the key - *Ours* for a box without it. Read 2026-11-19 (`reversing/findings/FINDINGS-guikeys.md`, section 5).
+    the key - *Ours* for a box without it. Read in `reversing/findings/FINDINGS-guikeys.md`, section 5.
   - **A button's sprite** is `quadTextureSprite` or `spriteType` - one field, the later standing - and **`parent`**
     fills one left empty from the sibling of that name in the same window or scrollbar, found without case, and that
     one's parent after it, until it lacks nothing or the chain comes straight back; a parent the container does not
@@ -220,7 +220,7 @@ does neither.
     here. An icon's **`buttonMesh`** is its `spriteType` under another name, and a scrollbar's **`priority`** is read by
     nothing. `confirmed` (`reversing/findings/FINDINGS-guikeys.md`, sections 1 to 4).
   - **A line wider than the box is drawn whole, past its edge** - and past its window's: nothing in the original's
-    interface clips one object to another (read 2026-11-15, `reversing/findings/FINDINGS-listbox.md`, section 4).
+    interface clips one object to another (read in `reversing/findings/FINDINGS-listbox.md`, section 4).
     Its draw list can scissor an object, but the rectangle it would cut to is only ever zeroed and no object is
     ever flagged for it; a list box hides and shows whole lines and makes no picture of its own; and an
     `instantTextBoxType` draws every glyph it has laid out with no test against any rectangle (section 6). The one
@@ -243,7 +243,7 @@ does neither.
   between them: one made as the game is entered, which is not drawn here, and **the list
   a selected unit's panel is made of** (`unitpanel.md`), which is. In that mode each line
   goes straight under the one before it, **touching it**, and all are shown. *Measured*
-  on a screenshot of the original's unit panel, 2026-10-09, whose every
+  on a screenshot of the original's unit panel, whose every
   entry begins on the row after the one before ends - though its list declares a
   `spacing` of 2, and the routine was read, as `likely`, as putting the spacing between
   them. **Where they do not all fit** - the total of their heights above the box's height less its border - the
@@ -254,8 +254,8 @@ does neither.
   Switching a list to its entries' heights gives its bar a range of nought to one in hundredths, at nought, its top -
   so an end button moves a hundredth of what does not fit. **With no bar the share is nought**: the entries from the top
   that begin in the box, the rest hidden, and nothing scrolls - **which is the unit panel's case in the base game and in
-  BlackICE**, whose list, 1200 high, has its `scrollbartype` line commented out. Built 2026-11-29 (`CGuiLayout.ByHeights`),
-  read on the listing (`reversing/findings/FINDINGS-listbox.md`, section 3), by the decision of that day to keep the
+  BlackICE**, whose list, 1200 high, has its `scrollbartype` line commented out. Built (`CGuiLayout.ByHeights`),
+  read on the listing (`reversing/findings/FINDINGS-listbox.md`, section 3), by the decision to keep the
   original's rule over scrolling the panel to the screen. The routine puts its gap before every entry - and in the
   total, a gap less one for each entry - where the panel was measured touching, so the gap is taken as nought here, as
   before. *Ours*: a notch of the wheel is one hundredth, as a press of the bar's end button.
@@ -265,11 +265,11 @@ does neither.
   **The box takes no click itself; only what is in it does.** `inferred`, from what has
   to work in the original: the builders' `stats_pos` is one line in a box 533 by 620 that
   lies over the buttons that order and close, and those are pressed through it. Here
-  the box had taken every click in its rectangle, and until 2026-10-09 none of those
+  the box had taken every click in its rectangle, and at first none of those
   buttons could be pressed. *Ours:* the wheel scrolls the list the mouse is over,
   whatever of it the mouse is on, a line's own button included.
 - **A box of overlapping elements** has a `size`, a `spacing` and a `format`, and **lays its row out as the
-  original's** - read 2026-11-29 (`COverlappingLayout`; `reversing/findings/FINDINGS-guicontainers.md`, section 5)
+  original's** - read (`COverlappingLayout`; `reversing/findings/FINDINGS-guicontainers.md`, section 5)
   [exe]: the step is the smaller of the first element's width with the spacing and the box's width less that width,
   **shared by the count, not one fewer**, so a row closes up before it would overrun; centred, it starts half the box
   less half of count steps; left, at nought; right, it runs back from the last element, from the box's width less the
@@ -300,7 +300,7 @@ does neither.
 - **A text box is `maxWidth` by `maxHeight`.** `inferred`
 - **A window draws its background, then the children its file declares in the order it declares them, all kinds
   together - child windows among them - and then whatever code attaches to it, in the order attached, each over
-  everything before it.** `confirmed` (read 2026-11-16, `reversing/findings/FINDINGS-guistatic.md`, section 6). What
+  everything before it.** `confirmed` (read in `reversing/findings/FINDINGS-guistatic.md`, section 6). What
   draws is a tree of drawn objects, each window's under its own node, walked a parent before its children and children
   first to last; attaching an object puts it last among its parent's children, and attaching it again moves it to the
   end. The window's constructor attaches its background and then each declared child, in declared order; a window or
@@ -311,19 +311,19 @@ does neither.
   diplomacy triangle does with the chosen country's marker, attaches it again. **So does giving an icon a sprite**
   (`CIcon::SetSpriteType`: the old picture destroyed, a new one made by the graphics' make-display-object and attached
   last), the same sprite again too, so an icon whose sprite code sets draws over its siblings from then on
-  (`CGuiIcon.SetSprite`, since 2026-11-29). BlackICE's division designer shows it: each brigade type's counter is given
+  (`CGuiIcon.SetSprite`). BlackICE's division designer shows it: each brigade type's counter is given
   its sprite after its size mark is made and covers the mark's "III", which a player found drawn here. **A picture
   handed to an icon is not raised**: the province view and the combat window make a picture object - a province's own
   picture in the shape of `GFX_terrainimg_plains`, or the terrain's sprite - and give it through the icon's
   display-object slot, which destroys the old picture and puts the new one where the old one stood
   (`reversing/findings/FINDINGS-guistatic.md`, section 6.4). So BlackICE's `owner_flag`, declared after `terrain` and
-  laid over its left edge, stays on top (`CGuiIcon.SetPictureSprite`, since 2026-12-01; from 2026-11-29 the picture was
+  laid over its left edge, stays on top (`CGuiIcon.SetPictureSprite`; at first the picture was
   raised over it and the flag was gone). A window code makes by name with no
   parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
   Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window
   of 1120, is drawn whole. *Ours:* Godot draws a control's children in order, so a window built from its file and then
-  given children by a screen is already the original's. Until 2026-11-16 this said the original kept one list of
+  given children by a screen is already the original's. At first this said the original kept one list of
   children; that gave the same order for what a file declares and was wrong as a reason.
 - **The child a window names as its `background` stands at the window's corner, whatever
   position it declares.** It is always a button, usually one named `Background`. **A
@@ -331,8 +331,8 @@ does neither.
   is not stretched.** A cornered tile that declares a `borderSize` keeps its corners and repeats
   its edges and its middle between them - the dialogs' 282-pixel art is three cells of 94, and
   repeated whole it leaves a seam of its transparent edge. Thirteen windows have one, the
-  dialogs among them, and none was built before the leader window's confirmation on
-  2026-10-11; `measured` on that screenshot alone. `measured` on the files and on the orders
+  dialogs among them, and none was built before the leader window's confirmation;
+  `measured` on that screenshot alone. `measured` on the files and on the orders
   windows, 2026-10-09:
   - of the 41 windows of the base game that name a background, 26 have a cornered tile and
     15 a plain picture, and **not one of the 15 pictures is the size of its window** - the
@@ -342,7 +342,7 @@ does neither.
     art: the rows of the list on its ruled lines, the two figures in their dark slots, and
     the two buttons with the same margin either side. Stretched to the window, or put at
     -8, -12, they do not.
-  Until then this said the background fills the window and anything but a tile is
+  Before that was measured this said the background fills the window and anything but a tile is
   stretched, which was `inferred` from running the original's main menu in an earlier
   iteration of this project, where every background is a tile.
 
@@ -373,7 +373,7 @@ files, with nothing in it placed by hand.
   times** - the declared size over the file's, in integer division - each copy stretched to fill. `confirmed`
   (`reversing/findings/FINDINGS-buttonstatefx.md`, section 7). The quad is built up from its foot (y up), and the foot
   is placed by the file's own height, as a plain sprite's would be, so a quad declared taller than its file rises
-  above where the file would start: `measured` on a screenshot of BlackICE's backdrop in the original (2026-11-18), the
+  above where the file would start: `measured` on a screenshot of BlackICE's backdrop in the original, the
   size the original places a tile sprite by not read. Only the `topcolor_*` backdrops use it (`countryviews.md`,
   section 6): the base game's, 64 by 512 declared 2048 by 512, repeat 32 times across at their own scale;
   BlackICE's, declared 2048 by 1000, 32 across and once down, 1000 over 512 being 1, stretched to 1000 high
@@ -401,7 +401,7 @@ files, with nothing in it placed by hand.
 - **A file found is read by what it holds, not by its name.** `likely`: the original
   loads its textures through D3DX, which goes by a file's content, and draws every picture
   of BlackICE's below - kinds Their Finest Hour has none of but two small odd-sized DXT3s,
-  so they were not met before BlackICE was played (2026-11-16). BlackICE names 11 TGAs `.dds` - the SS small counters
+  so they were not met before BlackICE was played. BlackICE names 11 TGAs `.dds` - the SS small counters
   and one leader counter - and three JPEGs `.tga`. So `CTextureSniffer`
   (`lib/OpenHOI3.Content/Textures`) tells a DDS, a PNG, a JPEG and a BMP by the mark each
   begins with, and a TGA, which has none, by a header whose every field a TGA can have;
@@ -447,8 +447,8 @@ files, with nothing in it placed by hand.
       portrait `L600780`, whose map is of 32, which Godot's loader refuses.
   `--texturecheck=folder` reads every `.dds`, `.tga` and `.png` under a folder this way and
   prints each that fails, with the reason, each that Godot logs anything over, and the
-  counts; `--textureout=folder` beside it writes each picture read as a PNG to look at. On
-  2026-11-16 BlackICE's 45,846 were read, where 22 had failed and 999 had Godot warn, and
+  counts; `--textureout=folder` beside it writes each picture read as a PNG to look at.
+  BlackICE's 45,846 were read, where 22 had failed and 999 had Godot warn, and
   the install's 22,089 and Their Finest Hour's 374 as before, the two odd DXT3s with no
   warning now. *Inferred*, not measured: that our thirds give the GPU's colours to the
   unit in the two Their Finest Hour DXT3s, which Godot left compressed for the GPU - 27 of
@@ -464,9 +464,9 @@ files, with nothing in it placed by hand.
   practical has 21 frames, the first empty, and is set from 0 to 20
   (`technologyscreen.md`, section 5). *Ours:* it is drawn so; other icons' frames count
   from one. The Strategic Effects window's strip was taken for a second such icon, and
-  was corrected on 2026-11-27 on a look at the original: it counts from one
+  was corrected on a look at the original: it counts from one
   (`strategiceffects.md`, section 3).
-- **A `progressbartype` is a bar that fills from the left**, drawn since 2026-11-07
+- **A `progressbartype` is a bar that fills from the left**, drawn
   through the effect its sprite names - `progress.fx` - translated for the canvas
   (`reversing/findings/FINDINGS-progressfx.md`), `confirmed`: `ColorProgress` where both
   its pictures load, the first over the part filled and the second over the rest, and
@@ -478,7 +478,7 @@ files, with nothing in it placed by hand.
   `{ 0 0 0 0 }` is clear. `horizontal = no` turns u up the bar, filling it from its foot.
   **Both pictures are drawn upside down**, and the reading says why: the original's quad
   has v nought along its foot (`likely` - the caller that makes its matrix was not read).
-  *Measured* first, 2026-10-09, on screenshots of a battle in the original: the plate
+  *Measured* first, on screenshots of a battle in the original: the plate
   under a unit of the battle window (`GFX_combat_unit_bg`) has its light band over its
   dark one, where the picture has the dark over the light; and the unit panel's two
   standing bars are bright on the left, which a quarter turn of their pictures as they
@@ -504,7 +504,7 @@ files, with nothing in it placed by hand.
   column, where the picture at its own size stopped at 939. *Ours:* `CPictureSprite` and `CGuiIcon.ShowPicture`, used
   for the country screens', the ledger's and the top bar's skins and, since 2026-11-21, for every other picture code
   gives an icon - the portraits, the terrain, tactic, ship and technology pictures, an event's picture and the lobby's
-  portrait, the original's twenty makers of a picture sprite. Until then those took the picture's own size, the same
+  portrait, the original's twenty makers of a picture sprite. At first those took the picture's own size, the same
   wherever a picture is its sprite's size. **Measured that day**: the base game's portraits, technology, tactic and
   ship pictures are their sprites' size all but a few a pixel or two out; **two of its country events name a picture of
   446 by 203 for a box of 156 by 116** (the pride of the fleet's) and one province event the other way round, which were
@@ -515,15 +515,15 @@ files, with nothing in it placed by hand.
   techniques. `up` draws the picture as it is. `over` adds a tenth to red, green and
   blue. `down` takes a tenth off. **`disable` draws it in grey**: each pixel's red, green
   and blue become their sum weighted 0.212671, 0.715160 and 0.072169. Transparency is
-  untouched by all four. **Since 2026-11-06 the install's own file is drawn**, translated
+  untouched by all four. **The install's own file is drawn**, translated
   for the canvas (`shaders.md`, section 3.10), so a mod's `buttonstate.fx` is the one
-  that counts - it was written again by hand for this engine until then - and a
+  that counts - it was written again by hand for this engine at first - and a
   scrollbar's slider and bar are drawn with it too - which is why a locked slider is grey, as
-  it was said it should be on 2026-10-08. **A sprite is drawn through the effect
+  it was said it should be. **A sprite is drawn through the effect
   file it names, and one that names none through `buttonstate.fx`** - the original's
   sprite type starts with that file before its declaration is read
   (`reversing/findings/FINDINGS-buttonstatefx.md`), `confirmed` - so a sprite with no
-  effect file changes under the mouse as one naming it does. Since 2026-11-07 each
+  effect file changes under the mouse as one naming it does. Each
   element's material is its own sprite's file's: the base game's one other is
   `interpolated_buttonstate.fx`, the same four techniques with a linear sampler, on
   `GFX_empty_position`, the box a portrait is drawn into. The technique is the element's
@@ -538,7 +538,7 @@ files, with nothing in it placed by hand.
   the screen sets each tab's frame outright on every pass, 2 for the chosen folder and 1
   for the rest, and a frame set so overrides the state's, so a tab keeps its picture under
   the mouse - which is how BlackICE's avionics tab switches when chosen (pointed out in
-  testing, 2026-11-07; `reversing/findings/FINDINGS-buttonstatefx.md`, *Not
+  testing; `reversing/findings/FINDINGS-buttonstatefx.md`, *Not
   established*; `technologyscreen.md`, section 3). No button is known, from play,
   that changes its picture on hover. *Ours:* an icon is drawn plainly until a screen
   gives it a look, which `up` with a white `Color` comes to; the effect's `Point`
@@ -547,12 +547,12 @@ files, with nothing in it placed by hand.
   **An icon can be given a look too**: the
   Strategic Effects window draws a row's background and strip in `up` or `disable` by
   whether the country has the modifier (`strategiceffects.md`, section 3). The routine
-  sets the states 1 and 4, which are `up` and `disable` - `confirmed` since the reading
-  of 2026-11-07, the interface choosing a technique by the state's name.
+  sets the states 1 and 4, which are `up` and `disable` - `confirmed` since the reading,
+  the interface choosing a technique by the state's name.
 - **A `maskedShieldType` draws a country's flag** between two textures: one over it, and a
   mask. **The flag is as see-through at each point as the mask is there** - `confirmed`,
   from `gfx/FX/maskedflag.fx`, which is plain text in the install: the flag's colour with
-  the mask's alpha. **Since 2026-11-07 a shield is drawn as the original draws it**
+  the mask's alpha. **A shield is drawn as the original draws it**
   (`reversing/findings/FINDINGS-maskedflag.md`), `confirmed`: the flag through the effect
   the sprite's `effectFile` names - `maskedflag.fx`, and `maskedflag_greydown.fx` for
   `GFX_minishield_greydown` - translated for the canvas, on a quad the mask's size in the
@@ -562,7 +562,7 @@ files, with nothing in it placed by hand.
   `over`, `down` and `disable` - the overlay is the same in every look. The thin shield's
   mask and the top bar flag's are solid and their overlay's size, so there it comes to the
   flag under its frame. **The small round shield's is a disc**, 40 by 26 under an overlay of
-  32 by 32: this said until 2026-10-09 that every mask shipped was blank and applied none,
+  32 by 32: this said at first that every mask shipped was blank and applied none,
   and the battle row of the unit panel showed a square flag behind a round frame. That the
   mask sits in the overlay's middle was *measured* on a screenshot of the original's
   row and is now read. *Ours:* the original's flag is a cell of an atlas of every country's
@@ -580,7 +580,7 @@ files, with nothing in it placed by hand.
   the point in the texture's own pixels from the frame's corner - `confirmed`. **A DXT1 or
   DXT5 texture is refused as it loads** - "Texture ... have forbidden compression, have you
   tried DXT3?" - and the sprite tested nowhere; DXT3 and uncompressed textures are tested.
-  *Ours:* a compressed texture is unpacked before its alpha is read - until 2026-11-05 it was
+  *Ours:* a compressed texture is unpacked before its alpha is read - at first it was
   read compressed, every pixel an error of the engine's, and the leader window, whose rows'
   `select_leader_banner` is a DXT3 of 19,008 pixels, hung as it opened.
   That a click is what asks it is `inferred`: who calls the test was not found. The art bears
@@ -590,8 +590,8 @@ files, with nothing in it placed by hand.
   shown frame, scaled from its size on screen to the texture's; an icon does not, and hands
   a click on to a button under it only where that button would take it. Whether a button
   whose sprite is `allwaystransparent` takes a click at all is not read, and here it does.
-- **An icon lying on a button does not keep a click from it.** An account of the original,
-  2026-10-09: "The original allows clicks on the icon" - the counter on a line of a
+- **An icon lying on a button does not keep a click from it.** An account of the original:
+  "The original allows clicks on the icon" - the counter on a line of a
   builder's list, whose sprite has `transparencecheck` and is solid where it was
   clicked. *Ours* for how: the icon hands the press, the release and the mouse's being
   over it to the uppermost button of its own window drawn under it. The last section,
@@ -605,14 +605,14 @@ files, with nothing in it placed by hand.
 
 - **A text is held as its Windows-1252 bytes and drawn as Windows-1252 shows them**: the 27 characters of 0x80 to 0x9F -
   the curly quotes and apostrophe, the dashes, the euro, the ellipsis - are drawn and measured as themselves, where a
-  typeface would find only controls (`CWindows1252.ToDisplay`, in the font's drawing alone). Until 2026-11-06 they were
+  typeface would find only controls (`CWindows1252.ToDisplay`, in the font's drawing alone). At first they were
   drawn as nothing - the start's description in the lobby lost its quotation marks and "Foch's" its apostrophe.
 - **A number is written with as many decimals as asked for, cut off and not rounded, and
   with nothing between the thousands.** `confirmed` 115.999 with none is `115`.
 - **A section sign and a letter change the colour of what follows and draw nothing.**
   `confirmed` In the game's encoding the sign is the byte A7. The top bar uses `R`, `G`
   and `Y`.
-- **Which colour each letter is, is in the files**, and since 2026-11-19 it is read from them
+- **Which colour each letter is, is in the files**, and it is read from them
   (`CFontColourTable`, `CTextColours`; `reversing/findings/FINDINGS-fontterrain.md`, section 1).
   `confirmed`: there are two tables. A `bitmapfont`'s **`color_override`** is its own; every
   font's **`colorcodes`** fills **one table all fonts share**. Each line is `X = { r g b [a] }`,
@@ -630,14 +630,14 @@ files, with nothing in it placed by hand.
   176 176, `Y` 255 189 0 - and the four `_black` fonts keep `G` 0 255 0 by their own. In
   BlackICE, which has no `chatfonts.gfx`, Their Finest Hour's is listed first all the same, so
   BlackICE's own `colorcodes` - `G` 13 128 13, `R` 179 32 32, `Y` 37 37 15 - change nothing, and
-  only its five fonts with a `color_override` show its colours. Seen so on 2026-11-19: both games'
+  only its five fonts with a `color_override` show its colours. Seen so: both games'
   top bar tooltip in 255 189 0 and 0 159 3. **And so in the original**: the shared table read
-  live in a running BlackICE game on 2026-11-19 holds `Y` 255 189 0, `G` 0 159 3, `P` 200 30 170
+  live in a running BlackICE game holds `Y` 255 189 0, `G` 0 159 3, `P` 200 30 170
   and `R` 255 50 50 - Their Finest Hour's, none of BlackICE's own
   (`reversing/findings/FINDINGS-fontterrain.md`, section 1).
   *Ours*: a line that is not a letter and three numbers, or a key past the 128 plain characters,
   is passed over and listed in the validation log; a `font = { }` entry's typeface takes the
-  shared table, which the original's Direct3D font was not read to do. Until 2026-11-19 seven
+  shared table, which the original's Direct3D font was not read to do. At first seven
   letters had colours of ours fixed in the code (`docs/compatibility.md`, entry 5, struck through).
 - **Text before any escape is drawn in the font's own colour.** `inferred` A `bitmapfont`
   declares one.
@@ -656,10 +656,10 @@ files, with nothing in it placed by hand.
   The line's top is the box's top plus the border's height. A line's width is the sum
   of how far the pen moves for each letter. A box measured from the upper right has
   the border added once more whichever way it is set. **A box measured from the centre**, set centred, starts at the border, plus half the box, less half the
-  **widest** line, less half the line (2026-11-08, `reversing/findings/FINDINGS-textdraw.md`), so a single line ends at the middle of the box; set left or right it starts at the border. The other four
+  **widest** line, less half the line (`reversing/findings/FINDINGS-textdraw.md`), so a single line ends at the middle of the box; set left or right it starts at the border. The other four
   orientations have rules of their own that were not all worked through; *ours* treats them as the upper left.
   **That is an `instantTextBoxType`'s rule, and the caption's of a button that names no sprite** (below). A
-  `textBoxType` is placed by another routine of the font, which draws it into a picture of its own (read 2026-11-14,
+  `textBoxType` is placed by another routine of the font, which draws it into a picture of its own (read in
   `reversing/findings/FINDINGS-textdraw.md`, section 2.2.1; `CTextBoxPlacement`) - and so are an edit box's line
   (section 8) and the caption of a button on a text sprite (below):
   - **A box fits where it says `fixedsize = yes`, or gives both a `maxWidth` and a `maxHeight`.** Then its picture is
@@ -680,7 +680,7 @@ files, with nothing in it placed by hand.
     and has a picture behind its text**, its `textureFile`, where the lines start half of what the box's height leaves
     them down, cut to a whole number towards nought, with no border in it: the console's `console_text`, 16 high in
     `garamond_16`, whose line is 16, starts at its top, where its border would put it 1 down.
-  - **The picture behind the text is drawn into the same picture first, in nine parts** (read 2026-11-14,
+  - **The picture behind the text is drawn into the same picture first, in nine parts** (read in
     `reversing/findings/FINDINGS-textdraw.md`, section 2.2.2; `CTextBoxPicture`): cut by the box's `borderSize`, its
     four corners the border's size in the file and on the screen, its edges stretched along their length and its middle
     both ways - **stretched, not repeated**. It covers what the box shows from its upper left corner, **less two pixels
@@ -701,7 +701,7 @@ files, with nothing in it placed by hand.
   original samples the picture behind the text nearest, a texel to a pixel; the canvas here is scaled, and it is
   sampled as the interface's other pictures are. A part that comes out of no size, the box narrower than its border
   twice, is left out.
-- **A button's caption is laid out one of two ways** (read 2026-11-14, `reversing/findings/FINDINGS-textdraw.md`,
+- **A button's caption is laid out one of two ways** (read in `reversing/findings/FINDINGS-textdraw.md`,
   section 1; `CButtonCaption`, `CGuiCaption`):
   - **On a button that names a sprite**, as a `textBoxType`'s text in the sprite's picture: of fixed size, its box the
     picture less the button's `borderSize` once, so the text is first cut to the lines the picture holds and ends
@@ -724,7 +724,7 @@ files, with nothing in it placed by hand.
   arithmetic). *Ours:* all text is drawn so. With it the figure's stem is in the same
   two columns as the original's and its top and bottom on the same rows; what differs
   is the letter, which here has a foot the original's has not.
-- **Where a line breaks** (read 2026-11-14, `reversing/findings/FINDINGS-textdraw.md`, sections
+- **Where a line breaks** (read in `reversing/findings/FINDINGS-textdraw.md`, sections
   1 and 2.1 to 2.4). **Every text box breaks its text at its `maxWidth`, whatever its height**,
   each line a line's height under the last and placed as the first is - set centre, each centred
   by its own width. **The two kinds of box are broken by two routines of the font, near alike**:
@@ -732,7 +732,7 @@ files, with nothing in it placed by hand.
     (`CFontLineBreak`). Its width is 200 where its file gives none (the object that draws it sets
     that; no file of the base game has one), and its height plays no part, so its lines run on
     down past it - **and nothing is cut across either**: a line wider than the box, as a last word or a line laid
-    out elsewhere can be, is drawn to its last letter, past the box and whatever holds it (read 2026-11-15,
+    out elsewhere can be, is drawn to its last letter, past the box and whatever holds it (read in
     `reversing/findings/FINDINGS-listbox.md`, section 4; section 2 above). A word is taken with the space after it: at each space, where the line, that
     word and its space and twice the border are **wider** than the box, the line breaks before
     the word, keeping its own trailing space - measured with it, so a centred line stands half a
@@ -767,8 +767,8 @@ files, with nothing in it placed by hand.
     `O`, the space dropped, or, where the first word and an `O` do not fit, after that character,
     the word split. So a line standing whole may be the room less an `O` wide, and a line broken
     off is narrower. What that gives is never broken again by the box. A row of the chat, like a
-    row of the log, is drawn alone, so a colour does not run on into the next row (2026-11-14; until
-    then the chat was broken at its spaces to the row's whole width and a colour carried over).
+    row of the log, is drawn alone, so a colour does not run on into the next row (at first
+    the chat was broken at its spaces to the row's whole width and a colour carried over).
 
   A first word too wide for the box, a space after it, leaves the first line empty in both
   kinds of box; in a `textBoxType` so does a first word that fills the box, and a word wider than
@@ -780,10 +780,10 @@ files, with nothing in it placed by hand.
   than the box makes the whole line's width that word's for its placing - and the one-short width
   a `textBoxType` keeps for a line broken inside a word are not followed: a line is placed by its
   own measured width. **A `textBoxType`'s lines are cut off past its height less its border** and
-  placed by a rule of their own, above (read and built 2026-11-14). **An edit box** shows one line
+  placed by a rule of their own, above (read and built). **An edit box** shows one line
   of its layout, the caret's - the last where a screen set its text, which leaves the caret at its
   end - placed where section 8 measured it; **a button's caption** is laid out as the item above
-  says; **the lobby's chat** as the message log is. All three since 2026-11-14. `¤`, which the
+  says; **the lobby's chat** as the message log is. `¤`, which the
   original's `textBoxType` counts 16 wide, is a letter here.
 - **A font is a texture of glyphs and a descriptor**, `gfx/fonts/<name>.fnt` and `.tga`.
   `confirmed` The original reads the descriptor's numbers by position and never its key
@@ -794,9 +794,9 @@ files, with nothing in it placed by hand.
   ten of them, Garamond in seven, Trebuchet MS, Franklin Gothic Demi Cond, Impact,
   Tahoma and a few display faces in the rest.
 
-*Ours, and two decisions.* On 2026-10-08, **a small font's glyph texture is not drawn**:
+*Ours, and two decisions.* First, **a small font's glyph texture is not drawn**:
 its glyphs are a dozen pixels high and cannot be scaled into anything readable, which is
-the one thing the scalable canvas of section 3 could not survive. On 2026-11-18, **a large
+the one thing the scalable canvas of section 3 could not survive. Then, **a large
 font is drawn from its own glyphs**, made into distance fields - decided so:
 "large fonts (at least 38) get upscaled, and the other ones use a fallback" - because a
 mod's display faces have no stand-in and came out in Liberation Sans, and a stand-in is
@@ -834,8 +834,8 @@ never the font's own letters. So:
   in BlackICE Verdana. Olde English and Another Typewriter are large wherever they are
   used - `old_english` and `kart_font` - so their two stand-ins draw nothing in the base
   game or BlackICE today, and stay for a mod with a small font of either face.
-- **A large font is drawn from its own glyphs, as distance fields** (2026-11-18;
-  `CDistanceFieldAtlas`, `CDistanceField`, `CGlyphPage` in `Content/Gui`, `CDistanceFieldFont` in `src/Gfx`).
+- **A large font is drawn from its own glyphs, as distance fields**
+  (`CDistanceFieldAtlas`, `CDistanceField`, `CGlyphPage` in `Content/Gui`, `CDistanceFieldFont` in `src/Gfx`).
   - *Large* is the height of its capital H's ink: the rows of the H's box in the texture
     with a pixel at least half solid, 38 or more. A font with no H is not large. The
     texture's alpha is the shape - every glyph texture of the base game and BlackICE keeps
@@ -864,12 +864,12 @@ never the font's own letters. So:
 
     Every other font of either is 26 or less - `Kyril` 26, `Garamond_40` and
     `trebuchet_45` 25, `impact` 24 - so nothing falls near the line. Below it a field shows
-    the pixels it was made from: on the test sheets of 2026-11-17, `standard` at 18 pixels
+    the pixels it was made from: on the test sheets, `standard` at 18 pixels
     was lumpy at four times its size, and the hard-pixelled `Arial12` came out as rounded
     steps. `old_english`, whose lower case is 17, is a little soft at four times.
-  - *Measured:* the far map of the base game and of BlackICE, 2026-11-18, every faction's
+  - *Measured:* the far map of the base game and of BlackICE, every faction's
     name in its own font's letters.
-  - *The log says which way each font went* (2026-11-21, `CGuiFonts.Report`): as the interface is first read, the
+  - *The log says which way each font went* (`CGuiFonts.Report`): as the interface is first read, the
     run's log has a line for every font file - each `bitmapfont` entry's `fontname` and every descriptor in `gfx/fonts` -
     marked `own glyphs`, `supplied` or `stand-in`, with its H's height, the shipped typeface and the size and narrowing
     a stand-in is drawn at and why it is one, its descriptor's place and the entries that name it; then each
@@ -892,7 +892,7 @@ never the font's own letters. So:
 - **A font whose descriptor gives every character the same advance is drawn a character
   to a cell of that advance**, each letter in the middle of its own and **narrowed to the
   width of the original's glyph of it** where the typeface draws it wider - an M of
-  Liberation Sans ran over its neighbours, a screenshot of 2026-11-04,
+  Liberation Sans ran over its neighbours on a screenshot,
   where `timefont`'s M is 10 wide like its cell. Two in the base game
   are: `Courier` and `timefont`, the date widget's, whose 143 characters all advance 10.
   *Measured* on screenshots of the land orders window: each character of
@@ -908,7 +908,7 @@ never the font's own letters. So:
 - **Measured:** the top bar at 1920 by 1080 and at 2560 by 1440, every figure where the
   glyph textures put it and sharp at both, in Liberation Sans, Fira Sans and Barlow
   Condensed, with no font of the machine's used.
-- **A line is drawn from a corner of the screen's pixels** (2026-12-03, `CGuiFont.Draw`): the point its letters stand
+- **A line is drawn from a corner of the screen's pixels** (`CGuiFont.Draw`): the point its letters stand
   on is taken through the canvas to the screen - the item's own transform with its canvas layer's, then the viewport's
   final one, each once (the maintainer's review: the viewport's own and the canvas' together held the canvas layer
   twice, right only while every layer is the identity) - rounded there to the nearest whole pixel each way, and taken
@@ -922,15 +922,15 @@ never the font's own letters. So:
   unit to a pixel, where every point already falls on one, nothing moves - the production screen's text and the top
   bar's figures, date and country name the same to the pixel before and after, at 2560 by 1080. There `arial_18`'s
   Liberation Sans Bold at 15 still leaves a little more room between the name's r and m than the original's glyphs do.
-- **A narrowed typeface is narrowed as outlines** (2026-12-03, `CNarrowedFace`): its outlines are narrowed before they
+- **A narrowed typeface is narrowed as outlines** (`CNarrowedFace`): its outlines are narrowed before they
   are made into pixels - a `FontVariation` whose transform scales them across - and each glyph is set at its place in
   the typeface's own shaping, advances and kerning as `CGuiFont.Width` measures them, times the narrowing; so a line is
-  exactly as wide as before. A font of fixed width's letters are narrowed the same way. Until then the line was squeezed
+  exactly as wide as before. A font of fixed width's letters are narrowed the same way. At first the line was squeezed
   by a transform of the canvas, which Godot's oversampling of fonts does not take into account: the glyphs were made into
   pixels at their full width and squeezed after, soft across, and each stood where its unnarrowed place had been rounded
   to. *Measured* at 2560 by 1080 on the top bar's buttons, `trebuchet` in Fira Sans Bold narrowed to 84%: their
   upright strokes a pixel wide where they had been grey across two, and "Production" 61 pixels across before and after.
-- **Godot's own settings for small text were measured and left as they were** (2026-12-03), on screenshots of the top
+- **Godot's own settings for small text were measured and left as they were**, on screenshots of the top
   bar, a tooltip and the production screen at 2560 by 1080, each against the imported default - light hinting, the glyph
   placed to a quarter of a pixel at these sizes, grey antialiasing; none of the others moves a line's width by more
   than a pixel. Full hinting changes nothing to see: FreeType's interpreter hints a TrueType font only up and down. Placing
@@ -952,7 +952,7 @@ never the font's own letters. So:
 
 ### Text of another character set
 
-*Ours throughout*, built 2026-12-05 (`docs/compatibility.md`, entry 47) for a Chinese translation of BlackICE 12. The
+*Ours throughout*, built (`docs/compatibility.md`, entry 47) for a Chinese translation of BlackICE 12. The
 original draws a byte a character and has no glyph for two, so such a translation plays only on a patched
 executable, which was not read.
 
@@ -1047,7 +1047,7 @@ escape. It is seen on the screen and is nowhere in the game.
   anything, as before.
 - **It is drawn at its ordinary weight, 400, and its bold at 700, each asked by number** (`CShippedTypeface.RegularByNumber`):
   the file holds every weight, and its own is its thinnest, 100 - which every Chinese character that was not bold was
-  drawn in until 2026-12-07, at two fifths of the ink of 400 (a character of 32 pixels measured 96 against 236, and
+  drawn in at first, at two fifths of the ink of 400 (a character of 32 pixels measured 96 against 236, and
   359 at 700).
 - **A Chinese font's descriptor sizes it by its Chinese**: one that says `charset="GB2312"` and numbers characters
   above 255 - by their two bytes, not by the character: 7,500 of GB2312's or 24,000 of GBK's - is drawn in the
@@ -1080,7 +1080,7 @@ escape. It is seen on the screen and is nowhere in the game.
   into the interface; a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the
   one sans; the loading screen's text.
 
-**The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger** (built 2026-12-07, after GitHub issue #10: a
+**The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger** (built after GitHub issue #10: a
 Chinese translation's labels and articles came out in the Wiki as `Ê×Ò³` for 首页). The library draws their text in
 an atlas of its own, so no font of the interface's ever reads it; each is taught where its text comes in.
 
@@ -1111,7 +1111,7 @@ an atlas of its own, so no font of the interface's ever reads it; each is taught
   question mark, said once in the log.
 - **What a mod's Lua writes is a text of the game's**: held a character a byte, as a table's text is, and read as GBK
   in a Chinese game. **A mod's own Lua under `script/openhoi/` - its window pages, its Wiki articles - is written in
-  UTF-8** (decided 2026-12-07 by the user, after the reporter of issue 10 saved an article as UTF-8 as every editor
+  UTF-8** (decided by the user, after the reporter of issue 10 saved an article as UTF-8 as every editor
   does; first as a key a mod had to give, the same day made the rule: the folder is this engine's alone and holds no
   files of the original's in another set). Each of its files is made the game's character set as it is read, before
   Lua compiles it (`CModLuaSource`): GBK in a Chinese game, Windows-1252 in any other. A literal is then the bytes a
@@ -1185,7 +1185,7 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
   many it could not draw.
 - **An edit box is shown as the box of text it holds**, found by its name like any text
   box, with the `size` it declares for room; typing into one is section 8. **Where its line
-  stands is section 8 since 2026-11-14** (`CEditLinePlacement`): the border in twice across,
+  stands is section 8** (`CEditLinePlacement`): the border in twice across,
   and down the border twice, or with a picture behind it the border and half of what the
   box's height leaves the line - read, and set beside two screenshots of the original
   glyph row for glyph row. ~~Its text starts further in than a text box's: one less than a
@@ -1196,7 +1196,7 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
 - **An icon's `rotation` turns it about the middle of its lower left pixel, and a positive
   quarter stands it on its end, running upwards.** So an icon `w` long and `h` high at
   `(x, y)`, turned a quarter, covers `x - h + 1` to `x + 1` across and `y + h - w` to
-  `y + h` down. *Measured*, 2026-10-09, on a screenshot of the
+  `y + h` down. *Measured* on a screenshot of the
   original's unit panel beside this one's: the bars of 24 by 8 fall on the original's to
   the pixel in the header and in a brigade's row. Two guesses came first and both were seen
   wrong - about the upper left corner, which stood the bars 8 too high, and about the
@@ -1208,10 +1208,10 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
 - **A flag turns about its own middle instead**, a pixel and a half to the right of it. The
   battle window's two shields are 66 by 51 and turned a negative quarter, and stand 51 wide
   and 66 high: one at `(x, y)` covers `x + 9` to `x + 60` across and `y - 8` to `y + 58`
-  down, with what was its left edge at the top. *Measured*, 2026-10-09, on a
+  down, with what was its left edge at the top. *Measured* on a
   screenshot of the original's window; the bar's rule would have stood them 55 further
   left, over the picture between them. Not read, and known for those two only. **A button that draws a country's shield
-  turns the same way** since 2026-11-06 - the lobby's shortcut shields, `lobby.gui`'s `shield` a negative quarter, set
+  turns the same way** - the lobby's shortcut shields, `lobby.gui`'s `shield` a negative quarter, set
   beside a screenshot of the original's lobby (`frontend.md`, section 3) - and with them the lobby's
   `player_shield`, the province view's `owner_flag` and the politics screen's two selection buttons, whose files turn
   them too. A button of any other picture is not turned.
@@ -1219,27 +1219,27 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
   dots.** *Measured* on the same screenshot, where a division's name ends "CCN ..." in the
   middle of a word. ~~*Ours:* as many letters are kept as leave the dots room in the box's
   `maxWidth`; the original's name ends ten pixels short of that, so it measures the room
-  some other way, which was not read. A line with a colour in it is left alone.~~ **Read on
-  2026-11-14** (section 6, `CFixedSizeCut`): the text is cut before the character that brings
+  some other way, which was not read. A line with a colour in it is left alone.~~ **Read**
+  (section 6, `CFixedSizeCut`): the text is cut before the character that brings
   a line to the box, and its last four characters before the cut become a space and three dots
   - the space before the dots on the screenshot is that, and the character it gives up for the
   space likely the ten pixels short (not measured again). A colour in the text is counted as nothing and kept.
 - **A window whose file says `moveable = 1` is dragged with the left button held anywhere
   on it but on a button, a scrollbar or a list** (a list's own scrollbar with it, which stands beside the list - it
-  was left out until 2026-11-22, and a card's scroll knob dragged the card) - a picture or a text lying over a button
+  was left out at first, and a card's scroll knob dragged the card) - a picture or a text lying over a button
   counts as the button - and a window that is the screen is never dragged. An
-  account of the original's event window, 2026-10-12.
-  **Where a dragged window goes is the original's own handler's since 2026-12-01** (`CWindowDrag`;
+  account of the original's event window.
+  **Where a dragged window goes is the original's own handler's** (`CWindowDrag`;
   `reversing/findings/FINDINGS-windowdrag.md`, the window's `Drag`):
   - **It goes by the mouse's step**: its corner is where it was, plus what the mouse moved since it last moved, and
     is then held. So a mouse carried past an edge and brought back moves the window off the edge at once - **the
-    point held slips along the window** by what the edge held it back. Until that day the point held kept its place.
+    point held slips along the window** by what the edge held it back. Before that the point held kept its place.
   - **No part of it may leave the screen, to the pixel** - the left and the top held first, the right and the bottom
     after, so a window larger than the screen ends with its right and bottom edges on the screen's and its corner
-    off it (until that day it kept its corner on).
+    off it (before that it kept its corner on).
   - **Its size, for that, is its background's where it has one, and its file's `size` only where it has none.**
     `brigade_view` declares 1024 by 768 around a picture not half as wide, and held by the file's size its card
-    stopped 1024 from the screen's right - reported on 2026-12-01, "it gets blocked at one point". Here the
+    stopped 1024 from the screen's right - reported as "it gets blocked at one point". Here the
     background's size is the picture's for a plain picture and the window's for a cornered tile (section 3), which
     is what the reading and that measurement agree on; what the original's background answers for its size was not
     read. Seen in the client: the card dragged to the lower right corner of the screen, where the build before
@@ -1251,21 +1251,21 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
 - **A window can be made many times over.** A line of a list, an entry of the technology
   tree and a slider are each a top-level window type the code makes one of for each
   thing it has to show, and puts where it wants it.
-- **A caption is laid out as section 6 says**, in the button's font - ~~one line in the middle of its button~~ until
-  2026-11-14, which a scrollbar's end buttons still are, how the original draws theirs not read. Captions and text
+- **A caption is laid out as section 6 says**, in the button's font - ~~one line in the middle of its button~~ at first,
+  which a scrollbar's end buttons still are, how the original draws theirs not read. Captions and text
   boxes both draw their own glyphs: a text box because its colour changes in the middle of a line, and both because a
   typeface of other widths is narrowed as it is drawn.
 - **The typefaces are in `fonts/`, with their licences**, and `fonts/readme.md` says where
   each came from. Which stands for which is one table in the client.
-- **A button's shortcut is read as the original reads it** since 2026-11-29 (`Interface/Input/CShortcut`;
+- **A button's shortcut is read as the original reads it** (`Interface/Input/CShortcut`;
   `reversing/findings/FINDINGS-editbox.md`, section 7.1) [exe]: **a single character is the typed character, so its
   case counts** - the province view's `N` takes Shift or Caps Lock, its `n` takes neither, the menu bar's `F` and the
   combat window's `R` their capitals, and `<`, `+`, `-`, `,` and `.` are keys - and a letter with Ctrl held types no
   letter and presses nothing. Nineteen names, matched with case, are the rest: `RIGHT`, `LEFT`, `UP`, `DOWN`,
   `ESCAPE`, `PAGE_UP`, `PAGE_DOWN`, `F1` to `F8` and `DEL` as the key going down, `SPACE` and `ENTER` as the characters
   they type. Any other text is no key - `TAB`, `F9`, `escape` - which the original passes over and is reported here.
-  Until 2026-11-29 a letter was its key whatever the case, punctuation was no key, and `TAB`, `RETURN` and `F9` to
-  `F12` were keys beyond the original's. *Ours*, by the decision of 2026-11-12: **a
+  At first a letter was its key whatever the case, punctuation was no key, and `TAB`, `RETURN` and `F9` to
+  `F12` were keys beyond the original's. *Ours*, by decision: **a
   held key presses its button again and again**, at the keyboard's own repeat, all but Escape - which would close a
   window and then open the in-game menu and close it again - and **the number pad's Enter is Enter**. The clock's speed
   keys repeat too; Space, Escape, H, the console's key and the debug menu's do not. **The arrow keys go no further
@@ -1276,7 +1276,7 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
 - **A checkbox is a button that a click ticks or clears**, showing the second frame of
   its sprite while ticked and the first while not - **and its fourth, ticked or not, while
   it is switched off**, where its sheet has four (`reversing/findings/FINDINGS-landorders.md`,
-  section C; `confirmed`, read 2026-11-04 for the land orders window's greyed rows, whose
+  section C; `confirmed`, read for the land orders window's greyed rows, whose
   `GFX_checkbox_default` is an empty box, a ticked one and two grey filled ones). A third
   state shows the third frame; what it is was not read, and nothing here shows it.
 - **A button says whether the mouse is held down on it**, which is what lets a screen
@@ -1286,9 +1286,9 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
   takes it only where a screen asks, so a right click elsewhere still goes on to what lies
   under it. The original's observer of a button has nine events and of a checkbox six; which
   is which was not read, and the leader window's two that are taken for the right button
-  were inferred from where they sit - both were confirmed in play on 2026-10-11
+  were inferred from where they sit - both were confirmed in play
   (`leaders.md`, section 12).
-- **An element greys everything it holds** (`CGuiObject.Greying`, 2026-11-06): greyed, enabled, or left to what holds
+- **An element greys everything it holds** (`CGuiObject.Greying`): greyed, enabled, or left to what holds
   it, the nearest element up the tree that says either deciding. A greyed button draws as a disabled one and cannot be
   pressed, a checkbox showing its grey frame; a greyed scrollbar - a slider among them - is drawn grey, bar, end buttons
   and knob, and cannot be moved or locked. **The original's counterpart greys nothing**: it is whether an element takes
@@ -1302,10 +1302,10 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
 
 ## 8. Typing into an edit box
 
-Read out of the original on 2026-11-05 for the save dialog (`reversing/findings/FINDINGS-editbox.md`), and built
+Read out of the original for the save dialog (`reversing/findings/FINDINGS-editbox.md`), and built
 (`CEditText` in `Interface/Text`, `CGuiTextBox.MakeEditable`). [exe] unless marked.
 
-**The clipboard - ours**, asked for on 2026-11-20 so that a unit's name or a host's address can be copied: in a box
+**The clipboard - ours**, asked for so that a unit's name or a host's address can be copied: in a box
 that has the keyboard, **Ctrl and C copies what is selected, or the whole of its text where nothing is**, **Ctrl and X
 copies the same and erases it, and Ctrl and V pastes at the caret**, over what is selected, by the rules of typing: a
 character the box refuses is left out, a line break with it, nothing goes in past the cap, and the two characters that
@@ -1313,7 +1313,7 @@ move the caret when typed do not (`CEditText.Paste`). The original's box lets no
 has no clipboard. Text that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys were not tried
 on screen.
 
-**Selection and words - ours**, asked for on 2026-12-12 (`docs/compatibility.md`, entry 51), in every game:
+**Selection and words - ours**, asked for (`docs/compatibility.md`, entry 51), in every game:
 
 - **A selection** runs from where it was begun to the caret. **Shift with Left, Right, Home or End** selects as the
   caret moves; **a click puts the caret where it lands** - with Shift held selecting to there - **a drag selects**, and
@@ -1352,8 +1352,8 @@ on screen.
 - **The box shows only the line the caret is on**: its text is laid out by the original's text layout
   (`CTextLayoutLineBreak`, section 6) to its `size` across less twice its `borderSize` - a line cut where it and one
   `O` more are wider, at the last space before the first character at which it reaches the room less the `O`, the
-  space belonging to neither line, else after that character (read 2026-11-14, `reversing/findings/FINDINGS-textdraw.md`,
-  section 2.3; until then the last space that fits, else the most characters, *likely*) - so typing past the box's width
+  space belonging to neither line, else after that character (read in `reversing/findings/FINDINGS-textdraw.md`,
+  section 2.3; before the reading the last space that fits, else the most characters, *likely*) - so typing past the box's width
   jumps it to a new line. There is no scrolling sideways. **A text a screen sets leaves the caret at its end**, so a
   box shows that text's last line (`CTextLayout::SetText`, the insert putting the caret after what it inserted).
 - **The line is drawn by the same object as a `textBoxType`'s text** (`reversing/findings/FINDINGS-textdraw.md`,
@@ -1364,12 +1364,12 @@ on screen.
   twice** across, set left whatever the box's `format`; and its top **the border down twice** - or, where the box's
   `textureFile` gives a picture behind it, **the border and half of what the box's height leaves the line**, cut
   towards nought, the line's height being the font descriptor's `lineHeight` (the font's loader takes it positionally
-  from the `common` line, `reversing/findings/FINDINGS-textdraw.md`, section 2.2.1 as amended 2026-11-14). [exe] for the
+  from the `common` line, `reversing/findings/FINDINGS-textdraw.md`, section 2.2.1 as amended). [exe] for the
   rule, [mod] for the sizes, border, font and picture. Each glyph is then drawn as section 6 draws every glyph, a unit
   right - and up and down as *measured* below. **Being the font's, the line obeys its colour escapes**, which take no
   room - and so does the caret's place along it: BlackICE's brigade named `§RBenito Mussolini§W` is red on the brigade
-  card. Until 2026-11-18 a box being typed into drew its line plain, the section sign and the letter with it.
-  *Measured* on two screenshots of the original, glyph row for glyph row (2026-11-14): **the save dialog's `game_name`**
+  card. At first a box being typed into drew its line plain, the section sign and the letter with it.
+  *Measured* on two screenshots of the original, glyph row for glyph row: **the save dialog's `game_name`**
   (260 by 32, border 8 by 6, `small_tiles_dialog`, `Arial12_bold` of line 14 and capitals 3 to 10 down it), a name typed
   - its capitals stand 17 to 24 below the box's top, its `_` 26, its first letter's ink 17 in and every later one where
   its pen puts it, 6 + (32 - 14) / 2 = 15 and a unit up; and **the unit panel's `unitname`** (235 by 24, border 8 by 4,
@@ -1380,7 +1380,7 @@ on screen.
   for row; across, each letter is within a unit of the original's, the typeface here being another (section 6).
 - **All of that is the bitmap font's. A box whose font is a `font = { }` entry** [mod: `interface/*.gfx`] - the
   console's `console_edit`, in `FPS_Font` - is handed to that font's own routine, which draws with Direct3D's text
-  drawing (read 2026-11-15, `reversing/findings/FINDINGS-textdraw.md`, section 2.5): into a rectangle from the border,
+  drawing (read in `reversing/findings/FINDINGS-textdraw.md`, section 2.5): into a rectangle from the border,
   **set left and never centred up and down** - a box asks for centring only where it is `fixedsize`, and an edit box
   never is - so **the line's cell stands the border in twice each way**, whatever the box's height and whether a picture
   is behind it (`CEditLinePlacement.TrueTypeTop`). Its glyphs have no unit right and up: that is the bitmap font's half
@@ -1390,7 +1390,7 @@ on screen.
   entry's `height`, as Windows takes a positive height; a line is that cell, and the colour the entry's
   (`CGuiFonts.MakeTrueType`). The original asks the `font = { }` entries before the bitmap fonts for the loading
   screen; which it asks first for an interface element was not read - no name of the base game's is both. Before this
-  reading, the same day, the console's line was centred by the bitmap font's rule and drawn in a stand-in of line 16 for
+  reading the console's line was centred by the bitmap font's rule and drawn in a stand-in of line 16 for
   want of a descriptor: its cell stood 22 down, and its letters three units lower and a size larger than now (measured on
   screenshots of ours, the window at 1920 by 1080).
 - **The caret** is the `cursor` sprite [mod: `interface/core.gfx`, `gfx/interface/textcursor`], past the box's border
@@ -1402,9 +1402,9 @@ on screen.
 - **A box's `textureFile` is drawn behind its text** [mod: the `.gui`], in the nine parts of section 6 - its corners
   kept to the box's `borderSize` and the rest **stretched** between them - **from the border to 2 short of the box's
   right and bottom edges**, where the border that way is not nought. *Measured* first on a screenshot of the original's
-  save dialog (2026-11-05): `game_name`, 260 by 32 with a border of 8 by 6, shows `small_tiles_dialog`'s rim 246
+  save dialog: `game_name`, 260 by 32 with a border of 8 by 6, shows `small_tiles_dialog`'s rim 246
   by 20 at 10 and 8 in - the picture has 2 clear all round - and set beside it ours lies on it to the pixel (the text
-  and the caret were said to as well, and were two and one pixels off - the bullets above). **Read on 2026-11-14** (`reversing/findings/FINDINGS-textdraw.md`, section 2.2.2), and the
+  and the caret were said to as well, and were two and one pixels off - the bullets above). **Read** (`reversing/findings/FINDINGS-textdraw.md`, section 2.2.2), and the
   reading gives exactly that: the object that draws the line stands the border in and shows the box less the border,
   and the picture is that less two each way. Until then it was repeated between the corners, which on these even panels
   looks the same, and an edit box with no border down - the lobby's in a game, the metaserver's - was 2 short at the
@@ -1412,15 +1412,15 @@ on screen.
 
 *Ours*:
 
-- ~~**Only a box a screen makes editable takes typing**~~ - since 2026-11-29 **every edit box does**, as the original's,
+- ~~**Only a box a screen makes editable takes typing**~~ - now **every edit box does**, as the original's,
   made so as it is made (`CGuiTextBox.Initialise`), whether or not a screen asks anything of it: a click gives it the
   keyboard and it takes typing, what it holds going nowhere unless a screen reads it. **A box marked read-only**
   (`CGuiTextBox.ReadOnly`, the original's `read_only`, [exe]) still takes the keyboard on a click, but types nothing,
   shows no caret and lets every key go on; the one box the original marks is a row's name in the list of several
   selected units (`unitpanel.md`, section 3), and that row's name is now set as the single panel's is - filled once
-  with the caret at its start, one line - and not filled again while it is up, where until that day it was filled
+  with the caret at its start, one line - and not filled again while it is up, where before that it was filled
   every frame. Every edit box of the windows built here was already made editable by its screen; what changes is a
-  box no screen knows, such as one a mod adds to a window. Looked at with `--click` on 2026-11-29: typed into the
+  box no screen knows, such as one a mod adds to a window. Looked at with `--click`: typed into the
   single panel's name, "Qq" went in before "3. Panzer-Division"; typed into a row's, nothing. The original's layout also backspaces after every insert while the text wraps past what the box holds -
   its height, or its most lines where they are set (`reversing/findings/FINDINGS-unitrename.md`, section 5); here only a
   box given a most (`CEditText.MaxLines`) is held so, the unit panel's name to one line.
@@ -1431,21 +1431,21 @@ on screen.
   at the caret, and the caret and Backspace go a byte at a time - so the caret may be drawn inside a Chinese
   character, and Backspace there leaves half of one, drawn as an accented letter. A Chinese character typed or
   pasted is refused as any character with no byte is. Taking them, with the system's input method switched on for
-  the box, was built on 2026-12-05 and taken out the same day at the user's word, never having been tried with an
+  the box, was built and taken out the same day at the user's word, never having been tried with an
   input method. *Checked*: an X typed at the end of `第 1 军` stands after it with the caret.
 - ~~**The text stands where section 7 measured it**, 15 across and 9 down in the unit panel's box~~ - until
-  2026-11-14, when a screenshot of the original's save dialog with a name typed showed `game_name`'s line two
+  a screenshot of the original's save dialog with a name typed showed `game_name`'s line two
   pixels lower than that and its caret one higher, and the reading's placing (above) was taken with the one unit
   measured. The caret's bar on that screenshot stands a unit right of ours, the line before it being a unit wider in
   the original's font than in the typeface here.
 
 Not established: whether the original lets an Escape typed into the box insert its character before `cancel` takes
-it; where the caret goes across a space a line was cut at. How a button matches its shortcut is read since 2026-11-29
+it; where the caret goes across a space a line was cut at. How a button matches its shortcut is read
 (section 7): `ENTER` is the character, which the box with the keyboard takes first, so there Enter presses no button.
 
 ## 9. Elements that keep their size
 
-**Ours, built 2026-11-28**, with the interface's scale (`gameoptions.md`, section 3) - the user's word that day: "it
+**Ours, built**, with the interface's scale (`gameoptions.md`, section 3) - the user's word: "it
 would be good to have a way to make some elements dont scale. The background image in the main menu and the
 background image in the production window (and the other windows)". A backdrop is made to fill a screen; with the
 interface drawn smaller the canvas is larger than it was made for, and it stops short of the edges.
@@ -1471,7 +1471,7 @@ interface drawn smaller the canvas is larger than it was made for, and it stops 
   (`CGuiWindow.DragTo`, the restructuring window's - `restructure.md`, section 6), an entry of a list: `CGuiWindow.MoveTo`
   writes offsets this would overwrite at the next change of scale. None such is a backdrop.
 
-Tried with `--click` on 2026-11-28 in BlackICE's working copy, played from a linked stand-in install: the main
+Tried with `--click` in BlackICE's working copy, played from a linked stand-in install: the main
 menu at 70% with its backdrop over the whole screen as at 100%; the diplomacy screen at 70% beside one at 100%, the
 haze the same band on both; and the scale taken to 70% by the slider with the backdrop on screen, which stayed.
 The other six country screens were not looked at.
@@ -1479,12 +1479,12 @@ The other six country screens were not looked at.
 ## What is not established, in one place
 
 1. ~~**The table of colours a font with no `colorcodes` falls back to**: who fills it, and
-   with what.~~ Read on 2026-11-19 (section 6): every font's `colorcodes`, the first value for
+   with what.~~ Read (section 6): every font's `colorcodes`, the first value for
    a letter standing, the files in the one listing that puts `chatfonts.gfx` first - read live
    in BlackICE the same day.
 2. **How a text box lays its text out**, beyond section 6 (where a line breaks, the cut of a
    `fixedsize` box, how the two kinds of text box differ in breaking, and where a `textBoxType`
-   places its lines and cuts them off are read since 2026-11-14, and so are the line an edit box
+   places its lines and cuts them off are read, and so are the line an edit box
    shows, the box a button's caption is given and the nine parts of a `textBoxType`'s picture): the
    five orientations other than the upper left and right, why the pictures sit half a pixel the other
    way from the text, which container crops a `textBoxType`'s picture, and why an edit box's line with
@@ -1506,22 +1506,22 @@ The other six country screens were not looked at.
    `disable` show (`reversing/findings/FINDINGS-maskedflag.md`, *Not established*): here a
    button's own, as any button's, and an icon's where its screen sets one.
 9. **What `transparencecheck` tests**, and against which texture.
-10. **Tooltips** are read and built (2026-10-11): `tooltips.md` is the spec, and says what of
+10. **Tooltips** are read and built: `tooltips.md` is the spec, and says what of
     them is open. `pdx_tooltip`, which the original reads back nowhere, is read past; a button's
-    three tooltip keys make its own tooltip box (2026-11-29) - no file of the original's or of
+    three tooltip keys make its own tooltip box - no file of the original's or of
     BlackICE's gives any of them a value.
-11. **How a scrollbar lays itself out** - and a box of overlapping elements, until it was read on 2026-11-29
+11. **How a scrollbar lays itself out** - and a box of overlapping elements, until it was read
     (section 2). The scrollbar is drawn by the plain reading of its declaration. The list box was too,
-    until it was read. Of the list box there is left (where its scrollbar stands is read since 2026-11-19, section 2): how far
+    until it was read. Of the list box there is left (where its scrollbar stands is read, section 2): how far
     a notch of the wheel moves it, and how a list that goes by its lines' heights scrolls.
 12. ~~**Which frame a ticked checkbox shows.** The second here (section 7), unread.~~ Read
-    2026-11-04 (section 7): the second, and the fourth while switched off.
+    (section 7): the second, and the fourth while switched off.
 13. **Which element takes a click.** How the original hands the mouse to an element was
     not read, beyond a sprite's own test of a pixel (section 5), whose caller was not
     found; two things are known from watching the original. A list box does
     not keep a click from what it lies over (section 2), and **an icon does not keep
     one from a button under it** - a click on the counter of a line of a list picks the
-    line (2026-10-09). Here a button, a scrollbar and any icon not `allwaystransparent`
+    line. Here a button, a scrollbar and any icon not `allwaystransparent`
     take a click, the uppermost first, and a window, a text box and a list box do not;
     an icon hands what the mouse does to it on to the uppermost button of its own
     window drawn under it, and keeps it from the map either way. That it is only a

@@ -6,7 +6,7 @@ namespace OpenHOI3.Sim.Playthrough;
 /// </summary>
 public enum EEventAnswerer
 {
-	/// <summary>Not known: an answer recorded before the record kept who gave it (4 December 2026).</summary>
+	/// <summary>Not known: an answer recorded before the record kept who gave it.</summary>
 	Unknown,
 
 	/// <summary>The AI: for a country nobody plays, a headless game's stand-in, or one whose windows are not shown.</summary>

@@ -1,6 +1,6 @@
 # The log
 
-What the game writes about itself as it runs, and where. Built 2026-11-18, as requested: "a logger to file
+What the game writes about itself as it runs, and where. Built as requested: "a logger to file
 ... in the place where the original puts them (so the documents folder)".
 
 ## 1. Where
@@ -13,8 +13,7 @@ the write directory and make their folders, and with a mod that is the mod's use
 **Here** the same folder (`CLogFiles.Folder`: the directory settings' `UserFolder` and `logs`), so a run with BlackICE logs
 into `...\Hearts of Iron III\BlackICE GitHub\logs`. *Ours*: **the files are our own** - `openhoi3.log`, and a crash's
 `crash-<time>.log` beside it - and none of the original's is ever written, so the two programs' logs stand side by side
-and a check that reads the original's (`OpenHOI3.SaveCheck checksum` reads its `setup.log`) is not disturbed. Decided on
-2026-11-18.
+and a check that reads the original's (`OpenHOI3.SaveCheck checksum` reads its `setup.log`) is not disturbed.
 
 ## 2. What
 
@@ -27,14 +26,14 @@ Each line is flushed as it is written, so a crash loses nothing of it.
 
 *Ours*: `openhoi3.log` is this run's; the four before it are kept as `openhoi3_1.log` to `openhoi3_4.log`, newest first,
 each start moving them one place back and dropping the oldest (`CLogFiles.Start`) - so a run that went wrong is not lost
-by starting again. Decided on 2026-11-18; the original keeps only the run it is.
+by starting again. The original keeps only the run it is.
 
 A crash's file is named by its time and never overwritten. Godot's own copy of its console, in its user folder
 (`user://logs`), is written as before.
 
 ## 4. The validation log
 
-*Ours*, asked for on 2026-11-19 - "a log file that acts as a validator for people": **`openhoi3_validation.log`**, beside the
+*Ours*, asked for - "a log file that acts as a validator for people": **`openhoi3_validation.log`**, beside the
 run's log, lists **every fault found in the install's or the mods' own files**, one to a line, so that whoever writes a
 mod has one list to work through. It is written afresh at each start, and the run's log says once where it is. **A line
 is written once**: a file several readers parse - an interface file read for its sprites, its fonts and its objects - says
@@ -61,7 +60,7 @@ typefaces, the shader translator's own limits, a `-mod=` that names no mod, and 
   given no text in the language read, which shows as the key itself unless a later line gives it - the two the
   original logs as `Duplicate text-key` and `Empty key` into a log of its own it never writes to disk
   (`reversing/findings/FINDINGS-localisation.md`, section 2).
-- **Every other loader's fault is a line of its own at its file and line too** since 2026-11-20: the Clausewitz reader
+- **Every other loader's fault is a line of its own at its file and line too**: the Clausewitz reader
   keeps the line each entry begins on (`ClausewitzNode.Line`), a CSV row its row, and each report is
   `CDiagnostics.Located` at the entry the fault is about - the key, or the block where the fault is the block's - in the
   copy of the file that was read, a mod's where it was a mod's. What a loader gathered into one line with a count and the
@@ -86,7 +85,7 @@ gathers problems and warnings alike as its findings.
 
 ## 5. The lines in memory, for a page
 
-*Ours*, asked for on 2026-11-30 - "a "logs" page to the debug imgui page which acts as a sink for all logs, but include
+*Ours*, asked for - "a "logs" page to the debug imgui page which acts as a sink for all logs, but include
 filtering options too": **every line the two logs are given is also kept in memory** (`OpenHOI3.Content.Logs.CLogLines`),
 numbered from one at the program's start, stamped with the time and marked with its kind:
 
@@ -98,7 +97,7 @@ numbered from one at the program's start, stamped with the time and marked with 
 | `problem` | a fault in the files, as the validation log lists it - each once |
 | `script` | a line a script sent of its own accord, through `OpenHOI3.Log` - a mod's debug output. **In memory only** |
 
-**A script's own lines** (*ours*, asked for on 2026-12-05 - "add a log sink in the engine to which it also gets sent,
+**A script's own lines** (*ours*, asked for - "add a log sink in the engine to which it also gets sent,
 and which gets displayed in the debug - logs page of the utility", of BlackICE's `Utils.LUA_DEBUGOUT`):
 **`OpenHOI3.Log(text)`** keeps one line of the kind `script` (`CLuaLogSink`, a part of the global every Lua state has -
 `mods.md`, section 6).
@@ -116,7 +115,7 @@ and which gets displayed in the debug - logs page of the utility", of BlackICE's
   original, and `Log` on an engine of ours from before it.
 
 Checked by `LuaLogSinkTests` - a line kept under its kind, what is sent written out, a script logging as it loads, a
-page reading a script's lines by their kind and sending one as it draws. And on 2026-12-05 on BlackICE's working copy,
+page reading a script's lines by their kind and sending one as it draws. And on BlackICE's working copy,
 laid over an install linked together in a scratch folder: `Utils.LUA_DEBUGOUT` called in the screens' state and in a
 second one, three lines kept as `script` beside a warning of the engine's, the mod's Logs page showing all four with
 "Script (3)" on its tick box, and the same three in `lua_output.txt`; with `OpenHOI3.Log` taken away, and then
@@ -124,6 +123,6 @@ second one, three lines kept as `script` beside a warning of the engine's, the m
 the AI's own was seen: in 48 hours of a new game as Germany the mod's scripts called the function not once.
 
 The last **100,000** are kept and the oldest go. A start of BlackICE gives 32,091 lines on 2026-11-30, 32,031 of them
-problems - so the first count of 20,000 lost the run's first lines before a game began, and was raised the same day. A
+problems - so the first count of 20,000 lost the run's first lines before a game began, and was raised at once. A
 mod's page reads them through `OpenHOI3.Logs` (`modwindows.md`, section 6.7); BlackICE's is Logs, under its Debug
 tab. The files are written as before; the page changes none of them.

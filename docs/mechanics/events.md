@@ -7,7 +7,7 @@ when and by whom**.
 
 Sources: `reversing/findings/FINDINGS-events.md` (the candidate lists, the daily pass, the mean time
 to happen) and `reversing/findings/FINDINGS-eventfire.md` (firing, answering, decisions and the two
-windows, read 2026-10-12). Nothing here was tried in a running game.
+windows). Nothing here was tried in a running game.
 
 ## 1. Which events are asked: each country's candidates
 
@@ -17,7 +17,7 @@ game: the one other caller, a function of entering, runs only where the session'
 reopened - a multiplayer lobby's or a hot join's - which no single-player path sets
 (`reversing/findings/FINDINGS-events.md`, *The load path*; `FINDINGS-weathersim.md`, A.4 and A.8).
 `likely`: the link rests on that byte's writers and on the symptom players saw, not on a trace of
-the loader; the other session's recordings of loads (2026-11-16) see no draw of the game's generator
+the loader; the other session's recordings of loads see no draw of the game's generator
 for them between the lobby and the first hour.
 
 - **A new game's** are made by the month's pass among the days it runs before its first hour
@@ -65,7 +65,7 @@ the start of the pass** as its seed and its state of chance, shared by all of th
 `reversing/findings/FINDINGS-startshares.md`, section 7]: nothing but a tutorial keeps the day's pass from them. No
 country has a candidate yet - the lists are made by the month's pass, which comes after the second day - so **none
 fires, and each of the two days takes its one draw**. The month's candidates are those whose trigger holds after the
-two days and before anything the days posted has run. Built so since 2026-11-21; until then no event was asked in
+two days and before anything the days posted has run. Built so; at first no event was asked in
 those days, and a new game stood two draws behind.
 
 ## 3. The chance of a day
@@ -145,7 +145,7 @@ game counts them each hour, so an event a person never looks at answers itself a
 
 ## 8. The on_actions
 
-Source: `reversing/findings/FINDINGS-onactions.md`, read 2026-10-12.
+Source: `reversing/findings/FINDINGS-onactions.md`.
 
 **A province event is never a candidate**, so one with a mean time to happen **never fires on its
 own** - in the original either. Only an on_action fires one. `common/on_actions.txt` names thirteen,
@@ -183,10 +183,10 @@ game's `BattleWon.txt`, `BattleLost.txt`, the naval and air pairs and `Encirclem
 files, so none of the 545 ids its `on_actions.txt` names for them is an event (`script.md`, section
 10). Only the pride of the fleet's events are there. A mod that ships them gets them.
 
-**Built** (2026-10-12): the reading of the file, the pick, the battles and the pride of the fleet; and the two
-coups (2026-10-14, `espionage.md`, section 11), though only the intelligence screen posts one.
-`on_encirclement` fires since 2026-11-14, the days without supply being counted (`supply.md`, section 18).
-A battle's `last_*_losses` are kept since 2026-11-16, set before its on_actions (`triggers.md`, section 5.2).
+**Built**: the reading of the file, the pick, the battles and the pride of the fleet; and the two
+coups (`espionage.md`, section 11), though only the intelligence screen posts one.
+`on_encirclement` fires, the days without supply being counted (`supply.md`, section 18).
+A battle's `last_*_losses` are kept, set before its on_actions (`triggers.md`, section 5.2).
 `on_surrender` is `war.md`'s and `on_nuke_dropped` `nukes.md`'s.
 
 ## 9. Decisions
@@ -213,7 +213,7 @@ applies; there is no history here to file it in. Its message (`messages.md`, sec
 **The AI takes decisions in its Lua scripts** - the original's own C++ reads `ai_will_do` nowhere -
 through its foreign minister, once a day: `ForeignMinister_EvaluateDecision` for each diplomatic decision
 that may be taken, an answer above nought posting it, and a decision a script ties to a prepared war
-posted when the war is ready. Built since 2026-10-16: `foreignminister.md`.
+posted when the war is ready. Built: `foreignminister.md`.
 
 **A decision in a country's history** (`decision = X`) is run when a new game is made - **if** its date
 is by the start; every one in the base game's and Their Finest Hour's history is dated after
@@ -225,8 +225,8 @@ The window is **`EventWindow`** - or **`Event_Province_Window`** where the event
 province, whatever kind of event it is - from the interface files, where the file puts it. Several
 open events have a window each, at the same place; the newest on top.
 
-**A window comes up over everything, and a country screen opened afterwards goes over it** (read
-2026-12-03, `reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`, and as the user saw
+**A window comes up over everything, and a country screen opened afterwards goes over it** (read in
+`reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`, and as the user saw
 the original do it: an event a decision fires stands in front of the diplomacy screen, and behind it
 once the screen has been shut and opened again). The original draws its windows in the order each
 was last raised. An event's window is made as a window of its own, last of all - over an open
@@ -274,7 +274,7 @@ controller of its province where it has none.
 | `COUNTRY`, `COUNTRYNAME` | C's name | C exists |
 | `COUNTRY_ADJ` | C's adjective | C exists |
 | `CAPITAL` | the name of C's capital | C exists |
-| `MONARCHTITLE` | C's government's ruler's title - the localised `<government>_ruler`, a message's title (`agreements.md`), looked up a second time; `nogovernment_ruler` with none | C exists - built 2026-11-29, read on the listing |
+| `MONARCHTITLE` | C's government's ruler's title - the localised `<government>_ruler`, a message's title (`agreements.md`), looked up a second time; `nogovernment_ruler` with none | C exists - built, read on the listing |
 | `YEAR` | the year | always |
 | `PROVINCENAME` | the province's name | a province |
 | `REGIONNAME` | its first region's name, localised; empty for none | a province |
@@ -301,14 +301,14 @@ file order, then those that may not, in file order**. Each row is a `diplomatic_
 
 **While the screen is up**, each row asks again `allow` and then `potential`, and disables its button
 where either fails - **and never enables it again** until the screen is opened again; a row whose
-`potential` fails stays listed until then. **An enhanced game's fix `fresh_screens`** (2026-11-27): each hour of
+`potential` fails stays listed until then. **An enhanced game's fix `fresh_screens`**: each hour of
 the game the list is made again where the decisions offered are others, or one may now be taken that might not
 or the other way round - so a row comes, goes, lights and moves as the list of a newly opened screen would have
 it. Pressing the button takes the decision (section 9) - the
 button does not ask `allow` itself; the command does when it runs. The rest of the diplomacy screen is
 `diplomacyscreen.md`.
 
-**An enhanced game's tick for the alert** (2026-11-28, asked for that day: "a checkbox to the left of the '?',
+**An enhanced game's tick for the alert** (asked for: "a checkbox to the left of the '?',
 which toggles whether a decision is considered for the 'decisions available' alert"). BlackICE's countries have
 decisions they may take at any time, so the alert was always up and said nothing. Each row has a tick, on by
 default: **a decision unticked is passed over by alert 12** (`alerts.md`) - it neither lights the alert nor is
@@ -324,20 +324,20 @@ simulation: nothing but the alert reads it.
 draw an element it knows nothing of as a dead box, so the tick is a window of its own, `openhoi_decision_alert`,
 in the mod's `interface/openhoi` folder, which the original never opens, holding a button named `alert`
 (`CDecisionAlertText`). Declared as a `checkboxType` it is ticked while the decision counts - BlackICE's is the
-original's own `GFX_checkbox_square`, the leader panel's auto-assign box (2026-12-12, asked for that day; until
-then a built-in field); any other button shows an X in its text instead. The screen puts one into every row at the
+original's own `GFX_checkbox_square`, the leader panel's auto-assign box (asked for; at first
+a built-in field); any other button shows an X in its text instead. The screen puts one into every row at the
 place the window declares, measured from the row's corner; a mod that declares none has no tick and every decision
 counts. Its tooltip is `OPENHOI_DECISION_ALERT_ON` or `_OFF`, with `_ALL` under the dashes. A tick shows what was
 asked at once and follows the game from the next frame the game has it - a fellow player's change too.
 
-*Checked*: `QuietDecisionsTests` and `AlertPassTests`; and on 2026-11-28 in the client on BlackICE's working
+*Checked*: `QuietDecisionsTests` and `AlertPassTests`; and in the client on BlackICE's working
 copy, as Germany with `--screen=diplomacy` and `--click`: the ticks in every row left of the `?`, one unticked by
 a click with its tooltip's two halves, and all fourteen rows shown unticked by a Ctrl+click on another. **Not
 looked at**: the alert's icon going out on screen, and two machines playing one country.
 
-**An enhanced game's decision list folded into groups** (2026-12-08, a contribution on the project's issue 13:
+**An enhanced game's decision list folded into groups** (a contribution on the project's issue 13:
 with dozens of decisions offered in one narrow list, a list read by topic, a part of it folded away, and a whole
-group ticked in or out of the alert at once; amended in its review, 2026-12-09). `CDecisionGrouping`,
+group ticked in or out of the alert at once; amended in its review). `CDecisionGrouping`,
 `CDecisionGroup`, `CDecisionGroupText`, `CDecisionGroupEntry`; `CDecisionCategoryConfig`, `CDecisionCategoryReader`.
 
 **A mod turns it on by declaring the header**, a window `openhoi_decision_group` in its `interface/openhoi`
@@ -429,7 +429,7 @@ written; with neither, the id itself with its underscores and dashes as spaces. 
 title and count, with `OPENHOI_DECISION_GROUP_TOGGLE_HINT` under the dashes. The engine's own are the marks alone:
 `[+]`, `[-]`, the counts in brackets, and the tick's X and dash.
 
-*Checked*: `DecisionCategoryReaderTests` and `DecisionGroupingTests`; and on 2026-12-09 in the client on BlackICE
+*Checked*: `DecisionCategoryReaderTests` and `DecisionGroupingTests`; and in the client on BlackICE
 with a scratch mod over it that declared the header - nothing of it is in BlackICE yet - as Germany with
 `--screen=diplomacy` and `--click`. With no header the flat list as before, all its rows unticked by a Ctrl+click.
 With it: the list folded by file; a group folded, and one folded twelve lines down with the list staying where it
@@ -456,7 +456,7 @@ decision has is reported (`<TAG> has unknown decision '<name>'`) and skipped. Ne
 
 (measured) The United States' history takes `new_deal` on 1 January 1936, the only decision of the base game's
 histories dated by the start: the start save holds its flag `nd` and the modifier `us_new_deal`, and the United States'
-manpower, 254.936, is the most that modifier's 40% less gives. Built 2026-11-14 (`CDecisions.TakeHistoryAtNewGame`): a
+manpower, 254.936, is the most that modifier's 40% less gives. Built (`CDecisions.TakeHistoryAtNewGame`): a
 new game's manpower is the save's for 78 of 78 countries (`OpenHOI3.SaveCheck firstdays`). *Exe-hardcoded*: when, and
 the order of the two tables; *mod-able*: the lines and the decisions.
 

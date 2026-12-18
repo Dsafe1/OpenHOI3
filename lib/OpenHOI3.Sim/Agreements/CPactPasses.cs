@@ -83,7 +83,7 @@ public static class CPactPasses
 	/// the hour's roll (<see cref="Trade.CAutomatedTrades"/>), and every other proposal of a kind with a dialog is
 	/// asked (<see cref="CGameState.OfferAsked"/>); the rest are dropped (<c>agreements.md</c>, section 10). Not where the
 	/// player has handed his diplomacy to the AI: its offers are then the AI's to answer, and nothing is shown.
-	/// **A step of the game's own, run on every machine** - it was half of the AI's answering until 2026-11-20,
+	/// **A step of the game's own, run on every machine** - it was half of the AI's answering at first,
 	/// and a machine that does not run the AI then never showed its player an offer.
 	/// </summary>
 	public static void AskPlayers(CGameState state)

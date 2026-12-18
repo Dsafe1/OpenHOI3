@@ -37,7 +37,7 @@ The folder below, `units/models`, is not types (section 5). `confirmed`
   section 2; all 44 numeric stores of the unit loader). The same reading is a technology's block for a unit type, read
   through the unit files' lookup (`likely`). Only BlackICE writes such a figure, three `build_cost_ic = ±0.3375` of its
   division-size technologies; the modifier loader cuts to three places, as ours always did. A fault of the original's,
-  kept (`docs/enhanced.md`) - and cut to three places by an enhanced game's fix `unit_figure_decimals`, 2026-11-25,
+  kept (`docs/enhanced.md`) - and cut to three places by an enhanced game's fix `unit_figure_decimals`,
   asked of the folders' rules as the files are read.
 - A line whose key is one of twelve flags is a yes or a no: `active`, `capital`,
   `is_armor`, `is_mobile`, `can_paradrop` and the rest.
@@ -52,7 +52,7 @@ What `active`, `is_buildable`, `usable_by`, `unit_group`, `minimum_of_type` and
 
 **Ours**: a key that is none of those is reported, where the original drops it.
 `available_trigger` is script, and is read with the rest of script onto each type
-(`CUnitAvailableTriggerReader`, since 2026-11-14; `builders.md`, section 2).
+(`CUnitAvailableTriggerReader`; `builders.md`, section 2).
 `extra_amphibious_defence` is a block of kinds of brigade, each with a number - `assault_ship`'s gives
 the four armoured kinds and mechanised 0.25 - kept on the type (`CSubUnitType.ExtraAmphibiousDefence`)
 and asked as the original asks it, which comes to nothing (`transport.md`, section 9). The original keeps
@@ -87,7 +87,7 @@ reproduced: `confirmed`
 
 - **`toughness` is added twice.** A level of a technology worth 0.4 toughness is worth 0.8.
 - **`repair_cost_multiplier` is never added.** A technology cannot change it - but in an enhanced game, by the fix
-  `tech_repair_cost` (2026-11-26), asked of the folders' rules as the technologies are read.
+  `tech_repair_cost`, asked of the folders' rules as the technologies are read.
 - After each technology is added, `build_cost_ic` and `build_cost_manpower` are raised to
   0.1 if they are under it, and `build_time` to 1. That is what stops technologies
   discounting a unit to nothing. It is done once per technology, at whatever level -
@@ -140,7 +140,7 @@ Seven keywords declare a unit, and a unit may hold units: `theatre`, `armygroup`
   keeps for a unit in the field - and are read without comment and not kept.
 - A sub unit takes `type`, `name`, `historical_model`, `experience`, `strength`,
   `organisation`, `highest`, `is_reserve`, `pride` and `builder` - who built it, whose model files it is named by,
-  its levels being its owner's model's all the same [exe] (read since 2026-11-28; the base game's
+  its levels being its owner's model's all the same [exe] (read; the base game's
   `destroyers_for_bases.txt`, the Undeclared War's, gives Britain five destroyers `builder = USA`, and 2,025 of
   BlackICE's brigades carry one); and a block named after a technology
   of its type, `{ level progress }`, which is how a savegame writes a brigade's levels.
@@ -173,12 +173,12 @@ bookmarks on, which both 1941 start saves hold and no diplomacy history gives (*
 and `Ireland1941_12_11_00.hoi3`; `COrderOfBattleReader.ReadPairBlock`, `CSaveStatus.Apply`). A key the pair block does not
 know is reported. *Mod-able*: the files; *exe-hardcoded*: that a tag reads so. The other keys of a country's own the
 loader would take from such a file - a technology's level, a law, anything a saved country holds - are reported and
-left, **by decision of 2026-11-28 ("Document only")**: none of the base game's, Their Finest Hour's or BlackICE's 1,173
+left, **by decision ("Document only")**: none of the base game's, Their Finest Hour's or BlackICE's 1,173
 files has one (`docs/compatibility.md`, entry 36).
 
 **A unit's `expeditionary_owner` line makes it lent by that country**, the unit loader (`CUnit::LoadKey`) taking the
 line from a history file as from a save: its figures and what it draws are its lender's, and it is on the lender's
-list (`expeditions.md`, section 4). Read since 2026-11-15, the line having been passed over until then. Their Finest
+list (`expeditions.md`, section 4). Read now, the line having been passed over at first. Their Finest
 Hour's files of 1940 and after lend Germany, Britain, Finland and others 20 units by 1941.6.22 and 69 by the Day of
 Infamy - each start save's count of `expeditionary_owner` lines (**measured**) - and the lenders now pay for what they draw on their hosts' depots
 (`supply.md`, section 13). *Mod-able*: the files.
@@ -251,7 +251,7 @@ a save and `load_oob` leave a unit as it is, so an unnamed group `load_oob` brin
 country's own loader and so through `CUnit::LoadKey`, whose `ship` and `wing` cases do the naming
 (`reversing/findings/FINDINGS-oob.md`, "An OOB file is a piece of a country's save block"). BlackICE's
 `GER_Hessen.txt` gives its torpedo boat no name, and in the original it takes the next free one of
-Germany's list - seen in play, 2026-11-19; here it was left with none until then.
+Germany's list - seen in play; here it was left with none before that.
 `confirmed` (`reversing/findings/FINDINGS-unitstart.md`, section 6a), and measured: the 24 air
 groups aboard carriers and their wings are the save's, 24 of 24 - BlackICE's `AIR_NAME` gives
 `1st CAG Air wing`. The ordinal is the one of `builders.md`, section 8, `111st` and all.
@@ -304,7 +304,7 @@ model. Its line sets what it sets. Then: `confirmed`
   running yet. Once one is, the ceiling has four more parts: what the army headquarters
   above adds for its leader's skill, the same reserve share, the country's officer ratio,
   and its land, naval or air organisation modifier. `confirmed` They are
-  `organisation.md`, section 2, and all are built - the leader's since 2026-10-11
+  `organisation.md`, section 2, and all are built - the leader's too
   (`leaders.md`, section 8).
 - **A brigade whose line names no historical model gets none of this**: every level stays
   at nothing and it keeps its 100 and 100. `confirmed` Every line in the base game names one.
@@ -343,7 +343,7 @@ blocks are named `<unit type>.<number>`: `confirmed`
 `measured`: where a country's file has the model, all 3,215 levels on its brigades are
 the file's.
 
-**What a brigade is shown as** (read 2026-11-14, `reversing/findings/FINDINGS-unitpaneltooltips.md`, section 13).
+**What a brigade is shown as** (read in `reversing/findings/FINDINGS-unitpaneltooltips.md`, section 13).
 `historical_model` gives a brigade its levels and is never asked again: the original keeps it, never writes it to a
 save, and no screen reads it. Everywhere a brigade's model shows, it is **the model nearest the levels the brigade
 itself carries**: `confirmed`
@@ -371,7 +371,7 @@ exactly, and is marked wherever it is shown. Whose models: `confirmed`
 | its summary, its card's label, a sunk ship's row | its builder's, else its owner's | name and `+*`; the type's name for none (the summary leaves the line out) |
 | its card's picture | its builder's, else its owner's | `<TAG>_<type>_<n>.tga`, `<type>_<n>.tga`, `<type>_0.tga` |
 
-**A builder** is given a brigade at two moments, and a save keeps it (read 2026-11-14,
+**A builder** is given a brigade at two moments, and a save keeps it (read in
 `reversing/findings/FINDINGS-unitdaily.md`, section 5, and `reversing/findings/FINDINGS-unitpaneltooltips.md`,
 section 13): `confirmed`
 
@@ -398,7 +398,7 @@ Slovakia's from Germany, and 5 from August 1938 to September 1939, the Philippin
 for a member of a faction that does not lead it, the faction leader's - Hungary in the Axis taking
 `GER_infantry_brigade_1`; the game's
 `infantry_brigade_1`; else the type's name and ` (` the number plus one in Roman numerals `)`. `confirmed` for the
-order, read 2026-11-14; the leader is the faction's first member.
+order; the leader is the faction's first member.
 
 So **a save loaded is shown as it was**, its levels being in it: in `Germany1936_04_20_03.hoi3` 2,413 brigades show as
 I, 1,415 as II, 247 as III and 8 as IV, 321 of them marked, where all had shown as I. And a new game's brigades show,
@@ -434,7 +434,7 @@ Straight after its order of battle is read: `confirmed`
 **A history may also set the pool itself**: `officers = N` in a country's file, dated or not, sets the country's
 officers outright - no floor, no cap - and the sum above is then added on top
 (`reversing/findings/FINDINGS-officers.md`, section 2; that the sum comes after is *inferred*). No file of Their
-Finest Hour or BlackICE has the key. Read since 2026-11-21.
+Finest Hour or BlackICE has the key. It is read.
 
 The ratio is applied unit by unit, each rounded down. "The officers its own brigades call
 for" is the unit's own figure, which is a sum over its brigades - except that on land a
@@ -476,14 +476,14 @@ What does not agree, and why:
   and Poland: right in the whole number and out by a fraction. They are the five whose
   leadership a triggered modifier changes (`leadership.md`), so it was their two days of
   training that was out, not what they started with - and since triggered modifiers were
-  built on 2026-10-14 they agree.
+  built they agree.
 
 What the save has and the files do not:
 
 - **86 theatres, each with one headquarters brigade** at a fifth of its strength, numbered
   after everything the files made. The original's AI makes them as a game starts, and
-  moves every unit the files leave at the top under one. That is stage 5, built since
-  2026-10-17: the start save's 108 theatres all agree, and its 86 new headquarters brigades
+  moves every unit the files leave at the top under one. That is stage 5, built:
+  the start save's 108 theatres all agree, and its 86 new headquarters brigades
   (`theatres.md`, section 13; `agents.md`, section 2).
 
 Three things the comparison had to allow for, each of which says something:
@@ -500,7 +500,7 @@ Three things the comparison had to allow for, each of which says something:
   history says `volunteer_army` and its reserves are at the half a `two_year_draft` leaves -
   and training afterwards.
 
-  **This was checked in the running game on 2026-10-08**: a fresh 1936 game as
+  **This was checked in the running game**: a fresh 1936 game as
   Germany shows `two_year_draft` on the first screen with nothing touched. The reading
   taken then is that it is a bug - the AI should not have touched the country the player plays. It has
   the shape of the AI script's own rule, "the next law up, if it is allowed", applied
@@ -509,7 +509,7 @@ Three things the comparison had to allow for, each of which says something:
   run before the first hour, and why training did not move with conscription, is not
   established. ~~**Ours, decided the same day: the player's country keeps
   its history's laws**, and its units are made under them - `docs/compatibility.md`, entry
-  6. So Germany's reserves starting at a quarter here is meant.~~ Reversed 2026-11-02, and
+  6. So Germany's reserves starting at a quarter here is meant.~~ Reversed, and
   both answered: the engine's own new-game pass moves every country's laws, the player's
   too, before its order of battle is read, and leaves a group whose last law gives starting
   experience alone - which is why training does not move (`politics.md`, section 13;
@@ -548,7 +548,7 @@ So the same headquarters keeps its country's officers where the AI disbands it a
 of theatres drops it - the original's, kept (`docs/enhanced.md`).
 
 **A fleet whose last ship is sunk is not taken out where it is emptied** in the original: it stands empty, still on
-its side of the battle, until its side loses with nowhere to run, or its next hour disbands it. Read on 2026-11-21
+its side of the battle, until its side loses with nowhere to run, or its next hour disbands it. Read
 (`reversing/findings/FINDINGS-effectrun.md`, section 3.13): an empty fleet weighs nothing in either of the figures
 that say a side has lost, and a side with no ship at all has lost at the next asking, which is from a battle's fourth
 hour; the fleet's own next hour posts its disband, which runs before the hour after - so a fleet emptied in one hour
@@ -564,7 +564,7 @@ fleet's passenger with its dig-in gone, nothing brought and no battle looked for
 into exile asks only units in a province somebody holds, so the carrier is in a port or at an airfield, on ground no
 friend holds. A passenger of the exile's own is in the same walk and goes in its own turn, charged its officers once;
 one lent to the exile is sent home with the rest that were lent (`expeditions.md`, section 5); another country's is
-left standing there. Built 2026-11-21.
+left standing there. Built.
 
 *Ours, and no rule*: the table of who stands where (`CGameState.Positions`) is kept through a removal - the unit and
 what it carries come off it where they stand, and what it commanded, handed to the top, stands where it stood - where
@@ -611,7 +611,7 @@ file defines a key at all.] Nothing found here or in the original asks `anti_tan
 **Here no rule spells a key out.** A type knows which named type it is (`CSubUnitType.Named`, an `ENamedType`, set
 from its key as the game's list of types finds a key: without case), `CNamedTypes` holds the thirty-three keys and
 finds the type the game has under one, and `CNamedCounts` counts a unit's parts by them, any other type in the whole
-alone. Built so on 2026-12-01, with nothing a game does changed by it; until then 118 keys stood written in 23 files.
+alone. Built so with nothing a game does changed by it; before that 118 keys stood written in 23 files.
 
 **A fault of the original for a mod, kept in a faithful game**: a mod's own types are none of these, so each rule's
 "any other" is all they ever get - BlackICE defines 1,650 types, one a file (1,439 of the land, 118 ships, 93
@@ -619,7 +619,7 @@ wings; counted 2026-12-01), and 32 of the keys. In an enhanced game a unit's fil
 
 ### 10.1 What a unit's file says of it, in an enhanced game
 
-Ours, decided with the user on 2026-12-01 (`enhanced.md`, *Asked for*). Keys of a type's own block under `units/`,
+Ours, decided with the user (`enhanced.md`, *Asked for*). Keys of a type's own block under `units/`,
 read where a layer has `common/openhoi_enhanced.txt` and reported and left alone where none has. **Each is one line,
 `key = value`, never a block**: the original steps over a key it does not know in a unit's file where it has one
 value, and reads a block's contents as the unit's own keys (`reversing/findings/FINDINGS-unknownkeys.md`, section 3) -
@@ -634,7 +634,7 @@ so a file with these stays the original's too.
 | `openhoi_attachment = yes` | that a brigade of it rides along in a unit and is no part of what the unit is - a division's staff, a commander | every brigade counts, as in the original |
 | `openhoi_ai_<want> = 100` | section 10.2 | section 10.2 |
 
-**An attachment is passed over where the AI sizes a unit up** (`CAttachments`; asked for on 2026-12-01, for
+**An attachment is passed over where the AI sizes a unit up** (`CAttachments`; asked for, for
 BlackICE's division staffs: about 820 of its types ride along in divisions, one or two a division). Left out of
 what is taken over a unit's brigades as a mean, and of the count those means divide by: the **garrison rating**
 (`moving.md`, section 11.3), whose score is the brigades' mean and which loses 20 a brigade past two; the **rating
@@ -655,10 +655,10 @@ type counts as.
 files declare: a script's count of brigades and divisions, which leaves the headquarters brigade out; where an
 effect puts a brigade it gives, a headquarters brigade always in a unit of its own; the builders' ration of a type by
 its group (`builders.md`, section 2); whether a unit may be split, a headquarters not; and the province tooltip's
-headquarters. Put right on 2026-12-01, a day after the keys: until then those five followed what a type counts as
+headquarters. Put right a day after the keys: before that those five followed what a type counts as
 too, which no file yet in use touched.
 
-**The type that stands for a named type** (`CNamedTypes.Find`, the user's choice of 2026-12-01 between this and
+**The type that stands for a named type** (`CNamedTypes.Find`, the user's choice between this and
 "the best the country can build"): where the engine makes a unit of a named type or takes one type's figure as a
 measure - a new headquarters' brigade and its manpower, a raided convoy's destroyers and transports, a released
 country's infantry, the infantry brigade's weight in the lift an invasion wants, the assault ship that opens the
@@ -726,20 +726,20 @@ AI does; a country the AI runs has none, its plans asking for aircraft alone.
   counters on the map (`mapunits.md`), the march (`movement.md`), the battles
   (`landcombat.md`, `navalcombat.md`, `aircombat.md`). What it draws each day - supplies and
   fuel, rotation, reinforcement and upgrades - is built, and is `upkeep.md`.
-- ~~**Leaders.**~~ Built 2026-10-11: `leaders.md`. ~~What a leader does to a unit is not.~~
-  Built the same day: how far a command reaches and what a leader does in a battle
+- ~~**Leaders.**~~ Built: `leaders.md`. ~~What a leader does to a unit is not.~~
+  Built too: how far a command reaches and what a leader does in a battle
   (`leaders.md`, sections 8 to 11).
-- ~~**Units under construction.**~~ Built 2026-10-08: `buildqueue.md`.
+- ~~**Units under construction.**~~ Built: `buildqueue.md`.
 - ~~**The AI's theatres**, and its choice of laws before the units are made - for the
-  countries it runs.~~ Built: the theatres since 2026-10-17 (`theatres.md`), the laws
-  brought forward before the order of battle is read since 2026-11-02, for every country,
+  countries it runs.~~ Built: the theatres (`theatres.md`), the laws
+  brought forward before the order of battle is read, for every country,
   the player's too (`politics.md`, section 13; section 8 above).
 - ~~**Names for wings and air groups.**~~ Built: a ship or a wing with no name takes its
   type's list or `SUBUNIT_NAME`, a unit with none its level's pattern, the carriers' air
-  groups since 2026-11-13 (section 3, *Names*).
+  groups too (section 3, *Names*).
 
 The ceiling on organisation once a game is running, the officer ratio it needs and the
-hourly return of organisation were on this list until 2026-10-08. They are built, and are
+hourly return of organisation were on this list at first. They are built, and are
 `organisation.md`.
 
 ## What is not established, in one place
@@ -749,20 +749,20 @@ hourly return of organisation were on this list until 2026-10-08. They are built
   reserves behave as though its history's 1.5 were that. `organisation.md`, section 1.)
 - ~~what gives a wing, a ship or an air group its name;~~ read: section 3, *Names*;
 - ~~what the three numbers a construction takes and no savegame shows are spent on, and what
-  a construction of several brigades takes;~~ read 2026-10-08, section 3;
+  a construction of several brigades takes;~~ read: section 3;
 - whether a ship takes its fleet's `is_reserve`: the regiment's rule was read and the
   wing's, not the ship's;
 - the least strength a brigade may be held to: the original floors the most it may have
   at a figure that is not in the file;
 - what a type with no `type` line becomes;
 - ~~what changes conscription laws before the units are made.~~ The engine's new-game pass, read
-  2026-11-02 (`politics.md`, section 13).
+  (`politics.md`, section 13).
 
 ## A file of units as a game runs
 
 `load_oob` reads a file under `history/units` into the scope's country [exe]: nothing where the name is empty, or where the country owns no land and is not the rebels. Its units are on the map at once at the file's `location`, and one with no location is left out. Numbers follow the game's last. A ship or a wing with no name takes one as in a new game, and every name read is the country's from then on (section 3, *Names*); a unit with no name keeps none. Each brigade takes what the file gives, held to its ceiling as it stands now; **experience the file does not give is not filled in**, and a unit with no `leader` line has no leader, where a new game fills both [exe]. `reversing/findings/FINDINGS-scriptgaps.md`, section 6.
 
-**A land unit inside a fleet's block is aboard it** [exe, the same `CCountry::LoadKey`] - built 2026-12-03: such a file
+**A land unit inside a fleet's block is aboard it** [exe, the same `CCountry::LoadKey`] - built: such a file
 is read as a save's country block is, so it is a passenger as a save's is (`savegame.md`, section 5; `transport.md`,
 section 14) - put at the top of the country's units after the file's own, in the order the blocks closed, since a file
 names no superior, and on its fleet's list of passengers, staging nowhere. Under a land unit a fleet stays that unit's
@@ -770,16 +770,16 @@ own and carries what is written in it. **A unit's `path`, `movement_progress` an
 Together they are how a file lands an invasion: BlackICE's 25 files of one - Weserübung's `GER_landing_norway.txt`,
 Japan's five `jap_phi_invasion_option` files, America's twelve of D-Day, Dragoon, Husky and others - put each division
 aboard at sea with the coast for its path and `movement_progress = 300`, past the 24 of a landing, so it comes ashore at
-the first hour as any landing does (`transport.md`, section 8), and a cut-off fleet's passengers wait aboard. Until then
+the first hour as any landing does (`transport.md`, section 8), and a cut-off fleet's passengers wait aboard. Before that was built
 the passengers were the fleet's children in the order of battle, never aboard, and their way was dropped: Weserübung's
 divisions stood on the sea between Norway and Denmark with no fleet to the end of the game, the fleets having sailed
 without them, and the AI took them into its armies there. **13 more of BlackICE's files write their divisions in a sea
 aboard nothing** - Seelöwe's three waves, Torch, Husky, the Italian campaign's two, the Dutch East Indies' two and
 Britain's four of D-Day - with the same way and progress; a land unit needs no fleet to come ashore (`transport.md`,
-section 5), so they land too, where until then they stood on the water. None of the base game's or BlackICE's start
+section 5), so they land too, where before that they stood on the water. None of the base game's or BlackICE's start
 files puts a unit aboard or gives one a way. *Mod-able*: all of it, in the file.
 
-**A `military_construction` in such a file** - built 2026-11-16, read in `FINDINGS-scriptgaps.md`, section 6, and
+**A `military_construction` in such a file** - built, read in `FINDINGS-scriptgaps.md`, section 6, and
 `FINDINGS-buildqueue.md`, sections 1 and 10 - goes **on the end of the country's build queue as the file gives it** [exe]:
 its `cost`, `duration` and `progress` are kept as written, since the pricing a new game gives its lines
 (`buildqueue.md`, section 5) is the entering's and a game under way does not run it again; a line of reserves keeps a
@@ -794,25 +794,25 @@ country's whose queue it goes on, and the key names another - so **its brigades 
 models**, a brigade before it the queue's (`FINDINGS-buildqueue.md`, section 10), and the line is **priced at that
 country's levels and delivered to it** - the unit among its units to place, the practical its - while the queue's
 country pays for it, as the original's test of a line and its delivery read the line's own country (`buildqueue.md`, section 1).
-A tag no country of the game has is reported and the line stays the queue's. **A line's `builder`** [exe] is kept too
-(since 2026-11-28): where it is not the line's country, each brigade the line delivers takes it, and is named from that
+A tag no country of the game has is reported and the line stays the queue's. **A line's `builder`** [exe] is kept too:
+where it is not the line's country, each brigade the line delivers takes it, and is named from that
 country's model files until its owner first pays for a whole level of its equipment - a licence's way. Every line of the base game's, Their
 Finest Hour's and BlackICE's files has the key; Their Finest Hour's `USA_TheTideHasTurned.txt` names Britain on five,
-the carriers' air groups of "1. Intrepid" and the rest, which America then builds for Britain. Built since 2026-11-28;
-until then the line was the queue's in everything.
+the carriers' air groups of "1. Intrepid" and the rest, which America then builds for Britain. Before that was built
+the line was the queue's in everything.
 
-**A `building_construction` and a `convoy_construction` in such a file** - built 2026-11-19 - go on the end of the queue
+**A `building_construction` and a `convoy_construction` in such a file** - built - go on the end of the queue
 the same way [exe]: the original reads the file through its country's own save keys (`CCountry::LoadKey`,
 `reversing/findings/FINDINGS-effecttext.md`, "What load_oob actually does"), so a building's and a convoy's line are as
 good there as a unit's, read as a save's are (`savegame.md`, section 5). A building's line names its building by its
 place in `common/buildings.txt` counted from one, and is built at its `location`; a convoy's second `status`, `yes`,
 makes it escorts. Cost, duration and progress are the file's. **85 of BlackICE's order of battle files** have one,
 every one loaded by an event, none a start file: event 95584's `GER_Peenemuende.txt` puts Peenemünde's
-`rocket_test` (building 24) in Wolgast. Until then both were passed over without a word, and the event's option queued
+`rocket_test` (building 24) in Wolgast. Before that was built both were passed over without a word, and the event's option queued
 nothing. *Ours*: each takes one number; how many the original's line takes was not read. *Mod-able*: every figure, in
 the file.
 
-**A `unit_deployment` in such a file** - built 2026-11-19 - is a finished unit put on the country's list of units
+**A `unit_deployment` in such a file** - built - is a finished unit put on the country's list of units
 waiting to be placed, the deploy menu's [exe, the same `CCountry::LoadKey`]. 13 of BlackICE's files have 179 of them -
 the `AI_CAG_buildup` air groups among them, each loaded by an event - written in a save's own form: `{ id type }`
 numbers and a wing's technologies as `technology = { level progress }`. So they are read by the save's unit reader
@@ -828,8 +828,8 @@ are under the file's own: a command naming one -
 attach, merge, split, rename - finds the first of them, and the playthrough record and the Wiki take the twenty for one
 unit - in BlackICE's game to 1960, 14 numbers of "2nd CAG"s, up to 20 units each, and 22.6 million of the record's rows,
 four in ten. **An enhanced game's fix `oob_block_numbers` gives each block numbers of its own** - the same pair met
-again in a later block is a new unit's (`CSaveIds.NextBlock`; built 2026-12-10 for every game, and made the enhanced
-mode's on the user's word on 2026-12-11, before it landed: `docs/enhanced.md`, *What is built*). A save written
+again in a later block is a new unit's (`CSaveIds.NextBlock`; built for every game at first, and made the enhanced
+mode's on the user's word, before it landed: `docs/enhanced.md`, *What is built*). A save written
 without it is loaded as it is, the shared numbers with it, and so is its record, whose rows
 of those numbers cannot be shared out among the units again (`playthrough.md`, section 5).
 

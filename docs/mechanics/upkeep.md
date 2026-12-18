@@ -54,12 +54,12 @@ army group's command reaches the unit (`leaders.md`, section 8) - 0.15 for a ski
 full reach - and nothing for a unit that is nowhere. Then what the leaders'
 `supply_consumption` traits come to for the unit is added: its own leader's, half its
 commander's, a quarter his. The floor at nothing is tested once, after both. `confirmed`, and
-built (`CUnitSupply.Potency`, 2026-10-11).
+built (`CUnitSupply.Potency`).
 
 **A land unit on a strategic redeployment uses `STRAT_REDEP_SUPPLY_MOD` times its supplies -
 twice in Their Finest Hour - and no fuel**, the unit's total and each brigade's figure alike, the
 supplies after the strength term. `confirmed` (`reversing/findings/FINDINGS-unitdaily.md`; the
-brigade's, `reversing/findings/FINDINGS-definesuse.md`, section 4), and built since 2026-11-18
+brigade's, `reversing/findings/FINDINGS-definesuse.md`, section 4), and built
 (`CUnitSupply`). It was left out while there were no strategic
 redeployments, and stayed out after they came: on the July 1941 save it made the Soviet Union's
 provinces ask 494.75 a day where the original's ask 636.33, and the first midnight after the load
@@ -72,7 +72,7 @@ the capital. With the second taken off, the formula gives the first to the thous
 62 of the 65 capitals whose garrison the save shows fully supplied - France 7.590, Denmark
 2.159 - where it gave 38 before the leaders' terms. Of the three it does not, two have a
 headquarters the original's AI made, and Moscow was 4.101 against the save's 2.626 - until a
-faction's modifier reached its members (2026-10-13, `factions.md`, section 1): with the
+faction's modifier reached its members (`factions.md`, section 1): with the
 Comintern's `supply_consumption = -0.33` it is the save's.
 
 ## 2. The draw
@@ -129,7 +129,7 @@ in it: 3,638 of 3,638.
 
 ## 3a. Attrition
 
-Read whole on 2026-11-14 (`reversing/findings/FINDINGS-manpower.md`, Attrition) and built the same day
+Read whole (`reversing/findings/FINDINGS-manpower.md`, Attrition) and built
 (`Sim/Units/CAttrition`). `confirmed` throughout, every figure in thousandths and every step cut to the thousandth.
 
 **A brigade's attrition in a province**, which the original asks per brigade:
@@ -164,11 +164,11 @@ mod's `map/terrain.txt`] and costs a passenger not a man. *What looks wrong and 
 aboard take the sea's whole figure** - the terrain's, and 0.990 for the infrastructure a sea has none of - which in that
 North Pacific is a sixth of each brigade's full strength a day (`docs/enhanced.md`, *Sea*). `confirmed`
 for the reading (`reversing/findings/FINDINGS-manpower.md`, Attrition, *At sea*), the puppet's arm `inferred`: nobody
-has watched one. **Until 2026-12-07 a province with no owner was no friend's here**, and every passenger took the sea's
+has watched one. **At first a province with no owner was no friend's here**, and every passenger took the sea's
 figure - found when a garrison shipped to Alaska in a BlackICE game landed at a fifth of its strength, and settled by
 the user's word that the original does no such thing. (measured) The same pair of saves as below, which have France's
 Division de Tonkin aboard at sea across the midnight: each of its three brigades 29.973 here against the save's 29.982
-until then - the 0.009 a sea's 0.990 takes off a brigade of 30 - and the save's since, 3,974 of 4,072 brigades in all
+before that was mended - the 0.009 a sea's 0.990 takes off a brigade of 30 - and the save's since, 3,974 of 4,072 brigades in all
 where 3,971 were (2026-12-07; the figures below are of 2026-11-14).
 
 **The day's loss** [exe the figures]: each day, after its supplies are drawn, every land unit **in no battle** - moving or
@@ -189,7 +189,7 @@ reads `1%` (`unitpanel.md`, section 4).
 Italy's five in East Africa differ by 0.001 to 0.006, not explained - a division standing at that midnight in another
 province than the original's would do it.
 
-The panel's tooltip breaks the figure into its causes since 2026-11-14 (`unitpanel.md`, section 10.2;
+The panel's tooltip breaks the figure into its causes (`unitpanel.md`, section 10.2;
 `reversing/findings/FINDINGS-unitpaneltooltips.md`, section 11).
 
 ## 4. Reinforcement
@@ -258,7 +258,7 @@ fast). The speed has one more factor, for ships and wings: the room their base h
 what is based there, never under a quarter. It is the same figure that slows the return
 of their organisation, and is set out there: `organisation.md`, section 4.
 
-Until 2026-12-02 a fleet was taken to be in port only where its order of battle bases it -
+At first a fleet was taken to be in port only where its order of battle bases it -
 marked *ours*, though the reading had the land test all along - so a fleet lying in any
 other port was never repaired; found on a player's save, where England, the Netherlands
 and Japan had fleets docked away from their bases. The original adds `PRIDE_BONUS_EXP` to the experience of the pride of
@@ -272,7 +272,7 @@ they are 0.004 short, under the line. In the four later saves a regular brigade 
 0.013-0.014, 0.015-0.018, 0.025-0.028 and 0.011-0.014 short, and a reserve is half of that
 every time.
 
-*Ours*, since 2026-12-05: **one brigade's price can be asked by itself** (`CReinforcement.DailyCost`) - the pass's own
+*Ours*: **one brigade's price can be asked by itself** (`CReinforcement.DailyCost`) - the pass's own
 steps for it with men enough, nought for a unit told not to reinforce or a brigade that may not be, changing
 nothing. The Statistics screen's pies of what reinforcement needs ask it (`statistics.md`, section 4); a test holds
 its sum to the need the pass works out.
@@ -284,7 +284,7 @@ The sixth share. `confirmed` throughout unless marked.
 **Which units, in what order.** As for reinforcement, with the unit's other switch - but **the units the country has
 lent out (`expeditions.md`) come before its own**, where reinforcement takes them after: a unit is upgraded by its
 lender, at the lender's levels and out of the lender's share, and never by its host. A unit marked as a priority still
-goes to the front, the last such first. (read 2026-11-14, `reversing/findings/FINDINGS-unitdaily.md`, section 5; until
+goes to the front, the last such first. (read in `reversing/findings/FINDINGS-unitdaily.md`, section 5; until
 then this took them after, as reinforcement does, which mattered only where the share ran out.)
 
 **Which technologies.** Each technology a brigade lists (`units.md`, section 2) in which the
@@ -329,7 +329,7 @@ the end.
   given. (measured: every one of the 10,235 doctrine levels in the save is where a day a
   level puts it.)
 - **And a level more as a game is entered.** The original's `CInGameIdler::Enter` runs every country's six shares of IC
-  and four of leadership once, with nothing to share out (`confirmed`, read 2026-11-15: the call passes an allocation of
+  and four of leadership once, with nothing to share out (`confirmed`: the call passes an allocation of
   0 and a flag of 1, and `CDistributeUpgrade::Distribute` never reads the flag), so no equipment moves on but every
   brigade behind its country in a doctrine gains a level - before a new game's two days. A 1936 start, its default
   models a level or two behind, cannot tell; at a later start a model-1 brigade three levels behind is level with its
@@ -409,8 +409,8 @@ section 3) before its twentieth:
     days = build_time * (1 + the type's time term + 0.01 * levels + unit_recruitment_time - discount) * (1 + speed)
     men  = build_cost_manpower * (1 + the type's men term [+ reserves_penalty_size])
 
-**No technology file of the base game, Their Finest Hour or BlackICE has one**; read since 2026-11-28
-(`reversing/findings/FINDINGS-fieldmap.md`). That the first number is the empty type's rests on the database's
+**No technology file of the base game, Their Finest Hour or BlackICE has one**; read in
+`reversing/findings/FINDINGS-fieldmap.md`. That the first number is the empty type's rests on the database's
 order as the save gives it (*inferred*).
 
 ## 7. What a new game starts a country with
@@ -447,9 +447,9 @@ section 4; on a new game's first screen it is the second day's too, and on a loa
 
 `confirmed`. "The units" are the ones drawing on the country's ground, whoever they belong
 to (`supply.md`, section 13). The original adds the supplies traded away and takes off those
-traded for and tribute; here both the supplies a trade route carries (`trade.md`, since 2026-10-13) and what a
-country pays a friend for its units on the friend's depots are added and taken off so. Tribute is built since
-2026-11-09 (`stockpile.md`, section 7) and pays no supplies, so it never comes into the need.
+traded for and tribute; here both the supplies a trade route carries (`trade.md`) and what a
+country pays a friend for its units on the friend's depots are added and taken off so. Tribute is built
+(`stockpile.md`, section 7) and pays no supplies, so it never comes into the need.
 What the units asked for also carries **the carriage out to the country's provinces** -
 each it holds with a unit in it adds its hops to its depot times a load's loss there
 (`supply.md`, section 11). **The need is a number of 15 binary places**: the three goods are each turned
@@ -457,7 +457,7 @@ into it from thousandths, added and divided in it, and it is **not cut to thousa
 - the AI's daily sliders and a script's `GetNeeded()` take it as it stands (`ministers.md`, section 5);
 only what is shown is cut (`CProduction.SuppliesNeededExactly`, `SuppliesNeeded`).
 
-**On the first screen** (`confirmed`, read 2026-11-15; `reversing/findings/FINDINGS-laterstart.md`,
+**On the first screen** (`confirmed`; `reversing/findings/FINDINGS-laterstart.md`,
 section 18): the three needs are **the second day's**, at every start. What the units asked for is
 written only in a day - cleared at its head and added to by the units' draws and the carriage - and
 by nothing in entering a game; the reinforcement and upgrade needs are counted by those two shares
@@ -467,7 +467,7 @@ A **loaded** game is the other way round: neither figure is in a save, so its su
 until the first midnight - nothing in entering writes what the units asked for - and its
 reinforcement and upgrade needs are what entering's run with nothing to spend counts as the save
 stands (`CProduction.RunNeedsAtLoad`; the doctrine level that run moves on is not built for a load,
-section 5). Until 2026-11-15 all three were estimated over the second day's on entering, the supply
+section 5). At first all three were estimated over the second day's on entering, the supply
 need from a day's use alone; the reinforcement need of the new headquarters the AI makes in the
 first hour, which the second day never saw, was in it (Britain's and Ireland's 0.200 and 0.100 at
 every start, nought now). *Measured* (`firstdays country=`, no save keeps them): the supply need at
@@ -512,11 +512,11 @@ two days are run with every unit supplied; the supply network has a check of its
 
 ## What is not built
 
-Everything this listed is built: the leaders' three terms in what a unit uses (section 1) on 2026-10-11
-(`leaders.md`, section 8); an air unit in the air, which flies since 2026-10-09 (`fleetsandair.md`) and burns fuel
+Everything this listed is built: the leaders' three terms in what a unit uses (section 1)
+(`leaders.md`, section 8); an air unit in the air, which flies (`fleetsandair.md`) and burns fuel
 on the move as a land unit on the march does, and a fleet away from its port (`CUnitSupply.BurnsFuel`); and an AI to
-move the shares, the production minister setting the sliders of every country nobody plays each day since
-2026-10-16 (`ministers.md`, section 5).
+move the shares, the production minister setting the sliders of every country nobody plays each day
+(`ministers.md`, section 5).
 
 The build queue, which section 6 is for besides, is built: `buildqueue.md`.
 

@@ -553,7 +553,7 @@ public static class CLandAttack
 
 	/// <summary>
 	/// For the human's delegated AI, a unit with no agent anywhere above it - the player's own: the attack neither sends it
-	/// nor calls it back (CAIUnit_ManageLandUnits' launch and cancel, read on the listing 2026-11-28).
+	/// nor calls it back (CAIUnit_ManageLandUnits' launch and cancel, read on the listing).
 	/// </summary>
 	private static bool IsHumansOwn(CCountry country, CUnit unit)
 	{

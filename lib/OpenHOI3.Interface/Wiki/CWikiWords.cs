@@ -325,7 +325,7 @@ public sealed class CWikiWords
 	/// <summary>
 	/// A commander's trait by its key: the game's name for it, or the key itself where the localisation lacks it, as the
 	/// game shows it - BlackICE's trait "GER_tag", localised under "german_tag", is "GER_tag", a missing localisation the
-	/// mod's to see and mend (the user's word, 3 December 2026).
+	/// mod's to see and mend (the user's word).
 	/// </summary>
 	public string TraitName(string key) => Has(key) ? Game(key) : key;
 }

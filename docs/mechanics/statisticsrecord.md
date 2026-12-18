@@ -4,8 +4,8 @@ An enhanced game's own: every country's figures, a value a day for the whole gam
 Nothing here is the original's, which keeps statistics only for its ledger and its end screen.
 
 It stands where BlackICE's Lua collected into files - a file a statistic a country, a line added a day - which did
-not work here and was set aside when the utility was ported. The user's words, 2026-11-22: "the stat collection
-should then also be made use a built-in data source, not the CSV-via-LUA approach." Decided on 2026-11-24, in this
+not work here and was set aside when the utility was ported. The user's words: "the stat collection
+should then also be made use a built-in data source, not the CSV-via-LUA approach." Decided, in this
 order: the record **in the savegame**; **a fixed and native list** of series, with the collection a rule of the
 lobby; **every country**; a page API. Asked whether older years might be kept at one value a week: "A lower
 resolution is not acceptable." And of how finely a value is kept, section 3: "Go with the 3rd row, and keep it in
@@ -32,7 +32,7 @@ Fixed, the engine's own, 72 with the base game's ideologies - the names BlackICE
 | leadership | `ls_TotalLeadership`; `ls_Percent_Research`, `_Espionage`, `_Diplomacy`, `_NCO`, each share in percent |
 | spies and neutrality | `intel_FreeSpies`, `intel_DomesticSpies` (its level at home), `intel_TotalSpiesAbroad` (its levels in every other country added); `diplo_Neutrality`, `diplo_EffectiveNeutrality` |
 | industry | `prod__IcEff` (the `industrial_efficiency` modifier and the technologies' `ic_efficiency`, in percent), `prod__TotalIc`; and for each of `LendLease`, `Consumer`, `Production`, `Supply`, `Reinforce`, `Upgrade`: `prod_<Name>_%`, the share in percent, and `prod_<Name>_IC`, the share times the IC |
-| politics | `pol_Popularity_Single_<ideology>` for each ideology - the null ideology, which has no name, has none (it had one, named with nothing after the `_`, until 2026-11-25); `pol_Popularity_Group_<group>`, its ideologies' added |
+| politics | `pol_Popularity_Single_<ideology>` for each ideology - the null ideology, which has no name, has none (it had one at first, named with nothing after the `_`); `pol_Popularity_Group_<group>`, its ideologies' added |
 | land and units | `other_ProvincesControlled`, `other_ProvincesOwned`; `other_u_LandCountTotal` (brigades), `other_u_AirCountTotal` (wings), `other_u_NavalCountTotal` (ships), `other_u_TotalDivisions`; `other_ManpowerTotal` |
 | goods | for each of `energy`, `metal`, `rares`, `oil`, `supplies`, `fuel`, `money`: `res_pool_<good>` (the stockpile), `res_balance_<good>` (the day's income less its spending, `stockpile.md`), `res_tradeFor_<good>` and `res_tradeAway_<good>` (traded, allied supply left out) |
 
@@ -105,19 +105,19 @@ where the mod's `interface/openhoi` declares one: its button `statistics` turns 
 it is on, and the chat says the change as it says an option's. **What the rule keeps is said under the mouse on the
 `?` beside it** - the button `statistics_help`, and nowhere else - in the text of
 `OPENHOI_RULE_STATISTICS_TIP`: figures of the game, in the save, nothing of the player and nothing sent anywhere. Asked
-for on 2026-11-24: "Players might think this is a user data collection." On a client the button is greyed and the host's
+for: "Players might think this is a user data collection." On a client the button is greyed and the host's
 choice shown; the choice travels with the original's seven, after them.
 
 A game with the rule off keeps nothing and writes `collect=no`. The rule is not changed in play.
 
-**From 4 December 2026 the rule gates the playthrough record too**, and with it the Wiki (`playthrough.md`, section
+**The rule gates the playthrough record too**, and with it the Wiki (`playthrough.md`, section
 1; `wiki.md`, section 1): off, no record, no `openhoi_playthrough` block and no Wiki, on top of what it dropped
 before. What it does to these statistics is unchanged. The rule's label and its tooltip are the mod's: BlackICE's
-label still says "Collect statistics", and its tooltip says since 4 December 2026 that the Wiki goes with them - no
+label still says "Collect statistics", and its tooltip says that the Wiki goes with them - no
 Wiki with the rule off, a loaded save's record dropped, and what each adds to a save. A save that holds a record's block is read with the rule on whatever its `collect` says - one written before
 then may hold `collect=no` beside a record, and keeps its Wiki; its statistics are then kept again from the load.
 
-**From 12 December 2026 a mod may declare the Wiki behaviour in the tick's place** (`wiki.md`, section 10): one button,
+**A mod may declare the Wiki behaviour in the tick's place** (`wiki.md`, section 10): one button,
 `wiki_behavior`, with `wiki_behavior_label` and `wiki_behavior_help`, of three values a press steps through - Normal
 (this rule on, the Wiki's fog of war on: a new game's), No fog of war (this rule on, the fog off) and Disabled (this
 rule off) - which sets this rule and the fog together (`CWikiBehavior`). Its tooltip, `OPENHOI_RULE_WIKI_BEHAVIOR_TIP`,

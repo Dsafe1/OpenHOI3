@@ -8,8 +8,8 @@ namespace OpenHOI3.Gui;
 /// <summary>
 /// An <c>OverlappingElementsBoxType</c>: elements in a row, stepped by the first's width and the box's spacing and
 /// closed up so that they overlap where that would not fit, as the original lays it out
-/// (<see cref="Interface.COverlappingLayout"/>; <c>docs/mechanics/interface.md</c>, section 2). Read 2026-11-29; until
-/// then this was the plain reading of the declaration, which let BlackICE's seven practicals run out of their frame.
+/// (<see cref="Interface.COverlappingLayout"/>; <c>docs/mechanics/interface.md</c>, section 2). Until that was read
+/// this was the plain reading of the declaration, which let BlackICE's seven practicals run out of their frame.
 /// </summary>
 public partial class CGuiOverlappingBox : CGuiObject
 {

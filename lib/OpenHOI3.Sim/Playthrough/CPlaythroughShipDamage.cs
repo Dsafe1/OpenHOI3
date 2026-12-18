@@ -12,7 +12,7 @@ namespace OpenHOI3.Sim.Playthrough;
 /// battle's settling took off it, and its fate - sunk, its fleet gone before the end, or there at the end. Told from
 /// inside the battle's hour (<see cref="CDamageTrace.Settled"/>, every ship of each side settled each round, hit or not),
 /// so it only reads: nothing here is read by the game, and nothing of the game is changed. Kept in the save while the
-/// battle is fought, and written as its rows as a ship's fleet leaves the battle or the battle ends (2026-12-07).
+/// battle is fought, and written as its rows as a ship's fleet leaves the battle or the battle ends.
 /// </summary>
 public sealed class CPlaythroughShipDamage
 {

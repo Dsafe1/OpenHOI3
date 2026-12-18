@@ -50,15 +50,15 @@ counted as coming in.
 | neither | `§Y0` | `0 (§Y0§W)` |
 
 So a falling stock is a red number and a rising one a green number with a plus; the sign
-is carried by the colour. **That was confirmed of the running game on
-2026-10-08.** A change of less than one unit a day is written as a nought in
+is carried by the colour. **That was confirmed of the running game.**
+A change of less than one unit a day is written as a nought in
 the colour of the way it goes.
 
 The stock is the capital's pool, or the country's own for a government in exile, as on
 the top bar. There is no `K` here: the figure is written in full.
 
-*Ours:* since 2026-11-15 the bracket is the top bar's own sums - the day's expense less its income with what was
-traded for, every ledger the top bar reads (`CTopBarText.DayOut` and `DayIn`) - where until then it summed five
+*Ours:* the bracket is the top bar's own sums - the day's expense less its income with what was
+traded for, every ledger the top bar reads (`CTopBarText.DayOut` and `DayIn`) - where at first it summed five
 ledgers out and four in and left trade, debt, tribute and what exiles hand over out of it. The supplies and fuel taken
 out of the capital are in the usage (`supply.md`, section 11).
 
@@ -72,7 +72,7 @@ the top bar's three.
 `confirmed` **`transports_value`** and **`escorts_value`** are how many the country has,
 followed by ` (+N)` when `N` are being built and by nothing when none are.
 
-The first is the stock the month's `nuclear_production` builds since 2026-11-09 (`nukes.md`, section 1). *Ours:* the
+The first is the stock the month's `nuclear_production` builds (`nukes.md`, section 1). *Ours:* the
 other two are the
 transports and escorts the country has on no convoy (`convoys.md`, section 3), and `N` the
 ships the queue's convoy lines still have to give, ten an item (`convoylines.md`, section 4).
@@ -105,12 +105,12 @@ disabled until a technology allows escorts - one whose file says `allow_escorts 
 `build_air_button` the air builder, and `brig_attach` the brigade builder. Each puts away
 everything in the screen's own window but its frame - the country's picture, the shadow,
 the top piece, the close button, the headline and the automation line with its arrows -
-and the window comes up over that. `builders.md` has the four. Built 2026-10-08.
+and the window comes up over that. `builders.md` has the four.
 
 The building buttons open the confirm-build dialog (`buildinglines.md`, section 2), and so
 do `convoy` and `escort`, for transports and escorts (`convoylines.md`, section 1). `convoy_button` shows the convoy
-settings since 2026-11-08 (`convoywindows.md`, section 3), and `auto_deployment_checkbox` is the automatic deployment,
-since 2026-11-06 (`frontend.md`, section 4.4). **`theatres_assign_button`, "Theatre Forces", is the order of battle
+settings (`convoywindows.md`, section 3), and `auto_deployment_checkbox` is the automatic deployment
+(`frontend.md`, section 4.4). **`theatres_assign_button`, "Theatre Forces", is the order of battle
 browser's button over again**: one handler for the two, which sorts the player's whole order of battle into the
 theatres its units stand in (`oobbrowser.md`, section 3; `agents.md`, section 2.1) - and it takes the mouse with
 production delegated (`frontend.md`, section 4.4). `confirmed` (`reversing/findings/FINDINGS-oobbrowser.md`, section 3).
@@ -118,7 +118,7 @@ production delegated (`frontend.md`, section 4.4). `confirmed` (`reversing/findi
 player's theatres and repaint the theatre mode, which nothing reaches. *Ours:* both Theatre Forces buttons post
 `CTheatreForcesCommand`, where the original calls the sort straight from the button; and the original calls it with
 the flag that spares, under a theatre whose headquarters has an agent, a unit whose nearest agent answers a question
-nobody has read - which this sort does not have, for either button. Built 2026-11-29; until then the button did
+nobody has read - which this sort does not have, for either button. Built; at first the button did
 nothing. `escort` is disabled as above.
 
 ## 6. The four lists
@@ -129,7 +129,7 @@ again when their length is not the model's, and otherwise have each line filled.
 *Ours:* `build_queue` is made again also when its lines are in another order, and **a line still in the
 queue keeps its row** - only a new line's row is made, one gone is freed, and the rows are put in the new order
 (`CGuiListBox.Arrange`). What shows is what making every row again shows, the list where it was scrolled to; the target
-unit's name is set again on each. Since 2026-11-30: made whole again, a move of one line in a queue of 268 took three
+unit's name is set again on each. Made whole again, a move of one line in a queue of 268 took three
 quarters of a second, and a player's queue of over 400 made every move a wait.
 
 ### A line of the build queue
@@ -162,7 +162,7 @@ and five buttons: `cancel`, `max_prio`, `prio`, `non_prio`, `max_non_prio`.
 **The text of `IC` is put straight after the number, with nothing between.** The German
 table gives the key a space of its own, ` IK`; the English has none. `confirmed`
 
-**`cancel` asks first, and with Ctrl asks for every line like it** - read 2026-11-29, built the same day
+**`cancel` asks first, and with Ctrl asks for every line like it** - read and built
 (`CBuildQueueCancel`, `CCancelConstructionPrompt`; `reversing/findings/FINDINGS-buildingqueue.md`, section A.5.1)
 [exe; mod: the texts]:
 
@@ -177,7 +177,7 @@ table gives the key a space of its own, ` IK`; the English has none. `confirmed`
   that you want to cancel 4 constructions?", the count in yellow. Ok cancels each of them that is still in the queue,
   in the queue's order; Cancel closes. **One** - the pressed line alone - asks as a press does.
 - The tooltip's second half has said so all along: `CANCEL_MULTI_CONSTRUCTIONS_DESC`.
-- Until 2026-11-29 a press cancelled the line at once, asking nothing, and Ctrl did nothing more.
+- At first a press cancelled the line at once, asking nothing, and Ctrl did nothing more.
 
 *Not read:* what the other four buttons post, and how the date is written. *Ours:*
 
@@ -190,8 +190,8 @@ table gives the key a space of its own, ` IK`; the English has none. `confirmed`
   aims its lines so (`theatresscreen.md`) - and is empty otherwise. `original_country` is **the builder's shield** [exe],
   where the line has a builder that is not the country it is for - a licence's seller, or a file's `builder` - and is
   hidden otherwise; its tooltip is `PW_ORIGINAL` "Production licence from $COUNTRY$" with the builder's name. A line
-  for another country with no builder, as Britain's for Poland, shows none (read 2026-11-28, `CBuildQueueEntry`'s
-  constructor). Shown since 2026-11-28; it was hidden until then.
+  for another country with no builder, as Britain's for Poland, shows none (read in `CBuildQueueEntry`'s
+  constructor). Shown now; it was hidden at first.
 
 ### The other three
 
@@ -212,13 +212,13 @@ and the AI's needs (`theatresscreen.md`; `messages.md`, section 4.1).
   the window that orders one with that in it; an exclamation mark at the end gives the
   order as well.
 - ~~**`slider_automation_setting`** and the two arrows beside it are drawn as their file has
-  them; what the original writes there was not read.~~ Read and built 2026-11-06: the slider automation
+  them; what the original writes there was not read.~~ Read and built: the slider automation
   (`frontend.md`, section 4.4).
 
 ## 8. Tooltips
 
-Source: `reversing/findings/FINDINGS-productiontooltip.md`, read 2026-10-11. Tried with `--click`;
-reviewed in play on 2026-10-11: "Looks good". How a tooltip is shown is `tooltips.md`; the sliders' own
+Source: `reversing/findings/FINDINGS-productiontooltip.md`. Tried with `--click`;
+reviewed in play: "Looks good". How a tooltip is shown is `tooltips.md`; the sliders' own
 are `sliders.md`, section 6. `confirmed` unless said. By the element's name, all in the first half:
 
 | element | what it says |
@@ -261,18 +261,18 @@ leaves out the flat term its yield has, and one with nothing built reads `-0.10%
 | anything else | `PEN_FULL_SPEED` for a line paid a full day, `PEN_PARTIAL_PROGRESS` with the part as a whole percentage, cut, or `PEN_NO_PROGRESS` | |
 
 `£` and a name draw a unit's counter (`tooltips.md`, section 7). A line that upgrades a brigade
-says `BRIGADE_UPGRADE_MIL_CON_INFO` instead - a brigade's change of type, built since 2026-11-08 (`upgrades.md`,
+says `BRIGADE_UPGRADE_MIL_CON_INFO` instead - a brigade's change of type, built (`upgrades.md`,
 section 3).
 
 *Ours:*
 
-- **A building's button opens the confirm-build dialog** since 2026-10-15, enabled where a technology makes the
+- **A building's button opens the confirm-build dialog**, enabled where a technology makes the
   building available, the underground's where the country may train one (`buildinglines.md`, section 2). The escort
   button is disabled until a technology allows escorts, as
   section 5 says it is - `allow_escorts = yes`, which the technology files are now read for.
 - **A text box lets the mouse through** to what is under it, as before: over `series_info` it is the
   line's background that answers, which is the speed and not the brigades.
-- **How a line's cost and days were come to**, an enhanced game's, asked for by the user on 2026-12-12
+- **How a line's cost and days were come to**, an enhanced game's, asked for by the user
   (`CProductionCostText`). Under the speed - wherever a line answers with it - a blank line, the heading
   `OPENHOI_PRODUCTION_COST_HEAD` and a table with a column of IC a day and one of days, worked as
   `buildqueue.md`, section 2, has it: for each brigade - its type's name over its rows where the unit has several - the
@@ -297,7 +297,7 @@ section 3).
     when it is ordered, so where today's figures differ `OPENHOI_PRODUCTION_COST_ONCE` says what it was ordered at.
 
   Twenty-three keys `OPENHOI_PRODUCTION_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's
-  switching the block on. The figures are a table the tooltip box draws (`builtin.md`, section 8, since 2026-12-12; the
+  switching the block on. The figures are a table the tooltip box draws (`builtin.md`, section 8; the
   columns were spaces in the tooltip's font before): the column names over a rule, a type's name a group across the
   table with its rows set in under it, and each result - a brigade's, a unit's, a building's, a convoy's, a change's - a
   total row under a rule. Each kind's result is its
@@ -310,7 +310,7 @@ section 3).
 
 ## What is not established, in one place
 
-1. **Little was seen running.** One thing was confirmed on 2026-10-08: a
+1. **Little was seen running.** One thing was confirmed: a
    falling resource is a red number with no minus sign. The rest is from the bytes.
 2. **What the buttons do**: the theatre buttons - and the five on a line
    of the build queue. The building, convoy and escort buttons are read (`buildinglines.md`,

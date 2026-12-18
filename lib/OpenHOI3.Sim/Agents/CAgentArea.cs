@@ -395,8 +395,8 @@ public static class CAgentArea
 	/// whose controller is the country's enemy - at war with it, the rebels, or in a war nobody declared that covers the
 	/// province - which is also a war candidate's - and a war candidate's where it is beside a war candidate's land.
 	/// <b>The rebels' land counts</b>: it is what lets a country at peace attack a rising at all
-	/// (<see cref="CLandAttack"/> does nothing for a frontier not at war). It asked a declared war alone until
-	/// 2026-11-26, and a country at peace stood round the rebels' land and never went in.
+	/// (<see cref="CLandAttack"/> does nothing for a frontier not at war). At first it asked a declared war alone,
+	/// and a country at peace stood round the rebels' land and never went in.
 	/// </summary>
 	private static void Classify(CGameState state, CCountry country, CAgent agent)
 	{

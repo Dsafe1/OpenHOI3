@@ -1,6 +1,6 @@
 # The two pictures a game saves: F11 and F12
 
-Read in `reversing/findings/FINDINGS-screenshots.md` on 2026-11-25 and built the same day (`CPictureKeys` in
+Read in `reversing/findings/FINDINGS-screenshots.md` and built the same day (`CPictureKeys` in
 `src/Screenshots`; `CMapPicture`, `CScreenshotNames`, `CPictureGate`, `CNoticeFrames` and `CBitmapWriter` in
 `Interface/Screenshots`). Asked for that day: "With F12 i think you could save a bmp of the whole world in the
 political map mode (controlled provinces)" - it is F12, and the colours are the controllers', whatever map mode is on.
@@ -64,7 +64,7 @@ A Windows bitmap of 24 bits, rows from the bottom up, both resolutions 2834 a me
 ## Checked
 
 `ScreenshotTests`: the colour rule both ways, a part's cut, the picture from the north, the names and the 9999, the
-ten frames, the fifteen, and the file. **Tried on 2026-11-25** with `--click` (`f11`, `f12`, and `F12` for Shift and
+ten frames, the fifteen, and the file. **Tried** with `--click` (`f11`, `f12`, and `F12` for Shift and
 F12) on BlackICE as Germany on 1 January 1936: the three files written under the mod's player folder; the map a world
 of the countries' colours with white seas; with Shift, Germany in its grey and all other land black; and the notice
 caught in a screenshot. **Not reviewed in play, and not set beside a picture the original saved** - above all which

@@ -3,11 +3,11 @@
 **Ours**: an encyclopedia of the playthrough, in the game - a main page, a list of every country, and a page for every
 war, campaign, battle, commander, politician, unit, ship, province, encirclement and country, written from the
 playthrough record (`playthrough.md`) as an encyclopedia's articles are: an infobox, a lead, sections that tell the
-story, and a chapter of statistics at the end for the reader who wants the figures. Proposed by this fork on 2026-12-02
+story, and a chapter of statistics at the end for the reader who wants the figures. Proposed by this fork
 for an in-game encyclopedia, named the Wiki (first OpenHOI3Pedia): prose first, an encyclopedia's look at a glance, the figures in a
 chapter of their own. English only, by this fork's choice. A page is read in the game, and may be saved from it as a web
 page or a picture to share (section 5, *Saving a page*) - at first it was to be read in the game only, with no export,
-also this fork's choice; that changed on 2026-12-02 at the user's word ("print a wiki page (share png/pdf)"). The decisions that
+also this fork's choice; that changed at the user's word ("print a wiki page (share png/pdf)"). The decisions that
 depart from the project's rules are proposed, each its own entry in `docs/compatibility.md` (40 to 44), for the project
 to keep or drop one by one.
 
@@ -28,7 +28,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
 
 - In an **enhanced game** - one that keeps the record - by its folders or by the save it was loaded from
   (`compatibility.md`, entry 43); for a country played and in a game watched with nobody played.
-- **Behind the lobby's rule to collect statistics** (from 4 December 2026; `playthrough.md`, section 1): with the rule
+- **Behind the lobby's rule to collect statistics** (`playthrough.md`, section 1): with the rule
   off the game keeps no record and **has no Wiki, by any way in** - `CWiki.Available` is false, so `CSession.MakeWiki`
   makes no window: no top-bar button (the engine adds none, and a mod's declared `topbarbutton_openhoiwiki` is put away,
   `CTopBar.HideWikiButton`, as a row of ours with nothing to do is - not greyed), no Alt and a click (it is the click it
@@ -37,7 +37,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   in the lobby alone; a save's record is dropped at Play as it is turned off, and begun at the load as it is turned on.
 - A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
   declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read.
-  **The engine's own** (6 December 2026; `CTopBar.DressWikiButton`, `CWikiButtonFace`) stands 10 from the right and 8
+  **The engine's own** (`CTopBar.DressWikiButton`, `CWikiButtonFace`) stands 10 from the right and 8
   from the top, in the look and size of the game's alert icons - the small square buttons under the top bar
   (`alerts.md`): a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped)
   in the colour of the alerts' pictures. The face is made of the strip's frames that tell - green over red in their
@@ -50,7 +50,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   icon's is (36 by 32 on the base game's; a strip supplied at another resolution gives its own). Hover and press draw
   the frame through the sprite's effect (`buttonstate.fx`: a tenth added under the mouse, a tenth taken held down), the
   W lightened and darkened by the same tenth. Where the strip cannot be read the button is the old olive square, 44 by
-  44, with an amber edge. BlackICE's `alerts.gfx` names the base game's strip. Until then the engine's button was that
+  44, with an amber edge. BlackICE's `alerts.gfx` names the base game's strip. At first the engine's button was that
   square at all times. The face is made once a session, each pixel's frames ordered by an insertion sort in buffers
   made once (by lightness, the earlier frame first among equals), and `CTopBar` lets go of the decoded strip and the
   face's image. The
@@ -63,7 +63,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   its cross closes it back to the screen, the game stopped behind. Nothing declared, nothing added - the engine has no
   button of its own there - and a game with no Wiki puts the declared one in neither. Its tooltip is
   `WIKI_ENDSCREEN_TOOLTIP`. The way in when the player's country is gone, when the chronicle is most wanted.
-- **No key.** F9 showed and hid it until 2026-12-03, and Shift+F9 opened the page of what was selected on the map; both
+- **No key.** F9 showed and hid it at first, and Shift+F9 opened the page of what was selected on the map; both
   were taken away, proposed here as nobody needs them, the button and the Alt and a click doing their work (entry 42, struck through).
 - **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,
   ordered or pressed, and the map is given nothing (entry 44). One way in, `CSession.OpenWiki`; the address is made from
@@ -93,7 +93,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   - **A release is taken only for the press just before it.** Every press clears the mark an Alt and a click left
     (`CSession.WikiClick`), before Alt and the element are asked: where the window opened under the pointer and took the
     release as its own, the mark was left set and swallowed the next plain click's release - a top bar button pressed
-    and never let go, the map keeping its press and drawing a selection box (found in review, 2026-12-02). Checked on
+    and never let go, the map keeping its press and drawing a selection box (found in review). Checked on
     the diplomacy screen of the 1938 save: an Alt and a click on Albania's row held 0.3 s, the Wiki closed, then a plain
     click on the top bar's Production opens production; before the change it stayed on diplomacy; the control, the plain
     click alone, opens it. The run fed the library the scripted pointer, which `--click=` does not (section 5).
@@ -109,17 +109,17 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   leaders, and what its units have lost so far. It is told in the present ("is being fought ... since"), its result
   "Ongoing"; it counts among its war's battles; the main page's featured battle, news and longest battle are of those
   over.
-- **One in its lull is still being fought** (`CWikiRecord.BattleOver`, 4 December 2026): with every engagement ended,
+- **One in its lull is still being fought** (`CWikiRecord.BattleOver`): with every engagement ended,
   a battle is over only once no engagement begun now could still join it - its lull past since the last ended (a week;
   a month at a city in its first ninety days), or, on land, its province changed hands since. Until then its result,
   grade, end and news wait, as an engagement there next week would make it the same battle. Before, a battle was over
   the hour its last engagement ended: the vanilla game's Siege of Punakha read "ended in a Bhutanese victory, 13–29
   April 1941" on 1 May, and went on 21 days later. The hour it became over (`CWikiRecord.BattleOverAt`) hangs on the
   record's rows alone, not on the hour it is read at, and is kept with the record, so a battle whose lull passes in
-  hours that write no row is over all the same (until 4 December 2026 a cache kept "not over" until the next row).
+  hours that write no row is over all the same (at first a cache kept "not over" until the next row).
 - **The paper tells a battle in the issue of the week it became over**, not the week its fighting ended, its words
-  still giving the day it ended, and "From the fronts" counts the same battles, each by the sides as it ended. An issue of a week gone by so never gains or loses a battle as the game goes on. For a few
-  hours on 4 December 2026 a battle was dated by its last engagement and told only once over, so the current issue
+  still giving the day it ended, and "From the fronts" counts the same battles, each by the sides as it ended. An issue of a week gone by so never gains or loses a battle as the game goes on. For a
+  while a battle was dated by its last engagement and told only once over, so the current issue
   never carried one and a back issue gained it up to a month later: BlackICE's British paper of 26 December 1944 lost
   "Caen Holds" until Caen's lull ran out in January.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
@@ -129,8 +129,8 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   engagement began to the day its last ended, both counted - "1–9 September" is nine days, a battle within one day one
   - wherever a page says it: the battle's own ("The battle ended on 9 September 1939, after nine days."), its list's
   days, the longest battles' list and the main page's longest battle. One not yet over, still fought or in its lull,
-  counts to today, as its dates "18 Nov 1941 – present" do (until 4 December 2026 to its last engagement's end: the
-  vanilla game's Bombing of Admiralty Islands read "18 Nov 1941 – present" beside 43 days on 1 January 1942, not 45). Until 2026-12-02 the main page took whole days
+  counts to today, as its dates "18 Nov 1941 – present" do (at first to its last engagement's end: the
+  vanilla game's Bombing of Admiralty Islands read "18 Nov 1941 – present" beside 43 days on 1 January 1942, not 45). At first the main page took whole days
   of hours, rounded down, and the rest hours rounded up: the vanilla game to 1940's Second air attack on Mallorca lasted
   30 days on the main page and 31 on its own.
 - **Its victor**: on land, the attackers if a country of theirs took the province during it or two days after; while it
@@ -140,12 +140,12 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   the game's own rule) - men lost to an air attack too; ships for fleets (`ship_sunk.battle`), with the damage in
   strength where none sank; air strength for wings. An engagement still being fought counts what its units have lost so
   far, the record's open count. A unit refitted and sent in again counts what it lost each time, so a long battle may
-  cost a side more men than it ever had there at once; a land battle's note says so (2026-12-04, when BlackICE's game to
+  cost a side more men than it ever had there at once; a land battle's note says so (added when BlackICE's game to
   1945 gave single battles of half a million: `playthrough.md`, section 8, *A battle's men lost against the units'
   strength* - nothing counted twice, the Battle of Cattenom 66 stints of 57 units).
 - **Its commanders**: the game names a side's highest-ranked leader, a general under an air attack too; a page counts a
   leader only in a battle of his service - a general on land, an admiral at sea, an airman in the air.
-  **A battle's commanders are the leaders most involved in it** (`CWikiBattleCommanders`, 7 December 2026): each camp's
+  **A battle's commanders are the leaders most involved in it** (`CWikiBattleCommanders`): each camp's
   leaders ranked by the stints their units fought over all its engagements - a unit of his in an engagement, once, by
   the `battle_unit` row its leaving or the engagement's end wrote with its leader - in a battle of his service. The
   measure is meant as men involved, but the record keeps no unit's men as it entered or fought (`battle_unit` holds what
@@ -154,14 +154,14 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   the engagements (its highest-ranked as each ended, so the rank as it stood then), then the one whose units fought
   first, then the lower id. An engagement still being fought has no rows for the units still in it: there the leader
   the game names a side's now counts one stint, where none of his units has one. "–" only where no unit of the camp had
-  a leader in any engagement. Until then a camp's were the side's leaders as the game named them, the most engagements
+  a leader in any engagement. At first a camp's were the side's leaders as the game named them, the most engagements
   first: as the game names the highest-ranked of the units still in an engagement as it ends, a side all of whose units
   had fallen back before had none, and BlackICE's 1952 save's Fifth Defence of Gioia Tauro (`wiki://battle/144924`),
   945 engagements at none of whose ends the game named an Axis leader, read "–" for the Axis though 1,212 of its 1,478
   rows were of a unit with a leader - now Fehn G., Krause and Reischle; the USA's Baer, Joseph Augustus, then Barker and Hickey,
   each of whose divisions fought all 945 too. Over the whole save, 19,234 camps of 53,966 battles that read "–" now name
   a commander and 4,029 name another first; on the base game's 1942 save, 1,693 and 134 of 4,091.
-- **Its name** (`CWikiBattleTitles`, 7 December 2026) is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle
+- **Its name** (`CWikiBattleTitles`) is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle
   over X", "Bombing of X" (`BOMBING_OF`), "Air attack on X", "Air attack on shipping in X" - a sea zone with "the"
   ("Battle of the Northern Tyrrhenian Sea", "Air battle over the Gulf of Venice"), but not one whose name begins "The "
   or "Cape " ("Battle of The Narrows", "Battle of Cape Finisterre") - and where the record says more, its **form**
@@ -171,12 +171,12 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   - **Liberation of X**: the province passed during the battle or two days after to a country with a core there, from
     one without, and has victory points;
   - **Fall of X**: the attackers took it, and it is a capital - the first declared in play, or, where the record kept
-    capitals (`capital_moved`, from 4 December 2026), some country's as the battle began or as it ended
+    capitals (`capital_moved`), some country's as the battle began or as it ended
     (`CWikiCapitals.WasCapital`); where the record did not keep them then, one as it ended as far as the record knows, or
     one of the game's now - or holds 10 victory points or more;
   - **Siege of X**: a city assaulted over 14 days or more in three engagements or more, the first camp attacking in
-    three of four - its days as its dates give them, as every page counts a battle's ("1–14 March" is 14). Until
-    2026-12-02 they were whole days of hours, rounded down, so a battle a page said lasted 14 or 15 days could miss the
+    three of four - its days as its dates give them, as every page counts a battle's ("1–14 March" is 14). At first
+    they were whole days of hours, rounded down, so a battle a page said lasted 14 or 15 days could miss the
     mark: the vanilla game to 1940's Battle of Addis Ababa, 29 March – 12 April 1936, is now its Siege, and the
     vanilla game to 1942 gains the Siege of Sélestat too; BlackICE's game to 1945 has 37 sieges, not 36;
   - **Defence of X**: five engagements or more, the defenders winning four in five of those decided;
@@ -184,7 +184,7 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
     enemy ground at its province (`unit_carried`, `landing` 1, the carrier a fleet) from a day before its start to the
     end of its third day. Of **either camp**: a force landed on ground its enemy holds but has left empty is attacked
     there, and the game makes it the defender - all four of the base game's 1942 save's landings are so (Salimau,
-    Rethymno, Irakleio, Aparri). A record from before `unit_carried` (3 December 2026) has no landings;
+    Rethymno, Irakleio, Aparri). A record from before `unit_carried` has no landings;
   - **Capture of X** (`WIKI_CAPTURE_OF`): the attackers took it, and it is a town - victory points, or urban ground;
   - **Action off X** (`WIKI_ACTION_OFF`, the sea with "the"): a fight at sea of one engagement within a day (its dates
     one day), no capital ship (`capital = yes` in its unit file) sunk in it, and at most **eight ships** in the fleets on
@@ -199,14 +199,14 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   The thresholds are judgements on the game's pace - its engagements last days, not weeks; history's never fired.
   **No evocative name** - "Rout at", "Disaster of", "Miracle of", "Black ..." - is a title or an "also known as":
   Wikipedia keeps those as redirects to a descriptive title where sources use them, and the Wiki has no sources
-  (research of 7 December 2026: such rules fired thousands of times, or took one side's view). No "Action at X" for a
+  (researched: such rules fired thousands of times, or took one side's view). No "Action at X" for a
   land skirmish either: it would retitle 11-29% of land battles, 40% of them with no man lost.
 
   **A battle's form is judged as it stood** (`CWikiBattleTitles.Form`): while it is fought, as the record stands, an
   engagement still fought ending at the hour and its winner not known; once over (`BattleOverAt`), as it stood that
   hour, for good. An Action is known only then, as an engagement could still join it in its lull. So a page of a past
   day (section 9) gives the title as it stood that day - the record cut there makes it so - and a Fall no longer turns on
-  today's capitals (until 7 December 2026 it did, today's capital and today's cores, so a title could change years
+  today's capitals (at first it did, today's capital and today's cores, so a title could change years
   later). Cores are still the game's now: the record keeps none of the past, so a Liberation can change with a core.
 
   **Battles of one name at one place are told apart as MOS:MIL tells them**: "Multiple battles at the same place in the
@@ -221,14 +221,14 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
     1938)"; a month of more than nine by day;
   - a Fall, a Liberation, a Landing, a Capture or an Action, which no encyclopedia numbers: its year where it is the
     only one of its year, else its month, else its day - "Fall of Amsterdam (March 1940)", "Fall of Amsterdam (8 October
-    1944)" - and only several on one day numbered. Until 7 December 2026 these were numbered too: the base game's 1942
+    1944)" - and only several on one day numbered. At first these were numbered too: the base game's 1942
     save's "First Fall of Amsterdam".
 
   Every part is a key: `WIKI_TITLE_YEAR` "$NAME$ ($YEAR$)", `WIKI_TITLE_MONTH` "$NAME$ ($MONTH$ $YEAR$)",
   `WIKI_TITLE_DATE` "$NAME$ ($DATE$)", `WIKI_NUMBERED_BATTLE` "$ORDINAL$ $NAME$", and the title's first letter raised
-  once the whole is made, so "Second air battle over X" and a translation's "Air battle over X, the Second" alike - until
-  7 December 2026 a numbered air battle read "126th air battle over Gulf of Venice", lower case, and without "the".
-  Until then battles were numbered through the game: BlackICE's 1952 save had 16,844 titles of the tenth or later, the
+  once the whole is made, so "Second air battle over X" and a translation's "Air battle over X, the Second" alike - at first
+  a numbered air battle read "126th air battle over Gulf of Venice", lower case, and without "the".
+  At that time battles were numbered through the game: BlackICE's 1952 save had 16,844 titles of the tenth or later, the
   highest the 126th; now none past the Ninth.
 
   **A name may change after the fact**, as an encyclopedia renames: a battle is "Battle of X" until a second one at X
@@ -239,9 +239,9 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   change, nor the notes kept under it. Worked out once a reading of the record, each battle's forms judged at the hours
   the record could change them - an engagement's start and end, its ground changing hands, a landing, its fourteenth
   day, the hour it became over: BlackICE's 1952 save's 53,966 battles in 0.58-1.1 s, where without forms and former names
-  0.35-0.48 s (Debug builds, `wiki ... titles`). Rivers have no names anywhere in the install, so there is no "Battle of
+  0.35-0.48 s (Debug builds, `wiki ... titles`, 7 December 2026). Rivers have no names anywhere in the install, so there is no "Battle of
   the X river".
-- **A war's campaigns** (since 7 December 2026, `CWikiCampaignGrouping`, `CWikiCampaignName`): as an encyclopedia's
+- **A war's campaigns** (`CWikiCampaignGrouping`, `CWikiCampaignName`): as an encyclopedia's
   campaign is, "a series of battles forming a distinct part of a larger conflict, within one delimited area", usually
   months and at most about a year. A war's land battles are taken in the order they began - by their first engagement's
   start, then their number - and each joins the campaign of the **nearest** battle that is:
@@ -283,18 +283,18 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   campaign in Asia" (`WIKI_CAMPAIGN_INVASION`, `WIKI_CAMPAIGN`, `WIKI_CAMPAIGN_REGION`, `WIKI_CAMPAIGN_IN`). **Two of
   one name** are told apart by their years, "French campaign (1944–1945)"; two still alike by the region of the province
   fought over most (else its state, else its name), "Japanese campaign (1938–1939, Rehe)"; then that province too,
-  "Soviet campaign (1943–1944, Western Russia, Yelnya)" (`WIKI_CAMPAIGN_APART` "$NAME$ ($WHAT$)"); then (9 December
-  2026) by the day each opened, as two at sea are, so that no two of a war share a title: the base game's 1942 save
+  "Soviet campaign (1943–1944, Western Russia, Yelnya)" (`WIKI_CAMPAIGN_APART` "$NAME$ ($WHAT$)"); then
+  by the day each opened, as two at sea are, so that no two of a war share a title: the base game's 1942 save
   (`package/review`) had two "Polish campaign (1941, Western Poland, Plock)" in war 5, now "(…, Plock, 26 Jun 1941)"
   (6876) and "(…, Plock, 3 Nov 1941)" (7520); SaveCheck's `wiki campaigns` "== titles: 0 shared within a war" on it and
   on BlackICE's 1952 save. A name may change as later campaigns arrive or a surrender comes, as a
   battle's does. **Its sides** are the war's: each side led by its country in most of the campaign's battles, each
   country on the side it was on as the battle began, the first by tag of two as many (worked out when its page or map
-  first asks). Until 7 December 2026 a campaign was the land battles of one pair of leading enemies - the first country
+  first asks). At first a campaign was the land battles of one pair of leading enemies - the first country
   of each camp - split only where sixty days passed without a battle between them, so nothing about place split one:
   BlackICE's 1952 "Italian campaign (Gioia Tauro)" (`wiki://campaign/37248`) ran from 1942 to 1949 over 1,781 km, Brittany
   and the Netherlands with Italy; the Soviet front was one campaign of 7,708 battles over nine years.
-- **Campaigns at sea** (since 7 December 2026, `CWikiSeaCampaignGrouping`, `CWikiSeaCampaignName`): a war's **battles at
+- **Campaigns at sea** (`CWikiSeaCampaignGrouping`, `CWikiSeaCampaignName`): a war's **battles at
   sea** - naval battles and air attacks on shipping (kinds 1 and 5), fought in a sea zone - are placed after its land
   battles are grouped, which they only read, so **no campaign on land changes**: not its id, its battles on land, its
   listing (still by its land battles) nor any figure of it (`WikiSeaCampaignTests`; SaveCheck's `wiki campaigns` listing
@@ -326,11 +326,11 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   record gives it (`WikiSeaCampaignTests`). A battle whose engagements are of two wars is placed in each war's grouping
   by its engagements of that war, as on land, and is its first engagement's war's.
 
-  **A campaign's id** (9 December 2026, `CWikiRecord.CampaignId`): the number of the battle that opened it - where that
-  battle's first engagement is of its war, every campaign's id until then, so no address that opened its campaign
+  **A campaign's id** (`CWikiRecord.CampaignId`): the number of the battle that opened it - where that
+  battle's first engagement is of its war, every campaign's id at first, so no address that opened its campaign
   changes - else the number of its **first engagement of its war** in that battle, which no battle has as its number
   and no other campaign takes. A battle of two wars can open a campaign in each, and its number opens the first
-  engagement's war's (`CWikiRecord.Campaign` looks an id up in the war of the engagement of that number); until then
+  engagement's war's (`CWikiRecord.Campaign` looks an id up in the war of the engagement of that number); at first
   the other war's campaign took the same number, was listed in its war's table, box and categories, and its address
   opened the other war's page. On BlackICE's 1952 save five of 69 campaigns at sea: war 5's 77983 is now 78815, war
   12's 25074, 41751, 67830 and 88684 are 25217, 42065, 67963 and 89586; the old numbers open, as any battle's number
@@ -361,29 +361,29 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
 - **Men in the field**: a campaign's, each side's land units - every unit not air or navy (`r.UnitKind`) - standing in
   the provinces of all its land battles and the land beside them at each month's turn (`CWikiCampaignMap.Area`,
   `Fielded`), as its maps count, from a month and a day before its opening to as long after its end (today while it is
-  fought); a war's, every division of each side's countries, wherever it stood. Until 5 December 2026 a campaign counted
+  fought); a war's, every division of each side's countries, wherever it stood. At first a campaign counted
   every land unit whose *theatre* was a theatre of any of its battles - nearly whole armies: the BlackICE 1952 save's
   "Italian campaign (Gioia Tauro)" (`wiki://campaign/37248`) read 9,067,697 against 10,033,260 men at its start, and its
   chart ended with the USA's side at 16.7M. Both count a country while it was at war
   (`CWikiRecord.InWarAt`), in each **span** it was in it (`CWikiRecord.WarSpans`: a country that left and joined again
   has two, and nothing between): from the first of the month it joined in to the day it left - the month's row is a
-  look on its first day, so the row of the month it joined in counts even where it joined on the 30th. Until
-  2026-12-02 a country that left and joined again was counted from its first joining on, the gap between too; and a campaign counted every country of the war's in its theatres whenever it joined or
+  look on its first day, so the row of the month it joined in counts even where it joined on the 30th. At first
+  a country that left and joined again was counted from its first joining on, the gap between too; and a campaign counted every country of the war's in its theatres whenever it joined or
   left: the vanilla game to 1940's Ethiopian campaign counted Ethiopia's 172,537 men of 1 May 1936, when it had been
   made Italy's puppet and left the war on 20 April. A country's men under arms are its divisions alone.
 - **Losses by cause** (`losses`): strength lost a month at a time by what took it - in battle, to air attack, to
   attrition, in transports, to rotation home, when shattered - each row counted to the month it closes, and counted
   between two hours where any of that month falls between them: a war begun on 15 September counts September's row, not
-  August's (until 2026-12-02 a month was counted where it closed up to 31 days before the first hour, and not where it
+  August's (at first a month was counted where it closed up to 31 days before the first hour, and not where it
   closed after the last).
 - **A unit's road** (`unit_moved`): where it was made, then each province it moved to; its length the steps' distances
   between province centres in the game's kilometres, four to a pixel, as the original measures how far apart two
   provinces are (`CMapDistance`: a province's "km from" in its tooltip, an air unit's range) and as a unit's speed in
   kilometres an hour covers them - a measure, not a survey. The map's east edge is beside its west, so a step is
   measured the shorter way round: a step across the date line from 5,580 to 22, of a map 5,616 across, is 58 pixels,
-  232 km. Until 2026-12-02 it was taken across the map's face, nearly 40,000 km: in the vanilla game to 1940 Ceylon
+  232 km. At first it was taken across the map's face, nearly 40,000 km: in the vanilla game to 1940 Ceylon
   Command's road came to 54,650 km where it was then 15,250, and the main page's furthest division was another's.
-  Until 2026-12-03 the map's width was taken as the earth's girth, some 7.1 km a pixel: 1.8 times the game's own figure,
+  At first, too, the map's width was taken as the earth's girth, some 7.1 km a pixel: 1.8 times the game's own figure,
   and - the map's rows stretched north and south away from the equator - some 1.5 times too far in Europe and the North
   Atlantic (Berlin to München 745 km, London to Paris 541). *Measured*, on the BlackICE game of 1936-1948, when the
   Thor (HSK-4)'s 2,044,320 km were reported absurd: no step of its 5,862 is a jump - each is to a neighbouring sea zone
@@ -421,17 +421,17 @@ opens the same page for another in the same game.
 **A kind is read by its name alone**, case aside (`CWikiAddress.Parse`, a lookup made once from the kinds' names): not
 by `Enum.TryParse`, which takes a number, a signed one and names apart by commas, so that `12` typed to find "12.
 Panzer-Division" opened the list of countries, and `OpenHOI3.Wiki.Open("12")` and a mod's `[[12]]` the same (found in
-review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and are searched for; `main`, `MAIN`,
+review). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and are searched for; `main`, `MAIN`,
 `wiki://countries` and `unit/7` name theirs (`WikiTests`). A redirect's kind is read the same way.
 
-**A kind made no more is still read** (6 December 2026): `CWikiAddress.FormerKinds` names each and the kind it went
+**A kind made no more is still read**: `CWikiAddress.FormerKinds` names each and the kind it went
 to - `siege` to the pocket - and its address parses as a redirect to that page, never written: `wiki://siege/12` is
 `wiki://redirect/pocket-12/siege/12` (`CWikiAddress.IsFormerPage` tells such a redirect), and the page reached says
 "(Redirected from Siege of X)" with the title the old page had where it can still be worked out, nothing otherwise;
 `wiki://talk/siege/12` is the pocket's talk (`CWikiNotes.Subject` follows the redirect). So a tab kept in a save, a
 link in the player's article or a note written with a released build still reaches its page.
 
-**A campaign's id of before 7 December 2026** - its first battle's as campaigns were grouped then (section 2) - is still
+**A campaign's id of the first grouping** - its first battle's as campaigns were grouped then (section 2) - is still
 read: where it is no campaign's id now, `wiki://campaign/<n>` opens the page of the campaign that holds battle *n* now,
 and `wiki://battles/campaign-<n>` its list, as an engagement's number opens its battle's page
 (`CWikiRecord.CampaignAt`); where no listed campaign holds that battle - an old campaign's first battle is often a lone
@@ -456,7 +456,7 @@ former name; a name that begins with the first word before one that only holds i
 **A name several pages have exactly** - three provinces named Berlin, a division's name in two countries - leads first
 to a disambiguation page, the first of the results, named as they are: the window's Enter, which opens a page named the
 text exactly, opens it. A former name that is the only page of its name leads to its redirect the same way. **So does a
-battles' bare name** (7 December 2026): the name of the battles of a place told apart by year, month or number
+battles' bare name**: the name of the battles of a place told apart by year, month or number
 (section 2), "Battle of Makale", leads to a disambiguation page titled by it that lists them in the order they began -
 "Battle of Makale (1936)", "Battle of Makale (1939)", "First Battle of Makale (1940)" ... - as Wikipedia makes the bare
 name of battles told apart by year a disambiguation page (`CWiki`'s bare names, made with the search's index).
@@ -474,26 +474,26 @@ Each: an infobox (right), its title, a lead, sections that tell, and **Statistic
 list page - the countries', the mods' index, a search's results, a category, a list article, a year - has no infobox,
 its lead saying the counts one would repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
 
-**No kind over the title** (2026-12-05). A page's kind ("Country", "Battle · land", "Special page", "Your notes") is
+**No kind over the title.** A page's kind ("Country", "Battle · land", "Special page", "Your notes") is
 not drawn over its title, in the window, the editor or a page saved as HTML: the tab row and the title say what the page
 is. `CWikiPage.Kind` is kept for the page's card, its preview on hover and SaveCheck's print.
 
-**Numbers: words from zero to nine, figures from 10** (2026-12-08), as an encyclopedia writes them (Wikipedia's
+**Numbers: words from zero to nine, figures from 10**, as an encyclopedia writes them (Wikipedia's
 MOS:NUMERAL). A count in running text is a word to nine and a figure from 10 (`CWikiWords.Count`, `WIKI_NUMBER_0` to
-`WIKI_NUMBER_9`): "nine battles", "10 provinces", "worth 10 victory points"; until 8 December 2026 "ten" was a word too.
+`WIKI_NUMBER_9`): "nine battles", "10 provinces", "worth 10 victory points"; at first "ten" was a word too.
 **An infobox's losses are figures throughout** (`CWikiWords.CountedFigure`, the keys `KEY` and `KEY_ONE` as `Counted`
 has them): "1 warship sunk", "8 warships sunk", "6 convoy ships lost" - none still "no warships sunk" - on a campaign at
 sea's infobox, a campaign on land's warships sunk and divisions lost at sea, and a war's warships and convoy ships. A
 battle's infobox gives its men and air strength in figures and its ships still in words ("three ships", `WIKI_N_SHIPS`).
 
-**"Since" the record's first day** (2026-12-05). Where a sentence counts over time - an office's holders, a commander's
+**"Since" the record's first day.** Where a sentence counts over time - an office's holders, a commander's
 battles, a country's losses, the bloodiest battle, the longest siege - it says "since" the record's first day
 (`CWikiRecord.Began`, written as the Wiki writes dates): "The post of Head of State of the United States has had three
 holders since 1 January 1936." Each such sentence has a `_SINCE` key with a `$START$` placeholder; the old keys are no
 longer read. "This playthrough" stays where it names the game rather than a span of time ("a country of this
 playthrough", "The encyclopedia of your playthrough", "the second day of the playthrough").
 
-**A chronicle begun at a load** (2026-12-04). "The start" on every page is the record's first day (`CWikiRecord.Began`,
+**A chronicle begun at a load.** "The start" on every page is the record's first day (`CWikiRecord.Began`,
 `AtStart`), which for a new game is the game's. A record begun at a load - the rule to collect statistics turned on for
 a save that had none (`playthrough.md`, section 1; `CWikiRecord.BeganLate`) - knows nothing before it, and the main page
 says so after its welcome: "This chronicle begins on 3 May 1941; what happened in the game before it is not recorded."
@@ -507,15 +507,15 @@ which the main page names. A record begun at a load before this was marked reads
 **A sentence begins with a capital, but a name keeps its own spelling** (`CWikiLinks.Capitalised`): "The Spanish
 Republic was the first", but "von Förster beat Eliseev", as the commander's page and a table's title beside it write
 him. A sentence whose first words are a link - a commander, a unit, a country - is left as the link reads. For a few
-hours on 4 December 2026 the helper shared by every page capitalised a name too, and the stories' sweeps read "Von
+hours the helper shared by every page capitalised a name too, and the stories' sweeps read "Von
 Förster beat Eliseev" under a row of "von Förster against Eliseev".
 
 **The line under the title** (`CWikiPage.From`), muted, says what a page is part of, where it is part of something: a
 campaign's and a pocket's "Part of the" its war, a ship's, a province's, a minister's, an office's and a cabinet's
 country ("A ship of Germany"), a list of battles' war or campaign, a mods' page's link back to them all, a newspaper
 issue's country, number and days, a list of stories' link back to all the stories, and the player's own pages' "kept in
-this save; not part of the Wiki's record". The main page's is its welcome (below). **Every other page has none**: until
-5 December 2026 each began "From the Wiki, the chronicle of this playthrough, as of 9 March 1938" (`WIKI_FROM`; the
+this save; not part of the Wiki's record". The main page's is its welcome (below). **Every other page has none**: at first
+each began "From the Wiki, the chronicle of this playthrough, as of 9 March 1938" (`WIKI_FROM`; the
 lists' `WIKI_LIST_FROM`, with " · " and a link to their index or their country or war after it; About the Wiki's
 `WIKI_SPECIAL_FROM`, without the day), a line that told a reader nothing the page did not. A past page has the line
 its page had on the day, under it the revision header (section 9, *The window*). A hatnote folded into a page with no
@@ -524,7 +524,7 @@ line is its first line, no break before it, and a saved page with neither writes
 **Hatnotes** (`CWikiPage.Hatnotes`) are muted lines under the title, each its own: what a reader may have meant instead
 ("For other battles at El Mansûra, see the First, Second, Fourth and Fifth Battles of El Mansûra."), the name a redirect
 was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours.
-**"For other uses, see Berlin (disambiguation)."** (6 December 2026, `CWiki`'s `AddOtherUses`; `WIKI_HATNOTE_OTHER_USES`
+**"For other uses, see Berlin (disambiguation)."** (`CWiki`'s `AddOtherUses`; `WIKI_HATNOTE_OTHER_USES`
 "For other uses, see $LINK$.", the link `WIKI_DISAMBIGUATION_LINK`): every page as it stands - not a past day's, not a
 preview - whose title two pages or more have exactly, folded as a search folds it and spaces as one, gets it, first
 under any "(Redirected from ...)" line, its last two words a link to `wiki://disambiguation/<title>`; not where the
@@ -537,14 +537,14 @@ again by the window's warming with the clock stopped (its last step, after the c
 search box is clicked into, and for a search or a disambiguation page - so while the clock runs, the front tab made
 again each day, it may be a few days old. Names only come, so a stale set can miss a hatnote for a name shared since,
 never give a wrong one. The index costs about 0.4 s on BlackICE's 1952 save (its disambiguation page 469 ms cold, 19 ms
-once made) and well under 0.1 s on the base game's 1942. Until the window draws them they are
+once made) and well under 0.1 s on the base game's 1942 (6 December 2026). Until the window draws them they are
 also lines of the `From` (`CWiki.NotesInBody`), which is how the window shows them. **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
 commander, unit, ship, encirclement and country page is in some, a line of links at its foot - "Categories: Battles of
 the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics, the label and its links one block set flush against the
 page's right edge, each line it wraps into too (a saved page's box the same); it is in none of the page's sections. A year's fold (`CWikiFold.Link`) - and a navbox's row - ends with a link, "· main article" (it once said "· see 1940",
 the heading's words again), its heading still opening and shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
 
-**Notes and hints** (4 December 2026). The rule behind a figure - how it was counted - was a muted line under every
+**Notes and hints.** The rule behind a figure - how it was counted - was a muted line under every
 table and chart, a fifth to a quarter of a page's words. It is now a **hint**, behind a small raised "[?]" in the link's
 colour (`WIKI_HINT_MARK`), as an encyclopedia marks its footnotes; what a reader must see to read the page right stays
 **printed**. The page's model holds three places for a hint and one for a printed note:
@@ -571,9 +571,9 @@ holds no ship hit, saying so without guessing why ("none was made, or the record
 the aces, whose table is drawn only where some wing reached the mark, and the shipwrecks' trivia, whose "hit" is told
 only where a ship was, not at all. Wording that pointed at a note "below" or "above" was put right (an ungraded
 victory "meets none of the rules for a grade"). The mobilisation's, the neutrals' and a country's figures' notes,
-left printed at first as their pages were changed beside this, were split the same day: how each is counted a hint,
+left printed at first as their pages were changed beside this, were split too: how each is counted a hint,
 "Helper is not ranked: its files declare no minister, so it has no government." (or "not counted") printed, and
-nothing printed where no country is left out. Left printed for another round: the paper's sections of rules (the siege's went with its page, 6 December 2026).
+nothing printed where no country is left out. Left printed for another round: the paper's sections of rules (the siege's went with its page).
 
 **Where a hint shows.** The window (section 5, *Hints*) draws the marker and its text on hover; a click pins it,
 printed where its note stood - a section's after its blocks, a block's under it before its printed note, a run's under
@@ -589,8 +589,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   page's line and a category's members always agree. Eighteen kinds, each only where the record answers it:
   - battles: of a war (`battles-war-5`, "Battles of the …" - its first engagement's war), begun in a year
     (`battles-1940`, a year of the record's alone: `battles-9999` no page), by the kind of fight their name tells (`sieges`, `falls` "Falls of cities", `defences`,
-    `liberations`, and from 7 December 2026 `landings`, `captures` "Captures of towns", `actions` "Naval actions" - by the
-    title's form, section 2, `CWikiCategories.FormKey`; until then by comparing the name), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
+    `liberations`, `landings`, `captures` "Captures of towns", `actions` "Naval actions" - by the
+    title's form, section 2, `CWikiCategories.FormKey`; at first by comparing the name), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
     of the winning camp);
   - campaigns of a war (`campaigns-war-5`); wars begun in a year (`wars-1939`, a war under way as the record began in
     none) and wars a country led a side of (`wars-GER`, "Wars led by Germany" - the first country of each side, as the
@@ -604,7 +604,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none).
     A unit that never held a brigade, ship or group (`CWikiRecord.HeldAny`) is in none: the AI makes such units and
     removes them within the hour, nameless - 595,566 fleets and 25,997 wings in the BlackICE game of 1936-1948, 206,025
-    of them the United Kingdom's, which until 3 December 2026 made `fleets-ENG` 209,106 pages; it is 3,081;
+    of them the United Kingdom's, which at first made `fleets-ENG` 209,106 pages; it is 3,081;
   - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`), a convoy's ship
     made for a raid aside (`CWikiRecord.IsConvoyShip`: sunk, never told made - *Ship* below); the encirclements of a
     war (`pockets-war-5`);
@@ -626,15 +626,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   titled so, and its lead says the record book counts a commander's battles won otherwise, with those his own units
   fought under another's lead), the **order of merit** - units by the enemy men their land battles' attacks and
   defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men), in
-  men a battle at a time and the battles added, as a unit's page adds its battles' column, so that the two agree (until
-  3 December 2026 rounded once over the whole: the 255th Indian Tank Brigade 328,988 on the list, 328,947 on its page) -
+  men a battle at a time and the battles added, as a unit's page adds its battles' column, so that the two agree (at first
+  rounded once over the whole: the 255th Indian Tank Brigade 328,988 on the list, 328,947 on its page) -
   raiders by convoy ships sunk ("List of raiders by convoy ships sunk", its figure "Convoy ships sunk": a convoy's
-  escorts and transports, which the game counts and does not name, no warship sunk in battle - the user's word, 3
-  December 2026; the main page's "Did you know" says "convoy ships, escorts and transports", and a war's deadliest
+  escorts and transports, which the game counts and does not name, no warship sunk in battle - the user's word;
+  the main page's "Did you know" says "convoy ships, escorts and transports", and a war's deadliest
   raiders' column "Convoy ships sunk"), and countries by men lost in battle (their divisions'
   losses in every engagement, an engagement still fought its open count). A figure of nothing is no row. Their index,
-  `wiki://lists`: its lead "A collection of lists processed by the in-game data." (`WIKI_LISTS_LEAD`, 6 December 2026;
-  until then "The record's superlatives, each a list ranked by one figure; and the years ..."), each list with who
+  `wiki://lists`: its lead "A collection of lists processed by the in-game data." (`WIKI_LISTS_LEAD`;
+  at first "The record's superlatives, each a list ranked by one figure; and the years ..."), each list with who
   leads it ("— led by Siege of Bûr Sa'îd (4,381)"), then every year a link, then
   the other indexes that rank nothing - the traits of commanders, `wiki://traits`. The
   main page's great powers box ends with a line to it and to every year, and its "Did you know…" with a link to it.
@@ -644,7 +644,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   land), four countries annexed and ten encirclements formed." - "So far it has seen" for the present year; a clause of
   nothing left out), and its bloodiest battle. **Events**: a month a fold ("March", "20 entries"; every month open for 80
   entries or fewer), a timeline by day: wars broken out (who went to war with whom) and ended, annexations, in bold;
-  alliances joined (not the record's first day's, which are where it began); from 4 December 2026 alliances,
+  alliances joined (not the record's first day's, which are where it began); alliances,
   non-aggression pacts and guarantees made and ended, war goals enforced and governments gone into exile or home
   (`CWikiPacts.Happenings`; not military access, embargoes, trade or influence, which come and go by the hundred in a
   year); campaigns opened, with their first battle;
@@ -655,8 +655,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   "and N others". A battle is its year's by the day it began. **See also**: the year's categories that hold anything,
   each with its count. A year's fold of a country's history and research, and a year of the main page's "On this day",
   name the year's page (`CWikiFold.Link`, `CWikiEntry.WhenLink`), for the window to make a link of. A day of a year's
-  timeline names its day's page (2026-12-04).
-- **Day**, `wiki://day/1941-06-22` (`CWikiDayPage`, 2026-12-04; *ours*), as an encyclopedia's date pages are written:
+  timeline names its day's page.
+- **Day**, `wiki://day/1941-06-22` (`CWikiDayPage`; *ours*), as an encyclopedia's date pages are written:
   any day from the record's first to today, no other (a date past its month's end - 31 June - is none). Under the title
   the day before, its year and the day after; a lead - "1 September 1939 was the 1,339th day of the playthrough." ("the
   first day", "is the day the playthrough has reached") - then what it saw, each clause only where there is one ("It saw
@@ -667,11 +667,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   told the declaration - the game's side leader today only for a war under way as the record began - while it was still
   in the war; once it had left, annexed, a puppet or at peace, the first of the side, in the order they joined, still in
   it then - so the side Canada joined two days after Poland's annexation is led by the United Kingdom, not by Poland as
-  until 4 December 2026, and named by the United Kingdom's faction (below): "on the Allies' side". Each country is taken on the side it was on at the hour (`CWikiRecord.SideIn`), not the
-  side it joined last, which until the same day could make a country still on the other side the leader - "Germany's
+  at first, and named by the United Kingdom's faction (below): "on the Allies' side". Each country is taken on the side it was on at the hour (`CWikiRecord.SideIn`), not the
+  side it joined last, which at first could make a country still on the other side the leader - "Germany's
   side · Slovakia's side". A leader holding no land then - a government in exile, every province of its own taken
   (`CWikiRecord.Extent`) - is passed over as one that had left, unless none of the side in the war held any. **The side
-  is named by its leader's faction then** (`CWikiWarSide`, from 4 December 2026), where the leader was in one - its
+  is named by its leader's faction then** (`CWikiWarSide`), where the leader was in one - its
   last `faction` change by the hour, before any the first change's former faction, for a country never seen to change
   the game's - in the faction's own name from the game's localisation, its key raw where none is given: "on the Allies'
   side" (a name ending in s takes the apostrophe alone), "With the Allies", "against the Axis"; a leader in no faction
@@ -679,7 +679,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   countries. The war's course, the papers' "on the side of" and "now at war with", a country's wars' "With", the war's
   map (section 5a) and the video's captions name a side by the same rule); a country that joined a war again on the same side the same day - Siam, left
   as Japan's puppet at 21:00 on 9 March 1940 and back at 22:00 - one entry, as the papers fold it within an issue - surrenders and
-  annexations in bold, wars ended; from 4 December 2026 pacts made and ended - alliances, non-aggression pacts,
+  annexations in bold, wars ended; pacts made and ended - alliances, non-aggression pacts,
   guarantees, military access, embargoes, alignment, lend-lease, technology shared, not trade, influence or debts ("Germany
   and the Soviet Union signed a non-aggression pact.", "France's military access to Belgium ended.") - war goals enforced
   and governments gone into exile or home - an exile a goal sent it into being that goal's sentence - what a goal did
@@ -700,7 +700,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   each under a heading of its kind where there are several - its link and what tells it apart: a province's owner and
   where it lies ("Berlin, a province of the USA, in New Hampshire", `WIKI_DESCRIBE_PROVINCE_OF_IN` "a province of $C$, in
   $WHERE$"; with no owner `WIKI_DESCRIBE_PROVINCE_IN` "a province in $WHERE$" - WHERE its Region, *Province* below, else,
-  where the region is the province's own name or there is none, its continent; since 6 December 2026, when BlackICE's two
+  where the region is the province's own name or there is none, its continent; added when BlackICE's two
   Berlins both read "a province of the USA") or "a sea zone", a battle's kind, year and result ("a land battle of 1940, Soviet victory"), a
   commander's country and service, a unit's country and kind, a ship's type, an encirclement's trapped side and year, a
   politician's country; a page reached by a former name is listed as it is named now. Then a link to the search of
@@ -719,15 +719,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 
   the count of wars, battles, "commanders who led in battle" (those named as a side's leader in an engagement of the
   record - a country's infobox counts every commander it has, so the two words once said one thing of two figures,
-  until 2026-12-04), units and countries (`WIKI_MAIN_LEAD`, `"$W$ · $B$ · $L$ · $U$ · $C$"`, "no" for none); then
+  until mended), units and countries (`WIKI_MAIN_LEAD`, `"$W$ · $B$ · $L$ · $U$ · $C$"`, "no" for none); then
   today's date and `WIKI_MAIN_PLAYER`, " · Player: $COUNTRY$", the country with its flag and a link - left out in a game
   watched, with no player. The record's first day is said only by `WIKI_MAIN_BEGINS_LATE`, a third centred line of its
-  own; `WIKI_MAIN_YOU_PLAY` and the "from ... to ..." of the record's days are gone (5 December 2026). The lead is
+  own; `WIKI_MAIN_YOU_PLAY` and the "from ... to ..." of the record's days are gone. The lead is
   drawn centred where the page says so (`CWikiPage.LeadCentred`): a line at each line break, flags before countries and
   every link a link, not prose. The window draws it with the gallery's `CentredRuns`, which breaks a line at a `\n` in
   the runs and leaves room for a country's flag (`CWikiWindowGallery.LayCentred`). A line too narrow for it breaks
   before the flag, never between the flag and the name, and a name wider than the line keeps its flag on its first line
-  alone (6 December 2026: until then a line broken there drew the flag again on the next and wrapped the name over the
+  alone (at first a line broken there drew the flag again on the next and wrapped the name over the
   line under it, on a narrow main page); the saved page writes it
   `style="text-align:center"`; the SaveCheck tool writes the two lines as before. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - its result worded
@@ -743,37 +743,37 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   holding most industry in a narrow table - country, alliance, IC - a line "Every country · Your country" and one
   "Lists of records · Years: 1936 · 1937 · …"; a past day before any month was counted has no table, and the two lines
   stand under "Countries and lists", not a "Great powers" over nothing. The mods' pages are a box under them (section 6.2).
-- **Countries** ("List of countries", found by that title as a list; until 2026-12-05 "Countries of the
+- **Countries** ("List of countries", found by that title as a list; at first "Countries of the
   playthrough"): the lead "The following are lists of countries based on their status as of 1 January 1942." and a
   "[?]", "Criteria for inclusion: a country has to have held land or fought in a battle since 1 January 1936."
-  Every country that holds land now or that the record saw annexed or at war - each of which held land - and, from
-  2026-12-05, any in a camp of a battle of any kind though it never held land (on the vanilla 1942 save, one: the
+  Every country that holds land now or that the record saw annexed or at war - each of which held land - and
+  any in a camp of a battle of any kind though it never held land (on the vanilla 1942 save, one: the
   Partisans, `REB`, in six battles), in two sortable tables, 25 rows shown before the rest: "Standing (73)", by
   industry - capital, alliance, IC, wars, battles, and a puppet's overlord; and "Annexed or landless (10)", by the day
   each fell - when it was annexed and by whom, wars, battles (as the record book and a country's records count them,
   those still being fought too), a country never annexed last. A figure of nothing is a muted dash. **A country with no
-  government is not listed** (12 December 2026): one whose files declare no minister, the rankings' rule asked through
+  government is not listed**: one whose files declare no minister, the rankings' rule asked through
   the same `CWikiRanking.Ranked` (section 4, *A country's figures*), named after the criteria behind the "[?]" - "BlackICE
   is not listed: its files declare no minister, so it has no government." (`WIKI_NOTE_ONE_NOT_LISTED`,
   `WIKI_NOTE_NOT_LISTED` for several) - and not counted in the main page's "… countries", which counts this list. Its
   own page stays, by its link. The rebels declare none either but are kept, listed for their battles as before: they are
   no mod's helper. On BlackICE's 1952 save BlackICE's `OMG`, "Standing" with "OMG Island" and 9 IC, is the one country
   gone - 70 standing where there were 71 - and on the vanilla 1942 save none is. In its statistics,
-  **Industry of the world** (`CWikiIndustryRiver`, 2026-12-04): a river of nations, every country's IC on the first of
+  **Industry of the world** (`CWikiIndustryRiver`): a river of nations, every country's IC on the first of
   each month as a streamgraph in its map colour, the forty with the most at their peak streams of their own and the
-  rest together in grey (section 5b); and beside it **Army sizes of the world** (`CWikiArmyRiver`, 2026-12-05), drawn
+  rest together in grey (section 5b); and beside it **Army sizes of the world** (`CWikiArmyRiver`), drawn
   the same way from each country's men under arms - its divisions' strength in `unit_month`, a point of a brigade's
   strength a hundred men, the figure of its own page - its "[?]" saying so. On the vanilla 1942 save: 72 months, from
   4,047,761 men in the world on 1 February 1936 (the Soviet Union 471,220, Germany 293,032) to 9,765,897 on 1 January
   1942 (the Soviet Union 2,275,428, Germany 946,899), Germany's last figure its page's "Army".
 - **War**: dates ("since the start" for one already being fought as the record began, "– present" for one going on),
-  and under them how long it lasted (6 December 2026; `CWikiWords.Lasting`, `WIKI_INFO_LASTING` "($N$)" of
+  and under them how long it lasted (`CWikiWords.Lasting`, `WIKI_INFO_LASTING` "($N$)" of
   `WIKI_N_YEARS(_ONE)`, `WIKI_N_MONTHS(_ONE)`, `WIKI_N_DAYS(_ONE)` joined by `WIKI_LASTING_BETWEEN` ", "): whole years,
   months and days on the game's calendar, in figures, a nought left out - a month runs from a day to the same day of the
   next, or to that month's last day where it is shorter (31 January to 28 February is a month); for a war going on its
   length so far; none for a war the record began in the middle of. BlackICE's 1952 save: war 5 "1 September 1939 –
   present (12 years, 4 months)", war 11 "3 August 1940 – 19 February 1950 (9 years, 6 months, 16 days)";
-  **a war found over** (2026-12-07; `war_ended.how` `BeforeRecord`, `playthrough.md`, section 2) has no day it ended,
+  **a war found over** (`war_ended.how` `BeforeRecord`, `playthrough.md`, section 2) has no day it ended,
   never one made up: over before the record began, its date is "Ended before the record began" (`WIKI_ENDED_BEFORE_RECORD`)
   and its page its sides and one sentence ("The War of Spanish Aggression, in which Spanish State fought, had ended
   before this playthrough's record began on 1 January 1952.", `WIKI_WAR_LEAD_OVER_BEFORE(_ONE, _NONE)`) - no result,
@@ -790,15 +790,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   that day - by name where both are "Spanish", a civil war's ("Victory of Nationalist Spain; Republican
   Spain annexed", "Capitulation of ..."); for an older record, which kept no
   how, a side's leading country annexed while it was fought ("Finnish defeat; Finland annexed") - **a war left by a
-  script's effect names the event or the decision** (6 December 2026, `CWikiWarPage.ScriptOf`; the finder itself
-  `CWikiScriptCause` since 7 December, shared with a country's coming and going, *Country* below) where the record tells
+  script's effect names the event or the decision** (`CWikiWarPage.ScriptOf`; the finder itself
+  `CWikiScriptCause`, shared with a country's coming and going, *Country* below) where the record tells
   which it was: "Ended by the event X", "Chinese surrender; ended by the event X", "the decision Y" for a decision's
   `end_war` (of which "an event" had been untrue) - in the result, the aftermath ("brought to an end by the event X"),
   the timeline ("Italy left the war by the event X") and the course's end. The candidates are the events and the
   decisions whose effects that ran in the very hour of the leaving hold `end_war` or `leave_faction`, at any depth: a
   decision taken then; an event's immediate effects in the hour it fired (`event`) and the option chosen in the hour it
   was answered (`event_answer`); and, where the record holds no answer to an event fired that hour, the event only if
-  every one of its options holds them - an option not chosen never names an event (a fix of the same day: at first any
+  every one of its options holds them - an option not chosen never names an event (a fix: at first any
   option of an event fired or answered in the hour counted, so a third country's event that ended the war and an
   unrelated event of the leaver's with such an option would have named the wrong one): first those of the leaving
   country or its other party; where the leaving names no other party (a faction left: `leave_faction` settles with
@@ -815,7 +815,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   gained" while it goes on) - a gain from the other side alone, each country on the side it was on as the province
   changed hands (`CWikiRecord.SideAt`, from `war_side`'s rows): a province handed between allies is none, one taken
   from the enemy and handed on to an ally the last owner's gain from the enemy, and one lost by a country that later
-  joined the other side still a gain from an enemy. Until 2026-12-03 any change between two of the war's countries
+  joined the other side still a gain from an enemy. At first any change between two of the war's countries
   counted: "Croatia has gained 56 provinces from Italy" in Barbarossa, Italy's Yugoslav provinces handed to its allies
   (the maintainer's); its battles, a link to their list, and engagements;
   belligerents, eight a side and "+N more" - a country that changed sides on both, with when it was on each, muted
@@ -824,11 +824,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   highest headquarters while it was fought (`CWikiWarPage.HeadquartersLeaders`): its theatres where it had any, else its
   army groups, armies or corps; the leading country's first, then its allies' in the order they joined, of a country the
   highest rank first and then who held such a command longest; four. Where the record saw no headquarters of the side
-  led, the commander of each service who led most battles, as before 2026-12-03, when that was all of it: air
+  led, the commander of each service who led most battles, as at first, when that was all of it: air
   commanders, who fight most, came first (the maintainer's). A headquarters counts for a side only while the country
   that raised it was on it (`CWikiRecord.SideSpans`). Losses, a line for each there was (men, warships, convoy ships),
   each side's by the side each country was on at the hour of each loss (below) - **no band at all where neither side
-  lost anything** in the war's own battles and raids: until 4 December 2026 a war whose battles all went to another war
+  lost anything** in the war's own battles and raids: at first a war whose battles all went to another war
   (below) drew "– | –", which reads as "none" or "not known" and is neither. The lead: who went to war with whom - and
   its course's first entry - as the record told the declaration (`war_started`; `CWikiWarPage.Openers`), so that the
   war's page, its year's and the papers name the same two ("Germany went to war with Poland", where the game's
@@ -836,7 +836,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   war (below: "In all, 14 countries were on the Axis' side and 58 on the Allies' side"; "Finland stood alone"), those
   that changed sides named ("Italy changed sides in it and is counted on both"); its battles by where they were fought,
   only the places there were any ("23 battles, 16 of them on land and 7 in the air"). Its **course** opens with a
-  paragraph over its timeline (`CWikiWarPage.Highlights`, 6 December 2026), as a long war's first days of joinings fill
+  paragraph over its timeline (`CWikiWarPage.Highlights`), as a long war's first days of joinings fill
   the timeline's ten: its three bloodiest land battles by men lost (`CourseBattles`), each with its dates ("since D" for
   one still fought); and its four provinces of most victory points whose control (`province_controller`) passed from
   one of its sides to the other while it was fought (`CourseCities`) - each country's side by the hour, while in the war
@@ -844,9 +844,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   valuable cities to fall in it, by victory points, were Paris (to Germany, 28 July 1940), Leningrad (to the USA, 19
   February 1950), ...". A fall by a surrender's handing over counts as one. Keys `WIKI_COURSE_BLOODIEST(_ONE)`,
   `WIKI_COURSE_CITY_FELL`, `WIKI_COURSE_CITIES(_ONE)`. Then the timeline (short dates, ten shown): its start, with the pacts
-  its outbreak ended between countries of its two sides (from 4 December 2026: "The non-aggression pact between Germany
+  its outbreak ended between countries of its two sides ("The non-aggression pact between Germany
   and Poland ended"; `CWikiPacts.EndedBetween`), the countries that joined each side on a day together (four named, "and three others"), one that left or was annexed,
-  each campaign opened with its first battle and, since 6 December 2026, ended - as the campaign's page tells it, the
+  each campaign opened with its first battle and ended - as the campaign's page tells it, the
   day its last battle to end ended, that battle named ("The Ethiopian campaign ended with the First Battle of Mega",
   `WIKI_COURSE_CAMPAIGN_ENDED`; "... ended as the B that opened it ended" where that was its opening battle,
   `WIKI_COURSE_CAMPAIGN_ENDED_SAME`), none for one still fought or of one battle - each pocket of more than 50,000
@@ -862,21 +862,21 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   stands, "Today A holds 1,436 and B 39 of the 1,707 provinces that have passed between the sides, with 228 and six of
   their 253 victory points" ("all 231" where one side holds it all; "When it ended ... held" for a war over). Two
   charts: the provinces each side held on the war's first day, the first of each month and its last hour fought - the
-  hour before it ended, every country leaving it as it ends (until 4 December 2026 the hour it ended, which gave vanilla's
+  hour before it ended, every country leaving it as it ends (at first the hour it ended, which gave vanilla's
   war 6 "the Soviet Union's side held none and Finland none of the 35 provinces") - or the hour the record was read;
   and the land battles each side won by the month each ended - a month only just begun as it ends
   left out. Its campaigns in a table -
   dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
   side), men lost in its battles - a table a continent of their land, each under its name, where they were fought on
   more than one, in the order each continent's first opened, as an encyclopedia's campaign box groups a war's theatres
-  (since 7 December 2026; no page of a theatre): the base game's 1942 save's war 5 "Europe" 8, "Africa" 6, "Asia" 4;
-  BlackICE's 1952 save's "Europe" 39, "Asia" 14, "Africa" 10 and "Oceania" 1; since the same day, **its campaigns at
+  (no page of a theatre): the base game's 1942 save's war 5 "Europe" 8, "Africa" 6, "Asia" 4;
+  BlackICE's 1952 save's "Europe" 39, "Asia" 14, "Africa" 10 and "Oceania" 1; **its campaigns at
   sea** last under "At sea" (`WIKI_CAMPAIGNS_AT_SEA`, as an encyclopedia's World War II box puts its "Other campaigns"
   after the theatres), a sentence of how many "The fighting at sea fell into 51 campaigns, besides 83 smaller ones."
   (`WIKI_CAMPAIGNS_AT_SEA_LEAD`) and a table - dates, who opened it, battles, battles won by each side, warships sunk
-  and convoy ships lost to the convoy attacks counted in it ("the raids" until 8 December 2026), each side's
+  and convoy ships lost to the convoy attacks counted in it ("the raids" at first), each side's
   (`WIKI_NOTE_CAMPAIGNS_AT_SEA`, its sides named as the war's are: "... those lost by
-  the Axis' side, then by the Allies' side", until 7 December 2026 "the Axis' side's, then the Allies' side's"); the land's own tables and their headings as they
+  the Axis' side, then by the Allies' side", at first "the Axis' side's, then the Allies' side's"); the land's own tables and their headings as they
   were, a heading of a continent only where the land was fought on more than one; its box's row "Campaigns at sea"
   (`WIKI_NAV_CAMPAIGNS_AT_SEA`) after the continents'; its course's "The X campaign opened/ended" lines take those at
   sea too, as do the year's and the day's "campaigns opened", the categories `campaigns-war-N` and the search. Before
@@ -887,7 +887,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   both sides' total last, a column nobody lost anything in left out (men in land battles, ships sunk, convoy ships, air
   strength lost). The men are those lost in its land engagements, so both sides' total is the men its list of battles
   gives as lost on land, and a country's page counts the same "in its battles on land": an army's men lost to an air
-  attack are the air attack's, on its own page. Until 2026-12-02 they were counted too, so BlackICE's War of Italian
+  attack are the air attack's, on its own page. At first they were counted too, so BlackICE's War of Italian
   Aggression to 1942 gave 1,184,967 men where its list said 1,150,506. **Attrition is not on a war's page** (below); the
   war on the convoys; its
   **aftermath** - how it ended, a sentence ("The war ended on 6 October 1939, when Poland was annexed by Germany"; "... with the Peace of Moscow between the Soviet Union and
@@ -896,7 +896,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   on), a timeline of its settling (short dates, ten shown) - each surrender with the share of the victory points
   occupied where there was any, each annexation, peace ("Hungary and Romania made peace with the Soviet Union"),
   capitulation not told as a surrender that day, puppet made, country leaving by an event, and country released with
-  its provinces; from 4 December 2026 **each war goal enforced** at a capitulation and what it did (`war_goal`,
+  its provinces; **each war goal enforced** at a capitulation and what it did (`war_goal`,
   `CWikiPacts.GoalSentence`: "Italy enforced its war goal “Puppet” on Ethiopia, which was made its puppet"; "Japan imposed
   the war goal “Conquer” on Shanxi, which was annexed" where the capitulation made it up; "..., whose government went into
   exile"; "..., which ceded 6 provinces"; the type by the game's name for it, its key where it has none), an annexation
@@ -912,16 +912,16 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   navy who led most battles - his country, service, battles led, won–lost; his country's flag his own country as he last
   led in the war (`CWikiAsOf.LeaderCountryAt`: the record's `leader_country` by then, else his country in the game), as
   his page and the records flag him - not the owner of the units he led, which flagged Ruoff and von Kempski, German
-  commanders of divisions lent to Italy, "[ITA]" on the base game's 1939 war until 4 December 2026, nor his side's
+  commanders of divisions lent to Italy, "[ITA]" on the base game's 1939 war for a time, nor his side's
   leader's ("Infante | [GER]" before that); the units' owner only for a commander the game no longer holds - and under *In the air* each side's three of the air
   force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
-  airmen alone, "157 battles, 0–0" (until 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, as the list
+  airmen alone, "157 battles, 0–0"; *See also* (`CWikiWarPage.AddSeeAlso`, as the list
   of two countries' battles was reachable only by typing its address): the lists of battles between the
   five pairs of countries of opposing sides that met most often in its battles, as a country's list counts them - the
   first side's country first, "Battles between Germany and the United Kingdom" - with no figure, each list holding the
   two's battles in every war; statistics - the men under arms of each side, **casualties by month** and **to date**
   (below), convoy ships lost a month.
-  Its **shape** (`CWikiWarShape`, 2026-12-04; section 5b), where it has *How the war turned*: after that section's
+  Its **shape** (`CWikiWarShape`; section 5b), where it has *How the war turned*: after that section's
   paragraph, its high-water mark by the hour ("Counted hour by hour, Poland's side reached its high-water mark on 7 September 1939, when it
   held 808 of the provinces that have passed between the sides; it has not held as many since"), the day the lead in
   ground taken changed hands, one change told whole and more counted ("The lead in ground taken has changed hands
@@ -932,13 +932,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   from the first day either side took ground. And in its statistics, **the war day by day**: a calendar of its
   engagements on land under way, from its first day (from its first day of fighting where the record began in it),
   each day's square opening its page.
-  - **A country that changed sides** (4 December 2026) - Italy in BlackICE's 1952 game, which surrendered to the United
+  - **A country that changed sides** - Italy in BlackICE's 1952 game, which surrendered to the United
     Kingdom at 00:00 on 19 June 1950 and joined the War of German Aggression on Poland's side at 01:00 - **is on both
     sides, and every figure is credited to the side it was on at the hour**. `CWikiRecord.SideSpans` keeps each span of
     a country in the war with its own side; a country told joining the other side while still in it begins a new span
     at that hour, and a leaving of the side it was on told after that closes nothing more - the record's hourly look
     tells the attackers before the defenders, so one gone from the defenders to the attackers within an hour, its
-    leaving not told as it left, is told joining and then leaving, and until 4 December 2026 that leaving closed the
+    leaving not told as it left, is told joining and then leaving, and at first that leaving closed the
     span just begun and left it on no side from then on. `SideAt` gives the side of the last span begun by an hour, kept after it left, and before its first
     span the first one's side; `SideIn` gives the side only while in a span, else none. By that hour:
     - its losses: an engagement's by the hour the engagement began, a ship sunk by its engagement's, a convoy's by the
@@ -951,14 +951,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 
     A table that places a country once a side lists it under each side it was on, with when ("Italy (from 19 Jun
     1950)"); each part's figures are its own, and the two add to its whole. Its own page's wars give it a row a side,
-    the earlier row's outcome "Changed sides". Until then the war's page kept each country with the side it joined last
+    the earlier row's outcome "Changed sides". At first the war's page kept each country with the side it joined last
     (`WarMembers`), and the maps of its pockets, battles and campaigns with the side it joined first (`WarSides`, which
     now only lists who was in a war). On that save Italy's 6,399,046 men lost in land battles went to "Poland and
     allies" for all ten years; its campaigns of 1940-1950 were credited to the side it fought against ("Italian campaign
     (Roma) ... 0–166", now 12–154); its page had it "With Poland" from 3 August 1940; and the leader naming a side
     could be a country still on the other side, so that the war's map captioned its largest "Germany's side ·
     Slovakia's side".
-  - **A war whose battles were counted in another** (4 December 2026). A battle's war is the first, by number, that its
+  - **A war whose battles were counted in another.** A battle's war is the first, by number, that its
     two leading countries are on opposite sides of (`playthrough.md`, section 2), so where two wars hold the same
     countries against each other at the same hour, the earlier takes their battles. In BlackICE's 1952 game Italy went
     to war with France at 01:00 on 3 August 1940 (the War of Italian Aggression, war 11) and joined the War of German
@@ -970,10 +970,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     countries were fighting against each other at the same time: a battle goes to the first war its two sides are
     opposed in." - its list of battles leads with the same, and its squares say "Its battles counted in the ...". With
     some of its own: "Battles between those of its countries also at war with each other in the ... were counted there:
-    ..." - on that save, war 5 says this of the War of Japanese Aggression. Until then the page said "It ended on 19 February
+    ..." - on that save, war 5 says this of the War of Japanese Aggression. At first the page said "It ended on 19 February
     1950, after no battles", its squares "no battles", and its list "No battle of the War of Italian Aggression has been
     fought yet" - each untrue of nine and a half years' fighting.
-  - **A country's casualties by war** (`CWikiCountryPage`, 7 December 2026): a row a war of its own (`CountryWars`) -
+  - **A country's casualties by war** (`CWikiCountryPage`): a row a war of its own (`CountryWars`) -
     men lost in its land engagements, warships sunk, convoy ships lost, air strength - and a total, all of it what
     `WarLosses` gives, the total of the exact figures rounded once; the lead's "losing … men in its battles on land"
     is the total. Two more rules make the total all the country lost:
@@ -987,9 +987,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
       Aggression", each war a link, with a [?] saying why; those of battles of no war (against rebels) another,
       "Outside any war". Neither is put in a war of its own. On that save the USA lost 236 men, 2 warships and 58 air
       strength beside China and the Soviet Union against Japan, and 45 men outside any war; its total is 7,119,658
-      men, 406 warships, 3,327 convoy ships and 313,678 air strength. Until then those losses were on no row, and a
+      men, 406 warships, 3,327 convoy ships and 313,678 air strength. At first those losses were on no row, and a
       table needed two wars of its own to be shown.
-  - **A side named for the whole war** (`CWikiBelligerents.Whole`, 4 December 2026): by its faction where that faction
+  - **A side named for the whole war** (`CWikiBelligerents.Whole`): by its faction where that faction
     named it (`CWikiWarSide.At`, as the war's map, course, day pages and papers name a side at an hour) at more than
     half of the hours looked at - the war's first hour and the first hour of each month after it, up to its last hour
     fought or today; else by the country that began it or that it was begun against (`Openers`); by neither faction
@@ -997,20 +997,20 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     "Germany's side" - a side, so that "it" follows whether a faction's name is plural or not - and a side of one
     country is the country; a chart's legend, a table's side total and the navbox say "Allies" or "Germany and allies".
     So are sides named in the lead's counts, *How the war turned*, the high-water mark, the campaigns' "Won", the war on
-    the convoys, every chart's legend, the casualties table and the squares. Until then they were named by the game's
+    the convoys, every chart's legend, the casualties table and the squares. At first they were named by the game's
     first attacker and defender today: on that save the lead said "five countries were on Japan's side and 58 on
     Poland's", beside a map captioned "The Axis · The Allies".
-  - **Attrition is not on a war's page** (4 December 2026). The record keeps a country's losses by unit, cause and
+  - **Attrition is not on a war's page.** The record keeps a country's losses by unit, cause and
     month (`playthrough.md`, section 2), not by the war it was fighting, so a country in two wars at once lost the same
     men in both, and a war's "attrition" was every division of each country, anywhere, in every month of its time in
     the war. On BlackICE's 1952 game Italy's attrition over five war pages added to 4,741,495, 2.86 times the 1,657,019
-    it lost to attrition in its whole game; the twelve wars' pages added to 75,449,574. Until then the lead said "Away
+    it lost to attrition in its whole game; the twelve wars' pages added to 75,449,574. At first the lead said "Away
     from the battles, attrition ... cost Italy 1,603,703 men more and France's side 13,966,115", and the casualties
     table had an Attrition column, a month counted whole where any hour of it fell in a country's span. A country's
     attrition is on its own page, in its losses by cause, where it is exact.
-  - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
+  - **Its fronts on maps** (`CWikiWarMap`, section 5a): in the infobox as it stands or ended; a section,
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
-  - **Casualties by month** (`CWikiWarLossChart`, 7 December 2026): in the statistics after the men under arms, a line
+  - **Casualties by month** (`CWikiWarLossChart`): in the statistics after the men under arms, a line
     a side in the sides' colours, named as every chart's legend names them ("Axis", "Germany and allies"), a point a
     month - the men the side lost in the war's land battles, counted as the infobox and the casualties table count them:
     each of the side's countries while on it, a loss in the month of the hour that gives its side (an engagement's the
@@ -1028,12 +1028,12 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     its figures). Men only: warships sunk and convoy ships lost a month are few and are elsewhere on the page (the
     convoy chart), and the framework has no switch between measures or views - the running total has a chart of its
     own, right after (below). Built once a page from what the casualties already read; BlackICE's 1952 War of German Aggression
-    (`wiki://war/5`) built in 3,001 ms on a fresh record and 1,019 ms again, where 2,931 and 1,007 before it. Checked on
+    (`wiki://war/5`) built in 3,001 ms on a fresh record and 1,019 ms again, where 2,931 and 1,007 before it (7 December 2026). Checked on
     the two saves (`savecheck.md`): every war of BlackICE's 1952 game with a chart, and every one of the base game's
     1942, its sums the infobox's - war 5 28,341,818 | 15,562,255 men, 148 months from September 1939 to December 1951,
     the worst 921,346 (October 1939) and 837,573 (September 1942); the Winter War (`wiki://war/7`) 183,144 | 297,304 in
     five months, December 1939 to April 1940, November and May left out; the base game's war 5 160,505 | 184,406 in 28.
-  - **Casualties to date** (`CWikiWarLossChart.ToDate`, 7 December 2026): right after the casualties by month, its own
+  - **Casualties to date** (`CWikiWarLossChart.ToDate`): right after the casualties by month, its own
     heading, "Men lost to date" over it and its own [?]; the same lines, colours, names and months, and none where that
     chart has none. Each point is the men the side had lost from the war's start to the month's end: its exact strength
     so far made men once - the running total the chart by month takes its months from, never their men added - so a
@@ -1044,23 +1044,23 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     figure, labelled once - section 5b); every month answers on hover with each side's total and the month's men
     ("Axis: 1,540,493 by the month's end (921,346 in the month)"). Checked on BlackICE's 1952 save (`savecheck.md`):
     every war with a chart (1-5, 7-10, 12) ended on its infobox's two figures - war 5 28,341,818 | 15,562,255, the
-    Winter War 183,144 | 297,304; war 5's page 2,941 ms on a fresh record.
-- **Campaign**: dates, **location** (since 7 December 2026, `CWikiCampaignPage.Location`, an encyclopedia's required
+    Winter War 183,144 | 297,304; war 5's page 2,941 ms on a fresh record (7 December 2026).
+- **Campaign**: dates, **location** (`CWikiCampaignPage.Location`, an encyclopedia's required
   field: the regions of its battles' provinces, as a province's infobox names its region, holding a fifth of its battles
   or more, most first and three at most - else the one of most - then the country whose land it was as the war began,
   "Southern France, France", "Western Russia and Central Western Russia, Soviet Union", a civil war's two; a region named
   as that country left out; with neither, its continent), **result** (below), battles (a link to their list), belligerents - every country of its battles' camps by the war's side each was on
   as it opened, those of a battle still being fought with them, each side led by its leader in the campaign (section 2) -
   foremost commanders (each side's three of its countries, ranked as a battle's
-  are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
+  are over all the campaign's engagements, `CWikiBattleCommanders`; at first by the engagements
   the game named each a side's leader in, of any service: BlackICE's 1952 Italian campaign (Gioia Tauro),
   `wiki://campaign/37248`, read Snejdarek, von Sponeck H. and Meindl against Baer, Bragdon and Stayer, and reads Scheller
   W., von Sponeck H. and Fehn G. against Prentiss, Stayer and Baer), strength at its start and each side's at its most
   (below), losses (a battle still being
-  fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): drawn at the very hour of the
+  fought, what it has cost so far). **Its map** at the infobox's top: drawn at the very hour of the
   month's turn of its most men of both sides together, else its strength at the start's turn (below), so that the
-  map and its caption are of one day; its opening where neither counted men. Until 7 December 2026 the strength row was
-  that turn's too; since then each side's most has its own date, which may be another (below). That is the scene's middle moment
+  map and its caption are of one day; its opening where neither counted men. At first the strength row was
+  that turn's too; now each side's most has its own date, which may be another (below). That is the scene's middle moment
   where it has one; where the turn is its opening's or its end's, whose moments are drawn at the campaign's own first or
   last hour, a moment of its own at the turn, not among the course's (`CWikiCampaignMap.Scene`'s `infobox`). One moment
   alone (`CWikiWarMap.Alone`, which `Last` now calls and which copies the scene's base layers too), in the mixed mode, a
@@ -1068,22 +1068,22 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   `WIKI_CAMPAIGN_INFOBOX_MAP` "The campaign map as of $DATE$."): the strength row beside it gives the figures, so the
   caption says nothing of men (the men written over the map are that day's); the course's strip keeps its own moments and captions. BlackICE's 1952 save, the Italian
   campaign (Gioia Tauro, `wiki://campaign/37248`): "The campaign map as of 1 Feb 1945.", 4,612,402 and 2,150,716 on it.
-  Until 6 December 2026 the opening's or the end's moment itself was shown where the turn was theirs, so the caption gave
+  At first the opening's or the end's moment itself was shown where the turn was theirs, so the caption gave
   that moment's day over the turn's figures: the base game's 1942 campaign 1 "as of 7 Jan 1936" above "Strength (at
   most, 1 Feb 1936)", now "as of 1 Feb 1936.", 119,980 | 59,759 on it as in the row. A campaign whose busiest turn
-  counted no men has no middle moment (until then it had one, "With the most men", of nobody). The lead: between whom ("on one
+  counted no men has no middle moment (at first it had one, "With the most men", of nobody). The lead: between whom ("on one
   side ... on the other" for a coalition), of which war, how many battles, who opened it with which; then **how it
-  ended, in a sentence of its own** (6 December 2026): "It ended on 11 April 1940 with the Second Battle of Utrecht, a
+  ended, in a sentence of its own**: "It ended on 11 April 1940 with the Second Battle of Utrecht, a
   German victory." (`WIKI_CAMPAIGN_LEAD_ENDED`), "It ended on D with the B." with no victor (`_ENDED_DRAWN`), "It ended
   on D, when that battle ended in a X victory." where the opening battle was the last to end (`_ENDED_SAME`), "It ended
   on D, when that battle ended." (`_ENDED_SAME_DRAWN`) - the battle that ended last, its victor and grade as its own
   page words them; nothing more for a campaign of one battle; ", and it is still being fought" for one still fought.
-  An invasion's lead ends on its country's surrender (7 December 2026, `WIKI_CAMPAIGN_LEAD_SURRENDERED` "$COUNTRY$
+  An invasion's lead ends on its country's surrender (`WIKI_CAMPAIGN_LEAD_SURRENDERED` "$COUNTRY$
   surrendered on $DATE$."): the base game's 1942 save's "... It ended on 4 October 1939 with the First Battle of
   Maloryta, a German victory. Poland surrendered on 4 October 1939."
   The finished lead's key is `WIKI_CAMPAIGN_LEAD_OVER` (no `$CLOSED$`); `WIKI_CAMPAIGN_LEAD`,
-  `WIKI_CAMPAIGN_LEAD_CLOSED(_DRAWN)` and `WIKI_CAMPAIGN_LEAD_CLOSED_SAME(_DRAWN)` are gone. From 5 December 2026 until
-  then the close was a clause of the lead's sentence, "and the Battle of Vitteaux, a victory for the Axis, closed it on
+  `WIKI_CAMPAIGN_LEAD_CLOSED(_DRAWN)` and `WIKI_CAMPAIGN_LEAD_CLOSED_SAME(_DRAWN)` are gone. Before
+  that the close was a clause of the lead's sentence, "and the Battle of Vitteaux, a victory for the Axis, closed it on
   7 March 1940". Its
   **course**: where and when it opened, its bloodiest battle, each side's battles won; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
@@ -1092,7 +1092,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   land of ninety days or fewer shaded on it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section
   5a): the land about its battles as it opened, at the month's turn of its most men of both sides together (the
   infobox map's) and as it ended (or stands), each side's men written large over its land.
-  - **Its result** (7 December 2026, `CWikiCampaignResult`), after its location as a battle's is, "Result"
+  - **Its result** (`CWikiCampaignResult`), after its location as a battle's is, "Result"
     (`WIKI_INFO_RESULT`) - an encyclopedia's campaign infobox's "German victory; Poland surrendered", "Allied victory",
     "Inconclusive", "Ongoing". The first that holds, of:
     1. **closed by its land's country surrendering** (an invasion, section 2): the other side's victory - the side the
@@ -1124,7 +1124,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     The winning side is named as a battle's camp is (`CWikiCampName.Pair`, its belligerents' columns against each
     other) at the hour the result was settled - its surrender, else its end - its victory ungraded as a battle's result
     line words one (`WIKI_VICTORY` "$ADJ$ victory", a faction with no adjective by its name in the adjective's place,
-    `CWikiCamp.Victor`: "Allies victory", "Axis victory"; until 8 December 2026 `WIKI_VICTORY_NOUN` "Victory for the
+    `CWikiCamp.Victor`: "Allies victory", "Axis victory"; at first `WIKI_VICTORY_NOUN` "Victory for the
     Allies"); a civil war's two sides of one adjective by their countries' names, as its
     battles are ("Nationalist Spain victory"). **The quarter**: on the two saves a side's net take of the provinces
     fought over is most often near none or most of them - 598 of 894, 26 of 31, 49 of 50, none of 15 - and a
@@ -1138,7 +1138,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     in the campaign, by a battle's victor's camp, the same count as the campaign's course ("The Axis' side won 49 of its
     battles and the Allies' side 55"), and stays so - a count of battles beside a result of ground, two figures an
     encyclopedia gives apart, and a campaign may be won on the ground by the side that won fewer of its battles.
-  - **Its strength row is a battle's** (7 December 2026): headed "Strength" (`WIKI_INFO_STRENGTH`), a side a cell,
+  - **Its strength row is a battle's**: headed "Strength" (`WIKI_INFO_STRENGTH`), a side a cell,
     "528,224 men at the start" (`WIKI_N_MEN_AT_START`) and below it, where larger, the side's **own** most with its own
     date, "582,835 men at most (1 Jan 1950)" (`WIKI_N_MEN_AT_MOST_ON`, "$N$ men at most ($DATE$)") - the battle's
     cell, `CWikiBattlePage.Strength`, given the hour of the most; no "[?]", as the battle's has none. The start is the
@@ -1146,19 +1146,19 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     end (today, while it is fought), the earlier of two as many, a turn of none never (`CWikiCampaignMap.Peak` with a
     side, `Fielded`'s `Most`) - never the other side's turn, nor both together's. A side with nobody about it at the start
     - an invader still at sea - has no start line, only its most, on a campaign and a battle alike. No row where there is no start turn, where neither side counted men
-    at it or after it, or where the Wiki has no map. Until then the row was one date for both sides,
+    at it or after it, or where the Wiki has no map. At first the row was one date for both sides,
     "Strength (at most, 1 Jul 1950)", the turn of both together's most - on BlackICE's 1952 Invasion of Italy
     (`wiki://campaign/176686`) the day after Italy's surrender, "0 men | 2,665,263 men"; now "528,224 men at the start,
     582,835 men at most (1 Jan 1950) | 1,778,810 men at the start, 2,665,263 men at most (1 Jul 1950)", its map still "as
     of 1 Jul 1950". `WIKI_INFO_STRENGTH_AT_MOST_ON` and `WIKI_INFO_STRENGTH_AT_START_ON` are gone.
-  - **Its men are counted as its maps count them** (5 December 2026): *Strength (at start)* and *Men in the field* take
+  - **Its men are counted as its maps count them**: *Strength (at start)* and *Men in the field* take
     at each month's turn the land units in the provinces of all its land battles and beside them, each holder on the
     side it was on at the turn while it was in the war (`CWikiRecord.WarSpans`, `InWarAt`), from a month and a day
-    before its opening to as long after its end. Until 6 December 2026 the strength row named the turn it was counted at, "Strength (at
+    before its opening to as long after its end. At first the strength row named the turn it was counted at, "Strength (at
     start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the last month's turn at or before its opening, if within a
     month and a day of it; else the first turn after its opening, if that is not after its end (or today, while it is
     fought) - never the nearer turn after it, which for a campaign opened late in a month counted the men after it had
-    ended, until 5 December 2026 (`CWikiMapMen.Opening`). **From 6 to 7 December 2026 the row was the campaign's peak**,
+    ended, until that was mended (`CWikiMapMen.Opening`). **Then the row was the campaign's peak**,
     "Strength (at most, 1 Feb 1945)" (`WIKI_INFO_STRENGTH_AT_MOST_ON`, "Strength (at most, $DATE$)"): both sides' men at
     the month's turn of the most men of both together from its opening to its end (today, while it is fought), the
     earlier of two as many (`CWikiCampaignMap.Peak`, which `Fielded` returns), counted in its whole area as above; a
@@ -1168,7 +1168,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     1942" gave 319,714 | 46; on the base game's 1942 save every one of 20 campaigns has a peak row within its dates,
     7325, still fought, "at most, 1 Nov 1941". **The map's moment of most men is that turn of both together**, chosen by the men of
     the whole area, not of the part the map shows (`Scene` counts both); where the map shows part of its ground the
-    moment's figures are still those on it ("... on this map and beside them then"). Until then a campaign drawn about
+    moment's figures are still those on it ("... on this map and beside them then"). Before that a campaign drawn about
     part of its ground could show its map on one date and its strength on another (the base game's 1942 campaign 1474:
     the map 1 March 1940, now 1 January 1940 as the row). Its first map ("As it opened") counts the start's turn; its last
     ("As it ended") the turn nearest its end. There is no row where that turn counts no men, where there is
@@ -1177,46 +1177,46 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     campaign's battles and beside them, each country counted on its side while it was in the war." One difference from
     the map: the page counts about **all** its land battles' provinces, and a map drawn about its main stretches alone
     ("on this map", partial) counts about those - the vanilla 1942 save's Chinese campaign (`wiki://campaign/62`) has
-    11,243 | 205,326 men at the start on the page and 8,995 | 205,326 on its map, captioned "on this map". Until then
+    11,243 | 205,326 men at the start on the page and 8,995 | 205,326 on its map, captioned "on this map". At first
     it counted every land unit whose theatre was one of its battles' (section 2).
-  - **Its encirclements are those of its area** (5 December 2026): a pocket counts where its own province, or any
+  - **Its encirclements are those of its area**: a pocket counts where its own province, or any
     province the record wrote for it at any stage (`pocket_province`), is among its battles' provinces or beside them
     (`CWikiCampaignMap.Area`; with no map, its battles' provinces alone). The list's hint says so
     (`WIKI_NOTE_CAMPAIGN_POCKETS`: "The pockets of the campaign's countries formed while it was fought or in the month
     after it, with a province in the provinces of its battles or beside them."). `CWikiPocketPage.AddPockets` takes an
     optional `where` and `hint`; a war's page lists every pocket, as before. On the BlackICE 1952 save's Italian
     campaign the Egyptian (El Uqsur, Bawiti) and Somali (Zeila) pockets are gone from its list.
-  - Since campaigns are grouped by place (7 December 2026, section 2), the area is one front's: BlackICE's 1952 Italian
+  - Since campaigns are grouped by place (section 2), the area is one front's: BlackICE's 1952 Italian
     campaign of 1942–1943 (`wiki://campaign/37137`, which `37248` opens) peaks at 1,198,724 | 2,368,953 men on 1 August
-    1943, its map's day (its strength row since 7 December 2026: "223,795 men at the start, 1,311,696 men at most (1 Oct
+    1943, its map's day (its strength row: "223,795 men at the start, 1,311,696 men at most (1 Oct
     1942) | 0 men at the start, 2,369,442 men at most (1 Oct 1943)") and lists two pockets, both at Ovada; the "Italian campaign (Gioia Tauro)" of 1942-1949 it was part of read
     2,150,716 | 4,612,402 on 1 February 1945 about Italy, Brittany and the Netherlands together. `CWikiPocketPage.Area`
     and `InArea` are the rule, which an encirclement's page asks too (*Encirclement*).
-  - **Its battles at sea** (7 December 2026; section 2, *Campaigns at sea*), where it has any: a row of their own under
+  - **Its battles at sea** (section 2, *Campaigns at sea*), where it has any: a row of their own under
     its battles, "Battles at sea" (`WIKI_INFO_BATTLES_AT_SEA`), its battles on land counted alone above it; its losses
     gain each side's warships sunk in them, "457,328 men, 2 warships sunk" (`WIKI_N_WARSHIPS_SUNK`, in figures as an
-    infobox gives them; "two" until 8 December 2026), only where any
+    infobox gives them; "two" at first), only where any
     were; a section "Naval battles" (`WIKI_SECTION_NAVAL_BATTLES`) after its major battles, every one with its dates,
     victor and warships sunk, ten shown before "Show all", behind a "[?]" the rule that joined them; its box at the foot
     split into rows "Land" and "Naval" (`WIKI_NAV_LAND`, `WIKI_NAV_NAVAL`), as the encyclopedia's Guadalcanal box is,
     each capped on its own - the naval row by warships sunk, as the land row by men - so that the land's cap does not
     drop them all; its list of battles and its history hold both, and "all N battles" counts both. Every other figure -
-    dates, strength, men, result, map, pockets - stays its battles' on land. **Its divisions lost at sea** (7 December
-    2026) are counted as a campaign at sea's are (below, `CWikiCampaignResult.LostAtSea`), over all its battles - a
+    dates, strength, men, result, map, pockets - stays its battles' on land. **Its divisions lost at sea**
+    are counted as a campaign at sea's are (below, `CWikiCampaignResult.LostAtSea`), over all its battles - a
     landing's assault from the sea on its land too - a line of its losses where any were, "1,593,021 men, 1 division
     lost at sea, 11 warships sunk" (BlackICE's 1952 Italian campaign (1944–1945), `wiki://campaign/74799`, the Battle of
     Trieste), and a column of its casualties table (`WIKI_COL_DIVISIONS_LOST_AT_SEA`).
-  - **Its sides are named by one rule** (7 December 2026, `CWikiCampaignSides`), a campaign at sea's too: a side of more
+  - **Its sides are named by one rule** (`CWikiCampaignSides`), a campaign at sea's too: a side of more
     than one country by its faction where every country of it was in that faction at the hour its result was settled and
     none of the other side's was (`CWikiCampName.Faction`), as its Result names the winner - else by its leader in the
     campaign; a side of one country by the country. In running text "the Axis' side", "Italy's side", "Greece" (its
     course's "won N of its battles", a campaign at sea's end, the Result's "[?]"); in a chart's legend, a map's key and
-    the casualties table's side total "Axis", "Italy and allies", "Greece". Until then every campaign named its sides by
+    the casualties table's side total "Axis", "Italy and allies", "Greece". At first every campaign named its sides by
     their leaders - "Italy's side took none and the USA's side 12" beside "Victory for the Axis", a legend "Italy's side"
     - where its war's page (`CWikiBelligerents`) already named them by faction. BlackICE's 1952 Invasion of Greece
     (`wiki://campaign/17282`): "The Axis' side won 48 of its battles and Greece's side six", its map's key "Axis · Greece
     and allies · Others"; the base game's Invasion of Poland "The Axis' side won 103 of its battles and Poland two".
-  - **The band over its losses says what they are** (7 December 2026, `CWikiLossesHeading`), a battle's and a war's
+  - **The band over its losses says what they are** (`CWikiLossesHeading`), a battle's and a war's
     alike: "Casualties and losses" (`WIKI_INFO_CASUALTIES`) where they give men - lost on land, or divisions lost at sea -
     and ships, convoy ships or air strength; "Casualties" (`WIKI_INFO_CASUALTIES_ONLY`) for men alone; "Losses"
     (`WIKI_INFO_LOSSES`) for no men. A campaign on land gives its men always, so it reads "Casualties" unless a warship
@@ -1224,14 +1224,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     division at sea. A battle by its lines as shown: men where it was fought on land or an army's unit lost in it; the
     rest where a ship was sunk, a fleet damaged or air strength lost by a whole point - or where it gives no men at all -
     so a land battle that only its men fought reads "Casualties", a naval battle "Losses", a land battle with air
-    strength lost "Casualties and losses". A war's by the lines its box gives: men, warships, convoy ships. Until then
+    strength lost "Casualties and losses". A war's by the lines its box gives: men, warships, convoy ships. At first
     every one read "Casualties and losses". BlackICE's 1952 save: of its campaigns 120 "Casualties", 19 "Casualties and
     losses", 62 "Losses"; the base game's 1942 save 24, one and 17.
-- **Campaign at sea** (7 December 2026, `CWikiSeaCampaignPage`; section 2): its **map** in the infobox
+- **Campaign at sea** (`CWikiSeaCampaignPage`; section 2): its **map** in the infobox
   (`CWikiSeaCampaignMap`, section 5a); date; **location**, the sea region it is named after, else the zones holding a
   fifth of its battles or more, three at most, each a link; **result**; its battles (a link to their list) and the
   convoy attacks counted in it, "Convoy attacks" (`WIKI_INFO_CONVOY_ATTACKS`; the record's convoy raids, `convoy_raid`;
-  until 8 December 2026 "Convoy raids", `WIKI_INFO_CONVOY_RAIDS`); belligerents - the countries of its battles' camps, each by its
+  at first "Convoy raids", `WIKI_INFO_CONVOY_RAIDS`); belligerents - the countries of its battles' camps, each by its
   side as it opened, led as a campaign on land's (a country that only lost convoy ships to its raids is in its losses,
   not among those who fought it); foremost commanders, ranked over its engagements as a battle's are - its admirals,
   and its airmen for air attacks on shipping (`CWikiRecord.LeaderFits`); **no strength row**, as an encyclopedia's
@@ -1239,15 +1239,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   warships sunk", "324 convoy ships lost" where any convoy was, "1,129 air strength lost" where any was, "2 divisions lost
   at sea" where any was (`WIKI_N_WARSHIPS_SUNK`, `WIKI_N_CONVOY_SHIPS_LOST`, `WIKI_N_AIR_STRENGTH_LOST` - "lost" as its
   table's column says, and never turned into aircraft, which the game does not count; `WIKI_N_DIVISIONS_LOST_AT_SEA`, a
-  link to the list of divisions lost at sea where the side lost any; until 8 December 2026 `WIKI_N_AIR_STRENGTH` "1,129
+  link to the list of divisions lost at sea where the side lost any; at first `WIKI_N_AIR_STRENGTH` "1,129
   air strength", and counts to ten in words, "eight warships sunk"), each side's countries' together, each country on
   the side it was on as the campaign opened.
-  **Its own war's fighting, one side rule** (9 December 2026, `CWikiCampaignResult.Own`, `SideOf`): a battle can hold
+  **Its own war's fighting, one side rule** (`CWikiCampaignResult.Own`, `SideOf`): a battle can hold
   engagements of two wars, and is placed in each war's campaigns by its own (section 2); every figure of a campaign -
   its result, its lead's end, its infobox's losses, its casualties table, its battles table and costliest battle, its
   row of its war's campaigns at sea, a campaign on land's warships and divisions lost at sea - counts its battles'
   engagements **of its war alone**, each country on the side it was on as the campaign opened (the side it first joined,
-  for one that joined after), as its belligerents are listed. Until then its result, its war's "Warships sunk" column,
+  for one that joined after), as its belligerents are listed. At first its result, its war's "Warships sunk" column,
   its battles table and its divisions lost at sea walked every engagement of its battles, another war's too, each
   country by its side as each engagement began, while its infobox and casualties counted its own war's: on BlackICE's
   1952 save seven of 64 campaigns at sea contradicted themselves - the 1943-1944 Mediterranean (`wiki://campaign/59852`)
@@ -1260,7 +1260,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   figures add up: 59852's battles table sums to 87 for its 86 of the two sides. A battle of the table fought in two
   wars at once puts a note under it (`WIKI_NOTE_CAMPAIGN_BATTLES_TWO_WARS`), and the costliest battle, where it is one,
   reads "in which 30 warships were sunk in the war's own fighting" (`WIKI_CAMPAIGN_COSTLIEST_AT_SEA_OF_WAR`).
-  **Divisions lost at sea** (7 December 2026; `CWikiCampaignResult.LostAtSea`): the divisions of that list
+  **Divisions lost at sea** (`CWikiCampaignResult.LostAtSea`): the divisions of that list
   (`CWikiSeaAirLists.AtSea`) whose engagement - the record's own for the division, else the one its carrier lost its last
   ship in (`CWikiFallen`) - is one of the campaign's battles'. **Exact and nothing more**: a division the record ties to
   no engagement is counted in no campaign, never placed by its sea zone and hour, which would put it in a campaign it was
@@ -1271,27 +1271,27 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   (`WIKI_SEA_CAMPAIGN_LEAD_OVER`, `_GOING`): "The Mediterranean Sea campaign (1940–1941) was fought at sea 12 June 1940 –
   19 June 1941, in the Mediterranean Sea, between Italy, Bulgaria and Romania on one side and the United Kingdom, Greece,
   ... on the other, part of the War of German Aggression. It comprised 424 battles at sea, and 3,791 convoy attacks are
-  counted in it." (`WIKI_N_CONVOY_ATTACKS_ARE`, the verb with its count - "one convoy attack is"; until 8 December 2026
+  counted in it." (`WIKI_N_CONVOY_ATTACKS_ARE`, the verb with its count - "one convoy attack is"; at first
   `WIKI_N_CONVOY_RAIDS` "convoy raids", and "one convoy raid are") and how it ended - "It ended in an Italian victory,
   Italy having sunk three warships for none of its own.", "It ended in an Axis victory, the Axis' side having sunk 24
   warships for 10 of its own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`, its victory worded mid-sentence as a battle's lead words
-  one, `WIKI_VICTORY_MID`: until 7 December 2026 "a Victory for the Axis", until 8 December "a victory for the Axis",
+  one, `WIKI_VICTORY_MID`: at first "a Victory for the Axis", then "a victory for the Axis",
   `_MID_NOUN`), "It ended inconclusively, the Axis' side having lost 109 warships and the United
   Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`; "... with no warship of either side
-  sunk." where one of a country on neither side was, `_ENDED_NONE_OF_SIDES`, 9 December 2026). Its course: where and when it opened
+  sunk." where one of a country on neither side was, `_ENDED_NONE_OF_SIDES`). Its course: where and when it opened
   and with which battle, its costliest battle by warships sunk, each side's battles won; its **battles**, every one in a
   table with dates, victor and warships sunk, 25 shown before "Show all"; each country's losses a side at a time -
   warships sunk, convoy ships lost, air strength lost, divisions lost at sea - every country that lost any; its box and
   its war's.
   - **Its result** (`CWikiCampaignResult.Judge`, `EWikiCampaignResult.Sunk`): "Ongoing" while a battle of it is fought;
     else by the **warships sunk** in its battles (`ship_sunk`, in their engagements of its war, each by the side its
-    owner was on as the campaign opened; `CWikiCampaignResult.ShipsLost`; until 9 December 2026 every engagement of its
+    owner was on as the campaign opened; `CWikiCampaignResult.ShipsLost`; at first every engagement of its
     battles, by the side as each began - above): the side that sank more than the other **by a quarter of all sunk, and by
     two at least** - the land's clear margin - won, "Italian victory", "Allies victory", named as a campaign on
     land's winner is; else "Inconclusive". Behind a "[?]" the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT_SEA`,
-    "... Convoy ships lost to convoy attacks are not counted."; until 8 December 2026 "lost to raids"); where no warship
+    "... Convoy ships lost to convoy attacks are not counted."; at first "lost to raids"); where no warship
     of either side was sunk, "Judged by the warships sunk in its battles, and no warship of either side was sunk in
-    them. ..." (`WIKI_NOTE_CAMPAIGN_RESULT_SEA_NONE`, 9 December 2026; until then "of the none sunk, the Spanish Republic
+    them. ..." (`WIKI_NOTE_CAMPAIGN_RESULT_SEA_NONE`; at first "of the none sunk, the Spanish Republic
     sank none ...", BlackICE's 1952 `wiki://campaign/67960`).
     **Convoy ships are told and decide nothing**: raids sink far more of them than battles sink warships - BlackICE's
     1940-1941 Mediterranean 324 and 1,481 against 109 and 74 - and counting them would make nearly every campaign at
@@ -1303,7 +1303,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
   cost in its kind's terms - men on land and under ground attack, ships sunk at sea and in attacks on shipping, air
   strength in the air and in bombing raids. How engagements make a battle is a paragraph of its own under the lead (a
-  section with no heading, `WIKI_BATTLES_GROUPED`, 6 December 2026), the rule whole: "Engagements are grouped together
+  section with no heading, `WIKI_BATTLES_GROUPED`), the rule whole: "Engagements are grouped together
   in one battle when they take place in one place and no more than one week apart (one month for cities, in a battle's
   first 90 days); a battle on land ends where its ground changes hands." - as `CWikiRecord` groups them (section 2): one
   place and one kind of combat; the next engagement begun no more than `SameBattleHours` (7 days) after the last there
@@ -1313,20 +1313,20 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   90 days nor the change of hands; the lead's `WIKI_BATTLES_LEAD_EVERY` and `_GOING` lost their trailing space.
 - **Battle**: at the top of the infobox, for a battle on land, **its map**, where an encyclopedia's battle has its picture
   (`CWikiPage.InfoboxMap`, `CWikiBattleMap`, section 5a): a close-up of its province, the counters of its engagement of
-  the most land units where each stood as that engagement began (until 6 December 2026 always its first's), an arrow
-  from every attack of the battle - from the sea off the coast where a landing's attackers stood aboard their fleet
-  (9 December 2026) - captioned by that engagement's day alone. Then the infobox in an
+  the most land units where each stood as that engagement began (at first always its first's), an arrow
+  from every attack of the battle - from the sea off the coast where a landing's attackers stood aboard their fleet -
+  captioned by that engagement's day alone. Then the infobox in an
   encyclopedia's order - part of which campaign of which war, date, location, result,
-  territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
+  territorial changes, terrain by its name alone ("Hills"; at first with its effect on attack and defence,
   "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
   did), victory points, weather in sentence case, the
   temperature at the first attack and its range over the engagements - then belligerents, commanders (three a camp, the
   most involved first: *Its commanders*, section 2), strength on land
   (below), losses - under a side's figures, where it lost five ships or fewer there, a line naming them, each a link
   (`CWikiShipwrecksPage.NamedAtMost`; a convoy's ship, which has no page, by its name alone: `wiki://battle/64813`'s
-  "one ship" and under it "Gneisenau (BB)", 6 December 2026) - and its campaign's battles about it (two before, two
+  "one ship" and under it "Gneisenau (BB)") - and its campaign's battles about it (two before, two
   after) with this one bold and a link to them all - a battle at sea of a campaign on land among that campaign's battles
-  at sea, as its box lists them apart (7 December 2026); a battle at sea's "Part of" and box name its campaign, on land
+  at sea, as its box lists them apart; a battle at sea's "Part of" and box name its campaign, on land
   or at sea, where it has one (section 2, *Campaigns at sea*), its war's alone where it has none. Each
   camp is named by one word (`CWikiCampName`): a country alone by its adjective ("German"); several, every one of them in
   one faction as the battle began - by the record's faction changes, as a war's sides are named (`CWikiWarSide.FactionAt`;
@@ -1335,35 +1335,35 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   own `_NOUN` key - "The attack by the Allies opened with", "troops of Ethiopia", a
   heading "Allies" beside "Ethiopia", "The Allies' side lost" (`CWikiCamp`; "the" from `WIKI_THE_FACTION`; the owner's
   form `CWikiWords.Possessive`, every part a key: `WIKI_POSSESSIVE` "$NAME$'s", and `WIKI_POSSESSIVE_S` "$NAME$'" for a
-  name ending in one of `WIKI_POSSESSIVE_S_ENDINGS`, "s" - until 5 December 2026 the ending was English's in code, and
+  name ending in one of `WIKI_POSSESSIVE_S_ENDINGS`, "s" - at first the ending was English's in code, and
   the minister page's and a trivia line's possessive keys took another pattern each) - unless a
   country of the other camp was in it too; else by the countries'
-  adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (5 December 2026:
-  until then any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').
+  adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (at first
+  any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').
   Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. **A victory
-  takes a faction's name where the adjective stands** (8 December 2026, `CWikiCamp.Victor`), as an encyclopedia words
+  takes a faction's name where the adjective stands** (`CWikiCamp.Victor`), as an encyclopedia words
   one: "Axis victory", "Decisive Axis victory", "Pyrrhic Allies victory", "an Axis victory" mid-sentence, under the
-  adjective's own keys (`WIKI_VICTORY`, `_PYRRHIC`, `_DECISIVE`, `_CLOSE` and their `_MID`); until then "Decisive victory
+  adjective's own keys (`WIKI_VICTORY`, `_PYRRHIC`, `_DECISIVE`, `_CLOSE` and their `_MID`); at first "Decisive victory
   for the Allies", `WIKI_VICTORY_NOUN` and its graded and `_MID` kin, which are gone. The lead's first
   paragraph names the campaign before the war, linked, as the infobox does: "..., part of the Polish campaign (Piotrkow)
-  of the War of German Aggression." (6 December 2026). The lead says the
+  of the War of German Aggression." The lead says the
   victory with the infobox's grade, lower-cased within the sentence where it is not Pyrrhic: "It ended in a decisive
   Axis victory." (`CWikiBattleGrade.Phrase`), as do the main page's featured battle, a paper's brief and a namesake's
   line on a disambiguation page. **One rule on every page** (`CWikiCampName.OfBattle`): at the battle's first hour,
   each camp against the other, so that the two are never named by one faction - the battle's page and its opposing
   forces, its map's key, the main page, a campaign's lead, a disambiguation line, and a paper's stories and briefs
-  (until 5 December 2026 a paper named a side at its issue's last hour and against nothing: a country that joined the
+  (at first a paper named a side at its issue's last hour and against nothing: a country that joined the
   Axis in between made the battle's page's "German and Hungarian" the paper's "Axis", and two camps all of the Axis were
   both "Axis"). The ships a paper tells sunk are named by their owners alone, by the same rule at the battle's first
   hour, against the whole other camp. Background (the ground, the weather of the first attack or clash, the forces -
-  each side's "under" its commander in the first engagement - by the infobox's rule over that engagement alone, since 7
-  December 2026, where it was the leader the game named as it ended, so none for a side that had fallen back - none
+  each side's "under" its commander in the first engagement - by the infobox's rule over that engagement alone,
+  where it was at first the leader the game named as it ended, so none for a side that had fallen back - none
   named where none of its units there had a leader, not the one most involved over the battle);
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
   attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and prevailed each
   time"), three days or more one after another as a span ("On 19 November – 7 December, 9–19 and 21–31 December they
-  struck again"; a span across months names both, "28 September – 3 October, 5 and 7 October", where a long air attack had named forty days one by one - the maintainer's, 2026-12-03) and more than
+  struck again"; a span across months names both, "28 September – 3 October, 5 and 7 October", where a long air attack had named forty days one by one - the maintainer's) and more than
   ten in more than ten runs counted ("On 95 days from 10 October 1940 to 28 December 1941 they struck again"), more
   than six such sentences' middle summed up; aftermath - who held the ground (the victors' where they took it in the two
   days after the battle ended, though it was lost again within them; else whoever held it as it ended), the next battle there, the
@@ -1371,10 +1371,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   for a battle of more than one engagement each engagement's attacker, victor, conditions (night, rain or snow, frozen
   ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
   coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
-  engagements where there were several; a battle at sea's is its ships (below). **See also** (`CWikiVersusLinks`, 6 December 2026), at the end of the main
+  engagements where there were several; a battle at sea's is its ships (below). **See also** (`CWikiVersusLinks`), at the end of the main
   text: the lists of battles between each country of one camp and each of the other (one in both camps left out), in
   the belligerents' order, at most four; then between its leading commanders (*Lists of two's battles*, below).
-- **A battle at sea's ships** (`CWikiBattleShips`, `CWikiNavalOrderOfBattle`, 7 December 2026), as an encyclopedia's
+- **A battle at sea's ships** (`CWikiBattleShips`, `CWikiNavalOrderOfBattle`), as an encyclopedia's
   naval battle - the Denmark Strait, Cape Matapan, the Java Sea - lists each ship by type and name with its fate. Its
   order of battle is a table a camp, a ship a row: the ship (a link to its page; a convoy's, which has none, by name),
   its type as the game names it (`w.Game`, an untranslated key raw), its fleet, its country for a coalition, **strength
@@ -1388,7 +1388,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   first, its fate sunk where any sank it, else the last's. Ships by fleet in the table's order of fleets (most lost
   first), capital ships first, then by number. From the record's `battle_ship` rows (`playthrough.md`, section 3); an
   engagement being fought from the record's open ships beside the rows of fleets that have left it - none as of a past
-  day, its fleets' figures given as theirs are, "–"; **one the record kept no ships of** - before 2026-12-07, or
+  day, its fleets' figures given as theirs are, "–"; **one the record kept no ships of** - before the record kept them, or
   open in a save from before - made of its fleets: the ships each held as its `battle_unit` row was written (as it left or
   the battle ended - `CWikiRecord.UnitOfBrigadeAt`, made by then and not yet gone) and those of it sunk in it
   (`ship_sunk.battle`); sunk and by whom as the record says, "Damaged" only where `ship_hit` saw an enemy's fire take
@@ -1401,7 +1401,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   `wiki://battle/8478`, the Action off The Bälts, HMS York and HMS Delhi against U-8, U-12 and U-6, York "Damaged; held
   the field", the U-boats "Retreated"; on the base game's 1942 save played on three months (`savecheck.md`, `wiki ...
   ships`), 30 recorded and 371 made of their fleets.
-- **A unit's side in a battle is its owner's** (`CWikiRecord.UnitSide`, `UnitCamp`, 5 December 2026): where the
+- **A unit's side in a battle is its owner's** (`CWikiRecord.UnitSide`, `UnitCamp`): where the
   engagement's `battle_country` rows put the owner on one side alone, that side, else the `battle_unit` row's own.
   Every reader of a unit's side goes through it - the order of battle, the opposing forces, the grade, the box score, the
   record book, a unit's and a ship's page, lineage and honours, the war diary, the maps, the stories and the papers. A
@@ -1410,14 +1410,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   an attacker again among the defenders with "–" lost: BlackICE's game of 1952, `wiki://battle/96377`, 24 Soviet units
   at the foot of the Axis table, 44 rows where 20 are the Axis' own. Read by the owner, the table has its 20 and nothing
   else moves - the headings and the rows above the same; the base game's 1942 battles 9 and 46 are the same as before.
-  The countries are the record's, which a save keeps since the same day (`playthrough.md`, section 3, `battle_country`).
-  **Each row's side and camp are worked out once for the whole `battle_unit` table** (`CWikiRecord.RowSides`, 5 December
-  2026): one pass, an engagement's countries looked up once where its rows follow one another, each owner's side once in
+  The countries are the record's, which a save now keeps (`playthrough.md`, section 3, `battle_country`).
+  **Each row's side and camp are worked out once for the whole `battle_unit` table** (`CWikiRecord.RowSides`):
+  one pass, an engagement's countries looked up once where its rows follow one another, each owner's side once in
   it, a side's camp once; a row added after is worked out alone. What is said is the same - every page of a crawl of 21
   on the base game's 1942 save and 14 on BlackICE's of 1952 byte for byte, once the times and the main page's "Did you
   know", drawn at random, are taken out - and the warm-up of BlackICE's 1952 save went from 3,516 to 3,364 ms, the
-  commanders' record book's step from 903 to 763 ms and the units' from 220 to 184 (the fast build, the median of three).
-- **A land battle's Analysis** (`CWikiBattleAnalysis`, 2026-12-04), after the aftermath: why it went as it did, from the
+  commanders' record book's step from 903 to 763 ms and the units' from 220 to 184 (the fast build, the median of three, 5 December 2026).
+- **A land battle's Analysis** (`CWikiBattleAnalysis`), after the aftermath: why it went as it did, from the
   record's tallies (`playthrough.md`, `battle_fire`, `battle_factor`, `battle_tactic`, `battle_day`; an engagement still
   being fought from its open tally), each camp's summed over its engagements. *Factors*: a sentence a camp - the share of
   the attack its units brought that they fired, the three factors that cut the most of it and the two that added the
@@ -1432,7 +1432,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   each side's choice was countered, and a table of each pick's date and both camps' tactics by their localised names,
   "(countered)" marked. *Strength by day*: two charts of three days or more - each camp's men and its brigades' average
   organisation at the start of each day of fighting and at the end. A battle of which no engagement has a tally - one
-  recorded before 2026-12-04, at sea or in the air, or open in a save from before - has no section.
+  recorded before the tallies were kept, at sea or in the air, or open in a save from before - has no section.
 - **Commander**: the portrait the unit panel shows (`gfx/pictures/portraits/`), allegiance, service, rank by the game's
   own names (`LAND_RANK1`...), in service ("Since the start"; "Since 3 May 1940", the day of the record's `leader_rank`
   row from no rank, one in the record's first day counted as the start; for one not in service who has not left,
@@ -1443,12 +1443,12 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   page). His battles are
   those he led a side in and those a unit under him fought in (`battle_unit.leader`): the game names a side's
   highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none -
-  and, since 7 December 2026, one still being fought in which the game names him a side's leader now, whose units still
-  in it have no rows yet, so that every commander a battle's infobox names has the battle on his page (until then 8 of
+  and one still being fought in which the game names him a side's leader now, whose units still
+  in it have no rows yet, so that every commander a battle's infobox names has the battle on his page (at first 8 of
   those the base game's 1942 save's infoboxes named and 7 of BlackICE's 1952 had not). The lead says since when he has served ("Rommel is a commander of the German army, in service since 1 January
   1939."; nothing of when for one in service from the start), that he "will enter service on" the day his history
-  gives, or that he is "not in service"; then counts his battles, won, lost and "the rest undecided". **Career**
-  (6 December 2026): where he held more than one command, first a table of them - unit, type, from, to (the unit's next
+  gives, or that he is "not in service"; then counts his battles, won, lost and "the rest undecided". **Career**:
+  where he held more than one command, first a table of them - unit, type, from, to (the unit's next
   leader, his next command, the unit's end or his leaving) and the battles his units fought in each; then a bulleted
   list, a step an item, in the order the steps came (in one hour: entering, command, promotion, skill, trait, leaving),
   no item with a subject: "Entered service on D, as RANK" (the original's pass gives rank 1 whatever his history names);
@@ -1456,7 +1456,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   "Promoted to RANK on D" / "Reduced to RANK on D"; "Skill rose from A to B on D" / "Skill fell ..." for each change of
   `leader_skill`, its own from and to; "Earned TRAIT on D[, in the BATTLE]" (the battle as `CWikiTraitBattle` ties it),
   the trait a link to its page; "Left service on D". Keys `WIKI_CAREER_ENTERED`, `_COMMANDED_AT_START`, `_TOOK_COMMAND`,
-  `_PROMOTED`, `_REDUCED`, `_SKILL_ROSE`, `_SKILL_FELL`, `_EARNED`, `_LEFT`. Until then it was prose - one paragraph of
+  `_PROMOTED`, `_REDUCED`, `_SKILL_ROSE`, `_SKILL_FELL`, `_EARNED`, `_LEFT`. At first it was prose - one paragraph of
   promotions, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits and leaving, the
   sentences naming him and saying "the commander" in turn (`CareerSubject`), with no pronoun as the record does not know
   a leader's sex; the keys `WIKI_ENTERED_SERVICE`, `WIKI_ENTERED_AND_TOOK_COMMAND`, `WIKI_COMMANDED_AT_START`,
@@ -1476,7 +1476,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   (frozen first) where half of them began so, these last three not apart from the sky. Season: the season most began
   in (`CProvince.Climate`), in its order from late winter. A leader's sex is not in the record: the page names the
   leader where English would say "he" or "she".
-  - **Where he fought, on a map** in the infobox under the portrait (`CWikiLeaderMap`, section 5a, 4 December 2026).
+  - **Where he fought, on a map** in the infobox under the portrait (`CWikiLeaderMap`, section 5a).
 - **Politician**: the government screen's portrait, country, ideology - named, not described: a mod's ideology may be a
   noun ("National Socialism") - each post with its term ("Since the start", "3 May 1940 – present"), personality, and
   who held it before and after; the lead in one sentence, "Adolf Hitler (National Socialist) has been Germany's head of
@@ -1485,19 +1485,19 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   (*Offices* below), so that his page and the office's never disagree.
 - **Unit**: its counter's symbol as the map draws it now (`GFX_counter_` and the type of the first brigade, ship or
   group the game holds in it - `CWikiRecord.CounterTypeNow`; for a unit gone, the first the record last told in it;
-  until 3 December 2026 the first ever made in it, so a close air support wing was drawn as the interceptors it began
+  at first the first ever made in it, so a close air support wing was drawn as the interceptors it began
   with), country - its last owner - type, a fleet's or a wing's make-up now after it as the order of battle gives it
   ("Fleet (Convoy Raider ×3)", "Air wing (Close Air Support ×2)", three types at most), active ("Since the start",
   "6 December 1940 – present", or a span; a unit made in the record's first day was in service at the start), fate only
   for one gone ("Merged into the 55th L-SS Navy, 2 September 1947" where the record names the unit its brigades went
   to in the hour it went, as the order of battle does - `CWikiRecord.MergedInto`), headquarters (`CWikiRecord.ParentOf`:
-  the last it was moved under, none where it was last detached, else the one it was made under - until 3 December 2026
+  the last it was moved under, none where it was last detached, else the one it was made under - at first
   only a move was read, so a unit still under the headquarters it was made under had none), commanders (three, then
   "+N"); its record as a commander's ("Record: 15 battles: 1 won, 0 lost, 14 undecided", by its camp in each) and the
   wars its battles were fought in, a line each; warships sunk, convoy ships sunk and provinces taken, each where any.
   History told - what served in it ("made up of" what it was made with in its first day; where a brigade was made in it
-  later or moved in, "over its service held" - until 3 December 2026 every brigade ever made in it counted as its
-  make-up): since 6 December 2026, two brigades or more (groups for a wing) a bulleted list after "..., made up of N
+  later or moved in, "over its service held" - at first every brigade ever made in it counted as its
+  make-up): two brigades or more (groups for a wing) a bulleted list after "..., made up of N
   brigades:" or "and over its service held N brigades:", each "OWN NAME (TYPE)" - the name `brigade_created` told, its
   colour codes taken out, the type's localised name, a key the game does not localise shown raw; the type alone where it
   has no name, the name alone where the two are one - in the order each came, made or moved in, 12 shown and then "Show
@@ -1507,35 +1507,35 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   (`unit_renamed`: "It was formerly the 1. leichte Division (until 2 March 1940)."), the hands it passed through in one
   paragraph, its road (how far - "Over its service it moved some 3,420 km." - not how often it moved nor through how
   many provinces and countries: the record sees where a unit is once an hour, and a unit may cross more than one
-  province in an hour - 21 of 39,514 land units' steps and 2 of 58,369 fleets' in a BlackICE game of 1936-37 - so until
-  2026-12-04 those counts could come out short; a fleet's home ports, the three land provinces it lay in longest, a
-  week at least each); for an army's unit, **in whose land it fought** (`CWikiBattleLands`, 6 December 2026): each
+  province in an hour - 21 of 39,514 land units' steps and 2 of 58,369 fleets' in a BlackICE game of 1936-37 - so
+  those counts could come out short; a fleet's home ports, the three land provinces it lay in longest, a
+  week at least each); for an army's unit, **in whose land it fought** (`CWikiBattleLands`): each
   battle counted in the country that owned its province as the battle began - `province_owner` over the whole record,
   the `from` of the first change at or after the battle's first hour, else the owner now - by country in the order of
   each one's first battle, with the years first to last: "It fought 30 battles in Italy (1944–1950), 58 in the Soviet
   Union (1945–1949) and six in the Netherlands (1949)."; one country "It fought all its battles in X (Y)", one battle
   "its one battle in X, in Y"; a sea province "at sea", an unowned one "in land of no country"; owned, not controlled -
-  occupied land is its owner's - as the History's hint says (`WIKI_NOTE_BATTLE_LANDS`). Until then it said where it
+  occupied land is its owner's - as the History's hint says (`WIKI_NOTE_BATTLE_LANDS`). At first it said where it
   first and last fought, "It fought from Barletta to Napoli" for BlackICE's division 240901 with 58 battles in the
   Soviet Union between; and a division's
   provinces taken (below). A fleet's ships as a table - each stay in it, when it joined and how it left (to which
   fleet, or sunk). A division's brigades or a wing's groups as a table where they changed after it was made - each stay
   of a day or more, when it joined and where it left for, or when it left the game and why ("Shattered, 2 Mar 1940",
-  "Taken out to be rebuilt as another type, ...") from `brigade_removed` (`CWikiBrigadeEnd`, 2026-12-04; until then the
+  "Taken out to be rebuilt as another type, ...") from `brigade_removed` (`CWikiBrigadeEnd`; at first the
   record kept no brigade's end, and one gone with its unit had none). A stay with no end recorded is still in the unit
   only where that is known: begun after brigades' ends were kept (from the first row of `brigade_removed`, or the first
   month `country_reinforced` wrote, which began together - read from the whole record, so a page as of a day before
   either is written knows it too), or shown in the unit since by the whole record or by the
   game now; otherwise, and for a brigade of a unit gone with no end of its own - a game recorded before - "Not
   recorded", never a dash that would say it served on. The units ever under it as a table, each stay of a week or more with its dates, a unit back within a week
-  one stay - the AI moves units in and out from day to day (`CWikiUnitPage.Subordinates`; until 3 December 2026 every
+  one stay - the AI moves units in and out from day to day (`CWikiUnitPage.Subordinates`; at first every
   stay a row, 74,569 under the O.K.H. of the BlackICE game of 1936-1948, 1,517 now) - a unit that never held anything
-  left out (*Categories* above). Its battles in one sortable table, the latest first (until 2026-12-03 the first first; the maintainer's) - dates, side,
+  left out (*Categories* above). Its battles in one sortable table, the latest first (at first the first first; the maintainer's) - dates, side,
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
   it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
   that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer
   than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up - the
-  record's own count since 2026-12-04, each battle's whole however many it fought at once, the game's own before
+  record's own count now, each battle's whole however many it fought at once, the game's own before
   (`playthrough.md`, section 7); other battles' are the record's own, in thousandths, and told under *Damage dealt*
   (below). An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
   to a strength point; in the infobox "Inflicted: 2,165 men on land, 3.8 times what it lost there"; in the lead "On land it cost the
@@ -1545,11 +1545,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   organisation off the units it fought." (`battle_unit.organisation_dealt`, their units' averages, `Fine` times finer
   than thousandths). A stay that began at the start and ended in
   the record's first week, as the AI's first days shape its forces, is no row. Statistics: strength and losses - its
-  strength each month, the battles of ninety days or fewer it lost most in shaded on it, as many as twelve (2026-12-04,
-  section 5b), then its losses over its service by cause, "in battle" the battles' own sum (the month rows
+  strength each month, the battles of ninety days or fewer it lost most in shaded on it, as many as twelve
+  (section 5b), then its losses over its service by cause, "in battle" the battles' own sum (the month rows
   round once a month, the battles' once a battle), air attacks aside - for a wing what the game counts as lost to air
   attack is what it lost on the attacks it flew, "On its air attacks" (`CWikiRecord.UnitCausePhrase`; nothing bombs a
-  wing, and until 3 December 2026 a bomber's page said "To air attack"). The lead's "Attrition cost it another …" says
+  wing, and at first a bomber's page said "To air attack"). The lead's "Attrition cost it another …" says
   "another" only after the men it lost in battle; a headquarters that never fought "Attrition cost it 2,777 men." Its
   end names the unit it was merged into, and the pocket it was lost in ("It was destroyed with no way to retreat in the
   Gurbo pocket on 7 April 1936.", `pocket_unit`).
@@ -1565,11 +1565,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     escorts and transports sunk, beaten off where any - and the convoy ships it sank a month, every month from its first
     raid to its last, in the statistics. A raid is no battle of the game's (`CCombat.IsConvoyBattle`) and its sinkings
     are the stand-in fleet's (`CConvoyRaid.MakeFleet`), scaled by the convoy's route: the convoy's own counts before and
-    after are the figure, and until 3 December 2026 a raider's page said nothing of them - the Thor's, first on the list
+    after are the figure, and at first a raider's page said nothing of them - the Thor's, first on the list
     with 1,116, "Ships sunk: 0".
   - **A wing**: its battles by kind in the lead ("It flew in 47 battles: 35 attacks on troops and 12 air battles."); its
     bases - each province it stood at a day or more at a time, its flights through others on its missions left out, a
-    row a base with when it first came, last left and its days there, the longest first. Until 2026-12-04 its battles'
+    row a base with when it first came, last left and its days there, the longest first. At first its battles'
     table had an "Enemy losses" column, what the whole other camp lost in each - no figure of the wing's own, and left
     out as not the wing's own figure; what it dealt is its *Damage dealt* (below).
   - **A division**: the provinces it took (`CWikiRecord.ProvincesTaken`) - "Provinces taken: 41" and "It has taken 41
@@ -1595,11 +1595,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     it is the headquarters): "Its theatre holds 1,014 provinces, around Moskva; at its largest, in April 1943, 1,507. Its
     fronts face the Partisans and the Soviet Union." (its `hot` fronts in its last month), and its provinces a month in
     the statistics.
-  **From what the record keeps beyond land battles** (2026-12-03; `playthrough.md`, sections 2 and 3), each a section of
+  **From what the record keeps beyond land battles** (`playthrough.md`, sections 2 and 3), each a section of
   its own after the others (`CWikiUnitPage.DamageDealt`, `Missions`, `Bombing`, `Carried`, `Readiness`), none where the
   record holds nothing for it - as a save recorded before holds:
   - **Damage dealt** - what its fire took off the enemy in air battles, bombings and naval battles (`battle_unit`'s
-    dealt for those, in thousandths), **only what is exact** (2026-12-04: a figure is exact for what it claims, or it is
+    dealt for those, in thousandths), **only what is exact** (a figure is exact for what it claims, or it is
     left out): "Its fire shot down 212.4 air strength in one fight, cost the enemy's troops 4,300 men in one attack and
     hit 23 ships in three fights." Air strength shot down only from fights where all its fire could hit was aircraft by
     the game's rules of targets - air battles, and its guns under a bombing; men only from a bomber's attacks on troops
@@ -1611,21 +1611,21 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     fight, by the battle's kind and the unit's side alone - air battles, naval battles, attacks on troops, attacks on
     ships, raids on the ground, air defence (its guns under a bombing) - with its battles, its ships hit where any, its
     damage in points of strength whatever it hit (its "[?]" says a brigade's point is a hundred men, an aircraft's or a
-    ship's a share of its type's pool), its own losses there, and a total row where there are two fights or more. Until
-    2026-12-04 a fight's damage was shared out by kind in the proportion of what the other side lost of each - a guess
+    ship's a share of its type's pool), its own losses there, and a total row where there are two fights or more. At first
+    a fight's damage was shared out by kind in the proportion of what the other side lost of each - a guess
     for a raid that hit ships and aircraft, or two units hitting different kinds - and told as "Attacks on ships in
-    port" or "on aircraft on the ground", and until 2026-12-03 every raid on the ground as aircraft: Japan's naval bombers
+    port" or "on aircraft on the ground", and before that every raid on the ground as aircraft: Japan's naval bombers
     striking Xiamen's port "shot down 1,544.7 air strength" (BlackICE, 1937). The infobox "Shot down: 212.4 air
     strength" where exact, and "Ships hit: 23" beside "Ships sunk"; the lead a fleet's "It fought in five battles,
     hitting 41 ships, sinking five and losing two of its own.", a wing's "Its fire hit 23 ships and sank two." **A
     record from before ships hit were kept** (no `ship_hit` rows): its sunk alone, as before, and the points in the
     table - never "hit no ships". A land battle's stays its "Inflicted".
-  - **Every figure its exact one rounded once** (2026-12-04): a battle's row is its own figure rounded; a fight's row,
+  - **Every figure its exact one rounded once**: a battle's row is its own figure rounded; a fight's row,
     a table's total, the losses by cause and their total, the infobox's and the lead's figures - "Inflicted", men lost,
     a headquarters' "losing … and costing the enemy …", and the order of merit with them - are the exact figures
     added and rounded once. So a total may be a little more than the rows shown add to: three battles of 1.5 points a
-    fleet show 1, 1 and 1 and a total of 4. Until then every total added the rounded rows.
-    **Men everywhere the same** (2026-12-07): every figure of men lost is the record's strength in thousandths summed
+    fleet show 1, 1 and 1 and a total of 4. At first every total added the rounded rows.
+    **Men everywhere the same**: every figure of men lost is the record's strength in thousandths summed
     exact - over its `battle_unit` rows, engagements, battles, countries or wars - and made men once. `CWikiLosses`
     keeps `LandStrength` and gives `Men` from it; `CWikiRecord.StrengthLostIn` and `LandStrengthLost` are what
     `MenLostIn` and `LandMenLost` round; `CWikiEnemy` and a country's bouts (`CWikiBout.LostRaw`, `EnemyRaw`) keep
@@ -1633,7 +1633,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     sides' are rounded once. A country's casualties by war, the war's casualties table and infobox, the enemies table,
     the record book's country years and records, a versus page's total, a battle's camps, grade, order of battle and box
     score, a campaign's casualties, a list of battles' infobox, a day's, a year's and a paper's men, the list of
-    countries by men lost, a note's figures and a wing's enemy losses all follow it. Until then each row was rounded
+    countries by men lost, a note's figures and a wing's enemy losses all follow it. At first each row was rounded
     down to whole men before the rows were added: BlackICE's 1952 game had the USA's men in the War of German
     Aggression 7,113,984, where the exact figure is 7,119,376, and its men lost against Germany 7,077,306, now
     7,083,208.
@@ -1645,7 +1645,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     with a narrow table by target - a building's levels to a tenth ("Industry: 3.0 levels"), goods lying there
     ("Supplies stockpiled") or made there ("Energy production") in whole units, a target of less left out - and the
     provinces bombed, each with its raids, first and last. A raid is a battle as the Wiki counts them
-    (`CWikiRecord.BattleOf`), as the lead's "bombing raids" are; until 2026-12-03 each hour's engagement, 66 "raids" of a
+    (`CWikiRecord.BattleOf`), as the lead's "bombing raids" are; at first each hour's engagement, 66 "raids" of a
     wing whose lead said 19.
   - **Carried by sea and air** (a land unit) or **Units carried** (a fleet or an air unit) - its passages
     (`unit_carried`): "It was carried three times, landing on an enemy's ground once, at Bergen on 9 April 1940." or "It
@@ -1655,29 +1655,29 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     gone with it still aboard - a fleet merged into another takes its passengers along untold - "To another carrier",
     the next passage boarded then; told next with another carrier while the first is still in the game - put off untold,
     as a country going into exile does - "By 12 Mar 1941, not told", the next boarding unknown (the maintainer's review:
-    until then that too read as a hand-over); "aboard" only for one still aboard. Until 2026-12-03 a
+    until then that too read as a hand-over); "aboard" only for one still aboard. At first a
     division sunk with its transports in the Tsushima Strait stayed "aboard" for good.
   - **Organisation and experience** in its statistics - a chart of the two on the first of each month (`unit_month`'s
     last two columns), its brigades' averages in points; months of an older record, nought in both, left out.
-  - **Its war on a map** (`CWikiUnitMap`, section 5a, 4 December 2026): its road, where it began and ended and its
+  - **Its war on a map** (`CWikiUnitMap`, section 5a): its road, where it began and ended and its
     battles in the infobox under its counter; and a section after its history, "Its service on the map", a slider
     through it, a step at each change of its province (a wing's, of its base).
 - **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
   where any, its fate with the battle it was sunk in; the lead "It took part in 11 battles and sank four ships", a
   count of none left out; what sank it, a ship a link, an air group by its name and its wing then, the wing a link ("by
-  USN Patrol Bombing Wing 3 of the 3rd Nav Air wing" - a group has no page; until 3 December 2026 its link opened a
+  USN Patrol Bombing Wing 3 of the 3rd Nav Air wing" - a group has no page; at first its link opened a
   ship's page of the group); its service, each fleet it sailed with, from and to, and the battles fought while it was
   there; its battles - dates and its side's result, a dash where the record does not say its fleet's side; the
   warships it sank, in battle or out of one, with their country, type, date and battle. **A convoy's ship has no
   page**: the destroyers and transports `CConvoyRaid.MakeFleet` makes for a raid are on `ship_sunk` with the raider's
-  ship as `by` and no battle, and never in `brigade_created` (`CWikiRecord.IsConvoyShip`) - until 3 December 2026 each
+  ship as `by` and no battle, and never in `brigade_created` (`CWikiRecord.IsConvoyShip`) - at first each
   had a page, "Destroyer(AI)", "In service: At the start", filled the years' categories of ships sunk, and counted
   among the warships a raider's ship sank. A raid is told on its fleet's page.
-  - **Only a ship has a ship's page** (`CWikiRecord.IsShip`, 6 December 2026): a brigade made in a fleet, or of a naval
-    type. The record numbers land brigades, air groups and ships alike, so until then `wiki://ship/1` was the German
+  - **Only a ship has a ship's page** (`CWikiRecord.IsShip`): a brigade made in a fleet, or of a naval
+    type. The record numbers land brigades, air groups and ships alike, so at first `wiki://ship/1` was the German
     O.K.H.'s headquarters brigade, "a ship of the type Oberbefehlshaber des Heeres" with its headquarters' battles. The
     ship links all come from fleets' ships or sinkings; whether anything linked a land brigade as a ship was not searched.
-  - **How a ship's end is read** (`CWikiRecord.ShipEnd`, 6 December 2026). `ship_sunk` is the game's list of every ship
+  - **How a ship's end is read** (`CWikiRecord.ShipEnd`). `ship_sunk` is the game's list of every ship
     gone: sunk, but also every ship still in a fleet `CCombatRetreat.RemoveFromGame` takes out (annexed, exiled,
     disbanded, no port left, stranded, an event's removal of a fleet), and a ship an event's `remove_brigade` takes out
     of a fleet that stays. A ship is **sunk** only where its row names a battle (it lost strength in one that hour) or a
@@ -1695,14 +1695,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     service on 26 March 1950, lost when its country was annexed.", and is not among "Ships sunk in 1950"; the lists of
     shipwrecks 2,678 warships where they counted 2,772 (March 1950 30 where 42, Germany's annexation; May 1941 48 where
     50, two Greek submarines lost as their government went into exile). The base game's 1942 save: 229 warships sunk.
-- **Province** (a **sea zone** so called): country (its owner; "Owner" until 6 December 2026, `WIKI_INFO_COUNTRY` where
+- **Province** (a **sea zone** so called): country (its owner; "Owner" at first, `WIKI_INFO_COUNTRY` where
   `WIKI_INFO_OWNER` was), occupier, where it lies (below), terrain, victory points, cores (a country a line), and what stands there now -
   the buildings every game has (industry, infrastructure, air and naval base, forts, anti-aircraft guns, radar, by the
   building that has the role where a mod moves it; "3 of 5" where damaged), resources, manpower, leadership; a mod's
   other buildings in the statistics; the battles fought there (sortable: kind where mixed, men lost on land); its
   history as a timeline under each year - passing from one country to another, pockets named after it, units lost
   there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title, each a
-  link to its page (*Event* below), the option chosen after it, muted. Since 6 December 2026 that timeline and the
+  link to its page (*Event* below), the option chosen after it, muted. That timeline and the
   province's history of section 4.1 are one section, "History (1936 – 1952)" - the record's first and last year
   (`CWikiYearPage.Years`; `WIKI_SECTION_HISTORY_YEARS` "History ($FROM$ – $TO$)", one year `WIKI_SECTION_HISTORY_YEAR`
   "History ($YEAR$)") - holding the timeline by years, then the subsections **Owners** (was "Rulers":
@@ -1713,7 +1713,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   table, the pattern's rule a hint on the paragraph ("Berlin, the capital of Germany, has changed hands four times ...");
   elsewhere the story is told as before. The window's Contents box lists sections alone, so Owners, Units and Airfield,
   now subheadings, are not in it.
-  - **Where it lies** (`CWikiProvinceRegions`, 6 December 2026): three infobox rows after Country (and Occupied by),
+  - **Where it lies** (`CWikiProvinceRegions`): three infobox rows after Country (and Occupied by),
     **State**, **Region** and **Continent** (`WIKI_INFO_STATE`, `WIKI_INFO_REGION`, `WIKI_INFO_CONTINENT`), each left
     out when empty, read from the map's files - `map/region.txt`, named lists of provinces that overlap and nest, of any
     size and no level of their own, and `map/continent.txt`. State is the smallest region listing the province (the
@@ -1734,27 +1734,27 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     (7013) Region New Hampshire in both (BlackICE's `north_america` left out); Yecla (5000, BlackICE) State Murcia,
     Region Reino de Murcia; Warszawa (1928, the base game) State Lodz, Region Western Poland. A mod whose smallest
     region is wide - one region a province, such as `central_asia_region` - shows it as Region, never as State.
-  - **Its picture** at the infobox's top (6 December 2026), the one at the top of the game's province window: the
+  - **Its picture** at the infobox's top, the one at the top of the game's province window: the
     province's own `gfx/interface/prov_pictures/provimg_<id>.dds` where the files have one, else its terrain's sprite
     `GFX_terrainimg_<terrain>` (`CProvinceViewText.PicturePath`, `TerrainSprite`, as `CProvinceView` chooses), each
     through the window's picture lookup, a mod's file first. `CWikiPage.PictureOr` is the second picture, shown where
     `Picture` finds none - in the window's infobox, a link's card, a saved page and a notes infobox template. The base
     game has 30 province pictures (Berlin's among them), BlackICE 1,052.
-  - **A location map** in the infobox, under the picture (`CWikiProvinceMap`, section 5a, 4 December 2026).
+  - **A location map** in the infobox, under the picture (`CWikiProvinceMap`, section 5a).
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
-  while it was fought or in the month after, and since 7 December 2026 in its area, as the campaign's page finds its
+  while it was fought or in the month after, and in its area, as the campaign's page finds its
   pockets (`CWikiPocketPage.CampaignOf`, `InArea`), so that of two campaigns of a war fought at once it is the one where
   it formed - who was trapped and by whom (no row, and a lead naming nobody, "were cut
   off from their homeland.", where the record could name no enemy beside it), when, how large, how many provinces, whether
   a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war -
   and after how many days, counted as its dates are given, as a battle's are (`CWikiRecord.Days`): "3–11 February" is
-  nine days, one still holding counted to today, here and in a war's or a campaign's encirclements. Until 2026-12-02
+  nine days, one still holding counted to today, here and in a war's or a campaign's encirclements. At first
   they were whole days of hours, rounded down: the vanilla game to 1940's Asmara pocket, 16 January – 30 March 1936,
   was overrun "after 73 days", now "It lasted 74 days and was overrun" - "lasted", as a battle's are told, since a count
   by dates holds both its ends and "after" read as the time gone by; a war's encirclements tell the largest's end in
   the page's own words ("…; it lasted 74 days, and the trapped divisions broke out"), where they had put its fate after
   "was" ("it was broke out", "was joined another"); where its place was besieged (*A siege*, section 4.1), the lead
-  ends with the siege's sentence, and the hatnote that led to the siege's page is gone (6 December 2026); a
+  ends with the siege's sentence, and the hatnote that led to the siege's page is gone; a
   **Map** (`CWikiPocketMap`, a scene of three moments: section 5a), three maps of the place in a row - as it formed, at its largest (the first day
   it held the most divisions) and its last land (the last day it was seen, the day before it was found gone), or as it
   stands for one still holding - each captioned with its date and the divisions drawn and their men (section 5a), from the record's `pocket_province` once it has ended and from the pocket followed while it holds
@@ -1765,11 +1765,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   as theirs, so that its last land's divisions are those its list of losses goes on to tell.
   - **The trapped side** is one rule for the record and the Wiki (`CPlaythroughPockets.OfTrappedSide`): the pocket's
     main holder, or a country no rising's and not at war with it - an ally, a neutral - never the encircler or one
-    fighting beside it. The record asks the game as it writes a loss, and since 2 December 2026 writes none of
+    fighting beside it. The record asks the game as it writes a loss, and now writes none of
     another's; a save from before may keep an encircler's division lost attacking into the pocket, which the Wiki's
     `pocket_unit` is read without (`CWikiRecord.T`), by the same rule asked of the record's wars at the hour of the loss
     (`CWikiRecord.AtWarAt`: on opposite sides of a war neither had left and that had not ended). So it is on every page
-    that tells a unit lost in a pocket - the pocket's, a unit's, an order of battle's. Until 2026-12-02 the pocket's page
+    that tells a unit lost in a pocket - the pocket's, a unit's, an order of battle's. At first the pocket's page
     alone left such rows out, by another rule - the holder and those on its side of the pocket's war - which dropped a
     neutral's or an ally's division outside that war, and every division but the holder's in a pocket of no war, that the
     record had kept.
@@ -1777,10 +1777,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     the **far** one (`CWikiMapPainter.View`) - the box of the three stages' provinces on the map, widened by half its
     size on each side, made 3:2 about its centre, at least 165 by 110 map pixels, and moved inside the map - which frames
     a large pocket and is kept wherever it is more than that least. Where it is at its least, the pocket too small to
-    frame itself, the **close** one where that is narrower (`CWikiPocketMap.Close`, 4 December 2026): the box of the
+    frame itself, the **close** one where that is narrower (`CWikiPocketMap.Close`): the box of the
     stages' land and every land province beside it, where the encircler's counters stand, reaching two provinces
     further on each side - a province the median of those land provinces', as the square root of its pixels - made 3:2,
-    at least 60 map pixels wide, and moved inside the map. Until then a pocket of a province or two was a speck amid a
+    at least 60 map pixels wide, and moved inside the map. At first a pocket of a province or two was a speck amid a
     dozen provinces each way, its counters at their least size: the vanilla game's Pinsk pocket of one province is now
     120 by 80 map pixels, not 165 by 110. A pocket across the map's seam at x = 0 is framed across the whole map's width, not across the seam: none has
     been seen.
@@ -1788,9 +1788,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     change of hands at or before the hour (`province_controller`), before the first change whom that took it from, with
     none who holds it now (`CWikiPocketMap.HolderAt`) - the **encircler's side**, the encircler or one on its side in
     the pocket's war at the frame's hour (`SideAt`), the **trapped side**, the trapped country or one on its side, and
-    **other**, anyone else or nobody; and **sea**. Until 4 December 2026 a country's side was the side it joined first
+    **other**, anyone else or nobody; and **sea**. At first a country's side was the side it joined first
     (`WarSides`), whenever that was.
-  - **A rising's pocket** - the rebels' (`REB`) trapped, which a save recorded before 2 December 2026 keeps and the
+  - **A rising's pocket** - the rebels' (`REB`) trapped, which an older save keeps and the
     record no longer makes (`playthrough.md`, section 2) - is no encirclement: the Wiki reads every pocket table without
     its rows (`CWikiRecord.T`), so it has no page and is in no list, count, timeline or search, and a division lost in
     it is told lost where it was. BlackICE's game to 1942 had 500 encirclements and more, its first the "Akron pocket"
@@ -1812,16 +1812,16 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   `province_owner`, no annexation: Iceland or India waiting to be released - "Status: Not formed in this playthrough",
   no capital row, in the present: "**Iceland** has not existed in this playthrough: it has held no land, though the game
   knows it and it may yet be formed or released."; else "No longer exists", in the past: "**X** was a country of this
-  playthrough, governed from Y; it holds no land now." Until 2026-12-02 the rebels and one with units were "No longer
+  playthrough, governed from Y; it holds no land now." At first the rebels and one with units were "No longer
   exists" too, in the past: BlackICE's Partisans of 1942 beside "Order of battle: 211 divisions"; and one never formed
   "was a country of this playthrough, governed from Reykjavik". In the four reference games only the rebels hold no land
   and have units.
-  - **How it came and went** (`CWikiCountryLand`, 7 December 2026). A country is while it owns a province, so its
+  - **How it came and went** (`CWikiCountryLand`). A country is while it owns a province, so its
     *steps* are the changes of owner (`province_owner`, every one since the record began) that gave it land where it
     held none, and that took the last of it, each with how (`how`, `ESettlement`) and the other country - read in one
     pass over the table for every country, from what each owned as the record began (each province's first change's
-    "from", else its owner now, as `CWikiRecord.Formed` reads it). Nothing new is recorded: the table has kept how since
-    2 December 2026, and which event or decision did it is found as a war's end finds it (`CWikiScriptCause`, below).
+    "from", else its owner now, as `CWikiRecord.Formed` reads it). Nothing new is recorded: the table already keeps how,
+    and which event or decision did it is found as a war's end finds it (`CWikiScriptCause`, below).
     **The lead** tells each step after its first sentence: one that held no land as the record began, "It held no land
     as the game began, and came into being on 3 March 1946, when it was released from France by the event Syria Gains
     Independence." ("as the record began" for a record begun at a load); a later loss by how - "It was annexed by
@@ -1842,7 +1842,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     entry, in bold, before the day's annexations: "Released from France by the event Syria Gains Independence", "Given
     land by Italy by the event Begin the creation of Croatia", "Lost the last of its land to the Soviet Union by the
     event Ultimatum From the Soviet Union"; an annexation's loss is its "Annexed by X" entry, which names the script too
-    ("Annexed by Germany through the event X"). Until 7 December 2026 none of this was told: BlackICE's Syria, which
+    ("Annexed by Germany through the event X"). At first none of this was told: BlackICE's Syria, which
     holds no land until France's event releases it on 3 March 1946, read as a country that had always been, its two
     events of 1 January 1936 - BlackICE fires its first-day choices for every country the game knows - the only hint
     of a life before.
@@ -1868,17 +1868,17 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   enemies of that hour - and its industry and army from the first month counted to today - the industry ending at the infobox's
   figure, "Between 1 January 1936 and today", and the infobox's "343 IC (today)": the game's figure at this hour, said
   to be today's, since the statistics' *Beside the world* gives the month's count of the same day, which may differ (346
-  on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
+  on Germany's page of 1 January 1942; at first the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
-    Shown as a **gallery of offices** (section 5, *Galleries*; from 4 December 2026), drawn from the table's rows: a box
+    Shown as a **gallery of offices** (section 5, *Galleries*), drawn from the table's rows: a box
     a post - a minister holding two is in two, as the cabinet screen lists him twice - the post in a tan
     band, his portrait (`gfx/pictures/portraits/<picture>.tga`) at twice the files' 36 by 50, by its own shape, or the
     politics screen's own `empty_position` where he has no picture or the file is not there; his name, a link, as is the
     portrait; his party's colour (`CIdeology.Colour`) and name; his personality in that post; and "Since 12 May 1941",
-    the day alone (a count of days in office, "· 964 days", stood beside it until 5 December 2026), or "Since the
+    the day alone (a count of days in office, "· 964 days", stood beside it at first), or "Since the
     start" for a term held as the record began, which the record does not date. The oldest term first, those from the start first, ties in the files' post order
     (`CWikiGalleries`). A past day's post not recorded is the empty post, "Not recorded", since the start.
-  - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
+  - **Foreign relations** (`CWikiForeignRelations`, from `pact` and `exile`): how many countries it
     had trade routes with, either way ("It had trade routes with 36 countries."), the factions it aligned towards by
     their leaders and how many countries aligned towards its ("Nine countries aligned towards its faction at one time or
     another."), with how many it had leave to run a debt and how many had it with it ("It had leave to run a debt with
@@ -1901,9 +1901,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     began dated from its first day) and outcome. The side is "Attacker" or "Defender" for the two the war began between
     (`CWikiWarPage.Openers`), else "With" the side's leader at the hour it joined (`CWikiWarPage.SideLeader`, *Day*
     above) - not the game's first of the side today, which named Poland's side "With United Kingdom" on its own page, a
-    past one too, until 4 December 2026. One that changed sides has a row a side (`SideSpans`), the earlier's outcome
+    past one too, at first. One that changed sides has a row a side (`SideSpans`), the earlier's outcome
     "Changed sides": Italy's in BlackICE's 1952 game "War of German Aggression | With Germany | 3 Aug 1940 – 19 Jun
-    1950 | Changed sides", then "With the Allies | 19 Jun 1950 – present | Ongoing", where until 4 December 2026 it had
+    1950 | Changed sides", then "With the Allies | 19 Jun 1950 – present | Ongoing", where at first it had
     one row, "With Poland" from 3 August 1940.
   - **Enemies** (`CWikiRecord.Enemies`): every country an enemy of it in a war of theirs with which it stood in opposing
     camps of a battle, passed a province (`province_controller`) or raided convoys - "Germany has fought 16 countries;
@@ -1911,7 +1911,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     country with its flag, battles, won–lost, the men it and the enemy lost in them, provinces taken from the enemy and
     lost to it, convoy ships its raiders sank of the enemy's and the enemy's of its; a column of nothing left out. A
     battle of coalitions counts for each enemy in it, the men lost in it with it. The battles are a link to the list of
-    the two's battles (`wiki://versus/country-GER-ENG`; 2026-12-04), and so, since 6 December 2026, is the sentence's
+    the two's battles (`wiki://versus/country-GER-ENG`), and so is the sentence's
     count ("the most battles against the United Kingdom, 503"). The two count alike but for a battle with the enemy
     in both camps, which the list leaves out: every enemy of Germany's and the United Kingdom's in the vanilla game to
     1942 came out the same.
@@ -1919,8 +1919,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
     freed, in bold; events by title, worded for the country and the day as the event's page words them, each a link to
     its page (*Event* below) - the option chosen after it, muted, where the event offered a choice ("Food Rationing! —
-    Ration the food"); its text and what the option did are its page's, no longer behind the entry (until 4 December
-    2026 they opened from it, worded from the game today); decisions ("Decision: Blitzkrieg"); the day's laws, one
+    Ration the food"); its text and what the option did are its page's, no longer behind the entry (at first
+    they opened from it, worded from the game today); decisions ("Decision: Blitzkrieg"); the day's laws, one
     entry ("Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)");
     the day's appointments, one entry, a minister given several posts named once ("Appointed Franz Seldte (Armament
     Minister), …"). A post that changed hands more than three times in a year is one entry ("… held the post of
@@ -1940,12 +1940,12 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     research to tell. Only its own levels (*A country's life*, section 4 below): not those a country formed in play was
     formed with, nor those the game went on researching for it once annexed. **First in the world** (`CWikiFirsts`): of
     a technology and level, the first own row of a level **no country held as the record began**: what each country that
-    held land then had is the record's `technology_start` (from 4 December 2026), raised by its rows of the first day,
+    held land then had is the record's `technology_start`, raised by its rows of the first day,
     which the head start fills. A record begun before that table has no row of a level held at the start, so there it is
     read from a country's first row of the technology after the first day - the level before it - else its last of the
     first day, else its level as it stands for a technology it never changed; a level a country gained two at a time is
-    then read as held from the start one too high, and loses a first it had - a claim left out, never one made wrongly. Until 4
-    December 2026 the first row the record held was the first in the world: Slovakia "the first in the world to
+    then read as held from the start one too high, and loses a first it had - a claim left out, never one made wrongly. At first
+    the first row the record held was the first in the world: Slovakia "the first in the world to
     research" 31 levels on its forming day - Destroyer 1, Battleship Construction 1 - that the powers had held since 1936,
     and Germany 62 levels in 1936-1938 where 24 stand.
   - **Statistics**: IC, men under arms and manpower, stockpiles (supplies, fuel, money) and resources a month - each
@@ -1954,22 +1954,22 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     unity from the first month to the last ("Germany's national unity rose from 70.0% in January 1936 to 85.0% in June
     1941"; "stood at" only where the two read the same), the month dissent was highest and the month war exhaustion
     was, each where it reached a point - these to a tenth of a point, rounded half up, as *Beside the world* gives them
-    (`CWikiWords.Tenths`; until 4 December 2026 the paragraph cut its tenths and said "stood at 92.3%" of two
+    (`CWikiWords.Tenths`; at first the paragraph cut its tenths and said "stood at 92.3%" of two
     months of 92.3 and 91.7, beside the table's "91.7%") - the most IC
     given to lend-lease - then charts a month a point, in whole points, each only where a line has something: national
     unity, neutrality, the threat felt from the country feared most and the most threat any country felt from it;
     dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
     reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
     that reached 5% in some month; losses by cause, and under the table a Nightingale rose of them, a rose a year and a
-    wedge a month, for a country that lost men in two months or more (`CWikiLossRose`, 2026-12-04, section 5b);
+    wedge a month, for a country that lost men in two months or more (`CWikiLossRose`, section 5b);
     **losses and replacements**, a line chart of the men its divisions lost each month against the men put back into
-    them, its **crossover** marked where it has one (`CWikiCrossover`, 2026-12-04, section 5b) - and where it lost men
+    them, its **crossover** marked where it has one (`CWikiCrossover`, section 5b) - and where it lost men
     in a record that kept no replacements, a line saying they are not recorded; casualties by war, only for two rows or
     more (section 4, *A country's casualties by war*). The lead's industry and army each end in a sparkline of the months'
-    figures and today's (2026-12-04).
-  - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
-    flag, captioned with the country as the page names it and the page's day, "Germany on 1 January 1942." (5 December
-    2026; the province count is the Territory section's); where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
+    figures and today's.
+  - **Its land on maps** (`CWikiCountryMap`, section 5a): today's, or its last, in the infobox under the
+    flag, captioned with the country as the page names it and the page's day, "Germany on 1 January 1942."
+    (the province count is the Territory section's); where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
 - **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
   993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
@@ -1983,7 +1983,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   Germany build in 21 ms.
 - **Trait** (`wiki://trait/desert_fox`, the game's name for its title - or, for a key the localisation lacks, the key
   itself, as the game shows it: BlackICE's "GER_tag", localised under "german_tag", is "GER_tag" wherever the Wiki names
-  it, a missing localisation the mod's to mend - the user's word, 3 December 2026, after a day of guessing "German tag"
+  it, a missing localisation the mod's to mend - the user's word, after a day of guessing "German tag"
   from the key; `CWikiWords.TraitName`, `CWikiTraitPage`): a hatnote to the index; the
   infobox - its services (`allowed_leader`, which only a battle's earning asks: a commander's history gives a trait
   whatever it says), the battles that earn it and the hours each wants ("Land battles (710 hours)", or "No"), the
@@ -2017,7 +2017,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     (`docs/mechanics/oobbrowser.md`): its roots - every unit nothing commands - in the order the country keeps them
     (`CCountry.UnitsInOrder`), each unit's own in its `Children` order. Under "Army" the headquarters and the divisions
     under none; under "Navy" and "Air force" the fleets and wings under none - one attached to a headquarters is under
-    it, as the browser shows it (the note that said so went on 4 December 2026: the tree shows it). A headquarters is a fold - its name, and muted what is under it at
+    it, as the browser shows it (the note that said so went: the tree shows it). A headquarters is a fold - its name, and muted what is under it at
     every level ("49 divisions, three fleets and 13 air wings"; nothing for an empty one) - holding first itself as a
     link with its kind, its commander and where it stands, then its units in order: the next headquarters each a fold,
     the units between them one bulleted list (15 shown). A unit's bullet: its name, a link; its brigades, ships or
@@ -2026,7 +2026,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     battle of 60 units or fewer opens every fold; a larger one only its topmost headquarters', as the browser opens
     a level at a time. Last, "Lent to other countries": each unit it has lent that another holds, at the top of what
     was lent (a corps with its divisions is the corps), with who holds it - the owner of its tree's top.
-    - **The army as a tree** (6 December 2026; `CWikiChart.Tree`, a `CWikiTreeNode` a box; section 5b), after
+    - **The army as a tree** (`CWikiChart.Tree`, a `CWikiTreeNode` a box; section 5b), after
       Niehorster's charts, under *Army*: the country's box at the top (its page), under it the land units under nothing
       in the browser's order, under each headquarters a line across to its children. A box: its size in crosses over
       it, as the game's counter marks it (`CCounterText.Size` + 1: X a lone brigade or an air wing, XX a division of
@@ -2035,7 +2035,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
       commander's rank and name, another unit's commander's name; a headquarters' place beside a small flag on the line
       down to its children. A click on a box opens the unit, on a commander his page, on the place the province; hover
       tells the unit's kind, what it commands or its brigades by type, its strength and organisation, and who lent it.
-      **A box is tinted slightly by the kind of unit it stands for** (9 December 2026; `CWikiTreeNode.Tint`, an
+      **A box is tinted slightly by the kind of unit it stands for** (`CWikiTreeNode.Tint`, an
       `EWikiUnitTint` the page sets from the unit's kind, `CWikiOobPage.Tint`): a headquarters - a theatre, an army
       group, an army or a corps - warm gold, a division green, a fleet blue, an air wing sky, so that they are told apart
       at a glance; the country's box at the top is not tinted. A stacked box is tinted where its units are all of one
@@ -2071,7 +2071,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     has lent) - but not one in service at the start and gone in the record's first week, as the AI's first days shape
     its forces (`CWikiUnitPage.Passing`), nor one that never held a brigade, ship or group (`CWikiRecord.HeldAny`), the
     AI's units of nothing made and removed within the hour (*Categories*): the lead's count of those merged, disbanded
-    or handed over leaves them out, as do the folds and the infobox's "Former units" (the user's word, 3 December 2026;
+    or handed over leaves them out, as do the folds and the infobox's "Former units" (the user's word;
     before, the BlackICE game's Germany had "119,531 more" merged, disbanded or handed over, and has 1,111). By the headquarters it served under last (its last `unit_parent` to one, else
     the one it was made under): a fold a headquarters, those in service in the tree's order, then those gone, the
     highest kind first and then by the day each went; each fold holding the headquarters as a link - "still in
@@ -2083,7 +2083,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     Battle of the Bab al Mandab", "cut off and lost at Mombasa". Those under no headquarters are a fold a kind
     ("Headquarters under no other", "Divisions under no headquarters", "Fleets", "Air wings"), a year a fold inside
     for more than 15. Every fold open for 25 units gone or fewer, else every one shut.
-  - **Where its divisions went** (2026-12-04, section 5b), in its statistics where some division is gone: a Sankey
+  - **Where its divisions went** (section 5b), in its statistics where some division is gone: a Sankey
     diagram of every division of the history above and every one in service today, lent ones too - on the left by when
     it was raised (in service as the record began, or the year), on the right by its fate: in service, destroyed (lost
     in the field however it fell), lost at sea (`Sunk`, `PassengerLost`), lost with its country (`Annexed`, `Exiled`),
@@ -2091,7 +2091,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - Names are shown without the colour escapes a mod writes in them (`§Y2. Infanterie-Division§W`). It reads the
     game's units once and the record's tables by their indexes: the base game's 1942 Germany (266 units, 134 gone)
     builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
-  - **Filters** (9 December 2026; `CWikiOobFilter`, a `CWikiFilterBar` on the page - section 5, *The filter bar*), a
+  - **Filters** (`CWikiOobFilter`, a `CWikiFilterBar` on the page - section 5, *The filter bar*), a
     reading aid: a bar under the lead whose choices combine and apply to the order of battle now, the history of units
     gone and the chart of where its divisions went alike; the lead stays the country's. Every unit - one in service, and
     one of the history - is read the same way (`CWikiOobFilter.Item`), and the filters are the address's query
@@ -2099,14 +2099,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     address in the tab: Back undoes it, a link or the savegame tool carries it, the tab keeps it while it shows the page,
     and nothing of it is saved with the game (tabs are not). The page's own address is its filters as read - the tag in
     capitals, a kind or a state in lower case, the keys in order (`CWikiQuery`) - so one choice is one address.
-    - **A view is the page itself to what is kept of it** (9 December 2026). The bar, the tab, Back and a link keep the
+    - **A view is the page itself to what is kept of it.** The bar, the tab, Back and a link keep the
       view's address; what belongs to the page and not to a view is kept under the page's **identity**
       (`CWikiAddress.Identity`: the address as it stands, without its query - `wiki://oob/GER` for
       `wiki://oob/GER?kind=land`): its talk (`CWikiNotes.TalkOf`, `wiki://talk/oob/GER`, and the key a note is kept
       under, `CWikiNotes.Key`), the talk section of a page saved, the id a mod's article adding to it is handed
       (`CWikiModPages.Extend`: `GER`), its categories, its stories and its place among the pages a name is shared by
       (the "For other uses" hatnote). A talk address holding filters, `wiki://talk/oob/GER?kind=land`, is the page's own
-      talk (`CWikiNotes.Subject`). Until then each choice was another page to all of these: picking "Land" led the Talk
+      talk (`CWikiNotes.Subject`). At first each choice was another page to all of these: picking "Land" led the Talk
       tab to an empty `wiki://talk/oob/GER?kind=land`, a note written there was kept in the save under that address and
       seen nowhere else, and a mod's article was handed `GER?kind=land`. Which kinds read a query as filters is one rule,
       `CWikiQuery.Filters` - an order of battle's alone; any other kind's id is read whole, a `?` in it too (a search's
@@ -2161,7 +2161,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
       frame as any other, so a choice shows the page before until its own is made.
 
 - **Event**, `wiki://event/<id>` (`CWikiEventPage`), for every event the record saw fire that is not hidden (below):
-  laid out as an encyclopedia's article on a historical event (proposed here, 4 December 2026): the event's picture in
+  laid out as an encyclopedia's article on a historical event (proposed here): the event's picture in
   the infobox, as a Wikipedia article on an event has one, and its effects under Consequences. Its firings are the record's `event` rows, each with its answer from `event_answer`
   (`CWikiRecord.EventFirings`, made once for the record): **an answer is the first of its country's to that event that
   no earlier firing took** - a firing waits for its answer as the game queues them, so the AI's answers go one to each
@@ -2173,8 +2173,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     its title; the date - or, fired more than once, "Fired: 4,366 times", "First", "Last"; the country or countries it
     fired for, each a flag and a link, six and "+N more"; the province it named, up to three, else their count; the
     outcome, where it offered a choice - the option chosen, or the three most chosen with how often; and, fired once,
-    who answered (`event_answer.by`: "The AI", "A player", "Time ran out"; nothing for a record from before 4 December
-    2026, which did not keep it).
+    who answered (`event_answer.by`: "The AI", "A player", "Time ran out"; nothing for an older record,
+    which did not keep it).
   - **Lead**: "**Anschluss of Austria** was an event of 9 March 1938 for Austria. Austria, run by the AI, chose “Become a
     part of the Greater Reich”." - "The player of …" for a person's choice, "Left unanswered, it took its first option,
     …, when its time ran out.", and "… chose …" where who is not known; "It awaits an answer." for one open in a
@@ -2199,7 +2199,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     would need the game as it stands is written as the script writes it - the provinces or countries a block runs over
     (`any_owned = { … }`), a scope or a country found from the game or from FROM (`relation = { who = FROM value = 10 }`),
     a revolt's size. **Where the original's words leave a reader guessing, the Wiki words the line itself**
-    (`CScriptWords.Prose`, `CEffectProse`, 5 December 2026; the game's tooltips keep the original's, `scripttext.md`,
+    (`CScriptWords.Prose`, `CEffectProse`; the game's tooltips keep the original's, `scripttext.md`,
     section 4): a loss by how much - "Germany loses 10 in neutrality", where the original says "loses -10"; a country's
     own figure with the country named - "Germany gains 5 dissent." for the original's "Gain 5 in dissent.", and so
     manpower, national unity, money and the goods, war exhaustion, and the ruling party's organisation and popularity
@@ -2233,7 +2233,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - **Firings**, fired more than once: a sortable table, 15 shown - date, country (flag and name), province where any
     named one, the choice where it offered one, who answered where the record kept it; "–" for none.
   - **Its words are exact for the day it fired, or as written.** Title, text and options are the localisation's, a key
-    nothing localises shown as it is (`EVTDESC146888`, an option's `EVTOPTB_NOWHERE_1` - until 4 December 2026 the
+    nothing localises shown as it is (`EVTDESC146888`, an option's `EVTOPTB_NOWHERE_1` - at first the
     country's history named such an option "Option 2"). Of an event's `$VARIABLES$` (`events.md`, section 11) only
     those the record gives for that firing are filled (`CWikiEventPage.Variables`): the country's name and adjective,
     which never change; `$YEAR$`; the province's name where it is still the map's own (`PROV<id>`) - an event may rename
@@ -2258,11 +2258,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     count), times fired; the first to fire first. A year's page lists its category under *See also*; search finds an
     event by its title (kind "Event", its first year beside it); a disambiguation page says "an event of Germany, 1938".
 
-- **Decision**, `wiki://decision/<name>` (`CWikiDecisionPage`, 5 December 2026), for every decision the record saw taken
+- **Decision**, `wiki://decision/<name>` (`CWikiDecisionPage`), for every decision the record saw taken
   that the game declares and whose `<name>_title` the localisation gives in words - the hidden events' twin: one with no
   title, a mod's bookkeeping (most of BlackICE's 4,168), has no page and is never named by its key as if it were one; it
   is counted where decisions are listed. Its takings are the record's `decision` rows with who took each
-  (`CWikiRecord.DecisionTakings`, made once for the record; `by` from 5 December 2026, `playthrough.md`, section 3).
+  (`CWikiRecord.DecisionTakings`, made once for the record; `by`, `playthrough.md`, section 3).
   Laid out as an article on an act or a treaty, after the event's page:
   - **Infobox**: no picture of its own - a decision has none, a row's icon the file's one `info_icon` - so **the flag of
     the country that took it**, the first where several did; its title; "Taken: 25 March 1938" - or "Taken: 74 times",
@@ -2297,14 +2297,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     and "Major" where any is; the untitled one line.
   - The base game's 1942 save (read from the install's root, so that the base game's `localisation/events.csv` - where
     28 of Their Finest Hour's 62 decisions have their titles - is read): 48 decisions taken once each, every one with a
-    page; its record is from before 5 December 2026, so who took them is not said. Not built: the requirements in words
+    page; its record is from before `by` was kept, so who took them is not said. Not built: the requirements in words
     (an as-written condition mode), who may take it today, when it became possible (a `decision_open` table for played
     countries), the events it set off (a `cause` column on `event`), main-page hooks for major decisions, and a mod
     column on the list.
 
-### 4.1 Lineage, war diaries and the places' history (2026-12-04)
+### 4.1 Lineage, war diaries and the places' history
 
-Proposed here on 2026-12-04, all from tables the record already kept -
+Proposed here, all from tables the record already kept -
 nothing was added to it. Each a section of its own, called with one line from its page's `Build`.
 
 - **Battle honours** (`CWikiLineage.Honours`), a unit's: every battle over that its camp won and it fought in, named by
@@ -2321,8 +2321,8 @@ nothing was added to it. Each a section of its own, called with one line from it
   … from A to B" (`unit_owner`); its end (`unit_removed`): "Consolidated … with the X" (merged, the unit its brigades
   went to), "Destroyed … in the Warszawa pocket" (`pocket_unit`), "Sunk … at X", "Disbanded …". 25 shown.
 - **Assignments** (`CWikiAssignments`), a division's: the same stays as a table - from, to, the days between the two
-  dates in the game's calendar, which has no 29 February (3 September to 10 December is 98 whatever the hours; before
-  4 December 2026 whole spans of 24 hours, 97 where the stay began later in the day than it ended) - with the
+  dates in the game's calendar, which has no 29 February (3 September to 10 December is 98 whatever the hours; at first
+  whole spans of 24 hours, 97 where the stay began later in the day than it ended) - with the
   command above each as it stood the day it began, a column a level (corps, army, army group, theatre command), each
   headquarters' own by `CWikiLineage.ParentAt` (its last `unit_parent` by then, else the one it was made under).
 - **War diary** (`CWikiWarDiary.Add`; a fleet's "Log"), a unit's own record day by day, a month a fold - the last open,
@@ -2357,12 +2357,12 @@ nothing was added to it. Each a section of its own, called with one line from it
   the headquarters each stood under at the battle's first hour and theirs above as they stood then, two columns of one
   row, a line a unit indented by its depth (no-break spaces, so the indent is kept drawn and saved); 40 lines a camp,
   then "and N more units". None where no unit had a headquarters: the order of battle says it all. A battle at sea's
-  (7 December 2026) names below each fleet, one level deeper on a line of its own, the ships that fought in it - each a
+  names below each fleet, one level deeper on a line of its own, the ships that fought in it - each a
   link to its page, its type after it greyed as the game names it, "Hood (Battlecruiser), Renown (Battlecruiser)",
   capital ships first - from the same list as its order of battle (*A battle at sea's ships*, section 4); the line is the
   fleet's and is not counted among the 40. A battle at sea whose fleets had no headquarters has the section too.
 - **A province** (`CWikiProvinceHistory`): "Changed hands" in the infobox (`province_controller` rows, every change,
-  peaceful or not); **Owners** ("Rulers" until 6 December 2026, when it became a subsection of the page's History,
+  peaceful or not); **Owners** ("Rulers" until it became a subsection of the page's History,
   *Province* above) - each holder from the record's start and from each change, to the
   next, whole days, whom it was taken from, and **taken in** the battle of an engagement there that ended in the hour it
   changed hands, else nothing - so a province taken by a division marching in a day after the fighting names none, and
@@ -2380,7 +2380,7 @@ nothing was added to it. Each a section of its own, called with one line from it
   points as it formed), where it has victory points and was held inside the pocket 30 days or more (`SiegeDays`, both
   ends counted): from the day it formed to the day the place changed hands, the pocket ended, or today. Titled "Siege of
   X" - with its years where another siege of the place or a battle of the game's ("Siege of X", section 2) shares the
-  name. **It has no page of its own** since 6 December 2026: `wiki://siege/<pocket>`, `EWikiKind.Siege` and
+  name. **It has no page of its own**: `wiki://siege/<pocket>`, `EWikiKind.Siege` and
   `CWikiSiegePage` are gone, and every link to a siege - the list of the longest sieges, the longest-siege story, a
   province's hatnote - opens its pocket's page (`CWikiSieges.Address`), keeping its "Siege of X" title. The pocket's
   lead ends with the sentence of the siege (`CWikiSieges.Told`): "The siege of Novgorod, worth two victory points,
@@ -2400,7 +2400,7 @@ nothing was added to it. Each a section of its own, called with one line from it
   today's capitals of the countries holding land, never changed hands since the record began and held by their country,
   by land battles there and then victory points), and the longest sieges (`longest-sieges`), each "Siege of X" opening
   its pocket's page.
-### The memorial (2026-12-04)
+### The memorial
 
 The playthrough's losses of units, ships and air wings (`CWikiFallen`, read once a record, `CWikiRecord.Fallen`). **No
 commander is among them**: the game kills none in battle, and a commander appears only as a unit's last commander or as
@@ -2437,7 +2437,7 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
 - **Lists of shipwrecks**, `wiki://shipwrecks/1941-05` (`CWikiShipwrecksPage`): a section a day, each ship with its
   country and a line ("The ship of the Home Fleet (Destroyers) was sunk in the Battle of … by Z 1." - the type as the
   game names it, in brackets, a type's name maybe plural; a month outside the record's, `2000-01`, no page; the divisions aboard told
-  on the last of its fleet's ships), the convoy ships of the month counted, not listed. Since 6 December 2026 the lists
+  on the last of its fleet's ships), the convoy ships of the month counted, not listed. The lists
   count the sunk alone, by the ship's end above (*Ship*), and name ships: a month's page has an infobox - warships sunk,
   convoy ships sunk, the first and the last sunk, named and linked with the day, and a band "By country" with each
   country's count - and its lead names the capital ships sunk (unit file `capital = yes`), five at most, else counts
@@ -2474,7 +2474,7 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
 
 A page's last chapter, after **Statistics** and before its categories (`CWikiPage.Trivia`): what a reader may enjoy and
 the encyclopedia does not lean on - rivalries, streaks, box scores, a country's black and finest days. The Wiki is
-to look serious at first glance (proposed here, 2026-12-04), so none of it is ever in an infobox or a lead. Drawn as the
+to look serious at first glance (proposed here), so none of it is ever in an infobox or a lead. Drawn as the
 statistics are - its heading "Trivia" with a rule, each section a small bold heading, numbered in the contents after
 the statistics' (`CWikiWindow.DrawContents`), a section with no heading - a country's list - none and no line; written by the web page (`CWikiHtml`, anchors `trivia` and `v1`, `v2`...),
 the text tool (`=== TRIVIA ===`) and searched by Ctrl+F (`CWikiFind`).
@@ -2488,7 +2488,7 @@ article cannot add to it yet (`CWikiModPages.Extend` knows sections and statisti
 
 ### The record book
 
-Built 2026-12-04, proposed here. Derived from the record
+Built, proposed here. Derived from the record
 alone - **nothing was added to the record or the save** - and made once for a reading of it (`CWikiRecord.Book`,
 `CWikiRecordBook`): every commander's, unit's and country's battles as **bouts** (`CWikiBout`), counted by their own
 pages' rules so a page's figures agree with the book's:
@@ -2513,7 +2513,7 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   game to 1945 a Japanese division's commander's came to 2.2 million, his corps' every battle counted. So are his men
   lost, and over the **whole** of each engagement, not only while he was in it: in BlackICE's game to 1945 Förster of the
   345. Infanterie-Division (mot) has 912,311, 636,974 of them in three battles of 1939 at the Maginot Line, where his own
-  division lost 20,273. The table's note says both (2026-12-04).
+  division lost 20,273. The table's note says both.
 - **Streaks and milestones** (trivia of a commander's and a unit's page): runs of battles won and of battles lost, among
   the battles over, **in the order they ended** (the same hour by start, then number); a battle lost ends a run of
   victories, one won a run of defeats, one **undecided neither adds to a run nor ends it**. The longest of each is told
@@ -2531,18 +2531,18 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   won how many, then each battle, its dates and its victor, the latest first. Each side is read as the record writes
   it - a tag in capitals, a number without leading noughts - and an address naming one subject twice
   (`country-ger-GER`, `unit-07-7`) names no page, nor do two units that never met where either has fought no battle
-  (`unit-102-99999999`). **Reached by** (2026-12-04; until then there was no way there but
+  (`unit-102-99999999`). **Reached by** (at first there was no way there but
   typing the address): a commander's or a unit's nemesis and head-to-head table, its meetings the link; a country's
   nemesis, and the battles of each row of its *Enemies*; a war's *See also*; and a battle's own trivia, *Head-to-head* -
   "Its leading commanders, d'Astier de la Vigerie and Ricci, met in ten battles in all." - where the first named of
   each side in its infobox met in it and in one more battle or more, the count as the list counts it and its link
   (`CWikiBattleTrivia.AddCommanders`; "have met … so far" while one of theirs is still fought). Comrades have no link:
-  the list is of battles fought against one another, and theirs would be empty. Since 6 December 2026, as the lists
+  the list is of battles fought against one another, and theirs would be empty. As the lists
   were hard to reach, also: a battle's *See also* (*Battle* above, `CWikiVersusLinks`); a list of two commanders' or
   two units' battles' own *See also*, the battles between their countries as at their first meeting; and a commander's
   or a unit's Rivals, "Of the enemy's commanders, X met Y most often, in N battles.", N the link - only for a single
   most-met enemy, met twice or more, and not where the nemesis sentence already names that one.
-  **Casualties** (6 December 2026): a column "A–B", in the title's order as the country page's Won–lost, and a total row
+  **Casualties**: a column "A–B", in the title's order as the country page's Won–lost, and a total row
   - a commander's figure his side's men in the land engagements of the battle he was in (`CWikiBout.LostRaw`), a unit's
   its own over the battle, a country's its army's men on land and under air attack (`CWikiBout.MenLost`, as its
   *Enemies* table). Shown only where both are men: two army commanders, two army units, any two countries. A battle
@@ -2566,15 +2566,15 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   first engagement began and their most at the start of a day of fighting, the two figures of the infobox's strength
   row (`CWikiBattleGrade.MostMen`, `CWikiBattleStrength`); **decisive**, the vanquished lost three times the victors'
   men or more, more than none, and won no engagement; **close**, the vanquished lost some men, and neither side more
-  than a tenth more than the other - a battle in which neither side lost a man is not graded (before 4 December 2026
+  than a tenth more than the other - a battle in which neither side lost a man is not graded (at first
   it was "close"). A victory whose victors lost more men than the vanquished is **not graded where the record cannot
   give the most they had** - a save from before the days were kept, an engagement with no rows of them - since whether
-  the cost was ruinous is not known; its *Result* says so. Until 7 December 2026 every victory whose victors lost more
+  the cost was ruinous is not known; its *Result* says so. At first every victory whose victors lost more
   was Pyrrhic, however small the loss beside their force: a Battle of Zaragoza of 46,400 men against 498 (23,421 at
   most), 547 lost to 439, read "Pyrrhic Spanish State victory" - an encyclopedia's Pyrrhic victory is one that costs
   the victor so dearly that it is tantamount to defeat. It is now ungraded; one whose victors lost no more than a
-  tenth more is close, as close was until then the vanquished's losing no more than a tenth more. Men are the page's
-  own (a camp's army units, summed exact and rounded once; a row at a time until 7 December 2026). The figures and
+  tenth more is close, as close was at first the vanquished's losing no more than a tenth more. Men are the page's
+  own (a camp's army units, summed exact and rounded once; a row at a time at first). The figures and
   the rules are printed in the statistics' *Result*, a Pyrrhic victory's with the most the victors had ("and a third
   or more of the 17,168 men they had at most"). Every page that words a victory - the infobox, the lead, the main
   page's featured battle, a campaign's last battle, a paper's brief, a namesake's line - asks `CWikiBattleGrade.Of`;
@@ -2586,7 +2586,7 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   counted between the first countries of the two camps among the battles over and decided between them, said where the
   loser had won five or more in a row since - or "since the record began" where there was none before.
 - **A country's trivia** (`CWikiCountryTrivia`): **one bulleted list under the chapter's heading, with no subheading**
-  (5 December 2026; a section "Rivals" and one "Records" until then) - a line to its records page, then a sentence an
+  (a section "Rivals" and one "Records" at first) - a line to its records page, then a sentence an
   item: its nemesis and its closest comrade (`CWikiRivals.Sentences`), and its **black and finest days**, the rules of
   both behind the list's "[?]". A trivia section with no heading has no heading drawn and no line in the contents,
   in the window and the saved page alike. The days, each a day of the calendar: most provinces lost to (taken from) a
@@ -2606,7 +2606,7 @@ held something, ship, encirclement, country, event or politician, a commander wh
 was fought at - never a list, category, index or search. Chosen while hours run, it opens once they are collected.
 
 **A unit that never held anything** - no brigade, ship or air group made in it or moved into it
-(`CWikiRecord.HeldAny`) - is neither drawn nor found by the search (4 December 2026), as the lists of units, a day's and
+(`CWikiRecord.HeldAny`) - is neither drawn nor found by the search, as the lists of units, a day's and
 a province's pages already leave it out. These are the AI's fleets made and removed empty within the hour (the
 worklist's *Loose ends*: `CFleetRegroup`), nameless - the game holds no name for a fleet no ship ever entered, so the
 page is titled by its number, "#241186" - and they had been 59% of every draw: on the BlackICE master game's 1944 save
@@ -2615,7 +2615,7 @@ ships 3,943, provinces 3,778, events 2,962, politicians 1,351). **Its page stays
 history, a headquarters' lineage, a day's units made. Six units of that save that did hold something still have no name
 and are drawn as "#id"; nothing more is ruled out (no rule of "fought or served a month", no draw by kind first).
 
-**A name held as its bytes** (4 December 2026). Every text of the game's files is read a byte a character (Latin-1),
+**A name held as its bytes.** Every text of the game's files is read a byte a character (Latin-1),
 so BlackICE's "I. Ustaška divizija", written with the byte 0x9A, reaches the Wiki holding the control U+009A where its
 š is; the original's text is Windows-1252 and its fonts carry the glyph there. The Wiki reads such a text as the game's
 interface draws it (`CWindows1252.ToDisplay`, the 27 characters of 0x80 to 0x9F): the window's fonts and the cards'
@@ -2625,10 +2625,10 @@ reads a name so first, so "ustaska" and "ustaška" find it; and a saved page's t
 writing of a page, hold "š", not the control. A name the mod's files hold mis-encoded - Windows-1250's "Pe³czyñski" in
 Poland's, UTF-8's "AufklÃ¤rungs" in a Finnish order of battle - is drawn as the original draws it, garbled.
 
-### Politics, the page's foot, and the topics (2026-12-04)
+### Politics, the page's foot, and the topics
 
 The furniture an encyclopedia's politics and war pages end in, and articles on one subject across every country. Every
-figure is exact for what its words say, and the rule behind it is a note under its table - since 4 December 2026 behind
+figure is exact for what its words say, and the rule behind it is a note under its table - now behind
 the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed.
 
 - **The page's foot** (`CWikiPage.Footer`): blocks drawn after the statistics and the trivia and before the categories, under no
@@ -2645,18 +2645,18 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
     the unit while it served, or "Unit out of service" where it went with him at its head. Ten rows shown where there are
     more than twelve.
   - A **cabinet's**: the cabinets before and after it, "Government of Germany" and its term.
-- **A country's life** (`CWikiLifetime`, 4 December 2026): the one rule every page that tells a country's laws, posts or
+- **A country's life** (`CWikiLifetime`): the one rule every page that tells a country's laws, posts or
   research asks. A country stood from the start, or from its **forming in play** (`CWikiRecord.Formed`), to its
   **annexation** - its first `annexed` row with no land coming to it after (a country formed again stands; one annexed
   again while it held nothing ended at the first: BlackICE's Abyssinia, annexed on 27 June 1936 and again on 17 July, was
-  until 4 December 2026 told standing to the second, "adopting" four laws the day after its end; `CWikiLifetime.EndRow`
+  at first told standing to the second, "adopting" four laws the day after its end; `CWikiLifetime.EndRow`
   is the row the country's page, the list of countries and the paper's last issue tell). The record
   sets a country's laws, posts, technologies and capital beside the day before only as a day turns (`LookAtCountries`),
   so the first look after a forming writes what the country was formed with - for a forming in a day's first hour, that
   hour's own look where it wrote any of the country's laws, posts, levels or capital (a forming in the hour's passes),
   else the next midnight's: an event's answer is a command drained after the hour's look, so Lebanon, formed by "The
   Independence Of Lebanon" at midnight on 8 November 1943 in BlackICE's game, was written with what it was formed with on
-  the 9th, and until 4 December 2026 told 374 levels "researched" in 1943, Basic Mobilisation, a law it never held, and
+  the 9th, and at first told 374 levels "researched" in 1943, Basic Mobilisation, a law it never held, and
   a one-day first cabinet of the tag's old ministers (`CWikiLifetime.Look`). Slovakia's
   look wrote four laws, five ministers and 176 technology levels on 27 March 1939, its forming the evening before. That
   look is a formed country's **starting state**: not adoptions, appointments or research (`CWikiLifetime.Own`; `AtForming`). And the game goes on changing laws, choosing
@@ -2665,22 +2665,22 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   country's first law is the one it was formed with, held from its forming, nothing before it), the History's laws and
   appointments, the Research, the firsts in the world, a cabinet's changes and laws, and the paper's *At home* read only
   a country's own rows; and a post's first holder for a country formed in play is the one it was formed with, from its
-  forming (until 4 December 2026 the tag's default held it for the hours between). **A puppet made** is dated by its
+  forming (at first the tag's default held it for the hours between). **A puppet made** is dated by its
   making (`CWikiPuppets`): the `overlord` row is written as the next day turns, so where the day before it - its first
   hour too, as a making by an event's answer at midnight is written that midnight and its overlord's row at the next -
   holds the making's own row - its country leaving a war as a puppet (`war_side`, `how`) or given land as one (`province_owner`) -
   the country's History and the papers take that hour, the day the war's page tells (Siam, made Japan's puppet on 9 March
-  1940, until then "10 March" on its page and in the papers).
+  1940, at first "10 March" on its page and in the papers).
 - **Offices** (`CWikiOffices`, `CWikiOfficePage`), `wiki://office/GER-armament_minister`, "Armament Minister of Germany":
-  each post's terms from the record's `minister` rows, each a taking with the one it was taken from (`from`, from 4
-  December 2026). The holder as the record began is the first taking's `from`; a post that never changed hands is its
-  holder's since the start. A save recorded before keeps no `from`: there the start's holder of a post that changed hands
+  each post's terms from the record's `minister` rows, each a taking with the one it was taken from (`from`).
+  The holder as the record began is the first taking's `from`; a post that never changed hands is its
+  holder's since the start. An older save keeps no `from`: there the start's holder of a post that changed hands
   is not known and left out, a note saying so. A post's terms are its country's own: a **country formed in play**
   (`CWikiRecord.Formed` - the first change of owner that gave land to a country that held none as the record began)
   begins its first term on the day it was formed, not "at the start" (Vichy France's head of state "since 7 March 1940");
   a **country annexed** and gone ends its last term at its annexation, and the takings the game goes on making of its
   posts after it - the game keeps choosing a government for a country gone, Poland's in November 1941 - are none of its
-  terms (until 4 December 2026 they were, and a term ran "from 6 November 1941 to 4 October 1939 ... -763 days"). Every
+  terms (at first they were, and a term ran "from 6 November 1941 to 4 October 1939 ... -763 days"). Every
   page of the country's politics reads its terms so: the office's list, the cabinets, the politician's offices and
   "Preceded by"/"Succeeded by", his government table (an annexed country's as it went), and the country's history of
   appointments (`CWikiLifetime.Own`). The page: no infobox; a lead counting holders and terms and naming the
@@ -2704,13 +2704,13 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   while it sat, only where there are two. The country page lists its cabinets in a table where it has had two or more;
   one is the government its section already tells, linked from the foot.
 - **Laws** (`CWikiLaws`): a country that has held land has a *Laws* section after its government - a row a group in the
-  files' order: the law in force, since when, and those before it with the day each gave way (`law`'s `from`, from 4
-  December 2026; "not recorded" where an older save does not say). Only its own (*A country's life* above): a country
+  files' order: the law in force, since when, and those before it with the day each gave way (`law`'s `from`;
+  "not recorded" where an older save does not say). Only its own (*A country's life* above): a country
   formed in play holds the laws it was formed with from its forming ("Since" its day, nothing before it; "kept the laws it
   was formed with"), and an annexed one's last law is the one in force at its annexation. On a past day, whether it
   held land is the cut record's alone (`CWikiAsOf.OwnedLand`), so a country not yet formed has no Laws section and no
-  *Government of* box - `wiki://country/SLO@1938-01-01` had both, from the game as it stands, until 4 December 2026.
-  Shown as a **gallery** too (section 5, *Galleries*; from 4 December 2026): a box a group - its name in the band; in a
+  *Government of* box - `wiki://country/SLO@1938-01-01` at first had both, from the game as it stands.
+  Shown as a **gallery** too (section 5, *Galleries*): a box a group - its name in the band; in a
   picture's place a pip a law of the group, in the files' order (the order the politics screen lists them), the one in
   force filled (`CWikiLaws.Step`) and none where it is not known, the laws named on hover; the law; "Since 3 Jan 1941 ·
   1,093 days" or "Since the start", an annexed country's days ending at its annexation ("· 412 days, to its
@@ -2720,9 +2720,9 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   game's data, not art of ours. The table keeps the whole chain in its cell. The section opens with how often it changed
   them - every group's adoptions while it stood, together - over its own life in the record: from the record's first day,
   or its forming for one formed in play, to the page's day, or its annexation for one annexed: "Between 1 January 1936
-  and today, Germany has changed its laws four times." (5 December 2026; "... in this playthrough" until then),
+  and today, Germany has changed its laws four times." ("... in this playthrough" at first),
   "Between 26 March 1939 and today, Slovakia has not changed the laws it was formed with.", "Between 1 January 1936 and
-  4 October 1939, Poland changed its laws once." (until 5 December 2026 every country's span ran from the record's
+  4 October 1939, Poland changed its laws once." (at first every country's span ran from the record's
   first day to the page's, formed or annexed); "has not changed its laws" for none, in the past ("changed", "did not
   change") for a country no longer in being and on a past day's page, which names its day for "today"; then "For how
   its economy's mobilisation stood beside the world's, see Mobilisation race.", the link.
@@ -2730,7 +2730,7 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
   war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
   its campaigns, a row a continent of their land where they were fought on more than one ("Campaigns, Asia",
-  `WIKI_NAV_CAMPAIGNS_IN`, since 7 December 2026; "Elsewhere", `WIKI_CAMPAIGNS_ELSEWHERE`, for land of no continent's);
+  `WIKI_NAV_CAMPAIGNS_IN`; "Elsewhere", `WIKI_CAMPAIGNS_ELSEWHERE`, for land of no continent's);
   its battles, a row a year where they are more than twelve, each row the year's twelve bloodiest on land
   in the order they began and "and N more" linking to the war's list of battles; its encirclements, the twelve largest by
   men in the order they formed; each side's twelve commanders who led most of its battles. **The campaign's**, on a
@@ -2744,7 +2744,7 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
     having been at war at all - three counts, not the last told as "before going to war" - the whole "at least" where
     some countries' day is not known. A country formed in play holding a law from its forming is "Formed 27 Mar 1939":
     it was formed with it, so it is neither "from the start" nor among those who reached it, nor first (Slovakia was
-    "Start" three times, and counted as at War Economy from the start, until 4 December 2026; it was formed with Full
+    "Start" three times, and counted as at War Economy from the start, at first; it was formed with Full
     Civilian Economy and reached War Economy on 22 September 1939).
   - **Neutral countries** (`neutrals`): of the countries that held land in a month counted, those in no war's sides, with
     their alliance now, their neutrality in the record's first month and their last (to the nearest tenth, a half up),
@@ -2754,13 +2754,13 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
     this playthrough, 18 have never been at war", the note naming the one left out (BlackICE 1944).
   - **Production of the war** (`production`): what each country's production delivered (`produced`) - by country with
     its alliance now and a total row, by alliance, and in the statistics by year and by type; and, for every record, what
-    came into service after its first day (`brigade_created`) - built or given - which is all a record begun before 4
-    December 2026 has.
+    came into service after its first day (`brigade_created`) - built or given - which is all a record begun before
+    `produced` was kept has.
 - **A country's figures** (`CWikiCountryFigures`), the first section of its statistics, *Beside the world*: IC, men under
   arms (its divisions' strength in `unit_month`), manpower and national unity on the first of the record's last month
   counted, each with its rank among the countries that held land then (ties share it: "3rd of 76, shared"), and the
   highest and lowest (of equals, the first by name). **A country whose files declare no minister is not ranked**
-  (`CWikiRanking`, 4 December 2026): it has no government - the original's politics screen shows "???" in every post of
+  (`CWikiRanking`): it has no government - the original's politics screen shows "???" in every post of
   one - and is a mod's helper, not a nation. The declared pool is asked, not the government of the day (a real
   country's posts may stand empty a while, its pool never), so it is file data, the same on every past day and after a
   load. Of every tag of the base game (101) and BlackICE (107), it catches BlackICE's `OMG` ("BlackICE") alone among
@@ -2769,8 +2769,8 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   BlackICE's Nanjing (10, and no head of state) are kept. Such a country is in none of the ranks, counts or extremes of
   *Beside the world*, the neutral countries or the mobilisation race; each note names it and says why ("BlackICE is
   not ranked: its files declare no minister, so it has no government." - in *Beside the world* behind its "[?]", after
-  how it is counted, not a printed line, from 5 December 2026), and "among the 71 countries that held land
-  then and had a government" says what was counted. From 12 December 2026 it is off the list of countries too, and out of
+  how it is counted, not a printed line), and "among the 71 countries that held land
+  then and had a government" says what was counted. It is off the list of countries too, and out of
   the intelligence briefing and the world's day (section 10, *A country with no government*); its own page gives its
   figures with "Not ranked" where the rank would be, the highest and lowest the others'. Before this rule the helper was
   ranked with the rest - 72nd of 72 in industry, first in unity - and on every other country's page as the lowest or
@@ -2784,16 +2784,16 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   heading's marks taken off, the file named - the only description: nothing is said of a mod that it does not say. Then
   what of it the record saw: its events fired (an event is the mod's where its file is in the mod's folder; a hidden one
   greyed, with no link), its decisions taken (likewise; those with no `_title` - the mod's bookkeeping - one line under
-  the table, "And 412 decisions with no title, taken 30,112 times in all.", not a row of raw keys each, since
-  2026-12-04), and the brigades, ships and air groups of its unit types (a type
+  the table, "And 412 decisions with no title, taken 30,112 times in all.", not a row of raw keys each),
+  and the brigades, ships and air groups of its unit types (a type
   is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
   has a section of the mods; the search finds each.
-- **About the Wiki** (`CWikiSpecialPage`), `wiki://special` (2026-12-05), as an encyclopedia's Special:Version: the last
+- **About the Wiki** (`CWikiSpecialPage`), `wiki://special`, as an encyclopedia's Special:Version: the last
   item of the bar's menu, and found by search as "About the Wiki" and "Special:Version". No line under its title. Its
-  lead (7 December 2026, `AddWhy`) says what the Wiki is for, in four paragraphs a key each (`WIKI_SPECIAL_WHY_1` to
-  `_4`), from "This wiki is a tool that lets you fully immerse yourself in the world …" to "Create your own story." (until 5
-  December 2026 a sentence, "What this Wiki runs on: …", listed the sections; then none). Its sections: How to use
-  the Wiki, Version, Modifications, URL commands, Credits. **How to use the Wiki** (6 December 2026, `AddHowTo`;
+  lead (`AddWhy`) says what the Wiki is for, in four paragraphs a key each (`WIKI_SPECIAL_WHY_1` to
+  `_4`), from "This wiki is a tool that lets you fully immerse yourself in the world …" to "Create your own story." (at first
+  a sentence, "What this Wiki runs on: …", listed the sections; then none). Its sections: How to use
+  the Wiki, Version, Modifications, URL commands, Credits. **How to use the Wiki** (`AddHowTo`;
   `WIKI_SPECIAL_HOWTO`), a list, each item its name in bold and a sentence or two, each checked against what the code
   does: **Alt+Click.** - hold Alt and click something in the game to open its page, a unit, a province, a battle, a
   commander, a flag, a row of the outliner or a message, the click doing nothing else in the game (section 1,
@@ -2811,13 +2811,13 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   - its version name and the file checksum's four letters, `HoI3 v4.02 (GSKH)`, which is what its main menu shows: the
   engine reads no version from an install - and the rules, enhanced and the fixes gone without. *Modifications*, every
   mod laid over the install front first, the order a file is looked for in them, a table and nothing over it: its first
-  column, "Order" (`WIKI_SPECIAL_COL_ORDER`; it was "#", under a sentence that said what the order is, until 5 December
-  2026), numbers them, then its name a link to its page, its descriptor, and its folder, archive and `engine` line as
+  column, "Order" (`WIKI_SPECIAL_COL_ORDER`; it was "#", under a sentence that said what the order is, at
+  first), numbers them, then its name a link to its page, its descriptor, and its folder, archive and `engine` line as
   written where any mod has one (a `.mod` file has no version key). *URL commands*, every command of the registry (`CWikiCommands.All`; section 5, *URL commands*) under its name:
   what it saves, how it is written (`wiki://export/table?page=…&n=…&caption=…&sort=…&desc=…`), a table of its parameters
   and what each means - "(needed)" after those it cannot go without - and its example as a link, which runs it; a
   sentence over them says what they are for. *Credits*, one sentence (`WIKI_SPECIAL_BUILT_BY`): "The Wiki was
-  built by the BlackICE team. Problems with it can be reported on the BlackICE forum." - until 5 December 2026 a
+  built by the BlackICE team. Problems with it can be reported on the BlackICE forum." - at first a
   thanks, `WIKI_SPECIAL_THANKS` - the forum a web link (`CWikiRun.Url`): the window draws it as a link with its address on hover and opens it in the system's browser
   (`OS.ShellOpen`), an `http` or `https` address alone (`CWikiRun.IsWebAddress`); the web page export writes it as an
   `<a href>`. Every word a `WIKI_SPECIAL_...` key, the forum's address too (`WIKI_SPECIAL_FORUM_URL`). A section is a
@@ -2825,7 +2825,7 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   this page, the file checksum; no Godot, no play checksum.
 ### 4.2 A country's newspaper
 
-**Ours**, proposed here on 2026-12-04, to read as a person's writing, not a generated text.
+**Ours**, proposed here, to read as a person's writing, not a generated text.
 `lib/OpenHOI3.Interface/Wiki/Paper/`: `CWikiPaperPage` the page, `CWikiPaperIssue` its days, `CWikiPaperDesk` the
 week's stories, `CWikiPaperSlant` what a country prints, `CWikiPaperWriter` the words; tested in `WikiPaperTests.cs`.
 Nothing new is recorded: an issue is made from the record each time it is opened, so the whole archive is there.
@@ -2858,7 +2858,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   its first week), one ended - destroyed, overrun, relieved or broken out of, not one that ended with its war or joined
   another; countries of 10 IC or more entering a war under way, those of a side in one hour a story; a capital ship
   sunk (a type its unit file marks `capital = yes`: in the base game a battleship, battlecruiser, heavy cruiser or carrier
-  of either size); a country joining an alliance; a puppet made; from 4 December 2026 a pact made where a country of it
+  of either size); a country joining an alliance; a puppet made; a pact made where a country of it
   has 10 IC or more that month - an alliance, a non-aggression pact, a guarantee, lend-lease - and a non-aggression pact
   ended other than by the outbreak of a war between the two, whose war's story tells it - not a puppet's alliance with its
   overlord, which the puppet's story tells (`EWikiPaperStory.Pact`: "Germany and the Soviet Union
@@ -2871,7 +2871,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   was made its puppet the same day."), and a war ended by either in it ("Its surrender ended the …"). A war's outbreak
   names those who entered it the same day by side - "… entered the war on the Axis' side the same day, and … on the
   Allies' side" (`WIKI_PAPER_WAR_JOINED_BOTH_ON`, `..._ONE_ON`) - each side as `CWikiWarSide.At` names it at
-  that hour, the joiners passed over, as the war's map does; until 4 December 2026 "beside Germany", "beside Poland".
+  that hour, the joiners passed over, as the war's map does; at first "beside Germany", "beside Poland".
 - **The slant** (`CWikiPaperSlant`) is in selection and order only, never in a figure or a verb. A paper's **side** at
   a story's hour is its country and those on its side of each war it was in then, as the record's spans give them; its
   enemies those on the other side. A story its side lost by - a battle its camp lost, its men cut off, its ships sunk, a
@@ -2888,7 +2888,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   week has nothing else. The rule is printed in the box at the foot, and whether the country is at war that week - at
   war as the week ends ("is at war"), else at war at the hour of any of the week's stories, as the fronts' table is laid
   out for a paper at war ("was at war this week"), else at war with no one. An enemy owning no land at the hour is none
-  (2026-12-07; `CWikiRecord.OwnedExtent`, counted from `province_owner` as the land held is from `province_controller`),
+  (`CWikiRecord.OwnedExtent`, counted from `province_owner` as the land held is from `province_controller`),
   as the country's lead leaves one out: a country the game keeps on a side with nothing left, or a government in exile,
   made the paper's country "at war" while its lead said nothing of it. A front page with nothing printed says why:
   nothing recorded, or all of it the side's losses, left out. Two sides named alike - a civil war's, "Spanish" both -
@@ -2911,9 +2911,9 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   game's generator or the clock, so an issue reads the same each time; a second story of the same kind in one issue takes
   the next way not yet used. Each way is a key, `WIKI_PAPER_<FAMILY>_<N>`, with its English beside it, for a mod or a
   translation to reword. Nationalities are the countries' `_ADJ` only, never made into a plural noun ("Polish troops",
-  never "Poles"); counts to nine in words (to ten until 8 December 2026), in a headline capitalised ("Three"); a battle's length its days as its dates
+  never "Poles"); counts to nine in words (to ten at first), in a headline capitalised ("Three"); a battle's length its days as its dates
   give them ("after a battle of nine days", "a siege of 16 days"); a commander is the winning camp's first in the battle's
-  infobox, in a battle on land (`CWikiBattleCommanders`; until 7 December 2026 the one the game named its leader in most
+  infobox, in a battle on land (`CWikiBattleCommanders`; at first the one the game named its leader in most
   engagements, of the army); "the Polish capital" only where the place was a losing country's capital as the battle
   began, by the record (`CWikiCapitals.At`) - none said where the record does not know; a dateline's place a country's
   capital at the story's hour, by the same rule, none where not known; a share occupied at a surrender to a tenth of a per cent, as the record
@@ -2921,7 +2921,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   common noun its key spells, or its key's first words (`heavy_cruiser`, "Heavy Cruiser"; BlackICE's `destroyer_actual`,
   "Destroyer"); any other word - BlackICE's class names, the base game's plural "Destroyers", "SH Battleship" - stands
   after the name in brackets as the game words it, as the stories give it: "RN Giulio Cesare (BB) (RM Giulio Cesare)",
-  "the 83rd Destroyer Flotilla (Destroyers)" (`CWikiPaperWriter.TypedShip`; until 4 December 2026 every
+  "the 83rd Destroyer Flotilla (Destroyers)" (`CWikiPaperWriter.TypedShip`; at first every
   type was put in lower case before the name, "the rm giulio cesare RN Giulio Cesare (BB)").
 - **Not built**: the censor's blank column (the idea was optional; a ruled-out slot did not read as well as leaving the
   story out); a map on the front page; obituaries; air battles and bombings, which are many and small in the record and
@@ -2932,7 +2932,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
 
 ## 4b. The stories
 
-**Ours** (proposed here, 2026-12-04, after Kreminski's Felt and Winnow and James Ryan's *curation*): a
+**Ours** (proposed here, after Kreminski's Felt and Winnow and James Ryan's *curation*): a
 sifter that looks through the record for the kinds of thing people retell about a war, and tells each match as a short
 story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
@@ -2950,14 +2950,14 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
   | key | name | rule, in short |
   | --- | --- | --- |
-  | `rebuilt` | Divisions rebuilt from near destruction | on the first of a month at a hundred men or more but a tenth or less of its best on an earlier first; back to three quarters of that with the same brigades (no `brigade_moved` from the high point to the recovery); then in another land battle. A low month that does not meet it is passed over for a later one (before 4 December 2026 the first collapse alone was looked at) |
+  | `rebuilt` | Divisions rebuilt from near destruction | on the first of a month at a hundred men or more but a tenth or less of its best on an earlier first; back to three quarters of that with the same brigades (no `brigade_moved` from the high point to the recovery); then in another land battle. A low month that does not meet it is passed over for a later one (at first the first collapse alone was looked at) |
   | `return` | Returns | on the losing side of a land battle whose province passed to the attackers during it or two days after; thirty days or more later among the divisions that took it back (`CWikiRecord.ProvincesTaken`); a division's first return to a place. The three longest waits ranked where three or more are told and none shares its wait |
   | `undefeated` | Undefeated until the last | five land battles or more, none lost until the last, which was lost, then destroyed (no retreat, shattered, cut off) before fighting again. Open: a division still serving with fifteen battles or more and none lost, an *unbeaten run*. A battle with no victor is no defeat |
   | `campaigns` | Divisions in every campaign of a war | a battle of every campaign of a war of three campaigns or more; open while the war goes on; "one of N divisions to have done so" |
   | `giant-killers` | Capital ships sunk by smaller ships | the ship sunk of a type its unit file marks `capital = yes`, the ship `ship_sunk.by` names of a naval type it does not - the game's own class, a mod's by its files. Counted by the pair of types: "the only ship of its type the record has seen sunk by a ship of the type Submarine" |
-  | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before 4 December 2026 has no hits, and no story |
+  | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before `ship_hit` has no hits, and no story |
   | `capitals` | Capitals that changed hands | a province that was a country's capital in the record (`capital_moved`, `CWikiCapitals.Ever`, and today's) - in a record that kept no capitals, today's or the first declared in play - its control passing four times or more; its changes in a timeline; "once the capital of" where it is its country's no longer as of the record read |
-  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSieges.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended - its subject the pocket (`CWikiSiegePattern.SubjectKinds`), whose page carries the story's section since the siege's page went, 6 December 2026 - with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege that has ended since 1 January 1936", its title "Longest siege since 1 January 1936", and "Longest siege to have ended since 1 January 1936" while one still going has lasted as long |
+  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSieges.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended - its subject the pocket (`CWikiSiegePattern.SubjectKinds`), whose page carries the story's section since the siege's page went - with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege that has ended since 1 January 1936", its title "Longest siege since 1 January 1936", and "Longest siege to have ended since 1 January 1936" while one still going has lasted as long |
   | `sweeps` | Commanders who beat one opponent every time | four meetings or more as the record book counts two commanders' meetings (`CWikiRivals.Opponents` - the Rivals of a commander's Trivia chapter and `wiki://versus/leader-…`, so the counts agree), one's camp winning all; told on no commander's page, its section linking the versus page |
   | `pockets` | Encirclements holding | an encirclement not ended, not one whose place is a siege still going (told as the siege): its divisions as it formed and its days, beside the longest of those ended; no page of its own - the pocket's page tells it |
 
@@ -2968,7 +2968,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule behind its heading's "[?]";
   after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`). A pattern of streaks
   (`CWikiStoryPattern.Trivia`: the undefeated divisions' runs and last battles) is told in the page's Trivia chapter
-  instead - streaks are trivia (2026-12-04).
+  instead - streaks are trivia.
 - **The lists**: `wiki://stories`, every pattern's stories in a table (ten shown) under its name with its rule, the
   developing ones first (five of a pattern, fifteen shown); `wiki://stories/<pattern>`, one pattern's in full with what
   each tells; `wiki://stories/unusual`, the unusual articles (below).
@@ -2978,7 +2978,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   time the page is made** by `CWiki.Rotation`, the window's own generator - never the game's, so reading the Wiki changes
   nothing a replay plays (`CWikiRecord.Rotation`; null, as the tests set it, draws nothing by chance: each pattern's
   latest story, the patterns in order). Under the list, "More stories · Unusual articles · Lists" (`CWikiStoryBoxes.More`),
-  the last a link to `wiki://lists` (`WIKI_LISTS_TITLE`, 6 December 2026, as the lists were hard to find); the powers
+  the last a link to `wiki://lists` (`WIKI_LISTS_TITLE`, as the lists were hard to find); the powers
   box keeps its own "Lists of records · Years: ..." line.
 - **Developing stories**, a box under *In the news*: open stories with a line - encirclements holding, sieges being
   fought, unbeaten runs, ships still afloat - two of a pattern, five in all, the greatest first: "Kassala pocket: four
@@ -2989,7 +2989,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   battle has together: "the only one of the 1,427 land battles won by its attackers in the mountains, in a storm, at
   night". Ranked by how ordinary the facts are (the product of each fact's share of the battles), so a battle set apart
   by common facts comes first; **the rank is never shown** - a battle is "the only one", a count, never a score.
-- **A ship's type as the game words it** (2026-12-04): vanilla's localisation names the destroyer `Destroyers`, and
+- **A ship's type as the game words it**: vanilla's localisation names the destroyer `Destroyers`, and
   BlackICE names a ship's type after its class ("Le Provence"), so the type is never put in lower case or made a
   common noun before the name - it once read "the destroyers 47th Destroyer Flotilla has been hit" and "sank the le
   provence Provence (BB)". It stands after the ship's name in brackets, as the game words it, the ship the sentence's
@@ -3006,7 +3006,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 ## 5. The window
 
 **The title** wraps at the body's right edge - beside a floating infobox, at its left - and **the infobox's title**
-inside the box, each line centred; until 2026-12-04 each was one line, and a long one ran past the box or under the
+inside the box, each line centred; at first each was one line, and a long one ran past the box or under the
 button ("Return of the 371. Infanterie-Division to La Fleche").
 **Show on map**: a page with a place has a button at the body's right edge, beside its title's last line where that
 leaves room, else on a line of its own under it, never over the title; it centres the map there (`CMapView.CentreOn`,
@@ -3021,25 +3021,25 @@ drawn house, the main page), the address box with a drawn lens at its left, Go (
 same) and, at its right, the menu (`☰`, drawn as three bars) - over the tabs, the find bar and the page. Home, Go, Refresh and the menu say what they do
 on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "Menu").
 
-**The menu** (`CWikiWindow.DrawMenu`, 5 December 2026), opening under its button with their right edges matching:
+**The menu** (`CWikiWindow.DrawMenu`), opening under its button with their right edges matching:
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Save the card…*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
 it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Light, Dark, Army (below, *Themes*); and *Show
 explanations*. The menu also held "Government
-and laws as: Gallery | Table" until it was dropped the same day: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
-`WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
+and laws as: Gallery | Table" until it was dropped: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
+`WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. At first the bar had a Copy link button, an "Aa" menu for the text's
 size and the two switches, and a Save menu.
 
 **The bar's glyphs.** The Wiki's fonts are Liberation Sans. Its → (U+2192) is there but too small to read on a
 button; it has no ↻ or ⟳ (U+21BB, U+27F3), no ☰ (U+2630) and no lens (U+1F50D, U+2315); and its `<`, `>` and ⌂ (U+2302)
 came out thin beside the rest. So all six buttons' icons and the lens are drawn on the draw list
 (`CWikiWindow.DrawBarIcon`), one stroke weight, size and colour for all, each button square and the frame's height,
-the menu's bars on whole pixels (5 December 2026; until then back, forward and Home were the font's letters, ⌂ added to
+the menu's bars on whole pixels (at first back, forward and Home were the font's letters, ⌂ added to
 the Wiki's atlas for it). The revision header's ← and → (section 9) are the font's own and read well in running
 text.
 
-**Themes** (5 December 2026). The window and its pages are drawn in one of four looks, chosen in the menu's *Theme*
+**Themes.** The window and its pages are drawn in one of four looks, chosen in the menu's *Theme*
 (`WIKI_MENU_THEME` "Theme", `WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_LIGHT` "Light", `WIKI_THEME_DARK` "Dark",
 `WIKI_THEME_ARMY` "Army") and kept as **`wiki_theme`** in `openhoi_settings.txt` (`classic`, `light`, `dark` or `army`;
 `gameoptions.md`, section 5), written
@@ -3067,7 +3067,7 @@ the only other look and its pages were Classic's: that name is read as `dark`, u
 A look's colours for each push - the frame, the chrome, the page's window, the page, the new article's controls - are
 made once, the first time the look is drawn in, and kept for the window's life (`CWikiWindow.ColoursOf`); a frame pushes
 them, and its style measures, without making anything, and the chrome's look round the infobox's, a table's and a
-picture's menu, and round the names found, is pushed only while that popup or list is shown (until 5 December 2026 a
+picture's menu, and round the names found, is pushed only while that popup or list is shown (at first a
 frame made a dozen lists of colours, some 3 KB to collect, and pushed the chrome five times whatever was open).
 Every look pushed is popped in a `finally` - the chrome, the page and its faded spinner, the names found, the preview,
 the three right-click menus, a mod's page's colours and font - and a box's band and a gallery's row merge their split
@@ -3120,7 +3120,7 @@ Light's address pill is white, not the strip's `#f1f3f4`: on a strip of that gre
 | a map's place while it is drawn | `#27292d` | `#eaecf0` |
 | a flag's edge | none | `#c8ccd1` |
 
-**Army** (5 December 2026), from `army_green`'s back `#1e2216` (made opaque), panel `#262c1c`, frame `#3a4228`, frame
+**Army**, from `army_green`'s back `#1e2216` (made opaque), panel `#262c1c`, frame `#3a4228`, frame
 under the pointer `#4c5634`, olive `#58643a`, border `#606842` (made solid), text `#e2dec4`, muted `#8c8e70` and amber
 `#e2a226`. Its strip is a step between the panel and the frame, so that the back's pill shows on it. Its page's muted
 words are a lighter khaki-grey than the controls', to read in a box as on the page; its links a muted sky blue, which
@@ -3152,7 +3152,7 @@ no olive or amber in it is near; its marks amber, with the headings, where Dark'
 | tooltips and a page's preview | `#303722` |
 | a flag's edge | none |
 
-**Each role of Classic's kept apart** (5 December 2026). Classic tells a heading from the text by its amber, and a box's
+**Each role of Classic's kept apart.** Classic tells a heading from the text by its amber, and a box's
 band from its body by amber at 16 per cent over white at 4; the first Light and Dark drew both in one colour - a front
 page's header strip the box's own `#27292d` in Dark, every box alike - and that hierarchy was lost. Now each look keeps
 it as an encyclopedia does: the main page's boxes in its own two families, the featured battle and *Did you know…*
@@ -3168,14 +3168,14 @@ at that share of 35. A chart (section 5b) keeps its sides' colours in every look
 text and muted colours, and on Light's white page its grid and shades are black where they are white on a dark one and a
 calendar's steps deepen from a pale blue rather than brighten from a dark one.
 
-**What is shared follows the look** (6 December 2026; until then a card was painted in Classic's colours whatever the
+**What is shared follows the look** (at first a card was painted in Classic's colours whatever the
 window's, and a saved web page was always the light encyclopedia's). A command saves through its menu item's own
 saving, so each `wiki://export/...` below is the item beside it:
 
 | what is shared | its colours |
 | --- | --- |
 | *Copy as card*, *Save the card…*, `export/card` (`style=card` or `nopictures`) | the look's: painted on its page's ground - in Classic the style's window background - with its page's colours pushed in the card's context (`CWikiWindow.PushPage`, popped in a `finally`), as a chart's or a map's picture already was |
-| a chart's or a map's *as PNG*, `export/chart`, `export/map` | the look's (since 5 December 2026): the page's ground and colours, a map's edge, caption and legend in them |
+| a chart's or a map's *as PNG*, `export/chart`, `export/map` | the look's: the page's ground and colours, a map's edge, caption and legend in them |
 | *Save picture (PNG)*, `export/page?as=png` | the look's: it is the screen's own picture of the window |
 | *Save page (HTML)*, `export/page` | the look's, in its style (below, *Saving a page*) |
 | *Copy the war in squares*, `export/card?style=squares`; a table's CSV, `export/table` | words alone: no colours |
@@ -3184,8 +3184,8 @@ saving, so each `wiki://export/...` below is the item beside it:
 The map pictures themselves - a map's provinces, sea and terrain, painted by `CWikiMapPainter` or the renderer - are the
 map's colours in every look, as the window shows them: what a map says is in them. A **mod's page** (section 6.2) is
 drawn in the mod window's colours on its background, as in its own window, its Lua having chosen its colours for
-those. The diff's red and green (section 9) and what find marks (amber) are translucent and read on either page. The font size is kept beside the look since 6 December 2026 (below). Before a second pass the
-same day the dark controls were olive, with 48-pixel menu items and a filled Go.
+those. The diff's red and green (section 9) and what find marks (amber) are translucent and read on either page. The font size is kept beside the look (below). Before a second pass the
+dark controls were olive, with 48-pixel menu items and a filled Go.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
 staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the
@@ -3207,13 +3207,13 @@ chapter, and 1.7 times for the page's title. The menu's *Font size* chooses Smal
 the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
 scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept as
 **`wiki_font_size`** in `openhoi_settings.txt` - `small`, `normal` (the default) or `large` - written as it is chosen and
-read as the Wiki's window is made, in any game (`gameoptions.md`, section 5; until 6 December 2026 it was kept for the
+read as the Wiki's window is made, in any game (`gameoptions.md`, section 5; at first it was kept for the
 program's run alone). The window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
 
-**The window's size and place** (6 December 2026). Where the player last left the window and how large, kept as
+**The window's size and place.** Where the player last left the window and how large, kept as
 **`wiki_window = { left top width height }`** in `openhoi_settings.txt`, in the library's pixels, given back as the
 window is first shown, held to the screen where it no longer fits (no larger than it, wholly on it). **When it is
-kept** (`CWikiWindowKeeper`, asked by the window each frame; tested in `WikiWindowKeeperTests`; 6 December 2026): a
+kept** (`CWikiWindowKeeper`, asked by the window each frame; tested in `WikiWindowKeeperTests`): a
 move or a resize is the player's where the window's place or size, as the drawing library gave it, differs from the
 frame before **while the left button is held** - a drag of the title bar or a border; not in the frame after the code
 itself gave the window a place - its first, from the settings or the default, or one held to the screen - which the
@@ -3222,7 +3222,7 @@ window to a display that shrank). It is kept at the button's release, once, and 
 pixels, differs from the one kept: the settings file is written then and at no other frame; a change not let go of as
 the game ends is kept then. A screen narrower than 200 or lower than 120 (`LeastWikiWidth`, `LeastWikiHeight`) - the
 display may read nought while the game's window is minimised - or the game's window minimised (Godot's window mode)
-is neither fitted to nor kept from, and the first frame back on a usable screen is not the player's either. Until then
+is neither fitted to nor kept from, and the first frame back on a usable screen is not the player's either. At first
 a move was told from the size differing from the size last asked for, which on a screen smaller than the library's
 least window would have kept a degenerate place, and written the file, each frame (`CWikiWindow.KeepPlace`); whether
 the library's display size goes to nought when minimised was not established, so both it and Godot's minimised mode
@@ -3230,7 +3230,7 @@ are asked. The window's Begin and End, the font pushed after it and the page's B
 blocks too, as the looks' pushes already were, so a page whose drawing throws leaves no window or child open at the
 frame's end. Game Options' Apply no longer writes these keys back as they stood when it opened (`gameoptions.md`,
 section 5). The library's own memory of windows, `imgui.ini`, is not kept for it
-(`NoSavedSettings`); until then that file placed it, first at 80, 110 and 1040 by 760. **With no place kept** it opens
+(`NoSavedSettings`); at first that file placed it, first at 80, 110 and 1040 by 760. **With no place kept** it opens
 at **1280 by 720, 16:9, centred** (`CWikiWindowPlacing`); on a screen that leaves less than that with 40 pixels at each
 side, as wide as the screen allows at 16:9 (1223 by 687 on 1366 by 768). The main page stands in two columns where the
 page is at least **820 pixels wide at the normal text size** (`CWikiWindowPlacing.FrontTwoColumns`, times the size
@@ -3238,7 +3238,7 @@ against 16), so where the window is at least **862** - that, the page's own 12, 
 and the page's scrollbar of 14 at most - and 1016 at the large size; 1280 is over both, with room for a reader to
 narrow it.
 
-**The title bar** (12 December 2026) is a desktop window's, as the mod window's and the AI debugger's are: no collapse
+**The title bar** is a desktop window's, as the mod window's and the AI debugger's are: no collapse
 arrow, and left of the close box a button that leaves the bar alone and one that puts the window over the whole
 screen, a double click on the bar doing as that one does (`CImGuiWindowFrame`; `modwindows.md`, section 7, *The title
 bar*, has what each does and how it is made). What is the Wiki's own of it:
@@ -3258,7 +3258,7 @@ bar*, has what each does and how it is made). What is the Wiki's own of it:
   which on a wide screen is a long line to read. A column of a readable width is not built (the user's to say).
 - The page "How to use the Wiki" still says of the window only that its edges size it and its title bar moves it.
 
-*Checked* the same day, BlackICE's working copy as Germany, `wiki://country/GER`, at 1760 by 990 with no place kept,
+*Checked* on BlackICE's working copy as Germany, `wiki://country/GER`, at 1760 by 990 with no place kept,
 so the window at 240, 135 and 1280 by 720: `WikiWindowKeeperTests` has a window given its place back with the button
 held keeping nothing, and one opened where its bar was dragged kept once the button is up. Pictures by
 `--wikitry=frame:full` and `frame:min`: the window over the whole screen, the government's boxes eight to a row; the
@@ -3278,12 +3278,12 @@ the window, as the top bar's button does, and keeps it. A tab keeps its own back
 pages, and how far down each page stood. Only the tab shown has its page made, beside the frame (below).
 
 **The tabs are not kept.** They last while the game is open: a game started, loaded, or made again around the same
-game by `tag` or `reloadinterface`, opens the Wiki with one tab at the main page. ~~**The tabs in the save** (6
-December 2026): an enhanced save kept each tab's address, title and scroll and the tab in front
-(`openhoi_wiki_tabs`)~~ - taken out the same day on the maintainer's word, the tabs to stay out of the save
+game by `tag` or `reloadinterface`, opens the Wiki with one tab at the main page. ~~**The tabs in the save**:
+an enhanced save kept each tab's address, title and scroll and the tab in front
+(`openhoi_wiki_tabs`)~~ - taken out on the maintainer's word, the tabs to stay out of the save
 (`savegame.md`, section 29); the Wiki's own settings in `openhoi_settings.txt` (section 5) are kept as before.
 
-**Pages made beside the frame** (asked for on 2026-12-03: "a spinner while a page is being made, and the game not
+**Pages made beside the frame** (asked for: "a spinner while a page is being made, and the game not
 frozen while it is"). A page took 0.3 to 1 second and more to make from a BlackICE game of the 1940s - a world war's
 about a second - and was made on the frame's thread, the whole game standing still meanwhile. It is made instead on a
 worker **in an hour's place** (`CSimulation.BeginReading`; `tick.md`, section 2): after a frame is drawn, where no hour
@@ -3315,11 +3315,11 @@ while hours run holds as it is: the reader is the game's one reader while it run
   address. A search typed meanwhile is run once it is done, and a link's card says "Loading…".
 - **A page that cannot be made** - what was thrown making it caught on the worker, or on the frame's thread - is said
   on its tab, "The page could not be made:" and the first line of it, the whole in the log; it is not tried again that
-  day but on Refresh - one no longer wanted too, a link's preview the pointer has left, which until 2026-12-03 was let
+  day but on Refresh - one no longer wanted too, a link's preview the pointer has left, which at first was let
   fall and so made again, holding the game, at every hover. The game is not taken down. A table the Wiki reads once
   and keeps (`CWikiRecord`) is kept only once read whole: one whose reading throws is read afresh next time, not kept
   half made.
-- **The record warmed ahead of the pages** (4 December 2026). Every index the pages read is made from the whole record
+- **The record warmed ahead of the pages.** Every index the pages read is made from the whole record
   and made again once it has grown, which it does every hour, so the first page after the clock ran paid for all of
   them. With the window shown, the clock stopped and no page wanted, the window hands the session a step of
   `CWiki.Warm` in a page's place (`CWikiWindow.TakeWarming`), the game held for it as for a page: the record read
@@ -3327,17 +3327,17 @@ while hours run holds as it is: the reader is the game's one reader while it run
   stories, a pattern a step; the categories and the fallen. A page asked for meanwhile waits for one step at most and
   goes before the next. Only shown and stopped: hidden, its warming would hold the interface just as the player stops
   the clock to give orders, and with the clock running what it made is thrown away within the hour. What a page says
-  is the same made warm or not (`WikiRecordWarmTests`). On BlackICE's save of 1 January 1945 (15.5 million rows), 16
+  is the same made warm or not (`WikiRecordWarmTests`). On BlackICE's save of 1 January 1945 (15.5 million rows), 4 December 2026, 16
   steps of 0 to 300 ms, some 1.3 s in all, the longest the commanders' record book; after them the main page is made in
   about 100 ms where it took 0.9 to 1.7 s, a unit's in 160 ms where 580, a battle's 190 where 900, the records 75 where
   700, the stories 50 where 0.8 to 1.2 s, a country's 180 where 460. On BlackICE's save of 1952 (32.4 million rows),
   the fast build, 5 December 2026: some 3.4 s in all, the commanders' record book again the longest step, about 0.76 s
   (section 4, *A unit's side in a battle is its owner's*); after it the main page in about 310 ms, a battle's 70 to
-  280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4). Since 10 December
-  2026 the indexes grow with the record (below), so after the clock ran the steps are a few hundred milliseconds in all
+  280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4). Now
+  the indexes grow with the record (below), so after the clock ran the steps are a few hundred milliseconds in all
   on BlackICE's 1960 save, and the whole making is paid once a game, as the window is first opened.
-- **What the window holds while it is shut** (10 December 2026; until then it kept all of it for as long as the game
-  lasted). Measured on BlackICE's 1960 save (56 million rows), warm, eight pages made: the record's indexes some 920 MB,
+- **What the window holds while it is shut** (at first it kept all of it for as long as the game
+  lasted). Measured 10 December 2026 on BlackICE's 1960 save (56 million rows), warm, eight pages made: the record's indexes some 920 MB,
   made in 17 warming steps of 5.4 to 6.1 s in all and 3.0 GB allocated, the longest step - the battles, or the
   commanders' record book - 1.1 to 1.9 s; the search's index and its shared names 91 MB of them, the categories 35. The
   eight pages kept 84 to 92 MB, each made again warm in 0.1 to 1.8 s; the records of past days 14 MB and the revisions'
@@ -3345,12 +3345,12 @@ while hours run holds as it is: the reader is the game's one reader while it run
   - **As the window is shut** (`CWikiWindow.LetGoAsShut`, seen on the first frame it is not shown, however it was shut):
     the pages kept are let go but each tab's own, which it shows again at once as it is opened - the links' previews
     and the pages gone back from; the past days' records (`CWiki.LetGoPast`); the search's list. **Not while a page is
-    being made or the record warmed beside the frames** (since 12 December 2026): the reader asks the Wiki meanwhile - a
+    being made or the record warmed beside the frames**: the reader asks the Wiki meanwhile - a
     past day's page takes that day's record from the list let go here - and nothing else may ask it then
     (`CWiki.Make`); a window shut meanwhile lets go on the first frame the reader has been collected
-    (`KeepWhileShut`). Until then it let go at once, on the frame's thread, under the reader.
-  - **The indexes are kept, shut or not, for as long as the game lasts** (since the indexes grew with the record, 10
-    December 2026, below): the next page grows them with the rows the hours added meanwhile. ~~**The indexes**
+    (`KeepWhileShut`). At first it let go at once, on the frame's thread, under the reader.
+  - **The indexes are kept, shut or not, for as long as the game lasts** (since the indexes grew with the record,
+    below): the next page grows them with the rows the hours added meanwhile. ~~**The indexes**
     (`CWiki.LetGo`: the record read, every index it keeps, the warming's place, the categories, the search's index, its
     shared names and battles' bare names, the revisions' days) **are let go as soon as the record has grown since they
     were made** (`CWiki.Outgrown`) - an hour's rows, so within the first hour the clock runs - when the next page would
@@ -3360,7 +3360,7 @@ while hours run holds as it is: the reader is the game's one reader while it run
     page or warming is being made. Opened again after, its tab's page is shown at once and the record is warmed again
     step by step as after the clock ran. In the client, on that save: some 100 MB of live memory given back as it is
     shut and 975 MB more with the indexes; opened again, the page in 10 to 12 ms and the warming done 4.4 s later
-    (`performance.md`, section 20).~~ Withdrawn the same day: letting them go made the next page read them whole again,
+    (`performance.md`, section 20).~~ Withdrawn within the day: letting them go made the next page read them whole again,
     five or six seconds, where growing them costs a fraction of a second (`performance.md`, section 21). `CWiki.LetGo`
     is still there, for a test or a tool.
   - **On leaving the game** - the menu, another game loaded - all of it goes with the session, whose child the window
@@ -3376,7 +3376,7 @@ while hours run holds as it is: the reader is the game's one reader while it run
     window's interface for the five or six seconds the steps take. Once made, they grow with the record (below), so the
     cost is paid once a game, at the first opening of the window.
   - `--wikitry=` has `mem`, `mem:full` and `shut:30` to measure it in the client (*Trying it*, below).
-- **The indexes grown with the record** (10 December 2026; until then every one was made again from the whole record once
+- **The indexes grown with the record** (at first every one was made again from the whole record once
   it had grown, every hour). A record read again after the record grew (`CWiki.Record`) takes over the indexes of the
   one before and grows them (`CWikiRecord.GrowFrom`) where what they then hold is what they would hold made whole from the
   record as it stands; every other index is made again as a page asks for it, as for any record read. The record before
@@ -3407,8 +3407,8 @@ while hours run holds as it is: the reader is the game's one reader while it run
         made since in a fleet that fought there at sea; every other place keeps its titles. Named whole where the
         capitals, the capitals first declared in play, the provinces' cores or worth, or the hour capitals were first
         kept from have changed. **The capitals first declared in play** (`CCountry.OriginalCapital`, which a "Fall" is
-        told by at any hour) are among them since 12 December 2026: a country that declares its first one in play - its
-        capital lost, or moved by an event - adds to them with no row of any table, and until then the grown titles
+        told by at any hour) are among them: a country that declares its first one in play - its
+        capital lost, or moved by an event - adds to them with no row of any table, and at first the grown titles
         kept the set they began with (`WikiRecordGrowTests`).
       - **the strength lost by engagement**: the engagements the game's losses were added to summed again from their
         rows, every row since added.
@@ -3419,9 +3419,9 @@ while hours run holds as it is: the reader is the game's one reader while it run
         bout are in the order of their ids, the units in that of their first rows, the countries in that of the battle
         each is first met in - put in that order again where one moved. Made whole where a commander's service, which
         says whose battles he fought, has changed, or a unit's kind. **The battles made again are every one touched and
-        every one not settled as the book before was made, with a bout in it or none** (`CWikiRecordBook.Again`; since
-        12 December 2026): a book made whole asks every battle as it is made, a grown one those it made again, which
-        are all that can be unsettled. Until then only the battles some part of the book made so far had a bout of
+        every one not settled as the book before was made, with a bout in it or none** (`CWikiRecordBook.Again`):
+        a book made whole asks every battle as it is made, a grown one those it made again, which
+        are all that can be unsettled. At first only the battles some part of the book made so far had a bout of
         were asked, so that with the commanders alone counted - the main page's stories count no more - a battle with
         no commander was never looked at again, and the unbeaten runs, which find their divisions again by this set,
         kept a division as it was found before its last battle was over (`WikiRecordGrowTests`).
@@ -3486,7 +3486,7 @@ sections numbered, then the statistics' chapter and its sections under it, 8.1, 
 where it stood when last drawn. Shut on a page of fewer than five sections and statistics, open on one of five or more,
 and as its reader left it after; none on a page of fewer than two, a main page or a mod's page.
 
-**The filter bar** (9 December 2026; `CWikiPage.Filters`, `CWikiFilterBar`, `src/Screens/CWikiWindowFilters.cs`).
+**The filter bar** (`CWikiPage.Filters`, `CWikiFilterBar`, `src/Screens/CWikiWindowFilters.cs`).
 A page's filters, between its lead and its contents - an order of battle's for now (section 4, *Filters*), the model
 any page may fill. Each filter (`CWikiFilterGroup`) is its label, muted, then its choices (`CWikiFilterOption`: words,
 a count, an address, whether chosen, a depth): a row of small buttons, the chosen one marked as the map's modes are
@@ -3497,20 +3497,20 @@ how much is shown, and "Reset filters" as a link; what the address held that the
 choice is an address** - the page's own with its query set (`CWikiQuery`) - opened in the tab as a link is: the window
 keeps nothing but the words being typed, and Enter opens the page
 searched for. The words typed are the tab's (`CWikiTab.FilterTyped`), kept over the page's identity and what its
-address searches for (9 December 2026): choosing another filter, the page made again as the game runs on, or another
-tab shown and this one again leaves them as typed; a search made or cleared sets them from the new address. Until then
+address searches for: choosing another filter, the page made again as the game runs on, or another
+tab shown and this one again leaves them as typed; a search made or cleared sets them from the new address. At first
 they were kept over the bar itself, a new one each time the page was made, and went at each of those. A page saved as HTML has no bar; a filtered one says under its lead which filters and how much they show
 (`CWikiFilterBar.Summary`: "Filtered - Kind: Land; Type: Armor. 176 of 2,698 units in service and 9 of 5,113 gone
 shown.", BlackICE's 1952 USA). The savegame tool writes it `[filters]`, a line a filter.
 
-**Galleries** (4 December 2026). A table may carry a gallery (`CWikiTable.Gallery`, `CWikiGallery`): its rows drawn as
+**Galleries.** A table may carry a gallery (`CWikiTable.Gallery`, `CWikiGallery`): its rows drawn as
 boxes, an encyclopedia's gallery of small officeholders' infoboxes - a country's government and its laws (section 4). Called
 a gallery, never a card: "card" is the share card's. The rows stay the table's - a box draws its row's own cells, and
 lines of its own beside them - so what reads a table reads a gallery unchanged: a past page's dated links, the text a
 comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). Find in page reads each gallery as it
-is drawn (`CWikiFind.Find`, from 4 December 2026): box by box in the order
+is drawn (`CWikiFind.Find`): box by box in the order
 shown, a box's band, its lines - a cell of its row or its own words, "National Socialist", "Since 12 May 1941 · 964
-days", "Before: …", "changed twice" - then the cells it does not draw; a row with no box after them all. Until then a
+days", "Before: …", "changed twice" - then the cells it does not draw; a row with no box after them all. At first a
 box's own words were not found and the places found went in the table's order, so that Next jumped about. A box is 160 units of the
 text's size wide (`CWikiGallery.BoxWidth`), with gaps of 8, so that it grows with the text; under its band - the row's
 first cell, bold, on a tan ground - a picture at 100 high by its own shape (a texture of any size drawn so), or a row of
@@ -3521,7 +3521,7 @@ boxes' contents are drawn first and their grounds after, behind them (the draw l
 once a frame; a line's breaks are kept by its runs, its width and the font's size. What find in page found in a cell a
 box draws is marked in it; in a cell it does not - a term's day as the table gives it, a law's earlier chain - the whole
 box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A table with a gallery is
-always drawn and saved as its gallery. From 4 to 5 December 2026 a switch in the bar's menu - "Government and laws as:
+always drawn and saved as its gallery. For a day a switch in the bar's menu - "Government and laws as:
 Gallery | Table", kept as `wiki_galleries` in `openhoi_settings.txt` - drew them as their tables instead; it was dropped,
 and a file that still holds the key loads, the key read quietly - the file is read at every Wiki window made, and a key
 the game once wrote is not reported each time - and not written back.
@@ -3529,8 +3529,8 @@ the game once wrote is not reported each time - and not written back.
 **Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
 title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
 the one kept, else made beside the frame as a tab's is, after the tab's own (above), and kept; meanwhile the card says
-the link's words and the kind of page it goes to, and "Loading…" - or, while hours run, that the preview waits. Since 6
-December 2026 the card ends with a muted line, "Ctrl+Click or middle-click to open in a new tab." (`WIKI_PREVIEW_NEW_TAB`,
+the link's words and the kind of page it goes to, and "Loading…" - or, while hours run, that the preview waits.
+The card ends with a muted line, "Ctrl+Click or middle-click to open in a new tab." (`WIKI_PREVIEW_NEW_TAB`,
 `DrawPreview`), the card of a page not yet made too, not a URL command's; it shows only with the card, so it has no
 tooltip or delay of its own.
 
@@ -3543,7 +3543,7 @@ fold's blocks, a capped table's, list's or timeline's rest, an event's text - an
 What is found is marked amber behind the words, the place gone to stronger. Searched: the title, the line under it, the
 infobox's title, labels and values, the lead, the headings, subheadings, paragraphs, notes, hints (pinned when gone to), timelines, lists, tables'
 cells, folds' labels and events' texts, a map's captions - the infobox's, held by its scene, and each frame's - and a
-slider's or a switch's names of its steps (from 4 December 2026: going to one steps the map to its moment; a step's name,
+slider's or a switch's names of its steps (going to one steps the map to its moment; a step's name,
 on a slider's bar or a button, is marked as a whole), the page's foot - its succession and navigation boxes - last; not
 the dates of a timeline, a table's headings (a gallery would have nothing to go to), a map's key, the contents, a chart. A part that opens and shuts is known by its number in that walk
 (`CWikiFind.Parts`), the foot's folds too, so that one opened stays open when the page is made again. The
@@ -3553,7 +3553,7 @@ neither the library nor the game (`CWikiWindow._Input`, before the session's own
 or hidden, it has not the keyboard, however it was clicked. Shown again, it has it once more: the library focuses a
 window as it appears.
 
-**Escape shuts the window** (the user's word, 2026-12-17: "if I have the Utility, or the Wiki open, make esc close
+**Escape shuts the window** (the user's word: "if I have the Utility, or the Wiki open, make esc close
 them. Right now that press does nothing to them" - while the window had the focus the library's own layer took the key,
 and the game never saw it). In this order: a box typed into lets the key go to the box, which it leaves (a note's box
 keeps its text, section 8.1); the find bar open, Escape shuts the bar; a popup open, the library shuts it; and else,
@@ -3562,7 +3562,7 @@ shown but something else was clicked last - the map, the game's interface - Esca
 what the game leaves - a selection on the map lets go first - shuts the window instead of opening the in-game menu
 (`CSession._UnhandledInput`, `HideAWindow`); with the mod window shown too, the one focused later, which stands in
 front, goes first, one a press (`modwindows.md`, section 5). With neither shown, Escape opens the menu as it always
-did (`ingamemenu.md`, section 1). **Checked** 2026-12-17 in the client under BlackICE, by `--click=`'s `esc` beside a
+did (`ingamemenu.md`, section 1). **Checked** in the client under BlackICE, by `--click=`'s `esc` beside a
 control run that pressed nothing: the Wiki shut with nothing behind it; after a click on the map, the first Escape shut
 it and the next opened the menu; with both windows shown, the mod window (shown last) went first and the Wiki next;
 with neither, the menu opened.
@@ -3596,7 +3596,7 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   `ColumnWidths`) and set fixed each frame: figures as wide as their widest; each word column but the widest as wide as
   its words up to three tenths of the room, the widest - a trait's effects - what is left, a third of the room at least
   (the others giving way by their widths), wrapping where it must; a table not fitted then fills the page. A cell is
-  measured as it is drawn: bold where it is, a flag only where its picture is, an entry's triangle. Until 2026-12-03 the library fitted a column to the rows drawn, so a long
+  measured as it is drawn: bold where it is, a flag only where its picture is, an entry's triangle. At first the library fitted a column to the rows drawn, so a long
   table's columns moved as it scrolled, a table took the widths of the one drawn in its place on the page before, and a
   fitted table's long words ran off the page (the maintainer's, on the traits: "keep the sizes stable while scrolling
   and have the lines wrap when too long"). A table shown with more than 100 rows - a war's every battle, "Show all
@@ -3610,10 +3610,10 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
   and each heading of a sortable table has a mark drawn after it, not a glyph (the typeface has neither), sized to the
   text and counted in the column's width: a short muted bar (━) where the table is not sorted by it, a solid arrow in
-  the heading's ink where it is, up ascending (🡅) and down descending (🡇) (2026-12-05; until then only the sorted
+  the heading's ink where it is, up ascending (🡅) and down descending (🡇) (at first only the sorted
   column had a mark, so nothing said a table sorted); a table that does not sort has none;
 - a **strip of maps** (`CWikiMapStrip`, an encirclement's): over it the map's three modes offered - *Mixed*,
-  *Political* and *Factions*, the one shown marked (until 6 December 2026 four, *Roles* the fourth; from 6 to 8 December
+  *Political* and *Factions*, the one shown marked (at first four, *Roles* the fourth; then
   two, without *Political*; section 5a); its frames laid out as the strip says (section 5a, *How the window draws
   them*: a slider, a switch or a row, else one under another), a frame of a column four fifths of the body's width and
   centred, 3:2, its caption under it, muted and centred - below the floating infobox where it would start beside it, so that it has the
@@ -3635,11 +3635,11 @@ label, and one click opened and shut it again. A new page opens at its top. The 
 the right - are a list over the page under the address box; the arrows choose one, Enter or a click opens it, Escape
 shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). The list
 stands while the address box has the keys or the mouse is over it, and while a row is held: the press takes the keys
-from the box, and the library's plain hover answers no while an item is held, so until 2 December 2026 the list went
+from the box, and the library's plain hover answers no while an item is held, so at first the list went
 at the press and its row never saw the release - a click opened nothing. The arrows reach the library through the
 window's own input (`CWikiWindow._Input`, as `CModWindows._Input`), since `Main` stops every arrow before the
-library's layer: until then neither the list's Up and Down, the box's Left and Right, nor Alt with an arrow did anything.
-Only those take an arrow (2 December 2026, after the merge's review), and a mod's page shown in the Wiki, whose lists
+library's layer: at first neither the list's Up and Down, the box's Left and Right, nor Alt with an arrow did anything.
+Only those take an arrow (after the merge's review), and a mod's page shown in the Wiki, whose lists
 walk by them as in the mod window: a press is the window's while it has the keys (`CWikiWindow.TakesKeys`) and a box of
 its is typed into, Alt is held or a mod's page is shown. The keys are not the window's while the console or the chat is
 open (`KeysElsewhere`) - unless a box of the window's is typed into, whose letters are the window's then (the game's
@@ -3672,8 +3672,8 @@ and what is typed into the address box - any of which may hold a `%`: a tab's ca
 arguments never passed and took the program down, and an order of battle's "strength 85%, organisation 62" was a
 format too. So the window calls none of the four: every text goes through four helpers of its own - coloured,
 disabled, wrapped and a tooltip - that draw it with `TextUnformatted`, which a search of the window's files, `CWikiWindow*.cs`, confirms (found in
-review, 2026-12-02; the talk tabs' "Article" and "Talk", a mod's localisation, went through `TextColored` until 4
-December 2026). `TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
+review; the talk tabs' "Article" and "Talk", a mod's localisation, at first went through `TextColored`).
+`TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
 mod's page draws through, so that there is no escape to forget. Checked with `--wikitry=address:%s%s%s;tabtip` beside
 `address:zzplain`: the card says `wiki://search/%s%s%s` as typed; the same run with the tab's card drawn by `SetTooltip`
 again crashed.
@@ -3688,9 +3688,9 @@ colour and its text printed, muted, where its note stood. Pins are kept by the t
 hint's holder's number among the parts (`CWikiFind.Parts`, the key `p<n>?`), as a fold's state is, so a page made
 again keeps them. Going to a find in a hint pins it. **"Show explanations"**, in the bar's menu after *Font size*, prints every
 hint, the old look, and is kept as **`wiki_explanations`** (`yes` or `no`, the default) in `openhoi_settings.txt`
-beside the text's size, written as it is switched (until 6 December 2026 for the program's run alone). Every tooltip of the window now wraps at
+beside the text's size, written as it is switched (at first for the program's run alone). Every tooltip of the window now wraps at
 some 36 of the font's sizes (`Tooltip`), so a long hint is a paragraph and not a line across the screen. Checked
-2026-12-04 on the base game's 1942 save, the First Battle of Mega (`wiki://battle/46`): the Result's marker hovered
+on the base game's 1942 save, the First Battle of Mega (`wiki://battle/46`): the Result's marker hovered
 with the library's pointer held on it (a local change to its backend, not kept - `--click=` does not reach the window)
 gave the grading rule wrapped, a click there pinned it under the section's paragraph, `find:hundred men` went to the
 first of four places, each in a hint, and pinned it, and "Show explanations" printed them all.
@@ -3703,22 +3703,22 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
 took to draw over the next 60 frames, `save:html` and `save:png` save the page as the menu's *Share* does (below), `savemenu` (or `menu`) opens the bar's menu,
-`mapmode:factions` shows the maps in that mode (`roles` and `political`, offered until 6 December 2026, are read as
+`mapmode:factions` shows the maps in that mode (`roles` and `political`, offered at first, are read as
 the mixed; another name does nothing), `mapstep:2` and `mapstep:play` step the page's first map slider or
 switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
 hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations", `frame:full`, `frame:min` and `frame:normal`
 leave the window as its title bar's buttons would, `mem` writes the memory held and `mem:full` the same after a full
 collection, and `shut:30` shuts the window as its cross does and opens it again thirty seconds of real time later,
 writing the memory as it shuts, after a full collection before it opens, and how long its page and then the record's
-warming took once open (10 December 2026, *What the window holds while it is shut*, above). With
+warming took once open (*What the window holds while it is shut*, above). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
-The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
+The checks that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
 the library's backend (`ImGuiGodot/Internal/Input.UpdateMousePos`) given the click script's last point in place of
 the real pointer, which in those runs stood off the game's window. Kept, it would let `--click=` reach the window, but
 it is a change to the library's own code; `up` and `down` were added to the click script's keys beside it, not kept.
 
-**Saving a page** (asked for on 2026-12-02: "print a wiki page (share png/pdf)"). The bar's **Save** opens a menu of two:
+**Saving a page** (asked for: "print a wiki page (share png/pdf)"). The bar's **Save** opens a menu of two:
 
 - **Save page (HTML)** writes the page shown as one web page that holds everything it shows (`CWikiHtml`, in the
   interface library, tested in `WikiHtmlTests`), to be opened in any browser, sent, or printed from it to PDF. It looks
@@ -3748,7 +3748,7 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   The page's model is all it reads, so it may be saved while hours run. Germany's page of the 1940 save came to 93 KB,
   an encirclement's with its three maps to 84 KB.
 
-  *Its colours* (6 December 2026). The style's first rule, `:root{...}`, gives the page's colours as custom properties
+  *Its colours.* The style's first rule, `:root{...}`, gives the page's colours as custom properties
   (`--page`, `--text`, `--link`, `--heading`, `--border`, `--box`, `--band`, `--th`, a front page's box's and its
   featured kind's, a chart's `--grid` and `--base`, and so on) with the browser's `color-scheme`, and the rest of the
   style, the gallery's too, names no colour but those (`CWikiHtmlColours.Root`). The window hands the look it is drawn
@@ -3762,12 +3762,12 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   green and amber the window's own on every page. With no look given (the savegame tool's `html=`) a page is written in
   the light encyclopedia's colours it had before looks (`CWikiHtmlColours.Encyclopedia`): on white round a light grey,
   boxes `#f8f9fa` under a tan band, its charts' sides darker for white. An infobox's map is as wide as the infobox, not
-  the picture's 960 pixels (until 6 December 2026 it spread the infobox across the page).
+  the picture's 960 pixels (at first it spread the infobox across the page).
 - **Save picture (PNG)** writes a picture of the window as drawn - the screen's own picture, cut to the window's place
   - two frames after it is asked for, so that the menu has gone from it; a page taller than the window is cut where the
   window cuts it.
 
-**Where each saving goes is asked** (2026-12-05) with the system's own save dialog (`DisplayServer.FileDialogShow`, in
+**Where each saving goes is asked** with the system's own save dialog (`DisplayServer.FileDialogShow`, in
 save mode; never Godot's `FileDialog` node), for every saving of the Wiki: the page as HTML, the picture, a card, a table's
 CSV, a chart's or a map's PNG and a map video (`CWikiExport.AskWhere`). It is titled for what is saved ("Save the page",
 `WIKI_ASK_...`), offers the name below, opens in the folder chosen last in the program's run, else `openhoi_wiki/`
@@ -3776,7 +3776,7 @@ makes one, the format chosen first (`CWikiFileType`). The path chosen keeps its 
 listed, case aside (`war.PNG`, a video's `.mp4` where WebM was picked); any other gets the type picked in the list put
 after it, so a name with a dot of its own - `3. Panzer-Division`, `Barbarossa v1.2`, or `war.mkv` for a picture - is not
 left without one, as a dialog that does not add the filter's extension would leave it (`CWikiFileType.Chosen`, tested
-in `WikiCommandsTests`; until 5 December 2026 any dot after the last separator counted). **What is saved is made first** - the
+in `WikiCommandsTests`; at first any dot after the last separator counted). **What is saved is made first** - the
 page's HTML, the window's picture two frames on, a card or a chart painted - and written when the dialog answers, which
 is taken on the frame's thread at the next frame (`CWikiExport.TakeAnswers`; the system may answer on another): the
 bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said. *Copy as card*
@@ -3788,31 +3788,31 @@ back, for a system dialog that fails after it was shown may never answer. Where 
 under the name offered, as before the dialog; the bar says "Saved <path>" either way. The video's own dialog hides its
 File box where the save dialog asks, and its Save (then "Save…") checks the plan, then asks; the film is written to the
 path chosen, as every other saving is - a file there, which the save dialog asked about before it was chosen, is taken
-away as the making begins (`CWikiVideoPlan.Replacing`; until 6 December 2026 it was given " (2)" whatever the dialog
+away as the making begins (`CWikiVideoPlan.Replacing`; at first it was given " (2)" whatever the dialog
 confirmed). A film named in the File box, where no dialog asks, is still never written over (" (2)",
-`CWikiVideoPlan.Free`), and PNG pictures, which go to a folder, are still named in the box. Not looked at in the client
-on 5 December 2026: built and tested headless only.
+`CWikiVideoPlan.Free`), and PNG pictures, which go to a folder, are still named in the box. Not looked at in the client:
+built and tested headless only.
 
 Without the dialog, or where it offers them, files go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
 `Screenshots/` there (`screenshots.md`) - named after the page's title, the game's day the page was made on (the tab's,
 not today's, where its page has stood since an earlier day) and its address, `Germany 1940-01-01 country-GER.html`,
 what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most, the address's id forty
-(`CWikiHtml.IdLetters`) - one longer cut there and followed by the first eight hex digits of a SHA-256 of the whole id
-(9 December 2026), so that two views of an order of battle whose filters differ only past the cut,
+(`CWikiHtml.IdLetters`) - one longer cut there and followed by the first eight hex digits of a SHA-256 of the whole id,
+so that two views of an order of battle whose filters differ only past the cut,
 `oob-GER_kind=land&name=Panzer&type=armor_bri-…`, are two files where the second wrote over the first; one page saved again the
 same day is written over, and two of one title - the province Berlin and the commander Berlin - are two files
-(`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
+(`CWikiHtml.FileStem`; at first the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds both savings and the window's place (`Frame`, `DrawItems`), the menu being the window's; the window gives
 it the page shown and its pictures.
 
-**URL commands** (2026-12-05). Every saving a menu offers can be asked for by an address, `wiki://export/<command>?<parameters>`,
+**URL commands.** Every saving a menu offers can be asked for by an address, `wiki://export/<command>?<parameters>`,
 typed into the address box (Enter or Go) or followed as a link on a page - so that a developer can ask a player to paste
 one line and send the file back. Exactly the menus' savings, nothing more, and each asks where with the save dialog
 above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. **A mod's command** is
 run too - a mod may offer a saving - but only through the save dialog. It is one its page's Lua hands over
 (`OpenHOI3.Wiki.Open("wiki://export/...")`, 6.3), or a link in a mod's text - an article's, a section it adds to the
 Wiki's pages (6.4, 6.5), a story's - clicked or Ctrl-clicked (`CWikiMarkup` marks each link it reads `CWikiRun.ByMod`;
-6 December 2026, until then such a link ran as the player's and, with no dialog, wrote into `openhoi_wiki/` or began a
+at first such a link ran as the player's and, with no dialog, wrote into `openhoi_wiki/` or began a
 video). Where the system has no save dialog, or it cannot be shown, nothing is written, no video is begun and the game
 is not paused, and the bar says why (`WIKI_CMD_MOD_NO_DIALOG`); a video is begun only with the file the dialog gives
 (never the File box's, and its dialog is not opened where there is no save dialog), and the squares, which go to the
@@ -3836,7 +3836,7 @@ is written as the Wiki writes addresses, with or without `wiki://`, a past revis
 | `chart` | `page`, `n` | the n-th chart that can be drawn, as "as PNG" |
 | `map` | `page`, `n`, `step` | the n-th map of the body (an infobox's is not one): a strip's frame `step` (the first where left out), a slider's or a switch's step `step` (the one shown where left out), as "as PNG" |
 | `card` | `page`, `style=card` (default), `nopictures` or `squares` | the card; one without pictures; a war's squares, copied to the clipboard as the menu copies them (nothing is saved) |
-| `video` | `page` (optional), `region=page/europe/east/mediterranean/asia/pacific/world`, `from`, `to` (`1939-09-01`), `speed` (days a second, 1-60), `fps` (frames a second, 1-120; `video.md`, section 4, *The frames*), `zoom` (the region zoomed about its middle, 50-200 hundredths, 100 left out, `150` or `150%` alike - the percent sign taken as `--video-zoom=` and the dialog take it since 9 December 2026; `video.md`, section 1), `format=webm/mp4`, `shading=mixed/political/factions`, `overlay=numbers/counters/counters-and-numbers/nothing` (`video.md`, section 4, *The choices*; the third the counters with each army's men lettered onto its land, *Lettered*), `preset=quality/normal/low/discord` (an MP4's compression, `video.md`, section 1, *The presets*; `discord` made as `low` where Low's estimate already fits) | a map video, its dialog opened for the page as the menu opens it, what is given set in it, the rest its defaults, then saved as its Save saves; where the rule on the Wiki's intelligence restricts the reader (section 10), its `to` cut to a year before the game's day, and none made, the reason said, where the record is younger than that (`video.md`, section 8) |
+| `video` | `page` (optional), `region=page/europe/east/mediterranean/asia/pacific/world`, `from`, `to` (`1939-09-01`), `speed` (days a second, 1-60), `fps` (frames a second, 1-120; `video.md`, section 4, *The frames*), `zoom` (the region zoomed about its middle, 50-200 hundredths, 100 left out, `150` or `150%` alike - the percent sign taken as `--video-zoom=` and the dialog take it; `video.md`, section 1), `format=webm/mp4`, `shading=mixed/political/factions`, `overlay=numbers/counters/counters-and-numbers/nothing` (`video.md`, section 4, *The choices*; the third the counters with each army's men lettered onto its land, *Lettered*), `preset=quality/normal/low/discord` (an MP4's compression, `video.md`, section 1, *The presets*; `discord` made as `low` where Low's estimate already fits) | a map video, its dialog opened for the page as the menu opens it, what is given set in it, the rest its defaults, then saved as its Save saves; where the rule on the Wiki's intelligence restricts the reader (section 10), its `to` cut to a year before the game's day, and none made, the reason said, where the record is younger than that (`video.md`, section 8) |
 
 Examples: `wiki://export/page?page=country/GER&as=html`, `wiki://export/table?page=country/GER&n=3&sort=2&desc=1`,
 `wiki://export/map?page=war/5&n=1&step=3`, `wiki://export/video?region=europe&from=1939-09-01&to=1940-06-25&speed=8&fps=30&format=webm`.
@@ -3847,8 +3847,8 @@ does. Its page is opened in the tab as a link to it would open it, where it is n
 and has been drawn twice, the window shown and no hours running, the command runs through the menus' own code. A
 table, chart or map is found by its place in the page's model, the folds it stands in opened as find opens them, a
 slider stepped to the step asked, and taken as it is drawn, as a right click would take it - its sort kept as a click
-keeps it; a chart wherever it stands, in sight or not, a tree's whose scrolling strip is out of sight too (until 6
-December 2026 such a tree was never taken, and the command gave up after ten seconds); a map's picture then waits for a paused game as the menu's does. **What is wrong is said on the bar, with the
+keeps it; a chart wherever it stands, in sight or not, a tree's whose scrolling strip is out of sight too (at first
+such a tree was never taken, and the command gave up after ten seconds); a map's picture then waits for a paused game as the menu's does. **What is wrong is said on the bar, with the
 right choices**: an unknown command lists the commands, an unknown parameter the command's, a bad choice the choices, a
 number that is none, a day that is none, a missing `page=`, both or neither of `n` and `caption`; and, once the page is
 made, "This page has no table 4. Its tables: 1 War, 2 Losses, 3 1941." (charts and maps likewise), a column the table
@@ -3857,45 +3857,45 @@ that is not there says so as the tab would. A command whose page is not shown wi
 not drawn within ten, is given up and said - the first telling the player to pause the game, for at the top speed hours
 run back to back and a command waits for a moment none runs. A table with no rows, which the window does not draw, is
 no table here: not counted for `n`, nor numbered for a file's "table 3" (`CWikiTable.Drawn`). Words are `WIKI_CMD_...` keys; each command's and parameter's meaning is
-its `WIKI_CMD_<COMMAND>` and `WIKI_CMD_<COMMAND>_<PARAMETER>`. Not looked at in the client on 5 December 2026.
+its `WIKI_CMD_<COMMAND>` and `WIKI_CMD_<COMMAND>_<PARAMETER>`. Not looked at in the client.
 
-**A table as CSV** (2026-12-05). A right click anywhere on a table - on a link in it too, which has no right click of its
+**A table as CSV.** A right click anywhere on a table - on a link in it too, which has no right click of its
 own - opens a menu of *Share* ▸ *as CSV* (`CWikiWindow.DrawTableMenu`), which writes the table as the window shows it
 into the same folder, the same way: its headings first, its rows in the reader's sort, every row the model holds - those
 behind "Show all" too - its totals last, each cell its words alone (a link's words, a flag-only country's name, a figure
 as printed, "1,234"), quoted as RFC 4180 has it, UTF-8 after a byte-order mark and lines ended CR LF (`CWikiTableCsv`,
 tested in `WikiTableCsvTests`). The mark is there for Excel, which reads a file without one in the system's code page -
 the en dash of an empty cell coming out "â€“", Brašov "BraÅ¡ov"; LibreOffice takes it too (`CWikiTableCsv.Bytes`; none
-before 5 December 2026). Words that begin as a formula does - `=`, `+`, `-`, `@`, a tab or a carriage return - get an
+at first). Words that begin as a formula does - `=`, `+`, `-`, `@`, a tab or a carriage return - get an
 apostrophe before them, so that a unit's name typed as `=HYPERLINK(...)`, by this player or another machine's, opens as
 words; a figure as printed - a sign, digits grouped in threes by commas or not, a decimal part, a per cent sign: "-20",
 "-1,234", "+3.5", "-12%" - is left as it is, a number to the spreadsheet (`CWikiTableCsv.IsFigure`). The file is the page's name and " - " and the table's caption, `Germany 1940-01-01 country-GER -
 Battles.csv`: the subheading over it, else its fold's label, else its section's heading, else "table 3" by its place on
 the page, a caption two tables share given each one's place, "Battles (2)". A gallery is no table here.
 
-**A chart or a map as a picture** (2026-12-05). A right click on a chart, or on a map in the page's body - a strip's
+**A chart or a map as a picture.** A right click on a chart, or on a map in the page's body - a strip's
 frame, a row's, a slider's or a switch's at the step shown - opens *Share* ▸ *as PNG*, which paints it off the screen as
 a card is (below), at twice the normal text size and in the window's look and page colour: a chart alone; a map with its
 caption and legend under it (a slider's caption, over it on the page, goes under it too), drawn anew at that size by the
-renderer, so it waits while hours run and is given up after ten seconds of real time (`WIKI_PICTURE_MAP_WAITS`; until
-5 December 2026 600 frames, whatever they took). An infobox's map has
+renderer, so it waits while hours run and is given up after ten seconds of real time (`WIKI_PICTURE_MAP_WAITS`; at first
+600 frames, whatever they took). An infobox's map has
 no such menu: a right click there offers the card. Saved into the same folder, named after the page as above, then the
 heading it stands under - the nearest subheading, a fold's label, else its section's; "chart" or "map" under none - and
 the step or the frame's place where there are several: `Germany 1940-05-10 country-GER - Territory 2.png`
 (`CWikiPictureName`, `CWikiWindow.MakeSharedPicture`).
 
-**A video** (2026-12-04). *Share*'s last item, *Save map video…*, makes a film of the war into the same folder:
+**A video.** *Share*'s last item, *Save map video…*, makes a film of the war into the same folder:
 its dialog filled for the page - a campaign's or a war's own area and days, else Europe over the whole playthrough -
 and a region over any days chosen there, the game paused while it is made (`video.md`, section 8).
 
-**Cards and squares** (proposed here, 2026-12-04). Under the
+**Cards and squares** (proposed here). Under the
 two savings *Share* offers three more, and a right click on the infobox opens a menu of the same three
 (`CWikiWindow.DrawShareItems`, `DrawCardMenu`):
 
 - **Copy as card** - a picture of the page's infobox as the window draws it (its title, flag, portrait, event picture or
   counter, its rows and bands), its kind muted above it, the lead's first sentence under it and a footer, the page's
   address and the game's day the page was made on (`wiki://war/5 · 1 January 1940`, `CWikiCard.Footer`), on the
-  page's ground in the window's look and in its page's colours (section 5, *Themes*; until 6 December 2026 in
+  page's ground in the window's look and in its page's colours (section 5, *Themes*; at first in
   Classic's whatever the look). Only a page with an infobox has one (`CWikiCard.Has`); the item is greyed on another, and while the
   page is being made. **A card says only what its page says**: it is the page's own infobox and sentence, drawn from the
   page's model, nothing worked out for it. The sentence (`CWikiCard.LeadSentence`) is the lead's runs to the first stop,
@@ -3920,8 +3920,8 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
     it, as one without pictures is.
   - *It reads nothing of the game*: the page's model and the pictures the window draws, so it may be made while hours
     run, as a saved web page may.
-  - *Where it goes*: *Copy as card* puts it on the clipboard with no dialog (6 December 2026; until then it was saved
-    first, and with the save dialog of the 5th the copy asked where to save): the PNG written to a file of its own in the
+  - *Where it goes*: *Copy as card* puts it on the clipboard with no dialog (at first it was saved
+    first, and once there was a save dialog the copy asked where to save): the PNG written to a file of its own in the
     system's temporary folder (`openhoi3-wiki-card.png`, written over each time) and handed to the clipboard's tool
     (`CWikiExport.CopyCard`). Where the clipboard cannot take it, it is saved where the save dialog says instead.
     *Save the card…* - and the `export/card` command - saves it as a PNG where the save dialog says (above; beside the
@@ -3936,7 +3936,7 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
     Either tool leaves a copy of itself behind to serve the clipboard until something else takes it, and that copy holds
     every descriptor it was born with. Neither .NET's `Process` nor Godot's `OS.CreateProcess` closes what the game was
     started holding, so the first card copied held a lock its runs were started under with `flock` for as long as the
-    copy lived, and every other run waited on it (found on 2026-12-04). So before either tool is started, each of the
+    copy lived, and every other run waited on it. So before either tool is started, each of the
     game's descriptors past the standard three is marked to close on a program's start (`CWikiExport.CloseOnExec`,
     `fcntl` over `/proc/self/fd`; nothing is started where one cannot be), and the tool's input and output are pipes of its
     own; a script that holds a lock over the client should still take it with `flock -o`.
@@ -3949,7 +3949,7 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
   (`CWikiWarSquares`, made with the page - `CWikiPage.Squares` - so copying it reads nothing of the game). Its hover
   shows the text whole. Seen by one side: the side the player's country was on at the page's hour (as of a past day,
   that day), kept after it left (`SideAt`) - one that changed sides is seen from the side it was on then - else the
-  side that began it (a game watched, or a war the player has no part in). Until 4 December 2026 it was the side the
+  side that began it (a game watched, or a war the player has no part in). At first it was the side the
   player joined last. A war whose battles were counted in another says so in place of its battles ("Its battles counted
   in the War of German Aggression"; section 4). In BlackICE's 1952 game, Italy playing, war 5's squares are the Allies'
   ("23,395 battles · The Allies' side lost 15,551,002 men in land battles"), as of 1 January 1945 the Axis' ("12,404
@@ -3975,7 +3975,7 @@ Tested in `WikiCardTests`.
 
 ## 5a. A map scene
 
-**Ours**, proposed here on 3 December 2026: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
+**Ours**, proposed here: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
 later mirroring the game's own map, with arrows, counters and figures over them, and one day a campaign played as a
 video - so **what a map says is kept apart from how it is drawn**. A page builds a **scene** of plain data in
 `lib/OpenHOI3.Interface/Wiki/Maps/`, tested as data; a renderer in `src/` draws it. An encirclement's strip is the first
@@ -4017,12 +4017,12 @@ game's to be rounded:
 - A **point** (`CWikiMapPoint`) is a map pixel and the province it stands for, 0 for none; a province's own is where
   its units stand on the game's map (`CMap.Positions`), worked out as the scene is built, so that a renderer needs no
   map to place it.
-- **Changes** (`CWikiMapChanges`, built 4 December 2026): the land keyed by time - each a province's shade, holder and
+- **Changes** (`CWikiMapChanges`, built): the land keyed by time - each a province's shade, holder and
   side from an hour (`CWikiMapChange`), in hour order - laid over the fills and borders under it, so that one layer
   serves every moment of a slider where a layer a moment would hold the whole land thousands of times. The colouring
   applies them in order, a later one of a province over an earlier one.
 
-**Keyed by time** (built 4 December 2026, for the unit's slider and a video after it). An item may stand for a time: a
+**Keyed by time** (built for the unit's slider and a video after it). An item may stand for a time: a
 path's points each with its hour (`CWikiMapPath.Hours`), a marker from an hour up to another (`From`, `To`, the second
 not included), the land's changes each at its hour. **A moment shows what is keyed by time cut at its hour**: the
 changes made at or before it, each timed path through its points of then, the timed markers standing then. The cut is
@@ -4034,20 +4034,20 @@ its points so far, a timed marker layer cut a copy of the markers standing. Arro
 A marker may also name the page it stands for (`Link`: a battle's, a province's for several there, a unit's), for a
 renderer that opens it on a click.
 
-**Where a page puts a map** (built 4 December 2026; how the window draws each, below):
+**Where a page puts a map** (built; how the window draws each, below):
 - **In the infobox** (`CWikiPage.InfoboxMap`): a scene of one moment, drawn at the infobox's width under its picture or
   flag, the moment's caption under it, its legend after - an encyclopedia's location map, or a battle's picture. Set by
   the unit's, the commander's, the province's, the country's and the war's pages.
 - **A slider** (`CWikiBlock.MapSlider`): a scene whose moments are drawn one at a time, a slider choosing which, its
   caption over it - a unit's service, a step at each change of its province.
-- **A strip** (`CWikiBlock.MapStrip`, as before): a country's land at its largest and today, a war's fronts. Since 4
-  December 2026 a strip says how the window lays it out (`CWikiMapStrip.Layout`, `EWikiMapLayout`), **one picture a
+- **A strip** (`CWikiBlock.MapStrip`, as before): a country's land at its largest and today, a war's fronts.
+  A strip says how the window lays it out (`CWikiMapStrip.Layout`, `EWikiMapLayout`), **one picture a
   section** where its moments are one place changing (below, *How the window draws them*): a war's fronts and a
   campaign's course **a slider**, a country's territory **a switch** between its two moments, an encirclement's stages
   **a row** of small ones; a strip of no layout named a column, as before. A moment stepped through by name carries a
   short one (`CWikiMapMoment.Name`: "At its start", "Most land held by the Axis" (a side no faction names, "Finland's side at its largest"), "As it stands"; "At its largest",
   "Today" or "Its last land"; "As it opened", the middle moment's date ("1 Feb 1945", `WIKI_CAMPAIGN_MAP_STEP_ON`
-  "$DATE$", since 6 December 2026, where `WIKI_CAMPAIGN_MAP_STEP_MOST` "With the most men" was), "As it ended" or "As it
+  "$DATE$", where `WIKI_CAMPAIGN_MAP_STEP_MOST` "With the most men" was), "As it ended" or "As it
   stands"). **A saved page
   shows every frame whatever the layout**, as an encyclopedia's gallery - two a row, three for three - so that nothing
   of the window's slider is lost on export; a frame alone stays a large picture.
@@ -4064,9 +4064,9 @@ does not.
 
 **The modes** (`CWikiMapColouring`, the one place both renderers take a province's colour and a line from).
 **Three are offered, mixed, political and factions** (`CWikiMapColouring.Offered`), the mixed first and the
-window's until the reader chooses. On 6 December 2026 the roles' and the political modes left the switch, the notes'
+window's until the reader chooses. The roles' and the political modes left the switch, the notes'
 `{{map|...|mode}}` template (section 8.1), `--wikitry=mapmode:` and the SaveCheck tool's `maps=`; **the political came
-back on 8 December 2026**, its button `WIKI_MAP_MODE_POLITICAL(_TIP)` ("Political", "Each province in the colour of the
+back**, its button `WIKI_MAP_MODE_POLITICAL(_TIP)` ("Political", "Each province in the colour of the
 country that held it.") between the two, and the template's and `mapmode:`'s `political` the political again, not the
 mixed. The roles' key `WIKI_MAP_MODE_ROLES(_TIP)` stays gone, and the template and `mapmode:` read `roles` as the
 mixed (`CWikiMapColouring.Named`), so a note written before still draws; `maps=` takes the offered names alone.
@@ -4075,12 +4075,12 @@ roles' value is gone: a colouring with no mode (`CWikiMapColouring.Of(..., mode:
 shades alone - what a frame of roles alone and the painter's overloads with no mode paint, and what the tools count
 roles by. Nothing in a scene served the two modes alone - the mixed reads both the roles' shades and the holders'
 colours - so a scene is built as before; what went is the switch's extra drawings of every map, and `maps=` paints
-three modes where it painted four (two from 6 to 8 December 2026).
+three modes where it painted four (two while the political was gone).
 - **Roles** (by the shades alone, no longer a mode offered) - the encirclement's look: each province its role's shade - the sea near black, others'
   land light grey, the trapped side's a little darker, the encircler's dark, the page's subject (the pocket) red.
-- **Political** (offered again from 8 December 2026; a country's own map's alone from 6 December) - each land province its holder's colour; land of
+- **Political** (offered again; for a time a country's own map's alone) - each land province its holder's colour; land of
   no holder, or of a holder with no country, the political map's grey (0x99); the sea its shade.
-- **Mixed** - the window's default (decided 2026-12-04: it reads best at first sight) - the political map with the page's
+- **Mixed** - the window's default (decided: it reads best at first sight) - the political map with the page's
   roles over it, by one rule: a shade that is no side's and not others' -
   the page's **subject**, a pocket - keeps its role's colour, as do the sea and a colour of the page's own; land of a
   side's role takes its holder's colour **faded 0.4** of the way toward the others' light grey, and land of others' role
@@ -4095,14 +4095,14 @@ three modes where it painted four (two from 6 to 8 December 2026).
 - **A new mode** is a value at the end of `EWikiMapMode` and a case in `CWikiMapColouring.Colour` (and `InLegend`); the
   first wanted next is **sides**, each side its faction's colour (Axis grey, Allies blue, Comintern red) for the video
   (below), from the scene's `Sides` and each province's side.
-- **Factions** (built 4 December 2026 for the video, `video.md`, section 4): land of a side its side's shade
+- **Factions** (built for the video, `video.md`, section 4): land of a side its side's shade
   (`CWikiMapScene.Sides`) with 0.18 of its holder's colour through it; land of no side its holder's colour faded 0.72
   toward a light paper; the page's subject - a pocket - and a colour of the page's own keep their shades, as in the mixed
-  mode. **Among the window's buttons since 4 December 2026** (*Factions*), so that the campaign maps
+  mode. **Among the window's buttons** (*Factions*), so that the campaign maps
   look like the video: a campaign's and a war's scenes give their two sides their factions' colours
   (`CWikiMapFactions`, below) - in this mode a side one clear colour, the land of neither pale, the sea dark blue, the
   front a dark line - with the video's tint and fade (0.05 and 0.86); a scene whose sides are roles' shades (a unit's, a
-  pocket's) is drawn in its greys. Until 6 December 2026 those two scenes **preferred** the mode
+  pocket's) is drawn in its greys. At first those two scenes **preferred** the mode
   (`CWikiMapScene.Prefers`, gone), so that they opened in it; they open in the mixed like every other map.
 - **A side's faction colour** (`CWikiMapFactions.Of`): its leading country's side as the video works it out
   (`CWikiVideoSides`, `video.md`, section 3) - its faction's, or for one in no faction at war the faction most of its
@@ -4112,9 +4112,9 @@ three modes where it painted four (two from 6 to 8 December 2026).
   taken. A colour, not a figure.
 - **A scene's own mode** (`CWikiMapScene.Mode`): where a page shows a map with no buttons to choose by - an infobox's - it
   is drawn in the mode its scene names, a battle's mixed; a scene naming none is drawn in the window's choice.
-- **No scene asks for a mode first** (since 6 December 2026): a map with buttons, or in an infobox naming no mode of
+- **No scene asks for a mode first**: a map with buttons, or in an infobox naming no mode of
   its own, is drawn in the mixed mode until the reader chooses one; once a button is pressed (or
-  `--wikitry=mapmode:`), every map of the window is drawn in the reader's choice. From 4 to 6 December a scene's
+  `--wikitry=mapmode:`), every map of the window is drawn in the reader's choice. At first a scene's
   preferred mode (`CWikiMapScene.Prefers`) drew a campaign's and a war's in the factions' first.
 
 **The renderer's contract.** A renderer draws the kinds of layer it knows, in order, and **skips any other**: a page may
@@ -4124,9 +4124,9 @@ or any other page's: the fills and borders go through the colouring, the overlay
 - **The painted picture** (`CWikiMapPainter`), of fills and borders alone: a moment painted to RGBA bytes at a fixed size,
   the province raster sampled nearest-neighbour, a line darkening the pixel on its western or northern side to 0.55 of its
   colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the scene's own
-  mode where it names one, else - since 6 December 2026 - the mixed, keyed with the mixed mode's legend
+  mode where it names one, else the mixed, keyed with the mixed mode's legend
   (`CWikiHtml.MapStrip`: the scene's `LegendIn` in the strip's, the scene's or the mixed mode), an infobox's map
-  likewise; until then by role), the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every
+  likewise; at first by role), the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every
   frame of a page's maps in each mode offered (or the one a map names) as PNGs, and `html=FOLDER` saves each page as the menu's *Share* does. A frame of roles
   alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
   (`CWikiMapPainter.Layers`), the same picture, in every mode - no page builds one any more, every strip being a
@@ -4145,8 +4145,8 @@ or any other page's: the fills and borders go through the colouring, the overlay
   below.
 
 **The window's maps** are drawn as the game's own map is drawn. The first version, a shader over the
-province ids, was still pixelated and unlike the game's map, and its interactivity was not needed (4 December 2026). So:
-- **Through the map's surface** (`CWikiMapMirror`, built the same day; *ours*). A frame is an off-screen view of the
+province ids, was still pixelated and unlike the game's map, and its interactivity was not needed. So:
+- **Through the map's surface** (`CWikiMapMirror`, built; *ours*). A frame is an off-screen view of the
   game's map surface (`CMapMirror`, `docs/mechanics/mapdraw.md`, section 7): the install's own land, beaches, rivers,
   land borders, sea, surf and sea zones' borders, through the install's own effect files, from the meshes and textures
   the game's map already holds - nothing of the map is loaded twice - at the size of its block on the screen, a camera
@@ -4183,16 +4183,16 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   neighbour as the colouring gives them (once a moment), and a palette of each province's colour (once a moment and
   mode); a line 1.8 screen pixels strong and 1 thin, never more than a map pixel, leaving the colour under it 0.55 and 0.8
   of itself, as the picture's do. The provinces' edges are the raster's steps there.
-- **In the factions' mode, as the video** (4 December 2026; `CWikiMapRenderer.Wash`): the far map's paper leaves a
+- **In the factions' mode, as the video** (`CWikiMapRenderer.Wash`): the far map's paper leaves a
   side's colour half lost at a continent's size - the washed-out grey-pink of the first campaign maps - so a frame
   through the surface drawn in the factions' mode is given the video's **wash** (each land province its colour in the
-  mode at 0.88, the sea a muted dark blue at 0.78, `CWikiMapWash`'s; a video's own since 8 December 2026 draws the
+  mode at 0.88, the sea a muted dark blue at 0.78, `CWikiMapWash`'s; a video's own now draws the
   game's near map instead, `video.md`, section 4) and its **lines** (`CWikiVideoFronts.Show` with
   the colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
   keeps, a pocket's - dark on a light edge, each country's border thin, along the raster's edges as the view cuts them,
-  smoothed as a video's are since 8 December 2026 (`CWikiVideoChains`);
+  smoothed as a video's are (`CWikiVideoChains`);
   their widths for a picture 600 high, a page's map being smaller than a film. In any other mode, or drawn flat,
-  neither. **The wash is filled at the picture's own size** (`CWikiMapWash`, `CWikiMapWashFill`; 4 December 2026), each
+  neither. **The wash is filled at the picture's own size** (`CWikiMapWash`, `CWikiMapWashFill`), each
   pixel the mean of four samples of the view's texels it covers, weighted by their alpha, a sample off the view adding
   nothing - not a texel a map pixel as a video's: a world's view is 3,240 by 2,160 map pixels in a block of some 900 by
   600, and the 28 MB picture it was, shrunk four times over into a texture with no mipmaps, cost 11 to 12 ms a moment and
@@ -4201,7 +4201,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   view's meshes once the picture stands (below).
 - **Over the land**, either way, the **overlays** (`CWikiMapOverlay`), drawn **into the frame's own off-screen view** with
   the land - a node of canvas items in it, made again as the frame is - so that they are in the picture the window shows,
-  sharp at its size, and in a picture of the window (*Share*'s PNG); since 4 December 2026, when the first were
+  sharp at its size, and in a picture of the window (*Share*'s PNG); so since the first were
   drawn (before, on ImGui's draw list, they had never been seen: no page made any). Under the counters the **paths**, a
   line in their shade edged dark (faint at 45%), and the **arrows**: a shaft narrow at its tail and full at its neck, then
   a head, one outline in its side's colour edged dark with a soft shadow under it (`CWikiMapShapes.Arrow`) - an advance
@@ -4226,7 +4226,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   first time, for its copy of the corners, made on a thread of its own (some 0.1 s). A surface given back - a game left -
   lets its views go, and a frame shown again is made through the new one. `--screenshot=` waits for the frames in sight
   to be drawn.
-- **How long a picture is kept** (4 December 2026; until then one not shown for 600 frames - three or four seconds at the
+- **How long a picture is kept** (at first one not shown for 600 frames - three or four seconds at the
   window's rate - was let go and made again as it came back into sight, a freeze of a third of a second for each world
   map scrolled back to). **A picture is kept for as long as its page is the one shown**, in sight or not
   (`CWikiMapRenderer.Keep`, told by the window each frame which page it shows and which its tabs hold); **a page left**
@@ -4237,7 +4237,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   where the page shown or a loose picture keeps the view anyway, as from 4 December 2026, when ten tabs of world wars
   held some 280 MB of rasters the bound did not see), the most lately shown first. A picture of no page - a card's, a note's
   preview - is let go ten seconds after it was last shown, as before.
-- **Stripped once drawn** (4 December 2026): two seconds after a picture through the surface was last drawn, its meshes
+- **Stripped once drawn**: two seconds after a picture through the surface was last drawn, its meshes
   and materials are let go (`CMapMirror.Strip`) and its wash's picture with them, its own picture, lookups and view kept -
   the view draws nothing again until asked, so the picture stands. A view of a whole world held some 10,000 objects and
   5,000 nodes, 100 MB of the engine's memory, for a picture that only stands. Drawn again - another moment, mode or size
@@ -4253,8 +4253,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
 - **The surface's uniforms** are read once a shader (`CMapSurface.MirrorUniforms`), and the view's camera, the lookups'
   and the border pictures' ids once an aim, not once a mesh: asking the engine for a shader's list of uniforms for each of
   a world's thousands of meshes was most of an aim.
-- **The mode** is chosen by three buttons over a map's frames - *Mixed*, *Political* and *Factions* (four until 6
-  December 2026, with *Roles*; two from 6 to 8 December, without *Political*) - and holds for every map in the window for as long as it lasts (not a setting kept between
+- **The mode** is chosen by three buttons over a map's frames - *Mixed*, *Political* and *Factions* (four at first,
+  with *Roles*; then two for a time, without *Political*) - and holds for every map in the window for as long as it lasts (not a setting kept between
   games); until one is pressed, a map is drawn in the mixed, and its button is the one marked.
   `--wikitry=mapmode:factions` does the same as a press, for a picture (section 5).
 - **What it costs** (measured 4 December 2026, the debug build, the vanilla 1940 save's Kassala pocket, a 453 by 302 view
@@ -4276,14 +4276,14 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   held the next frame 55 ms. A view aimed again, or let go, drops its meshes at once.
 
 **Drawing, in steps:**
-1. **At the screen's resolution** (built, chosen on 4 December 2026 among three ways: a shader over the
+1. **At the screen's resolution** (built, chosen among three ways: a shader over the
    province ids and a palette, drawn into an off-screen view the block shows) - now the flat fallback above.
-2. **Mirroring the game's map** (built the same day): the map's own surface in a small off-screen view, above; its
-   overlays drawn into that view, the counters the map's own through `counter.fx` (built the same day).
+2. **Mirroring the game's map** (built): the map's own surface in a small off-screen view, above; its
+   overlays drawn into that view, the counters the map's own through `counter.fx` (built).
 
 **How each page fills a scene:**
 - **Encirclement** (built; section 4): the view about its three stages' land; a moment a stage at its hour, captioned
-  (`CWikiPocketMap.Caption`, 6 December 2026) "As it formed, $DATE$", "At its largest, $DATE$", "Its last stand, $DATE$"
+  (`CWikiPocketMap.Caption`) "As it formed, $DATE$", "At its largest, $DATE$", "Its last stand, $DATE$"
   or, for one still holding, "As it stands, $DATE$", then ": $D$, $M$ men." - $D$ the trapped divisions drawn (found in
   its land at the hour), $M$ their men as the figures under their stacks give them: the month's turn's sum, with " as of
   $DATE$" where the turn was another day; no men where not every one was counted then; ": none of its divisions found
@@ -4300,19 +4300,19 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   "Its last stand, 15 Jan 1942: none of its divisions found in its land."; fills, each province's role then; borders, each land province's holder then and its side
   (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
   anyone else none - each country on the side it was on at the stage's hour, `SideAt`, not the side it joined first as
-  until 4 December 2026); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
-  roles shown. Its stages **in a row of small frames** (`EWikiMapLayout.Row`, 4 December 2026), each with its caption
+  at first); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
+  roles shown. Its stages **in a row of small frames** (`EWikiMapLayout.Row`), each with its caption
   under it, as an encyclopedia's gallery: its views are small, so three side by side cost little.
-  **Its counters and its men** (built 4 December 2026, as the pocket maps showed neither counters nor figures;
+  **Its counters and its men** (built, as the pocket maps showed neither counters nor figures;
   `CWikiPocketMap.Overlays`), each stage:
   - **the trapped divisions**, as counters where each stood at the stage's hour (`CWikiMapMen.StandingIn`, below): every
     division in its land then whose owner held some of that land - the record's own rule for what it counts, a rising's
     aside - in the trapped country's colour, a stack a province, drawn and labelled as the encircler's are. **Every one
-    found is drawn, and none that was not** (5 December 2026): the record's count for the stage
+    found is drawn, and none that was not**: the record's count for the stage
     (`pocket_province.divisions`) may differ - it counts a division making its way out of the enemy's land at the next
-    province of its move, which no table keeps - and from 5 to 6 December 2026 the caption said both, "Counters: the 76
+    province of its move, which no table keeps - and for a day the caption said both, "Counters: the 76
     trapped divisions found in its land at that hour (the record counted 94) and the divisions of Germany's side beside
-    it…"; since then it gives the divisions drawn alone (above). Until 5 December 2026 a count that differed drew none
+    it…"; since then it gives the divisions drawn alone (above). At first a count that differed drew none
     of them, and a large figure of the trapped men stood over the pocket; the men are now the caption's alone. The legend
     keys the trapped side wherever its divisions are drawn;
   - **the enemy's divisions beside it**: those of the encircler's side standing then in the land provinces that touch its
@@ -4320,7 +4320,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   - **a stack's colour**: its owner's only where one country owns all of it, else its side's role shade; and every
     stack takes its role shade where a stack of one side is coloured near one of the other's (`CWikiPocketMap.CloseColours`:
     a weighted RGB "redmean" distance under 180 - the USA's (107, 142, 35) and Italy's (116, 195, 101) are 150 apart).
-    Until 4 December 2026 every stack of the encircler's side took the encircler's colour;
+    At first every stack of the encircler's side took the encircler's colour;
   - **each stack's words** its men at the last month's turn by the stage's hour, where `unit_month` counted every unit
     of it that day, as a battle's;
   - **its men, in the caption**: as it formed, the record's own count (`pocket_started.men`); at its last, the record's
@@ -4331,7 +4331,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   - **the caption** says each: "As it formed, 28 Oct 1941: four divisions, 30,162 men. Counters: the divisions in it and
     the German ones beside it then, each stack's men as of 1 Oct 1941"; at its largest "six divisions (41,000 men on 1
     Nov 1941)". "The German ones" only where every counter beside it is the encircler's own, else "the divisions of
-    Italy's side beside it" (`WIKI_POCKET_MAP_COUNTERS_BOTH_SIDE`, `..._AROUND_SIDE`): until 4 December 2026 it said "the
+    Italy's side beside it" (`WIKI_POCKET_MAP_COUNTERS_BOTH_SIDE`, `..._AROUND_SIDE`): at first it said "the
     Italian ones" of pocket 93's stack at Lecce in BlackICE's 1952 game, 9 German divisions and 2 Italian. Where the
     caption's men are of the stage's hour and the stacks' men of the month's turn before, the caption gives both dates:
     "Counters: the divisions in it and those of Italy's side beside it on 13 Dec 1946, each stack's men as of the
@@ -4351,7 +4351,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   (`CWikiRecord.WarSpans`: from the hour a country joined up to the hour it left, that one not in it; a war ended no
   longer fought from its end's hour), as `AtWarAt` reads it. A side moves only at a joining, a leaving or a war's end, the
   hours the changes layer looks again.
-- **Unit** (`CWikiUnitMap`; built 4 December 2026): its **steps** - where it was made, then each province the record saw
+- **Unit** (`CWikiUnitMap`; built): its **steps** - where it was made, then each province the record saw
   it in (`CWikiRecord.Road`: `unit_created`, `unit_moved`), the same one twice running once; a **wing's bases** alone, a
   stay of a day or more (as its Bases table), its flights on missions left out; a **fleet's** sea zones and ports as they
   come. Its battles: every battle one of its `battle_unit` rows is in, with its camp. The view about its steps, its
@@ -4366,7 +4366,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
     changes layer; its road a timed path, faint; its counter a timed marker at each step, from the step's hour to the
     next's (to its loss, or always for the last); the white mark from its first hour, the near-black from its loss; its
     battles timed (below).
-  - **Across the map's seam** (`CWikiMapSeam`; 7 December 2026). The map is a cylinder: the raster's last column runs
+  - **Across the map's seam** (`CWikiMapSeam`). The map is a cylinder: the raster's last column runs
     on into its first, in the Pacific west of Hawaii, and `CMap.ProvinceAt` wraps. The view of a unit's, a commander's,
     a country's and a province's map (`CWikiMapPlaces.View`) is taken the short way round: where the provinces' boxes
     leave a wider gap between them than the one across the seam (`CWikiMapSeam.Cut`: the widest gap between their runs
@@ -4381,7 +4381,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
     one across the seam opposite the view, outside it - is drawn as two pieces, so that no line is drawn back across the
     whole map (`CWikiMapPlaces.Paths`): the road runs on to a copy of the step's end beyond one edge, and a new piece
     comes in from a copy of where it began beyond the other; with hours, each copy the hour of the point it copies.
-    Until then the view was the box of raw x and moved inside the map: the Philippine Division of the BlackICE 1952
+    At first the view was the box of raw x and moved inside the map: the Philippine Division of the BlackICE 1952
     save (`unit/4936`, from Clark Field across the Pacific to Acapulco and through Panama to Detroit) was framed from
     the Atlantic to India, its road running off the left edge and the Pacific out of sight; the slider's map the same.
     A **war's** map keeps a view inside the map (`ViewInside`): its video places its men and its words by the map's own
@@ -4393,29 +4393,29 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   are one mark, their count under it where more than one ("3": exact, battles of that outcome there), linked to the
   battle's page, or the province's for several. Timed, each a yellow mark from its start until it ends; then for each
   province and outcome a mark from each one's end until the next's, the count so far under it.
-- **Commander** (`CWikiLeaderMap`; built 4 December 2026), in the infobox: "Where Mannerheim fought and the roads of the
+- **Commander** (`CWikiLeaderMap`; built), in the infobox: "Where Mannerheim fought and the roads of the
   commands held, 1 January 1940" - his battles (`CWikiRecord.LeaderBattles`, each with his camp)
   marked as above; each command's road (the commands as the page works them out: from the hour he was given the unit to
   the hour he left it) - where the unit stood as he took it, then each step until he left it, a wing's bases alone - in
   the subject's red; the counter of the unit he commands now where it stands; the land at his last day of service, or
   today, toward his country. None where he has no battle, no road and no command on the map.
-- **Province** (`CWikiProvinceMap`; built 4 December 2026), a **location map** in the infobox: the view about the
+- **Province** (`CWikiProvinceMap`; built), a **location map** in the infobox: the view about the
   province and two rings of its neighbours - a land province's by land alone, so that a sea zone beside it does not bring
   in a far coast - grown 2.5 times about its middle, so that it shows where in its country it lies; the province in the
   subject's red (a sea zone too, over the sea); its holder's land today side 1, dark; the rest none, light. "Location of
-  Berlin, 1 January 1942" (until 9 December 2026 "..., and the land as held on ...", on all four maps); a sea zone's "Location of the Baltic Sea".
-- **Country** (`CWikiCountryMap`; built 4 December 2026): its land the subject's red, the rest toward it. Its count of land
+  Berlin, 1 January 1942" (at first "..., and the land as held on ...", on all four maps); a sea zone's "Location of the Baltic Sea".
+- **Country** (`CWikiCountryMap`; built): its land the subject's red, the rest toward it. Its count of land
   provinces over the record (`CWikiMapExtent`: each land province's holder as the record began - whom its first change of
   hands took it from, or its controller today where none is told - and every change of hands after, in order; an hour's
   changes taken together): at its **largest**, the first hour it held the most - the record's first hour where it began
   so - and **today**, or for one holding none its **last land**, the hour before its last province passed. The infobox's
-  map is its land today or its last: "Germany on 1 January 1942." (5 December 2026; "Its land on 1 January 1942: 1,140
-  provinces" until then, still the Territory section's "Today"), "Its last land, 16 June 1941: one province"; where it once held more, **one map switched between two moments** by buttons named "At its largest" and
-  "Today" (`EWikiMapLayout.Switch`, 4 December 2026; a strip of two frames until then), "At its largest, 26 November 1941:
+  map is its land today or its last: "Germany on 1 January 1942." ("Its land on 1 January 1942: 1,140
+  provinces" at first, still the Territory section's "Today"), "Its last land, 16 June 1941: one province"; where it once held more, **one map switched between two moments** by buttons named "At its largest" and
+  "Today" (`EWikiMapLayout.Switch`; a strip of two frames at first), "At its largest, 26 November 1941:
   1,156 provinces" and today's. A
   map is drawn about the **main body** of its land - the provinces joined by land to its capital where it holds it, else
   its largest piece - so that a country with colonies over the world is drawn about its home; its count is of all of it.
-- **War** (`CWikiWarMap`; built 4 December 2026): a country's side in it at an hour - 1 the attackers', 2 the defenders'
+- **War** (`CWikiWarMap`; built): a country's side in it at an hour - 1 the attackers', 2 the defenders'
   - while it is in it (`WarSpans`) and the war is fought; the front stressed between each two land provinces that touch,
   one side 1's and the other side 2's (`CWikiMapLand.StressFronts`). Its moments: its **start** (`war_started`'s hour; a
   war the record does not see begin, whose countries it saw join later, "As its first countries joined", at the first
@@ -4423,10 +4423,10 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   last hour, and the first hour they did (`Largest`: the counts by country through the record's changes of hands, summed
   over a side's members at each hour a count or a membership changed); and its **last hour fought** - the hour before it
   ended, as every country leaves it as it ends - or **today**; "As it ended" dated by the war's end, the date its page
-  gives (`war_ended`, told as the day turns: "12 January 1938", not the hour before's "11 January" as until 4 December
-  2026). One moment an hour, its captions joined: "At its start, 30 November 1939; Finland's side at its largest: 166
-  provinces". **Each side named as it stood at the moment** (`CWikiWarSide`, as the course names it, from 4 December
-  2026 - until then by the game's first attacker and defender for every moment, so that vanilla's war 5 keyed its start
+  gives (`war_ended`, told as the day turns: "12 January 1938", not the hour before's "11 January" as at first).
+  One moment an hour, its captions joined: "At its start, 30 November 1939; Finland's side at its largest: 166
+  provinces". **Each side named as it stood at the moment** (`CWikiWarSide`, as the course names it -
+  at first by the game's first attacker and defender for every moment, so that vanilla's war 5 keyed its start
   "Germany's side · United Kingdom's side" on a day the United Kingdom was not in it): in a caption, a step's name and the
   key (`CWikiMapMoment.SideLabels`, which `CWikiMapScene.LegendIn` and a saved page's legend under each frame follow; the
   scene's own labels its last moment's). A faction's side at its largest is told without a pronoun, a faction's name
@@ -4436,13 +4436,13 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
   fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about
   the world. The infobox's map is its last moment (`Last`); the section "The fronts" **one map stepped through by the
-  unit's slider** (`EWikiMapLayout.Slider`, 4 December 2026; a column of up to four frames until then), each moment's
+  unit's slider** (`EWikiMapLayout.Slider`; a column of up to four frames at first), each moment's
   short name on its bar - "Most land held by the Axis · 2 / 4" - and its caption over it. **Its sides in their
   factions' colours** (`CWikiMapFactions`, at its last moment, else its first), for the factions' mode, as the video
-  draws a war (4 December 2026); since 6 December 2026 it opens in the mixed like every map, where until then it opened
+  draws a war; it opens in the mixed like every map, where at first it opened
   in the factions' (`Prefers`, kept by `Last`). No figures of men on it: a war's men by front
   would be the video's armies, worked out day by day from its start - a visualisation's figure, and too slow for a page.
-- **Campaign at sea** (7 December 2026, `CWikiSeaCampaignMap`), in its infobox, one moment in the mixed mode: the
+- **Campaign at sea** (`CWikiSeaCampaignMap`), in its infobox, one moment in the mixed mode: the
   view about the sea zones its battles were fought in, the short way round the map where they lie across its seam
   (`CWikiMapPlaces.View`, `CWikiMapSeam`); the land in it as held as it ended - today while it is fought - each holder by
   its side in the war (`CWikiMapLand.Moment`), its sides in their factions' colours as a campaign on land's; the zones
@@ -4450,33 +4450,33 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   drawn; and a mark at each zone for each way its battles there went - won by the first side in its faction's colour, by
   the second in its, by neither pale (226, 226, 214), still fought yellow - their count under it where more than one,
   a battle's page its link where one, the zone's where more. Captioned "Map of the naval encounters, as of 19 Jun 1941"
-  (`WIKI_SEA_CAMPAIGN_MAP`, the day it ended, today while it is fought; until 7 December 2026 "The sea zones fought in and
+  (`WIKI_SEA_CAMPAIGN_MAP`, the day it ended, today while it is fought; at first "The sea zones fought in and
   its battles, over the land as held as it ended, 19 Jun 1941", and `_NOW` "... as held on ..." while fought, now gone);
   its legend the two sides, others, "Sea zones fought in" and each kind of mark shown, its sides named as its page names
   them (`CWikiCampaignSides`, section 4, *Campaign*): "Axis · Allies · Others · Sea zones fought in · Battle won by the
   Axis · Battle won by the Allies" (`WIKI_MAP_KEY_WON_BY` "Battle won by $SIDE$", a side by its `Noun` - "the Axis", "the
-  United Kingdom and allies", "Germany"). Until 7 December 2026 the legend named each side by its leader, "Battle won by
+  United Kingdom and allies", "Germany"). At first the legend named each side by its leader, "Battle won by
   Italy's side" (then `$C$`) under a Result of "Victory for the Axis" on BlackICE's 1952 `wiki://campaign/24650`. No men
   and no stacks: a campaign at sea has no front to count them at. A campaign on land's map draws its land alone, as
   before; its legend names its sides the same way, "Axis · Greece and allies · Others" on that save's Invasion of Greece
-  (until then "Italy's side", `WIKI_MAP_KEY_SIDE`, now gone).
-- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, since the same day **one map stepped
-  through by the slider with *Play***; **redrawn the same day to look like
+  (at first "Italy's side", `WIKI_MAP_KEY_SIDE`, now gone).
+- **Campaign** (built, `CWikiCampaignMap`; a strip under its course at first, then **one map stepped
+  through by the slider with *Play***; **redrawn to look like
   the war's video**, the first showing its figures over a poor picture - a whole Europe in the mixed
   mode, washed out, two huge figures): its **fields** are the provinces of its land engagements; the **main stretches**
   of them, as a war's ground is cut (`CWikiWarMap.Main`: pieces two steps apart or nearer, the largest and every other a
   quarter its size or more), are the ones drawn; its **area** those and the land beside them, where their attackers
   stood. The view is about the area, an eighth more on each side, 3:2, at least 165 map pixels wide - the campaign's own
-  ground, not a margin of half again about it (until then a front-long campaign was drawn as all of Europe). Up to
+  ground, not a margin of half again about it (at first a front-long campaign was drawn as all of Europe). Up to
   three moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the
   month's turn between its start and its end at which both sides' men in its whole area were most - the infobox map's
-  turn, section 4, and from 6 to 7 December 2026 the strength row's too - where that is neither the start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
+  turn, section 4, and for a day the strength row's too - where that is neither the start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
   being fought. Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a
   holder counts for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the
   other 2, anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring
   provinces in view held by the two sides. **Its sides in their factions' colours** (`CWikiMapFactions`), so that in the
-  factions' mode each side is one clear colour and the front a dark line, as in the video; it opens in the mixed since 6
-  December 2026, in the factions' until then (`Prefers`). The infobox's map, one moment alone, is *Campaign*'s in
+  factions' mode each side is one clear colour and the front a dark line, as in the video; it opens in the mixed,
+  in the factions' at first (`Prefers`). The infobox's map, one moment alone, is *Campaign*'s in
   section 4.
   Over each side's land a **label**, its **men in the area at a month's turn**: the land units (no fleets, no wings) of
   its countries in the war whose `unit_month` row that day stands in the area, a strength point a hundred men - the turn
@@ -4490,35 +4490,35 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   and the rest is its side's land or the sea; failing that, where its middle is and no point of it is over the other
   side's land (part of it over a third country's); each within
   some ten capitals, in the placer's room and clear of the figure before it - and only failing both to the video's
-  own nudges. So it never straddles the front. Until 4 December 2026 only its middle row was asked (its middle and 0.6
+  own nudges. So it never straddles the front. At first only its middle row was asked (its middle and 0.6
   of the widest figure's width each way), and a front bending in between those points ran under the glyphs -
   BlackICE's "9,657,497" over the Soviet front of 1944. **Never over the other's figure**; nothing kept clear at the
   top, a page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
   them on 1 Jun 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
-  provinces of its battles on this map and beside them", the count being of those alone. The middle moment's, since 6
-  December 2026, "The campaign map as of 1 Feb 1945; men in its battles' provinces and beside them then"
+  provinces of its battles on this map and beside them", the count being of those alone. The middle moment's,
+  "The campaign map as of 1 Feb 1945; men in its battles' provinces and beside them then"
   (`WIKI_CAMPAIGN_MAP_AS_OF`, where `WIKI_CAMPAIGN_MAP_MOST` "With the most men about its battles, $DATE$" was); the
   infobox's one moment is captioned "The campaign map as of $DATE$." alone (section 4, *Campaign*). The legend: the two sides,
   "Germany's side", and others'. No counters: a front of hundreds of divisions is told by its sums.
-- **Battle** (built 4 December 2026, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
-  alone. One moment, **the engagement shown** (6 December 2026): the one in which most land units fought (`Fought`, air
-  and fleets aside), the first of those as many, at its first hour - until then always the first engagement. Fills and
+- **Battle** (built, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
+  alone. One moment, **the engagement shown**: the one in which most land units fought (`Fought`, air
+  and fleets aside), the first of those as many, at its first hour - at first always the first engagement. Fills and
   borders as a campaign's, the sides its two camps (the war's sides of each camp's first country, the camps' countries
   with them). The **counters**: every land unit of that engagement (`battle_unit`, or for one still being fought the
   losses kept for it), in the province it stood in as it began (`CWikiBattleMap.PlaceAt`: its road, `unit_moved`, by
   the hour - a defender that marched in as it began is in it; for a scene each unit's road is read once
   (`CWikiRecord.Road`) into arrays, each step with the latest hour of the steps up to it, and the place found by halving
-  - the same answer as the walk however the road is ordered, nothing kept past the call; 6 December 2026, when placing
+  - the same answer as the walk however the road is ordered, nothing kept past the call; since placing
   every engagement's units had made a road for each unit of each engagement); one the road places nowhere yet stands
   where the record made it **only where it made it by the hour after the engagement began** (`FirstPlace`), as it makes
-  a rising's - 9 December 2026: until then any unit made in the battle's province was drawn there whenever it was made,
+  a rising's - at first any unit made in the battle's province was drawn there whenever it was made,
   so a division deployed into a besieged province days into the engagement stood among its defenders as it began, its
   men in their figure) - a defender drawn only in the battle's province, an
   attacker beside it or in it (below), a unit elsewhere then not drawn; the attackers are that engagement's side 1, which may be the
   battle's second camp (a counter-attack), and the counters keep their camp's colour; a stack a province and camp, in
   the record's order; each counter its unit's type (`CounterTypeNow`) and size, in its camp's first country's colour; a
   stack's words its men at the last month's turn by that hour, where `unit_month` counted every unit of it that day.
-  **Where an attacker stood** (9 December 2026; until then only a land neighbour counted, and a battle attacked from
+  **Where an attacker stood** (at first only a land neighbour counted, and a battle attacked from
   anywhere else had no arrow and no attacker drawn - the Fall of Napoli, `wiki://battle/210610` on BlackICE's 1960
   save, the Americans' attack from the sea, showed one Italian counter and nothing else):
   - *On land beside it* (`CMap.Neighbours`): its counters there, the arrow from there.
@@ -4560,7 +4560,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   `CloseMinWidth` (24) map pixels; moved inside the map. BlackICE's provinces stand some 12 map pixels apart, so its
   close-ups are about 40 wide where they were 90. With no attack placed, as before: its province and its land
   neighbours (`CMap.Neighbours`), their box a tenth more on each side, 3:2, at least 60 map pixels wide
-  (`CWikiMapPainter.View` with a margin and a least width of its own). **By the map's seam** (9 December 2026): every
+  (`CWikiMapPainter.View` with a margin and a least width of its own). **By the map's seam**: every
   stack is placed at its copy beside the battle's province (`CWikiMapSeam.Nearest`) - a neighbour across the seam, or
   water off a coast by it, past the map's edge rather than a map's width away; where one lies past an edge, the
   close-up is left about the box and runs across the seam, its corner brought inside the map, and every counter and
@@ -4570,7 +4570,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   then the offshore point by the seam lay outside the map's edge and the view was clamped inside it, so that the stack
   and its arrow's tail fell outside the picture. An arrow from the south ends under the label of
   the defenders' stack - the label hangs under the stack and the arrow's head stops 0.75 counter from its middle; the
-  shared `CWikiMapShapes.Arrow` is left as it is. **The caption** (6 December 2026) is the day alone: "The map of the battle as of $DATE$." (`WIKI_BATTLE_MAP_CAPTION`)
+  shared `CWikiMapShapes.Arrow` is left as it is. **The caption** is the day alone: "The map of the battle as of $DATE$." (`WIKI_BATTLE_MAP_CAPTION`)
   - the day of the engagement shown, its largest or its first; it no longer says which, nor the men, nor what the
   counters and arrows are (`WIKI_BATTLE_MAP_CAPTION_LARGEST`, `_SHOWN(_MEN)` and `_ARROWS_ALL(_ONLY)` are gone). The
   stacks' figures are the month's turn before it, said behind a "[?]" glued to the caption where any stack has one
@@ -4578,7 +4578,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   game's 1942 save: battle 1461, Bielsko Biala, "as of 6 Sep 1939"; BlackICE's 1952: battle 96377 "as of 9 Jun 1945",
   two arrows, one from an engagement not drawn. The camps are named as the
   page names them (`CWikiCampName`, its `_NOUN` keys where a faction has no adjective): the key the whole camp's ("the
-  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`); until 6 December 2026 the caption also named the shown engagement's countries by the
+  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`); at first the caption also named the shown engagement's countries by the
   same rule, each against the whole of the other camp.
 
 **What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it
@@ -4593,7 +4593,7 @@ is left out.
   (section 2) - so a campaign's moment of most men is a month's turn, and its start and end show their land exactly
   with men only as of a month's turn named as such, or none.
 - **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`: exact.
-- **A battle's strength in its infobox** (`CWikiBattleStrength`, 4 December 2026) is two figures a side, each exact for
+- **A battle's strength in its infobox** (`CWikiBattleStrength`) is two figures a side, each exact for
   its words: "10,094 men at the start" - the first engagement's opening (`battle_started`), what the bare "Strength" had
   given alone - and, where it is larger, "29,361 men at most": the most the side had at the start of any day of the
   battle's fighting, over all its engagements - the largest of its `battle_day` rows (taken at each day's top on the same
@@ -4610,7 +4610,7 @@ is left out.
   and 29,361 at most against 5,898 and 28,726; the Defence of Zinkiv 9,989 and 17,689 against 18,250 and 29,868. The
   share card is the infobox, and the papers give a battle's losses, not its strength: neither has another wording.
 - Where a point, a marker or a label stands is drawing, not a figure.
-- **On the pages built so far** (4 December 2026), every figure and its table: a **count of battles** under a mark -
+- **On the pages built so far**, every figure and its table: a **count of battles** under a mark -
   battles of that outcome at that province, from `battle_unit` and the battles' ends (exact); a **count of provinces** in a
   country's or a war side's caption - land provinces held at that hour, `province_controller` from the record's first
   hour (exact; a side's of all its countries then in the war, the whole world's, not the view's); a **date** - the
@@ -4649,15 +4649,15 @@ any hour from the record alone - a moment is built for an hour, so it is; drawn 
 renderer as the Wiki's, so that a frame and a page look alike; written out frame by frame (Godot's Movie Maker,
 `--write-movie`, to be tried in 4.7.1 first). A video is not a stated figure: men a side between monthly points may be
 interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
-one at a time; labels turned along a front (the label's angle). **Built** 4 December 2026 for a war: `video.md` -
+one at a time; labels turned along a front (the label's angle). **Built** for a war: `video.md` -
 drawn through this renderer and the overlay, the frames read back by the export itself rather than by the Movie Maker.
 
-**How the window draws them** (built 4 December 2026):
+**How the window draws them** (built):
 - **The infobox's map** (`CWikiPage.InfoboxMap`, `CWikiWindow.DrawInfoboxMap`): its first moment drawn as a frame is
   (`CWikiMapRenderer`), at the infobox's width and 2:3 high, **under the picture or the flag** - a unit's counter, a
   commander's portrait stay on top, as an encyclopedia puts an image and then a location map - edged; its caption under
   it, muted; then its legend. No mode buttons: it is drawn in its scene's own mode (`CWikiMapScene.Mode`) - a battle's,
-  a campaign's (6 December 2026) and a province's **mixed**, a country's **political** - else the window's.
+  a campaign's and a province's **mixed**, a country's **political** - else the window's.
 - **The slider** (`CWikiBlock.MapSlider`, `DrawMapSlider`): the modes over it and the moment's caption, bold; one frame
   four fifths of the block's width, as a strip's; under it the buttons - first, back, *Play* or *Pause*, on, last - and a
   slider over the moments' places, 1 to their count ("12 / 465") - not over hours, the steps being uneven in time; then
@@ -4665,7 +4665,7 @@ drawn through this renderer and the overlay, the frames read back by the export 
   step through `LayersOf(moment)` - which cuts what is keyed by time - so that a unit's 465 moments cost one frame's
   memory, a step its colours and land borders (the mirror's 25 ms). Playing steps on every 0.6 s while no hours run, and
   stops at the last; *Play* at the last starts again from the first. Where it stands is kept for as long as its page.
-- **One picture a section** (4 December 2026, asked for as the war pages lagged, their fronts a column of four
+- **One picture a section** (asked for as the war pages lagged, their fronts a column of four
   world-sized pictures: `CWikiMapStrip.Layout`). A strip laid out as **a slider** - a war's fronts, a campaign's course -
   is drawn by the slider above, the strip's mode, where it names one, standing for the buttons; where every moment has
   a name, the bar says it before its place ("Most land held by the Axis · 2 / 4"), and playing steps every 1.5 s. As
@@ -4676,14 +4676,14 @@ drawn through this renderer and the overlay, the frames read back by the export 
   is kept by the scene, as a unit's; a row's a picture a frame. `--wikitry=mapstep:2` sets the page's first slider or
   switch to its second moment, `mapstep:play` plays it.
 - **Clicking a marker** with a `Link` opens its page; under the mouse it shows the page's card, as a link's in the text.
-  Its area the counter or dot drawn, a little more. Since 6 December 2026 a map picture's links (`CWikiWindowMaps`, the
+  Its area the counter or dot drawn, a little more. A map picture's links (`CWikiWindowMaps`, the
   picture's `LinkAt`) take a Ctrl and a click or the middle button too, opening a tab (with Shift, in front), as every
-  other link that shows a card does; until then they only followed on a click.
+  other link that shows a card does; at first they only followed on a click.
 - **The legend** shows a colour of a page's own - a battle's mark, won or lost - **in every mode** (`InLegend`), as the
   marks are drawn so in every one; the roles' shades as before.
 - A path of one point draws nothing.
 
-**`CWikiMapMen.StandingIn`** (4 December 2026): every unit standing in one of some provinces at an hour, with its owner
+**`CWikiMapMen.StandingIn`**: every unit standing in one of some provinces at an hour, with its owner
 then - where its road last put it by the hour, raised and not yet removed, its owner the last it passed to - found from the
 units the last month's turn counted there and those made in or moved into them since (from a day before the turn), each
 read again along its road. Exact.
@@ -4695,7 +4695,7 @@ slider's last moment, a strip of one).
 
 ## 5b. Charts
 
-**Ours**, proposed here on 4 December 2026, with sparklines, a war's calendar and battles shaded: the Wiki's charts
+**Ours**, proposed here, with sparklines, a war's calendar and battles shaded: the Wiki's charts
 grow from one style, a line a series, to a set of the classic data pictures, **every figure written or shown on hover
 exact** - a line may be drawn smooth, but a figure written or hovered is exact - and nothing that needs the map drawn without it.
 
@@ -4725,7 +4725,7 @@ measures text: words are placed by an anchor, and room for them judged by an est
   first day to its last - with a darker rail along the foot that answers with the battle and opens its page. **Marks**
   are days: a dashed line down the plot and a symbol above it (`EWikiMarkSymbol`: a triangle a pocket, a ring a
   surrender, a square a war, a diamond a crossover), its short label where it runs into no other label or symbol; a mark's region lies over
-  the columns (`CWikiChartDrawing.Over`). A **labelled** chart (`Labelled`, 7 December 2026; a war's casualties by
+  the columns (`CWikiChartDrawing.Over`). A **labelled** chart (`Labelled`; a war's casualties by
   month and to date) carries its own figures: on each line its highest point and its last - one, the last, where the
   highest figure is the last's, as on a running total's line - a nought left out, a dot in the line's
   colour and the exact figure over it - under it where it would rise into the unit and the legend or meet a figure
@@ -4753,7 +4753,7 @@ measures text: words are placed by an anchor, and room for them judged by an est
   ("Rings: every 2,500 men"); each band answers with its exact figure.
 - **Flow** - a Sankey diagram: nodes in columns, each as tall as the larger of what flows in and out, bands between them
   curved and in the colour of the node they flow into: where a country's divisions went, on its order of battle.
-- **Tree** (6 December 2026; `CWikiChart.Tree`, `CWikiTreeNode`, laid out by `CWikiTreeLayout`) - an organisation chart
+- **Tree** (`CWikiChart.Tree`, `CWikiTreeNode`, laid out by `CWikiTreeLayout`) - an organisation chart
   after Niehorster's: boxes joined by lines, a level a row, the box's crosses over it, a plus or a minus under one that
   has children (`CWikiShape.Toggle`; `CWikiChartDrawing.At` answers it, `Focus` gives the box to scroll to first). Drawn
   in the look's own colours, not the chart palette's - boxes, lines and crosses in its heading ink, boxes on its box
@@ -4762,8 +4762,8 @@ measures text: words are placed by an anchor, and room for them judged by an est
   out at its own width, not the page's, and drawn in a strip that scrolls across where it is wider (section 4, *Order
   of battle*). The base game's 1942 Germany, its default view 3,627 by 504 units, all open 8,356 by 878; BlackICE's
   1952 USA 701 by 286 and 153 shapes as it opens (0.1 ms; 8 ms the code's first run), all open 77,290 by 1,006 and
-  37,941 shapes (2.7 ms; 25 ms the first), its page 127 ms made the second time.
-  **A unit's box is tinted by its kind** (9 December 2026): over its ground the same rectangle in `EWikiInk.Tint`, the
+  37,941 shapes (2.7 ms; 25 ms the first), its page 127 ms made the second time (6 December 2026).
+  **A unit's box is tinted by its kind**: over its ground the same rectangle in `EWikiInk.Tint`, the
   kind (`EWikiUnitTint`) in its `Colour`, which each renderer turns into a faint wash of its own - the window's hues in
   one place (`CWikiChartPainter.Tint`: headquarters `#c9a03c`, land `#609640`, naval `#3d6fb6`, air `#38aac8`, at 18 per
   cent on a light page and 24 on a dark one, where a wash shows less), a saved page's in `CWikiHtmlColours.Tints` (the
@@ -4772,7 +4772,7 @@ measures text: words are placed by an anchor, and room for them judged by an est
   window and a saved page draw the same. BlackICE's 1952 `wiki://oob/USA` with it: 701 by 312 units and 173 shapes as
   it opens, its key naming all four kinds; all open 77,290 by 1,032 and 40,523 shapes.
 
-**The painter passes over shapes outside the draw list's clip** (6 December 2026), every chart's: their bounds are
+**The painter passes over shapes outside the draw list's clip**, every chart's: their bounds are
 worked out once with the kept points, so a chart as wide as the opened tree costs only what is in sight.
 
 **Sparklines** (`CWikiSpark`, `CWikiRun.Spark`): a word-sized line set in running text after the figure a sentence
@@ -4808,12 +4808,12 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
 - *A rose's month* - the record's `losses` rows of the country's divisions whose month it closes, by cause, a point of
   strength a hundred men, each month's figure rounded down once. The table above it rounds its totals once over the
   whole service, so twelve months' figures may add to a few men fewer.
-- *Losses and replacements* (`CWikiCrossover`, 2026-12-04) - a month's lost the rose's, every cause; its replaced the
+- *Losses and replacements* (`CWikiCrossover`) - a month's lost the rose's, every cause; its replaced the
   country's `country_reinforced` row for its divisions (kind 4) whose month it closes: strength regained by
   reinforcement and strength delivered new, each a point a hundred men rounded down once, the two added - a point's
   words give both parts. Only months the record kept replacements in are drawn, from the first in which the country
   lost or put back anything; a month recorded with no row of the country's is nought. **They end with the country's
-  life** (`CWikiCrossover.Months`, 6 December 2026), as its IC, manpower and stock charts do: at the last month the
+  life** (`CWikiCrossover.Months`), as its IC, manpower and stock charts do: at the last month the
   record wrote anything of its divisions - a `country_reinforced` row for them, which a country holding land has every
   month, a nought among them, or a division's loss - and never past the month of its annexation
   (`CWikiLifetime.Ended`); a country standing runs to the last month recorded, as before, and the crossover's run "to
@@ -4824,7 +4824,7 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
   men lost were more than the men put back, where a month before the run was not so and the run is **three months or
   more** (`LeastRun`): a diamond mark at its month, the run shaded, its words "From March 1942 its divisions lost more
   men than were put back into them, every month to December 1944". A country losing more from its first month has
-  none - there was nothing to cross - nor one whose last month put back as many as it lost. Before 4 December 2026 the
+  none - there was nothing to cross - nor one whose last month put back as many as it lost. At first the
   record kept no replacements, and the chart was left out.
 - *A stream's month* - `country_month`'s industrial capacity on the first of the month, whole IC; the river's "Other
   countries" the sum of the rest.
@@ -4832,8 +4832,8 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
   months' figures, so its dot is the lead's.
 
 **Left out, and why:**
-- **Capitals on the bars.** A capital that fell would be a mark. The record keeps where a country's capital was from 4
-  December 2026 (`capital_moved`, `CWikiCapitals.At`), so a mark could be exact for a record that kept it - and left out
+- **Capitals on the bars.** A capital that fell would be a mark. The record keeps where a country's capital was
+  (`capital_moved`, `CWikiCapitals.At`), so a mark could be exact for a record that kept it - and left out
   of one that did not, where today's capital would mark the wrong province for a country that moved it. Not drawn yet.
 - **Acts** - the playthrough cut at war starts, surrenders and long lulls. Every cut is exact, but the acts made of
   them read as a list of the course timeline's own entries; left for a page that has more to say of each.
@@ -5006,7 +5006,7 @@ it reads.
   another character set*). **An article's Lua is saved as UTF-8**, as an editor saves it: each file under
   `script/openhoi/` is made the game's character set as it is read. A mod that writes its Lua in the game's set
   instead - GBK, as its tables - says `lua_encoding = "game"` in its own `common/openhoi_enhanced.txt`; a submod's file
-  that says only that leaves its parent's fixes as they were. (2026-12-07, after GitHub issue #10.)
+  that says only that leaves its parent's fixes as they were. (After GitHub issue #10.)
 
 ### 6.8 Trying it without touching the install
 
@@ -5030,7 +5030,7 @@ A test submod can live outside the install, beside a mod it adds to:
 The player's folder (`Documents/<user_dir>`) does not work for this: on this engine it is not read for game files
 (`docs/compatibility.md`, entry 28).
 
-**A worked example**, the test submod made for BlackICE on 2 December - its window page, an article and an addition:
+**A worked example**, the test submod made for BlackICE - its window page, an article and an addition:
 
     -- script/openhoi/windows/inspector/active_flags.lua - a window page, so a page of the Wiki too
     local ImGui = OpenHOI3.ImGui
@@ -5099,7 +5099,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
 - **Built once for the record as last read**, on the frame's thread as a page is finished (`CWikiStoryMods`), and kept in
   the index beside the engine's patterns - not with every page. A page made before they were gathered has them added
   as it is finished, as it would have had them. A mod's own list, `wiki://stories/mod-…`, gathers them as it is made,
-  on the frame's thread (before 4 December 2026 a typed one had no page until another page had gathered them).
+  on the frame's thread (at first a typed one had no page until another page had gathered them).
 - **Where they show**: a hook in "Did you know", drawn among the engine's; the open ones' lines among the developing
   stories; a section on the stories' index with the rule; a section on the subject's page (any kind 6.5 names). A mod's
   story has **no page of its own**: its hook and line lead to its subject, or to the stories' index where it names none.
@@ -5118,14 +5118,14 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   event of three days one entry with its muted count, a link to its page, a decision under its event's stem, an
   unlocalised event left out, an option nothing localises by its key; research by folder, a range of levels, a one-level technology unnumbered, firsts in bold, a hidden technology
   counted nowhere.
-- `WikiCountryLandTests` (7 December 2026): a country holding no land released by an event - its lead "It held no land
+- `WikiCountryLandTests`: a country holding no land released by an event - its lead "It held no land
   as the game began, and came into being on ..., when it was released from Germany by the event X.", the event a link,
   "Formed" in its infobox and its history's entry; annexed through an event and released again, "Restored"; its last
   province handed over by its own event, its fate that loss; its land handed over and the country annexed the next
   hour by another event, both named, "earlier that day", the loss before the annexation in its history; another
   release of the hour naming another country by its tag not taken; two that could have done it naming neither; a
   country holding land throughout telling nothing.
-- `WikiEventTests` (4 December 2026): an event's page - picture, infobox, lead, background from the files, its text a
+- `WikiEventTests`: an event's page - picture, infobox, lead, background from the files, its text a
   paragraph a line, its options the chosen in bold, its consequences as written (a war declared though at war today,
   `any_owned` and a FROM relation as the script writes them, a modifier's day from the answer's); an option firing
   another event linked both ways; variables filled only where the record gives them (the province's owner that hour,
@@ -5133,10 +5133,10 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   answer after a second firing the first's; hidden events nowhere - page, search, category, history; a country's
   history linking each event. `PlaythroughAnswererTests`: `event_answer.by` - the AI's for a country nobody plays and
   a stand-in, a person's by the window, time run out after the hourly pass.
-- `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
+- `OpenHOI3.SaveCheck wiki`, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
   save, and `GER`, `ITA` of a nine-day BlackICE 15.1 game (its daily events one entry each; no research section - every
   technology it gained in those days is a hidden one).
-- `WikiReplacementsTests` (4 December 2026): a brigade's end from `brigade_removed` with its reason - rebuilt as another
+- `WikiReplacementsTests`: a brigade's end from `brigade_removed` with its reason - rebuilt as another
   type, shattered with its unit - and none for one still in its unit; "Not recorded" for a brigade of a unit gone and
   one gone untold in a record begun before the table, a dash for one the game still holds; a country's months lost
   against put back, its crossover the first of the last run of three or more, none for a shorter run or one from the
@@ -5148,7 +5148,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   "1 men"; a province's history a timeline under its year, its lead's counts; a sea zone's page and a battle in The
   Narrows named with one article.
 - `OpenHOI3.SaveCheck wiki <install> <1942 save> ...` on a 1936-1942 game: every kind of page made, its words read
-  through. On 2 December three reviewers read 23 pages of it - structure, the record's use and the English - and what
+  through. Three reviewers read 23 pages of it - structure, the record's use and the English - and what
   they found was mended (`openhoi3-experiment/review/` outside the repository).
 - `WikiWarTests`: a country's "the" by a state's title in its name ("the People's Republic of China", not "the
   Republican Spain"); a short figure rounded; a battle's five engagements told in three sentences and its engagements'
@@ -5168,12 +5168,12 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   ratio's words and its bounds; a commander's side's inflicted and lost, and his record by ground, weather and season,
   none for fewer than five battles decided; a country's enemies each way, a column of nothing left out; how a war
   turned - its sentence, the ground each side held a month, the battles each won - and none for a war one battle short.
-- `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the content pass: of the 1942 save `wiki://war/2`...`8` (a turn told for
+- `OpenHOI3.SaveCheck wiki`, after the content pass: of the 1942 save `wiki://war/2`...`8` (a turn told for
   the Spanish civil war, the War of Japanese Aggression and the War of German Aggression; none for the first, of 17
   land battles over four months), `wiki://country/GER`, `ENG`, `wiki://leader/272` and `101349` (an airman, no record by
   circumstance), `wiki://unit/8599` and `20500`; of the nine-day BlackICE game `wiki://country/ITA`, `wiki://war/2` (too
   short for a turn) and the divisions of the Battle of Hancheng (a ratio past twenty to one unsaid).
-- `WikiPactsTests` (2026-12-04): a country's foreign relations - a guarantee by its own date, an alliance "by" the
+- `WikiPactsTests`: a country's foreign relations - a guarantee by its own date, an alliance "by" the
   record's first day, a NAP a declaration ended - a war's course with that NAP's end at its outbreak, a day's events with
   its signing, a war's aftermath with the war's own goal enforced and an annexation told by it, a peace told by who
   offered it in place of each side's making peace, a pact's story only where a country of it has industry enough, and a
@@ -5182,14 +5182,14 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
 - `WikiSettlementTests`: a war ended by an annexation - its result, territorial changes, the aftermath's sentence, a
   surrender with no share occupied told without one, and each country's gains with the most valuable province; a peace
   named after the gainer's capital, and a white peace; a country's home front, its paragraph and its charts, a party
-  under 5% no line. `OpenHOI3.SaveCheck wiki`, 2026-12-02, a 1936 game's save of 1 January 1940: "Ethiopian defeat;
+  under 5% no line. `OpenHOI3.SaveCheck wiki`, a 1936 game's save of 1 January 1940: "Ethiopian defeat;
   Ethiopia made a puppet of Italy", "Victory of Nationalist Spain; Republican Spain annexed", "Shanxi defeat; Shanxi
   annexed by Japan", the German war's two surrenders and Denmark's islands gone to the United Kingdom; Germany's and
   Republican Spain's home fronts.
-- In the client, 2026-12-02, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
+- In the client, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
   window pages by tab and its article; a window page drawn in the Wiki by its Lua. BlackICE's own utility pages wait
   for the mod's files.
-- In the client, 2026-12-02, the 1942 save loaded as Germany: every kind of page drawn and looked at; `--click` on the
+- In the client, the 1942 save loaded as Germany: every kind of page drawn and looked at; `--click` on the
   top bar's button opening the window. **A scripted click does not reach the library's window** (`modwindows.md`,
   section 8): links, an event's text, back and forward, sorting, the address box and search are tried by hand.
 - `WikiClickTests`: the address an element makes, none from nothing; a ship's page by its brigade and none for a land
@@ -5211,7 +5211,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   battles, its theatre; the 255th Indian Tank Brigade's 328,947 on its page and the list; `fleets-ENG` 3,081 pages;
   `wiki://ship/120773` no page. Built warm, a unit page in 1-60 ms; the first headquarters' page builds the command
   pass with the page, the O.K.H.'s 562 ms cold and 57 ms warm.
-- In the client, 2026-12-02, with `--click=` and its Alt (`a` before a point): in the 1942 save as Germany an Alt and a
+- In the client, with `--click=` and its Alt (`a` before a point): in the 1942 save as Germany an Alt and a
   click on the 169. Infanterie-Division's counter opened `wiki://unit/22009` and selected nothing, where a plain click
   selected it; on its panel, the 17th Corps' parent row opened the corps' page and left the division selected, the
   portrait its leader's (`wiki://leader/993`); the province view, its owner's flag, the top bar's flag, an outliner
@@ -5223,37 +5223,37 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   layer the painter does not know skipped, the scene's layers under the moment's; borders' thin, strong, stressed and
   absent lines; a later fill over an earlier, a colour of the page's own; a strip of a scene a frame a moment, its legend
   the role shades. `WikiPocketMapTests` unchanged.
-- `WikiMapModeTests` (section 5a, 4 December 2026): an encirclement's side - the encircler's first, its ally's, the
+- `WikiMapModeTests` (section 5a): an encirclement's side - the encircler's first, its ally's, the
   trapped country's, a neutral's none, nobody's none - and the roles following them; each province's holder, side and
   role read back from a moment; each mode's colour of the pocket, the sides' land, a neutral's, nobody's (the political
   map's 0x99, faded to 193 in the mixed) and the sea, the mixed mode's fades worked by hand; the lines alike in every
   mode, the pocket's edge strong inside one holder's land; the legend a mode shows; the painter's roles mode the very
   bytes of the painter before modes, its political mode a holder's colour; the raster cut north at the top, its lines to
   the east and south and none past the view's edge, its palette a province's colour at its id.
-- The window's renderer, 4 December 2026, on the vanilla 1940 save's Kassala pocket (`wiki://pocket/12`, a 453 by 302
+- The window's renderer, on the vanilla 1940 save's Kassala pocket (`wiki://pocket/12`, a 453 by 302
   view) with `--wikitry=mapmode:...` and `mapzoom:4`: each mode drawn at its block's size with the colours the painted
   picture gives (the SaveCheck tool's `maps=` beside it), the pocket's edge strong in the political mode, the lines one
   and two screen pixels wide at four times the zoom, where the painted picture's pixels had grown four times; the mode
   buttons over the strip and the legend following the mode. The provinces' edges keep the raster's steps when zoomed:
   smooth ones need the outlines traced, which is not built. It was still pixelated and unlike the game's
   map - so the next item, and that renderer kept only as the flat fallback, its zoom gone.
-- The window's maps through the map's surface, 4 December 2026 (section 5a), the same pocket in each mode and the
+- The window's maps through the map's surface (section 5a), the same pocket in each mode and the
   BlackICE GitHub 1941 save's Mati pocket (`wiki://pocket/13`, formed 3 November 1939, six divisions), each beside a
   screenshot of the game's own map there in the political mode: the land's terrain under the colours, the rivers, the
   coast's beaches, the sea's water and its zones' faint lines, a province's grey line and a country's red dashes, as the
   game's map draws them - BlackICE's own terrain and water shaders in its. The political mode's colours are the scene's
   holders on the day: Kassala's pocket in British pink inside Sudan, where the game's map of 1 January 1940 has its
   own; brighter than the game's map, which halves what the player knows below 2. The framing the painted picture's.
-  Not checked by hand: a view across the map's seam in the window (a unit's, a commander's, a country's and a province's may run across it since 7 December 2026: the pictures the tool paints were looked at, not the window's, which aims the surface's camera past the edge as the game's own map does).
+  Not checked by hand: a view across the map's seam in the window (a unit's, a commander's, a country's and a province's may run across it: the pictures the tool paints were looked at, not the window's, which aims the surface's camera past the edge as the game's own map does).
 - `OpenHOI3.SaveCheck wiki`, 3 December 2026, the encirclements' pages before the scene and after it, each frame's
-  picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
+  picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check made once, not kept in the tool): every pocket of
   the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39
   sums alike, the pages' text word for word the same.
-- `WikiPageMapTests` (section 5a, 4 December 2026), on a strip of eight provinces and a sea written in the test: a unit's
+- `WikiPageMapTests` (section 5a), on a strip of eight provinces and a sea written in the test: a unit's
   overview - its whole road, where it began, its counter now, its two battles won marked and linked - and its slider, a
   moment a step, the road, counter, battles and land cut at each hour (Danzig its enemy's before the war's day 10, none's
   before; taken by its side the hour it moved in; a battle still fought marked as such at that hour); a wing's bases,
-  its flight of three hours left out; a road across the seam broken in two (since 7 December 2026, a unit's road across it framed the short way round, its places at their copies beyond the edge, its counter in the view; the widest gap cut, a tie kept; a step across the seam opposite a view two pieces off its edges; a view across the seam grown still across it, a war's kept inside); a commander's battles and a command's road;
+  its flight of three hours left out; a road across the seam broken in two (a unit's road across it framed the short way round, its places at their copies beyond the edge, its counter in the view; the widest gap cut, a tie kept; a step across the seam opposite a view two pieces off its edges; a view across the seam grown still across it, a war's kept inside); a commander's battles and a command's road;
   several battles of one outcome one mark with their count; a province's location map, its rings by land alone, and a
   sea zone's; a country's land counted at its largest, today and its last (Sweden's the hour before its last province
   passed); a war's start, each side's largest and today, the front stressed, a war not seen to begin shown from its
@@ -5291,7 +5291,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   assignment, the corps' stay going on through them - its honours and which is bold, its assignments with the army above,
   its war diary line by line with its quiet days, a fleet's patrol, the month by month, a battle's opposing forces, a
   province's rulers taken in the battle ended in the hour, its units and worst day, the edit war in trivia alone, a
-  siege of 45 days with its hatnotes (its page gone since 6 December 2026), and the lists of places. `OpenHOI3.SaveCheck wiki`, 4 December 2026, on the base
+  siege of 45 days with its hatnotes (its page since gone), and the lists of places. `OpenHOI3.SaveCheck wiki`, 4 December 2026, on the base
   game to 1940 and BlackICE to 1945: the 14. Panzer-Division's and the 21. Panzer-Division's diaries, honours (47) and
   lineage, the II. Unterseebootsflotte's six patrols, the First Battle of Pinerolo's opposing forces, Pinerolo's rulers.
 - **Build times of a commander's and a province's page** (2026-12-04, `OpenHOI3.SaveCheck wiki` on BlackICE GitHub's
@@ -5311,7 +5311,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   about 1.4 s where it was 1.7, its battles' ends asked once and the columns found once a table, not once a row.
   `WikiSpeedTests`: the rows by province as the table's own reading gives them, growing with it, and a war's campaigns
   and sideshows the same asked twice.
-- **The stories on a page read afresh** (2026-12-04). The record is read again whenever it has grown -
+- **The stories on a page read afresh.** The record is read again whenever it has grown -
   in BlackICE every hour - and with it the stories; a subject's page sifts only the patterns that can name a page of
   its kind (`CWikiStoryPattern.SubjectKinds`): a commander's, a country's, a war's, an encirclement's or a campaign's
   sifts none, a ship's the ships' two, a province's the returns and capitals, a battle's the unbeaten and giant-killers,
@@ -5344,7 +5344,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   come, and a past record reads the rows its engagements' ends wrote later; read afresh, they cannot be wrong.
   `WikiRecordWarmTests`: a battle's camps when the second engagement's attackers are the first's defenders, each list the
   caller's own, and the pages the same made warm or not.
-- `WikiWarSidesTests` (4 December 2026, section 4): a country that changed sides - its spans, `SideAt` and `SideIn`,
+- `WikiWarSidesTests` (section 4): a country that changed sides - its spans, `SideAt` and `SideIn`,
   one gone to the other side within an hour keeping the side it joined,
   `AtWarAt`, its losses by side, the casualties table's two rows for it and the side totals, the lead and the infobox,
   its own page's two rows of the war, "It is at war with" its enemies of the page's hour, today and as of a day on the
@@ -5369,7 +5369,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   on 1 October - not counted as not beside it, and the dated strength label; and the new
   `A_campaigns_encirclements_are_those_of_its_area` - a pocket beside its battles' province kept, one away from it left
   out, one formed away that the record wrote reaching beside it kept, the war's page listing all.
-- **The second polish round** (6 December 2026; sections 1, 4, 5, 5a and 5b). `OpenHOI3.SaveCheck wiki` on the base
+- **The second polish round** (sections 1, 4, 5, 5a and 5b). `OpenHOI3.SaveCheck wiki` on the base
   game's 1942 save and on BlackICE GitHub's 1952 save as the USA's player, every figure quoted in those sections from
   them: About the Wiki's how-to first, the lists' new lead and the main page's foot line; a province's hatnote, State,
   Region, Continent, picture and History, and the disambiguation page's two Berlins; battles 1448, 1451, 1461, 96377 and
@@ -5394,7 +5394,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   and `Infobox`, `WikiWindowKeeperTests`, and with the review's fixes (647 under `--filter "Wiki|SaveNotes"`) the versus
   total's keys (`WikiVersusLinksTests`), the siege's redirect and talk (`WikiLineageTests`), a siege's note moved and
   merged (`SaveNotesTests`), the old map modes' names (`WikiTemplatesTests`), a tree's chosen state (`WikiTreeLayoutTests`,
-  `WikiOobTests`) and a war's end by the chosen option (`WikiPactsTests`). **A battle's map, read once a road** (section 5a; BlackICE's 1952 save,
+  `WikiOobTests`) and a war's end by the chosen option (`WikiPactsTests`). **A battle's map, read once a road** (section 5a; 6 December 2026, BlackICE's 1952 save,
   the release build, the largest land battles by units fought over all engagements): battle 111221 (1,000 engagements,
   36,698 unit-engagements) its scene 189 ms before and 6 ms after, its page made warm 488 ms and 306; 111222 (527,
   31,687) 165 and 5, its page 344 and 200; 144924 (945, 14,278) 84 and 4, 251 and 195; 108579 (134, 18,677) 54 and 6,
@@ -5407,7 +5407,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   plus and minus, the numbered names, whether 17 letters a line overrun a box in a wide face), the career list, the
   versus column's width, the shipwrecks' infoboxes, a campaign's infobox caption and its slider's middle step, and the
   window's place kept from a drag alone.
-- **A battle's map where its attackers stood off the land beside it** (9 December 2026; section 5a, *Battle*):
+- **A battle's map where its attackers stood off the land beside it** (section 5a, *Battle*):
   `WikiBattleMapLandingTests`, on a strip of Caserta, Napoli and a sea sixty pixels wide - an attack from the sea, its
   stack and its arrow's tail twelve pixels off Napoli's point in the sea, not at the sea's own point; attackers in
   Napoli as it began, two and a half counters east of its defenders and no arrow; landed from the sea or dropped out of
@@ -5417,14 +5417,14 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   Napoli, its arrow ashore; Wake Island's Japanese stack off the island. **Not looked at in the window**: the stacks off
   the coast at the counters' real size, and attackers beside the defenders in a province - whether two and a half
   counters keeps two wide stacks apart, and whether a small province's neighbour lies under them.
-- **A battle's map by the seam, and a defender deployed later** (9 December 2026; section 5a, *Battle*):
+- **A battle's map by the seam, and a defender deployed later** (section 5a, *Battle*):
   `WikiBattleMapLandingTests` - on the strip turned about the seam, Napoli in columns 0 to 9 and the sea's water
   nearest it across the seam, the offshore point is west of column 0 in the sea, and the close-up runs across the seam,
   both stacks and the arrow inside it at their copies a map's width east, the sea and Napoli in its fills; a second
   Italian division made in Napoli an hour after the engagement began is drawn among its defenders, one made three days
   in is not. Both fail without the change. **Not looked at in the window**: a battle by the seam drawn across it in the
   infobox and in a saved page.
-- **A filtered view is the page to its notes and the mods** (9 December 2026; section 4, *Filters*):
+- **A filtered view is the page to its notes and the mods** (section 4, *Filters*):
   `WikiFilteredIdentityTests` - `wiki://oob/GER?kind=land` keeps its address; its talk is `wiki://talk/oob/GER`; a note
   written on `wiki://oob/GER` is on its talk page and its saved copy's talk section; one written through the view's talk
   is kept under `wiki://oob/GER`, the one note; a talk address holding filters leads to the same; a mod's article adding
@@ -5434,7 +5434,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
 
 ## 8. The player's own notes
 
-**Ours**, proposed here on 4 December 2026: the player may write on the Wiki - notes on any page, as an encyclopedia's
+**Ours**, proposed here: the player may write on the Wiki - notes on any page, as an encyclopedia's
 talk page, and articles of the player's own, a war plan or a campaign diary. What the player writes is never the
 Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's own but the main page's box below.
 `Sim/Notes/CPlayerNotes` holds them, `CWikiNotes` makes their pages, `CSaveNotes` keeps them in the save, and
@@ -5442,13 +5442,13 @@ Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's
 
 **In a game whose rule to collect statistics is off** there is no Wiki to write them in (section 1), but they are never
 dropped: `CSaveNotes` writes them in any enhanced game that has them, so a save keeps them untouched until the rule is
-on again (`PlaythroughRuleTests`). A Talk note kept under a page made no more - a siege's, gone on 6 December 2026 - is
+on again (`PlaythroughRuleTests`). A Talk note kept under a page made no more - a siege's - is
 moved to the page its address now leads to as the save is read, merged after that page's own notes where it has any
-(`savegame.md`, section 27; section 3, *A kind made no more*). A Talk note kept under a campaign's id of before 7
-December 2026 that is no campaign's now - on its page or its list of battles - is moved the same way to the campaign that
+(`savegame.md`, section 27; section 3, *A kind made no more*). A Talk note kept under a campaign's id of the first grouping
+that is no campaign's now - on its page or its list of battles - is moved the same way to the campaign that
 holds that battle now, else to its war's page or list (section 3), but by the Wiki, as it reads the record as it stands
 afresh (`CWikiFormerCampaigns.MoveNotes`, from `CWiki.Record`), the save's reader knowing nothing of campaigns; never as
-of a past day. A note under a campaign's id now is left - a listed campaign's, and (9 December 2026) one **too small
+of a past day. A note under a campaign's id now is left - a listed campaign's, and one **too small
 to list now that may yet be listed** (`CWikiRecord.MayYetBeListed`): a campaign of its war, on land or at sea, that can
 still take a battle - opened no more than a year before, its land's country not surrendered since, the war not over. A
 campaign falls under the quarter of its war's battles as others grow and is listed again as it grows itself; until
@@ -5472,13 +5472,13 @@ seven more on the island, listed again - its page's and its list's notes on it t
   by you and kept in this save; not part of the Wiki's record." under it, then the text. **Rename** asks for the new
   name and moves the tab to it; **Delete** asks again, then goes to the main page. A link to an article's old name opens
   no page: nothing is left behind it.
-- **The text** is markup since 4 December 2026 (section 8.1): a line is still a paragraph and an empty line none, and each
+- **The text** is markup (section 8.1): a line is still a paragraph and an empty line none, and each
   `wiki://` address that begins a word is still a link, reading as typed - an address runs to the next space, without a
   stop, a comma or a bracket at its end, and after `wiki://note/` the longest name of an article the player has is taken
   first, so `wiki://note/Alpine plan` links whole; a word that names no kind of page stays words. A plain note written
   before reads as it did, but for a line that now begins a list or a heading.
 - **Writing** is the editor of section 8.1: "Edit" over the page opens its source in a box, Save writes it as a
-  revision. Before 4 December 2026 the box stood under the text and leaving it wrote the note; now a page being edited
+  revision. At first the box stood under the text and leaving it wrote the note; now a page being edited
   stays so while other pages are read, and only Save, Ctrl+S or the session left (`WriteNoteNow`) writes it. The box's
   keys are its own: while it is typed into the window says it is typing (`IsTyping`), and the game, the map's keys and
   the other boxes stand aside as for the address box; Ctrl+S, Ctrl+Z and Escape are taken by the window only while the
@@ -5518,7 +5518,7 @@ its saves the same way (`docs/replay.md`, section 18): it begins with the notes 
 crossing into the next recording or seeking keeps the notes it has rather than taking each save's - by intent, the
 notes being the viewer's for the whole playback.
 
-**Checked**, 4 December 2026, on a copy of the vanilla 1940 save with three notes written into its block - the talk of
+**Checked** on a copy of the vanilla 1940 save with three notes written into its block - the talk of
 the First Battle of Pinerolo and two articles. `OpenHOI3.SaveCheck wiki` gives the talk page, the article, the category
 (newest first, "Three pages are in it."), the main page's box and the search ("alpine" finds the article after the
 province of that name). In the client (`--screen=wiki:` and `--wikitry=`; `note:edit`, `note:write` and the rest are
@@ -5528,7 +5528,7 @@ the article shown again with it, "Last written on 1 January 1940" and `wiki://no
 left out; the main page's box; and the battle's page saved, its notes in their box after the Wiki's text. Not tried
 by hand: typing, the keys, a click away and the popups (`--click=` does not reach the library's window). A picture
 now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before them.
-- `WikiStoriesTests` (section 4b, 4 December 2026), a record written for it: a return told with its 90 days and a
+- `WikiStoriesTests` (section 4b), a record written for it: a return told with its 90 days and a
   return within the month none; a division rebuilt from 800 men of 10,000, and one at a little more than a tenth none;
   undefeated until the last, destroyed two days after its one defeat; a submarine sinking a battleship, counted by the
   pair of types; a battleship hit in twenty battles; a capital's four changes of hands; the main page's hooks with no
@@ -5546,7 +5546,7 @@ now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before
   pattern 0 to 0.1 s but the campaigns' 0.6 s (a division's every campaign first scanned war by war over every division,
   0.85 s, then only the first campaign's divisions).
 
-### 8.1 The editor: markup, templates and revisions (2026-12-04)
+### 8.1 The editor: markup, templates and revisions
 
 **Ours**, proposed here: the notes grow from plain text into pages that look like the Wiki's own - written as source in a
 small part of an encyclopedia's markup, shown through the same page model as every page of the Wiki's, their figures
@@ -5600,12 +5600,12 @@ old revision (below), as of the day the revision was saved.
   infobox - its title, flag, picture, map and rows - as the page's own, at the top right. One a page: a second is shown
   as typed, in red.
 - **Map** - `{{map|wiki://war/5}}`, with a mode, `{{map|wiki://war/5|factions}}` (`mixed`, `factions`: the modes
-  offered, section 5a; until 6 December 2026 `roles` and `political` too), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
+  offered, section 5a; at first `roles` and `political` too), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
   first strip or slider of its body (a slider's last moment) - framed and captioned as the page frames it, the
   caption given under it. With no mode the reader's choice of the window's. A mode is one of the names offered, case
   aside: a number or a list of them is none. The one a reader was offered before, `roles`, is read as the mixed
-  (`CWikiMapColouring.Named`), so a note written with it still draws its map (`political` was read so from 6 to 8
-  December 2026, and is the political again); another name is "There is no map mode of this name: mixed, political or
+  (`CWikiMapColouring.Named`), so a note written with it still draws its map (`political` was read so for a time,
+  and is the political again); another name is "There is no map mode of this name: mixed, political or
   factions." (`WIKI_TEXT_MAP_MODES`, where `WIKI_TEXT_MAP_MODE` named four),
   naming only the two. An empty `|caption=`, as the bar's menu writes it, is none.
 - **Chart** - `{{chart|wiki://country/GER}}` the page's first chart, `{{chart|wiki://country/GER|2}}` its second (its
@@ -5699,11 +5699,11 @@ the notes as they stand. A game saved and loaded has its pages and revisions as 
 between machines carries none, and nothing in play reads them. Making a page of notes reads the record as any page does;
 a preview is made in the hours' place as a page is.
 
-**Checked**, 4 December 2026, on the vanilla run's 1942 save:
+**Checked** on the vanilla run's 1942 save:
 - `OpenHOI3.SaveCheck wiki … note=FILE` (an article written from a file's text before the pages are made; `savecheck.md`):
   a page of a lead with links, bold and italic, `{{infobox country|GER}}`, two sections, three figures, a map of the
   war in the factions' mode with a caption, a nested and a numbered list, a table of two pulled figures, a rule, two
-  broken templates and a category. Made in 584 ms: Germany's infobox, its map; "In 1941 the German divisions lost
+  broken templates and a category. Made in 584 ms (4 December 2026): Germany's infobox, its map; "In 1941 the German divisions lost
   167,744 men. At Molodeczno the Germans lost 3,346 men, in a battle of 20 days."; "346 IC (1 January 1942)" - the
   month counted, beside the infobox's "343 IC (today)"; 37,156 men lost in the war; `{{figure|losses|GER|1850}}` and
   `{{nope}}` red, each with why. Its category lists it; a search for "panzers" finds it by its text; saved as a web page,
@@ -5721,7 +5721,7 @@ a preview is made in the hours' place as a page is.
   large record costs what twenty first pages cost.
 - An article linked by `[[Name]]` and renamed since is a red link: the old name is not followed, as section 8 has it.
 
-## 9. The Wiki on any date (2026-12-04)
+## 9. The Wiki on any date
 
 **Ours**, proposed here: any page as it read on a day, its history and two
 days compared.
@@ -5756,8 +5756,8 @@ tables - is built again for the cut record, as for any record read. The window's
   then), and who held a capital in its story. Where the record never changed a figure, the game's own held all along and
   is shown. Each is the last change by the day, else what the first change after it changed from (`CWikiAsOf.Held`;
   the fallback alone, `CWikiAsOf.Unchanged`, and for a province's controller `CWikiRecord.FirstHolder`).
-- *not recorded*: where the first change after the day keeps no "from" - the `minister` and `law` tables had none before
-  4 December 2026, and an older save's rows read 0 - the post's holder or the law in force on the day is not known. The
+- *not recorded*: where the first change after the day keeps no "from" - the `minister` and `law` tables had none at first,
+  and an older save's rows read 0 - the post's holder or the law in force on the day is not known. The
   government's table reads "Not recorded" for the post, the laws' "Not recorded" for the law, each with a note; the
   head of state or government so unknown is left out of the infobox and the lead, a post so unknown has no term in the
   offices' and cabinets' lists. Never the game's holder or law now.
@@ -5777,13 +5777,13 @@ tables - is built again for the cut record, as for any record read. The window's
   total over battles counts only those over by the day.
 - *a hatnote says so* under the title of every past page: "Some figures, taken from the game as it stands, are not
   shown for past dates, nor what the battles still being fought that day had cost." (`WIKI_ASOF_CAVEAT`); the page's
-  revision header (*The window*, below) gives its day and the way back. Until 5 December 2026 the hatnote began "As of
+  revision header (*The window*, below) gives its day and the way back. At first the hatnote began "As of
   9 March 1938 (see the page as it stands)." (`WIKI_ASOF_NOTE`, `WIKI_ASOF_NOW`, no longer used).
 
 An engagement still being fought on the day has the countries and the war its end's rows wrote later - who fought it, and
 in which war, were so from its first hour - and no winner, end or losses. A war's start is its `war_started` row; a war
 the record never told starting is begun on the game's own day for it where the game keeps one, else as the record began -
-it was under way before the record, however late its first battle was told (before 4 December 2026 the first such row
+it was under way before the record, however late its first battle was told (at first the first such row
 was taken for its start, and the Italo-Abyssinian war was "not yet written" on 2 January 1936). A record begun before it
 kept wars' starts tells none: there a war is begun at its first `war_side` row where that is a joining, and as the record
 began where it is a leaving or there is none.
@@ -5798,7 +5798,7 @@ year's, a navbox row's) leads to the same day, as every other link of a past pag
 **The kinds kept for a past day** (`CWikiAsOf.Kept`): the main page, a country, war, battle, campaign, commander, unit,
 ship, encirclement, province (its owner and controller the record's then), the war memorial, a war's battles, a
 year, a day and a story - sifted from the record cut at the day, so that a past page's hook or "Main article" leads to
-the story as it stood (before 4 December 2026 it led to today's of the same key, which may no longer exist: the vanilla
+the story as it stood (at first it led to today's of the same key, which may no longer exist: the vanilla
 game's `wiki://main@1937-12-01` linked an unbeaten run the unit later lost). Their links in a past page
 lead to the same day; links to other kinds lead to the page as it stands. Any other kind asked with a day - lists,
 categories, the record book, politics, the lists of stories, the newspaper (dated by its own address already), the player's notes,
@@ -5816,7 +5816,7 @@ A subject is named by the columns of its kind: a country by every indexed text c
 his leader columns, a war by `war`, a battle and a campaign by their engagements' `battle`, a province by `province`, an
 encirclement by `pocket` - a ship by `brigade` and `ship`; a war's battles and a campaign's by
 their engagements' `battle`; a memorial by the losses it lists; a story by the rows of the pages it is about, a row
-naming two of them once; a year and a day by every row in it, the main page by every row. Before 4 December 2026 a
+naming two of them once; a year and a day by every row in it, the main page by every row. At first a
 year, a day, a war's battles and a memorial counted every row of the record, and a unit's peacetime months showed one
 entry each, its month's `losses` row.
 
@@ -5824,7 +5824,7 @@ entry each, its month's `losses` row.
 a later day after today): the page made as of each day - the later, where not
 before today's, as it stands, but by a past page's rules (the record cut at the hour now): what a past page leaves out -
 a figure read from the game as it stands, a battle's open engagement - is left out of both sides, and never counted as
-a line new since the earlier day (before 4 December 2026 the later side was the page as it stands, and an order of
+a line new since the earlier day (at first the later side was the page as it stands, and an order of
 battle or a commander's figures the past page leaves out came up "new") - each laid out as lines (`CWikiPageText`: an infobox row, a sentence of the lead or a
 paragraph, a table's row, a timeline's entry, a list's item; charts and maps are not lines), and set against each other
 by the longest common subsequence of lines (`CWikiDiff`; lines alike at both ends matched first, a middle beyond 4,000
@@ -5836,7 +5836,7 @@ hold a subheading of one name (a battle's analysis and its order of battle each 
 name alone; a part met again further down goes on under its one heading, so the contents list none twice. An infobox row
 across the box ("Part of ...") is its words alone, with no divider after it.
 
-**The window** (5 December 2026). At the right of the row of tabs over a kept page ("Article", "Talk"), **View page
+**The window.** At the right of the row of tabs over a kept page ("Article", "Talk"), **View page
 history** (`WIKI_VIEW_PAGE_HISTORY`), a link to its history. Under the line under a past page's title, centred, its
 header (`CWikiPage.Revision`, `CWikiAsOf.Revision`): **Revision as of 9 March 1938** in bold, and under it "← Older
 revision (28 February 1938) | Latest revision (5 December 1942) | Newer revision (31 March 1938) →". The older and
@@ -5852,7 +5852,7 @@ $DATE$", `WIKI_REVISION_OLDER` "← Older revision ($DATE$)", `WIKI_REVISION_OLD
 `WIKI_REVISION_LATEST` "Latest revision ($DATE$)", `WIKI_REVISION_NEWER` "Newer revision ($DATE$) →",
 `WIKI_REVISION_BAR` " | ".
 
-Until then the line under a kept page's title held "< Month" and "Month >" (the same day a month back or on), the day
+At first the line under a kept page's title held "< Month" and "Month >" (the same day a month back or on), the day
 as a field, "Today", "View history" and, on a past page, "Compare with today". What they did is still reached: a month
 back or on by the older and newer revisions or the history's months; a typed day by the address box
 (`wiki://country/GER@1938-03-09`); "Today" by *Latest revision*; "Compare with today" by the history's "cur" link. The
@@ -5892,7 +5892,7 @@ stands and the record does not is left out, never guessed back.
   lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
   of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
   before today's the page as it stands; a country's history by month and two days compared, each changed line marked.
-  Since 5 December 2026 a battle's past page asserts the caveat hatnote and its revision header, and
+  A battle's past page asserts the caveat hatnote and its revision header, and
   `A_past_page_steps_to_the_revisions_its_history_lists` takes Poland's page: its older revision 30 September, its newer
   the page as it stands; before the first revision no older, and the newer 30 September.
 - **The second round of fixes** (4 December 2026): the pages as they stand byte for byte what they were before, 111
@@ -5917,17 +5917,17 @@ stands and the record does not is left out, never guessed back.
 - "Previously on…", a card on loading a save summing up the span since the last, is not built.
 - A country's capital on a past page - its infobox's row, its lead's "governed from", its paper's masthead and its
   stories' datelines and "the Polish capital" - is its capital as it stood (`CWikiCapitals`, from the record's
-  `capital_moved`, 4 December 2026), a move read from the day's turn after it, as the record writes it. A record that
+  `capital_moved`), a move read from the day's turn after it, as the record writes it. A record that
   kept no capitals, or a day before it began to - a save from before, loaded since - does not know: the infobox says
   "Not recorded", the lead names no capital, a dateline no place and "the Polish capital" is not said; the masthead, a
   name, is today's capital's. A war's "Peace of X" is still named after the gainer's capital now (the worklist).
-- A commander's country on a past page is his country as it stood (`CWikiAsOf.LeaderCountry`, `leader_country`, 4
-  December 2026); nothing in the game moves one, so a record from before is exact with his country now. His category
+- A commander's country on a past page is his country as it stood (`CWikiAsOf.LeaderCountry`, `leader_country`);
+  nothing in the game moves one, so a record from before is exact with his country now. His category
   of commanders ("Commanders of the German army") is shown as it stands, as every category is.
 - A "from" of 0 in a record that has the column is a post empty or a law group unheld before the change; an older
   save's 0 is a "from" not kept. The two cannot be told apart, and both read "Not recorded".
 
-## 10. What a player may know: the Wiki's fog of war (2026-12-12)
+## 10. What a player may know: the Wiki's fog of war
 
 **Ours**: a new game shows the country played **every page about a foreign country as it was on an earlier day** - the Wiki's own revision of that
 page on that day (section 9), complete and exact for it - and its own side's pages live. Nothing is estimated, nothing
@@ -5936,7 +5936,7 @@ foreign country's history fills in behind the present. A game may instead show t
 game did before this rule. The record itself is unchanged and shared: only the day a page is read at moves, so
 **nothing of it changes play** - the state's hash, the play checksum and the record row for row are as without it.
 
-Until the evening of 12 December 2026 the rule worked figure by figure instead: a foreign country's IC was the espionage
+At first the rule worked figure by figure instead: a foreign country's IC was the espionage
 screen's and its army "?", a camp of a battle the reader did not see read "?", a war's side not wholly known had no
 losses, units were shown or masked by their spotting, a commander's traits by when they were earned, and pages were
 filtered entry by entry. All of that is gone (`SpiedIc`, the "last confirmed" figures, "men not known", the "?" camps,
@@ -5945,8 +5945,8 @@ levels and `PublicBattleMen`, and every builder's `CWikiAccess` parameter): the 
 rule, and the rule lives in one place, the day a page is read at.
 
 **The rule** is an enhanced game's, **fog of war on or off** (`CGamePlaySettings.WikiIntel`, `EWikiIntelRule`): off
-(`Open`, 0), every page live; on (`FogOfWar`, 1), what follows. **A new game's is on** (from 12 December 2026, decided
-that day; until then off unless chosen), and a save keeps it both ways as a key of its top of its own -
+(`Open`, 0), every page live; on (`FogOfWar`, 1), what follows. **A new game's is on** (decided;
+at first off unless chosen), and a save keeps it both ways as a key of its top of its own -
 `openhoi_wiki_intel=yes` or `=no` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31). **A save without the key** -
 made before the rule, or by the day's build that wrote only `yes` - **is read with the fog off** (`CSaveTop.BeforeRead`,
 called by the loader before the top is read), so an old game is not suddenly hidden; the lobby shows a loaded save's
@@ -5962,9 +5962,9 @@ game is read by nothing.
 For a day the rule had three modes: `Open`, a `FogOfWar` that held every foreign country a flat year back whatever the
 spies, and `Discovery`, the lag below. It was meant as one rule, on or off: the flat year is gone, and on is what
 `Discovery` was. `no` is read as off, and another word is reported and read as off - the words that day's branch wrote,
-`fow` and `discovery`, among them: it was never released, and its words were no longer read from 12 December 2026.
+`fow` and `discovery`, among them: it was never released, and its words are no longer read.
 
-**Where it is chosen: the Wiki behaviour** (decided 12 December 2026). In the lobby, by **one button of three values**
+**Where it is chosen: the Wiki behaviour.** In the lobby, by **one button of three values**
 the mod declares (`CLobbyOptions`), in the window of rules `openhoi_lobby_rules` in `interface/openhoi/lobbyrules.gui`,
 as it declares `record_replay` (`replay.md`, section 10.2). It sets two rules at once (`EWikiBehavior`, `CWikiBehavior`):
 
@@ -6036,8 +6036,8 @@ next, or to today - its last day less the lag its spies gave, or that day itself
 intelligence then. The record looks every day, at the day's turn, and writes a row only where a pair's spies, factor or
 alliance changed (`CPlaythroughIntel`), so **spies placed and taken away within a month keep what they unlocked**, and
 the rows are kept, so **the day never goes back**: a country known to a day stays known to it after its spies are lost
-or an alliance ends. **Three more terms keep it from going back where no row tells** (since the review of 12 December
-2026; `CWikiAccess.KnownAt`, `LiveSpyFactor`, `CPlaythroughIntel.Day`): a country annexed, its archives open to all, and
+or an alliance ends. **Three more terms keep it from going back where no row tells** (since the review;
+`CWikiAccess.KnownAt`, `LiveSpyFactor`, `CPlaythroughIntel.Day`): a country annexed, its archives open to all, and
 **given land again** is known to the day it was (`ReleasedDay`, by `annexed` and `province_owner`; source Annexation); one
 that surrendered to a country **the reader was allied with then and is not now** is known to the last day of that
 alliance (`SurrenderOpenUntil`, by `surrender` and the reader's allied rows for the victor; source Surrender); and **a
@@ -6056,7 +6056,7 @@ shared intelligence, a former ally's, **Diplomacy**. A later term wins only wher
 espionage on a tie. A live country is live by **Diplomacy** (an ally, the same faction, a puppet, an overlord) or by what
 opened its records, named for what the record tells happened (`CWikiAccess.OpenedBy`): **Annexation** (annexed and given
 no land since) or **Surrender** (surrendered to the reader or an ally) - annexation where both are so; a war's pages, its
-war ended, by **War ended**. Until 12 December 2026 all three were one word, "Records opened". **The day it was collected**
+war ended, by **War ended**. At first all three were one word, "Records opened". **The day it was collected**
 (`CWikiAccess.Collected`): the first game day the country's day reached the revision's - worked out from the rows and
 the lag, no figure of its own kept: the day known to never falls as the day asked for moves on, so the first that
 reaches it is found by halving between the revision's day and today. It is exact to the rows, which see each day's
@@ -6072,10 +6072,10 @@ best-known country is known to** - the latest of their days (`SeenDayOf`) - or l
 about the world, and a comparison, at the earliest (below):
 - a country, its order of battle, commanders, memorial, newspaper, politicians, cabinets and offices: that country;
 - a unit or a ship: its owner; a commander: his country; a province: its owner and controller - live where the
-  reader's side owns or holds it. **One that names no country is seen at the world's day** (since 12 December 2026): a
+  reader's side owns or holds it. **One that names no country is seen at the world's day**: a
   province nobody owns or holds - **a sea zone**, whose page lists every battle fought in it, the ships sunk there and
   every fleet that passed - and a unit, ship or commander whose country the record does not tell. No country named was
-  read as live until then, and a sea zone's page told a neutral reader of yesterday's battles there (on BlackICE's 1943
+  read as live at first, and a sea zone's page told a neutral reader of yesterday's battles there (on BlackICE's 1943
   save, as Sweden: the Northern Bay of Biscay's fourteen battles of 1943 with their victors, while the battles' own pages
   were not to be opened);
 - a battle, a campaign, an encirclement: every country of its camps - **live where the reader or an ally fought in it**,
@@ -6084,7 +6084,7 @@ about the world, and a comparison, at the earliest (below):
   ally was, or where it ended (`war_ended`: its archives open);
 - **on a page of what several countries shared** - a battle, a campaign, an encirclement, a war - **a country whose
   archives its end opened counts only to the day they were opened** (`SharedDay`: its last annexation's day, or its
-  surrender's), where its own pages are live. They tell nothing of a war fought on without it: until 12 December 2026
+  surrender's), where its own pages are live. They tell nothing of a war fought on without it: at first
   one country of a side annexed - Shanxi, by Japan - made the whole war live to every reader, with today's losses and
   every battle's result;
 - a story: each subject, at the latest of their days, live where one is live; a comparison of two subjects: each
@@ -6099,7 +6099,7 @@ about the world, and a comparison, at the earliest (below):
 - the search, the player's notes and talk, the mods' pages and the briefing: live, each listing only what the reader
   may open (below); a page's history and a comparison: its subject's day (below).
 
-Why the best-known (12 December 2026; until then the earliest): a page is one revision, exact for one day, and a
+Why the best-known (at first the earliest): a page is one revision, exact for one day, and a
 battle between China and Japan is told whole in China's own records - its camps, its losses, its victor - so spies
 deep in China release it, though Japan is known only to a year back. Its source and its day collected are China's
 (below). The world's pages keep the earliest: a list of every country told at the best-known one's day would tell every
@@ -6123,7 +6123,7 @@ its latest the reader's day: "Latest revision (1 January 1941)" leads to the pag
 offered, and on the reader's day the newer step is plain, "Newer revision →" (`WIKI_REVISION_NEWEST`). A kind not kept for
 past days (section 9) is made from the cut record too, under the same two lines and **a revision header of its day
 alone** - "Revision as of 1 January 1941", no older revision and no newer, its latest the page the reader sees - a list,
-a category, the record book (12 December 2026; until then a first line of its own, "…available to our intelligence, as
+a category, the record book (at first a first line of its own, "…available to our intelligence, as
 of 1 January 1941.", and no header) - except **those that tell only how things stand now** (`CWikiAccess.PresentOnly`): a
 country's order of battle and its commanders, its politicians, cabinets and offices. Of a country not live those are
 not shown: the page has its title and "This page tells only how things stand now, and your intelligence holds the
@@ -6131,7 +6131,7 @@ Soviet Union only as of 1 January 1941: it is not shown." (`WIKI_INTEL_NOT_SHOWN
 subject the record did not hold yet on the day - a battle after it, a unit raised since - is **no page**: not the past
 pages' "not yet written", which would give its title.
 
-**A page about the world tells every figure as of its day** (12 December 2026), never the game's of today under a
+**A page about the world tells every figure as of its day**, never the game's of today under a
 dated header: a kind not kept, made from the cut record, read the game as it stands in places, and the list of countries
 as the United Kingdom on the vanilla 1942 save, "as of 1 January 1941", gave Germany 343 IC, its figure of today, where
 its count of that day was 316. Each such read is now the record's as of the page's day (`CWikiAsOf`), and a figure the
@@ -6155,7 +6155,7 @@ record cannot give for the day is left out:
   to the owner of today.
 Under fog of war off none of these is read from a cut record, and each page is as before.
 
-**The main page** (`CWikiMainSight`, 12 December 2026) is made today, not at the world's day: the page is current, and
+**The main page** (`CWikiMainSight`) is made today, not at the world's day: the page is current, and
 **each item on it is told as of the day its own page is seen at** (`SeenDay` of its subject), from the record cut at that
 day's last hour (`CWikiAccess.PastAt`, kept with the shared view), or **left off** where its subject was not held yet on
 that day (`FirstHour`). Nothing is estimated and nothing is marked unknown: an item is its subject's revision of the
@@ -6174,12 +6174,12 @@ side took part - its battles, its wars, an annexation by or of an ally (`SeenDay
   by its day (`CWikiRecord.DivisionKm(upto)`, the cut record's own reckoning, unit by unit). Each "more than any other"
   is against what the reader may know of the others.
 - *The stories' hooks and the developing stories*: the stories whose own page is live by the rule of a page of several
-  subjects (`CWikiMainSight.Tells`, 12 December 2026): one of their subjects - or the page an encirclement's or a siege's
+  subjects (`CWikiMainSight.Tells`): one of their subjects - or the page an encirclement's or a siege's
   leads to - is live, the reader's own or an ally's, a battle or a pocket its side fought, a war ended. So a story of the
-  reader's own battle that names the enemy's ship or commander is told, as its page is. Until then a story was left off
+  reader's own battle that names the enemy's ship or commander is told, as its page is. At first a story was left off
   unless every subject was live, which dropped those. A story with no live subject is foreign and left off: its
   revision of its best-known subject's day would be the stories sifted again at that day, 1.5 to 1.8 s each on
-  BlackICE's 1952 save, and a dozen days apart. The unusual battle's hook, which counts every battle of its kind, is left
+  BlackICE's 1952 save (12 December 2026), and a dozen days apart. The unusual battle's hook, which counts every battle of its kind, is left
   off too.
 - *The wars*: those begun by their day, their years as the record of that day holds them - a foreign war not ended is
   "– present", one ended is live.
@@ -6198,14 +6198,14 @@ item at the earlier of its day and the page's. With fog of war off, or every pag
 the rule, byte for byte.
 
 **A country's newspaper** (`wiki://paper/ENG`, section 4.2) is the country's page: the reader's own is live, a foreign
-one at its country's day. **Its stories are held as the main page's news are** (12 December 2026,
-`CWikiPaperPage.Known`): each at the day its own page is seen at - a battle's and the ships sunk in a battle by the
+one at its country's day. **Its stories are held as the main page's news are**
+(`CWikiPaperPage.Known`): each at the day its own page is seen at - a battle's and the ships sunk in a battle by the
 battle's, an encirclement's by its own, a war begun, joined or ended by the war's, the rest (an annexation, a surrender,
 a puppet, an alliance, a pact, the convoys sunk) by the day of the countries it names (`SeenDayOfParties`), live where
 the reader's side is among them - and **left off** where it was told after that day; on a foreign paper, at the earlier
 of that day and the paper's. A story told by an hour is told the same at every later hour - a battle once over, ships
 sunk by the last of them - so nothing of it is estimated. What is left off is out of the front page, "From the fronts",
-"In brief" and the rule's note alike. Until then the reader's own paper printed the whole week: on the vanilla 1942 save,
+"In brief" and the rule's note alike. At first the reader's own paper printed the whole week: on the vanilla 1942 save,
 the United Kingdom's issue of 29 December 1941 told German-Soviet battles the reader could not open.
 
 **What may be opened agrees with the days** (`CWikiAccess.Visible`): a page is there to open where its subject is held
@@ -6214,7 +6214,7 @@ war's start, a unit's or a ship's making, an encirclement's forming, a story's h
 decision's first taking, a year's or a day's first hour) no later than the day's last - and it is not a present-only
 page of a country not live. Held to it:
 - **every link** of every page a restricted reader is shown (`CWikiRelink.Each`), its line of categories and its
-  revision header's steps among them (12 December 2026): one to a page it may not open keeps its words and loses its
+  revision header's steps among them: one to a page it may not open keeps its words and loses its
   link - the battle page of the reader's own war names the Soviet division it fought, but does not link it while the
   Soviet Union is known to a day before its raising;
 - **the search** (`CWiki.Find`): its results, the battles a bare name tells apart, and a category's count of pages,
@@ -6234,7 +6234,7 @@ fortnight collected nothing (`WindowDays` 14, `QuietWindowDays` 30) - each entry
 collected, windowed and ordered by that day, the latest first, never by the revision's own date. **Diplomacy is not
 intelligence**: what an alliance, a faction, a puppet or an overlord released - a former ally's day held, a page live
 by it - is not listed, and a war of the reader's side or an ally's ending opens nothing it did not hold. **Three
-sections, by how each entry was obtained** (12 December 2026; until then four tables by what was released, the spies'
+sections, by how each entry was obtained** (at first four tables by what was released, the spies'
 and the rest side by side with a source column), every figure a count of the record's rows. The lead counts each:
 "Released to your intelligence in the last 14 days: three entries through espionage, no entries by other means and 52
 entries by the time passed by." (`WIKI_DISCOVERIES_LEAD`, `WIKI_N_ENTRIES`).
@@ -6265,7 +6265,7 @@ With none it says "Nothing new through espionage or other means in the last 14 d
 span looked over). With fog of war off the page says every page is shown as it stands, and the main page has no box. It is made only as the page or the main page is, from the shared view (below): nothing of it is worked out
 a frame at a time. The spotted units, the masked labels and the estimates of its first form are gone with the rest.
 
-**A country with no government** (12 December 2026). A country whose files declare no minister - the rankings' rule,
+**A country with no government.** A country whose files declare no minister - the rankings' rule,
 asked through the same `CWikiRanking.Ranked` (section 4, *A country's figures*) - is no nation, and is left out of the
 briefing's three sections and the main page's box (`CWikiDiscoveriesPage`): no row of its own in *Newer revisions* or
 *Time passed by*, no annexation or surrender of it among the records opened, and no page of it alone - its units, a war
@@ -6283,7 +6283,7 @@ pages, its search and its tabs again, while `CWikiRecord` stays shared. The key 
 and the window makes it again only when the rule, the day, `debug spy` or the end of the game moves - not each frame;
 where every page is live it is one key that never changes, so fog of war off costs nothing. The window keeps its pages by
 the day under every rule, so a change within the day - an alliance, a spy trained - shows on the next. **The record cut
-at the world's day is kept apart** (`CWiki.PastRecord`, `world`; 12 December 2026): the search reads a category's
+at the world's day is kept apart** (`CWiki.PastRecord`, `world`): the search reads a category's
 members from it at every keystroke, and the three other cut records kept, the last days read, were enough for three
 foreign pages to put it out - the next letter typed cut the record and made its categories again. It is kept until
 another day is the world's, or the record grows, and any page of that day reads it.
@@ -6341,8 +6341,8 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   time table alone and the box "Nothing new…", where before it had twenty units a year old. The ended War of Japanese
   Aggression is live, with no source line. No war ended, no country was annexed and none surrendered in the window, so
   "War ended", "Annexation" and "Surrender" are shown by the tests alone. The hash untouched.
-- **The briefing by how things were obtained, and a page of several countries at its best-known one's day** (12 December
-  2026, `intel=on`): on the vanilla 1942 save as the United Kingdom the briefing's lead "three entries through
+- **The briefing by how things were obtained, and a page of several countries at its best-known one's day**
+  (`intel=on`): on the vanilla 1942 save as the United Kingdom the briefing's lead "three entries through
   espionage, no entries by other means and 52 entries by the time passed by", its espionage section Finland's newer
   revision and its two units, no source column, then "Time passed by"; the box the same three lines; the main page and
   the list of countries as before the change, line for line. On BlackICE's 1952 save as Germany: 12 newer revisions and
@@ -6367,10 +6367,10 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   know" draws again on stories of the reader's side that name a foreign subject - a British ship that sank a foreign
   one, a British commander's sweep of a foreign one - and on those of an ended war's battles. On BlackICE's 1952 save as
   Germany, "panzer division" typed after the pages of the Soviet Union, the USA, the United Kingdom, China and Sweden,
-  each of its own day: 14 ms for the first letter and 124 ms in all, where the tool built before took 631 and 725 - the
+  each of its own day (12 December 2026): 14 ms for the first letter and 124 ms in all, where the tool built before took 631 and 725 - the
   world's record cut and its categories made again; Sweden's page, at the world's day, 309 ms where it took 758. The
   hash untouched under each.
-- **Speed**: on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
+- **Speed** (12 December 2026): on BlackICE's 1952 save the restricted main page takes 4.8 to 5.0 s made first in an hour (the open one
   3.8 s), 0.37 s again within it - before, made at the world's day, 8.4 s; most of the difference is the battles of the
   record cut at each day a chosen battle is told from (0.45 to 0.75 s a day). A foreign country's page of a new day
   1.5 s, a battle's 0.3 s to 1.5 s.
@@ -6394,7 +6394,7 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   battle in its news and its industry today's, a foreign country's industry its page's of the day it is known to and a
   battle of two foreign countries in the news titled as its page of that day, a foreign battle, war and division not
   held by their day nowhere on it and not counted, and with fog of war off or `debug spy` the page made without the rule.
-- **The Wiki behaviour** (12 December 2026): `WikiBehaviorTests` - a new game Normal, the record kept and the fog on;
+- **The Wiki behaviour**: `WikiBehaviorTests` - a new game Normal, the record kept and the fog on;
   each value setting the two rules and read back from them, no record Disabled whatever the fog, so the two ticks give
   the same three; a press stepping Normal, No fog of war, Disabled and round. `LobbyWikiBehaviorTests` - the values'
   words the mod's or the engine's, the lobby's chat line, each value carried to another machine by
@@ -6403,7 +6403,7 @@ lines, the briefing's box aside - and the game's hash before and after; `saveche
   off though a new game's is on; a faithful game's save without it. The vanilla 1942 save, which has no key, written
   back by `OpenHOI3.SaveCheck write` with `openhoi_wiki_intel=no` its one new key of ours. Not looked at in the window.
 
-**The pages beside the rule** (the review of 12 December 2026; `WikiIntelTests`, section 12). Five places read the
+**The pages beside the rule** (the review; `WikiIntelTests`, section 12). Five places read the
 record as it stands on a page the rule calls live, or beside it:
 - **a country page's "Beside the world"** ranks the country among all the others and names the highest and the lowest
   with their figures: read from the record cut at the world's day wherever that is before the page's own
@@ -6445,7 +6445,7 @@ record as it stands on a page the rule calls live, or beside it:
 - A page made from the record cut at a day is a past page with every past page's gaps (section 9, *What has no past is
   left out*). The reads of the game as it stands that a kind not kept for past days made - the list of countries'
   industry, alliance, overlord, capital and land, a category's, the traits', the neutrals' and the production page's,
-  an event's province owner - are the record's of the day since 12 December 2026 (*A page about the world tells every
+  an event's province owner - are the record's of the day (*A page about the world tells every
   figure as of its day*); the other pages about the world were looked over for those reads, not proven free of every
   one. A trait's holders' and an event's owner's are not checked by a test.
 - A war or a battle of the reader's side is live, enemy figures with it; a war the reader's ally of today fought on the
@@ -6457,8 +6457,8 @@ record as it stands on a page the rule calls live, or beside it:
 - Not tried in the window: the client's Wiki under a restricted rule, past pages from a link with no day.
 - **A country a mod keeps for its scripts.** BlackICE's `OMG` ("BlackICE"), which holds the mod's global flags, holds
   land - "OMG Island", a province of two pixels in the Pacific with 9 IC - so it met the list of countries' rule ("held
-  land or fought in a battle") and was listed as standing and in the briefing's time table (12 December 2026, BlackICE's
-  1952 save). Settled the same day by the rankings' rule, its files declaring no minister (*A country with no
+  land or fought in a battle") and was listed as standing and in the briefing's time table (BlackICE's
+  1952 save). Settled by the rankings' rule, its files declaring no minister (*A country with no
   government*, above): it is out of the list of countries, the briefing, the main page's box and the world's day. The
   other pages that list every country holding land - the categories, the rivers of nations - were not looked over for it.
 - A story is seen at the latest of its subjects' days and a comparison at the earliest; whether a story of a unit and a
@@ -6474,18 +6474,18 @@ record as it stands on a page the rule calls live, or beside it:
   country it ended with (the Records of 1936 list Italian divisions under Ethiopia). The record has what an exact
   telling needs - `unit_owner` keeps every change of owner, and `battle_unit.owner` the owner in each battle - but the
   record book keeps one row a unit for its whole service; crediting each owner its own part means splitting every unit's
-  bouts by owner across the boards, the country records, the rivalries and the unit page. Left as it is (4 December 2026,
-  to be taken up on its own).
+  bouts by owner across the boards, the country records, the rivalries and the unit page. Left as it is,
+  to be taken up on its own.
 - **A country's life is one span** (`CWikiLifetime`): from the start or its first forming to its last annexation. One
   annexed and formed again - land coming to it after its annexation - is told as standing throughout, the game's changes
   of its laws and posts while it was gone counted as its own, and what it was formed with the second time as adopted.
   Nothing in the test games does this; telling each life apart means a span a forming.
-- In a record begun before `technology_start` (4 December 2026), a level a country gained two at a time in one day is
+- In a record begun before `technology_start`, a level a country gained two at a time in one day is
   read, for the firsts in the world, as held from the start one too high (`CWikiFirsts`): a first is then left out,
   never claimed wrongly. A record begun since counts from the levels it kept.
 
-- Pacts, the war goals enforced, the peaces' offers and the exiles are in the record from 4 December 2026 alone: a save
-  recorded before has none from before its load: its pages count them from the load, saying so, and say "Not recorded" as
+- Pacts, the war goals enforced, the peaces' offers and the exiles were not in the record at first: a save
+  recorded then has none from before its load: its pages count them from the load, saying so, and say "Not recorded" as
   of a day before it (`playthrough.md`, section 7). A pact's terms - a trade's
   goods, an alignment's faction - are not kept, nor peace offers declined. Who an event fired from is not in the record,
   nor what a bombing destroyed.

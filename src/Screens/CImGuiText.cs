@@ -51,7 +51,7 @@ public static class CImGuiText
 	/// <c>TextColored</c>, <c>TextDisabled</c> and their kin - each percent sign doubled. Unescaped, a percent sign begins
 	/// a place to fill: "200% shows" asks for a string nobody passed, and the library reads one from wherever the stack
 	/// points - an access violation that ends the process, not an exception anything can catch (the video dialog's zoom
-	/// tooltip, 2026-12-09). Every text handed to one of those calls that is not a literal without a percent sign goes
+	/// tooltip). Every text handed to one of those calls that is not a literal without a percent sign goes
 	/// through this - most simply by calling the four below in their place; <c>TextUnformatted</c> needs none.
 	/// </summary>
 	public static string Plain(string text) => text.Replace("%", "%%");

@@ -157,14 +157,14 @@ years of what it gets.**
 - **The income is worked out and added once a day**, before leadership, and the most once a
   month and on entering a game - the original's own times.
 - ~~**There is no AI**, so a country starts under its history's laws: Germany with 469 here
-  where the original gives it 882.~~ Since 2026-11-14 a new game starts the pool at its most
+  where the original gives it 882.~~ A new game starts the pool at its most
   once the laws are brought forward, the decisions of the history run and the triggered
   modifiers tested, as the original does: 882 for Germany, and every country of the start
   save's 78 of 78 (`OpenHOI3.SaveCheck firstdays`).
 - **The set-up's turns** (section 4) are reproduced without running the countries one by
   one: each country's `global_manpower_modifier` is taken before any laws are brought
   forward (`CManpower.BeforeSetUp`), and the most a new game starts with weighs a province
-  owned by a country later in the order by that figure (since 2026-11-15).
+  owned by a country later in the order by that figure.
 - **Only reinforcement spends manpower** (`upkeep.md`, section 4). Nothing is built, so
   the pool mostly grows.
 - ~~**A government in exile is treated as any other country.** There are none yet.~~ An exile
@@ -187,10 +187,10 @@ The three that did not fit, each for something this project did not have:
 
 - **The United States** had 254.936 where 1050.564 was worked out. Its history takes the New
   Deal decision, whose effect the new game's set-up runs, and the modifier that gives takes 40%
-  off; with it the figure is exact - and is since 2026-11-14 (`events.md`, section 13).
+  off; with it the figure is exact - and now is (`events.md`, section 13).
 - **France** fits exactly with the triggered modifier `population_crisis`, 30% off - and
-  does since triggered modifiers were built on 2026-10-14 (`modifiers.md`, section 5).
-- **Brazil** fitted with one minister's 5% left out. It fits since 2026-11-14 as declared: the
+  does since triggered modifiers were built (`modifiers.md`, section 5).
+- **Brazil** fitted with one minister's 5% left out. It fits now as declared: the
   minister is the first type his block gives for the post, not the second (`politics.md`,
   section 7).
 

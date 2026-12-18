@@ -468,7 +468,7 @@ public sealed class CWikiExport
 	/// Either leaves a copy of itself behind, serving the clipboard until something else takes it, and that copy holds
 	/// every descriptor it was born with: one the game was started holding - a lock a launcher or a script took with
 	/// <c>flock</c>, a pipe a log is read from - stays open, the lock held and the pipe never ending, while the copy lives
-	/// (found on 2026-12-04, a lock of the client's runs held for good). Neither .NET's <c>Process</c> nor Godot's
+	/// (found as a lock of the client's runs held for good). Neither .NET's <c>Process</c> nor Godot's
 	/// <c>OS.CreateProcess</c> closes what the game inherited, so each descriptor of the game's past the three standard
 	/// ones is marked to close on a program's start first (<see cref="CloseOnExec"/>), and the child's input and output are
 	/// pipes of its own, not the game's.

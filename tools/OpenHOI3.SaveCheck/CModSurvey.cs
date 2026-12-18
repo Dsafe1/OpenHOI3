@@ -113,7 +113,7 @@ internal static class CModSurvey
 		var previousWarn = CDiagnostics.WarnSink;
 		var previousProblem = CDiagnostics.ProblemSink;
 		CDiagnostics.WarnSink = message => findings.Add(new Finding(step, KindOf(message), Relative(FileOf(message)), message));
-		// The faults in the files come as problems since 2026-11-19 (docs/mechanics/logs.md, section 4); both are findings.
+		// The faults in the files come as problems (docs/mechanics/logs.md, section 4); both are findings.
 		CDiagnostics.ProblemSink = CDiagnostics.WarnSink;
 
 		Console.WriteLine($"modsurvey: {dirs.GameRoot}, {(dirs.Mods.Count > 0 ? "the mods " + string.Join(", ", dirs.Mods.Select(m => $"'{m.Name}' ({m.File})")) : "no mod: the base game's control")}");

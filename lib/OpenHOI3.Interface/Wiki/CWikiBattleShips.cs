@@ -7,8 +7,8 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// The ships of a battle at sea, each with its damage and fate, as an encyclopedia's order of battle lists a naval
-/// battle's (<c>docs/mechanics/wiki.md</c>, section 4, <i>Battle</i>). Where the record kept them (<c>battle_ship</c>, from
-/// 2026-12-07) each ship's strength and organisation as it was first engaged and after, and how it came out; an
+/// battle's (<c>docs/mechanics/wiki.md</c>, section 4, <i>Battle</i>). Where the record kept them (<c>battle_ship</c>)
+/// each ship's strength and organisation as it was first engaged and after, and how it came out; an
 /// engagement still being fought from the record's open ships; and one recorded before - or open in a save from before -
 /// its ships made out of its fleets as they fought: the ships each fleet held as it left the battle or the battle ended,
 /// and those sunk in it, with no figures - sunk, by whom, and hit where the record says so (<c>ship_hit</c>), and nothing
@@ -105,7 +105,7 @@ public static class CWikiBattleShips
 		var hits = hit.Where(CWikiRecord.C(hit, "battle"), n).Select(row => hit[row, CWikiRecord.C(hit, "ship")]).ToHashSet();
 		var sunkIn = sunk.Where(CWikiRecord.C(sunk, "battle"), n)
 			.Select(row => (Ship: sunk[row, CWikiRecord.C(sunk, "brigade")], Hour: (long)sunk.Hours[row])).ToList();
-		// Each fleet once, at its first row: a later one is a record's of before 2026-12-05, written at the end for fire settled after it left.
+		// Each fleet once, at its first row: a later one is an older record's, written at the end for fire settled after it left.
 		var fleets = new Dictionary<int, (int Camp, long Hour, string Owner)>();
 		foreach (int row in units.Where(CWikiRecord.C(units, "battle"), n))
 		{

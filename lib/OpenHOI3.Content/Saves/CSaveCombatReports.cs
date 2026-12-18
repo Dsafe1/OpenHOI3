@@ -15,14 +15,14 @@ namespace OpenHOI3.Content.Saves;
 /// (<see cref="CCombatReportBlock"/>) as a bare word of letters, as the statistics' blocks are. Every figure is kept
 /// exact. A faithful game writes none, its save being the original's key for key.
 ///
-/// Until 2026-11-25 each battle was a key of its own, <c>openhoi_combat_report</c>, ten words in a row - the hour it
+/// At first each battle was a key of its own, <c>openhoi_combat_report</c>, ten words in a row - the hour it
 /// ended, its kind's number, its province, the attacker's and the defender's tag (<c>---</c> for none), the attacker's
 /// losses in thousandths and its men, the defender's the same, and who won - some five times the size. A save
 /// written so is still read.
 /// </summary>
 public static class CSaveCombatReports
 {
-	/// <summary>The key of one battle, as saves were written until 2026-11-25: read, and written no more.</summary>
+	/// <summary>The key of one battle, as saves were written at first: read, and written no more.</summary>
 	public const string Key = "openhoi_combat_report";
 
 	public const string BlockKey = "openhoi_combat_reports";

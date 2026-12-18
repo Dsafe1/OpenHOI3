@@ -45,7 +45,7 @@ namespace OpenHOI3.Content.Settings;
 /// Whether a save, an autosave or a quick save is written as a zip archive of one entry, the save's text: about half
 /// the file, which the original cannot open. Null until the player has chosen, and then by the game
 /// (<see cref="Compresses"/>): an enhanced game's saves are compressed, a faithful game's are the text the original
-/// opens (decided 2026-12-11). The player's choice holds in any game; set by the game options' Game tab where a mod
+/// opens (so decided). The player's choice holds in any game; set by the game options' Game tab where a mod
 /// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
@@ -100,7 +100,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 
 	/// <summary>
 	/// The looks offered: the three the drawing library has of its own, and <c>army_green</c> - olive panels and
-	/// amber headings, asked for by the user on 2026-11-22 after the look of that name BlackICE's overlay has on the
+	/// amber headings, asked for by the user after the look of that name BlackICE's overlay has on the
 	/// original. Its colours are this engine's own, made from that description.
 	/// </summary>
 	public static readonly string[] WindowThemes = { "dark", "light", "classic", "army_green" };
@@ -116,7 +116,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	public static readonly string[] WikiThemes = { "classic", "light", "dark", "army" };
 
 	/// <summary>
-	/// The name the dark look was first written under, from 5 December 2026 until it had a light one beside it: read as
+	/// The name the dark look was first written under, until it had a light one beside it: read as
 	/// <c>dark</c>, unreported.
 	/// </summary>
 	public const string FormerDarkWikiTheme = "material";

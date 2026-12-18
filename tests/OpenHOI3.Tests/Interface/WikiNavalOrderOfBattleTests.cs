@@ -14,7 +14,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// A battle at sea's ships on its page (<c>docs/mechanics/wiki.md</c>, section 4, <i>Battle</i>; 2026-12-07): the opposing
+/// A battle at sea's ships on its page (<c>docs/mechanics/wiki.md</c>, section 4, <i>Battle</i>): the opposing
 /// forces name each fleet's ships below it, and the order of battle is a ship a row - its type as the game names it, its
 /// fleet, what the battle took off its strength and organisation, and its fate as an encyclopedia gives it: sunk and by
 /// which ship, damaged or undamaged, retreated or held the field. A battle the record kept no ships of lists them from its

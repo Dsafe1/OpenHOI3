@@ -179,7 +179,7 @@ public static class CLandFire
 	/// <summary>
 	/// The better chance to avoid a hit, a shot the target's defence meets: the define, and a land target's owner's
 	/// technologies' ground_defence_effiency, the original's spelling, added to it alone
-	/// (reversing/findings/FINDINGS-combat.md, RollToHit; read on the listing 2026-11-21).
+	/// (reversing/findings/FINDINGS-combat.md, RollToHit; read on the listing).
 	/// </summary>
 	public static long ChanceToAvoidMet(CGameState state, CUnit target)
 	{

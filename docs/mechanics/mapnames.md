@@ -3,7 +3,7 @@
 In the far view every country owning land, but the rebels, has its name laid over the land it controls that is joined to
 its capital, bent along that land, in the font of its faction. Read in `reversing/findings/FINDINGS-farmap.md`, B; the
 rest of the far view - its techniques and its thresholds - is `mapdraw.md`. **[exe]** a rule the executable holds;
-**[mod: file]** what a file may change; *Ours* where this departs. Built 2026-11-06 (`Interface/Map/CCountryMapNameLayout`,
+**[mod: file]** what a file may change; *Ours* where this departs. Built (`Interface/Map/CCountryMapNameLayout`,
 `CMapLine`; `src/Map/CCountryMapNames`).
 
 ## 1. Which names
@@ -25,7 +25,7 @@ atlas - TFH's are black ink [mod: gfx/fonts/*.tga] - the font's `color` key unre
 from the `.fnt` - where the original's textured quad stands, its pen and the line it stands on found from the box's middle
 by the glyph's offsets.
 
-**A Chinese name** (*ours*, 2026-12-05; `interface.md`, section 6, *Text of another character set*): in a game whose
+**A Chinese name** (*ours*; `interface.md`, section 6, *Text of another character set*): in a game whose
 text is Chinese a name is read as its characters before it is laid out, and a character the
 font has no glyph for is given **a square box a quarter taller than the font's capital H** - in a Chinese font, whose
 glyphs are numbered by their bytes, the width of its own characters - standing 0.88 of its side above the line and
@@ -82,7 +82,7 @@ and before the units' layers. **Laid out** when next drawn after what one rests 
 of controller, faction, vassal or annexation]. *Ours*: a name rests on its piece of land, its font and its text; the map
 view asks after them as it recolours - every change of hands - and once a day, for the factions, and only a changed one is
 laid out again. A change of capital alone does mark nothing in the original (*inferred* there), and here it changes the
-piece and so the name. *Ours, 2026-12-10, for the frame* (`CCountryMapNames.PieceOf`; `docs/performance.md`, section
+piece and so the name. *Ours, for the frame* (`CCountryMapNames.PieceOf`; `docs/performance.md`, section
 18): a country's piece and the hash of its provinces are kept until its capital changes or a province it controlled or
 now controls changes controller - all the flood from its capital reads - where every country's was flooded again at every
 colouring; and the names are drawn again only where the names wanted, their order or a signature changed.
@@ -91,7 +91,7 @@ colouring; and the names are drawn again only where the names wanted, their orde
 
 `CountryMapNameTests`: a level strip named along its middle, spaced and unbent at the size the land gives; a name too long
 for its line not drawn; the trim's run over the sea and not over foreign land; a slanting band named along its middle and
-read from the left; the spline's ends, the ANSI upper case and the blanks. By eye with `--screenshot` on 2026-11-06, the
+read from the left; the spline's ends, the ANSI upper case and the blanks. By eye with `--screenshot`, the
 start of 1936 over Europe: every large country named and bent along its land - SWEDEN up its length, ITALY down the
 peninsula, `Germany` in the Axis font's own case - and the small ones, Belgium, the Netherlands, Denmark, Switzerland,
 too small for the rule of six. It has not been reviewed in play.

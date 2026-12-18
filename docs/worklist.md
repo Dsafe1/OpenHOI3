@@ -7,15 +7,15 @@ starts from. Keep *Next up* and *Loose ends* current: when a piece of the plan l
 
 ## The plan
 
-Agreed 2026-10-07. Each stage ends with something that runs.
+Agreed. Each stage ends with something that runs.
 
 | Stage | What gets built | Done when |
 | --- | --- | --- |
-| 1. The world on screen | Provinces, adjacency, terrain, countries and start-date ownership read from an install; a political map with pan, zoom and province picking | The map of the start date is on screen. **Reached 2026-10-07** |
-| 2. The clock and the economy | The hourly tick with its daily and monthly passes in the original's order; every state change as a command; IC, resources, manpower, production, research. The interface runtime arrives here, with the top bar as its first screen | A 1936-1948 run completes headless with totals that are plausible against a real savegame. **The clock, the command queue, fixed-point numbers, buildings, laws, ministers, technology levels, each country's IC, its home production, what its stockpile starts with, its six shares of IC and what consumer goods and supplies do with theirs, its leadership with what its four shares make, research and manpower are in (2026-10-08) and checked against savegames, and so is the interface runtime with the top bar and the production and technology screens; of what needs units, reinforcement, upgrades and the build queue are in (stage 3), with the four windows a unit is ordered from** |
-| 3. Units and war | Orders of battle, units on the map, movement, land combat, supply; then air and naval | Two countries can fight a land war to a result. **The unit types and the orders of battle are in (2026-10-08): every brigade, ship and wing the base game starts with, holding what the original gives it on the first hour, checked one by one against a savegame. So is what a unit draws each day - supplies and fuel, the men who go home, reinforcement and upgrades - checked brigade by brigade two days on; and the officer ratio with what it does to organisation, hour by hour, checked the same way. And the build queue: what a unit costs and takes, the day's work on it, and the unit that comes out, checked against five saves of one game over four months - with the division designer and the ship, air and brigade builders that order one, read out of the original and not yet looked at beside it. And the units are on the map (2026-10-09): a counter for every unit that is not in port or at its base, stacked by province, and the menu a finished unit is placed from. And land units move (2026-10-09): an order by a right click, a route found as the original finds it, and an hourly march at the original's speed over the original's distances - every one of the map's 83,596 edges checked against the cache the game keeps of its own. And a selected unit has its panel (2026-10-09). And fleets and air units are sent about (2026-10-09): the port and the airfield on the map a docked fleet and a grounded wing are picked by, the window of orders a right click brings up, a move and a change of base, the range, and the sea's own distances - all 17,621,016 of them checked against the cache the game keeps of them, and the sailing and the routes against savegames. And land units fight (2026-10-09): a unit walking at an enemy starts a battle and fights it from where it stands, the front and the reserves, the hourly round with its damage, the side that gives way and falls back, the province taken, and the delay an attack leaves - read out of the original and not watched, there being no savegame with a battle in it. What a leader does to a battle is not in yet. And units are supplied (2026-10-10): a network of depots, the day's carrying province by province, and convoys across the sea - the network set against three savegames province for province, the carrying against a fourth in 184 networks of 234, and all 261 of that save's convoys made again way for way. And fleets fight at sea (2026-10-10), the first of five pieces of air and naval combat: the sighting, each ship's own distance, who it shoots at, sinking, breaking away and falling back - read out of the original and not watched, like the land battle** |
-| 4. Politics and script | Events and decisions with their triggers and effects; diplomacy, factions, politics, espionage, occupation, revolt | The base game's events load with no unknown key and fire on schedule. **The first half is reached (2026-10-12): every event and decision of the base game is read, with no unknown key** |
-| 5. AI | The planning and scoring layers, last because they consume everything else | A whole game runs with no human player. **Reached 2026-11-20**: the full 1936-1948 headless run of that day, every country's AI at work and nobody playing, threw nothing, had no Lua error and no goods or manpower below nought; its replay parted from its recording at midnight on 19 July 1942, which `CAiEntry.Prepare` mended (`replay.md`, section 3), and the run's three leads are in *Loose ends*. The last of the AI's named gaps - its strategic bombing and nukes, and the war's end in a captured base and a landless country - were built on 2026-11-21, and a run to September 1938 after them was clean (`headless.md`, section 4). **The tech and production ministers are in (2026-10-16): every country nobody plays researches, sets its sliders, builds and places its units by the install's Lua** |
+| 1. The world on screen | Provinces, adjacency, terrain, countries and start-date ownership read from an install; a political map with pan, zoom and province picking | The map of the start date is on screen. **Reached** |
+| 2. The clock and the economy | The hourly tick with its daily and monthly passes in the original's order; every state change as a command; IC, resources, manpower, production, research. The interface runtime arrives here, with the top bar as its first screen | A 1936-1948 run completes headless with totals that are plausible against a real savegame. **The clock, the command queue, fixed-point numbers, buildings, laws, ministers, technology levels, each country's IC, its home production, what its stockpile starts with, its six shares of IC and what consumer goods and supplies do with theirs, its leadership with what its four shares make, research and manpower are in and checked against savegames, and so is the interface runtime with the top bar and the production and technology screens; of what needs units, reinforcement, upgrades and the build queue are in (stage 3), with the four windows a unit is ordered from** |
+| 3. Units and war | Orders of battle, units on the map, movement, land combat, supply; then air and naval | Two countries can fight a land war to a result. **The unit types and the orders of battle are in: every brigade, ship and wing the base game starts with, holding what the original gives it on the first hour, checked one by one against a savegame. So is what a unit draws each day - supplies and fuel, the men who go home, reinforcement and upgrades - checked brigade by brigade two days on; and the officer ratio with what it does to organisation, hour by hour, checked the same way. And the build queue: what a unit costs and takes, the day's work on it, and the unit that comes out, checked against five saves of one game over four months - with the division designer and the ship, air and brigade builders that order one, read out of the original and not yet looked at beside it. And the units are on the map: a counter for every unit that is not in port or at its base, stacked by province, and the menu a finished unit is placed from. And land units move: an order by a right click, a route found as the original finds it, and an hourly march at the original's speed over the original's distances - every one of the map's 83,596 edges checked against the cache the game keeps of its own. And a selected unit has its panel. And fleets and air units are sent about: the port and the airfield on the map a docked fleet and a grounded wing are picked by, the window of orders a right click brings up, a move and a change of base, the range, and the sea's own distances - all 17,621,016 of them checked against the cache the game keeps of them, and the sailing and the routes against savegames. And land units fight: a unit walking at an enemy starts a battle and fights it from where it stands, the front and the reserves, the hourly round with its damage, the side that gives way and falls back, the province taken, and the delay an attack leaves - read out of the original and not watched, there being no savegame with a battle in it. What a leader does to a battle is not in yet. And units are supplied: a network of depots, the day's carrying province by province, and convoys across the sea - the network set against three savegames province for province, the carrying against a fourth in 184 networks of 234, and all 261 of that save's convoys made again way for way. And fleets fight at sea, the first of five pieces of air and naval combat: the sighting, each ship's own distance, who it shoots at, sinking, breaking away and falling back - read out of the original and not watched, like the land battle** |
+| 4. Politics and script | Events and decisions with their triggers and effects; diplomacy, factions, politics, espionage, occupation, revolt | The base game's events load with no unknown key and fire on schedule. **The first half is reached: every event and decision of the base game is read, with no unknown key** |
+| 5. AI | The planning and scoring layers, last because they consume everything else | A whole game runs with no human player. **Reached 2026-11-20**: the full 1936-1948 headless run of that day, every country's AI at work and nobody playing, threw nothing, had no Lua error and no goods or manpower below nought; its replay parted from its recording at midnight on 19 July 1942, which `CAiEntry.Prepare` mended (`replay.md`, section 3), and the run's three leads are in *Loose ends*. The last of the AI's named gaps - its strategic bombing and nukes, and the war's end in a captured base and a landless country - were built, and a run to September 1938 after them was clean (`headless.md`, section 4). **The tech and production ministers are in: every country nobody plays researches, sets its sliders, builds and places its units by the install's Lua** |
 
 Two notes on stage 1. The province bitmap turned out not to need a cache: it is read in
 about 120 ms. And `docs/mechanics/map.md` lists the things about the map that are not
@@ -36,7 +36,7 @@ Four choices sit under all of it:
 
 ## Next up
 
-**The AI debugger - begun 2026-12-01** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
+**The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision
 journal, is built for the land AI whole: the commitment, the land block - split, line, garrisons, reserve, fallback,
 march check, paradrops - the attack, the sealift, the invasions and their planner, and every move with its caller; its
@@ -45,7 +45,7 @@ Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an a
 the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
 then, if wanted, the air and the fleets.
 
-**The restructuring window, 2026-12-13** (`mechanics/restructure.md`): three or more units standing together dealt
+**The restructuring window** (`mechanics/restructure.md`): three or more units standing together dealt
 out again as units of one template, an enhanced game's, from the reorganise button - the mod's window, one order
 (`CRestructureCommand`). Built and tested, and tried with `--click` on BlackICE's working copy for land units, fleets
 and air units; **BlackICE's files are in its working copy, not committed** (`interface/openhoi/restructure.gui` and
@@ -58,7 +58,7 @@ class as the headquarters have by group (section 9); and the window's place, siz
 round the neighbours; his to say there: whether the units made for what was left over should go too - today the
 template's units alone - and whether the choice should be made by a click on the map instead.
 
-**A desktop's title bar on the library's windows, 2026-12-12** (`mechanics/modwindows.md`, section 7, *The title
+**A desktop's title bar on the library's windows** (`mechanics/modwindows.md`, section 7, *The title
 bar*): the Wiki's, the mod window's and the AI debugger's. The collapse arrow gone,
 and left of the close box a minimise and a full-screen button, a double click on the bar filling the screen
 (`CImGuiWindowFrame`, `CWindowFrame`); one window over the screen at a time, the others in front of it; the Wiki's
@@ -70,7 +70,7 @@ whether a full Wiki's text gets a column of a readable width - it wraps at the w
 is kept from one game to the next; whether the Wiki's "How to use the Wiki" page says of the buttons - its words are
 the localisation's; and whether the Wiki's tabs move into a title bar of our own, as a browser has them.
 
-**The Wiki, 2026-12-02** (`mechanics/wiki.md`): the record read in the game as an encyclopedia - a main page and
+**The Wiki** (`mechanics/wiki.md`): the record read in the game as an encyclopedia - a main page and
 pages for wars, campaigns, lists of battles, battles, commanders, politicians, units, ships, provinces, pockets and
 countries; drawn in the client and checked with `--click` as far as a scripted click reaches; **its links, event texts,
 back and forward, sorting and search are to be tried by hand**. Reviewed the same day by three readers - structure, the
@@ -83,12 +83,12 @@ second review, and a second round added tabs, previews, find, a contents box, ca
 battle, how wars end and the home front, and Alt and a click from the game's own windows (`built.md`). **To try by hand**:
 Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
 and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. **Its maps
-are drawn through the game's own map surface** since 2026-12-04, in a view of their own with the scene's colours, no
+are drawn through the game's own map surface**, in a view of their own with the scene's colours, no
 pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **still to be looked at in play**; over them, drawn into
 the same view, the game's own counters through `counter.fx`, arrows, paths and figures: a battle's close-up in its
 infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
-opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
-pressed. **One picture a section since the war pages lagged** (4 December 2026): a war's fronts and a campaign's
+opening its page. **To try by hand**: the slider's buttons and a marker's click, which no scripted run
+pressed. **One picture a section since the war pages lagged**: a war's fronts and a campaign's
 course a slider, a country's territory a switch, a pocket's stages a row, pictures kept while their page is shown and
 stripped once drawn (`wiki.md`, section 5a) - **to be looked at in play**, and with it whether a section still wants
 folding shut until asked (a spoiler, `CWikiFold`), put off until then. Not done from the same research: a far view drawn
@@ -107,16 +107,16 @@ cut in two goes on as its larger part by provinces, and the divisions of the oth
 of a BlackICE game's Somalia pocket of 1942 (`savecheck.md`, `playthrough`): following every part, or the part with the
 most divisions, is a change of the rule to be decided. English only, by this fork's choice. **A page is saved to share** - the menu's *Share*, as a web page
 (`CWikiHtml`) or a picture of the window, into `openhoi_wiki/` below the player's folder (`wiki.md`, section 5) - which
-reverses the fork's first "no export" on 2026-12-02 at the user's word; both tried on a country of the 1940 save and an
+reverses the fork's first "no export" at the user's word; both tried on a country of the 1940 save and an
 encirclement with its maps, the web page rendered in a headless Chromium and printed to PDF. Left there: *Share*
 clicked by hand (only `--wikitry=save:html;save:png` drove it); a table saved in its reader's sort; links between pages
 saved together; a picture of the whole page rather than the window's part of it. **The player's own notes**, talk
-and articles, 2026-12-04 (`wiki.md`, section 8): left, typing, Ctrl+S and the popups tried by hand (a script opened the
+and articles (`wiki.md`, section 8): left, typing, Ctrl+S and the popups tried by hand (a script opened the
 box and wrote it), and a client's notes in a game between machines started again from the host's save, which has none
-of his. Their editor, 2026-12-04 (`wiki.md`, section 8.1): markup, templates pulling from the record, a preview,
+of his. Their editor (`wiki.md`, section 8.1): markup, templates pulling from the record, a preview,
 revisions. Left: typing, the bar, Ctrl+Z and Cancel's popup tried by hand (scripts drove the editor); a template's page
 is made whole, so a page of twenty templates on a BlackICE record is slow to make (not timed); a link to an article
-renamed since is red; more figures, each a rule written first. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
+renamed since is red; more figures, each a rule written first. **A video of the war** (`video.md`): from a save by `--export-video=`, and in the game from the
 *Share*'s one video item, *Save map video…*, filled for the page - with the clock held while it is made (section 8); a
 WebM the engine writes itself always, an MP4 by ffmpeg or Windows' encoder, PNGs only where chosen (section 1). Left:
 **Windows' H.264 encoder (`CWikiVideoMediaFoundation`) never run** - written to the SDK's declarations and compiled
@@ -125,11 +125,11 @@ greyed, as "needs ffmpeg"), that the film plays and the colours are right; **the
 frame, some 100 KB a frame - inter frames of our own, a small VP8 encoder in C# that skips the unchanged blocks (1 to
 3% change a day), would bring it near the MP4's (the research's phase B); the WebM in Windows' own player, untried;
 *Share*'s item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); **the shading and
-the overlay** (2026-12-08, `video.md`, section 4, *The choices*), and **the look** of the same day - the game's near
+the overlay** (`video.md`, section 4, *The choices*), and **the look** - the game's near
 map at any height, the front smoothed, the counters larger, bold and merged - seen in the client on BlackICE's 1952
 save, Poland and Europe, and to be judged in play: the factions' Axis grey near the neutrals' paper over the terrain,
 the speckle of the terrain sheet over the Soviet Union and the deserts at Europe's scale, the counters' height and
-merging; the size estimate for another shading or overlay; **the counters that move** (2026-12-08, `video.md`,
+merging; the size estimate for another shading or overlay; **the counters that move** (`video.md`,
 section 4, *Moving*), seen in the client over Poland on both saves and over Europe on BlackICE's, to be judged in play:
 at a continent's scale a counter on its way joins a stack it passes and parts from it again, a step of a counter's
 width (more than a map pixel from the frame before for 6% of the counters of BlackICE's whole war at 4 days and 30
@@ -137,36 +137,36 @@ frames, some of them only fast glides; 1% over Poland at a day and 30 frames), w
 drawn at its group's middle, or merged only standing, might read smoother; a game with no headings recorded (BlackICE's
 save from before them) moves most of its counters at once, each leg glided over up to four days; a march stopped short
 of its next province is drawn standing, as the record has it; **the frames a
-second** (2026-12-08, `video.md`, section 4, *The frames*; 30 by default, a frame every 6.4 hours of the war) checked
+second** (`video.md`, section 4, *The frames*; 30 by default, a frame every 6.4 hours of the war) checked
 by the tests and the tool only - a film at 30 a second through the map's surface, its time a frame (some four times
-the frames of a frame a day) and the labels' glide to be seen in the client; **the borders that move** (2026-12-08, `video.md`, section 4, *Borders that move*) seen on
+the frames of a frame a day) and the labels' glide to be seen in the client; **the borders that move** (`video.md`, section 4, *Borders that move*) seen on
 BlackICE's Poland of 1939 and the east of 1941 (section 7) - left: a map drawn flat still turns a province whole, the
 Wiki window's own maps never sweep, a sweep where the record keeps `unit_set_out` not yet seen (every save looked at is
-older, its windows estimated), and a whole war's film with its sweeps not yet timed; the review fixes of 2026-12-09
+older, its windows estimated), and a whole war's film with its sweeps not yet timed; the review fixes
 (`video.md`, section 4: no taker's colour before its sweep, the least window three frames, slots, the raster sent in
 tiles; section 7, bounded waits) checked by the tests and the tool only - the tiled upload and the second view's wait
 to be seen in a film through the map's surface, and a failing export from a save seen to quit; **the armies' men lettered onto
-their land** (2026-12-08, `video.md`, section 4, *Lettered*) seen on BlackICE's Poland of 1939 and Europe of 1941 -
+their land** (`video.md`, section 4, *Lettered*) seen on BlackICE's Poland of 1939 and Europe of 1941 -
 left: the lines straight, a curve along the land's spine the next step; a line under the densest counters (the Axis
 over Germany and Poland in 1941) read only with care; the letters' cost, some 13 ms a frame over Europe, not cut; and
 the MP4's size a frame at more than a frame a day measured (the estimate is the day's,
 likely high); the film's
-size, fixed at 1920 by 1080; **the figures behind the front** (2026-12-17, `video.md`, section 4) to be judged in a
-film as it runs - left: an army whose whole land is about to fall is written some way off over the sea; **the area drawn by hand** (2026-12-16, `video.md`, section 8, *The picker*) to be judged in
+size, fixed at 1920 by 1080; **the figures behind the front** (`video.md`, section 4) to be judged in a
+film as it runs - left: an army whose whole land is about to fall is written some way off over the sea; **the area drawn by hand** (`video.md`, section 8, *The picker*) to be judged in
 play - left: no area across the map's eastern edge, a film's counters and words being placed by the map's own pixels
 (the Pacific's preset crosses it, and theirs past the edge should be missing: read in the code, not looked at), and no
 `area=` in the Wiki's `video` URL command; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
 caption too long for the room right of the date moves its band left (`CWikiVideoTitles`) until it runs over the date in
-the top left corner - a long caption to be wrapped, or the band held clear of the date. **The round of 4 December
-2026** - events, lineage and places, the memorial, the record book and Trivia, a land battle's Analysis, politics,
+the top left corner - a long caption to be wrapped, or the band held clear of the date. **One round** -
+events, lineage and places, the memorial, the record book and Trivia, a land battle's Analysis, politics,
 newspapers, the stories, charts, cards and squares, the Wiki on any date (`built.md`) - is checked through
 `OpenHOI3.SaveCheck wiki` and the tests, and in the client only through `--screen=wiki:` and `--wikitry=` steps.
 **To try by hand**, none of it clicked yet: a past page's revision header - its older, latest and newer revisions -
 and "View page history" at the tabs' right; the bar's menu and *Share*'s card items and the infobox's right-click menu; the map's mode
 buttons, *Factions* among them; a paper's issues before and after; the stories' links and "Did you know". **The
-second polish round of 6 December 2026** (`built.md`) likewise, none of it seen in the window: the engine's Wiki button
+second polish round** (`built.md`) likewise, none of it seen in the window: the engine's Wiki button
 in the alerts' look (its size, alignment and the W's place); a link card's new-tab line; About the Wiki's how-to; an
 order of battle's tree in each look (`wiki://oob/USA` on BlackICE's 1952 save - the strip scrolling across from the
 USA's box, plus and minus, boxes, commanders and places opening their pages, Ctrl and middle clicks, the numbered
@@ -179,15 +179,15 @@ battle's *See also*; the lists of shipwrecks' infoboxes (`wiki://shipwrecks/1941
 `wiki://country/SPR`'s losses and replacements ending in March 1937; a campaign's infobox caption and its slider's
 middle step, "1 Feb 1945" (`wiki://campaign/37248`); the window's place kept from a drag and not from a minimised
 game; a value set in the Wiki's menu while Game Options stands open, kept after its Apply. **The wars the record found
-over, 2026-12-07** (`built.md`): checked by the tests alone - to be read in the Wiki on a save with no record's block
+over** (`built.md`): checked by the tests alone - to be read in the Wiki on a save with no record's block
 (every ended war "Ended before the record began", Spain's at war with no one) and on a recorded save loaded after a
 country was left landless on its wars (its leaving and the war's end dated at the load), and its war page, country page
-and paper looked at. **A battle at sea's ships, 2026-12-07** (`built.md`): read in the savegame tool's text alone - the
+and paper looked at. **A battle at sea's ships** (`built.md`): read in the savegame tool's text alone - the
 opposing forces' ship lines under each fleet (a type greyed after each name), the order of battle's wider table of
 six to eight columns and its two notes are to be looked at in the window, on `wiki://battle/8478` of BlackICE's 1952
 save and on one of a hundred ships or more (`88133`). Neither the infobox nor a ship's page reads `battle_ship` yet:
 "two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it. **The
-Wiki's rule on intelligence as dated revisions, 2026-12-12** (`wiki.md`, section 10): a foreign page is its own
+Wiki's rule on intelligence as dated revisions** (`wiki.md`, section 10): a foreign page is its own
 revision at the day the reader knows its countries to, a page of several at the earliest, one the reader's side fought
 live; links, search and random articles held to the days; the briefing of newer revisions and new pages. **To be tried
 in the window** with fog of war on: a foreign country's page and its revision header, a link with no day
@@ -200,7 +200,7 @@ day since the review's fixes (section 10, *A page about the world tells every fi
 paper holds each story to its day and a story with one live subject is told; the other pages about the world were
 looked over, not proven free of every read of today. **The lobby's Wiki behaviour** (Normal, No fog of war,
 Disabled; fog of war on in a new game, off for a save without the key) is BlackICE's to take in, a patch on its branch
-`openhoi-wiki-behavior` (`blackice.md`, *Open*), laid on the mod's working copy on 12 December 2026 and not yet
+`openhoi-wiki-behavior` (`blackice.md`, *Open*), laid on the mod's working copy and not yet
 committed there; **to be tried in the window**: the button stepping through the three
 in BlackICE's lobby and Play starting with the rules it shows, and a new game begun after a save was looked at in the
 lobby starting with the fog on again (`CFrontEnd.MakeWorldAt`). **After the review of the same day** (`mechanics/wiki.md`,
@@ -217,18 +217,18 @@ source and the day it was collected, in place of the past page's caveat; the bri
 leaves diplomacy out. *To be decided*: whether the past page's caveat is worded otherwise on an earlier revision opened
 on purpose, and whether a former ally's page should name "Diplomacy" (section 10, *Not established*).
 
-**The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
+**The playthrough record - a prototype** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
 and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be
 built and its shape found before anything is made smaller. Left: the pages themselves; whether a lobby rule turns it
-off - **done 2026-12-04**, the rule to collect statistics (`playthrough.md`, section 1); the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave - **done 2026-12-04**
+off - **done**, the rule to collect statistics (`playthrough.md`, section 1); the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave - **done**
 (`pact`, `war_goal`, `peace`, `exile`; left: a pact's terms and peace offers declined, `playthrough.md`, section 7); a save loaded and
-played on set beside the same game played straight through, its record compared - **done 2026-12-02** with the
+played on set beside the same game played straight through, its record compared - **done** with the
 reload check's `between` (`savecheck.md`): the open hour is kept in the save, and the record reads the same after a
 load but for the games' own parting. Left from it: a unit's orphan mark, which no save holds, and whether the original's
 attaching clears it - to be read in the fact base (`theatres.md`, section 10; `enhanced.md`).
 
-**The enhanced mode and BlackICE's release on it - begun 2026-11-21** (`docs/blackice.md`, which holds the plan, its
+**The enhanced mode and BlackICE's release on it - begun** (`docs/blackice.md`, which holds the plan, its
 decisions and what of each step is built; `docs/enhanced.md`, *The shape*, for the mode itself). Step 1, the mode's
 skeleton, is built: `common/openhoi_enhanced.txt`, the rules a game carries, an enhanced save's keys and folder, the
 Lua's `OpenHOI3.Enhanced`, and two fixes. Step 2 is built too: the engine's version of its own, `openhoi3-<x>` by a
@@ -238,14 +238,14 @@ installed and played from, and the page on what a file for both engines may hold
 the game options are built: four rows on the Game tab for two more autosaves, scrolling at the screen's edge - built
 with it, the engine not having had it - and where an event's window comes up (`docs/mechanics/gameoptions.md`,
 section 5). And the windows a mod defines are built as far as a page that reads (`docs/mechanics/modwindows.md`):
-drawn with Dear ImGui, by the user's decision of 2026-11-22 - one window on Insert with a tab a group and its pages listed down the left, a page a Lua file of the
+drawn with Dear ImGui, by the user's decision - one window on Insert with a tab a group and its pages listed down the left, a page a Lua file of the
 mod's `script/openhoi/windows/` that gathers with `Collect` and draws with `Draw` and `OpenHOI3.ImGui`, and the
 first page, BlackICE's Active Flags - after the fact base's reading that the original opens no subfolder of
 `interface`, `localisation` or `script`. **To be tried by hand**: the mouse and the keyboard on those windows.
-**And the conversion of resources** is built, 2026-11-22: a setting of a country's own with its command, in an
+**And the conversion of resources** is built: a setting of a country's own with its command, in an
 enhanced save and the hash (`docs/mechanics/ic.md`, section 4.1), and its page, the first that changes the game - a
 page gives an order as it draws (`docs/mechanics/modwindows.md`, section 6.1). **To be tried by hand**: the page's
-Apply buttons. **And the Inspector's and Game Info's pages**, 2026-11-22: Active Variables and Active Event
+Apply buttons. **And the Inspector's and Game Info's pages**: Active Variables and Active Event
 Modifiers on two new reads, and Traits, Generals, Modifiers, Techs, Units and Unit Models on BlackICE's own data
 functions, which run here unchanged (`modwindows.md`, sections 6.2 and 6.3). **To be tried by hand**: choosing a
 row, the level buttons and the filters on them - tried, "looks good". **And Country Info whole**, the same day:
@@ -261,23 +261,23 @@ holds (`modwindows.md`, section 6.4). **To be tried by hand**: choosing another 
 layout's reset. **And three of the Inspector's larger pages**: Province Buildings, OOB Browser and OOB
 Report, on reads of a province's figures and of a country's whole order of battle. **To be tried by hand**: the
 tree's arrows and keys, the lists, the Copy buttons. **And Combat Reports**, the last of the utility's pages to be
-ported but the Debug tab, which is left out by the decision of 2026-11-22 ("We can skip the debug tab"): an enhanced game keeps a report for every battle that ends, in its state and its save
+ported but the Debug tab, which is left out by the user's decision ("We can skip the debug tab"): an enhanced game keeps a report for every battle that ends, in its state and its save
 (`docs/mechanics/combatreports.md`), and the page reads it. **With that the utility stands here as far as it is to
-be a utility.** **Next**, as the user placed the Inspector's other two on 2026-11-22 (`docs/enhanced.md`,
-*Interface*), in the game's own interface: **the unit inspector** - built 2026-11-22 as the card of a whole unit,
+be a utility.** **Next**, as the user placed the Inspector's other two (`docs/enhanced.md`,
+*Interface*), in the game's own interface: **the unit inspector** - built as the card of a whole unit,
 opened from the ribbon over its brigades in an enhanced game (`mechanics/brigadecard.md`, section 7), tried with
 `--click` and not reviewed in play - and
-**the weather's custom map modes** - built 2026-12-16 (`custommapmodes.md`, section 9), their colours and how strongly they
-are laid over the terrain judged good by the user that day; and, found with them, the tiles' rivers, borders and surf may be drawn in
+**the weather's custom map modes** - built (`custommapmodes.md`, section 9), their colours and how strongly they
+are laid over the terrain judged good by the user; and, found with them, the tiles' rivers, borders and surf may be drawn in
 the reverse of the order `CMapCulling.Add` means, which gives each later mesh a lower sorting offset where a higher one
 is drawn later (`mapdraw.md`, section 8) - not looked into;
-**the map inspector** - built 2026-12-16 as the first stage of a map editor (`mapinspector.md`), not yet used by a mapmaker;
+**the map inspector** - built as the first stage of a map editor (`mapinspector.md`), not yet used by a mapmaker;
 its stage 2, **the map editor** (`mapeditor.md`), built the same day: BlackICE's own map is its maker's to mend, the first province of it seen right in the original too. Stage 3, **province shapes** (`mapshapes.md`), built the same day and tried on a copy alone: one merge is to be
 tried in the original first, which nobody has seen with a province without a pixel. **Rivers** and the ways between provinces (`maprivers.md`), built the same day, and seen
 by the user to work in the original;
-**the custom map mode** - built 2026-11-24 as a list a right click on the Infrastructure, Resources or Supply
+**the custom map mode** - built as a list a right click on the Infrastructure, Resources or Supply
 button opens, each kind on the button it belongs to by the user's choice (`mechanics/custommapmodes.md`), tried with
-`--click` and not reviewed in play; **the custom sliders** - built 2026-11-24 as the first native pages, windows of
+`--click` and not reviewed in play; **the custom sliders** - built as the first native pages, windows of
 the game's own interface a mod's Lua fills (`mechanics/nativepages.md`), BlackICE's Prod. Sliders AI on the
 production screen and LS Sliders AI on the technology screen, and **Trade AI** the same way behind a button in the
 production screen, under the sliders' one, tried with `--click` and not reviewed in play; and **the statistics**,
@@ -285,18 +285,18 @@ built the same day as a record of the engine's own in the game and its save
 (`mechanics/statisticsrecord.md`), every country a value a day, with the lobby's rule and BlackICE's page over it -
 a plot, the export and a save and load on screen not reviewed in play, and a year of war not measured for size; and
 what was set down for after the
-port (below). **Before those, 2026-11-24, built-in elements** (`mechanics/builtin.md`): an icon or a button says
+port (below). **Before those, built-in elements** (`mechanics/builtin.md`): an icon or a button says
 `built_in = { style = .. size = .. color = .. }` in a file of `interface/openhoi/` and the engine paints it, in one of
 eight styles a mod's `builtin_styles.txt` may change - so the pages to come need no texture and no sprite entry for
 each part. Tried with `--window=openhoi_builtin_sample` and `--click`; not reviewed in play. What was set down for after the
 port - the statistics from a record of the engine's own, the custom sliders and trade AI in the game's own
 screens. Also open: whether old battle reports are gathered or dropped; a way for
-a page to move the map. The two figures Country Modifiers lacked are built since, 2026-11-22: a country's off-map
+a page to move the map. The two figures Country Modifiers lacked are built since: a country's off-map
 IC, with the fix `offmap_ic` that makes a country-level `ic` count (`mechanics/ic.md`, section 3), and its
 trickleback (`OpenHOI3.OffmapIc`, `OpenHOI3.Trickleback`). BlackICE gives no country-level `ic` today, so its
 figure reads 0 until some modifier of the mod's does.
 
-**Found on the way, the normal engine's own gap** - the user's, 2026-11-22: "The message popup for it also doesnt
+**Found on the way, the normal engine's own gap** - the user's: "The message popup for it also doesnt
 work", of a bombing's end. None of the five messages of a battle that is over was built. **Built the same day**, read
 first (`reversing/findings/FINDINGS-battleover.md`, `FINDINGS-bombend.md`): `LANDBATTLEOVER`, `NAVALBATTLEOVER` and
 `AIRBATTLEOVER` as a battle is decided, `BOMBENDTHEM` and `BOMBENDUS` as a bombing ends, with the bombing's account of
@@ -305,7 +305,7 @@ of Ethiopia's first weeks; **not reviewed in play**, and they come up in the pla
 original's has a popup of its own for them was not read.
 
 **Multiplayer - the last large piece of the normal engine** (`docs/multiplayer.md`, which holds every decision, what is
-built and what is not; begun 2026-11-20). **Finished, by the word of 2026-11-21: "I think multiplayer is finished
+built and what is not). **Finished, by the user's word: "I think multiplayer is finished
 now."** What the list below still names as left - of the original's lobby, of the chat, a screen for the port - is
 polish nobody has asked for, and nothing here is next. **The simulation's side is built and on main**, all of it without the client:
 a host's game records and a client's follows the recording as it is made (`replay.md`, section 8), in lines of text
@@ -318,7 +318,7 @@ changed in play (`CSetPlayedCommand`). **Its pass marks**, to run after touching
 `OpenHOI3.SaveCheck replaycheck` (the state's hash has a seventh part since, `theatres`), `twomachines <install> [date]
 [window] [tcp]` and `joinmachines <install> <date joined> <until>` - on 2026-11-20 59 of 59 days, every midnight the
 same over a real connection, and 28 days the same after a save sent and loaded by both.
-**The client's side is begun** (2026-11-20; `multiplayer.md`, section 6; `src/Multiplayer`): with `--host` beside
+**The client's side is begun** (`multiplayer.md`, section 6; `src/Multiplayer`): with `--host` beside
 `--country=GER` and `--join=127.0.0.1 --country=ENG` on a second, two clients play one game - the joiner let in, the
 game saved, sent and loaded by both, the sessions driving the loop, each machine's player the country the host gave -
 and on 2026-11-20 stayed in step for 131 midnights. **Looked at in play the same day, from an export, and found good**:
@@ -327,12 +327,12 @@ the client. **And everything below that asked to be looked at was, later that da
 multiplayer menu and Host from it, the shared lobby with its chat, kick and ban, co-op, a client's hours beside its
 frame, the console's refusal and a headquarters handed to the AI on a client; a client's lobby then lost its victory
 conditions button by request. What is next:
-1. **looked at in play on 2026-11-20, over the internet too, and found good**: the menu and the shared lobby, a
+1. **looked at in play, over the internet too, and found good**: the menu and the shared lobby, a
    save chosen in the lobby reaching the others, kick, co-op with its primary and the primary handed on, a machine
    joining a game that runs and choosing its country, a client gone and come back, the host gone - a client then
    saves the game and says so - and the resync, whose one cause in play, an event's answer dropped on a client, is
    mended. The copy and paste in edit boxes and the play checksum on the menu with them;
-2. **built 2026-11-20 and checked by processes and screenshots, not in play** (`multiplayer.md`, sections 12 and 13):
+2. **built and checked by processes and screenshots, not in play** (`multiplayer.md`, sections 12 and 13):
    a second Lua state for a dialog's chance, with the strategies' lists made on a client too; a ban that holds
    while the host's program runs; the port as `openhoi3_port` in `settings.txt`, named in the host's chat; how far
    a game being sent has come, in the lobby's chat and over a game in play - **the figure in play not seen**, two
@@ -340,12 +340,12 @@ conditions button by request. What is next:
 3. **left of the original's lobby** (`mechanics/frontend.md`, section 9): the figure on the rows' `save_progress`,
    the dialog a thrown-out player gets, a row's shield centring the map, LOST_PLR, the victory conditions reaching
    the others before the game is sent;
-4. **built 2026-11-20** (`multiplayer.md`, section 14): a client in step makes the game the host offers itself and
+4. **built** (`multiplayer.md`, section 14): a client in step makes the game the host offers itself and
    is sent nothing - three processes, the first client sent nothing as a second joined, 78 midnights the same
    after; a save chosen in the lobby looked for among the client's own and kept once sent; and a link that sends
    on a thread of its own, so that a sending holds up no frame and goes to every machine at once. **To be looked
    at over the internet**: the host's percentage beside each name, and a save kept on another machine;
-5. **the chat in play is built** (2026-11-21; `mechanics/chat.md`), after a reading that found the original's
+5. **the chat in play is built** (`mechanics/chat.md`), after a reading that found the original's
    `menubar.gui` chat window dead and its `chat.gui` one the chat players use
    (`reversing/findings/FINDINGS-ingamechat.md`): the inbox button, Tab and Escape, the five channels by faction
    with Ctrl and Tab, the users with their flags, `/whisper` and `/reply`, Up and Down, the alerts' row moved clear
@@ -354,7 +354,7 @@ conditions button by request. What is next:
    how a row reads beside the original's - its order and colours are ours. **Left of it**: the other nine slash
    commands, channels players make, completion, and `chat_list` with its CHATMESSAGE - each wants reading first;
 6. **left of ours** (`multiplayer.md`, section 6): a screen for the port.
-**The screens no longer ask the AI's agent of a headquarters** (2026-11-20): the unit panel, the objectives, the plan
+**The screens no longer ask the AI's agent of a headquarters**: the unit panel, the objectives, the plan
 markers and rows, the alert, Disband All, the order tooltip and the right click ask whether a plan is on
 (`CAgents.HighestAutomated`, `CUnit.Plan.Active`), which every machine holds, a client holding no agent. To be looked
 at on a client: a headquarters handed to the AI and taken back, its rows and its lines on the map.
@@ -363,14 +363,14 @@ of one, to be looked at in play: a headquarters handed to the AI gets its area a
 and not while the clock stands, and a tooltip no longer has the supply network made again for the game
 (`multiplayer.md`, section 3).
 
-**The BlackICE layer, a stage of its own** (`docs/mechanics/mods.md`). **Stage 1 - built 2026-11-16**: a mod laid over the
+**The BlackICE layer, a stage of its own** (`docs/mechanics/mods.md`). **Stage 1 - built**: a mod laid over the
 install as the original lays it - its descriptor found and matched as the launcher names it, its folder in front of
 `tfh/` and the install, `replace_path` on a folder's listing alone, the player's folder its `user_dir`, several mods in
 the order of their dependencies - by `--mod=<name>`, by the original launcher's `-mod=mod/<file>.mod`, by VS Code's *Play
 OpenHOI3 (mod)* and by the savegame tool's `mod=`; the file checksum is the original's for Their Finest Hour and for two
 BlackICE builds; and `OpenHOI3.SaveCheck modsurvey`, which on BlackICE GitHub makes a new game and finds what the mod asks
 that is not answered - LuaFileSystem first, without which none of BlackICE's AI loads, then `remove_brigade`, wxLua,
-BiceLib's 42 functions and the original's country variables in Lua. **Stage 2 - begun 2026-11-19** (`mods.md`, section
+BiceLib's 42 functions and the original's country variables in Lua. **Stage 2 - begun** (`mods.md`, section
 7): a BlackICE new game set beside a BlackICE start save the original made with BiceLib's infrastructure fix alone, by the
 base game's checks given `mod=`. Two rules the base game cannot show were mended - a new game's look at the laws comes
 before its manpower, and its most manpower reads the provinces without any country's revolt risk - and laws, theatres,
@@ -381,39 +381,39 @@ save it holds, and the start's stockpiles follow the AI's shares of the two days
 Ethiopia's manpower and a thousandth of organisation, neither explained. **Stage 3**, playing it, waits for the user's word and
 the AI work.
 
-**Next, set 2026-11-09: checking the original's running game against ours, through Cheat Engine.** The balancing was settled this
+**Next: checking the original's running game against ours, through Cheat Engine.** The balancing was settled this
 way: the original is read live, its AI's picks logged, and ours run from the same start and set beside them
 (`docs/mechanics/agents.md`, section 14; the fact base's `findings/FINDINGS-balancing.md`). The bridge is the workspace's
 `.mcp.json`. The user starts the game and Cheat Engine; a session needs nothing else. What each session logs is in the fact
 base's `CANDIDATES.md`, *Live probes queued*. In order:
 
-1. ~~**Short reads.**~~ Done 2026-11-10 (`reversing/findings/FINDINGS-liveread.md`): the generator is seeded once and runs on, and
+1. ~~**Short reads.**~~ Done (`reversing/findings/FINDINGS-liveread.md`): the generator is seeded once and runs on, and
    the hourly reseeding is gone from here; the AI comes after all of the hour's passes; the attack odds' toughness was mended; a unit's
    totals were right; Italy's 5% was `veteran_army`, which ours gives. ~~The Soviet Union's odds stand about 4% high by a term
    not found~~ - set beside the running game again on 2026-11-12 with the units' cached halves fresh, every attacker's and
    defender's modifier of three countries is the original's, 313 of 313, once `unit_cooperation` was taken off the crowding as
    the original does, in the AI's estimate and in a battle (section 55; `moving.md`, section 11.4). ~~Three AI steps draw on
-   the game's generator~~ - since 2026-11-12 the AI has a generator of its own, as the original keeps its game state's beside
+   the game's generator~~ - the AI has a generator of its own, as the original keeps its game state's beside
    the static one battles draw on, and every draw the record puts on it goes there (section 59; `landcombat.md`, section 8):
    the invasion planner and the convoy raid as the original's; the patrol's centre, which the original draws on the C
    runtime's per-thread `rand`, there too. The savegame tool's trials that roll (the raid, the trade, the foreign minister,
    the events) moved with it, and their figures in `docs/savecheck.md` predate it; every recording made before no longer replays.
-2. ~~**The land battle**~~: *done 2026-11-10* (`reversing/findings/FINDINGS-liveread.md`, sections 7 and 28 to 31). Over four series of
+2. ~~**The land battle**~~: *done* (`reversing/findings/FINDINGS-liveread.md`, sections 7 and 28 to 31). Over four series of
    hourly saves of the original's, about 250 hours, with the generator restored before each battle, a battle's every hour after its first
    is the original's shot for shot, its tactic picks, new fronts and reserves coming up among them - once the tactic's aggressiveness was
    given to the attacker alone, combined arms counted every brigade, a broken support brigade dropped out of its unit's terrain and the
    other adjusters, and encirclement was built. Left: two single hours where one unit's one shot falls the other way, cause not found;
    and a battle's or bombing's first hour, which the rolls made before the battles decide and a save does not carry.
-3. ~~**Air, bombing and the sea**~~: *done 2026-11-10 as far as the logs reach* (the same, section 30). Every bombing of land units, of
+3. ~~**Air, bombing and the sea**~~: *done as far as the logs reach* (the same, section 30). Every bombing of land units, of
    the ground and of ships logged is the original's after its first hour, since the province's fire at bombers was given the original's
    friend test - at sea every unit of a country that is nobody's puppet fires, the bombers' own side too - and a carrier's air group was
    counted standing with its carrier; the air battles of the last series are the original's. Left: one bombing at sea three shots short,
    six hours of air battles in the first series over the sea south of Italy, and a sea battle at 10538 that drifts after its fourth
    hour, none of them logged closely enough to say why; and, as for land, each battle's first hour. A sea battle's breaking off was not looked at closely.
-4. ~~**Republican Spain surrendering on 1 October 1936**~~: dropped 2026-11-10 by decision, the original's run varying too much for one war's date to say anything.
+4. ~~**Republican Spain surrendering on 1 October 1936**~~: dropped by decision, the original's run varying too much for one war's date to say anything.
 5. **The AI's land movement**: after four days 782 of 908 divisions stand where the save has them, 789 move or stay as it does, and
    317 of 542 are bound for its province. Load from a save rather than a new game, since differences compound from day one.
-   *Begun 2026-11-10.* The original can now be started, loaded, stepped by the hour and saved with nobody at the machine (the fact base's
+   *Begun.* The original can now be started, loaded, stepped by the hour and saved with nobody at the machine (the fact base's
    `probes/hoi.lua`), and `OpenHOI3.SaveCheck load` sets the ways a stretch of hours gave beside the original's. **A load's two AI passes before
    its first hour are built** (`savegame.md`, section 2), which moved a burst of about 180 orders out of the first hour. Each of the six hours after the save of 16 July 1941 beside
    the original's (`skipentry`, the generator not restored): 5 of the original's 72 land ways the same, and 235 given that the original did not - but that compares fresh agents here with the original's running ones, so **entering is the like-for-like**: both sides' agents new, off one save.
@@ -567,7 +567,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    patrol's change had moved it by a roll.
    **The ranking's staging step was right**: the original draws it inline, past the recorder, which now logs that one too
    (section 105); a July recording with it (`wr4`) has every draw of the AI's generator, and ours's staging draws match.
-   **From 2026-11-15 to 2026-11-18** each difference against a recording was read and built, liveread sections 106 to
+   **Then** each difference against a recording was read and built, liveread sections 106 to
    126: what a load draws before its first hour, a lent unit's officers, the scripts' first day after a load, the line's
    pull counting its picks on a count of its own, the countries' passes racing, the patrols' end and `rand()`, a way round
    a known enemy stack, the submarines' raid, a neutral's raided waters, a loaded game's first midnight, a redeployed
@@ -576,14 +576,14 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    under bombs seen with no roll, and a battle started by the asker's order (`moving.md`, section 10; `navalcombat.md`,
    section 1). The recordings grew probes as they went (`wr5` to `wr19`: draws, the game generator's callers, every AI
    move with its caller, the reserve's picks, the sighting calls, the caches).
-   **Then sections 127 and 128** (2026-11-18): the paradrop planner and its daily list of weak enemy ports, an airborne
+   **Then sections 127 and 128**: the paradrop planner and its daily list of weak enemy ports, an airborne
    army staged at its target's air base and a plane's passenger free to walk (`moving.md`, section 9.1), and a fleet the
    naval body rebases free for nothing else that pass, its orders refused for no range (section 14). Hour 41's weather was
    a name the comparison had not mapped, and is mapped in the kit's `runcmp.py`. **And section 129**: the AI's naval strike
    covers every sea in reach (`moving.md`, section 17.4). **And section 130**: the split's blocks taken in the order their
    region groups were made, standing in for the original's, which follows the heap and differs from run to run
    (`moving.md`, sections 7.2 and 19).
-   **Then sections 131 and 132** (2026-11-18): a strategic redeployment's supplies (`upkeep.md`, section 1), which had
+   **Then sections 131 and 132**: a strategic redeployment's supplies (`upkeep.md`, section 1), which had
    pushed Moscow's stockpile over the line the production script shuts supplies off at, and the submarines' raidable
    tonnage counted over every step of a convoy's way (`moving.md`, section 14), which had made the Soviet raids one draw out.
    **Open, in order**, measured against `wr19` (48 hours from `Ireland1941_07_16_07`, every probe) on 2026-11-19: 468 of
@@ -630,8 +630,8 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    eb4eed6b's scratchpad): `wr20`, `wr21` and `wr22`, the last with `probes/hoiodds.lua` (every attack estimate, look by look).
    **And a proposal is thrown away at its post while a diplomat is on his way** (`agreements.md`, section 1; section
    151, which corrects 145): `wr20` parted at hour 33, ours having Germany's foreign minister call Italy into its war on
-   Mongolia, which the original's makes too and loses at the post, Germany's diplomat to Rome not due until 21 July. From
-   2026-11-19 to 2026-11-20 ours had it so by giving `GetAllies` the alliances alone, which is not the original's list:
+   Mongolia, which the original's makes too and loses at the post, Germany's diplomat to Rome not due until 21 July. At first
+   ours had it so by giving `GetAllies` the alliances alone, which is not the original's list:
    `GetAllies`, `GetNumOfAllies`, the `ally` scope and `num_of_allies` are the alliances and then the faction again
    (`CCountryLists.Allies`, the one list). Its nine other readers - battle plans' sharing, the ledger, the offer
    dialog, the allied objectives, the theatres screen, a Lua economy method, the underground's two - were built on that
@@ -670,7 +670,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    `wr11`'s twenty fleets are its recording's, which has no patrol
    draws (`P` lines, `probes/hoidraws.lua` since `wr14`), so its patrols roll ours: the US Cruiser Fleet 5's way at hour
    6 is every other recording's. A hook naming each `math.random` caller is in the session scratchpad as
-   `dbg7-luarand.patch` (`OHDBG_LUARAND=TAG`); (b) **every fleet order of `wr19`, `wr15` and `wr14` is the original's since 2026-11-19**, none
+   `dbg7-luarand.patch` (`OHDBG_LUARAND=TAG`); (b) **every fleet order of `wr19`, `wr15` and `wr14` is the original's**, none
    of ours alone (the British 31st and 41st Navies were a submarine fleet sent raiding that ours left free for the
    intercept, `moving.md` section 14; the German 33. Unterseebootsflottille, 5th and 6th Navy the sea targets' undeclared
    war and capital-area fifth and a fleet's share counted out of its own agent, `moving.md` section 12 and `agents.md`
@@ -684,7 +684,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    (`ministers.md`, section 6), and the German 26th Air wing's a multi-role wing ours let bar a bomber's move to a war
    candidate's front (`agents.md`, section 10.3); (c) `wr14`, whose dice part at hour 13, and `wr11`.
 
-**Noticed in testing, 2026-11-12, and all mended the same day**: held keys, the number pad's Enter, the
+**Noticed in testing, and all mended the same day**: held keys, the number pad's Enter, the
 right button, the opening view, the alert icons, the counter distance, a held arrow key's lag, the names of provinces
 `positions.txt` does not place (`mapdraw.md`, section 4), the zoom's ease (`mapunits.md`, section 7) and the lend-lease
 slider held to its limit (`sliders.md`, section 2).
@@ -713,38 +713,38 @@ by convoy (`docs/mechanics/convoys.md`), with a map mode that shows how it all s
 them (`docs/mechanics/navalmissions.md`).
 In order:
 
-1. **Air and naval combat**, which is what stage 3 has left. Cut in five on 2026-10-10 -
+1. **Air and naval combat**, which is what stage 3 has left. Cut in five -
    **the cut is this project's: the go-ahead was given, and the cut has not been reviewed**:
 
-   - **the battle at sea - built** (2026-10-10, `navalcombat.md`): fleet against fleet;
-   - **a fleet's missions - built** (2026-10-10, `navalmissions.md`): reserve, patrol,
+   - **the battle at sea - built** (`navalcombat.md`): fleet against fleet;
+   - **a fleet's missions - built** (`navalmissions.md`): reserve, patrol,
      intercept, sortie, the raid on convoys and their escort, and the battle a raid fights.
-     **Transport and invasion are built since 2026-10-15**, with carrying (`transport.md`);
-   - **the battle at sea on screen - built** (2026-10-10, `combatview.md`, section 10): its
+     **Transport and invasion are built**, with carrying (`transport.md`);
+   - **the battle at sea on screen - built** (`combatview.md`, section 10): its
      row in a fleet's panel and its window. **It was built with the land battle's marker on
      the map too, and that was taken away the same day**: the reading for the air side
      found that the original's marker is a land battle's alone. **The marker was there
-     when it was reviewed in play, and the change has not been raised for a decision.** This piece was put here on
-     2026-10-10 - fleet missions first, then the combat screen, then the new game's two
-     days - ahead of the two pieces below. **Reviewed in play that day: "The sea
+     when it was reviewed in play, and the change has not been raised for a decision.** This piece was put here -
+     fleet missions first, then the combat screen, then the new game's two
+     days - ahead of the two pieces below. **Reviewed in play: "The sea
      battle window looked perfect"**; no picture of the original's was measured against it;
-   - **the battle in the air - built** (2026-10-10, `aircombat.md`): air superiority and
+   - **the battle in the air - built** (`aircombat.md`): air superiority and
      the intercept, a mission's cycle from its base and back, what a country knows of a
      province, and the four hours an air battle lasts. **Read out of the original and set
      against nothing**, and it has not been reviewed in play;
-   - **bombing - built** (2026-10-10, `bombing.md`): ground attack and interdiction, the
+   - **bombing - built** (`bombing.md`): ground attack and interdiction, the
      four strategic kinds, the strikes at ships and at ports, anti-aircraft fire, what a
      bomb does to a province and what comes back each day. **Read out of the original and
      set against nothing**, and it has not been reviewed in play. **A carrier's aircraft
-     came later**, with carrying by air (2026-10-16, `transport.md`, section 13);
-   - **the battle in the air and the bombing on screen - built** (2026-10-10,
-     `combatview.md`, section 11): the row in a unit's panel and the window, whose list for
+     came later**, with carrying by air (`transport.md`, section 13);
+   - **the battle in the air and the bombing on screen - built**
+     (`combatview.md`, section 11): the row in a unit's panel and the window, whose list for
      the bombed side of a bombing is the province's buildings, stockpiles and production
      that the bombers' mission bombs, each with a bar of what is left of it. **Neither has
      a marker on the map: the original gives none**, to them or to a battle at sea. **Read
      out of the original, tried with real clicks, and it has not been reviewed in
      play**;
-   - **the rest of the air orders window - built** (2026-10-11, `fleetsandair.md`, section 4,
+   - **the rest of the air orders window - built** (`fleetsandair.md`, section 4,
      and `aircombat.md`, section 2): the four shapes of a mission's area - point, region,
      circle, cone - with the three sliders, the right click that aims a circle or a cone and
      the shift that adds to one, the boxes of the hours, the two dates and "continuous", the
@@ -758,7 +758,7 @@ In order:
      hours leaves none ticked; the hint under the sliders is empty until accept is first
      greyed; the second rung of the ladder replaces the first; a month on keeps the day and
      runs past a short month; and the title stays when a right click moves the window;
-   - **the air map mode - built** (2026-10-11, `airmap.md`), the last of the air side on
+   - **the air map mode - built** (`airmap.md`), the last of the air side on
      screen: grey, green where the player's intercepts reach and red where its air
      superiority does; a ring round each of its air bases for each range of aircraft there,
      red to green by their strength; the air bases and anti-aircraft guns as large pictures
@@ -775,7 +775,7 @@ In order:
      twice. `Tab` reaches it after supply, and `--mode=air` starts in it.
 
    With that, **stage 3 has what it set out to have on the air side**; transport and
-   invasion, and a carrier's aircraft, came with carrying (2026-10-15 and 2026-10-16).
+   invasion, and a carrier's aircraft, came with carrying.
 
    **Bombing** (`bombing.md`): a unit on a bombing mission flies out to a province of its
    list, bombs it for four hours and is told to return the hour after; home, it flies again.
@@ -795,7 +795,7 @@ In order:
    leader finds a ship one time in a hundred, so strikes at ships wear the port and hardly
    touch the fleet - ten in a hundred more for each point of its leader's skill; a fleet in its port fires its air
    attack three times over; two units cannot bomb one city's ground together; interdiction
-   flies only at ground its country sees into - since 2026-10-14 the land along its border and its units'. In the
+   flies only at ground its country sees into - the land along its border and its units'. In the
    client `--mission=GER:strategicbombing:1928` gives a country's air unit a mission, and
    the orders window gives all eight for the province clicked.
    **Reading for it corrected the air battle**: the hour in which a unit out of a battle
@@ -821,12 +821,12 @@ In order:
    **Eight things in it are the original's and look odd, and are built so** (`aircombat.md`,
    section 9) - a beaten unit beside the sea flies out to sea, one too worn to fly cannot be
    attacked at its base and yet takes off every third hour, a wing's defence and its
-   `air_defence` do nothing. Of that last, settled on 2026-10-10: "Yes thats a bug in
+   `air_defence` do nothing. Of that last, settled: "Yes thats a bug in
    the original"; the others, not known offhand, were to be noted - so
    they are noted there and nothing is changed. In the client `--mission=GER:airsuperiority:1928` gives a
    country's air unit a mission, and the orders window gives both for the province clicked.
 
-   **The new game's two days - built** (2026-10-10, `tick.md`, section 6), by the same
+   **The new game's two days - built** (`tick.md`, section 6), by the same
    decision. A new game no longer starts at its history files: as it is made it runs what the
    original runs before a game's first hour - a day, the filling of the provinces, a day, a
    month's pass and one hour, the clock standing still and the game not yet "running", which
@@ -894,12 +894,12 @@ In order:
    Approach sinks 37 British transports in a month. **Six things in it are
    the original's and look wrong, and are built so** (`navalmissions.md`, section 12) -
    the plainest that **an interceptor goes out once** and then lies in port under its
-   order, and that **a patrol sinks convoys**. Settled on 2026-10-10: "All those
+   order, and that **a patrol sinks convoys**. Settled: "All those
    things are correct, and they may be bugs, but thats ok." In the client `--mission=ENG:patrol:10531` gives a country's fleet a
    mission, there being no AI to.
 
-   Supply came before it, cut in three on 2026-10-09, and **all three
-   pieces are in** (2026-10-10). **It was reviewed in the game the same day** and nothing
+   Supply came before it, cut in three, and **all three
+   pieces are in**. **It was reviewed in the game the same day** and nothing
    was raised against it.
 
    **The network, built**: the land cut into areas - what one country controls, touching,
@@ -960,7 +960,7 @@ In order:
    where it holds what was asked of it, yellow where it is behind, red where it is cut off,
    with red stripes on a road that is full - `Tab` goes round the political map, the terrain
    and supply - and the tooltip of the province under the mouse says what the original's
-   does, line for line and in its colours. Nobody attacks a convoy yet, none is traded for or lent - building them came on 2026-10-15, `convoylines.md` - and there is no
+   does, line for line and in its colours. Nobody attacks a convoy yet, none is traded for or lent - building them came later, `convoylines.md` - and there is no
    list of them on the production screen.
 
    **The areas were wanted by three older rules**, each of which had guessed at them: home
@@ -968,7 +968,7 @@ In order:
    now use the area as read, and the save's home production of metal is right for 78
    countries of 78 where it was 76 (`supply.md`, section 10).
 
-   Land combat came before it, in three pieces, and all three are in (2026-10-09).
+   Land combat came before it, in three pieces, and all three are in.
    **A battle exists**: a land unit walking at a province an enemy stands in
    starts a battle for it and fights from where it stands; each side's units go on the front
    until the battle's width is used and the rest wait in reserve; each hour both sides
@@ -981,8 +981,8 @@ In order:
    experience, combined arms, dissent, lack of supplies, being dug in, crowding,
    envelopment, several battles at once, its country's cores - with day and night by each
    province's own clock and digging in a level a day (`landcombat.md`, section 4) - and since
-   then the leader and his traits, the difficulty setting and, since 2026-11-10, encirclement.
-   What still waits - shore bombardment and the rest - is listed there. **The weather's part is built, and the weather since 2026-10-15** (`weather.md`).
+   then the leader and his traits, the difficulty setting and encirclement.
+   What still waits - shore bombardment and the rest - is listed there. **The weather's part is built, and the weather too** (`weather.md`).
 
    **And it is on screen** (`combatview.md`): a battle the player has a part in has a round
    marker on the map, green, yellow or red by how it goes for him, with the attacker's share
@@ -998,7 +998,7 @@ In order:
    **The fight was read and not watched.** None of the reference saves has a battle in it,
    and the original's rolls cannot be made again here (`landcombat.md`, section 8), so
    nothing sets a round against the original's hit for hit. **Five things about it were
-   settled, all on 2026-10-09**: a battle of two like divisions lasting about a
+   settled**: a battle of two like divisions lasting about a
    week "seems right"; an attack delay stops all movement but the walk into the province
    attacked, where a unit may arrive with it still running, which is what is built; occupied
    ground is striped; units that attack together stand on the front until the width is used
@@ -1015,7 +1015,7 @@ In order:
    upside down, a turned flag turns about its middle, a round shield cuts its flag to a
    disc, and a name too long for its box ends in three dots (`interface.md`, sections 5 and
    7). With those the window's upper half lies on the original's to within a pixel. **Ours was
-   reviewed in play on 2026-10-09** - "Looks very good" - with the request that opening the window should not
+   reviewed in play** - "Looks very good" - with the request that opening the window should not
    move the map, which the original's row in a unit's panel does (`docs/compatibility.md`,
    entry 8).
 
@@ -1024,7 +1024,7 @@ In order:
    and Ethiopia are at war. **And there is no AI**: the enemy stands where its order of
    battle put it.
 
-   Movement, cut in three on 2026-10-09, was done before it as far as
+   Movement, cut in three, was done before it as far as
    it goes without an enemy: the order, the route and the march for land units; the unit's
    own panel; and fleets and air units, with the window of orders that sends them, their
    range, the sea's own distances, and the port and the airfield a docked fleet and a
@@ -1040,7 +1040,7 @@ In order:
    building's picture is on the map and from what zoom, the orders window beside the
    original's, and which unit of several a click on a port brings up first.
 
-   **The unit panel was set beside the original on 2026-10-09**, one idle
+   **The unit panel was set beside the original**, one idle
    infantry division in both. It was built from the reading and checked with real
    clicks - a row of a unit above, an order and the button that halts it, the three
    checkboxes. A screenshot of the original mended three things, each now measured on it and none
@@ -1054,10 +1054,10 @@ In order:
    part in the speed was built for it; the weather itself is not. The hour of an arrival
    and the route are not what that check covers for a division; for a fleet and an air
    unit it covers both (`fleetsandair.md`, section 6).
-2. **Leaders** (`leaders.md`), taken up next on 2026-10-11. Cut in four
+2. **Leaders** (`leaders.md`), taken up next. Cut in four
    the same day - **the cut is this project's**:
 
-   - **who they are and who commands what - built** (2026-10-11): `history/leaders` and
+   - **who they are and who commands what - built**: `history/leaders` and
      `common/traits.txt` read, a leader's skill from his experience, who is in service as a
      game starts and from the day his history first gives him a rank, the rank each level of
      a unit takes, and **the choice of a leader for every unit that has none** - his skill
@@ -1073,7 +1073,7 @@ In order:
      defensive one suits only a unit with a garrison brigade; the rank that counts is
      looser than the rank that is chosen; a trait's figure plays no part; a dated skill
      does nothing;
-   - **how far a command reaches - built** (2026-10-11, `leaders.md`, section 8): a
+   - **how far a command reaches - built** (`leaders.md`, section 8): a
      headquarters reaches in full within its radio's radius - 200 km for a corps, 400 for an
      army, 600 for an army group, 2000 for a theatre - less out to twice it and not at all
      beyond, the links multiplied up the chain; a leader's trait comes down the
@@ -1084,13 +1084,13 @@ In order:
      the original and checked against the start save**: the organisation of all 764
      brigades under a commander agrees (142 before), 62 of 65 capitals' use of supplies
      (38), and 184 of 234 supply networks in every province and figure (171). Each rank's
-     skill has its own part, as set out on 2026-10-11 - the division's,
+     skill has its own part, as set out - the division's,
      corps' and theatre's are in battle and wait for the next piece. **Two more things in
      it are the original's and look odd, and are built so**: the reach drops from half to
      nothing at twice the radius, and a new game's stockpile is reckoned before its leaders
-     are chosen. The first was raised for a decision that day; the other nine have not been;
+     are chosen. The first was raised for a decision; the other nine have not been;
    - **what a leader does in a battle**, cut again the same day, the cut this project's:
-     - **in a land battle - built** (2026-10-11, `leaders.md`, section 9; `landcombat.md`):
+     - **in a land battle - built** (`leaders.md`, section 9; `landcombat.md`):
        a unit's leader's bonus - 5% a point of skill, with his offence or defence trait and
        his trait for the ground - every other trait in the figure it names, the theatre
        commander off crowding, the corps commander bringing reserves up, a defender's leader
@@ -1102,8 +1102,8 @@ In order:
        built so**: a unit whose own leader lacks the rank or the skill gets none of the
        leader's bonus, its commanders' offence and defence traits with it; `fort_defence`
        and `surprise_chance` do nothing; the `trait` condition asks the leader's own traits
-       only. The aggressiveness a tactic is picked with is the leader's unit's since 2026-11-09 (`unitpanel.md`, section 9); then plans were the AI's;
-     - **at sea and in the air - built** (2026-10-11, `leaders.md`, section 10;
+       only. The aggressiveness a tactic is picked with is the leader's unit's (`unitpanel.md`, section 9); then plans were the AI's;
+     - **at sea and in the air - built** (`leaders.md`, section 10;
        `navalcombat.md`, `aircombat.md`, `bombing.md`): a unit's leader's bonus on every ship
        and wing - his skill alone, no trait - where he has the rank; his skill, whatever his
        rank, in drawing a fleet up, in a ship's or a wing's choice of target and in a bomber
@@ -1116,7 +1116,7 @@ In order:
        missing the floor that leaves one further. **Two more things look odd and are built
        so**: an admiral too junior for his fleet still draws it up and picks its targets,
        and `dissent_impact` does nothing at sea or in the air;
-     - **the experience and the traits a battle gives - built** (2026-10-11, `leaders.md`,
+     - **the experience and the traits a battle gives - built** (`leaders.md`,
        section 11): every unit's hour in a battle or a bombing gives experience - a die, the
        size of the enemy, the defines and the `xp_gain` traits - to each brigade, ship and
        wing, to its leader and, at a share each step, to every commander above; a leader's
@@ -1128,7 +1128,7 @@ In order:
        **Four more things look odd and are built so**: a raid never counts its raider's
        hours, so `seawolf` cannot be earned by raiding; `has_combined_arms = no` holds like
        `= yes`; a battle broken off is won by both; a ship with no target learns nothing;
-   - **the window a leader is chosen in - built** (2026-10-11, `leaders.md`, section 12), with
+   - **the window a leader is chosen in - built** (`leaders.md`, section 12), with
      his place in a battle's window: opened from a unit's leader, it lists the owner's leaders
      of the unit's kind who are free, through a filter of traits, sorted by name, skill, traits
      or rank **with the original runtime's own sort** - copied step for step and checked against
@@ -1147,31 +1147,31 @@ In order:
    **With that, leaders are built** as the cut set out; the AI's own reshuffle, leaders events
    make, and the window's tooltips wait (`leaders.md`, *Not built*).
 
-3. **Tooltips, for everything built so far** - decided on 2026-10-11, after
+3. **Tooltips, for everything built so far** - decided, after
    leaders and not before: the leaders to be finished as planned, then tooltips for
    everything already built. **The mechanism is built**
-   (2026-10-11, `docs/mechanics/tooltips.md`): read out of the original, tried with `--click`,
+   (`docs/mechanics/tooltips.md`): read out of the original, tried with `--click`,
    and it has not been reviewed in play - the one box from `core.gui`, a tooltip's delayed
    half under a line of dashes once the mouse has been still, an element's tooltip hanging 64
    below its corner, the box kept inside the right and bottom of the screen, and a button's
    shortcut, which is all that shows yet. **No `.gui` file sets a tooltip of its own**, so
    every tooltip is a screen's code; what each says is read and built a screen at a time, in
    this order, the cut this project's:
-   1. **the map's - built** (2026-10-11, `tooltips.md` section 7): the province under the
+   1. **the map's - built** (`tooltips.md` section 7): the province under the
       mouse, `ProvinceTooltip_Build` read whole - a selected army's warning, the name and
       owner, the flags (`@TAG` in text draws a flag), the terrain, political, supply and air
       modes' parts, and the distance from what is selected. Tried with `--click`; it
       was set beside the original - "the style looks good" - and on a screenshot of the original
       the tooltip stands over the minimap, which waits for the minimap. The readout no longer
       carries the supply and air lines;
-   2. **the top bar's - built** (2026-10-11, `topbar.md` section 14): by the element's name -
+   2. **the top bar's - built** (`topbar.md` section 14): by the element's name -
       each picture a heading with its description to come, each resource's number its day's
       ledger, IC, dissent, diplomacy, national unity, officers and manpower with the figures
       behind them, and **where a modifier comes from**, source by source with its name, which
       four of them end in (`modifiers.md`, section 8). Tried with `--click`; reviewed in
-      play on 2026-10-11: "Looks good". Three oddities are kept as read (`topbar.md`,
+      play: "Looks good". Three oddities are kept as read (`topbar.md`,
       section 14);
-   3. **the production and technology screens' - built** (2026-10-11, `productionscreen.md`
+   3. **the production and technology screens' - built** (`productionscreen.md`
       section 8, `technologyscreen.md` section 9, `sliders.md` section 6): by the element's
       name - the resources' ledgers, a strategic resource with each province that gives it, the
       bombs, the buttons, a build queue line by its element with its brigades drawn as their
@@ -1179,11 +1179,11 @@ In order:
       would do at the slider's position**, with the lock line on the knob; where leadership
       comes from, a tree entry, a queue line with research efficiency, a category icon's speed
       and **the start button's days at full funding**. Tried with `--click`; reviewed in
-      play on 2026-10-11: "Looks good". Two parts wait for readings of their own:
+      play: "Looks good". Two parts wait for readings of their own:
       **what a level of a technology does**, which a tree entry's tooltip and the panel's
       `effects` list are made of, and **why a technology may not be researched**, which its
       `allow` block says;
-   4. **the four builder windows' - built** (2026-10-11, `builders.md` section 11): each
+   4. **the four builder windows' - built** (`builders.md` section 11): each
       window's own routine read whole - **only the column headers speak**, a name and then what
       the column means, the four step buttons say "Ctrl + LMB to add or remove 10", and the
       designer's combined arms icons say their group; **the designer's terrain summary**, its
@@ -1192,7 +1192,7 @@ In order:
       have not been reviewed in play. The step of ten is Ctrl now, on the tooltip's word,
       where it was shift. Reading for it corrected the fact base: the routine it had as the
       builders' headers is the ledger's;
-   5. **a unit's panel - built** (2026-10-12, `unitpanel.md` section 10): every entry's own
+   5. **a unit's panel - built** (`unitpanel.md` section 10): every entry's own
       routine read whole - the header, the status, the order with what each kind of order
       calls itself, the brigades with **a brigade's summary** (its model by name, its
       strength, organisation and experience, a ship's speed and range, and the level of each
@@ -1201,11 +1201,11 @@ In order:
       the next and his traits. A text box over a button now answers first where the mouse is
       over it and leaves the button its clicks (`CGuiObject.PassiveTooltip`). Tried with
       `--click`; it has not been reviewed in play. Supply and fuel came later, and the
-      attrition breakdown on 2026-11-14 (section 10.2, tried with `--click` at Edd and
+      attrition breakdown (section 10.2, tried with `--click` at Edd and
       Vercelli); a base's supply, the speed's terms and the hourly regain wait for what they
       describe (*Loose ends*). Reading for it corrected the fact base: the order of the radio lines' text and
       line break, and that a headquarters out of reach is yellow;
-   6. **a unit's other windows - built** (2026-10-12, `mapunits.md` section 10,
+   6. **a unit's other windows - built** (`mapunits.md` section 10,
       `fleetsandair.md` section 8): read whole - **the deploy menu's lines** list their unit's
       brigades by their counters, a finished fleet's or air unit's line nothing; **the orders
       windows** say why `accept` cannot be pressed, the stance and the priority, the air
@@ -1214,7 +1214,7 @@ In order:
       nothing**, the original asking twice for a name its file does not have. A list's rows are
       now searched for a text box that answers (`CTooltips`). Tried with `--click`; they
       have not been reviewed in play;
-   7. **a battle's window - built** (2026-10-12, `combatview.md` section 12): the window's
+   7. **a battle's window - built** (`combatview.md` section 12): the window's
       routine and every entry's read whole - the terrain, the width, the retreat, the arrow
       between the tactics, **a tactic's own text** with what counters it and what it counters,
       each side's leader with his initiative; **a land unit's whole** - its leader, attack and
@@ -1226,7 +1226,7 @@ In order:
       between - where **one fleet's ships run together**, the original's. Tried with
       `--click` on a battle at Chrzanow; they have not been reviewed in play. A landing's
       lines, the bombed side's rows and a bombing's addition to the row wait (*Loose ends*);
-   8. **the leader window's - built** (2026-10-12, `leaders.md` section 13): the window's
+   8. **the leader window's - built** (`leaders.md` section 13): the window's
       routine read whole - the trait filter first and final, then a row, then by name, and what
       is left to the unit panel header's names, so **a row's button says the header's "Assign
       new leader."**; a portrait the leader's own tooltip, `gaintrait_info` the traits he is on
@@ -1235,8 +1235,8 @@ In order:
       may command only where he commands a fleet or an air unit, which corrected the unit
       panel's reading. Tried with `--click`; a screenshot of the original shows
       a trait's icon answering with its name, which settled that the original shows them;
-   9. **the technology screen's last two - built** (2026-10-12, `technologyscreen.md`
-      section 9; `CRequirementText`, since 2026-11-14 `CConditionText`, and `CTechnologyEffectsText`): read whole out of the original,
+   9. **the technology screen's last two - built** (`technologyscreen.md`
+      section 9; `CRequirementText`, now `CConditionText`, and `CTechnologyEffectsText`): read whole out of the original,
       tried with `--click`, and they have not been reviewed in play. **Why not** is the
       `allow` block's account of itself, every condition with a red or green asterisk and the
       words turned round inside a "none of" - **indented as the mod's DLL corrects the
@@ -1253,12 +1253,12 @@ In order:
    built, only the game open, so it can happen whenever suits. The specs each end with
    what a look would settle. The production screen has four needs to look at and the
    lines of its build queue. **The four builder windows have been tried twice by hand**,
-   on 2026-10-08 and the day after; what was wrong is mended and the second time they
+   a day apart; what was wrong is mended and the second time they
    were found right (`builders.md`, section 10). Nothing in them has been measured
    against a screenshot, and `builders.md` ends with what that would settle: where each
    figure sits, the checkbox's and the combined arms strip's frames, the panel with nothing picked
-   (the template buttons are settled: every country has twelve templates, 2026-11-29). **The near counter is measured against a
-   screenshot of the original's** (2026-10-09), which put its figures on their line and
+   (the template buttons are settled: every country has twelve templates). **The near counter is measured against a
+   screenshot of the original's**, which put its figures on their line and
    its name down its right edge; `mapunits.md` ends with what a further look would
    settle - a counter's size at a given zoom, the far counter's texts, which way a stack
    fans.
@@ -1267,14 +1267,14 @@ In order:
    level of a ship's technology and the text of what it does, the description of a wing
    or a brigade, and what saving a template does
    (`reversing/findings/FINDINGS-builders.md`, the end).
-6. **Stage 4: events and decisions**, taken up on 2026-10-12 by decision ("Ok
+6. **Stage 4: events and decisions**, taken up by decision ("Ok
    lets go") after the cut was raised for a decision: reading the script; what a trigger answers; what
    an effect does; and an event firing and a decision taken, with the event's window and the
-   decision screen. **All four are built** (2026-10-12); what waits for other systems is in
+   decision screen. **All four are built**; what waits for other systems is in
    *Loose ends*. **Then, by decision ("Lets finish the event and decision stuff
    first"), three more**: the words of conditions and effects, the on_actions, and messages -
-   read out of the original together by a wave of seven - **all three built** (2026-10-12).
-   1. **reading the script - built** (2026-10-12, `docs/mechanics/script.md`;
+   read out of the original together by a wave of seven - **all three built**.
+   1. **reading the script - built** (`docs/mechanics/script.md`;
       `Content/Script`, `Sim/Script`): read out of the original by a wave of three
       (`reversing/findings/FINDINGS-eventfiles.md`, `FINDINGS-triggergrammar.md`,
       `FINDINGS-effectgrammar.md`) - the words a file is cut into, an event's, an option's and
@@ -1287,7 +1287,7 @@ In order:
       problems, all the base game's own: a `controls` with no `=`, `units_in_province = GER`,
       and two events sent that no file has (`script.md`, section 10).
       `OpenHOI3.SaveCheck script <install>` lists them. Nothing fires yet;
-   2. **what a trigger answers - built** (2026-10-12, `docs/mechanics/triggers.md`;
+   2. **what a trigger answers - built** (`docs/mechanics/triggers.md`;
       `Sim/Script`, with `CConditions` the way in): the scope and its eleven forms, the four
       blocks and the five sets, and every leaf the simulation can answer, as the original
       answers it - `month` from nought, `war_with = REB` true for everyone, `neighbour` asked
@@ -1296,7 +1296,7 @@ In order:
       (`reversing/findings/FINDINGS-triggerleaves.md`). **A condition about something the
       simulation does not hold yet answers false and is reported as unbuilt** - diplomacy,
       the government, parties, flags, revolts, espionage, the AI's missions, a war's record
-      (`triggers.md`, section 8) - by the decision of 2026-10-12: feeding them from
+      (`triggers.md`, section 8) - by the user's decision: feeding them from
       the history files "would just be adding a system that is wrong and would be removed
       later on anyways", since that state will be the country's own when its system is built.
       Laws, the government's posts, the faction, the overlord, technologies, IC, manpower,
@@ -1305,7 +1305,7 @@ In order:
       country on the start date: 16 events hold for somebody, and **5 of them only because
       an unbuilt condition inside a `not` makes the `not` true** - and they are to fire all the
       same, by decision ("Just fire them");
-   3. **what an effect does - built** (2026-10-12, `docs/mechanics/effects.md`; `Sim/Script`,
+   3. **what an effect does - built** (`docs/mechanics/effects.md`; `Sim/Script`,
       with `CEffects` the way in): the scope blocks, `limit` in a scope doing nothing, the
       eleven blocks that pick members with the state of chance each moves, `random` and
       `random_list`, and the effects on what the simulation holds - flags, variables and the
@@ -1319,12 +1319,12 @@ In order:
       units an event gives, and `country_event` and `province_event`, which wait for the next
       piece. `OpenHOI3.SaveCheck effects <install>` runs every effect of the base game once:
       2,882 in 615 blocks, under a second, and nothing trips;
-   4. **an event firing and a decision taken - built** (2026-10-12, `docs/mechanics/events.md`;
+   4. **an event firing and a decision taken - built** (`docs/mechanics/events.md`;
       `Sim/Events`, the two commands in `Sim/Commands`, `Interface/Events`, and
       `CEventWindows`, `CEventWindowView`, `CDiplomacyView` and `CDecisionEntry` in
       `src/Screens`), read out of the original by a wave of three
       (`reversing/findings/FINDINGS-eventfire.md`): each country's candidate events made
-      again each month - a loaded game's none until then, since 2026-11-16 - the day's roll on the mean time to happen,
+      again each month - a loaded game's none until then - the day's roll on the mean time to happen,
       the firing - `immediate` first, a person's event opened, the AI's option drawn and
       posted - `fire_only_once` by the event alone, an unanswered event taking its first
       option after four months, and decisions: only the diplomatic ones offered, asked again
@@ -1336,7 +1336,7 @@ In order:
       `--screen=diplomacy` opens the list); **they have not been reviewed in play**.
       `OpenHOI3.SaveCheck events <install>` plays a new game: 46 events fire in its first 120
       days, the death of George V on 14 January among them.
-   5. **conditions and effects as words - built** (2026-10-12, `docs/mechanics/scripttext.md`;
+   5. **conditions and effects as words - built** (`docs/mechanics/scripttext.md`;
       `Interface/Script`), read out of the original by five of the wave
       (`reversing/findings/FINDINGS-scripttext.md`): every condition's line in both wordings
       with its asterisk, the blocks' headers, a scope written on one line after its name, every
@@ -1349,7 +1349,7 @@ In order:
       `--click`; **they have not been reviewed in play**. `OpenHOI3.SaveCheck scripttext
       <install> [tag] [event or decision]` writes all 689 of the base game's in 150 ms, none
       failing, or one whole.
-   6. **the on_actions - built** (2026-10-12, `docs/mechanics/events.md`, section 8;
+   6. **the on_actions - built** (`docs/mechanics/events.md`, section 8;
       `COnActionReader` in `Content/Script`, `COnActions` in `Sim/Events`), read out of the
       original by one of the wave (`reversing/findings/FINDINGS-onactions.md`): the file read,
       the first event whose trigger holds picked - a fired fire-once event standing in front of
@@ -1359,7 +1359,7 @@ In order:
       remembered for `$PRIDE_SUNK$`. **In Their Finest Hour only the pride's events exist**: it
       empties the base game's battle and encirclement event files. Encirclement, surrender, coups
       and the bomb wait for what they hang on.
-   7. **messages - built for events and decisions** (2026-10-12, `docs/mechanics/messages.md`;
+   7. **messages - built for events and decisions** (`docs/mechanics/messages.md`;
       `Content/Messages`, `Interface/Messages`, and `CMessagePopup`, `CMessagePopups` and
       `CMessageLogView` in `src/Screens`), read out of the original by one of the wave
       (`reversing/findings/FINDINGS-messageshow.md`): `interface/messagetypes.txt` read, an
@@ -1371,14 +1371,14 @@ In order:
       `--click` (`--event=2001:SPR` has Spain answer its major event and pops it up);
       **they have not been reviewed in play**. Every other message the original raises waits
       for what raises it.
-7. **Stage 4: diplomacy**, taken up on 2026-10-12 and cut in this order: what
+7. **Stage 4: diplomacy**, taken up and cut in this order: what
    two countries hold of each other; the diplomacy screen showing it; Lua, which the AI answers
    offers with; the agreements; war and peace; factions. Read in one wave
    (`reversing/findings/FINDINGS-diplostate.md`, `FINDINGS-diplomacyview.md`), which moved two
    things forward by decision: **a first slice of Lua into the first piece** - a new game's
    relations come from the mod's own `AI_GenerateNonHistoricalRelation` - and **the alignment
    triangle**, which threat is weighed on.
-   1. **what two countries hold of each other - built** (2026-10-12, `docs/mechanics/diplomacy.md`,
+   1. **what two countries hold of each other - built** (`docs/mechanics/diplomacy.md`,
       `docs/mechanics/alignment.md`; `Sim/Diplomacy`), read out of the original and **it
       has not been reviewed in play**: every country's record towards every country; **relation** - the
       history's one side at a time, the Lua for the rest, the month's drift written both ways, the
@@ -1399,7 +1399,7 @@ In order:
       original makes it, with the install's `autoexec.lua` and a searcher over the layers; and
       the eight methods `AI_GenerateNonHistoricalRelation` calls. The base game's `autoexec`
       stops at the first engine global it reads that is not built, `SpyMission`.
-   3. **the diplomacy screen - built** (2026-10-13, `docs/mechanics/diplomacyscreen.md`;
+   3. **the diplomacy screen - built** (`docs/mechanics/diplomacyscreen.md`;
       `CDiplomacyView`, `CDiplomacyCountryEntry`, `CRelationListEntry` and `CFactionBox` in
       `src/Screens`, `CDiplomacyLists` and `CDiplomacyScreenText` in `Interface/Screens`,
       `CDiplomacyTooltips` and `CDriftTooltip` in `Interface/Tooltips`), read out of the
@@ -1415,7 +1415,7 @@ In order:
       draw `@TAG` flags now, as the relation list needs. `OpenHOI3.SaveCheck diplomacy ...
       screen=TAG` prints what it says of a country. What is not built shows nothing or nought:
       *Loose ends*.
-   4. **Lua, which the AI answers offers with - built** (2026-10-13, `docs/mechanics/lua.md`,
+   4. **Lua, which the AI answers offers with - built** (`docs/mechanics/lua.md`,
       sections 3 to 6; `lib/OpenHOI3.Lua/Api`), read out of the original
       (`reversing/findings/FINDINGS-luaapi.md`) and **it has not been reviewed in play**: **the
       base game's whole `autoexec.lua` loads**, the one engine global it reads as it loads being
@@ -1430,7 +1430,7 @@ In order:
       game all eleven answer 6,006 pairs without an error but **`DiploScore_PeaceAction`, which fails
       at `CAIIntel` - espionage - every time**. `JoinFactionGoal`, `LicenceTechnology` and
       `OfferTrade` read the offer itself, and come with it.
-   5. **the agreements - built** (2026-10-13, `docs/mechanics/agreements.md`;
+   5. **the agreements - built** (`docs/mechanics/agreements.md`;
       `Sim/Agreements`, `COfferCommand`, `CDiplomacyActions` in `Interface/Screens`,
       `CMessages.Pact`, and `CDiplomacyActionEntry` and `CDiplomacyRequestDialog` in `src/Screens`),
       read out of the original in one wave (`reversing/findings/FINDINGS-agreements.md`) and cut
@@ -1449,7 +1449,7 @@ In order:
       our offer of a non-aggression pact." **It has not been reviewed in play.** Reading for it
       corrected the fact base twice: the triples of message keys are not all actor-first (a declined
       NAP tells the proposer `THEYREJECTNAP`) and a revoked guarantee is told to everybody.
-      **Trade, the first of the second half, is built** (2026-10-13, `docs/mechanics/trade.md`;
+      **Trade, the first of the second half, is built** (`docs/mechanics/trade.md`;
       `Sim/Trade`, `CTradeWindowText` in `Interface/Screens`, `CTradeRequestDialog` in
       `src/Screens`), read in a second wave (`reversing/findings/FINDINGS-tradeaid.md`): a route's
       two blocks and **its price, which reproduces 582 routes of the start save**; the offer and its
@@ -1459,7 +1459,7 @@ In order:
       the install's `ProposeTrades` and `EvalutateExistingTrades` each hour for every country nobody
       plays; and the trade window, tried with `--click`: Germany selling Poland 50 metal a day for
       3.75 money. `OpenHOI3.SaveCheck trade` plays it: ten days of a new game make 283 offers, 262
-      accepted. **The window was set beside the original's on 2026-10-13, and the
+      accepted. **The window was set beside the original's, and the
       trade interface was asked to be finished**, read in a third wave (`reversing/findings/FINDINGS-tradeui.md`) and
       built the same day: the window's place, the screen's middle and `diplo_request_pos`, and its
       sliders' "Sell" and "Buy"; **the bar of offers made to the player** with each icon's tooltip,
@@ -1469,7 +1469,7 @@ In order:
       the hour's roll of the C runtime's `rand()` seeded to 1 (`CAutomatedTrades`, `CRuntimeRand`); and
       the trade messages' goods. Tried with `--click`: three days bring Germany nine offers, Finland's
       opened and accepted, its line in the list, its tooltip and its cancel.
-      **Aid is built too** (2026-10-13, `docs/mechanics/aid.md`; `Sim/Aid`, the four offer kinds in
+      **Aid is built too** (`docs/mechanics/aid.md`; `Sim/Aid`, the four offer kinds in
       `Sim/Agreements`, `CLicenceText`, `CShareTechnologyText`, `CLendLeaseText` in `Interface/Screens`,
       and `CShareTechnologyDialog`, `CLicenceDialog`, `CLendLeaseWindow` in `src/Screens`), read in
       `reversing/findings/FINDINGS-tradeaid.md` C and `FINDINGS-tradeui.md` D and E: **debt** - asked,
@@ -1483,11 +1483,11 @@ In order:
       `--click`: Britain sharing with France, the licence dialog's list, the empty lend-lease window.
       **It has not been reviewed in play.** Reading for it corrected the fact base and this
       project: reinforcement and upgrades charge their resources whatever the stockpile holds.
-   6. **war and peace - the first piece built** (2026-10-13, `docs/mechanics/war.md`; `Sim/Wars`,
+   6. **war and peace - the first piece built** (`docs/mechanics/war.md`; `Sim/Wars`,
       `CWarEffects` and the war conditions in `Sim/Script`, `CWarActions` and `CWarText` in
       `Interface/Screens`, `CWarGoalDialog` in `src/Screens`), read in one wave
       (`reversing/findings/FINDINGS-war.md`) and cut in two by this project, **the cut
-      decided on 2026-10-13 ("Ok split it")**: declaring a war and who joins it first, peace
+      decided ("Ok split it")**: declaring a war and who joins it first, peace
       and the capitulation second. Built: **the casus belli types** of `cb_types.txt` with their blocks and `peace_order`,
       and the casus belli held - every one made in play of the null type, as the original's;
       **war goals** - available, valid for a war, added once a month, the history's own (Italy's
@@ -1508,7 +1508,7 @@ In order:
       for it corrected the fact base four times: a truce counts from the last change of a war's
       membership, not its end; the casus belli type's month count is `months`, not `truce_months`; the surrender sums are over
       cores, nested; and the war's flag the record had named twice is `limited`, as both earlier readings had it.
-      **The second piece, peace and the capitulation, is built** (2026-10-13, `war.md` sections 11 to
+      **The second piece, peace and the capitulation, is built** (`war.md` sections 11 to
       14; `CPeace`, `COccupiedLand`, `CSurrender` in `Sim/Wars`, `CProvinceHands` in `Sim/Provinces`,
       `CPeaceText` in `Interface/Screens`, `CAiIntelClass` in `Lua/Api`), after a second wave read what the
       capitulation calls (`reversing/findings/FINDINGS-surrender.md`): **peace** - the row and its gates, the
@@ -1540,7 +1540,7 @@ In order:
       owner - which this had left out - and a capital taken is looted and its government moves at once; and a
       defending front unit falling back may damage the province's buildings. Read off the bytes for it, the
       record's `CanOperateIn` was corrected: the byte it tests is the co-belligerent one, not military access.
-   7. **factions - built** (2026-10-13, `docs/mechanics/factions.md`; `CFactions`, `CFactionOffers`,
+   7. **factions - built** (`docs/mechanics/factions.md`; `CFactions`, `CFactionOffers`,
       `CFactionProgress`, `CVictoryConditions` in `Sim/Wars`, `CFactionAimsReader` in `Content/Script`, `CFactionText` in
       `Interface/Screens`), read in one wave (`reversing/findings/FINDINGS-factionplay.md`), and with it **diplomacy
       is built as far as the cut set out**: **joining** - `AddCountry` with its war sweep, every join through
@@ -1558,10 +1558,10 @@ In order:
       for it corrected the fact base three times: the faction rules are written - so the Allies' faction-wide
       guarantee and call are live - `CFactionAction::Apply`'s "gate" is the direction, and a guarantor by the
       faction is called like any other. **The game's end is not built**: the dialog that ends it was not read.
-8. **Stage 4: politics**, taken up on 2026-10-14 after one reading wave (`reversing/findings/FINDINGS-government.md`, five
+8. **Stage 4: politics**, taken up after one reading wave (`reversing/findings/FINDINGS-government.md`, five
    briefs) and cut by this project, **the cut agreed ("Sounds good")**: the government's figures and their
    days; laws and ministers changed; the screen; the AI's politics (`docs/mechanics/politics.md`).
-   1. **the government's figures and their days - built** (2026-10-14, `politics.md` sections 1 to 8 and 10; `Sim/Politics`,
+   1. **the government's figures and their days - built** (`politics.md` sections 1 to 8 and 10; `Sim/Politics`,
       `CPoliticsConditions` and `CPoliticsEffects` in `Sim/Script`, `CGovernmentReader` in `Content/Definitions`): the
       ideologies numbered with their colours, the governments and the cabinet posts read; **each party's popularity and
       organisation** from the history, raw, and normalised once more for a country owning land as the start save shows;
@@ -1576,7 +1576,7 @@ In order:
       countries that own nothing went from 10 to 230 of 230 in the start-date check and alignment from 50 to 60 of 101.
       **It has not been reviewed in play.** Two things follow the save where the bytes say otherwise, both queued in
       the fact base: the pool at a new game and `minister_alive` take a minister with no death date as alive.
-   2. **laws and ministers changed - built** (2026-10-14, `politics.md` section 9; `CChangeLawCommand` and
+   2. **laws and ministers changed - built** (`politics.md` section 9; `CChangeLawCommand` and
       `CChangeMinisterCommand` in `Sim/Commands`, `CLaws` in `Sim/Politics`, `CLawAllowReader` in `Content/Script`): the
       laws numbered in their groups with their `cost` and their `allow` read as script; **a law changed** - its cost of
       thirty days of money from the whole IC, charged only to a country a person plays and free to take the money below
@@ -1585,7 +1585,7 @@ In order:
       peace-time revert** of a law no longer allowed, after a war left, a faction joined or left and a puppet made. Neither
       command checks anything: what posts it does - the screen, the AI's Lua, the revert. **It has not been reviewed
       in play.**
-   3. **the screen - built** (2026-10-14, `politics.md` section 11; `CPoliticsView`, `CMinisterEntry`, `CLawEntry` and
+   3. **the screen - built** (`politics.md` section 11; `CPoliticsView`, `CMinisterEntry`, `CLawEntry` and
       `CPossibleLawEntry` in `src/Screens`, `CPoliticsScreenText` in `Interface/Screens`, `CPoliticsTooltips` in
       `Interface/Tooltips`, `CToggleMobilisationCommand` in `Sim/Commands`), read whole and tried with `--click`: the
       government's lines with the elections line running on in yellow; **the parties' pie** in whole percents, its slice
@@ -1596,7 +1596,7 @@ In order:
       place is measured on the shadow the art has under it. `--screen=politics` opens it and `--money=GER:500` gives a
       country the money for a law. Rising up from exile, puppets, liberation and occupation policies are not built.
       **It has not been reviewed in play.**
-   4. **the AI's politics - built** (2026-10-14, `politics.md` section 12; `CPoliticsAi` and `CMinisterPosts.FillVacant`
+   4. **the AI's politics - built** (`politics.md` section 12; `CPoliticsAi` and `CMinisterPosts.FillVacant`
       in `Sim/Politics`, the law, minister, post, politics-minister and command classes in `lib/OpenHOI3.Lua/Api`), for
       the countries nobody plays only (`docs/compatibility.md`, entry 6): **a new game's `Laws(country)`** repeated until
       nothing moves, free and silent while the game is made, after the units as the original does it; **a politics
@@ -1608,7 +1608,7 @@ In order:
       countries where the original's changed 194 in 63 (`OpenHOI3.SaveCheck politicsai`). The AI's war plans, its own
       declarations, liberation and releasing a puppet are not built and answer false. **It has not been reviewed in
       play.** That ends the cut: politics is built but for espionage, occupation and revolt.
-9. **Stage 4: espionage**, taken up on 2026-10-14 by decision after one reading wave
+9. **Stage 4: espionage**, taken up by decision after one reading wave
    (`reversing/findings/FINDINGS-espionage.md`, sections A to E, on the earlier reading above them), and cut by this
    project in four, as politics was: spies and their day - every country's presence in every other, the day's
    placing of the free spies by priority, the two commands, the nine missions, catching spies, covert-ops points with
@@ -1617,8 +1617,8 @@ In order:
    province's intelligence read whole to stand in for the part `CIntelligence` has; the intelligence screen; and the
    AI's spying in the install's Lua, for the countries nobody plays. One thing is already settled: **the screen's
    `self_button` ("Selected") does nothing, as in the original** - its code binds the other four tabs and never asks
-   for that name - by the decision of 2026-10-14, "put it down as not working on purpose".
-   1. **spies and their day - built** (2026-10-14, `docs/mechanics/espionage.md` sections 1 to 14; `Sim/Espionage`, the
+   for that name - by the user's decision, "put it down as not working on purpose".
+   1. **spies and their day - built** (`docs/mechanics/espionage.md` sections 1 to 14; `Sim/Espionage`, the
       four commands in `Sim/Commands`, `CIntelGrants` in `Sim/Units`, `CEspionageConditions` and `CEspionageEffects` in
       `Sim/Script`, `CCovertOpsReader` in `Content/Script`): every country's presence in every country, its own with
       priority 1 and counter-espionage at home; a new game's spies scored in the loop that gives the relations; the
@@ -1638,7 +1638,7 @@ In order:
       the gap and not all of it. Played on to two later saves, Germany's home and every
       priority agree and the pool is short by that leadership alone. **It has not been reviewed in play**, and with
       no screen and no AI nobody gives a mission yet.
-   2. **what a country knows - built** (2026-10-14, `docs/mechanics/intelligence.md`; `Sim/Intelligence`): the figure
+   2. **what a country knows - built** (`docs/mechanics/intelligence.md`; `Sim/Intelligence`): the figure
       for another country, its spies less their counter-intelligence with no floor, which `CAIIntel` now reads - its
       factor, `HasNoIntel`, `GetTheirFactor` and the military mission's share; and every country's level in every
       province read whole, the old daily snapshot of units (`CNavalIntelligence`) gone - the day's rebuild with the
@@ -1649,9 +1649,9 @@ In order:
       missions, a fleet's sighting and the air map ask it as before. With it Germany knows the land along its border,
       where it knew only its own. The raid, the battles and the bombing trials come out as before. Undergrounds and
       the drawing of a fog of war are not built. **It has not been reviewed in play**; the hour's raise, against
-      the recollection of 2026-10-10 that it is daily, was raised for a decision and stays, decided on 2026-10-14:
+      the recollection that it is daily, was raised for a decision and stays, decided:
       "Keep it as read."
-   3. **the intelligence screen - built** (2026-10-14, `docs/mechanics/espionagescreen.md`; `CEspionageView` and its
+   3. **the intelligence screen - built** (`docs/mechanics/espionagescreen.md`; `CEspionageView` and its
       rows `CEspionageCountryEntry`, `CSpyMissionEntry`, `CSpyProductionEntry` and `CForeignMinisterEntry` in
       `src/Screens`, `CEspionageLists`, `CEspionageScreenText` and `CEspionageEstimates` in `Interface/Screens`,
       `CEspionageTooltips`), read out of the original and tried with `--click` (`--screen=intelligence` opens it): the
@@ -1660,19 +1660,19 @@ In order:
       coloured by what they know, its eight missions, its priority, the coup's button and tooltip; the estimates on a
       generator of the screen's own seeded by the month and the player, "?" under one whole spy, IC exact; its research,
       production by the C runtime's roll and cabinet, and its pie; every tooltip the original gives. A new game gives
-      every country spies abroad at its start, so the estimates show from the first hour. **It was reviewed in play
-      on 2026-10-14** and, beside the original, three things were corrected: a mission's title answers with its
+      every country spies abroad at its start, so the estimates show from the first hour. **It was reviewed in
+      play** and, beside the original, three things were corrected: a mission's title answers with its
       description; the coup's tooltip is the original's, read for it (`FINDINGS-espionage.md` D.9) - "Their party
       position is too strong" alone where that is why; and "Send Spy Priority" is drawn once, by the rule a look at the
       research queue then gave: a button on a plain sprite draws no words of its own (`interface.md`, section 2).
-   4. **the AI's spying - built** (2026-10-14, `docs/mechanics/espionage.md` section 15; `CEspionageAi` in
+   4. **the AI's spying - built** (`docs/mechanics/espionage.md` section 15; `CEspionageAi` in
       `Sim/Espionage`, `CSpyPresenceClass`, `CIdeologyDataClass`, `CIntelligenceMinisterClass` and `CSpyCommandClass` in
       `lib/OpenHOI3.Lua/Api` with six methods on `CCountry`), for the countries nobody plays: an intelligence minister
       for each as a new game is made, its first work one to ten hours on, then once a day in its country's own hour,
       running the install's `IntelligenceMinister_Tick`. `OpenHOI3.SaveCheck espionageai` plays to 21 April 1936 with no
       Lua error: all 77 AI countries owning land have acted, as in the save, and **5921 of 5929 of their priorities are
       the save's**. **It has not been reviewed in play.** That ends the cut: espionage is built.
-10. **Triggered modifiers - built** (2026-10-14, by decision: "Commit and then continue with the triggered
+10. **Triggered modifiers - built** (by decision: "Commit and then continue with the triggered
     modifiers"; `docs/mechanics/modifiers.md` section 5, `docs/mechanics/strategiceffects.md`;
     `reversing/findings/FINDINGS-countrymodifier.md` section 3, read the same day for the messages and the window).
     `common/triggered_modifiers.txt` read (`CTriggeredModifierReader`); each country's tested once a day straight
@@ -1688,11 +1688,11 @@ In order:
     spies caught rise from 18 to 22 to the save's 33 (`espionage.md`, section 14). **It has not been reviewed
     in play.**
 
-**Next: occupation and revolt**, the last of stage 4. Read whole on 2026-10-14 in one wave of six readers
+**Next: occupation and revolt**, the last of stage 4. Read whole in one wave of six readers
 (`reversing/findings/FINDINGS-occupation.md`, sections A to F, on top of its first sections and
 `reversing/findings/FINDINGS-revolt.md`), which also settled the `counter_espionage` question (`espionage.md`,
 section 6). The cut proposed, this project's, in four pieces as politics and espionage were:
-   1. **occupation and a province's whole modifier - built** (2026-10-14, by decision: "Please continue
+   1. **occupation and a province's whole modifier - built** (by decision: "Please continue
       with the next step"; `docs/mechanics/occupation.md`, `modifiers.md` section 3; `COccupationPolicy`,
       `COccupationPolicies` in `Sim/Occupation`, `CChangeOccupationPolicyCommand`, `CNationalism` in `Sim/Provinces`,
       `COccupationPolicyAllowReader` in `Content/Script`, `COccupationText` in `Interface/Screens`, `CPolicyEntry` and
@@ -1711,10 +1711,10 @@ section 6). The cut proposed, this project's, in four pieces as politics and esp
       province pass makes a province's modifier again where a building was moved, and a plain change of controller
       makes nothing again. **It has not been reviewed in play.**
 
-      **Then, before piece 2: a province's modifier made again on the original's schedule - built** (2026-10-15, on
-      the decision of 2026-10-14 - "plan it before piece 2" - and then "Commit and then continue";
-      `modifiers.md` section 3; `CProvinceModifiers.RebuildOne` and `RebuildMoved`, `CProvince.BuildingMoved`). Until
-      then every province was made again once a day, a country's reason carried over and never decided for provinces.
+      **Then, before piece 2: a province's modifier made again on the original's schedule - built** (on
+      the user's decision - "plan it before piece 2" - and then "Commit and then continue";
+      `modifiers.md` section 3; `CProvinceModifiers.RebuildOne` and `RebuildMoved`, `CProvince.BuildingMoved`). Before
+      that every province was made again once a day, a country's reason carried over and never decided for provinces.
       Now: every province at the head of the month's pass, before nationalism comes down; in the hour's look, a
       province whose building a bombing, a defender's damage or the repair moved; at once where the repair crosses a
       whole level; at once, the one province, on a battle's capture that changed its holder, every change of owner, a
@@ -1729,7 +1729,7 @@ section 6). The cut proposed, this project's, in four pieces as politics and esp
       `research` pairs, `march`, `firstdays` (nationalism 5 of 5) and `espionage` (10045 of 10100 abroad) the same;
       the `bombing` trial the same building for building, its bombers losing less to anti-aircraft fire, now that a
       bombed gun is felt within the hour and not at midnight. **It has not been reviewed in play.**
-   2. **revolt risk - built** (2026-10-15, by decision: "Ok commit and continue"; `docs/mechanics/revolt.md`;
+   2. **revolt risk - built** (by decision: "Ok commit and continue"; `docs/mechanics/revolt.md`;
       `CSuppression` and `CRevoltRisk` in `Sim/Revolts`, `CProvinceDay` and `CNearProvinces` in `Sim/Provinces`,
       `CRevoltConditions` in `Sim/Script`, `CRevoltRiskTooltip` and `CRevoltMapColours` in `Interface`): suppression,
       each friendly unit's brigades by their strength over every land province within two edges under one holder, the
@@ -1741,7 +1741,7 @@ section 6). The cut proposed, this project's, in four pieces as politics and esp
       gets suppression 0.692 and steps to the save's 0.031 (`OpenHOI3.SaveCheck revolt`). The revolt map mode, after the
       air one on `Tab` and `--mode=revolt`, tried with `--click`; the province view's figure and tooltip are written
       and tested, and wait for the province view. **It has not been reviewed in play.**
-   3. **rebels - built** (2026-10-15, by decision: "Ok commit and continue"; `docs/mechanics/rebels.md`;
+   3. **rebels - built** (by decision: "Ok commit and continue"; `docs/mechanics/rebels.md`;
       `CRebelType`, `CRebelFaction`, `CRebelFactions`, `CRebelChoice`, `CRisings`, `CRebelArmies`, `CRevoltRoll`,
       `CRebelSiege`, `CRebelFactionDay`, `CRebelFactionMonth` and `CResilientRetreat` in `Sim/Revolts`, `CRelease` in
       `Sim/Wars`, `CRebelTypeReader` in `Content/Script`): the rebel types of `common/rebel_types.txt`; the roll in each
@@ -1761,7 +1761,7 @@ section 6). The cut proposed, this project's, in four pieces as politics and esp
       their ratio is counted like anyone's (`rebels.md`, section 13); it is confirmed that the original's rebels have none. The
       script check now reports Their Finest Hour's two `unit_transfer` lines, a key the original drops: thirteen
       problems. **It has not been reviewed in play.**
-   4. **undergrounds - built** (2026-10-15, by decision: "Ok. Commit and continue"; `docs/mechanics/undergrounds.md`;
+   4. **undergrounds - built** (by decision: "Ok. Commit and continue"; `docs/mechanics/undergrounds.md`;
       `CUndergrounds` in `Sim/Revolts`, `CChangeUndergroundMissionCommand`, `CSpawnPartisanCommand`,
       `CSpawnUndergroundCommand`, `CSpawnFullRevoltCommand` and our `CPlaceUndergroundCommand` in `Sim/Commands`):
       the building that carries `local_underground`, its owner and its action; what a finished one starts at, falling
@@ -1771,12 +1771,12 @@ section 6). The cut proposed, this project's, in four pieces as politics and esp
       beside it for its owner, triggered-only types allowed, paying 0.5; the spread to a neighbour of one owner, paying
       1.0, and nothing where it misses; the four commands; Organized Revolt on the politics screen with its tooltip;
       the dissolution when the owner's side retakes a province; and red on the revolt map. **Ordering one is not
-      built**: the queue holds units only, and the decision of 2026-10-15 was "Undergrounds now, queue
+      built**: the queue holds units only, and the user's decision was "Undergrounds now, queue
       later" - `--underground=POL:1440:0` finishes one as a line would. No save holds one, so `OpenHOI3.SaveCheck
-      underground` is a trial. The province view gives their mission and spawns (`provinceview.md`); the AI's management of them is built since 2026-11-21 (`CUndergroundAi`, section 10). **It
+      underground` is a trial. The province view gives their mission and spawns (`provinceview.md`); the AI's management of them is built (`CUndergroundAi`, section 10). **It
       has not been reviewed in play.**
 
-**Then: buildings in the build queue - built** (2026-10-15, by decision: "Undergrounds now, queue
+**Then: buildings in the build queue - built** (by decision: "Undergrounds now, queue
 later" and "Ok commit and continue"; `docs/mechanics/buildinglines.md`; `CBuildingLines`, `CBuildingDeployment` in
 `Sim/Construction`, `CConstructBuildingCommand` and `CDeployBuildingCommand` in `Sim/Commands`, `CConfirmBuildText`
 and `CDeploymentColours` in `Interface`, `CConfirmBuildDialog` in `src/Screens`). Read first in the fact base's
@@ -1793,7 +1793,7 @@ and green as the original's mode 14 does; and every line priced again, the count
 any day a line is finished, a unit's as well. Tried with `--click`: Germany's air base ordered, finished on 25 March,
 placed. **It has not been reviewed in play.** The AI's building is not built; convoys are, since (below).
 
-**Then: the province view - built** (2026-10-15, first of the six pieces in the order decided that day;
+**Then: the province view - built** (first of the six pieces in the order decided;
 `docs/mechanics/provinceview.md`; `CProvinceView` and its four row entries in `src/Screens`, `CProvinceViewText`,
 `CProvinceBuildingRows`, `CProvinceUndergroundText`, `CProvinceCovertOpsText` and `CProvinceViewTooltips` in
 `Interface`, `CAlliedObjectives` in `Sim/Ai` and `CSetAlliedObjectiveCommand`). Read first in the fact base's
@@ -1809,7 +1809,7 @@ asking is kept and read by nothing, the AI not being built. Every element's tool
 sprite swapped onto it, as when it is made. Tried with `--click`: Berlin, two provinces, the panel and its tooltip, an
 underground. **It has not been reviewed in play.** Every selected province is lit on the map, as an account of the original has it, and the scaffolding readout under the top bar is put away behind a switch of a debug menu of ours on Shift and 4, by decision.
 
-**Then: convoys in the build queue - built** (2026-10-15, second of the six; `docs/mechanics/convoylines.md`;
+**Then: convoys in the build queue - built** (second of the six; `docs/mechanics/convoylines.md`;
 `CConvoyLines` in `Sim/Construction`, `CConstructConvoyCommand`, the confirm-build dialog's two convoy modes). Read
 first in the fact base's convoy-line wave (`reversing/findings/FINDINGS-convoylines.md`). The production screen's
 `convoy` and `escort` buttons open the confirm-build dialog for transports or escorts - `convoy` always, `escort` once a
@@ -1822,7 +1822,7 @@ screen has a tooltip**, as the original's - for a building's dialog too. `OpenHO
 line of a save, 107 of 107 on 1 April, and works the lines paid in full forward: 69 of 70 to 20 April. Tried with
 `--click`. **It has not been reviewed in play.**
 
-**Then: weather - built** (2026-10-15, third of the six; `docs/mechanics/weather.md`; `Sim/Weather` -
+**Then: weather - built** (third of the six; `docs/mechanics/weather.md`; `Sim/Weather` -
 `CWeatherFronts`, `CProvinceWeather`, `CClimate`, `CWeatherPass` - with `CWeatherMapColours` and `CWeatherMapText` in
 `Interface/Map` and `CWeatherLayer` in `src/Map`). Read first in the fact base's weather wave
 (`reversing/findings/FINDINGS-weathersim.md`), which consolidated and corrected its three earlier weather write-ups.
@@ -1835,9 +1835,9 @@ agree in order and every province's eight figures but some 48 land provinces' - 
 terrain**: the map's terrain rule, `map.md`'s open question, which `OpenHOI3.SaveCheck weather` now measures. **The
 weather map mode** (`Tab` after the terrain) greys frozen ground and draws the original's plain weather icons, as with
 `alwaysCounters` on - the only way here (`docs/compatibility.md`, entry 12); its tooltip is the original's. Everything that reads weather - a march, battles on land, at sea and in the
-air, supply's mud, sighting at sea - now meets it. Tried with `--mode=weather`. **Screenshots of the original's weather mode were given on 2026-10-15, which measured the pictures; ours has not been reviewed in play.**
+air, supply's mud, sighting at sea - now meets it. Tried with `--mode=weather`. **Screenshots of the original's weather mode were given, which measured the pictures; ours has not been reviewed in play.**
 
-**Then: transport and invasion - the first half built** (2026-10-15, fourth of the six; `docs/mechanics/transport.md`,
+**Then: transport and invasion - the first half built** (fourth of the six; `docs/mechanics/transport.md`,
 sections 1 to 12; `Sim/Transport` - `CTransport`, `CLanding`, `CInvasionWarnings` - with `CTransportMission` and
 `CInvasionMission` in `Sim/Missions`, `CLoadUnitCommand` and `CUnloadUnitCommand`, `CTransportText` in
 `Interface/Screens` and the panel's `CLoadedUnitsEntry`). Read first in the fact base's transport wave
@@ -1854,7 +1854,7 @@ player the hour after a landing is ordered. On screen: the load and unload butto
 landing unit's battle tooltip. `OpenHOI3.SaveCheck march` now carries the save's passengers - the French fleet's, 1 of 1 -
 and `landing` is a trial of a landing. Tried with `--click`. **It has not been reviewed in play.**
 
-**Then: the carrier and carrying by air - built** (2026-10-16, the second half of the fourth; `transport.md`, section 13;
+**Then: the carrier and carrying by air - built** (the second half of the fourth; `transport.md`, section 13;
 `CCarriers` and `CAirTransport` in `Sim/Transport`, `CParadrop` and `CAirSupply` in `Sim/Missions`, `CLoadOnPlaneCommand`
 and `CUnloadFromPlaneCommand`). **A carrier is an air base**: rebase to carrier puts a group of carrier air groups on a
 ship of its own country's fleet with room - `carrier_size` wings a ship - at once, and flies it there with no range
@@ -1873,7 +1873,7 @@ the air window's four rows and their order lines. `OpenHOI3.SaveCheck airborne` 
 Poland, a group of HMS Furious off to Glasgow and back, an air supply to Garmisch. **Nothing of it was looked at on
 screen, and it has not been reviewed in play.**
 
-**Then: selection - the drag box and Shift - built** (2026-10-16, asked for before the headless run: "implement the
+**Then: selection - the drag box and Shift - built** (asked for before the headless run: "implement the
 drag-box-selection; implement the shift-multiselect for units"; `docs/mechanics/selection.md`; `CSelection`,
 `CBoxSelection` and `CSelectionGroups` in `Interface/Map`, `CMultiUnitText` and `CMultiUnitTooltips`,
 `CSetSelectionGroupCommand`, `CMultiUnitPanel` and `CSelectionBox` in `src`). Read first in the fact base's selection
@@ -1888,7 +1888,7 @@ order**; several fleets or air units without Shift bring the orders window up fo
 Accept gives the order to all of them. Every selected counter wears the ring; the first land unit's hierarchy is drawn.
 **Two or more selected bring up `multi_unitpanel`** with a row each - deselect, "select this" (with Ctrl its command,
 with Shift kept until Shift is let go), the leader - the three support checkboxes, the multi-unit load, plane-load and
-unmount, reorganise (since 2026-11-04, `reorganise.md`), merge (the same day, `selection.md`, section 5.4 - the AI's
+unmount, reorganise (`reorganise.md`), merge (`selection.md`, section 5.4 - the AI's
 join orders merge the same way since), and close; upgrade-all, detach, higher command and disband are shown and not
 built. The single panel's new-unit button works the same day (`unitpanel.md`, section 7.1): an empty unit beside the
 selected one with the reorganise window between them, or with Ctrl a unit for every brigade but one. **The
@@ -1910,7 +1910,7 @@ Civil War on its first day and leave Tannu Tuva alone; the classes handed to the
 (`headless.md`, section 4). Set beside the save of 20 April 1936 fuel, oil and manpower are the save's to a tenth,
 resources a third high, research a fifth behind.
 
-**Then: the run's four fixes - built** (2026-10-16, by decision: "Do the four fixes first";
+**Then: the run's four fixes - built** (by decision: "Do the four fixes first";
 `docs/mechanics/effects.md`, section 9; `CEventEffects`, `CSplitTroops`, `CScriptedBrigades`; `triggers.md`, `lua.md`).
 `country_event` fires its event at once where the event's trigger holds, FROM the root's country; `split_troops` hands
 units on a roll each until a share of the brigades has gone, with their officers and a share of the manpower; a unit
@@ -1924,7 +1924,7 @@ nobody was. **The Spanish Civil War still ends on its first day here, and waits 
 war before it splits the troops, and the Republic's divisions standing in the Nationalists' new land take it at the
 declaration; in the original the AI has moved them to the Portuguese border by then (`effects.md`, section 9).
 
-**Then: stage 5, the AI - its first piece, the tech and production ministers, built** (2026-10-16, the sixth of the
+**Then: stage 5, the AI - its first piece, the tech and production ministers, built** (the sixth of the
 order decided; `docs/mechanics/ministers.md`; `reversing/findings/FINDINGS-ministers.md`, a reading wave of four
 the same day). Both are the install's own Lua, so what was built is everything around them: the tech minister's day,
 `TechMinister_Tick` with both its arguments true, setting the four leadership shares and filling the research slots,
@@ -1943,7 +1943,7 @@ progress of the eight majors on 11 March 1936 is the Ireland game's to within a 
 12.20, the United States 9.20 against 9.02 - and a short headless run to 1937 has every country researching and
 building, 107 units more placed, and no Lua error. What the AI still lacks is in *Loose ends*.
 
-**Then: stage 5's second piece, decisions, built** (2026-10-16, by decision: "continue with decisions";
+**Then: stage 5's second piece, decisions, built** (by decision: "continue with decisions";
 `docs/mechanics/foreignminister.md`; `reversing/findings/FINDINGS-foreignminister.md`, read the same day). The foreign
 minister's day for every country nobody plays, in the hour `(number + 13) mod 24`: the decisions pass -
 `ForeignMinister_EvaluateDecision` asked of each diplomatic decision that may be taken, all in one scope with one draw,
@@ -1955,7 +1955,7 @@ fact base**: the decision's score is rounded to the nearest, not cut. A headless
 decisions where it took none - the New Deal, the Popular Front, the three interventions in Spain among them - with no
 Lua error, once `GetDayOfMonth` and the ceiling for war were handed to the scripts.
 
-**Then: stage 5's third piece, the foreign minister whole, built** (2026-10-16, by decision: "Complete the
+**Then: stage 5's third piece, the foreign minister whole, built** (by decision: "Complete the
 foreign minister"; `docs/mechanics/foreignminister.md`; `FINDINGS-foreignminister.md` section I, read the same day). The
 engine now runs `ForeignMinister_Tick` itself - the decisions pass is its first call - so every country nobody plays
 calls its allies in, asks and gives transit rights, proposes wars, offers and breaks pacts, influences and aligns as the
@@ -1967,7 +1967,7 @@ align and are influenced within days of the original's** - Schweiz and Sweden to
 Britain and South Africa - and neither side makes a NAP by April. A run to 1938 has no Lua error;
 `OpenHOI3.SaveCheck foreignai` tells every offer the ministers make.
 
-**Then: stage 5's fourth piece, the AI's strategy, built** (2026-10-16, by decision: "go ahead with it", the
+**Then: stage 5's fourth piece, the AI's strategy, built** (by decision: "go ahead with it", the
 strategy before the military AI; `docs/mechanics/aistrategy.md`; `FINDINGS-aistrategy.md`, read the same day). What each
 country's AI makes of every other, which the scripts' `GetFriendliness`, `GetAntagonism`, `GetThreat`,
 `GetProtectionism` and `IsMilitarist` read: the personality from the government's ideologies on the triangle, and the
@@ -1979,7 +1979,7 @@ the start save, every list agrees entry for entry, in order and weight, for all 
 and fourteen - and the walk's region scope was read for it. The foreign minister still offers no NAP, guarantee or
 alliance in 180 days, and neither did the original by April.
 
-**Then: the military AI's first piece, fronts and theatres, built** (2026-10-17, by decision: "Ok lets do the
+**Then: the military AI's first piece, fronts and theatres, built** (by decision: "Ok lets do the
 military AI", cut into pieces here; `docs/mechanics/theatres.md`; `FINDINGS-theatres.md`, read the same day). Every
 area's fronts against another holder's land, a country's fronts of an area split by the enemy it faces - the
 front-worthy enemies by the original's compiled-in table - and hot at war; the country's theatres made area by area,
@@ -1992,7 +1992,7 @@ corrected the fact base twice**: the cached tags past the 28th are not in the ar
 front-worthy list after them, and a unit's name is kept per country, not for the game. With the fronts, **readiness for
 a prepared war is answered whole** (`foreignminister.md`, section 7).
 
-**Then: the military AI's second piece, the unit agents, built** (2026-10-17, by decision: "Continue with the
+**Then: the military AI's second piece, the unit agents, built** (by decision: "Continue with the
 next step"; `docs/mechanics/agents.md`; `FINDINGS-agents.md`, read the same day by seven readers). One agent for each
 theatre of a country the AI runs: at its first pass the country's whole order of battle is **sorted into the theatres
 its units stand in**; each agent is then bound to its theatre's headquarters, switching its battle plan on, and once a
@@ -2007,7 +2007,7 @@ readings corrected the fact base** - the sort was recorded as an interface call;
 the movers between theatres move nothing by march; an objective's priority is read. Nothing moves a unit towards an enemy
 or attacks yet.
 
-**Then: the military AI's third piece, moving and attacking, built** (2026-10-19, by decision: "Ok lets go";
+**Then: the military AI's third piece, moving and attacking, built** (by decision: "Ok lets go";
 `docs/mechanics/moving.md`; `FINDINGS-moving.md`, read the same day by six readers). The division need read whole
 (`agents.md`, section 7.5, the capital's naval floor giving every European Soviet theatre 18); each agent's divisions
 committed or held back by its powers, its area's positions scored, the ways to its cut-off land and the second ring; the
@@ -2022,15 +2022,15 @@ January save**, 774 of 908 divisions move or stay as the original's and 275 of 5
 106, embark and debark 93 of 106, air units stand where the original's do 53 of 59, and **the save's three AI air orders,
 Italy's intercepts, are made again at their stance and province, each an hour early**; fleets come out 221 to its 222. A headless 1936
 runs clean in six minutes and keeps the Spanish Civil War going once it fires. ~~Not built: paradrops (no 1936 order of
-battle has an airborne army) and strategic bombing (nothing hands the agents the enemy's war industry).~~ Built: paradrops on 2026-11-18 (`moving.md`, section 9.1), strategic bombing and the nuke mission on 2026-11-21 (sections 12 and 17.4).
+battle has an airborne army) and strategic bombing (nothing hands the agents the enemy's war industry).~~ Built: paradrops (`moving.md`, section 9.1), strategic bombing and the nuke mission (sections 12 and 17.4).
 
 **Next: waiting on the user's word.** A headless run to 1939 (`headless.md`, section 4, 2026-10-19) found three
 things worth looking into first: **China surrenders to Japan in five months**, the Marco Polo Bridge comes a year late, and
-the Spanish Civil War is over in six months; and 40 Lua errors from a misspelt faction in Japan's script. **On
-2026-11-02 the Marco Polo Bridge was mended** - it comes on 1 July 1937 as the original's does, the reference Ireland
+the Spanish Civil War is over in six months; and 40 Lua errors from a misspelt faction in Japan's script. **The
+Marco Polo Bridge was mended** - it comes on 1 July 1937 as the original's does, the reference Ireland
 game played on to August 1938 being the measure (`moving.md`, section 21): a province's front was read off a cache, and
 the consumer goods demand left out the standing army, so every country the AI runs built too much. **China now lasts six
-months to the original's thirteen and a half** - ~~a gap~~: on 2026-11-21 a second game of the original's was found to end the war on 17 January 1938, the day ours ends it, so the original's own China lasts six and a half months in one game and thirteen and a half in another (`headless.md`, section 4) - ending the original's way by `china_war_goal`'s event; its technology,
+months to the original's thirteen and a half** - ~~a gap~~: a second game of the original's was found to end the war on 17 January 1938, the day ours ends it, so the original's own China lasts six and a half months in one game and thirteen and a half in another (`headless.md`, section 4) - ending the original's way by `china_war_goal`'s event; its technology,
 32 levels summed to the save's 56, was the first suspect (`headless.md`, section 4, the last run). **Mended the same
 day**: a new game gives every country, the player's too, the original's head start in technology and brings its laws
 forward (`research.md`, section 9; `politics.md`, section 13; `docs/compatibility.md`, entry 6 reversed) - every
@@ -2043,7 +2043,7 @@ taken out, 94 of 101). **The second suspect is how our China
 loses its army**: the original's keeps 80 to 88 units through the war where ours falls from 90 to 54 by December 1937,
 and its front breaks in November.
 
-**The replay is built** (2026-11-03, decided as the next step;
+**The replay is built** (decided as the next step;
 `docs/replay.md`, `Sim/Replay`). The AI's steps of the hour are recorded as the game runs - the commands each posted, the
 draws it took of the game's generator and the unit numbers it took - and a replay puts them in place of the steps, so
 everything else runs again without the AI's cost, some seventy per cent of an hour (`OpenHOI3.SaveCheck profile`: of thirty
@@ -2069,11 +2069,11 @@ save either and Their Finest Hour's scripts do not keep (`replay.md`, section 7)
 way a Chinese unit is lost is the original's as read: 32 of 50 lost to the end of the war were falling back with no
 supplies onto ground Japan held, 13 beaten with nowhere to go, 6 overtaken with enemies where they stood and ahead. A
 retreat begins with the attack delay still running and stands until it is out, which was tried in the
-original the same day (`landcombat.md`, section 9). What differs is the war: the original's China loses 13 units in
+original (`landcombat.md`, section 9). What differs is the war: the original's China loses 13 units in
 eight months, ours 50 in six; set beside the Ireland game's saves month by month, **ours attacks less - 3 to 10 of its
 units carry an attack delay where the original's carry 15 to 39 - and falls back far more, 9 to 27 units at a time from
 October where the original has 1 to 5**, with as many Japanese units on its land in both. 113 of its 395 retreats to
-the end of the war were the AI ordering a defender out of a battle, not a battle lost. **Read on 2026-11-03**
+the end of the war were the AI ordering a defender out of a battle, not a battle lost. **Read**
 (`FINDINGS-moving.md` A.4e; `moving.md`, sections 7.6 and 21): the original's AI does order a defender out - no land
 battle holds a unit - but the line, the pull, the garrisons, the sealift and the division picker first ask
 `CAIUnit_UnitMayLeave`, which ours had nowhere, and which keeps a division of an agent below a theatre beside enemy land
@@ -2086,7 +2086,7 @@ keeping it alive, and are not the gap. **Next in it**: how often our China wins 
 original's - what its battles are made of, not who orders them. Not built from the same reading: the agent's answer to
 a province lost in a small area (`OnProvinceControllerChanged`, `moving.md` section 20).
 
-**Speed and the interface came next** (2026-11-03, by decision: the interface still lacked several parts, and the game
+**Speed and the interface came next** (by decision: the interface still lacked several parts, and the game
 wanted optimising, the original running noticeably faster). The original runs a day of early 1936 in
 about 500 ms; ours ran 1094 and, with country tags compared as numbers, the surrender's province count kept, one walk of
 a country's units and the air bases kept for the hour, about 760 - the January hashes unchanged (`--perf=SECONDS` in the
@@ -2096,7 +2096,7 @@ hour's AI was tried and made the hour slower on the test machine; it is not buil
 sections under their switches, read from `settings.txt`, the battles, the tree of units with its expand buttons, the
 allied objectives and bombings, every row's figure and tooltip and its click, set beside screenshots of the original's -
 the land units' tree and the fleets' counts looked at on screen, a battle's row only tested. **The land unit's orders
-window is built** (2026-11-04, `docs/mechanics/landorders.md`, read in one wave set against two
+window is built** (`docs/mechanics/landorders.md`, read in one wave set against two
 screenshots of the original's, `reversing/findings/FINDINGS-landorders.md`): Ctrl and a right click, always Move Order, Support Attack and
 Strategic Redeployment greyed by each order's own test, the first of support, move and redeployment ticked, the date
 widget an order does not start before, *Synchronise Arrival* under Move Order, the day or night at the date's hour - and
@@ -2105,8 +2105,8 @@ and joins it, a redeployment starts its attack delay every hour; and a unit's tw
 `--click` and set beside the screenshots: a switched-off checkbox shows its fourth frame, the grey box, and a font of
 one advance - the date widget's `timefont` - is drawn a character to a cell, so the date stands in its boxes in the air
 window too. Settled for the redeployment's row being open for a province it cannot reach: the original's.
-To 4 January the AI's divisions stand as before, 777 of 908. **The reorganise window is built** (2026-11-04,
-`docs/mechanics/reorganise.md`, read in one wave set against two screenshots of the original's,
+To 4 January the AI's divisions stand as before, 777 of 908. **The reorganise window is built**
+(`docs/mechanics/reorganise.md`, read in one wave set against two screenshots of the original's,
 `reversing/findings/FINDINGS-reorgwindow.md`): the multi-unit panel's button for two units that may be reorganised, the
 first's brigades left and the second's right, rows made once with arrows never greyed, the move deciding by the
 original's eleven tests - the division's limit, a headquarters' first brigade, types not buildable, carriers - a fleet's
@@ -2114,25 +2114,25 @@ positioning penalty without its hundredfold and its ratio counting no submarine,
 window shuts. Tried with `--click`; a `format` in quotes is not taken, measured on the screenshots. The AI's regrouping
 goes through the same test, and to 4 January nothing it does differs. The multi-unit panel's merge and the single
 panel's new-unit button followed the same day (`selection.md`, section 5.4; `unitpanel.md`, section 7.1). **The
-right-click menu and the five side menus were read and are not built** (2026-11-04,
-`reversing/findings/FINDINGS-leftovermenus.md`): nothing in the original shows them to a player, and the
-decision was not to build them (`docs/compatibility.md`, entry 14). **The in-game menu is built** (2026-11-04,
-`docs/mechanics/ingamemenu.md`, read in one wave set against a screenshot of the original's,
+right-click menu and the five side menus were read and are not built**
+(`reversing/findings/FINDINGS-leftovermenus.md`): nothing in the original shows them to a player, and the
+decision was not to build them (`docs/compatibility.md`, entry 14). **The in-game menu is built**
+(`docs/mechanics/ingamemenu.md`, read in one wave set against a screenshot of the original's,
 `reversing/findings/FINDINGS-ingamemenu.md`): Escape with nothing selected and the top bar's menu button open it on its
 six buttons, the clock stopped and the selection let go, and nothing behind it takes a click or a key - an
 account of the original; Close goes back from its windows to the buttons and leaves the
 clock stopped once one has been open - the original's, which was confirmed in it; Quit asks and goes to the
 desktop; and the message settings list every type with its four boxes, the tabs, Reset, and a Close that writes
 `messagetypes_custom.txt`, which is now read at every start over the install's types. Tried with `--click`: the
-reference file comes out byte for byte as the original wrote it. **Resign goes to the main menu** since 2026-11-06
-(`frontend.md`), through no end-of-game screen (*Loose ends*); Save Game opens the save dialog since 2026-11-05 (`savegame.md`, section 11). **The game options window is built** (2026-11-04,
-`docs/mechanics/gameoptions.md`, read in one wave, `reversing/findings/FINDINGS-settingswindow.md`): the four tabs,
+reference file comes out byte for byte as the original wrote it. **Resign goes to the main menu**
+(`frontend.md`), through no end-of-game screen (*Loose ends*); Save Game opens the save dialog (`savegame.md`, section 11). **The game options window is built**
+(`docs/mechanics/gameoptions.md`, read in one wave, `reversing/findings/FINDINGS-settingswindow.md`): the four tabs,
 Apply storing every tab and writing the player's `settings.txt` - the original's 21 keys in its order and format, set
 beside two reference files byte for byte by `OpenHOI3.SaveCheck settings` - with the restart notice for a
 changed mode or multisampling and otherwise the whole menu shut, as confirmed in the original; Back,
 the autosave frequency, the screen's modes, the gamma as a brightness layer live as it moves, and the rest kept and
 written. The session writes the file as it ends, as the original does on leaving a game. Tried with `--click`.
-**Savegames are under way** (2026-11-04, `docs/mechanics/savegame.md`, read in one wave,
+**Savegames are under way** (`docs/mechanics/savegame.md`, read in one wave,
 `reversing/findings/FINDINGS-savegame.md`), in the original's `.hoi3` format both ways, by decision: **the
 loader's first increment is built** - `--load=<save>` and `OpenHOI3.SaveCheck load` - with the clock, the generator
 (restored, `docs/compatibility.md` entry 15), the played country, every province's and country's figures and the
@@ -2156,7 +2156,7 @@ and every other differing only by what the game does not hold; its first run fou
 service, every unit tree with its brigades, orders, plans, carriers' groups and passengers, what waits to be placed and
 the templates - and the top level's two counters, every number given back as the save's pair; in nine saves of 1936 to
 1941 every country's military part is the save's line for line once a brigade's `home` and `builder`, `country_intel`
-(read and written since 2026-11-14, `savegame.md` section 20) and a lent unit's keys are taken out, but what a load changes as the original's does. The order keys the game does not
+(read and written, `savegame.md` section 20) and a lent unit's keys are taken out, but what a load changes as the original's does. The order keys the game does not
 use were read in the fact base for it (`FINDINGS-savegame.md`, C.11) and are written as the original's: an order's halt
 figure, kept on the order; a naval order's counts and an air order's figure per air type, nought for good. It mended the
 loader on the way: an invasion's landing sea and a deployment's own number are read now, the player's numbers run on
@@ -2168,13 +2168,13 @@ save's byte for byte, and the pacts too but for a NAP's three figures, which not
 order they were made, whatever their kind, as the original keeps them on one list, so each pact now holds its number
 and a new game numbers the history's by date and file; a war made in play is written under its name written out, and a
 loaded one's name is read back into its parts, so a war declared after a load is no longer given a name a loaded war
-has. **And saving in play** (2026-11-05, section 11; `ingamemenu.md`, section 6): the menu's Save Game opens the save
+has. **And saving in play** (section 11; `ingamemenu.md`, section 6): the menu's Save Game opens the save
 dialog - the folder listed newest first, the country's name and the hour offered, a row's name chosen, the question
 before a file is written over - and the autosave writes `autosave.hoi3` at the settings' frequency, shifting the
 original's two older files along, the player's folder being the original's own. The dialog's name is typed into as
 the original's edit box takes typing, read for it in the fact base (`FINDINGS-editbox.md`; `interface.md`, section 8):
 the keyboard given as the dialog opens or by a click, the six keys, the seven characters refused, the cap of 250, the
-caret's blink and the one wrapped line shown. **And the fourth increment's first piece** (2026-11-06, section 12):
+caret's blink and the one wrapped line shown. **And the fourth increment's first piece** (section 12):
 each country's politics and research queue, both ways - the queue, the election and surrender dates, the spies caught,
 the parties' organisation and popularity, the government, the pool of ministers and the cabinet - every one the save's
 byte for byte in eleven saves of 1936 to 1941. A loaded game had had no parties, seats or pool until then, a load not
@@ -2193,46 +2193,46 @@ original keeps it**, until the first midnight ten days past the start date, wher
 theatre again, the theatres under new numbers; read for it in the fact base, the ten-day clock starting at the defines'
 start date. What is left of section 4's list - the statistics, the gameplay settings, the strategy's production
 shares and military access, and a province's `history` - each wants building or reading first; war exhaustion is
-built since 2026-11-07.
+built since.
 
-**And the front end** (2026-11-06, `docs/mechanics/frontend.md`, read in one wave of two,
+**And the front end** (`docs/mechanics/frontend.md`, read in one wave of two,
 `reversing/findings/FINDINGS-frontend.md`): the program comes up on the original's main menu, its Single Player opening
 the lobby of `lobby.gui` pared down to the one start, by decision - the start's row with its bookmark's
 picture and shortcut shields, the world on the map behind it, a country chosen by a click on the map, the saved games
 newest first with a row loading its save the moment it is chosen and its player chosen, the chosen country's panel, and
 Play making the new game or going on with the save; Options opens the front end's settings window, Exit ends the
 program, and Resign comes back to the main menu. The scenarios and the custom games are not offered
-(`docs/compatibility.md`, entry 17); **every bookmark and the Quick Start panel are, since 2026-11-15** (below). Tried with `--click`, which the front end plays where no switch
-starts a game; it was reviewed in play on 2026-11-06 and the main menu found right, and the lobby's shields
-were turned and placed by a screenshot of the original's. **The lobby's options are built too** (2026-11-06,
-`frontend.md`, section 4, a second wave of two readers): the panel of `options.gui` with the difficulty, the game mode -
+(`docs/compatibility.md`, entry 17); **every bookmark and the Quick Start panel are** (below). Tried with `--click`, which the front end plays where no switch
+starts a game; it was reviewed in play and the main menu found right, and the lobby's shields
+were turned and placed by a screenshot of the original's. **The lobby's options are built too**
+(`frontend.md`, section 4, a second wave of two readers): the panel of `options.gui` with the difficulty, the game mode -
 greyed, Arcade not being built (entry 18) - and the five areas a player may hand to the AI, each press said in the chat;
 the difficulty's static modifier and its combat modifier on land, at sea, in the air and in bombing; each area handed over
 giving the played country its minister, the production one with the strategy's walk, and the finished units placed every
 hour where deployment is; all of it saved and loaded (`savegame.md`, section 17). Tried with `--click`; the panel has
-not been reviewed in play. **And in play** (2026-11-06, `frontend.md`, section 4.4): the country screens' automation
+not been reviewed in play. **And in play** (`frontend.md`, section 4.4): the country screens' automation
 arrows handing each area to the AI and back, what each screen takes from the player as the original's - greyed, where the original's only stops taking the mouse, by decision (`docs/compatibility.md`, entry 19); the technology screen by its four
 settings, read for this - the production screen's slider automation setting the player's sliders each day at its level,
 and its automatic-deployment box; with greying in the interface runtime (`interface.md`, section 7). Tried with
 `--click`. A launch with no `--country=`, `--load=` or `--replay=` - an empty country prompt among them - comes up on the
-main menu since the same day. **The far map mode** asked for - the countries' names on the map, the zoomed-out shader -
+main menu. **The far map mode** asked for - the countries' names on the map, the zoomed-out shader -
 is the lobby's last piece named; its reading is in the fact base (`FINDINGS-farmap.md`: A, what switches the far view -
 four thresholds on the camera's height - and what changes with it; B, the country names, laid along a least-squares line
 through the land a country controls by its capital, bent along a spline, in its faction's bitmap font, with no shader).
-**And the file checksum** (2026-11-13, `docs/mechanics/checksum.md`, read in `reversing/findings/FINDINGS-checksum.md`):
+**And the file checksum** (`docs/mechanics/checksum.md`, read in `reversing/findings/FINDINGS-checksum.md`):
 the original's figure over the same files at `CREATING_CHKSUM`, and its four letters on the main menu's `version_label`
 and the lobby's `checksum` - `OpenHOI3 (GSKH)` for Their Finest Hour, the version name summed being the original's by
 decision, so the letters are the original's. `OpenHOI3.SaveCheck checksum` gives the figure of the original's own
 log for the base game and for BlackICE 15.1. Tried with `--click`.
 
-**And the original's shaders, translated** (2026-11-06, `docs/mechanics/shaders.md`): by decision,
+**And the original's shaders, translated** (`docs/mechanics/shaders.md`): by decision,
 moddable shaders are supported, BlackICE changing the terrain, the sea and the air map's circles in its own
 `gfx/FX` - every effect file is read through the layers, preprocessed, parsed and each pass of each technique written as a
 Godot shader (`Content/Shaders`): all 88 passes of the install with BlackICE translate, the one problem `shadowmap.fx`'s
 own, and all 88 compile in Godot (`OpenHOI3.SaveCheck shaders`, `--shadercheck=`), for the 3D renderer and for the 2D
 canvas; **the buttons, icons and scrollbars draw through the install's `buttonstate.fx`**, translated for the canvas, in
 place of the hand-written shader of before. **And the map's land, beaches and sea, drawn as the original draws them**
-(2026-11-06, `docs/mechanics/mapdraw.md`): the install's quad cache read (`CQuadCache`, `OpenHOI3.SaveCheck quads`, the
+(`docs/mechanics/mapdraw.md`): the install's quad cache read (`CQuadCache`, `OpenHOI3.SaveCheck quads`, the
 fact base's figures every one), the original's camera made to agree with the 2D view, and each tile through
 `terrain_2_0.fx` and the sea through `water.fx` as translated, fed what the executable feeds them
 (`FINDINGS-mapdraw.md`), their technique picked by the map mode's style and the 500 threshold - tried with
@@ -2273,26 +2273,26 @@ province would settle it. **And the minimap and the map mode buttons** (the fact
 view a white frame whose size is a straight line in the height, a left press jumping the camera there, the sixteen
 buttons with their pressed frame and `MAPMODE_N` tooltips - `Tab` gone, the original having no key - a game starting
 in the terrain mode, and **the province's tooltip standing over the minimap's corner**, not the mouse, which corrected
-the fact base. **And the ten map modes that were left** (2026-11-07, `docs/mechanics/mapmodes.md`; the fact base's
+the fact base. **And the ten map modes that were left** (`docs/mechanics/mapmodes.md`; the fact base's
 `FINDINGS-mapmodesfigures.md`, `FINDINGS-mapmodescountries.md` and `FINDINGS-mapmodesrest.md`), read in three batches
 and tried with `--screenshot`, not reviewed in play: infrastructure, victory points, strength and resources
 with its icons on the buildings' points; diplomatic, intel and theatre; simplified terrain, region with its colours out
 of `interface/colors.txt`, and naval with its patrols, raids and escorts, its four icons of the week's battles and its
 large naval bases - each with its part of the province's tooltip, each coloured again when the original colours it, and
 the lobby's map political with the owner's colour as the ground, as the original's front end draws it. Reading for them
-corrected the fact base's map mode records. **And war exhaustion** (2026-11-07, `docs/mechanics/warexhaustion.md`): read
+corrected the fact base's map mode records. **And war exhaustion** (`docs/mechanics/warexhaustion.md`): read
 whole in the fact base already, built in a session - a new game's figure by the calendar months at war or since peace,
 the month's 0.041 at war under its maximum, all of it paid back to neutrality in the first month of peace, the
 `war_exhaustion` modifier step, condition and effect, and the save's key. **No save can check it**: every reference
 save was made with BiceLib's patch zeroing it each month written into the executable, so the start save's Italy is
-0.000 where ours is the original's 0.191; neutrality still agrees 101 of 101. **And the map cache built here** (2026-11-08,
-`docs/mechanics/mapcache.md`, `Content/Map/Cache`): read whole in a wave of five readers (`reversing/findings/FINDINGS-mapcache.md`),
+0.000 where ours is the original's 0.191; neutrality still agrees 101 of 101. **And the map cache built here**
+(`docs/mechanics/mapcache.md`, `Content/Map/Cache`): read whole in a wave of five readers (`reversing/findings/FINDINGS-mapcache.md`),
 every file of `map/cache` made from the map files in the original's formats, **each the original's byte for byte on two maps** -
-Their Finest Hour's shipped cache and the one the original built for BlackICE - in about 2.3 seconds. **The game now reads the cache from the player's Documents folder alone** (`docs/compatibility.md`, entry 22), never the install's, and builds it there where it is not the map's instead of drawing flat. **And the end of a game** (2026-11-08, `docs/mechanics/endgame.md`, read in `reversing/findings/FINDINGS-endgame.md`): the dialog that names a winner, the game held at its end date, a player with no land sent
+Their Finest Hour's shipped cache and the one the original built for BlackICE - in about 2.3 seconds. **The game now reads the cache from the player's Documents folder alone** (`docs/compatibility.md`, entry 22), never the install's, and builds it there where it is not the map's instead of drawing flat. **And the end of a game** (`docs/mechanics/endgame.md`, read in `reversing/findings/FINDINGS-endgame.md`): the dialog that names a winner, the game held at its end date, a player with no land sent
 to the end, the end-of-game screen with its result worked out afresh, the victory conditions' window behind the goals button - which the reading found to be the same window - and their alert, and the lobby's
 choice of conditions. Reading for it settled how the font places a centre-measured text box. **Next up**: what remains of the interface below, the console, or the military AI's gaps (*What the moving wave left*).
 
-**The console is built** (2026-11-09, `docs/mechanics/console.md`) for the commands the table rates easy and medium, each answering as the original's; the table's other commands answer `Not built.`. The plan as it was, 2026-11-08: the original's 53 commands are read whole in the fact base
+**The console is built** (`docs/mechanics/console.md`) for the commands the table rates easy and medium, each answering as the original's; the table's other commands answer `Not built.`. The plan as it was: the original's 53 commands are read whole in the fact base
 (`reversing/findings/FINDINGS-console.md`, section C), and the debug menu (Shift and 4) already has `debug fow` - for the
 countries played alone (`docs/compatibility.md`, entry 21) - and `cpaint`. The plan is a console like the original's,
 opened by `§` or `` ` ``, taking its command names, aliases and arguments and giving its answers, each command posted
@@ -2305,10 +2305,10 @@ the switches that take no argument. Rated against what is built:
 | **medium** - more wiring, or a small reading first | `tag` (the played country changed touches much of the interface), `aipause` (one country's AI steps left out), `teleport`, `date`, `debug render <layer>` (the map's layers are cut differently here), `debug yesmen` and `debug spy` (what each flag changes to be read), `detailedlog` (the save writer would serve), `reloadinterface`, `reloadfx`, `fullscreen` |
 | **not worth it now** | `nukes` (no nuclear system: to be built with it, *Loose ends*), `morehumans` (multiplayer), `paint`, `rpaint`, `ipaint` (the map editor), `tutorial`, `spawnactor`, `reload`, `reloadtexture`, `window`, `randomlog`, `debug info`, `debug profile`, `debug log_profile`, `debug textures`, `debug assert`, `debug save`; and `weather` and `crash`, which the original refuses outside its developers' build |
 
-**What of the interface is missing**, inventoried 2026-11-08: the install's 58 `.gui` files set against the names the code looks up, each gap
+**What of the interface is missing**, inventoried: the install's 58 `.gui` files set against the names the code looks up, each gap
 then set against the executable and the fact base. It is name matching: a button can count as found because its name is a common word (`close`,
 `build`), so a dead button inside a built screen may be hidden, and only some names put together in code were ruled out by hand. BlackICE's 20 extra
-files are not in it. **Every window and part of a screen it found is built as of 2026-11-09**, the full-screen picture behind the main windows the last of them (`countryviews.md`, section 6).
+files are not in it. **Every window and part of a screen it found is built**, the full-screen picture behind the main windows the last of them (`countryviews.md`, section 6).
 
 Not counted as missing: multiplayer (the metaserver, chat, the in-game lobby, hosting and joining); scenarios and custom games, by the settled decision above;
 the tutorial, the GamersGate store (`micro_interface`) and the `nudge` editor; and what is dead in the original - the side menus, the right-click menu
@@ -2394,18 +2394,18 @@ checks anything that moves from day to day.
 fact base and entered in its record, not only written up: this repository's `CLAUDE.md`,
 *Where knowledge about the original comes from*.
 
-**All sixteen alerts are built** (2026-11-09, `docs/mechanics/alerts.md`), the row under the top bar tested every three seconds of real time with each tooltip and click as the original's, and with them a round of the interface: the bottom right's panel, the custom game's picture under the decisions hidden, a ship technology's levels by name with what each does, the lobby's map at its one zoom with the whole chosen country lit, the wheel and the arrow keys leaving the map alone under a main window, and the settings window of a message's type on a right click (`messages.md`, section 4.2).
+**All sixteen alerts are built** (`docs/mechanics/alerts.md`), the row under the top bar tested every three seconds of real time with each tooltip and click as the original's, and with them a round of the interface: the bottom right's panel, the custom game's picture under the decisions hidden, a ship technology's levels by name with what each does, the lobby's map at its one zoom with the whole chosen country lit, the wheel and the arrow keys leaving the map alone under a main window, and the settings window of a message's type on a right click (`messages.md`, section 4.2).
 
-**The nuclear bomb is built** (2026-11-09, `docs/mechanics/nukes.md`): the month's bombs, the order with its row and its hours, the drop with its messages and `on_nuke_dropped`, and `province_event`, with the console's `nukes` and a trial, `OpenHOI3.SaveCheck nuke`. The AI makes bombs and does not drop them, the enemy's war industry not being handed to its agents (*Loose ends*).
+**The nuclear bomb is built** (`docs/mechanics/nukes.md`): the month's bombs, the order with its row and its hours, the drop with its messages and `on_nuke_dropped`, and `province_event`, with the console's `nukes` and a trial, `OpenHOI3.SaveCheck nuke`. The AI makes bombs and does not drop them, the enemy's war industry not being handed to its agents (*Loose ends*).
 
-**The script gaps of the base game are closed** (2026-11-09, `reversing/findings/FINDINGS-scriptgaps.md`): `release_vassal`, `create_alliance`, `surrender_inherit`, `load_oob`, the two port conditions, and the undeclared war (`war.md`, section 15) with its region's map colour; tribute (`stockpile.md`, section 7); and the AI's Lua answers on declaring war, puppets and liberation, with its two commands.
+**The script gaps of the base game are closed** (`reversing/findings/FINDINGS-scriptgaps.md`): `release_vassal`, `create_alliance`, `surrender_inherit`, `load_oob`, the two port conditions, and the undeclared war (`war.md`, section 15) with its region's map colour; tribute (`stockpile.md`, section 7); and the AI's Lua answers on declaring war, puppets and liberation, with its two commands.
 
-**A brigade is shown as the model its levels are** (2026-11-14, `docs/mechanics/units.md`, section 5): the unit panel's
+**A brigade is shown as the model its levels are** (`docs/mechanics/units.md`, section 5): the unit panel's
 numeral, the reorganise window's, the summary, the brigade card's label and picture and a sunk ship's row take the model
 nearest the levels the brigade carries, as the original does everywhere, marked `+*` where its levels match none
 exactly, and a faction member's model takes its leader's name before the game's. So a save loaded shows its brigades as
 they were - II and III where all had shown as I - and a brigade's and a line's `builder` are held, read and written.
-**And given as the original gives them** (2026-11-14, `units.md`, section 5): a brigade's names its owner from the
+**And given as the original gives them** (`units.md`, section 5): a brigade's names its owner from the
 first whole level of equipment the upgrade share brings it - which is where nearly every `builder` in a save comes from -
 and every line ordered in play, or to change a brigade's type, names its country where no licence names another.
 `OpenHOI3.SaveCheck load` from `Ireland1936_02_06_02` to `_03_11_04` gives every brigade whose levels the hours left as
@@ -2414,7 +2414,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **A player has no page in the game that says what an enhanced game has** (2026-12-18). `enhanced-features.md` is the
+- **A player has no page in the game that says what an enhanced game has**. `enhanced-features.md` is the
   catalogue, a document. In the game the fixes and the choices are listed only on BlackICE's Debug pages, and nothing
   lists the rest. Left open on the user's word: the mod window that would hold such a page is BlackICE's alone so far,
   and he wants to look at that first.
@@ -2423,15 +2423,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   load, and put right at each load. To be found by playing a game recorded with its hashes beside its playback, with
   frames between its hours as a player's has (`replay.md`, *Not established*). The staging provinces are apart from the rest: a
   headless game shows them alone, so the AI writes them outside what its steps record.
-- **The replay's list has no row for the end of a playback that ends at a save written in a playback** (2026-12-17): the
+- **The replay's list has no row for the end of a playback that ends at a save written in a playback**: the
   last row is the last save passed before it, and back from the end goes past that one.
 - **A run ended with an error of the .NET runtime's as it quit** (2026-12-16; the map editor, one run of some sixty that day; exit code
   -1073741795, in coreclr), 517 textures told of as leaked. Thought to have been the 2,700 ground pictures of the map's tiles, which each surface
   had held since that day's morning without giving them back: they are given back with it now (`CMapSurfaceGround.ReleaseGround`). **Not
   brought about again**, with or without that, by three ways of forcing the runtime's clean-up at the end - so not proven. Look at the exit
   code of scripted runs.
-- **A faction's order over a save** (2026-12-13; `savegame.md`, section 14): written leader first and seated again in
-  the file's order, so a load keeps a faction's leader - **the original's own order and its load's**, read that day
+- **A faction's order over a save** (`savegame.md`, section 14): written leader first and seated again in
+  the file's order, so a load keeps a faction's leader - **the original's own order and its load's**, read for it
   (`reversing/findings/FINDINGS-faction.md`, section 13; a load not yet watched in the running game). One thing left:
   **saves written before** name the members in
   the countries' order and are seated so, with the leader that order gives - BlackICE's game of 2026-12-11 from
@@ -2439,25 +2439,25 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   any load of those saves. That need not be the leader the build before gave such a save, which kept the history's
   seats through a load, so a recording begun from one there can part here. Nothing mends an old save; a load from one is
   no evidence of the rule.
-- **The state hash holds a country's faction, not the faction's order** (2026-12-13): a change of a faction's leader
+- **The state hash holds a country's faction, not the faction's order**: a change of a faction's leader
   alone - an exile's, one put at the front - moves no part of `CStateHash`, so a replay's and a recording's hash checks
   do not see it; only the reload check, which sets each faction's members in their order beside the other game's, does.
   Adding the order to the hash would break the hash checks of every recording made before, and was decided against.
-- **At the top speed in the window, the game's course hangs on the frames** (2026-12-13): whether the orders an hour
+- **At the top speed in the window, the game's course hangs on the frames**: whether the orders an hour
   posts are drained in a turn of their own beside the frames or with the next hours (`performance.md`, section 17)
   depends on when a frame comes, so two runs of one save at the top speed need not play the same game. Being looked
   into separately; nothing of it is established yet.
-- **The enhanced mode's choice `stranded_land_blocks`: land in no area that no army can reach** (a contributor's, 2026-12-14 and 15; `war.md`,
+- **The enhanced mode's choice `stranded_land_blocks`: land in no area that no army can reach** (a contributor's; `war.md`,
   section 11; `enhanced.md`): land in no area cut off from its side's areas is one block, taken whole by the enemy
   around it whose land is anchored to its side's areas - between two or more, the one holding the most - at the
   original's weekly hour for the AI agents' areas, the original's own rule every hour; which ends BlackICE's Ghat.
-  Built on its branch for every game, then as a fix, and made a mod's choice on the user's word of 2026-12-15, before
+  Built on its branch for every game, then as a fix, and made a mod's choice on the user's word, before
   it landed: off unless a mod names it under `with`, so a game that is not enhanced, and an enhanced one whose mod
   does not name it, is main's. **To watch**, where a mod names it: it also hands over a holder's own hinterland once the front cuts
   it off - nine Soviet provinces by the White Sea to Finland at the week's hour of BlackICE's 1944 save of that game -
   and a country with no real area at all, at war with a neighbour whose land beside it is anchored, would lose its land
   within a week. Still kept where it is for good, as in the original: one enemy beside a neutral holding the first
-  neighbour - left so on its contributor's word of 2026-12-15 - and, found in the review, a lone province with a
+  neighbour - left so on its contributor's word - and, found in the review, a lone province with a
   neutral's ground in an area beside it, which is never looked at of itself; and an enemy's province in an area of
   one province is no anchor (`war.md`, section 11, *What looks wrong in the choice's rule*). Neither is mended; each
   is a few lines in `CStrandedLand` if wanted. **Played over a whole game** on 2026-12-15 by its contributor, while it
@@ -2466,16 +2466,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `common/openhoi_enhanced.txt` wants the name under `with` and a line among its comments, its localisation the text
   `OPENHOI_CHOICE_STRANDED_LAND_BLOCKS` for the Rule Choices page, and its validator's schema the name - the mod's
   repository, not this one, and the mod's to decide.
-- **How a production line was priced** (2026-12-12; `productionscreen.md`, section 8): an enhanced game's queue tooltip,
+- **How a production line was priced** (`productionscreen.md`, section 8): an enhanced game's queue tooltip,
   for every kind of line. Seen by scripted hovers on a ship's, a convoy's and a building's; a division of several
   brigades and a brigade's change of type are tested and not yet looked at on screen.
-- **A map video's estimate by samples** (2026-12-11; `video.md`, sections 1, 7 and 8): it runs 5% to 9% under the
+- **A map video's estimate by samples** (`video.md`, sections 1, 7 and 8): it runs 5% to 9% under the
   film made, so Discord is offered from nine tenths of the limit; the reason - the windows' P frames after a forced
   key frame, or x264's look-ahead on short films - is not established. Sampling takes some 14 s on BlackICE's Poland
   and 28 s for Quality, most of it the off-screen picture made again for each of the eight windows; one picture for
   all would cut it. Discord's ladder threshold (0.035 bits a pixel) was looked at on Poland only, and no whole war was
   made with it - its two passes over some 15,000 frames are bounded at a tenth of a second a frame.
-- **Quitting** (2026-12-10; `ingamemenu.md`, section 7): the termination signal now quits as the window's close does;
+- **Quitting** (`ingamemenu.md`, section 7): the termination signal now quits as the window's close does;
   it froze the client before. A tool or an agent that stops a game should still prefer closing its window. Windows'
   own ways of ending a program - a logout, the task manager's End task - were not tried.
 - **The hour on a great war's save** (2026-12-10; `performance.md`, section 15): with the unit AI's and the fleets'
@@ -2483,7 +2483,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   count once a pass, a province made alone keeping its making, a cheaper supply network). What is left by the trace:
   the supply network still made whole as provinces change hands - 3.9 ms a making and 1.5 ms carrying the AI's areas
   over, so the peace's midnight is still 2.7 s, a making for each province given back; an incremental network that
-  keeps a whole making's orders is the lever (`supply.md`, section 2) - **since 2026-12-13 a making takes again what
+  keeps a whole making's orders is the lever (`supply.md`, section 2) - **now a making takes again what
   its last one worked out where nothing it read has moved** (`performance.md`, section 30; a country's areas, a
   group's depot scored whole, a depot's distances, what is built); **left of it**: the AI's areas carried over
   (`CAreaRemap`, each theatre's areas and harbours gathered anew - about a third of a hand-back on the peace's save),
@@ -2496,7 +2496,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   (a holder that is no enemy, an answer remembered through a walk, a closure per ask) - 3.75 s, the movement 19 ms;
   and less allocated (a province's units by value, buildings by key, trade routes by pair) - 3.4 s, 922 MB a day to
   637, the tech minister 13 ms an hour to 6.
-  **Since 2026-12-13** (`performance.md`, section 25) the units' regains of organisation run side by side, and an
+  **Now** (`performance.md`, section 25) the units' regains of organisation run side by side, and an
   ordinary hour's record look and the production and tech ministers' scripts beside the unit pass. **Left of the
   parallel lens's list**: the midnight's pure parts side by side and applied in order (attrition, upgrade targets),
   the longest country's unit-AI pass split, the intelligence rebuild side by side (it slowed per thread, unexplained);
@@ -2518,11 +2518,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   lent mark are read as it is made. Measured on Linux alone.
 - **The memory a load leaves is given back, measured on Linux alone** (2026-12-10; `performance.md`, section 12). The
   collection is .NET's own and the same on Windows, but no Windows figure was taken. ~~**Half the full collections in
-  play hold the frame for about 0.6 s**~~ - found and mended 2026-12-10 (`performance.md`, section 18): a large
+  play hold the frame for about 0.6 s**~~ - found and mended (`performance.md`, section 18): a large
   allocation of the frame's thread waits for a background full collection, and the map's recolouring made 10.8 MB of
   them every hour; with the buffers kept, none of the full collections in 240 s held a frame.
 - ~~**The frame after a day is still 90 to 200 ms on BlackICE's 1960 save**~~ (2026-12-10; `performance.md`, section
-  18) - found 2026-12-13 to be `--hash`'s own hash, worked out in `Collect` on the frame's thread; worked out after the
+  18) - found later to be `--hash`'s own hash, worked out in `Collect` on the frame's thread; worked out after the
   hours now (section 24). **The autosave no longer stands the window still** (section 23), but still holds the game 2.5
   to 3.4 s on that save while its text is made - on the 1944 save 1.5 s of 2.5 the record's year blocks, the largest
   deflated alone while the others are done - and allocates about 1 GB there: each block's
@@ -2537,7 +2537,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   on telling the copies as one unit, hour after hour. Giving the copies numbers of their own on a load would mend the
   game from then on, not the record's rows already written; not done.
 - **Compressed saves are on by default in an enhanced game alone, and only a mod's interface files give the box that
-  sets them** (2026-12-09, the default the user's of 2026-12-11;
+  sets them** (the default the user's;
   `mechanics/savegame.md`, section 30; `docs/compatibility.md`, entry 49). The base game declares no
   `openhoi_game_options`, so its player has compressed saves only by writing `compress_saves = yes` into
   `openhoi_settings.txt`. **Not tried in the client since the default changed**: the box in an enhanced game with no
@@ -2545,13 +2545,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `openhoi_compress_saves_checkbox` and `openhoi_compress_saves_label` under the port's row, and its
   `localisation/openhoi/options.csv` `OPENHOI_OPT_COMPRESS_SAVES` and `OPENHOI_OPT_COMPRESS_SAVES_TIP`. Not tried in
   the client: a compressed BlackICE save loaded there, and a host's lobby sending a compressed save to another machine.
-- **The fixes `land_cold_from_threshold` and `land_heat_by_degrees` are built and not watched in play** (2026-12-07,
-  branch `weather-temperature`; `enhanced.md`, *What is built*; `mechanics/landcombat.md`, section 4), from a
+- **The fixes `land_cold_from_threshold` and `land_heat_by_degrees` are built and not watched in play**
+  (branch `weather-temperature`; `enhanced.md`, *What is built*; `mechanics/landcombat.md`, section 4), from a
   friend's BlackICE tests. Tested on their figures and by the hashes, not seen in the client. **BlackICE's defines are
   tuned to the original's arithmetic and the mod does not go without either fix**: its -5 and 0.6 gave 30% at -5
   degrees and give nought there now, 15% at -10; its heat of 0.05 above 35 gave 5% and gives a quarter of a hundredth
   a degree. The figures are the mod's to set again, or its `common/openhoi_enhanced.txt` to go without the two.
-- **The choice `garrisons_by_sea` is corrected and not watched in play** (2026-12-07, branch `garrison-loop`;
+- **The choice `garrisons_by_sea` is corrected and not watched in play** (branch `garrison-loop`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 7.2), after a tester's BlackICE game showed a division
   crossing the Pacific nine times: measured with the savegame tool's `load` and `voyages=` on three BlackICE saves, both
   arms, and by the hashes, not seen in the client. **Left of it, each found in those runs**:
@@ -2565,8 +2565,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     save's since;
   - **at peace a theatre with no front wants a division on every hold province it controls**, so the fix sends the
     United States' Pacific theatre's divisions to Alaska, Hawaii, Midway, Wake and the Aleutians one each and leaves
-    the West Coast three - the split's own count, which the original cannot act on across water. Put to the user on
-    2026-12-07 as "arguable" beside the rule below, and left as it is by his choice of that rule alone;
+    the West Coast three - the split's own count, which the original cannot act on across water. Put to the user
+    as "arguable" beside the rule below, and left as it is by his choice of that rule alone;
   - ~~a division the invasion planner holds is nobody's meanwhile - a day to three, marine divisions mostly - so its
     block counts short and may mark another by sea, dropped again when the first comes back~~ - **mended on the
     user's word the same evening** (branch `garrison-borrowed`; `moving.md`, section 7.2): in the user's game of
@@ -2596,17 +2596,17 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     holds the targets that build gave: the first split after its load no longer marks those, and the sealift
     releases them as surplus - unless they are aboard already, when they land where they were bound.
 
-- **The fix `building_effect_floor` floors the effect alone** (2026-12-15; `effects.md`, section 5): a building a
+- **The fix `building_effect_floor` floors the effect alone** (`effects.md`, section 5): a building a
   save holds below nought - a game in which BlackICE's bomb events of 12 to 15 December fell - stays there until an
   effect touches it; lifting them at a load, or wherever a level is set, was not asked for. Not watched in play: tested
   on the rule, and BlackICE's bomb events not run with it.
-- **A province whose infrastructure falls in play leaves its area here and not in the original** (found 2026-12-15;
-  `supply.md`, section 2, *Ours*; `reversing/findings/FINDINGS-extrainfra.md`, section 3): the original takes a
+- **A province whose infrastructure falls in play leaves its area here and not in the original**
+  (`supply.md`, section 2, *Ours*; `reversing/findings/FINDINGS-extrainfra.md`, section 3): the original takes a
   province out of its area only when it changes hands or a game is entered, so a capital bombed down to no
   infrastructure stays in its area until the next load, where ours drops it at the network's next making. Neither
   decided nor built; an enemy's capital in no area hands the AI no war industry (`moving.md`, section 12, step 4a), and
   some sixty places ask the capital's area - the next entry.
-- **A capital in no supply area: the issue, and two ways to mend it. Parked on the user's word of 2026-12-15, to be
+- **A capital in no supply area: the issue, and two ways to mend it. Parked on the user's word, to be
   looked at again after the next BlackICE release.** Nothing of it is built.
   - **The issue.** A province is in a supply area only with more than one level of infrastructure built (`supply.md`,
     section 2). A country's **acting capital** that falls to one level or none is in no area, and about sixty places
@@ -2624,9 +2624,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     levels off every building of the province from 2026-12-12, `infra` among them; a building effect has no floor
     (`effects.md`, section 5), so Tokyo went to ten below nought. In a BlackICE game of the AI's the USA's bombs on
     Japan stopped with that one. A contributor's PR #22 (the fix `ai_industry_capital_cut_off`: the war industry
-    handed out from the holder's areas beside a cut-off capital) mends the bombing alone; reviewed 2026-12-15 and
+    handed out from the holder's areas beside a cut-off capital) mends the bombing alone; reviewed and
     **not taken** - sound, but one of the sixty.
-  - **What was done instead, 2026-12-15.** BlackICE's six events no longer touch `infra` and `extra_infra` (its
+  - **What was done instead.** BlackICE's six events no longer touch `infra` and `extra_infra` (its
     `a89ebb915`), so its bomb no longer cuts a capital off; and the enhanced fix `building_effect_floor` keeps an
     effect from leaving a level below nought (`enhanced.md`). **Neither mends the issue**: nought is not above one
     level, a save in which a bomb of 12 to 15 December fell keeps its capital below nought, and any other effect that
@@ -2660,14 +2660,14 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - **Leaning**: way one. Way two if the government should be seen to move after a bomb, and then the stockpile is
     decided first. Either would be a fix of the enhanced mode, and PR #22's four tests (`WarIndustryTests`) and its
     control - a BlackICE save of 1 July 1946, the contributor's - are what to set it beside.
-- **The fix `bombers_settle` is built and not watched in play** (2026-12-14, branch `french-air`; `enhanced.md`,
+- **The fix `bombers_settle` is built and not watched in play** (branch `french-air`; `enhanced.md`,
   *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
   rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941
   save, both arms, and by the hashes, not seen in the client. **Left of it**: the look-ahead can hold a move back a day
   (Germany's 26th Air wing in July 1941), and a plan's want changing overnight can still send a unit there and back
   once; and the transport groups' daily turn-about between the capital's pull and the gain, the original's and not
   mended (`enhanced.md`, *AI*).
-- **The fix `recall_spares_shipped` is built and not watched in play** (2026-12-06, branch `marchswitch`;
+- **The fix `recall_spares_shipped` is built and not watched in play** (branch `marchswitch`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 13), for the American divisions the user saw standing
   at Stoke for months in a BlackICE game watched as Ireland: measured on that save with the savegame tool's `load`, both
   arms, and by the hashes, not seen in the client. ~~Found beside it, ours and not built: the recall's rule for a
@@ -2690,9 +2690,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   run side by side, as the original's unit AI does. **The original under BlackICE**, which is the pair the tester set
   side by side, was measured on the user's machine on 16 December 2026: a new game 45 days a minute to this engine's 87
   (`docs/performance.md`, section 31). Not measured: the two under BlackICE late in the war.
-- **Chinese text, what is left after 5 December 2026** (`interface.md`, section 6, *Text of another character set*;
+- **Chinese text, what is left** (`interface.md`, section 6, *Text of another character set*;
   `localisation.md`, section 4; `savegame.md`, section 28; the project's issue 8). **The game holds bytes and the
-  drawing reads characters**, at the user's word that day, after two ways that carried characters into the game's
+  drawing reads characters**, at the user's word, after two ways that carried characters into the game's
   state: nothing of the simulation, the save, the Lua or the network knows of Chinese. Seen over BlackICE 12.0.3,
   the mod the translation is of - menu, lobby, a game as Germany, production, politics, an event, a tooltip, the log,
   a save loaded - which is also where a Chinese font's own advances came from (`interface.md`, section 6) and the
@@ -2703,9 +2703,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   not taught to read it first (`interface.md`, section 6, has the list of those that were) breaks its lines by
   bytes; and the interface's own text code cuts texts by position in about 160 places, none met cutting a Chinese
   one - though the outliner's names, cut to 18 bytes and three dots (`COutlinerText`), can split a pair, which a
-  review of 5 December found by reading and no screen has shown. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
+  review found by reading and no screen has shown. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
   one; a patch of it kept by the session that did it and not in the repository); the loading screen's text, whose
-  typeface is its own (the Wiki, a mod's ImGui windows and the AI debugger since 7 December, on issue 10 - what a
+  typeface is its own (the Wiki, a mod's ImGui windows and the AI debugger, on issue 10 - what a
   player types into a mod page's input box there not looked at; the reporter's own article over BlackICE 16.0 RC5 is
   written in UTF-8, which a mod's own Lua now is unless it says `lua_encoding = "game"`, so it is drawn as written);
   any character set but GB2312; a typeface
@@ -2715,18 +2715,18 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   and where it breaks a line - the reporter can say whether a text reads otherwise there. The two fonts the
   translation names for the map, `Arial30chi` and `Arial45chi`, are in no file of it; the base game's `kart_font`
   stands in.
-- **The Statistics' pies, what is left after 5 December 2026** (`statistics.md`, sections 1 and 4): **what a brigade's
+- **The Statistics' pies, what is left** (`statistics.md`, sections 1 and 4): **what a brigade's
   reinforcement needs** is the reinforcement pass's own price, the original's a routine only its ledger calls that was
   not read through (`reversing/findings/FINDINGS-ledgerpies.md`, section 6) - a game with brigades under strength set
   beside the original's fourth pie would say whether the two agree; **whether a slice has a tooltip** was not read;
   and **the map held still under the screen was not seen in a run** - a scripted run has the edges off and its key
   presses moved the map with and without the change, so it wants a look by hand: the pointer at an edge, the arrows
   and the wheel beside the window, with the screen up.
-- **The open hour's units come back in another order after a BlackICE load** (reload check, 4 December 2026): a rebel
+- **The open hour's units come back in another order after a BlackICE load** (reload check): a rebel
   division renamed between hours (unit 18086) stands at another place in the open hour's list of units after the load
   than in the game played straight on. It is the open hour's unit part, kept in the save (`playthrough.md`), not the
   new tables; the order it is written and read in wants finding.
-- **A promotion while paused is lost over a save and load for a commander not in service** (the same day's reload
+- **A promotion while paused is lost over a save and load for a commander not in service** (the same reload check's
   diff: `Leaders[Id=1].Rank: 1 / 0`). The game's save of leaders, not the record: where the rank of a leader with no
   command goes between writing and reading is not yet found.
 - **A late game's lag, older than the Wiki, left for a pull request of its own** (measured 4 December 2026 on BlackICE's
@@ -2736,9 +2736,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - *Slow hours.* Headless in Release, a day is 6,491 ms: an ordinary hour's median 178 ms, an hour that turns a day
     1,320 ms on average and 1,740 at most. Of the day, `CAlignment.RunDaily` and `CSurrender.RunDaily` take 511 ms,
     **474 of them making "who stands where" again** - it could check, as `CUnitUpkeep`'s checked path does in 1.3 ms a
-    run (done 13 December 2026: the table is kept through a removal, `performance.md`, section 26). The first hour
+    run (done since: the table is kept through a removal, `performance.md`, section 26). The first hour
     took 1,151 ms, **918 of them the unit AI's sea targets** (8 ms a run otherwise) - the distances by sea measured a row
-    at a time, measured beside the load since 13 December 2026 (`performance.md`, section 27); then
+    at a time, measured beside the load since (`performance.md`, section 27); then
     the research AI's 526 ms and the foreign AI's 487. Running the countries' unit AI side by side (`enhanced.md`, *AI*) is the large lever. The Debug build doubles the hour (about 400 ms).
   - *Judder from allocation every frame.* Paused, with the Wiki shut, the game allocates 69 to 87 MB a second, and a
     young collection on a heap this size pauses 8 to 18 ms - one every half-second paused, two to six a second
@@ -2754,7 +2754,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - *The large-object heap's fragmentation*: 0.9 to 2.0 GB of a 3.0 to 3.4 GB large-object heap in every run, most
     likely the record's columns doubling as a save is read. Since measured, the columns are cut to their size after a
     save is read and grow by a quarter past 65,536 rows (`CPlaythroughTable.TrimExcess`; the record of BlackICE's 1945
-    save 709 MB to 484); whether that ends the fragmentation on the 1950 save is not measured. Since 2026-12-10 no
+    save 709 MB to 484); whether that ends the fragmentation on the 1950 save is not measured. Now no
     column is one large array: they are chunks of 64 KB, in the client in a file of the game's own
     (`playthrough.md`, section 4.3), so the record makes no large object at all.
   - *Frames of 30 to 146 ms* at the top speed: one of 30 to 60 ms most seconds and one of 125 to 146 every few
@@ -2772,20 +2772,20 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     that type `pausepopup = yes`, which stops a one-player game's clock as the original's does (`messages.md`,
     section 1). So the stop is the original's rule; whether the original would enforce that goal on that day is not
     checked.
-- **A video's regions and colours are the base game's** (2026-12-04; `mechanics/video.md`, sections 1 and 3). The
+- **A video's regions and colours are the base game's** (`mechanics/video.md`, sections 1 and 3). The
   presets (`CWikiVideoArea`) frame the capitals of base-game tags - a mod's map is followed, its tags are not: a preset
   none of whose countries exists offers no view - and the sides' colours (`CWikiVideoSides`, which the Wiki's maps share)
   are keyed on `axis`, `allies` and `comintern`, a mod's own factions taking spare colours in the order met. Neither the
   game's files nor a mod's say either: an `openhoi` data file a mod could give, read beside its map, would let it name
   its own regions and colour its own factions.
-- **A battle's map places an attacker only by where it stood as an engagement began** (2026-12-09;
-  `mechanics/wiki.md`, section 5a, *Battle*). One that joined later, from land or sea further off, has no counter and no
+- **A battle's map places an attacker only by where it stood as an engagement began**
+  (`mechanics/wiki.md`, section 5a, *Battle*). One that joined later, from land or sea further off, has no counter and no
   arrow - 48 battles of BlackICE's 1960 save have none for that alone, and 33 more in part; the record ties no unit to
   the hour it came in (`battle_unit` keeps no stint's start). An arrow from a drop is drawn from its airfield however
   far, which would widen the close-up to hold it - none on that save. Attackers in the province stand two and a half
   counters east of its defenders, never looked at in the window: whether that keeps two wide stacks apart, and whether
   it lies over a small province's neighbour.
-- **The Wiki's indexes grow with the record, but not all of them** (2026-12-10; `mechanics/wiki.md`, section 5, *The
+- **The Wiki's indexes grow with the record, but not all of them** (`mechanics/wiki.md`, section 5, *The
   indexes grown with the record*; `performance.md`, section 21). The battles, their titles, the record book, the
   units' and brigades' names, the roads, the provinces taken, the stories' facts, four patterns and the unusual
   battles, the campaigns of settled wars and the search's foldings grow; still made again whole after the record grows:
@@ -2797,7 +2797,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   record, which a comparison of two new days still builds twice, about 0.9 s.
 
 - **Which window stands over which is built for the event's window, the popup and the country screens only**
-  (2026-12-03; `mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The
+  (`mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The
   original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two
   places where that shows: a new event's window stands under the offers' icons and the menu, where the original
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
@@ -2812,140 +2812,140 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A record begun at a load before 4 December 2026 reads as begun with its game** (`playthrough.md`, section 5): the
   mark `began_at_load` came with the rule to collect statistics gating the record, so such a record's pages still say
   "when the game began" of its first day. Nothing in a save tells the game's own first day; a mark for those could only
-  be guessed, and is not. **The lobby's rule window** still says "Collect statistics"; its tooltip says since
-  2026-12-04 that the Wiki goes with them (BlackICE's `localisation/openhoi/windows.csv`). The size a loaded save holds
+  be guessed, and is not. **The lobby's rule window** still says "Collect statistics"; its tooltip says
+  that the Wiki goes with them (BlackICE's `localisation/openhoi/windows.csv`). The size a loaded save holds
   of both records could be shown in it as the replay rule's is.
-- **A minister's page draws no picture where the galleries draw the empty post** (2026-12-04, `wiki.md`, section 4):
+- **A minister's page draws no picture where the galleries draw the empty post** (`wiki.md`, section 4):
   the government's gallery and the politics screen draw `empty_position` for a minister with no portrait or a missing
   file; his own page's infobox draws nothing. Giving it the same is a line in `CWikiMinisterPage.Build`, left for the
   pages' own round.
-- **Some of the Wiki's rules are still printed, not behind a "[?]"** (2026-12-04, `wiki.md`, section 4, *Notes and
+- **Some of the Wiki's rules are still printed, not behind a "[?]"** (`wiki.md`, section 4, *Notes and
   hints*): the paper's *How the news is chosen*, a whole section of rule (the siege's *How a siege is counted* went
-  with its page on 2026-12-06). Not done either: a hint on
+  with its page). Not done either: a hint on
   one column's heading for the long legends ("Inflicted: …"), one shared hint or help page for "a point of a brigade's
   strength is a hundred men", said in some twenty hints, and a `hint` field for a mod's Lua article.
-- **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
+- **The Wiki credits a unit's whole service to its last owner** (`wiki.md`, *Not established*): a division
   lent, given or captured is told outside its battles' own rows as its last owner's - its page's lead, the record book's
   boards, a country's records (the Records of 1936 list Italian divisions given to Ethiopia under Ethiopia). The record
   has what an exact telling needs, `unit_owner` and `battle_unit.owner`; the record book keeps one row a unit, so
   crediting each owner its part means splitting every unit's bouts by owner across the boards, the country records, the
   rivalries and the unit page. To be taken up on its own.
-- **A war's "Peace of X" is named after the gainer's capital now** (2026-12-04): the record keeps capitals moved from
-  4 December (`capital_moved`, `playthrough.md`, section 3), so the name could take the capital at the war's end, as a
+- **A war's "Peace of X" is named after the gainer's capital now**: the record keeps capitals moved
+  (`capital_moved`, `playthrough.md`, section 3), so the name could take the capital at the war's end, as a
   battle's Fall counts a capital as the battle began (`CWikiCapitals`). Left while a war's end and its peace terms are
   added to the record beside it; a name, judged by today's capitals as the battles' names are.
-- **A war whose battles went to another says which war, not how many** (2026-12-04, `wiki.md`, section 4):
+- **A war whose battles went to another says which war, not how many** (`wiki.md`, section 4):
   `CWikiRecord.WarsTakingBattles` names the earlier wars that overlapped it, side against side; the record keeps only
   each battle's chosen war, not the others it could have gone to, so a count would have to be worked out again from
   the sides at each battle's hour.
-- **A pocket's trapped counters are drawn in the trapped country's colour** (2026-12-04, `wiki.md`, section 5a) though
-  they may be of several owners. (The caption's sentence about the counters went on 2026-12-06: it counts the divisions
+- **A pocket's trapped counters are drawn in the trapped country's colour** (`wiki.md`, section 5a) though
+  they may be of several owners. (The caption's sentence about the counters went: it counts the divisions
   drawn and their men.)
-- **A pocket's lead and its map's caption give men of different days** (2026-12-06, `wiki.md`, section 5a): the lead
+- **A pocket's lead and its map's caption give men of different days** (`wiki.md`, section 5a): the lead
   the record's count as it formed (5,576 at Yangyuan), the caption the stacks' figures at the month's turn (5,701 as of
   1 August 1937) - both true, and the map's hint says why; a reader may still stumble on the two.
 - **The largest battles' pages are still some 300 ms to make** (2026-12-06, `wiki.md`, section 7): BlackICE's 1952
   battle 111221, of 1,000 engagements, with its map now 6 ms - the rest, its lists, opposing forces and trivia, not
   profiled.
-- **An arrow from the south ends under the defenders' label on a battle's map** (2026-12-06, `wiki.md`, section 5a):
+- **An arrow from the south ends under the defenders' label on a battle's map** (`wiki.md`, section 5a):
   the label hangs under the stack and the arrow's head stops 0.75 counter from its middle. `CWikiMapShapes.Arrow` is
   shared with the other maps and was left as it is.
-- **The strip frames of roles alone are no longer built by any page** (2026-12-06, `wiki.md`, section 5a): every
+- **The strip frames of roles alone are no longer built by any page** (`wiki.md`, section 5a): every
   strip is a scene's since the map modes went to two, but `CWikiMapFrame.Roles` and `Controllers`,
   `CWikiMapPainter.Layers(frame)`, the window's fallback and the pocket tests still carry them. To be taken out in a
   tidy.
-- **A ship sunk out of battle from a fleet that survives is told "left service"** (2026-12-06, `wiki.md`, section 4,
+- **A ship sunk out of battle from a fleet that survives is told "left service"** (`wiki.md`, section 4,
   *Ship*): a nuclear strike on a port (`CNukeMission`, `CNavalLosses.SettleOutOfBattle`) sinks ships with no battle and
   no sinker, and their fleet does not leave the game, so `CWikiRecord.ShipEnd` cannot tell them from a ship an event's
   `remove_brigade` took; such ships are on no list of shipwrecks. A column for the cause on `ship_sunk` (0 in old saves),
   or the hour's `losses` row of cause `Nuke`, would settle it - not added.
-- **Ships lost in a battle are named on its page alone** (2026-12-06): the war page's naval rivalry line ("fought N
+- **Ships lost in a battle are named on its page alone**: the war page's naval rivalry line ("fought N
   times; A lost x ships") and a wing's or a fleet's battle table's enemy losses (`CWikiUnitPage.EnemyLosses`) count
   them; a table cell is no place for names. A fleet's Ships table gives a ship gone with the fleet (annexed) a bare
   date in "Left" where its reason could be said.
-- **A unit's battles are counted in their province's owner's land** (2026-12-06, `wiki.md`, section 4, *Unit*):
+- **A unit's battles are counted in their province's owner's land** (`wiki.md`, section 4, *Unit*):
   occupied land is its owner's. Regions (`map/region.txt`) were the other choice, left: a province may be in several.
-- **A commander's career list is not capped** (2026-12-06): BlackICE's 1952 commander 6547 has 42 items.
-- **The "For other uses" hatnote may be a few days late** (2026-12-06, `wiki.md`, section 4, *Hatnotes*): while the clock runs a
+- **A commander's career list is not capped**: BlackICE's 1952 commander 6547 has 42 items.
+- **The "For other uses" hatnote may be a few days late** (`wiki.md`, section 4, *Hatnotes*): while the clock runs a
   page asks the shared names as last made (the window's warming, a search, a disambiguation page), so a name shared in
   the last days may lack it until then. It never gives a wrong one.
-- **The window's Contents box lists sections alone** (2026-12-06): a province's Owners, Units and Airfield, now
+- **The window's Contents box lists sections alone**: a province's Owners, Units and Airfield, now
   subheadings of its History, are not in it.
-- **The map's region levels are the Wiki's reading** (2026-12-06, `wiki.md`, section 4, *Province*): a mod whose
+- **The map's region levels are the Wiki's reading** (`wiki.md`, section 4, *Province*): a mod whose
   smallest region is wide - one region a province, `central_asia_region` - shows it as Region, never as State.
-- **Campaigns are cut by place and a year, not by events** (2026-12-07, `wiki.md`, section 2): a long front is cut a
+- **Campaigns are cut by place and a year, not by events** (`wiki.md`, section 2): a long front is cut a
   year from each campaign's opening, so BlackICE's Soviet campaigns open about every 23 June, where an encyclopedia
   ends Barbarossa at the counter-offensive; a stalemate at one spot gives small pieces of overlapping years ("Italian
   campaign (1947–1949)" beside "(1948–1949)"). A civil war's two lands are joined by the cores as they stand, so the
   base game's Spanish campaigns, one after its war on the 1942 save, would be two while it is fought - each side's
   capital its own core alone in the history files; not checked on a save of 1938. Two fronts that meet stay two
   campaigns until one closes.
-- **A sea with no region of its own gets a name that wanders** (2026-12-07, `wiki.md`, section 2, *Campaigns at sea*):
+- **A sea with no region of its own gets a name that wanders** (`wiki.md`, section 2, *Campaigns at sea*):
   neither game's `region.txt` has a North Sea, a South China Sea or a Malacca Strait, so a campaign there is named by
   its coasts or its zone fought over most, and the same sea reads "off Denmark and the Netherlands", "in the Devils
   Hole" and "off the Netherlands and the United Kingdom" in successive years; BlackICE's South China Sea of 1939–1940 is
   "in the Kagoshima Bay", the zone of most. A mod names a sea by adding a region of it. Air battles over land (kinds 2-4)
   join no campaign: not built. A campaign on land's map draws its land alone, not its battles at sea.
-- **A campaign's result by the ground is a sharp line** (2026-12-07, `wiki.md`, section 4, *Campaign*, *Its result*):
+- **A campaign's result by the ground is a sharp line** (`wiki.md`, section 4, *Campaign*, *Its result*):
   a side wins with a net take of a quarter of the provinces its battles were fought in, so on BlackICE's 1952 save 26%
   is a victory and 24.5% inconclusive, nothing graded between; the provinces counted are its battles', not all the land
   that changed hands about it, so a front that rolled forward with few battles counts little. No "Territorial changes"
   row for the same reason.
-- **A campaign's opening map writes one side's figure only** (2026-12-05, `wiki.md`, section 5a): on that save its
+- **A campaign's opening map writes one side's figure only** (`wiki.md`, section 5a): on that save its
   "As it opened" (21 March 1942, counted on 1 April) writes 352,542; the USA's side's 431,125 is counted but its label
   was not placed. Not looked into.
-- **The theatres' plans are not in the record, and are the next to be** (2026-12-05): each theatre's land, air and
+- **The theatres' plans are not in the record, and are the next to be**: each theatre's land, air and
   naval stance and its objectives - province and priority - written as they change, and the allied objectives asked and
   dropped. They are game state posted by commands where they differ (`agents.md`, section 7.4), so a replay and a load
   give the same rows. With them a campaign's page could say each side's aims ("the USA's Napoli theatre went over to
   the attack, its objectives Bari, Taranto, Foggia") and whether they were taken, and a theatre's or a headquarters'
   page could have a timeline.
-- **Text in the Wiki cannot be selected with the mouse** (researched 2026-12-05, nothing built): each word is an ImGui
+- **Text in the Wiki cannot be selected with the mouse** (researched, nothing built): each word is an ImGui
   item of its own and links open on the press, so a drag that starts on a link would open it; selection would be kept
   as find in page keeps its places (`CWikiFind`'s holder, kind and character offset), within one block about two days'
   work, across the whole page some five. The cheap copy commands - "Copy page as text" under *Share*, a table copied
   tab-separated, an infobox as text - were weighed and not wanted.
-- **The Wiki window may move when dragged on plain text** (2026-12-05, not tried): by ImGui's rule a press on a
+- **The Wiki window may move when dragged on plain text** (not tried): by ImGui's rule a press on a
   non-interactive item, which a word of running text is, starts moving the window, and the Wiki's has no `NoMove` and
   `ConfigWindowsMoveFromTitleBarOnly` is not set. To be checked with `--click`; selection, if it comes, would have to
   claim that press.
-- **An evacuation has no page of the Wiki's** (decided 2026-12-07, for later): Wikipedia keeps *Dunkirk evacuation*
+- **An evacuation has no page of the Wiki's** (decided, for later): Wikipedia keeps *Dunkirk evacuation*
   apart from *Battle of Dunkirk*, and the record holds the facts - three divisions or more boarding fleets at one
   province within a week (`unit_carried`), the place passing from its holder within 30 days of the last boarding
   (`province_controller`). The research's probe found 13 such on BlackICE's 1952 save (Cherbourg, 21 divisions, 1-5
   November 1944; Odessa; Siracusa) and none on the base game's 1942 save, but did not check that the taker was an enemy,
   and Kirkenes gave three clusters to merge. A new kind of page - an address, a page, a search kind - once that rule is
   checked on both saves; no battle is retitled for it (`wiki.md`, section 2, *Its name*).
-- **A Liberation's title still turns on today's cores** (2026-12-07, `wiki.md`, section 2): a battle's form is judged
+- **A Liberation's title still turns on today's cores** (`wiki.md`, section 2): a battle's form is judged
   as it stood once over, capitals as the record kept them, but the record keeps no cores of the past, so an `add_core`
   years later can make a Liberation of a Capture or the other way. A `province_core` table would settle it.
-- **A decision's title with a variable shows it raw on the Wiki** (seen 2026-12-07): BlackICE's Manchuria is "annexed by
+- **A decision's title with a variable shows it raw on the Wiki**: BlackICE's Manchuria is "annexed by
   the Republic of China through the decision Fall of $COUNTRYNAME$" - `CWikiDecisionPage.Name` gives the localised title
   as it stands, its `$COUNTRYNAME$` unfilled, everywhere the decision is named. What the original fills it with (the
   taker's name, the target's?) is to be read before it is filled.
-- **A country restored after losing all its land is told by tests alone** (2026-12-07, `wiki.md`, section 4,
+- **A country restored after losing all its land is told by tests alone** (`wiki.md`, section 4,
   *Country*): neither reference save has one - no country of either lost all its land and came back - so "It was
   restored on ..." and the infobox's "Restored" have been seen only in `WikiCountryLandTests`. A game where one is
   annexed and released again would show them on a real record.
-- **The last-joined side is still in two of the record's lists** (2026-12-04): `WarMembers` and `CountryWars` carry
+- **The last-joined side is still in two of the record's lists**: `WarMembers` and `CountryWars` carry
   the side each country joined last, which no page reads any more - every side is now read at the hour (`SideSpans`,
   `SideAt`, `SideIn`). The field could be dropped from both in a tidy. `CWikiSettlement.Changes` and
   `CWikiWarPage.Annexations` take a country's first joining to its last leaving, so for one that left and joined again
   the window takes in the gap between; a question of membership, left as it is.
-- **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
+- **The land borders' culling rectangles are a thousand pixels too wide** (`mapdraw.md`, section 7):
   `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
   borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302
   pixels where 89 tiles of land are drawn. The Wiki's views take the flags off; the game's map does not yet. Taking
   them off there too should cut the near view's draw calls; to be measured and set beside the uncull'd picture as
   `mapdraw.md`, section 6, did.
-- **Where the original leaves a headquarters off the ship is not read** (2026-12-03): the user, from play, says the
+- **Where the original leaves a headquarters off the ship is not read**: the user, from play, says the
   original never carries a corps or higher - sent into a sea it ends up standing in the sea province, not aboard - while
   the fact base's reading of the boarding test and the load order lets any land unit pass. Here a headquarters boards in
   both games on the user's word (`compatibility.md`, entry 46), so the reading is wanted only to undo that or to say in
   the entry which step it is - the march into a sea, or the putting aboard itself.
-- **A headless game played as a country: built 2026-12-03** (`mechanics/headless.md`, section 6; `blackice.md`, *A game
+- **A headless game played as a country: built** (`mechanics/headless.md`, section 6; `blackice.md`, *A game
   nobody plays*). `player=TAG` or a mod's `common/openhoi_headless.txt` makes the AI play that country in a person's
-  place, so a mod's set-up by a person's decision is taken; since the same day the file lists the set-up too - the
+  place, so a mod's set-up by a person's decision is taken; the file lists the set-up too - the
   `decisions` the stand-in takes at the start, in order, and the `answers` to its events - and `setup=FILE` reads one
   from anywhere in its place, `decision=` and `answer=` giving over it. Left: **BlackICE to hold
   `common/openhoi_headless.txt`** - Bolivia in the chair, `Black_ICE`, Normal for 48957 and every follow-up
@@ -2954,10 +2954,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   check of BlackICE set up, 10 January 1936, has Germany's 243.250 straight on and 251.750 loaded (`savecheck.md`,
   `reload`) - worked out again from the provinces on load, where the game kept its IC day's; not looked into. The
   stand-in moves a base game slightly as a great power (`CStrategyThreats` takes it as a person's); nothing as a minor.
-- **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
-  `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
+- **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so**
+  (`mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
   **BlackICE's own declarations**: its aircraft and its ships are written and committed in the mod, 180 unit files,
-  by the user's answers of that day (the mod's `docs/openhoi/README.md`, *What a unit type is to the AI*, lists
+  by the user's answers (the mod's `docs/openhoi/README.md`, *What a unit type is to the AI*, lists
   them) - they load with no report and a headless game ran on them; **and the original reads those files as
   before** - tried the same day on the first 87: every type, read out of the running original, holds what its file
   says (`reversing/findings/FINDINGS-unknownkeys.md`, section 4.3). They do nothing for a player until an engine
@@ -2972,44 +2972,44 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   production script that reads
   `CAI:GetTheatreSubUnitNeedCounts()`**, without which the chains decide the theatres screen's rows and the air
   units' theatres and no building - BlackICE's is to read it and share each kind's need over its own types itself
-  (the user, 2026-12-01), **and for a country the AI runs it will find aircraft alone there**, the original working
+  (the user), **and for a country the AI runs it will find aircraft alone there**, the original working
   out brigades and ships for a played country's theatres only: giving the AI's countries the full planner is put off,
   "we will not do that now" (`enhanced.md`, *AI*); the smaller figures by type, which have no key; and "the best the
   country can build" in place of one standing type for the measures, kept in mind. **Not tried**: the played country's wants
   (`CPlayedForceWants`) in a running game since their rewrite onto the chains - the tests cover them and a headless
   run, nobody playing, does not reach them. The tool's trials (`CAirborneTrial`) still make the base game's units by
   key, being trials on the base game.
-- **Linux: what is not done** (2026-12-01, `linux.md`, sections 6 and 8): whether releases carry a Linux engine and
+- **Linux: what is not done** (`linux.md`, sections 6 and 8): whether releases carry a Linux engine and
   launcher, and how a mod that ships an engine ships one for each system - BlackICE 16's installer fetches Windows builds
   as releases are today - is the project's and those mods' to decide; a game or a replay between a Windows and a Linux
   machine is not tried; `os.execute` runs a script's `cmd` line through `/bin/sh`; macOS and arm64 are not built.
-- ~~**The plan arrows are given leads the original does not give them** (found 2026-11-30 reading the convoy arrows): the
+- ~~**The plan arrows are given leads the original does not give them** (found reading the convoy arrows): the
   automation arrow's points are each province's centre and a quarter-leg past the last, with no point added beyond the
   ends (`reversing/findings/FINDINGS-frontline.md`, section 7), so in the original its first and last points only shape
   the curve; `CUnitCounters.DrawPlanArrows` lays them through `CArrowBand.Build`, which adds the unit arrow's two leads,
   so the band runs the whole way to the quarter-leg point. `CArrowBand.Through` is the original's way for them too.~~
-  Built 2026-12-01 on the user's word, branch `convoyarrows`, set beside screenshots of the same two axes before and
+  Built on the user's word, branch `convoyarrows`, set beside screenshots of the same two axes before and
   after (`mapunits.md`, section 12).
-- ~~**Whether the original's planned path begins with the unit's own province** (found 2026-12-01): `CRouteFinder` leaves
-  it out, and the planned path finder is not read.~~ Read 2026-12-01: it leaves it out too, by both ways a plan's path
+- ~~**Whether the original's planned path begins with the unit's own province**: `CRouteFinder` leaves
+  it out, and the planned path finder is not read.~~ Read: it leaves it out too, by both ways a plan's path
   is made (`reversing/findings/FINDINGS-frontline.md`, section 7) - so an axis whose goal is one or two steps away
   draws no arrow in the original either.
-- **A plan's axis is found by `CRouteFinder`, not by the original's two searches** (read 2026-12-01, `mapunits.md`,
+- **A plan's axis is found by `CRouteFinder`, not by the original's two searches** (`mapunits.md`,
   section 12, *Ours*): the click's drops the supply, fuel and relation tests, so an axis into a neutral's land finds a
   way there and none here; the AI's own (`CPlanAxis`) is a land route gated by where the country may walk.
-- ~~**A lend-lease convoy is not scrapped when the way stops being by sea** (found 2026-11-30): the original's hourly look
+- ~~**A lend-lease convoy is not scrapped when the way stops being by sea**: the original's hourly look
   at each giver scraps the receiver's lend-lease convoy from it where the way is over land or at once, as stopping the
   giving does, and marks the convoys changed (`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's
   `CCountry::UpdateLendLeaseRoutes`). `CLendLease.RunHourly` sets the effectiveness to 1000 and keeps the convoy, its
-  ships held. Not in `aid.md` either; a change to the simulation, so left for a decision.~~ Built 2026-12-01 on the
+  ships held. Not in `aid.md` either; a change to the simulation, so left for a decision.~~ Built on the
   user's word, branch `convoyarrows`: scrapped over land, at once, and in the hour a refused giving's ending is posted
   (`aid.md`, section 3).
-- **The player's theatre sort spares nothing** (2026-11-29, `productionscreen.md`, section 5; `oobbrowser.md`, section 3):
+- **The player's theatre sort spares nothing** (`productionscreen.md`, section 5; `oobbrowser.md`, section 3):
   both Theatre Forces buttons, and the player's own gate, call the original's sort with a flag that, under a theatre
   whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose
   unit is not a theatre's. What that question asks was never read, so `CTheatreSort` has no such test
   (`reversing/findings/FINDINGS-agents.md`, section G).
-- **The AI makes and removes empty fleets every hour at a few ports** (4 December 2026, found from the Wiki's Random
+- **The AI makes and removes empty fleets every hour at a few ports** (found from the Wiki's Random
   article; `agents.md`, section 5.2): `CFleetRegroup` splits a fleet by making a new one (`CCreateUnitCommand`) and
   moving a ship into it (`CTransferSubUnitCommand`), for a damaged ship or one over a fleet's caps; where the move is
   refused - `CSubUnitTransfer.MayTake` false for a ship of a fleet lent by another country (Italy's submarines at
@@ -3028,45 +3028,45 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   in the same run, not shown to be linked. Which of the three rules the listing widened lets it through - the whole
   capability, any order, a fleet with no way not passed over - is not found, nor whether the original's Beirut ever
   lists troops for the sea.
-- **The host's rule on other files is not reviewed in play** (2026-11-25, `multiplayer.md`, section 15): built and
+- **The host's rule on other files is not reviewed in play** (`multiplayer.md`, section 15): built and
   tried by two processes and by `--click` in the lobby; a lobby between two machines with the rule turned there,
   its tooltip, and a game of differing files run to a midnight wait. In a game that runs, nothing in the chat says
   that a player was let in with other files - the host's log alone does.
-- **The notice `AUTOSAVING` is not reviewed in play** (2026-11-25, `loadingscreen.md`, section 6).
-- **Five interface fixes of the enhanced mode are built and not reviewed in play** (2026-11-25, `enhanced.md`, *What is
+- **The notice `AUTOSAVING` is not reviewed in play** (`loadingscreen.md`, section 6).
+- **Five interface fixes of the enhanced mode are built and not reviewed in play** (`enhanced.md`, *What is
   built*): `fresh_screens`, `menu_resumes`, `tooltips_on_screen`, `shown_figures`, `unit_ordinals`. Tested where the
   arm is a function of the library - the tooltip's place, the ordinal, the adjuster's line - and run once in the
   client with no error; none was looked at on screen. With them `air_orders_for_all`: several air units selected are
   offered the missions every one may fly; not tested and not looked at.
-- **Three data fixes of the enhanced mode are built and seen in no game** (2026-11-25, `enhanced.md`, *What is
+- **Three data fixes of the enhanced mode are built and seen in no game** (`enhanced.md`, *What is
   built*): `key_without_equals`, `unit_figure_decimals`, `yield_modifiers`. Each arm is tested; BlackICE's files hold
   none of the faulty lines today and no province yields fuel or money, so no run shows them. The first two are read
   with the files, by the folders' rules: a save of a faithful game loaded under an enhanced folder gets them.
-- **The pipeline is written and not run** (2026-11-26, `launcher.md`, section 7.1): `.github/workflows/build.yml`
+- **The pipeline is written and not run** (`launcher.md`, section 7.1): `.github/workflows/build.yml`
   publishes a release for each tag `v<x>` and a rolling `latest` from `main`, and BlackICE's test builds take
   `latest`. Its build was tried from a fresh clone on a developer's machine; its steps on GitHub - the cache, `gh`,
   the moving tag - wait for the first push, and **`FETCH_FRAKTUR` is the owner's to set**.
-- **Three things raised from play, 2026-11-26.** *The player's automatic deployment left its units under no
+- **Three things raised from play.** *The player's automatic deployment left its units under no
   headquarters*: the original's placing, for the played country alone, also attaches the unit to the headquarters
   of the province's theatre, which the findings had and the build had left out - built (`ministers.md`, section 6).
   *Effect texts ran together*: not the engine's - BlackICE's tables had lost the line break or the space at the
   end of 91 of the base game's texts in a clean-up of May 2026 (`RANDOM_LIST_EFFECT`, `JOIN_FACTION_EFFECT`, the
   `..._LESS` and `..._MORE` halves of conditions); put back in the mod's working copy. *A faction invite pulling the
   joiner into the wars* is the original's: the join passes the flag for the war sweep (`factions.md`, section 2),
-  read again on the listing that day, and is left as it is unless the user says otherwise.
+  read again on the listing, and is left as it is unless the user says otherwise.
 - **A BlackICE game of 1939 was profiled** (2026-11-26, `performance.md`, section 2): no one step holds it, the
   day having grown as the world did. Built from it: the fix `air_regroup_agrees`, which ends the AI's air groups
   going round (`agents.md`, section 5.3), and the day's base crowding counted only where a fleet or an air group
   asks. **Left for a round of its own**, each with its share of a day there: ~~the organisation pass side by side by
-  country~~ (side by side by unit since 2026-12-13, `performance.md`, section 25), the officers' count on a change, the foreign minister's walk of every decision, `UnitsInOrder`'s sort,
+  country~~ (side by side by unit since, `performance.md`, section 25), the officers' count on a change, the foreign minister's walk of every decision, `UnitsInOrder`'s sort,
   and the scripts' objects made anew at each push. Not looked at in play.
-- **The window's mode is built and not reviewed in play** (2026-11-26, `gameoptions.md`, section 3;
+- **The window's mode is built and not reviewed in play** (`gameoptions.md`, section 3;
   `compatibility.md`, entry 33): Fullscreen, Windowed and Borderless Window on the Video tab's row that was the
   original's multisampling, in force at Apply and read at the start of an exported game. Tried with `--click` as
   far as Borderless Window; **Fullscreen and the start's reading are not tried**. The resolution and refresh rate
   rows are still stored and not applied - a window of the size chosen, or the screen's mode changed for full
   screen, is not built.
-- **The interface's scale is built and not reviewed in play** (2026-11-28, `gameoptions.md`, section 3;
+- **The interface's scale is built and not reviewed in play** (`gameoptions.md`, section 3;
   `compatibility.md`, entry 37): a slider a mod declares for the Video tab (`openhoi_video_options`), 50% to 150%, in place
   of the original's counters box, which is greyed with a tooltip where none is declared; in force as the slider is let go, put back by Back, kept by Apply as `ui_scale` in `openhoi_settings.txt` and read at every start but a scripted run's
   (`--uiscale=` gives one a scale). The map keeps its ground; only what the interface files declare changes size.
@@ -3076,23 +3076,23 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   declared 1920 wide) stops short of the right edge; **a mod lists such elements under `openhoi_unscaled`** and
   they keep their size (`interface.md`, section 9), as BlackICE's `interface/openhoi/unscaled.gui` does - the base
   game has no list and shows both. Of the country screens only diplomacy was looked at off 100%, at 70%.
-- **The production figures follow an order at once** (2026-11-29, found in play): the top bar's wasted IC, its
+- **The production figures follow an order at once** (found in play): the top bar's wasted IC, its
   tooltip, the intelligence screen's IC estimate and the wasted IC alert are the original's one sum, the spare IC of
   the shares as they stand, where the bar had a sum of ours over the last day's spending that moved only at midnight
   (`topbar.md`, section 3; `alerts.md`, section 5); and the slider automation's arrow sets the sliders at once, the
   clock stopped or not (`frontend.md`, section 4.4). Tried with `--click` as Germany on a paused new game: a division
   ordered took the bar from 97 to 88 and the production need from 13.98 to 25.57, and Prioritize Production moved all
   five sliders.
-- **A country at peace puts a rising down** (2026-11-26, `agents.md`, section 8.2, step 7): found in play - "they
+- **A country at peace puts a rising down** (`agents.md`, section 8.2, step 7): found in play - "they
   just surround them and wait" - the unit AI's frontier was at war beside a declared war's land alone, where the
   original's asks its whole enemy test, the rebels and a war nobody declared with it. Tried with
   `OpenHOI3.SaveCheck rebels ... peace`; not looked at in play since.
-- **A decision's tick for the alert is built and was clicked in a scripted run alone** (2026-11-28, `events.md`,
+- **A decision's tick for the alert is built and was clicked in a scripted run alone** (`events.md`,
   section 12): an enhanced game's tick beside each decision takes it out of the "decisions available" alert, per
   country, by an order, kept in the save, with Ctrl for every decision listed. The mod's window and texts are in
   BlackICE's working copy. To be tried by hand: the alert's icon going out and coming back, a save and a load,
   and two machines playing one country.
-- **The AI's invasions sail since 2026-11-27, and nobody has watched one** (`moving.md`, section 16). The
+- **The AI's invasions sail, and nobody has watched one** (`moving.md`, section 16). The
   invasion's hour was read on the listing again while its second stage, the carrier aircraft over the beach, was
   built: as first built here its troops had no way to a port across water and its fleet kept a finished transport
   order, so **no invasion across water ever loaded a division** - none in 45 days from the December 1941 start, and
@@ -3105,47 +3105,47 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   friend's port, which no test reaches; a run in which a fleet with a carrier gets its invasion
   order, none of the 45 days' fleets having one; the landing beside an objective no enemy holds any more
   (section 20); and a look at a whole war with invasions in it, which every headless run before this lacked.
-- **Six fixes of the AI are built and were played only without anybody watching** (2026-11-27, `enhanced.md`,
+- **Six fixes of the AI are built and were played only without anybody watching** (`enhanced.md`,
   the worklist's fixes; `moving.md`, sections 9.1, 11.3, 11.4 and 17.4; `theatres.md`, section 4.4): a garrison's
   rating, the odds' defence product, the terrain figure's neighbour, the local sunset, a plane's passenger given a
   way and the alignment distance. Each has its tests; set beside the same games without them at the base game's
   1939 and 1941 starts (`headless.md`, the trial's `enhanced` and `without=`) they move a campaign less than
   another seed does. Not played on BlackICE at war, and nobody has looked at an AI paradrop or a Far East air
   mission with them on. BlackICE's file leaves all six on.
-- **A fix switched in a running game is built and no box of its page was ticked by hand** (2026-11-27,
-  `enhanced.md`, *What is built*; `modwindows.md`, section 6.6): `CSetFixCommand`, the host's alone, with
+- **A fix switched in a running game is built and no box of its page was ticked by hand**
+  (`enhanced.md`, *What is built*; `modwindows.md`, section 6.6): `CSetFixCommand`, the host's alone, with
   `OpenHOI3.Rules()` and `OpenHOI3.SetFix` for a page; BlackICE's page, Engine Fixes under Debug, is in its
   working copy. Drawn in the client and the order seen to change a paused game's rules; the ticking by the mouse
   and a client's greyed page between two machines are to be tried by hand. `OpenHOI3.Fixes` in the mod's scripts
   is not made again when a fix is switched - nothing asks it yet.
-- **The engine's own timing for a mod's page is built and not looked at on screen** (2026-11-26, `modwindows.md`,
+- **The engine's own timing for a mod's page is built and not looked at on screen** (`modwindows.md`,
   section 6.5): `OpenHOI3.Profile`, the hours, the tick's steps with their parts, the orders drained by kind, and
   Godot's own monitors; BlackICE's page for it, Engine Profiler under Debug, is in its working copy, its table of
   steps sorted by the heading clicked (`BeginSortedTable`, `modwindows.md`, section 4). Tried with
-  `OpenHOI3.SaveCheck pages`. **Since 2026-12-01 the orders to take a decision are kept by the decision as well**
+  `OpenHOI3.SaveCheck pages`. **The orders to take a decision are kept by the decision as well**
   (`decisions`: orders, taken, the time, the asking's share of it, the longest), the page's second tab - drawn by
   the tool and not looked at on screen; whose order it was is not kept. **Not in it**: the scripts' own methods (`CLuaState.Profile`, which the profile tool
   can set), a frame's parts - the map, the HUD - and anything of the screens' drawing but Godot's totals.
-- **The program's log for a mod's page is built and its filters not typed into by hand** (2026-11-30,
-  `logs.md`, section 5; `modwindows.md`, section 6.7): every line of the two logs kept in memory, the last 100,000,
+- **The program's log for a mod's page is built and its filters not typed into by hand**
+  (`logs.md`, section 5; `modwindows.md`, section 6.7): every line of the two logs kept in memory, the last 100,000,
   and `OpenHOI3.Logs.Read` for a page, with `ImGui.ListClipper` and the scroll's two figures for a long list;
   BlackICE's page, Logs under Debug, is in its working copy. Seen in the client with all of a start's 32,091 lines,
   and with a filter set in the page's file for the run; the boxes, Clear and Copy are to be tried by hand.
-- **The interface on screen for a mod's page is built and its buttons not pressed by hand** (2026-12-04,
-  `modwindows.md`, section 6.9): `OpenHOI3.Interface` - every element under the mouse, the one that takes it marked,
+- **The interface on screen for a mod's page is built and its buttons not pressed by hand**
+  (`modwindows.md`, section 6.9): `OpenHOI3.Interface` - every element under the mouse, the one that takes it marked,
   the declared fonts, an element's font changed and given back, and a pick by the next click on the interface;
   BlackICE's page, UI Fonts under Debug, is in its working copy. Seen in the client picking the top bar's date by a
   scripted click and drawing it in `Garamond_40`; the page's Pick button, the font list, Every element of this name
   and Restore all are to be tried by hand, and so is the name at the mouse over a window of the game's.
-- **The display lines after BiceLib's are built and not reviewed in play** (2026-11-26, `enhanced.md`, *What is
+- **The display lines after BiceLib's are built and not reviewed in play** (`enhanced.md`, *What is
   built*): the leader window's skill, Ctrl on "remove all leaders", a scrolling tooltip, `kill_leader`'s and
   `load_oob`'s texts, the manpower tooltip's breakdown, a unit's figures and damage in a battle's tooltip, and the
   designer's two lines - with their words in BlackICE's working copy, `localisation/openhoi/texts.csv`. Tried by
   their tests and by `scripttext` on BlackICE; **nothing of them has been looked at on screen**, the columns of
   the battle tooltip and the leader window's skill column - whether `3 (5)` fits it - first. **Left of BiceLib's**:
   what the mod leaves off - the trait's command limit, the screen penalty, rank-specific traits.
-- **The fixes `sea_terrain_combat` and `sea_defence_counts` are built and not reviewed in play** (2026-12-05,
-  `enhanced.md`, *What is built*; `mechanics/navalcombat.md`, sections 3 and 5). **BlackICE goes without
+- **The fixes `sea_terrain_combat` and `sea_defence_counts` are built and not reviewed in play**
+  (`enhanced.md`, *What is built*; `mechanics/navalcombat.md`, sections 3 and 5). **BlackICE goes without
   `sea_defence_counts` for now**, by the user's word the same day, in its `common/openhoi_enhanced.txt`: its
   `sea_defence` was never tuned to count - a destroyer's is 110 against a battleship's 31 - and with the fix a battle
   of small ships sinks next to nothing (`savecheck.md`, `seabattle` and `raid`, has what the trials gave; convoy
@@ -3154,24 +3154,24 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   ship's attack alone - every ship file has the figures, **and nobody has looked at what that does to its balance
   either**. Tried by their tests and the two trials on BlackICE's working copy; no battle was watched in the client,
   where a ship's tooltip should now show a Terrain line.
-- **A mod's choices are names under `with`, and the four that were defines are read by nothing** (2026-12-14,
-  `enhanced.md`, *The shape* and *What is built*). Left: **BlackICE's two files have to land with the engine** - its
+- **A mod's choices are names under `with`, and the four that were defines are read by nothing**
+  (`enhanced.md`, *The shape* and *What is built*). Left: **BlackICE's two files have to land with the engine** - its
   `defines.lua` without the four and its `common/openhoi_enhanced.txt` naming three under `with`; a copy of the mod
-  that still gives the defines plays without all four and is told so in the log. **A save from before that day names
+  that still gives the defines plays without all four and is told so in the log. **A save from before 2026-12-14 names
   no choice**, so a running BlackICE game loses the three on its next load. **A choice is switched in a running game
   as a fix is** (`CSetChoiceCommand`, `OpenHOI3.SetChoice`; BlackICE's page Rule Choices, in its working copy):
   drawn with no screen by the savegame tool's `pages`, three of four ticked, and the order tried through the page's
   own calls in the tests - **no box of it was ticked in the client**, nor was the Engine Fixes page's (below). A
   mod's Lua is not told the choices (`OpenHOI3.Fixes` has the fixes alone), which was not asked for.
-- **A submarine's own surprise, the choice `sub_surprise_per_ship`, is built and seen in play** (2026-12-13,
-  `mechanics/navalcombat.md`, section 3; `enhanced.md`, *Sea*): BlackICE gave it as 1 that day, and the user watched each
-  submarine roll for itself in a battle in the client - as a define then, a choice under `with` since the day after,
-  **which BlackICE does not name**: its define stood at 0 again by 2026-12-14. **Its balance is not tuned**: with BlackICE's 35 in a hundred
+- **A submarine's own surprise, the choice `sub_surprise_per_ship`, is built and seen in play**
+  (`mechanics/navalcombat.md`, section 3; `enhanced.md`, *Sea*): BlackICE gave it as 1 at first, and the user watched each
+  submarine roll for itself in a battle in the client - as a define then, a choice under `with` now,
+  **which BlackICE does not name**: its define stood at 0 again before it became one. **Its balance is not tuned**: with BlackICE's 35 in a hundred
   about a third of a pack has the bonus where the whole pack had it one time in three - **of one fleet; a side of
   several fleets rolled once for each until one won**, 58 in a hundred for two and 73 for three, and then its
   submarines had it, all of them from the second round, so the choice takes most from an attack by several fleets. `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and
   `_BONUS` may want looking at.
-- **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
+- **The fix `hostile_threat` is built and not watched in play** (`enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to
   1940, both arms, not by where the armies stand on the map. ~~Next, agreed the same day: garrisons stranded behind
   water~~ - built the same day as the choice `garrisons_by_sea` (branch `stranded-garrisons`; `mechanics/moving.md`,
@@ -3179,7 +3179,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   **Left of it**: the sealift's port for an area is the one near the objectives, so Belfast's divisions sail round
   Scotland to Sunderland and the move takes five weeks; and a passenger at sea at war is let go by the sealift, the
   original's rule (`moving.md`, section 15), which the fix lifts for its own shipments alone.
-- **The enhanced worklist's fourth batch: four fixes built and not reviewed in play** (2026-11-27, `enhanced.md`,
+- **The enhanced worklist's fourth batch: four fixes built and not reviewed in play** (`enhanced.md`,
   *What is built*), each its own commit: `amphibious_defence`, `southern_seasons`, `air_defence_counts` - with a
   define of ours, `OPENHOI_AIR_CHANCE_TO_AVOID_HIT` - and `map_text_by_time`. **BlackICE goes without the two that
   move its balance**, `air_defence_counts` and `southern_seasons`, by the user's word, in its
@@ -3187,7 +3187,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   loaded now plays with both. Tried by their tests and forty-five days of BlackICE, which with the two off saw
   no landing and so nothing of the first. **Left of the user's list**: the six AI points, and the title theme,
   which waits for somebody to listen to the original's menu.
-- **The enhanced worklist's third batch: five fixes built and not reviewed in play** (2026-11-27, `enhanced.md`,
+- **The enhanced worklist's third batch: five fixes built and not reviewed in play** (`enhanced.md`,
   *What is built*), each its own commit: `interdiction_target` - with no enemy on its list a province by a draw,
   the user's rule - `air_raid_waits`, `minister_intel`, `weighted_songs` and `occupation_policy_checked`. Tried by
   their tests and forty-five days of BlackICE. **The sixth point was no fault of the original's but a regression
@@ -3197,37 +3197,37 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   amphibious defence, a wing's defence, the southern seasons, the six AI points, and the two held for his word -
   a message's text on the map and the title theme.
 - **The enhanced worklist's second batch, the display points, built and not looked at on a screen**
-  (2026-11-27, `enhanced.md`, *What is built*), each its own commit and each added to a fix that stood:
+  (`enhanced.md`, *What is built*), each its own commit and each added to a fix that stood:
   to `shown_figures` tribute sent to a master as a loss, a leader's share at the table's last skill and the
   ground's own attrition in the designer's line; to `fresh_screens` the air map's colours each midnight and on
-  a change of base with its count held at 127, and the decision list made again each hour. **One fix of
-  2026-11-25 was found wrong and taken back with them**: attrition written times a hundred - the figure is a
+  a change of base with its count held at 127, and the decision list made again each hour. **One earlier fix
+  was found wrong and taken back with them**: attrition written times a hundred - the figure is a
   percentage as it stands (`builders.md`, section 11). Tried by their tests and a build of the client; no
   screen was opened on them.
-- **The enhanced worklist of 2026-11-27, its first batch: seven fixes built and not reviewed in play**
+- **The enhanced worklist, its first batch: seven fixes built and not reviewed in play**
   (`enhanced.md`, *What is built*), each its own commit: `debt_repaid`, `debt_revoke_cost`, `lend_lease_partial`,
   `tactic_aggressiveness`, `friendly_fire_target`, `combined_arms_condition` and `redeploy_delay_once`. One point
   was withdrawn as no fault: a support attack counts its hours of attacking once (`landorders.md`, section 10).
   **Left of that list**: the display points, the air and sea rules, the occupation policy, the minister's two
   intelligence keys, the southern seasons, the music and the six AI points - the user's own file,
   `worklist-enhanced.md`, has each with its proposal. Tried by their tests alone; no game was run on them.
-- **Six fixes and two defines after BiceLib's are built and not reviewed in play** (2026-11-26, `enhanced.md`, *What
+- **Six fixes and two defines after BiceLib's are built and not reviewed in play** (`enhanced.md`, *What
   is built*): which historical model is shown, a queued brigade's model, a building placed unresearched, the two
   leader ranks, the event candidates in the save, and the defines for war exhaustion's hand-over and the AI's
   lending - with BlackICE's two defines in its working copy. Tried with `OpenHOI3.SaveCheck enhancedstart` and forty
   days of BlackICE. **Left of BiceLib's**: the display items, and what the mod leaves off - the trait's command
   limit, the screen penalty, rank-specific traits.
-- **How many units a command holds is built and not reviewed in play** (2026-11-26, `attaching.md`, section 8): the
+- **How many units a command holds is built and not reviewed in play** (`attaching.md`, section 8): the
   bases in `defines.lua`, the three kinds of modifier, and the one-brigade division's define, with BlackICE's data
   for them in its working copy - its twelve steps in its own `common/triggered_modifiers.txt`. Tried with `OpenHOI3.SaveCheck
   commandlimits`, and by nobody at the attach window. **Open**: whether the AI's ladder of commands follows the limit
   - it counts five on both engines - and the trait effect `command_limit`, which the mod leaves off.
-- **Six fixes of dead values are built and not reviewed in play** (2026-11-26, `enhanced.md`, *What is built*):
+- **Six fixes of dead values are built and not reviewed in play** (`enhanced.md`, *What is built*):
   `tech_repair_cost`, `trait_dissent_impact`, `raid_trait_hours`, `trait_fort_defence`, `radar_efficiency`,
   `trait_surprise_chance`. The repair cost, the radar's reach and the surprise pick are tested; the other three were
   only run, in 45 days of a BlackICE game. Each rule is ours, the original having none, so each wants a look in play -
   the surprise's rate above all, BlackICE's traits giving 2% to 12.5%.
-- **The replay for players: recording and watching are built, and neither is reviewed in play** (2026-11-25, `replay.md`,
+- **The replay for players: recording and watching are built, and neither is reviewed in play** (`replay.md`,
   sections 10 to 12). A playback pops no message up, shows no offer, and shows the player's events as they are
   answered, the choice marked, for five seconds. **A save written from a playback takes the game over** at that hour
   and still names its place in the recording (section 13). A loaded save whose game was recorded shows **Watch replay** in the lobby, in a window of the
@@ -3240,12 +3240,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   from the lobby (section 17). **Next**: moving
   through a recording, clearing old recordings, and sparing the second load. Not reviewed in play: the lobby's tick was
   looked at once, its tooltip not; a recorded game was never started from the lobby by hand, only by `--recordreplay`.
-- **The two picture keys, F11 and F12, are built and not reviewed in play** (2026-11-25, `screenshots.md`): the
+- **The two picture keys, F11 and F12, are built and not reviewed in play** (`screenshots.md`): the
   screen as `Screenshots/HoI3_<n>.bmp` and the whole map by controller as `Screenshots/HoI3_MAP_<tag>_<date>_<n>.bmp`,
   with Shift the players' land alone, each with its fifteen frames of notice. Read whole and tried with `--click`;
   not set beside a picture the original saved, where a colour's part may be one off, and the original's row padding
   and how it makes a colour's floats from the file were not read.
-- **The order of `slider_locks` and `mobilize` in a played country's block** (2026-11-21, `savegame.md`, section 15): the
+- **The order of `slider_locks` and `mobilize` in a played country's block** (`savegame.md`, section 15): the
   original writes them both ways - `slider_locks` first in `Germany1936_03_31_19` and `_09_02_21`, `mobilize` first in
   `Multiplayer_Germany1941_07_05_10` and `Multiplayer_Italy1936_01_04_21` - and ours writes `mobilize` first. What chooses
   was not read; `CCountry::SaveContents` writes `slider_locks`, `historical_friends`, `mobilize` in that order, so the
@@ -3274,8 +3274,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   and 1944 813, the unit AI 28 ms an hour in 1944 down to 13.5 against the original's whole AI pass's 12 - a change of
   play, each country's pass drawing on a generator of its own. With its drawing, which shares the original's thread and
   not ours, the original plays 23, 51 and 51 ms an hour. `OpenHOI3.SaveCheck profile` names the steps of every hour over a second.
-  Paused on 2026-11-20 for the multiplayer work, which is finished.
-  ~~Germany's supplies~~ - closed on 2026-11-21 as the original's own run-to-run spread (below).
+  Paused for the multiplayer work, which is finished.
+  ~~Germany's supplies~~ - closed as the original's own run-to-run spread (below).
   **Germany's supplies were narrowed on 2026-11-21** to who proposes its supply sales. Against the Ireland game's save of
   5 July 1937: Berlin holds 23,278 supplies in ours, 8,486 in the original's; the units, laws, mobilisation, air units,
   the units' demand (158 a day either way) and the sales (120 against 109) agree. What differs is that the original's
@@ -3313,33 +3313,33 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   game's 8,486 in July 1937 is one draw of a wide spread, not the original's rule; two runs of the original from one
   save already part on the third day.
 
-- ~~**A fleet's base check in its hour**~~ - built 2026-11-20: every fleet's hour ends in it, and a fleet with no base and
+- ~~**A fleet's base check in its hour**~~ - built: every fleet's hour ends in it, and a fleet with no base and
   no port left to its country is removed at the hour's end (`fleetsandair.md`, section 2.1). The air unit's own check is
-  read whole and built since 2026-11-21: with no base, the nearest of its own country's air bases in a straight line,
+  read whole and built: with no base, the nearest of its own country's air bases in a straight line,
   and never a removal.
 
-- **Read and not built** (2026-11-19, a pass over the readers for what they pass over unseen): ~~the technology effects
+- **Read and not built** (a pass over the readers for what they pass over unseen): ~~the technology effects
   `escort_efficiency` and `radar_efficiency` are kept and shown in a technology's tooltip, and nothing in the simulation
-  asks them~~ - `escort_efficiency` scales a convoy's escorts since 2026-11-20 (`navalmissions.md`, section 4), and
+  asks them~~ - `escort_efficiency` scales a convoy's escorts (`navalmissions.md`, section 4), and
   `radar_efficiency` has no reader in the original either, by a search with a positive control, so it stays a tooltip
   (`reversing/findings/FINDINGS-fleetbasehour.md`, section 4; `docs/enhanced.md`, *Sea*). Smaller, from the same pass: no reader reports an
   `objectTypes` kind none of them takes - the plan marker's `animatedmaptext` is hard-coded, its file's figures unread,
   and the original's list of kinds is not read. ~~`common/country_colors.txt` has no reader~~ - the original stores its
   three colours on the country and reads them nowhere (`FINDINGS-fontterrain.md`, section 3), so none is needed. ~~The
-  fonts' `colorcodes` and `color_override` wait on compatibility entry 5~~ - read since 2026-11-19, the entry struck
+  fonts' `colorcodes` and `color_override` wait on compatibility entry 5~~ - read since, the entry struck
   (`interface.md`, section 6), the order that puts `chatfonts.gfx` first confirmed by a live read of the shared table in
-  BlackICE the same day.
+  BlackICE.
 
-- ~~**The validation log's lines**~~ - every loader's fault is a line of its own at its file and line since 2026-11-20
+- ~~**The validation log's lines**~~ - every loader's fault is a line of its own at its file and line
   (`logs.md`, section 4). Left: the map layers that load a texture without saying where it is named, and the effect
   translator's lines, which count the preprocessed text.
 
-- ~~**The order a folder is listed in**~~ - every folder read whole is listed as the original's lister lists it since
-  2026-11-20, the history's provinces a subfolder at a time (`mods.md`, section 2). Left: the saved battle plans' folder
+- ~~**The order a folder is listed in**~~ - every folder read whole is listed as the original's lister lists it,
+  the history's provinces a subfolder at a time (`mods.md`, section 2). Left: the saved battle plans' folder
   and the music's fallback tracks keep an order of ours, neither listing read; Lua's `lfs` walks a folder in the file
   system's order, which is the library's own.
 
-- **The launcher - built 2026-11-18, what is left** (`docs/launcher.md`). Built: the Avalonia window
+- **The launcher - built, what is left** (`docs/launcher.md`). Built: the Avalonia window
   (`launcher/OpenHOI3.Launcher`), its logic under test (`lib/OpenHOI3.Content/Launch`), `--install=` in the engine, the
   `engine` key of a descriptor, `engine.txt` from `tools/build_engine.ps1`, and the three builds in `tools/`; run end to end on
   BlackICE GitHub. Left, each waiting on something: a save recording the engine it was made with, for the
@@ -3348,16 +3348,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   folder, for the first mod that names one (section 9); fetching missing engines and updating itself, if wanted later; trying it
   off Windows.
 
-- ~~**Twenty defines nobody is sure the original reads**~~ - closed on 2026-11-20 by the user's word. OpenHOI3 asks for
+- ~~**Twenty defines nobody is sure the original reads**~~ - closed by the user's word. OpenHOI3 asks for
   none of them, the running game was watched for them (`reversing/findings/FINDINGS-definesuse.md`, sections 11 and
   11.1) and none was read, so nothing is to build. `REBEL_ACCEPTANCE_MONTHS`, `ROUGH_COUNTRY_RUIN_EST_MODIFIER` and
   `UNDERGROUND_PARTISAN_STRENGTH` stayed open there, their play never having run, and are not to be chased.
 
 - **Pictures code gives an icon** (`docs/mechanics/interface.md`, section 5): the original draws every one through its
   picture sprite, in the icon's sprite's box with the sprite's texture coordinates; here only the country screens', the
-  ledger's and the top bar's skins do since 2026-11-16 (`CGuiIcon.ShowPicture`), which mended BlackICE's diplomacy and
+  ledger's and the top bar's skins did at first (`CGuiIcon.ShowPicture`), which mended BlackICE's diplomacy and
   politics screens. The portraits (`GFX_empty_position`), the terrain, tactic, ship-model and technology pictures, an event's and the
-  lobby's portrait go through it too since 2026-11-21 (not looked at on screen since); until then they went
+  lobby's portrait go through it too now (not looked at on screen since); before that they went
   through `CGuiIcon.SetTexture` at the picture's own size, which is the same wherever a picture is its sprite's size
   and was not checked where it is not. And a button on a text sprite with no font draws nothing (section 2), by its
   type's font alone: what the original does where code later gives such a button another kind of sprite or a font was
@@ -3367,40 +3367,40 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `-exclude_dlc=` and `-dlcmod` are not taken; the player's folder is not a layer of game files (`docs/compatibility.md`,
   entry 28), and `settings.txt` and the map cache are read from it alone, with no fall through the search path (entries 13
   and 22); the version label names the frontmost of several mods, which the original's choice is not read. BlackICE's
-  `autoexec.lua` loads whole since 2026-11-16 - its `lfs` taken by the global `OpenHOI3` and the install made the working
+  `autoexec.lua` loads whole - its `lfs` taken by the global `OpenHOI3` and the install made the working
   folder (`mods.md`, section 6) - but its old utility needs `wx` (wxLua) and its overlay BiceLib, neither of them here.
   The original's Lua API it called that ours lacked - the variables and `CSetVariableCommand`, the unit list, the shares,
-  `CMinisterTypeDataBase`, the `CModifier` constants and the rest of `modsurvey`'s list - is built since 2026-11-16 (`lua.md`,
+  `CMinisterTypeDataBase`, the `CModifier` constants and the rest of `modsurvey`'s list - is built (`lua.md`,
   sections 4 to 5.1); a month of its AI gives no Lua error since the mod renamed the two unit types its scripts named and
-  its files did not declare (2026-11-19; `lua.md`, *Ours*).
+  its files did not declare (`lua.md`, *Ours*).
 
-- **Script still unbuilt**: `add_division` (unused by TFH and BlackICE, its starting strength not read through), `remove_fow`, the four mission conditions (an Europa Universalis III leftover, no mission file in either install), `has_hostile_spy_mission` (the original compares against an unset byte) and the AI's `add_ai_strategy` / `fixed_ai_strategy`. Built on 2026-11-16, for BlackICE's layer above all: `remove_brigade` with the original's end-of-hour removal queue, `military_construction` in a running game's `load_oob`, `total_of_ours_sunk`, `total_sunk_by_us`, `surrender_inherit`'s surrender mode and `release_vassal = REB` (`effects.md`, section 8), and `lost_IC`, the four war-record counters and the six `last_*_losses` (`triggers.md`, sections 5.1 and 5.2). **The undeclared war's** hostility is asked at battles, convoy raids and air and fleet targets, not at the AI's war-time gates or the land's movement (`war.md`, section 15).
-- ~~**A unit taken out of the game, everywhere but the new paths**~~ - read whole and built 2026-11-21 (`units.md`,
+- **Script still unbuilt**: `add_division` (unused by TFH and BlackICE, its starting strength not read through), `remove_fow`, the four mission conditions (an Europa Universalis III leftover, no mission file in either install), `has_hostile_spy_mission` (the original compares against an unset byte) and the AI's `add_ai_strategy` / `fixed_ai_strategy`. Built, for BlackICE's layer above all: `remove_brigade` with the original's end-of-hour removal queue, `military_construction` in a running game's `load_oob`, `total_of_ours_sunk`, `total_sunk_by_us`, `surrender_inherit`'s surrender mode and `release_vassal = REB` (`effects.md`, section 8), and `lost_IC`, the four war-record counters and the six `last_*_losses` (`triggers.md`, sections 5.1 and 5.2). **The undeclared war's** hostility is asked at battles, convoy raids and air and fleet targets, not at the AI's war-time gates or the land's movement (`war.md`, section 15).
+- ~~**A unit taken out of the game, everywhere but the new paths**~~ - read whole and built (`units.md`,
   section 9): every removal leaves what the unit commanded at the top, and the paths the original charges officers on
   charge them. Left: **an emptied fleet goes at once** where the original's stands, empty and on its side of
-  the battle, through the whole of the next hour (read whole 2026-11-21, `units.md`, section 9) - so a battle a fleet
-  was alone in ends an hour or so early here, and as a unit leaving, not a side lost. An exile's carrier lets what it carries go where it stands since 2026-11-21 (`units.md`, section 9). The hourly disband of an empty unit asks no kind since 2026-11-21, as the original's. As it stood: the original's `RemoveUnit` leaves the removed unit's
+  the battle, through the whole of the next hour (read whole, `units.md`, section 9) - so a battle a fleet
+  was alone in ends an hour or so early here, and as a unit leaving, not a side lost. An exile's carrier lets what it carries go where it stands (`units.md`, section 9). The hourly disband of an empty unit asks no kind, as the original's. As it stood: the original's `RemoveUnit` leaves the removed unit's
   children at the top of the order of battle (a theatre's marked orphans) and, with its first flag clear, charges the
   country - the lender for a lent unit - the officers of the strength removed
   (`reversing/findings/FINDINGS-effectrun.md`, section 3.11). `CCombatRetreat.RemoveFromGame` does that only where it is
-  asked to (`childrenToTop`), which the end-of-hour removal of `remove_brigade` and an annexation do since 2026-11-16;
+  asked to (`childrenToTop`), which the end-of-hour removal of `remove_brigade` and an annexation do;
   every other caller - a beaten unit's removal, merges, the theatres and the AI's agents - still hands the children to
   the removed unit's superior and charges no officers. Which of those callers the original passes the first flag set for
-  is not read; the theatres' and agents' callers waited for the AI's work, which has settled (stage 5, 2026-11-21).
+  is not read; the theatres' and agents' callers waited for the AI's work, which has settled (stage 5).
 
-- **The multiplayer log's `ding` is the one sound effect not built**: it waited for multiplayer, which is built, so the connect log (`CMultiplayerMenu`) can sound it now. Every other effect of `interface/sound.sfx` the original plays plays here since 2026-11-12 (`docs/mechanics/sound.md`, section 7): the clicks, a province, a map mode, the zoom and the speed, a unit selected and ordered, an alert, an event window, a battle's window, and what the simulation sounds - convoys lost and sunk, a level finished, war declared by and on the player, an offer coming in and the answer to twelve kinds, a revolt. **The first of them have been heard in an export, and not those the simulation sounds.** Whether the title theme loops at the main menu is to be heard in the original (`music.md`, section 3).
+- **The multiplayer log's `ding` is the one sound effect not built**: it waited for multiplayer, which is built, so the connect log (`CMultiplayerMenu`) can sound it now. Every other effect of `interface/sound.sfx` the original plays plays here (`docs/mechanics/sound.md`, section 7): the clicks, a province, a map mode, the zoom and the speed, a unit selected and ordered, an alert, an event window, a battle's window, and what the simulation sounds - convoys lost and sunk, a level finished, war declared by and on the player, an offer coming in and the answer to twelve kinds, a revolt. **The first of them have been heard in an export, and not those the simulation sounds.** Whether the title theme loops at the main menu is to be heard in the original (`music.md`, section 3).
 
 - **An agent's reassign flag is not set when a unit is created for it** (`CAIUnit::OnUnitCreated`; `reversing/findings/FINDINGS-liveread.md`, section 43): it is set as the agent is made and when a unit lands or reaches the area it was bound for (`CSealiftArrival`), the second of the original's three.
 
 None of these blocks the list above.
 
-- ~~**Only a theatre's headquarters can be handed to the AI** by the unit panel's box (`unitpanel.md`, section 9); the original lets a corps, an army or an army group go too, and the agents here are a theatre's.~~ Built 2026-11-21, its area by the plan builder (`unitpanel.md`, section 9.1); the drawn path's frontier province is left out, and it has not been reviewed in play. ~~The AI's own liberating and puppets are still reported unbuilt~~ - built: the install's `Liberation` and `HandlePuppets` post the two commands through Lua (`politics.md`, section 11.1).
-- **An expeditionary force's first piece is built** (`docs/mechanics/expeditions.md`): the window, the rows, the offer and answer, the hand-over and the return, the flag and what a lent unit may not do. A lent unit's officers, supply, reinforcement and combat figures are its lender's. The AI lends and sends home through its agents (`agents.md`, section 10.5), with nothing asked of the other country, the AI's command carrying a unit's whole tree; no AI offers one to anyone, the original's (section 6), and a landless country hands its units to its faction (2026-11-21). An annexation and, since 2026-11-14, a government going into exile send home what was lent to the country, both sides told, and shatter it at its lender's (`expeditions.md`, section 5).
-- **The deploy menu's drag into the order of battle browser** (built 2026-11-13, `mapunits.md`, section 6): where the original's join finds no province for a dropped unit, what its following attach does was not traced; here the unit stays waiting.
+- ~~**Only a theatre's headquarters can be handed to the AI** by the unit panel's box (`unitpanel.md`, section 9); the original lets a corps, an army or an army group go too, and the agents here are a theatre's.~~ Built, its area by the plan builder (`unitpanel.md`, section 9.1); the drawn path's frontier province is left out, and it has not been reviewed in play. ~~The AI's own liberating and puppets are still reported unbuilt~~ - built: the install's `Liberation` and `HandlePuppets` post the two commands through Lua (`politics.md`, section 11.1).
+- **An expeditionary force's first piece is built** (`docs/mechanics/expeditions.md`): the window, the rows, the offer and answer, the hand-over and the return, the flag and what a lent unit may not do. A lent unit's officers, supply, reinforcement and combat figures are its lender's. The AI lends and sends home through its agents (`agents.md`, section 10.5), with nothing asked of the other country, the AI's command carrying a unit's whole tree; no AI offers one to anyone, the original's (section 6), and a landless country hands its units to its faction. An annexation and a government going into exile send home what was lent to the country, both sides told, and shatter it at its lender's (`expeditions.md`, section 5).
+- **The deploy menu's drag into the order of battle browser** (built, `mapunits.md`, section 6): where the original's join finds no province for a dropped unit, what its following attach does was not traced; here the unit stays waiting.
 - **The map's surface** (2026-11-06, `docs/mechanics/mapdraw.md`, section 6): it took about 0.9 s as a game is made, a
   figure of before the surface was kept from the menu's world to the lobby's to the game's (`CMapSurfaceKeeper`) and not
-  measured since; a map whose cache is missing or stale - its `time` stamp not the map files' (section 2.1, since
-  2026-11-06) - has one built by `docs/mechanics/mapcache.md` since 2026-11-08, and is drawn flat by `PoliticalMap.gdshader` only
+  measured since; a map whose cache is missing or stale - its `time` stamp not the map files' (section 2.1) -
+  has one built by `docs/mechanics/mapcache.md`, and is drawn flat by `PoliticalMap.gdshader` only
   where it has no terrain to build from. **The cache is the player's Documents folder's alone**, the install's never read by the game; with a mod it is the
   mod's own folder (`user_dir`). **A rebuilt beach is the original's only given the noise's starting count**, which varies from one of the
   original's runs to the next (`mapcache.md`, section 8). **`adjacencies.bin`, `navaldist.bin`, `climate.bin`,
@@ -3409,24 +3409,24 @@ None of these blocks the list above.
   the rivers' sources alone** (`CMapBin`, `docs/compatibility.md` entry 20): the land borders' junctions read its raster
   whenever the `time` stamp is current, where the original would build the file again first. Of the raster's two high bits
   the land mesh reads 0x20, and nothing found reads 0x10 (`mapcache.md`, section 4).
-- **`docs/savecheck.md`'s `airbattle` figures predate the generator's seeding of 2026-11-07**: it still says ten battles over
-  Warszawa in two days and eight more over Tomaszów, where the trial gave four battles in all that day. To be run
+- **`docs/savecheck.md`'s `airbattle` figures predate the generator's corrected seeding**: it still says ten battles over
+  Warszawa in two days and eight more over Tomaszów, where the trial gave four battles in all after it. To be run
   again and the paragraph corrected.
 - Nothing marks the hovered province, as in the original; revolt risk's map style is ours.
-- **The foreign minister leaves out** (2026-10-16, `docs/mechanics/foreignminister.md`, sections 10 and 12) where in
-  the AI's pass a minister's hour falls. Its readiness for war is whole since 2026-10-17, and the unit agents
-  move the units it counts - Japan ready against China as the original's (2026-11-02).
-- **The theatres leave out** (2026-10-17, `docs/mechanics/theatres.md`, section 12): ~~the fronts by the sea; what a played
-  country at war does in a merge~~ - neither changes anything in the original, read 2026-11-21.
-- **The unit agents leave out** (2026-10-17, `docs/mechanics/agents.md`, section 13): ~~the war stance's combat values~~ (built 2026-11-21). The
-  air units' move between theatres by group difference is built since 2026-11-13 (`agents.md`, section 10.3). The division need is read whole since 2026-10-19, and
+- **The foreign minister leaves out** (`docs/mechanics/foreignminister.md`, sections 10 and 12) where in
+  the AI's pass a minister's hour falls. Its readiness for war is whole, and the unit agents
+  move the units it counts - Japan ready against China as the original's.
+- **The theatres leave out** (`docs/mechanics/theatres.md`, section 12): ~~the fronts by the sea; what a played
+  country at war does in a merge~~ - neither changes anything in the original, as read.
+- **The unit agents leave out** (`docs/mechanics/agents.md`, section 13): ~~the war stance's combat values~~ (built). The
+  air units' move between theatres by group difference is built (`agents.md`, section 10.3). The division need is read whole, and
   the balancing agrees with the 4 January save in all 106 theatres since 2026-11-09, the AI's lending of units with it (`agents.md`, sections 10.5 and 14).
-- **Moving and attacking leaves out** (2026-10-19, `docs/mechanics/moving.md`, sections 19 and 20): the Allies' Baltic
-  ban. ~~A friend's area reinforced by sea~~ is built (`CInvasionPlanner`; section 9, which section 20 has not caught up with). ~~Paradrops~~ are built since 2026-11-18 (section 9.1), and ~~strategic
-  bombing~~ since 2026-11-21, the enemy's war industry handed to the agents (sections 12 and 17.4). ~~**Fleets come out too many**~~ - 221 to the 4 January save's 222 since 2026-10-20, a join no
+- **Moving and attacking leaves out** (`docs/mechanics/moving.md`, sections 19 and 20): the Allies' Baltic
+  ban. ~~A friend's area reinforced by sea~~ is built (`CInvasionPlanner`; section 9, which section 20 has not caught up with). ~~Paradrops~~ are built (section 9.1), and ~~strategic
+  bombing~~ too, the enemy's war industry handed to the agents (sections 12 and 17.4). ~~**Fleets come out too many**~~ - 221 to the 4 January save's 222, a join no
   longer undone in the pass that ordered it, and a war with an empty side no longer keeping its last country at war;
-  ~~**Japan's air groups stay apart**~~ and ~~**Italy's three intercepts are given an hour before the save's**~~ - read on
-  2026-11-12 from a new game the original played hour by hour (`reversing/findings/FINDINGS-liveread.md`, section 56): at
+  ~~**Japan's air groups stay apart**~~ and ~~**Italy's three intercepts are given an hour before the save's**~~ - read
+  from a new game the original played hour by hour (`reversing/findings/FINDINGS-liveread.md`, section 56): at
   peace every air group is a candidate for the regrouping, worn or not, and an air unit attached under an agent sets its
   regroup air pending; set beside that game's own save of 4 January every country's count of air units is the original's
   and so are the intercepts' hours, so the reference save, a game of its own, differs from a new game there (`moving.md`,
@@ -3434,36 +3434,36 @@ None of these blocks the list above.
   on Ethiopia keeps pace with the original's - 7 provinces held on 2 February to its 8 in the Ireland game's save - after
   the corrections of that evening and of the reference Ireland game: stale areas, the pull's fuller test, the supply
   gate of a route and the AI running twice in the first hour (`moving.md`, section 21).
-- **The AI's strategy leaves out** (2026-10-16, `docs/mechanics/aistrategy.md`, section 12): military access, the
+- **The AI's strategy leaves out** (`docs/mechanics/aistrategy.md`, section 12): military access, the
   production shares and the brigades to aim for - the military AI's; `add_ai_strategy`, which the base game and BlackICE
   never fire; `has_building` and a unit type in the walk; historical friends, which no file gives. **The ten days are
   asked once a day**, where the original also asks them at every diplomatic change, and **a change of government waits
   for them** where the original sometimes makes the strategy at once.
 
-- **The tech and production ministers leave out** (2026-10-16, `docs/mechanics/ministers.md`, *Ours* and *Not
+- **The tech and production ministers leave out** (`docs/mechanics/ministers.md`, *Ours* and *Not
   established*): ~~a finished brigade's choice of division weighs no want of its type~~ - nor does the original's, read
-  2026-11-21 (`ministers.md`, section 6);
+  (`ministers.md`, section 6);
   ~~**the Soviet Union's supply share runs low** in a run to 1937 (168 supplies on 1 January 1937)~~ - gone by 2026-11-21, 55,861 on that day and the original's figure at every save of 1937 and 1938 (`headless.md`, section 4); the
   order a session runs posted commands in, which the reverse order of lines moved to the front rests on; and the units
   loader's numbering of types, built as the files' order.
 
-- **Selection leaves out** (2026-10-16, `docs/mechanics/selection.md`, *Ours*, *Not built* and *Not established*):
+- **Selection leaves out** (`docs/mechanics/selection.md`, *Ours*, *Not built* and *Not established*):
   Ctrl and a click on the single panel's battle row, which here opens the battle and selects nothing more; the selection
   groups are not saved; the rows do not move right for an open side menu; and **whether the
   original ever sees Alt**, which by the bytes cancels a box and by its keyboard is never set - here Alt does nothing.
 
-- **The province view leaves out** (2026-10-15, `docs/mechanics/provinceview.md`, *Ours* and *Not established*):
+- **The province view leaves out** (`docs/mechanics/provinceview.md`, *Ours* and *Not established*):
   which provinces the original does not simulate and opens no view on - none is known but the sea's;
-  ~~the weather, which is nought until it is built~~ (built: `weather.md`); ~~and the map's marker for an allied objective~~ (built 2026-11-29: `provinceview.md`, section 6) - the outliner's row, the alert and the AI's use of one are built (`outliner.md`, section 7; `alerts.md`, section 4). **The
+  ~~the weather, which is nought until it is built~~ (built: `weather.md`); ~~and the map's marker for an allied objective~~ (built: `provinceview.md`, section 6) - the outliner's row, the alert and the AI's use of one are built (`outliner.md`, section 7; `alerts.md`, section 4). **The
   scaffolding readout under the top bar is put away behind the debug menu's switch, Shift and 4** (`src/Debug`), by
   decision: it alone shows the supply and the country's figures.
-- **Convoy lines leave out** (2026-10-15, `docs/mechanics/convoylines.md`, *Ours*, *Not built* and *Not established*):
+- **Convoy lines leave out** (`docs/mechanics/convoylines.md`, *Ours*, *Not built* and *Not established*):
   two things a screenshot would
   settle - whether the transports dialog draws the file's `on_complete_icon` and frame, which nothing sets, and which
   category picture a convoy line shows (the buildings', last in the file, is inferred and drawn).
-- **Whether a C++ rewrite would help** was studied on 2026-11-05 (`docs/performance.md`): little for its cost, since
+- **Whether a C++ rewrite would help** was studied (`docs/performance.md`): little for its cost, since
   the Lua is C already; a port of the simulation alone is to be weighed on a profile of the finished game. The hours
-  run beside the frame since 2026-11-18 (`tick.md`, section 2), and `OpenHOI3.SaveCheck profile` says where an hour's
+  run beside the frame (`tick.md`, section 2), and `OpenHOI3.SaveCheck profile` says where an hour's
   time goes.
 
 - **Lua's API is built as far as the ministers reach** (`lua.md`): some 380 methods, statics and fields by a count of
@@ -3475,50 +3475,50 @@ None of these blocks the list above.
   (`docs/compatibility.md`, entry 30); the 5.1.4 build rounds to 24 bits (`lua.md`, *Ours*). **The interpreter is built for 64-bit Windows only**, with the
   Visual Studio C++ tools, as `openhoi3_lua.dll` (LuaJIT) and `openhoi3_lua514.dll` - names chosen because Lua for Windows puts a
   32-bit `lua51.dll` on the PATH, which Godot loaded in its place.
-- **War and its end**: a unit on ground its country may no longer enter is a trespasser since 2026-11-21 - no attack,
+- **War and its end**: a unit on ground its country may no longer enter is a trespasser - no attack,
   no capture, no fuel slowdown, leave to walk on through its host's land (`war.md`, section 16). **A pact is one object for both countries**, so annexation ends both sides of one (`war.md`, *Ours*).
   Everything the *Not built* list once named is built: a landless country's units and the based units and radar at a change
-  of hands (2026-11-21, section 11), the revolt war (`rebels.md`, section 10), a puppet's cabinet, an exile's free
+  of hands (section 11), the revolt war (`rebels.md`, section 10), a puppet's cabinet, an exile's free
   supply, its brigades at its leader's levels and its partisans turned to militia.
 - **The agreements leave out** (`agreements.md`, section 9): ~~the player handing his diplomacy to the AI~~, built
-  2026-11-21 (section 11). The dialog's influence and alignment drift
+  (section 11). The dialog's influence and alignment drift
   says each day's `align_towards` and the days; a message's `VAL` and `TIME`, which no text of the
   base game uses, are not given. **Every `DiploScore_NonAgression` answer on a new game is below
-  nought** (`OpenHOI3.SaveCheck aiscore`), so the AI declines every NAP - **as the original's does**, looked at on
-  2026-11-21: the script subtracts the capitals' whole distance, and the Ireland game's AI makes its first NAP on 29
+  nought** (`OpenHOI3.SaveCheck aiscore`), so the AI declines every NAP - **as the original's does**:
+  the script subtracts the capitals' whole distance, and the Ireland game's AI makes its first NAP on 29
   December 1937 (`foreignminister.md`, section 9).
 - **Aid leaves out** (`aid.md`, *Ours*): the
   production screen losing its tooltips while the lend-lease window is open. A licence row's tooltip has its delayed
-  half, the seller's version's figures, since 2026-11-21. The licence list compares the two
-  versions' combat value since 2026-11-21, and the "+*" is read: it stands wherever the seller's levels are no
+  half, the seller's version's figures. The licence list compares the two
+  versions' combat value, and the "+*" is read: it stands wherever the seller's levels are no
   model's exactly, which in a new game is nearly every type. The foreign
   minister proposes licences, and in a new game's first 180 days no debt or lend-lease (`foreignminister.md`,
   section 9); the lend-lease day was never set against a save.
-- **Trade** (`trade.md`, section 16): what becomes of a route when either country ends is read since 2026-11-21 and
+- **Trade** (`trade.md`, section 16): what becomes of a route when either country ends is read and
   was built so. **Automate Trade is a command here**, where the original's checkbox writes its local player's
   own flag (`trade.md`, *Ours*). **The offer dialogs' background**, `SandboxFloaterBackground`, is
   drawn as its texture is, see-through grey; nobody has set it beside the original's.
 - **Of the diplomacy screen, three things were not read** (`diplomacyscreen.md`, *Not established*): which rows'
   checkboxes the original clears when another is chosen, the order of equals under the nine sorts, and the order of a
   faction's members (the history's, here the countries').
-- **The alignment triangle's revanchism weighs a core by the holder's faction's share of the victory points** since
-  2026-11-21 (`alignment.md`, section 5; it was taken as nought), the first step's unchanged. **Its first step agrees with the start save for 100 countries of 101** since 2026-11-14 (`politics.md`, section 12).
-  The most-threatening country is elected for every country each day, as the original's (read 2026-11-21); the
+- **The alignment triangle's revanchism weighs a core by the holder's faction's share of the victory points**
+  (`alignment.md`, section 5; it was taken as nought before), the first step's unchanged. **Its first step agrees with the start save for 100 countries of 101** since 2026-11-14 (`politics.md`, section 12).
+  The most-threatening country is elected for every country each day, as the original's; the
   original's election at once after an answered offer, a change of holder, a declared war and some twenty more is
   left for the next day here (`diplomacy.md`, *Ours*).
 
-- **Events fire and decisions are taken** (2026-10-12, `script.md`, `triggers.md`,
+- **Events fire and decisions are taken** (`script.md`, `triggers.md`,
   `effects.md`, `events.md`), and much around them waits:
-  - **`on_encirclement` fires since 2026-11-14**, a province's days without supply counted as the
+  - **`on_encirclement` fires**, a province's days without supply counted as the
     original counts them (`supply.md`, section 18), the start save's every figure given; a battle's
-    `last_*_losses` are kept since 2026-11-16 (`triggers.md`, section 5.2), not saved, as the original's;
-  - **messages are written on the map** since 2026-11-21 where their type says `onmap` (`messages.md`, section 6),
+    `last_*_losses` are kept (`triggers.md`, section 5.2), not saved, as the original's;
+  - **messages are written on the map** where their type says `onmap` (`messages.md`, section 6),
     looked at once and not set beside the original; whether the original's button that opens the log shows only while it
     is shut was not read;
   - **of a loaded save** (`savegame.md`, *Ours* and *Not established*), a land side's list
     of units falling back is not held - the original's is filled by nothing but a load, so it is
     always empty (`FINDINGS-savedbattle.md`, A.11).
-    `OpenHOI3.SaveCheck load` lists every key left - since the sweep of 2026-11-14 (section 19),
+    `OpenHOI3.SaveCheck load` lists every key left - since the sweep (section 19),
     which made a pair's dates and debt, the offers waiting, the casus belli, a province's
     underground and last convoy attack, the AI strategy's scalars and the null technology's level
     read and written both ways - and `out_of_supply_days` and the ledger's graphs since - only a handful
@@ -3526,7 +3526,7 @@ None of these blocks the list above.
     a day adds is not settled; and the first midnight after a load drops two supply convoys the
     original keeps;
   - the front end's tutorial list is not built, and is greyed there
-    (`frontend.md`, section 2); the credits are built since 2026-11-21 (section 10);
+    (`frontend.md`, section 2); the credits are built (section 10);
   - **`debug_saves` other than nought autosaves nothing** (`savegame.md`, section 11): the
     original's saves under it are named by a routine not read;
   - **of the player's settings, the gamma, the multisampling, the hierarchy's lines, the simple
@@ -3538,11 +3538,11 @@ None of these blocks the list above.
   - **the decision list's button's `SELECT` is wider than its 32-pixel picture**, as the files
     have it - not set beside the original;
   - **a condition the simulation cannot answer is false** (`triggers.md`, section 8;
-    `CUnansweredConditions`): `remove_fow` and the AI's missions - a country's war record and the last battles answer since
-    2026-11-16 (`triggers.md`, sections 5.1 and 5.2), blockades and a province's days out of supply since 2026-11-14
+    `CUnansweredConditions`): `remove_fow` and the AI's missions - a country's war record and the last battles answer now
+    (`triggers.md`, sections 5.1 and 5.2), blockades and a province's days out of supply too
     (`supply.md`, section 18). Inside a
     `not` that makes the `not`
-    true, and **such an event fires** - decided on 2026-10-12: "Just fire them";
+    true, and **such an event fires** - decided: "Just fire them";
   - **an effect on what the simulation does not hold does nothing** (`effects.md`, section 8;
     `CUndoneEffects`): `remove_fow`, `add_ai_strategy`, `fixed_ai_strategy` and `add_division`;
   - **`has_hostile_spy_mission`** is unread in the original, not unbuilt here, and answers false
@@ -3552,41 +3552,41 @@ None of these blocks the list above.
   - **a tactic's or a trait's `trigger` still goes through the small reader it was built
     with** (`CCombatCondition`), which should become this one's - the battle's conditions answer
     false here for want of a battle in the scope, so that is where they go next. A technology's
-    `allow` is this one's since 2026-11-14 (`research.md`, section 5);
+    `allow` is this one's (`research.md`, section 5);
   - **missions, spy missions, ministers' and leaders' ids** are taken as written, nothing
     here reading the lists they name (`script.md`, *Not checked here*);
   - **a tag spelled like another of the original's own words** is not caught: only `PHI` and
     `PAN`, the two the base game's and BlackICE's tags collide with, are known.
 - **A building under `any_owned_province` in a technology's requirement text** is "in" the province numbered
   nothing, whose name is empty here (`technologyscreen.md`, section 9).
-- **The battle window's tooltips are whole since 2026-11-14** (`combatview.md`, section 12): the
+- **The battle window's tooltips are whole** (`combatview.md`, section 12): the
   bombed side's rows say their figure and a bombing's row in a unit's panel what of the province
   it bombs, with the original's two words each over the other's goods (`docs/enhanced.md`); neither
   was looked at on screen. A ship's positioning is scaled by `targeting_chance`, taken to be
   the figure the original names `naval_positioning_bonus`.
-- **The unit panel's tooltips are whole since 2026-11-14** (`unitpanel.md` section 10): a fleet's or an air unit's base
+- **The unit panel's tooltips are whole** (`unitpanel.md` section 10): a fleet's or an air unit's base
   and how well it serves, the organisation a brigade regains an hour, the digging-in cap with the technologies'
   `dig_in_cap` - which the day's digging now holds a unit to as well (`landcombat.md`, section 4) - a strategic
   redeployment's wait by its own key, and a brigade's model by its levels with `+*` and a faction leader's name. They
   have not been reviewed in play. One thing is ours: a leader's traits on the way are in the traits file's order,
   where the original's are in the order they lie in its memory, which nothing can give again.
-- **The step of ten in the builder windows is Ctrl on the word of a tooltip** (2026-10-11):
+- **The step of ten in the builder windows is Ctrl on the word of a tooltip**:
   the original's own buttons say "Ctrl + LMB to add or remove 10", and the key its code asks
-  was not traced (`builders.md`, section 6). It was shift here until then.
-- **Which end of a scrollbar that runs up and down adds is not settled** (2026-10-12): the
+  was not traced (`builders.md`, section 6). It was shift here before.
+- **Which end of a scrollbar that runs up and down adds is not settled**: the
   original's scrollbar is given a flag that swaps its two buttons, and what sets it was not
   read (`interface.md`, section 2). The sliders, across, take away on the left as here.
 - **What is left of the battle window's list** (`docs/mechanics/combatview.md` ends with it): nothing to build - the
   naval map mode's icons are built (`mapmodes.md`, section 11), and a land battle has no marker in its first three hours
   in the original either (`combatview.md`, section 8). Units in a battle stand in a stack for the attackers and one
-  for the defenders since 2026-11-14, as the original's (`mapunits.md`, section 3); what a click on the original's marker does was not read - here it opens the window.
+  for the defenders, as the original's (`mapunits.md`, section 3); what a click on the original's marker does was not read - here it opens the window.
   An enemy the player knows under intel level 3
-  shows the unknown counter's "?" since 2026-11-13, its picture alone, as the original's
+  shows the unknown counter's "?", its picture alone, as the original's
   (`combatview.md`, section 5).
 - **Whether a land counter beats the large air base picture in the air map mode is not read.** Here the large air base is
   asked first in that mode. In the original every picture is scored and a counter always beats a building picture - the
-  large air base's among them, 1.0 to at least 1.1 (`reversing/findings/FINDINGS-seaair.md`, section 6, read off the bytes on
-  2026-11-13) - so it hangs on whether land counters are drawn, and so hit, in the air map mode. Outside it a counter over an
+  large air base's among them, 1.0 to at least 1.1 (`reversing/findings/FINDINGS-seaair.md`, section 6, read off the bytes) -
+  so it hangs on whether land counters are drawn, and so hit, in the air map mode. Outside it a counter over an
   airfield's picture takes the click here as in the original, and an air unit at its base under a land stack is reached
   from the air map mode (`docs/enhanced.md`, *Interface*). `--select=<name>` picks one for a trial.
 - **The air map mode is drawn by rules of ours where the original's were not read**
@@ -3595,12 +3595,12 @@ None of these blocks the list above.
   under the large ones; the large pictures and their frames are worked out once a day; a
   ring's range is the shortest of the unit's wings'; and the rings and icons show from any
   height.
-- **The air orders window's map rests on one inference** (2026-11-14; `fleetsandair.md`, section 4): a province out of
+- **The air orders window's map rests on one inference** (`fleetsandair.md`, section 4): a province out of
   the unit's reach is handed to the shaders as the original's "nothing", alpha nought, in map style 16, and comes out the
   ground greyed and darkened and the sea near black - which holds only if the original's land is drawn with the alpha
   test off, *inferred* and not watched in the running game (`mapdraw.md`, section 4). The paradrop's start held every
   frame is built and was not tried on screen - no 1936 order of battle has a transport plane.
-- **Every text box breaks its lines as the original's font does since 2026-11-14** (`interface.md`, section 6): an
+- **Every text box breaks its lines as the original's font does** (`interface.md`, section 6): an
   `instantTextBoxType` by `CFontLineBreak`, a `textBoxType` by `CTextBoxLineBreak` - the original draws the two through
   different routines of its font - a box of fixed size cut first to the original's " ..." (`CFixedSizeCut`), and a
   tooltip, a row of the message log, a line of the lobby's chat, the diplomacy status list, the technology panel's
@@ -3609,27 +3609,27 @@ None of these blocks the list above.
   lays it out (`CButtonCaption`; `reversing/findings/FINDINGS-textdraw.md`, section 1): on a text sprite as a
   `textBoxType`'s text in the sprite's picture - cut, broken, centred each way, cut off past the picture - and with no
   sprite as an `instantTextBoxType`'s in its `size`; a scrollbar's end buttons keep one line in the middle, how the
-  original draws theirs not read. **A `textBoxType` is placed by its own routine since the same day**
+  original draws theirs not read. **A `textBoxType` is placed by its own routine**
   (`CTextBoxPlacement`; `reversing/findings/FINDINGS-textdraw.md`, section 2.2.1): a centred line without its border,
   a right one a pixel short of it, every line at the border in a box with no height, no orientation in it, the lines
   centred up and down where it has a picture behind it, and **cut off past its height and width less its border** -
   and **the picture behind its text is drawn**, nine parts stretched, two short of the shown part's far edges where its
   border is not nought (`CTextBoxPicture`, section 2.2.2), the tooltip's and an edit box's alike. Not built: the one-unit
   squeeze of that picture on screen and the original's nearest sampling of it. **Where an edit box puts its line is
-  settled since the same day** (`CEditLinePlacement`; `interface.md`, section 8): as that routine places a line that
+  settled** (`CEditLinePlacement`; `interface.md`, section 8): as that routine places a line that
   fits - the border in twice across, and down the border twice or, with a picture, centred in the box's height - set
   beside a screenshot of the original's save dialog with a name typed and one of its unit panel, glyph
   row for glyph row; `game_name`'s line is two lower than before and its caret one higher, and every edit box's text
   one further right. Measured and not read: the line with a picture stands a unit higher than the one without, against the
   reading's arithmetic - why was not found. **A box whose font is a `font = { }` entry is another routine's** (read
-  2026-11-15, `reversing/findings/FINDINGS-textdraw.md`, section 2.5): the console's line, in `FPS_Font`, has its cell
+  in `reversing/findings/FINDINGS-textdraw.md`, section 2.5): the console's line, in `FPS_Font`, has its cell
   the border twice in each way and is never centred, and such a font is drawn at the size whose cell is its `height`, in
   its own colour (`CGuiFonts.MakeTrueType`); its two background routines were not read, and no screenshot of the
   original's console has been set beside ours. The screens have not been reviewed in play since these changes.
 - **Two rules of how the interface draws are measured on screenshots and not read**: where a turned flag stands, and
   why a bar's picture is upside down - the second half read (`likely`, the caller that makes its matrix not read), and
   `interface.md` says both of it in two places. Where a round shield puts its flag and where a name too long for its
-  box is cut are read since 2026-11-14 (`CFixedSizeCut`). `docs/mechanics/interface.md`, sections 5 and 7.
+  box is cut are read (`CFixedSizeCut`). `docs/mechanics/interface.md`, sections 5 and 7.
 - **Which colour the stripes of occupied ground are** is an account of the original - the wide bands the holder's, the
   narrow the owner's - and not read (`docs/mechanics/map.md`, section 10). Where the heavy border runs, at the edge of
   what a country holds, is read since: the border meshes' country byte is made from the controllers (`mapdraw.md`;
@@ -3640,11 +3640,11 @@ None of these blocks the list above.
 - **The order the original draws a group's pictures in was not read**, so whether a building on the capital marker's
   point lies over it or under is the reading's guess; the marker, checked with `--click` on Lisbon, was not set beside
   a picture of the original's (`mapunits.md`, section 9).
-- **Of an air unit's orders eighteen are built, the reserve the last** (2026-11-21, `fleetsandair.md`, section 5.1 -
-  seen working in play that day): air superiority, the intercept, the eight
-  bombing missions, the change of base, and since 2026-10-16 carrier protection, the paradrop,
+- **Of an air unit's orders eighteen are built, the reserve the last** (`fleetsandair.md`, section 5.1 -
+  seen working in play): air superiority, the intercept, the eight
+  bombing missions, the change of base, carrier protection, the paradrop,
   the rebase to carrier and the air supply (`transport.md`, section 13), the nuclear bomb
-  (`nukes.md`), and since 2026-11-14 the raid on convoys (`navalmissions.md`, section 8.1).
+  (`nukes.md`), and the raid on convoys (`navalmissions.md`, section 8.1).
   `docs/mechanics/fleetsandair.md`, sections 4 and 5.
 - **A battle at sea, a battle in the air and a bombing have no marker on the map**, because
   the original gives them none: its marker is a land battle's alone, and from the battle's
@@ -3662,7 +3662,7 @@ None of these blocks the list above.
   1938, an hour each, the original's on 2026-11-10; its window is the air battle's and as little
   looked at. `bombing.md`,
   section 13. `OpenHOI3.SaveCheck bombing` is a trial of it.
-- **The fog of war on the map is built since 2026-11-07** (`mapunits.md`, sections 3 and 9): a stack the player knows
+- **The fog of war on the map is built** (`mapunits.md`, sections 3 and 9): a stack the player knows
   under 2 is not there, under 3 it is one counter with the unknown picture, a name under 5 is `???` and the figures under
   7 `?`; a building shows where the province is known at all or the building is `visibility`, a base in use from 2; the
   terrain mode and the others dim what is known under 2. A unit's level is worked out when the counters are made again,
@@ -3671,8 +3671,8 @@ None of these blocks the list above.
   province's modifier is made from what works of a building, and whether there is a port or
   an airfield is asked of what was built. The supply network's roads are what was built, as
   the original keeps that figure, and a base's room is what works of it, as was read. The
-  rest are read since 2026-11-21 (`bombing.md`, section 7, the table): a harbour lands by what works of its naval
-  base and a convoy's way weighs an air base by what works of it, both built so that day. **Left, ours**: the
+  rest are read (`bombing.md`, section 7, the table): a harbour lands by what works of its naval
+  base and a convoy's way weighs an air base by what works of it, both built so. **Left, ours**: the
   original sorts an area's harbours only when the area changes, so a port bombed since keeps its place; here the
   order follows the working level at once.
 - **A building's picture is drawn at a size and from a zoom that are the reading's
@@ -3681,36 +3681,36 @@ None of these blocks the list above.
 - **The march's speed is checked against savegames and its arrival is not.** The
   distances agree with the original's cache exactly and what an hour adds agrees with
   saves hours apart, division by division; the hour a unit arrives and what it keeps are
-  as read. ~~**There is no weather**~~ - built 2026-10-15 (`weather.md`): mud and frost slow a march here as in the
+  as read. ~~**There is no weather**~~ - built (`weather.md`): mud and frost slow a march here as in the
   original's January. `movement.md`, section 5.
 - **The AI's two careful route finders weigh a fleet or an air unit as the plain one does**, where the original's
   weigh them otherwise; for a land unit they are built (`movement.md`, section 3; `moving.md`, section 19). A player's
   order uses the plain one.
 - **The arrow of a selected unit and the pointer beside every moving one are the
-  original's own**, each read and held against a screenshot of the original's given on
-  2026-10-09: the arrow a band along a curve through the path, hollow ahead of the unit
+  original's own**, each read and held against a screenshot of the original's:
+  the arrow a band along a curve through the path, hollow ahead of the unit
   and filled behind it, from the original's picture of it. One cut is added at the very
   end so that the tip is always whole; the original's last is a little short of it and
   its tip is whole all the same, which was not made out.
   `docs/mechanics/movement.md`, section 7, and `mapunits.md`, sections 1 and 2.
 - **How a rotated icon is placed is measured and not read**, from the unit panel alone (`docs/mechanics/interface.md`,
-  section 7). Where an edit box puts its text is read since 2026-11-14 but for one unit up and down that differs with a
-  picture behind the line, measured on two screenshots (section 8). A unit is renamed from its name box since 2026-11-12
+  section 7). Where an edit box puts its text is read but for one unit up and down that differs with a
+  picture behind the line, measured on two screenshots (section 8). A unit is renamed from its name box
   (`unitpanel.md`, section 3).
 - **The hierarchy of a selected unit is on the map, less the ring an AI's command adds.** A
   selected land unit is joined to its commander and everything under it to theirs, in the
-  original's picture and colours, a unit out of radio range by a broken dark red line
-  (since 2026-10-11); H switches the lines off and on, as the settings' `render_hierarchy` does; and the counter of
+  original's picture and colours, a unit out of radio range by a broken dark red line;
+  H switches the lines off and on, as the settings' `render_hierarchy` does; and the counter of
   every unit under it wears the original's second ring colour. The lines are
-  drawn at any zoom, and a selected unit an AI commands wears the original's green ring since 2026-11-21
+  drawn at any zoom, and a selected unit an AI commands wears the original's green ring
   (`ECounterRing.SelectedUnderAi`; `unitpanel.md`, section 9).
   `docs/mechanics/mapunits.md`, section 8.
 - **What shows on the map at which zoom is the original's, told in its camera's heights**:
   nothing but the map from a height of 500 up, the far counter under that, the near one
-  under 100. The decision for the two views, 2026-10-09, and the camera read for
+  under 100. The decision for the two views and the camera read for
   the figures (`mapunits.md`, section 7). The zoom here goes out further than the
   original's camera goes up, until the whole map is on screen.
-- **A province's five stacks are the original's since 2026-11-14**, the moving stack at the original's 2.5 east and
+- **A province's five stacks are the original's**, the moving stack at the original's 2.5 east and
   1.0 north by decision, where a screenshot's measure had put it. A battle's two sides have their stacks, on the
   point on land and 2.4 to either side at sea, and which counter of a stack is on top is read: the player's own,
   then the higher rank, then the selected unit's place in the province's list (`mapunits.md`, sections 1 and 3;
@@ -3719,25 +3719,25 @@ None of these blocks the list above.
 - **The provinces a unit may be placed in are tinted green our way**, over the mode's colours, which have been
   reviewed in play and passed; the original paints the same grey and green for a unit as for a building, left so until it has
   been looked at (`buildinglines.md`, *Ours*; `mapunits.md`, section 6).
-- **Loading runs under the loading screen** since 2026-11-11, on a thread of its own where it touches no engine object; making the front end's map still holds the screen still in two pieces, about 1.1 s and 0.8 s with a frame drawn between, where it was one of 3.2 s until 2026-11-14 (`docs/mechanics/loadingscreen.md`, *Loose ends*) - on the first front end of a run alone since the same day, a return to the menu keeping the files no game changes and so the surface: read in about 1 s where it was 4, its map made in 20 ms (section 3).
+- **Loading runs under the loading screen**, on a thread of its own where it touches no engine object; making the front end's map still holds the screen still in two pieces, about 1.1 s and 0.8 s with a frame drawn between, where it was one of 3.2 s until 2026-11-14 (`docs/mechanics/loadingscreen.md`, *Loose ends*) - on the first front end of a run alone since the same day, a return to the menu keeping the files no game changes and so the surface: read in about 1 s where it was 4, its map made in 20 ms (section 3).
 - **Things the start save shows that are not explained**, since 2026-11-14 (`OpenHOI3.SaveCheck firstdays`):
   every stockpile's metal, rare materials and money, every brigade, technology, ability and line of the queue and every
   country's manpower are the save's, Germany's every figure but 0.030 of supplies; what is left is **supplies in 15
   countries and fuel in 1** (2026-11-21), the 2.010 each headquarters the AI makes in the first hour takes being
-  explained (`stockpile.md`, section 2). Read on the running game that day: **they are made in the filling between the entry's two
+  explained (`stockpile.md`, section 2). Read on the running game: **they are made in the filling between the entry's two
   days, not by the AI's first pass, and the original's own runs part there too** - Japan 14724.280 three times and
   14760.076 once, Colombia 180.028 and 184.571 - the first day being ours to the thousandth and both running 251
   passes (`stockpile.md`, section 2; `firstdays ... points=TAG` prints the four points, as the fact base's
   `hoientrydays.lua` does of the running game). Not a rule found wrong. What would make it like for like: the running
   game's mud at the filling read and given to ours. **The AI's own
-  shares by the save** are not its production minister's: read on 2026-11-21, the IC shares are the day's
+  shares by the save** are not its production minister's: as read, the IC shares are the day's
   `BalanceProductionSliders` on the two entry days, and the one minister's work the start saves show is Vichy's
-  leadership shares, made in the AI's one pass before the first hour - built that day, a new game's ministers drawn
-  as a load's and its first frame a whole AI pass (`ministers.md`, section 1). The Lua's look at a new game's laws is made once since 2026-11-15 (`politics.md`, section 12). The filling of empty posts
-  does not wait on the queue (read 2026-11-21, `reversing/findings/FINDINGS-startshares.md`, section 9): the engine
+  leadership shares, made in the AI's one pass before the first hour - built so, a new game's ministers drawn
+  as a load's and its first frame a whole AI pass (`ministers.md`, section 1). The Lua's look at a new game's laws is made once (`politics.md`, section 12). The filling of empty posts
+  does not wait on the queue (read in `reversing/findings/FINDINGS-startshares.md`, section 9): the engine
   writes the cabinet itself, before the shares are set, and its ministers reach the country's modifier only at the
   rebuild after every country is set up - so the shares do not count them and the two days do, which is what filling
-  them at once after the shares gives here (`politics.md`, section 7). Answered on 2026-11-14 and off this
+  them at once after the shares gives here (`politics.md`, section 7). Answered and off this
   list: home production for three countries and governments for countries that do not exist (`resources.md`,
   section 5), what sets a country's shares at the start, and why sixteen untouched countries make 10% more supplies than
   the save's laws give (`production.md`, sections 1 and 7). Answered before: three countries' extra money is the gold
@@ -3745,10 +3745,10 @@ None of these blocks the list above.
   (`docs/mechanics/stockpile.md`, section 2).
 - **The four windows a unit is ordered from have been tried by hand and never measured
   against the original.** They are built from a reading of its code, the figures and the
-  rules checked in the listing. The first try, on 2026-10-08, found four
+  rules checked in the listing. The first try found four
   things wrong; they are mended and on the second the windows were found right
   (`builders.md`, section 10). Parts of them are ours for want of a reading - what saving a
-  template does. Every country has twelve templates since 2026-11-29, the empty ones a design may be saved in
+  template does. Every country has twelve templates, the empty ones a design may be saved in
   (`builders.md`, section 5), found in play: an empty template's button did nothing.
   `docs/mechanics/builders.md`, *What is not established*.
 - **Which element takes a click is ours, but for two things seen in play.** Nothing
@@ -3768,31 +3768,31 @@ None of these blocks the list above.
   the end): every draw, position, distance and each ship's figures the original's. Breaking off and a battle's first
   hour were not shown. `OpenHOI3.SaveCheck seabattle` is a trial of it.
 - **The sea battle's window was measured against no picture of the original's.** It was
-  reviewed in play on 2026-10-10 - "The sea battle window looked perfect"
+  reviewed in play - "The sea battle window looked perfect"
   (`combatview.md`, section 10) - so where a ship's picture stands in its row and which of
   its two frames it shows have that review's eye and no measurement; the land battle's window had
-  four things wrong that only screenshots of the original showed. Its sounds are built since 2026-11-12 (`sound.md`, section 8).
+  four things wrong that only screenshots of the original showed. Its sounds are built (`sound.md`, section 8).
 - **Carrying by sea and by air are built, and neither was reviewed on screen in play**
   (`transport.md`); the carrier, the paradrop and the air supply were tried only with
-  `OpenHOI3.SaveCheck airborne`. ~~The AI drops no paratroopers~~ - it does since 2026-11-18 (`moving.md`, section 9.1), where it has airborne divisions
+  `OpenHOI3.SaveCheck airborne`. ~~The AI drops no paratroopers~~ - it does (`moving.md`, section 9.1), where it has airborne divisions
   and transports, which no 1936 order of battle has; and the technology figures `paradrop_mission` and
-  `transport_supplies_mission` count as their orders' mission efficiency in a battle since 2026-11-21
+  `transport_supplies_mission` count as their orders' mission efficiency in a battle
   (`CMissionEfficiency`), no reader of their own having been found - `transport.md`'s *Not built* still says they do
   nothing. Three small things
   are ours and listed in the spec's *Ours*: the nearest air base a carrier's groups go to and the
-  order the planes' load button looks in - a paradrop's start is held every frame while its row is ticked since
-  2026-11-14, as the original's (`transport.md`, section 13.4).
-- **A fleet's `select_land` and `select_air` buttons** (`transport.md`, section 12), built 2026-11-14 and tried with
+  order the planes' load button looks in - a paradrop's start is held every frame while its row is ticked,
+  as the original's (`transport.md`, section 13.4).
+- **A fleet's `select_land` and `select_air` buttons** (`transport.md`, section 12), built and tried with
   `--click`, have not been reviewed in play.
 - **A carrier air group under its carrier's fleet** (`unitpanel.md`, sections 2 and 8; `transport.md`, section 13.1),
-  built 2026-11-14 and tried with `--click`, has not been reviewed in play. What the removal of a headquarters does
+  built and tried with `--click`, has not been reviewed in play. What the removal of a headquarters does
   with the units under it is the entry *A unit taken out of the game* above.
 - **The raid on convoys from the air, a raid's three messages and the patrol's `PATROLTRACK`** (`navalmissions.md`,
-  sections 8.1 to 8.3 and 3.1), built 2026-11-14, have not been reviewed in play; and whether the original's AI ever
-  gives the air raid is not known - ours does not. A raided lend-lease convoy loses efficiency since 2026-11-18
+  sections 8.1 to 8.3 and 3.1), built, have not been reviewed in play; and whether the original's AI ever
+  gives the air raid is not known - ours does not. A raided lend-lease convoy loses efficiency
   (`CConvoyLosses`), which `navalmissions.md`'s *Not built* has not caught up with.
-- **That the install's Lua's changes of law run after a new game's two days** is read off the queue's drain since
-  2026-11-21 (`reversing/findings/FINDINGS-startshares.md`, section 8): nothing in the entry drains it, and what the
+- **That the install's Lua's changes of law run after a new game's two days** is read off the queue's drain
+  (`reversing/findings/FINDINGS-startshares.md`, section 8): nothing in the entry drains it, and what the
   days post runs in the first frame, in the order posted. Not watched in the running game; a breakpoint on the law
   command while a new game is entered would show it (`politics.md`, section 12).
 - **Starting a game took about eleven seconds**, measured 2026-11-12 with the optimised build and `--country=GER`:
@@ -3814,7 +3814,7 @@ None of these blocks the list above.
 - **A politics minister's hour rests on a numbering of countries that is ours**, the original's not read
   (`politics.md`, section 12).
 - **Nothing of a leader's experience or progress towards a trait is set against a save** (`leaders.md`, sections 9 to
-  11): saves hold battles since 2026-11-05, but not the generator's state, so none can be played forward
+  11): saves hold battles, but not the generator's state, so none can be played forward
   (`landcombat.md`, section 8).
 - **Only the player turns a country's `auto_assign_leaders` off**, with the leader window's
   checkbox: every country starts with it on, as in the original, and nothing here changes it for any
@@ -3830,7 +3830,7 @@ None of these blocks the list above.
   free spies without end, as the original's does. Officers are used - the ratio of them to what the units call for is what holds
   organisation - and are lost in battle and with a unit
   taken out of the game (`CPendingUnitRemovals`), cut on exile and moved by `split_troops`; nothing spends or decays
-  them day by day - **and nothing does in the original either**, read on 2026-11-21 over every writer of the pool
+  them day by day - **and nothing does in the original either**, read over every writer of the pool
   (`reversing/findings/FINDINGS-officers.md`): no cap, no decay, no spend on building, reinforcing or promoting, and a
   disband gives nothing back; `MAX_OFFICERS` caps the ratio alone. So this is the original's and no loose end. A country does start with
   the officers its units bring (`docs/mechanics/units.md`, section 7).
@@ -3850,13 +3850,13 @@ None of these blocks the list above.
   sized by the height of a line and narrowed where they come out wider; which stands
   for which is a choice made by eye and easy to change (`fonts/readme.md`). Two display
   typefaces the original names - Eurostile (the counters') and SV Basic Manual (the date's) - and BlackICE's Verdana have no
-  stand-in and are drawn in Liberation Sans, with a line in the log; all three are small, so the distance fields of
-  2026-11-18 do not reach them. A large font is drawn from its own glyphs, so Breitkopf Fraktur and Liberation Mono's
+  stand-in and are drawn in Liberation Sans, with a line in the log; all three are small, so the distance fields
+  do not reach them. A large font is drawn from its own glyphs, so Breitkopf Fraktur and Liberation Mono's
   place as Another Typewriter's draw nothing in the base game or BlackICE today: `old_english` and `kart_font` are
   large. `docs/mechanics/interface.md`, section 6.
 - **How a scrollbar lays itself out is ours**: the plain reading of what the files declare. Of a scrollbar, its end
   buttons' steps and where a list box's bar stands are read since (`interface.md`, section 2). **The list box was
-  read on 2026-10-09 and the box of overlapping elements on 2026-11-29, and both times the plain reading turned out
+  read, and later the box of overlapping elements, and both times the plain reading turned out
   wrong** - the list box spaces nothing and cuts nothing off; the overlapping box shares its width by the count, not
   one fewer, and closes up sooner - so the scrollbar's is worth less than it looks.
   `docs/mechanics/interface.md`, sections 2 and 6.
@@ -3865,7 +3865,7 @@ None of these blocks the list above.
   ship type is drawn across the frame's lower edge, where the
   game is remembered never drawing one. It shows only with every ship type to build, which
   `--all-units` gives. Not settled: `docs/mechanics/builders.md`, section 10.
-- **The two screens have been tried by hand.** They were used on 2026-10-08:
+- **The two screens have been tried by hand.** They were used:
   dragging a slider, the folder buttons, the queue's priority and cancel buttons,
   `start`, the queue's dates reading year first and a falling resource in red with no
   minus sign are all right. Four things were wrong and are mended - a locked slider is
@@ -3880,11 +3880,11 @@ None of these blocks the list above.
 - **What the production screen's queue lines show was read out of the original and has not been looked at beside
   it**; what their buttons post is ours. `docs/mechanics/productionscreen.md`, section 6.
 - **Whether a long line of the technology panel's `effects` list runs under its scrollbar or over it** - the order
-  they are drawn in - was not read; where the bar stands is, since 2026-11-19 (`interface.md`, section 2, whose item
+  they are drawn in - was not read; where the bar stands is (`interface.md`, section 2, whose item
   11 of *What is not established* still lists it).
-- **Of the rebels, what is left out** (2026-10-15, `rebels.md`, *Ours*): a brigade's home province; and the
+- **Of the rebels, what is left out** (`rebels.md`, *Ours*): a brigade's home province; and the
   province's history, of which only the last day the rebels took it is kept.
-- **An underground is ordered as any building is** since 2026-10-15 (`buildinglines.md`); `--underground=` and the
+- **An underground is ordered as any building is** (`buildinglines.md`); `--underground=` and the
   trial finish one at once. **The AI builds undergrounds and does nothing more with them**: its production
   minister's `GetRandomUnderGroundTarget` is built (`CCountryEconomyMethods`), and its C++ manager, which asks a unit's
   power and an unread test of an area, is not (`undergrounds.md`, *Not
@@ -3893,7 +3893,7 @@ None of these blocks the list above.
   answered by a reading in the fact base as each system was built. Whether those still standing in the specs are all
   filed in its `CANDIDATES.md` has not been checked.
 - **What a later start does not yet give** as the reference saves of its first hour have it (`bookmarks.md`, section
-  3.1): New Zealand's posts at 1941 (the AI's hour-0 pass is built since 2026-11-21; the posts hang on which of three
+  3.1): New Zealand's posts at 1941 (the AI's hour-0 pass is built; the posts hang on which of three
   ministers the original's threads let draw first, `bookmarks.md`, section 3.1), Japan's and China's fronts at 1939
   (areas kept province by province). The 2.010 supplies a country holding its own seat missed by are gone - looked at
   again on 2026-11-21, all eight start saves: Denmark, Poland and Greece agree at 1936, France's and Belgium's exile pools agree
@@ -3912,7 +3912,7 @@ None of these blocks the list above.
   tables read up to a count while rows are added, they could then also be made beside the hours, so that the first page
   after a load or a run of the clock is warm. The largest steps are the battles (0.9 to 1.5 s, 0.8 GB) and the
   commanders' record book (1.1 to 1.9 s, 0.4 GB).
-- **The Wiki's grown indexes and the map video's presets, mended on 2026-12-12 after a review and not tried in the
+- **The Wiki's grown indexes and the map video's presets, mended after a review and not tried in the
   client** (`wiki.md`, section 5; `video.md`, sections 1 and 8): Cancel during a Discord film's packing, a making that
   fails half way, the estimate stopped where the days are no dates, and the window shut while a past day's page is
   made - each read and built, none run with a window or with ffmpeg. **Left as they are, each found by reading and
@@ -3927,10 +3927,10 @@ None of these blocks the list above.
     grown;
   - `CWiki.LetGo`, `HoldsRecord` and `Outgrown` are asked by tests alone since the indexes are kept while the window
     is shut.
-- **The playthrough record in a file of its game's own** (2026-12-10, `playthrough.md`, section 4.3) **is to be tried by
+- **The playthrough record in a file of its game's own** (`playthrough.md`, section 4.3) **is to be tried by
   hand in the client**: exit to the menu, load another game and quit, each leaving `~/.cache/OpenHOI3/record` empty
   (on Windows `%LOCALAPPDATA%\OpenHOI3\record`, where the file is named while the game runs). Checked headless and by a
-  scripted load, a page of the Wiki and a quit; and on Linux on 2026-12-10 by a scripted lobby - BlackICE's 1960 save
+  scripted load, a page of the Wiki and a quit; and on Linux by a scripted lobby - BlackICE's 1960 save
   loaded in the lobby and played with the Wiki open, the game resigned to the menu, the 1952 save loaded and played
   with the Wiki open, the program quit: the process held one record file at a time, deleted as it was made; the first
   was gone at the menu, the resident set 6.4 GB in the first game and 2.1 to 3.4 GB at the menu, and the second game's
@@ -3938,7 +3938,7 @@ None of these blocks the list above.
   so a full disk would kill the game as a page is written, where Linux and Windows take the room first. Not looked
   into: whether 16-bit columns pay (about 120 MB of the 1960 record's figures, section 4.2), and how the page cache
   fares on a machine short of memory, where the file's pages are written out and read back.
-- **Two games held at once in a game between machines brought into step** (2026-12-10, `performance.md`, section 13):
+- **Two games held at once in a game between machines brought into step** (`performance.md`, section 13):
   a playback crossing a load no longer holds the old game, but a host or a client loading the game sent still does -
   its link keeps the session it played (`CNetHost`'s and `CNetClient`'s session, `CNetGame.SaveNow`) until the new one
   binds. Not run: it takes two windows. And the lobby keeps the world it shows while a save is loaded into it, to fall
@@ -3955,8 +3955,8 @@ about the interface and its text.
   before it begins.
 - **Isolated scenarios.** The original ships nine self-contained battles - Fall Blau,
   the Bulge, Operation Downfall and so on - each with its own dates, map extent and
-  victory conditions, living apart from the campaign. There are none, and none are planned (decided on
-  2026-11-15: "Scenarios should still be considered out of scope").
+  victory conditions, living apart from the campaign. There are none, and none are planned (decided:
+  "Scenarios should still be considered out of scope").
 
 Together these leave the campaign as the one way into a game, from any of its bookmarked dates. A campaign
 start is one set of starting conditions to balance and one code path into the simulation; a scenario, with its own
@@ -3967,9 +3967,9 @@ It also means nothing here reads `scenarios/`, nor a bookmark of `common/bookmar
 
 ## Where things stand
 
-As of 2026-11-21 the base game plays from the main menu to the end date, alone or with several players, every
+The base game plays from the main menu to the end date, alone or with several players, every
 country nobody plays run by the install's Lua and the engine's AI, and BlackICE loads over it (`docs/built.md` has the
-whole list, moved out of `CLAUDE.md` on 2026-11-29; *Loose ends* above what is left). This section was written when the tree was early and its table below
+whole list, moved out of `CLAUDE.md`; *Loose ends* above what is left). This section was written when the tree was early and its table below
 describes each area as it began, not all it holds now:
 
 | Area | What it does |
@@ -3977,12 +3977,12 @@ describes each area as it began, not all it holds now:
 | `lib/OpenHOI3.Sim` | The game state - dates, countries, provinces, terrain - and what drives it: fixed-point numbers, the command queue, and the hourly tick with its daily, monthly and yearly passes, and the first systems in them: each province's modifier and each country's, from its laws, ministers, provinces and the strategic resources it has the use of; its IC, what it produces at home, the stockpile that goes into, the six shares its IC is divided between, with the money, supplies, dissent and resource bill that come of them, the conversions of energy into crude oil and crude oil into fuel, its manpower, its leadership with the officers, influence and spies its shares make, and its research with the monthly decay of its theories and practicals. And the units: the kinds of brigade, ship and wing, each one's own technology levels and figures, the chain of command they sit in, what each holds as a game starts, and what a day does to one: the supplies and fuel it draws, the men who go home, and the reinforcement and upgrades its country's IC pays for. And what an hour does: the officer ratio is worked out, and each brigade's organisation is held under it and comes back towards it. And the build queue: ordering a unit, what it costs and takes, the day's work the production share pays for, the unit that comes out, where it may be put and which unit in the field it may join. And movement: the route, the hourly march, where each kind of unit may go, the orders that send a fleet or an air unit and change its base, its range, and the distances by sea. And land battles: what starts one, its front and its reserves, the hourly round, the damage and what it costs a country, falling back, shattering, the province that changes hands and the delay an attack leaves, on the game's one generator of chance, with the tactic each side picks by weight and what the two tactics make of the battle. And a fleet's missions, battles at sea, an air unit's two fighting missions, what a country knows of a province, and battles in the air. And leaders: who is in service, which unit each may command, the choice of one for a unit, and how far a command reaches, with what it does to organisation and to what a unit uses. And events and decisions as they are read - an event with its options, a decision, a mean time to happen, a trigger and an effect - none of which does anything yet. References nothing, so the simulation runs headless |
 | `lib/OpenHOI3.Content` | Reads the Clausewitz script format, finds and layers a Hearts of Iron 3 install with the mods selected over it as the original lays them (`docs/mechanics/mods.md`), and reads its localisation tables, its map with its continents, each province's points and terrain and the edges between provinces with their kinds and distances, where its buildings stand, which provinces have a port and onto which sea, the two kinds of unit counter, its defines, its buildings, laws, ministers, technologies and strategic resources, its province, country and war history, its unit types, historical models and orders of battle, its leaders and their traits, its combat tactics, its interface files, and its events and decisions with every trigger and effect in them, by the original's grammar, each problem in them reported. No engine in it either |
 | `lib/OpenHOI3.Interface` | What the screens show, still with no engine: the text of every figure of the top bar, the production screen with the lines of its build queue, the technology screen, and the four windows a unit is ordered from - their columns, a design's totals, the order panel - in the original's format and colour, the colour escapes in text, how a set of sliders shares out what one of them gives up, and where an element goes on a canvas that scales. And of the map: which units have a counter and how they stack, what a counter says and where its parts go, and the painting of one out of its plate, its mask, its unit's picture and its size mark; the buildings that show on the map and which unit a click on a port or an airfield picks; the rows of the window of orders; which arrow a unit's way is drawn with; and what a battle shows - its name, the attacker's share of the two sides' worth, the marker's colour and number, the labels of each side and the icons of what is in play |
-| `lib/OpenHOI3.Lua` | The install's Lua, on LuaJIT's interpreter built from `native/luajit` since 2026-11-19 and set to answer as the original's Lua 5.1.4 does - which is built from its source in `native/lua` and chosen with `--lua=5.1.4`, `lua=5.1.4` or `OPENHOI3_LUA=5.1.4`, a table's `pairs` then in the original's order (`docs/compatibility.md`, entry 30) - as the original runs it: every standard library, a searcher over the install's layers, `autoexec.lua`, the base game's whole; the classes the original hands its scripts, each a global, as far as a new game's relations and the AI's answers to offers that take only tags need them, with `CFixedPoint` and the iterators; the call that gives those relations, and the AI's answer to an offer. A C# function never raises a Lua error itself, and Lua runs only in a protected call |
+| `lib/OpenHOI3.Lua` | The install's Lua, on LuaJIT's interpreter built from `native/luajit` and set to answer as the original's Lua 5.1.4 does - which is built from its source in `native/lua` and chosen with `--lua=5.1.4`, `lua=5.1.4` or `OPENHOI3_LUA=5.1.4`, a table's `pairs` then in the original's order (`docs/compatibility.md`, entry 30) - as the original runs it: every standard library, a searcher over the install's layers, `autoexec.lua`, the base game's whole; the classes the original hands its scripts, each a global, as far as a new game's relations and the AI's answers to offers that take only tags need them, with `CFixedPoint` and the iterators; the call that gives those relations, and the AI's answer to an offer. A C# function never raises a Lua error itself, and Lua runs only in a protected call |
 | `src/Map` | The map, political or by terrain: drawn by a shader from a province-id texture and two colours per province - its owner's, and its holder's striped over that where they differ - with pan, zoom and picking. And the units on it, as counters: a stack to a province, the near counter or the far one by the zoom, a click or a drag box to select them, a right click to send them somewhere and the way it is going drawn; and the buildings, the port and the airfield among them, with a click that picks a unit in one, and each country's capital marker at its acting capital's city point; and the markers of the battles the player has a part in, with a click that opens one |
 | `src/Gfx` | The Godot client's side: decodes the original's DDS/TGA textures and sprite declarations, and finds the typeface for each font the interface files name |
 | `src/Gui` | The interface runtime: builds a window from the original's `.gui` declaration - its icons, buttons, checkboxes, text boxes, scrollbars, list boxes and boxes of overlapping elements, in the file's order and at the file's positions - and finds them again by name |
 | `src/Screens` | The screens, one class each. The top bar: the date, the country, its resources, IC, manpower and the rest, and the buttons that stop, slow and speed time. The production screen: the stockpiles with what the day did to each, the six sliders that divide IC, and the build queue with buttons that move a line and take it out. The four windows it opens to order a unit: the division designer with its brigade picker, and the ship, air and brigade builders. The technology screen: the four sliders that divide leadership, the tree a folder at a time, the theories and practicals, the research queue and a panel for one technology. The alert that says units are waiting, and the deploy menu it opens: the units waiting, the units one of them may join, and a click on the map to place it. The panel of several selected units, a row each (`CMultiUnitPanel`), and the panel of the unit selected on the map: a list of the units above it, its header, its status, its order, its buttons, its brigades, the units under it and the battles it is in, each a class of its own. The window of orders for a fleet or an air unit. And the window of a battle, with its two sides and a line for each unit on them |
-| `tools/OpenHOI3.SaveCheck` | Compares what the libraries compute with a savegame the original wrote, field by field; and, given two saves of one game, what a day of research adds with how far each technology moved between them. It also sets every starting brigade beside the save's, by number, and runs the save's two days of rotation, reinforcement and upgrades to set each beside it again, its organisation and its build queue included; and the queue again between two saves, run forward from the earlier and set beside the later. And the edges between provinces against the original's own cache of them, and what an hour adds to a marching division against two saves hours apart, with where the hours between took every fleet and air unit. And the distances by sea against the original's own cache of those. And the supply network against the provinces a save marks as out of supply and as beside a capital, and the carrying of supplies against what a start-date save holds in every province, with the convoys a new game makes against the save's, way for way and ship for ship. The oracle for everything above - but for a battle, which no save has: `battle` fights one with the install's own units and says how it went, as a trial, `seabattle` does the same with two countries' fleets, and `raid` sends one country's raiders at another's convoys for a month. And `firstdays` sets a new game as a player gets it, its two days run, beside the start save country by country - the save's since 2026-11-14 in all but what the AI's shares decide - where `supplypass ... countries` does it like for like, with the save's laws given. `techgap` looks at the technology levels the start save has above the history's, and `airbattle` flies an air mission with the install's own units and tells the battles it comes to; `bombing` flies a bombing mission for some days and tells what it did to the province, `landing` puts a division aboard a transport fleet and lands it on an enemy's coast, and `airborne` drops paratroopers, rebases a carrier's air group or flies an air supply. `script` reads an install's events and decisions and lists every problem in them, with no save needed, and `modsurvey` lays a mod over the install and lists everything it asks that this game does not answer |
+| `tools/OpenHOI3.SaveCheck` | Compares what the libraries compute with a savegame the original wrote, field by field; and, given two saves of one game, what a day of research adds with how far each technology moved between them. It also sets every starting brigade beside the save's, by number, and runs the save's two days of rotation, reinforcement and upgrades to set each beside it again, its organisation and its build queue included; and the queue again between two saves, run forward from the earlier and set beside the later. And the edges between provinces against the original's own cache of them, and what an hour adds to a marching division against two saves hours apart, with where the hours between took every fleet and air unit. And the distances by sea against the original's own cache of those. And the supply network against the provinces a save marks as out of supply and as beside a capital, and the carrying of supplies against what a start-date save holds in every province, with the convoys a new game makes against the save's, way for way and ship for ship. The oracle for everything above - but for a battle, which no save has: `battle` fights one with the install's own units and says how it went, as a trial, `seabattle` does the same with two countries' fleets, and `raid` sends one country's raiders at another's convoys for a month. And `firstdays` sets a new game as a player gets it, its two days run, beside the start save country by country - the save's in all but what the AI's shares decide - where `supplypass ... countries` does it like for like, with the save's laws given. `techgap` looks at the technology levels the start save has above the history's, and `airbattle` flies an air mission with the install's own units and tells the battles it comes to; `bombing` flies a bombing mission for some days and tells what it did to the province, `landing` puts a division aboard a transport fleet and lands it on an enemy's coast, and `airborne` drops paratroopers, rebases a carrier's air group or flies an air supply. `script` reads an install's events and decisions and lists every problem in them, with no save needed, and `modsurvey` lays a mod over the install and lists everything it asks that this game does not answer |
 | `tests/` | 3699 tests over the parsing, the layering, the map, the numbers, the tick, modifiers and strategic resources, IC, resources, the stockpile, production, the conversions, leadership, research, manpower, unit types, historical models, orders of battle and what a brigade starts with, what units draw each day, the officer ratio and organisation, the build queue, what a country may build and what a new unit is called, the interface files, font descriptors, the sliders, the three screens' figures and the builder windows', the counters and who may join whom, the edges between provinces and a unit's march, what the weather does to it, the unit panel's figures, ports, the distances by sea, a fleet's and an air unit's orders and range, the buildings on the map and the window of orders, a land battle from its first hour to the province taken, what the hour makes of a unit in one, day and night, the tactics and their file, what a battle shows, the supply network, the carrying of supplies and what a unit draws and brings, convoys - the heap, the way, the harbours, a sailing and the sharing out of ships - the supply map mode's colours and lines, who is whose puppet, a battle at sea from the sighting to the fleet that falls back, a fleet's missions with the raid on a convoy, an air unit's two missions with the battle in the air, the eight bombing missions with the bombing, what a bomb does to a province and the day's repair, what the window shows of a battle in the air and of a bombing, a mission's area with the air window's ladder, sliders, hours, dates and colours, the list of finished battles with the air map mode's colours, icons, rings and lines, and leaders - their files, their skill, who may command what, the choice of one, how far a command reaches, what a leader does in a battle on land, at sea and in the air, the experience and traits a battle gives, and the window a leader is chosen in with the four commands it posts and the original runtime's sort, and how a tooltip is shown with what a province's, the top bar's, the production and technology screens', the sliders', the builder windows', the unit panel's, the deploy menu's, the orders windows', a battle's and the leader window's say - the designer's terrain summary, the practical's discount, a brigade's summary, a leader's own and what a trait does among them - a modifier's sources written out and the counter in text - and the reading of event and decision script, its words, its triggers and effects by the original's grammar, an event, a decision and the problems found, and what a condition answers - the scope and its forms, the blocks and the sets, the leaves and what is reported unbuilt - and what an effect does, with flags, variables and the modifiers an event gives, and an event firing and a decision taken, with their text, and what countries hold of each other - a new game's relations, the month's drift, a battle's gain, neutrality and its effect and conditions, threat's two spreaders, the most-threatening country and the alignment triangle's clamp, step and drift - and Lua: the interpreter's rounding and numbers, errors and objects crossing both ways, the install's scripts found through the layers and the relation they give, a class's global, its fields, one equality for every class, iterators, `CFixedPoint` and its backwards arithmetic, the API's answers and an offer put to the recipient's AI - and the diplomacy screen: its lists and sorts, its panel and status lines, the relation list, the ceiling for war, every tooltip and the drift tooltip - and the agreements: an offer, the AI's answer, each pact's arms and how it ends, the screen's rows, tooltips and request dialog, and a pact's message - and trade: a route's price, terms, convoy, day and ends, the AI's trading, the trade window and list, automate-trade and an offer put to the player - and aid: debt and its repayment, shared theories, lend-lease's rules and IC, licences and their Lua - and politics: the parties, the cabinet, elections, national unity, a law or a minister changed, the politics screen's text and tooltips, and the AI's politics - a new game's laws to their fixed point, the minister's hour, the refill of empty posts and what the politics script is handed - and spies, their placing, their missions, catching them, the coup and covert operations, and what a country knows of another and of every province, the intelligence screen and the AI's spying - and triggered modifiers, their file, the day's test, the list's order, their messages and the Strategic Effects window's rows and tally - and occupation, the policies, what sets one, a province's whole modifier and when it is made again, nationalism and the occupied countries on the politics screen - and revolt risk, suppression, the day's step, the figure read, its conditions, effect, tooltip and map colours - and rebels, the types and their reading, the roll, the type chosen, a rising and its army, the capture, a faction's day and month, independence and the release, and what the player is told - and undergrounds, a finished one's strength by its air base, where one may go, its day, partisans, the spread, Organized Revolt and its tooltip, the dissolution and the map's red - and building lines, their price, an order joining a line, a finished level not working, a building waiting and where it may go, the lost line cancelled, the dialog's words and the placing map - and the province view, its columns and keys, pips, figures and their gates, weather strip, ways, underground window and tooltips, and allied objectives - and convoy lines, their price set once, an item of ten ships, the dialog's time and the queue line - and weather: the season, a province's hour against the original's, the arc, a front's step and spread, the high pressure, a front's birth, the bearing, the climate index and the zones, and the weather map's text and colours - and the player's settings.txt - and transport: a fleet's room, boarding by command and by marching, getting off, too much aboard, a transport's damage shared out, the landing's march, wait, scales and penalty, the two missions and the warning, and the screen's buttons, list, counters, arrow and lines - and the carrier and carrying by air: a carrier's room, the rebase to carrier and carrier protection, a group following its fleet and let go when it sinks, boarding a plane, the paradrop with its delay, supplies, penalty, width and settling, the air supply, and the plane buttons, the air window's rows and their order lines - and selection: one kind and the player's own, Ctrl's whole command, the drag and the box's three walks, the selection groups, the multi-unit panel's line, checkboxes, rows and carrying, and the orders window's rows for several fleets - and the tech and production ministers, their hours, the AI's commands and their rounding, the sliders' priority, desperation, the roles and the placing of a finished unit - and the foreign minister, its hour, the decisions pass and its answer, the prepared wars, their pruning and walk - and the AI's strategy: a list's add, cut and scaling, the personality, the threat, antagonism, rival and protection terms, the walk of the victory conditions with its region, when a strategy is made and the prepared wars it checks, and its weights in Lua - and fronts and theatres: an area's fronts and a country's with their heat, the front-worthy table, a theatre of a front's own and the rest placed, a merge, the old theatre kept by overlap, a front's chain, a headquarters adopted, made and disbanded, readiness for war, names per country and what marks theatres - and the unit agents: an agent made with its theatre and bound by the pass, the sort into theatres, commands made a level at a time and filled five to a command, a new command's brigade and name, fleets and air groups split and merged, the stances, the area, the objectives, a unit's power and the aircraft wanted, and moving and attacking - committing, the position cap, the scores, the orders and the odds, and the land orders window, the reorganise window, the merge and the split - where silent misreadings are expensive |
 
 Not built: what *Loose ends* lists - of the main menu, the tutorial list alone - and the cached asset build, which
@@ -4045,10 +4045,10 @@ screen is checked with `--click`, not only with a switch that reaches past its b
 the four builder windows passed every check that opened and filled them by name while
 seven of their buttons could not be pressed.
 
-The top bar's **Theatres** and **Statistics** buttons work since 2026-11-08 (`docs/mechanics/theatresscreen.md`, `statistics.md`): the theatres, their fronts, what a plan is short of and a Build that orders it, and the 26 pages of tables and pies. Tried with `--click`; they have not been reviewed in play. A theatre's and a front's needs are worked out as the screen is filled, where the original refills an inactive plan daily. Of the ledger, the tooltips of its columns, a unit's order and model, points off the map and four of the goods pools are not built (`statistics.md`, sections 2 and 3). **The Strategic Warfare Manager** works since the same day (`docs/mechanics/strategicwarfare.md`): the records of each war, every tally but attrition - which is not built - the window and its charts through the install's `linechart.fx`, saved and loaded byte for byte. It has not been reviewed in play. **The convoy windows and the go-to box** work since the same day (`docs/mechanics/convoywindows.md`): the production screen's list, making a convoy from two lists of ports, each convoy's ships and goods, the three automatic flags, and the box that finds a province. Tried with `--click`; they have not been reviewed in play. **The order of battle browser** opens from the unit panel since the same day (`docs/mechanics/oobbrowser.md`): the player's whole tree in one list or two, Theatre Forces, and a unit, a brigade from the panel or a leader dragged onto a row; and **a brigade's card** (`docs/mechanics/brigadecard.md`), with a ship's sunk list and the pride of the fleet. Tried with `--click`, and they were reviewed in play and found good. **Attaching, detaching and making a headquarters** from the unit panel and the multi-unit panel work since the same day (`docs/mechanics/attaching.md`), and they were reviewed in play and found good. **Battle plans** work since the same day (`docs/mechanics/battleplans.md`): the window, its three lists, importing the install's historical plans, saving to files and in the saved game, and the tools that draw arrows, borders, icons and text through the install's effect files. Tried with `--click`, and they were reviewed in play and found good. Since 2026-11-13 the arrows draw through the effect's stencil too, a colour at a time, so two of one colour cross without the crossing darkening (section 11). The diplomacy panel's war goals and influences, the battle-start and election popups, the single and multi-unit Disband, the production screen's theatre needs, the air builder's description, every message's Goto (`docs/mechanics/messages.md`, section 4.1) the picture, label and description of what a builder window has picked and changing a brigade's type (`docs/mechanics/upgrades.md`) since the same day; tried with `--click`, and they have not been reviewed in play.
+The top bar's **Theatres** and **Statistics** buttons work (`docs/mechanics/theatresscreen.md`, `statistics.md`): the theatres, their fronts, what a plan is short of and a Build that orders it, and the 26 pages of tables and pies. Tried with `--click`; they have not been reviewed in play. A theatre's and a front's needs are worked out as the screen is filled, where the original refills an inactive plan daily. Of the ledger, the tooltips of its columns, a unit's order and model, points off the map and four of the goods pools are not built (`statistics.md`, sections 2 and 3). **The Strategic Warfare Manager** works (`docs/mechanics/strategicwarfare.md`): the records of each war, every tally but attrition - which is not built - the window and its charts through the install's `linechart.fx`, saved and loaded byte for byte. It has not been reviewed in play. **The convoy windows and the go-to box** work (`docs/mechanics/convoywindows.md`): the production screen's list, making a convoy from two lists of ports, each convoy's ships and goods, the three automatic flags, and the box that finds a province. Tried with `--click`; they have not been reviewed in play. **The order of battle browser** opens from the unit panel (`docs/mechanics/oobbrowser.md`): the player's whole tree in one list or two, Theatre Forces, and a unit, a brigade from the panel or a leader dragged onto a row; and **a brigade's card** (`docs/mechanics/brigadecard.md`), with a ship's sunk list and the pride of the fleet. Tried with `--click`, and they were reviewed in play and found good. **Attaching, detaching and making a headquarters** from the unit panel and the multi-unit panel work (`docs/mechanics/attaching.md`), and they were reviewed in play and found good. **Battle plans** work (`docs/mechanics/battleplans.md`): the window, its three lists, importing the install's historical plans, saving to files and in the saved game, and the tools that draw arrows, borders, icons and text through the install's effect files. Tried with `--click`, and they were reviewed in play and found good. The arrows draw through the effect's stencil too, a colour at a time, so two of one colour cross without the crossing darkening (section 11). The diplomacy panel's war goals and influences, the battle-start and election popups, the single and multi-unit Disband, the production screen's theatre needs, the air builder's description, every message's Goto (`docs/mechanics/messages.md`, section 4.1) the picture, label and description of what a builder window has picked and changing a brigade's type (`docs/mechanics/upgrades.md`) work too; tried with `--click`, and they have not been reviewed in play.
 
 An earlier iteration reproduced the original's front end directly from its `.gui` files
 and ran its main menu and lobby. That work left the tree in commit `72b0eb6` and remains
 in git history. It is where the lessons below come from, and today's `src/Gui` started
-from its. The lobby it drove was said not to be coming back until 2026-11-06, when today's
+from its. The lobby it drove was said not to be coming back, until today's
 `src/FrontEnd` built it anew from a reading.

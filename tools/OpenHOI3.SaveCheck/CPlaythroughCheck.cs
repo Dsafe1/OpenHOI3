@@ -318,7 +318,7 @@ internal static class CPlaythroughCheck
 	}
 
 	/// <summary>
-	/// The units' recorded moves set beside the map (2026-12-04): by the kind of unit, how many of the hour's steps
+	/// The units' recorded moves set beside the map: by the kind of unit, how many of the hour's steps
 	/// (<c>unit_moved</c>) went to a province beside the one before, and how many further - provinces crossed within the
 	/// hour, which a road counted in provinces would miss.
 	/// </summary>
@@ -350,7 +350,7 @@ internal static class CPlaythroughCheck
 	}
 
 	/// <summary>
-	/// What units dealt set beside what the other side took (2026-12-04): for each engagement, by its kind, each side's
+	/// What units dealt set beside what the other side took: for each engagement, by its kind, each side's
 	/// strength and organisation dealt (<c>battle_unit</c>, a land battle's <c>CBattleDamage.Fine</c> times finer) against the
 	/// other side's taken - so that every point dealt is a point some enemy lost, and none counted twice. A target in two
 	/// battles in one hour is settled once, in one of them, its taken told there; so an engagement's two figures part where
@@ -449,7 +449,7 @@ internal static class CPlaythroughCheck
 	}
 
 	/// <summary>
-	/// Whether a division's battle losses fit its strength (2026-12-04): each <c>battle_unit</c> row - one stint of a
+	/// Whether a division's battle losses fit its strength: each <c>battle_unit</c> row - one stint of a
 	/// division in an engagement, from joining to leaving or the end - set beside the most the division ever held at a
 	/// month's turn (<c>unit_month</c>), and each month's refill - the next turn's strength less this one's, plus the month's
 	/// losses of every cause (<c>losses</c>) - beside the same. A loss counted twice, or a whole unit counted at each
@@ -561,7 +561,7 @@ internal static class CPlaythroughCheck
 	private static string Excerpt(string text, int at) => text.Substring(Math.Max(0, at - 30), Math.Min(60, text.Length - Math.Max(0, at - 30))).Replace("\n", "\\n");
 
 	/// <summary>
-	/// What the record keeps of units beyond land battles (<c>playthrough.md</c>, section 3; 2026-12-03): the orders kept,
+	/// What the record keeps of units beyond land battles (<c>playthrough.md</c>, section 3): the orders kept,
 	/// by the kind of unit; the units dealing damage, by the kind of battle, and what they dealt; the bombs' rows by what
 	/// they took; and the passengers boarding, getting off and landing on an enemy's ground.
 	/// </summary>

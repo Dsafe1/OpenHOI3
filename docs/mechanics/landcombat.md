@@ -7,7 +7,7 @@ then **what an hour's circumstances make of a unit's attack and defence**: the g
 river, a fort, the night, the weather, experience, being dug in, crowding (section 4). The
 third piece put the battle **on screen** - its marker on the map and its window, which are in
 `combatview.md` - and with it came **the two sides' tactics** (section 11), which the window
-shows and which nothing picked before. **Leaders came into it on 2026-10-11**: a unit's leader's
+shows and which nothing picked before. **Leaders came into it**: a unit's leader's
 bonus and every trait in the hour's figures, the theatre commander in crowding, a defender's
 leader in the order of its front, a corps commander in the reserves, a leader in shattering
 and a side's leader in its tactic (`reversing/findings/FINDINGS-battleleaders.md`; who commands
@@ -18,7 +18,7 @@ readings: `reversing/findings/FINDINGS-combat.md` for a shot and its damage,
 `reversing/findings/FINDINGS-shatter.md` for shattering and falling back, and
 `reversing/findings/FINDINGS-unitdef.md` for what a unit's brigades add up to. **It was read
 out of the original and nothing of it was watched**: no savegame at hand had a battle in it - several have since
-2026-11-05 (`savegame.md`, section 7) - and a save does not hold the generator's state, so the original's rolls cannot
+(`savegame.md`, section 7) - and a save does not hold the generator's state, so the original's rolls cannot
 be made again from one (section 8). Each rule says how sure it is.
 
 In the code: `lib/OpenHOI3.Sim/Combat`, with the unit's summed figures in
@@ -90,7 +90,7 @@ A unit that joins a side whose front has been set up waits in **reserve**.
 
 Built since: a unit loaded on a transport and going nowhere, or aboard an aircraft, is left alone by all of this
 (`transport.md`, sections 5 and 13.3); the rebels are the enemy of everybody, with no war between them (`rebels.md`,
-section 13); and an undeclared war counts where it covers the province (since 2026-11-09, `war.md`, section 15).
+section 13); and an undeclared war counts where it covers the province (`war.md`, section 15).
 
 ## 2. What a unit fights with
 
@@ -147,7 +147,7 @@ The order is by
 
 and of two units with the same figure the one that joined first is first. The defender's
 leader's skill counts whole, whatever his rank. `confirmed`: the defender's was read off the
-decompiler alone until 2026-10-11, and off the instructions then
+decompiler alone at first, and off the instructions then
 (`reversing/findings/FINDINGS-battleleaders.md`, section 7).
 
 **Every hour**, as the first thing a side does before it shoots - so the attacker's front is
@@ -182,7 +182,7 @@ one, and the corps stands in the unit's province or one it has an edge to, its c
 skill x 10, times how much of the corps' command reaches the unit (`leaders.md`, section 8).
 So a skill of 3 makes an infantry division's chance four in a hundred. `confirmed`
 
-**An account of it agrees**, 2026-10-09, from playing the original: all units
+**An account of it agrees**, from playing the original: all units
 that attack at the same time get into the combat until the width is exhausted, and the rest go
 into reserve; a unit that joins later is put into reserve and has a chance to join each tick
 (or day), probably the "combat reinforcement chance"; so the order in which units join from the
@@ -218,9 +218,8 @@ too (`CCombat::StampWars`, `confirmed`). Nothing but the save reads it (`war.md`
 **The attacker is asked first**, so where both fronts give way in the same hour the attack
 has failed. A battle is never decided before its fourth round, whatever the sides.
 
-Each country on a side gains `LAND_DOCTRINE_INCREASE` of a practical each round, built since 2026-11-18
-(`CCombatPractical`; `research.md`, section 10). The war's date of last action is set first in the hour, above, built
-since 2026-11-28.
+Each country on a side gains `LAND_DOCTRINE_INCREASE` of a practical each round, built
+(`CCombatPractical`; `research.md`, section 10). The war's date of last action is set first in the hour, above, built.
 
 ### What the hour makes of a unit
 
@@ -272,7 +271,7 @@ which is what the last thousandth depends on:
   So three units are free for each direction of the attack - to the defender as well - and in
   the base game each one more takes a tenth of what was left. **The unit's country's
   `unit_cooperation` comes off it** - a technology's figure, 0.05 from the base game's land
-  doctrines, the country being the lender's for a lent unit (*built 2026-11-12*, from
+  doctrines, the country being the lender's for a lent unit (*built*, from
   `reversing/findings/FINDINGS-combatmods.md`, BM_DIVISION_PENALTY; the AI's estimate takes it off the same way and
   was set beside the running game, `moving.md`, section 11.4) - and **the commander of the theatre a
   unit is under takes a hundredth off it for each point of his skill**, wherever he is - no
@@ -301,7 +300,7 @@ which is what the last thousandth depends on:
              with any humidity
 
   The cold's arithmetic is the original's own and jumps at the threshold. Every province has
-  its weather since 2026-10-15 (`weather.md`).
+  its weather (`weather.md`).
 
   *What looks wrong and is built so.* The cold adds the threshold where it should take the
   temperature from it. Below nought the penalty starts with a step at the threshold, twice
@@ -310,7 +309,7 @@ which is what the last thousandth depends on:
   the threshold turned about up to the threshold, largest just below it: with 5 and 1.3, 3
   degrees takes 0.52 off, a 52% better attack, and the penalty starts only below -5. The heat
   is the define whole, at one degree above its threshold as at twenty. A friend's BlackICE
-  tests found both (2026-12-07).
+  tests found both.
 
   **An enhanced game's fixes** (`enhanced.md`), each a name a mod may go without:
 
@@ -343,8 +342,8 @@ which is what the last thousandth depends on:
 - **Digging in.** A land unit of a country at war with no path and in no battle gains a level
   a day while it has fewer than `UNIT_DIGIN_CAP` and its country's technologies' `dig_in_cap` - the
   file's figure, a level for each whole one, which no file of Their Finest Hour declares [mod: the
-  define and the effect] (read 2026-11-14, `reversing/findings/FINDINGS-unitpaneltooltips.md`,
-  section 5; the daily pass had left the technology out until then); each hour a unit with a path, or
+  define and the effect] (read in `reversing/findings/FINDINGS-unitpaneltooltips.md`,
+  section 5; the daily pass had left the technology out before that); each hour a unit with a path, or
   of a country at peace, has none.
 
 **Two traits do nothing in a land battle**, as the original is written, and are built so:
@@ -352,10 +351,10 @@ which is what the last thousandth depends on:
 `surprise_chance`, which the original reads and throws away
 (`reversing/findings/FINDINGS-battleleaders.md`, sections 4 and 6).
 
-The difficulty is built since 2026-11-06 (`frontend.md`, section 4.3): `BM_DIFFICULTY` on every unit of a played
+The difficulty is built (`frontend.md`, section 4.3): `BM_DIFFICULTY` on every unit of a played
 country, attacking and defending.
 
-**Encirclement** is built since 2026-11-10: a defender in a province whose area (`supply.md`, section 2) is of that
+**Encirclement** is built: a defender in a province whose area (`supply.md`, section 2) is of that
 province alone, which is not land with only sea beside it, and beside which no area is held by a friend of the unit's
 country - the original's friend test, military access counted - has `ENCIRCLED_PENALTY` x (1 + `encirclement_bonus`)
 against it, never in its favour, put on after envelopment. `confirmed` on the running game, where it was what the
@@ -385,10 +384,10 @@ at a quarter. A side with no units has none.
 - **The cap is a floor taken as it stands**: a mod whose cap is above nothing puts that much on every unit of every
   land battle, bombarded or not. Kept as the original's; `docs/enhanced.md`.
 
-Built 2026-11-18 (`CCombatModifiers.ShoreBombardment`). The icon and its text are the install's (`CMOD_BM_SHORE_BOMBARD`,
+Built (`CCombatModifiers.ShoreBombardment`). The icon and its text are the install's (`CMOD_BM_SHORE_BOMBARD`,
 `BM_SHORE_BOMBARD`).
 
-**Mission efficiency** (built 2026-11-21; `CMissionEfficiency`, `navalmissions.md`, section 10) is put on a unit's attack
+**Mission efficiency** (built; `CMissionEfficiency`, `navalmissions.md`, section 10) is put on a unit's attack
 and defence alike, between experience and combined arms: its country's efficiency at the mission of the unit's order -
 each technology's `efficiency` for it times the level, and the country modifier of the mission - for any order,
 **a plain move counted** as it is not at sea or in the air; no order gives nothing. `confirmed`
@@ -450,7 +449,7 @@ A unit meets two draws of the game's generator for every shot fired at it - the 
 its defence, then the chance - and the dice are the side's own.
 
 **A land target's owner's technologies add their `ground_defence_effiency`** - the original's spelling - to the better
-chance alone, before the cap of 99 (built 2026-11-21; `confirmed` on the listing, `reversing/findings/FINDINGS-combat.md`,
+chance alone, before the cap of 99 (built; `confirmed` on the listing, `reversing/findings/FINDINGS-combat.md`,
 `RollToHit`). No technology of Their Finest Hour or BlackICE has the key.
 
 ## 6. The damage
@@ -492,15 +491,15 @@ capital - but for a theatre's headquarters the depot its province draws on, wher
 elsewhere, and for any other unit the province of the theatre's headquarters at the top of its chain, where that
 stands elsewhere. **With no home, or standing there already, it is lost**: it leaves its commander, what it commanded
 is put under that commander - the one removal that does so (`units.md`, section 9) - and it goes with its officers,
-nobody told. Built so since 2026-11-21; until then every shattered unit stood at the capital at the strength it had
+nobody told. Built so; before that every shattered unit stood at the capital at the strength it had
 and was put under its theatre.
 
 **The unit's own leader takes a hundredth off the threshold for each point of his skill**,
 whatever his rank. `confirmed`
 
-**The trickleback is the country modifier and the technologies' `casualty_trickleback` together**, held at nought (built
-2026-11-21; `confirmed` on the listing, `reversing/findings/FINDINGS-manpower.md`): the base game's industry technology
-gives 0.01 a level, which until then came back to nobody.
+**The trickleback is the country modifier and the technologies' `casualty_trickleback` together**, held at nought (built;
+`confirmed` on the listing, `reversing/findings/FINDINGS-manpower.md`): the base game's industry technology
+gives 0.01 a level, which before that came back to nobody.
 
 ## 7. The end
 
@@ -539,7 +538,7 @@ left stops falling back** - any unit, wherever it stands (`confirmed`, the origi
 ends the fall-back of a unit whose way was emptied before it got anywhere: the AI orders a
 headquarters out of a losing defence and, in the same pass, pulls it in to where it already
 stands, so its move and then a halt reach it in one drain - marked falling back by the first,
-its way emptied by the second. Until 2026-12-03 nothing here ended such a fall-back, and the
+its way emptied by the second. At first nothing here ended such a fall-back, and the
 unit stood for good, skipped by the AI and nobody's enemy: an observer game of BlackICE
 held 18 to 89 of them in every save from 1940, 31 Soviet units deep in German-held land by
 January 1942; on the fix the 22 of that save and the 14 of October 1941's stop falling back
@@ -574,12 +573,12 @@ last walk, the sea's included, whose holder is nobody. Then, where `to` is not t
 the province changes hands **with consequences** (`war.md`, section 11): its buildings may be
 damaged, its day's money and resources are lost, and a capital taken is looted of a quarter and its
 government moves at once. **Then both countries' neighbours are made again on the spot**, the old holder's
-first - the original's `CCountry::RebuildNeighbours` and `CCountry_AfterDiplomacyChange` for each, read on the bytes
-2026-11-28 - and the province's modifier. Of what they make, what is held here as a count is made again for the two at
+first - the original's `CCountry::RebuildNeighbours` and `CCountry_AfterDiplomacyChange` for each, read on the bytes -
+and the province's modifier. Of what they make, what is held here as a count is made again for the two at
 once (`CNeighbourRebuild`): the war record and `lost_IC`, the cores' victory points the surrender goes by,
 `lost_national` and the cores' building levels, the most-threatening country, and the balance of each country's pacts
 as first party on the day's terms (`agreements.md`, section 6); the neighbours themselves, allies, puppets and provinces
-in revolt are worked out when asked. Built 2026-11-28; until then the day's passes found it. The AI strategy's rebuild
+in revolt are worked out when asked. Built; before that the day's passes found it. The AI strategy's rebuild
 that `AfterDiplomacyChange` also brings forward can only come within a day's first hour, so a capture never moves it.
 **Where the province was the player's**, he is told `PROVINCELOST`
 "Province Lost!" - "We lost $PROV$ to $COUNTRY$.", COUNTRY the new holder, or the rebel faction holding it.
@@ -613,8 +612,8 @@ negative, so a roll is a plain remainder. **The AI has a second of the same kind
 original keeps one in its game state beside the static one battles draw on: the AI's trading roll,
 its answer to an offer, its ministers' countdowns and decision scopes, the Lua's `GetAIRand` and
 `CAIIntel`, the invasion planner, the convoy raid and the patrol draw on it, so nothing the AI
-decides moves a battle's or an event's rolls (built 2026-11-12, `reversing/findings/FINDINGS-liveread.md`,
-section 59; until then they shared one, and a change to the AI moved, for one, the day the Spanish
+decides moves a battle's or an event's rolls (built, `reversing/findings/FINDINGS-liveread.md`,
+section 59; before that they shared one, and a change to the AI moved, for one, the day the Spanish
 Civil War broke out). *Ours:* it is seeded with the game's seed, and a load seeds it afresh - a save
 keeps the game's generator's count alone.
 
@@ -628,7 +627,7 @@ of draws ran from 7,771 to 25,530 (read in the running game, `reversing/findings
 reading that had every hour start afresh.
 
 *Ours:* the game holds a seed, the generator is seeded with it once and runs on, and a load moves it on by the save's count.
-How the original turns a figure into its generator's first state is read since 2026-11-07 -
+How the original turns a figure into its generator's first state is read -
 the usual recurrence, its shift keeping the sign (`reversing/findings/FINDINGS-espionage.md`,
 the record's `MT19937Seed`), which `CRandom` follows. **An hour of the original can be rolled again here given the generator's whole
 state at its start**, dumped from the running game, a save holding only its seed and count; that is the next step of *Next up* in
@@ -670,7 +669,7 @@ After that it runs down an hour an hour.
 taken a step does not start a battle and does not set off at all; a unit that arrives with one
 running starts its next leg from nothing; a unit already walking keeps walking.
 
-**Settled on 2026-10-09**, asked whether a delay really stops all movement: "Yes,
+**Settled**, asked whether a delay really stops all movement: "Yes,
 however it does not stop the movement into the province which was attacked. So the unit may
 arrive with the cooldown still active." That is what the rule above comes to: the attacker
 has walked while it fought, so it is under way when the battle ends, arrives, and stands
@@ -679,7 +678,7 @@ there until the delay has run out.
 **And a delay holds a unit falling back too.** A beaten defender sets off at `RETREAT_PROGRESS` times the
 share of its way the furthest of its side had walked - nothing, where none of them was walking - and
 nothing about falling back clears the delay, so one still running keeps it standing in the province it lost
-until the delay is out. Read in the bytes on 2026-11-02, and **tried in the original the
+until the delay is out. Read in the bytes, and **tried in the original the
 same day**: "A unit with cooldown doesnt get movement progress during retreat, retreating does not clear it
 in any way. Only after it ran out does it begin gaining progress." The same holds for a defender the AI
 orders out of a battle, which falls back from where it stands (`movement.md`, section 4).
@@ -690,12 +689,12 @@ orders out of a battle, which falls back from where it stands (`movement.md`, se
 A unit dropped from the air starts its delay from `PARATROOP_MISSION_DELAY` (`transport.md`, section 13.4).
 
 The technologies' `attack_movement_speed` (the land doctrines' 0.02 a level) makes the tactics' speed count for more too,
-added beside `combat_movement_speed` here and in an attacker's walk in a battle (`movement.md`, section 5), since
-2026-11-14 - its key read off the fact base's field map, where this said a technology figure was not built.
+added beside `combat_movement_speed` here and in an attacker's walk in a battle (`movement.md`, section 5) -
+its key read off the fact base's field map, where this said a technology figure was not built.
 
 ## 10. Trying it, and what is not here
 
-**A war.** A war is declared through diplomacy since 2026-10-13 (`war.md`). For a trial
+**A war.** A war is declared through diplomacy (`war.md`). For a trial
 `CStartWarCommand` still puts two countries at war and does nothing else - it is not a declaration: nothing is asked
 and nobody is called in. The client takes it as `--war=GER:POL`. On the start date Italy and Ethiopia are at war, and nobody else.
 
@@ -715,7 +714,7 @@ check - there is nothing to set it against. On the start date, with a seed of 1:
     Wissembourg:                             by day: it fails after 196 hours, 480 men lost
                                              against 7
 
-(The figures are of 2026-10-11, once the leaders and the experience of an hour in battle were
+(The figures were taken once the leaders and the experience of an hour in battle were
 built: each unit's hour in a battle rolls a die for its experience, so every battle's rolls
 moved. The trial ends by giving each side's leaders' experience and how far they are towards a
 trait - over Gurbo, which is desert, both divisions' leaders are 22.3% of the way to
@@ -726,7 +725,7 @@ plain defence, with an assault or a shock for a day now and then. A sixth argume
 of the attacking unit's name, for a trial with a division other than the first found.
 
 Two infantry divisions alike in everything, with nothing for or against either, fight for
-about a week and lose a twentieth of their strength each. Judged on 2026-10-09: "yep,
+about a week and lose a twentieth of their strength each. Judged: "yep,
 that seems right".
 
 **On the map.** Ground one country owns and another holds is **striped**, as the original's
@@ -736,13 +735,13 @@ whom, for how long, and how many stand on each front; it is scaffolding.
 
 ### Not built
 
-What this listed is built: what the hour makes of a unit, the whole of section 4's table; the weather itself, since
-2026-10-15 (`weather.md`); leaders on 2026-10-11, and the aggressiveness a side's leader picks a tactic with since
-2026-11-09 (section 11); experience and traits from a battle on 2026-10-11 (`leaders.md`, section 11), and its
-practical knowledge on 2026-11-18 (`research.md`, section 10); fleets at sea and the battle in the air and bombing on
-2026-10-10 (`navalcombat.md`, `aircombat.md`, `bombing.md`), and fleets bombarding a land battle since 2026-11-18
-(section 4); supply, a unit drawing on the province it stands in, on 2026-10-10 (`supply.md`, section 13); and the AI's
-moves and attacks on 2026-10-19 (`moving.md`).
+What this listed is built: what the hour makes of a unit, the whole of section 4's table; the weather itself
+(`weather.md`); leaders, and the aggressiveness a side's leader picks a tactic with
+(section 11); experience and traits from a battle (`leaders.md`, section 11), and its
+practical knowledge (`research.md`, section 10); fleets at sea and the battle in the air and bombing
+(`navalcombat.md`, `aircombat.md`, `bombing.md`), and fleets bombarding a land battle
+(section 4); supply, a unit drawing on the province it stands in (`supply.md`, section 13); and the AI's
+moves and attacks (`moving.md`).
 
 ### Not established
 
@@ -799,7 +798,7 @@ unit's, else nothing; the attacker picks with it and the defender always with no
 `confirmed` on the instructions and in the running game
 (`reversing/findings/FINDINGS-liveread.md`, section 28). The original's, and it looks like a
 slip - one local written twice and one side's call given nought - kept so
-(`docs/enhanced.md`). **An enhanced game's fix `tactic_aggressiveness`** (2026-11-27): each side picks with
+(`docs/enhanced.md`). **An enhanced game's fix `tactic_aggressiveness`**: each side picks with
 its own leader's unit's, and with nothing where it has no leader; the rolls are the same.
 
 **A pick**, for each tactic whose `trigger` holds of the side:
@@ -820,7 +819,7 @@ remainder by the whole. A side for which nothing weighs anything has no tactic.
   for each level it has. `confirmed` on the running game: the weights the original stored for
   the war-start battle at 2213 were ours to the thousandth, every tactic of both sides
   (`reversing/findings/FINDINGS-liveread.md`, section 96).
-- **Ours, an enhanced game's choice `trait_surprise_chance`** (2026-11-26, the user's rule): the side that picks second -
+- **Ours, an enhanced game's choice `trait_surprise_chance`** (the user's rule): the side that picks second -
   the defender, where the skills are equal - first rolls a thousand against what its leader's unit has of
   `surprise_chance`, the trait the original reads and throws away. Under it, and where the tactic that counters the
   other side's weighs anything for it, it takes that tactic outright; otherwise it picks as above. A side with no

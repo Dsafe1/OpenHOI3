@@ -197,7 +197,7 @@ public static class CSeaTargets
 
 	/// <summary>
 	/// The enemy's war industry, the third of what step 3 hands out for each listed country (FINDINGS-moving.md, D.1; read
-	/// again on the listing 2026-11-21): each province of the area of its acting capital, in the area's order, held by its
+	/// again on the listing): each province of the area of its acting capital, in the area's order, held by its
 	/// owner - whoever that is - while we are its enemy, the rebels either of us, or in a war nobody declared over the
 	/// province; and with a working level of industry or a day's crude oil. Each goes to the agent whose theatre's areas have
 	/// air bases within 800 of it, their working levels a whole one or more together: the least of the distances summed over

@@ -10,10 +10,10 @@ namespace OpenHOI3.Interface.Screens;
 /// frequency, the display mode and the refresh rate stepped round with their text, the Video tab's
 /// boxes and sliders, and what Apply stores into the settings and whether it asks for a restart - the original's two slips
 /// with them, the refresh rate looked for among the first mode's rates. <b>The row that was the original's
-/// multisampling is the window's mode here</b> - full screen, windowed, borderless - by the decision of 2026-11-26
+/// multisampling is the window's mode here</b> - full screen, windowed, borderless - by the user's decision
 /// (<c>docs/compatibility.md</c>, entry 33); the samples stay what the settings file says. <b>And the counters'
-/// box is greyed, or put away for the interface's scale</b> where a mod declares that slider, by the decision of
-/// 2026-11-28 (entry 37).
+/// box is greyed, or put away for the interface's scale</b> where a mod declares that slider, by the user's decision
+/// (entry 37).
 /// See <c>docs/mechanics/gameoptions.md</c>.
 /// </summary>
 public sealed class CGameOptions

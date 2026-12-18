@@ -280,7 +280,7 @@ public partial class CLobby : Control
 		if (_victoryButton is not null)
 		{
 			// On a client the victory conditions are the host's, as the options are: the button is not shown
-			// (asked for on 2026-11-20; ours - the original leaves it to a client whose country leads a faction).
+			// (asked for; ours - the original leaves it to a client whose country leads a faction).
 			_victoryButton.Visible = !ClientMode;
 			_victoryButton.Disabled = ClientMode
 				|| CVictoryWindowText.ButtonDisabledKey(World, ChosenCountry(), _frontEnd.SaveLoaded) is not null;
@@ -583,7 +583,7 @@ public partial class CLobby : Control
 		CGuiPoint at = _context.Types.FindPosition("shield_position")?.Position ?? default;
 		CGuiPoint offset = _context.Types.FindPosition("shield_offset")?.Position ?? default;
 		// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
-		// a screenshot of the original's lobby (2026-11-06) - the middle one's middle at x 960, every one's at
+		// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at
 		// y 845.
 		Vector2 canvas = GetViewportRect().Size;
 		float first = canvas.X / 2 + at.X - offset.X * start.Countries.Count / 2f;

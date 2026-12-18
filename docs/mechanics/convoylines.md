@@ -3,7 +3,7 @@
 The build queue's third kind of line, after a unit's (`buildqueue.md`) and a building's (`buildinglines.md`): ten
 transports or ten escorts at a time, ordered from the production screen, paid for by the production share like any
 line, and added to the country's free transports or escorts when each is done - the pool its convoys are manned from
-(`convoys.md`). Read out of the original on 2026-10-15 (`reversing/findings/FINDINGS-convoylines.md`, sections A and
+(`convoys.md`). Read out of the original (`reversing/findings/FINDINGS-convoylines.md`, sections A and
 B). `confirmed` unless marked.
 
 ## 1. Ordering
@@ -170,5 +170,5 @@ What this listed is built: the AI's production minister orders transports and es
   escorts dialogs: nothing sets them. A screenshot of the dialog after pressing `convoy` would settle it.
 - **Which category picture a convoy line shows**: the buildings', last in the file, is inferred.
 - **That a transport line loaded from a save shows a share of nought until its next day** - the original reads the
-  second `status = no` as a number over the share. Saves are loaded here since 2026-11-04 (`savegame.md`, section 5),
+  second `status = no` as a number over the share. Saves are loaded here (`savegame.md`, section 5),
   and the loader passes over a `status` of yes or no, so a loaded line keeps its share.

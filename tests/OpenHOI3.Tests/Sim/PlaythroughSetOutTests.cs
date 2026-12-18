@@ -13,7 +13,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// A land unit setting out (<c>unit_set_out</c>, <c>docs/mechanics/playthrough.md</c>, sections 2, 3 and 5; 2026-12-08):
+/// A land unit setting out (<c>unit_set_out</c>, <c>docs/mechanics/playthrough.md</c>, sections 2, 3 and 5):
 /// a row where its heading - the first province of its path - changes in an hour it arrived nowhere, none where a march
 /// goes straight on from an arrival, which <c>unit_moved</c> tells; a fleet's and an air unit's none; and a heading
 /// changed between hours and saved told at the next hour after a load as without one.

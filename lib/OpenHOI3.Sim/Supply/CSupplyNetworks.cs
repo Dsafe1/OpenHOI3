@@ -37,7 +37,7 @@ public static class CSupplyNetworks
 	/// <summary>
 	/// What being its holder's acting capital adds to a province's worth as a depot: 2000; a million more where the holder
 	/// is nobody's puppet; and ten million more where it is the first member of its faction - asked beside the puppet's
-	/// test, not inside it. The original's terms, `confirmed` on the bytes 2026-11-28 (<c>docs/mechanics/supply.md</c>,
+	/// test, not inside it. The original's terms, `confirmed` on the bytes (<c>docs/mechanics/supply.md</c>,
 	/// section 4).
 	/// </summary>
 	public static long CapitalTerm(CGameState state, CCountry holder)

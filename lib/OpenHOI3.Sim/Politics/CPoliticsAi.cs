@@ -15,7 +15,7 @@ public static class CPoliticsAi
 	/// <summary>
 	/// How many times a new game's laws are looked at: once, as the original asks the script once in each country's
 	/// set-up. Measured on the 1939 bookmark's start save, whose Soviet Union the look takes one step, from
-	/// <c>volunteer_army</c> to <c>one_year_draft</c>, where a second would take it on; until 2026-11-15 the look was
+	/// <c>volunteer_army</c> to <c>one_year_draft</c>, where a second would take it on; at first the look was
 	/// repeated until it posted nothing, at most ten times, which gives the 1936 start save's laws the same, 707 of 707
 	/// either way (politics.md, section 12).
 	/// </summary>
@@ -86,7 +86,7 @@ public static class CPoliticsAi
 
 	/// <summary>
 	/// One look at every country's laws by the Lua's <c>Laws(country)</c>, the player's too, as the original asks the
-	/// script for every country it sets up for a new game (<c>docs/compatibility.md</c>, entry 6, reversed on 2026-11-02):
+	/// script for every country it sets up for a new game (<c>docs/compatibility.md</c>, entry 6, reversed):
 	/// the changes it posts, made while the game counts as being made, so free and silent.
 	/// </summary>
 	private static List<CCommand> LookAtLaws(CGameState state)

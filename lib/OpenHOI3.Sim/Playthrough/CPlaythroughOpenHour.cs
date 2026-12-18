@@ -46,7 +46,7 @@ public sealed class CPlaythroughOpenHour
 
 	/// <summary>
 	/// The brigades whose leaving was told as they left since the last look (<c>brigade_removed</c>), so not told again
-	/// at the next as gone unexplained (2026-12-04).
+	/// at the next as gone unexplained.
 	/// </summary>
 	public List<int> RemovedBrigadesTold { get; } = new();
 
@@ -64,7 +64,7 @@ public sealed class CPlaythroughOpenHour
 
 	/// <summary>
 	/// Each land unit's heading - the first province of its path, 0 for none - as the last look saw it, where it is other
-	/// now: set beside the game at the next hour (<c>unit_set_out</c>; 2026-12-08). A save without the list - every one
+	/// now: set beside the game at the next hour (<c>unit_set_out</c>). A save without the list - every one
 	/// from before - takes the loaded game's own headings.
 	/// </summary>
 	public List<(int Unit, int Province)> Headings { get; } = new();

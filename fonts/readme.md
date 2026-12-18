@@ -2,7 +2,7 @@
 
 Every letter the game draws comes from a file in this folder, from a typeface a mod
 puts in its own `gfx/fonts`, or - for a large font, whose capital H stands 38 pixels or
-more, since 2026-11-18 - from that font's own glyph texture in the player's install or mod,
+more - from that font's own glyph texture in the player's install or mod,
 made into distance fields as it loads and never copied here. Nothing is taken from the
 machine the game runs on, so text is the same on every one. `docs/mechanics/interface.md`,
 section 6, is how they are used. So Breitkopf Fraktur (Olde English) and Liberation Mono's
@@ -73,7 +73,7 @@ Chosen on 2026-11-12. What each of the two non-OFL licences allows:
   ... as long as the application does not distribute the given typeface, such as offering it
   as a download" - the zip's older copy, which is the one kept here, has no such clause. So it
   ships packed inside the exported game, which never offers it as a file of its own. **The
-  repository does not hold it** since 2026-11-12, by the choice of that day: a public
+  repository does not hold it**, by choice: a public
   repository would publish it, so each builder downloads it (above). It was committed before
   that, so the repository's history still holds it, until that history is rewritten or a
   public repository starts without it. The author's own page says he gives his fonts away "for commercial

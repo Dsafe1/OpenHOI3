@@ -8,7 +8,7 @@ shared technology - come after; a declaration of war, peace, a call to arms, war
 are later pieces of that order.
 
 Source: `reversing/findings/FINDINGS-agreements.md` (an offer's way through the game, the screen's
-actions, what each pact does; read 2026-10-13), `reversing/findings/FINDINGS-diploaction.md` (the
+actions, what each pact does), `reversing/findings/FINDINGS-diploaction.md` (the
 action object, its lifecycle, each pact's effect and messages), `reversing/findings/FINDINGS-diplomacy.md`
 and `reversing/findings/FINDINGS-luaapi.md` (the AI's score). What two countries hold of each other is
 `diplomacy.md`; the screen the offers are made from is `diplomacyscreen.md`; the AI's score is
@@ -117,7 +117,7 @@ the actor's diplomatic influence. All `confirmed`.
 `confirmed`, arm by arm. A relation change goes through `relation`'s one function (`diplomacy.md`):
 it moves both sides by the same amount. **Each arm's three messages are given in one order: the one
 told to the actor, the one told to the recipient, the one told to everybody else** - read off each
-arm's two tests of the player against the actor and the recipient (2026-10-13), because the keys'
+arm's two tests of the player against the actor and the recipient, because the keys'
 names do not say it: a declined NAP tells the proposer `THEYREJECTNAP`.
 
 **Alliance.**
@@ -316,10 +316,10 @@ how this runtime does it (`messages.md`, section 3); the original's order of fil
 
 ## 9. Not built
 
-- ~~**An AI's offers other than trade**~~ - the foreign minister's Lua proposes them since 2026-10-16
+- ~~**An AI's offers other than trade**~~ - the foreign minister's Lua proposes them
   (`foreignminister.md`).
 - ~~**The player handing his diplomacy to the AI** ("Ai control"), under which his own offers are answered
-  like an AI's and the 96-hour drop applies to him.~~ Built 2026-11-21, section 11.
+  like an AI's and the 96-hour drop applies to him.~~ Built, section 11.
 - ~~**The kinds of aid, war and peace, factions**~~ - built: `aid.md`, `war.md`, `factions.md`; trade is `trade.md`.
 - ~~The sound `diplomaticoffer` a new offer plays~~ - it plays (`sound.md`, section 7).
 

@@ -41,7 +41,7 @@ public static class CChoices
 	};
 
 	/// <summary>
-	/// The defines that were these choices until 2026-12-14, when a yes or no became a name in the rules file and a define
+	/// The defines that were these choices until a yes or no became a name in the rules file and a define
 	/// was left to hold a figure: the section and name of each, and the choice that took its place. None is read any
 	/// more; a game made from files that still give one is told so (<c>CGameStateLoader</c>).
 	/// </summary>
@@ -54,7 +54,7 @@ public static class CChoices
 	};
 
 	/// <summary>
-	/// The choices that were fixes until 2026-12-15, the user's word that day: rules a mod may want or not, where nothing
+	/// The choices that were fixes until the user's word moved them: rules a mod may want or not, where nothing
 	/// of the original's is wrong, which an enhanced game had on unless its mod named them under <c>without</c>. A line
 	/// of rules written before then is read with each of them played that its game did not go without
 	/// (<see cref="CRules.Parse"/>), so a game saved before the move plays on as it did.

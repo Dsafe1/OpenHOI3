@@ -34,7 +34,7 @@ public static class CWikiBattleCommanders
 		{
 			order++;
 			CWikiRecord.CEngagement e = r.Eng(n);
-			// A unit once an engagement: a record written before 2026-12-05 may give it two rows in one.
+			// A unit once an engagement: an older record may give it two rows in one.
 			var seen = new HashSet<int>();
 			foreach (int row in units.Where(cBattle, n))
 			{

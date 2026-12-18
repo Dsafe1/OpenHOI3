@@ -13,17 +13,17 @@ namespace OpenHOI3.Content.Settings;
 /// enhanced one, written by the game options' Apply. <c>docs/mechanics/gameoptions.md</c>, section 5. <b>One key is
 /// every game's</b>, a faithful one's too: <c>window_mode</c>, the window as the player chose it - <c>fullscreen</c>,
 /// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
-/// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
-/// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
-/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And since
-/// 2026-12-05 the Wiki's: <c>wiki_theme</c>, its window and pages as <c>classic</c>, <c>light</c>, <c>dark</c> or
+/// a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And
+/// a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
+/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And
+/// the Wiki's: <c>wiki_theme</c>, its window and pages as <c>classic</c>, <c>light</c>, <c>dark</c> or
 /// <c>army</c> - the first name of the dark, <c>material</c>, read as it - written always and set by the menu in the
-/// Wiki's window (wiki.md, section 5, Themes). And since 2026-12-06 the rest of the Wiki window's own: <c>wiki_font_size</c>,
+/// Wiki's window (wiki.md, section 5, Themes). And the rest of the Wiki window's own: <c>wiki_font_size</c>,
 /// <c>small</c>, <c>normal</c> or <c>large</c>, and <c>wiki_explanations</c>, both written always and set by its menu; and
 /// <c>wiki_window</c>, where it stood and how large it was - left, top, width and height in the screen's pixels -
-/// written once the player has moved or sized it (wiki.md, section 5). And since 2026-12-09 <c>compress_saves</c>, a
+/// written once the player has moved or sized it (wiki.md, section 5). And <c>compress_saves</c>, a
 /// save written as a zip archive of its text or as the text, in any game - where the key is missing, compressed in an
-/// enhanced game and the text in any other (decided 2026-12-11) - written only once chosen, and set by the game
+/// enhanced game and the text in any other (so decided) - written only once chosen, and set by the game
 /// options' Game tab where a mod declares its box (savegame.md, section 30).
 /// <code>
 /// premonth_autosave_days = 2
@@ -152,7 +152,7 @@ public static class CEnhancedSettingsFile
 				case CompressSavesKey when value is "yes" or "no":
 					settings = settings with { CompressSaves = value == "yes" };
 					break;
-				// The Wiki's switch between galleries and tables, a setting from 4 to 5 December 2026: read quietly and
+				// The Wiki's switch between galleries and tables, a setting for a day: read quietly and
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
 				case FormerWikiGalleriesKey:

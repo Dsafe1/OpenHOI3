@@ -1,6 +1,6 @@
 # The restructuring window: several units dealt out again as units of one template
 
-An enhanced game's own. Asked for on 2026-12-13: "a restructuring tool for selected units" - three or more units in one
+An enhanced game's own. Asked for: "a restructuring tool for selected units" - three or more units in one
 province selected, the reorganise button live again, and a window with what the units hold on the left, a template
 division put together from it in the middle, and on the right how many units of that template to form and the button
 that does it; for land, air and naval units alike; the first brigade of a corps or anything higher left out, being its
@@ -60,7 +60,7 @@ A template is **a place for each brigade, ship or wing of one unit**. A place as
 - **a combined arms group** - any brigade whose type's `unit_group` is that group. Land units alone. The window offers
   it for the **base groups** (`base = yes`), which is what "the brigades that switch combined arms on" are: with
   BlackICE's files the plain, the veteran and the elite division headquarters and the Kampfgruppe, 825 of its 1,651
-  unit types in four lines (decided by the user, 2026-12-13: a line a base group, not one line for all of them - their
+  unit types in four lines (decided by the user: a line a base group, not one line for all of them - their
   values differ, and a template may say which it wants). The order itself takes any group.
 
 A land template has **no more places than a division may have brigades**; a fleet's and an air unit's have no limit, as
@@ -76,8 +76,8 @@ both cut to a whole. A place for a type draws on its group's brigades too, which
 
 ## 4. The plan
 
-For `n` units of the template (`CRestructure.Plan`). All of it *ours*; the three choices that shape it were the user's,
-2026-12-13: the selected units are used before any is made, what is left over stays where it can, and a base group is
+For `n` units of the template (`CRestructure.Plan`). All of it *ours*; the three choices that shape it were the user's:
+the selected units are used before any is made, what is left over stays where it can, and a base group is
 one line.
 
 1. **Which units become the template's.** A selected unit may be one where it is a division, a fleet or an air unit -
@@ -180,7 +180,7 @@ the order alone.
   from the north by the east**, and round again; both are greyed with no such neighbour. A choice is marked on the map
   as an order to go there is (`movement.md`, section 7), and again as the order is given. A choice the units may no
   longer step into falls back to staying. The tooltip of all three is `OPENHOI_RESTRUCTURE_DESTINATION_TIP`.
-  **The choice is kept** (the user's word, 2026-12-14): the next window brought up for units standing in the same
+  **The choice is kept** (the user's word): the next window brought up for units standing in the same
   province comes up with it - the one for what an order left over first of all - where those units may be sent
   there, and at staying otherwise. Kept for the game being played, and for that province alone: a stack elsewhere
   with the same neighbour starts at staying.
@@ -191,7 +191,7 @@ the order alone.
 - **A line's tooltip** is `OPENHOI_RESTRUCTURE_ADD_TIP` in the left list and `OPENHOI_RESTRUCTURE_REMOVE_TIP` in the
   template's, and under it, for a group's line, each type the units hold of the group with how many.
 
-**Where the player drags it, it comes up again** (the user's word, 2026-12-14): the window is made anew each time,
+**Where the player drags it, it comes up again** (the user's word): the window is made anew each time,
 and one that has been dragged leaves its place on the screen to the next - after an order and from the button alike -
 which goes there as a drag would take it, and so is held on the screen as it then is (`CGuiWindow.DragTo`;
 `interface.md`, section 7). Kept while the program runs, as the tick is, and not written to the settings; until one
@@ -225,7 +225,7 @@ builder's own line, and a line of the fifth group of `common/combined_arms.txt` 
 `GFX_brigade_listbutton5`'s picture. With no such sprite, or a type in no group, the line keeps its own picture - the
 colour of the unnumbered sprite (`CRestructureText.RowSprite`).
 
-**So the colours are kept in the builder's pictures alone** (the user's word, 2026-12-14). As first built, a line took
+**So the colours are kept in the builder's pictures alone** (the user's word). As first built, a line took
 a style by its group's number, `restructure_row_5`, and BlackICE's styles file held nineteen colours read off those
 pictures by hand - a second list to keep in step with the first, by which sprite a number means and not only by
 colour; that way is gone and nothing reads a style by number.
@@ -245,16 +245,16 @@ window says is written in its file.
   not, fleets in a port offered the sea it opens onto alone and putting to sea, air units offered none
   (`RestructureTests`); the lists, the template, the number, the tick, the stepping round the neighbours, the texts and
   a line's colour (`RestructureWindowTests`).
-- Tried with `--click` on BlackICE's working copy, 2026-12-13: six of France's divisions at Mirecourt, a template of
+- Tried with `--click` on BlackICE's working copy: six of France's divisions at Mirecourt, a template of
   a division headquarters, two infantry, artillery and engineers formed twice, the four other divisions and the one
   made for what no unit had room for left selected with the window up again; five British fleets at Scapa Flow, the
   land unit's three elements hidden; five groups of Bomber Command at Liverpool, three formed of two heavy bombers and
   a medium, the two other groups left selected and the window shut.
-- The sending, tried the same way that day: the six divisions with Charmes chosen - the map marking it - and the two
+- The sending, tried the same way: the six divisions with Charmes chosen - the map marking it - and the two
   formed standing apart from the rest with their way into it drawn; the five fleets offered Moray Firth, the fleet
   formed gone from the selection; the air units' window without the three elements. **Not seen**: the fleet at sea -
   the run's view did not reach Scapa Flow, and the test stands for it.
-- What is kept, tried the same way on 2026-12-14: Charmes chosen, the window dragged two hundred to the right and a
+- What is kept, tried the same way: Charmes chosen, the window dragged two hundred to the right and a
   hundred down, the order given - the window for the five units left came up where the first had been dragged, with
   Charmes in it. The choice taken over, and dropped for units that may not be sent there, is tested too.
 - **To be tried by hand**: a line's tooltip, a list long enough to scroll, the window dragged, Ctrl on the two

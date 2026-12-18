@@ -34,7 +34,7 @@ public static class CWeatherPass
 	/// Every province but nought, side by side on the thread pool. A province's hour reads nothing but its own figures,
 	/// the clock, the map's size, its terrain and the defines, and writes nothing but its own figures - its night, its
 	/// weather, its picture and, the first time, its season - so the provinces may go in any order and on any thread, and
-	/// the hour comes out the same as walking them in turn, which it was until 2026-11-19 (<c>docs/performance.md</c>,
+	/// the hour comes out the same as walking them in turn, which it was at first (<c>docs/performance.md</c>,
 	/// section 2). Whatever is added to it has to keep to that.
 	/// </summary>
 	private static void ForEachProvince(CGameState state, Action<CProvince> hour)

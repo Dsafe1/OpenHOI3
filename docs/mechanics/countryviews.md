@@ -46,15 +46,15 @@ not read.
 has that file**. If it has not, the icon keeps what its sprite names - the generic one.
 The install has such a file for many countries. **The picture is drawn in the sprite's box**,
 `GFX_country_bg`'s own file size, with that sprite's texture coordinates laid on it (the picture
-sprite; `interface.md`, section 5; read 2026-11-16): in the base game every skin is the generic's
+sprite; `interface.md`, section 5): in the base game every skin is the generic's
 1024 by 680 and fills it exactly, while under BlackICE, whose generic is 1280 by 736 and which ships
 no country's own, the base game's German skin is stretched across the whole 1280 from its first 640
 columns - which is what covers the right-hand column of BlackICE's diplomacy and politics screens.
 
-The top bar does the same with `topbar_TAG.dds` from the same folder, in the same step - read
-2026-11-14 (`topbar.md`, section 1): as the original enters a game it asks each country screen
+The top bar does the same with `topbar_TAG.dds` from the same folder, in the same step
+(`topbar.md`, section 1): as the original enters a game it asks each country screen
 for its picture and then sets the bar's. **Nothing asks again**: the console's `tag` gives
-none, and no other caller of a screen's picture was found (read 2026-11-15, `console.md`,
+none, and no other caller of a screen's picture was found (`console.md`,
 section 3), so after a `tag` the six screens keep the first country's - here too, by the
 country the game was entered with (`CCountryView.SkinCountry`). The ledger is not one of the
 six: its picture is made each time it opens, for the country played. *Ours:* a screen takes its
@@ -67,7 +67,7 @@ screen: the text of `OPT_NORMAL` or of `OPT_AICONTROL`, and on the technology sc
 `TECH_AUTOMATED` and `LEADERSHIP_AUTOMATED` for the two halves of it. The buttons
 `mode_arrow_left` and `mode_arrow_right` change it. A screen the AI runs is greyed.
 
-Built since 2026-11-06: the line reads the player's record, the arrows hand the screen's area to the AI or take it
+Built: the line reads the player's record, the arrows hand the screen's area to the AI or take it
 back (`CSetAutomationCommand`), and what the AI then takes from the player is greyed (`frontend.md`, section 4.4).
 
 ## 4. Up and down
@@ -77,33 +77,33 @@ The screen fills its elements on every pass while it is up, and a box set to wha
 already shows does nothing.
 
 **One toggle opens and shuts every country screen** - the top bar's six buttons, a screen's own
-`close_button`, the alerts, a message's Goto and the rest all call it. `confirmed` (read
-2026-11-14, `reversing/findings/FINDINGS-countryviews.md`, section 7): every screen that is up
+`close_button`, the alerts, a message's Goto and the rest all call it. `confirmed` (read in
+`reversing/findings/FINDINGS-countryviews.md`, section 7): every screen that is up
 comes down; the side menus close - the deploy menu among them; then, where the screen asked for
 was the one up, nothing more opens, and otherwise it comes up. **Either way the selection is
 cleared last** - every selected unit and province let go, so the unit panels and the province
 view close, as Escape lets them go. So only one screen is up at a time, and a screen never stands
 over a selection. The Statistics screen, opened over a country screen, shuts it through the same
 toggle, and so clears the selection then; opened over the map it leaves the selection alone
-(`statistics.md`; `reversing/findings/FINDINGS-topscreens.md`, section B.1). Built so since
-2026-11-14, on a report from testing that the selection stayed; until then a screen opened over
+(`statistics.md`; `reversing/findings/FINDINGS-topscreens.md`, section B.1). Built so
+on a report from testing that the selection stayed; until then a screen opened over
 it and the deploy menu stayed open.
 
-**A screen is raised over every window as it opens, and nothing keeps it there.** `confirmed` (read
-2026-12-03, `reversing/findings/FINDINGS-guistatic.md`, section 6.5): the toggle raises the screen's two
+**A screen is raised over every window as it opens, and nothing keeps it there.** `confirmed` (read in
+`reversing/findings/FINDINGS-guistatic.md`, section 6.5): the toggle raises the screen's two
 windows - the strip, then the screen - just before it shows them, and then, whether it opened a screen
 or shut one, the offers' icons and the top bar. The original draws its windows in the order each was
 last raised, so:
 
-- **an event's window that was up is under the screen**, as the original was watched doing on
-  2026-10-14;
+- **an event's window that was up is under the screen**, as the original was watched
+  doing;
 - **an event's window made while the screen is up is over it**, and over the top bar, until a screen
-  is next opened - what the user reported on 2026-12-03 of an event a decision fires: in front of the
+  is next opened - what the user reported of an event a decision fires: in front of the
   diplomacy screen, and behind it once the screen was shut and opened again (`events.md`, section 10);
 - **a message's popup is under the screen either way**: it is sent behind every window as it is made
   (`messages.md`, section 4).
 
-The Statistics is made anew each time it opens, and so stands over every window too. Until 2026-12-03
+The Statistics is made anew each time it opens, and so stands over every window too. At first
 an event's window always came up under the screens here.
 
 ## 5. Ours
@@ -119,7 +119,7 @@ an event's window always came up under the screens here.
 
 ## 6. The picture behind them
 
-`menubar.gui`'s `bg_main_menus` (`GFX_bg_main_menus`) is up behind a country screen and the Statistics, and only them [exe]. It stands at the screen's corner, scaled by the larger of the screen's width over its width and the screen's height over its height, where that is above one, so a picture larger than the screen is cut off at the right and bottom [exe]. It covers the map and the bottom bar - the log, the map modes' buttons and the rest - and only the chat is put over it, the screen, the top bar and the alerts coming after [exe]; the map takes no click through it. This was set beside the original on 2026-11-09: the log and the map modes' buttons do not show there, and what stays over the picture is as it is here.
+`menubar.gui`'s `bg_main_menus` (`GFX_bg_main_menus`) is up behind a country screen and the Statistics, and only them [exe]. It stands at the screen's corner, scaled by the larger of the screen's width over its width and the screen's height over its height, where that is above one, so a picture larger than the screen is cut off at the right and bottom [exe]. It covers the map and the bottom bar - the log, the map modes' buttons and the rest - and only the chat is put over it, the screen, the top bar and the alerts coming after [exe]; the map takes no click through it. This was set beside the original: the log and the map modes' buttons do not show there, and what stays over the picture is as it is here.
 
 A country screen also takes down the minimap, `minimap_bg` and `minimap_overlay` while it is up [exe], as well; the Statistics do not.
 
@@ -129,19 +129,19 @@ A country screen also takes down the minimap, `minimap_bg` and `minimap_overlay`
 `topcolor_icon`, a `tileSpriteType`: a quad of its sprite's declared `size`, the strip repeated across it
 (`interface.md`, section 5). The base game's strips, opaque at the top, stand under the top bar; BlackICE's are opaque
 at the foot and declared 1000 high at `LOWER_LEFT` y -195, so they rise from the screen's foot over its lower half, as
-a screenshot of the original shows (2026-11-18). Until then the window was stretched over the screen
+a screenshot of the original shows. At first the window was stretched over the screen
 and the strip spread across it, which put BlackICE's band below the screen and drew the Statistics' as a stripe at its
 left edge.
 
 ## What is not established, in one place
 
-1. ~~**What the top bar's buttons do**, and whether opening one screen closes another.~~ Read 2026-11-14: one
+1. ~~**What the top bar's buttons do**, and whether opening one screen closes another.~~ Read: one
    toggle, which shuts every other screen (section 4).
-2. ~~**How `topcolor_icon` is spread.**~~ Settled 2026-11-18: above, and `interface.md` section 5.
-3. ~~**What the mode arrows do**, there being no AI to hand a screen to.~~ Read and built 2026-11-06
+2. ~~**How `topcolor_icon` is spread.**~~ Settled: above, and `interface.md` section 5.
+3. ~~**What the mode arrows do**, there being no AI to hand a screen to.~~ Read and built
    (`frontend.md`, section 4.4).
 4. ~~**The theatres screen.** Theatres shares the base and was not read.~~ Read and built since
-   (`theatresscreen.md`). Diplomacy was read on 2026-10-12, and is `diplomacyscreen.md`, politics on 2026-10-14
-   (`politics.md`, section 11), intelligence the same day (`espionagescreen.md`).
+   (`theatresscreen.md`). Diplomacy was read, and is `diplomacyscreen.md`, politics too
+   (`politics.md`, section 11), and intelligence (`espionagescreen.md`).
 5. **Whether a screen stops the game or the map.** Here the clock runs on and the map
    under the screen takes no clicks.

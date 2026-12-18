@@ -6,7 +6,7 @@ original and means something there, and that here means something else, or nothi
 because somebody decided it should. A mod's author should be able to read this page and
 know what of theirs will not carry over, and why.
 
-Started 2026-10-08, when the second such decision in a day was
+Started when the second such decision in a day was
 made in passing and there was nowhere it belonged.
 
 **What goes here.** A decision, with when it was made, what the original does, what
@@ -33,7 +33,7 @@ next person to wonder finds that it was wondered before.
 on the loose end. Scenarios should still be considered out of scope." So the bookmarks are no longer part of this
 decision: they are planned work, in the worklist's *Loose ends* - until they are built the lobby offers the defines'
 `start_date` alone (entry 17), which is a thing not built and not a departure. The scenarios, and the custom games,
-which the amendment did not touch, stay out. **Bookmarks are built since 2026-11-15** (`docs/mechanics/bookmarks.md`):
+which the amendment did not touch, stay out. **Bookmarks are built** (`docs/mechanics/bookmarks.md`):
 the lobby offers every historical bookmark and the Quick Start panel its four starts.
 
 | | |
@@ -59,7 +59,7 @@ bookmarks `docs/mechanics/bookmarks.md`.
 | a mod loses | nothing of its layout: positions, sizes and anchors mean what they did. What differs is that on a screen larger than the canvas there is no more room than before, only larger things |
 | why | a dozen pixels of text on a 4K screen is unreadable, and that is what the files would give |
 | to undo | a setting for the canvas's scale, down to one unit a pixel. ~~None exists yet~~ |
-| the player's own | **since 2026-11-28** the game options' Video tab has that setting where a mod declares its slider, the interface's scale (entry 37; `mechanics/gameoptions.md`, section 3): 50% to 150% of the canvas above, so on a screen 2160 high 50% is the original's one pixel a pixel, on one 1440 high 75%. With nothing chosen the canvas is as this entry has it; with no slider declared the key `ui_scale` of `openhoi_settings.txt` may be written by hand |
+| the player's own | the game options' Video tab has that setting where a mod declares its slider, the interface's scale (entry 37; `mechanics/gameoptions.md`, section 3): 50% to 150% of the canvas above, so on a screen 2160 high 50% is the original's one pixel a pixel, on one 1440 high 75%. With nothing chosen the canvas is as this entry has it; with no slider declared the key `ui_scale` of `openhoi_settings.txt` may be written by hand |
 
 ## 3. A ~~font's~~ small font's glyph texture is not drawn
 
@@ -91,7 +91,7 @@ machine it runs on.
 | --- | --- |
 | the original | has no such question: its glyphs are in its textures |
 | here | every typeface drawn is a file in `fonts/` or in a mod's own `gfx/fonts`. No installed font is looked up, and a character a typeface lacks is left out rather than borrowed |
-| a mod loses | nothing it had. But a small font whose descriptor names a typeface this project has no stand-in for is drawn in Liberation Sans, and says so in the log - a large one is drawn from its own glyphs since 2026-11-18 (entry 3); and the Axis names' Fraktur, whose licence forbids passing the file on, is drawn only where whoever builds the game has downloaded it (`fonts/readme.md`) - which no font of the base game or BlackICE asks for any more, their `old_english` being large |
+| a mod loses | nothing it had. But a small font whose descriptor names a typeface this project has no stand-in for is drawn in Liberation Sans, and says so in the log - a large one is drawn from its own glyphs (entry 3); and the Axis names' Fraktur, whose licence forbids passing the file on, is drawn only where whoever builds the game has downloaded it (`fonts/readme.md`) - which no font of the base game or BlackICE asks for any more, their `old_english` being large |
 | why | the same text on every machine; and the original's typefaces are commercial and cannot be passed on, so open ones stand for them |
 | to undo | nothing to undo; a mod that wants a face supplies it (entry 3) |
 
@@ -111,7 +111,7 @@ now** is the decision's own word: this one is expected to be looked at again.
 
 | | |
 | --- | --- |
-| the original | takes an escape letter's colour from the font's own **`color_override`** block, else from **one table every font's `colorcodes` fills** - the first value given for a letter winning in each, the `.gfx` files in their listing's order - else changes nothing (corrected 2026-11-19, `reversing/findings/FINDINGS-fontterrain.md`, section 1; this row said until then that `colorcodes` was each font's own). So in Their Finest Hour `chatfonts.gfx`, listed before `core.gfx`, would give the shared table its green (0 159 3) and a `P`, and BlackICE's edits to `core.gfx`'s `colorcodes` would change nothing but where `chatfonts.gfx` has no letter - inferred, the listing's order not read |
+| the original | takes an escape letter's colour from the font's own **`color_override`** block, else from **one table every font's `colorcodes` fills** - the first value given for a letter winning in each, the `.gfx` files in their listing's order - else changes nothing (corrected from `reversing/findings/FINDINGS-fontterrain.md`, section 1; this row said until then that `colorcodes` was each font's own). So in Their Finest Hour `chatfonts.gfx`, listed before `core.gfx`, would give the shared table its green (0 159 3) and a `P`, and BlackICE's edits to `core.gfx`'s `colorcodes` would change nothing but where `chatfonts.gfx` has no letter - inferred, the listing's order not read |
 | here | seven letters have a colour fixed in the code, the same for every font: `R`, `G`, `Y`, `B`, `W`, `b`, `g`. Neither block is read |
 | the difference today | the base game's red is the same to a point, and its white, black and grey the same; its green differs (0 159 3 shared and 0 255 0 on the `_black` fonts, against ours, about 26 204 26), its yellow deeper (255 189 0 against 255 217 0) and its blue pure (0 0 255 against about 64 128 255); it also has a dark red, `r`, and a `P`, which are not among our seven and so change nothing |
 | a mod loses | any colour it changed in a `color_override` - BlackICE's five fonts' - any letter it added, and a shared colour where its file is parsed first |
@@ -154,14 +154,14 @@ Nothing has to be built for this today: there is no AI, so every country starts 
 history's laws. The entry is here so that the AI, when it comes, is not given the
 player's country on the first day.
 
-**What moves them was read on 2026-10-12** (`reversing/findings/FINDINGS-luahost.md`, section 3):
+**What moves them was read** (`reversing/findings/FINDINGS-luahost.md`, section 3):
 entering a new game, the original calls the install's Lua `Laws(country)` for every country -
 not guarded by who plays it - just after asking `AI_GenerateNonHistoricalRelation`, and
 `ai_politics_minister.lua`'s `Laws` posts a change of law for each group it wants moved. So the
 "something" is a script call, and this entry is that one call not made for the player's country.
 `docs/mechanics/lua.md`, section 5, has it; for the countries the AI runs it waits for the AI.
 
-**The AI's politics was built on 2026-10-14** (`docs/mechanics/politics.md`, section 12), and keeps to this entry:
+**The AI's politics was built** (`docs/mechanics/politics.md`, section 12), and keeps to this entry:
 a new game's `Laws(country)` and the politics minister after it are for the countries nobody plays, so the player's
 ministers are left alone too, which was not raised for a decision. The question left open above is answered as the
 original does it: the countries the AI runs have their units made first and then the laws changed, the change cutting
@@ -184,7 +184,7 @@ way until the settings are implemented. **Until then** is the decision's own wor
 | | |
 | --- | --- |
 | the original | reads `show_unit_names` from the player's `settings.txt`. On, a near counter carries its unit's name, cut to eight letters; off - which is what it is until the file says otherwise - the name of the unit's leader, and nothing for a unit with none |
-| here | the unit's name, always. `settings.txt` is not read. Units have had leaders since 2026-10-11 (`docs/mechanics/leaders.md`); the counter still carries the unit's name, as decided |
+| here | the unit's name, always. `settings.txt` is not read. Units have leaders (`docs/mechanics/leaders.md`); the counter still carries the unit's name, as decided |
 | the difference today | a player who had the setting off sees unit names where the original showed leaders' |
 | a mod loses | nothing: it is the player's setting and not a mod's file |
 | why | the reference games are played with it on, and without leaders, when this was decided, the other way would have left every counter bare |
@@ -248,10 +248,10 @@ well was not looked at.
 | --- | --- |
 | the original | writes an `allow` block's conditions with three spaces a level, but gets the depth wrong inside an "all of" and a "one of": a block's header indents a line its parent placed, its conditions sit level with the header, a block inside a block starts again at one level, a block inside a scope has no asterisk, a country scope's conditions none either, and a "none of" indents its condition into the middle of its parent's line |
 | here | the same lines, words and order, with the corrected arithmetic the mod's DLL patches in: no header indents itself, each condition of a block one level deeper than the block, a block in a block at its real depth, a block's asterisk drawn, and a "none of" on its parent's line |
-| the difference today | only the spaces before a line and an asterisk on a block inside a scope or a country scope. No base game technology nests deeper than three levels; a decision's `allow` and, since 2026-11-14, a technology's take every condition, country scopes among them, so a mod's deeper blocks show it most |
+| the difference today | only the spaces before a line and an asterisk on a block inside a scope or a country scope. No base game technology nests deeper than three levels; a decision's `allow` and a technology's take every condition, country scopes among them, so a mod's deeper blocks show it most |
 | a mod loses | nothing of its files; a mod that worked round the original's indentation in its texts would see its own spaces added to correct ones |
 | why | the original's is a bug that makes a nested block unreadable, and the mod already plays with it mended |
-| to undo | put the three sums in `CConditionText` back to the original's (`reversing/findings/FINDINGS-techtext.md`, section 2 has them). Since 2026-11-14 that one class draws a technology's `allow` as well as a decision's, `CRequirementText` having been folded into it |
+| to undo | put the three sums in `CConditionText` back to the original's (`reversing/findings/FINDINGS-techtext.md`, section 2 has them). That one class draws a technology's `allow` as well as a decision's, `CRequirementText` having been folded into it |
 
 `docs/mechanics/technologyscreen.md`, section 9; `reversing/findings/FINDINGS-techtext.md`,
 sections 2 and 4.
@@ -281,13 +281,13 @@ sprites, but no one uses them and they are also not easily moddable. So they are
 | --- | --- |
 | the original | `mapRenderingOptions`' `alwaysCounters` in the player's `settings.txt`: `yes` draws counters at every zoom and the weather map mode's plain `_simple` icons; `no` draws the units as figures close in and the weather as clouds with rain and snow falling under them |
 | here | always as `yes`: counters, and the `_simple` weather icons; a `settings.txt` saying `no` is reported and read as `yes` |
-| the difference today | the units' figures and the full weather art of `interface/mapitems.gfx` - `weather_rain`, `weather_snow` and the rest without `_simple` - are never drawn; nor is `selection_projection`, the mark the original lays under a selected unit only without counters (`docs/mechanics/movement.md`, section 7, read 2026-11-14) |
+| the difference today | the units' figures and the full weather art of `interface/mapitems.gfx` - `weather_rain`, `weather_snow` and the rest without `_simple` - are never drawn; nor is `selection_projection`, the mark the original lays under a selected unit only without counters (`docs/mechanics/movement.md`, section 7) |
 | a mod loses | what it gives those types and its unit figures; its `_simple` types and its counters are drawn as before |
 | why | nobody plays with them, and the figures are not easily modded: a dead feature |
-| to undo | read `alwaysCounters` and draw the figures and the full weather pictures - the layer that drew the clouds, the falling rain and snow and the lightning was built on 2026-10-15 and taken out the same day (`docs/mechanics/weather.md`, section 6) |
+| to undo | read `alwaysCounters` and draw the figures and the full weather pictures - the layer that drew the clouds, the falling rain and snow and the lightning was built and taken out the same day (`docs/mechanics/weather.md`, section 6) |
 
 `docs/mechanics/weather.md`, section 6; `docs/mechanics/settings.md`. The game options' box for the setting is put
-greyed since 2026-11-28, with a tooltip saying so, or put away where a mod declares the interface's scale in its place (entry 37).
+greyed, with a tooltip saying so, or put away where a mod declares the interface's scale in its place (entry 37).
 
 ## 13. The player's settings are the original's `settings.txt`
 
@@ -298,10 +298,10 @@ Documents folder, not the one next to the exe.
 | --- | --- |
 | the original | writes and reads `settings.txt` in `Documents\Paradox Interactive\Hearts of Iron III`, and ships one beside the executable |
 | here | reads the one in the Documents folder ~~, and never writes it~~; the one beside the executable is not read |
-| the difference today | ~~a setting changed here is not kept; nothing here changes one yet~~ none: the game options window writes it since 2026-11-04 (`mechanics/gameoptions.md`), and a session writes it as it ends |
+| the difference today | ~~a setting changed here is not kept; nothing here changes one yet~~ none: the game options window writes it (`mechanics/gameoptions.md`), and a session writes it as it ends |
 | amended | **2026-11-04**, on the question whether the game options window's Apply should write that same file as the original does: "Write the original's file". So it is written there, in the original's format, and a change made here is the original's next time too - as the message settings' `messagetypes_custom.txt` already is (`mechanics/ingamemenu.md`, section 5) |
 | a mod loses | nothing; a mod has no `settings.txt` of its own |
-| with a mod | **2026-11-16**, the mod layer (`mechanics/mods.md`): the file is the mod's player folder's, `Documents\...\Hearts of Iron III\<user_dir>\settings.txt`, as the original writes it. Where that folder has none, the original reads `settings.txt` over its search path - the mod's folder, then `tfh/`, then the install's root, which ships one - and never the plain Documents folder's (`reversing/findings/FINDINGS-modlayer.md`); this reads the player's folder alone and takes the defaults, by the decision above, given again for a mod on 2026-11-16: "User folder only". Without a mod the original falls through the same way when the Documents folder has none; this does not |
+| with a mod | **2026-11-16**, the mod layer (`mechanics/mods.md`): the file is the mod's player folder's, `Documents\...\Hearts of Iron III\<user_dir>\settings.txt`, as the original writes it. Where that folder has none, the original reads `settings.txt` over its search path - the mod's folder, then `tfh/`, then the install's root, which ships one - and never the plain Documents folder's (`reversing/findings/FINDINGS-modlayer.md`); this reads the player's folder alone and takes the defaults, by the decision above, given again for a mod: "User folder only". Without a mod the original falls through the same way when the Documents folder has none; this does not |
 | why | the player's settings are where the original keeps them, and one file serves both |
 | to undo | settings of our own, in our own file |
 
@@ -327,7 +327,7 @@ Documents folder, not the one next to the exe.
 | | |
 | --- | --- |
 | the original | writes its generator's `seed` and the number of draws, `count`, into every save, and **throws both away on a load** - `CGameState::LoadKey` takes neither - so a loaded game draws on whatever the generator holds (`reversing/findings/FINDINGS-savegame.md`, section A.3) |
-| here | a load seeds the game's generator with the save's `seed` and draws `count` times, so a loaded game goes on with the draws the saved game would have made. **`count` is written whole** (the user's word, 2026-12-04): where the original's is a 32-bit figure, ours goes past 2,147,483,647, which a late BlackICE game reaches in 1943 - cut to 32 bits it came back negative and a load drew nothing (`performance.md`, section 9); the original, taking no `count`, loads such a save as any other. **The AI's own generator** (2026-11-12, `mechanics/landcombat.md`, section 8) is not in a save, as in the original, and a load seeds it from the save's `seed` at its first draw - decided that day, to keep the save's keys the original's; writing it is in `enhanced.md` |
+| here | a load seeds the game's generator with the save's `seed` and draws `count` times, so a loaded game goes on with the draws the saved game would have made. **`count` is written whole** (the user's word): where the original's is a 32-bit figure, ours goes past 2,147,483,647, which a late BlackICE game reaches in 1943 - cut to 32 bits it came back negative and a load drew nothing (`performance.md`, section 9); the original, taking no `count`, loads such a save as any other. **The AI's own generator** (`mechanics/landcombat.md`, section 8) is not in a save, as in the original, and a load seeds it from the save's `seed` at its first draw - decided 2026-11-12, to keep the save's keys the original's; writing it is in `enhanced.md` |
 | the difference today | the rolls after a load: here a save loaded twice plays the same; in the original it need not |
 | a mod loses | nothing; no file can tell the two apart |
 | why | a game here is replayable from its seed and its commands (entry 11), and a load should not end that |
@@ -341,7 +341,7 @@ lands on 0, and that is to be fixed in OpenHOI3.
 | | |
 | --- | --- |
 | the original | decides on an autosave as the day begins and writes it a frame later (`reversing/findings/FINDINGS-autosave.md`), so what it holds hangs on the speed: at a slow speed the turn of the day, `1941.7.1.0`; at a fast one an hour later, `1941.7.1.1`, as every reference autosave |
-| here | the autosave is decided on as the day begins, the hour that turned it run whole, and made a frame later with no hour started in between - the frame the notice `AUTOSAVING` is drawn in, since 2026-11-25 (`mechanics/loadingscreen.md`, section 6); until then it was written as it was decided. Since 2026-12-13 it is made beside the frames that follow, the game held for it, rather than on the frame's thread (`mechanics/savegame.md`, section 11) - the same game, so the same file. Always the turn of the day |
+| here | the autosave is decided on as the day begins, the hour that turned it run whole, and made a frame later with no hour started in between - the frame the notice `AUTOSAVING` is drawn in (`mechanics/loadingscreen.md`, section 6); at first it was written as it was decided. It is now made beside the frames that follow, the game held for it, rather than on the frame's thread (`mechanics/savegame.md`, section 11) - the same game, so the same file. Always the turn of the day |
 | the difference today | an autosave made at speed holds the hour before the original's would |
 | a mod loses | nothing; no file can tell the two apart |
 | why | a save should not hang on how fast the game was running when it was made |
@@ -354,14 +354,14 @@ as one start needs" - which follows from entry 1. Read in `reversing/findings/FI
 `docs/mechanics/frontend.md`. **Amended 2026-11-15** with entry 1: the other bookmarks and the Quick Start panel, whose
 four buttons start bookmarks, are no longer part of this decision but planned work (the worklist's *Loose ends*); until
 they are built the lobby offers the defines' `start_date` alone and `toggle_quick_normal` stays greyed. The Scenarios and
-Custom Games tabs stay greyed as decided. **Built 2026-11-15** (`docs/mechanics/bookmarks.md`): the lobby offers every
+Custom Games tabs stay greyed as decided. **Built** (`docs/mechanics/bookmarks.md`): the lobby offers every
 historical bookmark, `simple` picks the first panel and the Quick Start panel's four buttons start their games, so what is
 left of this entry is the two tabs.
 
 | | |
 | --- | --- |
 | the original | opens on the Quick Start panel where `settings.txt` says `simple=yes` - four buttons starting Germany in 1939, the United States in 1936, Japan in 1941 and the Soviet Union in 1941 - and on the main menu where `simple=no`; its lobby offers every bookmark of `common/bookmarks.txt`, the scenarios and the custom games |
-| here | ~~the main menu always comes first and `simple` is not read for it; `toggle_quick_normal` is greyed; the lobby offers only the bookmark of the defines' `start_date`, and~~ its Scenarios and Custom Games tabs are greyed - each ~~of the three~~ with a tooltip of ours saying why (decided on 2026-11-06: "add them but grey them out with a tooltip that explains it") |
+| here | ~~the main menu always comes first and `simple` is not read for it; `toggle_quick_normal` is greyed; the lobby offers only the bookmark of the defines' `start_date`, and~~ its Scenarios and Custom Games tabs are greyed - each ~~of the three~~ with a tooltip of ours saying why (decided: "add them but grey them out with a tooltip that explains it") |
 | the difference today | ~~a player whose `settings.txt` says `simple=yes` sees the main menu where the original shows Quick Start; a player cannot start at a later bookmark or~~ a player cannot open a scenario or custom game |
 | a mod loses | its scenarios and custom games; ~~its other bookmarks and the Quick Start panel's buttons - until bookmarks are built, those too~~ |
 | why | entry 1: the campaign is the one way into a game. ~~The bookmarks wait only on being built~~ |
@@ -387,14 +387,14 @@ panel is `docs/mechanics/frontend.md`, section 4.
 **Decided** 2026-11-06, on seeing the screens greyed under Ai Control: the original greys out
 nothing when switching to AI control, but greying it out is better and is kept - with the
 sliders greyed too, and the intelligence screen's Production and Ministers buttons left usable. A list's own scrollbar is
-neither greyed nor stopped (2026-11-19), as in the original, whose list never hands the setting to its bar
+neither greyed nor stopped, as in the original, whose list never hands the setting to its bar
 (`interface.md`, section 2). Read in
 `reversing/findings/FINDINGS-frontend.md`, C.4; the screens are `docs/mechanics/frontend.md`, section 4.4.
 
 | | |
 | --- | --- |
 | the original | under the AI each screen's controls - the same ones as here - stop taking the mouse: a click on them passes through, and **they look exactly as before** |
-| here | the same controls are greyed - drawn as a disabled button is, the sliders' bars and knobs as well - and take no click; and **the production screen's sliders are greyed while its slider automation is above Manual Control**, the script setting them each day, where the original leaves them to be moved (decided on 2026-11-06: "make the slider ai mode of the production screen grey out the slider"); and **handing production to the AI puts the slider automation back to Manual Control**, where the original keeps the level - decided the same day: otherwise "it looks confusing if the player has the sliders on prioritize production, but the bigger AI actually prioritizes upgrades". A save made after it writes `automate_sliders=0` |
+| here | the same controls are greyed - drawn as a disabled button is, the sliders' bars and knobs as well - and take no click; and **the production screen's sliders are greyed while its slider automation is above Manual Control**, the script setting them each day, where the original leaves them to be moved (decided: "make the slider ai mode of the production screen grey out the slider"); and **handing production to the AI puts the slider automation back to Manual Control**, where the original keeps the level - decided the same day: otherwise "it looks confusing if the player has the sliders on prioritize production, but the bigger AI actually prioritizes upgrades". A save made after it writes `automate_sliders=0` |
 | the difference today | the player sees what the AI holds; the original shows nothing and ignores the click |
 | a mod loses | nothing: no file says how a screen under the AI looks |
 | why | a preference: it shows which controls are the AI's |
@@ -441,7 +441,7 @@ section 3.
 | here | the game asks `Documents\Paradox Interactive\Hearts of Iron III\map\cache` and nothing else, and builds the cache there where it is not the map's |
 | the difference today | the first start after that folder is emptied takes about 2.3 seconds longer and writes about 220 MB to it; what it draws is the same, every file being the shipped one byte for byte |
 | a mod loses | nothing: a cache is derived data |
-| with a mod | **2026-11-16**: the folder is the mod's player folder's `map\cache`, the original's write folder with a mod, and nothing else - where the original would also find a cache in the mod's folder or the install (*likely*, `reversing/findings/FINDINGS-modlayer.md`); decided on 2026-11-16: "User folder only" |
+| with a mod | **2026-11-16**: the folder is the mod's player folder's `map\cache`, the original's write folder with a mod, and nothing else - where the original would also find a cache in the mod's folder or the install (*likely*, `reversing/findings/FINDINGS-modlayer.md`); decided: "User folder only" |
 | why | as decided |
 | to undo | have `CMapCache.OpenOrBuild` take `Open`'s answer first, and pass `askInstall: true` |
 
@@ -567,7 +567,7 @@ Since the pairs order is unspecified, no code should rely on it" - and the origi
 | --- | --- |
 | the original | runs its scripts on Lua 5.1.4, its `lua5.1.dll`, whose tables hand `pairs` and `next` their entries in an order that follows from 5.1.4's hashing and layout |
 | here | LuaJIT's interpreter, set to answer the C interface and the scripts as 5.1.4 does - integers 32 bits wide and rounded to even, `math.mod` and `string.gfind` - but laying out its tables its own way (`native/luajit/readme.md`; `mechanics/lua.md`, section 1) |
-| the difference today | a script that keeps the first of several equal choices may make another: within a new game's first days - the fourth in the base game, the second in BlackICE - the ministers post the same commands in another order and the production minister picks other brigades among equals, so a game plays otherwise from the same seed. Every check against the start save comes out the same under both. A fraction given to `string.sub`, `string.byte` and a few others is cut where 5.1.4 rounds it, which no script was found to do. **And its arithmetic is double precision** where the original's runs on an x87 held at 24 bits; the 5.1.4 build rounds each result so since 2026-11-20 and LuaJIT cannot, so a trading script's test that comes out equal to the thousandth may answer otherwise - Turkey's trade of 7 September 1939 did (`mechanics/lua.md`, Ours) |
+| the difference today | a script that keeps the first of several equal choices may make another: within a new game's first days - the fourth in the base game, the second in BlackICE - the ministers post the same commands in another order and the production minister picks other brigades among equals, so a game plays otherwise from the same seed. Every check against the start save comes out the same under both. A fraction given to `string.sub`, `string.byte` and a few others is cut where 5.1.4 rounds it, which no script was found to do. **And its arithmetic is double precision** where the original's runs on an x87 held at 24 bits; the 5.1.4 build rounds each result so and LuaJIT cannot, so a trading script's test that comes out equal to the thousandth may answer otherwise - Turkey's trade of 7 September 1939 did (`mechanics/lua.md`, Ours) |
 | a mod loses | nothing a script may rely on - Lua leaves the order unspecified - but a mod's AI may choose otherwise among equals than it does in the original |
 | why | about a fifth of the AI's Lua time: about 256 ms of a BlackICE day to 199, measured back to back on one build (`docs/performance.md`, section 2) |
 | to undo | `OPENHOI3_LUA=5.1.4`, the client's `--lua=5.1.4` or the savegame tool's `lua=5.1.4` runs the original's Lua 5.1.4, still built beside it (`CLuaInterpreter`); making it the default is `CLuaInterpreter.Chosen`'s fallback |
@@ -591,19 +591,19 @@ in the gui files and is moddable we need to use that."
 player**, where the original lets two share one~~ - **reversed the day it was written**, 2026-11-20: "I want co-op.
 In the original the first player to choose the country is the 'primary' one, and gets event popups." Players may
 share a country as the original lets them (`docs/multiplayer.md`, section 8). What stands: ~~**a ban is a kick**, no
-list of the banned being kept~~ - a banned machine's address is kept out while the host's program runs, since
-2026-11-20; **a client's Options panel shows the host's choices with every arrow greyed**, where the original greys
+list of the banned being kept~~ - a banned machine's address is kept out while the host's program runs;
+**a client's Options panel shows the host's choices with every arrow greyed**, where the original greys
 the difficulty's and the game mode's four and leaves the five areas' to each player - here the areas are the
-game's one record and the AI is the host's (asked for on 2026-11-20, "The game options"; before that the panel was
+game's one record and the AI is the host's (asked for: "The game options"; before that the panel was
 hidden); its victory conditions button is not shown, which the original leaves usable ("Remove the victory
-conditions button too", 2026-11-20); ~~a save the host chooses is not sent in the lobby but as the game starts~~ -
-it is sent as it is chosen, since the same day; **how far a save has come is said in the chat** and not on the
+conditions button too"); ~~a save the host chooses is not sent in the lobby but as the game starts~~ -
+it is sent as it is chosen; **how far a save has come is said in the chat** and not on the
 players' rows (asked for so: "Save transfer progress in the overlay message, and the lobby chat"); a thrown-out
 player reads the chat's line and gets no dialog. **And the port may be another**: `openhoi3_port` in the player's
 `settings.txt`, a key of ours that the original drops when it writes that file ("Port setting, only via the
 settings.txt for now").
 
-**And of the chat in play** (`mechanics/chat.md`; built 2026-11-21 from the original's `chat.gui`, on "The missing
+**And of the chat in play** (`mechanics/chat.md`; built from the original's `chat.gui`, on "The missing
 chat is the only thing I want implemented"): the window, its button, Tab and Escape, the five channels by faction
 and Ctrl and Tab are the original's; **nine of its eleven slash commands, the channels players make, word
 completion and the lines of `menubar.gui`'s `chat_list` are not built**, their code not being read; `/whisper` and
@@ -641,7 +641,7 @@ the video category by replacing the 'multisample level' setting."
 ## 34. A loaded game gains no doctrine level on entering
 
 **Decided** 2026-11-28: "Keep it as it is." Asked after the pass over the specs listed it as a missing feature; it had
-been left out since 2026-11-15 and listed in `enhanced.md` as a fault, with no entry here.
+been left out and listed in `enhanced.md` as a fault, with no entry here.
 
 | | |
 | --- | --- |
@@ -698,7 +698,7 @@ flat everywhere, counters included, rather than lifting the raised pictures or e
 | | |
 | --- | --- |
 | the original | its camera hangs straight over the map with a perspective of 0.785 radians (`mechanics/mapunits.md`, section 7), and a picture hung above the ground is drawn further from the screen's middle and larger by `height / (height - lift)`: the resource icons and the buildings' pictures raised by the building's `building_nudge` of `positions.txt` and 1 more, the air and naval modes' icons by 3, the counters lifted too, and a message's text on the map rising 6 towards the camera as it fades (`reversing/findings/FINDINGS-resourceicons.md`, section 2; `FINDINGS-airmap.md`, section 4; `FINDINGS-mapmodesrest.md`; `FINDINGS-messageshow.md`, section 5) - at the closest zoom an icon raised 3 and 20 map units from the middle about 52 pixels further out and 8% larger, at the starting zoom about 3 pixels |
-| here | every picture and counter is drawn where its point is on the flat map, at its own size, whatever the camera's height; a message's map text stands where it was put while it fades and grows - it had climbed the screen until 2026-11-29, which neither the original's straight-down camera nor a flat map does (`mechanics/messages.md`, section 6) |
+| here | every picture and counter is drawn where its point is on the flat map, at its own size, whatever the camera's height; a message's map text stands where it was put while it fades and grows - it had climbed the screen before, which neither the original's straight-down camera nor a flat map does (`mechanics/messages.md`, section 6) |
 | a mod loses | `building_nudge` moves nothing on screen, as a raise nobody sees: a mod that lifts a building to stand clear of another gets them overlapping as on a flat map |
 | why | the map is a 2D view; the counters were already drawn flat (`mechanics/mapunits.md`, section 2), and lifting only some pictures would part a picture from a counter on its point |
 | to undo | scale each picture's and counter's offset from the camera's look point, and its size, by `height / (height - lift)` in `CUnitCounters`, `CMapBuildings`' drawing and the air and naval layers, the lift as listed above |
@@ -739,10 +739,10 @@ decision is the project's.
 | | |
 | --- | --- |
 | the original | its top bar holds what its `topbar` window declares |
-| here | a mod's `topbarbutton_openhoiwiki` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own in the screen's top right corner (10 from the right, 8 from the top): in the look and size of the game's alert icons - the small square buttons under the top bar (`alerts.md`) - a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped) in the colour of the alerts' pictures (`CTopBar.AddWikiButton`, `CTopBar.DressWikiButton`, `CWikiButtonFace`; until 2026-12-06 an olive square with an amber edge, in the look of the engine's own windows, which it still is where the strip cannot be read) |
+| here | a mod's `topbarbutton_openhoiwiki` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own in the screen's top right corner (10 from the right, 8 from the top): in the look and size of the game's alert icons - the small square buttons under the top bar (`alerts.md`) - a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped) in the colour of the alerts' pictures (`CTopBar.AddWikiButton`, `CTopBar.DressWikiButton`, `CWikiButtonFace`; at first an olive square with an amber edge, in the look of the engine's own windows, which it still is where the strip cannot be read) |
 | a mod loses | nothing: declaring the button takes the place of the engine's |
 | why | the encyclopedia is to be found in any enhanced game, with or without a mod's interface files |
-| to undo | return from `AddWikiButton` where no button is declared; an Alt and a click still opens it (entry 44) - F9 did as well until 2026-12-03 (entry 42) |
+| to undo | return from `AddWikiButton` where no button is declared; an Alt and a click still opens it (entry 44) - F9 did as well at first (entry 42) |
 
 ## ~~42. The Wiki on F9~~
 
@@ -767,7 +767,7 @@ did only for what was selected. Neither key does anything now; F9 is left free, 
 | | |
 | --- | --- |
 | the original | - |
-| here | the encyclopedia is made wherever the game being played is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries (`savegame.md`, `openhoi_rules`) - for a country played and for a game watched; the mod window is made only for a game enhanced by its folders and played. Since 2026-12-04 only where the lobby's rule to collect statistics is on: with it off there is no record and no Wiki, no button (a mod's declared one put away) and no Alt and a click (entry 44), as in a faithful game (`mechanics/wiki.md`, section 1) |
+| here | the encyclopedia is made wherever the game being played is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries (`savegame.md`, `openhoi_rules`) - for a country played and for a game watched; the mod window is made only for a game enhanced by its folders and played. Only where the lobby's rule to collect statistics is on: with it off there is no record and no Wiki, no button (a mod's declared one put away) and no Alt and a click (entry 44), as in a faithful game (`mechanics/wiki.md`, section 1) |
 | a mod loses | nothing |
 | why | a save played enhanced keeps its record wherever it is loaded; its pages should be readable there |
 | to undo | make the window under `_enhancedGame` in `CSession.MakeWiki`, as the mod window is |
@@ -781,7 +781,7 @@ did only for what was selected. Neither key does anything now; F9 is left free, 
 | the original | an Alt held changes no click: a click on the map, a row, a portrait or a flag does what it does without it. Its keyboard handler reads two keys for Alt that it never sets, so a drag box ignores Alt (`mechanics/selection.md`, section 9); its only other Alt is in tooltips - the wheel scrolling a long one, an event's or a decision's lists shown whole while it is held - which no click asks |
 | here | in a game with the Wiki - an enhanced one, entry 43 - an Alt and a left click opens the Wiki at what is clicked, and does nothing else: nothing selected, ordered or pressed, the map given nothing. What each place opens is listed in `mechanics/wiki.md`, section 1. Where a unit or a building is being placed, or on an element that marks no page, the Alt and click is the click it was; a drag box with Alt is a drag box. A faithful game takes nothing: there, as before, Alt does nothing to a click |
 | a mod loses | nothing a file says. A player who clicks with Alt held out of habit, in an enhanced game, opens a page instead of selecting |
-| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opened only what was selected, and has been taken away (entry 42, reversed 2026-12-03) |
+| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opened only what was selected, and has been taken away (entry 42, reversed) |
 | to undo | leave `CMapView.WikiClicked` unset and have `CSession.WikiClick` take nothing; the screens' marks are then never asked |
 
 ## 45. In the air mode a click on the large air base wins over a counter on it
@@ -791,7 +791,7 @@ did only for what was selected. Neither key does anything now; F9 is left free, 
 
 | | |
 | --- | --- |
-| the original | asks the two large pictures of the air and the naval modes first, but scores them as it scores any picture under the pointer, so a counter under the pointer beats the large air base and takes the click (`reversing/findings/FINDINGS-seaair.md`, section 6, read 2026-11-13) |
+| the original | asks the two large pictures of the air and the naval modes first, but scores them as it scores any picture under the pointer, so a counter under the pointer beats the large air base and takes the click (`reversing/findings/FINDINGS-seaair.md`, section 6) |
 | here | in the air mode the large air base is asked before any counter and wins: a click on it picks the next of the player's air units based there, whatever stands over it (`mechanics/airmap.md`, section 5). The naval mode's large port is asked after the counters, as the reading has it |
 | a mod loses | nothing a file says: which of the two takes a click is the engine's alone |
 | why | in the air mode the air base is what the player is there to pick, and a land unit's counter standing on it would otherwise hide every air unit based there |
@@ -821,7 +821,7 @@ drawing alone: "we are only saving the bytes exactly as is, then we apply the fo
 | | |
 | --- | --- |
 | the original | draws a byte a character from a table of 256 glyphs, whatever a file's `charset` says; a Chinese translation shows as two Latin letters for each character, and is played on a patched executable, which was not read |
-| here | a game one of whose `font = { }` entries says `charset = "GB2312"` is **drawn** as Chinese: where a text is drawn, two bytes that are a GBK pair are the one Chinese character - the game's own escapes kept, a Western text left as it is - in a Chinese typeface behind every font, broken into lines between any two characters, and laid along the map as names (`mechanics/interface.md`, section 6, *Text of another character set*; `mapnames.md`, section 2) - and since 2026-12-07, on issue 10, in the Dear ImGui windows too: the Wiki, a mod's pages and the AI debugger. **The game itself is the original's**: its tables' texts, its units' names, its saves, what its scripts are handed and what goes between machines are the bytes they always were (`localisation.md`, section 4; `savegame.md`, section 28) |
+| here | a game one of whose `font = { }` entries says `charset = "GB2312"` is **drawn** as Chinese: where a text is drawn, two bytes that are a GBK pair are the one Chinese character - the game's own escapes kept, a Western text left as it is - in a Chinese typeface behind every font, broken into lines between any two characters, and laid along the map as names (`mechanics/interface.md`, section 6, *Text of another character set*; `mapnames.md`, section 2) - and, on issue 10, in the Dear ImGui windows too: the Wiki, a mod's pages and the AI debugger. **The game itself is the original's**: its tables' texts, its units' names, its saves, what its scripts are handed and what goes between machines are the bytes they always were (`localisation.md`, section 4; `savegame.md`, section 28) |
 | a mod loses | a mod that writes `charset = "GB2312"` on a font entry and means its tables' high bytes as Windows-1252 letters: a text with two high bytes side by side - "créée" - is drawn as Chinese. None is known; the base game and BlackICE write `"ANSI"` |
 | why | the user's choice; without it a whole community's translations cannot be read here, and the mod's own files say what they are |
 | to undo | have `CCharset.Of` answer Western always: every text is then drawn a byte a character as before, and nothing asks for the Chinese typeface |
@@ -904,7 +904,7 @@ are listed.
 
 - **A mod named that is not there is said**, and a `.mod` file's key the original does not read - the old `extend` and
   `replace` among them - is reported. The original plays without the mod, and drops the key, in silence; so does this
-  (`docs/mechanics/mods.md`, sections 1 and 3; since 2026-11-16).
+  (`docs/mechanics/mods.md`, sections 1 and 3).
 - **A key nothing recognises is reported.** The original drops it without a word; this
   reads the rest of the file the same way and says which key it did not know. So far in
   the interface files (`docs/mechanics/interface.md`, section 2), in unit types, historical
@@ -914,13 +914,13 @@ are listed.
   each order's own key and a `suseptibility_<tag>` for each faction, 142 in Their Finest Hour - and a key outside it is
   reported and dropped wherever a modifier is read: laws, ministers, policies, static, event and triggered modifiers,
   strategic resources, governments, factions and buildings. The original logs it, or for a building drops it in
-  silence (`docs/mechanics/modifiers.md`, section 2; since 2026-11-14). The base game, Their Finest Hour and BlackICE
+  silence (`docs/mechanics/modifiers.md`, section 2). The base game, Their Finest Hour and BlackICE
   use none.
 - **A theory or a practical named in a technology's `allow`** is reported and left out, as the original leaves it out
-  silently: it is no condition there (`docs/mechanics/research.md`, section 5; since 2026-11-14). Neither Their Finest
+  silently: it is no condition there (`docs/mechanics/research.md`, section 5). Neither Their Finest
   Hour nor BlackICE writes one.
 - **An order of battle's `leader` naming no declared leader** is reported and passed over, where the original passes
-  over it in silence (`docs/mechanics/leaders.md`, section 5; since 2026-11-14).
+  over it in silence (`docs/mechanics/leaders.md`, section 5).
 - **A brigade of a type nobody declares is left out**, and said to be. The original keeps
   it with no type, which nothing can then use. It is still given its number, so the units
   after it are numbered as the original numbers them.

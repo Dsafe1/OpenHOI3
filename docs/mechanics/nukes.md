@@ -22,7 +22,7 @@ Any air unit with a wing whose strategic attack is above nought [exe], which the
 
 **A bomb not dropped goes back to the stock** whatever ends the order: another order, the target changing hands, or the bomber being lost [exe].
 
-**The AI gives it** (since 2026-11-21; `moving.md`, section 17.4) at the offensive air stance to the groups it would send on a strategic bombing, at the enemy's war industry handed to its agents - only where the province's holder has a core there - whenever the stock holds a whole bomb [exe]. The stock is asked group by group but moves only as an order starts, so **one bomb in stock turns every such group onto a nuke mission**: the first to start carries the bomb, and the others carry nothing and end at their next hour.
+**The AI gives it** (`moving.md`, section 17.4) at the offensive air stance to the groups it would send on a strategic bombing, at the enemy's war industry handed to its agents - only where the province's holder has a core there - whenever the stock holds a whole bomb [exe]. The stock is asked group by group but moves only as an order starts, so **one bomb in stock turns every such group onto a nuke mission**: the first to start carries the bomb, and the others carry nothing and end at their next hour.
 
 ## 4. The drop
 
@@ -37,7 +37,7 @@ In this order [exe]:
 
 Nothing else: no manpower, leadership, revolt risk, dissent, relations or threat.
 
-A bomb has been seen landing in the original, and on 2026-11-09 the scale of item 4 was confirmed from it: a brigade loses about a hundredth of its strength and most of its organisation, and ships are usually sunk.
+A bomb has been seen landing in the original, and the scale of item 4 was confirmed from it: a brigade loses about a hundredth of its strength and most of its organisation, and ships are usually sunk.
 
 ## 5. A province event
 

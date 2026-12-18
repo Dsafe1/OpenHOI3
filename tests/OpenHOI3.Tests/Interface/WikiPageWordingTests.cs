@@ -14,7 +14,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// The pages' rules and words after the review of 4 December (<c>docs/mechanics/wiki.md</c>): a list's joins, a battle in
+/// The pages' rules and words after the review (<c>docs/mechanics/wiki.md</c>): a list's joins, a battle in
 /// its lull, a run that ended with its unit, the days a comparison and a history hold, a ship's name as stored, the
 /// convoys' sentence, and the main page's first day.
 /// </summary>

@@ -72,10 +72,10 @@ So a province under both is striped green and red whichever came first, and a pr
 bombing mission, or under a mission of anybody else's, is grey. Each colour is the original's
 packed byte over 255: 0x80, 0x58 and 0xFF. They carry an alpha of a half; what the original's
 shaders make of that was not followed through. The ground under them is the original's
-terrain map mode turned grey - the textured one, built since 2026-11-06: the map's surface is
+terrain map mode turned grey - the textured one, built: the map's surface is
 drawn through the install's `terrain_2_0.fx` and `water.fx` as translated, which grey the ground
 and lay the colour over the land and the sea themselves, the colour handed to them with its alpha
-since 2026-11-14 (`mapdraw.md`, sections 4 to 6). *Ours*, where the map is drawn flat for want of
+(`mapdraw.md`, sections 4 to 6). *Ours*, where the map is drawn flat for want of
 a quad cache: on land a colour is laid at its alpha over the
 flat colour of the province's terrain turned grey, and on the sea at 0.8 over the sea's colour -
 the share the original's water shader gives a province colour
@@ -124,7 +124,7 @@ likely to reach it.
 **Each shows where its count is above 0.** The original raises all three by 3 off the ground and
 draws them at the type's `scale`, 3.5, around the province's **label point**, the middle of its box - the call that
 places them is the one that places the large pictures against the label point (`inferred`,
-`reversing/findings/FINDINGS-airmap.md`, section 4); here since 2026-11-29, around the province's own point until then.
+`reversing/findings/FINDINGS-airmap.md`, section 4); here too, around the province's own point at first.
 *Ours:* the height is left out, as every picture's is (`docs/compatibility.md`, entry 38); and a picture is a square of
 twice its scale a side, as the buildings' are (`mapunits.md`, section 9).
 
@@ -135,7 +135,7 @@ anti-aircraft guns, `large_anti_air` at theirs. `confirmed`:
 
 **The place is the building's that has the role** (`CBuildingRoles`; `buildinglines.md`, section 1.1), as the level
 is: in BlackICE the air base is `fake_air_base`, which `positions.txt` places, where its `air_base` is placed almost
-nowhere. Until 2026-11-21 the place was asked by the name `air_base` and fell to the province's middle, so a
+nowhere. At first the place was asked by the name `air_base` and fell to the province's middle, so a
 BlackICE province showed two air bases, the large picture in its middle and the small one where the file puts it -
 seen in play, and set right beside a screenshot of the same view before. The rings, an air unit at its base and the
 naval mode's large port ask the same way (`CMapBuildings.PlaceOfRole`). *Ours*, in that the original's own lookup of
@@ -154,8 +154,8 @@ air units based there, as a click on the small picture does in the other modes; 
 pictures cannot be clicked in this mode. `confirmed`. That is how an air unit at its base is
 picked in the air mode, whatever stands over it. The original's own hit test, read later, scores
 the large pictures as any picture, so that a counter under the pointer beats them
-(`reversing/findings/FINDINGS-seaair.md`, section 6); here the air base wins all the same, on the user's word of
-2026-12-02 (`docs/compatibility.md`, entry 45). *Ours:* the large pictures,
+(`reversing/findings/FINDINGS-seaair.md`, section 6); here the air base wins all the same, on the user's word
+(`docs/compatibility.md`, entry 45). *Ours:* the large pictures,
 frames and all, are worked out with the icons once a day and when the mode is chosen, where
 the original changes an air base's frame as a unit comes and goes.
 
@@ -164,8 +164,8 @@ the original changes an air base's frame as a unit comes and goes.
 original's `MapObjects_UpdateLayerVisibility` shows the group the buildings' pictures and the capital markers are in only
 where the mode's layer mask has the buildings' bit, and the air mode's and the naval mode's are the two that have it
 clear; the group the large pictures and the icons are in shows under any mask. So an air base and anti-aircraft guns
-show as their large pictures alone, and a fort, a radar station or a capital not at all. Built 2026-12-02
-(`CMapBuildings.AreShown`). **Until then the small pictures were drawn under the large ones**, the original's not read.
+show as their large pictures alone, and a fort, a radar station or a capital not at all. Built
+(`CMapBuildings.AreShown`). **Before that the small pictures were drawn under the large ones**, the original's not read.
 In the base game that could not be seen: the two types of a building share a texture and a scale [mod:
 interface/mapitems.gfx], so a level 1 picture covers its small one exactly. In BlackICE it could: its `large_air_base`
 has a scale of 0.6 beside its small picture's 1.5, sized so that only a large base comes to the size of an ordinary
@@ -192,7 +192,7 @@ the original's list of a country's air bases - with **units based there** (of an
 of a disc that is brightest at its rim and fades inward, drawn four times about the base to make
 the whole disc, the radius at the picture's edge (its rim lies at about 0.9 of the radius). Its
 colour goes from **red** (1, 0, 0) at no strength through **yellow** at half to **green** at full,
-and it is seen through: its alpha is the picture's x 0.3 x dim. `confirmed`. **Since 2026-11-07 the rings are drawn
+and it is seen through: its alpha is the picture's x 0.3 x dim. `confirmed`. **The rings are drawn
 through `circle.fx` itself**, translated, on the map's surface - nine vertices, the picture mirrored into each quarter,
 the ring 1.0 above the air base, no depth test (`mapdraw.md`, section 4; `reversing/findings/FINDINGS-airmap.md`,
 section 8) - the 2D drawing kept for a map drawn flat.
@@ -221,7 +221,7 @@ icons count, as ours or as theirs. `confirmed`, by setting the two side by side.
 original's own test is what is built, all the same.
 
 Each is a line of the tooltip of the province under the mouse, after its name (`tooltips.md`,
-section 7), built since 2026-10-11.
+section 7), built.
 
 ## 8. Turning it on
 
@@ -233,7 +233,7 @@ drawn at every height of the camera, where the buildings are not drawn from far 
 
 1. **The colours are not made again each day**, nor when an order's provinces fall out of reach
    as its unit moves base - only when an order of the two kinds starts or goes. An enhanced game's fix
-   `fresh_screens` makes them again each midnight and when one of those units changes its base, 2026-11-27.
+   `fresh_screens` makes them again each midnight and when one of those units changes its base.
 2. **A count of battles is a signed byte**: 128 of a kind in a week hides the icon. Under the same fix a count
    stops at 127.
 3. **A beaten side is named by nobody**, so a battle lost by the player's enemies over a
@@ -242,8 +242,8 @@ drawn at every height of the camera, where the buildings are not drawn from far 
 
 ## Not built
 
-Everything this listed is built: what a country knows, read whole on 2026-10-14 (`intelligence.md`), the map mode
-buttons on 2026-11-07 (`minimap.md`) and the naval mode, whose icons are of its own (`mapmodes.md`, section 11).
+Everything this listed is built: what a country knows, read whole (`intelligence.md`), the map mode
+buttons (`minimap.md`) and the naval mode, whose icons are of its own (`mapmodes.md`, section 11).
 
 ## Not established
 

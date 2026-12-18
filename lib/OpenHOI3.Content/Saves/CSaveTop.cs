@@ -26,7 +26,7 @@ public static class CSaveTop
 	public const string RulesKey = "openhoi_rules";
 
 	/// <summary>
-	/// An enhanced save's own key for the form its rules line is written in: <see cref="RulesForm"/> since 2026-12-15, when
+	/// An enhanced save's own key for the form its rules line is written in: <see cref="RulesForm"/> since
 	/// eighteen fixes became choices. A save without it was written before, and its line is read the old way
 	/// (<see cref="Sim.Rules.CChoices.FormerFixes"/>).
 	/// </summary>

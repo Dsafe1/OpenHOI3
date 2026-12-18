@@ -3,20 +3,20 @@
 Land units carried by a fleet: what boards what and how much a fleet carries, getting off, a passenger's hours at sea,
 what a sea battle and too little room do to it, the transport mission; a landing on a coast from the sea with its march,
 its battle and the invasion mission; the warning a landing raises; and what the screen shows of all of it. Read out of
-the original on 2026-10-15 (`reversing/findings/FINDINGS-transport.md`, sections A, B and C), and set against
+the original (`reversing/findings/FINDINGS-transport.md`, sections A, B and C), and set against
 three screenshots of the original's of a landing at Danzig (section B.9 there) and against the reference saves, which hold carrying
 fleets. `confirmed` unless marked.
 
 **The carrier as an air base, carrying by air, the paradrop and the air supply** were read in the same wave (section D
 there) and are this piece's second half, section 13; what carrier protection asks of its province and what becomes of a
-shot-down transport's paratroopers were read through on 2026-10-16.
+shot-down transport's paratroopers were read through.
 
-**Built 2026-10-15**, sections 1 to 12 (`Sim/Transport`, `CTransportMission` and `CInvasionMission` in `Sim/Missions`,
+**Built**, sections 1 to 12 (`Sim/Transport`, `CTransportMission` and `CInvasionMission` in `Sim/Missions`,
 `CLoadUnitCommand` and `CUnloadUnitCommand`; `CTransportText` and `CCarryButtons` in `Interface/Screens`; the panel's
 `CLoadedUnitsEntry` and `CLoadedUnitRow`), tried with `--click` and set against the saves (section 14). It has
 not been reviewed in play.
 
-**Built 2026-10-16**, section 13 (`CCarriers` and `CAirTransport` in `Sim/Transport`, `CParadrop` and `CAirSupply` in
+**Built**, section 13 (`CCarriers` and `CAirTransport` in `Sim/Transport`, `CParadrop` and `CAirSupply` in
 `Sim/Missions`, `CLoadOnPlaneCommand` and `CUnloadFromPlaneCommand`; the strip's plane buttons, the air window's four
 rows and their order lines), tried with `OpenHOI3.SaveCheck airborne` (section 14). Nothing of it was looked at on screen.
 
@@ -68,7 +68,7 @@ is on the fleet's list, the province it left becomes its previous one, it is in 
 gone. With no such fleet by then, its move is cancelled. **A passenger may march so too** [exe], from its fleet's sea
 into another where a fleet of its own may take it (`reversing/findings/FINDINGS-transport.md`, A.1): it gets off its
 fleet first, as one stepping ashore does - its days of supplies brought out of the stockpile, its previous province
-cleared (section 4) - and then boards the first fleet there. Built since 2026-11-28; until then a passenger might not be
+cleared (section 4) - and then boards the first fleet there. Built; before that a passenger might not be
 sent to another sea.
 
 ## 4. Getting off
@@ -105,8 +105,8 @@ every save in which it sails. **The fleet sails at its own speed**; nothing abou
 
 **Each day**, a passenger digs in no further; is not reinforced; still loses strength to troop rotation (the saves:
 29.984 to 29.982 across a midnight); is asked its attrition for the province it is in, **which at sea is nought** for a
-country with no overlord and the sea's whole figure for a puppet (`upkeep.md`, section 3a - this said "suffers the
-attrition of the province it is in" until 2026-12-07, and the engine took a sea's figure off every passenger); and
+country with no overlord and the sea's whole figure for a puppet (`upkeep.md`, section 3a - this at first said "suffers the
+attrition of the province it is in", and the engine took a sea's figure off every passenger); and
 draws its supplies where its fleet's base is (`supply.md`). It burns no fuel, going nowhere.
 
 **What a country knows** of the province counts it as any unit there: 2 at sea, 9 in port (`intelligence.md`).
@@ -116,7 +116,7 @@ draws its supplies where its fleet's base is (`supply.md`). It burns no fuel, go
 - **may not be ordered to move while any passenger has a path**;
 - may be given any order; only the invasion's asks what it carries;
 - under a transport order, starts no sea battle, and is fought like any fleet when an enemy finds it
-  (`reversing/findings/FINDINGS-liveread.md`, section 126 - until 2026-11-18 ours held it the defender of none);
+  (`reversing/findings/FINDINGS-liveread.md`, section 126 - at first ours held it the defender of none);
 - is found without a roll by an enemy fleet while any passenger is moving or fighting (`navalcombat.md`).
 
 **A land unit at sea with no fleet** [exe]. Nothing in the march needs a unit to be carried: a land unit in a sea
@@ -155,7 +155,7 @@ three-brigade division cost each brigade a tenth of a point: what loses passenge
 settled**, by the original's one routine for it (`CUnit::SettleCombatDamage`): a fleet bombed by a port or naval strike,
 an air unit whose wings are of a `transport` type - neither Their Finest Hour nor BlackICE has one; `transport_plane`
 carries without it - in an air battle or a bombing, and **a fleet or an air unit under a nuclear bomb** (`nukes.md`,
-section 4), which has no side and tells no strategic warfare record. *Corrected 2026-11-28*: it was built taking the
+section 4), which has no side and tells no strategic warfare record. *Corrected*: it was built taking the
 share whole and the organisation by the strength notes (`reversing/findings/FINDINGS-transport.md`, A.5). The sunk ships then go, the capacity falls, and the test
 above takes the brigades that no longer fit **at sea** - so **a fleet sunk whole takes every passenger with it**, a
 brigade at a time.
@@ -273,7 +273,7 @@ table and to which the summing copies no ship's (`reversing/findings/FINDINGS-tr
 each type and asked so (`CLanding.FleetExtraDefence`), and it does nothing. The adjuster is the mean over the unit's brigades (`amphibious`, *units
 file*: engineers 0.4, marines 0.5). A strait assault from land gets the penalty but not the cut and not the scales.
 
-**An enhanced game's choice `amphibious_defence`** (2026-11-27) mends both: the fleet's table is **its ships' own added
+**An enhanced game's choice `amphibious_defence`** mends both: the fleet's table is **its ships' own added
 up**, kind by kind, as its invasion defence is its ships' added up - so `s` is 1000 and, for each of the unit's
 brigades, what the fleet's ships together give that kind, the cap `LANDING_PENALTY_DECREASE` holding `r` as before;
 and **the factor is held at one**, `min(1000, 1010 - r x 1000 / cap)`, so a landing with no invasion defence has the
@@ -365,7 +365,7 @@ hours before anyone is ashore. A change of player empties the list.
 
 - the header `LOAD_CAPACITY_LABEL` "Can carry $NUM$ weight." - with nothing aboard `NUM` is the capacity, otherwise what
   is left and then the capacity in brackets: the French fleet reads **"Can carry 90 (120) weight."**, and a warship's
-  "Can carry 0 weight." (seen in the original, 2026-10-15);
+  "Can carry 0 weight." (seen in the original);
 - a row (`loadedunit_entry`) for each passenger, then for a fleet a row for every air unit aboard its carriers: the
   first brigade's counter where the player's intelligence of it is 3 or more, the size by the unit's level, its name,
   its order, its objective, and its organisation and strength bars - no strength figure. Pressing a row selects that
@@ -374,7 +374,7 @@ hours before anyone is ashore. A change of player empties the list.
   aboard, on a fleet's panel or an air unit's; `select_air` - "Select all CAG's attached to this fleet." (`UW_SELECT_AIR`,
   shortcut `,`) - shown on a fleet's panel alone and pressable where any of its carriers (a ship with a `carrier_size`
   above nought, *units file*) has aircraft aboard.
-- **A press** (read 2026-11-14, `reversing/findings/FINDINGS-transport.md`, section C.2): **nothing at all unless the
+- **A press** (read in `reversing/findings/FINDINGS-transport.md`, section C.2): **nothing at all unless the
   carrier is a fleet** - so an air unit's `select_land`, pressable over its paratroopers, does nothing (oddity 21).
   For a fleet, everything selected - the fleet among it - is let go at the end of the frame's panel pass, and
   `select_land` selects every passenger in the order they boarded, `select_air` every air unit aboard each carrier, ship
@@ -383,7 +383,7 @@ hours before anyone is ashore. A change of player empties the list.
   **Nothing else happens**: the map is not moved, no province is chosen, nothing is posted; each unit selected sounds as
   any selection does (`sound.md`, section 7). Built so, and tried with `--click` (section 14).
 - **The list is made when the fleet is selected and not again while it stays selected**: a unit that gets off stays in
-  it until the fleet is selected anew (seen in the original, 2026-10-15). An air unit's list is made again when its count
+  it until the fleet is selected anew (seen in the original). An air unit's list is made again when its count
   changes.
 
 **Several units selected** (`multi_unitpanel`), where the first selected is a land unit: `load_multiunit`,
@@ -432,7 +432,7 @@ and the "Attack Modifier" and "Defend Modifier" lines that follow carry the scal
 ## 13. The carrier and carrying by air
 
 Read with the rest (`reversing/findings/FINDINGS-transport.md`, section D), and carrier protection's two tests and what
-the removal of a transport plane does with its passengers read through on 2026-10-16 (sections D.1 and D.7 there).
+the removal of a transport plane does with its passengers read through (sections D.1 and D.7 there).
 
 ### 13.1 A carrier as an air base
 
@@ -478,7 +478,7 @@ section 5).
 of its country in a straight line**, where it stands - **and it stays under the fleet in the order of battle**. **Its
 fleet removed whole**, each carrier's groups the same, and each taken out from under the fleet.
 
-**In the order of battle** (`reversing/findings/FINDINGS-transport.md`, section D.1, read 2026-11-14). An air group aboard a carrier
+**In the order of battle** (`reversing/findings/FINDINGS-transport.md`, section D.1). An air group aboard a carrier
 is one of its fleet's units: an order of battle's or a save's `air` block inside a `ship` hangs the group under the ship's
 fleet as it is met, and the rebase above does the same. What follows is the original's, and is so here:
 
@@ -545,7 +545,7 @@ base.
 its base - "You can only unload at an airbase." Off the list, no supplies moved, and **it looks for a battle where it
 stands**.
 
-**An enhanced game** with the fix `plane_passenger_march` (2026-11-27) gets a passenger off by itself when it is given a
+**An enhanced game** with the fix `plane_passenger_march` gets a passenger off by itself when it is given a
 way - a move, or an order that routes it - where the two tests above hold, and refuses it the way where they do not: aboard
 an air unit in the air it cannot be sent. The original sends it anyway and it walks, still aboard (*Ours*, below;
 `moving.md`, section 9.1).
@@ -646,7 +646,7 @@ the **bombing frame's** (`bombing.md`, section 3), with its own pick and its own
 
 A fleet's block in a save holds each passenger as a block of its own under its level's key - `division` for a division -
 with its `location` the fleet's; a passenger with no location is dropped. A loaded passenger's dig-in is lost as it
-boards. **An order of battle a game reads as it runs (`load_oob`) is read the same way** since 2026-12-03, its passengers
+boards. **An order of battle a game reads as it runs (`load_oob`) is read the same way**, its passengers
 aboard and their `path` and `movement_progress` kept - how BlackICE's invasion files land their divisions at the first
 hour (`units.md`, "A file of units as a game runs"). The AI's `staging_province` and `target` on a land unit are its own, and the second is kept aboard.
 
@@ -689,7 +689,7 @@ plane or a paratrooper: `OpenHOI3.SaveCheck airborne <install> [paradrop|carrier
   delivers at 4:00 and loads again at 9:00, and over five days carries 13.6 supplies there, about 1.5 a load - what
   Garmisch went short of, under the cap of 15.
 
-**The two select buttons, tried with `--click`** on 2026-11-14 (section 12). France played in `Germany1936_01_07_22`, the
+**The two select buttons, tried with `--click`** (section 12). France played in `Germany1936_01_07_22`, the
 French transport fleet selected: its panel lists the Division de Tonkin, `select_land` pressable and `select_air` greyed;
 `select_land` pressed, the Division de Tonkin's panel stands alone, the map where it was; `select_air` pressed instead,
 nothing - and a press of the Diplomacy button after it opens the screen, the run's positive control. The United Kingdom
@@ -739,8 +739,8 @@ each row's strength 1.
 
 ## Ours
 
-- ~~**A carried land unit may not be sent to another sea province.**~~ Built 2026-11-28 (section 3): the original's
-  march takes it off its fleet before it boards the other, which the reading of 2026-11-28 followed.
+- ~~**A carried land unit may not be sent to another sea province.**~~ Built (section 3): the original's
+  march takes it off its fleet before it boards the other, which the reading followed.
 - **The invasion mission's three tests not read through are left out**: a landing sea's "on the map" flag, a flank's
   owner area's say, and the empty fleet's wait for a unit falling back towards its sea - which the reading takes never to
   hold.
@@ -751,7 +751,7 @@ each row's strength 1.
 - **A land unit boarding an air unit has its path taken away.** The original's command leaves a path alone; the panel
   offers a plane only where the unit stands, so a unit on the march is the one case. ~~One aboard is not sent
   anywhere~~: **a passenger aboard an air unit may be sent, and walks still aboard**, as the original's AI sent the July
-  1941 save's 1. Fallschirmjäger Division from Berlin to Oslo (2026-11-18; `moving.md`, section 9.1;
+  1941 save's 1. Fallschirmjäger Division from Berlin to Oslo (`moving.md`, section 9.1;
   `reversing/findings/FINDINGS-liveread.md`, section 127; `enhanced.md`).
 - **Carrier protection's line in the unit panel** is `CAG_DUTY_SHORT_DESC` with "Returning", "Resting" in its base's
   province, "Fighting" in a battle or a bombing and "Flying" otherwise - the rebase to carrier's four. What the original
@@ -765,10 +765,10 @@ each row's strength 1.
 
 ## Not built
 
-- ~~**The panel for several units selected** - its load, load on aeroplanes and unmount~~ - built with selecting several,
-  2026-10-16 (section 12; `selection.md`, section 5).
+- ~~**The panel for several units selected** - its load, load on aeroplanes and unmount~~ - built with selecting several
+  (section 12; `selection.md`, section 5).
 - A paratrooper's and a transport plane's technology efficiencies: no reader of `paradrop_mission` or
-  `transport_supplies_mission` of their own was found. Since 2026-11-21 both count as their orders' mission efficiency
+  `transport_supplies_mission` of their own was found. Both count as their orders' mission efficiency
   in a battle, as every mission's does (`landcombat.md`, section 4; `CMissionEfficiency`).
 - ~~The AI: nobody but the player boards, lands or orders a transport or an invasion~~ - built: the AI's sealift boards
   and lands its divisions and its invasions are planned, loaded and landed (`moving.md`, sections 15 and 16).
@@ -781,10 +781,10 @@ each row's strength 1.
 
 ## Not established
 
-- ~~A transport plane shot down with paratroopers aboard~~: **read on 2026-10-16** - they are removed with it, as a
+- ~~A transport plane shot down with paratroopers aboard~~: **read** - they are removed with it, as a
   fleet's are (section 13.3). It was not known from play.
 - Whether anything draws on a sea province's pool of supplies.
-- **A carrier removed lets its passengers go where they stand, or takes them with it**, by a flag its caller passes (read
-  on 2026-10-16): the hourly removal, a capitulation and an annexation take them; a government going into exile, for a unit
+- **A carrier removed lets its passengers go where they stand, or takes them with it**, by a flag its caller passes (read):
+  the hourly removal, a capitulation and an annexation take them; a government going into exile, for a unit
   it destroys outright, lets them go; what a country's reset passes was not read. Here every removal takes them.
 - What the fleet's landing marker (a figure on an object of the fleet's) shows.

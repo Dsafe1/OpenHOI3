@@ -26,13 +26,13 @@ The terrain is the one the map gives the province.
 the top: `max(y - height/2, 0) x 1000 / (height/2)`. **Everything south of the equator is nought** - the original's own
 clamp - and so has no season.
 
-**An enhanced game's choice `southern_seasons`** (2026-11-27): latitude is the distance from the map's middle **either
+**An enhanced game's choice `southern_seasons`**: latitude is the distance from the map's middle **either
 way**, `|y - height/2| x 1000 / (height/2)`, wherever a season, a temperature or a day's length asks for it
 (`CDaylight.Latitude`). So a province south of the middle and more than 250 from it takes the table's own **south**
 column below, the north's half a year on, which the original's clamp keeps it from ever reaching; winter there is
 colder past 650 and 950 as in the north; and its days lengthen and shorten by the month, six months on as the night
 already turned them. Nothing north of the middle changes. The "equator" is the map's middle row, whatever the map shows
-there [exe]. BlackICE starts with this fix under its `without`, by the user's word of that day: it brings winter to the
+there [exe]. BlackICE starts with this fix under its `without`, by the user's word: it brings winter to the
 whole south, and the mod is to look at it first.
 
 **The season**, 1 to 5, made again at the start of every province's day (so the midnight hour still has the day before's):
@@ -166,7 +166,7 @@ Built before the weather itself, each in its own spec: a land unit's speed (`mov
 lost in mud (`supply.md`); the weather term of a land battle, of a sea battle and its breaking off, of the battle in the air
 and of bombing (`landcombat.md`, `navalcombat.md`, `aircombat.md`, `bombing.md`); a ship's firing range and the sighting
 at sea; and the cloud an air unit may not fly into (`fleetsandair.md`). **Attrition**, which reads the temperature and
-the wind, is built since 2026-11-14 (`upkeep.md`, section 3a; `CAttrition`).
+the wind, is built (`upkeep.md`, section 3a; `CAttrition`).
 
 ## 6. On screen
 
@@ -180,28 +180,28 @@ made when the mode is chosen and again when a province changes hands - **not eac
 `weather_partialcloud_simple`, `weather_cloud_simple`, `weather_rain_simple`, `weather_thunderstorm_simple`,
 `weather_snow_simple`, `weather_snow_storm_simple`, one `textureFile` each. A picture is twice `scale` (2.5) high and as
 wide as its texture's shape, its middle 4 map units over the province's point - 4.3 over a sea zone's, whose anchor
-stands 0.3 off the water - up off the map drawn as north. **Since 2026-11-07 they are drawn through the install's own
+stands 0.3 off the water - up off the map drawn as north. **They are drawn through the install's own
 `weather_billboard.fx`**, translated for the canvas, by the technique the type's `effect` names, fed as the original
 feeds a picture's cloud: `vTime`, `vXOffset` nought, `vFlip` one - so a plain icon is a still sample of its texture.
 The file is the one the first type naming that `effect` gives, as the original keeps the effect under that name
 (`reversing/findings/FINDINGS-weathersim.md`, C.3.1). *Ours:* the pictures of one kind are drawn together, where the
 original draws them in the order its scene reaches them; and they are drawn over the counters, which the reading leaves
 open. They
-follow the hour, and draw at every zoom - dots from far off. **Measured** on screenshots of the original of 2026-10-15:
+follow the hour, and draw at every zoom - dots from far off. **Measured** on screenshots of the original:
 at 33 screen pixels to a map pixel, the square cloud over the Breton Coast is 162 pixels wide - 4.9 map pixels against
 the 5 a map unit to a pixel gives - and its middle 133 pixels, 4.0 map pixels, north of where the sea zone's name is
 written.
 
 **Only the plain icons**: the original draws them where its `alwaysCounters` setting is on, and with it off draws the
 same names without `_simple` - a cloud with rain or snow falling under it, and lightning in a storm. **`alwaysCounters`
-off is not supported** (`docs/compatibility.md`, entry 12; `settings.md`), by the decision of 2026-10-15, so
-those are never drawn. They were built that day and taken out the same day; the original's `weather_billboard.fx` moves
+off is not supported** (`docs/compatibility.md`, entry 12; `settings.md`), by the user's decision, so
+those are never drawn. They were built and taken out the same day; the original's `weather_billboard.fx` moves
 the rain at uv + (0.000025t, -0.00005t) for its colour alone and the snow at uv + (sin(-0.00001t x 3 x 3.14) / 100,
 -0.00001t), and the lower picture hangs `2 x scale - 0.3` under the cloud (`reversing/findings/FINDINGS-weathersim.md`,
-section C.3). **t is not milliseconds**, as this said until 2026-11-07: each frame adds the seconds since the game was
+section C.3). **t is not milliseconds**, as this said at first: each frame adds the seconds since the game was
 launched, modulo 1000, so the rain and the lightning run with the frame rate and speed up for 16.7 minutes before
 falling back to nothing (C.3.1). **Should the full art ever come back, that clock is built as read** -
-decided on 2026-11-07: "Keep it as read for now."
+decided: "Keep it as read for now."
 
 **An enhanced game** may shade the map by one of the weather's eight figures in this mode, over the terrain or in its
 place: `custommapmodes.md`, section 9.
@@ -238,7 +238,7 @@ draws and the zones' cooldowns are no save's); a land province that disagrees is
 
 **Each of those land provinces agrees in everything given another terrain** - Phongsali as jungle and not mountain, Al
 Hufrah as desert and not hills: the map's choice of a province's terrain, which `map.md` lists as not established, and
-which this check now measures. **Settled 2026-11-13**: none of them has a `text_position`, and the original counts a
+which this check now measures. **Settled**: none of them has a `text_position`, and the original counts a
 province's terrain round its default text point, two pixels south of the centre (`map.md`, section 9); with it both
 pairs of saves agree in every province's eight figures (`reversing/findings/FINDINGS-liveread.md`, section 74). `OpenHOI3.SaveCheck weather <install> <start-date save>` is a look: a new game's weather
 spread over the provinces beside the start save's - 20 fronts to its 21, and every figure's spread alike.
@@ -271,16 +271,16 @@ spread over the provinces beside the start save's - 20 fronts to its 21, and eve
 
 ## Not built
 
-What this listed is built: attrition since 2026-11-14 (section 5; `upkeep.md`, section 3a), loading a save and what a
+What this listed is built: attrition (section 5; `upkeep.md`, section 3a), loading a save and what a
 load does to the weather (section 4), and the terrain mode dimmed where the player knows little, as the weather mode is,
-since the fog of war of 2026-11-07 (`mapdraw.md`, section 5: style 0's lookup holds what the player knows).
+since the fog of war (`mapdraw.md`, section 5: style 0's lookup holds what the player knows).
 
 ## Not established
 
 - **A province's terrain**, for about one land province in two hundred: the weather check names the terrain the
   original holds for each (section 7).
 - ~~Whether the pictures draw at every zoom, and how big they are; the tooltip without the province's name.~~ Settled by
-  screenshots of the original of 2026-10-15 (section 6): every zoom, the size read, and no name.
+  screenshots of the original (section 6): every zoom, the size read, and no name.
 - **Half brightness where the player knows little**: read and not seen - the reference game ran with `debug fow`,
   which gives every province 9.
 - **The texture's green** the original's map gives a province, nought here.

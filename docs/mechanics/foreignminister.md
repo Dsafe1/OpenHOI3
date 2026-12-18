@@ -172,7 +172,7 @@ being taken twice, and a war in being makes the declaration's row unpressable.
 
 ## 7. Ready for war
 
-The original's test counts **the fronts** of an area (`theatres.md`, section 2) - built since 2026-10-17, so the test
+The original's test counts **the fronts** of an area (`theatres.md`, section 2) - built, so the test
 is whole (`CWarReadiness`; `FINDINGS-foreignminister.md` E). For each area the country holds with a neighbouring area
 whose first province the target holds, every province of the area's fronts with a passable edge into the target's land:
 
@@ -220,7 +220,7 @@ cancelled, three alignments and eleven licences, no Lua error - and still no NAP
 the original's saves, which hold none made since the start. Every alignment and influence those saves hold is one ours
 makes, Britain's influence on South Africa on the very day (8 March).
 
-**Whether the AI declines every NAP as the original's does** (looked at 2026-11-21): every answer of
+**Whether the AI declines every NAP as the original's does** (looked at): every answer of
 `DiploScore_NonAgression` on a new game is below nought here (`OpenHOI3.SaveCheck aiscore`), and the install's script
 makes it so by its own terms - the relation above 150, a much larger actor, friendliness and antagonism, halved for a
 country that is no neighbour, **less the whole distance between the two acting capitals** in the map's measure - so a
@@ -259,7 +259,7 @@ Do not tidy:
 
 ## 12. Not established
 
-- ~~Where in the AI's pass a minister's hour falls beside the others'~~ - read 2026-11-21
+- ~~Where in the AI's pass a minister's hour falls beside the others'~~ - read
   (`reversing/findings/FINDINGS-ai.md`, section 1a): each country's pass runs its ministers in the order foreign,
   production, intelligence, technology, politics, then answers its offers, then moves its units; a landless country not
   in exile runs none. **Ours runs one step per minister over every country**: what each posts waits for the hour's end,

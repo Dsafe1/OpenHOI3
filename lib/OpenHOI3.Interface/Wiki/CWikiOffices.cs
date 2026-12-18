@@ -10,7 +10,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// A country's posts and who held them (<c>docs/mechanics/wiki.md</c>, section 4, <i>Offices and cabinets</i>): each
 /// post's terms in order, from the record's <c>minister</c> rows - each a taking of the post, with the one it was taken
 /// from - and the government as it stands. Who held a post as the record began is the one the first taking was taken from;
-/// a save recorded before 4 December 2026 keeps no such column, and there the start's holder of a post that changed hands
+/// an older save keeps no such column, and there the start's holder of a post that changed hands
 /// is not known and is left out.
 /// </summary>
 public static class CWikiOffices

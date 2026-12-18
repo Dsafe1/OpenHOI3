@@ -2,8 +2,8 @@
 
 The build queue's second kind of line: a building, ordered from the production screen or a province, paid for by the
 production share like any line, and finished as one more level of the building in its province - or, where it was
-ordered with no province, as a building waiting in the deploy menu to be put on the map. Read out of the original on
-2026-10-15 (`reversing/findings/FINDINGS-buildingqueue.md`, sections A and B). `confirmed` unless marked.
+ordered with no province, as a building waiting in the deploy menu to be put on the map. Read out of the original
+(`reversing/findings/FINDINGS-buildingqueue.md`, sections A and B). `confirmed` unless marked.
 
 `buildqueue.md` is the queue and a unit's line; this is what differs for a building. The queue's third kind, the
 convoy, is `convoylines.md`.
@@ -210,9 +210,9 @@ moved. That is the original pricing again only on a day a line finishes, which t
 
 What this listed is built: the AI's production minister orders buildings through `CConstructBuildingCommand`
 (`ministers.md`, sections 4 and 7), as the province view's building buttons do for the player (`provinceview.md`,
-section 4); BlackICE's lines of buildings in an order of battle (`building_construction`) are put on the queue since
-2026-11-19 (`units.md`, *A file of units as a game runs*); and convoys, the queue's third kind of line, since
-2026-10-15 (`convoylines.md`).
+section 4); BlackICE's lines of buildings in an order of battle (`building_construction`) are put on the queue
+(`units.md`, *A file of units as a game runs*); and convoys, the queue's third kind of line, too
+(`convoylines.md`).
 
 ## Not established
 

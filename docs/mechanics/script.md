@@ -7,7 +7,7 @@ does are the next two pieces, and when an event fires and how a decision is take
 
 Sources: `reversing/findings/FINDINGS-eventfiles.md` (the files and their containers),
 `reversing/findings/FINDINGS-triggergrammar.md` (triggers), `reversing/findings/FINDINGS-effectgrammar.md`
-(effects), all read 2026-10-12, with `reversing/findings/FINDINGS-script.md` for the keyword lists.
+(effects), with `reversing/findings/FINDINGS-script.md` for the keyword lists.
 Nothing here was tried in a running game.
 
 **The rule this follows is the project's: be stricter than the original.** The original drops most
@@ -181,7 +181,7 @@ An effect block is a list of `key = value`, done in order. Each key is, in this 
 nothing else; inside a country's or a province's block it is step 3's scope that never runs, so
 **its conditions are not asked and the effects beside it are done anyway**. BlackICE writes it 66
 times (2026-11-27) - `1389 = { limit = { has_global_flag = ... } naval_base = 10 }` builds the base whatever the
-flag. Kept so, and a problem. **Confirmed in the running game on 2026-11-27**, by the user's own test; read from
+flag. Kept so, and a problem. **Confirmed in the running game**, by the user's own test; read from
 the bytes and inferred until then (`reversing/findings/FINDINGS-effectgrammar.md`, section 3).
 
 | keyword | value | notes |
@@ -239,7 +239,7 @@ So `PHI = { ... }` as a trigger is unknown and as an effect never runs, and eith
 `create_vassal = PHI` is the Philippines. Of the base game's and BlackICE's tags only these two
 collide; the original's own words are otherwise not in this project, so a mod's new tag spelled
 like another of them would not be caught. **An enhanced game mends it** with the fix
-`tags_spelled_like_words` (2026-11-30, by the user's word): there a word of the two that is a
+`tags_spelled_like_words` (by the user's word): there a word of the two that is a
 country's tag is that country as a scope, as an effect and as a trigger, and nothing is reported -
 BlackICE's `PHI = { ... }` blocks run. Asked of the folders as the script is read
 (`docs/enhanced.md`).
@@ -285,17 +285,17 @@ and 74 diplomatic decisions, **no unknown key**, and four problems, each the bas
 - `tfh/events/surrender2.txt` lines 143 and 144, `country_event = 517` and `= 530` - no file has
   either event.
 
-And since the on_actions are read (2026-10-12, `events.md`, section 8), **seven more, one for each
+And since the on_actions are read (`events.md`, section 8), **seven more, one for each
 on_action whose ids are no event**: every id of `on_battle_won`, `_lost`, the naval and air pairs and
 `on_encirclement` - 545 in all - because Their Finest Hour replaces the base game's `BattleWon.txt`
 and the rest with empty files, so those on_actions find nothing in it, as in the original. Eleven in
 all.
 
-And since the rebel types are read (2026-10-15, `rebels.md`, section 2), **two unknown keys**:
+And since the rebel types are read (`rebels.md`, section 2), **two unknown keys**:
 `common/rebel_types.txt` lines 124 and 201, `unit_transfer = yes` in `nationalist_rebels` and
 `patriot_rebels` - a key the original's loader does not name and drops. **Thirteen in all.**
 
-And since a `peace_order` name that is no type is said (2026-11-19, `clausewitz.md`, section 3), **two more**: Their
+And since a `peace_order` name that is no type is said (`clausewitz.md`, section 3), **two more**: Their
 Finest Hour's `common/cb_types.txt` ranks `liberate_as_democracy` and `liberate_as_communist`, which no file declares -
 the original ranks nothing by them. **Fifteen in all.**
 

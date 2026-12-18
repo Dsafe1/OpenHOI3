@@ -838,7 +838,7 @@ public static class CInvasionPlanner
 	/// Whether a war the country prepares holds its invasions back: while it prepares any, each neighbour it prepares war on
 	/// stops the planning unless the country is a great power and the neighbour is not - a major or more than 100 IC, as
 	/// the pruning asks - and until a month after the war was first prepared. A war prepared on a country not beside it
-	/// stops nothing (moving.md, section 16; read on the listing 2026-11-28).
+	/// stops nothing (moving.md, section 16; read on the listing).
 	/// </summary>
 	public static bool HeldBackByPreparedWar(CGameState state, CCountry country)
 	{

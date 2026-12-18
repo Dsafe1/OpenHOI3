@@ -19,7 +19,7 @@ A ring has `offset`, `is_full` and its elements; the day ring starts one on. **A
 
 So a month's element is a rolling thirty days and a first month has 29 days of tallies. `start_date` is the first day it was found at war. A record whose war is over is marked ended and stops; a war that comes back zeroes it and starts it again. Set against two saves: offsets by the date, every year element the sum of its months.
 
-**A new game** names the played country and makes a record for each enemy it is at war with as its entry ends, after the two days (`GameStrategicWarfare_SetUpForNewGame`, `reversing/findings/FINDINGS-laterstart.md`, section 2; `CWarfareLedger.SetUpForNewGame`, built 2026-11-15) - at a later bookmark a played country at war starts with them. Checked only for a country at peace: Ireland in the three bookmarks' start saves, `player="IRE"` and no record, as ours writes it. Until then ours made them at the first day.
+**A new game** names the played country and makes a record for each enemy it is at war with as its entry ends, after the two days (`GameStrategicWarfare_SetUpForNewGame`, `reversing/findings/FINDINGS-laterstart.md`, section 2; `CWarfareLedger.SetUpForNewGame`) - at a later bookmark a played country at war starts with them. Checked only for a country at peace: Ireland in the three bookmarks' start saves, `player="IRE"` and no record, as ours writes it. Before that was built, ours made them at the first day.
 
 ## 3. What goes in each column
 
@@ -41,7 +41,7 @@ Fix(x) is thousandths as 15-place fixed point, cut toward nought.
 | land | 0 / 2 | ours, IC and men | each hour of a land battle, after both sides have fired and before it is settled: **what the player lost goes whole onto every enemy's record** |
 | | 1 / 3 | theirs, IC and men | the same, each enemy's own |
 
-Also on land: a brigade aboard a transport that was hit; and a unit lost whole, every brigade at the full price, on top of what its hours counted - no retreat province or no way there, or killed falling back. **And attrition** (`TallyAttrition`, since 2026-11-14; `upkeep.md`, section 3a): a day's loss off the player's own brigade where the province it stands in is held by another than its owner and the owner is his enemy, on the owner's record, columns 0 and 2; else a brigade in a province the player owns, its owner his enemy, on that owner's record, columns 1 and 3 - with no look at who holds the province on that arm, as the original's.
+Also on land: a brigade aboard a transport that was hit; and a unit lost whole, every brigade at the full price, on top of what its hours counted - no retreat province or no way there, or killed falling back. **And attrition** (`TallyAttrition`; `upkeep.md`, section 3a): a day's loss off the player's own brigade where the province it stands in is held by another than its owner and the owner is his enemy, on the owner's record, columns 0 and 2; else a brigade in a province the player owns, its owner his enemy, on that owner's record, columns 1 and 3 - with no look at who holds the province on that arm, as the original's.
 
 ## 4. The window
 

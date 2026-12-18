@@ -20,7 +20,7 @@ Sources: `reversing/CLASSES.md` (*Modifiers*, *buildings.txt, key by key*),
 
 - **There is a fixed set of modifier kinds - 143 of them** - each with a key the script files
   use: `global_ic`, `local_ic`, `infrastructure`, `supply_throughput` and so on. `confirmed`:
-  every one was read by name out of a running game, and on 2026-11-14 out of what makes them
+  every one was read by name out of a running game, and then out of what makes them
   (section 2, *The kinds a block may name*). In Their Finest Hour they are 142 keys.
 - **A modifier is one value per kind**, in thousandths, nearly all of them zero. `confirmed`
 - **Many things are modifiers.** The compiler's own type information says laws, minister
@@ -61,7 +61,7 @@ it but a building's, a building being no modifier. `confirmed`
 ### The kinds a block may name
 
 **A closed list, every kind made before the first file of modifiers is read**: `confirmed`. *Ours, for an enhanced
-game's files alone* (`CModifierKeys.Enhanced`, 2026-11-26): three more, `corps_unit_limit`, `army_unit_limit` and
+game's files alone* (`CModifierKeys.Enhanced`): three more, `corps_unit_limit`, `army_unit_limit` and
 `army_group_unit_limit`, how many units a command holds (`attaching.md`, section 8).
 
 1. **The engine's 108**, 107 keys - `naval_intel_boost` is made twice, and the first is the one
@@ -81,7 +81,7 @@ the table but buildings, which **drop it in silence**. The base game, Their Fine
 BlackICE use none (**measured** 2026-11-14 over every file of the table).
 
 **The original keeps a block's value by its kind's place in that list and asks for a kind by its number, and for the
-last six of the engine's 108 the two differ** (`reversing/findings/FINDINGS-modifierslots.md`, read 2026-12-02;
+last six of the engine's 108 the two differ** (`reversing/findings/FINDINGS-modifierslots.md`;
 `confirmed` as a reading, not watched in play). Made in this order, with the number each is asked by:
 
 | place | the kind made there | its number |
@@ -102,7 +102,7 @@ what it says: `local_underground`, the only one of the six a building of either 
 `local_unit_speed` were a mod to give one. The mission efficiencies and the factions' kinds are numbered by their
 place and are right. What a tooltip lists goes by the place, so it names the key the file wrote.
 
-**Ours, a departure** (`docs/compatibility.md`, entry 39, the user's word of 2026-12-02): **a kind is its key**, in a
+**Ours, a departure** (`docs/compatibility.md`, entry 39, the user's word): **a kind is its key**, in a
 block as in a building, so each of the five does what it says.
 
 **Ours**: every such key is **reported** - buildings' too - and dropped, as the original drops it.
@@ -140,7 +140,7 @@ it out with `leave_faction`. (measured) **Majors.** A country's own file under
 
 ## 3. A province's modifier
 
-Rebuilt from nothing, adding in this order - read whole on 2026-10-14
+Rebuilt from nothing, adding in this order - read whole
 (`reversing/findings/FINDINGS-occupation.md`, section A.7). `confirmed` throughout unless marked. Every static
 modifier named is `static_modifiers.txt`'s, added whole and kept as a source of the province's modifier (section 8),
 unless said; the scaled ones are kept as their scaled copies.
@@ -177,7 +177,7 @@ unless said; the scaled ones are kept as their scaled copies.
    `no_occupation` is added, which holds nothing.
 8. **`blockaded` again**, where the province's own port is blockaded - whether or not step 2
    added it, so an overseas port in an area with no open port and blockaded itself has it twice.
-   **When a port is blockaded** (read 2026-11-14, `reversing/findings/FINDINGS-modifiersources.md`,
+   **When a port is blockaded** (read in `reversing/findings/FINDINGS-modifiersources.md`,
    section 2; `confirmed`):
 
        a port is blockaded where it has an owner, a port and a naval base built above level 0,
@@ -229,14 +229,14 @@ unless said; the scaled ones are kept as their scaled copies.
     off the old one's whatever it is, and that level kept as the last applied. A plain change of
     controller leaves it on the old holder's list, still seeing for him. The last level applied
     and the lists are not saved: a loaded game starts every province at nought and its entry's
-    rebuild puts every province with radar on its controller's list (read 2026-11-14,
+    rebuild puts every province with radar on its controller's list (read in
     `reversing/findings/FINDINGS-modifiersources.md`, section 3; `confirmed`).
 14. **`revolt_risk` times the province's revolt risk as shown**, in points, where that is
     above nought - asked of the province's figures as the rebuild has them at this step
     (`revolt.md`, section 4). A mod that puts `local_ic = -0.02` in that block has said
     "minus 2% IC per point of revolt risk".
 
-**When it is made again** - the original's schedule, and this project's since 2026-10-15:
+**When it is made again** - the original's schedule, and this project's:
 
 - **every month**, every province, at the head of the month's pass and before the month
   takes nationalism down - the month a new game runs before its first hour included;
@@ -293,7 +293,7 @@ order**; `confirmed` throughout.
 2. **Its faction's own modifier**, when it is in one: the `modifier` of its faction's block
    in `common/ideologies.txt` (`factions.md`, section 1). **In a tooltip's list of sources it is named for its
    faction**, the tag's text - "Axis: +20.0%" for BlackICE's Axis money [exe: `CFactionModifier`'s name is its
-   faction's, `reversing/findings/FINDINGS-topbartooltip.md`, section 10]; until 2026-11-29 it read "modifier", the
+   faction's, `reversing/findings/FINDINGS-topbartooltip.md`, section 10]; at first it read "modifier", the
    block's key, which a player found.
 3. **Each minister in its government, as the minister type he has for the seat he holds.**
    The same man is a different modifier in a different seat; one seated where he was
@@ -305,7 +305,7 @@ order**; `confirmed` throughout.
 4. **Each of its laws**, **in `common/laws.txt`'s order of law groups**: the original keeps one
    law to a group, in a vector indexed by the group's place in that file, and walks it - so the
    laws come among the sources in that order whatever order the history or a save gave them
-   (read 2026-11-14, the record's `CCountry::laws`). Germany's history gives its education law
+   (read in the record's `CCountry::laws`). Germany's history gives its education law
    before its economic law; the manpower tooltip lists War Economy first.
 5. **Its government**, which is a modifier too. In Their Finest Hour no government declares
    anything but which ideologies and positions it allows, so this adds nothing there.
@@ -316,7 +316,7 @@ order**; `confirmed` throughout.
    kinds come along too; nothing reads them off a country. The walk also asks, for a country
    at war, whether each province is blockaded, owned by it and in its capital's area - and
    **does nothing with the answer**: it only fetches the capital twice and goes on to the next
-   province. A dead rule, listed in `docs/enhanced.md` (read 2026-11-14,
+   province. A dead rule, listed in `docs/enhanced.md` (read in
    `reversing/findings/FINDINGS-modifiersources.md`, section 1).
 8. **`war` if it is at war with anybody, otherwise `peace`.**
 9. **Espionage**: another country's spies on the "lower national unity" and "raise national
@@ -342,7 +342,7 @@ order**; `confirmed` throughout.
     Finest Hour, mod-able) - **unless that very modifier is among its event modifiers**, as an
     influence or an alignment puts it there (`agreements.md`). So a puppet drifts towards its
     master's faction as an influenced country does (`alignment.md`), and an influence on it
-    adds nothing more. Read 2026-11-14 (`reversing/findings/FINDINGS-modifiersources.md`,
+    adds nothing more. Read (`reversing/findings/FINDINGS-modifiersources.md`,
     section 1; `confirmed`). *Ours*: where the file has no modifier of the name, nothing is
     added; the original adds through the missing modifier and faults.
 16. **A difficulty block**: `very_easy_player`, `easy_player`, nothing, `hard_player` or
@@ -374,8 +374,7 @@ patch for it on disk (`research.md`, section 8).
 
 `common/triggered_modifiers.txt` declares modifiers with two conditions each, `potential`
 and `trigger`, and an `icon`. Every other key of a block is a modifier, as in section 2.
-`confirmed` (`reversing/findings/FINDINGS-countrymodifier.md`, section 3, read 2026-10-08 and
-2026-10-14):
+`confirmed` (`reversing/findings/FINDINGS-countrymodifier.md`, section 3):
 
 - **Once a day, for every country, straight before its modifier is rebuilt**, each entry
   of the file is tested in file order. One whose `potential` and `trigger` both hold - in
@@ -387,8 +386,8 @@ and `trigger`, and an `icon`. Every other key of a block is a modifier, as in se
   in (section 8).
 - The same test runs on entering a game, each country's straight before its rebuild - for a
   new game before the country's laws are brought forward and it is set up, so what a triggered
-  modifier gives is in the manpower it starts with (`manpower.md`, section 4; since 2026-11-14,
-  where it was first tested on the first day and France started 30% over).
+  modifier gives is in the manpower it starts with (`manpower.md`, section 4;
+  at first it was tested on the first day and France started 30% over).
 - So a triggered modifier is on or off from the day its conditions change. Nothing else
   rebuilds the list: a modifier rebuilt at another time - a decision taken - adds the list
   as it stands.
@@ -425,8 +424,8 @@ file may name one. `confirmed` unless marked.
 - **The flat term is the kind `strategic_resource_efficiency`, asked for by its number - which
   nothing a modifier block writes is found by** (section 2), so in the original Their Finest
   Hour's `covertopsmod_damage_resource` leaves the resource alone and only a building's
-  modifier of that key would move it. This was "one more value, set by no known key" until
-  2026-12-02. *Ours, a departure* (`docs/compatibility.md`, entry 39): the province's
+  modifier of that key would move it. This was "one more value, set by no known key" at first.
+  *Ours, a departure* (`docs/compatibility.md`, entry 39): the province's
   `strategic_resource_efficiency` by its key, whatever gave it (`CStrategicResources.OwnEfficiency`).
   Since a country's figure is only ever raised (below), a province made worse after the
   figure was reached takes nothing back until a load.
@@ -466,7 +465,7 @@ and then one of these:
   `indian_coast_region`, `atlantic_coast_region` and `pacific_coast_region` (mod-able: the
   file, and the regions' provinces in `map/region.txt`).
 
-**The coast regions** (read 2026-11-14, `reversing/findings/FINDINGS-countrymodifier.md`,
+**The coast regions** (read in `reversing/findings/FINDINGS-countrymodifier.md`,
 section 7; `confirmed`). `map/coastlines.txt` (default.map's `coastlines`) is read with the
 map, straight after `region.txt`:
 
@@ -499,32 +498,32 @@ the first day is run, which is why a new game's starting manpower leaves black s
 ## 7. Ours
 
 - **A modifier is a set of named values**, holding only the kinds that are not zero. The
-  kinds are the closed list of section 2 since 2026-11-14, and a misspelt one is reported and
+  kinds are the closed list of section 2, and a misspelt one is reported and
   dropped - a building's too, which the original drops in silence.
-- **A country's modifier is every step of section 4** since 2026-11-14: `base_values`,
-  its faction's (since 2026-10-13, with `factions.md`), its ministers, its laws, its government
-  and `fractured_government` (since 2026-10-14, with `politics.md`), its strategic resources, its
-  provinces' modifiers, `war` or `peace`, the spies' two unity modifiers (since 2026-10-14, with
-  `espionage.md`), `dissent`, `neutrality` by its effective neutrality (since 2026-10-12, with
-  `diplomacy.md`), its event modifiers and its triggered modifiers (since 2026-10-14, section 5).
-  War exhaustion since 2026-11-07 (`warexhaustion.md`), the difficulty's block since 2026-11-06
+- **A country's modifier is every step of section 4**: `base_values`,
+  its faction's (with `factions.md`), its ministers, its laws, its government
+  and `fractured_government` (with `politics.md`), its strategic resources, its
+  provinces' modifiers, `war` or `peace`, the spies' two unity modifiers (with
+  `espionage.md`), `dissent`, `neutrality` by its effective neutrality (with
+  `diplomacy.md`), its event modifiers and its triggered modifiers (section 5).
+  War exhaustion (`warexhaustion.md`), the difficulty's block
   (`frontend.md`, section 4.3), and a puppet's master's faction's influence and a government in
-  exile's since 2026-11-14, with the laws walked in their groups' order, where they had been
+  exile's too, with the laws walked in their groups' order, where they had been
   walked in the order they were given. The modifier nothing fills, between steps 12 and 13, is
   not built: it would add nothing.
 - **A triggered modifier's conditions answer as every condition does** (`triggers.md`): one
   about what the simulation does not hold answers false. In Their Finest Hour's file that was
-  `lost_national` alone, which answers since 2026-10-16 (`triggers.md`, section 5), so `desperate_defence` comes on
+  `lost_national` alone, which answers now (`triggers.md`, section 5), so `desperate_defence` comes on
   as the original's does.
 - **Strategic resources are shared within a faction as the original shares them**, to a
   major or a country with more than 100 base IC whose capital is on the holder's
   continent or whose naval bases share a coast region with the holder's, and to a faction's
   leader at war from a country outside it aligned within `FACTION_STRAT_BONUS_DIST` of its
-  corner (`factions.md`, section 6). The coast regions since 2026-11-14 (`CCoastlinesReader`,
+  corner (`factions.md`, section 6). The coast regions are built (`CCoastlinesReader`,
   `CCoastlineReach`). *Ours*: the original's list of a country's naval bases is made again
   each day after the resources are worked out, and at a change of hands, so a base finished
   in play joins it a day late; here the bases are taken from the provinces as they stand
-  each time. Tried on 2026-11-21 and left so by choice: the lag is a list kept between days, which a save in the
+  each time. Tried and left so by choice: the lag is a list kept between days, which a save in the
   original's keys does not hold, so a game loaded - or joined between machines - on the day a first naval base level
   was finished would part from one that was not. The original's own list is made afresh on a load too, so it has the
   same difference with itself (`docs/enhanced.md`, *A whole game's replay*). What changed: nothing at the start, where the Allies are the United Kingdom and
@@ -537,17 +536,17 @@ the first day is run, which is why a new game's starting manpower leaves black s
   figure the supply network's road weighs by (`supply.md`) - and what stands is the province's modifier, made from the
   working level. So a bombing, a fallen-back defender's damage or anything else below the built level takes the
   resource down by the working share, and the day's repair brings it back; its effect waits for the day's rebuild, as
-  every other figure here does. The flat term is the province's `strategic_resource_efficiency` since 2026-12-02
-  (section 6); until then it was taken as nothing, no key being known to set it.
+  every other figure here does. The flat term is the province's `strategic_resource_efficiency`
+  (section 6); at first it was taken as nothing, no key being known to set it.
 - **A country's faction is what its history file says**, and what play makes of it since
   (`factions.md`).
 - **It is rebuilt once a day and on entering a game** - not at each change. Rebuilding is
   cheap, and doing it on a schedule cannot be forgotten at a call site. The cost is that a
   change takes effect at midnight rather than at once; when something needs it sooner,
   that thing's command rebuilds it.
-- **A province's modifier is every step of section 3** since 2026-11-14: since 2026-10-14
-  (`occupation.md`), revolt risk's step 14 since 2026-10-15 (`revolt.md`, section 4), and radar's
-  list and the blockaded port since 2026-11-14 (`CRadarProvinces`, `CBlockade`). Until then a
+- **A province's modifier is every step of section 3**
+  (`occupation.md`), with revolt risk's step 14 (`revolt.md`, section 4), and radar's
+  list and the blockaded port (`CRadarProvinces`, `CBlockade`). Before those were built a
   country's radar provinces were every province with radar it controlled at the day's rebuild of
   what it knows, never taken off; and no port was blockaded. A province in no area counts as
   having no open port (*ours*: what the original does with no area was not read). `blockaded`
@@ -561,8 +560,8 @@ the first day is run, which is why a new game's starting manpower leaves black s
 - *Ours*: the share's "in the acting capital's area" is the capital's supply area, as step 2's
   area is; where the capital is in no area nothing counts as in it, where the original would
   compare two empty areas as one.
-- **A province's modifier is made again on the original's schedule** (section 3) since
-  2026-10-15, by the decision of that day; until then every province was made again once a day,
+- **A province's modifier is made again on the original's schedule** (section 3),
+  by decision; before that every province was made again once a day,
   a country's reason carried over to provinces and never decided for them. What is ours in it:
   a province holds one mark for all its buildings where the original holds one on each, which
   comes to the same since the rebuild clears every one; entering a game makes every province
@@ -576,7 +575,7 @@ the first day is run, which is why a new game's starting manpower leaves black s
 
 ## 8. A modifier's sources, written out
 
-Read 2026-10-11 (`reversing/findings/FINDINGS-topbartooltip.md`, section 10). `confirmed`
+Read (`reversing/findings/FINDINGS-topbartooltip.md`, section 10). `confirmed`
 unless marked.
 
 **Every source a country's rebuild adds is kept, in the order it was added** - the scaled ones

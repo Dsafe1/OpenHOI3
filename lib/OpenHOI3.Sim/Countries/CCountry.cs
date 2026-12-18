@@ -373,7 +373,7 @@ public sealed class CCountry
 	/// <summary>
 	/// The IC it would have with resources enough: <see cref="TotalIc"/> as calculated,
 	/// before a day's shortage cuts it, which a day's bill of resources is worked out from. Not the original's maximum IC,
-	/// which is <see cref="BaseIc"/> (until 2026-11-16 this was called <c>MaxIc</c> and read where that was meant).
+	/// which is <see cref="BaseIc"/> (at first this was called <c>MaxIc</c> and read where that was meant).
 	/// Written by <see cref="CIndustrialCapacity"/>.
 	/// </summary>
 	public int IcBeforeCap { get; set; }

@@ -35,7 +35,7 @@ sort and its direction are kept across tabs:
 | `unaligned_button` | owning a province, in no faction, **neither P nor the chosen country** | the countries' order |
 | a faction's button | its members owning a province, not P | by name |
 | a continent's button | every country whose capital is on it, owning a province, not P | by name |
-| `self_button` | **nothing**: no code asks its name, as in the original - decided on 2026-10-14, "put it down as not working on purpose" | |
+| `self_button` | **nothing**: no code asks its name, as in the original - decided: "put it down as not working on purpose" | |
 
 By name is the names' bytes compared, case and all, equals in the countries' order. The faction buttons stand at
 `espionage_faction_start` a step `espionage_faction_offset` apart; the continent buttons from
@@ -196,7 +196,7 @@ The original's, none raised for a decision but the first:
   country panels and every row's priority are greyed and take no click, the production queue and the Production and
   Ministers buttons left usable - the controls the original stops taking the mouse, greyed here by decision
   (`docs/compatibility.md`, entry 19; `reversing/findings/FINDINGS-frontend.md`, C.4). Built with the front end
-  (`CEspionageView.ApplyAutomation`); tried with `--click` on 2026-11-29: a row's priority taken under Normal and
+  (`CEspionageView.ApplyAutomation`); tried with `--click`: a row's priority taken under Normal and
   refused under AI Control. The near-black art of the priority and mission buttons shows the grey faintly; Send Spy
   Priority plainly.
 

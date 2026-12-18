@@ -80,7 +80,7 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// How the land is coloured: one of the modes a reader chooses between over a Wiki map (<see cref="CWikiMapColouring.Offered"/>),
-	/// the factions' by default, as every video was made until 8 December 2026.
+	/// the factions' by default, as every video was made at first.
 	/// </summary>
 	public EWikiMapMode Shading { get; set; } = EWikiMapMode.Factions;
 

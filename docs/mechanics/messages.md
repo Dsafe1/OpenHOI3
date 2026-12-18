@@ -6,7 +6,7 @@ raise; every other part of the game that raises one raises it through the same m
 built.
 
 Sources: `reversing/findings/FINDINGS-messageshow.md` (a type's settings, the post, the popup, the log,
-the variables, read 2026-10-12), `reversing/findings/FINDINGS-messages.md` (the registry and how a
+the variables), `reversing/findings/FINDINGS-messages.md` (the registry and how a
 message is raised) and `reversing/findings/FINDINGS-eventfire.md`, sections 1.4 and 2 (the messages
 of an event answered and a decision taken). Nothing here was set beside a running game.
 
@@ -19,7 +19,7 @@ of an event answered and a decision taken). Nothing here was set beside a runnin
 | `log` | **yes** | a line in the log (section 5) |
 | `popup` | no | a popup (section 4) |
 | `pausepopup` | no | a popup **too** - without `popup` - and in a game of one player the clock stops |
-| `onmap` | no | `<TYPE>_MAP` as text on the map (section 6), built 2026-11-21 |
+| `onmap` | no | `<TYPE>_MAP` as text on the map (section 6), built |
 | `option` | no | the popup's buttons: one, or two with a "Goto" |
 | `idle` | no | **nothing**: read, and read by nothing |
 | `categories` | `cat_other` | the log's six filters: `cat_combat`, `cat_diplomacy`, `cat_units`, `cat_province`, `cat_events`, `cat_other` - matched exactly, anything else being `cat_other` |
@@ -82,7 +82,7 @@ own, at the window's place and then **10 to the right and 10 down for each befor
 count going back to nought after ten, so they cascade over eleven places. A place whose window would
 cross the screen's right or bottom edge is moved to the screen's size less 10 (`CPopupPlacement.Place`).
 
-**What looks wrong and is built so: a popup comes up under every window there is** (read 2026-12-03,
+**What looks wrong and is built so: a popup comes up under every window there is** (read in
 `reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`). The original sends a popup's window
 behind all the others as it builds it - so a new popup stands **under the older popups**, the cascade
 running down and right underneath; **under an event's window**; under the panels and the bottom bar where
@@ -90,7 +90,7 @@ it is dragged onto them; and, where a country screen is up, under the screen and
 unseen until the screen is shut - a `pausepopup` among them, which stops the clock all the same. Nothing
 raises it afterwards. Built so: the popups are the lowest thing in the HUD, each new one the lowest of
 them (`CMessagePopups.Open`). The four types left from EU3 that are raised instead are in no file of the
-game's. Until 2026-12-03 a popup stood over the panels and the older popups, by our choice.
+game's. At first a popup stood over the panels and the older popups, by our choice.
 
 **What looks wrong and is built so: a popup taller than the screen cannot be seen, and still takes the keys.**
 The window crosses the bottom edge, so its corner is put ten above the bottom and all of it but that strip is off
@@ -99,11 +99,11 @@ of things this is an everyday matter: of the 246 technologies BlackICE's Germany
 start, 36 write more than twenty lines of effect and one 868 - of which a text box keeps 56, dropping what is past
 its 55th line (`interface.md`, section 6), and 56 lines with the header and the buttons are taller than a screen
 1080 high - and each such popup stands unseen until Enter closes it. Until then **Escape, which is its Goto, turns the technology screen on** where the player meant the menu -
-reported on 2026-12-01 as "sometimes when pressing escape, it opens the tech screen instead of the menu", "solved
+reported as "sometimes when pressing escape, it opens the tech screen instead of the menu", "solved
 by pressing enter a few times". The placing is the original's as read; that the original tests the window as its
 text has made it, and so loses the same popups, is *inferred* from that reading and was not watched in the original.
 
-*An enhanced game's* (the fix `popups_on_screen`, 2026-12-01): the popup is kept on the screen. A coordinate whose
+*An enhanced game's* (the fix `popups_on_screen`): the popup is kept on the screen. A coordinate whose
 window would cross the right or the bottom edge is moved back by what it crosses, and never past the left or the
 top; and a popup may be no taller than the screen less 10 above and below, so a line of its text with more lines
 than there is room for between its top and the 120 kept for the buttons is cut to those that fit, **the last of
@@ -147,7 +147,7 @@ The fourth-from-last row's "then by type": `DIPLOEXPIRE` selects the capital of 
 
 Which province a message is about is `CPactMessage.Province`, set where it names one. `INVADEDUS` takes the first landing unit's province: *inferred*, the raise was not read for it.
 
-**A message carries a unit by its number** (`CMessage.Unit`, `CPactMessage.Unit`), as the original's carries a persistent id, which its unit Goto looks up in the whole game: an expeditionary force returned is the lender's by then, and the host's player told `EXPRETURNEDWE` has it selected all the same (`reversing/findings/FINDINGS-expedition.md`, the addition of 2026-11-14). `PATROLTRACK` carries its patrol too, and its Goto is the province's (`navalmissions.md`, section 3.1). The three `UNITARRIVED` are raised since 2026-11-14, and `EXPRETURNED` and `EXPRETURNEDWE` carry their unit since the same day. `TECH_ONCE` and `TECH_REPEAT` are raised since 2026-11-28, as a level of the day's research is finished (`research.md`, section 11; `CResearchMessages`). `LEADERDIED`, `SHIPSUNK`, `MINISTER_DEATH`, `REINFORCE` and `RETURN_EXILE_US` are declared and raised by no code in the original either.
+**A message carries a unit by its number** (`CMessage.Unit`, `CPactMessage.Unit`), as the original's carries a persistent id, which its unit Goto looks up in the whole game: an expeditionary force returned is the lender's by then, and the host's player told `EXPRETURNEDWE` has it selected all the same (`reversing/findings/FINDINGS-expedition.md`, the addition of 2026-11-14). `PATROLTRACK` carries its patrol too, and its Goto is the province's (`navalmissions.md`, section 3.1). The three `UNITARRIVED` are raised, and `EXPRETURNED` and `EXPRETURNEDWE` carry their unit. `TECH_ONCE` and `TECH_REPEAT` are raised as a level of the day's research is finished (`research.md`, section 11; `CResearchMessages`). `LEADERDIED`, `SHIPSUNK`, `MINISTER_DEATH`, `REINFORCE` and `RETURN_EXILE_US` are declared and raised by no code in the original either.
 
 ### 4.2 The settings of a type
 
@@ -172,14 +172,14 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
   clearing one makes the list again from the oldest message kept, **stopping after 101** - so with more
   than that shown, the newest are left out until the next is added.
 - A left click on a row of an event's or a decision's message does nothing.
-- *Ours*: the list's rows are made once a frame, however many messages the frame brought (since 2026-11-21). Each
-  message made every row again until then, and fifty units detached together stalled the game on fifty lists of a
+- *Ours*: the list's rows are made once a frame, however many messages the frame brought. Each
+  message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
   the list ends as is the same.
 
 ## 6. On the map
 
-[exe; `reversing/findings/FINDINGS-messageshow.md`, sections 5 and 5.1.] Built 2026-11-21 (`CAnimatedMapTextTypes`
+[exe; `reversing/findings/FINDINGS-messageshow.md`, sections 5 and 5.1.] Built (`CAnimatedMapTextTypes`
 in `Content/Map`, `CMapTextRise` and `CMapTextLayout` in `Interface/Map`, `CMapTexts` in `src/Map`), looked at once
 with a text made by hand; not set beside the original. ~~No type of Their Finest Hour says `onmap = yes`~~ **56 types of Their Finest Hour's
 `tfh/interface/messagetypes.txt` say `onmap = yes`**, and 57 of BlackICE's - `UNITDEPLOYED`, `DETACHEDUNIT`,
@@ -196,10 +196,10 @@ struck through was written off the wrong file). The player's "Show on map" in a 
 - **Its life is counted in frames** [exe]: each frame its time grows by the game's speed, nought to four, and one -
   the clock running or paused - its height is `speed x 2 x time`, and it is gone the frame its height passes 2:
   drawn 200 frames at the slowest speed, 100, 66, 50, and 40 at the fastest. **An enhanced game's fix
-  `map_text_by_time`** (2026-11-27): each frame counts for its own length, a sixtieth of a second being one - so a
+  `map_text_by_time`**: each frame counts for its own length, a sixtieth of a second being one - so a
   text lives 3.3 seconds at the slowest speed down to 0.67 at the fastest on every machine, as the original's does at
   sixty frames a second. It still ages while paused, and still faster the faster the game runs. Built on the user's
-  word of that day, over his earlier one of 2026-11-25 that kept the timed texts by the frame.
+  word, over his earlier one that kept the timed texts by the frame.
 - **Drawn** [exe]: 3 world units up for each unit of height, so six in all; whole for three quarters of the rise,
   then fading evenly to nothing while it grows from its size to twice it; a font pixel is 0.05 world units, half a
   map pixel to the world unit, so it is sized in the world and grows with the zoom; it faces the screen and nothing
@@ -207,11 +207,11 @@ struck through was written off the wrong file). The player's "Show on map" in a 
   looks straight down on a map of counters (`reversing/findings/FINDINGS-camera.md`; `mapunits.md`, section 7), so the
   original's text drifts a little out from the screen's middle and grows as it rises - about 2% of its distance at
   the starting height - rather than climbing the screen. **Here it stands where it was put**, the map being drawn flat
-  (`docs/compatibility.md`, entry 38); until 2026-11-29 it climbed straight up the screen.
+  (`docs/compatibility.md`, entry 38); at first it climbed straight up the screen.
 - **A colour escape in the text colours what follows** [exe, the font's draw]: the type's colour at first and after
   `§!`, a letter the font's `color_override` or the shared `colorcodes` has its colour, any other letter swallowed with
   the colour left as it was (`interface.md`, section 6); measured without the escapes. No `_MAP` text of Their Finest
-  Hour's has one. Since 2026-11-29; until then they were taken out.
+  Hour's has one. At first they were taken out.
 - **Laid out** [exe] by the font's draw in the world: cut to 99 characters; measured as lines broken at 320 font
   pixels - at each space, where the line with that word and its space is strictly wider - and then **drawn in one
   row**, starting half the widest line left of its point, a line's top 15 font pixels above it.
@@ -228,20 +228,20 @@ the text growing as it fades.
 ## Ours
 
 - ~~**A type's own settings window is not built**, the one a right click on a popup or a log row opens.~~
-  Built since 2026-11-09 (section 4.2; `CMessageSettingWindow`). The in-game menu's panel and the player's file
-  `messagetypes_custom.txt` are, since 2026-11-04, read at every start over `messagetypes.txt` and written by the
+  Built (section 4.2; `CMessageSettingWindow`). The in-game menu's panel and the player's file
+  `messagetypes_custom.txt` are read at every start over `messagetypes.txt` and written by the
   panel's Close (`ingamemenu.md`, sections 4 and 5).
-- ~~**No text on the map** (`onmap`)~~ - built 2026-11-21, section 6.
+- ~~**No text on the map** (`onmap`)~~ - built, section 6.
 - ~~A right click on a popup or a row - the original's way to its type's settings - does nothing.~~ It opens the
-  type's settings window since 2026-11-09 (section 4.2).
+  type's settings window (section 4.2).
 
 ## Not established
 
 - How long a message's text stays on the map.
 - ~~What colour `§b` is in the original's table for the popup's fonts; here it is black, as everywhere
   (`CTextColours`, `docs/compatibility.md`, entry 5).~~ The font's own `color_override`, else the shared
-  `colorcodes` table, as everywhere since 2026-11-19 (`interface.md`, section 6): black in both games.
-- ~~Which popup draws on top of which.~~ The older over the newer, read 2026-12-03 (section 4).
+  `colorcodes` table, as everywhere (`interface.md`, section 6): black in both games.
+- ~~Which popup draws on top of which.~~ The older over the newer, as read (section 4).
 - Whether the first post of the government is a placeholder, which the variables begin after.
 
 ## 9. A battle's message and its popup, and an election's
@@ -252,13 +252,13 @@ As a battle first runs, a player on either side is told: `ATTACKTHEM` or `ATTACK
 
 The six battle types use `CombatStartPopup`. Under the six lines the divider and the two lists of names stand at the same height, a side's first six units, each to twenty letters and then `AND_MORE`; the two totals stand under them by the height of the right-hand names; and everything below goes under the totals by the right-hand total's height. **Goto** shows the province's battle - for an air type its air battle - and the popup stays; with no such battle it closes.
 
-**A bombing's `DEFUNIT` is the defenders' summary with what the mission bombs straight after it** - the same words a bombing's row adds (`combatview.md`, section 12) - and any other battle's the summary alone. `confirmed` (`reversing/findings/FINDINGS-smallbatch.md`, section 5; the append read on the listing 2026-11-29). Built 2026-11-29; until then a bombing's was the summary alone. ~~A click on a battle's line in the log does not go to it.~~ It goes where the message's Goto goes since 2026-11-08 (section 4.1).
+**A bombing's `DEFUNIT` is the defenders' summary with what the mission bombs straight after it** - the same words a bombing's row adds (`combatview.md`, section 12) - and any other battle's the summary alone. `confirmed` (`reversing/findings/FINDINGS-smallbatch.md`, section 5; the append read on the listing). Built; before that a bombing's was the summary alone. ~~A click on a battle's line in the log does not go to it.~~ It goes where the message's Goto goes (section 4.1).
 
 `ElectionResultPopup` carries `_HEADER` and `_1` with no colour changed; a pie of every party but the null one at no less than one percent, so that a party with nothing shows one and the slices can come to more than a hundred, its tooltip the party and its percent; and the new cabinet in two lists split as the politics screen's. OK stands 53 above the picture's foot.
 
 ### 9.1 A battle decided
 
-*From `reversing/findings/FINDINGS-battleover.md`, read 2026-11-22.* `CBattleOverMessages.BattleOver`, raised by
+*From `reversing/findings/FINDINGS-battleover.md`.* `CBattleOverMessages.BattleOver`, raised by
 `CGameState.CombatConcluded`. Everything here is the executable's [exe] but the texts, which are the localisation's
 [mod: `unit_messages.csv`], and whether a type pops up, is logged or stands on the map [mod: `messagetypes.txt`].
 
@@ -301,7 +301,7 @@ start and the last battle's losses take them.
 
 ### 9.2 A bombing ended
 
-*From `reversing/findings/FINDINGS-bombend.md`, read 2026-11-22.* `CBattleOverMessages.BombingEnded` and `Damage`,
+*From `reversing/findings/FINDINGS-bombend.md`.* `CBattleOverMessages.BombingEnded` and `Damage`,
 raised by `CGameState.BombingEnded` as a bombing is taken off the list, its units still on it. All [exe] but the
 texts and the type's settings, as above.
 
@@ -340,7 +340,7 @@ reads it; here the tally scales its own share (`strategicwarfare.md`) and nothin
 
 ## 10. A unit put on the map
 
-*From `reversing/findings/FINDINGS-messages.md`, "A unit put on the map", read 2026-11-21.* `CDeployment`.
+*From `reversing/findings/FINDINGS-messages.md`, "A unit put on the map".* `CDeployment`.
 
 **The player is told `UNITDEPLOYED` of every unit of his put on the map** [exe]: one he places, and one that joins a
 unit in the field - a finished upgrade's brigade joining the unit its line was ordered for among them
@@ -353,4 +353,4 @@ kind, not who placed it. Nobody is told of another country's.
 - the type logs it and writes it on the map and does not pop up, in Their Finest Hour's file and BlackICE's [mod:
   `interface/messagetypes.txt`]; its `_MAP` text is "$UNIT$ deployed." [mod: the localisation].
 
-Not raised until 2026-11-21, when a deployment was seen to write nothing on the map.
+Not raised until a deployment was seen to write nothing on the map.

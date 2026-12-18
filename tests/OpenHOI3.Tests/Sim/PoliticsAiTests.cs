@@ -146,7 +146,7 @@ public class PoliticsAiTests
 		Assert.Equal("free_press", state.Country(Ita)!.Laws["press_laws"].Name);
 		Assert.Equal("free_press", state.Country(Ger)!.Laws["press_laws"].Name);
 		// Then the held changes, and no second look - the original asks the script once in each country's set-up, the
-		// player's as the AI's (docs/compatibility.md, entry 6, reversed 2026-11-02; politics.md, section 12).
+		// player's as the AI's (docs/compatibility.md, entry 6, reversed; politics.md, section 12).
 		Assert.Equal(1, CPoliticsAi.RunNewGameLaws(state));
 		Assert.Equal("censored_press", state.Country(Ita)!.Laws["press_laws"].Name);
 		Assert.Equal("censored_press", state.Country(Ger)!.Laws["press_laws"].Name);

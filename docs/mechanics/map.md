@@ -92,7 +92,7 @@ night, measuring a bearing.
 `confirmed`, exhaustively: applying those four in file order reproduces every province of a
 running game. Four provinces in five take the default.
 
-**The rounding was wrong here until 2026-10-09**, when the distances between provinces came
+**The rounding was wrong here** until the distances between provinces came
 to be worked out from this point: with `(min + max) / 2` a third of them agreed with the
 original's own cache and the rest were a pixel out, and with the rounding above every one
 agrees (`movement.md`, section 2). (measured)
@@ -120,10 +120,10 @@ editor nudges it (`FINDINGS-citypoint.md`, section 4). The files hardly use it: 
 Lisbon, (2541.856, 1475.007) against a centre of (2541, 1478); the base game's own file one, London; BlackICE none.
 (measured)
 
-*Ours:* the file is read since 2026-10-09, when units came to be drawn at the first of these
+*Ours:* the file is read since units came to be drawn at the first of these
 (`mapunits.md`). It is six megabytes of which these keys are a small part, so it has a
-reader of its own that keeps nothing else; the name's turn and size are read since 2026-11-07 (`mapdraw.md`, section 4),
-and the city since 2026-11-14. The original's default
+reader of its own that keeps nothing else; the name's turn and size are read (`mapdraw.md`, section 4),
+and the city too. The original's default
 for a port the file does not place was not read; the base game places every one that
 matters.
 
@@ -241,7 +241,7 @@ depends on.
 - The original scrolls on the arrow keys, on a middle-button drag - which goes through the
   map projection rather than the screen - and when the mouse is within **six pixels** of a
   screen edge. The result is clamped to the camera's limits. `confirmed`
-- **`scroll_speed` sizes the keys and the edge, built since 2026-11-29** (`CMapScroll`, `CMapView.Scroll`;
+- **`scroll_speed` sizes the keys and the edge, built** (`CMapScroll`, `CMapView.Scroll`;
   `reversing/findings/FINDINGS-camerazoom.md`, section 7.1) [exe the figures; mod: settings.txt `scroll_speed`, the
   game options' slider]. A frame's **step** is `scroll_speed / 100 × seconds × 12 × height / 40` map units, the
   seconds held at or under 0.2 and the height the camera's now - 0.15 of the height a second at 50, so the map moves
@@ -263,23 +263,23 @@ depends on.
   The original's tests are `x < left + 6` and `x > right − 6`; whether its right is the view's last pixel was not read,
   and here each edge is six pixels wide. A frame whose wheel notch pulled the target scrolls by neither, as the
   original's skips them.
-- Until 2026-11-29 the keys and the edge went at one speed of ours, 900 screen pixels a second, `scroll_speed`
+- At first the keys and the edge went at one speed of ours, 900 screen pixels a second, `scroll_speed`
   unread, every frame a key was held, and a corner's two ways shortened to one diagonal.
-- **The edge is built since 2026-11-21** (`CMapEdgeScroll`, `CMapView`): after the keys, four tests of the pointer
+- **The edge is built** (`CMapEdgeScroll`, `CMapView`): after the keys, four tests of the pointer
   against the view's edges with the six pixels; only in the window that has the keyboard, and not
   under a main window, the menu or a window over the whole screen - which is *ours*, what the original does under
-  a window not being read. **The lobby's map scrolls at the edge too** (2026-12-15, the user's report that it did
-  not): it was held with the lobby's wheel until then, which is the lobby's alone (`frontend.md`, section 3). **A pointer past an edge scrolls on** (the user's, 2026-11-22: moved onto a second
+  a window not being read. **The lobby's map scrolls at the edge too** (the user's report that it did
+  not): it was held with the lobby's wheel before, which is the lobby's alone (`frontend.md`, section 3). **A pointer past an edge scrolls on** (the user's: moved onto a second
   screen "it keeps scrolling"): the pointer is asked of the screen and measured from the window's corner in the
   screen's pixels, the window hearing nothing of a pointer that has left it. *Ours* - what the original does with a
   pointer off its window was not read. Clicking into another program takes the keyboard and stops it. A run driven by `--click` or `--screenshot` has it
   off, the pointer lying wherever it was left. An enhanced game's option turns it off (`gameoptions.md`, section 5).
-- The zoom arithmetic is read since 2026-11-12 and is `mapunits.md`, section 7.
+- The zoom arithmetic is read and is `mapunits.md`, section 7.
 
 ## 9. Terrain
 
-**The rule was read out of the executable on 2026-10-09**
-(`reversing/findings/FINDINGS-movement.md`, section 8). Until then this section held a
+**The rule was read out of the executable**
+(`reversing/findings/FINDINGS-movement.md`, section 8). Before that this section held a
 rule from experience of modding the original - *the category that covers the
 most of a province's pixels* - marked as not read. The original's is close to that and
 narrower: it counts **only a small square around where the province's name is written**.
@@ -322,7 +322,7 @@ mountain and hills (76), plains and forest (72), plains and hills (57) - and two
 provinces are a land category, being painted so at their point. (measured, 2026-10-09)
 
 **`priority` on an index entry** is which picture of the texture sheet the ground is drawn with (`mapcache.md`, section 10;
-`docs/mapeditor.md`, section 1): said here to be not established until 2026-12-16, long after the cache was read.
+`docs/mapeditor.md`, section 1): said here to be not established long after the cache was read.
 
 Each category's `movement_cost` is read too. It has nothing to do with the province's own
 terrain: it is what a pixel of that terrain adds to a distance (`movement.md`, section 2).
@@ -330,7 +330,7 @@ terrain: it is what a pixel of that terrain adds to a distance (`movement.md`, s
 ## 10. Whose colour a province is
 
 On the political map a province is **the colour of whoever holds it, and striped with its
-owner's where that is another country.** Asked on 2026-10-09 how the
+owner's where that is another country.** Asked how the
 original shows occupied ground: "It uses striping", with a screenshot.
 
 - **The stripes are the original's own picture**, `map/terrain/stripes.dds`: 128 pixels
@@ -340,7 +340,7 @@ original shows occupied ground: "It uses striping", with a screenshot.
   how much of the second a point takes, and the picture repeats **every 8 map pixels** both
   ways, measured from the map's south-west corner. (measured) So the stripes are fixed to the
   ground and grow with the zoom.
-- **Which colour is the stripes'** was not read. Settled on 2026-10-09: "The
+- **Which colour is the stripes'** was not read. Settled: "The
   owner is the thin stripe, the controller the wide one." It was built the other way round
   first, from a guess at the same screenshot that took its heavy border for the edge of
   what a country owns.
@@ -351,20 +351,20 @@ original shows occupied ground: "It uses striping", with a screenshot.
   heavy line at the edge of what is held. `inferred` here, and read since: the border meshes' country byte is made from
   the controllers (`mapdraw.md`; `CBorderCorners`).
 
-Since 2026-11-07, as read (`reversing/findings/FINDINGS-mapmodescountries.md`, section 1): both colours are at half
+As read (`reversing/findings/FINDINGS-mapmodescountries.md`, section 1): both colours are at half
 brightness where the player knows the province below 2, land nobody owns is grey 0.6, and **the lobby's map, where a
 country is chosen, is the other way round** - the owner's colour the ground and the controller's the stripes, undimmed -
 as the original's front end draws it. The other map modes are `mapmodes.md`.
 
 ~~*Ours:* the original lays its colours over the grey of the terrain's own picture and
 lightens them; here a province is a flat colour. And with the picture missing nothing is
-striped.~~ Since 2026-11-06 the map is drawn as the original draws it, through its `terrain_2_0.fx` as translated: the
+striped.~~ The map is drawn as the original draws it, through its `terrain_2_0.fx` as translated: the
 colours over the terrain's picture, and the stripes with them (`mapdraw.md`, section 6).
 
 ## What is not established, in one place
 
 - for **terrain**: ~~what `priority` on an index entry means~~ (the picture it is drawn with), and where the original puts a port that `positions.txt`
-  does not place. ~~Which terrain about one land province in two hundred takes~~: **settled 2026-11-13** - none of the
+  does not place. ~~Which terrain about one land province in two hundred takes~~: **settled** - none of the
   48 had a `text_position`, and the original counts round its default text point, two pixels south of the centre, where
   ours counted round the centre; the name is still drawn about the middle of the box, as screenshots of the original
   have it. With that every province's terrain is the running game's, all 14,168 read off it, and `weather` agrees in
@@ -373,5 +373,5 @@ colours over the terrain's picture, and the stripes with them (`mapdraw.md`, sec
   bounding box's centre (`weather.md`, section 3);
 - the order and merging of **two history files for one province**.
 
-Settled on 2026-10-09 and no longer here: the terrain rule (for all but the provinces above), the distance on an edge, and
+Settled and no longer here: the terrain rule (for all but the provinces above), the distance on an edge, and
 whether a raster edge crosses the x seam.

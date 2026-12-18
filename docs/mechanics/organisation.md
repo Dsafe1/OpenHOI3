@@ -48,12 +48,12 @@ armies' headquarters bring the need back - its divisions' organisation in the ho
 units to Manchukuo and Mengkukuo by 16 July 1941, all three of the Axis, needs 56,360 officers, 18,090 of them for those
 units, where Manchukuo needs 2,460 and Mengkukuo 500 for their own alone - every one of the 102 countries' figures read
 on the running game the count's by this rule, and the listing's (`confirmed`, `reversing/findings/FINDINGS-liveread.md`,
-section 107). This said the lender went on counting it everywhere, and from 2026-11-14 to 2026-11-16 that the host
+section 107). This said the lender went on counting it everywhere, and then for a while that the host
 counted it within a faction; so Japan stood at 1.400 where the original's is 1.188, and its tech minister, taking no
 leadership for officers above 1.39, asked for five more research slots.
 
 *Ours:* the hour's count finds every unit on loan in one walk of every country's units and hands each lender its own
-(`CLentUnits`, 2026-12-10), where each faction member walked every other member's units for its own - a cost that
+(`CLentUnits`), where each faction member walked every other member's units for its own - a cost that
 grew with the square of the faction, 22 ms an hour on BlackICE's 1960 save, whose Allies are some fifty strong
 (`docs/performance.md`, section 16). The units counted and the sums are the same; it is kept for the one pass and
 nowhere else, its inputs - the countries' units, each unit's lender and the factions - being still while it runs.
@@ -156,7 +156,7 @@ Then each brigade:
 - **`org_regain`** is a country modifier: the minister type `school_of_psychology` gives
   0.1.
 - **`STRAT_REDEP_ORG_LOSS`** is a military define, 0.02 in Their Finest Hour: a division on a strategic redeployment
-  regains that much less an hour. Read on the listing 2026-11-18 (`reversing/findings/FINDINGS-liveread.md`, section
+  regains that much less an hour. Read on the listing (`reversing/findings/FINDINGS-liveread.md`, section
   117): the original's July 1941 divisions on redeployment gain 0.080 and then 0.097 a brigade an hour where ours gave
   0.100 and 0.117 until then. **Taken off the gain and then held at nothing**, so a redeployed brigade's hour never takes
   organisation away - not even with no supplies, when every other unit loses it. The original's, kept and listed in
@@ -168,7 +168,7 @@ own is at war with. Built with the battle (`landcombat.md`). Nor does an army ab
 sea (`transport.md`, section 5), and a dropped unit's organisation is multiplied by
 `PARATROOP_DROP_ORG_MULT` once after the drop (`transport.md`, section 13.4).
 
-**What the unit panel says of it** (read 2026-11-14, `reversing/findings/FINDINGS-unitpaneltooltips.md`, section 3.5;
+**What the unit panel says of it** (read in `reversing/findings/FINDINGS-unitpaneltooltips.md`, section 3.5;
 `COrganisation.ShownRegain`): the organisation bar's tooltip works the factor out again, not quite as the hour does -
 the roads count wherever the unit stands, so a fleet at sea is shown a hundredth of what it gets; a unit given no
 supplies is shown nothing, where the hour takes organisation away; the low and high bonus is left out - and multiplies
@@ -177,7 +177,7 @@ as nothing, as the unit's own figures are made (`reversing/findings/FINDINGS-uni
 Nothing for a unit fighting or aboard a fleet at sea. Hardcoded but the modifiers and defines [mod: `org_regain`,
 `default_morale`].
 
-*Ours:* **the units' regains run side by side** (2026-12-13, `COrganisation.RunHourly`), as the original spreads its
+*Ours:* **the units' regains run side by side** (`COrganisation.RunHourly`), as the original spreads its
 units' hourly update over threads. A unit's regain reads its own brigades, its chain of command and commander, the map,
 the countries' figures, the defines, and the crowding and the table of who is at war with whom made before the walk
 (section 4; `Wars.CWarPairs`), and writes nothing but its own brigades' organisation, so the order the units go in changes nothing. What the walk does after each unit's regain - a
@@ -207,12 +207,12 @@ has only so much room. `confirmed` for the arithmetic.
   level. An airfield has room for one wing a level.
 - **The modifier and the technology are those of whoever controls the province**, not of
   the fleet's owner. The technology's part is the key `naval_base_efficiency`, read
-  since 2026-11-21 (`reversing/findings/FINDINGS-organisation.md`, section 4.1): it and the modifier add, and nothing
+  in `reversing/findings/FINDINGS-organisation.md`, section 4.1: it and the modifier add, and nothing
   caps their sum. An airfield's room is widened by nothing at all.
-- **An air group that has flown off its carrier is measured against the air base of the province the carrier is in**, and at sea there is none, so it does a quarter of its usual work (set beside the running game 2026-11-10: two carrier groups bombing in China; `reversing/findings/FINDINGS-liveread.md`, section 9).
+- **An air group that has flown off its carrier is measured against the air base of the province the carrier is in**, and at sea there is none, so it does a quarter of its usual work (set beside the running game: two carrier groups bombing in China; `reversing/findings/FINDINGS-liveread.md`, section 9).
 - **An air group aboard its carrier is never crowded**, where the carrier is. `confirmed`
 - **Ships do not crowd an airfield** nor wings a port: a province keeps the two apart.
-  `confirmed` **Every country's units based there count**, read since 2026-11-21: a base keeps its own list of the units
+  `confirmed` **Every country's units based there count**, as read: a base keeps its own list of the units
   whose home it is, with no test of whose they are - so a unit counts where it is based, wherever it is, and one
   standing in the province but based elsewhere does not. Not watched.
 - **However crowded, a base does a quarter of its work.** A fleet based in a province with
@@ -236,7 +236,7 @@ the pool, and any law that moves an organisation modifier takes effect at once a
 hour later.
 
 ~~*Ours:* nothing changes a law yet - there is no politics screen and no AI - so nothing
-calls this in a game.~~ A change of law calls it since 2026-10-14, by the politics screen, the AI and the script
+calls this in a game.~~ A change of law calls it, by the politics screen, the AI and the script
 (`CLaws`; `politics.md`, section 9). `COrganisation.HoldToCeilings` is the routine, built first because the
 savegames cannot be read without it (section 7); `CBuildQueue.RecalculateAll` is the queue's half.
 
@@ -286,8 +286,8 @@ With that, on the save of 1 January 1936 (**measured**):
 
 - **2676 of 2676 is to the thousandth**: Germany's reserves at 28.000 (40 x 0.5 x 1.4),
   a Hungarian headquarters at 29.310 (30 x 0.977), Soviet reserves at 8.627.
-- **The 764 under a commander are what his skill and his reach make them** (built on
-  2026-10-11; 142 agreed before). 136 of them are above the ceiling without him and exactly
+- **The 764 under a commander are what his skill and his reach make them** (built;
+  142 agreed before). 136 of them are above the ceiling without him and exactly
   where the two days left them; 486 are at the figure a bonus of a whole number gives - 1
   for 339 of them, 2 for 105, 3 for 30 - and a dozen at 0.82 to 1.30, which the reach of an
   army or a corps standing far enough off gives to the thousandth.
@@ -312,13 +312,13 @@ Everything this listed is built, each item below saying where.
 - ~~**Being carried**, which stops the hourly return (section 3), and the paratroop and
   redeployment rules beside it.~~ Built: an army aboard a fleet at sea gets nothing back (`transport.md`, section 5),
   a dropped unit's organisation is multiplied once after the drop (`transport.md`, section 13.4), and a strategic
-  redeployment's loss since 2026-11-18 (section 3).
+  redeployment's loss (section 3).
 - ~~**Anything that changes a law**, so section 5 is never called in a game.~~ A change of law
   holds a country's brigades (`politics.md`, section 9), and a new game's Lua changes are run
   after its two days, as section 7 has it: every brigade of the start save the first screen's
   since 2026-11-14 (`OpenHOI3.SaveCheck firstdays`, 3,792 of 3,792).
 - ~~**Units lent to another country**, which count for and take the ratio of the country
-  that lent them.~~ Built with lending, 2026-11-09 (`expeditions.md`): a lent unit takes its lender's figures, and is
+  that lent them.~~ Built with lending (`expeditions.md`): a lent unit takes its lender's figures, and is
   counted by its lender within a faction and by nobody outside one (section 1).
 - ~~**The supply network.**~~ Built: a unit is given its share of what lies in the province
   it draws on (`supply.md`, section 13), so one beyond its supply lines loses organisation

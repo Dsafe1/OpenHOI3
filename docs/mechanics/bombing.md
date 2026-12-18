@@ -152,7 +152,7 @@ mission looks only at the provinces its own test of section 1 lets on. `confirme
   sees into and three wings are not already bound for.
 - **Interdiction: the last province of its list that its country sees into** and that is not
   the strike, whether or not an enemy is in it. One it does not see is never flown at. **An enhanced game's
-  fix `interdiction_target`** (2026-11-27): of those provinces, the one worth most to interdiction by its own
+  fix `interdiction_target`**: of those provinces, the one worth most to interdiction by its own
   score - the enemy's land units on the move weighing a hundred times those holding ground - the first of equals;
   and with no enemy in any of them **one of them by a draw** of the game's generator, the user's rule: "fly to a
   random province". One province seen is taken undrawn.
@@ -197,7 +197,7 @@ where an enemy land unit is on the move. So those two bomb on the way.
 
 **A bombing goes at the front of the list of battles**, where every other battle goes at its back, so the bombings'
 hours are run first and their dice drawn before the battles'. `confirmed` - read for the savegame
-(`reversing/findings/FINDINGS-savedbattle.md`, B.2; `savegame.md`, section 7); until 2026-11-05 a bombing went at the
+(`reversing/findings/FINDINGS-savedbattle.md`, B.2; `savegame.md`, section 7); earlier a bombing went at the
 back here.
 
 **Who is taken in.** The unit that starts is the bombers' first, and the unit it found the
@@ -270,7 +270,7 @@ Then each wing of the unit:
   land and in the air (`reversing/findings/FINDINGS-combat.md`, *confirmed* for those; watched on an Italian raid on
   Ethiopia, the bombers losing 2.2 and the target 289.8). A wing counts the strength it lost, a land unit what a
   land battle counts. *Inferred*: a ship sunk by bombs counts a whole one, as at sea - the reading has the flat
-  thousand a ship for "naval" and does not say which of the two naval kinds. **Not built until 2026-11-22**: a
+  thousand a ship for "naval" and does not say which of the two naval kinds. **Not built at first**: a
   bombing's sides had no losses at all, which the user found on the record of finished battles
   (`combatreports.md`, section 5).
 
@@ -313,7 +313,7 @@ For every wing of the bombers, after its fire, in a bombing of any kind. `confir
 **A building has two levels**: what was built, and what of it is in working order. The
 province's modifier - its IC, its roads, its guns, its radar - is made from the second, when
 the day's pass makes it again; whether a province *has* a port or an airfield is asked of the
-first. `confirmed` for the modifier, and since 2026-11-21 for each rule that asks "how much naval base"
+first. `confirmed` for the modifier, and for each rule that asks "how much naval base"
 (`reversing/findings/FINDINGS-bombing.md`, section 13), all of it [exe]:
 
 | what is asked | which level |
@@ -379,7 +379,7 @@ the province or beside it, times `RADAR_COMBAT_IMPACT` and one plus the country'
   experience x (1 + `experience_bonus`), supplies x (1 + `out_of_supply_modifier`), the night
   and `night_attack`, and `COMBAT_LEADER_IMPACT` a point of the unit's own leader's skill where
   he has the rank for it - a land unit's by the land battle's ladder.
-- The difficulty, on both sides, since 2026-11-06 (`frontend.md`, section 4.3).
+- The difficulty, on both sides (`frontend.md`, section 4.3).
 
 **The bombed side**, each brigade, ship and wing: the capital ships' missing screens and the
 fort, on the defence alone; experience; mission efficiency; supplies; the radio; dissent;
@@ -424,7 +424,7 @@ for a decision.
 
 1. **A bomber with no leader has a ship on its list one time in a hundred**, each hour, each
    ship. Naval strikes and port strikes then wear the port and hardly touch the ships. Its
-   leader's skill counts since 2026-10-11, whatever his rank: ten in a hundred a point.
+   leader's skill counts, whatever his rank: ten in a hundred a point.
 2. **A fleet in its port fires its air attack at bombers three times over** through the
    province - twice in the sum, times one and a half - and the port's own guns beside. A port
    strike on a battle fleet's base is very costly: 200 shots an hour over Wilhelmshaven.
@@ -483,23 +483,23 @@ of a selected province says there is a bombing.
 
 ### Not built
 
-Everything this listed is built: a carrier's aircraft on 2026-10-16 (`transport.md`, sections 13.1 and 13.2) - carrier
+Everything this listed is built: a carrier's aircraft (`transport.md`, sections 13.1 and 13.2) - carrier
 protection goes for ships in its carrier's province alone, and a fleet in a battle sends it in; the supply flight and
-the paradrop the same day (`transport.md`, section 13), the atom bomb since (`nukes.md`), the raid on convoys from the
-air on 2026-11-14 (`navalmissions.md`, section 8.1) and the reserve on 2026-11-21 (`fleetsandair.md`, section 5.1); a
-strategic bombing's threat, spread for its country as it starts, on 2026-10-12 (`diplomacy.md`, section 5.3), and what
-it takes off the bombed country's unity on 2026-10-14 (`politics.md`, section 6); the practical a bombing earns on
-2026-11-18 (`research.md`, section 10; `CCombatPractical`), the difficulty on 2026-11-06 (`frontend.md`, section 4.3)
-and the leaders on 2026-10-11 (`leaders.md`, section 10); the land beside a country's own and its units', which
-interdiction flies at, on 2026-10-14 (`intelligence.md`); the damage to a province's buildings when a defender falls
-back on 2026-10-13 (`landcombat.md`, section 7; `CProvinceHands.DamageBuildings`); and the AI's own giving of missions
-on 2026-10-19 (`moving.md`, section 17.4), strategic bombing among them on 2026-11-21.
+the paradrop (`transport.md`, section 13), the atom bomb (`nukes.md`), the raid on convoys from the
+air (`navalmissions.md`, section 8.1) and the reserve (`fleetsandair.md`, section 5.1); a
+strategic bombing's threat, spread for its country as it starts (`diplomacy.md`, section 5.3), and what
+it takes off the bombed country's unity (`politics.md`, section 6); the practical a bombing earns
+(`research.md`, section 10; `CCombatPractical`), the difficulty (`frontend.md`, section 4.3)
+and the leaders (`leaders.md`, section 10); the land beside a country's own and its units', which
+interdiction flies at (`intelligence.md`); the damage to a province's buildings when a defender falls
+back (`landcombat.md`, section 7; `CProvinceHands.DamageBuildings`); and the AI's own giving of missions
+(`moving.md`, section 17.4), strategic bombing among them.
 
 ### Not established
 
 - What the bracket of a bombing mission's text says when, in a unit's panel.
 - Whether flying costs a wing organisation: nothing read takes any.
-- **Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 9): three land bombings of August 1938, an hour each, from
+- **Set beside the running game** (`reversing/findings/FINDINGS-liveread.md`, section 9): three land bombings of August 1938, an hour each, from
   the original's generator at each one's start. Every wing's products, its list of targets, every draw to the end of the bombing, every wing's and every unit's
   strength and organisation after it, and what lay in the province are the original's. A bombing's mission now counts in its wings' figures, which it did not.
 - Whether damage to a building shows in its province's modifier at once or with the day's

@@ -1,6 +1,6 @@
 # The map modes
 
-The ten map modes built on 2026-11-07, beside the six built before them - terrain and political (`map.md`, section 10),
+The ten map modes built together, beside the six built before them - terrain and political (`map.md`, section 10),
 weather (`weather.md`, section 6), revolt risk (`revolt.md`, section 7), supply (`supplymap.md`) and air (`airmap.md`).
 Each is chosen by its button by the minimap (`minimap.md`, section 4) or with `--mode=` and the mode's name. Read out of
 the original in `reversing/findings/FINDINGS-mapmodesfigures.md` (infrastructure, victory points, strength, resources),
@@ -104,7 +104,7 @@ in play changes no icon until the next game - and drawn **only in this mode and 
   place in the goods pool - the 3rd to the 6th building of the file. Their Finest Hour's puts them on `coastal_fort`,
   `land_fort`, `anti_air` and `radar_station`; BlackICE's on `coastal_fort`, `beach_defence`, `land_fort` and `fortress`.
   So a built fort's picture stands on the icon that shares its point. **Where positions.txt gives the province no point
-  for the building, the icon stands on the province's label point** - observed in the original on 2026-11-07, correcting the
+  for the building, the icon stands on the province's label point** - observed in the original, correcting the
   fact base, whose reading had inferred the map's corner (`reversing/findings/FINDINGS-resourceicons.md`, section 4).
   BlackICE's file gives `beach_defence` no point at all, so its metal icons stand there.
 - `STRATEGIC_` and the resource's key on the province's **label point**, the middle of its box.
@@ -112,7 +112,7 @@ in play changes no icon until the next game - and drawn **only in this mode and 
 Each is drawn at its type's scale, through `billboard.fx` as the air mode's pictures are.
 
 *Ours:* the icons are drawn flat, their raise - the building's nudge and 1 more - left out, as every picture's and
-counter's is here (`docs/compatibility.md`, entry 38; decided 2026-11-29).
+counter's is here (`docs/compatibility.md`, entry 38).
 
 **Tooltip**, where the player knows the province at 1 or more: each of metal, energy, rare materials and crude oil -
 **crude oil last** - that it can yield, `Metal: 4.0/4.0`, now and at most to one place, rounded (`METAL_IRO`,
@@ -123,7 +123,7 @@ counter's is here (`docs/compatibility.md`, entry 38; decided 2026-11-29).
 Each province in its terrain's `color` from `map/terrain.txt` [mod] × b, each part held at 1. The water drawn as the
 terrain mode draws it. **Tooltip**: the terrain mode's part.
 
-**The sea, in an enhanced game** (the choice `simplified_terrain_sea`, 2026-11-21; `docs/enhanced.md`, *What is built*).
+**The sea, in an enhanced game** (the choice `simplified_terrain_sea`; `docs/enhanced.md`, *What is built*).
 The original works out a colour for every sea province in this mode and then draws the water plain: the mode's map
 style, 8, chooses the water that does not read the provinces' colours, which only the styles of the air and naval modes
 do [exe] - a fault, kept in the faithful game. With the fix the mode sets the air mode's style, 18, and each sea
@@ -146,9 +146,9 @@ province's name - "$NAME$ Region" in Their Finest Hour [mod].
 **Continent painting**, the original console's `cpaint` - an editor switch left in the release, which nothing in a game
 sets: the region mode then colours each province by its continent × b, grey where it has none, and the tooltip leaves the
 regions out. A continent's colour comes from `colors.txt` from its first colour again, in `map/continent.txt`'s order, with
-no test for an empty one [exe] - Their Finest Hour's europe 4 144 178, asia 181 72 106, africa 63 125 214. Built since
-2026-11-07; *ours*, it is a switch of the debug menu (Shift and 4), as the province readout is, there being no console
-then - and since 2026-11-09 the console's `cpaint` too (`console.md`). A continent past the colour list's end keeps white,
+no test for an empty one [exe] - Their Finest Hour's europe 4 144 178, asia 181 72 106, africa 63 125 214. Built;
+*ours*, it is a switch of the debug menu (Shift and 4), as the province readout is, there being no console
+then - and now the console's `cpaint` too (`console.md`). A continent past the colour list's end keeps white,
 which the reading leaves open.
 
 ## 8. Diplomatic
@@ -228,15 +228,15 @@ level built where the player knows the province at 2 or more, else 1 where there
 test [exe] (`airmap.md`, section 5): a port shows as its large picture alone. **A click on the large naval base picks the
 next of the player's fleets in the port**, as a click on the small picture does in the other modes, and the port's
 tooltip is asked of it the same [exe: the original's hit test offers the port for it]; it is asked after the counters,
-which win over any picture (`mapunits.md`, section 9). Built 2026-12-02; until then the small pictures stayed under the
+which win over any picture (`mapunits.md`, section 9). Built; before that the small pictures stayed under the
 large ones and took the click.
 
 The icons and the pictures are made again **when the mode is chosen and each day**, so they follow the week's battles a
 day at a time while the colours do not.
 
 **The icons stand around the province's label point**, the middle of its box, against which the original places them -
-`inferred`, as for the air mode's (`airmap.md`, section 4); here since 2026-11-29, around the province's own point until
-then. *Ours:* they are drawn flat, their raise of 3 left out (`docs/compatibility.md`, entry 38).
+`inferred`, as for the air mode's (`airmap.md`, section 4); here too, around the province's own point at
+first. *Ours:* they are drawn flat, their raise of 3 left out (`docs/compatibility.md`, entry 38).
 
 **Tooltip**, with the same list: each of four counts, where above nought, in this order, its line with `NUM` the count
 [mod] - `NAVAL_TOOLTIP_RAIDS` and `NAVAL_TOOLTIP_CONVOYS_SUNK` of the convoy raids, `NAVAL_TOOLTIP_RAIDER_ATTACKED` and

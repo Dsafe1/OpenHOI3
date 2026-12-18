@@ -1,7 +1,7 @@
 # Movement
 
 How a unit is told to go somewhere, how its way is found, and what an hour of the march
-does. Read out of the original on 2026-10-09:
+does. Read out of the original:
 `reversing/findings/FINDINGS-movement.md`, with the route finder's earlier account in
 `reversing/findings/FINDINGS-redeploy.md`. `confirmed` means read; *ours* means decided
 here. Section 2 is also **checked against the original's own cache, edge for edge**, and
@@ -26,7 +26,7 @@ march's own are here.
   held the order is added to the path the unit already has; without, it replaces it.
   `confirmed`: the original's routine for the click takes the province and one flag, and
   passes the flag's opposite to the command as `clear`. That the flag is the shift key was
-  confirmed on 2026-10-09: "Yes it is shift."
+  confirmed: "Yes it is shift."
 - A click on **the province the unit stands in** halts it - unless the order is being
   added to a path, when it is one more leg. `confirmed`
 - A click on a province the unit **may not go to** does nothing but play the error sound
@@ -35,8 +35,8 @@ march's own are here.
   declared counting where its regions take the province in - **when the unit is too weak**
   (section 3), **or was given no supplies on its last day and uses some** - not asked of a
   unit aboard a fleet - **or no fuel and burns some**. `confirmed` (`CUnit::CanMoveTo`,
-  `reversing/findings/FINDINGS-movement.md`, section 12); built 2026-11-14 in `CMovementRules.MayMoveTo`.
-- **The rest of the click's test** (`CUnit::CanMoveTo` whole, `confirmed`, built 2026-11-14 in the same place), in its
+  `reversing/findings/FINDINGS-movement.md`, section 12); built in `CMovementRules.MayMoveTo`.
+- **The rest of the click's test** (`CUnit::CanMoveTo` whole, `confirmed`, built in the same place), in its
   order after the unit's stand-in test and before the land tests above:
   - **a land unit at sea** - aboard a fleet - **is sent to land only where an edge leads from that land to its sea**:
     the landing's own province, not one further inland;
@@ -54,7 +54,7 @@ march's own are here.
   mark (section 7). The orders window's move and change of base (`fleetsandair.md`,
   `landorders.md`), the fleet's missions, an air mission's area and the AI's landing ask it as the original does. **The
   AI's `CEU3AI::MoveUnit` asks it as its second gate** (`reversing/findings/FINDINGS-liveread.md`, section 88) - and
-  `CAiMoves.Move` asks it so since 2026-11-14 (`moving.md`, section 10). **The command does not ask it** (`CMoveCommand::Execute` asks
+  `CAiMoves.Move` asks it so (`moving.md`, section 10). **The command does not ask it** (`CMoveCommand::Execute` asks
   nothing): `CMoveUnitCommand` asks `MayCommandMoveTo`, the test less the edge from a sea, the battle's way out and the
   battle ahead (*ours*), so that what the original's command does with a unit in a battle it does here. Its land tests
   the route asks again of every step (section 3).
@@ -62,7 +62,7 @@ march's own are here.
 - **Nothing happens for a unit with no brigades, for one that is retreating, or for one under an AI's command** -
   not even the halt on its own province, which would end a retreat. `confirmed` (section 1 of the findings). The
   click asks it of every kind of unit, before anything else but the shift key; the commands ask none of it. Built
-  whole on 2026-11-27, after a player halted a retreating unit by a click on its province: until then the click
+  whole after a player halted a retreating unit by a click on its province: until then the click
   asked only the AI's command, and the move command alone refused a unit with no brigades.
 - **That is a land unit's click.** A fleet's and an air unit's bring up a window of orders,
   and only a fleet with shift held, or either in a battle, is sent straight there: `fleetsandair.md`, section 4. **An air
@@ -176,7 +176,7 @@ The original's search is an A\* in outline and differs from one in a way that sh
 - A province's neighbours are tried in the order of its edges (section 2).
 - A step costs the edge's distance - a tenth more into ground an enemy holds, and double
   where the country knows that ground at intelligence 2 or more and units stand in it
-  (the two factors 1100.5 and 2000.5, truncated). Built 2026-11-16, intelligence being
+  (the two factors 1100.5 and 2000.5, truncated). Built, intelligence being
   built: the Soviet 7th Air wing's way home from 1306 on 16 July 1941 goes round German-held
   1440 as the original's does (`reversing/findings/FINDINGS-liveread.md`, section 113).
 - The route handed back leaves out where it starts and ends with where it goes.
@@ -191,8 +191,8 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
   that is not falling back from a battle and has a ship left. A fleet is stopped as a land unit is, so the Kiel Canal,
   Their Finest Hour's one crossing through land between two seas, is shut to whoever is at war with Kiel's
   controller. An air unit is never stopped. The test is asked of every step of a route and again every hour of the
-  march, which halts a unit on its way when the crossing ahead is closed. Both halves built; the sea's since
-  2026-11-28, read again on the bytes that day (`reversing/findings/FINDINGS-movement.md`, sections 3 and 14.3);
+  march, which halts a unit on its way when the crossing ahead is closed. Both halves built; the sea's
+  read again on the bytes (`reversing/findings/FINDINGS-movement.md`, sections 3 and 14.3);
 - a fleet between land and sea only by its port (`fleetsandair.md`, section 1);
 - **only into a province the unit may stand in**: one held by whoever holds the ground
   under it now, or one its country may walk on - and **for a land unit, only land that is in an area**: held by somebody
@@ -203,7 +203,7 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
   railways, where the shortest road would cross poor land;
 - and last, **for a land unit stepping into a province its own country does not hold**, four
   tests, each by the unit's owner (`CPathFind::MayStep`; `reversing/findings/FINDINGS-movement.md`, section 12,
-  all read on the listing 2026-11-14 and built that day, `CMovementRules.MayLandUnitStep`):
+  all read on the listing and built, `CMovementRules.MayLandUnitStep`):
   1. **not onto ground held by a country at war with it when it is too weak**: its strength
      over the most its brigades have had together, in thousandths, below its **shatter
      threshold** - `min(1000 - 500 x officer ratio, 500)`, less 10 for each point of its
@@ -214,7 +214,7 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
      **player's and AI's alike**: every finder asks it, the plain and both careful ones;
   2. **not onto ground held by a country at war with it that was given no supplies on its
      last day and uses some**, and
-  3. **not when given no fuel and it burns some** (built 2026-10-19). A unit cut off is routed
+  3. **not when given no fuel and it burns some** (built). A unit cut off is routed
      round the enemy's land or not at all;
   4. **not into a country it is at war with out of a neutral that merely lets it through**:
      refused where the owner has military access through the country holding the province it
@@ -226,7 +226,7 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
 
   "At war" in the first three is the original's tag test, rebels on either side counting; the
   fourth asks the declared war of the pair. **Only a land unit is asked any of the four**: the
-  supply and fuel tests were asked of every kind of unit here until 2026-11-14, so an air unit
+  supply and fuel tests were asked of every kind of unit here at first, so an air unit
   given no fuel was kept off an enemy's ground it may fly over in the original.
 
 **Whose ground a country may walk on:** its own and a friend's, ground that belongs to
@@ -238,14 +238,14 @@ at war with the controller - and the country is not the rebels, who may go anywh
 **"At war" there is a declared war, and the rebels are in none**: unlike the tests above, this
 one never counts them (`reversing/findings/FINDINGS-movement.md`, sections 3.2 and 3.3). So a
 neutral's province the rebels hold stays closed to its neighbours. Its owner and the owner's
-friends may go in to put the rising down; nobody else may. `confirmed` on the listing. Until
-2026-11-30 the rebels counted here, and a revolt on a border let the country across it march in
+friends may go in to put the rising down; nobody else may. `confirmed` on the listing. Earlier
+the rebels counted here, and a revolt on a border let the country across it march in
 to fight it (`CMovementRules.MayEnter`).
 
 A **friend**, in the original, is the country itself, its overlord or its puppet, an ally
 or a member of its faction, a co-belligerent, and a country it has military access to -
 `IsFriend` with access counting (`reversing/findings/FINDINGS-movement.md`, section 3.1). So
-since 2026-11-11 (`CCountryLists.IsFriend`), when it was found that Japan's divisions could not
+here (`CCountryLists.IsFriend`), since it was found that Japan's divisions could not
 march through Manchukuo, its puppet: entering the save of April 1936, four Japanese divisions
 went to the wrong positions for want of a road there. **Every other place asks the original's own test, and the right way
 round**, `IsFriend` not being symmetric (`reversing/findings/FINDINGS-liveread.md`, section 41): a port, the fleet's country of the
@@ -271,8 +271,8 @@ goal - the last step into the goal is always allowed (`reversing/findings/FINDIN
 
 **A fleet or an air unit**, under either: not through a province where enemy ships - a war nobody declared over it
 counted, and the rebels - come to a whole point of strength, cut; enemy land and air units do not hold it back. The
-original sets each figure against a list on the moving unit that is always empty, so any at all refuses (built
-2026-11-21, `reversing/findings/FINDINGS-moving.md`, A.4f; until then a land unit was held back only by more strength than
+original sets each figure against a list on the moving unit that is always empty, so any at all refuses (built,
+`reversing/findings/FINDINGS-moving.md`, A.4f; before that a land unit was held back only by more strength than
 its own, and a fleet or an air unit not at all). The AI asks for them (`moving.md`, section 10); a player's click takes the
 plain way. **A strategic redeployment takes the very safe way**, the
 player's as well as the AI's: the order works its route out as it is given (`Start`, which `CSetOrderCommand` calls on the
@@ -303,8 +303,8 @@ attack breaks the attack off.** (`landcombat.md`, section 7.)
 
 **A unit with an attack delay running does not take its first step** - of any march, not only
 towards an enemy - and one that arrives with a delay running starts its next leg from
-nothing. A unit already walking keeps walking. `confirmed`, and an account of the original for it
-on 2026-10-09: a delay stops all movement but the walk into the province that was attacked,
+nothing. A unit already walking keeps walking. `confirmed`, and an account of the original for it:
+a delay stops all movement but the walk into the province that was attacked,
 where the unit may arrive with it still running (`landcombat.md`, section 9).
 
 ## 5. Speed
@@ -326,10 +326,10 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
 
 | | term | |
 | --- | --- | --- |
-| 1 | **in a battle, with a path**: attacking in one, `(1000 + the country's combat_movement_speed + the technologies' attack_movement_speed + the leaders' combat_move_speed) x (COMBAT_MOVEMENT_SPEED + the tactics' speed) / 1000`, held between 10 and 1000; in one any other way, 10 | built; the technologies' term since 2026-11-14 |
+| 1 | **in a battle, with a path**: attacking in one, `(1000 + the country's combat_movement_speed + the technologies' attack_movement_speed + the leaders' combat_move_speed) x (COMBAT_MOVEMENT_SPEED + the tactics' speed) / 1000`, held between 10 and 1000; in one any other way, 10 | built |
 | 2 | **fuel**, for a land unit or a fleet whose brigades burn any: `fuel received x 900 / 1000 + 100` | built |
 | 3 | **the next province's terrain**: 1000 + the unit's adjuster for it | built |
-| 4 | 1000 + the leaders' `terrain_speed` for that terrain, by its name, down the chain of command (`leaders.md`, section 8) | built 2026-10-11 |
+| 4 | 1000 + the leaders' `terrain_speed` for that terrain, by its name, down the chain of command (`leaders.md`, section 8) | built |
 | 5 | **a river or a crossing** on the way to the next province: 1000 + the unit's adjuster for `river` | built |
 | 6 | on land, **the province it is in**: 1000 + the weather there + its `local_unit_speed` | built |
 | 7 | on land: 1000 + the country's `amm_movement_speed` x the share of its brigades that are `is_mobile` | built |
@@ -353,7 +353,7 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
 - **Term 6's `local_unit_speed` is the province's by that key**, whatever gave it: a building,
   a static modifier, one an event or a covert operation put on the province
   (`add_province_modifier`, which makes the province's figures again at once), an occupation
-  policy. *Ours, a departure*, by the user's word of 2026-12-02 (`docs/compatibility.md`,
+  policy. *Ours, a departure*, by the user's word (`docs/compatibility.md`,
   entry 39): **in the original the term is filled by a modifier block's
   `strategic_resource_efficiency`, and a block's `local_unit_speed` reaches nothing** - a
   block's value is kept by its kind's place in the engine's list and asked for by the kind's
@@ -378,7 +378,7 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
   unit a ninetieth of its speed at worst.
 - In the base game mud and cold each take three quarters, the cold from one degree of
   frost, and the strategic resource `fur` gives a country 0.15 of `winter_effects`.
-- ~~**The weather itself is not built.**~~ Built 2026-10-15 (`weather.md`): a province's eight figures are made
+- ~~**The weather itself is not built.**~~ Built (`weather.md`): a province's eight figures are made
   every hour, and this term reads them.
 
 ### Checked
@@ -426,7 +426,7 @@ the move:
   the way found here beside each division's path, for information: 436 of 475 are the
   same. The rest are the AI's own orders, which may ask for one of the original's two
   careful finders or be given in stages, and a few are through a puppet's ground, which
-  nothing here allowed when the check was made - allowed since 2026-11-11 (section 3).
+  nothing here allowed when the check was made - allowed since (section 3).
 
 ## 6. The hour
 
@@ -439,7 +439,7 @@ section 6). `confirmed`
 **It comes before the unit's organisation, not after.** The original runs one routine for
 every unit of every country in turn - the look at its order, its battles, and this march -
 and only when all of them are done runs each unit's own hour, where organisation returns.
-This document said the opposite until 2026-10-09: the reading it was written from named the
+This document said the opposite at first: the reading it was written from named the
 wrong caller, which the reading for fleets found.
 
 1. A unit with no brigades does nothing.
@@ -467,7 +467,7 @@ wrong caller, which the reading for fleets found.
    ground.
 10. **The message that it has arrived**: when it is in no battle and its path is empty after
     the arrival - `UNITARRIVED_LAND`, `UNITARRIVED_NAVAL` or `UNITARRIVED_AIR` by its kind
-    (`CUnit::AnnounceArrival`, `reversing/findings/FINDINGS-movement.md`, section 12; built 2026-11-14,
+    (`CUnit::AnnounceArrival`, `reversing/findings/FINDINGS-movement.md`, section 12; built,
     `CArrival`): `confirmed`
     - **only for the player's own unit**; a land unit and a fleet wherever they arrive, **an air
       unit only at its own base**, and **never a fleet on patrol, escorting convoys or raiding
@@ -488,7 +488,7 @@ wrong caller, which the reading for fleets found.
       that same sea.
 
     Their Finest Hour ships all three types with `log`, `popup` and `onmap` off, so a player
-    sees nothing until he ticks them in the message settings. Checked on screen 2026-11-14 with
+    sees nothing until he ticks them in the message settings. Checked on screen with
     the popup ticked: the 3. Panzer-Division sent from Berlin to Frankfurt an der Oder, "Army
     Arrived! ... our Army of 3. Panzer-Division has safely arrived in Frankfurt an der Oder",
     its line in the log, and its Goto closing the popup with the division selected.
@@ -524,7 +524,7 @@ with what is left over carried into the next leg as the march itself carries it.
 - **Every moving unit has a small green pointer beside its counter**, pointing the way
   it is going, selected or not (`mapunits.md`, section 2).
 - **The selected unit's way is drawn as an arrow**, and only a selected unit's. Read out
-  of the original after a screenshot of it was given on 2026-10-09
+  of the original after a screenshot of it was given
   (`reversing/findings/FINDINGS-movement.md`, section 10): `confirmed` unless marked
 
   - it is the `moveArrow` `arrowType` of `interface/arrows.gfx`, whose picture is the arrow
@@ -548,7 +548,7 @@ with what is left over carried into the next leg as the march itself carries it.
   On the screenshot the shaft's two lines are 1 map unit apart and the head 3.3 wide and
   3.4 long, which is the picture's shaft and head on a band 4 wide.
 
-  **Since 2026-11-07 the arrow is drawn through the install's own `arrow.fx`**, translated for
+  **The arrow is drawn through the install's own `arrow.fx`**, translated for
   the canvas, as the original feeds it (`reversing/findings/FINDINGS-movement.md`, section 11),
   `confirmed`: a strip of two vertices a cut, the left edge with the picture's v nought and the
   right with v a half; the first set of coordinates a cut's number over the number of cuts -
@@ -574,17 +574,17 @@ with what is left over carried into the next leg as the march itself carries it.
   **where an enemy of the unit's country holds the next province of its way** - whether or
   not anybody stands there, so a walk into undefended enemy ground is drawn as an attack.
   `confirmed` (`reversing/findings/FINDINGS-combatview.md`, section 9); the attack's was set
-  beside a screenshot of one on 2026-10-09 (`combatview.md`, section 9). A land
+  beside a screenshot of one (`combatview.md`, section 9). A land
   unit going ashore from the sea, on anybody's ground, has `unitInvasionArrow`, asked after the
   retreat's (`transport.md`, section 12). **A unit under a strategic redeployment has
   `stratArrow`**, asked after the attack's and before the march's (`reversing/findings/FINDINGS-movement.md`,
-  the arrow's reading; built 2026-11-04 with the land orders window, `landorders.md`, on an
+  the arrow's reading; built with the land orders window, `landorders.md`, on an
   account of the original that its colour differs there) - its picture, `stratarrow.tga`,
   is the colour.
 - **The click leaves a mark on the province ordered**: `legal_selection_projection` where the
   unit was sent - a blue ring - and `illegal_selection_projection` where it was refused - a red
-  cross. Read out of the original on 2026-11-14 (`reversing/findings/FINDINGS-movement.md`, section
-  13), `confirmed` unless marked; built the same day and set on screen with `--click` (below):
+  cross. Read out of the original (`reversing/findings/FINDINGS-movement.md`, section
+  13), `confirmed` unless marked; built and set on screen with `--click` (below):
 
   - **what it is**: a `projectionType` of `interface/mapitems.gfx` [mod], ten keys with the
     original's defaults for what a declaration leaves out - `size` 1, `pulseLowest` 0.4,
@@ -625,14 +625,14 @@ with what is left over carried into the next leg as the march itself carries it.
 
   *Ours:* the mark is drawn on the map's 3D surface alone - with no quad cache the map is flat and
   shows no mark; a land unit's mark also follows the command's own refusal, which the original's
-  click does not ask. **Checked with `--click` on 2026-11-14**: a division of Potsdam sent to Zerbst
+  click does not ask. **Checked with `--click`**: a division of Potsdam sent to Zerbst
   leaves a blue ring at Zerbst's unit point, about the size of a counter, with the way's arrow and
   the panel's "Move to" as the positive control; one of Köslin sent into the Southern Baltic a red
   cross at the sea zone's point, the panel saying "No Order". Nobody has set it beside the original's
   on screen.
 
   **`selection_projection`, the mark under a selected unit, is the figures' alone, and so is not
-  drawn here** (`reversing/findings/FINDINGS-movement.md`, section 13.8, read 2026-11-14, `confirmed`
+  drawn here** (`reversing/findings/FINDINGS-movement.md`, section 13.8, `confirmed`
   unless marked). The original makes it as a unit is selected **only where the player's
   `alwaysCounters` is off** [exe; mod: `settings.txt`] - with counters, the install's setting and the
   only one this project has (`docs/compatibility.md`, entry 12), there is none, and a selected counter
@@ -649,44 +649,44 @@ with what is left over carried into the next leg as the march itself carries it.
   next province of its way - shows its speed, marks it as on the march, and has the
   button that halts it.
 - The readout beside the panel names where the selected unit's way ends and when it will
-  be there. The original says that in a tooltip, built since 2026-10-12 (`unitpanel.md`,
+  be there. The original says that in a tooltip, built (`unitpanel.md`,
   section 10); the readout is scaffolding, put away behind a switch of the debug menu (Shift
-  and 4) since 2026-10-15. It is the readout of a selected province, and is not there without
+  and 4). It is the readout of a selected province, and is not there without
   one: select the province, then the unit.
 
 ## What is not built
 
 - ~~**A unit too weak is not routed onto an enemy's ground** in the original (one with no
   supplies or no fuel is not, here either: section 3). Nor is a country kept from
-  attacking out of a neutral that merely lets it through.~~ Both built 2026-11-14 (section 3),
+  attacking out of a neutral that merely lets it through.~~ Both built (section 3),
   and the click's own tests of a land unit sent onto an enemy's ground (section 1). ~~The rest of
   the click's test of a province - a unit in a battle sent only where it may fall back, and none
-  while it has a battle in the next province of its path - is not.~~ Built 2026-11-14 with the land
+  while it has a battle in the next province of its path - is not.~~ Built with the land
   unit at sea and the fleet's sea connection (section 1). **The AI's `MoveUnit` asks it** too (section 1,
   `CAiMoves.Move`).
 - ~~**Coordinated arrival**: the original keeps two hours on a unit, one before which it does
   not move and one before which it does not arrive, waiting at full progress.~~ Built
-  2026-11-04 with the land orders window (`landorders.md`, section 5).
+  with the land orders window (`landorders.md`, section 5).
 - ~~**Strategic redeployment**, which is an order of its own with a speed of its own.~~ Built,
-  and given by hand since 2026-11-04 (`landorders.md`, section 8).
+  and given by hand (`landorders.md`, section 8).
 - ~~**The weather itself**: what it does to a march is in (section 5), what makes it is not.~~
-  Built 2026-10-15 (`weather.md`; section 5). A leader's part in the speed is built (2026-10-11),
+  Built (`weather.md`; section 5). A leader's part in the speed is built,
   and the march check against the saves hours apart still gives 301 of 301.
 - ~~**Walking on a puppet's, an overlord's or an ally's ground, or with military access.**~~
-  Built 2026-11-11, with every other friend test the original's (section 3).
-- ~~**The message** that a unit has arrived~~ - built 2026-11-14 (section 6) - ~~and the sounds
-  and the marks of the click~~ - built, the marks 2026-11-14 (section 7). ~~**Left of the click**: an air
+  Built, with every other friend test the original's (section 3).
+- ~~**The message** that a unit has arrived~~ - built (section 6) - ~~and the sounds
+  and the marks of the click~~ - built, the marks too (section 7). ~~**Left of the click**: an air
   unit in a battle the original sends straight on with the sent mark and nothing asked, where this
-  project opens the orders window for every air unit (`sound.md`, section 7).~~ Built 2026-11-14 (section 1;
+  project opens the orders window for every air unit (`sound.md`, section 7).~~ Built (section 1;
   `fleetsandair.md`, section 4). ~~And `selection_projection`~~ -
-  read 2026-11-14 and the original's only without counters, so not drawn here (section 7).
-- ~~**The tooltip** that says when a unit will arrive.~~ Built 2026-10-12: the unit panel's
+  read, and the original's only without counters, so not drawn here (section 7).
+- ~~**The tooltip** that says when a unit will arrive.~~ Built: the unit panel's
   `ESTIMATE_ARIVAL`, the province it reaches next and when (`unitpanel.md`, section 10).
 
 ## What is not established, in one place
 
 - how the original's arrow comes to a whole tip, its last cut being short of the end;
-- ~~where the **moving stack** stands~~ - read 2026-11-14 (`mapunits.md`, section 1);
+- ~~where the **moving stack** stands~~ - read (`mapunits.md`, section 1);
 - where a **port** is when `positions.txt` does not place it;
 - one flag every province carries, set on all of them, that closes a province to everything
   when clear: what it is.

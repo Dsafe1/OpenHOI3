@@ -180,8 +180,8 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Whether <c>--click=</c> is this session's to play: where the developer switches made the game, and not where the
-	/// front end handed it over, having played the clicks itself. Every game has come prepared since 2026-11-11, so that
-	/// can no longer be told from the prepared game, and until 2026-11-12 no game played them.
+	/// front end handed it over, having played the clicks itself. Every game comes prepared now, so that
+	/// can no longer be told from the prepared game, and at first no game played them.
 	/// </summary>
 	public bool PlaysClicks { get; init; }
 
@@ -321,7 +321,7 @@ public partial class CSession : Node
 		else if (Player is { ActingCapital: > 0 } played)
 		{
 			// A game opens over the player's capital, at the height the original's camera starts at - a new game and a
-			// loaded one alike (decided on 2026-11-12). Before the map modes are prepared, so that the view
+			// loaded one alike (so decided). Before the map modes are prepared, so that the view
 			// the loading screen makes ready is the one the game opens on.
 			_mapView.CentreOnFrom(played.ActingCapital, CMapCamera.StartHeight);
 		}
@@ -1906,7 +1906,7 @@ public partial class CSession : Node
 	/// <summary>
 	/// A battle was chosen, by its marker or by its row in a unit's panel: everything
 	/// selected is let go, units and provinces, and the battle's window comes up. The map stays where it is -
-	/// decided on 2026-10-09 - where the original's row in a unit's panel
+	/// so decided - where the original's row in a unit's panel
 	/// takes it to the province fought over.
 	/// </summary>
 	private void ShowCombat(CCombat combat)
@@ -3240,7 +3240,7 @@ public partial class CSession : Node
 			case Key.Escape:
 				// What nothing took first - the map lets a selection go on the first, a shown button with the shortcut
 				// takes its own - shuts the Wiki or the mod window where one is shown though it was not clicked last
-				// (the user's word, 2026-12-17; wiki.md, section 5), and else opens the in-game menu, or closes it
+				// (the user's word; wiki.md, section 5), and else opens the in-game menu, or closes it
 				// (ingamemenu.md, section 1).
 				if (!HideAWindow())
 				{

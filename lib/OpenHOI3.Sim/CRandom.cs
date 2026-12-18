@@ -15,7 +15,7 @@ namespace OpenHOI3.Sim;
 ///
 /// The seed turns into the first state as the usual way does but for the shift, which
 /// keeps the sign here too (<c>reversing/findings/FINDINGS-espionage.md</c>, the record's
-/// <c>MT19937Seed</c>; read 2026-11-07 - until then the usual, unsigned shift was used).
+/// <c>MT19937Seed</c>; until that was read the usual, unsigned shift was used).
 /// See <c>docs/mechanics/landcombat.md</c>, section 8.
 /// </summary>
 public sealed class CRandom

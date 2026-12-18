@@ -2,7 +2,7 @@ namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
 /// The names of the Video tab's row for the interface's scale (<see cref="CUiScale"/>), which a mod's interface files
-/// declare as they declare every element - the user's word, 2026-11-28: "please make a mod declare it. If it doesnt
+/// declare as they declare every element - the user's word: "please make a mod declare it. If it doesnt
 /// get declared simply show the old counter setting": one window, <see cref="WindowName"/>, which the engine makes as
 /// a part of <c>menu_settings_VIDEO</c>, so that its positions are measured from that tab's corner. With it the
 /// original's counters box and its label are put away and the row stands for them; with no file declaring it the box

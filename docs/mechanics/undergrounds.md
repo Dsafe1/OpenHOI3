@@ -2,13 +2,13 @@
 
 A resistance network a country keeps in land its enemy holds: a building in the province, whose level is its
 **strength**, which grows by the day, may be found by the garrison, and is spent on **partisans** or on **spreading**
-to the province beside it. A government in exile can raise every ready one at once. Read out of the original on
-2026-09-30 and 2026-10-14 (`reversing/findings/FINDINGS-occupation.md`, sections 2 and E; the dissolution
+to the province beside it. A government in exile can raise every ready one at once. Read out of the original
+(`reversing/findings/FINDINGS-occupation.md`, sections 2 and E; the dissolution
 `reversing/findings/FINDINGS-surrender.md`, section D.2). `confirmed` unless marked.
 
 This is the fourth of the four pieces occupation and revolt were cut into (`occupation.md`). It was built first without
-the way an underground is ordered, by the decision of 2026-10-15 ("Undergrounds now, queue later"); **it is
-ordered through production as any building is since the building lines that day** (`buildinglines.md`): the
+the way an underground is ordered, by the user's decision ("Undergrounds now, queue later"); **it is
+ordered through production as any building is since the building lines** (`buildinglines.md`): the
 production screen's `underground` button, enabled where the country may train one, and a line of it placed from the
 deploy menu where the map shows it may go, green by the strength it would start with.
 
@@ -53,7 +53,7 @@ with none; **whose holder is at war with the builder**; whose owner is the build
 and - unless the builder is a major or its provinces' IC, summed and unscaled, is above 100 - **whose owner is the
 builder**: a minor of 100 base IC or less builds only in its own occupied land [exe: the original compares that figure,
 kept in whole IC (`CCountry.BaseIc` here), with 100 - Germany's 197, Bulgaria's 26 read on the running game,
-2026-11-16, `reversing/findings/FINDINGS-liveread.md`, section 108]. This took the figure as thousandths until then, 0.1 IC, so
+`reversing/findings/FINDINGS-liveread.md`, section 108]. This took the figure as thousandths at first, 0.1 IC, so
 every minor with industry built in its allies' land, and Bulgaria's production minister in July 1941 built an
 underground on its first day where the original's found nowhere to build one.
 
@@ -225,7 +225,7 @@ once, and never presses Organized Revolt.
 - **The AI takes a country's areas in the order their first underground comes in**; the original's map is keyed by the
   area's address in memory. Only the order the commands are posted in hangs on it.
 - ~~**The console's `alwayspartisants`**, which lets an underground raise partisans whatever its strength, is not built.~~
-  Built 2026-11-09 with the console (`console.md`), a replayable command.
+  Built with the console (`console.md`), a replayable command.
 
 ## Not established
 

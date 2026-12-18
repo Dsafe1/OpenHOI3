@@ -8,7 +8,7 @@ meaning counted here against the files of a Their Finest Hour install on 2026-10
 Sources: `reversing/findings/FINDINGS-counters.md`,
 `reversing/findings/FINDINGS-deploymenu.md`, for the command a finished unit is placed
 by `reversing/findings/FINDINGS-buildqueue.md`, and for the buildings on the map
-`reversing/findings/FINDINGS-seaair.md`. It was reviewed in play on 2026-10-09,
+`reversing/findings/FINDINGS-seaair.md`. It was reviewed in play,
 with a screenshot of one of the original's counters, which section 2 is measured
 against; the last section says what a further look would settle.
 
@@ -19,10 +19,10 @@ paragraph is marked **Ours**.
 
 A province has one point that stands for it - `map.md`, section 4: the centre of its
 bounding box unless `positions.txt` gives it a `unit` point, or for a sea zone a
-`text_position`. That file is read now (2026-10-09), by a reader of its own, since it is
+`text_position`. That file is read now, by a reader of its own, since it is
 six megabytes of which those two keys are a small part.
 
-**A unit stands at its province's `unit` point.** Settled on 2026-10-09: "The unit
+**A unit stands at its province's `unit` point.** Settled: "The unit
 position is part of the positions.txt." The file has that one point for a province and no
 other for units (measured: 2754 `unit` blocks, and beside them only the text's and one
 `city`).
@@ -31,7 +31,7 @@ The original keeps **five points to a province**, one for each stack of section 
 stands a counter at its stack's: the first for a land unit or a fleet with no path, the
 second for one with a path, the last for an air unit, and the two between for the sides of
 a battle. `confirmed` (`reversing/findings/FINDINGS-movement.md`, section 9). With one
-point in the file the other four are worked out from it - read on 2026-10-10, after a
+point in the file the other four are worked out from it - read after a
 screenshot showed the original's bombers lying over the stack they bomb: `confirmed`
 
 | stack | where it stands, from the province's point |
@@ -44,24 +44,24 @@ screenshot showed the original's bombers lying over the stack they bomb: `confir
 On the original's screenshot the bombers' counter lies a quarter of a counter south and east
 of the defenders' top counter: that top counter is the stack's point moved 0.3 west and north
 for each of the four counters under it, and the bombers' is on the point itself.
-**Here until 2026-10-10 the stack of aircraft stood a counter's width east and north of the
-standing one** - a guess, and review in play showed it was wrong. **The battle stacks are built
-since 2026-11-14** (section 3): until then a unit in a battle stood in the standing or the
+**Here at first the stack of aircraft stood a counter's width east and north of the
+standing one** - a guess, and review in play showed it was wrong. **The battle stacks are built**
+(section 3): before that a unit in a battle stood in the standing or the
 moving stack, an attacker with a path among the moving, and a sea battle's two fleets in one
 stack. The stacks are drawn in the original's order of the five - standing, moving, attacking,
 defending, air - so on land a battle's sides lie over the standing stack on the same point.
 **The stack of units on the move is drawn 2.5 map units east and 1.0 north of the standing
-one**, the reading's figure, and over it - by the decision of 2026-11-14: "Use the
+one**, the reading's figure, and over it - by the user's decision: "Use the
 originals, that is the correct one." Until then it was drawn 2.6 east and 1.5 north, as
 measured below, the measure kept until the two had been chosen between. On a
-screenshot of the original given on 2026-10-09, a division setting off lies
+screenshot of the original, a division setting off lies
 3.7 map units east and 0.5 north of the top counter of the stack it leaves; that counter
 is itself 0.3 west and north for each of the four under it. The count of the stack is
 read off its edges, so the figure is good to a few tenths. Before the screenshot it was a
 guess, first of a whole counter's width - "Its way too big now" - and then
 of three tenths of one.
 
-**The default point was a pixel out until 2026-10-09** for a province whose bounding box
+**The default point was a pixel out at first** for a province whose bounding box
 is an even number of pixels across or high: the centre is rounded up (`map.md`, section
 4).
 
@@ -104,7 +104,7 @@ and for a selected counter the mask's green, in the selection's colour and pulsi
 over through the mask's blue; and where the counter has a mark, its owner's colour in the
 corner beyond u + v = 1.6 is the mark's, with a black edge between 1.57 and 1.6.
 
-**Since 2026-11-07 a counter is drawn through `counter.fx` itself**, translated for the
+**A counter is drawn through `counter.fx` itself**, translated for the
 canvas, as the original hands it its parameters (`reversing/findings/FINDINGS-counters.md`,
 section 10.4): `confirmed`
 
@@ -141,7 +141,7 @@ has it - the map drawn flat, every picture's raise too (`docs/compatibility.md`,
   brigade, ship or wing**. `confirmed` A unit's sub units are kept in order of their types' `priority`, highest
   first and equals as they came, however the file lists them (`units.md`, section 3, *The order of a unit's sub
   units*) - so the picture is of a brigade of the highest priority: BlackICE's infantry (83) and not the division
-  headquarters (1) its files list first. That was missing here until 2026-11-18, when the counter showed the
+  headquarters (1) its files list first. That was missing here at first, when the counter showed the
   headquarters. `confirmed`
 - **The size mark** is the frame of the strip for the unit's rank: `confirmed`
 
@@ -162,7 +162,7 @@ has it - the map drawn flat, every picture's raise too (`docs/compatibility.md`,
   at 0, every far counter a division's size. The near counter gives no `level_scale`, so every
   near counter is the same size. `confirmed` (`reversing/findings/FINDINGS-counters.md`,
   section 10.3). `counter_scale` is the player's settings.txt [mod: settings], 0 to 2 by the
-  game options' slider - "Counter hierarchy scale" - and an account of the original's, 2026-11-07,
+  game options' slider - "Counter hierarchy scale" - and an account of the original's
   is the same: each level up the chain is bigger. It is applied as it is read and from Apply
   on, the original's every counter being drawn and hit-tested through it.
 - **A counter is `2 * scale * its own scale` high** and as wide as its plate's picture
@@ -180,19 +180,19 @@ has it - the map drawn flat, every picture's raise too (`docs/compatibility.md`,
   under 5 whatever the setting (section 3). **The eight count a colour escape's two characters**, and
   the name is drawn through the counter's font, which obeys the escape as every text does
   (`interface.md`, section 6): BlackICE's `§Y7th Cavalry Brigade (Mechanized)§W` is a yellow `7th Ca`.
-  Until 2026-11-18 the counter drew its name plain, the section sign and the letter with it. `confirmed` for the rule
+  At first the counter drew its name plain, the section sign and the letter with it. `confirmed` for the rule
   (`reversing/findings/FINDINGS-counters.md`, section 4; `CUnit_RefreshCounterName`), `likely`
   for the size. **It is written again the moment it changes**: a rename and a change of leader
   write that counter's (`reversing/findings/FINDINGS-unitrename.md`, section 4;
   `reversing/findings/FINDINGS-leaderassign.md`, section 9), and Apply with the box changed every
-  counter's the next frame (`reversing/findings/FINDINGS-settingswindow.md`). Built 2026-11-14
+  counter's the next frame (`reversing/findings/FINDINGS-settingswindow.md`). Built
   (`CCounterText.Name`, `CUnitCounters.ShowUnitNames`): read at the start and taken from Apply at
   once, and a change of leader is looked for each frame while the setting is off. `--unitnames=no`
   or `=yes` gives the counters the other setting for a run, the file left alone.
 - **Only the top counter of a stack carries a flag, figures and a name.** `confirmed`
 
-**Measured on a screenshot of the original's near counter**, given on
-2026-10-09 - an armoured division, `2 - 2`, named `1. Panze`. Its unit picture gives the
+**Measured on a screenshot of the original's near counter** -
+an armoured division, `2 - 2`, named `1. Panze`. Its unit picture gives the
 scale, 31 pixels to a map unit, and against that:
 
 | | read | measured |
@@ -218,9 +218,9 @@ So north is the way it was taken to be, and three things the reading did not giv
 
 ~~*Ours:* **the name is the unit's own**, as with
 `show_unit_names` on - which is how the reference game is set, and there are no
-leaders to name and no settings to choose by. Decided on 2026-10-09: it can stay
+leaders to name and no settings to choose by. Decided: it can stay
 that way until the settings are implemented (`docs/compatibility.md`, entry 7).~~ The setting
-is followed since 2026-11-14, as above. **Checked with `--click` that day**, near Berlin: with
+is followed, as above. **Checked with `--click`**, near Berlin: with
 the reference settings' `show_unit_names=yes` the counters say `12. Infa`, `23. Infa` and `Ob.kdo.`;
 with `--unitnames=no` `Böhme`, `Busch`, `Guderian` and `von Böhm` - the selected division's
 `Busch` the unit panel's leader, the positive control. A unit type
@@ -229,7 +229,7 @@ own is shown by the `unknown` one of the same family.
 
 ### The pointer of a unit on the move
 
-Noted on 2026-10-09, with a screenshot: "In the original a moving unit also has a
+Noted, with a screenshot: "In the original a moving unit also has a
 small green pointer at all times." It is the `counter_arrow` `billboardType` of
 `interface/mapitems.gfx`, which every counter has one of:
 `reversing/findings/FINDINGS-counters.md`, section 9.
@@ -237,7 +237,7 @@ small green pointer at all times." It is the `counter_arrow` `billboardType` of
 - **Every unit with a path shows it**, selected or not - as the path is given. `confirmed`
 - Its picture is a strip of `noOfFrames` frames; the first, green, is the one a marching
   unit shows. `confirmed`.
-- **What the pointer shows is the last of these to have happened to the unit** (read 2026-11-29,
+- **What the pointer shows is the last of these to have happened to the unit** (read in
   `reversing/findings/FINDINGS-counters.md`, section 9): a path given - shown, green; **joining a battle**, on either
   side, as it is made or later - **hidden**, but for a unit on a **support attack** in a battle a unit of the player's
   is in, on either side, which shows it in the **second frame, red**; arriving - hidden. So a unit that fought on its
@@ -247,8 +247,8 @@ small green pointer at all times." It is the `counter_arrow` `billboardType` of
   counting as a new path; that the battle's countries are its units' owners is inferred.
 - It is drawn in a square `2 * scale` across - 2 map units in the base game - **whatever
   the counter's own scale**: the original hands the pointer that scale through a setter
-  its draw never reads, so the pointer is always drawn at one. `confirmed`, corrected on
-  2026-11-07 (`reversing/findings/FINDINGS-billboardfx.md`, section 2) - this said "times
+  its draw never reads, so the pointer is always drawn at one. `confirmed`, corrected
+  (`reversing/findings/FINDINGS-billboardfx.md`, section 2) - this said "times
   the counter's own scale", which made a far counter's pointer up to 1.8 times as large.
 - **It stands `offset` from the middle of the counter, in the direction the unit is
   going, and points that way** - 4.5 map units in the base game, not scaled either. The
@@ -285,7 +285,7 @@ at sea, fought in the province the unit stands in, or where there is none the un
 battle - whether the unit's owner is among its attackers still in the fight. Yes, the attackers'
 stack; no, the defenders'. So an attacker on land, standing in its own province where there is
 usually no battle, goes by the battle it is in; and **an attacker standing in a province that is
-itself attacked stands with the defenders**. Built 2026-11-14 (`CMapCounters.StackOf`,
+itself attacked stands with the defenders**. Built (`CMapCounters.StackOf`,
 `IsAttackerHere`), and seen on a reference save of 2 November 1937: a Japanese fleet south-west
 of the Western Ryukyu Sea's point and the Chinese fleet it attacks north-east, where both had stood
 in one stack.
@@ -301,7 +301,7 @@ goes by its own unit's: under 3 the unknown picture (`GFX_map_counter_unknown`, 
 `confirmed` (`reversing/findings/FINDINGS-counters.md`, sections 5 and 6). *Ours:* the original
 takes the level of the first counter of its stack's list, here the top one; and it copies a unit's
 level as the unit enters a province, where here it is worked out as the counters are made again -
-when units move, and each day after the day's intelligence. Built since 2026-11-07: until then there
+when units move, and each day after the day's intelligence. Built: before that there
 was no fog of war, and every stack showed up to six.
 
 *Ours, 2026-12-10: where the counters are worked out* (`CMapUnitsRead`, `CSimulation.AfterHoursBeside`;
@@ -315,8 +315,8 @@ hours a script runs in line, a mode or a player changed. What is read is what th
 point of the game, by the same code, so the counters are the same; the reading only reads, and runs alone after the
 last hour, so nothing of the game moves. The frame that turns a day makes them once, where it made them twice.
 
-**Within a stack the higher rank is on top.** Confirmed on 2026-10-09: "Correct." - and
-read since, 2026-11-14 (`reversing/findings/FINDINGS-mapstacks.md`, sections 2 and 3,
+**Within a stack the higher rank is on top.** Confirmed: "Correct." - and
+read since (`reversing/findings/FINDINGS-mapstacks.md`, sections 2 and 3,
 `confirmed`). A province keeps its units with a counter in one list, sorted as each comes in:
 **the player's own first**; then an air unit before a land unit it carries; then in a land
 province everything else before a fleet, and at sea a fleet first; then **the higher rank
@@ -326,18 +326,18 @@ stands first. **The first of the list is on top of its stack**, and the rest und
 list's order - **until a unit of the province is selected: then its place starts the list**,
 so it is on top, the units after it under it and those before it at the bottom. The click that
 steps through a stack takes the unit after the selected one in the same list, which is then on
-top in its turn. Built so since 2026-11-14 (`CProvinceUnitOrder`, `CMapCounters.TopDown`), and
+top in its turn. Built so (`CProvinceUnitOrder`, `CMapCounters.TopDown`), and
 seen in a new game: Berlin's stack with the theatre's command on top, and Heeresgruppe A on top
 after the second click. *Ours:* this game keeps no record of when a unit came into a province,
 so of two the list does not part the one made first stands first; the original's list is one
 for the province, and here each stack is ordered by it; and with several selected the cursor is
 the place of the last selected in the province, as the original sets it at each selection.
-Until 2026-11-14 the player's own units were not put first, of two of a rank the one made later
+Before that was built, the player's own units were not put first, of two of a rank the one made later
 was on top, and a selected unit was brought to the top with the others left as they were.
 
 **Only the counter on top of a stack takes a click.** `confirmed`: the original asks a
 near counter whether the mouse is on it only where it is the top one of a stack. An
-account of the original, 2026-10-09, of what follows from it: "You click the top unit only, if you hit
+account of the original of what follows from it: "You click the top unit only, if you hit
 the lower ones the click goes through to the province. Then if you keep clicking the unit
 it cycles through the units in the province." So a click on the top counter selects its
 unit, and each further click the next unit of the stack: the next in the province's list
@@ -345,7 +345,7 @@ unit, and each further click the next unit of the stack: the next in the provinc
 original steps through the province's units of the selected one's owner, here the stack's. **The stack is stepped through only
 from the one selected unit's own counter**; with several selected a click takes the top unit,
 only the player's own units are selected at all, and Shift adds the next one instead
-(`selection.md`, section 2.1, read 2026-10-16).
+(`selection.md`, section 2.1).
 
 ## 4. The two figures
 
@@ -390,12 +390,12 @@ The window `sidebar_deploy` of `interface/sidebar.gui`: a title, the list
 
 **The menu, the order of battle browser and the unit panel stand side by side**: the menu at the screen's left, 256 wide by
 its file, the browser at its right edge and the panel at the browser's - each pushed aside by those before it, and back to
-the edge when the menu closes. The original's screenshots show the three up at once (given 2026-11-13); until
-then the panel gave way to the menu here, which left the browser shut and the drag below impossible. *Ours:* the
+the edge when the menu closes. The original's screenshots show the three up at once; at
+first the panel gave way to the menu here, which left the browser shut and the drag below impossible. *Ours:* the
 arithmetic, from the screenshots and not read.
 
 **Its list is the country's units waiting to be placed**, in the order they were finished,
-each a `deployment_entry` - and since 2026-10-15 the buildings waiting after them, a line each with the building's name
+each a `deployment_entry` - and the buildings waiting after them, a line each with the building's name
 and no pictures, placed by a click where the map shows green (`buildinglines.md`, section 6):
 
 | element | |
@@ -432,11 +432,11 @@ list goes back to the units waiting.
 **While a unit is being placed the map is in the deploy menu's own mode, 14**, painted as for a building: every province
 grey, 0.5, and those the unit may be placed in green, (0.5, 0.9, 0.5), in style 11 (`minimap.md`, section 4;
 `buildinglines.md`, section 6). `confirmed` (`reversing/findings/FINDINGS-buildingqueue.md`, B: the one routine paints a
-unit's deployment through its own test). Built 2026-11-29; until then ours tinted the places green over whatever mode was
+unit's deployment through its own test). Built; before that ours tinted the places green over whatever mode was
 up. While
 a unit is being placed a click on the map is for the province and not for a counter on it.
-**A unit's line may be dragged into the order of battle browser** - never onto the map, which this said until
-2026-11-13 (`reversing/findings/FINDINGS-deploymenu.md`, section 6, `confirmed`). The left button going down on a unit's
+**A unit's line may be dragged into the order of battle browser** - never onto the map, which this said at first
+(`reversing/findings/FINDINGS-deploymenu.md`, section 6, `confirmed`). The left button going down on a unit's
 line marks it - a building's line, or one of the target list, marks nothing - and while the menu is up, each frame, a marked
 line is forgotten with the browser closed, and with it open is handed to it once the pointer is inside the browser's window,
 no button asked: a unit of one brigade, ship or wing as that one, any other as the unit. The browser's own drag rules then
@@ -446,7 +446,7 @@ a lone brigade, ship or wing, only where it may be placed in the row unit's prov
 browser's `CTransferSubUnitCommand`. The deploy command so posted puts the unit where the original's join puts it - the row
 unit's province, or the nearest province of the home area where it may go - and asks nothing more of the target, as the
 original's asks nothing; the second command then finds the work done. A drop on no row posts nothing, and the line stays.
-Built 2026-11-13 and tested, and tried on screen with `--click` the same day: a division ordered, finished by the
+Built and tested, and tried on screen with `--click`: a division ordered, finished by the
 console's `inc`, dragged from the menu onto a corps' row, which it joined, the player told. *Not
 established*, so not built: what the original does where the join finds no province at all - the attach would hang the
 waiting unit under the row by the reading, not traced - and whether the player is told `TRANSFEREDSUBUNIT` twice. Its
@@ -462,8 +462,8 @@ asked.
   `OpenHOI3.Sim.Construction.CDeployment` who may join whom.
 - **`src/Map/CUnitCounters`** draws them, over the map and in its coordinates; a click on
   the top counter of a stack selects a unit (section 3), which then wears the ring.
-- **What is on the map goes by how high the original's camera would be.** Read on
-  2026-10-09 (`reversing/findings/FINDINGS-camera.md`), after an account of play that
+- **What is on the map goes by how high the original's camera would be.** Read
+  (`reversing/findings/FINDINGS-camera.md`), after an account of play that
   the original has "2 modes, the close and far", and that "in the far only the map shows,
   no counters or buildings":
 
@@ -487,11 +487,11 @@ asked.
   would be. The zoom goes as close as the original's lowest height; the other way it goes
   on past the original's highest, until the whole map is on screen. **A game opens over the
   player's capital at the starting height, 330**, a new game and a loaded one alike - by the
-  decision of 2026-11-12, where it had opened on the whole map; where the original
+  user's decision, where it had opened on the whole map; where the original
   puts its camera on a load was not read. The console's `tag` and the screens made again keep
   the camera where it was.
 - **The zoom eases, as the original's does** (`reversing/findings/FINDINGS-camerazoom.md`; `CMapZoom`), built
-  2026-11-12 on a report from testing that ours was not smooth - it had been ×1.25 a notch at once. A wheel notch
+  on a report from testing that ours was not smooth - it had been ×1.25 a notch at once. A wheel notch
   sets a **target height** of the current height less `0.2 × zoom_speed / 100` of it towards the map, or more
   `0.4 × zoom_speed / 100` away [exe the figures; mod: settings.txt `zoom_speed`, 50 by default - a tenth in, a fifth
   out], held to the limits, at most one notch a frame; and, unless the target landed on a limit or the pointer is within
@@ -509,12 +509,12 @@ asked.
   placed or ordered, and each hour that a unit is on the march or has just come off it -
   the hour it arrives is the one its counter has to change province in - not every frame.
   **And in the frame after any command has run, paused or not** (`CSimulation.Executed`): a unit renamed,
-  reorganised, merged or split shows on its counter at once, as in the original - decided on 2026-11-18,
+  reorganised, merged or split shows on its counter at once, as in the original - decided
   when ours waited for the next hour.
 
 ## 8. The hierarchy of a selected unit
 
-Read out of the original on 2026-10-09, after an account of play that it "has hierarchy
+Read out of the original after an account of play that it "has hierarchy
 lines and highlight" and that "they can be toggled with h":
 `reversing/findings/FINDINGS-hierarchy.md`. `confirmed` unless marked.
 
@@ -541,11 +541,11 @@ lines and highlight" and that "they can be toggled with h":
   its left half, a broken line in its right. A line in reach is the left half, tinted, a
   fifth of the picture to each stretch as long as the line is wide, **and it runs**: the
   arrowheads go from the commander's end to the unit's. A line out of reach is the right
-  half, still. What the shader does is in `gfx/FX/hierarchy.fx`, which ships as text - and **since 2026-11-07 the lines
+  half, still. What the shader does is in `gfx/FX/hierarchy.fx`, which ships as text - and **the lines
   are drawn through it**, translated, on the map's surface (`mapdraw.md`, section 4), the 2D drawing kept for a map
   drawn flat. **Across the seam** whichever end lies further east is moved a map's width west, and the original draws
   the lines where they are and a map's width east, never west (`reversing/findings/FINDINGS-hierarchy.md`, section 7);
-  the end moved was the commander's, east, until the same day.
+  the end moved was the commander's, east, at first.
 - **How fast it runs**: the original moves the picture 0.006 of its length a frame,
   whatever the frame rate. *Ours:* 0.36 of its length a second, which is that at sixty
   frames.
@@ -559,8 +559,8 @@ lines and highlight" and that "they can be toggled with h":
 - **The lines are made again** when a unit of the hierarchy is in another province, or the
   selection or the order of battle changes. *Ours:* from the units as they are, again where a
   command has run since - every change to a unit, its place or its leader's reach is one, an hour
-  among them - or the unit, the setting, whether the layer is seen or the surface changed; until
-  2026-12-10 each frame, which for a theatre's headquarters was a walk of hundreds of units a frame
+  among them - or the unit, the setting, whether the layer is seen or the surface changed; at first
+  each frame, which for a theatre's headquarters was a walk of hundreds of units a frame
   (`docs/performance.md`, section 19).
 
 **The rings.** Apart from the lines, and whether or not they are switched on: `confirmed`
@@ -575,7 +575,7 @@ lines and highlight" and that "they can be toggled with h":
   pulses as the selected one's does (section 2).
 - A unit under the selected one that is selected itself keeps its own ring.
 - The first reading missed the ring of the units under it; an account of the original and a
-  screenshot of 2026-10-09 put it right. On that screenshot the selected headquarters wears
+  screenshot put it right. On that screenshot the selected headquarters wears
   green - an AI commands it there - and the three counters under it the blue-green.
 - The original gives the rings out when a unit is selected and takes them back when it no
   longer is, so a unit attached under it in between has none until then. *Ours:* they
@@ -584,27 +584,27 @@ lines and highlight" and that "they can be toggled with h":
   selected unit, `selection_projection` of `interface/mapitems.gfx` - a picture laid on the
   map under the unit's stack that grows, turns and stays until the unit is deselected,
   following it as it marches - but **it makes it only where `alwaysCounters` is off**, for
-  the units' figures [exe] (`reversing/findings/FINDINGS-movement.md`, section 13.8, read
-  2026-11-14). With counters, which is the install's setting and the only one here
+  the units' figures [exe] (`reversing/findings/FINDINGS-movement.md`, section 13.8).
+  With counters, which is the install's setting and the only one here
   (`docs/compatibility.md`, entry 12), it makes none, so none is drawn here
   (`movement.md`, section 7).
 
 A unit out of radio range is any link up its chain of command letting less than all of its
 command through (`leaders.md`, section 8); its line is dark red and drawn from the broken half
-of the picture, standing still. Built on 2026-10-11 and checked with `--click`: the Soviet 42nd
-Corps and its two divisions, out in Karelia, have such lines. The green ring is built since
-2026-11-21: a selected unit with an AI agent on it or on any unit above it - or a plan switched on, which a
+of the picture, standing still. Built and checked with `--click`: the Soviet 42nd
+Corps and its two divisions, out in Karelia, have such lines. The green ring is built:
+a selected unit with an AI agent on it or on any unit above it - or a plan switched on, which a
 player's hand-over sets at once where the agent comes with the AI's next pass. Looked at with `--click`.
 
 ## 9. Buildings on the map, the port and the airfield
 
-Read out of the original on 2026-10-09 for the port and the airfield, which are how a fleet
+Read out of the original for the port and the airfield, which are how a fleet
 in port and an air unit at its base are seen and picked:
 `reversing/findings/FINDINGS-seaair.md`, section 6, and for the capital marker
 `reversing/findings/FINDINGS-citypoint.md`. `confirmed` unless marked.
 
-**Every plain `billboardType` is drawn through the install's own `billboard.fx`** since
-2026-11-07, translated for the canvas (`reversing/findings/FINDINGS-billboardfx.md`): the
+**Every plain `billboardType` is drawn through the install's own `billboard.fx`**,
+translated for the canvas (`reversing/findings/FINDINGS-billboardfx.md`): the
 buildings here, the moving unit's pointer (section 2), the battle markers (`combatview.md`)
 and the air map mode's large pictures and icons (`airmap.md`). Every plain type shares the
 one effect kept under the key `Billboard`, the file `gfx/FX/billboard.fx` unless a type
@@ -616,7 +616,7 @@ number is written over its badge in an item of its own, the effect not being for
 pictures the original moves after hanging them - the large air and naval base and
 anti-aircraft pictures, the battle and convoy icons, and a building's `building_nudge` - do
 reach the place they are moved to, which the reading had left open: two
-screenshots of the original's air map mode, 2026-11-07, have the air battle icon east of a
+screenshots of the original's air map mode have the air battle icon east of a
 province and the bombing icon south-west of it in one and north-west in the other - 3 east,
 3 south and 3 north, as read. Here they stand there too.
 
@@ -626,7 +626,7 @@ province and the bombing icon south-west of it in one and north-west in the othe
   building's name, of `interface/mapitems.gfx`. **Only where the player knows the province at
   all, or the building is declared `visibility`** [mod: common/buildings.txt]; a port or an
   airfield shows itself in use - its second frame - only where the player knows the province
-  at 2 or more [exe] (`reversing/findings/FINDINGS-seaair.md`, section 6). Since 2026-11-07.
+  at 2 or more [exe] (`reversing/findings/FINDINGS-seaair.md`, section 6).
 - **It stands where `positions.txt` puts that building** in the province -
   `building_position = { air_base = { x y } }` - and is a square of twice the type's `scale`
   a side, 5 map units for all of them in the base game. The original translates the picture by
@@ -635,7 +635,7 @@ province and the bombing icon south-west of it in one and north-west in the othe
   a pixel's middle on whole figures, as the capital marker's city point is - so the 2D map draws
   it half a pixel east and south of the file's figures (`mapdraw.md`, section 3). So do the large
   base pictures, the rings of range and the resource icons, which stand on the same points.
-  *Corrected 2026-11-15*: a placed building had been drawn at the file's figures as they are, half
+  *Corrected*: a placed building had been drawn at the file's figures as they are, half
   a pixel west and south of the original's and of everything else on the map, and a click on its
   picture asked of the same wrong place.
 - **A naval base's and an air base's pictures have two frames.** The second shows for a port
@@ -650,16 +650,16 @@ province and the bombing icon south-west of it in one and north-west in the othe
   it, which opens the province view (`provinceview.md`).
 - **A counter over a building's picture takes the click** [exe]: the original scores every picture under the pointer and
   takes the highest, a building's picture 1.0 and a counter `(its place in its stack + 1) × 0.1 + 1`, so a counter always
-  wins (`reversing/findings/FINDINGS-seaair.md`, section 6, read off the bytes on 2026-11-13). Here counters are asked
+  wins (`reversing/findings/FINDINGS-seaair.md`, section 6, read off the bytes). Here counters are asked
   before buildings, which comes to the same.
 - **While a docked fleet or a based air unit is the one unit selected, a click still goes where it is aimed** - *ours*, by
-  the decision of 2026-11-13: the original then offers no building's picture and no unit elsewhere, so that every
+  the user's decision: the original then offers no building's picture and no unit elsewhere, so that every
   second click on a port is lost, as seen in the running game (`docs/compatibility.md`, entry 26).
 - The original has a second picture for three of them - `large_air_base`,
   `large_naval_base`, `large_anti_air` - which a province keeps beside the first and asks
   about a click at any height.
 
-**The capital marker** (`reversing/findings/FINDINGS-citypoint.md`, section 3), read 2026-11-14 and built the same day:
+**The capital marker** (`reversing/findings/FINDINGS-citypoint.md`, section 3), read and built:
 
 - **It stands on the province that is the acting capital of the province's owner** [exe] - the owner and not the
   controller, so an occupied capital keeps its owner's marker, and a government in exile sitting in a host's province
@@ -683,25 +683,25 @@ point lies over it.
 
 **A building `positions.txt` gives no place stands in the middle of its province** - its label point, the centre of its
 box, which nothing in the file moves (`CMap.LabelPositions`) - and so do the fleets in its port and the air units at its
-base where a drag box asks for them. Observed in the original on 2026-11-07, of the resource icons that share a building's
-point (`mapmodes.md`, section 5); until then it stood at the province's unit point, ours, the original's not read.
+base where a drag box asks for them. Observed in the original, of the resource icons that share a building's
+point (`mapmodes.md`, section 5); before that it stood at the province's unit point, ours, the original's not read.
 
 *Ours:*
 
 - the units of a port or an airfield are gone through in the order of their numbers, where
-  the original goes by the order they came in. Decided on 2026-10-09: "Its fine the
+  the original goes by the order they came in. Decided: "Its fine the
   way it is";
 - every building's picture is drawn all through the close view and none in the far view
   (section 7) - **and none in the air map mode or the naval, nor a capital marker**, which is the
   original's and not ours [exe]: those two modes take the whole group off the map and none of it
-  can be clicked there (`airmap.md`, section 5; since 2026-12-02). Of the three larger pictures, `large_air_base` and `large_anti_air` are the
+  can be clicked there (`airmap.md`, section 5). Of the three larger pictures, `large_air_base` and `large_anti_air` are the
   air map mode's, sized there by the level built (`airmap.md`, section 5, read since);
   `large_naval_base` is the naval mode's (`mapmodes.md`, section 11);
 - a click has to fall on the round badge, two thirds of the square across - measured on the
   two bases' art;
 - a selected fleet in port, or air unit at its base, has no counter and so no ring.
 
-**A coastal fort's picture is never turned, nor any other's** (read 2026-11-29): `orientation = yes` in
+**A coastal fort's picture is never turned, nor any other's**: `orientation = yes` in
 `buildings.txt` [mod], which only the coastal fort declares, sets a flip on the building's picture where it stands
 past the naval base on the positions' third co-ordinate - and the flip never reaches the screen, the billboard effect
 neither turning the quad by it nor reading it (`reversing/findings/FINDINGS-seaair.md`, section 6;
@@ -714,7 +714,7 @@ that file, "so leave bases on top".
 
 ## 10. The deploy menu's tooltips
 
-Read 2026-10-12, `reversing/findings/FINDINGS-orderstooltips.md`; built in
+Read in `reversing/findings/FINDINGS-orderstooltips.md`; built in
 `CDeployMenuTooltips` (`lib/OpenHOI3.Interface/Tooltips`) and tried with `--click`. **Only the
 menu's lines speak**, each anywhere on it, its name over its button too: a line for each of the
 unit's brigades, `£` and its type's key - which draws its counter - a space, its name and a line
@@ -729,7 +729,7 @@ Nothing else in the menu says anything; its own close button would say `CLOSE`, 
 
 ## 11. The front line of a headquarters under an AI
 
-Read 2026-11-09, `reversing/findings/FINDINGS-frontline.md`; built in `CFrontLines` and drawn through the install's `front.fx` with its `front_arrow` picture. Hardcoded but that effect and that picture [mod]; it has not been reviewed in play.
+Read in `reversing/findings/FINDINGS-frontline.md`; built in `CFrontLines` and drawn through the install's `front.fx` with its `front_arrow` picture. Hardcoded but that effect and that picture [mod]; it has not been reviewed in play.
 
 A selected headquarters of the player's under an AI, its own or one above, has a line for **its own plan's area**. It comes when it is the single unit selected or its area changes, and goes when it is no longer selected or no AI is over it; an area gone empty leaves the line as it was. It is not drawn again on the hour, and it has no map mode, height or setting that hides it.
 
@@ -737,27 +737,27 @@ Each province of the area in the plan's order is walked for its neighbours on **
 
 ## 12. A plan's objectives and arrows
 
-Read 2026-11-09, `reversing/findings/FINDINGS-frontline.md`, section 7; `CPlanMarkers`, `CPlanMarkerLayer`. Hardcoded but the pictures and types in `items.gfx`, `core.gfx` and `arrows.gfx` [mod]; they have not been reviewed in play.
+Read in `reversing/findings/FINDINGS-frontline.md`, section 7; `CPlanMarkers`, `CPlanMarkerLayer`. Hardcoded but the pictures and types in `items.gfx`, `core.gfx` and `arrows.gfx` [mod]; they have not been reviewed in play.
 
-While a headquarters of the player's under an AI is the single unit selected, **every** plan of the player's under an AI shows: a marker on each objective - `icon_objective_strip` and the province's name in white, the frame and the grey of `MapObjectiveOther` for a plan not the selected one's - and, for a land unit with an axis, an arrow along it, `AutomationArrow` or `OtherAutomationArrow`, from province centre to centre and a quarter of the last leg further, drawn fully walked and twice, as the original makes two. No point is added beyond the ends, as a unit's own arrow has: the curve's first and last points only bend it, so the band runs from the path's second centre to its last, and the quarter-leg point is never drawn. A path of two provinces is three points, too few for the curve, and shows no arrow (built 2026-12-01; until then the unit arrow's leads were added and the band ran from the first centre to the quarter-leg point).
+While a headquarters of the player's under an AI is the single unit selected, **every** plan of the player's under an AI shows: a marker on each objective - `icon_objective_strip` and the province's name in white, the frame and the grey of `MapObjectiveOther` for a plan not the selected one's - and, for a land unit with an axis, an arrow along it, `AutomationArrow` or `OtherAutomationArrow`, from province centre to centre and a quarter of the last leg further, drawn fully walked and twice, as the original makes two. No point is added beyond the ends, as a unit's own arrow has: the curve's first and last points only bend it, so the band runs from the path's second centre to its last, and the quarter-leg point is never drawn. A path of two provinces is three points, too few for the curve, and shows no arrow (at first the unit arrow's leads were added and the band ran from the first centre to the quarter-leg point).
 
 **A right click on a province**, with a land headquarters selected that holds an agent itself, is the plan's: plain, it makes the province an objective or takes it off (priority 400, to be held, and the agent's area worked out again); with Shift it draws the axis there from where the unit stands. A unit under an agent above it takes no order at all.
 
-**A headquarters handed over runs as a country the AI runs does**: its divisions are committed, marched and sent to attack, its fleets and air units managed, with what its own plan says. Its objectives narrow its area: an objective on land the country does not own makes the fronts beside that objective's area the only ones taken, hot fronts and war candidates apart, and the area is worked out again at once (`reversing/findings/FINDINGS-setarea.md`, passes A to D). An objective in an area none of the theatre's fronts face changes nothing, the fronts being the theatre's own, as confirmed of the original on 2026-11-09; `OpenHOI3.SaveCheck automate` is the trial. ~~The plan starts at Prepare with its air and naval stances lowest, as a theatre's adoption gives it.~~ **The plan starts
-defensive, ground, air and naval**, by decision of 2026-11-21 (`compatibility.md`, entry 32); the original's theatre
+**A headquarters handed over runs as a country the AI runs does**: its divisions are committed, marched and sent to attack, its fleets and air units managed, with what its own plan says. Its objectives narrow its area: an objective on land the country does not own makes the fronts beside that objective's area the only ones taken, hot fronts and war candidates apart, and the area is worked out again at once (`reversing/findings/FINDINGS-setarea.md`, passes A to D). An objective in an area none of the theatre's fronts face changes nothing, the fronts being the theatre's own, as confirmed of the original; `OpenHOI3.SaveCheck automate` is the trial. ~~The plan starts at Prepare with its air and naval stances lowest, as a theatre's adoption gives it.~~ **The plan starts
+defensive, ground, air and naval**, by decision (`compatibility.md`, entry 32); the original's theatre
 adoption gives Prepare and the air and naval stances lowest.
 
 **What the axis does**: it is no order to march. At Attack or Blitz a province of the enemy's scores more as a place to attack where it is on the axis, and a little more beside it, in `CLandAttack`; at other stances it does nothing. The AI's own axis is only ever drawn for countries it runs.
 
-**The path leaves out the province the unit stands in and ends on the goal**, in the original by both ways it is made, as `CRouteFinder`'s does here (read 2026-12-01, `reversing/findings/FINDINGS-frontline.md`, section 7). So the band begins at the second step's centre, and an axis whose goal is one or two steps away draws no arrow.
+**The path leaves out the province the unit stands in and ends on the goal**, in the original by both ways it is made, as `CRouteFinder`'s does here (read in `reversing/findings/FINDINGS-frontline.md`, section 7). So the band begins at the second step's centre, and an axis whose goal is one or two steps away draws no arrow.
 
-**Ours**: the route is `CRouteFinder`'s, where the original searches differently - read 2026-12-01, not built. The click's search is the movement search with a planned finder that keeps only the step's own tests (edge kind, the coast, where the unit may stand) and drops the supply, fuel and relation tests, and asks nothing of the goal, so an axis into a neutral country's land finds no way here where the original's does. The AI's own axis (`CPlanAxis`) is a land route of its own in the original: a neighbour is stepped to only where the country may walk on it, no step is taken out of a sea province, and the estimate is the movement search's. The name's size on the map is a reading of the type's scale. A headquarters' `army_role` is not tested, there being none here.
+**Ours**: the route is `CRouteFinder`'s, where the original searches differently - read, not built. The click's search is the movement search with a planned finder that keeps only the step's own tests (edge kind, the coast, where the unit may stand) and drops the supply, fuel and relation tests, and asks nothing of the goal, so an axis into a neutral country's land finds no way here where the original's does. The AI's own axis (`CPlanAxis`) is a land route of its own in the original: a neighbour is stepped to only where the country may walk on it, no step is taken out of a sea province, and the estimate is the movement search's. The name's size on the map is a reading of the type's scale. A headquarters' `army_role` is not tested, there being none here.
 
 ## What is not built
 
 - ~~**A leader's name on a counter**, and the orange corner of a unit with a brigade being
-  changed into another type.~~ Built: the orange corner on 2026-11-08 with the brigade upgrades (section 2,
-  `CCounterShading`; `upgrades.md`), and the leader's name, by `show_unit_names`, on 2026-11-14 (section 2,
+  changed into another type.~~ Built: the orange corner with the brigade upgrades (section 2,
+  `CCounterShading`; `upgrades.md`), and the leader's name, by `show_unit_names` (section 2,
   `CCounterText.Name`).
 - **The red frame of a moving unit's pointer.** Its picture has a green one and a red
   one; when the original shows the red was not read.
@@ -768,8 +768,8 @@ adoption gives Prepare and the air and naval stances lowest.
 
 For the reverse engineering:
 
-- ~~how a province's **five stack points** are made from its one `unit` point~~ - read 2026-10-10 (section 1);
-- ~~what a counter's **place in its stack** is taken from~~ - read 2026-11-14 (section 3); what else
+- ~~how a province's **five stack points** are made from its one `unit` point~~ - read (section 1);
+- ~~what a counter's **place in its stack** is taken from~~ - read (section 3); what else
   the original's frame does with a province's units in a battle, showing or hiding them, was not;
 - what a **text's size** is divided by;
 - who tells a unit's picture it is **seen from far away**, and what hides a counter and a

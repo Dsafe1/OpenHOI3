@@ -27,5 +27,5 @@ employee's work, by a commercial studio. Two things hold whatever the reason (ou
 photographer is beyond the terms most countries give such works. Checked against the page on 2026-11-13.
 
 It is not taken from an install, so the rule that nothing of an install's is committed does not touch it. The icon was also
-made the one exception to that rule (2026-11-13), should it ever be made from a loading screen instead;
+made the one exception to that rule, should it ever be made from a loading screen instead;
 nothing else is excepted. The loading screen of a tank is a still from the film *Fury* (2014) and is not to be used.

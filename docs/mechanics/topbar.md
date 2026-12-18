@@ -29,8 +29,8 @@ finds these by name:
 The other icons - the pictures beside the figures - are found by nothing and are there to
 be looked at.
 
-**The bar's picture is the country's own where the install has one.** `confirmed` (read
-2026-11-14, `reversing/findings/FINDINGS-topbar.md`, *The skin*): as the game is entered, once,
+**The bar's picture is the country's own where the install has one.** `confirmed` (read in
+`reversing/findings/FINDINGS-topbar.md`, *The skin*): as the game is entered, once,
 the file `gfx/interface/skins/topbar_` + the played country's tag + `.dds` is looked for, and
 **only where it is there** the icon `topbar_bg` is given it, drawn through the sprite
 `GFX_topbar_bg` as before; otherwise the icon keeps what that sprite names, `topbar_generic`. By
@@ -39,7 +39,7 @@ the tag alone - not the faction, not the government. Their Finest Hour has 46 su
 picture. The same step gives the country screens theirs (`countryviews.md`, section 2).
 
 - **Nothing sets it again**: the step's one caller is the entering of the game, and the
-  console's `tag` does not reach it - its command was read whole on 2026-11-15 and gives no
+  console's `tag` does not reach it - its command was read whole and gives no
   picture (`console.md`, section 3) - so a played country changed in play keeps the first one's
   picture, here too: the session made again for a `tag` takes the country the game was entered
   with (`CSessionCarry.EnteredAs`, `CTopBar.SkinCountry`). Listed in `docs/enhanced.md`.
@@ -47,7 +47,7 @@ picture. The same step gives the country screens theirs (`countryviews.md`, sect
   such icon would fail. *Ours:* the icon is asked for only where the file is there, as the
   original asks, and one the window lacks is named in the log.
 
-Built 2026-11-14 (`CTopBarText.SkinFile`, `CTopBar`) and looked at with `--country=GER`, `ENG`,
+Built (`CTopBarText.SkinFile`, `CTopBar`) and looked at with `--country=GER`, `ENG`,
 `SOV`, `USA`, `SIA` and `IRE`: the five with a file each drawn in its own, Ireland's the generic
 green, the main checkout's the generic green for all.
 
@@ -91,8 +91,8 @@ exile hands its supplies and fuel to whoever controls its acting capital, and th
 (`war.md`, section 14; `reversing/findings/FINDINGS-surrender.md`, C.5). So only supplies and fuel ever have any of it.
 `confirmed`
 
-Every ledger is there since 2026-11-14 - trade (`trade.md`), debt (`aid.md`) and tribute (`stockpile.md`, section 7)
-since 2026-11-13, what exiles hand over since 2026-11-14 - and the same sum is the Lua's daily balance and income
+Every ledger is there - trade (`trade.md`), debt (`aid.md`) and tribute (`stockpile.md`, section 7),
+what exiles hand over - and the same sum is the Lua's daily balance and income
 (`lua.md`, section 4.2).
 
 ## 3. IC
@@ -113,16 +113,16 @@ since 2026-11-13, what exiles hand over since 2026-11-14 - and the same sum is t
 So the first number is red whenever anything is going to waste, and the second - the base -
 whenever the country spends less than its provinces' bare IC. The original's: `§R10/§G21/21`,
 and Germany's on 1 January 1936 `77/144/201`, its tooltip "Base IC: 144. Available IC: 201".
-**Until 2026-11-29 the last two stood the other way round**, `used / base`, as the fact base had
+**Earlier the last two stood the other way round**, `used / base`, as the fact base had
 read them - off the order the original converts them, not the order it joins them
 (`reversing/findings/FINDINGS-topbar.md`, `ic_number`); a player found it, and the maintainer's
-screenshot of the original settled it. **This said
-"before the cap" until 2026-11-16** and showed the scaled total before the resource cap,
+screenshot of the original settled it. **This once said
+"before the cap"** and showed the scaled total before the resource cap,
 which agrees with the base only where nothing scales a country's IC - a 1936 minor, as in that
 example; in July 1941 Germany's base is 197 and its total 334
 (`reversing/findings/FINDINGS-liveread.md`, section 108).
 
-**Until 2026-11-29 this was another sum**, of what each share was given over what the last
+**At first this was another sum**, of what each share was given over what the last
 day's pass had *spent* - ours, built before the original's was read. It moved only at
 midnight, so a division just ordered left the figure where it was, which is how it was
 found in play; and it never counted consumer goods as spare. The original's is one sum for
@@ -155,9 +155,9 @@ sign of what is pushing it:
 green above nothing, yellow at nothing, red below. The original's: `§Y80%`.
 
 National unity starts at what the country's history gives it, 1 where it gives none
-(**measured:** 101 of 101 against the savegame, to the nearest whole number), and since 2026-10-14 moves each day by
+(**measured:** 101 of 101 against the savegame, to the nearest whole number), and moves each day by
 the three impacts of strategic warfare and the modifier (`politics.md`, section 6). The colour takes all four in, as
-above, since 2026-11-29; until then it was the modifier's alone (`CTopBarText.NationalUnity`). The modifier is whatever
+above; at first it was the modifier's alone (`CTopBarText.NationalUnity`). The modifier is whatever
 the country's modifier holds under `national_unity`, which is the key that fits the original's name for it - `inferred`.
 
 **Measured:** in the savegames unity is already a thousandth or two below
@@ -165,7 +165,7 @@ the history's figure after two days, and goes on moving by about that much a day
 Germany 90 to 89.998, Denmark 65 up to 65.106 by 20 April. `spy_lower_national_unity` is
 -0.1 and `spy_raise_national_unity` 0.15 in the static modifiers, so this is spies at
 work, and a day's change looks like a hundredth of the modifier. Spies and their two unity modifiers are built
-since 2026-10-14 (`espionage.md`; `modifiers.md`, section 7).
+(`espionage.md`; `modifiers.md`, section 7).
 
 ## 7. Diplomatic influence, and its lost colour
 
@@ -199,7 +199,7 @@ The ratio is the officers the country has over what its brigades, ships and wing
 never above the define `MAX_OFFICERS`, and worked out again every hour: `organisation.md`,
 section 1. A country with no units has all it wants and shows `§G100%`. `confirmed`
 
-Built 2026-10-08. Germany, whose history gives it half as many officers again as it needs,
+Built. Germany, whose history gives it half as many officers again as it needs,
 shows `§G140%` here - the ratio its brigades in the original's start save are held with
 (`organisation.md`, section 7). The original's own first screen was not looked at for it.
 
@@ -247,7 +247,7 @@ are no tutorials and no scenarios.
 
 ## 14. Tooltips
 
-Read 2026-10-11 (`reversing/findings/FINDINGS-topbartooltip.md`). The bar answers by the
+Read in `reversing/findings/FINDINGS-topbartooltip.md`. The bar answers by the
 element's name; how the box is shown is `tooltips.md`. `confirmed` throughout unless marked.
 `VAL`-style figures are written as the original writes them: a colour, the number, `§W`;
 `§G+` is green with a plus. "The sources of a kind" is `modifiers.md`, section 8.
@@ -276,18 +276,18 @@ then one line for each of these that is not nothing, in this order, each its key
 `RES_TRADED_FOR`, `RES_INC_DEBT`, `RES_FROM_PUPPETS` (each `§G+`), `RES_CONVERTED` twice - first
 what converting used, negated, `§R`; then what it made, `§G+` - `RES_TRADED_AWAY`,
 `RES_REPAID_AWAY`, `RES_CONVOYED_OUT` (each `§R` and negated), `RES_SENT_TO_MASTER` (**`§G+` and
-negated, green though it is a loss** - `§R` and below nought under an enhanced game's fix `shown_figures`,
-2026-11-27), `RES_INTO_NET` and `RES_USED` (`§R`, negated),
+negated, green though it is a loss** - `§R` and below nought under an enhanced game's fix `shown_figures`),
+`RES_INTO_NET` and `RES_USED` (`§R`, negated),
 `RES_SHIPPED_BACK` (`§G+`). **What governments in exile hand over is in the change and has no line of
 its own.** Each key ends in its own newline. Last, a newline and the sources
 of the good's global kind - `global_energy`, `global_metal`, `global_rare_materials`,
 `global_crude_oil`, `global_fuel`, `global_supplies`, `global_money`.
 
-*Ours:* the ledgers section 2 has, all of its lines since 2026-11-13, debt's and tribute's among them.
+*Ours:* the ledgers section 2 has, all of its lines, debt's and tribute's among them.
 **`RES_INTO_NET` is `sent_to`, what was made away from the capital, and `RES_USED` is the whole `usage`** - industry's,
 and the supplies and fuel the network and the units took out of the capital (`supply.md`, section 11), which the
 original books into `usage` (`reversing/findings/FINDINGS-supplypass.md`, sections 3 and 4; the record names the pool
-each line loads). Until 2026-11-15 this project kept the capital's takes in a pool of its own and wrote them under
+each line loads). At first this project kept the capital's takes in a pool of its own and wrote them under
 `RES_INTO_NET`; the change and the colour came out the same, the two lines did not.
 
 **IC.** `IC_NUMBER_IRO` with `WASTED`, `BASE` and `AVAILABLE` - section 3's three figures, whole;
@@ -299,7 +299,7 @@ had sent and was not yet IC, **held to the most the giver may give** + `" "` + `
 most - the giver's IC times its share (`aid.md`, section 3) - both to three places. So a giver that began today is
 named only from the receiver's next day, and one that stopped since is still named while another gives, the list
 being yesterday's.
-`confirmed` (`reversing/findings/FINDINGS-topbartooltip.md`, section 4). Built 2026-11-29; until then the tooltip
+`confirmed` (`reversing/findings/FINDINGS-topbartooltip.md`, section 4). Built; before that the tooltip
 wrote nothing of lend-lease.
 
 **Dissent.** `DISSENTV_IRO` with `CHANGE` - `§R` rising, `§Y` still, `§G` falling, and the day's
@@ -324,8 +324,8 @@ three strategic warfare impacts, convoys, allies and bombing, that is not nothin
 then the sources of `national_unity` - and where the list is under three characters
 `NO_CURR_EFFECTS_ON_NU`, else `STRMONTHLY_CHANGE` + `"\n"` + the list; last, where they say
 more than two characters, `"\n"` + `EFFECT_SIZE_MOD_NU` + `"\n"` + the sources of
-`national_unity_effect`. The three impacts' lines are written since 2026-11-29, the impacts themselves being built since
-2026-10-14 (`politics.md`, section 6); until then the tooltip listed only the sources
+`national_unity_effect`. The three impacts' lines are written, the impacts themselves being built
+(`politics.md`, section 6); at first the tooltip listed only the sources
 (`CTopBarTooltips.NationalUnityText`).
 
 **Officers**, `leadership_number`. `OFFICER_NUMBER2_IRO` with `OFFICERS`, `DIVISIONS` (brigades,
@@ -379,7 +379,7 @@ skipped, or `§Y0.00`.
 *Ours:* a table's `\n` is a line break wherever localisation is read, which `RES_CHANGE` and its
 fellows need; where the original turns it into one was not read.
 
-Built 2026-10-11 (`CTopBarTooltips`, `CModifierText`) and tried with `--click`: the energy ledger,
+Built (`CTopBarTooltips`, `CModifierText`) and tried with `--click`: the energy ledger,
 IC with a minister's and a law's lines, and manpower's delayed half.
 
 **Kept as read, though they look odd:**
@@ -395,7 +395,7 @@ IC with a minister's and a law's lines, and manpower's delayed half.
 ## 15. Ours
 
 - ~~**The country played is Germany** unless the game is started with `--country=TAG`.
-  There is no screen to choose one on.~~ The country is chosen in the lobby since 2026-11-06 (`frontend.md`), or given
+  There is no screen to choose one on.~~ The country is chosen in the lobby (`frontend.md`), or given
   with `--country=TAG`.
 - **What each element says is worked out in `OpenHOI3.Interface`**, with no engine in it,
   and tested against the original's own strings. The client finds the elements and sets
@@ -410,8 +410,8 @@ IC with a minister's and a law's lines, and manpower's delayed half.
    of it does not.
 3. **How spare IC is rounded** share by share.
 4. ~~**What moves national unity each day.** The savegames show it moving and fit spies; the
-   routine has not been read.~~ Read and built 2026-10-14 (`politics.md`, section 6).
-5. ~~**The skin.**~~ Read 2026-11-14: it follows the country's tag (section 1).
+   routine has not been read.~~ Read and built (`politics.md`, section 6).
+5. ~~**The skin.**~~ Read: it follows the country's tag (section 1).
 6. **`pause_bg`'s own tooltip.** The bar gives the button `PAUSE_RESUME` or `FE_PAUSED_TEXT`
    (section 12), and nothing read asks a button for it, so whether it is ever shown is not
    known. Here it is not.

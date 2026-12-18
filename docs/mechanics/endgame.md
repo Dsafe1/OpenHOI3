@@ -1,6 +1,6 @@
 # The end of a game, and the windows of the victory conditions
 
-How a game ends and what shows how near it is. Read whole in `reversing/findings/FINDINGS-endgame.md` (2026-11-08); the rules of the conditions themselves are `factions.md`, sections 8 and 9.
+How a game ends and what shows how near it is. Read whole in `reversing/findings/FINDINGS-endgame.md`; the rules of the conditions themselves are `factions.md`, sections 8 and 9.
 `Interface/Screens/CEndGameText` and `CVictoryWindowText` say what is shown; `src/FrontEnd/CEndGameScreen`, `src/Screens/CVictoryConditionsView` and `src/FrontEnd/CVictorySelectWindow` show it. Read from the original and tried with `--click`; they have not been reviewed in play.
 **[exe]** a rule the executable holds; **[mod: file]** what a file may change; *Ours* where this departs.
 
@@ -45,9 +45,9 @@ The first tier of 0, 1, 2, 3 reached wins; its faction's `<f>_won` picture shows
 
 So the dialog's "Victory!" and the screen's result can disagree, and a condition lost before the end stops counting: as read.
 
-Exit puts the front end back. The music - `victorymarchverdi.mp3` for the player's own winner and `diesiraeintro.mp3` otherwise - is built since 2026-11-12 (`music.md`, section 4).
+Exit puts the front end back. The music - `victorymarchverdi.mp3` for the player's own winner and `diesiraeintro.mp3` otherwise - is built (`music.md`, section 4).
 
-**No key does anything under the screen** (*Ours*, from 2026-12-04): Space and Pause would have started the clock behind
+**No key does anything under the screen** (*Ours*): Space and Pause would have started the clock behind
 it, Escape opened the in-game menu and a screen's key its screen, all under a picture that hides them. The session's
 keys stop while it is up (`CSession._UnhandledInput`); the developer's, the console's and the mod window's keys stay.
 
@@ -76,7 +76,7 @@ none). The map is put away under the screen, so a page there has no "Show on map
 of the mod's (`interface/openhoi/endscreen.gui`, `localisation/openhoi/endscreen.csv`): a button in the Exit button's
 picture, right of it.
 
-**Checked** (2026-12-04, in the client with `--click`) on a BlackICE save of 1 January 1952 loaded as Germany, which
+**Checked** (in the client with `--click`) on a BlackICE save of 1 January 1952 loaded as Germany, which
 no longer owns any land, so it opens on this screen. A test submod outside the install, laid over BlackICE with
 `-userdir=`, declared the window (`wiki.md`, section 6.8):
 - BlackICE alone shows Exit and nothing else (the control);
@@ -92,7 +92,7 @@ canvas and the canvas width changes with the window the tiling gives the run. No
 
 ## 4. Resign
 
-Goes through section 3 since 2026-11-08, where it had gone straight to the main menu.
+Goes through section 3, where it had gone straight to the main menu.
 
 ## 5. The window in play
 

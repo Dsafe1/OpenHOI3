@@ -2,9 +2,9 @@
 
 `settings.gui`'s `menu_settings_ingame`, which the in-game menu's Game Options opens (`ingamemenu.md`): four tabs - Game,
 Video, Audio, Controls - an Apply and a Back, over the menu's picture. It holds the player's `settings.txt` (`settings.md`)
-and writes it. Read out of the original on 2026-11-04 (`reversing/findings/FINDINGS-settingswindow.md`), and set against
+and writes it. Read out of the original (`reversing/findings/FINDINGS-settingswindow.md`), and set against
 a reference `settings.txt`, which the original wrote; that Apply with nothing to restart shuts the whole menu was
-confirmed in the original the same day. `confirmed` unless marked.
+confirmed in the original. `confirmed` unless marked.
 
 **[exe]** marks a rule the original's executable holds, **[mod: ...]** what a file may change.
 
@@ -57,7 +57,7 @@ up and **wraps from Five Years to Never**, `decrease_` steps down and wraps the 
 only on Apply, and **outlives Back**: shown again at the next opening and stored by any later Apply. Applied, it is
 the frequency the autosave goes by from the next day on (`savegame.md`, section 11).
 
-**The multiplayer port, ours** - asked for by the user on 2026-11-30: "These settings need a place in the menu:
+**The multiplayer port, ours** - asked for by the user: "These settings need a place in the menu:
 Multiplayer port, Original cursors or system arrow ... The multiplayer port setting should go into the 'game'
 section". It is the settings' `openhoi3_port` (`settings.md`, section 1; `docs/multiplayer.md`, section 13), a setting
 of every game, so the row is shown in any game, a faithful one too:
@@ -75,13 +75,13 @@ of every game, so the row is shown in any game, a faithful one too:
   asked.
 
 BlackICE's row is the last of `interface/openhoi/gameoptions.gui`, 46 below the event windows' heading, the box on a
-field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplayer Port". Tried with `--click` on
-2026-11-30 in BlackICE's working copy: 19555 typed and applied was written to the file, and shown at the next opening.
+field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplayer Port". Tried with `--click`
+in BlackICE's working copy: 19555 typed and applied was written to the file, and shown at the next opening.
 
-**Compressed saves, ours** - built 2026-12-09, a save written as a zip archive of its text (`savegame.md`, section
+**Compressed saves, ours** - built: a save written as a zip archive of its text (`savegame.md`, section
 30; `docs/compatibility.md`, entry 49). It is `compress_saves` in `openhoi_settings.txt` (section 5), the player's
 choice in any game, a faithful one too. **Where the file or the key is missing the game says: an enhanced game
-compresses, a faithful one writes the text the original opens** (the user's word, 2026-12-11; built on in any game):
+compresses, a faithful one writes the text the original opens** (the user's word; built on in any game):
 
 - **A mod's interface files declare it**, in `openhoi_game_options` beside the port's row: the checkbox
   `openhoi_compress_saves_checkbox` and its label `openhoi_compress_saves_label`, whose text is the file's own
@@ -99,7 +99,7 @@ compresses, a faithful one writes the text the original opens** (the user's word
   next save goes by it: each save reads the file as it is written (`CEnhancedSettingsFile.CompressSaves`). No restart.
   Back drops it.
 
-**The paragraph below is of the build before 2026-12-11**, when the box was ticked with no file in any game; the box
+**The paragraph below is of the earlier build**, when the box was ticked with no file in any game; the box
 has not been tried with `--click` since. Tried with `--click` on 2026-12-09 in the base game, the 1942 save loaded under a stand-in mod that declares the box
 below the autosave row in a faithful game (not committed): the box ticked at the first opening with no file, unticked
 by a click and its tooltip shown under the pointer; Apply wrote `compress_saves = no` and the save dialog's save after
@@ -128,8 +128,8 @@ that save loaded with `--load=` and a day was run on it. **BlackICE's
 Looks wrong and is the original's: the slider's position comes of the distance through the slider's own report, so a
 `settings.gui` without `counter_slider` makes every Apply multiply the distance by five.
 
-**The window's mode stands where the original has its multisampling**, in every game, a faithful one too - decided
-2026-11-26: "Window modes. Fullscreen, Windowed, Borderless Window. I think we can place the setting in the video
+**The window's mode stands where the original has its multisampling**, in every game, a faithful one too - decided:
+"Window modes. Fullscreen, Windowed, Borderless Window. I think we can place the setting in the video
 category by replacing the 'multisample level' setting" (`docs/compatibility.md`, entry 33). Ours throughout:
 
 - **The row is the original's own elements**, found by their names as ever - `multisample_label`,
@@ -159,12 +159,12 @@ category by replacing the 'multisample level' setting" (`docs/compatibility.md`,
 - **The samples** are what `settings.txt` says, applied as a session starts as before, and written back
   unchanged; no row chooses them. They smooth the stair-stepped edges of what is drawn, at a cost in frame rate.
 
-Tried with `--click` on 2026-11-26: the row under its heading, the arrows stepping it, and Apply on Borderless
+Tried with `--click`: the row under its heading, the arrows stepping it, and Apply on Borderless
 Window covering the whole screen and storing the key with the file's other keys kept. "Borderless Window" just
 fits between the row's arrows in the original's layout. Not tried: Fullscreen, and the start reading the key,
 which only an exported game does.
 
-**The counters box is greyed, and a mod may put the interface's scale in its place** - decided 2026-11-28: "I want
+**The counters box is greyed, and a mod may put the interface's scale in its place** - decided: "I want
 do add a UI scale slider to openhoi3. The 'use counters' setting could be replaces by it since we dont support the
 3d sprites anyways", and of how the slider comes to be there: "please make a mod declare it. If it doesnt get
 declared simply show the old counter setting. Also please grey that setting and add a tooltip saying that it is not
@@ -219,7 +219,7 @@ supported" (`docs/compatibility.md`, entry 37; the counters' setting is entry 12
   whose points are the canvas's as it is with no scale. `--uiscale=0.75` gives any run a scale, whatever the
   file says, and is the one way such a run gets one.
 
-Tried with `--click` on 2026-11-28. In the base game: the box greyed with its tooltip under the pointer; and,
+Tried with `--click`. In the base game: the box greyed with its tooltip under the pointer; and,
 while the row was still the engine's own copy, a click on the slider's track taking it to 70%, Apply in the front
 end scaling the main menu at once and writing the key with the file's other keys, Apply in a running game scaling
 the bars and the minimap and leaving the map on the same ground, a game started at 70% and at 130% with a top
@@ -233,10 +233,10 @@ mod mends both by listing them as elements that keep their size** (`interface.md
 the base game, with no list, shows them so. Not tried: the other country screens and the larger windows off 100%.
 
 **A window declared without the slider** - for the cursors' box below alone, say - keeps the counters box as if none
-were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. Until
-2026-11-30 the whole window was put away then, the box left as its file has it.
+were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. At first
+the whole window was put away then, the box left as its file has it.
 
-**The mouse cursors, ours** - asked for by the user on 2026-11-30, the cursor "into the 'video' one": the original's own
+**The mouse cursors, ours** - asked for by the user, the cursor "into the 'video' one": the original's own
 cursors or the system's arrow, `game_cursors` in `openhoi_settings.txt` (`cursors.md`, section 4), in any game, a
 faithful one too:
 
@@ -252,12 +252,12 @@ BlackICE's box is `interface/openhoi/videooptions.gui`'s, one row of boxes under
 in both windows, the in-game one and the front end's - the title, the frame, the tabs and the tabs' windows; Apply and
 Back stay. **And both frames are 24 taller**, BlackICE's `gfx/interface/settings_bg.dds` and
 `frontend_settings_bg2.dds`, so that each reaches Apply again as it did: a band of rows from their middle stretched,
-their edges and corners kept pixel for pixel (asked for by the user on 2026-11-30: "Could you try expanding the
-background image for the settings menu?"). Tried with `--click` on 2026-11-30 in BlackICE's working copy: the box
+their edges and corners kept pixel for pixel (asked for by the user: "Could you try expanding the
+background image for the settings menu?"). Tried with `--click` in BlackICE's working copy: the box
 unticked and applied wrote `game_cursors = no`, the next opening showed it unticked, and both windows' frames
 reached their buttons with every row inside.
 
-**The display, ours** - asked for by the user on 2026-11-30: "lets also implement the 'adapter' setting", the row
+**The display, ours** - asked for by the user: "lets also implement the 'adapter' setting", the row
 "under Refresh Rate". It is the settings' `graphics` `adapter` (`settings.md`, section 1), which the original reads as
 it makes its device and no window of its sets; the start puts the game on it (`CAdapterScreen`). In any game, a
 faithful one too:
@@ -285,7 +285,7 @@ more, by the same stretch, and so is the in-game menu's picture behind them, `gf
 dark under its wave stretched - so that it reaches below the buttons again. That picture was DXT3 and is written
 uncompressed, as the frames are, with a chain of mipmaps down to one pixel both ways: Godot's decoder refuses a chain
 that stops short. Its words are "Display" and "1: 2560x1440" - the primary's text no longer than the
-others', the room between the arrows holding no more. Tried with `--click` on 2026-11-30 in BlackICE's working copy, on
+others', the room between the arrows holding no more. Tried with `--click` in BlackICE's working copy, on
 three displays: the row under the refresh rate in both windows, the right arrow stepping from "1: 2560x1440" to
 "2: 1920x1080", and Apply writing `adapter=1`.
 
@@ -313,13 +313,13 @@ camera off, and the file then says so [exe].
 
 ## 5. An enhanced game's rows
 
-**Ours, built 2026-11-21** (`docs/enhanced.md`, *Interface*; `docs/blackice.md`, step 6). In an enhanced game the Game
+**Ours, built** (`docs/enhanced.md`, *Interface*; `docs/blackice.md`, step 6). In an enhanced game the Game
 tab holds four rows more, below the autosave frequency; in a faithful game the window is the original's and none of
-this is there. They stand on the Game tab and not on a tab of their own by the user's choice of that day: the window
+this is there. They stand on the Game tab and not on a tab of their own by the user's choice: the window
 is 240 wide and its four tabs fill it, in the base game and in BlackICE, and a fifth declared in `settings.gui` the
 original would draw, its contents never hidden.
 
-- **The mod's interface files declare them**, as they declare every element (the user's word, 2026-11-21: "it should
+- **The mod's interface files declare them**, as they declare every element (the user's word: "it should
   become its own elements in the .gui files", the utility's windows having to come the same way): one window,
   `openhoi_game_options`, which the engine makes as a part of `menu_settings_GAME`, so that its position is measured
   from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge` and `event`: `openhoi_<row>_label`,
@@ -327,13 +327,13 @@ original would draw, its contents never hidden.
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
   any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
-  window holds the port's row (section 3), which any game shows; since 2026-11-30 a game that is not enhanced makes
+  window holds the port's row (section 3), which any game shows; a game that is not enhanced makes
   the window where a file declares it, these four rows' elements put away.
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked
   for by name or not. **The original never opens a subfolder of `interface`, `localisation` or `script`**: its
-  listing takes one folder and drops directories, and it lists `script` not at all - read on 2026-11-22
+  listing takes one folder and drops directories, and it lists `script` not at all - read
   (`reversing/findings/FINDINGS-guifolders.md`). BlackICE's is
   `interface/openhoi/gameoptions.gui`, each row its `settings.gui`'s autosave row 46 pixels further down.
 - **Each is stepped by its arrows and wraps at its ends**, as the frequency above them (`CEnhancedOptions`):
@@ -348,7 +348,7 @@ original would draw, its contents never hidden.
     screen: nought, or half of what the screen is wider than the window, at the height its file gives it. Default
     leaves it where the file puts it. A province's event window is never moved. The next window shown goes by it; no
     restart is asked.
-- **Every word is the localisation's** (the user's word, 2026-11-21: "Please dont build it in. Always use
+- **Every word is the localisation's** (the user's word: "Please dont build it in. Always use
   localisation."): the engine words nothing, and a key no table has shows as itself, as every missing text does. A
   label's key is whatever its file says. A value's is the engine's (`CEnhancedOptionsText`): `OPENHOI_OPT_OFF`,
   `OPENHOI_OPT_ON`, `OPENHOI_OPT_PREMONTH_ONE`, `OPENHOI_OPT_PREMONTH_DAYS` with `$DAYS$`, `OPENHOI_OPT_TIMED_MINUTES`
@@ -361,31 +361,31 @@ original would draw, its contents never hidden.
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
   original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, four keys:
   `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`). A failure to write is told as
-  the settings' own is. **Two more keys are in that file since 2026-11-22 and no row shows them**: `window_key` and
+  the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
-  6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And since
-  2026-11-30 **`game_cursors`**, the original's own mouse cursors or the system's arrow, in any game, read as the
+  6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And
+  **`game_cursors`**, the original's own mouse cursors or the system's arrow, in any game, read as the
   program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). (`wiki_galleries`, the
-  Wiki's switch between galleries and tables, was in it from 4 to 5 December 2026 and is now read quietly
-  and dropped; `wiki.md`, section 5, *Galleries*.) And since 2026-12-05 **`wiki_theme`**, `classic`, `light`, `dark` (the default) or `army`, the look
+  Wiki's switch between galleries and tables, was in it for a day and is now read quietly
+  and dropped; `wiki.md`, section 5, *Galleries*.) And **`wiki_theme`**, `classic`, `light`, `dark` (the default) or `army`, the look
 of the Wiki's window and its pages, in any game, set by its menu's *Theme* and written as it is chosen - `material`, the
 dark look's first name, is read as `dark` and not reported; Apply writes it back as the
-file had it (`wiki.md`, section 5, *Themes*). And since 2026-12-06 the rest of the Wiki window's own, on the same
+file had it (`wiki.md`, section 5, *Themes*). And the rest of the Wiki window's own, on the same
 terms: **`wiki_font_size`**, `small`, `normal` (the default) or `large`, set by its menu's *Font size*;
 **`wiki_explanations`**, `yes` or `no` (the default), its menu's *Show explanations*, both written always; and
 **`wiki_window = { left top width height }`**, where the window was left and how large in the library's pixels, written
 once the player has moved or sized it and let go - not before, the window then opening at 1280 by 720, centred - and
-a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). And since
-2026-12-09 **`compress_saves`**, `yes` or `no`, whether a save is written as a zip
-archive of its text, in any game - with no key, `yes` in an enhanced game and `no` in a faithful one (since
-2026-12-11) - written only once chosen and set by the Game tab's box where a mod declares it (section 3;
+a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). And
+**`compress_saves`**, `yes` or `no`, whether a save is written as a zip
+archive of its text, in any game - with no key, `yes` in an enhanced game and `no` in a faithful one -
+written only once chosen and set by the Game tab's box where a mod declares it (section 3;
 `savegame.md`, section 30). **Apply
-lays the four rows over the file as it stands at Apply**, read again (since 2026-12-06; `CEnhancedOptions.Apply` takes
+lays the four rows over the file as it stands at Apply**, read again (`CEnhancedOptions.Apply` takes
 the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or
 the map palette wrote while the options stood open - the Wiki's look, text size, explanations and place, a mod's
-window key and look - is not put back; the session's copy is set from what Apply writes. Until then an enhanced game's
+window key and look - is not put back; the session's copy is set from what Apply writes. At first an enhanced game's
 Apply wrote back the whole copy from the opening, the branch for a game not enhanced already reading the file. Back drops what was not applied. The front end's Settings window has the rows too.
-- **Checked on 2026-11-21 with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
+- **Checked with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same
   height, and `autosave_premonth.hoi3` written on 30 January. The timer and the edge were tried by their tests alone.

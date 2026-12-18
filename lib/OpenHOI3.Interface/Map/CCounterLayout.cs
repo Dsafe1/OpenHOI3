@@ -47,7 +47,7 @@ public static class CCounterLayout
 
 	/// <summary>
 	/// How much of the size a counter type gives a text one line of its font comes out
-	/// at. Measured on a screenshot of the original, 2026-10-09: with a font whose line is
+	/// at. Measured on a screenshot of the original: with a font whose line is
 	/// 18 units the digits are the height a line of 20 would make them, and the name the
 	/// same. What the original divides by was not read.
 	/// </summary>
@@ -92,8 +92,8 @@ public static class CCounterLayout
 
 	/// <summary>
 	/// Where the stack of units on the move stands from the province's own point, east
-	/// and north: the original's own figure, 2.5 and 1.0, settled on
-	/// 2026-11-14, where a measure of a screenshot of the original had given 2.6 and 1.5.
+	/// and north: the original's own figure, 2.5 and 1.0,
+	/// where a measure of a screenshot of the original had given 2.6 and 1.5.
 	/// </summary>
 	public static readonly Vector2 MovingStack = new(2.5f, 1.0f);
 

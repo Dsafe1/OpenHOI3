@@ -61,7 +61,7 @@ public sealed class CMapCulling
 		}
 	}
 
-	/// <summary>Whether meshes are hidden at all: <c>--nocull</c> draws every one, as before 2026-11-19.</summary>
+	/// <summary>Whether meshes are hidden at all: <c>--nocull</c> draws every one, as at first.</summary>
 	public bool Enabled { get; set; } = true;
 
 	/// <summary>How many meshes were ever added, which a mesh's place among those of its priority goes by.</summary>

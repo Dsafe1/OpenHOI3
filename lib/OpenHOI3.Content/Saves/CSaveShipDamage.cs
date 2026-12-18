@@ -16,7 +16,7 @@ namespace OpenHOI3.Content.Saves;
 /// </summary>
 public static class CSaveShipDamage
 {
-	/// <summary>That the open part keeps the ships (2026-12-07).</summary>
+	/// <summary>That the open part keeps the ships.</summary>
 	public const string KeptKey = "ships_kept";
 
 	/// <summary>Battle, ship, fleet, owner, side, strength and organisation at the start, now, and taken - eleven words a ship.</summary>

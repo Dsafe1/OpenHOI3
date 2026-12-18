@@ -111,8 +111,8 @@ public static class CBrigadeCardText
 	{
 		var rows = new List<(string Label, string Value)> { (localise("UNIT_STATS"), "") };
 		// Attrition is written as it is where the other three are times a hundred: it is a percentage as it stands, a
-		// technology's -1 a point less a month. An enhanced game's fix wrote it times a hundred from 2026-11-25 to
-		// 2026-11-27, which was wrong and is taken back.
+		// technology's -1 a point less a month. An enhanced game's fix wrote it times a hundred for a while,
+		// which was wrong and is taken back.
 		const int attritionScale = 1;
 		CSubUnitStats stats = subUnit.Stats;
 		bool isLand = subUnit.Type.Branch == EUnitBranch.Land;

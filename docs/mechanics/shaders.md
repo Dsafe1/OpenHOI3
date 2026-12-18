@@ -4,8 +4,8 @@ The original draws its map and much of its interface through **effect files** - 
 models 1.1 and 2.0, plain text in the install - and a mod may ship its own: BlackICE changes `terrain_2_0.fx` (its terrain
 tiling, edge noise, brightness and fog of war), `water_include.h` (its sea's colour, no waves, no fog) and `circle.fx`
 (the air map's green fill). So they are not rewritten by hand here: **each is read as it is and translated, pass by pass,
-into a Godot shader** when the game loads, by the decision of 2026-11-06 that moddable
-shaders are to be supported. Built that day. **The interface's buttons, icons and scrollbars draw through `buttonstate.fx` since then**
+into a Godot shader** when the game loads, by the user's decision that moddable
+shaders are to be supported. Built. **The interface's buttons, icons and scrollbars draw through `buttonstate.fx` since then**
 (section 3.10), and **the map's land, beaches and sea through `terrain_2_0.fx` and `water.fx`** (`mapdraw.md`). Ours
 throughout: the effect files are [mod] and what is done with them
 is this project's.
@@ -90,8 +90,8 @@ translated.
    engine's 8 and GREATEREQUAL, so a tested pass discards alpha under 8/255 - as a `discard`; and `ZENABLE` and
    `ZWRITEENABLE` off the depth test and depth writes - **and `ZWRITEENABLE` on, for a pass that blends, as
    `depth_draw_always`**: Direct3D writes depth whether a pass blends or not, Godot's blended materials do not unless told,
-   and the map's sea, drawn after the beaches, covered them until this (`mapdraw.md`, section 6). **The stencil**, since
-   2026-11-13, in the one form the files use: `battlearrow.fx`'s two passes test `EQUAL` against a reference and
+   and the map's sea, drawn after the beaches, covered them until this (`mapdraw.md`, section 6). **The stencil**,
+   in the one form the files use: `battlearrow.fx`'s two passes test `EQUAL` against a reference and
    increment where they pass, keeping the value where they fail, whole masks - so a pixel is painted once and every later
    draw over it fails. Godot has no increment, so that is written as `stencil_mode read, write, compare_not_equal`
    against the reference plus one, which writes that value: the same while nothing else writes the stencil, and nothing
@@ -115,7 +115,7 @@ translated.
    (`#if CURRENT_RENDERER == RENDERER_COMPATIBILITY`), and its blending is in gamma space as the original's. Godot falls
    back to it by itself on a machine with neither Direct3D 12 nor Vulkan - D3D12, then Vulkan, then native OpenGL, then
    ANGLE, every `fallback_to_*` project setting at its default of on, and ANGLE linked into the official export
-   template, so no file ships for it. Seen 2026-11-27, `--rendering-method gl_compatibility` with `--rendering-driver
+   template, so no file ships for it. Seen under `--rendering-method gl_compatibility` with `--rendering-driver
    opengl3` and `opengl3_angle`: before the change the surface came out near black (the conversion never undone);
    after it the far and near views as the default renderer's, but for the sea zones' borders a shade stronger.
 
@@ -123,8 +123,8 @@ translated.
     vertex shader runs for what else it gives - its texture coordinates, `buttonstate.fx`'s frame offset - its position
     read from Godot's `VERTEX` with nought depth, its first texture coordinate from `UV` and its colour from `COLOR`, and
     what it works out for `POSITION` dropped; any further input - `maskedflag.fx`'s second set of texture coordinates -
-    is the next of `CUSTOM0` and `CUSTOM1`, four components each, which an element drawn as a mesh carries (since
-    2026-11-07), and past those two nought and reported. **The drawn
+    is the next of `CUSTOM0` and `CUSTOM1`, four components each, which an element drawn as a mesh carries,
+    and past those two nought and reported. **The drawn
     texture**: one texture of the effect may be named the element's own - `buttonstate.fx`'s `tex0` - and every sampler of
     it then reads Godot's `TEXTURE`, handed down as a hidden parameter to every function that samples it, since Godot
     shows `TEXTURE` to the stage functions alone; so an element is drawn as any other, a scrollbar's three textures through
@@ -174,24 +174,24 @@ green by at most 5 of 255 - not to be seen (measured 2026-11-06).
 
 ## 6. Next
 
-The map's surface is drawn through its own files whole (`mapdraw.md`, section 6), and since 2026-11-07 the hierarchy's
+The map's surface is drawn through its own files whole (`mapdraw.md`, section 6), and the hierarchy's
 lines and the air map's rings through `hierarchy.fx` and `circle.fx`, and the counters through `counter.fx` on the canvas
 (`mapunits.md`, section 2) - a canvas item to each counter, since a canvas item has one material and each counter's
 parameters are its own; the selection's pulse is a global uniform - and the shields through `maskedflag.fx`
 (`interface.md`, section 5), for which the canvas route takes a vertex's further inputs - the mask's texture
 coordinates - from Godot's `CUSTOM0` and `CUSTOM1`, an element drawn as a mesh carrying them. None of the four effects
-the interface imitated in C# is left imitated. And since the same day the weather's pictures through
+the interface imitated in C# is left imitated. And the weather's pictures through
 `weather_billboard.fx` (`weather.md`, section 6), the progress bars through `progress.fx` - whose float3 coordinate from
 a stream of two is filled as Direct3D fills a short input, nought and one for w - and every sprite through the effect
 it names, `buttonstate.fx` where it names none, `interpolated_buttonstate.fx` among them (`interface.md`, section 5).
-And since the same day the path arrows through `arrow.fx` (`movement.md`, section 7) and every plain billboard - the
+And the path arrows through `arrow.fx` (`movement.md`, section 7) and every plain billboard - the
 pointer, the battle markers, the buildings and the air map's pictures - through `billboard.fx` (`mapunits.md`, section
-9). A survey of `gfx/FX` that day found nothing else drawn here that imitates an effect: the map's names use the fixed
+9). A survey of `gfx/FX` then found nothing else drawn here that imitates an effect: the map's names use the fixed
 pipeline, `maptext.fx` is named nowhere in the executable (`reversing/findings/FINDINGS-farmap.md`), and
 `barchart.fx`, `linechart.fx`, the `scrollingSprite`'s `ScrollTech` (the top bar's day and night strip),
 `masked3dflag.fx`, `terraincognita.fx` and `avatar.fx` belong to things not built - each to be read when its thing is.
-Since 2026-11-29 the allied objectives' markers draw through `masked3dflag.fx` on the canvas, its frame the drawn
-texture (`provinceview.md`, section 6). **Of the rest, two are nothing to build** (looked at 2026-11-30): `avatar.fx` is
+The allied objectives' markers now draw through `masked3dflag.fx` on the canvas, its frame the drawn
+texture (`provinceview.md`, section 6). **Of the rest, two are nothing to build** (looked at): `avatar.fx` is
 the 3D unit figures - bones, a diffuse and a specular map - which the counters' decision leaves out
 (`docs/compatibility.md`, entry 12); and `barchart.fx` is the effect of a `BarChartType` element the executable knows
 (`gfx\FX\barchart.fx`, its key `barchart`), but no layer of the base game, Their Finest Hour or BlackICE ships the file and

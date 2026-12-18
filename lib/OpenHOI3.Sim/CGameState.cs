@@ -933,7 +933,7 @@ public sealed class CGameState
 	/// While the AI's scripts run side by side (<c>CAiWorkers</c>): on each worker thread, the country variables its run
 	/// asked for and did not find, which <c>check_variable</c> makes at nought on asking - kept aside, since a run may
 	/// only read the game, and made by the caller once every run is over, in the runs' order. Null outside such a run,
-	/// and on any other thread, where asking makes them at once. Until 2026-11-30 the workers made them as they asked,
+	/// and on any other thread, where asking makes them at once. At first the workers made them as they asked,
 	/// two at once in one country's table now and then, which broke the table: a BlackICE game loaded and run on threw
 	/// on its next reading. Never saved.
 	/// </summary>

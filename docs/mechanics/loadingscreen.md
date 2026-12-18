@@ -77,13 +77,13 @@ pace - five in a row under 40 ms, or 240 frames whatever they take - while the f
 On 2026-11-11 it took 1.1 to 1.2 s, and a game's first frames ran at their ordinary pace from the first second, the longest
 16 ms, where they had run 65 and 26 ms of drawing a frame and up to 144 ms for two seconds.
 
-**The surface is kept from one map to the next** (`CMapSurfaceKeeper`, since 2026-11-12, *ours*): the main menu's map, each
+**The surface is kept from one map to the next** (`CMapSurfaceKeeper`, *ours*): the main menu's map, each
 world the lobby shows and the game Play makes draw the same map through the same interface files, so the game takes the
 surface the lobby drew - its meshes, its materials and every way and sea technique already made - and only what the last
 view drew on it is wiped: the selection, the hierarchy's lines, the fronts, the air bases' rings, the battle plans and the
 trees' snow, the borders' corners being the new view's own. A surface made from another map, other interface files or
-other `waves` and `renderTrees` settings is made anew and the old one freed. A return to the menu keeps it too, since
-2026-11-14: **what no game changes is read by the first front end of a run and kept** (`CFrontEndContent`, *ours*) - the
+other `waves` and `renderTrees` settings is made anew and the old one freed. A return to the menu keeps it too:
+**what no game changes is read by the first front end of a run and kept** (`CFrontEndContent`, *ours*) - the
 localisation, the interface's files, the map with its cache and the cache's quads - and every loading line is still shown,
 as the steps the pictures are timed by. What a game takes as its own is read anew each time: the countries' database, whose
 countries the world is made of, the AI's Lua, whose state and generator a game carries on, and the world itself. Measured
@@ -117,9 +117,9 @@ no table of the original's has any of the three, so each shows as its key.
 
 - **`AUTOSAVING`** [exe] on the one frame between an autosave being found wanted and its being written: the original
   marks that frame, draws the notice into it, and writes on the next - the write holding the game, the notice stands
-  for as long as the write takes, and is gone with the first frame after. **Built 2026-11-25**, asked for as "the
+  for as long as the write takes, and is gone with the first frame after. **Built**, asked for as "the
   'AUTOSAVING' text popup is missing": an autosave decided on as a day begins puts the notice up and is held
-  (`CHeldAutosaves`); the frame is drawn; then - *ours*, since 2026-12-13 - the save is made beside the frames that
+  (`CHeldAutosaves`); the frame is drawn; then - *ours* - the save is made beside the frames that
   follow, the game held for it, and written on a thread of its own, and the notice stands until the file is written,
   over frames that go on being drawn, where the original's one frame stood for the whole write
   (`CSession.HoldAutosave`, `BeginSaving`, `SayWrittenSaves`; `savegame.md`, section 11; the notice is
@@ -130,11 +130,11 @@ no table of the original's has any of the three, so each shows as its key.
   (`savegame.md`, section 11.1) show the same notice. Hours a script or `--days` runs with no frame between them
   make a held autosave at once, unshown.
 - **`SCREENSHOT_TAKEN`** [exe] for 15 frames from the frame a screenshot is taken, and **`MAP_SAVED`** [exe] for 15
-  from the frame the map is saved - by frames, so how long hangs on the frame rate. **Built 2026-11-25** with the
+  from the frame the map is saved - by frames, so how long hangs on the frame rate. **Built** with the
   two keys that raise them, F11 and F12 (`screenshots.md`; `CPictureKeys`, `CNoticeFrames`), each a notice of its
   own, so two at once lie over each other as the original's do.
 
-**Checked** by `LoadingScreenTests` - the holding - and looked at once on 2026-11-25, BlackICE run by `--click` to 30
+**Checked** by `LoadingScreenTests` - the holding - and looked at once, BlackICE run by `--click` to 30
 January 1936, the day of its pre-month autosave: the file written, and `AUTOSAVING` white in the middle of the
 screen over the event windows - in a build that left the notice up after the write, the one frame not being caught
 by a screenshot. **Not reviewed in play**, and not set beside the original for the font's size.

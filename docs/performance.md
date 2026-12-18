@@ -24,7 +24,7 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
 - **Of thirty days of 1936, the unit agents 10.8 s and the AI's trading in Lua 7.7 s** - about seventy per cent of the
   hour, which is why a replay, which skips them, runs 224 s where its recording ran 584 s (`docs/replay.md`, section 1).
 - **The Lua is already C.** It is LuaJIT's interpreter, built from `native/luajit` into `openhoi3_lua.dll` - the
-  original's Lua 5.1.4 until 2026-11-19, and behind a switch since (below). A rewrite of the C# around it changes only what crosses between the two: the boxed `float` handed
+  original's Lua 5.1.4 at first, and behind a switch since (below). A rewrite of the C# around it changes only what crosses between the two: the boxed `float` handed
   over for each figure, the strings, the fields.
 - **The runtime was tried on 2026-11-04 and is not the lever**: .NET 9 and 10, Server GC, the GC's budgets and the JIT's
   tiering all came out within the noise. **Allocation was**: the route finder's scratch arrays kept (`CRouteScratch`) and
@@ -54,7 +54,7 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   cent less. Each the state's hash the same every midnight, base game and BlackICE, and the `conditions` and
   `scripttext` looks line for line.
 - **The hour that turns a day was then made shorter by making its steps faster, and not by spreading them over the
-  hours**, which would have moved what happens when, away from the original's order - by decision, 2026-11-18. What a
+  hours**, which would have moved what happens when, away from the original's order - by decision. What a
   day walked the whole map for, country by country, walks each country's own provinces (`CHeldProvinces`, kept until
   a province changes hands, its walk going on over the rest of the map as before where one changes hands on the way):
   home production 71 per cent less, the roll for a rising with it. The day's look at what countries know weighs a
@@ -65,8 +65,8 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   four fifths is native - the original's Lua running the install's scripts - and our side of the crossing, the pushes
   and the calls, about a twentieth. The collector is not it either: its pause at 1000 in place of 200 gave about 4 per
   cent, so it was left. A userdata a push stays, as luabind's: two pushes of one object are two values to a script.
-- **So the interpreter was changed: LuaJIT's runs the scripts since 2026-11-19** (`native/luajit/readme.md`). Measured
-  that day on thirty days of BlackICE with Germany played, the ministers' and the trading's Lua a day, the base game's
+- **So the interpreter was changed: LuaJIT's runs the scripts** (`native/luajit/readme.md`). Measured
+  2026-11-19 on thirty days of BlackICE with Germany played, the ministers' and the trading's Lua a day, the base game's
   in brackets: Lua 5.1.4 300 ms (101), the same built with profile-guided optimisation 246 (65), **LuaJIT's
   interpreter 201 (56)**, LuaJIT with its compiler on 223 (63) - the day 1,232, 1,066, 992 and 1,035 ms. A second round
   ran beside another session's work and is left out; an earlier one gave profile-guided optimisation 6 per cent and the
@@ -501,7 +501,7 @@ statistics' packing and the record's unpacking, and the countries and units. Not
 **Found on the way, and mended**: the writer put the draws in `count` cut to 32 bits (`CSaveWriter`), so a save made
 past 2,147,483,647 draws held a negative count, and its load moved the generator on by nothing - a game saved and loaded
 then rolled otherwise than one played on. That BlackICE game passes it during 1943 (1.87 billion on 1 January, 0.79
-billion more in 1942). Since 2026-12-04 `count` is written whole, on the user's word: the original throws it away, so
+billion more in 1942). Now `count` is written whole, on the user's word: the original throws it away, so
 a save with a larger figure loads there as any other (`compatibility.md`, entry 15).
 
 ## 10. The save's text read as it streams
@@ -1154,7 +1154,7 @@ thread no longer makes a large allocation, and the collections that came were st
 threshold adds a little - the collector's pauses 9.4 s to 7.9 s, 303 frames a second to 329 - so it is kept, and a
 run under the editor's binary without the variable plays as the middle column. The frames over 100 ms left are a day turned: what the hours told collected at
 once (`Collect`'s deferred tellings, 90 to 190 ms at a new day on this save), with a young collection on top - not
-looked into here. **Since found (2026-12-13, section 24) to be mostly `--hash`'s own hash**, worked out in those
+looked into here. **Since found (section 24) to be mostly `--hash`'s own hash**, worked out in those
 tellings on the frame's thread: every figure of a day turned in this section includes it.
 
 **Nothing on screen changed, and nothing of the game.** The midnight hashes of the three runs are the same for all 19
@@ -1357,7 +1357,7 @@ hour while the Wiki is shut. Grown as the next page asks, the same work is done 
 all while the Wiki is unused; a month's growth costs about what an hour's does, most of it the battles still being
 fought and the places they are fought at.
 
-**The memory**: the indexes are kept while the window is shut, as they were before 10 December 2026 (section 20). On
+**The memory**: the indexes are kept while the window is shut, as they were before (section 20). On
 the 1960 save, after 24 hours grown one at a time and a month more, the grown Wiki held 780 MB; a Wiki made afresh
 then, warmed and its main page made, holds 922 MB. What the growth keeps beside the indexes - the places' battles as
 they stood at the first engagement still fought, what each pattern found, the unusual battles' counts - is within
@@ -1505,7 +1505,7 @@ one after another, 0.65 s a walk of every province for each pair of countries, t
   at the top speed was preceded by a drain of its own and the game went another way from the second midnight - which a
   first window run showed, the hash's countries, provinces and units apart on 3 January; with the whole making owed, as
   this section first had it, the hour came at once below the top speed, where on the frame's thread it did not - Godot
-  gave the frame after the save 0.134 s, not the seconds it took (found in review, 2026-12-13).
+  gave the frame after the save 0.134 s, not the seconds it took (found in review).
 - **The file is written on a thread of its own** while the game goes on (`CSavesWriting`): one after another in the
   order made, leaving the game or the program waiting for the last; a failure said by the next frame. The menu's Save
   Game goes the same way.
@@ -1641,7 +1641,7 @@ difference thrown (`CUnitPositions.SameAs`). `UnitPositionsTests` sets a removal
 elsewhere beside the table it leaves, no table made, and a unit moved behind the table's back beside the check that
 finds it.
 
-**A province's list stays the live table's after a removal** (found in review, 2026-12-13). Thrown away, the table
+**A province's list stays the live table's after a removal** (found in review). Thrown away, the table
 left a walk of `UnitsIn` or `Positions.Of` going over a list nothing changed any more, the walk's later removals and
 moves going to the table made again; kept, they change the list walked, which a list's own walk throws at. Every walk
 of a province's units in `lib/`, `src/` and `tools/` was read for a removal, a hand-over or a move inside it, directly or

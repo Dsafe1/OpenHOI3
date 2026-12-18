@@ -292,7 +292,7 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// How long a card waits for its map's picture before it is painted without it: three seconds of real time, whatever the
-	/// frame rate (until 5 December 2026 180 frames).
+	/// frame rate (at first 180 frames).
 	/// </summary>
 	private const ulong CardMapWaitMs = 3_000;
 

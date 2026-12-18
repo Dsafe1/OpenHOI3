@@ -1,10 +1,10 @@
 # Lua 5.1.4
 
 The interpreter the original runs its scripts on, built from its own source - chosen
-on 2026-10-12, over a C# interpreter of our own and over MoonSharp: "Real Lua 5.1.4,
+over a C# interpreter of our own and over MoonSharp: "Real Lua 5.1.4,
 native". `docs/mechanics/lua.md` says how the game uses it.
 
-**Since 2026-11-19 it is the switch's, not the default**: the scripts run on LuaJIT (`native/luajit`), taking about a fifth less time,
+**It is the switch's, not the default**: the scripts run on LuaJIT (`native/luajit`), taking about a fifth less time,
 and this is kept for what wants a table's `pairs` in the original's order - a comparison with a run of the
 original's, above all - chosen with `OPENHOI3_LUA=5.1.4`, the client's `--lua=5.1.4` or the savegame tool's
 `lua=5.1.4` (`docs/mechanics/lua.md`, section 1; `docs/compatibility.md`, entry 30).
@@ -27,7 +27,7 @@ without `lua.c`, `luac.c` and `print.c`, the stand-alone programs. `COPYRIGHT` i
 - The two conversions above are also taken by a 64-bit build of GCC or Clang (x86-64 or arm64), which would
   otherwise truncate, and `ohoi_r24`'s 64-bit integer is written `unsigned long long`, which every compiler takes.
 - The `luai_num` operations - add, subtract, multiply, divide, modulo, power - round their result to 24
-  bits of mantissa, to nearest, ties to even, keeping the exponent (`ohoi_r24`), since 2026-11-20. The
+  bits of mantissa, to nearest, ties to even, keeping the exponent (`ohoi_r24`). The
   original's build does its arithmetic on the x87, which every thread that runs its scripts holds at
   24-bit precision (`docs/mechanics/lua.md`, Ours); a 64-bit build computes in SSE2's full double.
 

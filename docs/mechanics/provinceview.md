@@ -2,8 +2,8 @@
 
 The window a selected province opens at the screen's lower left: its name, flags and terrain, what the player knows of
 it, its figures, its neighbours, the cores on it, its weather, its buildings with a button to build each, its
-underground, the covert operations that may be run in it and the allies asked to take it. Read out of the original on
-2026-10-15 (`reversing/findings/FINDINGS-provinceview.md`, sections A, B and C; the revolt-risk figure
+underground, the covert operations that may be run in it and the allies asked to take it. Read out of the original
+(`reversing/findings/FINDINGS-provinceview.md`, sections A, B and C; the revolt-risk figure
 `reversing/findings/FINDINGS-occupation.md`, section B.6). `confirmed` unless marked.
 
 The window is `province_view` in `interface/province_interface.gui`, with the sub-windows `underground` and `cov_ops`
@@ -25,10 +25,10 @@ are selected, and shows the province most recently added, or after a removal the
 - **No province is ever selected with a drag box**, which takes units only.
 - **Escape**, with anything selected, clears the selection.
 - **`close_button`** - in the view and in `underground` - clears the selection.
-- **Every selected province is lit on the map**; the view shows only the last selected - an account, on
-  2026-10-15, of the original's.
+- **Every selected province is lit on the map**; the view shows only the last selected - an account
+  of the original's.
 - A province the original does not simulate opens nothing; which those are was not read, and none is known of
-  but the sea's, 2026-10-15 - which a click does not select anyway. Here every land province opens the view.
+  but the sea's - which a click does not select anyway. Here every land province opens the view.
 
 **The view does not follow the province itself**: what the refresh writes (section 2) is written when the province is
 selected and stays until it is selected again, though it changes hands meanwhile. The weather, the buildings, the
@@ -58,7 +58,7 @@ The figures' 9 is fixed; nothing in the files moves it.
 **What draws over what** (`reversing/findings/FINDINGS-guistatic.md`, section 6.4) [exe]: each flag, as it is set, is
 detached and attached again last under the window, so it stands over everything declared before or after it; the
 picture, set after the flags, is given to its icon in the icon's own place and climbs over nothing. BlackICE lays
-`owner_flag`, turned upright, over the picture's left edge, and it shows there. From 2026-11-29 to 2026-12-01 the
+`owner_flag`, turned upright, over the picture's left edge, and it shows there. For a time the
 picture was raised as a sprite given by name is (`interface.md`, section 4) and covered the flag.
 
 **Several provinces selected**: `text_title` is `PROV_VIEW_MULTI` "Multiple Selected($NUM$)", NUM how many; hidden are
@@ -116,7 +116,7 @@ naval base, disabled.
   left column first - has taken; the label is the name with that character in yellow, "§Y" ... "§W". Their Finest
   Hour's: A, N, C, L, n, R, u, o, I, f. Where every character is taken, none. **The key is the typed character, case
   and all** [exe; `interface.md`, section 7]: N is Shift and N, n is n alone - so the naval base and the
-  anti-aircraft guns are two keys - and since 2026-11-29 here too; before, both answered to either.
+  anti-aircraft guns are two keys - and here too; at first both answered to either.
 - **enabled** where P holds the province and may build one more there (`buildinglines.md`, section 6); with several
   provinces selected, where any selected province P holds passes that;
 - **pressed** - or its key - orders one level in every selected province P holds where it may go
@@ -202,11 +202,11 @@ opens.
 
 **An allied objective** is kept by both: the asked country holds the province and who asked, the asker the province and
 whom. Leaving a faction clears every objective either way. The original's AI takes it as a nudge
-(`reversing/findings/FINDINGS-aifields.md`, section 1), and so does the unit AI here since 2026-10-17: at war, the
+(`reversing/findings/FINDINGS-aifields.md`, section 1), and so does the unit AI here: at war, the
 provinces its faction's members ask of a country are its priority provinces, a hundred more on an objective's priority
 (`agents.md`, section 7.4).
 
-**How they are kept**, read 2026-11-29 (`reversing/findings/FINDINGS-provinceview.md`, section D). Each country has two
+**How they are kept** (`reversing/findings/FINDINGS-provinceview.md`, section D). Each country has two
 lists of **records**, a province and the countries of it: as the asked one, who asked; as the asker, whom. Asking finds
 the province's record, or makes one at the end of the list, and adds the country at the end of it unless it is there
 already - each list on its own. **Taking back slips on the asked country's side**: the asker is taken out of the record,
@@ -218,14 +218,14 @@ the right way round - struck once empty. So:
 - one asking of two taken back strikes the asked country's whole record, so the other asker's asking is gone from that
   side - its AI no longer sees it - while the other asker still holds it in its own list, with its marker and its tick.
 
-**An enhanced game mends the slip** with the fix `allied_objective_withdraw` (2026-11-29, by the user's word): the asked
+**An enhanced game mends the slip** with the fix `allied_objective_withdraw` (by the user's word): the asked
 country's record is struck once no one is left in it, as the asker's is, so neither case above happens. A mod may go
 without it, and a faithful game keeps the original's.
 
 Leaving a faction does it the right way: the country's two lists emptied, and it taken out of every other record of
 either kind, a record it leaves empty struck.
 
-**The save** keeps them as the original's does, since 2026-11-29 (`savegame.md`, section 25): `allied_objectives`,
+**The save** keeps them as the original's does (`savegame.md`, section 25): `allied_objectives`,
 three numbers to an asking out of the asked countries' records, read back by asking each in turn. So an empty record
 is never written and after a load it is gone, and each asker's own list comes back in the save's order - the asked
 countries' order - not the order it asked in; the AI's priority provinces follow that list (`agents.md`, section 7.4).
@@ -254,7 +254,7 @@ pictures' group and so shown where they are, without the depth test. Its picture
 *Ours:* the flag is the country's own picture, the whole of it a cell, as a shield's is (`interface.md`, section 5) -
 `FlagOffset` (1, 1, 0, 0); a marker is a canvas item of its own, since each one's flag and frame are; and the states
 it blends by are taken to be the map's objects' (`billboard.fx`'s, SRCALPHA and INVSRCALPHA), which the original's
-draw does not set (*inferred*). Checked with `--click` on 2026-11-29: Britain asking France and Iraq to take Calais
+draw does not set (*inferred*). Checked with `--click`: Britain asking France and Iraq to take Calais
 put France's flag in frame 1 at Calais; the run before the ticking, the control, had none there.
 
 ## 7. The other tooltips
@@ -291,10 +291,10 @@ and then of `local_resources` in the province; "\n"; the sources of the good's `
 
 **The buildings are not among the sources**, in this tooltip or the revolt risk's: a building's modifier is added to
 the province's and kept as no source (`modifiers.md`, section 3, step 1), so its share of the figure is in no line. A
-crude oil figure of 2.5 from a base of 2 under lines that come to -36.8% - seen in a BlackICE game on 2026-11-30 - is
+crude oil figure of 2.5 from a base of 2 under lines that come to -36.8% - seen in a BlackICE game - is
 two oil wells' unnamed +60%: 2 x (1 + 0.6 - 0.498 + 0.33 - 0.2) = 2.464. *Kept so in the faithful game.*
 
-**An enhanced game's fix `building_contributions`** (2026-11-30, the user's word; `docs/enhanced.md`, *Interface*) lists
+**An enhanced game's fix `building_contributions`** (the user's word; `docs/enhanced.md`, *Interface*) lists
 them: each building of the modifier the group is of, under the sources of the province's own, by its name - the
 original's localisation of its key - with the level that works in brackets, whole where it is whole, and what that level
 gives, `effect x level` as the rebuild works it (`CBuildingContributions`): "Oil Well (2): +60.0%", in the resource
@@ -334,10 +334,10 @@ less one - where the mod gives that key; without it the line is left out. Displa
 
 ## Ours
 
-- ~~**Weather is not built**: every province's weather is nought, so the strip shows a clear sky.~~ Built 2026-10-15
+- ~~**Weather is not built**: every province's weather is nought, so the strip shows a clear sky.~~ Built
   (`weather.md`): the strip shows the province's weather, and its picture is chosen as the map's is.
 - ~~**A lowercase shortcut letter is the key of its capital** (*not established*: section 4's 'n', 'u', 'o', 'f').~~
-  Read 2026-11-29 (`reversing/findings/FINDINGS-editbox.md`, section 7.1): a letter is the typed character, its case
+  Read in `reversing/findings/FINDINGS-editbox.md`, section 7.1: a letter is the typed character, its case
   counting, and is built so.
 - **The custom game's parts are not built** - `cgm_underground_build`, the right click and Ctrl on a building - there
   being one start (`CLAUDE.md`, *Settled decisions*).
@@ -348,16 +348,16 @@ less one - where the mod gives that key; without it the line is left out. Displa
 - **Several provinces are selected only with Shift on provinces**; the original's selection holds one kind, and ours
   holds units apart from provinces as before.
 - **The province readout under the top bar**, scaffolding with the supply and the country's figures, is put away
-  behind a switch of **the debug menu, opened with Shift and 4** - chosen on 2026-10-15, beside the
+  behind a switch of **the debug menu, opened with Shift and 4** - chosen beside the
   original's console on Shift and 3.
 
 ## Not built
 
-- ~~What an asked ally is shown of an allied objective on the map, its marker.~~ Built 2026-11-29 (section 6), with
+- ~~What an asked ally is shown of an allied objective on the map, its marker.~~ Built (section 6), with
   the records kept as the original keeps them. ~~The outliner's row, alert 15 and what its AI makes of it~~ are built:
-  the row since 2026-11-03 (`outliner.md`, section 7), the alert since 2026-11-09 (`alerts.md`, section 4), the AI's
-  priority provinces since 2026-10-17 (`agents.md`, section 7.4).
-- ~~**The allied objectives are not in the save**, written or read~~ - built 2026-11-29 (section 6; `savegame.md`,
+  the row (`outliner.md`, section 7), the alert (`alerts.md`, section 4), the AI's
+  priority provinces (`agents.md`, section 7.4).
+- ~~**The allied objectives are not in the save**, written or read~~ - built (section 6; `savegame.md`,
   section 25).
 - The province pictures, `provimg_<id>.dds`: neither install has one; the path is asked and passed over.
 

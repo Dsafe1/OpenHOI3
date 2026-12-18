@@ -89,7 +89,7 @@ end";
 	/// <summary>
 	/// A seed drawn from the program's own source, any of the 4294967296 as likely. Not the clock's, as a new game's is:
 	/// its ticks' two halves folded together change only in their low digits from one press to the next minutes later,
-	/// so every seed of an afternoon began with the same figure (the user's, 2026-12-15). Chosen where the order is given
+	/// so every seed of an afternoon began with the same figure (the user's). Chosen where the order is given
 	/// and carried in it, so nothing of the game hangs on where it came from.
 	/// </summary>
 	private static uint DrawnSeed()

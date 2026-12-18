@@ -7,7 +7,7 @@ using OpenHOI3.Sim.Combat;
 
 /// <summary>
 /// How large a game's record of finished battles is in a save, for the headless run's <c>reports</c>: for each year
-/// of the game how many battles ended, what they came to as the text saves held until 2026-11-25, and what they come
+/// of the game how many battles ended, what they came to as the text saves held at first, and what they come
 /// to packed. A look.
 /// </summary>
 public static class CCombatReportsSize

@@ -1,6 +1,6 @@
 # Replay: a game's AI and players recorded, and played back in their place
 
-Ours, not the original's: the original has nothing like it. Built 2026-11-03 by the decision of that day to make the
+Ours, not the original's: the original has nothing like it. Built by the decision to make the
 replay system the next step, because the headless runs that look into the AI's wars take twelve minutes each and most of them
 re-run one war with more tracing; and the players' commands the same day (section 8), so that a game somebody played can
 be recorded and watched again too.
@@ -23,9 +23,9 @@ what any rule does puts units elsewhere, and the recorded orders no longer fit w
 It does not serve a fix tried: that needs the AI deciding again.
 
 **What sections 2 to 9 describe is for development.** It records from one starting point - a new game, or one save
-loaded - and plays back from that point, so it never crosses a load. **The replay wanted for players** (2026-11-12)
+loaded - and plays back from that point, so it never crosses a load. **The replay wanted for players**
 records a whole game from its start to its end, through every save and load, to be watched afterwards. **Its recording
-is built since 2026-11-25** (section 10): the game is not made to go on after a load as it would have without one -
+is built** (section 10): the game is not made to go on after a load as it would have without one -
 which a save in the original's keys cannot give, `enhanced.md` - the playback makes the same load instead.
 
 ## 2. What is recorded
@@ -41,14 +41,14 @@ For each, as it runs, a `CReplayStep` keeps:
 
 - **the commands it posted**, in order - everything it added to the outbox;
 - **the draws it took** of the game's generator and of the AI's (`CRandom.Draws` before and after, the AI's written as `a`
-  where it is not nought, since the AI's own generator of 2026-11-12, `mechanics/landcombat.md`, section 8);
+  where it is not nought, since the AI's own generator, `mechanics/landcombat.md`, section 8);
 - **the unit numbers it took** (`LastUnitId` before and after) - the fleet and air regrouping take a new unit's number as
   they post the split, as the original does, and the number travels in the command;
 - **whether its asking made what the game makes for whoever asks first** - the table of who stands where
   (`CGameState.Positions`) and the supply network with the areas it remaps (`CSupplyNetworks.Refresh`), written `m` and
   `n` where it did. A step played back makes them at its place, before its commands go to the outbox; otherwise the
   game playing back would make them at its own next asking, another moment, and two units made either side of it would
-  stand in another order (2026-11-20; `multiplayer.md`, section 3). A decision the game's pass calls is kept where it
+  stand in another order (`multiplayer.md`, section 3). A decision the game's pass calls is kept where it
   did only this, too.
 
 A step that seeds the generator again cannot be recorded, and stops the run. **An order may**: `CReseedCommand`, the
@@ -72,19 +72,19 @@ be the hour and the step the game has reached; where it is not, the run stops an
 
 **What the AI keeps for itself does not move in a replay** - its agents, plans, prepared wars and the Lua's own memory -
 so a tool that reads them in a replay reads them as they stood at the first hour. Nothing of the game reads them.
-**A strategy's lists are the exception since 2026-11-20**: the replaying game makes them itself right after the daily
+**A strategy's lists are the exception**: the replaying game makes them itself right after the daily
 step it played back, on the same days (`CAiStrategies.RunDailyFollowing`), for a dialog's chance on a machine that
 follows a host; `replaycheck` sets them beside the recording game's each midnight (`multiplayer.md`, section 12).
 
 **A decision of the AI's that the game's own pass calls** reads them all the same, and so is kept as a step is, through
 `CReplay.RunCalledStep`: the sealift's look as a land unit enters a province in the march (`CSealiftArrival.OnEntered`;
 `mechanics/moving.md`, section 15), which boards it onto a waiting transport and sails the fleet, reading the agent's
-transports, its plan's embark and debark and the unit's sealift target; and since 2026-11-18 the agents told of a province
+transports, its plan's embark and debark and the unit's sealift target; and the agents told of a province
 their country lost (`CProvinceLost.ControllerChanged`, named by the province's number; `mechanics/moving.md`, section
 7.7), which reads the agents' land units. It is kept **only where it posted, drew or numbered
 anything**, under a name that carries the unit's number; replaying, the march calls it in the same order, and it takes the
 next entry where that is this hour's of its name and does nothing where it is not - so it looks at the next entry without
-taking it, one entry read ahead, since a recording on disk is read an entry at a time. *Found 2026-11-15*: from 2026-11-14
+taking it, one entry read ahead, since a recording on disk is read an entry at a time. *Found 2026-11-15*: at first
 the decision ran in the replay as in the game, deciding there on the first hour's agents, and a recording and its replay
 parted on 5 January 1936 - Italy's 22a Divisione and its 4a Squadra - 3 of 31 days the same, until it was kept so. **A new
 call from the game into the AI must go the same way**, or be worked out from the game alone.
@@ -99,14 +99,14 @@ in cut-off land with them. *Found 2026-11-20*: a headless run's recording and it
 and the diplomacy the same, in two runs that agreed with each other to the byte. So a step never makes the network
 itself now, and **anything else the game keeps that a step can make on first asking goes into `Prepare` the same way.**
 
-**A run of provinces handed over together makes the network once** (`CProvinceHands.Batch`, 2026-11-21): a puppet's land,
+**A run of provinces handed over together makes the network once** (`CProvinceHands.Batch`): a puppet's land,
 an annexation's two walks. Each change makes it ready before the AI's answer to the lost province, and within such a run
 each one was thrown away at the next change, only the last lasting; so a change in a run that no agent would answer -
 asked of the game's state alone (`CProvinceLost.MayAnswer`) - leaves it to the run's end, where it is made once. The
 moment the lasting network is made is unchanged, which is what matters: skipping the making after a single change, the
 first try, moved it later and parted the state's hash on 8 January 1936. With the run, the hash is the same every
 midnight to 1 February 1936 and from the 1944 bookmark to 20 November 1944, and the surrender of 17 November 1944,
-which made the network again for each of a puppet's provinces, takes 0.6 s where it took 5 to 6. **Since 2026-12-03 a
+which made the network again for each of a puppet's provinces, takes 0.6 s where it took 5 to 6. **A
 block of script over a set of provinces is such a run too** - `any_owned`, `any_controlled`, a region, the
 neighbours (`CEffectSets`) - the network made at the block's end, or before by whatever asks for it; and **the test
 asks a third thing of the game's state**: an enemy's land unit in the small area, without which the answer wants
@@ -119,7 +119,7 @@ game's and BlackICE's that hands land over; a block that also built roads or mov
 would have the network made with them, where before it was made just short of them and stayed so until the next
 change of hands.
 
-**A game recorded or played back runs the AI's steps one by one** (2026-12-13). Where nothing is recorded, the production
+**A game recorded or played back runs the AI's steps one by one**. Where nothing is recorded, the production
 and tech ministers' scripts run beside the unit pass, and what the four steps post comes out as their steps in turn
 would post it (`mechanics/ministers.md`, *Ours*); but a recording keeps each step's posts, draws and numbers as an entry
 of its own, so a recording game - a host's among them - and one played back or following run the four in turn, as
@@ -157,7 +157,7 @@ It leaves out what the AI keeps for itself.
 - `OpenHOI3.SaveCheck headless ... record=FILE` and `replay=FILE` do it through a file: January 1936 recorded in 35.1 s and
   replayed in 11.1 s, the hashes 31 of 31.
 
-**What the check found and mended, 2026-11-03:**
+**What the check found and mended:**
 
 1. The unit numbers the regrouping takes as it posts a split - all the build queue's numbers one or two out from the first
    day - recorded and moved on (section 2).
@@ -168,13 +168,13 @@ It leaves out what the AI keeps for itself.
 
 ## 6. Watching one in the client
 
-`--replay=FILE` (2026-11-03, the first and third of three pieces, as chosen that day): the client makes the game
+`--replay=FILE` (the first and third of three pieces, as chosen): the client makes the game
 with **the countries played the recording's header names**, and plays the recording back from the first hour. Who plays
 changes the game itself - a played country is left its events to answer, its idle fleets start no battle, its ministers
 do not run - so a replay played by another would part from its recording at the first such point; `--country` is left
 aside.
 
-**A replay looks on: everything is shown and nothing pressed does anything** - decided on 2026-11-03, after
+**A replay looks on: everything is shown and nothing pressed does anything** - decided after
 a first try that left out what stood for no country, the top bar with it: "show everything, but block actions". **A replay
 takes no command from outside** (`CSimulation.Post` answers false, `TakesCommands`), and a paused frame does not drain the
 queue as it otherwise does - the recording says when to. And on top of that, what may be pressed is shown so:
@@ -195,7 +195,7 @@ country played and are not built. **Recorded in the client** (section 8), the sc
 province view sees through its eyes.
 
 **Where the recording ends**, the hour asks for a step it does not hold (`CReplayEndedException`): the clock stops there
-for good and the client says so, that hour being left part run. Tried on 2026-11-03 with January 1936 run past its end
+for good and the client says so, that hour being left part run. Tried with January 1936 run past its end
 with `--run --click=h800`.
 
 **Not built**, the second piece: any country to look through without control - `--observe=TAG` - in a game nobody played,
@@ -204,7 +204,7 @@ they do nothing is all that is shown of it.
 
 ## 8. A game somebody plays
 
-Added 2026-11-03, after the question was raised whether every command could be caught at the queue rather than tied to the
+Added after the question was raised whether every command could be caught at the queue rather than tied to the
 AI: it can be told apart there, and must be, because a command the game posts itself comes out again by itself in a
 replay, and one given twice would run twice. So **`CSimulation.Post` is the way in from outside the game** - a player's
 screens, the developer switches, a tool - and only what comes that way is recorded as a player's; what the game posts as
@@ -223,13 +223,13 @@ unit ordered through the developer switches and seven trade offers posted for Ge
 and replayed in the client with `--hash`, the hashes ten of ten. And `ReplayTests` has a player's command whose consequences
 run in later drains, one of them a paused frame's, come out in the same order replayed.
 
-**A game following another as it runs** (2026-11-20, for a game between several machines; `multiplayer.md`): the
+**A game following another as it runs** (for a game between several machines; `multiplayer.md`): the
 recording is its own wire. Three things were added for it, none of which a recording played from its start needs:
 
 - **a drain with no hour** is kept (`CReplayDrain`, written `q`) wherever a drain of the queue outside an hour ran
   anything in a game being recorded - a paused frame's, a tool's `Pump`. A playback from the start drains as far before
   the next hour in any case; a follower would otherwise not run an order given while the clock stood until the clock
-  ran again. Since 2026-12-10 the client runs such a drain beside the frame, as an hour (`tick.md`, section 2): the same
+  ran again. The client now runs such a drain beside the frame, as an hour (`tick.md`, section 2): the same
   drain at the same turn, kept the same - a recording of the base game's 1942 save at speed 3 made before that and one
   made after each played back 12 midnights of 12 the same, the two the same entry for entry but for the turns, which
   count every frame's empty drain;
@@ -253,7 +253,7 @@ file are three tables of functions (`Utils`, `Support_Trade`, `Support_License`)
 ## 9. A run of the original's, played back draw for draw
 
 The other way round from the rest of this file: not our game recorded, but **the original's draws put into ours**, so that a
-difference between the two in the series of the original's hourly saves is a rule and not a roll. Built 2026-11-15, when
+difference between the two in the series of the original's hourly saves is a rule and not a roll. Built when
 Germany's one-in-six call of Italy into its war against Mongolia (`docs/worklist.md`, *Next up*, item 5) moved the July 1941
 series by half each time an unrelated commit shifted the scripts' shared `math.random`. It is a measuring instrument of the
 savegame tool and nothing of it is in the game.
@@ -285,14 +285,14 @@ its own stream (`reversing/findings/FINDINGS-liveread.md`, section 112). On wr13
 another end, where the same run without the draws gave 186, 128, 27 and 81 (the first recording, its trading unfiled: 252, 62, 27 and 14 against 167, 140, 38 and 88). And that ours rolls the hourly trading for
 every country every hour, about 180 draws, where the original made 4 to 8 - an order of its own for the queue.
 
-**The load's draws are made again** (2026-11-16): the original seeds its AI generator once, at start-up, with the whole
+**The load's draws are made again**: the original seeds its AI generator once, at start-up, with the whole
 seconds its process has run, and its load makes every country's ministers on it, one draw each (`mechanics/savegame.md`,
 section 2). The playback finds that seed as the one whose generator, twisted once, holds the first hour's dumped words - 5
 in all the recordings so far, the save loaded about five seconds after launch - seeds ours's AI generator with it and makes
 the ministers again (`CAutomation.MakeMinistersOfLoad`), so every first hour of a minister's is the original's run's and
 entering draws on from where the original's did.
 
-**Entering is recorded too** (2026-11-16): armed between the load and Play (`hoiBeforePlay` in the fact base's `hoi.lua`),
+**Entering is recorded too**: armed between the load and Play (`hoiBeforePlay` in the fact base's `hoi.lua`),
 the recorder logs entering's two passes, and the playback hands what comes before its first hour marker to entering -
 Holland's foreign minister's decisions and Greece's politics minister in July 1941, the save's hour being theirs. **And
 the units' first looks**: the original never initialises the cache of the half of a unit's modifier that hangs on the unit
@@ -304,7 +304,7 @@ the July 1941 save of one run, which a German division's NaN half gave, is ours 
 Against such a recording (`wr5`) the July series gave 278 the same, 20 none, 4 at another end, and about 26 ours alone
 outside its last hour.
 
-**Where the game's generator stands at each battle** (2026-11-16): the playback restores the game's generator each hour,
+**Where the game's generator stands at each battle**: the playback restores the game's generator each hour,
 but within the hour ours's draws must come in the original's number and order for a battle's dice to be the original's.
 `battles=FILE` now writes, for each battle each hour, the generator's draws so far, and the fact base's
 `probes/hoibattlegen.lua` - or `hoidraws.lua` with `hoiDrawsGameCallers` set, which also logs the caller of every draw on
@@ -325,7 +325,7 @@ Soviet attacks on 1576 and 1440 - and that parting is the probe's, not a rule's.
 
 ## 10. A game recorded beside its saves, and played back across them
 
-Built 2026-11-25, the first piece of the replay for players, by the decisions of that day: of two ways across a
+Built as the first piece of the replay for players, by these decisions: of two ways across a
 save and a load - an enhanced save that loses nothing, or a playback that makes the load too - "go with solution 1",
 the second; recorded by "a lobby option"; and "recording through loads" before any screen to watch one on.
 
@@ -347,8 +347,8 @@ Beside the saves, in `save games/openhoi/replays` under the player's folder (`CR
   recording with a start of its own - what it was made with (the engine's version and the rules), the lobby's choices
   the game was entered with, as the numbers they travel between machines as, and **the play checksum of the files it
   was made with** (`files`, section 17).
-- `<name>.start` - **the game it begins from, as a save**, compressed: for a recording with no parent, and since
-  2026-11-30 for every recording - one begun from a save keeping that save as the player loaded it (section 18).
+- `<name>.start` - **the game it begins from, as a save**, compressed: for a recording with no parent, and now
+  for every recording - one begun from a save keeping that save as the player loaded it (section 18).
 - `<name>.files` - only beside the last recording an imported replay brought: **the list of the files it was made
   with**, compressed (section 17).
 
@@ -362,8 +362,8 @@ So the game that led to any save is **a chain of recordings** (`CReplayStore.Cha
 was begun at. Loading an older save and playing on begins another recording with the same parent: a fork, and both
 lines keep.
 
-**A recording no save leads to any more is deleted at the main menu** (`CReplayClearing`, 2026-11-30, the user's
-choice of that day: automatically, not by a button) - an autosave written over, a game left without saving, a save
+**A recording no save leads to any more is deleted at the main menu** (`CReplayClearing`, the user's
+choice: automatically, not by a button) - an autosave written over, a game left without saving, a save
 deleted outside the game. Each time the front end comes up, a worker reads the top of every save in the folder for its
 place - the first megabyte, the whole file only where that does not hold the engine's line whole - and follows each
 place up its parents as far as they go; a recording none of them reaches is deleted with its start. **Kept whatever
@@ -394,10 +394,10 @@ On Play (`Main.BeginRecording`):
   save's place.
 - **Anything else begins a recording with a start of its own** - a new game, or a save that names none: the game as
   Play made it is written as a save, kept as the `.start`, and **loaded**. **A new game is entered first** - its first
-  frame run (`CSimulation`'s making) - since 2026-11-27: that frame is where every country's units are put under the
+  frame run (`CSimulation`'s making): that frame is where every country's units are put under the
   theatres they stand in (`mechanics/agents.md`, section 2.1), a save keeps nothing of a sort still owed, and a loaded
-  game never sorts. Until then a recorded new game was played with those units under no headquarters - as Germany on
-  BlackICE 5 corps, 14 divisions, an army group, 12 air units and 7 fleets, the user's report of that day, seen again in
+  game never sorts. Before that a recorded new game was played with those units under no headquarters - as Germany on
+  BlackICE 5 corps, 14 divisions, an army group, 12 air units and 7 fleets, the user's report, seen again in
   a `.start` made with `--recordreplay` and gone in one made after the change, whose tree is a plain new game's. **A
   recording begun before that keeps the fault**: its start is what it is.
 
@@ -406,14 +406,14 @@ playback can make again: what the lobby made a new game from - its bookmark, its
 lobby option adds - is all in the save, and the mod's Lua holds nothing of the front end's making of worlds. The price
 is the tooltip's: **a recorded new game is saved and loaded once as it begins, and a save played on is loaded twice**.
 A recorded new game is therefore the game a player gets by saving at the first hour and loading - not the game an
-unrecorded Play gives. **The two are never held at once** (since 2026-12-10): once the save's bytes are in hand -
+unrecorded Play gives. **The two are never held at once**: once the save's bytes are in hand -
 written, or read from the save's file - the game Play made is let go of, its Lua and its record closed, and the front
 end and its world with it, before the save is loaded again. Before, the first was held through the second load: on
 BlackICE's 1960 save that load peaked at 10.0 GB where an unrecorded one peaks at 6.1, and 7.8 since
 (`performance.md`, section 13). What is recorded is the same, byte for byte: the first game was never read after its
 save was written.
 
-**A headless game is recorded so too** (2026-12-17): `OpenHOI3.SaveCheck headless ... saves=FOLDER recordreplay`
+**A headless game is recorded so too**: `OpenHOI3.SaveCheck headless ... saves=FOLDER recordreplay`
 (`savecheck.md`) keeps its recordings in the folder's `replays`, each save a mark, and with `load=` goes on from the place
 the save names. Its header names nobody as playing and holds the game's stand-in and its events' answers
 (`mechanics/headless.md`, section 6), which no save has. Its saves name no player, so a playback in the client is looked on
@@ -451,7 +451,7 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
   being written read to its last mark, a place's text and a name's letters, the header's choices, the start's file, and
   the save's key both ways.
 
-- **A game played by hand found what the checks could not** (2026-11-25): a campaign played as Germany, saved on 9
+- **A game played by hand found what the checks could not**: a campaign played as Germany, saved on 9
   February, run to the 22nd, the save of the 9th loaded and run to the 13th - and both playbacks stopped on 1 February
   at 15h. A game played with frames between its hours runs what an hour's AI posted in a drain of the queue that has
   no hour; that day those orders changed provinces' hands, each change had its country's agents told - a step the
@@ -460,8 +460,8 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
   between two hours** (`CReplay.DrainForCalledStep`), and the command that called the step calls it again. The
   checks run their hours back to back, with no drain between, which is why none met it; `ReplaySavesTests` has it
   since.
-- `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash] [until=DATES saveto=FOLDER]` (the dates since
-  2026-12-03, writing the game played back at each as a save; `savecheck.md`) plays the game that led to a player's save back with
+- `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash] [until=DATES saveto=FOLDER]` (the dates
+  writing the game played back at each as a save; `savecheck.md`) plays the game that led to a player's save back with
   no screen - the chain beside the save, from its start, a save written and loaded at each place the player loaded -
   and says how far each recording played or where it stopped fitting. On those two saves after the mending: the
   22nd's one recording to 22 February 12h, the 13th's two to 9 February 11h and 13 February 17h, the hours the
@@ -470,18 +470,18 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
 ### 10.5 Not built
 
 - **A list of replays** apart from the list of saves (section 11).
-- ~~A game between machines~~ - the host's is recorded since the same day (section 14).
+- ~~A game between machines~~ - the host's is recorded (section 14).
 - ~~**Moving through a recording**: a playback runs every hour from the start. A start kept at each crossing, or at
   intervals, would let one begin late.~~ The previous and the next save on the replay bar, from a start kept at each
-  crossing: built 2026-11-30 (section 18). Within one long recording, not built.
+  crossing: built (section 18). Within one long recording, not built.
 - ~~**Clearing recordings no save leads to**, and telling the player how much they hold: about 320 KB a month of 1936 in
-  the base game, 560 KB for BlackICE's first six days with its start.~~ Built 2026-11-30 (section 10.1).
+  the base game, 560 KB for BlackICE's first six days with its start.~~ Built (section 10.1).
 - **The second load of a save played on** could be spared wherever the mod's Lua is known to keep nothing.
 - **A recording that outlives its engine**: section 1's limit stands - it holds only while the rules do not change.
 
 ## 11. Watching one from the lobby
 
-Built 2026-11-25, on the word of that day to begin the interface too. Ours throughout.
+Built on the user's word to begin the interface too. Ours throughout.
 
 - **The list of replays is the list of saves.** A save is a place in a game, and its replay is the game up to it; so
   nothing new is listed. In the lobby's Saved Games a save is loaded as ever, and where it names a recording that can
@@ -491,7 +491,7 @@ Built 2026-11-25, on the word of that day to begin the interface too. Ours throu
 - **The button** says `OPENHOI_WATCH_REPLAY`; its tooltip is `OPENHOI_WATCH_REPLAY_TIP` with `$COUNT$` the number
   of recordings - or, where one of them was made with another engine or other rules, the warning
   `OPENHOI_WATCH_REPLAY_OTHER_ENGINE` with `$MADE$` and `$NOW$` (`CReplayText`, which has words of its own where a
-  table has no key). **It may be watched all the same** (greyed for some hours of 2026-11-25, until the engine's
+  table has no key). **It may be watched all the same** (greyed at first, until the engine's
   version was seen to change with every build): what does not fit stops where it parts (section 12).
 - **Pressed**, the front end gives way to the playback under the loading screen (`Main.WatchReplay`), as to a game.
   The game comes up **paused, as every game does**, looked on through the country that played (section 6); pause and
@@ -502,17 +502,17 @@ Built 2026-11-25, on the word of that day to begin the interface too. Ours throu
   font (`CScreenNotice` with a band), over the game as it stood at the save. The menu's Resign leads back to the main
   menu.
 
-**Tried on 2026-11-25** with `--click` on BlackICE, in a player's folder of its own: Saved Games, the save `two` of
+**Tried** with `--click` on BlackICE, in a player's folder of its own: Saved Games, the save `two` of
 section 10.4's trial chosen - the window and its tooltip looked at, "Record a replay" ticked for it - the button
 pressed with `--run`: the playback ran to 7 January, loaded, and ran on to its end on the 12th by itself. The end's
 notice was looked at in the playback by switch. **Not reviewed in play**; not tried: a recording of another engine in
 the lobby, Resign out of a playback, and a playback begun a second time in one run of the program.
 
-**The lobby shows each rule only where it applies** (2026-11-25, CLobbyOptions._Process): the host's rule on other files only in a lobby between machines - in a game of one its row is taken out, the rows under it moved up and the window's background made as much shorter - and Watch replay only in a game of one.
+**The lobby shows each rule only where it applies** (CLobbyOptions._Process): the host's rule on other files only in a lobby between machines - in a game of one its row is taken out, the rows under it moved up and the window's background made as much shorter - and Watch replay only in a game of one.
 
 ## 12. What a playback shows of the player's game
 
-Decided 2026-11-25: "the normal message popups should not appear at all, and the event should disappear within 5
+Decided: "the normal message popups should not appear at all, and the event should disappear within 5
 seconds and also should highlight the choice taken by the player" - and, of two ways to show an event, at its answer.
 
 - **No message pops up and none pauses the game.** They are for whoever has to act. The message log keeps every one,
@@ -532,14 +532,14 @@ another engine or with other files - **ends there** (`CReplayOutOfStepException`
 stops, nothing is loaded after it, and `OPENHOI_REPLAY_PARTED` stands where the end's notice would. A game that has
 merely gone another way without the steps' order changing is not noticed: the recorded orders then fit less and less.
 
-**Tried on 2026-11-25** with `--click`, BlackICE as Germany: a game recorded in which `Choose your Focus` was answered
+**Tried** with `--click`, BlackICE as Germany: a game recorded in which `Choose your Focus` was answered
 at its thirtieth hour, saved (the script's `save:name`, which saves at its place among the clicks) and played back -
 no popup on the way, the messages in the log, and the event up after hour 30 with `No focus` plain and the seven
 others faint. **Not reviewed in play**; not tried: the five seconds' end and the pause, and a playback that parts.
 
 ## 13. A save written from a playback: taking a game over
 
-Asked for on 2026-11-25: "it would be cool to be able to move to a specific point in the campaign, then save and
+Asked for: "it would be cool to be able to move to a specific point in the campaign, then save and
 continue from the new save". The menu's Save Game is as ever in a playback, and the save it writes is a game to be
 played on - of the country that played, at the hour the playback stood at.
 
@@ -571,7 +571,7 @@ recording begun from it. **In the client**, BlackICE as Germany: a playback of s
 
 ## 14. A game between machines, recorded by its host
 
-Begun 2026-11-25, on the word of that day to start on it once a single player's was committed.
+Begun on the user's word to start on it once a single player's was committed.
 
 **It fits what was there.** What a host sends its clients is its game's recording, entry by entry (section 8), and
 every game a host plays with others it has loaded from the bytes every machine was sent - at the start, when a machine
@@ -609,7 +609,7 @@ recording, of which there is none - a player who was not the host has no replay.
 
 ## 15. Looking on through another country
 
-Built 2026-11-25, the lobby's half of it: "do the lobby and after we think about how the in replay switch can be
+Built, the lobby's half of it: "do the lobby and after we think about how the in replay switch can be
 shown to the player".
 
 **Who plays is the game's, and who looks is the screen's.** A played country's ministers do not run, its events wait
@@ -635,7 +635,7 @@ Changing the country while a playback runs is section 16's.
 
 ## 16. The replay bar
 
-Built 2026-11-25, chosen that day of three ways to offer a change of country while a playback runs: "go with the
+Built, chosen of three ways to offer a change of country while a playback runs: "go with the
 replay bar".
 
 Over every playback of a game on its own - not a client's following - **a bar of the mod's**, `openhoi_replay_bar`
@@ -665,7 +665,7 @@ at the playback's end, and several changes one after another.
 
 ## 17. A replay given to somebody else: export and import
 
-Built 2026-11-25, as asked for that day: "an export which includes the save and replay files together, as a single
+Built as asked for: "an export which includes the save and replay files together, as a single
 file. Then an import button which loads both from an /import folder", the two buttons under Watch replay, and all
 three "always shown (except for in MP) ... but greyed out depending on what is available".
 
@@ -674,30 +674,30 @@ three "always shown (except for in MP) ... but greyed out depending on what is a
   and Export are greyed** until a save is loaded whose game can be played back, and say so under the mouse
   (`OPENHOI_REPLAY_NOTHING`); **Import is greyed** until a replay file waits, which is looked for once a second.
 - **Export** (`CReplayArchive.Export`) writes `<save's name>.hoi3replay` into `save games/openhoi/export`: a zip of the
-  save and, under `replays/`, the recordings that lead to it and their starts - every recording's that keeps one,
-  since 2026-11-30 (section 18) - not the others in the folder. The lobby's chat says where
+  save and, under `replays/`, the recordings that lead to it and their starts - every recording's that keeps one
+  (section 18) - not the others in the folder. The lobby's chat says where
   (`OPENHOI_EXPORT_REPLAY_DONE`).
 - **Import** (`CReplayArchive.Import`) takes every `.hoi3replay` in `save games/openhoi/import`: the save is written
   among the saves - under its name with a number where another file has the name and is not the same - the
   recordings beside them, one already there left alone, and the file moved into `import/imported`, so that it does
   not wait again. The chat names each save (`OPENHOI_IMPORT_REPLAY_DONE`, or `_FAILED` for a file that is none), and
   the Saved Games list is shown again. The save is then a save as any other: loaded, watched, taken over.
-- **Both folders are made as the main menu comes up** (2026-12-16, on the user's word; `CReplayArchive.MakeFolders`),
-  with `save games/openhoi` above them, so that a player given a replay has somewhere to put it: until then the import
+- **Both folders are made as the main menu comes up** (on the user's word; `CReplayArchive.MakeFolders`),
+  with `save games/openhoi` above them, so that a player given a replay has somewhere to put it: before that the import
   folder was his to make by hand. An enhanced game's alone - a faithful game's lobby has no such buttons, and its
   folder of saves is the original's.
 - **Only what an export writes is taken out of a file**: a save's plain name at the top, and under `replays/` names
   of letters and digits with the two extensions. Nothing is written outside the two folders, whatever a file holds.
 
 **What the receiver needs is section 1's**: the engine and the files the game was recorded with. Another engine is
-said by Watch replay's tooltip before it is tried (section 11), and **other game files are too** (2026-11-30, the
-user's choice of that day: the checksum in every recording, the list of files in an export alone):
+said by Watch replay's tooltip before it is tried (section 11), and **other game files are too** (the
+user's choice: the checksum in every recording, the list of files in an export alone):
 
 - **A recording keeps the play checksum of the files it was made with** (`docs/mechanics/checksum.md`, section 8) in
   its header, `files`, in hexadecimal: the front end's, worked out beside the menu as its files were read, and worked
   out as the recording begins where it is not ready yet or there is no front end (`--recordreplay`); a host's, the one
   its lobby was hosted with. Each recording of a chain keeps its own, so a campaign begun before a mod's update and
-  played on after it says where its files changed. One made before that day keeps none and is said nothing of.
+  played on after it says where its files changed. One made before that was built keeps none and is said nothing of.
 - **Watch replay's tooltip sets each beside this machine's** (`CReplayProbe.OtherFiles`): after the warning of another
   engine, which comes first, the first that differs is warned of - `OPENHOI_WATCH_REPLAY_OTHER_FILES`, `$MADE$` and
   `$NOW$` the two figures as the main menu shows them, `1234-ABCD`. As with another engine, **it may be watched all the
@@ -720,7 +720,7 @@ names paths outside. **Not tried**: the imported save's replay watched, and a fi
 
 ## 18. Moving through a playback: the previous and the next save
 
-Built 2026-11-30, on the plan of that day (two parts of three; the third, below, waits): "Build A and B, with
+Built on this plan (two parts of three; the third, below, waits): "Build A and B, with
 previous/next save on the bar".
 
 **What holds it up.** A save given back to the game is not the game that was saved (section 10), so a playback
@@ -731,7 +731,7 @@ loaded: at its start, and at each crossing.
 its `.start` - a new game's always did (section 10.1): about 2.3 MB of BlackICE's a crossing. A host's keeps the game
 every machine was sent. So a playback can begin at any recording of its chain, and **a crossing loads the start
 kept** where there is one, writing the save from the game played back only where there is none (a recording made
-before that day). `OpenHOI3.SaveCheck replayload` (`docs/savecheck.md`) sets the save a crossing writes beside the
+before this was built). `OpenHOI3.SaveCheck replayload` (`docs/savecheck.md`) sets the save a crossing writes beside the
 start kept - the same but for the line `openhoi_replay`, the place the player's save names and one written from a
 playback does not - and plays each later recording back from its start alone, beside the days the game played after
 it: on 2026-11-30 the base game 22 of 22 and 12 of 12 days, BlackICE as Germany 12 of 12 and 6 of 6, every crossing
@@ -741,9 +741,9 @@ the start kept. An export carries every recording's start (section 17).
 and `next_save` (`OPENHOI_REPLAY_BAR_PREVIOUS`, `_NEXT` and their `_TIP`s; `CReplayBar`, `CReplayBarText`), greyed
 where there is nowhere to go; with neither declared there are none. **A tooltip says when the save a left click goes
 to stands** - `$DATE$`, as the list of saved games writes a save's, "0:00, 4 January, 1936"; `?` until it is read -
-with `$AT$` of `$COUNT$` where the playback stands (asked for on 2026-11-30, as the next item).
+with `$AT$` of `$COUNT$` where the playback stands (asked for, as the next item).
 
-**A right click on either - greyed or not - lists every save to go to** (the same day, "a menu to let you choose
+**A right click on either - greyed or not - lists every save to go to** ("a menu to let you choose
 which save to go to"): the mod's window `openhoi_replay_saves` under the bar, with its list `list` of
 `openhoi_replay_save_entry` rows, each a button `pick`; with neither declared there is no list. A row is when the place
 stands and the saves in the folder that name it - "0:00, 4 January, 1936 - one" - the first "the start"
@@ -758,12 +758,12 @@ name a place are found by their tops' `openhoi_replay`, as the clearing finds th
   every autosave, each a mark. A recording's last mark is where the next was begun from, so it is the next one's
   start; the last recording's last mark is the save being watched. **A game taken over from a playback** (section 13)
   begins at no mark but after so many entries, and its start is a place of its own after the marks passed before it -
-  since 2026-12-17; until then the last of those marks stood for it, with that mark's date, and where there was none
+  earlier the last of those marks stood for it, with that mark's date, and where there was none
   before it the list left it out.
-- **Where the player loaded a save ahead, the playback goes there at once** (2026-12-17, "could we jump directly to
+- **Where the player loaded a save ahead, the playback goes there at once** ("could we jump directly to
   those points in the replay?"): next, or a row chosen, loads the last start kept at or before the place, as going back
   does, and plays none of the hours up to it (`CReplayPlaces.LoadFor`). It is the game the crossing would have
-  given, since a crossing loads that same start. Until then a place ahead was always run to, each load on the way made
+  given, since a crossing loads that same start. Before that a place ahead was always run to, each load on the way made
   in turn.
 - **Next** within a recording runs the playback at the top speed to the next place and stops it there, paused, at the speed it had
   before. A second press while it runs moves the target a place on. **It stops before the hour after the save
@@ -785,7 +785,7 @@ name a place are found by their tops' `openhoi_replay`, as the clearing finds th
   52 days in about 37 s, the load included), at the top speed in the client much the same - the day's frame is the
   only work the screen adds.
 
-**Tried** on 2026-11-30 with `--click` on BlackICE as Germany, a chain of two recordings - a game saved on 4 January,
+**Tried** with `--click` on BlackICE as Germany, a chain of two recordings - a game saved on 4 January,
 loaded and saved again on 7 January: one press of next from the start stops at the crossing, 4 January 0h; two
 presses run through to 7 January without stopping; on a playback of one recording, next to its end and previous back
 to its start, 1 January, by its start reloaded; the tooltip says "save 0 of 1", previous greyed there. With `--hash`
@@ -793,7 +793,7 @@ the days after a save reached by a reload are those reached across the crossing.
 next's tooltip "On to the next save: 0:00, 4 January, 1936."; the list "0:00, 1 January, 1936 - the start" greyed,
 "... 4 January ... - one", "... 7 January ... - two"; "two" chosen ran across the crossing to 7 January, and on a
 playback of one recording "the start" chosen from its end reloaded it to 1 January. **Not tried**: a long campaign, a
-chain with recordings of before that day, a host's recording. *Of the trial*: a playback started by the switches runs
+chain with recordings made before starts were kept, a host's recording. *Of the trial*: a playback started by the switches runs
 them again in each session after a crossing (section 10.4) - and so after a seek's reload - its `--click` among them.
 
 **Going on at once, tried** on 2026-12-17 with `--click` and `--hash` on a copy of the user's Ireland game under BlackICE, two
@@ -812,15 +812,15 @@ whole game's replay*), which would make every save a start.
 
 ## Not established
 
-- **A playback of nine months ends a little off the game that was played** (found 2026-12-17). The user's Ireland game of
-  that morning, BlackICE, 1 January to 10 October 1936 at 10h: the save a playback writes there is not the save the player
+- **A playback of nine months ends a little off the game that was played**. The user's Ireland game,
+  BlackICE, 1 January to 10 October 1936 at 10h: the save a playback writes there is not the save the player
   made, though every step of the recording fitted - three countries' manpower (3,704.439 for 3,736.962 in one),
   one stock of fuel, one unit's `movement_progress` and four `staging_province` lines the playback lacks, beside the
   record's own blocks. The tool and the client play back alike, 282 of 282 midnights, so it is the playback that parts
   from the game, and what does it is not known: a recording holds no hashes to say on which day. **The next recording is
   not touched**: a crossing loads the start kept, the player's own save. `OpenHOI3.SaveCheck replaysave` says where a
   crossing's save differs and leaves both files with `saveto=` (`savecheck.md`).
-  **A headless game of nine years told the two parts of it apart** (the same day; BlackICE to 1 January 1945, saved and loaded
+  **A headless game of nine years told the two parts of it apart** (BlackICE to 1 January 1945, saved and loaded
   each quarter, `savecheck.md`, `recordreplay`): its hours run back to back, every midnight was played back the same, and at 32
   of its 35 loads the save written differed from the game's in nothing but `staging_province` - up to 159 lines, missing or
   another - and once in an `ops_area`'s `min`. So **the AI writes a unit's staging province outside what a step records**, which

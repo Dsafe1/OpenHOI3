@@ -1,8 +1,8 @@
 # Selection: the click, the drag box, Shift and several units
 
 What the player selects on the map and what the screen does with several units selected. Read for this project in
-the fact base's selection wave of 2026-10-16 (`reversing/findings/FINDINGS-selection.md`, sections A and B), on the
-decision of that day: "implement the drag-box-selection; implement the shift-multiselect for units (combines
+the fact base's selection wave (`reversing/findings/FINDINGS-selection.md`, sections A and B), on the
+user's decision: "implement the drag-box-selection; implement the shift-multiselect for units (combines
 with the drag box)". The province's own click and Shift-click are `provinceview.md`, section 1; the single unit panel
 is `unitpanel.md`; carrying several units at once is `transport.md`, section 12.
 
@@ -93,9 +93,9 @@ out of a battle moves** - each later one finds the window already up and does no
 **A unit in a battle is still sent**, wherever it comes in the selection: a fleet in a battle as with Shift, an air unit
 in a battle straight there (`fleetsandair.md`, section 4). With Shift every fleet is sent straight there; **an air unit
 is not** - its click never reads Shift, and one in no battle brings the window up all the same. `confirmed`
-(`reversing/findings/FINDINGS-movement.md`, section 13.2). *Corrected 2026-11-14*: this said every air unit was moved with
+(`reversing/findings/FINDINGS-movement.md`, section 13.2). *Corrected*: this said every air unit was moved with
 Shift, after the fact base's selection write-up, which its own `FINDINGS-seaair.md` section 1 contradicted; the client
-had built the window for every air unit and so never followed it. Until the same day a later unit was skipped once the
+had built the window for every air unit and so never followed it. Before that was corrected, a later unit was skipped once the
 window was up, a fleet or an air unit in a battle with it.
 
 The map's tooltip with several selected reads only the first: its warning line and its distance (`tooltips.md`,
@@ -124,7 +124,7 @@ its 100, and **the mouse wheel over the rows moves exactly one row**. The rows a
 frame. `confirmed` (*Ours*: made only while in view, and filled again only where something can have changed - section
 9.) **The value is the original's, nought at the top**: a bar that runs up and down has its least value at the bottom here
 (`interface.md`, section 2), so the panel reads the original's value as how far the bar is from its most, as a list box
-does, and its first slider is made at its most. Until 2026-12-14 it read the bar's own value, and the slider stood at
+does, and its first slider is made at its most. At first it read the bar's own value, and the slider stood at
 the bottom while the rows were at their top and ran the wrong way, its arrows and a drag both.
 
 A row has three buttons:
@@ -150,7 +150,7 @@ first row's unit: "3 Land Units".
 | `upgrade_all` | always | - | the window of what the selection may become (`upgrades.md`, section 6) | `MULTI_SEL_UPGRADE_DESC`: its count is of the brigades that may be upgraded where they stand |
 | `reorganizebutton` | always | exactly two units that may be reorganised (`reorganise.md`, section 1) - and, in an enhanced game whose mod declares the window, three or more that may be restructured (`restructure.md`, section 1) | the reorganise window for the first and the second; the restructuring window for three or more | `REORGANISE_UNITS` or `NO_REORGANISE_UNITS` with `REORGANISE_UNITS_DRO`; with three or more where the restructuring window is declared, the mod's `OPENHOI_RESTRUCTURE_TIP` or `_NOT_TIP` |
 | `mergebutton` | always | by the merge rule (section 5.4); where it holds but an AI agent runs one of the units, left as it was | one merge of every selected unit, unless an AI agent runs one | `MERGE_UNITS` with `MERGE_UNITS_DRO` |
-| `detach_multiunit`, `highercomm_multiunit`, `disband_multiunit` | always | detach and higher command where some selected unit may take them, disband always | a detach for every selected unit, one new headquarters over them, or the disband dialog (`attaching.md`, sections 3, 4 and 6), built 2026-11-08 | `DETACH_ALL`, `HIGHER_COMMAND_MULTI_UNITS`, `DISBAND_ALL_TITLE` |
+| `detach_multiunit`, `highercomm_multiunit`, `disband_multiunit` | always | detach and higher command where some selected unit may take them, disband always | a detach for every selected unit, one new headquarters over them, or the disband dialog (`attaching.md`, sections 3, 4 and 6), built | `DETACH_ALL`, `HIGHER_COMMAND_MULTI_UNITS`, `DISBAND_ALL_TITLE` |
 
 The carrying three (`FINDINGS-transport.md` C.3): **two or more selected**; walking the selection in order, the
 whole weight adds up and the search fails at the first unit that is not a land unit, stands in another province than
@@ -165,7 +165,7 @@ is.
 
 ### 5.3 The single panel: the ribbon and Ctrl on its rows
 
-Read 2026-10-16 after a screenshot of the original's ribbon, "1 Army group(s), 4 Corps", and an account of it: "In the
+Read after a screenshot of the original's ribbon, "1 Army group(s), 4 Corps", and an account of it: "In the
 original clicking the ribbon will select all subordinate units" (`FINDINGS-selection.md` A.12). `confirmed`
 
 - **The ribbon** - `select_all_childunits`, the header of the units under the unit (`unitpanel.md`, section 8),
@@ -179,7 +179,7 @@ order of battle's order.
 
 ### 5.4 Merge
 
-Read 2026-11-04 (`reversing/findings/FINDINGS-merge.md`, and `reversing/findings/FINDINGS-selection.md` B.4 for the
+Read (`reversing/findings/FINDINGS-merge.md`, and `reversing/findings/FINDINGS-selection.md` B.4 for the
 button). `confirmed`
 
 **The rule that greys the button**, asked of the selected units in selection order with the player's country - false
@@ -279,13 +279,13 @@ same on every machine. `confirmed`
 ## 10. Not built
 
 - ~~Upgrade-all, detach, higher command and disband: shown, never enabled - none of their systems is
-  built for one unit either.~~ Built 2026-11-08: upgrade-all opens the upgrades window (`upgrades.md`, section 6), and
+  built for one unit either.~~ Built: upgrade-all opens the upgrades window (`upgrades.md`, section 6), and
   detach, higher command and disband post their commands for the selection (`attaching.md`, sections 3, 4 and 6).
 - **Ctrl and a click on the single panel's battle row**: the original selects the battle - which opens its window -
   and with it the panel unit's land units, but not the unit (`FINDINGS-selection.md` A.12). Here a selection holds no
   battle, so the row opens the battle's window and Ctrl does nothing more.
-- The province right-click menu. ~~The theatre map mode's box~~ is built since 2026-11-13 (the theatre editor's,
-  `attaching.md`, section 7), and ~~the cursor's picture while dragging~~ since 2026-11-30, with every other cursor of the
+- The province right-click menu. ~~The theatre map mode's box~~ is built (the theatre editor's,
+  `attaching.md`, section 7), and ~~the cursor's picture while dragging~~ too, with every other cursor of the
   original's (`cursors.md`).
 - The selection groups are not saved, nor loaded.
 

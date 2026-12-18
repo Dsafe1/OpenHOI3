@@ -12,6 +12,6 @@ public enum EWikiMarkSymbol
 	/// <summary>A small square: a war began or ended, a country joined.</summary>
 	War,
 
-	/// <summary>A small diamond: the month from which a country's losses outran what it put back (2026-12-04).</summary>
+	/// <summary>A small diamond: the month from which a country's losses outran what it put back.</summary>
 	Crossover,
 }

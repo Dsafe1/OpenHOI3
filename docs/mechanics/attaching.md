@@ -26,7 +26,7 @@ A row: `name`; `location`, the province, ` (`, the distance whole, `km)`, not lo
 
 ## 3. Detaching
 
-`detach_button` posts `CDetachUnitCommand` and nothing else. The unit goes to the top of its country's order of battle with what is under it, and the player is told `DETACHEDUNIT`. **Both this message and `ATTACHEDUNIT` are about the province the unit stands in** [exe] (`reversing/findings/FINDINGS-attachbuttons.md`, section 5): their Goto goes there and their text on the map is written over it - over the capital until 2026-11-21, the province not having been given. `detach_multiunit` posts one for every selected unit but a theatre, in selection order, **with no test that it has a commander**; the selection stays.
+`detach_button` posts `CDetachUnitCommand` and nothing else. The unit goes to the top of its country's order of battle with what is under it, and the player is told `DETACHEDUNIT`. **Both this message and `ATTACHEDUNIT` are about the province the unit stands in** [exe] (`reversing/findings/FINDINGS-attachbuttons.md`, section 5): their Goto goes there and their text on the map is written over it - over the capital at first, the province not having been given. `detach_multiunit` posts one for every selected unit but a theatre, in selection order, **with no test that it has a commander**; the selection stays.
 
 ## 4. A new headquarters
 
@@ -66,7 +66,7 @@ paints provinces into its theatre on the map; it opens no window.
   there is no k-th region. The minimap's buttons are left as they were. The colours are made as the editor opens, and the
   box paints over them. It is a mode of the game's own: opening enters it, closing sets again the mode it was opened in,
   the province tooltip gives the theatre mode's part meanwhile, and a minimap button pressed while it is open sets its
-  mode and stops the drag painting until it is closed (`minimap.md`, section 4; since 2026-11-29).
+  mode and stops the drag painting until it is closed (`minimap.md`, section 4).
 - **Painting is a left drag, and only a drag** - a press and a move of 2 map units or more. While the drag lasts, the box is
   gathered again whenever the pointer has moved **more than 2 whole map units** either way: every province the player
   controls, not already in the theatre and in an area, whose label point - its bounding box's centre - lies in the box grown by
@@ -84,7 +84,7 @@ paints provinces into its theatre on the map; it opens no window.
   provinces with no theatre (*inferred*, `theatres.md`, section 8).
 - **The Ctrl+R way in is dead in the original** - typed, it opens the editor for one frame - and is not built.
 
-Checked with `--click` on 2026-11-13: Germany's `Ob.kdo. des Heeres` opened the editor over the terrain mode - its two theatres
+Checked with `--click`: Germany's `Ob.kdo. des Heeres` opened the editor over the terrain mode - its two theatres
 blue and red, the rest grey - and a box over central Germany's blue provinces gathered 33 and gave them to its red theatre;
 an hour later, the editor closed and opened again, they were red from their stamps.
 
@@ -112,7 +112,7 @@ while the editor's colours and style stand, where the original's map mode would 
 - **A base the file does not give is five** [mod: `defines.lua`], so an enhanced mod that says nothing plays the original's rule.
 - **The country is the commander's.** Its modifier is everything section 4 of `modifiers.md` adds - a triggered modifier, a law, a minister, a strategic resource - and its technology is each technology's figure a level times its level [mod: any file a modifier is written in]. The two are summed before the whole part is taken, as a division's most brigades are.
 - **Never less than one**: a commander with nothing under it always takes a unit, as BiceLib's does.
-- **The choice `lone_brigade_takes_no_place`** [mod: `common/openhoi_enhanced.txt`, named under `with`; until 2026-12-14 the define `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE` at one or more, which nothing reads now - `enhanced.md`, *What is built*]: a division of exactly one brigade may always be put under a commander, and those already under it are not counted. A headquarters' one brigade is no division's.
+- **The choice `lone_brigade_takes_no_place`** [mod: `common/openhoi_enhanced.txt`, named under `with`; at first the define `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE` at one or more, which nothing reads now - `enhanced.md`, *What is built*]: a division of exactly one brigade may always be put under a commander, and those already under it are not counted. A headquarters' one brigade is no division's.
 - **Nothing is detached when a limit falls**, and nothing is kept for the rule: it is worked out as it is asked, from the defines, the game's rules and the country's modifier, which a save and the hash already hold.
 - **The three kinds are kinds of an enhanced game only** (`modifiers.md`, section 2): a faithful folder's file that names one has it reported and dropped, as the original drops it. They are written as whole figures better for more, under `OPENHOI_MODIFIER_CORPS_UNIT_LIMIT` and its like; a technology's tooltip says its figure under `OPENHOI_CORPS_UNIT_LIMIT_TECH` and its like. The words are the mod's.
 

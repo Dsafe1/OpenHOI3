@@ -59,7 +59,7 @@ public class WikiAgreementTests
 	/// Fall Weiss, declared on 1 August 1939: Germany and Hungary on one side, Poland on the other, Hungary leaving on 20
 	/// September and the United Kingdom joining Poland on 5 October. The Lodz pocket, of Poland's, formed on 3 September,
 	/// 13:00, and destroyed on 11 September, 02:00; Germany's assaults on Warszawa, 10 September, 20:00, to 23 September,
-	/// 04:00; a rising's pocket at Akron, as a save recorded before 2 December 2026 keeps one; and the Kutno pocket, of
+	/// 04:00; a rising's pocket at Akron, as an older save keeps one; and the Kutno pocket, of
 	/// Poland's, encircled by nobody the record could name, holding since 20 September. The partisans and Czechoslovakia
 	/// hold no land and have a division each. Italy, on Germany's side, left on 31 August and joined again on 5 October,
 /// losing men to attrition in August, September and October. Read on 1 November.
@@ -134,8 +134,8 @@ public class WikiAgreementTests
 		Row("pocket_started", At(9, 10), 1, pol, ger, 1, 3, 1, 1, 6_000, 0, (int)At(9, 3, 13));
 		// A rising's, as a save recorded before keeps one: rebels trapped, nobody's encirclement.
 		Row("pocket_started", At(9, 12), 2, reb, 0, 0, 4, 1, 1, 4_500, 0, (int)At(9, 5));
-		// A Hungarian division lost attacking into the Lodz pocket while Hungary was at war with Poland, as a save recorded
-		// before 2 December 2026 may keep one: not the trapped side's.
+		// A Hungarian division lost attacking into the Lodz pocket while Hungary was at war with Poland, as an older save
+		// may keep one: not the trapped side's.
 		Row("pocket_unit", At(9, 5), 1, 17, hun, (int)EUnitRemoval.NoRetreat, (int)At(9, 5));
 		Row("unit_removed", At(9, 5), 17, hun, 3, (int)EUnitRemoval.NoRetreat, 0);
 

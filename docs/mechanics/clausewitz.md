@@ -16,7 +16,7 @@ second backslash or a quote - `"gfx\mapitems\\x.tga"` names the file with both i
 closing quote runs to the file's end. `key = }` takes the brace as the value, and `key =` at the end of a file is no
 pair. A token's line is the line it starts on.
 
-**Read as it streams** since 2026-12-10 (`ClausewitzTokenizer`; `docs/performance.md`, section 10): a file, a save or
+**Read as it streams** (`ClausewitzTokenizer`; `docs/performance.md`, section 10): a file, a save or
 a save's zip entry is read through a buffer of 65,536 characters and one token of look-ahead, and never held whole as
 bytes, text or a list of tokens. A block's entries go into a list of their own number once it closes; a scalar has no
 list until one is asked for. A word of up to 32 characters is one string for its repeats in the file, through a table
@@ -34,7 +34,7 @@ a save past a thousand million characters, which the string could not hold, now 
 The original reads an object's pairs through one routine, `ParseReadKeyValue`, which every object's loader calls before
 each key - a save's country, a unit, a province's and a country's history and their dated blocks among them. It takes a
 key, then **one token**, and reads a value only when that token is `=`. **Otherwise the token is lost and the value is
-whatever the pair before it read** - the parse context's value is not cleared [exe]. Read off the bytes on 2026-11-19
+whatever the pair before it read** - the parse context's value is not cleared [exe]. Read off the bytes
 (`reversing/findings/FINDINGS-triggergrammar.md`, section 2, for the routine; `reversing/findings/FINDINGS-history.md`,
 section 1, for the history containers that call it per pair).
 
@@ -48,8 +48,8 @@ So, in a block of pairs:
 | `theatre { ... }` | a theatre: the `{` taken in the `=`'s place, the unit's loader reading to its `}` | the same, reported |
 | a word followed by `=` or `}` | the next token lost, then reading out of step | the word passed over, reported |
 
-**An enhanced game's fix `key_without_equals` reads the first three rows as they plainly say** (2026-11-25,
-`docs/enhanced.md`): a bare key followed by a word is that key with that word, a quoted one too, reported as before. It
+**An enhanced game's fix `key_without_equals` reads the first three rows as they plainly say**
+(`docs/enhanced.md`): a bare key followed by a word is that key with that word, a quoted one too, reported as before. It
 is asked only where a province's history and a unit file are read; a block with no `=` and a word before `=` or `}`
 are read as above.
 
@@ -71,7 +71,7 @@ Every case goes to the validation log (`logs.md`, section 4) at its file and lin
 ## 3. What a reader passes over, said
 
 A key a reader does not know is reported, where the original drops it without a word (`CLAUDE.md`, *Settled
-decisions*). Four readers did not, and since 2026-11-19 do - none of their files in Their Finest Hour or BlackICE trips
+decisions*). Four readers did not, and now do - none of their files in Their Finest Hour or BlackICE trips
 one today, so each is a net for a mod's mistake:
 
 - **Province history** (`CGameStateLoader.ApplyProvinceHistory`): a key that is none of the province's and no building

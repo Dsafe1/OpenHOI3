@@ -340,7 +340,7 @@ public static class CWikiCampaignMap
 		var placer = new CWikiVideoLabels(view) { HeightShare = LabelShare, TopBand = 0 };
 		// A figure is wholly on its side's land where every point of what is drawn of it is - its digits and the dark edge
 		// round them, about a quarter of a capital apart - and it never straddles the front where no point of it is over the other
-		// side's land. Its middle row alone, as until 4 December 2026, let a front that bent in between its middle and an end
+		// side's land. Its middle row alone, as at first, let a front that bent in between its middle and an end
 		// run under its glyphs. A side has one army here, so its figure's size is known from its side.
 		var reach = new Dictionary<int, (double Half, double Tall)>();
 		foreach (CWikiVideoArmy army in armies)

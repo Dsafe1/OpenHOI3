@@ -250,7 +250,7 @@ be fought there (section 7).
 
 ## 6. What a country knows of a province
 
-`confirmed` A level from 0 to 9, **read whole since 2026-10-14 and `intelligence.md`'s**: made again
+`confirmed` A level from 0 to 9, **read whole and `intelligence.md`'s**: made again
 once a day and raised at the end of every hour where units came or went. What it gives:
 
     whoever holds the province, and each of its allies, its master, its puppets
@@ -293,7 +293,7 @@ hour after a battle a unit that stays where it is starts none. **The wait ends w
 move**: every pass of the march of a unit in no battle wipes it, so a unit that flies on may
 fight again in the very next province it enters. And the wait is the unit's own - it keeps
 *it* from starting or joining, and a unit that finds it is not asked for its. *Corrected
-2026-10-10 by the reading for `bombing.md`: this had the hour hold wherever the unit went.*
+by the reading for `bombing.md`: this had the hour hold wherever the unit went.*
 
 ## 8. The battle
 
@@ -321,11 +321,11 @@ hour the end.
 
 The two mission bonuses are on the attack alone as well, the one the defines call a
 defender's among them. The leaders' traits come down the unit's chain of command; dissent has
-no trait here. The difficulty is built since 2026-11-06 (`frontend.md`, section 4.3). The radio and the radar were
-added on 2026-10-10 with `bombing.md`, when the reading for it named their technology keys.
+no trait here. The difficulty is built (`frontend.md`, section 4.3). The radio and the radar were
+added with `bombing.md`, when the reading for it named their technology keys.
 **A wing's defence is worked out and nothing uses it**: only its attack decides anything.
 
-**An enhanced game's choice `air_defence_counts`** (2026-11-27) uses it, as the land battle uses a unit's
+**An enhanced game's choice `air_defence_counts`** uses it, as the land battle uses a unit's
 (`landcombat.md`, section 5):
 
     defence = the target wing's air_defence x what the hour made of its defence
@@ -339,7 +339,7 @@ the land battle's `BASE_CHANCE_TO_AVOID_HIT` (70 in Their Finest Hour), and it i
 shots a wing has met are counted through one side's fire and kept nowhere, each side firing once an hour. **No draw
 is added**: the part of a shot is judged by the roll the original makes for every shot and reads nowhere. It changes
 every air battle - a wing with a high `air_defence` lasts longer - and nothing of a bombing, whose targets are still
-defended by nothing. BlackICE starts with it under its `without`, by the user's word of that day, its air figures
+defended by nothing. BlackICE starts with it under its `without`, by the user's word, its air figures
 having been balanced with the value dead.
 
 **The shot.** Every wing of the side with an `air_attack`, in the order of the side's units
@@ -367,7 +367,7 @@ the critical one - the last three only for a hit.
   an hour, about half hit, and a hit costs 0.125 to 1.125 organisation and 0.1 to 0.4 strength
   - a critical one 1 to 4. The strength taken goes on the side's `losses` as it is - a wing's men
   per point of strength are one, where a brigade's are a hundred - which a decided battle's figures
-  read (`triggers.md`, section 5.2; since 2026-11-16, `reversing/findings/FINDINGS-triggerleaves.md`,
+  read (`triggers.md`, section 5.2; `reversing/findings/FINDINGS-triggerleaves.md`,
   section 4.3).
 
 **A new target.** The other side's wings are gathered in the order of its units and their
@@ -405,8 +405,8 @@ stays where it is.
 
 ## 9. Worth a look in the original
 
-Nothing here was watched. Each of these is built as read. **Four of them were raised for a decision
-on 2026-10-10** - items 1, 2, 3 and 8: item 3 is a bug in the original; the rest, not known
+Nothing here was watched. Each of these is built as read. **Four of them were raised for a
+decision** - items 1, 2, 3 and 8: item 3 is a bug in the original; the rest, not known
 offhand, are to be noted. So item 3 is the
 original's by that decision as well as by the reading, and is kept as it is there - it was called
 a bug and no mending was asked for; the others are noted and wait for somebody who
@@ -416,7 +416,7 @@ can watch the original.
    around it, and not to its base (section 8).
 2. **A unit too worn to fly, sitting at its base, cannot be attacked in the air** (section 7).
 3. **A wing's defence does nothing in an air battle**, and nor does `air_defence` (section 8).
-   A bug in the original, by the decision of 2026-10-10.
+   A bug in the original, by the user's decision.
 4. **Air superiority chases a target only where its country already knows the province** -
    over enemy ground, in practice where it has been (sections 5 and 6).
 5. **The intercept never asks whether its target's country is at war with its own** before
@@ -451,7 +451,7 @@ start date:
     Breslau with 150 of their 300 and the Poles have 240. Both air marshals are a tenth of
     the way, or near it, to superior_air_tactician
 
-(The figures are of 2026-10-11 after the leaders and the experience of battle were built: the
+(The figures are from after the leaders and the experience of battle were built: the
 radio is in them, and a unit that flies on from a battle may fight again where it arrives.)
 
 In the client `--mission=GER:airsuperiority:<province>` and `--mission=GER:airintercept:<province>`
@@ -468,19 +468,19 @@ selected province says there is a battle.
 
 ### Not built
 
-- ~~A **carrier's aircraft**, with the order that keeps them over their fleet.~~ Built on
-  2026-10-16: carrier protection fights in the air while a battle goes on in its carrier's
+- ~~A **carrier's aircraft**, with the order that keeps them over their fleet.~~ Built:
+  carrier protection fights in the air while a battle goes on in its carrier's
   province (`transport.md`, section 13.2). Bombing and anti-aircraft fire are `bombing.md`'s.
-- ~~**Every other air order** - the reserve.~~ Built 2026-11-21 (`fleetsandair.md`, section 5.1). The supply flight and
-  the paradrop are built since 2026-10-16 (`transport.md`, section 13), the raid on convoys since 2026-11-14
+- ~~**Every other air order** - the reserve.~~ Built (`fleetsandair.md`, section 5.1). The supply flight and
+  the paradrop are built (`transport.md`, section 13), the raid on convoys too
   (`navalmissions.md`, section 8.1).
-- The orders window is whole since 2026-10-11, and the air map mode is built: `airmap.md`.
-- ~~**Radar** in what a country knows~~ - built 2026-10-14 (`intelligence.md`, section 4); the difficulty is built since
-  2026-11-06 (`frontend.md`, section 4.3). The leaders are built since 2026-10-11 (`leaders.md`, section 10). The
-  weather's part is built, and since 2026-10-15 so is the weather (`weather.md`).
-- ~~**The practical** an air battle earns~~ - built 2026-11-18 (`research.md`, section 10; `CCombatPractical`). Its experience, the leader's and the wings', is built
-  since 2026-10-11 (`leaders.md`, section 11).
-- ~~The AI's own giving of missions, and its 120-hour end.~~ Built since 2026-10-20: the AI's air rests, rebases and
+- The orders window is whole, and the air map mode is built: `airmap.md`.
+- ~~**Radar** in what a country knows~~ - built (`intelligence.md`, section 4); the difficulty is built
+  (`frontend.md`, section 4.3). The leaders are built (`leaders.md`, section 10). The
+  weather's part is built, and so is the weather (`weather.md`).
+- ~~**The practical** an air battle earns~~ - built (`research.md`, section 10; `CCombatPractical`). Its experience, the leader's and the wings', is built
+  (`leaders.md`, section 11).
+- ~~The AI's own giving of missions, and its 120-hour end.~~ Built: the AI's air rests, rebases and
   sends its groups on close support, intercepts of 120 hours and strikes (`moving.md`, section 17).
 
 ### Not established
@@ -488,10 +488,10 @@ selected province says there is a battle.
 - Whether flying costs a wing organisation: nothing read takes any.
 - ~~What fills the list of who sees a unit, by which a country sees into ground beside its
   own units (section 6): nothing here does, and interdiction needs it (`bombing.md`).~~ Read and
-  built 2026-10-14: a unit on foreign ground shows its owner the land beside it by decryption
+  built: a unit on foreign ground shows its owner the land beside it by decryption
   (`intelligence.md`, section 3), and interdiction flies at it (`bombing.md`).
 
-**Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 10): a battle in the air over one province, an hour of it, from
+**Set beside the running game** (`reversing/findings/FINDINGS-liveread.md`, section 10): a battle in the air over one province, an hour of it, from
 the original's generator at its start and the targets its wings were holding to. Every wing's attack and defence products, every draw of both sides and every
 wing's strength and organisation after the hour are the original's. **A save does not keep a wing's target**: a wing picks afresh after a load, in the original as here (`reversing/findings/FINDINGS-savedbattle.md`, A.6), so the
 rolls of the hour after a load are not those of the hour a game goes on through.

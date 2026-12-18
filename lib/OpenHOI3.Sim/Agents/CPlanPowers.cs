@@ -281,7 +281,7 @@ public static class CPlanPowers
 	/// <summary>
 	/// For a country the AI does not run - the human's delegated AI - the areas of the plan's objectives that lie outside
 	/// the area and beside it, each once in the objectives' order; nothing for a country the AI runs (FINDINGS-moving.md,
-	/// C.2, step 2; read on the listing 2026-11-28, CAIUnit::EstimateAreaNeed).
+	/// C.2, step 2; read on the listing, CAIUnit::EstimateAreaNeed).
 	/// </summary>
 	private static List<CSupplyArea> ObjectiveNeighbours(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
 		CSupplyArea area)

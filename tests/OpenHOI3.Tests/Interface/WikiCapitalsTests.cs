@@ -13,7 +13,7 @@ using OpenHOI3.Sim.Rules;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// What the record keeps from 4 December 2026 used by the Wiki (<c>docs/mechanics/wiki.md</c>): a country's capital as it
+/// What the record keeps of capitals, commanders' countries and the start's technology, used by the Wiki (<c>docs/mechanics/wiki.md</c>): a country's capital as it
 /// stood on a past page and in its paper (<c>capital_moved</c>), "not recorded" where an older record kept none; a
 /// commander's country as it stood (<c>leader_country</c>); the firsts in the world counted from the levels held as the
 /// record began (<c>technology_start</c>); and a country's life where it was formed in a day's first hour or annexed twice.

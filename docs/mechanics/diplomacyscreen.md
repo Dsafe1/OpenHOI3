@@ -3,12 +3,12 @@
 What `country_diplomacy` shows of what two countries hold of each other (`diplomacy.md`), and of where
 each stands on the alignment triangle (`alignment.md`): the list of countries with its tabs and sorts,
 the triangle's markers and the faction boxes, the chosen country's panel, and every tooltip on them.
-Diplomacy's second piece, in the order set on 2026-10-12. Its decision list is `events.md`,
+Diplomacy's second piece, in the order set. Its decision list is `events.md`,
 section 12; what it shares with the other country screens is `countryviews.md`.
 
 Sources: `reversing/findings/FINDINGS-diplomacyview.md` - D the list half and E the panel half, read in
 the diplomatic state wave, and F the triangle, the faction boxes and the tooltips left over, read when
-the screen was built - all on 2026-10-12. Nothing in it was checked against a running game.
+the screen was built. Nothing in it was checked against a running game.
 
 "The player" is the country being played; "the chosen country" is the one the panel shows. Figures are
 thousandths and every division cuts toward nought unless a line says it rounds. FFP(v, n) is a figure
@@ -124,7 +124,7 @@ bar is set; the members are made again where they have changed.
 does (4.1): the original binds a box and a sort window with one function, which takes the window's
 `faction_symbol_button`, or its `faction_symbol_big_button` where it has none
 (`CDiplomacyView_FactionWindowGlue_Construct`, `reversing/findings/FINDINGS-diplomacyview.md`, F.2). Not
-built until 2026-12-03, when it showed under BlackICE: its file switches the three sort buttons off
+built until it showed under BlackICE: its file switches the three sort buttons off
 (`interface.md`, section 6) and draws each box's symbol as a labelled button in their stead, so a faction
 could not be listed at all. Seen with `--click`: BlackICE's Allies picture lists Egypt, France, Iraq, Oman
 and the United Kingdom; the base game's Comintern symbol Mongolia, the Soviet Union and Tannu Tuva.
@@ -303,20 +303,20 @@ never is**, the drift line or `DIP_ALIGNED_DRIFT` being written first. Last, the
 
 ## Ours
 
-- ~~**Five status lines are not written**~~: since 2026-11-29 `TRUCEWITH` (the chosen country's truce
+- ~~**Five status lines are not written**~~: `TRUCEWITH` (the chosen country's truce
   with an owner of a province, `war.md`, section 4), `CD_DEBT` (an owner whose own leave to run a debt
   with the chosen country is set - "allows debts from" it, `aid.md`, section 1), and `LEND_LEASE_TO_LIST`
   and `LEND_LEASE_FROM_LIST` (whom it gives lend-lease to and whom it has it from today, in its lists'
   order, owning a province or not, under `$COUNTRIES$`; `aid.md`, section 3) are written
   (`reversing/findings/FINDINGS-diplomacyview.md`, E.3). **`ON_MISSION` is not**: it is the country's
   running *mission* - a decision-like definition the original reads from a mission file, its line
-  `ON_MISSION`'s text, a quote, the mission's title and a quote - not a spy's, as this said until that
-  day. No mission is held here, and neither Their Finest Hour nor BlackICE ships a mission file, so the
+  `ON_MISSION`'s text, a quote, the mission's title and a quote - not a spy's, as this once said.
+  No mission is held here, and neither Their Finest Hour nor BlackICE ships a mission file, so the
   line could not show in either. Influence, alignment, pacts,
-  embargoes and access have their status lines and the breakdown its access line since 2026-10-13. The
+  embargoes and access have their status lines and the breakdown its access line. The
   goal list and the drift list are built (*War goals and influence*, below). The ceiling counts its
   claims since casus belli were built (`war.md`, section 5), and its tooltip writes the `WARNE_CLAIMS`
-  line since 2026-11-29 (6.2), by the ceiling's own test - read that day, the original's tooltip asking
+  line (6.2), by the ceiling's own test - the original's tooltip asking
   exactly what its ceiling asks (`reversing/findings/FINDINGS-diplomacyview.md`, F.8).
 - ~~**There is no AI**: the arrows do nothing and `trade_automate_checkbox` does nothing.~~ The automation
   arrows hand the screen to the AI and `trade_automate_checkbox` turns Automate Trade (`frontend.md`,

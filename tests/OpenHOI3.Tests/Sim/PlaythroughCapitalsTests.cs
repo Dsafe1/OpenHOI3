@@ -13,7 +13,7 @@ namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
 /// The record's capitals, commanders' countries and the start's technology (<c>docs/mechanics/playthrough.md</c>, section
-/// 3, 4 December 2026): <c>capital_moved</c> - each capital as the record begins to keep them, then each move at the day's
+/// 3): <c>capital_moved</c> - each capital as the record begins to keep them, then each move at the day's
 /// turn after it; <c>leader_country</c>, a commander's change of country; and <c>technology_start</c>, every level held as
 /// the record begins. Each written, saved within a day and loaded to tell at the turn what it would have unsaved.
 /// </summary>

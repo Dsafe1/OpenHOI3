@@ -2,7 +2,7 @@
 
 The figure the original works out over its files as it starts, logs to the player's `logs/setup.log` as
 `Checksum is HoI3 v4.02 (GSKH)    1499173604`, and writes as four letters on the main menu and in the lobby. Read in
-`reversing/findings/FINDINGS-checksum.md`. Built 2026-11-13 (`lib/OpenHOI3.Content/Checksum`), **and it is the original's
+`reversing/findings/FINDINGS-checksum.md`. Built (`lib/OpenHOI3.Content/Checksum`), **and it is the original's
 figure to the unit** for Their Finest Hour and for BlackICE 15.1 (section 6).
 
 Every rule below is the executable's [exe]; the files summed are the install's and a mod's [mod].
@@ -34,7 +34,7 @@ as a file or as a folder to go down into. A folder whose name ends in the extens
 not `interface`, `gfx`, `localisation`, `script` - the AI's Lua - `sound`, `music`, `scenarios`, any other map file, or any
 subfolder of `common` but `countries`.
 
-**The version name is the original's**, by the decision of 2026-11-13: "match the originals name". So the same
+**The version name is the original's**, by the user's decision: "match the originals name". So the same
 files give the same letters here as in the original, and a player can set this game's beside the original's main menu.
 
 ## 3. Which copy of a file
@@ -55,7 +55,7 @@ map at `INIT_MAP_LOGIC`, where the original checks it too, and the checksum runs
 
 *Ours*: the client's search path is the played game's (`CDirectorySettings.SearchPath`, `CChecksumSearchPath.For`): the
 player's folder, a mod's folder where one is played, `tfh/` and the root, a replaced folder by the first copy's place -
-the savegame tool's the same (section 6). Until 2026-11-16 it put the player's folder last, which gave the same figure
+the savegame tool's the same (section 6). At first it put the player's folder last, which gave the same figure
 for Their Finest Hour because the player's map cache is the shipped `tfh/map/cache` byte for byte (`mapcache.md`).
 
 ## 4. When
@@ -72,15 +72,15 @@ keeping its sign, each C's remainder by 26 made positive and added to `A`. The o
 figure to the checksum first; that is nought in every run logged, and nothing here sets it.
 
 *Ours*: the name is `OpenHOI3` where the original's is `HoI3 v4.02` (`CVersionText`); where a mod is played the original's
-`    Mod: ` and its localised name follow on the main menu's label, since 2026-11-16 (`mods.md`, section 3) - **not on the
-lobby's**, which the original gives the name and the letters alone (corrected 2026-12-05).
+`    Mod: ` and its localised name follow on the main menu's label (`mods.md`, section 3) - **not on the
+lobby's**, which the original gives the name and the letters alone (corrected later).
 
 ## 6. Checked
 
 `OpenHOI3.SaveCheck checksum <install> [mod name]` works the figure out and sets it beside the last `Checksum is` line of
 the player's `logs/setup.log`, the mod's user folder's where a mod is named. On 2026-11-13: Their Finest Hour
-`1499173604 (GSKH)`, 11,824 files, the same as the original's log of that day; BlackICE 15.1 `-410340735 (ZAUD)`, 14,177
-files, the same as its log of 9 November, no file of the mod newer. On 2026-11-16, with the search path of section 3 as
+`1499173604 (GSKH)`, 11,824 files, the same as the original's log of the same day; BlackICE 15.1 `-410340735 (ZAUD)`, 14,177
+files, the same as its log of four days before, no file of the mod newer. On 2026-11-16, with the search path of section 3 as
 the mod layer reads it: Their Finest Hour again, BlackICE GitHub `1599539514 (OXLS)` and BlackICE 16.0rc1
 `-1864650988 (SDXE)`, each its log's. A log written before a summed file last changed differs, and says nothing.
 
@@ -93,7 +93,7 @@ out the AI's Lua, the interface and the localisation. A multiplayer of this game
 ## 8. The play checksum - ours
 
 A second figure beside the original's, which stays as it is so that a mod's letters can still be set beside the
-original's main menu. Decided 2026-11-20 (`docs/multiplayer.md`, section 2) and built the same day as `CPlayChecksum`:
+original's main menu. Decided (`docs/multiplayer.md`, section 2) and built the same day as `CPlayChecksum`:
 **what two machines compare before they play one game.** Nothing of the original's stands behind it.
 
 It is a SHA-256 hash of, in this order:
@@ -102,17 +102,17 @@ It is a SHA-256 hash of, in this order:
 2. the engine's version, as its `engine.txt` names it (`docs/launcher.md`, section 2) - empty for a game run from its
    sources;
 3. the rules a game is played by beyond the original's, as their one line (`docs/enhanced.md`, *What is built*):
-   empty for the faithful game, `enhanced` with the fixes a mod goes without for an enhanced one (since 2026-11-21);
+   empty for the faithful game, `enhanced` with the fixes a mod goes without for an enhanced one;
 4. every file of the folders `common`, `decisions`, `events`, `history`, `map`, `missions`, `script`, `technologies`
    and `units`, with every subfolder, **of the kinds a game reads there** - `.txt`, `.lua`, `.csv`, `.bmp`, `.dds`,
    `.tga`, `.map`: its path in lower case, its length and its bytes, the files in the order of their lower-case paths.
 
-**Until 2026-11-20 every file was counted whatever its extension, and that refused two players of the same game each
+**At first every file was counted whatever its extension, and that refused two players of the same game each
 other**: one install held, in those folders, a `Thumbs.db` Windows had made, an archive, three `.bak` files and a
 map cache kept under another folder's name - sixteen files no game reads. What lies there and is of no kind a game
 reads is a machine's own and is left out (`CPlayChecksum.Extensions`). Their Finest Hour is `FBB3-AB63` since.
 
-**What went into it is written down** (2026-11-20, two players' figures still differing after that): as the main
+**What went into it is written down** (two players' figures still differing after that): as the main
 menu works the figure out, `openhoi3_checksum.txt` is written beside the logs - the format, the engine's version and
 the rules, then a line for every file that went in, its path, its length and the first sixteen digits of its own
 SHA-256, and the checksum last; 13,646 files for Their Finest Hour. `python tools/checksumdiff.py <one> <other>`
@@ -123,7 +123,7 @@ sets two machines' files beside each other and prints the files only one has and
 counts. **Under `map` only the folder `terrain` is entered now** (`CPlayChecksum.MapSubfolder`), the one there a
 game reads; with that the one machine's figure is the other's, `CE28-F00E`, 11,872 files.
 
-**Two machines whose figures differ no longer need the tool** (2026-11-25, `docs/multiplayer.md`, section 15): the
+**Two machines whose figures differ no longer need the tool** (`docs/multiplayer.md`, section 15): the
 host sends its list as it answers, the machine says which files differ and writes them to
 `openhoi3_checksum_diff.txt`, and a host's rule may let it in all the same where the engine, the rules and the
 original's checksum are the host's.
@@ -140,7 +140,7 @@ let play together.
 
 A player is shown its first eight hexadecimal digits in fours, `FBB3-AB63` - **on the main menu, after the
 original's letters**, `OpenHOI3 (GSKH) FBB3-AB63`, once it is worked out beside the menu, some seconds; the label is
-moved left by what it has grown, its box running to the right from a fixed place (asked for on 2026-11-20). The
+moved left by what it has grown, its box running to the right from a fixed place (as asked for). The
 lobby's players box, which has no room for it, keeps the label without.
 
 **Checked** by `OpenHOI3.SaveCheck checksum`, which prints it under the original's: on 2026-11-20 Their Finest Hour
@@ -148,6 +148,6 @@ lobby's players box, which has no room for it, keeps the label without.
 of the same runs unchanged, `GSKH` and `PURE`. The client works it out beside the main menu, as above, and again as
 a lobby is hosted or joined.
 
-**A recording keeps it too** (2026-11-30, `docs/replay.md`, section 17): in its header, in hexadecimal, set beside this
+**A recording keeps it too** (`docs/replay.md`, section 17): in its header, in hexadecimal, set beside this
 machine's before a replay is watched - and the list of files goes into an exported replay where the exporter's figure
 is still the one the last recording was made with.

@@ -15,8 +15,8 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// What a unit dealt in a land battle, the record's own count (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3;
-/// 2026-12-04): shared out from what each hour's settling took off its targets by what each shot asked - for every land
+/// What a unit dealt in a land battle, the record's own count (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3):
+/// shared out from what each hour's settling took off its targets by what each shot asked - for every land
 /// battle it fights, two at once as well, where the game's own count (<see cref="CBattleDamage"/>) keeps one; kept over a
 /// save while the battle is fought; and a save from before, whose open land battles only the game's count kept, writing
 /// those as before.
@@ -202,7 +202,7 @@ public class PlaythroughLandDealtTests
 		battle.Defender.Add(U(straight, 3));
 		straight.Combats.Add(battle);
 		Hour(straight);
-		// A save of 3 December 2026: no land_dealt, its open land battle's damage the game's count alone.
+		// An older save: no land_dealt, its open land battle's damage the game's count alone.
 		string save = Save(straight).Replace("land_dealt=yes", "", StringComparison.Ordinal);
 
 		CGameState loaded = Load(save, state =>
@@ -223,7 +223,7 @@ public class PlaythroughLandDealtTests
 		Assert.Equal(55 * CBattleDamage.Fine, Dealt(loaded).Single(p => p.Key.Unit == 1).Value);
 	}
 
-	/// <summary>The battle a save of 3 December 2026 had open, as the game is made again around it with the game's count kept.</summary>
+	/// <summary>The battle an older save had open, as the game is made again around it with the game's count kept.</summary>
 	private static void Kept(CGameState state)
 	{
 		var kept = new CCombat(2, ECombatKind.Land);

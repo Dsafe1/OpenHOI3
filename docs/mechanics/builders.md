@@ -11,7 +11,7 @@ Source: `reversing/findings/FINDINGS-builders.md`, read for this spec, and
 order once it is given is `buildqueue.md`; how an interface file becomes something on screen
 is `interface.md`; the screen they come up over is `productionscreen.md`.
 
-**The four windows were built from the reading alone, on 2026-10-08, and have been
+**The four windows were built from the reading alone, and have been
 tried by hand twice since.** What was found is section 10, with what each was. Nothing has been
 measured against a screenshot of the original, and the last section says what a closer look
 would settle.
@@ -40,14 +40,14 @@ unseen**, being inside a hidden window. `confirmed`
 - **So in the base game a builder stands on that picture, an old map, and in BlackICE on the
   map itself**: BlackICE's `gfx/interface/background_map.dds` is transparent through and
   through. Measured: its alpha is nought in every block. A screenshot of the original under
-  BlackICE (2026-11-19) shows the builder over the map with nothing of the production screen
+  BlackICE shows the builder over the map with nothing of the production screen
   but BlackICE's `topcolor_production`, which dims the map and the map modes' buttons seen
   through the picture. *Mod-able*: the picture and the window behind the screen.
 - **Closing a builder** - `cancel`, or `accept` once the order is given - hides it and asks
   the in-game screen to show the country screen that is up again, which brings the whole
   production screen back. `confirmed`
 
-Until 2026-11-19 this section said the builder stood on the production screen's frame,
+At first this section said the builder stood on the production screen's frame,
 reading the eight elements as shown; the screenshot corrected it
 (`reversing/findings/FINDINGS-builders.md`, section 7).
 
@@ -69,8 +69,8 @@ more of**. How many more it may have:
 
 where `have` is the country's brigades of the type - in its units, in its queue (a line
 counting for every unit still to come) and waiting to be placed - and `all` is its brigades
-in its units, on the map only, **of the type's group**. `confirmed`, the counting since
-2026-10-16 (`reversing/findings/FINDINGS-ministers.md` C.5, the production script asking the
+in its units, on the map only, **of the type's group**. `confirmed`, the counting too
+(`reversing/findings/FINDINGS-ministers.md` C.5, the production script asking the
 same figure). A type's group, the original's own and hardcoded: a ship is the carrier's
 where it carries aircraft, the heavy cruiser its own, a capital ship the battleship's, a
 transport or a submarine its own, any other the destroyer's; a wing is its own; a land type
@@ -82,7 +82,7 @@ alpini are four in every hundred of the infantry's group, not of all land brigad
 6` and `max_percentage_of_type = 0.04`: Italy may have six, or four in every hundred brigades
 of the infantry's group, whichever is more.
 
-**An `available_trigger`** is asked since 2026-11-14 [exe]: as one "all of" block in a scope of
+**An `available_trigger`** is asked [exe]: as one "all of" block in a scope of
 the country alone, after availability and `usable_by`, and only where the block holds something -
 an empty one passes (`reversing/findings/FINDINGS-builders.md`; `CUnitAvailability.PassesTrigger`).
 Their Finest Hour gives one to its seven elite brigades, every one empty; a mod's decides. A
@@ -230,12 +230,12 @@ count from nought and the tables' keys from one, `PW_TEMPLATE_1` "Template I" to
 "Template X" and its twelfth "Template XI", and a country with no template of its own has
 a first button reading `PW_TEMPLATE_0`, which no table has. Kept.
 
-Until 2026-11-29 a country here had only its file's templates and the buttons after them
+At first a country here had only its file's templates and the buttons after them
 did nothing - built from a first reading that took the list for the file's own, before
 the padding was read. Found in play: a full template chosen and then an empty one left
 the design as it was.
 
-Tried with `--click` on 2026-11-29 as Germany: twelve buttons, the last two "Template X"
+Tried with `--click` as Germany: twelve buttons, the last two "Template X"
 and "Template XI"; Infantry 1936 putting its three brigades in the design and Template X
 after it emptying the design, lit, with Save Template shown; and three brigades put in,
 saved, another template chosen and Template X again, which brought them back.
@@ -342,7 +342,7 @@ key and `_short`. In English `DIVISION_NAME` is `$NUM$$ORDER$ $TYPE$ Division`: 
 Division`. **Only 11, 12 and 13 are spared**: the original's 111th is `111st`.
 
 "In use" is **one set a country** (`CCountry.UnitNamesInUse`): `RegisterUnitName` adds to the
-country's set, read on the listing on 2026-10-17 (`FINDINGS-theatres.md`, section K), where this
+country's set, read on the listing (`FINDINGS-theatres.md`, section K), where this
 said one set for the whole game until then. The start save bore it out: with one set for the game,
 Chile's theatre headquarters came out `2nd Theatre` where the save has `Santiago HQ`. The three routines are
 otherwise `likely`, read in decompiled C.
@@ -367,7 +367,7 @@ otherwise `likely`, read in decompiled C.
   division would count for ever. It can only happen with no text for `DIVISION_NAME`.
 - ~~**The label is the type's name**, and the picture is whatever the interface file gives.
   The original shows the name and the picture of a historical model.~~
-- ~~**The description of a wing or a brigade is left empty.**~~ Both built 2026-11-08, as the original's: the
+- ~~**The description of a wing or a brigade is left empty.**~~ Both built, as the original's: the
   historical model's label and picture, and the brigade's and the wing's descriptions (sections 7 and 12).
 - **A list does not cut its lines off at the side.** The files give lists 533 wide lines
   whose columns run past 850, so the original cannot either; it was not read.
@@ -379,10 +379,10 @@ otherwise `likely`, read in decompiled C.
   and nothing else: a type that is not buildable stays out, a ration holds, and the
   country pays. Nothing in a game posts it; `--all-units` on the command line does, for
   the country played, and *Play OpenHOI3 (all units)* in VS Code starts that way. It is
-  what a carrier and its air groups were first ordered with, on 2026-10-09: the carrier
+  what a carrier and its air groups were first ordered with: the carrier
   and, after it, two lines of one air group each.
 
-## 10. What testing by hand found, 2026-10-08
+## 10. What testing by hand found
 
 Tried by hand, the first time anyone had: the windows had been checked by a developer
 switch that opens one and puts something in it, which presses nothing.
@@ -397,7 +397,7 @@ switch that opens one and puts something in it, which presses nothing.
 Each is mended and was pressed with the mouse's own events afterwards - a line picked, the
 counts changed, the box ticked, the order given and the window closed, in all four.
 
-Looked at again on 2026-10-09, all of it was found right, with one thing more: **a click on
+Looked at again, all of it was found right, with one thing more: **a click on
 a line's counter picks the line in the original**, and here the counter kept the click to
 itself. An icon now hands its click to the button it lies on (`interface.md`, section 5).
 
@@ -410,7 +410,7 @@ likely the tint lying over them that made them look so.
 **Found on the way:** the brigade builder's lines are coloured by group (section 3), which
 the first reading had passed over.
 
-**The ship list with every type in it, 2026-10-09.** With all thirteen ship types to
+**The ship list with every type in it.** With all thirteen ship types to
 build the list ran over the gap under its frame, and the game's, it was reported,
 never does. That had the list box read (`interface.md`, section 2), and what was wrong
 was general: lines were spaced by the box's `spacing` and cut off at its edge, where the
@@ -429,13 +429,13 @@ found. The air builder's list and the brigade picker's are 620 high as well.
 **The picker's scrollbar lies on its lines** when it has one. Its box is 533 wide and its
 lines 572, and a list's scrollbar stands at the box's right edge here, so with more land
 brigades than the 26 rows the box has - which `--all-units` gives - the bar is drawn over
-the columns. Judged on 2026-10-09: expected, and the original avoids it by never
+the columns. Judged: expected, and the original avoids it by never
 having that many brigades to list. Where the original stands a list's scrollbar is read
-since 2026-11-19 (`interface.md`, section 2): at the box's top right, moved by `offset`.
+(`interface.md`, section 2): at the box's top right, moved by `offset`.
 
 ## 11. Tooltips
 
-Source: `reversing/findings/FINDINGS-buildertooltips.md`, read 2026-10-11. Tried with `--click`;
+Source: `reversing/findings/FINDINGS-buildertooltips.md`. Tried with `--click`;
 they have not been reviewed in play. `confirmed` unless said.
 
 **While a builder window is up it answers for every element** the production screen is asked
@@ -486,11 +486,11 @@ Defence §R-17.5%§W, Movement §R-10.0%§W", by the base game's files and no te
 
 **Kept as read**, though they look odd: attrition above nothing red and with a `+`; a terrain's own
 attrition left out of its line where its attack and defence are in - counted in under an enhanced
-game's fix `shown_figures`, 2026-11-27; and nothing but the headers, the steps and the designer's few
-saying anything. **Attrition written without a hundredfold is no oddity**, though this said so until
-2026-11-27: the figure is a percentage as it stands, a terrain's 2 being 2% a month and a technology's
+game's fix `shown_figures`; and nothing but the headers, the steps and the designer's few
+saying anything. **Attrition written without a hundredfold is no oddity**, though this once said so:
+the figure is a percentage as it stands, a terrain's 2 being 2% a month and a technology's
 -1 a point less (`upkeep.md`), where the other three are shares of one. The enhanced fix that wrote it
-times a hundred from 2026-11-25 was wrong and is taken back.
+times a hundred was wrong and is taken back.
 
 *Ours:* the summary is worked out when it is asked for, where the original keeps it from the last
 change to the design; it differs only if the country's technology moves while the window is up. A
@@ -525,13 +525,13 @@ original's tooltips:
    (There are no spare buttons: every country has twelve templates, section 5.)
 2. **Which key makes a step ten**, in the code: the buttons' tooltip says Ctrl, and Ctrl is what
    is built.
-3. ~~**The label and the picture**: how a historical model is chosen for them.~~ Read 2026-11-08 (section 7).
+3. ~~**The label and the picture**: how a historical model is chosen for them.~~ Read (section 7).
 4. **The name of a level of a technology**, and the text of its effects.
-5. ~~**The description** the air and brigade builders show.~~ Read 2026-11-08 (sections 7 and 12).
+5. ~~**The description** the air and brigade builders show.~~ Read (sections 7 and 12).
 6. **What saving a template does**, beyond the command it posts. ~~And how a country with no
    `default_templates` comes by any.~~ It has twelve empty ones (section 5, measured on the
    start save); which routine gives them to a country whose file has no such block was not read.
-7. ~~**What "of the type's branch" counts** for a ration.~~ Read 2026-10-16: the type's group (section 2).
+7. ~~**What "of the type's branch" counts** for a ration.~~ Read: the type's group (section 2).
 8. **Whether a series is named unit by unit.** A line carries one name for its unit and one
    for each brigade; what its second unit is called was not read.
 

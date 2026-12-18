@@ -41,7 +41,7 @@ public static class CBattleStatsText
 	/// <summary>
 	/// The block, or nothing: for a game that is not enhanced, a unit with no brigades and a localisation without
 	/// <see cref="BaseKey"/>. Two tables the tooltip box draws (<see cref="CTooltipTable"/>) with no heading over either -
-	/// the figures' corner empty, the damage's named by <see cref="DamageHeadKey"/> (asked for 2026-12-12).
+	/// the figures' corner empty, the damage's named by <see cref="DamageHeadKey"/> (asked for).
 	/// </summary>
 	public static string Block(Func<string, string> localise, CGameState state, CUnit unit)
 	{

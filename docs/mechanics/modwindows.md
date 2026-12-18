@@ -1,17 +1,17 @@
 # Windows a mod defines
 
 **Ours**: an enhanced game's only (`docs/enhanced.md`, *The shape*), and the way BlackICE's utility comes to this
-engine (`docs/blackice.md`, step 6). Nothing of it is in the original. Built 2026-11-22 as far as the window, pages
+engine (`docs/blackice.md`, step 6). Nothing of it is in the original. Built as far as the window, pages
 that read, and the first page that changes the game, by an order (section 6.1).
 
-**They are drawn with Dear ImGui**, by a page's own Lua - the user's decision of 2026-11-22, on seeing the first
+**They are drawn with Dear ImGui**, by a page's own Lua - the user's decision, on seeing the first
 shape of this, pages laid out in the original's `.gui` elements: "I don't really like the way it looks. Maybe instead
 of trying to make use of the existing gui framework, we use imgui as a base for the modded ones." That shape lasted
 half a day and is gone. What stays of the rules given for it, all the user's:
 
-- **Every word is the localisation's**; the engine words nothing (2026-11-21). A page's Lua asks for each text.
+- **Every word is the localisation's**; the engine words nothing. A page's Lua asks for each text.
 - **Nothing registers the pages in one file**, which a submod would have to overwrite: a page is there by its file
-  being there (2026-11-22).
+  being there.
 
 What a mod declares in `.gui` files for this engine - the game options' rows (`gameoptions.md`, section 5) - is for
 what stands inside the game's own windows. A page of a mod's own is Lua and its texts, and no `.gui`.
@@ -38,7 +38,7 @@ widget - an input's value - is left as the page holds it.
 frontmost layer, as every listing of a folder goes. So a submod adds a page by adding its file, and replaces one by
 shipping a file of the same name.
 
-**And the folders below it, however deep** - the user's, 2026-11-22, for a mod to keep its pages in order by
+**And the folders below it, however deep** - the user's, for a mod to keep its pages in order by
 ("either add a prefix to the LUA files to group them by page, or enable the use of subfolders"): each folder listed
 the same way, a folder's own files before its subfolders' (`CDirectorySettings.ListFilesRecursive`). **A folder
 says nothing to the engine**: the tab a page stands under is its `group` and nothing else, so a mod may sort its
@@ -99,7 +99,7 @@ place and size, which the library remembers - is the engine's; a page draws what
 | pressed, answering true or false | `Button`, `SmallButton`, `Selectable(label, selected)`, `CollapsingHeader` |
 | a value, answering `changed, value` | `Checkbox(label, value)`, `InputText(label, text [, most])`, `InputInt(label, value)`, `SliderInt(label, value, least, most)`, `SliderFloat`, `Combo(label, choice, list)` - the choice counted from one |
 | tables | `BeginTable(id, columns)`, `TableSetupColumn(label [, width])` - a width is the one the column begins at - `TableHeadersRow`, `TableNextRow`, `TableNextColumn`, `EndTable`. A table has 1 to 64 columns, a count outside that taken as the nearer, and a column set up past the count is not: the library stops the program on a table of none or of 512, and on a column too many |
-| sorted tables | `BeginSortedTable(id, columns)` - a table whose headings are clicked to sort by them, an arrow on the one it is sorted by; set up, filled and ended as a table is. **It sorts nothing itself**: `TableSort()`, asked once the columns are set up, answers `column, largest_first` - the column counted from one, nought where nothing is sorted - and the page gives its rows in that order. `TableSetupColumn(label, width, sort)` takes a third value there, words in any order: `start` - the column the table is sorted by until a heading is clicked - `largest` - a first click puts the largest first, for a column of figures - `never` - its heading sorts nothing. Asked for on 2026-11-26, for the profiler page |
+| sorted tables | `BeginSortedTable(id, columns)` - a table whose headings are clicked to sort by them, an arrow on the one it is sorted by; set up, filled and ended as a table is. **It sorts nothing itself**: `TableSort()`, asked once the columns are set up, answers `column, largest_first` - the column counted from one, nought where nothing is sorted - and the page gives its rows in that order. `TableSetupColumn(label, width, sort)` takes a third value there, words in any order: `start` - the column the table is sorted by until a heading is clicked - `largest` - a first click puts the largest first, for a column of figures - `never` - its heading sorts nothing. Asked for, for the profiler page |
 | panes | `BeginPanes(id, columns)` - columns side by side with a divider between them that the player drags, with no border, stripes or heading; set up, filled and ended as a table is, by `EndTable` |
 | a picture | `ImageSize(path)`, answering `width, height` in the picture's own pixels and nought where there is none; `Image(path, width, height)` - the path below the install, a mod's own file by its folder (`tfh/mod/<mod>/gfx/...`) or a file of the game's found through the layers; decoded once and kept |
 | keyboard and clipboard | `IsWindowFocused()` - the part being drawn, or one within it, was the last thing clicked; `IsKeyPressed(name)` by the library's name, `DownArrow`, `Home`; `SetScrollHereY([share])` - the item last drawn scrolled to that share of the height, its middle with none given; `SetClipboardText(text)` |
@@ -111,9 +111,9 @@ place and size, which the library remembers - is the engine's; a page draws what
 | the item before | `IsItemHovered`, `IsItemActive` - held, or typed into - `IsItemDeactivatedAfterEdit` - let go of this frame, changed: a slider released - `SetTooltip(text)` |
 | a number and a bar | `InputFloat(label, value [, decimals])`, answering `changed, value` - a box with no buttons beside it; `ProgressBar(share [, width, text])` - filled to a share of its width, the text over it |
 | a tooltip of the page's own | `BeginTooltip()` ... `EndTooltip()` - what is drawn between them is the tooltip at the mouse, for more than `SetTooltip`'s one text: a coloured line, several. Left open, it is ended with the page's drawing |
-| several lines | `PlotMany(id, series [, height, axes])`, answering the step under the mouse or nil - with `axes`, `{ x = , y = , from = , to = }`, the least and the most value stand left of the frame, `y` over it, and under it `from` and `to` at its ends with `x` between them; while the mouse is over the frame an upright line stands at the nearest step, which is what the call answers, for the page to say that step's values in a tooltip (2026-11-24: "make the cursor show a tooltip with the values at that point"). every series `{ first = , colour = { r, g, b, a }, values = { } }` in one frame as wide as the room there is: across from the earliest `first` to the latest last step, so that a series beginning later stands where it belongs; up from the least value among them all to the most; each line in its own colour, a pixel and a half thick. Built 2026-11-24 for the Statistics page's "One plot" |
+| several lines | `PlotMany(id, series [, height, axes])`, answering the step under the mouse or nil - with `axes`, `{ x = , y = , from = , to = }`, the least and the most value stand left of the frame, `y` over it, and under it `from` and `to` at its ends with `x` between them; while the mouse is over the frame an upright line stands at the nearest step, which is what the call answers, for the page to say that step's values in a tooltip ("make the cursor show a tooltip with the values at that point"). every series `{ first = , colour = { r, g, b, a }, values = { } }` in one frame as wide as the room there is: across from the earliest `first` to the latest last step, so that a series beginning later stands where it belongs; up from the least value among them all to the most; each line in its own colour, a pixel and a half thick. Built for the Statistics page's "One plot" |
 | a line | `PlotLines(label, values [, width, height, text])` - a line through a list of numbers, one after another at even steps across the width, between the lowest and the highest of them; the library's own, which says the value under the mouse. The list crosses into the engine as one text, a series being longer than a call takes arguments |
-| a long list | `for first, last in ImGui.ListClipper(count [, height]) do for row = first, last do ... end end` - only the rows in view of a list of `count` rows of one height are drawn, the library's list clipper: the loop gives each run of rows to draw, counted from one, both drawn. A height of nought or none is measured on the first row. A loop left early is ended with the page's drawing. Under it `ListClipperBegin(count, height)` and `ListClipperStep()`, answering `more, first, last`. Built 2026-11-30 for the Logs page, whose list runs to tens of thousands of lines |
+| a long list | `for first, last in ImGui.ListClipper(count [, height]) do for row = first, last do ... end end` - only the rows in view of a list of `count` rows of one height are drawn, the library's list clipper: the loop gives each run of rows to draw, counted from one, both drawn. A height of nought or none is measured on the first row. A loop left early is ended with the page's drawing. Under it `ListClipperBegin(count, height)` and `ListClipperStep()`, answering `more, first, last`. Built for the Logs page, whose list runs to tens of thousands of lines |
 | scrolling | `GetScrollY()`, `GetScrollMaxY()` - how far the part being drawn is scrolled down and how far it can be, in pixels: at its foot where the two are equal, which is how a list that follows its newest line knows to go on following |
 
 **A text is a text**: a percent sign in what a page gives `TextDisabled`, `TextWrapped`, `TextColored` or
@@ -128,18 +128,18 @@ page's Lua may fail half way through a table. So what a page began and did not e
 is over, the last begun first; and an `End...` with nothing of its kind open is passed over, the page told so in its
 window as a failed drawing is.
 
-**More widgets are added as pages need them** - "lets not limit ourselves" (the user's, 2026-11-22). The list is a
+**More widgets are added as pages need them** - "lets not limit ourselves" (the user's). The list is a
 choice, not the library's whole.
 
 ## 5. The one window: tabs, a list of pages, a page
 
-**One window holds everything** - the user's, 2026-11-22: where BlackICE's overlay has a small main window that
+**One window holds everything** - the user's: where BlackICE's overlay has a small main window that
 switches others on and off, here "only … a single window. The tabs on this window are the ones from the original
 main, and the pages from those windows should be listed vertically on the left side." Its first shape here, a menu of
 tick boxes with a window to each page, lasted an afternoon.
 
 The **Insert** key shows and hides it - the key the overlay had - until the player chooses another (section 6.4).
-**Escape hides it** too (the user's word, 2026-12-17), as it shuts the Wiki (`wiki.md`, section 5, which has the
+**Escape hides it** too (the user's word), as it shuts the Wiki (`wiki.md`, section 5, which has the
 order): while the window has the keyboard - clicked last, nothing outside it since, the console and the chat shut -
 and nothing of it uses the key - no box typed into, no popup, no element being picked (section 6.9), no key being
 chosen (section 6.4) - Escape hides it and nothing behind it sees the key (`CModWindows._Input`); shown but not clicked
@@ -291,7 +291,7 @@ BlackICE's Utility Options - through `OpenHOI3.Window`, which answers while a pa
   the game's own keys are** (`CSession._UnhandledInput`), before them, so a key of the game's given to the window is
   the window's, and a letter typed into a box of the game's or of a page's still types.
 - `Theme()`, `Themes()`, `SetTheme(name)` - its look: the three the drawing library has of its own, `dark`,
-  `light` and `classic`, and **`army_green`**, olive panels and amber headings - the user's, 2026-11-22, on seeing
+  `light` and `classic`, and **`army_green`**, olive panels and amber headings - the user's, on seeing
   the three: "Please also Army green theme", after the look of that name BlackICE's overlay has on the original.
   Its colours are this engine's own (`CModWindows.ArmyGreen`), made from the description "olive panels, amber
   headings" and the overlay's amber, 226,162,38, which BlackICE's own page on its features gives; BiceLib's colours
@@ -309,7 +309,7 @@ leader's state, the selection).
 
 ### 6.5 The engine's own timing: `OpenHOI3.Profile`
 
-For a page that says where the engine's time goes - asked for on 2026-11-26, "a profiling page which details the
+For a page that says where the engine's time goes - asked for: "a profiling page which details the
 time taken for different parts of the engine". BlackICE's is Engine Profiler, under its Debug tab. Nothing like it
 is in the original or in BiceLib.
 
@@ -340,7 +340,7 @@ than their step**, which is the time that passed. **`the orders drained`** is a 
 every order an hour runs but its tick - the players' and the AI's - each kind of order a part of it by its class's
 name. What the steps do not come to is not timed: the events the clock raises for the screens, mostly.
 
-**A decision's orders** - asked for on 2026-12-01, "an overview on the debug profiling page for the execute
+**A decision's orders** - asked for: "an overview on the debug profiling page for the execute
 decision command". The orders' part `CExecuteDecisionCommand` is one line for every decision any country takes, so
 the same orders are kept a second time by the decision's name as the script has it (`CTickProfile.AddDecision`,
 from the simulation's drain): `orders`, how many were drained; `taken`, how many of them were then taken - the
@@ -353,7 +353,7 @@ spends choosing which decisions to take is not here**: that is a step of the tic
 frame's process time), `draw_calls`, `primitives`, `nodes` and `video_memory_mb`, and `memory_mb`, the whole
 process's working set as the system counts it - given by the client (`CLuaWindows.EngineFigures`), so absent where
 there is no screen - and from the runtime `managed_mb`, `collections`, `collections_full` and `threads`, the
-processor's. **`memory_mb` was Godot's static memory monitor until 2026-11-29**, which counts only in a debug build:
+processor's. **`memory_mb` was Godot's static memory monitor at first**, which counts only in a debug build:
 it read nought in every export, which was noticed, and even in a debug build left out the C# heap.
 
 **A profile is no part of a game**: it is not saved, not in the hash, and a game plays the same with one. It costs
@@ -365,7 +365,7 @@ decisions among them. Not looked at on screen.
 
 ### 6.6 The game's rules: `OpenHOI3.Rules`, `OpenHOI3.SetFix` and `OpenHOI3.SetChoice`
 
-For a page that switches the enhanced mode's fixes one by one in the game being played - asked for on 2026-11-27,
+For a page that switches the enhanced mode's fixes one by one in the game being played - asked for:
 "a page to the debug section of the utility in which we can enable/disable each patch individually", and "Host
 only." BlackICE's is Engine Fixes, under its Debug tab. Nothing like it is in the original or in BiceLib.
 
@@ -378,7 +378,7 @@ only." BlackICE's is Engine Fixes, under its Debug tab. Nothing like it is in th
 - **`OpenHOI3.SetFix(name, on)`** - **an order**, section 6.1: `CSetFixCommand`, which may be given while
   drawing. Answers whether it was taken: not for a name that is no fix, and not on a machine that may not change
   the rules. The command itself refuses the rest (`enhanced.md`, *What is built*).
-- **The mod's choices beside them** (2026-12-14, "Please add the page for it in the utility"): `OpenHOI3.Rules()`
+- **The mod's choices beside them** ("Please add the page for it in the utility"): `OpenHOI3.Rules()`
   answers `choices` too, every choice in the names' order as `{ name, on }` - none acts as the files are read, so
   each can be switched - and **`OpenHOI3.SetChoice(name, on)`** is the order for one, `CSetChoiceCommand`, by the
   same terms as `SetFix`: given while drawing, the host's alone, false for a name that is no choice. BlackICE's
@@ -398,7 +398,7 @@ with a line put into the page for the run and taken out again that gave the orde
 
 #### 6.6.1 The game's seed: `OpenHOI3.Seed` and `OpenHOI3.Reseed`
 
-For testing by hand (2026-12-15, the user's word: a colleague testing the balance found "the battles always play the
+For testing by hand (the user's word: a colleague testing the balance found "the battles always play the
 same"). A game's rolls follow from its seed and the order they are made in, and a save keeps both - which is what a
 replay needs - so a battle played again from one save goes the same way every time. Nothing like it is in the
 original or in BiceLib.
@@ -410,7 +410,7 @@ original or in BiceLib.
   with the seed given - a whole number from 0 to 4294967295 - or one drawn at random over the whole range, from the
   program's own source. **Not from the clock**, as a new game's is: its ticks' two halves folded together change only
   in their low digits from one press to the next minutes later, so every seed of an afternoon began with the same
-  figure (the user's, 2026-12-15, on the first build). Answers the seed ordered, or nil for a seed that is no such number and on a machine that may not
+  figure (the user's, on the first build). Answers the seed ordered, or nil for a seed that is no such number and on a machine that may not
   give it. **The seed is chosen where the order is given and carried in it**, so every machine playing runs it with
   the same, and a recording keeps it and plays it back; the host's alone, an `IHostOrder`. Run, it seeds both of the
   game's generators again - the game's own and the AI's, which the AI's runs side by side and the scripts' draws come
@@ -429,7 +429,7 @@ the page with no screen: on 2026-12-15, BlackICE's checkout, 39 pages, the page 
 
 ### 6.7 The program's log: `OpenHOI3.Logs`
 
-For a page that shows every log line - asked for on 2026-11-30, "a "logs" page to the debug imgui page which acts as a
+For a page that shows every log line - asked for: "a "logs" page to the debug imgui page which acts as a
 sink for all logs, but include filtering options too". BlackICE's is Logs, under its Debug tab. Nothing like it is in
 the original or in BiceLib.
 
@@ -441,7 +441,7 @@ the original or in BiceLib.
 - **It asks no game**, so a page reads it as it draws: `Read(last)` every frame costs only what is new.
 
 **What the lines are**: everything `openhoi3.log` and `openhoi3_validation.log` are given, from the program's start
-(`logs.md`, section 5) - kept in memory by `CLogLines`, the last 100,000 - and, since 2026-12-05, **the lines a script
+(`logs.md`, section 5) - kept in memory by `CLogLines`, the last 100,000 - and **the lines a script
 sends through `OpenHOI3.Log(text)`**, of the kind `script`, which are in neither file: a mod's own debug output, sent
 from any of its scripts and read here (`logs.md`, section 5). Characters outside Latin-1 come into the Lua as `?`, as
 every text crosses into it.
@@ -463,7 +463,7 @@ Every page here is a page of the Wiki's too, at `wiki://page/` and its name, dra
 ### 6.9 The interface on screen: `OpenHOI3.Interface`
 
 For a page that says which element of the interface is under the mouse and draws an element's text in another font -
-asked for on 2026-12-04, "a page in the debug category of the utility to switch out the font used by a UI element,
+asked for: "a page in the debug category of the utility to switch out the font used by a UI element,
 and also make it show which UI element is under the cursor when that page is open". BlackICE's is UI Fonts, under
 its Debug tab. Nothing like it is in the original.
 
@@ -510,7 +510,7 @@ its file names beside what it draws in. A text box keeps its file's size and cut
 that font in its file: the top bar's date in `Garamond_40` shows the top of "0:00 1" in a box 32 high.
 
 Checked by `LuaPagesTests` - a page reading what is under the mouse, the fonts and an element again, changing a font
-and restoring it, a font no file declares, a pick taken once, held, and nothing to inspect - and on 2026-12-04 in the
+and restoring it, a font no file declares, a pick taken once, held, and nothing to inspect - and in the
 client, on BlackICE's working copy with `--screen=modwindows:uifonts` and a line put into the page for the run and
 taken out again that started a pick: a scripted click at (150, 40) picked `DateText` (`textBoxType`, `topbar.gui`
 line 463, `Arial14`) out of `menubar`, `topbar`, `topbar_bg`, `topbar_overlay`, `DateText` and `pause_bg` - the one
@@ -536,7 +536,7 @@ Every element of this name and Restore all are to be tried by hand.
 ### The title bar
 
 **Ours**, on the three windows the engine draws with the library: this one, the Wiki's (`wiki.md`, section 5) and the
-AI debugger's (`docs/aidebug.md`, section 3). Asked for on 2026-12-12: "instead of that make it a more normal window,
+AI debugger's (`docs/aidebug.md`, section 3). Asked for: "instead of that make it a more normal window,
 with the usual minimize, fullscreen, close buttons" - tried on the debugger first, then, the same day, "add it to the
 wiki and the mod window". The video export's two dialogs keep the library's own bar: they are as large as what they
 hold.
@@ -586,14 +586,14 @@ the whole screen, and its bar stands meanwhile where the window stood before it 
 
 **Not decided, and so not built**: whether a full window leaves the game's top bar in sight; a key for it - F11 is
 the screenshot's; whether the state is kept from one game to the next. Escape shuts a full window as it shuts the
-window in any state (section 5; decided 2026-12-17).
+window in any state (section 5; the user's word).
 
-**Checked**, 12 December 2026, in the client at 1760 by 990, the library's `imgui.ini` in a folder of the run's own
+**Checked** in the client at 1760 by 990, the library's `imgui.ini` in a folder of the run's own
 and made anew each run - the player's holds where he left each window. `WindowFrameTests` has each state's place and
 size frame by frame, the place gone back to, a bar dragged and told once as a move, a full window minimised and back,
 a layout put back, a place given while the window is full, and a state asked before the first frame. **The buttons
 were pressed by `--click`** with a change to the library's code for these runs and not kept - its pointer given the
-click script's point, as on 2 December (`wiki.md`, section 5):
+click script's point, as in the Wiki's checks (`wiki.md`, section 5):
 
 - *This window*, BlackICE's working copy as Germany, `--screen=modwindows:flags`: the bar without its arrow and the
   three signs; its full-screen button and a double click on its bar each filled the screen; its minimise button left
@@ -612,11 +612,11 @@ the Wiki fills the screen; and the place in the player's own `imgui.ini` after a
 in a subfolder named by its path (`--screen=modwindows:` takes that name or the file's alone), a file
 that fails, a page gathering with the game and drawing without it, a widget's `changed, value`, what a page left open
 ended for it, a failed drawing said in the window until the page gathers again, and a page that asks the game while
-it draws. And on 2026-11-22, BlackICE's working copy played from a linked stand-in install: a window of the library
+it draws. And with BlackICE's working copy played from a linked stand-in install: a window of the library
 drawn in the client and in an export; and with `--screen=modwindows:flags` the window on BlackICE's first page, Active
 Flags - Germany's tag, a filter box and a table of its three flags after thirty days.
 
-**The mouse and the keyboard were tried by the user by hand**, 2026-11-22, in an export, in the first shape - a menu of tick boxes, a window to a page: a page ticked on the menu and
+**The mouse and the keyboard were tried by the user by hand**, in an export, in the first shape - a menu of tick boxes, a window to a page: a page ticked on the menu and
 shut by its close box, the filter typed into, a window dragged and resized, a click on a window kept from the map
 beneath, and no shortcut of the game's set off by typing - all as they should be. **One thing was not, and is
 mended**: an edit box of the game's that has the keyboard - a unit being renamed - took the keys typed into a box of
@@ -625,12 +625,12 @@ a page as well, the original's rule being that an edit box keeps the keyboard un
 (`CModWindows.IsTyping`, the library's own word for it) the game's edit box takes no key (`CGuiContext.TypingElsewhere`),
 and the arrow keys, which the map asks of the keyboard each frame, do not scroll it. Not tried again since.
 
-**The conversion page**, 2026-11-22: `LuaPagesTests` has a page read a country's conversions and give an order as it
+**The conversion page**: `LuaPagesTests` has a page read a country's conversions and give an order as it
 draws, the order then run; and with `--screen=modwindows:conversion` BlackICE's page was drawn under Country Info,
 Germany's rate -0.90 and the line that says the conversion is shut. **Its Apply buttons were pressed by nobody
 yet** - a scripted click does not reliably reach a widget of the library.
 
-**The Inspector's and Game Info's pages**, 2026-11-22: `LuaPagesTests` has a page read a country's variables and
+**The Inspector's and Game Info's pages**: `LuaPagesTests` has a page read a country's variables and
 given modifiers, ask to gather again, and draw a box of text. With `--screen=modwindows:<page>`, BlackICE's Traits,
 Modifiers, Techs, Generals, Units and Unit Models were drawn with the mod's own data, each also with a row chosen
 by a line put into the page for the run and taken out again - a trait's effects and triggers, a technology at its
@@ -638,7 +638,7 @@ level, a leader's definition, a unit's figures and model string, a model's requi
 Active Event Modifiers were drawn on a new game's first hour, where Germany has neither; their rows are the test's
 alone. **No list was clicked in a run**: choosing a row, the level buttons and the filters are to be tried by hand.
 
-**The mouse held on the window reached the game's windows beneath it** - the user's, 2026-11-22: dragging the
+**The mouse held on the window reached the game's windows beneath it** - the user's: dragging the
 utility window dragged the event or message window under it too. A moveable window of the game's is dragged from
 its `_Input`, and so are a list's wheel and others; the library's own layer takes its input after all of them, being
 an autoload, so its "handled" came too late. Mended the same day: `CModWindows` keeps itself the last child of the
@@ -657,7 +657,7 @@ one. `CModWindows._Input` now hands an arrow key to the library itself while the
 hands the mouse. **Not tried by hand since, and no scripted run can try it**: the library takes the pointer's place
 from the system and not from a scripted event, so a scripted click never lands on the window - which is also why a
 scripted click over it reaches the map, where a real one does not. The user tried the keys, the drag over an event
-window and the divider by hand the same day: "looks good". **Since 2 December 2026** "the window has the keyboard"
+window and the divider by hand the same day: "looks good". **Now** "the window has the keyboard"
 is its own window, or a part or a popup of it, focused as last drawn - not any window of the library's, which the
 Wiki's is too, so a click on the Wiki had made every arrow this window's; a press is taken only while neither the
 console nor the chat is open, whose history and caret it was taking - unless a box of its is typed into, whose
@@ -674,7 +674,7 @@ modifiers. **Nothing was clicked**: the tree's arrows and keys, the lists and th
 hand. **A regiment's strength is the game's own figure** - a brigade's 72.0, a staff's 3.2 - and was not set beside
 what the original's overlay shows.
 
-**Country Info's pages**, 2026-11-22: `LuaPagesTests` has a page post the original's `CSetVariableCommand` as it
+**Country Info's pages**: `LuaPagesTests` has a page post the original's `CSetVariableCommand` as it
 gathers - the command among the page's orders, the game's outbox empty, the variable untouched. With
 `--screen=modwindows:<page>` all eleven were drawn on a new game's first hour with the mod's own data: Country
 Modifiers' four sections - Germany's base IC 258, IC modifier 19.50% - IC Days, Puppets, Strategic Res., Strategic
@@ -683,7 +683,7 @@ configured". Two figures of Country Modifiers the mod asks of BiceLib and has no
 Trickleback "unavailable". **Nothing was set in a run**: the slider, the focus buttons, the checkboxes and the
 forms' Apply and Enable are to be tried by hand.
 
-**The Stats tab's pages**, 2026-11-22: `LuaPagesTests` has a page draw a line through three values and through
+**The Stats tab's pages**: `LuaPagesTests` has a page draw a line through three values and through
 nine thousand. With `--screen=modwindows:<page>` Setup was drawn on a new game - no run number yet, the list of
 every country - and Statistics, which said "Nothing collected yet."; and once with two series put into the page
 for the run and taken out again, each a line with its lowest and highest and its first and last day. A page reads
@@ -691,7 +691,7 @@ the run's files itself, by `io.open` and `OpenHOI3.Files` under the working fold
 **The mod's collection itself does not work on this engine** - the user's, the same day, having tried it; it
 makes its folders with the shell's `mkdir` through `os.execute`, from the ministers' ticks, and why it fails was
 not looked into: "lets ignore that for now". So no real series has been read here, and none will be this way: the
-collection is a record of the engine's own since 2026-11-24, which the Statistics page reads and which leaves the
+collection is a record of the engine's own, which the Statistics page reads and which leaves the
 Setup page out (`statisticsrecord.md`, section 9).
 
 A page reads an enhanced game's playthrough record through `OpenHOI3.Playthrough` - a table's rows by a value of a
@@ -701,10 +701,10 @@ column or by hours, and a unit's, a battle's, a leader's, a war's, a country's a
 ## Not built
 
 - A command a mod defines itself. Orders beyond the conversion's are built: the original's own commands, posted from
-  `Collect` since 2026-11-22 (section 6.1), and a fix switched by `OpenHOI3.SetFix` since 2026-11-27 (section 6.6).
+  `Collect` (section 6.1), and a fix switched by `OpenHOI3.SetFix` (section 6.6).
 - A button for the window on a screen of the game.
 - Looks a mod declares itself, the overlay's Grey, and a text size that is kept.
-- The rest of the library's widgets. Sorting a table by a column's header is built since 2026-11-26
+- The rest of the library's widgets. Sorting a table by a column's header is built
   (`BeginSortedTable`, section 4).
 - A scrollbar across a picture wider than its pane, which the overlay's sprite has: a child takes no flags here.
 - The pages in the front end: they are a game's.

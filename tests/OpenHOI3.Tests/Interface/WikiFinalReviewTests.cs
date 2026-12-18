@@ -18,7 +18,7 @@ using OpenHOI3.Sim.Wars;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// The final review of the Wiki (4 December 2026): a country's posts held only while it stood - begun at its forming,
+/// The final review of the Wiki: a country's posts held only while it stood - begun at its forming,
 /// ended at its annexation; a paper's run from its country's forming, and its own annexation printed; a war the record
 /// never saw start begun as it began; a date the calendar has not, no date; an article's name that reads as a day; a
 /// past page's fold led to its day; the foot found in a page; and a battle in which nobody fell, not graded close.

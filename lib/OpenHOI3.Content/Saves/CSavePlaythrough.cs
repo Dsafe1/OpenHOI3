@@ -24,18 +24,18 @@ public static class CSavePlaythrough
 	private const string NextBattleKey = "next_battle";
 
 	/// <summary>
-	/// That the open part keeps land battles' damage as the record's own (2026-12-04): a save without it had the game's count
+	/// That the open part keeps land battles' damage as the record's own: a save without it had the game's count
 	/// alone for its open land battles (<c>CBattleDamage</c>), which they then write as before.
 	/// </summary>
 	private const string LandDealtKey = "land_dealt";
 	/// <summary>
-	/// The land battles being fought that a save from before <see cref="LandDealtKey"/> had open (2026-12-04): they write the
+	/// The land battles being fought that a save from before <see cref="LandDealtKey"/> had open: they write the
 	/// game's count at their end, and a save made since keeps which they are. Written where there are any.
 	/// </summary>
 	private const string LegacyLandKey = "legacy_land";
 
 	/// <summary>
-	/// That the record began at a load, the game before it unrecorded (<c>CPlaythrough.BeganAtLoad</c>, 2026-12-04): written
+	/// That the record began at a load, the game before it unrecorded (<c>CPlaythrough.BeganAtLoad</c>): written
 	/// where it did; a save without it is read as a record begun with its game.
 	/// </summary>
 	private const string BeganAtLoadKey = "began_at_load";
@@ -56,36 +56,36 @@ public static class CSavePlaythrough
 	private const string HomeKey = "home_yesterday";
 	private const string OpenHourKey = "open_hour";
 
-	/// <summary>Each unit's damage dealt and taken in the battles of other kinds than land being fought (2026-12-03).</summary>
+	/// <summary>Each unit's damage dealt and taken in the battles of other kinds than land being fought.</summary>
 	private const string OpenBattleDealtKey = "open_battle_dealt";
 
-	/// <summary>What each unit's bombs have taken off the bombings being fought (2026-12-03).</summary>
+	/// <summary>What each unit's bombs have taken off the bombings being fought.</summary>
 	private const string OpenBombingKey = "open_bombing";
 
 	/// <summary>
-	/// The ships each unit's fire has hit in the battles of other kinds than land being fought (2026-12-04), beside
+	/// The ships each unit's fire has hit in the battles of other kinds than land being fought, beside
 	/// <see cref="OpenBattleDealtKey"/>: a key of its own, that block's entries keeping their length for a save from before.
 	/// </summary>
 	private const string OpenShipsHitKey = "open_ships_hit";
 
 	/// <summary>
-	/// Each battle being fought's countries by side as the record keeps them (2026-12-05): battle, side, country. The
+	/// Each battle being fought's countries by side as the record keeps them: battle, side, country. The
 	/// original's save keeps none, a load making them again from the units on each side; a save without this key has its
 	/// battles' countries so.
 	/// </summary>
 	private const string OpenBattleCountriesKey = "open_battle_countries";
 
-	/// <summary>Each commander whose country changed since the last day's turn, and the one he had then (2026-12-04).</summary>
+	/// <summary>Each commander whose country changed since the last day's turn, and the one he had then.</summary>
 	private const string OpenLeaderCountriesKey = "open_leader_countries";
 
 	/// <summary>
 	/// That the month being tallied for <c>country_reinforced</c> is kept whole (<c>yes</c>) or began before the tally did
-	/// (<c>partial</c>), its turn writing nothing (2026-12-04): a save without it is one from before, read as partial.
+	/// (<c>partial</c>), its turn writing nothing: a save without it is one from before, read as partial.
 	/// </summary>
 	private const string ReinforcedKey = "reinforced";
 
 	/// <summary>
-	/// The hour from which the record keeps pacts and what wars' ends gave (<c>CPlaythroughPacts.KeptFrom</c>, 2026-12-04),
+	/// The hour from which the record keeps pacts and what wars' ends gave (<c>CPlaythroughPacts.KeptFrom</c>),
 	/// written once it does: a save without it is read from its rows - its first pact told standing - as before.
 	/// </summary>
 	private const string PactsKeptKey = "pacts_kept";
@@ -93,10 +93,10 @@ public static class CSavePlaythrough
 	/// <summary>The month's replacements not yet written: each country, kind of unit, strength, manpower and strength delivered.</summary>
 	private const string OpenReinforcedKey = "open_reinforced";
 
-	/// <summary>In the open hour: the brigades told gone since the last look (2026-12-04).</summary>
+	/// <summary>In the open hour: the brigades told gone since the last look.</summary>
 	private const string RemovedBrigadesToldKey = "removed_brigades_told";
 
-	/// <summary>In the open hour: each land unit's heading as the last look saw it, where it is other now (2026-12-08).</summary>
+	/// <summary>In the open hour: each land unit's heading as the last look saw it, where it is other now.</summary>
 	private const string HeadingsKey = "headings";
 
 	/// <summary>
@@ -467,7 +467,7 @@ public static class CSavePlaythrough
 	public static void Read(CGameState state, ClausewitzNode node, CSaveReport report)
 	{
 		// A save that holds a record is a game with the rule on: one written before the record followed the rule
-		// (2026-12-04) may say collect=no beside its record, and keeps its Wiki - read after the statistics' block, which
+		// may say collect=no beside its record, and keeps its Wiki - read after the statistics' block, which
 		// the save writes first (playthrough.md, section 7).
 		state.GamePlay.CollectStatistics = true;
 		CPlaythrough playthrough = state.Playthrough;

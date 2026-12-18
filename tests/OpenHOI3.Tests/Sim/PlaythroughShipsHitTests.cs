@@ -15,8 +15,8 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// The enemy ships a unit's fire hit in a battle (<c>ship_hit</c>, <c>docs/mechanics/playthrough.md</c>, section 3;
-/// 2026-12-04): a row the first time a ship is hit in the battle, however often after, none for aircraft or troops; and
+/// The enemy ships a unit's fire hit in a battle (<c>ship_hit</c>, <c>docs/mechanics/playthrough.md</c>, section 3):
+/// a row the first time a ship is hit in the battle, however often after, none for aircraft or troops; and
 /// what was told kept over a save while the battle is fought - a naval battle and a raid on a port saved half fought
 /// tell no ship twice and none lost after the load.
 /// </summary>

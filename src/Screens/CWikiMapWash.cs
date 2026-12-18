@@ -6,7 +6,7 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The factions' wash over a Wiki map drawn through the map's surface (<c>docs/mechanics/wiki.md</c>, section 5a), as a
-/// video's was until 8 December 2026: each land province its colour in the mode at <see cref="Strength"/>, the sea a muted
+/// video's was at first: each land province its colour in the mode at <see cref="Strength"/>, the sea a muted
 /// dark blue at <see cref="SeaStrength"/> - filled at the picture's own size where it shows more map pixels than it has
 /// (<see cref="CWikiMapWashFill"/>), else a texel a map pixel stretched smoothly over it; let go once the view has drawn it.
 /// </summary>

@@ -375,8 +375,7 @@ public sealed partial class CModWindows : Node
 		}
 		// Escape while the window has the keyboard - clicked last, nothing outside since, the console and the chat shut -
 		// and over nothing of it that uses the key: no box typed into, no popup, which the library shuts on it, no element
-		// being picked. It hides the window, before the map's selection or the in-game menu can have it (the user's word,
-		// 2026-12-17).
+		// being picked. It hides the window, before the map's selection or the in-game menu can have it (the user's word).
 		if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } escape && HasKeyboard && !_clickedOutside
 			&& !KeysElsewhere() && !ImGui.GetIO().WantTextInput && Inspector?.Picking != true
 			&& !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))

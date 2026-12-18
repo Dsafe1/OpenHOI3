@@ -5,7 +5,7 @@ block picks its members, and what each keyword and name changes. `script.md` is 
 read and `triggers.md` how a condition is answered, the scope with it; **this is what an effect
 does**. When an event fires and a decision is taken is the next piece.
 
-Sources: `reversing/findings/FINDINGS-effectrun.md` (every effect's run, read 2026-10-12),
+Sources: `reversing/findings/FINDINGS-effectrun.md` (every effect's run),
 `reversing/findings/FINDINGS-effects.md` (the slot map, the context, the flags, the scales, the
 first few effects) and `reversing/findings/FINDINGS-effectgrammar.md` (the value forms). Nothing here
 was tried in a running game.
@@ -97,7 +97,7 @@ is not there **makes it, at nought**, and answers whether nought is at least N. 
 *Ours*: **asked by the AI's scripts running side by side** - the foreign minister's decisions, `IsPotential` and
 `IsAllowed` (`foreignminister.md`), on the eight workers (`CAiWorkers`) - a missing variable reads nought as ever but is
 made only once every run is over, run by run in the runs' order (`CGameState.VariablesAsked`): the runs may only read
-the game. So what is made is the same, and in the same order on every machine. Until 2026-11-30 the workers made it as
+the game. So what is made is the same, and in the same order on every machine. At first the workers made it as
 they asked, and two of them making one country's variables at once - a decision of one country asking another's, as
 BlackICE's do - broke that country's table: a BlackICE game loaded and run on threw on its next reading of it. Found
 from revolt risk that stopped moving after a load, BlackICE's being its countries' triggered modifiers, which ask those
@@ -106,7 +106,7 @@ variables every day. `SideBySideVariablesTests`, its control the old making, whi
 ### 3.1 Ours: the enhanced mode's gate
 
 **`has_global_flag = openhoi_enhanced` holds in an enhanced game** whatever the game's flags are (`CEnhancedGate`,
-2026-11-30, the user's choice of a global flag). It is the gate a mod's script puts beside a condition the original
+the user's choice of a global flag). It is the gate a mod's script puts beside a condition the original
 does not know: the original drops such a condition, a dropped condition is an absent one and an `AND` of it alone
 holds, so
 
@@ -158,7 +158,7 @@ what the original's removal does then was not read.
 | --- | --- | --- |
 | `change_manpower` | **the province's** manpower | += v, never below nought |
 | `leadership` | **the province's** leadership | += v, never below nought |
-| `<building> = N` | the level built | += N, and **all of it working** - a bombed building is repaired. No cap at the building's most, no floor: twenty off three levels is seventeen below nought, built and working, held and saved so (*seen*: the original's saves hold a `land_fort` at `-2.000 -2.000` and BlackICE's a `weather_fort` at `-6.000 -6.000`). Nothing happens where nothing is built and N is nought or less. **An enhanced game's fix `building_effect_floor`** (2026-12-15): what comes out below nought is nought (`docs/enhanced.md`). A naval base where the province has no port is refused |
+| `<building> = N` | the level built | += N, and **all of it working** - a bombed building is repaired. No cap at the building's most, no floor: twenty off three levels is seventeen below nought, built and working, held and saved so (*seen*: the original's saves hold a `land_fort` at `-2.000 -2.000` and BlackICE's a `weather_fort` at `-6.000 -6.000`). Nothing happens where nothing is built and N is nought or less. **An enhanced game's fix `building_effect_floor`**: what comes out below nought is nought (`docs/enhanced.md`). A naval base where the province has no port is refused |
 | `strategic_resource = R` | the province's resource | `none` takes it away |
 | `change_province_name = "X"` | the province's name, written exactly | - |
 | `add_core = X` | a core | **a number: that province becomes a core of the scope's country**; a tag or `this` (by owner): the scope's province becomes a core of that country; `from`: **FROM's province** becomes a core of the scope's country. Nothing for a country that is none or a core already there; added at the end of the province's list |
@@ -194,14 +194,14 @@ name on its bytes - its length and each byte, after a hash of them (`reversing/f
 `add_country_modifier`; the lookup's record, by the trait database's name, `reversing/findings/FINDINGS-leadertooltips.md`,
 section 5). *Inferred* that the static modifiers' database is the same lookup, from the effects reading naming it so and
 from BlackICE: its difficulty events give `VERY_EASY_PLAYER`, `EASY_AI` and the rest from its event modifiers, where its
-static modifiers have the game's own `very_easy_player` and `easy_ai` - two modifiers each. Until 2026-11-18 a name was
+static modifiers have the game's own `very_easy_player` and `easy_ai` - two modifiers each. At first a name was
 matched here without case, and the static modifier, first in the table, was given in the event's place.
 
 **A modifier lasts to now plus 24 x D hours. A negative D lasts for ever**: the original keeps the
 day of the year and makes it year 1, which the rebuild never takes away. A country's are added at
 step 13 of its modifier (`modifiers.md`, section 4), a province's at step 12, and **neither shows until
 that modifier is rebuilt**: the country's daily, a province's when it is given one. One whose time
-has passed is dropped at the rebuild and nowhere else - read whole on 2026-10-14
+has passed is dropped at the rebuild and nowhere else - read whole
 (`reversing/findings/FINDINGS-occupation.md` A.7, step 12) - so **a province's outlives its end until the
 province is next made again**, at the month at the latest (`modifiers.md`, section 3).
 `has_country_modifier` and `has_province_modifier` answer whether it is held, its time not looked at.
@@ -218,28 +218,28 @@ capital, `manpower = from` adds nothing.
 ## 8. What does nothing and is reported
 
 The government, the parties and the ministers - `government`, `coup_by`, `do_election`, `remove_minister`,
-`organisation`, `popularity`, an ideology's block - run since 2026-10-14, and `national_unity` changes it as the day
-does: `politics.md`, section 8. `modify_spies` runs since the same day and adds nothing: the original adds a count it
+`organisation`, `popularity`, an ideology's block - run, and `national_unity` changes it as the day
+does: `politics.md`, section 8. `modify_spies` runs and adds nothing: the original adds a count it
 never reads from the file (`espionage.md`, section 13).
 
 **Unbuilt - what the simulation does not hold yet:**
 
 | waits for | effects |
 | --- | --- |
-| the event pass | nothing: `country_event` is built since 2026-10-16 (section 9) and `province_event` since 2026-11-09 (`nukes.md`, section 5) |
-| diplomacy | the war and pact effects run (`war.md`, `agreements.md`), `release` since 2026-10-15 (`rebels.md`, section 8), `split_troops` since 2026-10-16 (section 9) |
+| the event pass | nothing: `country_event` is built (section 9) and `province_event` too (`nukes.md`, section 5) |
+| diplomacy | the war and pact effects run (`war.md`, `agreements.md`), `release` (`rebels.md`, section 8), `split_troops` (section 9) |
 | the fog of war's switch | `remove_fow` |
 | the AI | `add_ai_strategy`, `fixed_ai_strategy` |
-| units an event gives or takes | `add_division` - nothing in Their Finest Hour or BlackICE uses it, and the strength its brigade starts at is not read through (`reversing/findings/FINDINGS-effectrun.md`, section 3.11). `remove_brigade` is built since 2026-11-16 (section 9), `load_oob` is `units.md`'s since 2026-11-09 - its `military_construction` lines since 2026-11-16 - and a unit type's name is built since 2026-10-16 (section 9) |
+| units an event gives or takes | `add_division` - nothing in Their Finest Hour or BlackICE uses it, and the strength its brigade starts at is not read through (`reversing/findings/FINDINGS-effectrun.md`, section 3.11). `remove_brigade` is built (section 9), `load_oob` is `units.md`'s - its `military_construction` lines too - and a unit type's name is built (section 9) |
 
-`create_alliance`, `release_vassal`, `surrender_inherit` and `undeclared_war` are built since 2026-11-09 (`reversing/findings/FINDINGS-scriptgaps.md`), `surrender_inherit`'s surrender mode and `release_vassal = REB` since 2026-11-16 (`war.md`, section 13; `rebels.md`, section 12).
+`create_alliance`, `release_vassal`, `surrender_inherit` and `undeclared_war` are built (`reversing/findings/FINDINGS-scriptgaps.md`), `surrender_inherit`'s surrender mode and `release_vassal = REB` too (`war.md`, section 13; `rebels.md`, section 12).
 
 *Ours*: where the original faults - `strategic_resource` with a name no resource has, `organisation`
 on a country with no ruling party - nothing happens, and the first is reported when read.
 
 ## 9. Another event, troops handed over, a brigade given
 
-Built 2026-10-16, after the headless run found the event chains they break (`headless.md`, section 4); read in
+Built after the headless run found the event chains they break (`headless.md`, section 4); read in
 `FINDINGS-effectrun.md`, sections 1.8, 1.12 and 3.6.
 
 **`country_event = N`** fires event N at once for the scope's country, **where N's own trigger holds** - one whose
@@ -285,18 +285,18 @@ whoever holds it**):
 
 A unit of its own is a division, a fleet or an air unit by the arm, named as a new one is, based in the province where
 it is a fleet or an air unit. Then a battle is looked for where it stands. That the brigade has **no technology** is
-an account of the original, 2026-10-16: "The original spawns it with 0 techs."
+an account of the original: "The original spawns it with 0 techs."
 
 **The Spanish Civil War, and what the AI does for it.** Event 2001 declares the war before it splits the troops, so
 the giver's units standing in the land just given take it at the declaration (`war.md`, section 5, step 13). In the
-original that does not end the war, by an account of it from play (2026-10-16): **its AI has moved the Republic's
+original that does not end the war, by an account of it from play: **its AI has moved the Republic's
 units to the border with Portugal by then, so the Nationalists' victory points stand empty**, and the Nationalists get
 units of their own in their capital. With no AI the divisions stood where the history put them, the Nationalists
 held none of their victory points, and they capitulated the next midnight (`headless.md`, section 4). Nothing to mend
-in the effects: since the military AI's third piece, 2026-10-19, the war goes on here too once it fires (`headless.md`,
+in the effects: since the military AI's third piece the war goes on here too once it fires (`headless.md`,
 sections 4 and 6).
 
-**`remove_brigade = "name"`** - built 2026-11-16 (`reversing/findings/FINDINGS-effectrun.md`, sections 3.6 and 3.11;
+**`remove_brigade = "name"`** - built (`reversing/findings/FINDINGS-effectrun.md`, sections 3.6 and 3.11;
 `FINDINGS-effects.md`, section 5; `FINDINGS-negatives.md`, section 8) - takes a brigade, ship or wing out of the scope's
 country by its **name**, never its type:
 

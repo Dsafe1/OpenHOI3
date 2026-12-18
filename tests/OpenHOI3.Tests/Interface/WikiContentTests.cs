@@ -94,7 +94,7 @@ public class WikiContentTests
 				state.SetClock(start + n * 240 + 6);
 				CStrengthTrace.Lost(state, german.SubUnits[0], 500, ELossCause.Combat, battle);
 				CStrengthTrace.Lost(state, polish.SubUnits[0], 2_000, ELossCause.Combat, battle);
-				// Each side's fire on the other, and what settling took (the record's own count since 2026-12-04).
+				// Each side's fire on the other, and what settling took (the record's own count).
 				CDamageTrace.ShotAtUnit(state, battle, german, polish, 2_000, 0);
 				CDamageTrace.ShotAtUnit(state, battle, polish, german, 500, 0);
 				CDamageTrace.SettledUnit(state, battle, polish, 2_000, 0, 10_000, 0, 8_000, 0);

@@ -1,8 +1,8 @@
 # Fleets and air units on the move
 
 How a fleet and an air unit are sent somewhere: where they may go, how far, the window that
-asks what they are to do there, and the orders that take them. Read out of the original on
-2026-10-09: `reversing/findings/FINDINGS-seaair.md`, on top of
+asks what they are to do there, and the orders that take them. Read out of the original:
+`reversing/findings/FINDINGS-seaair.md`, on top of
 `reversing/findings/FINDINGS-movement.md`. `confirmed` means read; *ours* means decided here.
 Section 3's table is also **checked against the original's own cache, cell for cell**, and
 sections 1 and 6 **against savegames an hour apart**.
@@ -38,7 +38,7 @@ add to "where a unit may go": `confirmed`
 **A fleet is sent somewhere** only where there is sea at both ends - the province itself, or
 the sea its port opens onto - joined by closed waters (below), and not while something it carries is on the move itself.
 
-**Seas closed waters cut off** (`SeaConnected`, `confirmed`, read whole 2026-11-14 for `movement.md`, section 1): each end
+**Seas closed waters cut off** (`SeaConnected`, `confirmed`, read whole for `movement.md`, section 1): each end
 that is land with a port stands for the sea the port opens onto; both must then be sea; and the test below must hold
 **both ways**. It goes by each sea's **first region** in `map/region.txt` and the three regions named
 `black_sea_region`, `baltic_sea_region` and `mediterranean_region` - by name, so a mod changes which seas they are; a sea in
@@ -56,7 +56,7 @@ no region counts as in the region of a name the map lacks. From one sea to anoth
 
 "Closed" is the closed water below, asked of the define's sea province. The click asks it of a fleet first, and the whole
 test of where a unit may be sent asks it last (`movement.md`, section 1). The route asks it of a fleet's
-goal before it searches, as the original's does, since 2026-11-21 (`CRouteFinder`).
+goal before it searches, as the original's does (`CRouteFinder`).
 
 **The five waters a country can close.** The defines' `map` section names five pairs, a sea
 province and a land one: `SUEZ`, `PANAMA`, `BALTIC`, `BLACKSEA` and `GIBRALTAR`, each with its
@@ -67,14 +67,14 @@ province, and to enemies only.
 **An air unit** has no rule of its own for where it may be: it flies over the sea, over its
 own country's ground and a friend's, and over ground at war with it - and **not over a
 neutral's**. It is not sent to a province whose sky is as much cloud as
-`ALLOWEDTOFLYTHRESHOLD`, the province's weather's cloud since the weather was built on 2026-10-15
+`ALLOWEDTOFLYTHRESHOLD`, the province's weather's cloud since the weather was built
 (`weather.md`; `CMovementRules`).
 
 *Ours:* a friend is the country itself and the members of its faction (`movement.md`,
 section 3). The original also asks a province's owner area one thing that was not read, and
 before any search asks whether the two ends lie in seas that closed waters cut off from each
 other - the Black Sea, the Baltic, the Mediterranean - which only saves a search that would
-fail anyway: the test is built since 2026-11-14 (above), and the route asks it since 2026-11-21. Read whole that day
+fail anyway: the test is built (above), and the route asks it. Read whole
 (`reversing/findings/FINDINGS-movement.md`, section 14): closed water is refused step by step as well, each step
 asking where the fleet may stand, and a fleet whose search fails keeps its path and order - there is no way to the
 nearest sea it can reach.
@@ -92,7 +92,7 @@ sea province that is not a lake.** That sea province is the one its ships put ou
   under the continent `lake`.
 - A province with a naval base and no port can hold no fleet. The base game gives every
   coastal province a position in the water.
-- **A new game's history gives no naval base to a province with no port** (*measured*, 2026-11-19, in the running game
+- **A new game's history gives no naval base to a province with no port** (*measured* in the running game
   under BlackICE: the level is never written, and the start save holds none): BlackICE's Djibouti (9867, `naval_base = 5`),
   New Zealand's 6617 and Oman's 14180 keep none. The rule is the naval base's - the building with its role
   (`buildinglines.md`, section 1.1) - and not every `port = yes` building's: the nine provinces with no port that the history
@@ -100,12 +100,12 @@ sea province that is not a lake.** That sea province is the one its ships put ou
 
 ### 2.1 A fleet's base as it is read
 
-`confirmed` (`reversing/findings/FINDINGS-seaair.md`, section 3, read 2026-11-19 in the running game and on the listing).
+`confirmed` (`reversing/findings/FINDINGS-seaair.md`, section 3, read in the running game and on the listing).
 A unit block's `base` - an order of battle's, `load_oob`'s or a save's - **is kept only where that province has a naval base
 built**; otherwise the fleet is left with none. Then, as the block closes, the fleet's **base check** runs - the one that
 also ends every hour of a fleet's: the last step of a unit's hour on the tick thread is its own check, for every unit of
 every country in turn, idle or not, so a fleet's base an enemy has taken is traded the same hour
-(`reversing/findings/FINDINGS-fleetbasehour.md`, section 1; built since 2026-11-20 at the end of each fleet's turn in
+(`reversing/findings/FINDINGS-fleetbasehour.md`, section 1; built at the end of each fleet's turn in
 `CMovement`, whose hour otherwise passes an idle unit over):
 
 1. A fleet with a base no enemy of its country holds keeps it.
@@ -127,7 +127,7 @@ no longer paid 0.325 supplies and 0.363 fuel a day for it - which over the 502 p
 Britain 163 supplies and 182 fuel above the save (`supply.md`, section 16). Britain's stockpile is the save's since, to
 0.065.
 
-**Ours: a country's naval bases are kept until the map moves** (`CNavalBaseLists`, 2026-12-10; `docs/performance.md`,
+**Ours: a country's naval bases are kept until the map moves** (`CNavalBaseLists`; `docs/performance.md`,
 section 15). A fleet with no base asked for them at the end of each of its hours, and its faction's members' too, and
 each ask walked the country's provinces: two fifths of the movement's hour on BlackICE's 1960 save, where provinces
 change hands between one fleet's hour and the next and a faction has fifty members. Every country's are made at once
@@ -191,8 +191,8 @@ compares (2026-10-09, Their Finest Hour):
 *Ours:* the table is the map's, and one serves every game on it (`CMap.NavalDistancesFor`). The
 first world built on the map - the front end's, or a tool's load - has every row measured side
 by side from then on, beside the rest of the loading and on every core but one (`CNavalDistances.MeasureAllBeside`);
-a row asked for before it is measured is worked out by the asker, the same row. Until 13
-December 2026 a row was worked out the first time a fleet based there asked, and a load's
+a row asked for before it is measured is worked out by the asker, the same row. Earlier
+a row was worked out the first time a fleet based there asked, and a load's
 first hours stalled on the some 2,700 rows their sea targets asked (`docs/performance.md`,
 section 27). The `navaldist.bin` of the map's cache is not read: the folder is the client's
 alone, where the table is measured long before a game asks; on Their Finest Hour's map the
@@ -214,7 +214,7 @@ so its one triangle would serve.
 | **an air unit in a battle**, shift or none | **sent straight there**: the sent mark and a move with no order |
 
 **An air unit in a battle is sent with nothing asked** (`confirmed`, `reversing/findings/FINDINGS-movement.md`, section
-13.2, read whole on 2026-11-14): not the click's test of the province (`movement.md`, section 1) - so not the clouds
+13.2, read whole): not the click's test of the province (`movement.md`, section 1) - so not the clouds
 either - nor its range. It is never marked refused; it is marked sent (`movement.md`, section 7) and given the plain move
 (`CMoveUnitCommand`) that replaces whatever way it had, Shift being let go of for a unit in a battle. Whether it gets there
 is the route's alone, when the move runs; with no way there it keeps what it had. Given its way it leaves the battle,
@@ -222,7 +222,7 @@ falling back where the other side still has somebody, and is left with no order 
 ends up with no order, the hourly look sends it home as any air unit away from its base (`aircombat.md`, section 1). It sounds
 `air_move` as the window does (`sound.md`, section 7). **Several air units selected** are each given the click in turn
 (`selection.md`, section 3): one in no battle after the first finds the window up and is left alone, one in a battle is
-sent wherever it comes. Built 2026-11-14 (`src/CSession.cs`, `OrderUnit`). That the AI's own move takes no air unit is
+sent wherever it comes. Built (`src/CSession.cs`, `OrderUnit`). That the AI's own move takes no air unit is
 ours: its air units go by orders.
 
 The window is headed with **the province's name** and lists orders, one to a row - an
@@ -266,7 +266,7 @@ nothing with it, the air one aims or moves its area (below). `confirmed`
 
 ### The air window
 
-`reversing/findings/FINDINGS-airorders.md`, read on 2026-10-11. `confirmed` throughout but
+`reversing/findings/FINDINGS-airorders.md`. `confirmed` throughout but
 where a line says otherwise.
 
 **What it opens with.** The **first** air window of a session: priority 0, the aggressive
@@ -346,7 +346,7 @@ style 16; closing sets again the mode the window opened in - or the terrain wher
         in range                               (0.5, 0.8, 0.8)
         out of range                           (1, 0, 0), pure red
 
-**A province on the list out of range is red**, which corrected the fact base on 2026-11-14:
+**A province on the list out of range is red**, which corrected the fact base:
 the strategic bombing, the installation strike and interdiction take a province with no test of
 range (`bombing.md`, section 1), so shift and a right click past the unit's reach adds one.
 **"Nothing" is handed to the map's shaders as it is**, and in style 16 they draw it as the
@@ -367,9 +367,9 @@ shaders and is given "nothing" already worked out as they would draw it.
 *Ours:* **a fleet's move, its change of base and its eight missions are built** - the missions
 are `navalmissions.md`, and the transport and the invasion `transport.md` - **and an air unit's
 change of base, its two fighting missions (`aircombat.md`) and its eight bombing missions
-(`bombing.md`), and since 2026-10-16 carrier protection, the paradrop, the rebase to carrier and the
-air supply (`transport.md`, section 13.6), and since 2026-11-14 the raid on convoys
-(`navalmissions.md`, section 8.1), each listed where the original lists it, and since 2026-11-21 the air unit's reserve (section 5.1).** A
+(`bombing.md`), and carrier protection, the paradrop, the rebase to carrier and the
+air supply (`transport.md`, section 13.6), and the raid on convoys
+(`navalmissions.md`, section 8.1), each listed where the original lists it, and the air unit's reserve (section 5.1).** A
 fleet carrying anything opens the window on Transport where it would on Rebase, and a plain right
 click on a coast the sea does not reach opens it where its first passenger may land there
 (`transport.md`, section 12). The nuclear bomb's row is `nukes.md`'s. The stance and the priority go with a fleet's order and mean something
@@ -416,7 +416,7 @@ which it does not move, which the window sets to the hour it was opened.
 
 ### 5.1 An air unit's reserve
 
-[exe; `reversing/findings/FINDINGS-seaair.md`, section 3a.] An order of its own, not "no order". Built 2026-11-21
+[exe; `reversing/findings/FINDINGS-seaair.md`, section 3a.] An order of its own, not "no order". Built
 (`CAirReserve`), tried by tests and not on screen.
 
 - **The row** is there for any air unit where the window's province is land, just before the change of base. It may
@@ -424,7 +424,7 @@ which it does not move, which the window sets to the hour it was opened.
   whatever bombing has left of it - and the unit may stand there. Nothing more is asked of who holds it.
 - **Given, it makes that airfield the unit's base at once**, and a unit elsewhere flies there. It is a change of
   base that takes nothing off the unit's organisation on arrival.
-  **An enhanced game's choice `air_reserve_rebase`** (2026-11-30, the user's word: "air reserve mission should take away
+  **An enhanced game's choice `air_reserve_rebase`** (the user's word: "air reserve mission should take away
   org like rebase when the wing needs to move to another base") charges it as a change of base does: where the order
   makes another airfield the unit's base, the first hourly look that finds the unit in the province halves every
   wing's organisation, cut to the thousandth, once (`CUnitOrders.LandAtNewBase`, the change of base's own). A reserve
@@ -453,7 +453,7 @@ places - a type the install does not declare and has no text for, so it arrives 
 air unit is ordered to join as the order is given, and both reserves' exchanges - the air's and a fleet's - pass over
 a marked unit. **The mark is never taken off**: the order's end writes it set again, a join-fleet order's end sets it
 on its fleet too, and nothing saves it, so a unit once joined is served by no reserve until the game is loaded
-(`docs/enhanced.md`). *Ours*, built 2026-11-21: the air reserve passes over a unit while an air unit holds an order
+(`docs/enhanced.md`). *Ours*, built: the air reserve passes over a unit while an air unit holds an order
 to join it - read off the orders standing, as the AI sees a join's partner, so a loaded join does not count, as in
 the original - and serves it again when that order is over; a fleet's reserve passes over nobody. The mark itself is
 not kept: no save holds it, and a game loaded or joined would part from one that was not. The original has a second step it never reaches, sending wings off as a
@@ -511,7 +511,7 @@ Königsberg, the AI having some fifteen more fleets under way:
 
 ## 8. The window's tooltips
 
-Read 2026-10-12, `reversing/findings/FINDINGS-orderstooltips.md`; built in
+Read in `reversing/findings/FINDINGS-orderstooltips.md`; built in
 `COrdersTooltips` (`lib/OpenHOI3.Interface/Tooltips`) and tried with `--click`. The window
 answers for its elements by name and each row of its list for itself; `tooltips.md` has how a
 tooltip is asked for. `confirmed` unless marked.
@@ -539,45 +539,45 @@ The air window:
 **The two windows' priority buttons say nothing**: the original asks twice for a name that is
 not in the file, `priority_stance_button`, where the buttons are `decrease_priority_button` and
 `increase_priority_button`. Kept as read. The rows of the orders built later - transport and
-invasion (2026-10-15), the supply flight (2026-10-16), the air's raid on convoys (2026-11-14) and
-the air reserve (2026-11-21) - say their order's description as every row does, and in the fleet's
+invasion, the supply flight, the air's raid on convoys and
+the air reserve - say their order's description as every row does, and in the fleet's
 window whether the province is out of reach is asked of each. `pdx` keys of the `.gui` files
 play no part (`tooltips.md`, section 9).
 
 ## What is not built
 
-- ~~**An air unit's reserve.**~~ Built 2026-11-21 (section 5.1). The air window's other controls
-  are built since 2026-10-11. A fleet's reserve, patrol, intercept, sortie, convoy raiding and
-  escort are built since 2026-10-10 and are `navalmissions.md`, its transport and invasion since
-  2026-10-15 and are `transport.md`; an air unit's air superiority and intercept since
-  2026-10-10, and are `aircombat.md`; its eight bombing missions since the same day, and are
-  `bombing.md`; and its raid on convoys since 2026-11-14, `navalmissions.md`, section 8.1.
-- **Carrying by air** is built since 2026-10-16 - an air group based aboard a carrier, a land
+- ~~**An air unit's reserve.**~~ Built (section 5.1). The air window's other controls
+  are built. A fleet's reserve, patrol, intercept, sortie, convoy raiding and
+  escort are built and are `navalmissions.md`, its transport and invasion
+  are `transport.md`; an air unit's air superiority and intercept
+  are `aircombat.md`; its eight bombing missions are
+  `bombing.md`; and its raid on convoys is `navalmissions.md`, section 8.1.
+- **Carrying by air** is built - an air group based aboard a carrier, a land
   unit aboard aeroplanes, the paradrop, the air supply: `transport.md`, section 13. Troops aboard a
-  fleet are built since 2026-10-15.
-- **A fleet meeting another** is built since 2026-10-10 and is `navalcombat.md`. One thing
+  fleet are built.
+- **A fleet meeting another** is built and is `navalcombat.md`. One thing
   of it belongs here: **a fleet in a battle that is sent somewhere is not given its way** -
   the province is kept, and it sets off four hours on (section 6 there); and a right click
   with such a fleet selected sends it without asking, as shift does, which is the
   original's.
-- **An enemy otherwise**: ~~a crossing closed by an enemy fleet~~ - built 2026-11-28 (`movement.md`, section 3), a
-  fleet as much as a land unit; ~~and an air unit with no base~~ - built
-  2026-11-21: at the end of its hour an air unit with no base is given the nearest, in a straight line from where it
+- **An enemy otherwise**: ~~a crossing closed by an enemy fleet~~ - built (`movement.md`, section 3), a
+  fleet as much as a land unit; ~~and an air unit with no base~~ - built:
+  at the end of its hour an air unit with no base is given the nearest, in a straight line from where it
   is, of the provinces its own country holds with an air base built - strictly nearer, the first of equals; no
   faction member's is tried, no base it has is ever questioned, and with none it stays as it is, never removed
-  [exe; `reversing/findings/FINDINGS-fleetbasehour.md`, section 5]. A fleet's own check is built since 2026-11-20
-  (section 2.1), and a base that changes hands rebases what is based there since 2026-11-21 (`war.md`, section 11).
-- ~~**An air unit sent home**: away from its base and worn down, the original orders it back.~~ Built 2026-10-10: one
+  [exe; `reversing/findings/FINDINGS-fleetbasehour.md`, section 5]. A fleet's own check is built
+  (section 2.1), and a base that changes hands rebases what is based there (`war.md`, section 11).
+- ~~**An air unit sent home**: away from its base and worn down, the original orders it back.~~ Built: one
   with no organisation left loses its order and is given the way home, and one with no order is given it each hour
   (`aircombat.md`, section 1; `CAirMissions.SendHomeEmpty`).
 - ~~**Several units selected** given one order together.~~ Built: each is given the click in turn, as the original gives
   it, and the window's order goes to every one (`selection.md`, sections 3 and 6).
 - ~~**The sounds of the click**, and the mark it leaves on the province.~~ Built (`sound.md`, section 7; `movement.md`,
-  section 7), and the air unit in a battle sent straight on since 2026-11-14 (section 4). The window's tooltips
-  are built since 2026-10-12 (section 8).
+  section 7), and the air unit in a battle sent straight on (section 4). The window's tooltips
+  are built (section 8).
 - ~~**The land window**, `land_unit_order` (the original's `CLandOrdersView`), which a land unit's right click brings
-  up with **Ctrl** held - settled on 2026-10-19 - and which is the only way a player gives a land unit a
-  strategic redeployment or a support attack. Not read, not built.~~ Read and built 2026-11-04: `landorders.md`.
+  up with **Ctrl** held - settled - and which is the only way a player gives a land unit a
+  strategic redeployment or a support attack. Not read, not built.~~ Read and built: `landorders.md`.
 
 ## What is not established
 

@@ -291,7 +291,7 @@ public static class CBuilderTooltips
 	/// <summary>
 	/// An adjuster's four figures in one line: attack, defence and movement times a hundred,
 	/// and attrition as it is, each left out at nothing. Attrition is a percentage as it stands, the other three
-	/// shares of one; from 2026-11-25 to 2026-11-27 an enhanced game's fix wrote it times a hundred too, wrongly.
+	/// shares of one; for a while an enhanced game's fix wrote it times a hundred too, wrongly.
 	/// </summary>
 	public static string Describe(Func<string, string> localise, IReadOnlyList<long> figures)
 	{

@@ -6,7 +6,7 @@ for them in money. It is made by an offer of the kind `trade_action`, through th
 `agreements.md`, sections 1 to 3, with what differs said here. Debt, licences, lend-lease and shared
 technology are `aid.md`.
 
-Source: `reversing/findings/FINDINGS-tradeaid.md` (sections A and B, read 2026-10-13), with
+Source: `reversing/findings/FINDINGS-tradeaid.md` (sections A and B), with
 `reversing/findings/FINDINGS-trade2.md`, `reversing/findings/FINDINGS-convoys.md` (*Trade routes*) and
 `reversing/findings/FINDINGS-supplyconvoys.md`. Figures are thousandths. The goods are in their pool's
 order - supplies, fuel, money, crude oil, metal, energy, rare materials - and money is the price of the
@@ -211,7 +211,7 @@ money alone, so they may trade goods for goods, or for nothing.
 in the countries' list gives it** - the list the original keeps, its null country first and then the file's, cut into
 24 runs of a 24th of their number (102 countries: four an hour, the last hour the ten left), the hour of the day picking
 the run, the rebels and a country owning nothing passed over (`confirmed` on the listing and the running game,
-`reversing/findings/FINDINGS-liveread.md`, section 104; until 2026-11-16 this said each hour, which the record had too, and
+`reversing/findings/FINDINGS-liveread.md`, section 104; at first this said each hour, which the record had too, and
 ours rolled for every country every hour - about 180 draws an hour where the original makes 4 to 8, and a script's
 trading run some 25 times an hour where the original runs it less than once). Every country with an AI - the player's
 own only while his automate-trade is on, or his foreign policy handed over - while a game is running, draws on the game's
@@ -356,7 +356,7 @@ months from the offer while the two are not at war**, and declines when it close
 
 - ~~**Debt** - `aid.md` - so nobody allows debt and the debt arm never runs.~~ Built (`aid.md`): debt allowed and
   revoked, and the debt arm of the day's exchange runs.
-- ~~**What becomes of a route when either country ends** was not read.~~ Read 2026-11-21, and it is what was built
+- ~~**What becomes of a route when either country ends** was not read.~~ Read, and it is what was built
   [exe; `reversing/findings/FINDINGS-tradeaid.md`, A.9a]: **an annexation ends every route of the annexed country**,
   where it sells and where it buys, the annexer's own with it among them, and **a government going into exile** in
   another country's land ends its own (`war.md`, sections 13 and 14) - both silently: no message, no relation lost,
@@ -367,7 +367,7 @@ months from the offer while the two are not at war**, and declines when it close
   the pool of the province its acting capital names until that cannot pay, and the route is then inactive for want
   of goods. The install's `ai_trade.lua` cancels a route of its own that has been inactive a fortnight; a player's
   stays.
-- ~~A trade's line in the top bar's tooltips beyond the figures.~~ There is none to build (checked 2026-11-29): the
+- ~~A trade's line in the top bar's tooltips beyond the figures.~~ There is none to build (checked): the
   original's ledger of a good, the tooltip of each resource and of money, read whole and `confirmed`, says trade
   only in its two figures, `RES_TRADED_FOR` and `RES_TRADED_AWAY` (`topbar.md`, section 14;
   `reversing/findings/FINDINGS-topbartooltip.md`, section 3), and those are built; no other tooltip of the bar names
@@ -407,7 +407,7 @@ months from the offer while the two are not at war**, and declines when it close
 - **An offer is put to the player in the hour's pass**, where the original's screen looks at his list
   every frame; and the answers under automate-trade come in the same hour, where the original's come
   the hour after.
-- ~~**No sound** plays for a new offer~~ - `diplomaticoffer` plays since 2026-11-12 (`sound.md`, section 7).
+- ~~**No sound** plays for a new offer~~ - `diplomaticoffer` plays (`sound.md`, section 7).
 
 ## Not established
 

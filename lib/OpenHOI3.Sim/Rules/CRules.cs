@@ -106,7 +106,7 @@ public sealed class CRules
 	/// engine's - is handed to <paramref name="unknown"/> and left out; anything else that is not such a line gives null.
 	/// </summary>
 	/// <param name="beforeFixesMoved">
-	/// A line written before 2026-12-15, when the rules of <see cref="CChoices.FormerFixes"/> were fixes: each of them it
+	/// A line written when the rules of <see cref="CChoices.FormerFixes"/> were fixes: each of them it
 	/// names among the fixes gone without is off, and each it does not name is played, as it was when the line was written.
 	/// </param>
 	public static CRules? Parse(string text, Action<string>? unknown = null, bool beforeFixesMoved = false)

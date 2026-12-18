@@ -1,6 +1,6 @@
 # The map editor: province shapes
 
-**Ours, built 2026-12-16**: the last of three stages (`mapinspector.md`, `mapeditor.md`). Borders and the coast moved with a brush, a
+**Ours, built**: the last of three stages (`mapinspector.md`, `mapeditor.md`). Borders and the coast moved with a brush, a
 province split off another, two made one, in the editor's window and saved the same way.
 
 ## 1. What a map's files hold of a shape
@@ -84,7 +84,7 @@ undone - the files as they were are in the backups.
 `CProvinceNamesText`, `CPositionsText`; `CProvinceMentions`. `CMapFacts` holds the shapes as edited, apart from the map as read. Tested
 (`MapShapesTests`). The window's side is `src/MapInspector/CMapInspectorShapes`. A developer's steps have `part:` and `name:` more.
 
-**Tried in the client on 2026-12-16** on a copy of BlackICE, with the mouse's own events on every control: split, saved, read again, merged back, the
+**Tried in the client** on a copy of BlackICE, with the mouse's own events on every control: split, saved, read again, merged back, the
 coast moved. Nothing of it on BlackICE's own checkout.
 
 ## 8. Left out

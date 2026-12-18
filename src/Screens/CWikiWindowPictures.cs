@@ -52,7 +52,7 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// How long a map's picture waits for its map to be drawn - not while hours run - before it is given up: ten seconds of
-	/// real time, whatever the frame rate (until 5 December 2026 600 frames, four seconds at 144 a second and twenty at 30).
+	/// real time, whatever the frame rate (at first 600 frames, four seconds at 144 a second and twenty at 30).
 	/// </summary>
 	private const ulong PictureMapWaitMs = 10_000;
 

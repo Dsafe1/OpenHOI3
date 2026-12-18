@@ -2,7 +2,7 @@
 
 `menubar.gui`'s window `menu` - a picture and `menu_panel` with six buttons, Save Game, Game Options, Resign, Message
 Settings, Quit and Close - with two windows of its own, `menu_save` and `menu_message_settings`, and the dialog Resign and
-Quit open. Read out of the original on 2026-11-04 (`reversing/findings/FINDINGS-ingamemenu.md`; the message types
+Quit open. Read out of the original (`reversing/findings/FINDINGS-ingamemenu.md`; the message types
 themselves `reversing/findings/FINDINGS-messageshow.md`, and `messages.md` here), and set against a
 screenshot of the original's menu, which it agrees with. `confirmed` unless marked.
 
@@ -16,7 +16,7 @@ Three ways, all the same opening [exe]:
   selection go** (`provinceview.md`, section 1), so with units selected it takes two presses. With the menu up, Escape is
   its Close's shortcut (section 3). *Ours*, in an enhanced game: with the Wiki or the mod window shown, an Escape the
   game leaves shuts that window instead, one a press, and the menu opens on the press after the last is shut; one
-  that has the keyboard takes the key before the game does (`wiki.md`, section 5; the user's word, 2026-12-17).
+  that has the keyboard takes the key before the game does (`wiki.md`, section 5; the user's word).
 - **`topbar_menubutton`** on the top bar [mod: topbar.gui]: a press opens the menu. The code would shut it on a second,
   which the menu's hold on the screen never lets through (below).
 - *The custom game bar's `menupause`*, which opens it the same way with a custom game's extra step. **There is no custom
@@ -31,7 +31,7 @@ Opening it, in order:
 4. the side menus are shut and **the selection is let go**, units and provinces, and with it the unit panels;
 5. an open country view - production, technology, diplomacy, politics, intelligence - is shut.
 
-**While it is up, nothing behind it takes a click or a key** - an account of the original, 2026-11-04:
+**While it is up, nothing behind it takes a click or a key** - an account of the original:
 "The original blocks clicks and button presses to the background (so 'enter' doesnt close message popups)". So the map,
 the panels and the top bar cannot be pressed, and no button behind the menu answers its shortcut; the menu's own
 buttons and the dialog it opens do. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
@@ -51,7 +51,7 @@ menu's own windows - the save dialog, the message settings - or the game options
 - **if none is**, the clock is started again only where it is stopped and the menu stopped it - that is, where it was
   running when the menu opened - and the menu is hidden.
 
-**Looks wrong and is the original's** - confirmed in the original on 2026-11-04: going back to the six
+**Looks wrong and is the original's** - confirmed in the original: going back to the six
 buttons opens the menu again, and that opening notes the clock as stopped, which it is, by the menu. **So once Save
 Game, Game Options or Message Settings has been opened, closing the menu leaves the game paused.**
 
@@ -92,7 +92,7 @@ first, green [mod: the .gfx, the .dds]:
 | `messageicon_pause` | `pausepopup` | a popup, and the clock stopped |
 | `messageicon_log` | `log` | a line in the log |
 | `messageicon_dialog` | `popup` | a popup |
-| `messageicon_map` | `onmap` | the map's text, built 2026-11-21 (`messages.md`, section 6) |
+| `messageicon_map` | `onmap` | the map's text, built (`messages.md`, section 6) |
 
 A click on any of a row's boxes writes **all four** of that row's boxes into the type, at once, for every later message
 of it [exe]. Nothing is written to the disk until Close.
@@ -149,7 +149,7 @@ The file is the original's own, so a choice made here is the original's next tim
 
 ## 6. The save dialog (`menu_save`)
 
-**Built 2026-11-05** (`CInGameMenu`, `Content/Saves/CSaveFiles`; the save itself `savegame.md`, section 11), with
+**Built** (`CInGameMenu`, `Content/Saves/CSaveFiles`; the save itself `savegame.md`, section 11), with
 typing into `game_name` as the original's edit box takes it (`interface.md`, section 8). Opened, it hides the menu's
 other windows, makes its list and its offered name again from nothing and **gives `game_name` the keyboard**, the
 caret at the name's end [exe; where the caret goes, *Ours*]. A key typed there goes no further - into no shortcut and
@@ -169,8 +169,8 @@ not to the map - and Enter does not save: `save` has no shortcut.
   `x.HOI3` gives `x.HOI3.hoi3`; no character is refused. Where a file of that name exists - asked over the install's
   folders as well - `DefaultConfirm` asks `CONFIRMSAVETITLE` "Save Game", `CONFIRMSAVETEXT` "Are you sure you wish to
   overwrite the file $NAME$?", `NAME` with its `.hoi3` [mod: misc.csv]; OK saves over it, Cancel shuts the question
-  alone. Otherwise it saves at once. **No message says it was saved.** Then back to the six buttons. *Ours*, since
-  2026-12-13: the save is made beside the frames that follow, from the game as it stood - no hour runs first - and its
+  alone. Otherwise it saves at once. **No message says it was saved.** Then back to the six buttons. *Ours*:
+  the save is made beside the frames that follow, from the game as it stood - no hour runs first - and its
   file written on a thread of its own, where the original writes on the frame's thread (`savegame.md`, section 11).
 - **`cancel`** (`ESCAPE`) goes back to the six buttons, not to the map.
 - No tooltips, and nothing greys `save` or `cancel`.
@@ -187,7 +187,7 @@ writes the player's settings, closes the AI's Lua and the replay's
 file and lets go of the playthrough record, its file with it (`playthrough.md`, section 4.3). **Nothing is saved**, as
 Quit saves nothing (section 3).
 
-**The termination signal is answered by the client** (`Main.AnswerTermination`, since 2026-12-10): it asks the main
+**The termination signal is answered by the client** (`Main.AnswerTermination`): it asks the main
 thread to quit, and the program goes on to the end above. **A second signal**, should the first's quitting not end,
 **ends the program at once**. Unanswered, the .NET runtime answered it, and froze the program for good: the runtime shut
 itself down and called `exit` from a thread of its own while the engine's main thread ran on, so the engine's static
@@ -208,8 +208,8 @@ On Windows a window's program is sent no such signal, and nothing is answered.
 
 ## Ours
 
-- ~~**Resign is greyed**~~ - **Resign goes through the end-of-game screen since 2026-11-08** (`endgame.md`), to the main menu since 2026-11-06 (`frontend.md`). **Game Options was greyed too, and opens the game options window since
-  2026-11-04** (`gameoptions.md`), **and Save Game, which opens the save dialog since 2026-11-05** (section 6).
+- ~~**Resign is greyed**~~ - **Resign goes through the end-of-game screen** (`endgame.md`), to the main menu (`frontend.md`). **Game Options was greyed too, and opens the game options window**
+  (`gameoptions.md`), **and Save Game, which opens the save dialog** (section 6).
 - Saves of one second are listed by name, where the original's sort leaves them in no fixed order; and the `save
   games` folder is made where it is missing (`savegame.md`, *Ours*).
 - The keys that are not a button's - the clock's and the map's - are held while the menu is up (section 1).

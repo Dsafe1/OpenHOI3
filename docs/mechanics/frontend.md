@@ -1,9 +1,9 @@
 # The front end: the main menu and the lobby
 
 What the player sees before a game and after one: the original's main menu, and its lobby as far as one start needs - a
-new game and a country chosen, or a save loaded. Read out of the original on 2026-11-06
-(`reversing/findings/FINDINGS-frontend.md`, A the main menu and B the lobby) and built by the decision of the same
-day, "Pared-down lobby": the lobby of `lobby.gui` with the start and the saved games, where `CLAUDE.md` had said it was
+new game and a country chosen, or a save loaded. Read out of the original
+(`reversing/findings/FINDINGS-frontend.md`, A the main menu and B the lobby) and built by the decision
+"Pared-down lobby": the lobby of `lobby.gui` with the start and the saved games, where `CLAUDE.md` had said it was
 not coming back. `confirmed` unless marked. **[exe]** a rule the executable holds, **[mod: ...]** what a file may change.
 
 ## 1. When it comes up
@@ -39,12 +39,12 @@ No button has a tooltip [exe]. A click on the map does nothing here; the map is 
 made at the start date, the start selected, and the Historical Start tab shown; nothing in the save list ticked and
 nothing loaded (B.1). The camera over the map's (2900, 1600), its rows counted from the bottom [exe] (A.2), at a zoom of
 ours, 1.43, which frames Europe from Ireland to Turkey as a screenshot of the original does (*measured*).
-**That zoom is fixed**: the wheel does nothing on the lobby's map, decided on 2026-11-09. **The map moves as a
+**That zoom is fixed**: the wheel does nothing on the lobby's map, by decision. **The map moves as a
 game's does otherwise**: the arrows, and the pointer at the screen's edge - by the enhanced game's option where the
-folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until 2026-12-15, the
+folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until the
 user's report). A chosen country is
-lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided on
-2026-11-09; the amount of the lift is the in-game selection's, set beside no screenshot of the lobby).
+lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided;
+the amount of the lift is the in-game selection's, set beside no screenshot of the lobby).
 
 **The chat log** `chatlog` [exe] (B.1, B.2): a row of `temp_frontend.gui`'s `lobby_chat_text` a line, a paragraph cut
 where it is wider than the row - CONNECTED "Connected." as the lobby opens, the start's name in yellow and its
@@ -53,10 +53,10 @@ box is hidden in a game of one.
 
 **The players' box** `multiplayer`, shown in a game of one too: FE_NUM_PLAYERS "Number of Players: 1", `checksum` the
 version label, `OpenHOI3` and the original's four letters (`checksum.md`, section 5) - **never the mod's name**, which
-only the main menu's label carries [exe] (corrected 2026-12-05: it was given the main menu's whole label, which under
+only the main menu's label carries [exe] (corrected: it was given the main menu's whole label, which under
 BlackICE ran past the box's 180 pixels, wrapped and lay over the count) - and a row of `multiplayer_entry` for the player -
 `player_shield` the chosen country's, **REB's flag, the skull, until one is chosen** [exe: the original gives the shield
-no country, which its draw takes as the first of the flags; `CLobbyText.UnchosenShield`, since 2026-12-05], `name` the
+no country, which its draw takes as the first of the flags; `CLobbyText.UnchosenShield`], `name` the
 player's name, which is `settings.txt`'s `lastplayer` (*inferred*: the original makes its human from the application's
 name, and a screenshot of the original and a reference file both say "Player").
 
@@ -81,11 +81,11 @@ pressed - as the save dialog lists them (`savegame.md`, section 11). A row is `s
 [exe] - the row ticked and the others not, the start unchosen and the shields gone - and the save's world is on the map,
 **its `player` chosen and the map centred on that country's capital** [exe], **at the lobby's fixed zoom**: the original
 keeps one camera for the front end, so a save loaded moves it and does not zoom it. Choosing another loads that. *Ours:*
-each world gets a map view of its own, and the new one takes the old one's camera before it is centred; until 2026-11-14
+each world gets a map view of its own, and the new one takes the old one's camera before it is centred; at first
 it did not, and a save loaded came up over the whole map, centred there on the capital at that zoom - reported in
 testing.
 
-**The button that opens the folder of saves** (*Ours*, 2026-12-06, at the user's request): the original has none. A mod
+**The button that opens the folder of saves** (*Ours*, at the user's request): the original has none. A mod
 declares the window `openhoi_lobby_save_folder` with the button `open_save_folder` (BlackICE's
 `interface/openhoi/lobbysavefolder.gui`, a built-in button beside `savedgame_tab`); with none declared there is no
 button. The window is shown while the Saved Games tab is and hidden with the start's tab. The button's text is the
@@ -115,7 +115,7 @@ the rest (`tick.md`, section 6) - with the chosen country played; a save goes on
 
 ## 4. The options
 
-Read 2026-11-06 (`reversing/findings/FINDINGS-frontend.md`, C the panel and D what it does in play) and built the same day.
+Read (`reversing/findings/FINDINGS-frontend.md`, C the panel and D what it does in play) and built the same day.
 
 ### 4.1 The panel
 
@@ -187,7 +187,7 @@ nought [exe] (`ministers.md`, section 5). With production handed over the AI's c
 
 ### 4.4 In play: the screens' arrows
 
-Read 2026-11-06 (`FINDINGS-frontend.md`, C.4). Each country screen's header has `automation_setting` between
+Read (`FINDINGS-frontend.md`, C.4). Each country screen's header has `automation_setting` between
 `mode_arrow_left` and `mode_arrow_right` [mod: `country_*.gui`] - **the same record as the lobby's**: diplomacy,
 production, politics and intelligence their flags, the text OPT_NORMAL "Normal" (where the lobby says "Player Control")
 or OPT_AICONTROL; the technology screen the Technology setting, Normal, Ai Control, Research AI, Slider AI, **and its flag
@@ -220,7 +220,7 @@ says the lines.
 
 ## 8. The multiplayer menu
 
-Built 2026-11-20 from `reversing/findings/FINDINGS-multiplayermenu.md`, which read the original's view whole; tried
+Built from `reversing/findings/FINDINGS-multiplayermenu.md`, which read the original's view whole; tried
 with `--click`, not looked at in play. `CMultiplayerMenu` in `src/FrontEnd`. What the network under it does is
 `docs/multiplayer.md`, and where that differs from the original's is `docs/compatibility.md`, entry 31.
 
@@ -262,7 +262,7 @@ three attempts are made first; **then** a row CONNECTING is added to `info_list`
 GAME_NOT_FOUND where no attempt came through, BAD_VERSION for a host of another version, BANNED, CONNECTION_FAILED;
 later NAME_TAKEN where a player of that name is in the game, or HOTJOIN_ACCEPTED / HOTJOIN_DECLINED. A row is a
 `connection_log_text` whose `text` is the line. **Nothing clears the list**, so the lines of earlier tries stay.
-*Ours*, 2026-11-25: a text too wide for the row's box - BAD_VERSION's "The host has another version of the game!" is,
+*Ours*: a text too wide for the row's box - BAD_VERSION's "The host has another version of the game!" is,
 at 200 wide - **takes a row for each of its lines** (`CMultiplayerMenu.Log`), where a row of one line's height let
 its second line run into the row under it; seen once a line of ours followed it, the files that differ
 (`docs/multiplayer.md`, section 15).
@@ -278,7 +278,7 @@ its first frame; a machine that joins while the host is in its lobby comes into 
 ## 9. The lobby with several players
 
 From `reversing/findings/FINDINGS-multiplayerlobby.md`, which read the original's lobby as a host's and as a
-client's, most of it from a filtered listing. Built 2026-11-20 as far as marked; tried with `--click` and two
+client's, most of it from a filtered listing. Built as far as marked; tried with `--click` and two
 processes, not looked at in play. How the choices travel here is `docs/multiplayer.md`, section 7.
 
 **The players' box**, `multiplayer` [mod: `lobby.gui`, `temp_frontend.gui`] - part of the lobby of a game of one
@@ -295,26 +295,26 @@ too, with one row:
 
 **Choosing a country** [exe]: a map click is the same on the host and on a client. **No country another player has
 is refused - players may share one**, and the first to have chosen it is its primary, who alone is shown its
-events (`docs/multiplayer.md`, section 8; built so since 2026-11-20, a country having had one player for some
+events (`docs/multiplayer.md`, section 8; built so, a country having had one player for some
 hours before). There is no un-choosing, and no chat line for a choice.
 Only the chooser's own panel shows its country; the others see the row.
 
 **What is the host's alone** [exe]: on a client the tabs are greyed, the bookmark rows take no click, Play is
 greyed, and of the options the four difficulty and game-mode arrows are greyed while the five areas' are the
 player's own. **Here the panel shows the host's choices on a client and every arrow is faint and does nothing, the five areas'
-too** (2026-11-20; `docs/multiplayer.md`, section 13) - ours, the areas being the game's one record and a client's
+too** (`docs/multiplayer.md`, section 13) - ours, the areas being the game's one record and a client's
 choice not surviving the game's sending (`docs/compatibility.md`, entry 31). The original leaves the victory conditions button to a
 client whose country leads a faction, though only the host's choice counts; **here it is not shown on a client**
-(asked for on 2026-11-20).
+(asked for).
 
 **Play** [exe]: enabled on the host where every player has a country that owns land and the tab's own condition
 holds; **the number of players is not counted**. Its tooltip gives the first of MP_FEW_PLAYERS, NOT_SELECT,
 NOT_EXIST and the tab's reason. **MP_FEW_PLAYERS is said between machines while the lobby has fewer than two
 players, though Play works all the same** - a host alone may start the game, told it needs more than one player;
-built so since 2026-11-30 (`CLobbyText.FewPlayers`), the player count the one in the players' box. A game of one
+built so (`CLobbyText.FewPlayers`), the player count the one in the players' box. A game of one
 never says it. **NOT_SELECT and NOT_EXIST come of one pass over the players in turn**, the first with no country
-giving the one and the first whose country owns no province the other, whichever player comes first (since
-2026-11-30, `CLobbyText.WhyNotPlayers`, over the players' box, the host's row first; the order of the original's
+giving the one and the first whose country owns no province the other, whichever player comes first (in
+`CLobbyText.WhyNotPlayers`, over the players' box, the host's row first; the order of the original's
 list of players was not read). **No choice is refused** - a click is handed to the lobby only for a province with an
 owner - so a country of no land is one a player keeps when the host chooses another bookmark, and it holds Play
 until that player chooses again.
@@ -329,7 +329,7 @@ port**, a line of ours.
 
 **A save's lines** [exe]: the save is sent to every player even in a game of one, so **the chat of a game of one
 says TRANSERING_SAVE "Savegame transfer started...", SAVE_TRANSFER_DONE "Savegame transfer done." and SAVE_LOADED
-"Save Game Loaded..." as a save is chosen** (since 2026-11-30). Between machines the host's chat says TRANSERING_SAVE
+"Save Game Loaded..." as a save is chosen**. Between machines the host's chat says TRANSERING_SAVE
 as the save is chosen, whoever is in the lobby, and again for each machine that joins after; and SAVE_TRANSFER_DONE
 and SAVE_LOADED once every machine in the lobby holds it - at once with nobody there - and not again for a later
 joiner, the original's host loading the save once. A client says TRANSERING_SAVE, SAVE_PROG at each quarter and
@@ -345,14 +345,14 @@ Back. Thrown out, it says YOUKICKED, and banned, BANNED - the original also rais
 
 **A save chosen by the host** [exe] is sent to every machine the moment its row is ticked, a client with a file of
 the same name and checksum loading its own, and the host loads it only when every client has it. **Built
-2026-11-20 as far as the sending** (`docs/multiplayer.md`, section 11): the save goes to every machine in the lobby
+as far as the sending** (`docs/multiplayer.md`, section 11): the save goes to every machine in the lobby
 as it is chosen and is shown there; the host does not wait for them, and how far the save has come is said in
-the chat and not on the rows' `save_progress` (section 13 there). Since the same day a client that holds the save
+the chat and not on the rows' `save_progress` (section 13 there). A client that holds the save
 among its own loads that and is sent nothing, and one that was sent it keeps it (section 14 there).
 
 ## 10. The credits
 
-[exe; `reversing/findings/FINDINGS-frontend.md`, "The credits screen".] Built 2026-11-21 (`CCreditsText`,
+[exe; `reversing/findings/FINDINGS-frontend.md`, "The credits screen".] Built (`CCreditsText`,
 `CCreditsScroll` in `Interface/Screens`, `CCreditsScreen` in `src/FrontEnd`), tried with `--click` and looked at
 once; not set beside the original.
 
@@ -382,23 +382,22 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
 
 ## Ours
 
-- ~~**The Quick Start panel is not offered**~~ - offered since 2026-11-15, `simple` picking the first panel
+- ~~**The Quick Start panel is not offered**~~ - offered, `simple` picking the first panel
   (`bookmarks.md`, section 4).
-- ~~**Only the start's bookmark is offered**~~ - every historical bookmark since 2026-11-15 (`bookmarks.md`); **the Scenarios
+- ~~**Only the start's bookmark is offered**~~ - every historical bookmark now (`bookmarks.md`); **the Scenarios
   and Custom Games tabs are greyed**, each with a tooltip of ours saying why (`docs/compatibility.md`, entries 1 and 17).
 - **With no bookmark read, the list is one row of the defines' start date**, where the original's would offer nothing to
   press.
-- **The GamersGate store's button, "Buy Bonus Items", is greyed** with a tooltip of ours saying no store is opened (decided on 2026-11-06), **and the four links to the publisher's pages are hidden.**
+- **The GamersGate store's button, "Buy Bonus Items", is greyed** with a tooltip of ours saying no store is opened (by decision), **and the four links to the publisher's pages are hidden.**
 - **`version_label`** says `OpenHOI3` where the original writes its version name, then in brackets the four letters of its
-  file checksum, the original's for the same files - `OpenHOI3 (GSKH)` for Their Finest Hour (`checksum.md`, since
-  2026-11-13).
-- ~~**The seed of a new game is the game's own**, where the original takes one from the clock at Play~~ - since 2026-11-21 a
+  file checksum, the original's for the same files - `OpenHOI3 (GSKH)` for Their Finest Hour (`checksum.md`).
+- ~~**The seed of a new game is the game's own**, where the original takes one from the clock at Play~~ - a
   new game takes **its seed from the clock as Play is pressed**, as the original does, and prints it; **`--seed=N`** makes
   the game with that seed instead, the same game again. A replay takes its recording's seed, and a save, which carries it,
   its own - so a game is still replayable from its seed and its commands (entry 11's reasoning) and a client is given the
   host's with the game. The savegame tool's games keep seed 1, which its checks' figures are pinned to.
 - ~~**The chat log has no lines of a save's transfer**, the original's "Savegame transfer started..." and the rest.~~
-  Said since 2026-11-20, and SAVE_LOADED and a game of one's lines since 2026-11-30 (section 9).
+  Said now, with SAVE_LOADED and a game of one's lines (section 9).
 - **Choosing a save holds the frame while it loads** - two or three seconds - where the original's transfer runs over a
   few frames with a line in the chat.
 - **The options are the front end's until Play**, which gives them to the game, where the original's press writes the game's
@@ -411,7 +410,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
 - **A loaded save played as another country**, or with other options, has its ministers made or dropped by who now does
   each country's work, and its modifiers made again, at Play.
 - **A loaded save's rule to collect statistics** (the mod's `openhoi_lobby_rules` window, `statisticsrecord.md`, section
-  6) **takes the Wiki's record with it at Play** (2026-12-04): turned off, the save's playthrough record is dropped and
+  6) **takes the Wiki's record with it at Play**: turned off, the save's playthrough record is dropped and
   the game has no Wiki; turned on for a save with none, the record begins then (`CPlaythrough.FollowRule`;
   `playthrough.md`, section 1). A save holding a record shows the rule on in the panel whatever its `collect` says. The
   rule's label and tooltip are the mod's, unchanged.
@@ -419,7 +418,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   every change to the game here is a command (`CLAUDE.md`). It runs as soon as it is drained, which a paused game does too.
 - ~~**A slider automation raised above nought sets the sliders at the next hour**, where the original's arrow sets them at
   once: the script is the AI's to call, and it is called in the hour's production step so that a replay plays it back in
-  its place (`docs/replay.md`).~~ **At once since 2026-11-29**, found in play: the arrow's command calls the script
+  its place (`docs/replay.md`).~~ **At once now**, found in play: the arrow's command calls the script
   itself, as a decision of the AI's the game's own pass calls, which a replay keeps and plays back in its place
   (`CProductionAi.BalancePlayers`; `docs/replay.md`, section 3). The shares the script posts run at the next drain of
   the queue - the frame after - so the sliders move with the clock stopped too. Every press that leaves the level
@@ -431,5 +430,5 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
 
 ## Not built
 
-The tutorial list and the title theme. The victory conditions window and the end-of-game screen are built since
-2026-11-08 (`endgame.md`), and F11's screenshot since 2026-11-25 (`screenshots.md`).
+The tutorial list and the title theme. The victory conditions window and the end-of-game screen are built
+(`endgame.md`), and F11's screenshot (`screenshots.md`).

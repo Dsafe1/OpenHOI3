@@ -7,7 +7,7 @@ files arrive at once - apply each to its own folder.*
 at an install, it plays that game, its content and its mods as they are written, by the
 original's own rules, on new technology. Godot **4.7.1 .NET/mono** and C#.
 
-**It reimplements what `hoi3_tfh.exe` does, not how it is built.** Decided 2026-10-09. The rules
+**It reimplements what `hoi3_tfh.exe` does, not how it is built.** The rules
 of the simulation follow the original as closely as they can be read and checked; the
 engine, the rendering and every line of code are our own, and no address, offset or byte of
 the original's binary comes here (*What this repository may not do*). What is read from an
@@ -15,8 +15,8 @@ install is the **language its content is written in** - script, data files, inte
 because that is where the modding knowledge is. `readme.md` sets that goal out for players and
 contributors.
 
-**This has turned twice.** Until 2026-10-07 the rule was our own formats throughout, fed by a
-one-way converter; and until 2026-10-09 this file and the readme said "in the spirit of the
+**This has turned twice.** At first the rule was our own formats throughout, fed by a
+one-way converter; and for a while after that this file and the readme said "in the spirit of the
 original" and "not a reimplementation". The repository's history has both stances everywhere;
 neither is the one to apply.
 
@@ -39,7 +39,7 @@ an enhanced mode holds what goes beyond the original.
 | `docs/layout.md` | the folders and what each is for |
 | `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md`, `docs/mapeditor.md`, `docs/mapshapes.md`, `docs/maprivers.md` | those eight |
 
-**This file holds the rules and none of the state.** It was 195 KB until 2026-11-29, most of
+**This file holds the rules and none of the state.** It was once 195 KB, most of
 it lists of what was built and what each check had given, parts of them long overtaken. When
 a piece lands, its account goes in its spec, `docs/built.md` and the worklist - not here. A
 count of tests, a dated result and "this is not built yet" do not belong in this file.
@@ -100,7 +100,7 @@ Nothing should be designed around these coming back. A decision reversed is in
     nothing recognises is reported, where the original drops it silently.
   - **A condition about something the simulation does not hold answers false, an effect on it
     does nothing, and both are reported as unbuilt** - never answered from the history files
-    or any other stand-in (decided 2026-10-12: that "would just be adding a system that is
+    or any other stand-in (decided: that "would just be adding a system that is
     wrong and would be removed later on anyways"). An event that holds only because of one
     fires. Take a keyword off `CUnansweredConditions` or `CUndoneEffects` when its system
     arrives.
@@ -113,7 +113,7 @@ Nothing should be designed around these coming back. A decision reversed is in
     take effect, so each is read as it is and translated into a Godot shader at load
     (`docs/mechanics/shaders.md`); a look the original gets from an effect file is drawn
     through the translated technique with the inputs the original sets, not a shader of ours.
-    A compatibility entry is no substitute (decided 2026-11-06).
+    A compatibility entry is no substitute (so decided).
 - **Their Finest Hour is the reference; a mod is a layer over it** (`docs/mechanics/mods.md`).
   Every check is against the base game's saves first. BlackICE plays here without its DLL, as
   the test of the original's own modding API: **BiceLib's functions are not provided**
@@ -229,7 +229,7 @@ own. `docs/mechanics/interface.md` is the spec; `lib/OpenHOI3.Content/Gui` reads
   as it would in the original. No `.gui` file sets a tooltip of its own: every tooltip is a
   screen's code, chosen by the element's name (`tooltips.md`).
 - **A control of this engine's own is declared by a mod's interface files, never made by the
-  engine** (the user's word, 2026-11-21 and 2026-11-28): a window named `openhoi_...` that
+  engine** (the user's word): a window named `openhoi_...` that
   the engine makes as a part of the original's, its elements found by name, its words the
   mod's localisation - the engine words nothing. Such files live in `interface/openhoi/` and
   `localisation/openhoi/`, which the original never opens. With nothing declared, the
@@ -244,7 +244,7 @@ own. `docs/mechanics/interface.md` is the spec; `lib/OpenHOI3.Content/Gui` reads
   reproduces those widths. A `.ttf` or `.otf` of the font's name beside the descriptor is
   used first, which is how a mod supplies one and stays valid in the original. **A font whose
   capital H stands 38 pixels or more** is drawn from its own glyphs as distance fields
-  (decided 2026-11-18). Do not bring a small font's glyph textures back, and do not size text
+  (so decided). Do not bring a small font's glyph textures back, and do not size text
   from a descriptor's `size` figure. `interface.md`, section 6.
 - **Typefaces are shipped, and nothing is taken from the machine.** No `SystemFont`, no
   lookup of an installed font by name, `allow_system_fallback` off on every typeface.
@@ -374,9 +374,9 @@ these ways, each looking like a result until a control showed the test was dead:
   and why, in plain English, a line or two, never a paragraph and never what the spec already
   says at length. **No attribution trailer** - no `Co-Authored-By`, no "Generated with" -
   whatever a tool adds by default.
-- **Always build an export after finishing a feature** (the user's word, 2026-12-16): `tools/build_both.ps1`, in the
+- **Always build an export after finishing a feature** (the user's word): `tools/build_both.ps1`, in the
   worktree the feature was built in, started once to see that it runs - without being asked for it.
-- **Always start a test game in the background, and without a console** (the user's word, 2026-12-16): the user is at the
+- **Always start a test game in the background, and without a console** (the user's word): the user is at the
   same machine. Godot's windowed program, never the `_console` one, which opens a console window of its own - its output
   redirected to files by `Start-Process` all the same; `window/size/no_focus=true` in the worktree's own `override.cfg`,
   and for an export in one beside a scratch copy of it, so that the window takes no focus; and the window sent behind the
@@ -435,7 +435,7 @@ these ways, each looking like a result until a control showed the test was dead:
   `readme.md` is the public overview: update it only when what a player or a contributor needs
   to know changes.
 - **Whatever an enhanced game gains gets its row in `docs/enhanced-features.md`, in the
-  session it is built** (the user's word, 2026-12-18): a fix, a choice, a window a mod
+  session it is built** (the user's word): a fix, a choice, a window a mod
   declares, a text that switches a line on, a define, a key in a unit's file or a save. That
   page is where a player and a modder find out what the mode gives - what it is, how a player
   reaches it, what the mod supplies; `docs/enhanced.md` keeps the candidates and the decisions.
@@ -445,7 +445,7 @@ these ways, each looking like a result until a control showed the test was dead:
   name** - a gesture, a figure added to an existing tooltip - so those are written by hand.
   When a rule changes what it does, change its row too.
 - **What a player or a modder would notice gets its line in `changelog.md`, in the session it
-  is built** (the user's word, 2026-12-18), without being asked for it. The file is in the Keep a
+  is built** (the user's word), without being asked for it. The file is in the Keep a
   Changelog form: the line goes under *Unreleased*, beneath *Added*, *Changed*, *Deprecated*,
   *Removed*, *Fixed* or *Security*, says in a line or two what is different for them, and links
   the spec or `docs/enhanced-features.md` for the rest. Not for a refactoring, a test or a

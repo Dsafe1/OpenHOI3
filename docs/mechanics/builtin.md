@@ -3,7 +3,7 @@
 An enhanced game's own: interface elements the engine paints, so that a page can be laid out without a texture or a
 sprite entry behind each of its parts. Nothing here is the original's.
 
-Decided 2026-11-24. The user's proposal: "a 'library' of built-in native GUI elements. So we can build up pages
+The user's proposal: "a 'library' of built-in native GUI elements. So we can build up pages
 without having to create textures or sprites for each element we create ... a new keyword. Something like:
 `built_in_texture = { x = 10 y = 10 r = 0 g = 255 b = 0 }`." Agreed with two things added, "Sounds good": a `style`
 beside the colour, so that what is built looks like the game, and the styles in one file a mod may change, so that the
@@ -104,14 +104,14 @@ is reported. So a mod rethemes every built-in element in one place.
 **An element's own `color` is the fill in place of the style's**, and the border is that colour at 0.45 of its
 brightness - a coloured button keeps a border that suits it. On a hollow style the colour is the border itself.
 
-**A colour may be a sprite's** (`color_of`, asked for on 2026-12-14, so that a colour a mod keeps in a picture is kept
+**A colour may be a sprite's** (`color_of`, asked for so that a colour a mod keeps in a picture is kept
 there alone): the element's colour is the colour of that sprite's picture **halfway down its first frame and as far
 in from the left as the frame is high** - a bar's own colour, clear of what its left end is edged with - or at the
 frame's middle where it is no wider than twice that (`CBuiltInSprite.SamplePoint`). One pixel, with its alpha, read
 once for each sprite. A sprite no file declares, or a picture that cannot be read, is reported and the element is
 painted in its style's own colour.
 
-**A raised border** (`raised_border = yes`, asked for on 2026-12-12) is the original's leader trait filter's
+**A raised border** (`raised_border = yes`, asked for) is the original's leader trait filter's
 (`leader_trait_filter_bg`), read off its picture pixel by pixel, in place of the style's border and bevel and inside
 the element's size, as the picture has it - seven pixels on every side:
 
@@ -157,19 +157,19 @@ looking at a layout while it is written. BlackICE's `interface/openhoi/builtin_s
 
 **Every `editBoxType` declared in a file of `interface/openhoi/` has a caret the engine draws**: a line one pixel
 wide, a pixel after what stands before it and as tall as the text's line less a pixel at each end. No key asks for
-it - it was `built_in_caret = yes` for an hour on 2026-11-24, and the user's question, "In what situation would you
+it - it was `built_in_caret = yes` for an hour, and the user's question, "In what situation would you
 not set it?", had one answer: in the original's own windows, which are not in that folder. Everywhere else the
 caret is the game's
 `cursor` picture (`interface.md`, section 8), which is drawn for the original's boxes - 32 high, their text four
 below their border - and in a low box stands some four pixels under its text and as many to its right. Asked for
-by the user on 2026-11-24, of a 20 pixel field: "The text cursor is misaligned to the text box."
+by the user, of a 20 pixel field: "The text cursor is misaligned to the text box."
 
 With a `field` 20 high under it, an edit box of the same size put **one pixel above the field's corner** with
 `borderSize = { x = 4 y = 2 }` has its line in the field's middle.
 
 ## 8. A table in a tooltip
 
-Asked for by the user on 2026-12-12, of the battle damage and the production cost tooltips, whose figures stood in
+Asked for by the user, of the battle damage and the production cost tooltips, whose figures stood in
 columns of spaces: "it would be better if the tooltip gained the ability to display a proper table, built from our
 builtin UI library". Tooltips only for now, the user's choice that day: a table a mod declares in a window of its
 `.gui` files waits for a window that needs one. `CTooltipTable`, `CTooltipTableText`, `CTooltipTableLayout` in
@@ -204,5 +204,5 @@ measured whole, as the box advances along a line. Nothing is wrapped: a table wi
 box wider, as a long line of the original's never does - a table is ours.
 
 **Where it is used**: a battle's unit tooltip, its figures and its damage (`combatview.md`, section 12), and a build
-queue line's cost (`productionscreen.md`, section 8) - both an enhanced game's. Seen on 2026-12-12 with BlackICE in
+queue line's cost (`productionscreen.md`, section 8) - both an enhanced game's. Seen with BlackICE in
 both, by scripted hovers.

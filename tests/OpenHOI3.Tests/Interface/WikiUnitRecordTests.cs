@@ -14,8 +14,8 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// A unit's page's sections from what the record keeps beyond land battles (<c>docs/mechanics/wiki.md</c>, section 4;
-/// 2026-12-03): the damage an air unit dealt in the air and on the ground, its missions, what its bombs destroyed, the
+/// A unit's page's sections from what the record keeps beyond land battles (<c>docs/mechanics/wiki.md</c>, section 4):
+/// the damage an air unit dealt in the air and on the ground, its missions, what its bombs destroyed, the
 /// passages of a division carried and landed and the fleet that carried it, and a unit's organisation and experience a
 /// month - each from the record's own rows, made by driving the record as the game does.
 /// </summary>

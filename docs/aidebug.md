@@ -1,7 +1,7 @@
 # The AI debugger
 
 **Ours**, a developer's tool and no part of the game: nothing of it is in the original, nobody sees it without asking
-for it, and it is in English, not the localisation's. Asked for on 2026-12-01: "an ingame debugger for the AI unit
+for it, and it is in English, not the localisation's. Asked for: "an ingame debugger for the AI unit
 logic ... select any unit and get a visualization of the AIs judgements for this single unit, and for theatres". The
 user's choices the same day: **land first**, **a dedicated developer window** (not a mod's page), **AI countries for
 now** (not a "think now" for the played country's own units), and **text written on the map wherever a map mode is not
@@ -11,8 +11,8 @@ It is built in three stages:
 
 | | | |
 | --- | --- | --- |
-| 1 | **the inspector**: what the agents keep between hours, in a window and written on the map | built 2026-12-01 |
-| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | built 2026-12-01: the commitment, the whole land block - split, line, garrisons, reserve, fallback, march check, paradrops - the attack, the sealift, the invasions and their planner, and every move with its caller |
+| 1 | **the inspector**: what the agents keep between hours, in a window and written on the map | built |
+| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | built: the commitment, the whole land block - split, line, garrisons, reserve, fallback, march check, paradrops - the attack, the sealift, the invasions and their planner, and every move with its caller |
 | 3 | **replay to an hour** with the journal on, for any hour of a recording | not built |
 
 The AI it shows is `docs/mechanics/agents.md` and `docs/mechanics/moving.md`; this file names their sections and
@@ -92,7 +92,7 @@ script sends, so a scripted click lands where the real pointer is. Its tabs are 
 
 A desktop window's, as the Wiki's and the mod window have it: no collapse arrow, and left of the close box a button
 that leaves the bar alone and one that puts the window over the whole screen, a double click on the bar doing as that
-one does. Tried on this window first, on 2026-12-12; what each does and how it is made is
+one does. Tried on this window first; what each does and how it is made is
 `mechanics/modwindows.md`, section 7, *The title bar*. `--aidebug=GER:1:full` and `--aidebug=GER:1:min` open the
 window as each button would leave it, for a picture.
 
@@ -120,7 +120,7 @@ mode its colours back at the first moment between the game's hours.
 
 ## 5. The decision journal
 
-**Built 2026-12-01 for the land AI.** While the window is open on a country, the game keeps a journal of that country's
+**Built for the land AI.** While the window is open on a country, the game keeps a journal of that country's
 decisions (`CGameState.AiJournal`, `Sim/Agents/Journal`) - set and taken away, like everything the AI reads, only between
 the game's hours, and null otherwise, when it costs nothing. The AI writes into it **only figures it works out anyway**:
 a test that refuses names itself where it refused, a weight notes each part as it adds it, and nothing is asked that the
@@ -198,14 +198,14 @@ no invasion in those five days, its sealift boarding and waiting for those still
 
 `AiDebugTests` (the copy, each unit's agent and role, the country list, the words and labels), `AiDebugJournalTests` (the
 journal kept and found by agent, hour and unit, its dating, the words of every record) and `ConsoleTests`' `debug ai`.
-Screenshots on 2026-12-01, Poland on 1 September 1939 thirty hours on, the window on Germany: OB West's figures and
+Screenshots, Poland on 1 September 1939 thirty hours on, the window on Germany: OB West's figures and
 positions, the western front's positions written beside their names, the divisions by role under the counters, the hold
 provinces, the objectives and `CMD` at Bensheim, and the marks of the area and the front along the Rhine; and the
 Ob.kdo. des Heeres' decisions of 2 September 06:00 - thirty targets in their rank, Danzig first with all its units
 having to stay, Brodnica, Ostroleka and Mlawa launched - with their labels on the Polish front and the candidates' words.
 The hashes of sections 2 and 5.
 
-**The title bar**, 12 December 2026: `WindowFrameTests` - each state's place and size frame by frame, the place gone
+**The title bar**: `WindowFrameTests` - each state's place and size frame by frame, the place gone
 back to, a bar dragged, a full window minimised and back, a state asked before the first frame. In the client, Poland
 on 1 January 1936, the window on Germany at 1760 by 990, the library's `imgui.ini` in a folder of the run's own and
 made anew each run:
@@ -214,7 +214,7 @@ made anew each run:
   three signs at its right; the window over the whole screen, the top bar under it, its second sign two squares; the
   bar alone, 620 wide, where the window stood.
 - *The buttons pressed by `--click`*, with a change to the library's code for these runs and not kept - its pointer
-  given the click script's point, as on 2 December (`wiki.md`, section 5): the full-screen button filled the screen and
+  given the click script's point, as in the Wiki's checks (`wiki.md`, section 5): the full-screen button filled the screen and
   its second press gave the window back at 940, 120; the minimise button left the bar and its second press the window;
   a double click on the bar filled the screen, **one click did nothing** (the control); the close box shut the window;
   the bar dragged the window, and the bar alone, the window then opening where the bar was left; a drag on the bar of

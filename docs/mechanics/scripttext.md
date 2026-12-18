@@ -6,7 +6,7 @@ tooltips - what taking it does, and what it needs. `triggers.md` is what a condi
 `effects.md` what an effect does; **this is what each says of itself**. `events.md`, sections 10
 and 12, is where the texts are shown.
 
-Sources: `reversing/findings/FINDINGS-scripttext.md` (every leaf and every block, read 2026-10-12 by
+Sources: `reversing/findings/FINDINGS-scripttext.md` (every leaf and every block, read by
 a wave of five), `reversing/findings/FINDINGS-techtext.md` (the condition blocks, the asterisks and
 the corrected indentation), `reversing/findings/FINDINGS-effects.md` (an effect's three text slots)
 and `reversing/findings/FINDINGS-eventfire.md`, 3.4 and 3.7 (the scopes the tooltips are asked in).
@@ -53,7 +53,7 @@ puts into the original** (`docs/compatibility.md`, entry 10), and extended here 
   own asterisk where it sits below the top; its conditions' asterisks are red where they *hold*.
   **A block inside a `not` below the top has no asterisk of its own** - the `not`'s stands for it, as
   for a condition there. The corrected arithmetic gives it one, and the line showed two: decided
-  on seeing it, 2026-10-12 (`docs/compatibility.md`, entry 10).
+  on seeing it (`docs/compatibility.md`, entry 10).
 - **`and`** below the top: AND_TRIGGER_STARTS + `:` and a break, then each condition a level deeper
   with its asterisk; **`or`**: OR_TRIGGER_STARTS, the same; a block inside a block at its real depth.
 - **`any_owned_province`**: ANY_PROVINCE_STARTS + ` (` + the scope country's name + `):`;
@@ -102,7 +102,7 @@ before it too** - and the effect's block indents its own line again, so **a line
 `remove_core`, a unit type - are folded onto one line: each but the last gives its target's name and
 `§W,§Y `, and the last writes the line with all of them before its own. The Wiki's words for a core name
 its country ("Germany gains cores on ...", `CEffectProse`), so there a run of cores folds only while they are one
-country's: `add_core = GER add_core = ITA` in a province's scope is a line each, where until 6 December 2026 the
+country's: `add_core = GER add_core = ITA` in a province's scope is a line each, where at first the
 fold credited Italy with both; the original's words name no country and fold the run whole.
 
 | block | what it writes |
@@ -124,7 +124,7 @@ where already allied, `add_core` where the core is had, `war` where at war - and
 the game, so **what the simulation does not hold answers as `triggers.md`, section 8, has it**: an
 alliance not built is no alliance, and `create_alliance` writes its line.
 
-**Told as written** (`CScriptWords.AsWritten`, ours, 4 December 2026): the Wiki's event page tells an option chosen
+**Told as written** (`CScriptWords.AsWritten`, ours): the Wiki's event page tells an option chosen
 long ago (`wiki.md`, section 4, *Event*), which the game today cannot answer for. The same lines, but none left out
 because it would change nothing in the game as it stands - `war` on a country at war with the scope now, `add_core`
 where the core is had, a modifier had, an alliance made, a capital already there; `national_unity` the script's own
@@ -140,7 +140,7 @@ FROM, a country named by FROM or by THIS where the scope's root is none, a revol
 words them in no province. A war's target, where its value names none, is the one its block names. Every text the game
 shows has it false.
 
-**The Wiki's own words** (`CScriptWords.Prose`, `CEffectProse`, ours, 5 December 2026): told as written, the Wiki also
+**The Wiki's own words** (`CScriptWords.Prose`, `CEffectProse`, ours): told as written, the Wiki also
 gives its own phrases, and where it has one for a line the original's words would leave a reader guessing, it says it so
 - a loss by how much ("Germany loses 10 in neutrality."), a country's own figure with the country named ("Germany gains
 5 dissent."), "every country" for the threat on `ALL`, a building by levels, and a region's cores, cessions and
@@ -179,7 +179,7 @@ None is mended. The plainest:
 - The words of a condition about something the simulation does not hold are written as the
   original writes them, and **its asterisk is red**, as `triggers.md`, section 8, answers it.
 - **The indentation of conditions is the corrected one everywhere**, not only in a technology's
-  requirements (`docs/compatibility.md`, entry 10, extended 2026-10-12). Effects have no correction
+  requirements (`docs/compatibility.md`, entry 10, extended). Effects have no correction
   and keep the original's doubling.
 - **An enhanced game's `kill_leader` says what the leader commands and where** (after BiceLib's
   `activateKillLeaderVariables`): `KILL_LEADER_EFFECT` is filled with three places more than `$NAME$`, for a text

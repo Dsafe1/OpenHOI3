@@ -249,8 +249,8 @@ public static class CWikiAsOf
 	}
 
 	/// <summary>
-	/// A commander's country: the game's now, or as of a past record from the record's changes of it (<c>leader_country</c>,
-	/// from 4 December 2026). Nothing in the game moves a commander to another country, so a record from before, which kept
+	/// A commander's country: the game's now, or as of a past record from the record's changes of it (<c>leader_country</c>).
+	/// Nothing in the game moves a commander to another country, so an older record, which kept
 	/// none, holds his country now all along.
 	/// </summary>
 	public static string LeaderCountry(CWikiRecord r, CLeader leader)

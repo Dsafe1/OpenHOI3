@@ -1,10 +1,10 @@
 # A video of the war
 
-**Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame every few hours of the war (section 4, *The frames*; a frame a day until 8 December 2026) - the map of Europe or another view, each
+**Ours**, proposed here, without music: an enhanced game's record played back as a film, a frame every few hours of the war (section 4, *The frames*; a frame a day at first) - the map of Europe or another view, each
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening - by default; the land may be coloured as the Wiki's other map modes colour it, and
 the divisions' counters, the counters with each army's men lettered onto its land, or nothing drawn over it instead
-(section 4, *The choices*, 8 December 2026). The reference is
+(section 4, *The choices*). The reference is
 the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
 map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
@@ -22,7 +22,7 @@ as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the ma
 hours already running beside the frames are collected (`CWikiVideoExport.Busy`, waited for before the record is read);
 the video is written and the game quits, 0 where every frame was written, else 1 - a path refused, a failure, or the
 making thrown out of, which is printed. The quit is the ordinary one (section 7, *The quit*); **every wait of the making
-is bounded** (9 December 2026, section 7, *Bounded waits*), so a film from a save always ends in it. The reason a making
+is bounded** (section 7, *Bounded waits*), so a film from a save always ends in it. The reason a making
 stops is written in the Wiki's words, each under a key of its own (`WIKI_VIDEO_FAILED_...`, section 7) - the same
 sentence the dialog shows after "Not saved:" (section 8) - with the system's or ffmpeg's own detail inside it as it
 comes. While a film is made from
@@ -42,29 +42,29 @@ refused, the refusal naming both.
   `pacific`, and `world` (the whole map less the poles' rows). Every view is widened or heightened about its middle to
   the picture's shape. **A preset's view is no taller than the world's rows** (10% to 93% of the map's height;
   `CWikiVideoArea.KeptToRows`), as a page's is (section 8): where shaping would run past them it is cut to them, and its
-  sides with them, about its middle. **`world` keeps the map's whole width instead, letterboxed** (4 December 2026;
-  `CWikiVideoArea.Bands`, `CWikiVideoBands`): its view is the whole width shaped to 16:9 - on the base game's map 5,616
+  sides with them, about its middle. **`world` keeps the map's whole width instead, letterboxed**
+  (`CWikiVideoArea.Bands`, `CWikiVideoBands`): its view is the whole width shaped to 16:9 - on the base game's map 5,616
   columns by 3,159 rows, from row -467 - and what of it lies outside the world's rows, the poles' and past the map's
   edges, is covered by a nearly black band at the top and at the foot, 683 rows of the view each, some 234 rows of a
   1080 picture; the map stands in the 613 between. The date and the caption stand in the top band and the legend and
   the credit in the foot's; the armies' figures are kept on the map, a hundredth of the view clear of each band
-  (section 4, *Written*). Until that day `world` was cut to the middle 3,187 columns of its rows, from the Americas'
+  (section 4, *Written*). At first `world` was cut to the middle 3,187 columns of its rows, from the Americas'
   east coast to India, and East Asia and the Pacific fell outside it. A box typed is kept as typed, bands of no map and
-  all, with no letterbox. **`campaign:N` and `war:N`** (8 December 2026; `CWikiVideoFit.Subject`) are a campaign's or a
+  all, with no letterbox. **`campaign:N` and `war:N`** (`CWikiVideoFit.Subject`) are a campaign's or a
   war's area by its number, fitted to its fighting as the dialog fills it for its page (section 8, *Filled for the
   page*) - so that a campaign's film is made from a save as the game makes it; a number of none, or one fought on no land
   the map draws, is refused with 1.
-- **The zoom**, `--video-zoom=`, in hundredths from 50 to 200, 100 by default (8 December 2026; `CWikiVideoFit.Zoomed`,
+- **The zoom**, `--video-zoom=`, in hundredths from 50 to 200, 100 by default (`CWikiVideoFit.Zoomed`,
   `ZoomOf`): the area zoomed about its middle - 150 shows two thirds of its width and height, 50 twice - no wider than the
   map, moved back onto its rows, and, but for `world` and a box typed, no taller than the world's rows; a box typed that
-  lies between the map's edges is kept between them zoomed out (16 December 2026). `150%` is taken
+  lies between the map's edges is kept between them zoomed out. `150%` is taken
   as `150`; out of its bounds, or no whole number, it is refused with 1 before anything is read. A URL command's
-  `zoom=150%` is taken alike since 9 December 2026 (`wiki.md`, section 5, *URL commands*); it was refused until then.
+  `zoom=150%` is taken alike (`wiki.md`, section 5, *URL commands*); it was refused at first.
 - **The speed** is the war's days a second, `--video-speed=`, from 1 to 60: 8 by default, so 1939-1945's some 2,080
   days are four and a half minutes. At 30 they are 70 seconds, too fast to read a caption.
 - **The frames a second**, `--video-fps=`, from 1 to 120: 30 by default, so a frame is 6.4 hours of the war at the
-  usual speed (section 4, *The frames*). As many as the days a second make a frame a day, as every film was made until 8
-  December 2026, when `--video-fps=` was the days a second: `--video-fps=8` alone still makes the film it made, since
+  usual speed (section 4, *The frames*). As many as the days a second make a frame a day, as every film was made at first,
+  when `--video-fps=` was the days a second: `--video-fps=8` alone still makes the film it made, since
   the speed is 8 by default. Either given out of its bounds, or as no whole number, is refused with 1 before anything is
   read (`CWikiVideoPlan.Rate`).
 - **The shading and the overlay** (section 4, *The choices*): `--video-shading=` `factions` (the default), `political`
@@ -72,7 +72,7 @@ refused, the refusal naming both.
   aside, the third also as `countersandnumbers` (`CWikiVideoPlan.ShadingNamed`, `OverlayNamed`); any other name is
   refused with 1 before anything is read.
 - **The output**, by the name's extension (`CWikiVideoPlan.FormatOf`, `Target`), with **no sound track at all**. Two
-  video formats and the pictures (decided 4 December 2026, from the research into a video without ffmpeg):
+  video formats and the pictures (decided from the research into a video without ffmpeg):
   - **`.webm`: a WebM the engine writes itself, always** - nothing installed and nothing shipped. Each frame is packed
     as a lossy WebP by Godot's own encoder (`Image.SaveWebpToBuffer`, quality 0.8, the frame made RGB first so that the
     WebP is the plain kind, one chunk); a lossy WebP's `VP8 ` chunk is a whole VP8 key frame (`CWebpVp8`, RFC 6386),
@@ -91,7 +91,7 @@ refused, the refusal naming both.
     as ffmpeg's `yuv420p` makes it, so that nothing hangs on which converter a machine has) and the encoder asked for 2
     megabits a second. It is looked for once: `mfplat.dll` and `mfreadwrite.dll` loaded, `MFStartup`, and an H.264
     encoder listed by `MFTEnumEx` - only a software one that works synchronously (`MFT_ENUM_FLAG_SYNCMFT`, sorted), the
-    one a sink writer made with no attributes uses: until 4 December 2026 hardware and asynchronous encoders were listed
+    one a sink writer made with no attributes uses: at first hardware and asynchronous encoders were listed
     too, and a machine with only those was told MP4 was there; a Windows N edition, which lacks Media Foundation until
     its Media Feature Pack is installed, has none. Its interfaces are called through their tables of methods in the
     SDK's order, with no package. The frames handed in and the film are declared BT.601 limited range
@@ -104,11 +104,11 @@ refused, the refusal naming both.
     with 1.
   - **A folder of PNGs**, `frame-00000.png` on, for a name ending in a slash or a folder already there - no video, and
     only where it is asked for.
-  - **Any other name is refused**, with 1: `war.mkv`, `war.gif`, `frames` with no slash. Until 4 December 2026 `.mkv`,
+  - **Any other name is refused**, with 1: `war.mkv`, `war.gif`, `frames` with no slash. At first `.mkv`,
     `.mov`, `.avi` and a VP9 `.webm` were made by ffmpeg and any other name became a folder of PNGs - a film's name
     typed with no ffmpeg among them, silently.
 
-- **The presets** (11 December 2026; `EWikiVideoPreset`, `CWikiVideoPresets`), for an MP4 by ffmpeg only - a WebM,
+- **The presets** (`EWikiVideoPreset`, `CWikiVideoPresets`), for an MP4 by ffmpeg only - a WebM,
   the pictures and Windows' encoder have none: `--video-preset=` `normal` (the default), `quality`, `low` or `discord`,
   case aside; any other name refused with 1. Sizes and times on the Poland clip are in section 7, *The presets,
   measured*.
@@ -125,7 +125,7 @@ refused, the refusal naming both.
     less 16 bytes a frame of index, over the length; the film's height and frames a second go down a ladder - 1080 at
     30, 900 at 30, 720 at 30, 24 and 15, 540 at 15 and 12, 432 at 12, 360 at 10, never more than asked, the width the
     height's in the shape of the picture asked for (16:9 in the dialog; a film asked in another shape by the switch
-    keeps its own, where until 12 December 2026 it was given 16:9's width and stretched) - to the first
+    keeps its own, where at first it was given 16:9's width and stretched) - to the first
     step leaving 0.035 bits a pixel a frame (looked at on Poland: 0.02 at 720 lines blurred the counters, 0.035 kept
     them). The frames are drawn at 1920 by 1080 and the step's frames a second, put losslessly into
     `<file>.discord-part.mkv` beside the file at the step's size (Lanczos), and that packed by two passes of x264 `slow`
@@ -135,7 +135,7 @@ refused, the refusal naming both.
     frame - **nor is one whose making failed half way packed**, from the frames it got (`CWikiVideoExport.Make`), **and
     Cancel during the packing stops it** (`CWikiVideoWriter.CancelPacking`): the pass under way is ended, no further
     pass or try made, and what the passes wrote taken away with the part, as a pass that fails takes its own away.
-    Until 12 December 2026 a cancelled packing ran on to its end with the game held, the making then saying nothing
+    At first a cancelled packing ran on to its end with the game held, the making then saying nothing
     was made beside a whole film, and a making that had failed packed what it had. **Offered only where Low's estimate is over nine tenths of the limit** (section 8, *The estimate*; the
     estimate came out up to 9% under the film): asked where Low already fits - greyed in the dialog, or by a command or
     the switch - it is made as Low. `--video-discord-limit=` lowers the limit, in bytes, to try the packing on a short
@@ -144,11 +144,11 @@ refused, the refusal naming both.
   `--video-estimate` prints the estimate by samples (section 8, *The estimate*) before the film is made, and
   `--video-estimate-only` prints it and makes none; the Discord preset always samples first, Low's estimate deciding it.
   `--video-estimate-only` for a film that is not ffmpeg's MP4 - a WebM, the pictures, or an MP4 with no ffmpeg - is
-  refused with 1 and makes nothing: there is no estimate by samples for it, and until 12 December 2026 the whole film
+  refused with 1 and makes nothing: there is no estimate by samples for it, and at first the whole film
   was made instead.
 
   The writer, the dialog, the switch and the " (2)" below all ask the one rule (`CWikiVideoPlan.FormatOf`). **The
-  switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
+  switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`): a path inside the
   install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
   anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is
   still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile, and a WebM's file
@@ -198,7 +198,7 @@ with a frame a day, the day's last hour.
   sea, as ever, the map's water. A scene may give its own tint and fade (`CWikiMapScene.FactionTint`, `NeutralFade`):
   **the video's are 0.05 and 0.86**, so that a side reads as one flat colour, as in the reference, the countries told
   apart by their borders alone, and the neutrals stay a pale, quiet paper with a hint of their own colour.
-- **The land: the game's own map seen close, at any height** (8 December 2026; `CMapMirror.AlwaysNear`, `mapdraw.md`,
+- **The land: the game's own map seen close, at any height** (`CMapMirror.AlwaysNear`, `mapdraw.md`,
   section 7). The film is drawn through the map's surface in its **near look whatever the view's height**: the land in
   the political style's General way - its terrain sheet greyed, the shading's colours laid over it as the game's political
   map lays a country's (terrain_2_0.fx: `lerp(grey terrain, colour − 0.7, 0.3) × 1.5`) - the near sea, the beaches that
@@ -208,15 +208,15 @@ with a frame a day, the day's last hour.
   preset's 858 on BlackICE's map - the film keeps the near look, **drawn at twice its size each way and averaged down**
   where a map pixel is less than 2.5 of the picture's, as the terrain sheet sparkled and the borders' dashes broke
   at 1.26. Every shading is laid on the same way: the political's colours are the game's political map's, the factions'
-  and the mixed's their own colours tinted over the terrain. **Until 8 December 2026 a wash** (`CWikiVideoWash`) laid each
+  and the mixed's their own colours tinted over the terrain. **At first a wash** (`CWikiVideoWash`) laid each
   land texel's colour in the shading over the map at 0.88 and the sea a dark blue at 0.78, since a wide view was drawn in
   the far look, whose paper muted the colours; it turned a campaign's close view - near already, its terrain and borders
   the game's - into flat colour with pixel-stepped coasts. The Wiki window's own maps still wash in the factions' mode
   (`wiki.md`, section 5a).
 - **The lines** (`CWikiVideoEdges`, `CWikiVideoChains`, `src/Screens/CWikiVideoFronts`): the countries' borders are the
   surface's own; the video adds **the front**, dark, 2.8 pixels of 1080 on a light edge of 5.5, along the edges between
-  each stressed pair of provinces as the view's raster cuts them - **as smooth curves, never the raster's pixel steps**
-  (8 December 2026): each pair's edges cut into unit steps and chained end to end, a chain ending where three or more steps
+  each stressed pair of provinces as the view's raster cuts them - **as smooth curves, never the raster's pixel steps**:
+  each pair's edges cut into unit steps and chained end to end, a chain ending where three or more steps
   meet or where the pair's edges stop and a ring where they close; each chain run through the middles of its steps, which
   turns a staircase into its diagonal, its two ends kept, and its corners cut twice (Chaikin's quarter points), so that
   chains meeting at a corner still meet; worked out the first time a pair is asked for and kept for the film. Drawn flat
@@ -230,7 +230,7 @@ with a frame a day, the day's last hour.
   name for each side and for the neutral (`CWikiWarVideo.Legend`, the scene's legend in its shading); and **the credit**
   in the bottom right corner (section 6, *The credit*).
 
-**The frames** (8 December 2026; `CWikiVideoTiming`): the war runs so many **days a second** and the film so many
+**The frames** (`CWikiVideoTiming`): the war runs so many **days a second** and the film so many
 **frames a second**, chosen apart, so a frame is `24 × days a second / frames a second` hours of the war - 6.4 at the
 usual 8 days and 30 frames, 3.2 at 4 and 30, three days at 60 and 20. Frame *n*, counted from 0, shows the hour
 `from + (n + 1) × hours a frame − 1`, **rounded up to a whole hour** - the last whole hour its share of the war reaches,
@@ -254,7 +254,7 @@ counters on their way (*Moving*, below), so that frames shorter than an hour sti
   however many frames the day takes; a frame a day 0.18 to the last bit, so that its films are the same.
 - **The dialog's length and size** are counted in frames (section 8).
 
-**Borders that move** (8 December 2026; `CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
+**Borders that move** (`CWikiVideoSweeps`, `CWikiVideoSweepField`, `CWikiVideoSweepLines`,
 `src/Screens/CWikiVideoSweepPicture`, `WikiVideoSweep.gdshader`): every change of hands of land in view is drawn as a
 **sweep** - the taker's colour crossing the province from the side it came from, so that the front visibly advances.
 **No fade, no cross-fade**: every point of the land is its holder's colour before or its taker's after, the edge between
@@ -274,10 +274,10 @@ drawn flat (no surface) still turns a province whole at its hour.
   change, at least **the least window** (`LeastWindow`): the province turns while its takers march in and is the
   taker's as the record makes it so. Measured in the research on BlackICE 1939: 132 of 134 land
   changes of hands had a taker's division arriving that hour from a neighbouring province.
-- **The least window** (9 December 2026; `CWikiVideoSweeps.LeastWindow`, `LeastFrames`): **three frames' hours**, at
+- **The least window** (`CWikiVideoSweeps.LeastWindow`, `LeastFrames`): **three frames' hours**, at
   least 6 - 19.2 hours at 8 days a second and 30 frames, 144 at 60 and 30, 6 at a frame of two hours or less. Every
   window, a march's, a handover's and one lengthened after another (*One after another*), is at least that long, so
-  every sweep is drawn part of the way in two frames at the least. **Until then it was 6 hours** whatever the frames, and
+  every sweep is drawn part of the way in two frames at the least. **At first it was 6 hours** whatever the frames, and
   a frame is 6.4 hours at the default 8 days and 30 frames: a sweep that began and ended between two frames' moments
   was passed over by the walk, and its province turned whole at a frame - a snap, which the window was there to prevent.
   On the base game's 1940 save over Europe, 1 September to 31 December 1939 (`savecheck.md`, `video`, `sweeps=1`), the
@@ -304,21 +304,21 @@ drawn flat (no surface) still turns a province whole at its hour.
   **level** is how far through its window the moment is, 0 to 1; a texel has turned where the level reaches its field.
   The frame's own moment holds each sweeping province's holder **before** its sweep, a second moment its **taker** -
   each moment's sides, front and land borders as any frame's (`CWikiVideoSweepFrame.After`).
-- **Never the taker before the sweep** (9 December 2026; `CWikiVideoSweeps.At`'s `known`, `Before`): the holders are
+- **Never the taker before the sweep** (`CWikiVideoSweeps.At`'s `known`, `Before`): the holders are
   walked to the frame's whole hour and the sweeps to its moment, up to an hour before it. A sweep whose change that hour
   tells but which has not begun - a handover's begins at its change, so a frame whose whole hour is the change's and
   whose moment falls before it; a region waiting for one of its provinces' sweeps before (*One after another*) - keeps
-  its provinces their holder's before it, in both moments and along the lines, until it begins. **Until then** such a
+  its provinces their holder's before it, in both moments and along the lines, until it begins. **At first** such a
   province was drawn its taker's for a frame, or for as long as the region waited, then its holder's again as the sweep
   began and turned it: a flash of the taker's colour. On the base game's 1940 save over Europe, 1 September to 31
   December 1939, 804 provinces in 10 frames were kept so at 8 days a second and 30 frames, 2,946 in 36 at 2 days, 270 in
   6 at 60 days - mostly the regions of the peace in Poland.
-- **Slots** (9 December 2026; `CWikiVideoSweep.Slot`, `CWikiVideoSweeps.Slots`): the raster and the levels number a
+- **Slots** (`CWikiVideoSweep.Slot`, `CWikiVideoSweeps.Slots`): the raster and the levels number a
   sweep under way by its slot, not by its place among the film's sweeps - the lowest no sweep under way has as it
   begins, given back as it ends, one ending as another begins giving it up first - so a film needs as many as the most
   sweeps under way at once: 22 on the base game's 1939 above at 8 days and 30 frames, 42 at 60 days. The picture keeps a
   slot in two bytes a texel, 65,535 at most (`MostSlots`); a film needing more is refused before its first frame
-  (`WIKI_VIDEO_FAILED_SLOTS`), none being near it. **Until then** the sweeps were numbered through the film and clamped
+  (`WIKI_VIDEO_FAILED_SLOTS`), none being near it. **At first** the sweeps were numbered through the film and clamped
   to two bytes in the picture, so past the 65,535th sweep - a long war over a wide view - every later one aliased to the
   last number, silently.
 - **Drawn** (`CWikiVideoSweepPicture`): the map's surface drawn **twice**, each its own off-screen view in the near look
@@ -336,12 +336,12 @@ drawn flat (no surface) still turns a province whole at its hour.
   kept the ended sweep's number, chose the first view, and its country dashes stood in land already swept - short red
   lines inside the taker's colour where a border had been. A frame with a sweep under way is drawn only once **both**
   views are ready - each waits for its own copy of the corners - so the first swept frame never lays a second view not
-  yet drawn over the first (until 9 December 2026 only the first view was waited for).
-- **The raster sent in tiles** (9 December 2026; `CWikiVideoSweepPicture.TileSide`, `CWikiVideoSweeps.TakeChanged`):
+  yet drawn over the first (at first only the first view was waited for).
+- **The raster sent in tiles** (`CWikiVideoSweepPicture.TileSide`, `CWikiVideoSweeps.TakeChanged`):
   the slots and the fields are layers of square tiles, 256 texels a side - doubled where a view would need more than
   1,024 - sent whole with the first swept frame, then only the tiles under the rectangles of the sweeps begun and ended
   since (`CWikiVideoSweep.Box`, its texels and ring), the frames between with no sweep under way included; the levels,
-  four bytes a slot, every frame. **Until then** the whole raster - six bytes a texel of the view, tens of megabytes
+  four bytes a slot, every frame. **At first** the whole raster - six bytes a texel of the view, tens of megabytes
   at a continent's or the world's - was built again and sent twice over on every frame a sweep began or ended. Not yet timed in the window.
 - **The lines** (`CWikiVideoSweepLines`): every pair of provinces with a sweeping one among them is drawn from here, not
   from who holds each whole. Its smooth chains (*The lines*, above) are cut where a sweep's edge crosses them - the
@@ -351,18 +351,18 @@ drawn flat (no surface) still turns a province whole at its hour.
   its middle), the pieces whose middle lies in a province of the sweep, chained, relaxed and corner-cut as the chains
   are; drawn as the front where the province's holder before and its taker are enemies, else not at all - the colour's
   edge says it.
-- **Smoother chains** the same day (`CWikiVideoChains.Relaxations`): before its corners are cut, each inner point of a
+- **Smoother chains** (`CWikiVideoChains.Relaxations`): before its corners are cut, each inner point of a
   chain is moved halfway to the middle of its neighbours three times, an open chain's ends kept; a province's edge
   turning a corner every two or three texels showed as a step at a campaign's scale, two cuts of Chaikin's rounding only
   the last texel of it. Every front of every film is drawn so, swept or not.
 - **Cost**: planned once a film, on a worker, after the record is read (section 7, *Borders that move*).
 
-**The choices** (8 December 2026; `CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
+**The choices** (`CWikiVideoPlan.Shading`, `Overlay`): how the land is coloured and what is drawn over
 it, the same from the dialog (section 8), the switch (section 1) and a command (`wiki.md`, section 5, *URL commands*).
 **The defaults are the factions' shading and the armies' men**, as before the choices - on the BlackICE master game's 1952
 save, 20 June to 5 July 1941 over Europe, the savegame tool's walk (`savecheck.md`, `video`) wrote the same text and the
 same four painted frames to the byte before and after the choices were added. **The look of every frame changed on
-purpose on 8 December 2026** - the land, the lines and the counters above and below - so a film made since is not the
+purpose** - the land, the lines and the counters above and below - so a film made since is not the
 same to the byte as one made before, in the defaults too; the tool's walk and its painted frames are unchanged but for
 the counters, now merged.
 - **The shading** is one of the three modes a reader chooses between over a Wiki map (`CWikiMapColouring.Offered`), named
@@ -387,17 +387,17 @@ the counters, now merged.
   - **Numbers** (`numbers`, the default): the armies' men, below.
   - **Counters** (`counters`): a counter for each side's divisions in a province in view, where they stand
     (`CMap.Positions`) - the same divisions the armies' figures count, a neutral's none, and none at sea, aboard a fleet
-    (until 8 December 2026 drawn there too) - and for those on their way, gliding from one province to the next
+    (at first drawn there too) - and for those on their way, gliding from one province to the next
     (*Moving*, below) - through the Wiki's
     overlay as its battle maps draw theirs: the game's own far counter through `counter.fx` where the map has one, else
-    the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`). **Its height is the view's** (8 December 2026;
-    `CWikiVideoCounters.Height`): 17 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
-    line to 13 at 1,400 rows and more; 16 over BlackICE's Europe, 858 rows. From that morning until the evening of 8
-    December 2026 it was 26 to 20 pixels, 23 over Europe - a counter as large as a province in a campaign's film - and
-    before then nine map pixels at the film's scale but no more than half the way to the nearest other, from 13 to 24
+    the unit type's sprite on a plate, else a dot (`CWikiMapOverlay`). **Its height is the view's**
+    (`CWikiVideoCounters.Height`): 17 pixels of 1080 in a view up to 700 map rows high - a campaign's - down in a straight
+    line to 13 at 1,400 rows and more; 16 over BlackICE's Europe, 858 rows. Before that
+    it was 26 to 20 pixels, 23 over Europe - a counter as large as a province in a campaign's film - and
+    at first nine map pixels at the film's scale but no more than half the way to the nearest other, from 13 to 24
     pixels - 13 over Europe, too small and too faint over the terrain. **Drawn bold** (`CWikiMapOverlay.Bold`): its plate
     0.18 of the way to white from its colour, a dark edge of 0.07 of its height about it, and a soft shadow down and to
-    the right. **A counter standing for several divisions is drawn as a stack** (8 December 2026; `CWikiMapMarker.Count`,
+    the right. **A counter standing for several divisions is drawn as a stack** (`CWikiMapMarker.Count`,
     `CWikiVideoCounters.Plates`, `PlateShift`, `Badge`), as the game's stacked counters show their edges: behind it one
     plate for two divisions and two for more, each shifted a fifth of its height down and to the right - three pixels of
     1080 at the least - each a fifth darker than the one before, edged dark, the shadow under the whole stack; and in its
@@ -417,7 +417,7 @@ the counters, now merged.
     alone, since two of those may be enemies. In the factions' shading a counter is its side's colour, in the others its
     owner's - the largest stack's where owners of a side are merged - and **an other at war's in its owner's colour in
     the factions' shading too** (`CounterShade`; the amber where it has none), as all their land is the one amber and
-    two of them at war with each other would otherwise be told apart by nothing. **Until 9 December 2026** the stacks
+    two of them at war with each other would otherwise be told apart by nothing. **At first** the stacks
     were merged by the legend's side alone, so two others at war - Japan and China before either joined a faction -
     standing within a counter of each other across the front were one counter, their divisions summed, in the amber;
     and in the factions' shading those in one province were one stack. Its picture the unit type of its division with the most men (`CWikiRecord.CounterTypeNow`,
@@ -429,15 +429,15 @@ the counters, now merged.
     before stacks were merged (388 of a division, 216 of a corps, 80 of an army), 882 by 5 July; merged, as the savegame
     tool counts them with a counter 1.4 times as wide as high, 265 (71 of a division, 123 of a corps, 53 of an army, 18
     of an army group), 281 by 5 July - with the counters of 23 pixels, before the smaller ones and their plates; with
-    those of 16 pixels and their plates' footprint (the savegame tool, the evening of 8 December 2026), 294 (39 on their
+    those of 16 pixels and their plates' footprint (the savegame tool), 294 (39 on their
     way; 81 of a division, 145 of a corps, 50 of an army, 18 of an army group), 310 by 5 July.
-  - **Counters and numbers** (`counters-and-numbers`, 8 December 2026): the counters as above, and under them - under
+  - **Counters and numbers** (`counters-and-numbers`): the counters as above, and under them - under
     the front and the lines of the sweeps, over the land - each army's men **lettered onto the land it holds**, as a
     printed atlas or the game's own map names a country (*Lettered*, below).
   - **Nothing** (`nothing`): the land, the countries' borders and the front alone, with the date, the caption, the legend
     and the credit.
 
-**Moving** (8 December 2026; `CWikiVideoMotion`, `CWikiVideoLeg`): the counters move from one province to the next,
+**Moving** (`CWikiVideoMotion`, `CWikiVideoLeg`): the counters move from one province to the next,
 frame by frame, rather than standing in one until the hour the record has them in the next. **A visualisation**, as the
 counters are: where a division is at the hour is exact, where it is drawn between two hours is not.
 - **A leg** is a division's move from the province it was in to the one `unit_moved` has it arrive in, at that row's
@@ -506,8 +506,8 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   and the British at home a fourth. A division in an enemy's province or at sea is counted with its side's land beside
   it, or not at all.
 - **Written** (`CWikiVideoLabels`): a group facing an enemy from 30,000 men, one facing none from 250,000, and only where
-  its divisions' middle is in the view; on its own land beside the front (*Behind the front*, below; until 17 December
-  2026 at the middle of its divisions weighted by their men, which is mostly on the front), gliding there from
+  its divisions' middle is in the view; on its own land beside the front (*Behind the front*, below; at first
+  at the middle of its divisions weighted by their men, which is mostly on the front), gliding there from
   the last frame's place 0.18 of the way a day, less a frame where a frame is less than a day (*The frames*; the same
   army: of its side and front, the one whose divisions' middle was nearest, within 160 map pixels of it); kept
   off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
@@ -529,7 +529,7 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
     neutral's, where it would read as theirs;
   - and only else **left out**; then at most nine, the largest first.
   A nudged place is where it glides from the next frame, so that a figure stays where it was put rather than jumping.
-- **Behind the front** (17 December 2026; `CWikiVideoGround`, `CWikiVideoCellSums`): most of an army's divisions stand on
+- **Behind the front** (`CWikiVideoGround`, `CWikiVideoCellSums`): most of an army's divisions stand on
   its front, so their middle is on it too, and a figure written there covered the very provinces a film is watched for.
   Each army's figure therefore **belongs** at the place in view that costs least, its cost counted in its capitals'
   heights: the way from its divisions' middle, and half the way from where it belonged the frame before, so that it goes
@@ -544,7 +544,7 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   cross a front. The weights are ours, set by looking; a page's map keeps its own placing
   (`CWikiCampaignMap.Labels`, `wiki.md`, section 5a).
 
-**Lettered** (8 December 2026; `CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
+**Lettered** (`CWikiWarVideo.Letters`, `CWikiVideoLetters`, `CWikiVideoLetterGrid`,
 `CWikiVideoLetterShape`, `CWikiVideoLetterFitter`, `src/Screens/CWikiVideoLetterInk`) - the overlay *Counters and
 numbers*: each army's men printed into its land, large, along the land's shape, the terrain showing through. **A
 visualisation**, as the figures are.
@@ -606,7 +606,7 @@ as `TakesThe` writes it, capitalised at a sentence's start):
   other side as it stood at that hour (`CWikiWarSide`, as the Wiki's pages and papers name a side): its leader's
   faction then, "against the Allies", where it was in one; else the country the war began by or against while it was
   still in it and held land, else the first of that side still in it - never "against Poland" after Poland has gone
-  (until 4 December 2026 the declaration's country was named for
+  (at first the declaration's country was named for
   the whole war); "joins the war" alone where the record holds none of the side;
 - a surrender (`surrender`): "Poland surrenders to Germany";
 - an annexation (`annexed`): "Germany annexes Austria";
@@ -616,7 +616,7 @@ as `TakesThe` writes it, capitalised at a sentence's start):
 - a capital taken by an enemy (`province_controller`, a country's capital in the game now, while that country holds land
   - not one of the countries the game may release, which BlackICE has many of): "Germany takes Warsaw". Whether it held
   land is asked before the province changes hands, so a country's last province, its capital, is told as taken too
-  (Luxembourg's, on 12 March 1940 in the base game's test game, was not until 4 December 2026).
+  (Luxembourg's, on 12 March 1940 in the base game's test game, was not at first).
 
 An event is told only where one of its countries has its capital in view, or its province is in view.
 **Weight**: surrender 8, war declared 7, joining 5, encirclement of ten divisions or more 4.5, capital, annexation and
@@ -638,9 +638,9 @@ choices*; given the session's far counter and sprites, `CWikiVideoExport.Counter
 the video's shading (`CWikiWarVideo.Mode`, the factions' by default: its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
-- **Bounded waits** (9 December 2026): the making never waits for ever, so a film from a save always ends and quits
+- **Bounded waits**: the making never waits for ever, so a film from a save always ends and quits
   (section 1). A frame is drawn within 600 frames (`CWikiVideoExport.MostTries`) or the making stops
-  (`WIKI_VIDEO_FAILED_UNDRAWN`) - until then it carried on past them and read back a picture never drawn, one pixel
+  (`WIKI_VIDEO_FAILED_UNDRAWN`) - at first it carried on past them and read back a picture never drawn, one pixel
   square. The game busy beside the frames (`Busy`) is waited for two minutes at most (`MostBusySeconds`,
   `WIKI_VIDEO_FAILED_BUSY`); the writer waits two minutes at most for room for a frame, for the frames in hand once the
   film is closed and for ffmpeg to finish it (`CWikiVideoWriter.MostWaitSeconds`), and past that ffmpeg's process is
@@ -650,14 +650,14 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
 - **Why it stopped**, in the Wiki's words (`CWikiVideoExport.Failure`), each a key of its own: no record
   (`WIKI_VIDEO_FAILED_NO_RECORD`), no such area (`..._AREA`), nothing between the days (`..._NOTHING`), the film not
   begun (`..._OPEN`), the map's surface given back (`..._SURFACE`), copies from the GPU lost or wrong (`..._COPIES`,
-  `..._COPY`), the film not written (`..._WRITE`), too many sweeps at once (`..._SLOTS`), the two waits above. Until
-  9 December 2026 these were English written in the code, shown so after the dialog's "Not saved:".
+  `..._COPY`), the film not written (`..._WRITE`), too many sweeps at once (`..._SLOTS`), the two waits above. At first
+  these were English written in the code, shown so after the dialog's "Not saved:".
 - **Read back without a stall** (`CWikiVideoReadback`): where the renderer has a rendering device and the view's texture
   is eight-bit RGBA at the film's size, each frame is copied back with `RenderingDevice.TextureGetDataAsync` as soon as it
   is drawn - the copy ordered before anything drawn into the texture after it - and handed to the writer when it comes,
   a few frames later and in order, while the next frames are drawn; those still coming are waited for before the film is
   closed, cancelled or not. The wait is 600 frames at most: copies still not back then are dropped as they come and the
-  making fails, the film ending at the last frame in order - never a late frame after a newer one (until 4 December 2026
+  making fails, the film ending at the last frame in order - never a late frame after a newer one (at first
   a late copy was still handed over). Otherwise - the compatibility renderer - `Texture.GetImage`, which waits for the GPU to
   finish everything it was given, as every frame once did.
 - **The land borders kept on a quiet day** (`CWikiMapMirror.Border`): the mirror's border lookup hangs only on which
@@ -669,7 +669,7 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
 - None of the three changes a frame: the BlackICE film of 1 September 1939 to 31 December 1944 below came out byte for
   byte the same MP4 before and after them, and six PNG frames of June 1941 the same to the byte.
 
-**The credit** (`CWikiVideoCredit`), proposed here on 4 December 2026 so that a film shared tells what made it - the
+**The credit** (`CWikiVideoCredit`), proposed here so that a film shared tells what made it - the
 engine, its version and the main mod - and credits OpenHOI3: one line in every frame's bottom right corner, the same from the switch (section 1) and
 from the dialog (section 8). Its words are the main menu's version label's parts (`CVersionText`;
 `checksum.md`, section 5): our name, then the **play checksum** as the menu shows it (`checksum.md`, section 8), then a
@@ -705,10 +705,10 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   weighted middle; a garrison written with a larger army facing none, and not with a front; one of another side nudged
   onto its own land; one with no room there put over the sea, never over another's land; however crowded, no figure
   over another or over the legend; armies standing in a letterboxed film's bands written on the map between them.
-- **Behind the front** (17 December 2026; section 4). `WikiVideoGroundTests.cs`: two armies on one front each written
+- **Behind the front** (section 4). `WikiVideoGroundTests.cs`: two armies on one front each written
   on its own side of it, beside it and no further off than needed; a figure off land about to change hands; one going
   with a front that moves, never over it, no more than two capitals a day; one on a beachhead too small for it over the
-  sea beside it; the cells counted. **Counted** by the savegame tool (`savecheck.md`, `video`) on BlackICE's nine-year
+  sea beside it; the cells counted. **Counted** (17 December 2026) by the savegame tool (`savecheck.md`, `video`) on BlackICE's nine-year
   game, September 1939 to 1945, 7,302 frames of Europe: 41.0% of the figures over a front's line before and 0.8% after,
   over a province as it changed hands 2.3% and 0.1%, their way a frame 1.1 map pixels and 0.7; the walk 2.9 ms a frame
   and 5.5. **Looked at** in the client on the same game, frames of September 1939, June 1941 to January 1942 and April
@@ -724,10 +724,10 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 - `tests/OpenHOI3.Tests/Interface/WikiVideoCreditTests.cs`: the credit with a mod, with none, with the checksum not
   worked out, with an exported engine's version, a long mod's name cut, the localisation's words where it has them; and
   armies standing in the bottom right corner written over the credit without its corner and clear of it with.
-- **Looked at** (4 December 2026, the credit): ten days of the vanilla 1940 save from 1 September 1939 and of the
+- **Looked at** (the credit): ten days of the vanilla 1940 save from 1 September 1939 and of the
   BlackICE master 1945 save from 22 June 1941 (`--mod=BlackICE GitHub`), a frame of each: the line small and read over
   the Middle East's pale neutral land and its sea, clear of the legend, the caption and the figures.
-- **Looked at** (4 December 2026): the BlackICE film's frames before and after - "994,330" written over "2,048,863" in
+- **Looked at**: the BlackICE film's frames before and after - "994,330" written over "2,048,863" in
   the Low Countries, the British in Ulster written over Ireland, Italy green through the Axis grey and the Axis hard to
   tell from BlackICE's grey sea at the wash's 0.6; after, the figures apart day after day, one side one colour, the sea
   blue.
@@ -762,7 +762,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   land its side's colour with the video's tint, and the frames the same when the defaults are named; the political
   shading's land its holder's, Mlawa Germany's once taken, and no legend; the mixed's a neutral faded 0.75 and, once at
   war, a side's 0.4, its land given the side's role, and no legend; *nothing* nothing but the borders; the counters -
-  none at peace for a country in no faction, a division's counter each on the war's second day - in the others' amber until 9 December 2026, in each owner's colour since,
+  none at peace for a country in no faction, a division's counter each on the war's second day - in the others' amber at first, in each owner's colour since,
   the Polish one moved with its division, each in its owner's colour in the political; a counter's size mark by fives.
   `WikiVideoPlanTests.cs`: a page's plan in the factions' shading with the numbers; the shadings and overlays by name,
   case aside, "roles" no film's. `WikiCommandsTests.cs`: `shading=` and `overlay=` read, a bad one answered with the
@@ -770,9 +770,9 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   July 1941, every five days: the defaults wrote the same text and the same four PNGs to the byte as the tool built
   before the choices; the political painted every country its own colour, the Soviet Union dark red and Germany
   grey-green; the mixed the same paler, Germany, Italy and the Soviet Union less faded than Sweden, Turkey and Iran; the
-  counters 684 to 882 a frame in the factions' shading, 721 to 947 in the mixed (before the merging of 8 December).
-  Not seen in the client that day; seen since (below).
-- **The look** (8 December 2026; section 4, *The land*, *The lines*, the counters). `WikiVideoLookTests.cs`: a staircase
+  counters 684 to 882 a frame in the factions' shading, 721 to 947 in the mixed (before the merging).
+  Not seen in the client at first; seen since (below).
+- **The look** (section 4, *The land*, *The lines*, the counters). `WikiVideoLookTests.cs`: a staircase
   of one-texel steps chained into one line whose inner points all lie on the diagonal through the steps' middles, its
   ends kept; an island a closed ring inside its texels, its corners cut; three provinces' lines ending on the one point
   where they meet, and a pair's lines kept once made; a counter 26 pixels in a close view, 23 at 1,050 rows, 20 over
@@ -784,10 +784,10 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   306 map pixels - the political map's terrain, its tints, its red country dashes and grey province lines and its
   beaches as the game's own at that zoom, the front a smooth dark curve about Poland, the counters 26 pixels and
   apart; Europe on 22 June 1941, 1,526 by 858 - the near look where the game draws its far paper and country names,
-  sharp once drawn at twice its size, and the counters 23 pixels, merged and apart. **Measured** (the debug build, the game's window
+  sharp once drawn at twice its size, and the counters 23 pixels, merged and apart. **Measured** (8 December 2026, the debug build, the game's window
   drawing beside): a film's frame 87 to 92 ms in a clip of 15 days of either view to MP4, the Europe frame drawn at
   twice its size included.
-- **Moving** (8 December 2026; section 4, *Moving*). `WikiVideoMotionTests.cs`, on a strip of three land provinces, a
+- **Moving** (section 4, *Moving*). `WikiVideoMotionTests.cs`, on a strip of three land provinces, a
   sea, a fourth land fifty pixels on and a fifth two hundred and ten: a leg set out at the heading the record has, then
   straight on from its arrival, eased from its stand and into its last and not through the province between; the record
   keeping none, set out at its arrival before or 96 hours before its own, and the rule's three other cases - the last
@@ -823,8 +823,8 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   October 1939, 61 frames at 8 a second, 7.6 s): the **WebM** 6,338,799 bytes, **104 KB a frame**, 47 ms a frame -
   the four threads packing the WebPs beside the drawing, which is what a frame costs anyway; the **MP4** by ffmpeg
   689,928 bytes, **11 KB a frame**, 51 ms; the **PNGs** 66.9 MB, **1.1 MB a frame**, 57 ms. A minute of WebM at 8 a
-  second is so some 50 MB, of ffmpeg's MP4 about 5 MB (12 to 13 KB a frame over a whole war, above). Until 11
-  December 2026 the dialog's estimate was these figures times the frames; it was far out - BlackICE's Poland at 30
+  second is so some 50 MB, of ffmpeg's MP4 about 5 MB (12 to 13 KB a frame over a whole war, above). At first
+  the dialog's estimate was these figures times the frames; it was far out - BlackICE's Poland at 30
   frames a second came to 35 KB an MP4 frame, three times the figure, and a PNG to 4.5 MB - and is now the encoder's
   own (section 8, *The estimate*), the WebM's and the pictures' not estimated at all.
 - **The presets, measured** (11 December 2026, the debug build, BlackICE's 1952 save from the switch; the Poland clip:
@@ -863,11 +863,11 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   in place and without it. What once held the process is not established. Since then ffmpeg's process is disposed of
   once the film is closed, and the wash's picture, 5 MB a frame, is let go at once rather than left by the thousand to
   the collector, which runs their finalizers into the engine as it closes. Should it come back, the worklist's *Loose
-  ends* says how to look. **Seen again on 8 December 2026 after a making that failed**: a BlackICE export that threw
+  ends* says how to look. **Seen again after a making that failed**: a BlackICE export that threw
   out of its frames (an error since mended, a holder asked of province 0) printed *FAILED* and its process did not
-  leave; one that wrote its film left as ever. Not looked into; since 9 December 2026 every wait of the making is
+  leave; one that wrote its film left as ever. Not looked into; since then every wait of the making is
   bounded (section 7, *Bounded waits*), and whether that was the hold is not yet seen.
-- **Borders that move** (8 December 2026; section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
+- **Borders that move** (section 4). `tests/OpenHOI3.Tests/Interface/WikiVideoSweepTests.cs`: a
   province taken from the west swept from its western edge over the march, its field 0 there and 1 at the far side and
   rising across every row, half of it the taker's halfway through, its ring two texels deep, none before and after;
   the field going round a lake; the window from the record - 96 hours before the arrival without `unit_set_out`, the
@@ -879,13 +879,13 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   neighbour's sweep ends first; the moving edge one line halfway across, no turn of it over 45 degrees, the line along a
   sweeping province's northern neighbour a front over its taken half alone and none along the taker's own land.
   `WikiVideoLookTests.cs`: the staircase's line on its diagonal but within the relaxing's reach of its ends.
-  9 December 2026: the rectangle a sweep sends taken once as it begins and once as it ends; slots taken lowest first
+  Later: the rectangle a sweep sends taken once as it begins and once as it ends; slots taken lowest first
   and given back, four sweeps in two slots; a handover told before its moment, and a region waiting for one of its
   provinces' sweeps, kept their holder's before; the least window three frames' hours, every sweep part-way in two
   frames from every offset. `WikiVideoTests.cs`: Mlawa handed over at a frame whose whole hour is the change's and whose
   moment is before it Poland's, never Germany's and then Poland's again; two others at war in one province two
   counters in their owners' colours in both shadings. `WikiCommandsTests.cs`: `zoom=150%` and `zoom=150%25` taken.
-- **Lettered** (8 December 2026; section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
+- **Lettered** (section 4, *Lettered*). `tests/OpenHOI3.Tests/Interface/WikiVideoLettersTests.cs`: men
   rounded to three figures and written short from a million ("1.24M", "1.00M", "10.2M", "124M"); a figure held while the
   men are within three quarters of a unit of it, never flickering about a rounding; a band of land lettered level, as
   high as it is thick less its margins and inside it, and capped at the most, the place nearest its middle kept; a band
@@ -905,14 +905,14 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   Soviet Union's "8.73M" across Russia, the Axis's "8.48M" to "9.41M" over Germany and Poland - read through the
   densest counters only with care - Spain's "365,000" turned 24 degrees, the Axis in Libya's "679,000"; every line still
   from frame to frame, its figure changing by its third figure.
-- **Looked at** (8 December 2026, the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
+- **Looked at** (the BlackICE master game's 1952 save, `--mod=BlackICE GitHub`, 30 frames and a day a
   second, MP4): Poland, `--video-area=2810,1560,544,306`, 10 to 24 September 1939, in the political shading with nothing
   over the land and in the factions' with the armies' men - 136 sweeps; the German front eating into Poland's west a
   little every frame and the Soviet red coming in from the east after the 17th, the edges smooth curves with the front
   drawn along them, the borders of land swept the taker's. The east, `--video-area=2900,1560,600,338`, 22 June to 6
   July 1941, both ways - 95 sweeps; the Axis grey moving into the Soviet Union frame by frame. Frames read as PNGs,
-  enlarged: the front's curves smoother than the day before's chains (the relaxing), and short red country dashes, seen
-  inside land just swept, gone once the rings were given back. **Measured** (the debug build, the game's window not
+  enlarged: the front's curves smoother than the earlier chains (the relaxing), and short red country dashes, seen
+  inside land just swept, gone once the rings were given back. **Measured** (8 December 2026, the debug build, the game's window not
   drawing): 26 to 34 ms a frame in all, of which the land's colours and borders put into the surface's views 13 to 14 ms
   - the second view's colours, borders and the sweeps' raster 6.4 to 7.2 ms of that - and the record's walk with the
   sweeps' lines 1 ms, 6 to 7 with the armies' men; planned in 20 to 28 ms. A whole war's planning in the tool
@@ -921,7 +921,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 
 ## 8. In the game
 
-Proposed here on 4 December 2026, for a campaign, a region or the whole war: the same film, made from the Wiki while a
+Proposed here, for a campaign, a region or the whole war: the same film, made from the Wiki while a
 game is played. The windows are the Wiki's own, drawn with Dear ImGui, their words through `w.Text` (`WIKI_VIDEO_...`).
 
 **Where.** *Share* in the Wiki's menu, after the cards (`CWikiWindow.DrawVideoItems`): **one item on every page**, *Save map
@@ -931,10 +931,10 @@ paused. Region and days can be changed before saving." on a war's page with a ma
 a campaign's, "over Europe and the whole playthrough … ; this page's map can be chosen as the region" on another page
 with a map, and the plain Europe sentence on the rest - and while it is greyed, why: a video being made, a game
 between several machines, which a film would stop for everyone, or nothing a restricted reader may be shown (below).
-Until 4 December 2026 there were two items, *Export this war (or campaign) as a video* and *Export a video of a
+At first there were two items, *Export this war (or campaign) as a video* and *Export a video of a
 region…*, opening the same dialog filled two ways, the tooltip read by the last item only.
 
-**Under the Wiki's rule on intelligence** (12 December 2026; `wiki.md`, section 10). A film draws every division and every
+**Under the Wiki's rule on intelligence** (`wiki.md`, section 10). A film draws every division and every
 change of hands from the record, whoever's; so where the rule restricts the reader - fog of war on, a
 country played, not the end-of-game screen (`CWikiAccess.FullAccess`) - a film ends **a year before the game's day**, the
 longest the espionage's lag holds foreign history back, and shows only what the reader would know in full.
@@ -959,12 +959,12 @@ longest the espionage's lag holds foreign history back, and shows only what the 
 
 **The dialog**, *Map video* (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
 - **Of:** what the film is called, on a war's or a campaign's page: the page's title while its own area or a custom one is
-  the region, else the preset's name. There whatever the region (16 December 2026; until then only with the page's own
+  the region, else the preset's name. There whatever the region (at first only with the page's own
   area): a line come or gone moved the map under a pointer drawing on it;
 - **the region**: the page's own map - *This campaign's area*, *This war's area*, or *Around this page's map* - where it
   has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world), and
   *Custom area…* (*The picker*, below);
-- **the zoom** (`WIKI_VIDEO_ZOOM`, "Zoom"; 8 December 2026, section 1), a slider from 50% to 200%, 100% at first, the
+- **the zoom** (`WIKI_VIDEO_ZOOM`, "Zoom"; section 1), a slider from 50% to 200%, 100% at first, the
   region zoomed about its middle (`CWikiVideoPlan.Zoom`); its tooltip (`WIKI_VIDEO_ZOOM_TIP`) "Closer or wider about the
   region's middle: 200% shows half its width, 50% twice. 100% is the region as chosen." Filled afresh for each page, as
   the region is; one out of bounds (typed with Ctrl+click) refused by Save, "The zoom is from 50% to 200%."
@@ -974,14 +974,14 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   days*), on such a page, putting back its own span and speed (`CWikiVideoPlan.SubjectSpan`), and *Whole playthrough*
   the record's first day and the game's; the record's span is said under them, and a film is cut to it;
 - **the days a second** (`WIKI_VIDEO_SPEED`), 1 to 30 on the slider (to 60 typed);
-- **the frames a second** (`WIKI_VIDEO_FPS`, "Frames a second"; 8 December 2026, section 4, *The frames*), 1 to 60 on
+- **the frames a second** (`WIKI_VIDEO_FPS`, "Frames a second"; section 4, *The frames*), 1 to 60 on
   the slider and to 120 typed (Ctrl+click), 30 at first; its tooltip (`WIKI_VIDEO_FPS_TIP`) "Each frame shows the war
   some hours after the last: 24 × days a second ÷ frames a second. As many frames as days a second makes a frame a day.
   Ctrl+click to type up to 120." Kept for the session as the shading and the overlay are; and the length worked out
   under the two (`CWikiVideoPlan.LengthText`, `WIKI_VIDEO_LENGTH`): "229 frames, one every 6.4 hours: 0:08 of video,
   1920 by 1080, without sound." - "one a day" where the two are alike, "one every 1.5 days" where a frame is longer
   (`WIKI_VIDEO_EVERY_DAY`, `_DAYS`, `_HOURS`); for the pictures (`WIKI_VIDEO_LENGTH_FRAMES`) "229 pictures, one every
-  6.4 hours, 1920 by 1080.". Until 8 December 2026 the days a second were the frames a second, and the line said "A
+  6.4 hours, 1920 by 1080.". At first the days a second were the frames a second, and the line said "A
   frame a day, 61 in all: 0:08 of video at 8 days a second, …";
 - **the shading** (`WIKI_VIDEO_SHADING`, "Shading"): *Mixed*, *Political* and *Factions*, the Wiki window's own mode
   buttons' words and tooltips (`WIKI_MAP_MODE_MIXED`, `WIKI_MAP_MODE_POLITICAL`, `WIKI_MAP_MODE_FACTIONS` and their
@@ -991,7 +991,7 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   "Each army's men written large over its land."), *Counters* (`WIKI_VIDEO_OVERLAY_COUNTERS`, "A counter where each
   side's divisions stand in a province, its size mark by how many there are."), *Counters and numbers*
   (`WIKI_VIDEO_OVERLAY_COUNTERS_AND_NUMBERS`, "The counters, and under them each army's men lettered large onto the
-  land it holds, as an atlas names a country."; 8 December 2026) and *Nothing*
+  land it holds, as an atlas names a country.") and *Nothing*
   (`WIKI_VIDEO_OVERLAY_NOTHING`, "The land, its borders and the front alone, with the date, the caption and the
   legend."), each with its tooltip (`..._TIP`), over the list and the box. It starts on *Numbers*. The two, and the frames a
   second, are kept for the session, the last chosen offered when the dialog is opened again, on any page - they hang on
@@ -1000,7 +1000,7 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   smaller file)*, or *(Windows' encoder; smaller file)*, or, with neither, greyed as *MP4 video, H.264 (needs ffmpeg)*;
   and *PNG pictures in a folder, one a frame (for editing; not a video)* ("one a day" until the frames a second). It starts on the MP4 where ffmpeg makes it,
   else on the WebM - Windows' encoder, not yet run on Windows, only where it is chosen (`CWikiVideoEncoders.Default`).
-  For an MP4 by ffmpeg, **the compression** under it (`WIKI_VIDEO_PRESET`, "Compression"; 11 December 2026, section 1,
+  For an MP4 by ffmpeg, **the compression** under it (`WIKI_VIDEO_PRESET`, "Compression"; section 1,
   *The presets*): *Quality*, *Normal*, *Low* and *Discord (under 20 MB)*, each with a tooltip of what it gives and what
   it costs (`WIKI_VIDEO_PRESET_..._TIP`), kept for the session as the shading is, *Normal* at first; *Discord* greyed
   where Low's estimate already fits, its tooltip "Low already fits under Discord's 20 MB - about 3.2 MB - and looks
@@ -1011,7 +1011,7 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   and one cancelled "Cancelled: a film for Discord is packed only once every frame is drawn, so nothing was made."
   (`WIKI_VIDEO_CANCELLED_DISCORD`).
 
-  **The estimate** (11 December 2026; `CWikiVideoEstimator`, `CWikiVideoSampling`, `CMp4Frames`): for an MP4 by ffmpeg,
+  **The estimate** (`CWikiVideoEstimator`, `CWikiVideoSampling`, `CMp4Frames`): for an MP4 by ffmpeg,
   "About 7.2 MB." for the preset chosen, measured by the encoder itself. Once the dialog's choices have stood still 0.6
   s and no hours run, eight windows of half a second's frames (4 to 30), spread evenly over the span - the whole span as
   one where it is no more than eight windows' worth - are walked from the record, their sweeps planned, drawn off-screen
@@ -1024,14 +1024,14 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   size: packing a few moments of the film…" (`WIKI_VIDEO_ESTIMATING`), and **the clock is held** - the record must not
   change under the windows - and given back as it was after (`CPace.PauseByItself`, `ResumeAfter`); choices changed,
   the dialog closed, another format chosen or Save pressed stop the samples - **and so does any frame the dialog does
-  not ask for the estimate** (`CWikiVideoEstimator.EndFrame`; since 12 December 2026): days that are no dates any
+  not ask for the estimate** (`CWikiVideoEstimator.EndFrame`): at first days that are no dates any
   more stopped the asking and not the samples, which then held the clock with nothing to take them in. Each preset's
   estimate is kept for the
   session by the choices it hangs on - region, page's view, zoom, days, speeds, shading and overlay, **and the frames
   they make** - so going back to
   them, or to a preset already sampled beside another, asks nothing (in the client on BlackICE's Poland: Normal's and
   Low's in 16 s, then Low, Discord and Normal again at once). The frames are in the key because a span is cut to the
-  record: days that run past the game's own name a longer film as the game goes on, and until 12 December 2026 the
+  record: days that run past the game's own name a longer film as the game goes on, and at first the
   shorter film's estimate stood for it - and decided whether Discord was made as Low. One that fails says so
   (`WIKI_VIDEO_ESTIMATE_FAILED`), **for the choices and the presets it sampled alone**: Quality's failure does not
   stand for Normal's and Low's under the same choices, as it did. A sampling stopped half way may leave its folder in
@@ -1043,7 +1043,7 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   more than 7,800 frames** (`CWikiVideoEncoders.LargeWebmFrames`, `WarnsLarge`) - half a gigabyte at the least frame
   measured - has a muted line (`WIKI_VIDEO_WEBM_LARGE`): "A WebM keeps every frame whole, so this many frames make a file
   of hundreds of megabytes or more: an MP4 is many times smaller, or choose fewer frames a second." - a whole war at 8
-  days and 30 frames a second is some 8,600 frames. Said, never refused. Until 11 December 2026 every format had a
+  days and 30 frames a second is some 8,600 frames. Said, never refused. At first every format had a
   figure a frame times the frames (section 7), and the WebM was warned of past 500 MB by it;
 - **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
   the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm` - a film with no
@@ -1052,19 +1052,19 @@ longest the espionage's lag holds foreign history back, and shows only what the 
   name, typed or not; a `.webm` or `.mp4` typed chooses its format. On *Save* a name of neither is refused - "A video's
   name ends in .webm or .mp4. For pictures in a folder, choose PNG under Format." - but a name of no extension where
   the pictures are chosen, which is made their folder; and a `.mp4` with no encoder here is refused, "No MP4 encoder
-  here: choose WebM, or install ffmpeg." **Nothing becomes a folder unasked**: until 4 December 2026, with no ffmpeg,
+  here: choose WebM, or install ffmpeg." **Nothing becomes a folder unasked**: at first, with no ffmpeg,
   the dialog offered a folder of PNGs, said "ffmpeg was not found, so the frames will be written as PNG pictures into
   a folder", and made a film's name typed that folder. A name typed with no folder goes into
   `openhoi_wiki/`; one inside the install is refused, its links followed both ways - a link to the install from outside
   it, or the install's path reached through one (`CWikiVideoPlan.Inside`, `Real`). **A name typed is never written over
-  either** (`CWikiVideoPlan.Free`, 2026-12-04): a film there, or a folder of frames with anything in it, is
+  either** (`CWikiVideoPlan.Free`): a film there, or a folder of frames with anything in it, is
   given " (2)" and on as the name offered is, before a film's extension - `war (2).mp4`, `frames (2)/` - and the window
   says where it went; an empty folder is used as it is. **A film chosen in the system's save dialog** (`wiki.md`, section
   5) is written to the path chosen, as every other saving of the Wiki is: the dialog asked before a file there was
-  chosen, so that file is taken away as the making begins (`CWikiVideoPlan.Replacing`, 2026-12-06; until then it was
+  chosen, so that file is taken away as the making begins (`CWikiVideoPlan.Replacing`; at first it was
   given " (2)" too).
 
-**The picker** (16 December 2026, asked for that day; `CWikiVideoDialogPicker`, its rules `CWikiVideoPicker` and
+**The picker** (asked for; `CWikiVideoDialogPicker`, its rules `CWikiVideoPicker` and
 `CWikiVideoBox`, its scene `CWikiVideoWorld`). Under the zoom stands a map of the world, the part the film will show clear
 and edged, the rest shaded - whatever the region and the zoom, worked out by the one function the export frames its film
 by (`CWikiVideoFit.Framed`), so that the two cannot part. A region past the map's edge, the Pacific's, is marked at both
@@ -1074,7 +1074,7 @@ ends (`CWikiVideoBox.Columns`).
   or with Shift anywhere, draws another. A click that is not dragged changes nothing. *Custom area…* in the list of
   regions (`WIKI_VIDEO_AREA_CUSTOM_CHOICE`) gives the one drawn last, kept for the session, or else makes the region there
   is the player's own to move and size.
-- **It is always the film's shape**, 16:9 (decided that day), so that the film shows exactly what was drawn; **never
+- **It is always the film's shape**, 16:9 (by decision), so that the film shows exactly what was drawn; **never
   across the map's edge**, as the counters and the words are placed by the map's own pixels; and no smaller than a fitted
   area, 8% of the map's height (`CWikiVideoFit.LeastShare`).
 - **Drawing sets the zoom back to 100%.** Zoomed after, the area shown is the zoomed one, and taking hold of it makes the
@@ -1089,7 +1089,7 @@ ends (`CWikiVideoBox.Columns`).
   is changed, in 3 to 4 ms on BlackICE's save of June 1941; drawn once by the Wiki's own map renderer, at 1,080 rows.
 - The estimate waits while an area is being drawn.
 
-**Seen in the client** on 16 December 2026 with the mouse's own events (`--click`), BlackICE's save of 14 June 1941: an
+**Seen in the client** with the mouse's own events (`--click`), BlackICE's save of 14 June 1941: an
 area drawn over Eastern Europe, moved, sized by two corners - the corner across the same to the pixel - the wheel, the
 Pacific's two ends, the world, a custom area at 150% and 50%, the list; and three frames filmed of the area as drawn, the
 film's view the picker's figures. The first such run found the *Of* line's fault, above. **By its tests alone**: the right
@@ -1101,7 +1101,7 @@ while one is still fought - its page's dates. A war: its area, from its declarat
 first day where it was under way before, to its end (`war_ended`) or the game's day - its page's. Any other page: Europe,
 the whole playthrough, its map offered.
 
-**A campaign's or a war's area hugs its fighting** (8 December 2026; `CWikiVideoFit`). Its **ground**: a campaign's, its
+**A campaign's or a war's area hugs its fighting** (`CWikiVideoFit`). Its **ground**: a campaign's, its
 land battles' provinces and every province that passed between its war's sides from its first battle's start to its
 last's end (or today), joined into pieces - provinces two steps apart or nearer, by their neighbours, one piece
 (`CWikiWarMap.Pieces`) - the pieces holding one of its battles kept, the largest and those at least a quarter of it, so
@@ -1111,7 +1111,7 @@ those provinces' shapes grown by **8% of its larger side** on each side, at leas
 than the map, and shaped to 16:9 about its middle. *Measured* on BlackICE's 1952 save (the savegame tool,
 `area=campaign:5336`): the Invasion of Poland, 109 battles on 89 provinces, fought over 128 provinces from 3,016 to 3,159
 across and 1,634 to 1,774 up, framed as 307 by 173 map pixels - the least height - from the Oder to the Bug; the War of
-German Aggression (`war:5`), fought from the Atlantic to Asia, 2,866 by 1,612. Until then the area was the page's first
+German Aggression (`war:5`), fought from the Atlantic to Asia, 2,866 by 1,612. At first the area was the page's first
 map's view grown by a quarter of its larger side on each side, at least 9% of the map's height: a campaign's map is
 drawn about its battles with a margin of its own, and a war's with half its ground's size on each side and 3:2, so a
 film showed some twice to three times the fighting's width, and a campaign's could run from the Low Countries to the
@@ -1138,7 +1138,7 @@ of the frames done of all, the day reached, and *Cancel*; at the end it names wh
 size - *Saved: …/Europe 1939-09-01 to 1939-10-31.webm (0:08, 6.3 MB)*, or *Saved 61 pictures in … (67 MB)* - or
 *Cancelled after 12 frames. What was made is in …* - a film cancelled is closed as far as it got; one cancelled or
 failed before its first frame leaves no empty file (`CWikiVideoPlan.DropEmpty`), and says *Cancelled before its first
-frame: nothing was made.*, naming no path (`CWikiVideoPlan.Made`; until 4 December 2026 a 0-byte WebM was left, named
+frame: nothing was made.*, naming no path (`CWikiVideoPlan.Made`; at first a 0-byte WebM was left, named
 as what was made, and the next was " (2)") - or *Not saved:* and
 why, with *Open folder*, *Copy path* and *Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
 stops it, the film closed as far as it got: the export's `_ExitTree` gives vsync back and lets ffmpeg finish what it was
@@ -1146,8 +1146,8 @@ handed then and there, since a node freed with the game never comes back from th
 the making asks whether it was cancelled, left the tree or freed before it touches a picture again - it once read a
 freed picture back, left vsync off and ffmpeg waiting. **The off-screen view is let go however the making ends** -
 written, cancelled, failed, the game left (in `_ExitTree` too) or an exception thrown out of it: a `CMapMirror` stays
-in the surface's list, with its lookups, fog and materials, until it is freed, and one left there was held until the
-surface was made again (until 2026-12-04). Nothing of the game is changed and nothing is written into the
+in the surface's list, with its lookups, fog and materials, until it is freed, and at first one left there was held until the
+surface was made again. Nothing of the game is changed and nothing is written into the
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video:area=2800/1407/745/419` sets a custom area, its figures parted by
@@ -1168,7 +1168,7 @@ video held the game - and gives up after five minutes in all, telling what still
 picture written.
 
 **Checked.**
-- The fitting and the zoom (8 December 2026), `WikiVideoPlanTests.cs`: one province's box grown by 8% of its larger side,
+- The fitting and the zoom, `WikiVideoPlanTests.cs`: one province's box grown by 8% of its larger side,
   held to 8% of the map's height and widened to 16:9, two provinces' box grown and widened, a province not drawn no
   fighting and none at all no view; a view zoomed to 200% half as wide and high about its middle, to 50% twice, past the
   map's width held to it and cut to the world's rows; the zoom's bounds, `150%` taken as 150, and Save refusing 201; an
@@ -1177,7 +1177,7 @@ picture written.
   13 over the world; no plate and no figure for one division, one plate for two and two for more, the figure as written;
   a plate's shift a fifth of the counter, three pixels at the least. `WikiVideoTests.cs` and `WikiVideoMotionTests.cs`:
   a division's counter alone of one, two on one leg a stack of two.
-- **Looked at** (8 December 2026, BlackICE's 1952 save from the switch, `--video-area=campaign:5336`, the political
+- **Looked at** (BlackICE's 1952 save from the switch, `--video-area=campaign:5336`, the political
   and the factions' shadings with the counters): the Invasion of Poland framed from the Oder to the Bug, Poland filling
   the picture where a frame made in a game before showed the Low Countries to the Volga; the counters some
   two thirds of their size before, a province several counters wide; each stack's plates and figure read at the film's
@@ -1215,15 +1215,15 @@ picture written.
   MP4 encoder here: choose WebM, or install ffmpeg." `--export-video=x.mkv` from the save: refused with the same
   sentence as `x.gif`, exit 1. The hover tooltips and the greyed item in the open list were not seen: the library's
   window does not take `--click=`'s pointer (`wiki.md`, *Trying it*).
-- **Tried** (4 December 2026, the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
+- **Tried** (the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
   there - written as `east (2).mp4`, the file left as it was; `video:leave` after 20 of 122 frames - `east (2).mp4`
   closed playable at 20 frames, no ffmpeg left running, the game and the Wiki drawing on; `east.mp4` typed again -
-  written whole as `east (3).mp4`, 45 frames. After the last fixes of that day (the same save): `--export-video=war.mp4`
+  written whole as `east (3).mp4`, 45 frames. After the last fixes (the same save): `--export-video=war.mp4`
   over a file of that name - written as `war (2).mp4`, 20 frames, the file left as it was, exit 0; a film named in the
   install - refused before anything was written, exit 1; `video:leave` on Germany's page after 24 of 122 frames - the
   map's surface held 2 off-screen views as it was left and 1 after, the infobox's map's, `east.mp4` closed playable at
   24 frames.
-- **Looked at** (4 December 2026), the BlackICE master game's 1945 save in the client: the dialog on the Polish
+- **Looked at**, the BlackICE master game's 1945 save in the client: the dialog on the Polish
   campaign's page filled with *This campaign's area*, 1939-09-01 to 1939-09-29, 2 days a second; the making's window at
   11 and at 29 of 29 frames with the game paused; the film's frames framed on Poland with Germany, France and Britain
   about it, "Germany declares war on Poland" and "Hungary joins the war against Poland" captioned, Poland's armies

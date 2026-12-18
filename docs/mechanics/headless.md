@@ -1,8 +1,8 @@
 # The headless run: 1936 to 1948, nobody playing
 
 Stage 2 of the plan is done when "a 1936-1948 run completes headless with totals that are plausible against a real
-savegame" (`docs/worklist.md`, *The plan*). This is that run, taken up on 2026-10-16 as item (5) of the order set on
-2026-10-15. It is a tool and not a mechanic: nothing here is read out of the original, and no rule of the simulation
+savegame" (`docs/worklist.md`, *The plan*). This is that run, taken up as item (5) of the order set
+for the work. It is a tool and not a mechanic: nothing here is read out of the original, and no rule of the simulation
 is changed by it.
 
 ## 1. What runs
@@ -12,7 +12,7 @@ history read, the install's Lua loaded, the two days a new game runs first - wit
 tick hour by hour to the first day of the year given, 1948 by default. Nothing is given to it by hand: no war, no
 order, no mission.
 
-**`from=1941.6.22` begins it at a later bookmark** (2026-11-15): the new game is made at that date as the lobby's
+**`from=1941.6.22` begins it at a later bookmark**: the new game is made at that date as the lobby's
 bookmark of it makes it (`bookmarks.md`, section 3), and the end - a year or a date, `1941.10.22` - must lie after it.
 **Run it a few months at a time** (the decision on headless runs). `monthly` writes the great powers'
 figures on every month's first day instead of twice a year, which a run of a few months wants; `watch=TAG,TAG` writes
@@ -21,15 +21,15 @@ prints every message whose actor or recipient is one of them and every event fir
 each hour that one's national unity, capital, exile, faction or enemies change, what they now are. The same `from=`
 is taken by `OpenHOI3.SaveCheck profile`.
 
-**`enhanced` and `without=FIX` play it by other rules than its folders'** (2026-11-27, `CToolRules`; both are
+**`enhanced` and `without=FIX` play it by other rules than its folders'** (`CToolRules`; both are
 `profile`'s too): `enhanced` plays a game of folders with no rules file - Their Finest Hour's own - as an enhanced
 one from its first hour on, every fix a game asks of its rules on, so that a fix can be tried at the base game's
 later starts; `without=NAME`, as often as wanted, plays an enhanced game without that fix, and `with=NAME`
-(2026-12-14) with that choice of a mod's, which is off unless named. The new game itself is
+with that choice of a mod's, which is off unless named. The new game itself is
 made by the folders' rules either way, so two such runs begin from one start. **A fix of the AI's is set beside
 the game without it this way, and beside a run of another `seed=`**: one run each way says nothing by itself.
 
-*The six AI fixes of 2026-11-27* (`docs/enhanced.md`, the worklist's fixes: `garrison_rating`,
+*The six AI fixes* (`docs/enhanced.md`, the worklist's fixes: `garrison_rating`,
 `ai_odds_fresh_defence`, `ai_terrain_neighbour`, `ai_air_local_sunset`, `plane_passenger_march`,
 `theatre_alignment_distance`), all on against all six off, nobody playing:
 
@@ -49,8 +49,8 @@ start; six days of it with `without=ai_odds_fresh_defence` are the game before t
 
 What acts on its own is what is built: the tick's hourly, daily, monthly and yearly passes; the events and decisions
 of the base game, the AI's choice of an option on the game's generator; the AI's answers to offers and the install's
-Lua for every country nobody plays - trading, its politics minister and its intelligence minister, and since the same
-day its tech and production ministers, which research, set the sliders and order units, buildings and convoys, and the
+Lua for every country nobody plays - trading, its politics minister and its intelligence minister, and
+its tech and production ministers, which research, set the sliders and order units, buildings and convoys, and the
 engine's placing of what they build (`ministers.md`). **There is no AI for anything else**: no country moves a unit
 or declares a war but by script. So the run tests the economy, politics, diplomacy and script running unattended, and
 **not** war. (Sections 3 and 4 are the run before the ministers.)
@@ -253,7 +253,7 @@ Three things to look into, none of them yet looked into:
    annexed about 9 October 1937. So the original's ending is ours, and the difference is the speed: 13½ months there,
    5½ here.
 2. **The Marco Polo Bridge comes a year late.** Japan's prepared war was "not ready" from 1 July 1937 to 5 July 1938;
-   the original's Japan takes the decision on 1 or 2 July 1937. **Mended** (2026-11-02, `moving.md`, section 21): a
+   the original's Japan takes the decision on 1 or 2 July 1937. **Mended** (`moving.md`, section 21): a
    province's front read off a cache, and a consumer goods demand without its standing army, had Japan's China front
    empty; with both mended it is ready on 1 July 1937.
 3. **The Spanish Civil War is over in six months**, the Republic winning. With nobody playing either side the AI may win
@@ -264,7 +264,7 @@ Three things to look into, none of them yet looked into:
 when Japan has no war with a great power, so it begins after China's surrender. What the original's API answers for a
 misspelt faction, and for an empty tag's country, is not read. And one event's `load_oob` is not built.
 
-### To 1939 again, with the China front and consumer goods mended (2026-11-02)
+### To 1939 again, with the China front and consumer goods mended
 
 `headless <install> 1939`, with the Ireland game's saves of 1 July and 3 October 1937 and of January, April and August
 1938 beside it, after `moving.md` section 21's three mends: nothing thrown, nothing below nought.
@@ -288,7 +288,7 @@ war.
 ### To September 1938 once more, and a second game of the original's (2026-11-21)
 
 `headless <install> 1938.9.1` with the Ireland game's five saves of July 1937 to August 1938 beside it, a Release build,
-291 s: nothing thrown, nothing below nought, **no Lua error** (149 on 2026-11-02, all `JAP.lua` line 699).
+291 s: nothing thrown, nothing below nought, **no Lua error** (149 in the run before, all `JAP.lua` line 699).
 
 | date | ours | the original's, the Ireland game | the original's, a second game |
 | --- | --- | --- | --- |
@@ -368,7 +368,7 @@ What the runs did, as a look and not a check - nothing is tuned to it, and the s
 - **Speed**: a day takes 1.1 s at 1936 and 1.2 s at 1939, about 3 s at either 1941 bookmark, with every unit at war;
   the unit agents' sea targets are the largest step (`profile <install> 2 IRE from=1941.12.11`).
 
-## 6. Played as a country: the stand-in (2026-12-03)
+## 6. Played as a country: the stand-in
 
 **Why.** Some mods set themselves up by a decision only a person can take. BlackICE's `Black_ICE`
 (`decisions/Specials.txt`) has `ai = no` in its `potential`; its effect fires the difficulty event 48957 for the taker,
@@ -445,7 +445,7 @@ AI's roll, as a person's answer draws none. **Only the stand-in's events**: anot
 game, and a person could answer none of them either. **The answers are given to the game as it is made, beside the
 stand-in** (`CGameStateLoader.LoadStart`'s and `CSaveLoader.Load`'s `standInAnswers`), so a new game holds them from
 its two days before the first hour on: no event is a candidate before the month's pass that ends them (`events.md`,
-section 2), but one an on_action or a script's effect fires within them is answered as listed. Until 2026-12-04 the
+section 2), but one an on_action or a script's effect fires within them is answered as listed. At first the
 tool put them in after the game was made, the days already run, and its line "played as ... its events ... answered"
 read the set-up's list rather than the game's; now it reads what the game holds. An answer is checked once the game
 is made - an event of no file, or a word naming none of its options, is reported, and the event is left to the AI. BlackICE's 48957 needs none: its
@@ -473,7 +473,7 @@ again to a game it loads - the mod's file, `setup=` or `player=` (`reload` takes
 `player=` being a person's) - and the answers with it, as the save is loaded. **`headless` with `load=` plays the save on as the stand-in's**,
 its events answered as listed, but **takes no set-up decision**: the game took them when it was new, and its save holds
 what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless game's recording names
-the stand-in and the answers in its header** (2026-12-17; `CReplayHeader`), and every playback of it, the client's too, loads
+the stand-in and the answers in its header** (`CReplayHeader`), and every playback of it, the client's too, loads
 its game with them: without them the country would be the AI's and the playback another game. **A headless save loaded in
 the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done.
 
@@ -503,7 +503,7 @@ Until it does, the same file is given by `setup=`, or `player=BOL` and the answe
 game "as Germany": Germany takes `Black_ICE` and every other decision its Lua answers above nought, the player-only
 ones too.
 
-**Measured**, 2026-12-03, three days of BlackICE with that file given by `setup=` (`savecheck.md`, `headless`): `set up:
+**Measured**, three days of BlackICE with that file given by `setup=` (`savecheck.md`, `headless`): `set up:
 BOL took Black_ICE of Black_ICE, at the start`; at 0h on the first day `BOL takes Black_ICE`, then answers 48957
 "Normal", 50179-50181 "Normal", 50163 "Normal Soviets", 50165 "Normal Allies", 50166 "Normal Germany", 50168 "Normal
 Italy", 50169 "Normal Japan" and 50178 "Normal China", every one as listed; from 16h its foreign minister takes its
@@ -520,8 +520,8 @@ AI modifiers on every great power and minor, and the unlocks; the United States 
 `Black_ICE`, `Black_ICE_game_start_events`, `SCW_difficulty_player_choice`, `Leader_Backstory` and its end,
 `mixed_support_decision` and `prepare_for_war` in place of the AI's `AI_*` six, `OMG_Transports` and
 `mixed_support_decision_AI`: each the player's version of one or acting on the taker alone, but `OMG_Transports`,
-which the other countries nobody plays take too. The game without the stand-in is figure for figure the run of
-2026-12-02 before this change.
+which the other countries nobody plays take too. The game without the stand-in is figure for figure the run
+made before this change.
 
 **What a stand-in moves in a game that has nothing to set up**: the base game as Germany, beside nobody, parts on 2
 January in its units alone, from one rule - an AI's threat weighting of a militarist other is not made for a person's
@@ -544,5 +544,5 @@ Grofaz" to "Multiplayer". *An event a person leaves for four months takes its fi
 - ~~Whether the totals are "plausible against a real savegame" past April 1936: no reference save lies later.~~ The
   runs of section 4 are set beside the Ireland game's saves of July 1937 to September 1939 since. As it stood:
   A save of a later year, with nobody playing or with as little played as can be, would be the measure. The Ireland
-  game's saves of February and March 1936 (2026-10-16) are the closest to that so far.
+  game's saves of February and March 1936 are the closest to that so far.
 

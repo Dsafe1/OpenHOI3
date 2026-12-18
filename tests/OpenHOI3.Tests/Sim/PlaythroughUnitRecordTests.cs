@@ -15,8 +15,8 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// What the playthrough record keeps of units beyond a land battle (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3;
-/// 2026-12-03): the damage dealt and taken in a battle at sea, in the air and in a bombing, shared out by what each shot
+/// What the playthrough record keeps of units beyond a land battle (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3):
+/// the damage dealt and taken in a battle at sea, in the air and in a bombing, shared out by what each shot
 /// asked; what bombs took off a province (<c>bombing</c>); an air unit's and a fleet's orders (<c>unit_mission</c>); land
 /// units carried and landed (<c>unit_carried</c>); a unit's organisation and experience a month - and each of the open
 /// ones saved half done and loaded, going on as without the load.

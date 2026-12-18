@@ -157,10 +157,10 @@ fast it goes and what finishing it does is `research.md`.
   0 keeps adding to the pool, which has no ceiling. **Officers are used
   though not spent**: how many a country has against what its units call for is the
   officer ratio, which sets how much organisation its brigades can hold and how fast it
-  comes back (`organisation.md`). What takes officers away is battle, built since 2026-10-09
+  comes back (`organisation.md`). What takes officers away is battle, built
   (`landcombat.md`, section 6), and a unit removed from the game (`units.md`, section 9).
 - **Officers start with what the country's units bring** (`units.md`, section 7).
-- ~~**There is no sharing of technology**, so nothing is taken off the total for it.~~ Built since 2026-10-13: the
+- ~~**There is no sharing of technology**, so nothing is taken off the total for it.~~ Built: the
   cost is taken off the total as section 1 says (`CTechnologySharing.DrainLeadership`; `aid.md`, section 2).
 - **The research share is spent on the country's queue** (`research.md`). The number of
   projects is worked out and shown, and nothing enforces it: the queue may be longer, and

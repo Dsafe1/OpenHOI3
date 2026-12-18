@@ -17,8 +17,8 @@ using OpenHOI3.Sim.Wars;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// The record's account of why a land battle went as it did (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3;
-/// 2026-12-04): each thing the hour multiplied in, what it changed of each side's attack and defence, the shots, hits and
+/// The record's account of why a land battle went as it did (<c>docs/mechanics/playthrough.md</c>, sections 2 and 3):
+/// each thing the hour multiplied in, what it changed of each side's attack and defence, the shots, hits and
 /// the dice's average, the tactics and the days - told from inside the battle's hour, which it must leave as it was; kept
 /// over a save while the battle is fought; and none written for a battle a save from before had open.
 /// </summary>
@@ -237,7 +237,7 @@ public class PlaythroughBattleAnalysisTests
 		ClausewitzNode block = ClausewitzParser.Parse(save).Children.Single(node => node.Key == CSavePlaythrough.Key);
 		if (fromBefore)
 		{
-			// A save of 3 December 2026: no tallies kept.
+			// An older save: no tallies kept.
 			block.Children.RemoveAll(node => node.Key is CSaveBattleAnalysis.KeptKey or CSaveBattleAnalysis.OpenKey);
 		}
 		CSavePlaythrough.Read(loaded, block, new CSaveReport());

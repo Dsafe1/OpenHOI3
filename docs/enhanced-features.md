@@ -260,8 +260,8 @@ original also reads is one line, `key = value`, which the original steps over.
 | The group a decision is listed under | In the decision's own block: `openhoi_category` | [`events.md`](mechanics/events.md), section 12 |
 
 **Four defines are read no more.** `OPENHOI_AI_LENDS_UNITS`, `OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE`,
-`OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY` and `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP` were made choices on
-2026-12-14. A game made from files that still give one is told the choice that took its place.
+`OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY` and `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP` were made choices.
+A game made from files that still give one is told the choice that took its place.
 
 ## What a mod builds with
 

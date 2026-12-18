@@ -59,7 +59,7 @@ v is above nought, and by nought where it is not** [exe]. A sound plays at its `
 keeping the voice's last volume [exe, *inferred*]; it is held at 0 here. The scale is asked at each play, so a sound follows the
 settings as they change, the game options window's slider among them. `ambient_volume` is read by nothing [exe].
 
-The reference settings on 2026-11-12 - `master_volume` 55, `sound_fx_volume` 5 - play a sound at −48.6 dB, which is
+The reference settings - `master_volume` 55, `sound_fx_volume` 5 - play a sound at −48.6 dB, which is
 what the first run with sound gave.
 
 ## 5. Buttons and checkboxes
@@ -75,7 +75,7 @@ playing [exe]. The right button, a disabled button and a **keyboard shortcut** m
 **A checkbox** sounds its `clicksound` (else the sprite's, else `click`) when it is ticked, and **its `upsound`** (else the
 sprite's `clicksound`, else `click`) when it is unticked [exe]. Its `oversound` is read and never played [exe].
 
-**A button's over, down and up sounds** [exe; read 2026-11-30, `reversing/findings/FINDINGS-soundeffects.md`, section 5]:
+**A button's over, down and up sounds** [exe; `reversing/findings/FINDINGS-soundeffects.md`, section 5]:
 the original's button sets its look again every frame it is shown and on, and plays as it does - **the down sound every frame
 it is held and the up sound every frame it is up**, each with no check that it is already playing, so a voice more each
 frame; **the over sound once**, as the look turns to over. A disabled button plays none; a checkbox's `upsound` is its untick
@@ -140,13 +140,13 @@ nothing.
 
 - a land unit sent to a province it may go to sounds `army_move`; one refused sounds `error`; one halted where it stands is
   silent; a headquarters under the AI's plan sounds `army_move` for an objective or an axis set, and nothing where no way
-  leads to the axis (since 2026-11-14, `reversing/findings/FINDINGS-movement.md`, section 13.2);
+  leads to the axis (`reversing/findings/FINDINGS-movement.md`, section 13.2);
 - a fleet sounds `navy_move` only where it is sent straight there - with Shift, or from a battle - and **before** its range is
   asked, so a fleet sent out of range sounds it too; a province no sea of its reaches sounds `error` and no `navy_move`,
-  with Shift as without, unless the coast opens the orders window for what it carries (the sea's test asked first, since
-  2026-11-14);
+  with Shift as without, unless the coast opens the orders window for what it carries (the sea's test asked
+  first);
 - an air unit sounds `air_move` after its order, whatever comes of it - the orders window opened in no battle, and in a
-  battle the move it is sent straight on with (since 2026-11-14, `fleetsandair.md`, section 4).
+  battle the move it is sent straight on with (`fleetsandair.md`, section 4).
 
 `buzzbeep`, `nuke` and `unit_upgraded` are in `sound.sfx` and **never played** [exe]. The settings window plays no sound to
 try the volume, and **messages make no sound** [exe].
@@ -171,7 +171,7 @@ from the clock: nothing of the game's state. (`CBattleSounds`, `CCombatWindow`)
 
 - **A checkbox sounds when it is let go**, as a button does; the original's sounds as it is pressed, which is when the
   original's checkbox ticks. A checkbox here ticks as it is let go, and the sound goes with the tick (`interface.md`).
-- ~~**`pan` is not applied**~~ - since 2026-11-30 **`pan` is applied to the sound's samples as it is loaded**
+- ~~**`pan` is not applied**~~ - **`pan` is applied to the sound's samples as it is loaded**
   (`CSoundPan`): each side multiplied by its gain - the far one by ten to the minus a two-thousandth of the pan, the near
   one whole - and a mono sound made stereo, so each side has exactly DirectSound's gain. Godot's own panner moves what
   it takes off one side onto the other, which DirectSound does not, and is not used. Samples of other than 8 or 16 bits

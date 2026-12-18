@@ -284,7 +284,7 @@ public class WikiUnitPageTests
 		Assert.Equal(2, record.CommandRows(2).Count);
 		Assert.Equal(12_000L, record.CommandStrength(1).Values.First() / 10);
 		CWikiPage okh = Unit(state, wiki, 1);
-		// The exact figures added and rounded once (2026-12-04): 155.5 men a battle, 311 in all.
+		// The exact figures added and rounded once: 155.5 men a battle, 311 in all.
 		Assert.Contains("Under its command one division fought two battles on land, losing 100 men and costing the enemy 311 men.", Texts(okh));
 		Assert.Equal(new[] { "Battle of Haguenau", "Battle of Strasbourg" }, Column(Table(okh, "Under its command"), 0).OrderBy(x => x));
 		Assert.Contains(okh.Statistics, s => s.Heading == "Men under its command");
@@ -327,8 +327,8 @@ public class WikiUnitPageTests
 	public void The_order_of_merit_totals_a_units_battles_as_its_page_does()
 	{
 		(CGameState state, CWiki wiki, CWikiRecord record) = Game();
-		// 155.5 men a battle: 155 and 155 in its battles' rows, but 311 in all, the exact figures added and rounded once
-		// (2026-12-04) - in the order of merit as on its page.
+		// 155.5 men a battle: 155 and 155 in its battles' rows, but 311 in all, the exact figures added and rounded once -
+		// in the order of merit as on its page.
 		CWikiPage page = Unit(state, wiki, 3);
 		Assert.StartsWith("311 men", Info(page, "Inflicted"));
 		var merit = new CWikiCategories(record).Ranked("order-of-merit");

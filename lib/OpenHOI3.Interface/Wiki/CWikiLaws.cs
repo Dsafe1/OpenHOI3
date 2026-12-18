@@ -10,8 +10,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// A country's laws over time (<c>docs/mechanics/wiki.md</c>, section 4, <i>Laws</i>): each group's laws in turn, from the
 /// record's <c>law</c> rows - each an adoption, with the law it replaced - and the law in force now; and the country page's
-/// section of them. The law in force as the record began is the one the first adoption replaced; a save recorded before 4
-/// December 2026 keeps no such column, and there it is not known for a group whose law changed.
+/// section of them. The law in force as the record began is the one the first adoption replaced; an older save
+/// keeps no such column, and there it is not known for a group whose law changed.
 /// </summary>
 public static class CWikiLaws
 {

@@ -3,7 +3,7 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// <summary>
 /// How an MP4 made by ffmpeg is compressed (<c>docs/mechanics/video.md</c>, section 1, <i>The presets</i>): chosen in the
 /// dialog, <c>--video-preset=</c> or a command's <c>preset=</c>; <see cref="Normal"/> by default, the film every MP4 was
-/// until 11 December 2026. A WebM, the pictures and an MP4 by Windows' encoder have none.
+/// at first. A WebM, the pictures and an MP4 by Windows' encoder have none.
 /// </summary>
 public enum EWikiVideoPreset
 {

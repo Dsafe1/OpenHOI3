@@ -10,7 +10,7 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// Production of the war (<c>docs/mechanics/wiki.md</c>, section 4, <i>Topics</i>), <c>wiki://topic/production</c>: the
-/// brigades, ships and air groups each country's production delivered (<c>produced</c>, kept from 4 December 2026), by
+/// brigades, ships and air groups each country's production delivered (<c>produced</c>, where the record kept it), by
 /// country, by alliance as it stands, by year and by type; and, for every record, those that came into service after the
 /// record's first day (<c>brigade_created</c>) - built, or given by an event - by country.
 /// </summary>

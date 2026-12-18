@@ -173,7 +173,7 @@ the two sea provinces, not by sea - and of two alike the first. **Its water has 
 the far harbour's for the convoy's country**: the original's `SeaConnected`, by sea regions and the
 closed straits (`fleetsandair.md`, section 1), and not whether a way by sea exists at all - so a
 country at war with whoever holds Gibraltar and Suez finds no home harbour on the Mediterranean for an
-ocean's port (`reversing/findings/FINDINGS-supplyconvoys.md`, section 4; since 2026-11-20). A convoy's way
+ocean's port (`reversing/findings/FINDINGS-supplyconvoys.md`, section 4). A convoy's way
 is broken by the same test, water by water.
 
 **A block's harbours are in the order of their naval bases, the largest first**, and of two
@@ -181,7 +181,7 @@ alike in the order the block's provinces were found (`supply.md`, section 2). So
 harbour" is the largest. **The level ranked is the naval base's as it works**, not as it was built,
 **and a port on the Baltic counts nought while the Baltic is closed to its owner** - the Danish
 straits held by its enemy - the original's `UsableNavalBaseLevel`: so in July 1941 the Soviet Union's
-first harbour is not Leningrad (`reversing/findings/FINDINGS-liveread.md`, section 152; since 2026-11-20). `confirmed`, and **measured**: with the harbours in the order they were
+first harbour is not Leningrad (`reversing/findings/FINDINGS-liveread.md`, section 152). `confirmed`, and **measured**: with the harbours in the order they were
 found 212 of the save's 261 convoys came out, and in this order all 261 - San Diego and not Los
 Angeles for the Pacific, Alexandria and not Tel Aviv for Egypt's resources.
 
@@ -227,7 +227,7 @@ convoy sent there has nothing to load from the land and so no transport. **A cou
 emptied goes on being charged** for consumer goods and supplies (`stockpile.md`, section 4).
 
 It looks like an accident of the engine, and it was first built here with the yield kept
-apart, which left those stockpiles alone. **Decided on 2026-10-10: follow the
+apart, which left those stockpiles alone. **Decided: follow the
 original.** With one pool the harbours of the save come out to the thousandth (section 12);
 kept apart, the money in every one of them was wrong.
 
@@ -274,7 +274,7 @@ ones of all 20 countries that have convoys.
 What a country **takes in** of a good is the original's whole daily income [exe] (`ic.md`, section 4;
 `CDailyLedger.Income`): what it produces at home, what convoys land (not supplies or fuel), what it was paid and traded
 for, tribute from its puppets, what conversion made, a debt's repayment (money), what came back and what governments in
-exile handed it. Since 2026-11-28; until then only the first three were counted, tribute and conversion left out.
+exile handed it. At first only the first three were counted, tribute and conversion left out.
 
 ## 10. A day
 
@@ -298,7 +298,7 @@ its trade and the second at its end - so a country later in the order trades ove
 one manned that day, and a route an earlier country runs is paid before a later one's look takes its
 convoy away. The original showed both on 7 September 1939: Australia paid on a German convoy given its
 first transport that midnight, Saudi Arabia paid on a route whose convoy it took away the same day
-(`reversing/findings/FINDINGS-liveread.md`, section 152; since 2026-11-20).
+(`reversing/findings/FINDINGS-liveread.md`, section 152).
 
 *Ours:* the original runs a country's whole day before the next country's; here each other step is
 run for every country in turn (`tick.md`, section 3).
@@ -311,7 +311,7 @@ again, hands out the free transports and shares the ships out. During the fillin
 convoy sails on every pass and any other on the first only, and since the stockpiles are put
 back each pass, the harbours across the sea are filled for nothing too. `confirmed`
 
-*Ours:* a new game runs those two days whole, since 2026-10-10 (`tick.md`, section 6): the
+*Ours:* a new game runs those two days whole (`tick.md`, section 6): the
 convoys are made at the end of the first, manned for nothing, sail in the filling, and are
 looked at again on its second pass. So a game starts with the capitals of countries that do
 not exist emptied, as the original's does, and with the convoys the check below finds - which
@@ -344,23 +344,23 @@ strength in play, escorts under attack, a puppet's resources.
 
 What this listed is built:
 
-- **Attacks on convoys** since 2026-10-10 (`navalmissions.md`, section 8): the raid, the
+- **Attacks on convoys** (`navalmissions.md`, section 8): the raid, the
   escorts' defence, ships lost, and what follows here - the dearer water, the way looked for
-  afresh, the escorts an attacked convoy wants and is given; the raid from the air since
-  2026-11-14 (section 8.1).
+  afresh, the escorts an attacked convoy wants and is given; the raid from the air
+  (section 8.1).
 - **Trade and lend-lease convoys**: a route's convoy (`trade.md`, section 5) and a lend-lease
   convoy (`aid.md`).
-- **Building transports and escorts** since 2026-10-15: the queue's third kind of line,
+- **Building transports and escorts**: the queue's third kind of line,
   ordered from the confirm-build dialog (`convoylines.md`; `buildqueue.md`).
 - **The convoy list of the production screen** and making, changing or cancelling a convoy by
-  hand since 2026-11-08, the three switches turned from it (`convoywindows.md`).
-- **A harbour counted as nothing while its sea is shut to its owner** since 2026-11-20 - a port
+  hand, the three switches turned from it (`convoywindows.md`).
+- **A harbour counted as nothing while its sea is shut to its owner** - a port
   on the Baltic while the Danish straits are held by its enemy (section 7).
 
 ## Not established
 
 - ~~Which sea the original means by the one whose harbours count as nothing when its strait is
-  shut.~~ The Baltic, closed by the Danish straits, since 2026-11-20 (section 7).
+  shut.~~ The Baltic, closed by the Danish straits (section 7).
 - What the last call of the original's gathering of a day's production does for a subject, and
   the loop after it that moves money between countries.
 - Whether the three switches are the three save keys in that order.

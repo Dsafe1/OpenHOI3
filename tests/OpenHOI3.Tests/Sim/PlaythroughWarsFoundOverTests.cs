@@ -101,8 +101,8 @@ public class PlaythroughWarsFoundOverTests
 
 	/// <summary>
 	/// The save read into a game made as the save's, as the loader reads and enters it: forgotten, read, the wars' sides
-	/// kept, the landless taken off their wars, and the record started - the sides not kept, as a loader before
-	/// 2026-12-07 entered it, where <paramref name="keepSides"/> is false.
+	/// kept, the landless taken off their wars, and the record started - the sides not kept, as an earlier loader
+	/// entered it, where <paramref name="keepSides"/> is false.
 	/// </summary>
 	private static CGameState Load(string save, long hour, Action<CGameState> asSaved, bool keepSides = true)
 	{

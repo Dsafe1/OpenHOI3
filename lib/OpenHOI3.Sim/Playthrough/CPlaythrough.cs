@@ -113,15 +113,15 @@ public sealed class CPlaythrough : IDisposable
 		_technologyStart = Table("technology_start", "*$country $technology level");
 		_pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
 		Ships = new CPlaythroughShipDamage(Table, Texts);
-		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2; 2026-12-08).
+		// A land unit setting out, or stopping (0), at an hour it arrived nowhere (playthrough.md, section 2).
 		_unitSetOut = Table("unit_set_out", "*unit province");
 		Intel = new CPlaythroughIntel(Table, Texts);
 	}
 
-	/// <summary>What each country knows of each other, looked at each day (<see cref="CPlaythroughIntel"/>; 2026-12-12).</summary>
+	/// <summary>What each country knows of each other, looked at each day (<see cref="CPlaythroughIntel"/>).</summary>
 	public CPlaythroughIntel Intel { get; }
 
-	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
+	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>).</summary>
 	public CPlaythroughShipDamage Ships { get; }
 
 	/// <summary>
@@ -250,7 +250,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>
 	/// That the record began at a load, the game played before it unrecorded - a save with no record's block loaded into a
 	/// game that records - rather than as the game was made: kept in the save (<c>began_at_load</c>), so that its pages
-	/// call its first day the chronicle's and not the game's start. A save from before 2026-12-04 has no such word.
+	/// call its first day the chronicle's and not the game's start. An older save has no such word.
 	/// </summary>
 	public bool BeganAtLoad { get; set; }
 
@@ -936,7 +936,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>
 	/// The countries each side of each battle being fought fought as, by the record: every country the game put on the side
 	/// (<see cref="CCombatSide.Countries"/>), in the order it did, and every owner a unit on it had at an hour's end - kept by
-	/// a save with the battles (2026-12-05). The game keeps a side's countries when their units leave, but the original's
+	/// a save with the battles. The game keeps a side's countries when their units leave, but the original's
 	/// save does not, and a load makes them again from the units still on it: so a country whose units had all left before
 	/// a save would be no side's at the battle's end after a load, and the record goes by its own list. Of the game's list
 	/// the record has taken the first <see cref="SideKept.Taken"/>: all of it in a game played through, and after a load
@@ -1005,8 +1005,8 @@ public sealed class CPlaythrough : IDisposable
 
 	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)
 	{
-		// Every battle's damage is the record's own (Shot, Taken; for land ShotAtUnit, TakenUnit, from 2026-12-04) - but a land
-		// battle a save from before had open, whose damage up to the save only the game kept (CBattleDamage): that as before.
+		// Every battle's damage is the record's own (Shot, Taken; for land ShotAtUnit, TakenUnit) - but a land
+		// battle an older save had open, whose damage up to the save only the game kept (CBattleDamage): that as before.
 		Dealt d = TakeDealt(side.Combat, unit.Id);
 		if (_legacyLand.Contains(side.Combat))
 		{
@@ -1030,7 +1030,7 @@ public sealed class CPlaythrough : IDisposable
 	private static long Written(CCombat battle, long dealt) => battle.Kind == ECombatKind.Land ? dealt : dealt / CBattleDamage.Fine;
 
 	/// <summary>
-	/// The land battles a save from before 2026-12-04 had open, as it is loaded: their damage up to the save was the game's
+	/// The land battles an older save had open, as it is loaded: their damage up to the save was the game's
 	/// alone (<see cref="CBattleDamage"/>, saved), so they write it as before; every other is the record's own.
 	/// </summary>
 	private readonly HashSet<CCombat> _legacyLand = new(ReferenceEqualityComparer.Instance);
@@ -1063,7 +1063,7 @@ public sealed class CPlaythrough : IDisposable
 		_sideCountries.Remove(combat.Defender);
 		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost -
 		// by its id, as a save keeps them, so that a game loaded writes them in the order it would have unsaved.
-		// So is one that dealt or took damage in a battle of another kind than land, with it (2026-12-03).
+		// So is one that dealt or took damage in a battle of another kind than land, with it.
 		_battleLosses.Remove(combat, out var left);
 		_battleDealt.Remove(combat, out var dealtLeft);
 		_shipsHit.Remove(combat);
@@ -1500,7 +1500,7 @@ public sealed class CPlaythrough : IDisposable
 	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option) =>
 		EventAnswered(state, answered, scope, option, EEventAnswerer.Unknown);
 
-	/// <summary>The same, with who answered (<see cref="EEventAnswerer"/>): the column <c>by</c>, from 4 December 2026.</summary>
+	/// <summary>The same, with who answered (<see cref="EEventAnswerer"/>): the column <c>by</c>.</summary>
 	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option, EEventAnswerer by)
 	{
 		if (Recorded(state))
@@ -1511,7 +1511,7 @@ public sealed class CPlaythrough : IDisposable
 
 	/// <summary>
 	/// Told as a decision is taken (<see cref="CGameState.RaiseDecisionTaken"/>), with who took it (<see cref="EDecisionTaker"/>):
-	/// the column <c>by</c>, from 5 December 2026.
+	/// the column <c>by</c>.
 	/// </summary>
 	public void DecisionTaken(CGameState state, Script.CDecision taken, Script.CEventScope scope, EDecisionTaker by)
 	{
@@ -1574,7 +1574,7 @@ public sealed class CPlaythrough : IDisposable
 				{
 					strength += brigade.Strength.Raw;
 				}
-				// Its organisation and experience, its brigades' averages in thousandths of a point (2026-12-03).
+				// Its organisation and experience, its brigades' averages in thousandths of a point.
 				_unitMonth.Add(hour, unit.Id, tag, Whole(strength), unit.Location, state.Province(unit.Location).TheatreId,
 					onFront.TryGetValue((tag, unit.Location), out int front) ? front : -1,
 					Whole(CUnitTotals.AverageOrganisation(unit).Raw), Whole(CUnitTotals.AverageExperience(unit).Raw));
@@ -2060,7 +2060,7 @@ public sealed class CPlaythrough : IDisposable
 		_sunkSeen = Math.Max(0, state.SunkShips.Count - open.UnseenSunk);
 	}
 
-	// ---- Damage dealt beyond land, bombing, missions, carrying (2026-12-03) -----------------------------------------
+	// ---- Damage dealt beyond land, bombing, missions, carrying -----------------------------------------
 
 	private readonly CPlaythroughTable _bombing, _unitMission, _unitCarried, _shipHit;
 
@@ -2073,8 +2073,7 @@ public sealed class CPlaythrough : IDisposable
 
 	/// <summary>
 	/// The enemy ships each unit's fire has hit in each battle being fought, as (unit, ship) - told once a battle in
-	/// <c>ship_hit</c> as the first hit lands, and kept until the battle ends so that it is told no second time
-	/// (2026-12-04).
+	/// <c>ship_hit</c> as the first hit lands, and kept until the battle ends so that it is told no second time.
 	/// </summary>
 	private readonly Dictionary<CCombat, HashSet<(int Unit, int Ship)>> _shipsHit = new(ReferenceEqualityComparer.Instance);
 
@@ -2150,7 +2149,7 @@ public sealed class CPlaythrough : IDisposable
 			return;
 		}
 		_shots.Remove(target.Id, out var shots);
-		// Every ship of a battle at sea is settled each round, hit or not: its figures in the battle (battle_ship, 2026-12-07).
+		// Every ship of a battle at sea is settled each round, hit or not: its figures in the battle (battle_ship).
 		if (battle.Kind == ECombatKind.Naval && target.Unit is { Kind: EUnitKind.Navy } fleet)
 		{
 			Ships.Settled(battle, target, fleet, SideOf(battle, fleet), Tag(fleet.Owner), strength, organisation);
@@ -2166,7 +2165,7 @@ public sealed class CPlaythrough : IDisposable
 	/// Told by <see cref="CDamageTrace.ShotAtUnit"/>: a shot of a land battle that landed on a unit, which spreads it over its
 	/// brigades (<see cref="CCombatDamage.Take"/>), what it asked and who fired it - kept until the unit is settled this hour.
 	/// Recorded beside the game's own count (<see cref="CBattleDamages"/>, which keeps one battle a unit for the battle
-	/// window's tooltip), so that what a unit dealt is told for each land battle it fought, two at once as well (2026-12-04).
+	/// window's tooltip), so that what a unit dealt is told for each land battle it fought, two at once as well.
 	/// </summary>
 	public void ShotAtUnit(CGameState state, CCombat battle, CUnit attacker, CUnit target, long strength, long organisation)
 	{
@@ -2254,7 +2253,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>
 	/// The side a unit fought on in a battle, 1 the attackers', 2 the defenders': the side it is on, or - one that has left
 	/// it, its fire or its losses of the hour settled after - the side its owner fought as. Taken as the defenders' for any
-	/// unit not on the attackers' list until 2026-12-05, which gave one that left the attackers a second row on the other side.
+	/// unit not on the attackers' list at first, which gave one that left the attackers a second row on the other side.
 	/// The countries are the record's (<see cref="CountriesOf"/>), as a load leaves them the same.
 	/// </summary>
 	private int SideOf(CCombat battle, CUnit unit) =>
@@ -2322,7 +2321,7 @@ public sealed class CPlaythrough : IDisposable
 
 	/// <summary>
 	/// Whether a unit's orders are kept (<c>unit_mission</c>): an air unit's and a fleet's, whose missions are what they do -
-	/// a land unit's orders are its moves, which <c>unit_moved</c> keeps (measured 2026-12-03; <c>playthrough.md</c>, section 3).
+	/// a land unit's orders are its moves, which <c>unit_moved</c> keeps (measured; <c>playthrough.md</c>, section 3).
 	/// </summary>
 	private static bool HasMissions(CUnit unit) => unit.Kind is EUnitKind.Air or EUnitKind.Navy;
 
@@ -2335,7 +2334,7 @@ public sealed class CPlaythrough : IDisposable
 
 	/// <summary>
 	/// Whether a unit's heading is kept (<c>unit_set_out</c>): a land unit's, whose march a map video draws between the
-	/// hours it set out and arrived - an air unit's and a fleet's orders are <c>unit_mission</c>'s (2026-12-08).
+	/// hours it set out and arrived - an air unit's and a fleet's orders are <c>unit_mission</c>'s.
 	/// </summary>
 	private static bool HasHeading(CUnit unit) => unit.Kind is not (EUnitKind.Air or EUnitKind.Navy);
 
@@ -2431,7 +2430,7 @@ public sealed class CPlaythrough : IDisposable
 	/// <summary>
 	/// The ships each unit's fire has hit in the battles being fought, told already in <c>ship_hit</c>: each battle's
 	/// number, the unit and the ship, by battle, unit and ship - kept by a save, so that a ship hit before a save and again
-	/// after is told no second time (2026-12-04).
+	/// after is told no second time.
 	/// </summary>
 	public IReadOnlyList<(int Battle, int Unit, int Ship)> OpenShipsHit()
 	{
@@ -2501,8 +2500,8 @@ public sealed class CPlaythrough : IDisposable
 	}
 
 	/// <summary>
-	/// Why each land battle went as it did: its factors, shots, tactics and days (<see cref="CPlaythroughBattleAnalysis"/>;
-	/// 2026-12-04) - told by the battles, the telling checked as the record's own is (<see cref="Told"/>).
+	/// Why each land battle went as it did: its factors, shots, tactics and days (<see cref="CPlaythroughBattleAnalysis"/>) -
+	/// told by the battles, the telling checked as the record's own is (<see cref="Told"/>).
 	/// </summary>
 	public CPlaythroughBattleAnalysis Analysis
 	{
@@ -2551,7 +2550,7 @@ public sealed class CPlaythrough : IDisposable
 	public CPlaythroughBattleAnalysis.CTally? OpenAnalysisOf(int battle) =>
 		_battles.FirstOrDefault(pair => pair.Value == battle).Key is { } combat ? Analysis.Open(combat) : null;
 
-	// ---- Production (2026-12-04) ------------------------------------------------------------------------------------
+	// ---- Production ------------------------------------------------------------------------------------
 
 	private readonly CPlaythroughTable _produced;
 
@@ -2581,7 +2580,7 @@ public sealed class CPlaythrough : IDisposable
 		}
 	}
 
-	// ---- What a country put back into its units, and every brigade's end (2026-12-04) --------------------------------
+	// ---- What a country put back into its units, and every brigade's end --------------------------------
 
 	private readonly CPlaythroughTable _countryReinforced, _brigadeRemoved;
 
@@ -2728,7 +2727,7 @@ public sealed class CPlaythrough : IDisposable
 		ReinforcedPartial = partial;
 	}
 
-	// ---- Capitals, commanders' countries and the start's technology (2026-12-04) ------------------------------------
+	// ---- Capitals, commanders' countries and the start's technology ------------------------------------
 
 	private readonly CPlaythroughTable _capitalMoved, _leaderCountry, _technologyStart;
 

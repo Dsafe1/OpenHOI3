@@ -3,7 +3,7 @@
 Diplomacy's fifth piece, after the agreements (`agreements.md`, `trade.md`, `aid.md`), read out of the
 original in the war and peace wave (`reversing/findings/FINDINGS-war.md`, sections A to D) and the
 surrender wave (`reversing/findings/FINDINGS-surrender.md`). It is built in two pieces, a cut
-decided on 2026-10-13 ("Ok split it"): **declaring a war and who joins it** - sections 1 to 10 -
+decided ("Ok split it"): **declaring a war and who joins it** - sections 1 to 10 -
 and then **peace and the capitulation**, sections 11 to 13. Figures are thousandths unless said
 otherwise; the defines are the diplomacy block's.
 
@@ -27,7 +27,7 @@ taken off the game's list**, not even when a side empties (`FINDINGS-war.md` C.1
 takes a country off its side and nothing more. **So a country is at war only while it is at war with some
 country** - the original's own flag, which `UpdateAtWarAndEnemies` makes pair by pair (section 4) - and
 not merely while it stands on a side of a war: Italy, alone in its war once Ethiopia has capitulated, is at
-peace. Until 2026-10-20 ours asked the second, and Italy stayed at war for good (`moving.md`, section 21).
+peace. At first ours asked the second, and Italy stayed at war for good (`moving.md`, section 21).
 
 **Ours: who is at war with whom is read from a table** (`CWarPairs`; `performance.md`, section 22.1): for every pair
 of countries, opposite sides of some war and one side of some war, and for each country whether it is at war as
@@ -140,7 +140,7 @@ read for it. Each goal added stamps the actor's cooldown against the recipient *
 date**, the lobby's hour, at any bookmark; a war over by the date keeps no goal and its stamps all the same. (measured)
 World War II at 1941.6.22 keeps only Germany's `conquer` on the Netherlands and its `barbarossa_war_goal`, of the nine
 its file gives by then, and the four start saves' `next_wargoal_date` are ours pair for pair - Italy's on Ethiopia stamped
-at 1941 and not at 1939, Ethiopia owning nothing then. Until 2026-11-15 every goal was filed unasked, and Germany's on
+at 1941 and not at 1939, Ethiopia owning nothing then. At first every goal was filed unasked, and Germany's on
 Belgium made `has_cb = { type = conquer }` hold for Belgium, which kept `puppet` from France and Britain and cost their
 `protect` of it (`aistrategy.md`, section 13). *Ours*: every goal is asked of the world at the date; how the original's
 three passes of the history come to the same for a goal dated by the defines' start date was not read.
@@ -158,7 +158,7 @@ Whenever a country joins or leaves a side, **each of the two brought up to date*
 country stamps **`last_war`, the hour now**. The same runs for every country as a game is entered, a new one and a
 loaded one, with two differences in the mobilisation below: entering takes a country mobilised at peace off whoever plays
 it, and **a loaded game takes nobody off**, the original passing it `loaded_from_save` (`FINDINGS-war.md`, A.9; built for a
-load 2026-11-12, where taking the save's mobilised countries off had cost six of the 167 ways entering July 1941 gives).
+load, where taking the save's mobilised countries off had cost six of the 167 ways entering July 1941 gives).
 **Nothing else stamps it** - not the hour, not the war's end (`FINDINGS-war.md` C.11).
 
 **A truce** with another country: not at war with it, and `last_war` no more than 2400 hours ago and not
@@ -198,8 +198,8 @@ the bookmarks' start saves of 1939.9.1, 1941.6.22 and 1941.12.11 and the 1936 on
 - **The entry ends by taking every country that owns no province and is not in exile off each war it is on**, and out of a
   real faction, its modifier made again (`RemoveLandlessCountriesFromWars`; `CWarSides.RemoveLandless`, after the two
   days). A side left empty leaves the war standing: the 1941 saves' Invasion of the Baltic States has Germany alone, and
-  World War II no Luxembourg. **A loaded game's entry runs it too**, as the original's does (since 2026-11-21, at the end of
-  the loader's set-up; until then only a new game ran it).
+  World War II no Luxembourg. **A loaded game's entry runs it too**, as the original's does (at the end of
+  the loader's set-up; at first only a new game ran it).
 
 ## 5. Declaring a war
 
@@ -359,7 +359,7 @@ faction's name, COUNTRY the member's adjective.
   **`limited` is yes unless the script writes `limited = no`**: the original's effect starts limited, and its
   yes/no parser leaves any other word as it was. So a `war` that says nothing declares a **limited** war -
   the declarer's faction stays out and its allies are not called (section 5) - and no `war` in Their
-  Finest Hour's events or decisions says anything. Until 2026-12-09 ours read a missing `limited` as no,
+  Finest Hour's events or decisions says anything. At first ours read a missing `limited` as no,
   which brought the declarer's whole faction into every scripted war: Italy into Germany's war with
   Poland at once, Japan into the war with the Allies and the Soviets. The original's own 1941 save has
   "World War II" `limited=yes` with Japan in it on no side
@@ -384,7 +384,7 @@ faction's name, COUNTRY the member's adjective.
 is no alliance and they are not in one real faction; **Declare Limited War**, the same and where the
 player's faction has the `LIMITED_WAR` rule. That the row asks the faction's rule is the reading's
 inference - it reads a byte of the country's that stands where that rule's would - and **a
-screenshot of the original, 2026-10-13, shows the row**, greyed under Declare War, for a player leading a
+screenshot of the original shows the row**, greyed under Declare War, for a player leading a
 faction (its list has Invite to Faction); which faction was not said. At war: **Peace** (section 11) and
 **Add war goal**, in that order, after the technology row and before the alliance. And **A Call to Arms!** towards
 an ally or a member of the player's real faction, against the first country the player is at war with
@@ -503,8 +503,8 @@ is built: where the controller is not the same and somebody owns the province, a
 - where it is the old holder's acting capital (section 14), **a quarter of the old holder's money and
   resources** - out of its stockpile - goes to the new holder's stockpile; supplies, fuel and the rest stay;
 - with consequences, peaceful or not, the province's radar moves from the old holder's list to the new one's
-  (`intelligence.md`, section 4), and then **the air and naval units based there** go (`CCapturedBases`, built
-  2026-11-21): where the province has an air base built, to any level, **the candidates** are the old holder's air bases
+  (`intelligence.md`, section 4), and then **the air and naval units based there** go (`CCapturedBases`, built):
+  where the province has an air base built, to any level, **the candidates** are the old holder's air bases
   - the provinces it holds with one built - or, where it is in a real faction, every member's in the faction's order and
   each member's in the order it took them; the nearest other than this province **in a straight line** (`CMapDistance`
   x 1000), strictly nearer than 1,410,000,920 and the first of equals, is the base. Then **every air unit based there
@@ -520,7 +520,7 @@ the old is set where it has none (`occupation.md`, section 2).
 A battle's capture goes through it so (`landcombat.md`, section 7), as do a peace, the day's return and the
 effects that move land.
 
-**A country owning nothing loses its units, every hour** (built 2026-11-21; `CMovement.IsLandless`;
+**A country owning nothing loses its units, every hour** (built; `CMovement.IsLandless`;
 `FINDINGS-surrender.md` C.5, the per-country hourly pass, `confirmed` on the listing): in its units' hour,
 straight after each unit's own look at its order - a fleet's base check with it - a unit of a country that is not the
 rebels, owns no province and is not a government in exile is taken out of the game **at once**, not at the hour's end,
@@ -538,7 +538,7 @@ a province held by a country its owner is not at war with goes back to its owner
 not peacefully - so production stops for the day and a capital is looted - except where either is the
 rebels or the owner is a government in exile.
 
-**Land in no area goes to the enemy around it, every hour** (`RunHourlyProvincePass`, read 2026-11-16,
+**Land in no area goes to the enemy around it, every hour** (`RunHourlyProvincePass`, read in
 `FINDINGS-laterstart.md` section 20; `CStrandedLand`). In each province's hour, after its points are added to its
 holder's faction and before a moved building's modifier is made again: an owned land province **in no real area** - one
 level of infrastructure or none, so in none of the supply network's areas (`supply.md`, section 2) - walks its land
@@ -558,8 +558,8 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   Republic never came to hold nothing, never capitulated (section 13), and kept the European war going for over a
   decade. And two such provinces side by side, held by one side, keep each other so.
 - **Where none is - an enhanced game's choice `stranded_land_blocks`, once a week** (`docs/enhanced.md`, *What is
-  built*; `CStrandedLand.Stranded`): a contributor's rule of 2026-12-14 and 15, built on its branch for every game and
-  then as a fix, and **made a mod's choice on the user's word of 2026-12-15, before it landed** - off unless the mod
+  built*; `CStrandedLand.Stranded`): a contributor's rule, built on its branch for every game and
+  then as a fix, and **made a mod's choice on the user's word, before it landed** - off unless the mod
   names it under `with`, being a rule of ours that hands over a holder's own hinterland too, and no mending of the
   original's. Where this bullet says whose word a part of the rule was, it is its contributor's: **at
   hour 1 of a day of the year divisible by 7**, counted from nought on 1 January - the original's own week, at which
@@ -573,7 +573,7 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   bullet's walk, for its own holder: **with a land neighbour in a real area its holder may operate in, it keeps the
   whole block where it is**; with one held by an enemy of its holder, it goes by that rule, keeps nothing and is
   passed over; with none, or only a neutral's, it joins the block and is walked in turn - **a neutral's ground keeps
-  no block** (its contributor's word of 2026-12-15, after a review). Every other neighbour of the block is **outside**, each
+  no block** (its contributor's word, after a review). Every other neighbour of the block is **outside**, each
   once, in the order met. **An enemy's province outside counts only where it is anchored**: kept, by the first
   bullet's walk for its own holder, by ground in an area that holder may operate in, or, beside none or only a
   neutral's, joined through its side's land in no area to a province so kept - the same walk from it; one beside an
@@ -599,11 +599,11 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   nothing of the kind changed hands in the first ten days of any of the base game's eight starts while the rule was
   every game's.
 - **What looks wrong in the choice's rule, and is built so**: one enemy not holding the first neighbour - a neutral holding it -
-  still leaves the block where it is, where two enemies would take it (left so on its contributor's word of
-  2026-12-14); **a province with a neutral's ground in an area beside it is never looked at of itself** - the first
+  still leaves the block where it is, where two enemies would take it (left so on its contributor's word);
+  **a province with a neutral's ground in an area beside it is never looked at of itself** - the first
   bullet's walk answers for it, and keeps it - so one alone between two enemies stays for good, where the same
-  province joined to a friend's that has no area beside it goes with that one's block (found in the review of
-  2026-12-15, a test's probe: kept, with Sweden's ground beside it, where it went without); **an enemy's province
+  province joined to a friend's that has no area beside it goes with that one's block (found in the review,
+  a test's probe: kept, with Sweden's ground beside it, where it went without); **an enemy's province
   that is itself in an area is asked for its anchor like any other**, by the ground in an area beside it, so one in
   an area of one province is no anchor - reached only through a block's province held by a country that is not at war
   with that enemy, which is why such a province is beside the block at all (the same review, the same way); land
@@ -712,11 +712,11 @@ relation, access, debt, truce and casus belli. **Nothing marks the country dead*
 technology, leaders, capital and laws, and owning nothing is what being dead is. Nobody's cores change.
 
 **A unit taken out of the game by an annexation** goes as the original's `RemoveUnit` with its flags 0 and 1 takes it
-(built 2026-11-16, `effects.md`, section 9): its country loses its share of officers - so a country revived by a later
+(built, `effects.md`, section 9): its country loses its share of officers - so a country revived by a later
 `release` has fewer - whatever it carries goes with it, and what it commanded is left at the top with nobody above it.
 
-**The surrender mode** - `surrender_inherit = TAG` and the console's `surrender` - built 2026-11-16, read in
-`FINDINGS-surrender.md` A.3, steps 2, 4 and 8, and checked on the listing that day
+**The surrender mode** - `surrender_inherit = TAG` and the console's `surrender` - built, read in
+`FINDINGS-surrender.md` A.3, steps 2, 4 and 8, and checked on the listing
 (`reversing/findings/FINDINGS-effectrun.md`, section 3.11). Everything above, and three things more:
 
 - **The candidates**, made before the country leaves its faction: the annexed country's `non_hostile_countries` -
@@ -774,7 +774,7 @@ Read in `FINDINGS-surrender.md` C and D.5, and `FINDINGS-capitalreaders.md`.
 the head of its day, the province of its own scoring highest - its manpower in whole men plus one, a hundred times
 over for one of its cores - the first of equals; occupation never moves it, and a country owning nothing keeps it.
 **The same test runs for every country as the game's screen is made**, before a new game's set-up and as a loaded
-game is entered (`confirmed`, the loop in the in-game screen's constructor; since 2026-11-19 here): so a country whose
+game is entered (`confirmed`, the loop in the in-game screen's constructor; here too): so a country whose
 history names a capital it does not own has its own by the time its AI strategy is made - BlackICE's Shanxi, whose
 history gives China's Beiping, has Taiyuan (`mods.md`, section 7). Its government stays in Beiping until the hour.
 The **acting** capital is where the government sits, and so **whose pool is the country's stockpile**. It is the
@@ -829,7 +829,7 @@ owner is an exile stays with whoever freed it; may not offer an alliance or be o
 a debt, lend-lease, or trade unless it owns its seat; every hour where an enemy holds its seat it moves to its
 leader's.
 
-**An exile's day** (C.5 and C.7; built 2026-11-15) is a country's day, run against its own pool - a country owning a
+**An exile's day** (C.5 and C.7; built) is a country's day, run against its own pool - a country owning a
 province **or in exile** has one, a country owning nothing and in no exile has none:
 
 1. **Its production is collected**: what `base_values`' IC needs - 5 metal, 10 energy, 2.5 rare materials - **whatever
@@ -850,9 +850,9 @@ province **or in exile** has one, a country owning nothing and in no exile has n
 (measured) Two days of it are each later start save's exile pools: at 1941.6.22 Denmark's and Poland's 7.725 metal,
 9.518 energy, 3.864 rare materials and 0.25 money, and Norway's, Greece's, Yugoslavia's, France's and Belgium's - the last
 two seated in provinces of their own - likewise: every good of all seven at both 1941 dates but France's and Belgium's
-supplies, which missed by the 2.010 that the countries holding their own seat missed by until 2026-11-21
+supplies, which missed by the 2.010 that the countries holding their own seat missed by at first
 (`bookmarks.md`, section 3.1). Belgium's needed the leader's levels: its brigades were brought up
-at its own until then and spent 1.284 IC less on the first day.
+at its own at first and spent 1.284 IC less on the first day.
 
 **An exile ends**: by `form_government_in_exile = no`; where it leads its faction, at the day's end, leaving the
 faction; and by **the puppet swap**, early in its day - where a country not its enemy, of another faction (two
@@ -868,16 +868,16 @@ the brigade's test, `reversing/findings/FINDINGS-definesuse.md`, section 6). For
 of exactly that name exists. It keeps the level of each technology the new type shares and its progress towards the
 next, holds the new type's others at nothing, and keeps its experience; its figures are made again. Then every brigade of the unit, converted or not, has its
 strength held to its most and its organisation to its figure for it, and its highest strength raised to its strength.
-Nothing is told. Built 2026-11-18 (`CExile.Leave`, `CUnits.ConvertType`).
+Nothing is told. Built (`CExile.Leave`, `CUnits.ConvertType`).
 
 `form_government_in_exile` with a FROM first hands the land the scope holds on FROM's capital's continent, or
 beside FROM's ground, to FROM where FROM is at war with its owner, and otherwise back to the owner. Ours: the provinces
-are handed over as one run (`CProvinceHands.Batch`, as a puppet's land and an annexation's are; 2026-12-10), the supply
+are handed over as one run (`CProvinceHands.Batch`, as a puppet's land and an annexation's are), the supply
 network made once at its end where no agent answered a change in it - nothing between the hand-overs reads it, the
 provinces chosen before the first and the host's wars asked of the wars alone. Made after each, the event on BlackICE's
 1960 save that hands an exile's land over took 3.9 s of a 4.5 s hour (`docs/performance.md`, section 15).
 
-**The history's line** (`CExileStatusChange::Apply`, `FINDINGS-laterstart.md`; built 2026-11-15) is made as the lobby
+**The history's line** (`CExileStatusChange::Apply`, `FINDINGS-laterstart.md`; built) is made as the lobby
 replays the history, so at a later start every exile of its date has gone into exile before the new game is set up - its
 acting capital its faction leader's, its stockpile its own pool, the history's goods given before it lying in its old
 seat's pool, and **its surrender progress 0**. Their Finest Hour's base histories give it to ten countries, not only
@@ -935,7 +935,7 @@ war. Ours: the lines are made once the world stands, each country's in turn, aft
     neighbour takes it and a neutral beside it is passed over; with no area beside it, a neutral holding the first
     neighbour keeps it where it is, and so do two enemies around it, and a friend's province in no area beside it -
     for good, no unit being able to stand there. **The last two are what a mod's choice `stranded_land_blocks` hands
-    over** (2026-12-15): land in no area cut off from its side's areas is one block, which the enemy holding the most
+    over**: land in no area cut off from its side's areas is one block, which the enemy holding the most
     of its anchored neighbours takes whole, looked at once a week (`docs/enhanced.md`). The first two - the neutral
     passed over, and the neutral holding the first neighbour - stand with it too.
 30. In the surrender mode (section 13) the annexer owns land its enemy holds; the candidate chosen for a province is
@@ -984,7 +984,7 @@ within the hour a unit's own hour would have remade it in.
 - **The peace dialog's word for the AI's answer rolls a copy of the game's generator** and puts it back; the
   original's rolls the game's own, so that a dialog looked at changes the rolls that follow.
 - **The victory points of a country's cores are counted once a day**, and for both countries at a battle's capture
-  since 2026-11-28 (`landcombat.md`, section 7); the original counts them also with every other diplomatic change that
+  (`landcombat.md`, section 7); the original counts them also with every other diplomatic change that
   rebuilds a country's neighbours.
 - **A country's owned provinces are walked in the provinces' order**, at the peace and in the surrender
   sums; the original walks the order the country came to own them in, which was not read.
@@ -1000,7 +1000,7 @@ within the hour a unit's own hour would have remade it in.
   and the seat's hourly look beside lend-lease are ours: the original's order of those was not compared.
 - **The ledger of supplies from exiles is made anew each day before the hand-over**; where the original's daily
   reset of its pools falls was not compared. It is kept and shown nowhere yet.
-- ~~**A history goods line is added to the stockpile**~~ - set since 2026-11-15, as the original's sets it
+- ~~**A history goods line is added to the stockpile**~~ - set, as the original's sets it
   (`stockpile.md`, section 2).
 - **A unit's place a shattered unit goes to** is its country's seat, where the original also takes the depot of
   the unit's province when that depot's holder is no enemy - which comes first was not read.
@@ -1008,7 +1008,7 @@ within the hour a unit's own hour would have remade it in.
 ## Not built
 
 - ~~**The NAP's border balance**~~: built (`agreements.md`, section 6).
-- ~~**Units on ground they may no longer stand on**~~ - built 2026-11-21 (section 16).
+- ~~**Units on ground they may no longer stand on**~~ - built (section 16).
 - ~~**Undeclared wars** and the revolt war.~~ Built: a war nobody declared (section 15), and the revolt war - the war a
   rebel faction's new country declares on each former owner as it is freed (`rebels.md`, section 12).
 - ~~**The AI declaring war or calling its allies** of its own accord~~: built with the foreign minister
@@ -1021,28 +1021,28 @@ within the hour a unit's own hour would have remade it in.
 - ~~**Countries that warned another** (`CW_WARNWARN2`): nothing warns.~~ Nothing warns in the original either, and its
   line never shows: a save's warning is kept and does nothing (`agreements.md`, section 12).
 - ~~**A peace offer put to the player** (`CAskPeace`, `FINDINGS-war.md` C.7): only another player's offer
-  brings it, and there is one player.~~ Built 2026-11-28 (section 11), for a game of several players.
+  brings it, and there is one player.~~ Built (section 11), for a game of several players.
 - **What else a change of hands does** (`FINDINGS-surrender.md` D.2, D.3): ~~the trespassers' marks~~ (section 16, asked as a unit stands). ~~Air and naval
   units based in the province sent to the old side's nearest base or deleted, radar and the province's history~~ - built
   (section 11; `intelligence.md`, section 4; `CProvinceHistory`). A battle's capture goes through the same setter with consequences
   (`landcombat.md`, section 7). The occupation policy a capture sets and the nationalism a change of owner
-  sets are built since 2026-10-14 (`occupation.md`, sections 2 and 5), and what the rebels' factions make of land
-  they take and lose since 2026-10-15 (`rebels.md`, section 10) - of the history, the last day the rebels took it -
-  and the underground's dissolution since the same day (`undergrounds.md`, section 7).
+  sets are built (`occupation.md`, sections 2 and 5), and what the rebels' factions make of land
+  they take and lose (`rebels.md`, section 10) - of the history, the last day the rebels took it -
+  and the underground's dissolution (`undergrounds.md`, section 7).
 - ~~**`surrender_inherit`** - annexation's surrender mode, where a neighbouring co-belligerent takes control and a
-  unit goes over on an even draw - and `release_vassal`.~~ Built: `release_vassal` since 2026-11-09 and its `REB`
-  since 2026-11-16 (`rebels.md`, section 12), the surrender mode since 2026-11-16 (section 13). `release` is built
-  since 2026-10-15 (`rebels.md`, section 12).
+  unit goes over on an even draw - and `release_vassal`.~~ Built: `release_vassal` and its `REB`
+  (`rebels.md`, section 12), the surrender mode (section 13). `release` is built
+  (`rebels.md`, section 12).
 - ~~**The cabinet refilled** when a puppet takes its overlord's government~~: built - every post filled from the puppet's
   own ministers (`CPuppets`, section 13).
 - ~~**What else an exile is**: its units drawing on friends' depots for free, its brigades built at its leader's
   technology, liberation, and its partisans turned to militia when it comes home.~~ Built: the free draw
   (`supply.md`, section 13), the leader's levels (`CUpgrades.ExileLeader`), liberation (`politics.md`, section 11.1)
   and the militia (`CExile`, section 14). Organized Revolt, its undergrounds
-  raised at once, is built since 2026-10-15 (`undergrounds.md`, section 6).
+  raised at once, is built (`undergrounds.md`, section 6).
 - ~~**The puppet's tribute**~~: built (`stockpile.md`, section 7).
 - ~~**A country owning nothing**: the original destroys its units each hour unless it is in exile, and takes it out of
-  its wars as a game is loaded.~~ Built 2026-11-21 (section 11; section 4).
+  its wars as a game is loaded.~~ Built (section 11; section 4).
 
 ## Not established
 

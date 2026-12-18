@@ -7,7 +7,7 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A country's capital as it stood (<c>docs/mechanics/wiki.md</c>, section 9, <i>A country's capital on a past page</i>):
-/// from the record's <c>capital_moved</c>, kept from 4 December 2026. The table's first rows, written as the record begins
+/// from the record's <c>capital_moved</c>. The table's first rows, written as the record begins
 /// to keep it - a new game's first hour, or the first load of a save from before - hold each country's capital as it
 /// stood then, <c>from</c> and <c>to</c> alike; every row after is a move, written as the day turns after it. Before the
 /// table's first hour, and in a record that never kept it, a capital in the past is not known.

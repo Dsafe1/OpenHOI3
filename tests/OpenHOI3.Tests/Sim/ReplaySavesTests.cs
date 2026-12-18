@@ -41,8 +41,8 @@ public class ReplaySavesTests
 	public void AStepTheGameCalledInADrainBetweenTwoHoursIsPlayedBackInThatDrain()
 	{
 		// A game played with frames between its hours: an order runs in a drain of the queue that has no hour, and the
-		// game calls a decision of the AI's as it runs. A playback has to make that drain to be given the step - until
-		// 2026-11-25 it found the step where it looked for an hour and stopped, as a played game's did on the day
+		// game calls a decision of the AI's as it runs. A playback has to make that drain to be given the step - at first
+		// it found the step where it looked for an hour and stopped, as a played game's did on the day
 		// provinces changed hands.
 		CGameState recorded = State();
 		recorded.FogOfWar = true;

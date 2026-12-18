@@ -3,7 +3,7 @@
 An enhanced game's own: a mod's Lua fills a window of the game's own interface. Nothing here is the original's, where
 what a window does is in the executable and no mod can add a screen.
 
-Decided 2026-11-24. Asked how BlackICE's two slider pages - the mod's own Lua over country variables - should become
+Asked how BlackICE's two slider pages - the mod's own Lua over country variables - should become
 "native game GUI", the user chose **Lua-driven native windows** over moving the logic into the engine and over an
 engine screen hardwired to the mod's variables: a general way for a script to fill and read a window declared in
 `interface/openhoi`, the logic staying the mod's. It is the mod's own windows (`modwindows.md`) with the game's
@@ -76,8 +76,8 @@ answers false or an empty text, and is reported once.** Outside a `Fill` every f
 
 **A page's edit box gives the keyboard up to a press of the mouse anywhere else**, and its caret goes with it - the
 original's boxes keep the keyboard until another takes it, and those are left so. A box's caret is drawn only while
-it has the keyboard, and taken away as another box takes it (until 2026-11-24 the old box kept its last drawing).
-For some hours of 2026-11-29, after every edit box began to take typing as it is made and before this was mended,
+it has the keyboard, and taken away as another box takes it (at first the old box kept its last drawing).
+For some hours, after every edit box began to take typing as it is made and before this was mended,
 a page's box kept the keyboard: the giving up was asked only of a box that had no typing yet, and none was left.
 While it kept the keyboard the page could not set its text.
 
@@ -102,15 +102,15 @@ own is a `field` button whose words the page sets to `X` - BlackICE's `script/op
 screen, each the form the mod's own window had - Enable, Apply, Reload, the country, what became of the last Apply -
 with the mod's own data functions behind it unchanged. **A production category's priority is moved by two arrows**,
 the production queue's own, a step at a time between one and the number of categories - up a higher priority, which is a lower number - the category that had the
-number taking the one left - so no two share one - where the mod's own window had a box to type it into; asked for
-on 2026-11-24. Tried with `--click` on 2026-11-24: opened from their
+number taking the one left - so no two share one - where the mod's own window had a box to type it into; asked for.
+Tried with `--click`: opened from their
 buttons, a box typed into, a tick and a mode turned, Apply answered "Applied". Not reviewed in play.
 
-**Trade AI** is the third, since the same day: `tradeai.lua` over `interface/openhoi/tradeai.gui`, behind a button
+**Trade AI** is the third: `tradeai.lua` over `interface/openhoi/tradeai.gui`, behind a button
 under the sliders' one on the production screen, the two together in the middle of the gap between that screen's pairs of buttons - the largest daily deficit, and for each resource its daily surplus and, but
 for money, the stockpile it sells above and the one it stops buying above. Tried with `--click`: opened from its
 button, Apply answered "Applied". With it none of the mod's three AI settings pages is in its own windows' menu.
 
-**A window a unit is ordered from counts as the production screen shut** (2026-11-25): while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
+**A window a unit is ordered from counts as the production screen shut**: while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
 
-**A window of the screen's own that stands over part of it puts the openers away** (2026-12-03): the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.
+**A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.

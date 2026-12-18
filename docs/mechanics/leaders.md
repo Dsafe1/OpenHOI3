@@ -24,14 +24,14 @@ at the root of `lib/OpenHOI3.Sim`; `CLeaderWindowText`, `CLeaderTraitFilter` and
 `lib/OpenHOI3.Interface/Screens`; `CLeaderSelectionPanel`, `CLeaderEntry`, `CTraitIconEntry`,
 `CTraitFilterRow` and `CConfirmDialog` in `src/Screens`.
 
-Leaders were cut in four on 2026-10-11 - **the cut is this project's**: who they are and who
+Leaders were cut in four - **the cut is this project's**: who they are and who
 commands what (sections 1 to 7, built); how far a commander's command reaches, and what it does
-to organisation and to what a unit uses (section 8, built the same day); what a leader does in a
+to organisation and to what a unit uses (section 8, built); what a leader does in a
 battle, with the experience and the traits he gains there; and the window a leader is chosen
-in (section 12, built the same day, with his place in a battle's window). The third was cut
-again, the same day and also this project's: a land battle (section 9, built); a battle at sea
-and in the air (section 10, built the same day); and the experience and traits a battle gives
-(section 11, built the same day). **All four are built.**
+in (section 12, built, with his place in a battle's window). The third was cut
+again, also this project's: a land battle (section 9, built); a battle at sea
+and in the air (section 10, built); and the experience and traits a battle gives
+(section 11, built). **All four are built.**
 
 ---
 
@@ -79,7 +79,7 @@ up for as long as his experience is **strictly above** the next floor. Neither i
 lowered, so the file's skill is the least he has. `confirmed`
 
 `max_skill` is not a cap: it sets how fast he learns (`reversing/findings/FINDINGS-leaders.md`,
-section 1). Nothing during play changes it. He learns only in battle, built on 2026-10-11 with the third piece
+section 1). Nothing during play changes it. He learns only in battle, built with the third piece
 (section 11).
 
 ## 3. Traits
@@ -212,7 +212,7 @@ A unit nobody may be given keeps none.
 **A country that chooses its own leaders** - `auto_assign_leaders`, on for every country as a
 game starts, and **put back on every day for every country nobody plays**, with its three automatic convoy switches -
 maintaining, supply and resource convoys - so a save's `no` on such a country lasts until its first midnight and only a
-player's checkbox keeps it off (built 2026-11-21, `CAutomationSwitches`; `reversing/findings/FINDINGS-leaderassign.md`,
+player's checkbox keeps it off (built in `CAutomationSwitches`; `reversing/findings/FINDINGS-leaderassign.md`,
 8.1a) - gives one the same way to: `confirmed`
 
 - **a unit put on the map** from the build queue (`buildqueue.md`, section 7);
@@ -354,7 +354,7 @@ half to the units under him and a quarter to theirs.
 - A headquarters with nobody in command has a skill of nothing and gives nothing.
 
 **Each rank's skill has a part of its own.** An account of the original,
-2026-10-11, set beside what is read:
+set beside what is read:
 
 | commander | his skill | his traits, to a unit under him | here |
 | --- | --- | --- | --- |
@@ -451,8 +451,8 @@ it has.
 ## 11. What a battle gives
 
 `reversing/findings/FINDINGS-leaders.md`, sections 1 and 2, which had most of it, and
-`reversing/findings/FINDINGS-battlegains.md`, which reads the rest and checks it. Built
-2026-10-11: `CCombatExperience`, `CTraitGain` and `CCombatCondition` in `Sim/Combat`,
+`reversing/findings/FINDINGS-battlegains.md`, which reads the rest and checks it. Built:
+`CCombatExperience`, `CTraitGain` and `CCombatCondition` in `Sim/Combat`,
 `CLeaders.AddExperience`, `CGainableTraits` and `CTraitProgress` in `Sim/Leaders`,
 `CGainableTraitReader` in `Content/Definitions`.
 
@@ -532,7 +532,7 @@ original keeps a flag for each on the side; they are made in the same places.
 
 The original's `leader_selection_panel`, from `unitpanel.gui`
 (`reversing/findings/FINDINGS-leaderwindow.md`). `confirmed` except where it says. The
-window as built was reviewed in play on 2026-10-11: "Everything looked good with the
+window as built was reviewed in play: "Everything looked good with the
 leaders."
 
 **Opening it.** The unit panel's `leader_button` (`unitpanel.md`, section 3) and its portrait
@@ -575,7 +575,7 @@ again; the filter button opens and closes the window, and its other mouse button
 on. The game keeps the traits that are on, for each kind of leader, from one window to the next;
 **where it kept none - the first time, or every trait was off - everything is on**. Which mouse
 events the original's "other" ones are was not read: they were taken for the right button from
-where they sit among the events, and **it was confirmed on 2026-10-11 that this is
+where they sit among the events, and **it was confirmed that this is
 correct** - a right click on the filter button turns every trait on, and on a row shows that
 trait alone.
 
@@ -601,7 +601,7 @@ trait alone.
   is no loss of skill (`reversing/findings/FINDINGS-leaders.md`) - and **a general who commands a
   unit is taken off it**, whichever way; an admiral or an air marshal keeps his;
 - **removing all** leaves every unit of the country with nobody, at no cost of organisation; the
-  original passes over a unit lent to another country. Units are lent here since 2026-11-09 (`expeditions.md`): a
+  original passes over a unit lent to another country. Units are lent here (`expeditions.md`): a
   unit on loan stands in its receiver's list, and the receiver's command passes it over (`CRemoveAllLeadersCommand`
   takes only units with no lender), so neither country's command reaches it;
 - **the checkbox** turns the country's `auto_assign_leaders` the other way (section 5).
@@ -624,7 +624,7 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
   back on everybody. The key and the selection are read where the click is and nowhere else, so what is posted
   names its units and is the same on every machine and in a replay. Without Ctrl it is the country's command as
   ever. The selection is what the panels were last shown, which a leader window opened from a row of several keeps.
-- **A search** (asked for by the user on 2026-12-12; `CLeaderSearch`): where the mod declares both
+- **A search** (asked for by the user; `CLeaderSearch`): where the mod declares both
   `openhoi_leader_search_button` and `openhoi_leader_search`, each is put into the leader window, at the place its
   declaration gives measured from the window's corner - BlackICE's button under `back_button` with the map's
   find-province picture, its search over `leader_trait_filters` at its left edge, as wide as its three ticks need, on
@@ -637,9 +637,9 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
   in the order of the whole list. Shut, it narrows nothing and keeps its text for when it opens. **The ticks are kept
   from one window to the next while the engine runs, both on to start; the text is not.** Typing is the box's alone,
   so no shortcut fires while it has the keyboard. Searching changes nothing in the game, a save or a replay.
-  With either window undeclared there is no search. Tried with `--click` on BlackICE, 2026-12-12: "off" keeps the
+  With either window undeclared there is no search. Tried with `--click` on BlackICE: "off" keeps the
   leaders with Offensive Doctrine, and "bra" with traits unticked Brandt, Braun, Brämer and Hildebrandt.
-  - **Deployed leaders** (asked for the same day): a third tick, `search_deployed`, off to start and kept as the others
+  - **Deployed leaders** (asked for with it): a third tick, `search_deployed`, off to start and kept as the others
     are. **While the search is open and it is on**, the list holds the leaders who command another unit as well - the
     same test otherwise, the same order - and where the mod declares `openhoi_leader_deployment`, it is put into each
     row at the place it gives and shows, while he commands a unit, two lines under his name: `deployed_unit`, the unit's
@@ -652,7 +652,7 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
 
 ## 13. The window's tooltips
 
-Read whole on 2026-10-12 (`reversing/findings/FINDINGS-leadertooltips.md`); built in
+Read whole (`reversing/findings/FINDINGS-leadertooltips.md`); built in
 `CLeaderWindowTooltips`, tried with `--click`, and they have not been reviewed in play.
 `confirmed` except where it says. How a tooltip is shown is `tooltips.md`.
 
@@ -694,7 +694,7 @@ leader's kind.
 
 **The original shows them.** The routine is asked only by the unit panel, for an element inside
 the panel's window, and the bytes read do not show how the leader window comes to be inside it -
-but a screenshot of the running game, 2026-10-12, has a trait's name, `Engineer`,
+but a screenshot of the running game has a trait's name, `Engineer`,
 in the box over a row's trait icon.
 
 ## Kept as read, though they look odd
@@ -724,22 +724,22 @@ in the box over a row's trait icon.
     would bring it either; the other traits reach it all the same.
 12. **`fort_defence` and `surprise_chance` do nothing in a land battle**: the first is reached
     only for an attacker, the second is read and thrown away. An enhanced game gives each a meaning of ours
-    (2026-11-26, `docs/enhanced.md`): `trait_fort_defence` puts the first on a defender behind a whole level of
+    (`docs/enhanced.md`): `trait_fort_defence` puts the first on a defender behind a whole level of
     fort, and `trait_surprise_chance` makes the second a chance at the counter-tactic (`landcombat.md`, section 11).
 13. **A tactic's `trait` condition asks only the side's leader's own traits**, where every other
     use of a trait takes the chain's.
 14. **An admiral too junior for his fleet still draws it up, picks its targets and finds ships
     for its bombers** (section 10): only the bonus asks his rank.
 15. **`dissent_impact` does nothing at sea or in the air** (section 10), where on land it makes
-    dissent more or less. An enhanced game's fix `trait_dissent_impact` reads it there too, 2026-11-26.
+    dissent more or less. An enhanced game's fix `trait_dissent_impact` reads it there too.
 16. **A raid on a convoy never counts the hours its raider's leader banked in it** (section
     11): the original takes the raid's battle off by hand and never ends it, so the hours wait
     for his next battle and are counted against that. So **`seawolf`, which wants a convoy
     battle, cannot be earned by raiding** - `inferred`, since the battle's own end was not
-    read to the last call. An enhanced game's fix `raid_trait_hours` counts them as the raid ends, 2026-11-26.
+    read to the last call. An enhanced game's fix `raid_trait_hours` counts them as the raid ends.
 17. **`has_combined_arms` reads nothing after it**: `has_combined_arms = no` holds where a
     unit has combined arms, as `= yes` does. An enhanced game's fix `combined_arms_condition` asks what was
-    written, 2026-11-27: `= no` holds where no unit of the side the leader leads has combined arms.
+    written: `= no` holds where no unit of the side the leader leads has combined arms.
 18. **`is_winner` holds for both sides of a battle broken off**: nobody lost it.
 19. **A ship gains no experience in an hour it has no target**, and a bombing of a province
     with no units in it gives the bombers none - there is no enemy to measure.
@@ -766,18 +766,18 @@ in the box over a row's trait icon.
 ## Not built
 
 - ~~`winter_attrition` waits for attrition. The practical knowledge a battle gives.~~ Built: attrition with the
-  trait on 2026-11-14 (`upkeep.md`, section 3a), the practical a battle gives on 2026-11-18 (`research.md`,
+  trait (`upkeep.md`, section 3a), the practical a battle gives (`research.md`,
   section 10).
 - ~~**The aggressiveness a side's leader picks a tactic with**: it comes from plans and a unit's
-  own setting, neither of which exists here, so it is 0.~~ Built 2026-11-09 (`landcombat.md`, section 11;
+  own setting, neither of which exists here, so it is 0.~~ Built (`landcombat.md`, section 11;
   `unitpanel.md`, section 9).
-- ~~**A unit aboard a ship or an aircraft**, which the original's leader button refuses. Carrying is built since
-  2026-10-15 (`transport.md`), and the button here does not ask it (`CUnitPanelText.MayChangeLeader`).~~ Built
-  2026-11-29: the button refuses a land unit aboard a fleet or aeroplanes, read on the listing.
+- ~~**A unit aboard a ship or an aircraft**, which the original's leader button refuses. Carrying is built
+  (`transport.md`), and the button here does not ask it (`CUnitPanelText.MayChangeLeader`).~~ Built:
+  the button refuses a land unit aboard a fleet or aeroplanes, read on the listing.
 - ~~**The AI's own reshuffle of its leaders**, and the headquarters it makes; leaders made,
   killed or changed by events.~~ Built: the AI's promotions (`moving.md`, section 13), the headquarters it makes
-  (`agents.md`, section 4; `theatres.md`), and `kill_leader`, the one effect on a leader the script has, since
-  2026-10-12 (`effects.md`).
+  (`agents.md`, section 4; `theatres.md`), and `kill_leader`, the one effect on a leader the script has
+  (`effects.md`).
 
 ## Not established
 

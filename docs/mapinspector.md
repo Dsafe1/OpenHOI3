@@ -1,6 +1,6 @@
 # The map inspector
 
-**Ours, built 2026-12-16.** Asked for that day, after a swamp in the Pripyat marshes turned out 20 degrees colder than its
+**Ours, built.** Asked for after a swamp in the Pripyat marshes turned out 20 degrees colder than its
 neighbours and finding out why took a script over five files. For **all mapmakers** (the user's word), so it has a button in
 the launcher and speaks in plain sentences. It is the first of three stages of a map editor:
 
@@ -143,9 +143,9 @@ The window is drawn with Dear ImGui, as the AI debugger's and the Wiki's, in Eng
 
 **A developer's steps**: `--inspectortry=province:2046;view:TerrainPixels;shot:a.png;quit` (`CMapInspectorSteps` lists them), with
 `click:` and one step of `--click=`'s for the mouse's own events. Those reach the map; they reach this window only with the
-library's mouse read from them in place of the system's, a probe put in and taken out again for the check of 2026-12-16.
+library's mouse read from them in place of the system's, a probe put in and taken out again for the check.
 
-**Seen in the client on 2026-12-16**, on BlackICE's checkout: 2046's sheet, each of the twelve views, the points, the list, a
+**Seen in the client**, on BlackICE's checkout: 2046's sheet, each of the twelve views, the points, the list, a
 reload, and with the mouse's own events the click on a province, the wheel over the map and over the window, the search
 by Enter and by a click on what it found, a neighbour, the ticks, the region's list, the copying, the list's menu, the view's
 list and the title bar's buttons. (The click on a search result ended the program in the first build, found by the user.)
@@ -159,5 +159,5 @@ provinces, which are the script validator's; the original's own map cache; the t
 
 1. **Whether the check runs on BlackICE's pull requests by itself.** It would need the base game's map files where it runs, which
    may not be published there. By hand at first.
-2. ~~The 241 provinces.~~ **To be repainted**, the user's word of 2026-12-16, with stage 2's *Mend* (`mapeditor.md`, section 5) - not by a
+2. ~~The 241 provinces.~~ **To be repainted**, the user's word, with stage 2's *Mend* (`mapeditor.md`, section 5) - not by a
    choice of the enhanced mode.

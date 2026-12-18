@@ -134,7 +134,7 @@ public partial class CTechnologyView : CCountryView
 		// The screen keeps no locks of its own: its sliders start locked as the production screen's first four entries said
 		// when the game was entered - when the original builds this screen - officers by the fourth and research by the
 		// first, and it never writes them (sliders.md, section 3). Not as they stand now: this is made at its first
-		// opening, and read the list then until 2026-11-27, so that a lock set on the production screen in play came up
+		// opening, and at first read the list then, so that a lock set on the production screen in play came up
 		// here, which the original's never does.
 		_sliders.LoadLocks(share => CTechnologyScreenText.StartsLocked(LocksAsEntered, share));
 

@@ -99,7 +99,7 @@ public static class CRulesReader
 	/// <summary>
 	/// Whether what the mod whose folder a layer is writes in <c>script/openhoi/</c> is UTF-8, to be made the game's
 	/// character set as it is read (<c>Charsets.CModLuaSource</c>; <c>docs/mechanics/interface.md</c>, section 6): yes
-	/// unless the layer's own file says <c>lua_encoding = "game"</c> (decided 2026-12-07 by the user - every editor saves
+	/// unless the layer's own file says <c>lua_encoding = "game"</c> (decided by the user - every editor saves
 	/// Lua as UTF-8, and the folder is this engine's alone, with no files of the original's in another set). Asked of the
 	/// layer's file alone, whatever the layers in front say.
 	/// </summary>

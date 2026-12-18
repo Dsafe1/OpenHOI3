@@ -12,7 +12,7 @@ namespace OpenHOI3.Sim.Economy;
 /// section 3. Money and supplies are home production too, and come of the country's
 /// shares of IC: <see cref="CProduction"/>.
 ///
-/// The rule was measured from a savegame of the original, and a province's yield read out of it since 2026-11-15.
+/// The rule was measured from a savegame of the original, and a province's yield read out of it.
 /// </summary>
 public static class CResources
 {

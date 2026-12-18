@@ -6,7 +6,7 @@ using OpenHOI3.Content.Clausewitz;
 namespace OpenHOI3.Tests.Content;
 
 /// <summary>
-/// The text format's reader as it was before 2026-12-10, when it read the whole text into a string and then into a list
+/// The text format's reader as it was when it read the whole text into a string and then into a list
 /// of tokens: kept here unchanged but for where it reports, as the reference <c>ClausewitzParser</c>'s streaming reader
 /// is checked against (<c>ClausewitzStreamTests</c>). Each report is handed to the caller as its line and message.
 /// </summary>

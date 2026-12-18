@@ -463,7 +463,7 @@ public static class CAirBody
 			}
 		}
 		// Every province behind the front in weather and in reach is the mission's, in the list's order, the first its
-		// province - as the strategic arm's and the naval strike's (read on the listing 2026-11-21).
+		// province - as the strategic arm's and the naval strike's (read on the listing).
 		foreach (CUnit group in groups)
 		{
 			if (Fit(state, group, behind, EUnitOrder.LogisticalStrike) is { Count: > 0 } targets)

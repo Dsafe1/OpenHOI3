@@ -32,7 +32,7 @@ What reads it:
 estimate of strength, not F. **`peace_offmap_intel` and `offmap_political_intel` are read by nothing** found, so
 three minister types do nothing by them.
 
-**An enhanced game's choice `minister_intel`** (2026-11-27) gives the two a meaning, which is *ours* - what they were
+**An enhanced game's choice `minister_intel`** gives the two a meaning, which is *ours* - what they were
 meant to do is nowhere in the original, and the user took the rule as proposed: both are added to F, in its own
 thousandths, so 0.1 is worth one spy.
 
@@ -58,7 +58,7 @@ thresholds its readers ask:
 | 9 | a sighting with no roll |
 
 The original's map draws a unit by it too - hidden under 2, a picture of the unknown under 3, its name `???` under
-5, its figures `?` under 7 - and shows a province's buildings from 6; **so does this one since 2026-11-07**
+5, its figures `?` under 7 - and shows a province's buildings from 6; **so does this one**
 (`mapunits.md`, sections 3 and 9), the debug menu's switch turning the fog of war off.
 The map modes ask the player's level of each province for their colours and their tooltip lines - the supply mode a
 half brightness under 2, grey under 6, a flat green at 6 and 7, its figures from 8, and in its tooltip the roads and
@@ -78,12 +78,12 @@ always holds.
    every province once more at the end, and a sea battle starts without the roll to find the enemy (`navalcombat.md`).
    **Here the fog of war off is the countries played's alone** - they know every province at 9, given at the rebuild's end,
    and their fleets find an enemy's without the roll - and the AI's countries know what they would with it on:
-   decided on 2026-11-08, "make it not affect the AI" (`docs/compatibility.md`, entry 21). Built since 2026-11-08
+   decided: "make it not affect the AI" (`docs/compatibility.md`, entry 21). Built
    (`CGameState.FogOfWar`, `CFogOfWarCommand`), a switch of the debug menu (Shift and 4) that posts the command. *Ours*
    besides: what everyone knows is made again the moment it is turned, where the original's flag waits for the day's
    rebuild; and it is not saved, as the original's is not.
-2. **Undergrounds**: a country's underground provinces give it and its list 9 (`undergrounds.md`). Built since
-   2026-11-28, with step 4's: a province has an underground owner exactly while one stands there - both its removals
+2. **Undergrounds**: a country's underground provinces give it and its list 9 (`undergrounds.md`). Built
+   with step 4's: a province has an underground owner exactly while one stands there - both its removals
    clear it - so this step's provinces are among the next's, which asks for the owner alone.
 3. **Neighbours.** For every land province P with a controller, over its edges, each land neighbour N:
    - N is known **at least 3** by P's controller and each country on its list;
@@ -122,7 +122,7 @@ Where C knows P at near or more already it is skipped. Otherwise for each of C's
 `radar_level` above nought:
 
     reach = radar_level x (RADAR_RANGE (0.18) x visibility(P) / 1000) / 1000
-    enhanced, the fix radar_efficiency (ours, 2026-11-26):  reach x (1 + C's radar_efficiency), never below nothing
+    enhanced, the fix radar_efficiency (ours):  reach x (1 + C's radar_efficiency), never below nothing
     R     = 250000 x reach / 1000 / 1000                         truncated twice
     P is seen where 16 x (dx^2 + dy^2) < R^2                     the centres, dx the short way round the map
 
@@ -136,8 +136,8 @@ controller's `radio_strength` technology `x 1000 / 100000`, never below 100. No 
 gives `radio_strength`, so **ground with troops on it is seen from twice as far**: a level-1 station sees 90 km of it
 and 45 km of empty ground.
 
-**A country's radar provinces** are a list kept by two things (`modifiers.md`, section 3, step 13; read whole
-2026-11-14, `reversing/findings/FINDINGS-modifiersources.md`, section 3, which corrects this section):
+**A country's radar provinces** are a list kept by two things (`modifiers.md`, section 3, step 13; read whole in
+`reversing/findings/FINDINGS-modifiersources.md`, section 3, which corrects this section):
 
 - **a province's rebuild**, for a province with an owner whose `radar_level` is not the level last applied: put on
   its controller's list where the last was below 1 and the new is above 0, else taken off where the last was above 0
@@ -149,7 +149,7 @@ A province is on a list once. **A plain change of controller moves nothing**, so
 or taken by an effect goes on seeing for its old holder until its level next moves; and a radar bombed from 1.5 to
 0.5 comes off the list while one built up from nought to 0.5 is on it. Neither the lists nor the levels applied are
 saved: a loaded game puts every owned province with radar on its controller's list as it is entered. This section said
-until 2026-11-14 that a province was never taken off; the original takes it off as above.
+earlier that a province was never taken off; the original takes it off as above.
 
 ## 5. The hour's raise
 
@@ -204,8 +204,8 @@ The original's, kept, none raised for a decision:
   "at least", so the order they come in changes nothing.
 - **A request for the whole from radar** - a radar province added or taken off, a province's `radar_level` found
   moved in its rebuild - is a flag the hour's end reads (`CGameState.IntelWholeAsked`), cleared by every whole rebuild;
-  the original's request is a mark at the head of the hour's list, freed at the hour's end. Since 2026-11-14; until
-  then it was not done.
+  the original's request is a mark at the head of the hour's list, freed at the hour's end. At first
+  it was not done.
 - **The original's map figure for the screen's country and its friends** (`stack_intel`), which only draws counters,
   is not kept as a figure: the counters work it out as they are made - 9 for the player's own and his friends' units,
   else his level of the province (`mapunits.md`, section 3).

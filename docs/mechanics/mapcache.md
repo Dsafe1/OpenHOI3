@@ -2,7 +2,7 @@
 
 The whole of the original's `map/cache`, made from the map files: so that a map the original has not built a cache for - an
 edited one, or a mod's once mods are layered - is drawn as the original draws it and not flat. Read whole in
-`reversing/findings/FINDINGS-mapcache.md` (2026-11-08); `lib/OpenHOI3.Content/Map/Cache` builds it. **[exe]** a rule the executable
+`reversing/findings/FINDINGS-mapcache.md`; `lib/OpenHOI3.Content/Map/Cache` builds it. **[exe]** a rule the executable
 holds; **[mod: file]** what a file may change; *Ours* where this departs; *measured* where the rule is set by the files and not read.
 
 ## 1. What is made, and how it is checked
@@ -129,13 +129,13 @@ where they still read 0xFF**, so a texel off the land keeps the first value offe
 
 ## 11. Which cache is used
 
-`CMapCache.OpenOrBuild`: **the player's folder under Documents and nothing else** - `Documents\Paradox Interactive\Hearts of Iron III\map\cache` - by the decision of 2026-11-08, "Only use the one from documents" (`docs/compatibility.md`, entry 22). The install's shipped cache is never read by the game. **With a mod the folder is the mod's player folder's**, `...\Hearts of Iron III\<user_dir>\map\cache` (`mods.md`, section 2), which is where the original writes it then. Where the folder's cache is not the map's, one is built into it, over whatever stale files are there; a build takes the main thread about 2.3 seconds.
+`CMapCache.OpenOrBuild`: **the player's folder under Documents and nothing else** - `Documents\Paradox Interactive\Hearts of Iron III\map\cache` - by the user's decision, "Only use the one from documents" (`docs/compatibility.md`, entry 22). The install's shipped cache is never read by the game. **With a mod the folder is the mod's player folder's**, `...\Hearts of Iron III\<user_dir>\map\cache` (`mods.md`, section 2), which is where the original writes it then. Where the folder's cache is not the map's, one is built into it, over whatever stale files are there; a build takes the main thread about 2.3 seconds.
 
-~~A cache there is current if its `time` holds the map's stamp, whoever wrote it.~~ **Since 2026-11-20 the stamp is not enough: a cache is used only where it is one built here, whole.** The original keeps part of a cache in the install and part in the player's folder, and on a machine set up so the player's folder held the map's stamp and half the files; the game, which never asks the install, took the stamp for a whole cache and drew a broken map. So a build ends by writing **`openhoi3_contents.txt`** - the stamp, then every file of the folder with its length, *ours*, which the original passes over - and a cache is taken only where that list is of the map's stamp and every file it names is there at its length (`CMapCache.IsWhole`). A cache with no list, the original's own among them, whole or not, is built again, once: about two seconds. The stamp is written before the list, and the list last, so that a build cut short is never read.
+~~A cache there is current if its `time` holds the map's stamp, whoever wrote it.~~ **The stamp is not enough: a cache is used only where it is one built here, whole.** The original keeps part of a cache in the install and part in the player's folder, and on a machine set up so the player's folder held the map's stamp and half the files; the game, which never asks the install, took the stamp for a whole cache and drew a broken map. So a build ends by writing **`openhoi3_contents.txt`** - the stamp, then every file of the folder with its length, *ours*, which the original passes over - and a cache is taken only where that list is of the map's stamp and every file it names is there at its length (`CMapCache.IsWhole`). A cache with no list, the original's own among them, whole or not, is built again, once: about two seconds. The stamp is written before the list, and the list last, so that a build cut short is never read.
 
 ## 12. The rest of the folder
 
-**These five files are built for compatibility with the original, and nothing here reads them** (decided on 2026-11-08). The game works adjacencies, sea distances, climate and the province raster out for itself as it starts; they are written so that the folder is whole and the original can take it for its own. Whether reading them would save time at the start has not been measured.
+**These five files are built for compatibility with the original, and nothing here reads them** (decided so). The game works adjacencies, sea distances, climate and the province raster out for itself as it starts; they are written so that the folder is whole and the original can take it for its own. Whether reading them would save time at the start has not been measured.
 
 - **`adjacencies.bin`**: for each province from id 0, a count and that many records of five 32-bit numbers: the kind of way, the neighbour, the province crossed, the distance in thousandths and the bearing (`movement.md`, `weather.md`).
 - **`navaldist.bin`**: the upper triangle of the table of distances by sea, its diagonal in it, row by row in sixteen bits (`fleetsandair.md`, section 3). The rows are measured side by side.

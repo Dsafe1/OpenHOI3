@@ -49,7 +49,7 @@ Germany's stockpile - because Berlin is its capital.
 
 ### What the shares start as
 
-`confirmed` - read 2026-11-14 (`reversing/findings/FINDINGS-startshares.md`) - and (measured) 24 of 24. As a new game
+`confirmed` - read in `reversing/findings/FINDINGS-startshares.md` - and (measured) 24 of 24. As a new game
 is entered, each country in turn has its laws brought forward and its technology bought (`politics.md`, section 13),
 its order of battle read and its set-up for a new game run; then its land brigades in service are counted
 (`organisation.md`, section 1) and its shares set:
@@ -98,7 +98,7 @@ and Guyana, each by a minister's 0.02 or 0.025. The countries the AI runs have s
   exist keeps its IC whatever its capital's pool holds. `confirmed`
 - **Consumer goods, supplies, reinforcement and upgrades are charged without asking what the
   stockpile can pay**; production and lend-lease ask first. `confirmed` - corrected
-  2026-10-13 by the reading of lend-lease's IC (`reversing/findings/FINDINGS-tradeui.md`, E.1,
+  by the reading of lend-lease's IC (`reversing/findings/FINDINGS-tradeui.md`, E.1,
   which found the stockpile's question has four callers, none of them those two); this said
   that only consumer goods and supplies did not ask. What that leaves below nothing is made
   nothing again at the day's end (`stockpile.md`, section 4).
@@ -151,7 +151,7 @@ The arithmetic is whole thousandths, each step dropping its remainder (`FINDINGS
 a land unit, those finished and waiting to be placed among them, but a reserve's while the country is not mobilised.
 *Exe-hardcoded*: the 250 and the count; *mod-able*: the peace and war figures, through `base_values` and the laws.
 
-**The term was built only on 2026-11-02.** Until then the code took the peace figure alone, waiting for units that had
+**The term was built late.** Until then the code took the peace figure alone, waiting for units that had
 come a month before, and every country at peace asked for too few consumer goods. The AI's script hands what consumer
 goods do not need to production (`ministers.md`, section 5), so every country the AI runs built more than the original's:
 Japan, whose laws take its peace figure near the floor, gave consumer goods 2% of its IC on 1 July 1937 and production
@@ -196,7 +196,7 @@ reinforcement and upgrades, and section 3 here for consumer goods.
 - **Every country but the rebels runs its shares**, as in the original, so a country that
   does not exist earns money, makes supplies and uses resources in whoever holds its
   capital. This replaces the earlier choice not to (`stockpile.md`, section 5).
-- ~~**Lend-lease spends nothing yet.**~~ Built 2026-10-13 (`aid.md`, section 3): its share
+- ~~**Lend-lease spends nothing yet.**~~ Built (`aid.md`, section 3): its share
   sends IC to the country's receivers, and the rest of it is wasted where it has none.
   Production spends what its queue takes (`buildqueue.md`), and reinforcement and upgrades
   what their units take (`upkeep.md`); the rest of what the three are given is wasted.
@@ -224,10 +224,10 @@ day was run.
   2026-10-14; 14 before Guyana and the Social Republic had the right IC).
 - **The laws in the save are not the laws the two days were run under.** For 16 of the 23, Germany included, the
   figures fit only with the industrial policy the new game brought forward in place of the consumer goods the save
-  shows - mixed industry gives 10% more supplies. **Answered on 2026-11-14**: the install's Lua looks at every
+  shows - mixed industry gives 10% more supplies. **Answered**: the install's Lua looks at every
   country's laws as the new game is set up, before the days, but its changes are commands, which the original's queue
   runs once the new game's entry is over - after the days (`politics.md`, section 12;
-  `reversing/findings/FINDINGS-startshares.md`). A new game here does the same since that day, and the tool still tries
+  `reversing/findings/FINDINGS-startshares.md`). A new game here does the same now, and the tool still tries
   the history's laws by itself and says which countries needed them.
 
 One rounding rule came out of this and is not in the fact base: the consumer goods bill is
@@ -245,14 +245,14 @@ change of law made after the last day, and the consumer goods bill is 44.823 and
 
 **The shares a new game gives** are the save's for all 24 countries nothing has moved (section 1), and with them the
 standing-army term is seen working: Germany's 0.224 is 0.200 and 0.024 of it. Dissent two days in is the save's for 101
-of 101 since the same day (`OpenHOI3.SaveCheck politics`).
+of 101 (`OpenHOI3.SaveCheck politics`).
 
 ## What is not established, in one place
 
-- ~~what **sets the shares** at the start of a game~~ - read 2026-11-14, section 1;
+- ~~what **sets the shares** at the start of a game~~ - read, section 1;
 - whether a charge can take a **stockpile below zero**;
 - ~~what makes **nine untouched countries' supplies** 10% more than their laws and technology give~~ - the Lua's
   changes of law come after the two days, section 7;
-- ~~**lend-lease**, in full~~ - read 2026-10-13, `aid.md`, section 3;
+- ~~**lend-lease**, in full~~ - read, `aid.md`, section 3;
 - ~~the **standing-army term has not been seen working**~~ - it has: Germany's 0.224 at the start (section 1). The
   0.252 this said the formula gives came from the save's laws, which the shares were never set under.

@@ -2,11 +2,11 @@
 
 What a country does with the land of another that it holds: the **occupation policy** it has set towards that
 country, a modifier every such province is given. And **nationalism**, the years a province remembers it changed
-owner. Read out of the original on 2026-10-14 (`reversing/findings/FINDINGS-occupation.md`, sections 1.4 and A;
+owner. Read out of the original (`reversing/findings/FINDINGS-occupation.md`, sections 1.4 and A;
 the change of hands `reversing/findings/FINDINGS-surrender.md`, section D). What else a province's modifier holds,
 step by step, is `modifiers.md`, section 3. `confirmed` unless marked.
 
-This is the first of four pieces occupation and revolt were cut into on 2026-10-14 - the cut is this project's:
+This is the first of four pieces occupation and revolt were cut into - the cut is this project's:
 occupation and a province's whole modifier; revolt risk (`revolt.md`); rebels (`rebels.md`); undergrounds
 (`undergrounds.md`). All four are built.
 
@@ -46,7 +46,7 @@ Nothing resets it at peace, on a change of owner or when a war ends.
 4. **The province history's changes of hands**, which are captures as any other: a `controller` line is the controller
    setter (`CControllerChange::Apply`) and an `owner` line the change of owner (`COwnerChange::Apply`, whose new owner takes
    control first), both with no consequences - and the policy step is outside the consequences, so each takes the new
-   controller's policy towards the old (`confirmed`, read 2026-11-15, `reversing/findings/FINDINGS-laterstart.md`). The lobby
+   controller's policy towards the old (`confirmed`, `reversing/findings/FINDINGS-laterstart.md`). The lobby
    replays every province's history before every country's, so a country's own line (3) is laid over what its captures
    took. An undated first owner and controller replace nobody and take nothing. **This is what a later start's policies
    are made of** - the 1939.9.1 start save's `GER -> LIT` (Memel), `TUR -> FRA` (Hatay) and `MEN -> CHI` `civil_war`, the
@@ -133,7 +133,7 @@ A province's **nationalism** is a count of years, in thousandths.
   hour included, straight after the pass has made every province's modifier again - so a province's modifier carries
   the figure from before the decay until something next makes it again (`modifiers.md`, section 3).
 - **The history.** A province's `owner` line is the change of owner itself (`COwnerChange::Apply` calls
-  `CMapProvince::ChangeOwner`, `confirmed`, read 2026-11-15), so it sets nationalism where the province already had an
+  `CMapProvince::ChangeOwner`, `confirmed`), so it sets nationalism where the province already had an
   owner, and takes control first (section 2). The start save bears it out: Their Finest Hour has five provinces with two
   history files that each set an owner (3948, 3949, 4592, 4647, 4905 - two files of one name in two folders, or two layers
   with two names), and those five, and only those, hold nationalism 19.917 on 1 January 1936: twenty years, less the
@@ -167,7 +167,7 @@ against N's whole part times 1000, strictly greater. On a country it reads no pr
 
 - A capture keys by the old controller while a province reads its controller towards its owner.
 - The command checks nothing, and `allow` only greys the button - the current policy's included. **An enhanced
-  game's fix `occupation_policy_checked`** (2026-11-27): the command asks the policy's `allow` as the button does,
+  game's fix `occupation_policy_checked`**: the command asks the policy's `allow` as the button does,
   with the occupied country as FROM, and refuses a name no policy has - so a client between machines sets nothing
   its button would not.
 - The policy applies with no war test, while the screen lists only the countries at war with the player. Left so

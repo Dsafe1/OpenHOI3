@@ -5,7 +5,7 @@ piece (`agents.md`) gave every theatre of a country the AI runs an agent, a ladd
 places its divisions - garrisons, a line on its area of operations, a reserve behind it - sends them into battle where
 the odds are good enough and calls them off where they are not, and pulls defenders out of a battle they are losing.
 
-Read out of the original in `reversing/findings/FINDINGS-moving.md` (the moving wave of 2026-10-19, sections A to F), with
+Read out of the original in `reversing/findings/FINDINGS-moving.md` (the moving wave, sections A to F), with
 `reversing/findings/FINDINGS-aiconsumer.md` (the attack), `reversing/findings/FINDINGS-attackodds.md` and
 `reversing/findings/FINDINGS-aihelpers.md` (its odds), `reversing/findings/FINDINGS-opsarea.md` (the area's scores),
 `reversing/findings/FINDINGS-power.md` (committing and holding back) and `reversing/findings/FINDINGS-agents.md` (the
@@ -59,7 +59,7 @@ otherwise); and where n > c - surplus, surplus = c - n. Otherwise surplus = -2. 
 - **Recall**: while more than surplus + 2 are held back, the held-back division with the most strength + organisation
   (+1 for airborne), organisation at least 0.33 and strength at least 0.75, is committed again - in single precision, the
   first of equals winning, so divisions near full strength are told apart by what a float keeps of their shares (*confirmed* on the
-  running game, 2026-11-11: Smolensk HQ's 23 held back entering July 1941 the original's in order, where thousandths had
+  running game: Smolensk HQ's 23 held back entering July 1941 the original's in order, where thousandths had
   made three full divisions tie and recalled the 18. Tankovaya in place of the 115. Strelkovaya; `FINDINGS-liveread.md`,
   section 49).
 - **Detach**: while fewer than surplus are held back, the committed division with the highest score is held back.
@@ -89,7 +89,7 @@ Each province p of the area of operations, n of them, m committed divisions, in 
   and rounded back, the carry compared with 1 and 1 taken off. Czechoslovakia's 25 divisions over 35 provinces give 25
   of them +20, where thousandths gave 24; with 25 the sum is 2090, above the 23-division line times the best score of 90,
   so the line fill hands no position a share, every position wants one, and the 10. and 6. divize are stopped where
-  they stand (`confirmed` on the running game, 2026-11-13, `reversing/findings/FINDINGS-liveread.md`, section 69).
+  they stand (`confirmed` on the running game, `reversing/findings/FINDINGS-liveread.md`, section 69).
 - **At war, stance under 3**: from 10; 10 x friendly - 10 where its area holds more than 5 provinces; + 2 x fort + 20
   unless it has at most one friendly neighbour and three front ones; +100 for its own supply depot.
 - **At war, stance 3 or more**: 10, or 15 for a depot; doubled for each province of the hostile routes (section 4) it
@@ -104,7 +104,7 @@ The records go in descending order of score, and the scores' sum is kept: the li
 
 ### 3.1 The hold positions at Withdraw (`RebuildOpsAreaProvinceRecords`, `FINDINGS-agents.md` E.4)
 
-Built 2026-11-28 (`CHoldPositions`), read whole on the listing. Where the plan's stance is 0, Withdraw - which the AI never
+Built (`CHoldPositions`), read whole on the listing. Where the plan's stance is 0, Withdraw - which the AI never
 picks, and a player may give a headquarters he hands to the AI - a second list is made beside the scores, each time they
 are made: wherever a new area is set, and when the stance is set, there where the stance asked is Withdraw (the scores
 ask the plan's as it stands). Over the area's provinces in its order, each province at most once a position:
@@ -140,12 +140,12 @@ After the front list (`agents.md`, 8.2):
 ## 5. The hold provinces (`RebuildHoldProvinces`, `FINDINGS-agents.md` C.7, `FINDINGS-moving.md` D.4)
 
 Made again where none are kept, where provinces are threatened, or on a full pass on a day of the month that, **counted
-from nought, is divisible by 7** - the 1st, 8th, 15th, 22nd and 29th (`confirmed` on the running game, 2026-11-13: East
+from nought, is divisible by 7** - the 1st, 8th, 15th, 22nd and 29th (`confirmed` on the running game: East
 Africa Command's list made again at 09:00 on 1 January with a fifth division come in, its line left at nothing and its
 Tanganyikan Colonial Army where it stood; `reversing/findings/FINDINGS-liveread.md`, section 68):
 each objective of the plan held by the country's side, scored by its hold score plus its priority; each priority
 province the country controls, scored hold score + 200; for a theatre agent, the provinces of focus areas a puppet of the country holds, each but where one of the puppet's land
-units stands or is bound - province by province, not the area as a whole (*confirmed* on the running game, 2026-11-11:
+units stands or is bound - province by province, not the area as a whole (*confirmed* on the running game:
 Yemen's 9768 on Britain's East Africa list of July 1941 with Yemen's army in 9750, `FINDINGS-liveread.md`, section 52)
 - not for a subject - and its theatre's provinces - for a subject too - scored by their hold score where that is 0.1 or more, rounded a half to the even, and a province in both lists coming twice. In descending order, cut to the agent's
 divisions (or the objectives' count, if more) [exe, `reversing/findings/FINDINGS-liveread.md`, section 15].
@@ -204,7 +204,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    being **that of the last garrison target on the province where it stands or is bound, 1 where no target is** (+1000
    for militia, +500 for police), the first of equals going - Poland's Warszawa HQ at 10:00 on 1 January, its 9th and
    15th Dywizja at 1626 and its 55th Reserve at 2158 all on no target, drops the 9th, which then goes to the line
-   (`confirmed` on the running game, 2026-11-13, `reversing/findings/FINDINGS-liveread.md`, section 70). **A dropped
+   (`confirmed` on the running game, `reversing/findings/FINDINGS-liveread.md`, section 70). **A dropped
    division leaves the block's list and the garrisons by the original's swap with the last entry**, so the rest do not
    close up in order: the next drop's first of equals and the order the garrisons are sent in both hang on it - China's
    Yan'an HQ at 15:00 on 1 January, marked 4., 30., 31., 27. and 28. Jun for three targets, drops the 30. and then, the
@@ -213,7 +213,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    agent's frontier is at war** (not the country's wars) and no paratroops with air
    transports about, the one with the best 10 x garrison rating (section 11.3) + (its mean distance to the area + 10) / 5,
    x 0.75 on a front province, x (1.5 - its mean strength share) is marked. **Its strength, not its organisation**:
-   `confirmed` on the running game, 2026-11-11, where every candidate's figure was the strength share
+   `confirmed` on the running game, where every candidate's figure was the strength share
    (`reversing/findings/FINDINGS-liveread.md`, section 34); this said organisation until then, after the fact base's prose.
    A reserve's share, and its garrison rating's fill, are of its reduced most (section 38): Germany's reserve infantry in
    August 1938, at their ceiling, rate at 1.5 - 1 and not 1.5 - 0.75, and the 3. Panzer-Division is marked before them.
@@ -233,7 +233,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
      garrison, a garrison brigade's too, the least by the drop's score first. Each is marked and given that area's
      sealift target - the port near the objectives, or a landing province, the sealift's own - only where its country
      has transports;
-   - **short by sea means short of its own targets, except at home** (the user's word, 2026-12-07, of three ways put
+   - **short by sea means short of its own targets, except at home** (the user's word, of three ways put
      to him: "B, build it"). The shortfall the split gives the theatre's largest area's block - every garrison beyond
      the targets, which with no front is every division the theatre has beyond its hold provinces - is brought to
      that block by sea only where **the theatre holds the province the country is governed from and the block is
@@ -251,7 +251,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    - the agent's divisions on their way by sea that the commitment leaves out - aboard, or waiting for a transport -
      count for the block they are bound for, by their targets alone, so it does not take more for those coming, and
      are marked its garrisons while it has room for them beside its own; one marked keeps its mark, room or none;
-   - **none is shipped in for a garrison that has not gone** (the user's word, 2026-12-07: "fix the invasion planner
+   - **none is shipped in for a garrison that has not gone** (the user's word: "fix the invasion planner
      thing too"). The split counts the committed alone, and three kinds of marked garrison are out of that for a
      while and their block's all the same: one the invasion planner holds - it takes a division at 06:00 and lets it
      go at 07:00 a day or three later, as often as not without sailing; one it has let go that the agent's lists,
@@ -279,7 +279,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
      before the split's next count at peace: without this a garrison shipped to a block wanting two, its area needing
      one, was sent back for the largest area's need the hour it landed, and the split shipped the next.
 
-   **Nothing is kept of which were shipped**: the target, which a save keeps, and the mark tell it. Until 2026-12-07 the
+   **Nothing is kept of which were shipped**: the target, which a save keeps, and the mark tell it. At first the
    agent kept a set of them, empty after a load and - what did the harm - losing a division for good whenever it was
    out of the agent's land units at one count, as one the invasion planner takes for a day or three is: the sealift's
    next daily pass released it as surplus and the split gave the target back three hours later. A load still loses
@@ -290,7 +290,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    ashore 41 times, ten of them more than once - the 1st Marine Division eight times between the West Coast and
    Honolulu; **as corrected eleven come ashore, once each, and stay**, twelve marked by sea in all. Each crossing of
    BlackICE's North Pacific cost a division most of its men in those runs (`north_pacific`, attrition 500, in the mod's
-   `map/terrain.txt`), which is what made the loop so dear: a fault of this engine's, mended the same day - troops
+   `map/terrain.txt`), which is what made the loop so dear: a fault of this engine's, mended too - troops
    aboard take no attrition at sea (`upkeep.md`, section 3a). Run again with it mended: without the fix two ashore once
    each, main's build fourteen ashore 53 times - the 1st Marine Division eleven - and as corrected eleven once each,
    landing whole. On the
@@ -337,14 +337,14 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    list up to Germany are read as their orders stand, the rest as the hour began. It is a race all the same - Hungary and
    Bulgaria, whose passes begin soon after Germany's, often give their own orders before Germany's first - and a
    country whose pass begins at once on a worker thread may count before Germany's orders are given. A country's own
-   units are read as they are. **Since 2026-11-21 every place** that asks where a unit is going reads another country's
+   units are read as they are. **Every place** that asks where a unit is going reads another country's
    unit so, not the count alone (`CAgentUnits.Destination`, as `CAiRun.IsForeign` says): two allies' passes had sent
    each a unit to the one province, which of them did hanging on which ran first - which, with the passes side by side
    (`agents.md`, section 12), it may not.
 4. **The rest**: nothing given out - every position wants 1; otherwise while the carry is
    over 0.1, +1 to the position with the least want (an over-cap one sorted after), one scoring under 1 left out where the scores come to 1 or more.
    The original gives 2 where a unit standing there has an entry on a list of the unit's own, **not where it is dug in**
-   as this said until 2026-11-15: not one of the 2,588 units in the running game at noon on 17 July 1941 held one, and
+   as this said at first: not one of the 2,588 units in the running game at noon on 17 July 1941 held one, and
    nothing here keeps it, so every position wants 1 (`confirmed` on the listing and the running game,
    `reversing/findings/FINDINGS-liveread.md`, section 102). Iraq's Baghdad HQ, its positions made again at 12:00 on 17 July
    as 5463, 5485 and 5552, wanted 2, 1 and 2 by dig-in and pulled the 1. Iraqi Infantry Division off its way to 5485; by
@@ -396,7 +396,7 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    within 80) is sent, one at a time while the position is short, to a position with nobody, or to one with somebody only beside a hostile route or under an attack going against it, and is no
    longer held back - "short" and "nobody" by the pull's own count.
 
-**An enhanced game's choice `sealift_line_need`** (2026-12-02, `docs/enhanced.md`; on wherever the country can carry a unit by
+**An enhanced game's choice `sealift_line_need`** (`docs/enhanced.md`; on wherever the country can carry a unit by
 sea, and the original's way otherwise): the line ships what it cannot walk - **one way, from the theatre's largest area
 into its others, and only to a position short of what it wants**. In step 6 a position the division cannot reach by land,
 short of its want, in another area of the theatre the sealift may ship it to (`MayShip`, section 15, step 3), is weighed
@@ -420,7 +420,7 @@ want scored a little lower the next day does not undo a sailing. The sealift's n
 positions want (section 15, step 1). Which divisions were counted is the agent's, made at each count and empty after a
 load until the line's next.
 
-**Only as many as the area can be fed** (the user's word, 2026-12-02). An area not joined by land to its holder's acting
+**Only as many as the area can be fed** (the user's word). An area not joined by land to its holder's acting
 capital lives on convoys: its industry's supplies are made at home (`supply.md`, section 15), and convoys land no more
 of a good in a day than its harbours can (`convoys.md`, section 2). So steps 6 and 7 ship a division there only while
 its day's supplies and its day's fuel each fit in the area's **room**: what its harbours land in a day, less what every
@@ -431,7 +431,7 @@ convoys need are not counted, nor the harbours' fifteen days of room: the harbou
 convoys cannot pass. *Ours* throughout. The room is made on first asking in each pass of the line, and only read; with
 `trace=` the load check writes it (`savecheck.md`).
 
-The first build of 2026-12-02 gave each division its position's own province as its target, and a player's save showed
+The first build gave each division its position's own province as its target, and a player's save showed
 what followed, mended the same day: the divisions bound for one area held a handful of targets, and the plan carries
 only those bound for its one debark, so the rest stood at Kiel beside the transports for good; the sealift released the
 line's divisions as surplus every pass and the line sent others; a division the sealift had landed in East Prussia was
@@ -447,8 +447,8 @@ hostile land units bound for it; at most the stack cap. **For the human's delega
 country's with no agent anywhere above it - every one the player commands - is counted where it stands or is bound, after
 the garrisons in the country's units' order, so a target it holds wants no more; but **it is never sent**: the original
 pushes those divisions onto a copy of the garrisons that only the count reads (`confirmed` on the listing and on the
-running original, 2026-12-03, `reversing/findings/FINDINGS-liveread.md`, section 156; `FINDINGS-moving.md`, C.2b). From
-2026-11-28 to 2026-12-03 this took them as candidates too, after a reading that had them so, and a player's BlackICE save
+running original, `reversing/findings/FINDINGS-liveread.md`, section 156; `FINDINGS-moving.md`, C.2b). At
+first this took them as candidates too, after a reading that had them so, and a player's BlackICE save
 showed a delegated headquarters round a revolt drawing in divisions of two theatres the player held; for a day an
 enhanced fix, `delegated_own_units`, stood in for the faithful rule. Candidates: the garrisons alone - not holding ground nor falling back,
 that the may-leave test lets go strictly (7.6), in the
@@ -462,7 +462,7 @@ sections 35 and 71).
 ### 7.5 The reserve
 
 The second ring's provinces, each with room for round(10 x its infrastructure). Each held-back division not falling back,
-**not holding ground in a battle** (2026-11-03: ours had left both out, and moved held-back defenders out of their
+**not holding ground in a battle** (ours had left both out, and moved held-back defenders out of their
 battles to the rear), with no order but a plain move, not a garrison, not already in such a province within its room
 (counted as a position's units are, 7.3, so one standing in a ring province and bound for another counts in neither): **stays** beside a war candidate across a river
 or in a fort with strength and organisation over 0.3, or beside a war candidate's units, fit, with none of the country's
@@ -541,9 +541,9 @@ for the next pass: the July 1941 save's 1809 sends the 119. to 1810 and the 125.
 an hour later, where ours had sent the 64. back round to 1810 with them. **An ally's defender is sent too** - the
 battle is one the country defends where it is among the side's countries still in the fight (`CCombatSide.Standing`),
 and the loop over the side's units asks only that a unit is a land unit with no blocking order, never whose it is: read
-again on the bytes 2026-11-28 (the side's list of units, a land-unit test and `UnitHasBlockingOrder`, then `CEU3AI::MoveUnit`
+again on the bytes (the side's list of units, a land-unit test and `UnitHasBlockingOrder`, then `CEU3AI::MoveUnit`
 with nothing between). So an AI moves another country's defenders, **a player's among them** - kept as the original's
-and listed in `docs/enhanced.md`. Since 2026-11-28 (`CLandBlock.FallBackDefenders`); until then only the country's own
+and listed in `docs/enhanced.md`. Built (`CLandBlock.FallBackDefenders`); before that only the country's own
 went. *Ours*: such a move is posted as its own country's command, which finds the unit and routes it by its own country's
 rules as the original's command does, and the unit is not marked bound in the pass - another country's pass reads it as
 the hour began (`agents.md`, section 12), so a mark made at once would be read differently side by side. A sent unit
@@ -567,7 +567,7 @@ that hour, and it is cut to 2770.
 
 ### 9.1 Paradrops (`CAIUnit_PlanParadrops`, `CEU3AI_RebuildWeakEnemyPorts`; `FINDINGS-liveread.md`, section 127)
 
-Built 2026-11-18. **The targets** are made again once a day, at the country's hour of the day (`id % 24`), beside the
+Built. **The targets** are made again once a day, at the country's hour of the day (`id % 24`), beside the
 invasion ranking: over the countries the country is at war with, in the database's order, and then its prepared wars'
 targets - not deduplicated, so a country on both is walked twice - each target's own **capital** (not where its
 government sits) where no land unit of anybody's with a brigade stands, and every port of each of its areas of **at most
@@ -610,7 +610,7 @@ as its base, and the planner marches the division there by strategic redeploymen
 military access; it walks, still aboard. So nothing here holds a plane's passenger back from a way of its own
 (`transport.md`, *Ours*, struck through; `enhanced.md`).
 
-**An enhanced game** with the fix `plane_passenger_march` (2026-11-27): a land unit aboard an air unit that is given a way
+**An enhanced game** with the fix `plane_passenger_march`: a land unit aboard an air unit that is given a way
 gets off first - where it may get off, standing on land with its air unit at its base - and is given none otherwise,
 the move test refusing it. So the planner's march of step 2 lands the army at its staging base as a plain unit, and step 3
 boards it there; an army whose air unit is in the air is left alone until it is down (`docs/enhanced.md`).
@@ -662,7 +662,7 @@ start, entering and 4 January unchanged.
 way: short of the goal, a land unit does not step into a province held by a country at war with it or the rebels, nor
 into one with a land battle in it. The line's reach tests (7.3) - the send's and the pull's - ask what the original's
 asks of a land unit (`FINDINGS-balancing.md`): **no way at all, but whether the areas are joined** (`CAiMoves.ReachesByLand`),
-as the balancing does. They asked the safe way until 2026-11-12, when the running game's new game showed the difference: at
+as the balancing does. They asked the safe way until the running game's new game showed the difference: at
 its second hour Italy's line sends four Eritrean divisions to 9734, already full, and none to 9960 or 9980 in Somalia, which
 no land of Italy's joins to Eritrea - where the safe way, through weakly held Ethiopian land, had chosen them, the very safe
 move had then found no way, and the pull had seen both positions filled (`reversing/findings/FINDINGS-liveread.md`, section
@@ -695,7 +695,7 @@ country's own or a country's that exists. Not worth attacking: dropped.
   + 500 where beside it.
 - **The dead end**, off the routes: a single approach, in an area of more than 5 provinces, leading to an area of more
   than 3, from which fewer than 3 approaches go on and no sea that p touches too (a sea beside the approach alone does
-  not count; *read* 2026-11-12, `reversing/findings/FINDINGS-liveread.md`, section 59: Italy's 9807, inland behind Eritrea's
+  not count; *read* in `reversing/findings/FINDINGS-liveread.md`, section 59: Italy's 9807, inland behind Eritrea's
   coast, dropped as the original's), while another enemy front province of p's area has an
   approach p lacks - dropped where that approach has fewer than 2 ways on or below stance 3, else x0.25 (stance 3) or
   x0.5.
@@ -719,7 +719,7 @@ target province; not dry of
 fuel; not held back unless shared; not reserved for transport - bound by a sealift for the plan's debark and walking to or waiting in the embark area or bound into the debark area. **Cost** = 10 x the enemy land neighbours of
 where it stands - 10 x its terrain figure at p (11.3) + 100 where its garrison rating is over 95; / 10 for another
 agent's unit, else / 5 with a blocking order. Taken **lowest cost first**, equals in the order met - the list kept
-ascending, a new candidate put before the first of a higher cost (read again 2026-11-12, section 58).
+ascending, a new candidate put before the first of a higher cost (read again, section 58).
 
 **The defenders**: p's land units at war with the country, the rebels', or of an undeclared war covering p. **The odds**
 (11.4) of the units already bound for p against them.
@@ -749,20 +749,20 @@ joined unit need not stay: each not bound for enemy land - **p included, so a un
 again** - and not retreating attacks - **a move into p**, or a **support
 attack** for one that must stay. Otherwise, where the odds are under the cancel bar before and after: each joined unit
 bound for p, not retreating, **stands down**. **The human's delegated AI** neither sends nor stands down a unit with no
-agent anywhere above it - the player's own (built 2026-11-28, the launch and the cancel of `CAIUnit_ManageLandUnits` on the listing).
+agent anywhere above it - the player's own (built; the launch and the cancel of `CAIUnit_ManageLandUnits` on the listing).
 
 ### 11.3 A unit's figures
 
 - **Garrison rating** (`RateUnitAsGarrison`): over its brigades, score 100 police or garrison, 90 militia, 75 paratroops or marines,
   20 infantry, 10 mountain, 1 else; r = (score / n + (2 - n) x 20) x (2 - mean strength share), between 1 and 100; nought
   with no brigades.
-  **An enhanced game** with the fix `garrison_rating` (2026-11-27) leaves the last factor out: r = score / n + (2 - n) x 20,
+  **An enhanced game** with the fix `garrison_rating` leaves the last factor out: r = score / n + (2 - n) x 20,
   so that a unit rates as what it is, worn or whole - two militia brigades 90 at any strength, where the original's rate
   99 at nine tenths and are held back from the attack as a garrison (section 11.2). The pick of a garrison (section 7.2)
   keeps its own factor of 1.5 less the strength share, which sends the worn first (`docs/enhanced.md`).
 - **Terrain figure** (`GetUnitTerrainModifier`): its type's terrain figures for p's terrain - attacking, attack + movement; otherwise its
   defence, + the same attack + movement where a land neighbour is held by a war candidate.
-  **An enhanced game** with the fix `ai_terrain_neighbour` (2026-11-27) reads that second term on the neighbour's ground,
+  **An enhanced game** with the fix `ai_terrain_neighbour` reads that second term on the neighbour's ground,
   which is the ground the unit would attack into: the best of such neighbours' attack + movement, nothing for one with
   no terrain (`docs/enhanced.md`).
 
@@ -792,7 +792,7 @@ was taken off.* So the Soviet Union's estimates that stood about 4% high in sect
 load, were most likely its units' cached halves still nought there (*inferred*: nothing differs once they are fresh). Nothing holds the odds above
 nought: an attacker whose modifier is below -1 weighs negative, and the odds with it (`FINDINGS-liveread.md`, section 46).
 
-**An enhanced game** with the fix `ai_odds_fresh_defence` (2026-11-27) does not read what a unit's last battle left. For a
+**An enhanced game** with the fix `ai_odds_fresh_defence` does not read what a unit's last battle left. For a
 unit **no battle is working out** - in none, or in one whose first hour has not come - D counts the defence product
 **the battle weighed would give it**: every term of a battle's hour (`landcombat.md`, section 4), multiplied as there,
 over the target province, an attacker from where it stands; the directions are the provinces the attackers stand in, the
@@ -847,8 +847,8 @@ Once a day, at the country's hour (its number % 24), for the played country too,
    distances / number` - a fifth **where the acting capital's area is among the theatre's areas**, which need not be the
    theatre the capital province is filed under, and may be more than one (section 138: Berlin HQ's fifth, Berlin being Ob.kdo.
    des Heeres' province) - is handed the fleet.
-4a. **Their war industry** (built 2026-11-21; `CSeaTargets`; `reversing/findings/FINDINGS-moving.md`, D.1, read again on
-   the listing the same day), after each listed country's fleets: each province of the area of that country's acting
+4a. **Their war industry** (built in `CSeaTargets`; `reversing/findings/FINDINGS-moving.md`, D.1, read again on
+   the listing), after each listed country's fleets: each province of the area of that country's acting
    capital, in the area's order, that is held by its owner - whoever the owner is - **while we are that listed country's
    enemy** (at war, either of us the rebels, or a war nobody declared over the province; so a war target we are not at war
    with gives none), and that has **a whole working level of industry or produces a whole unit of crude oil a day**. Each
@@ -900,12 +900,12 @@ else the capital. With nowhere, it is disbanded. **A trespasser holding a sealif
 country may not go (`war.md`, section 16) - is sent only where the place found is held by a friend of its country's, as
 the holder sees it with leave to pass counting, the country's own ground too, and its target is taken away as it is
 sent - by no command in the original, here by the sealift's own (`CSealift.SetTarget`), which writes it at once; held by
-anyone else, or with no place, it is left where it stands with its target, and not disbanded (built 2026-12-06, read
+anyone else, or with no place, it is left where it stands with its target, and not disbanded (built, read
 on the listing; `reversing/findings/FINDINGS-moving.md`, F.8). **Every other unit is sent whatever else the AI has it
 doing**: the recall asks nothing about a sealift target or an invasion, and its order replaces the way the sealift's
 march to the embark port (section 15) or an invasion's gathering (section 16) gave - which gives its own again at its
 next pass, and where the two ways leave by different provinces what was walked is lost each time. Kept
-(`docs/enhanced.md`, *AI*). **An enhanced game's fix `recall_spares_shipped`** (2026-12-06, `CStrandedRecall.IsMovedBySea`):
+(`docs/enhanced.md`, *AI*). **An enhanced game's fix `recall_spares_shipped`** (`CStrandedRecall.IsMovedBySea`):
 the recall passes over a unit that is no trespasser and that the AI is moving by sea - one holding a sealift target,
 where the country's units can carry at least one whole unit of troops, which is when the sealift runs and so keeps or
 releases every target each day (section 15); and one in the land force of an invasion not yet over. A trespasser is
@@ -917,8 +917,8 @@ hash the same each midnight (2026-11-21).
 
 ## 14. The fleets (`CAIUnit_ManageNavalUnits`, `FINDINGS-moving.md` D.2, `FINDINGS-airnaval4.md`)
 
-**The Allies' Baltic ban** (built 2026-11-21; `CBalticBan`; `reversing/findings/FINDINGS-moving.md`, D.2, phases 7 to 9,
-the patrol's order read on the listing the same day). A country nobody plays, in the United Kingdom's real faction, keeps
+**The Allies' Baltic ban** (built in `CBalticBan`; `reversing/findings/FINDINGS-moving.md`, D.2, phases 7 to 9,
+the patrol's order read on the listing). A country nobody plays, in the United Kingdom's real faction, keeps
 out of a sea province of the region named exactly `baltic_sea_region` [file: `map/region.txt`] - the province's own list of
 regions asked - **unless the province of the defines' `BALTIC_BLOCKER` [defines] is held by a great power of that faction
 owning land**; a blocker held by nobody bars nothing. It is asked of a raid's route, whose barred steps are neither seen
@@ -980,7 +980,7 @@ makes nobody at war (`war.md`, section 1).
    agent's), otherwise only with no submarine, where its base lies in another area than its commander's or is crowded past
    its level and two - to the theatre's port in its commander's area with the least distance from the commander + 10,
    +2000 a ship over the port's level, x0.75 for staying, in single precision, a fleet leaving taken off its old base's
-   count (read on the listing 2026-11-13, `reversing/findings/FINDINGS-liveread.md`, section 64: the USA's 2nd USN
+   count (read on the listing, `reversing/findings/FINDINGS-liveread.md`, section 64: the USA's 2nd USN
    Submarine Fleet, based at Manila, which the Philippines own, sails for Honolulu at the eleventh hour). **A fleet rebased
    so goes no further**: its turn ends there, neither counted nor free, though its order is still none until the command
    runs - so the patrol and the intercept cannot take it in the same pass (`reversing/findings/FINDINGS-liveread.md`,
@@ -994,10 +994,10 @@ makes nobody at war (`war.md`, section 1).
    the theatre's ports; while any are left, a centre is drawn and the four nearest to it taken with it; the nearest free
    fleet with no order, no submarine and a screen is given a **patrol** over them for 168 hours. None left: the phase ends.
    Each sea taken, and each fleet sent, leaves its list by the original's swap with the last, so which of two equally near
-   comes first after it is the original's (`FINDINGS-moving.md`, D.2) - until 2026-11-16 the rest closed up in order.
+   comes first after it is the original's (`FINDINGS-moving.md`, D.2) - at first the rest closed up in order.
    **Every order of the fleets' body goes as the AI's** - its rebases, raids, patrols and intercepts - which asks only for
    the unit, a province and a base and **no range**, as the original's `CSetOrderCommand` does (`reversing/findings/
-   FINDINGS-liveread.md`, sections 122 and 128): until 2026-11-18 a patrol whose centre lay beyond the fleet's reach from
+   FINDINGS-liveread.md`, sections 122 and 128): at first a patrol whose centre lay beyond the fleet's reach from
    its base was refused, and the fleet left with no order was taken again by the next pass.
 9. **Intercept**, for each surveyed enemy fleet at sea: passed over where the enemy's power is over 1.5 times the own (2
    at naval stance 1) unless it carries troops; the nearest free fleets, reachable, with power, not on patrol unless the
@@ -1005,7 +1005,7 @@ makes nobody at war (`war.md`, section 1).
    power - two thirds of it for a troop carrier - the first is given an **intercept** at it and the rest **join** it.
    The intercept is given on the enemy fleet, which the order names as its `target` (`CMission.OrderTarget`) and
    nothing in its hour reads: the fleet it chases is the one its own search finds (`savegame.md`, section 9). Named
-   since 2026-11-05, when the save writer found all six of the original's saved intercepts naming theirs.
+   since the save writer found all six of the original's saved intercepts naming theirs.
 
 ## 15. The sealift (`CAIUnit::AssignAreaTargetsAndSealift`, `FINDINGS-moving.md` F.1 to F.7)
 
@@ -1013,17 +1013,17 @@ At the agent's hour A6 - and at its next hour while its **reassign** flag is set
 agents run it in its second entering pass (`reversing/findings/FINDINGS-liveread.md`, section 43) - **and which is set again
 when a land unit is taken off one of the agent's fleets** (its held-back and garrison marks cleared with it), **when a land
 unit of the agent comes ashore from the sea, and when one reaches its sealift target's area**, and not when a unit is made
-for the agent (built 2026-11-21; `reversing/findings/FINDINGS-moving.md`, F.7a) -
+for the agent (built; `reversing/findings/FINDINGS-moving.md`, F.7a) -
 for a country the AI runs - **and only where its units can carry at least one whole unit of
 troops**, else nothing at all:
 
 **A land unit taken off a fleet** is told to the first agent up the fleet's chain, a unit agent or an invasion, before it
 is off, with the province it comes ashore in - the one it steps into, or the fleet's. A unit agent first takes the
 fleet's order away where it is the fleet's last passenger and the fleet has a base, the base its destination at once
-(built 2026-11-28; what the original asks there is the fleet's home base, which the record had read as a second list of
+(built; what the original asks there is the fleet's home base, which the record had read as a second list of
 objectives). An invasion lets it be where that
 province is in its embarkation port's area; otherwise, and for a unit agent always, the unit is **hung under a theatre's
-headquarters** (built 2026-11-28, `CLandedUnits`; `reversing/findings/FINDINGS-landed.md`), where the AI runs the
+headquarters** (built in `CLandedUnits`; `reversing/findings/FINDINGS-landed.md`), where the AI runs the
 country's units, the province has an area and the top of the unit's chain is a theatre's headquarters - a unit standing
 alone is left so. The theatre is:
 
@@ -1046,7 +1046,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    target, else where they are bound, else where they stand, lies there. **For the human's delegated AI** the plan's
    objectives stamped with the theatre are counted by their areas, and while those outside the theatre's largest area
    outnumber the ones in it by more than its surplus (have less need), its need is lowered one at a time, not under one
-   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing). **An enhanced game's choice
+   (built; `CAIUnit::AssignAreaTargetsAndSealift` on the listing). **An enhanced game's choice
    `sealift_line_need`** raises each area's need, before anything else, to what the line's positions in it want together
    where that is more, a position wanting nobody or shut out by a small front counting nothing (7.3, the fix's paragraph).
 2. **Released**: a target in a real area out of the theatre, but a headquarters' in land the country may use; while an
@@ -1054,7 +1054,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    game with `sealift_line_need`, never one the line counted on its way (7.3, the fix's paragraph); a target that
    may no longer be shipped (below). The rest with a target are **listed for the sea**, their weight summed - each unit's
    the transport weight of the brigades that count towards it, in whole units cut on their own, so a worn-out brigade of no
-   width weighs nothing and a headquarters at no organisation nought (*confirmed* on the running game, 2026-11-11: Italy's
+   width weighs nothing and a headquarters at no organisation nought (*confirmed* on the running game: Italy's
    4a Armata waiting alone at the Metropolitana's embark entering July 1941 weighs nought, and no transport is sent for it;
    `FINDINGS-liveread.md`, section 50). The boarding and sailing use the brigades' whole weight. A division
    with no target standing or bound in the country's own area outside the theatre is **stranded**.
@@ -1070,7 +1070,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    sea at 09:00 on 7 September 1939, refused and its target released, so Lerwick is filled again;
    `reversing/findings/FINDINGS-liveread.md`, section 89) (`CCountry_IsSeaRouteOpen`: at peace always; at war shut into or out of the
    Mediterranean where Gibraltar and Suez are both held by enemies, into or out of the Black Sea where its blocker is).
-   **An enhanced game's fix `sealift_liftable`** (2026-12-03, `docs/enhanced.md`): not a unit standing in an area that
+   **An enhanced game's fix `sealift_liftable`** (`docs/enhanced.md`): not a unit standing in an area that
    weighs more than all the country's transports together carry (`CSealift.IsLiftable`: `CTransport.Weight` against
    `SumCapacity`), so its target is released in step 2 and the fill never gives it one. The original lists such a unit
    for the sea for good, and a theatre with troops of its own listed lends its transports only to one landing against an
@@ -1085,8 +1085,8 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    area's port nearest the objectives by sea. While its want is at least the next area's shortage - or any, for an enemy's
    - the best candidate goes: a division with no target, in a real area, that may be shipped, not airborne with air
    transports, **no enemy area beside its own touching the target area too**, from an area with more than its need, scored
-   by that surplus, +10000 stranded, + its fitness for an enemy's area (`CAIUnit::RateUnitForInvasion`, read whole on the listing
-   2026-11-28: its brigades' mean strength share, times their mean weight by type - marine 100, infantry 50, police,
+   by that surplus, +10000 stranded, + its fitness for an enemy's area (`CAIUnit::RateUnitForInvasion`, read whole on the listing:
+   its brigades' mean strength share, times their mean weight by type - marine 100, infantry 50, police,
    garrison, militia and headquarters 1, any other (22 less its transport weight) times (its amphibious attack and 1),
    the type's file's figures - times a quarter of its brigades, held to 100), + its garrison rating (or 101 less it) by which of
    the two areas border hostile land, + twice its rating for an area with no neighbour, +100 where its commander is bound
@@ -1095,7 +1095,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    precision, the garrison rating in its own** (`CUnitRatings.GarrisonExact`, as the garrison pick's), so two divisions a
    ten-thousandth of a share apart score apart - the 2a Divisione Eritrea's 69.0068 over the 1a's 69.0045 for the
    Dodecanese, as the running game logged them (`reversing/findings/FINDINGS-liveread.md`, section 61). (The order of the areas, the enemy-area rule and the siblings were
-   missing until 2026-11-12, `reversing/findings/FINDINGS-liveread.md`, section 59: in a new game's second hour Italy's
+   missing at first, `reversing/findings/FINDINGS-liveread.md`, section 59: in a new game's second hour Italy's
    targets were seven divisions for Somaliland, where the original's are 23 Marzo for Rodos and an Eritrean division for
    the Dodecanese, and Sardinia and Dalmatia's two divisions swapped.) It is given the target and marched where it can walk, else listed for the sea.
    **An enhanced game's choice `garrisons_by_sea`: a division the split has marked a garrison is no candidate**, unless
@@ -1121,7 +1121,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    the pass finds the fleet under way and does not split it (`reversing/findings/FINDINGS-liveread.md`, section 57: New
    Zealand's five transports sent to 7990 in a new game's second hour, kept whole).
    **Then, once**: the first of the agent's transports, in its list's order, idle at embark **puts off and merges**
-   (built 2026-11-28, read whole on the listing, `CAIUnit_UnloadAndMergeAtEmbark` and its caller, `CAIUnit::AssignAreaTargetsAndSealift`'s tail): every transport of the
+   (built, read whole on the listing, `CAIUnit_UnloadAndMergeAtEmbark` and its caller, `CAIUnit::AssignAreaTargetsAndSealift`'s tail): every transport of the
    agent's lying at embark, in the province's order, has its land units bound elsewhere than debark put off, and two or
    more such transports are merged where they may be (`selection.md`, section 5.4). Where none is merged, that first
    transport asks the sailing for itself; no later one is tried in this pass, a fleet taking troops aboard asking it as
@@ -1129,8 +1129,8 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    **The sailing** (`CAIUnit_SailTransportOrWait`): a transport at embark carrying troops - or taking them aboard in the
    same pass, counted aboard - sails them to debark when everyone bound for debark in embark's area is aboard; with one
    still to come that the transports have room for, only where the fleet may stand in debark and the nearest such is more
-   than 50 hours off; with none that fits, where it may stand in debark. **Where it sails** (read whole on the listing
-   2026-11-28, `CAIUnit_SailTransportOrWait`): where it **may stand in debark**, under a transport order - unless debark's area
+   than 50 hours off; with none that fits, where it may stand in debark. **Where it sails** (read whole on the listing,
+   `CAIUnit_SailTransportOrWait`): where it **may stand in debark**, under a transport order - unless debark's area
    touches hostile land, nobody still to come has units under it, and the agent's land units of every level bound for or
    standing in that area, or in another's area of its group it may operate in, are more than the area's provinces times
    the stack (`CPositionCap.Stack`, 5 at the base game's `BASE_STACKING_PENALTY`); then, given the nearest coastal
@@ -1144,7 +1144,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    one; else under an invasion of debark. **It adds debark to the invasion targets only where debark is among them
    already**, a second entry, and otherwise nothing - the original's, kept (`docs/enhanced.md`). The time a unit still
    to come needs is its distance over its top speed - redeploying, that and the strategic redeployment's base speed by
-   the share of the road where it stands, between a hundredth and whole. *Ours, before 2026-11-28: an invasion where
+   the share of the road where it stands, between a hundredth and whole. *Ours, at first: an invasion where
    debark was enemy-held, a transport otherwise, and no escorts, no re-aim and no road in the redeployment's speed.* *Ours
    still*: "an order that keeps it busy" for the original's order's own test of that, as the naval body reads it. *Ours*: the original asks it as each unit boards (`CAIUnit::OnUnitBoarded`, from
    `CNavy::AddCarried`, which also clears the unit's held-back and garrison marks) and its order runs in the boarding's
@@ -1162,14 +1162,14 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
 **When**: every hour, every invasion of every country has its hour and finished ones are dropped; on the 1st of each
 month at hour 1 the failed areas are forgotten; at a country's hour, for a country the AI runs, the areas are ranked and
 the invasions planned. **A prepared war holds the planning back** (`reversing/findings/FINDINGS-moving.md`, E.4, step 1; checked on the
-listing 2026-11-28, `CEU3AI::PlanAmphibiousInvasion`): while the country prepares any war, each neighbour it prepares
+listing, `CEU3AI::PlanAmphibiousInvasion`): while the country prepares any war, each neighbour it prepares
 war on stops it - unless the country is a great power (a major, or more than 100 IC) and that neighbour is not, and then
 only until a month after the war was first prepared. A war prepared on a country not beside it stops nothing. So
 Hungary preparing war on Romania plans no invasion anywhere until it declares, and Germany preparing war on the Soviet
 Union beside it none either; Germany preparing war on Poland plans again a month after it began to. **For the played
 country**, on every even hour, each of its agents in turn - each headquarters it
-has handed to the AI - ranks and plans with itself given (built 2026-11-28, `reversing/findings/FINDINGS-invasion.md`; the
-listing of `ProcessAI`'s played branch and the planner's agent tests, 2026-11-28): the candidates are the areas of its
+has handed to the AI - ranks and plans with itself given (built, `reversing/findings/FINDINGS-invasion.md`; the
+listing of `ProcessAI`'s played branch and the planner's agent tests): the candidates are the areas of its
 plan's objectives, in their order and each once, that are not the country's own, are held by a friend or an enemy, are
 not landlocked and hold none of the agent's front provinces; one touching the country's coast is not failed for it; only
 units under that agent are taken, fleets as well as divisions; there is no cap; Germany's year rule on London's area is
@@ -1188,7 +1188,7 @@ Denmark's; in two real factions never Finland's, nor the capital areas of Romani
 the month**: an area touching the country's own coast, one it may not invade (below), one no port of which reaches a port
 of the country's or - its capital's area bordering no hostile land - its fellow fighters' under 5000 by sea (2000 with
 it bordering) by an open sea, **a fellow fighter's port counting only where one of the country's own ports reaches it
-under that range, or it is in Britain's capital area** (`FINDINGS-moving.md`, E, step 5) - built 2026-11-16: until then
+under that range, or it is in Britain's capital area** (`FINDINGS-moving.md`, E, step 5) - built: before that
 any fellow fighter's port served, and Italy, its ports and Germany's to reach from, scored 24 areas at 08:00 on 16 July
 1941 where the original scores 5, Gibraltar's, Malta's, another of Britain's and two of Greece's, the same five now
 (`reversing/findings/FINDINGS-liveread.md`, section 105). **Touching it** is its own side's coast beside it, and also - the candidate being its holder's capital
@@ -1232,7 +1232,7 @@ under a tenth of the head's score dropped.
 
 [exe: the faction key `allies`, the tags ENG, GER and JAP, province 812, the key `assault_ship`, the 50 and the 100 IC;
 mod: the technology that activates `assault_ship` - Their Finest Hour's `advanced_invasion_craft` - and the type's
-`usable_by`.] Built whole on 2026-12-01; until then the IC was asked of the
+`usable_by`.] Built whole; before that the IC was asked of the
 played country too, and neither Oslo nor the assault ship was there.
 
 **Planning**, while the country has fewer than 2 invasions (Japan 8, the United States 4), prepares no war, and some
@@ -1251,7 +1251,7 @@ fewer divisions are free; the **landing** (below); the divisions nearest by sea 
 troops at twice, no armour or garrisons, none bound there already, none past what is left of the lift - while fewer than
 N, **tripled for the picking alone** at a great power's capital, and their supplies under what the landing's ports land
 a day and 2; with fewer picked than N - **the untripled figure** - or with twice the lift's weight, nothing, and the area
-is only passed over that hour, not failed. *Corrected 2026-11-28 on the listing* (`CEU3AI::PlanAmphibiousInvasion` reads the untripled figure, and
+is only passed over that hour, not failed. *Corrected on the listing* (`CEU3AI::PlanAmphibiousInvasion` reads the untripled figure, and
 the planner writes no failed list): ours had asked the tripled figure and failed the area for the month on weight, so
 it gave up an invasion of a great power's capital area the original goes on with. **A friend's area** - or, for Britain and its dominions up to 1941, one holding Paris, Brugge or
 Amsterdam, whoever holds it - is **reinforced**: N is one and the enemy strength of each enemy area beside it, not held to 10,
@@ -1260,7 +1260,7 @@ there and each of its invasions' bound there, at most 5 for those three areas an
 force's start from; it lands at its port nearest the country's true capital, the distance times 3000 over the working
 naval base level, its capacity the area's ports'; armour and garrisons may go; nothing is tripled, nothing passed over
 for weight, one division enough - **an enemy holding one of the three special areas changes none of this**, its landing,
-capacity and troops being a friend's area's in every step (corrected 2026-11-28: ours had taken an enemy-held special area
+capacity and troops being a friend's area's in every step (corrected: ours had taken an enemy-held special area
 as an enemy's in all but N). Britain at the war's start sends the 1st Royal Marines alone from Pembroke to Newcastle for
 Cherbourg, as the original does (`reversing/findings/FINDINGS-liveread.md`, section 89). Then transports until they carry them and escorts until their power is half their weight - each
 fit, the nearest of each a round, an escort with a submarine a hundred times as far, a carrier a third, a capital ship a
@@ -1292,7 +1292,7 @@ cannot carry the smallest, the objective is in nobody's hands it may enter, or i
 sea within 2000 (1000 with the capital's area bordering hostile land), the least (1.5 - its level / 10) x 10 on a front x
 0.3 the country's own x 0.75 the capital's area, x 2 or 4 where its area borders hostile land, x the distance, x 3 where
 the troops stand nowhere in that area - none, and it is over. Then three stages, in order, every hour
-(`CInvasionTick`; read on the listing again on 2026-11-27, when the stages as first built here were found to leave
+(`CInvasionTick`; read on the listing again when the stages as first built here were found to leave
 every invasion across water waiting in port for good - `OpenHOI3.SaveCheck profile <install> 45 IRE from=1941.12.11`
 had no division aboard a fleet in 45 days, and has since).
 
@@ -1304,7 +1304,7 @@ holds, the nearest to the embarkation port by sea with the straits between them 
 is its staging, and **where the fleets were to meet at the embarkation port they meet there instead**. With every unit
 settled and the meeting place still the embarkation port, it becomes the staging of the last unit found on its way.
 
-**Stage 2, the carrier aircraft** (`SendCarrierAirSupport`, built 2026-11-27): only with the one fleet under its
+**Stage 2, the carrier aircraft** (`SendCarrierAirSupport`, built): only with the one fleet under its
 `invasion` order, the objective held by an enemy with an enemy land unit in it, and **at least three hours to the
 sunset over the fleet's province** (17.4's sunset, and an enhanced game's `ai_air_local_sunset` with it). Up to three
 times the best air unit not yet chosen is taken: over the fleet's carriers in order and each one's air units in order,
@@ -1332,7 +1332,7 @@ left, and the area fails for the month - and a `transport` to an objective no en
 anything is aboard.**
 
 **Given up** when its area is neither ranked nor beside a ranked one - for the played country, when none of its agents
-has a plan objective in that area (`CEU3AI_PruneInvasions`, read on the listing 2026-11-28) - its fleets sent home, troops
+has a plan objective in that area (`CEU3AI_PruneInvasions`, read on the listing) - its fleets sent home, troops
 aboard a fleet in port put off.
 
 ## 17. The air (`CAIUnit_ManageAirUnits`, `FINDINGS-reorganise.md`, `FINDINGS-airnaval4.md`, `FINDINGS-airstance.md`)
@@ -1353,7 +1353,7 @@ base scored by a **mean distance**, lowest first, a base of equal score after th
 | list | for | the mean distance to |
 | --- | --- | --- |
 | default | anything else | the area of operations with the frontier at war, else the enemy's bases - the bases of each country at war with it in the area of that country's acting capital; with any invasion targets, 0.75 of the mean to them and 0.25 of that |
-| strategic | a strategic bomber, or a first wing with strategic attack over 50 | the enemy's war industry handed to the agent (section 12, step 4a; since 2026-11-21) |
+| strategic | a strategic bomber, or a first wing with strategic attack over 50 | the enemy's war industry handed to the agent (section 12, step 4a) |
 | naval | a naval bomber | where the enemy's fleets handed to the agent stood at the last count of the aircraft wanted |
 | transport | a transport plane | the invasion targets, and only while the agent has airborne divisions - never here |
 
@@ -1405,7 +1405,7 @@ pool, by the wings it holds, the first wing's figures standing for the group's:
 3. any naval bomber: **naval strike**;
 4. any interceptor: **intercept**;
 5. else none - a group of multi-role wings alone flies nothing. **An enhanced game's fix `multi_role_intercepts`**
-   (2026-12-01, by the user's word: "lets fix that mission bug") sends such a group where the interceptors go, step 4's
+   (by the user's word: "lets fix that mission bug") sends such a group where the interceptors go, step 4's
    intercept; a group of types the original names none of still flies nothing.
 
 Every order is given at the **defensive** stance (`stance=1` in the save's), flying day and night. A province is **in
@@ -1414,7 +1414,7 @@ weather penalty (`aircombat.md`); **seen** is an intelligence of 2 or more (`int
 the game's clock stands at, set against 12 + q, q = (latitude x the month's figure / 1000 + 12000) / 2000 in whole hours
 over the group's base, the month's figure being the night's table (`landcombat.md`, section 4; south of the equator six
 months on) - at least three hours left, and the order ends then.
-**An enhanced game** with the fix `ai_air_local_sunset` (2026-11-27) sets the sunset against the base province's own
+**An enhanced game** with the fix `ai_air_local_sunset` sets the sunset against the base province's own
 hour - the game's, moved on by how far east the base lies, as night is told for a battle (`landcombat.md`, section 4) -
 where the original's daylight missions keep one set of hours from Lisbon to Vladivostok (`docs/enhanced.md`).
 
@@ -1428,9 +1428,9 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   - **Logistical strike**, for 24 hours, while the plan's power ratio - its own power x 1000 / the enemy's, 1000 with the
     enemy's below nought and -1 at nought - is **below 750**: every one in reach and in weather to 0.330, in order, of the
     provinces one step behind the front - land beside an enemy-held front province, held by an enemy, with infrastructure
-    of 0.2 or more, touching none of its holder's enemies by land - the first the order's province (read on the listing
-    2026-11-21; until then the first alone was the mission's).
-  - **Strategic bombing**, for 24 hours, by the same pool after the logistical strike (built 2026-11-21;
+    of 0.2 or more, touching none of its holder's enemies by land - the first the order's province (read on the listing;
+    until then the first alone was the mission's).
+  - **Strategic bombing**, for 24 hours, by the same pool after the logistical strike (built;
     `reversing/findings/FINDINGS-airnaval4.md`, the strategic arm, read again on the listing): the enemy's war industry
     handed to the agent (section 12, step 4a), each province **held by an enemy** of ours (or the rebels, or a war nobody
     declared over it), in the order handed - and **while the country has a whole bomb in stock, only where the province's
@@ -1492,7 +1492,7 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   theatre's line divisions over all its positions and fills them only by land, the sealift fills an area only up to its
   division need (`agents.md`, 7.5), and nothing sets the one against the other. Germany's East Prussia, behind the Polish
   corridor, stays short: the area of Cranz needing 10 and having 10 with its fronts short more than 20, in a BlackICE game
-  here and in the user's test game in the original (2026-12-02; `enhanced.md`, *AI*) - mended in an enhanced game by the
+  here and in the user's test game in the original (`enhanced.md`, *AI*) - mended in an enhanced game by the
   choice `sealift_line_need` (7.3).
 
 ## 19. Ours
@@ -1509,7 +1509,7 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   3. Infanterie-Division to Oslo and one not (`reversing/findings/FINDINGS-liveread.md`, section 130). The order of making
   agrees with the running game's addresses on that pair; nothing here can repeat them in general (`enhanced.md`).
 - ~~**The ways** (section 10): the safe and very safe finders weigh a fleet or an air unit otherwise, which is not built:
-  neither holds them back.~~ Built 2026-11-21 (`movement.md`, section 3).
+  neither holds them back.~~ Built (`movement.md`, section 3).
 - **The target areas' two steps** (section 4) are taken through the areas' neighbours, enemy-held after the first; the
   original's area path finder and its two cost functions are not read.
 - **The transport reservation** (section 2) is asked of a unit with a sealift target only; no
@@ -1520,12 +1520,12 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **The axis** (11.6): the original also asks a test of each pair that was not read; here the nearest pair is
   taken, and with no way between them the path is empty.
 - **The fleets** (section 14): a patrol's centre is drawn on a C runtime `rand()` of its own, made afresh for each
-  patrol phase and seeded 1 as a new thread's is - until 2026-11-16 on the AI's generator, which took a draw the
+  patrol phase and seeded 1 as a new thread's is - at first on the AI's generator, which took a draw the
   original never takes there and moved every later AI draw of that country, the invasion ranking's among them (seen
   with the original's draws played back, `docs/replay.md`, section 9). The original draws on the C
   runtime's `rand` of whichever worker thread ran the country, which nothing here could repeat - a fresh worker's stream
   starting at 41, 18467, 6334, the main thread's carrying on from every draw since the process began (*measured* on the
-  running game, 2026-11-12, entering July 1941: Germany, Britain, the Soviet Union and the United States drew on the main
+  running game, entering July 1941: Germany, Britain, the Soviet Union and the United States drew on the main
   thread, Britain's Middle East Command 1229 for 10582 and Moskva HQ 20857 for 10508, behind the closed Baltic strait, so
   the Baltic Fleet stands; `FINDINGS-liveread.md`, section 53). A playback of a run recorded with the patrols' draws hands
   them over (`docs/replay.md`, section 9). An agent with no fleet stops before phase 1, as the original's does, so it
@@ -1533,31 +1533,31 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   sea battle is sent home, the reading saying only that it disengages; an empty transport's order is always cancelled,
   the flag that spares one not being read.
 - **The sealift** (section 15): ~~the original's steps after boarding - unloading, merging and sailing a transport - are named
-  by their calls only~~ - the putting off and merging built 2026-11-28, the sailing on 2026-11-14 (section 15); so here a fleet at embark carrying troops, or taking them aboard in the same pass, with nobody
+  by their calls only~~ - the putting off and merging and the sailing built (section 15); so here a fleet at embark carrying troops, or taking them aboard in the same pass, with nobody
   left waiting there unboarded, is given the transport mission to debark - boarded and sent in one pass, as the running
   game's Ceylon Command was on 3 January at 09:00, where ours waited a pass for the troops to be aboard and sailed a day
   late (`reversing/findings/FINDINGS-liveread.md`, section 63) - the mission held to no range, as the AI's orders are
   not (section 84, where the original's step is read in part: it sails at once with everyone bound for debark aboard,
   and waits while another could still fit and is near); ~~a division's fitness for an enemy's area is its strength share, the original weighing it by its
-  type as well~~ - the original's since 2026-11-28 (section 15, step 4); the embark port's way to debark is any distance by sea; a tie in the embark area, which the
+  type as well~~ - the original's now (section 15, step 4); the embark port's way to debark is any distance by sea; a tie in the embark area, which the
   original breaks by a hash map's order of areas by their address, goes to the first found; and a unit trespassing in another country's land - a
   flag nothing here holds - is not looked for.
 - **Invasions** (section 16): ~~a country preparing any war plans none, where the original lets a great power invade a
-  lesser one it prepares war on a month after the plan~~ - the original's since 2026-11-28 (section 16, *When*); an invasion is over where the objective is held by someone the
+  lesser one it prepares war on a month after the plan~~ - the original's now (section 16, *When*); an invasion is over where the objective is held by someone the
   country is neither at war with nor fighting beside, the original asking whether it may enter it; the empty fleets
   merge by the join command; and the ranges and the port radius are in the map's own units throughout.
 - ~~**The raided waters** (section 12, step 5) are the sea provinces on the side's convoys' ways whose last raid was within
   a month: the list of finished battles here keeps a week and not whose convoy a raid was on.~~ Built as the original's
-  on 2026-11-16, from the list of finished battles, which keeps each raid's defender (section 12, step 5).
+  from the list of finished battles, which keeps each raid's defender (section 12, step 5).
 - **The hold list** (section 5) holds a province once.
 - ~~**The second ring's draw** (7.3) is the game's own generator seeded with the unit's number; the original seeds an
-  MT19937 the same way, its seeding not read.~~ Read on 2026-11-14: the game's own seeding and twist, seeded with the unit's
+  MT19937 the same way, its seeding not read.~~ Read: the game's own seeding and twist, seeded with the unit's
   serial (`reversing/findings/FINDINGS-liveread.md`, section 91).
 - ~~**A support attack ends** once the province is no longer held against the unit, nobody stands there to fight, or its
-  way is gone: what ends the original's order was not read.~~ Read on 2026-11-04 and built as the original's
+  way is gone: what ends the original's order was not read.~~ Read and built as the original's
   (`landorders.md`, section 7).
-- **The odds** (11.4): the technologies' free stacking (`unit_cooperation`) is taken off since 2026-11-12 (section 11.4), and
-  encirclement is weighed since 2026-11-10 (`landcombat.md`, section 4). The country's difficulty is weighed since 2026-11-06 (`frontend.md`, section 4.3).
+- **The odds** (11.4): the technologies' free stacking (`unit_cooperation`) is taken off (section 11.4), and
+  encirclement is weighed (`landcombat.md`, section 4). The country's difficulty is weighed (`frontend.md`, section 4.3).
 - **The air** (section 17): a "busy" group, which the original asks of its order, is one under any order; a group the original
   gives the order "none" at its base has its order dropped; the places enemy fleets were seen are made again at each
   count of the aircraft wanted, where the original pushes onto them with nothing found clearing them; every enemy's bases
@@ -1567,7 +1567,7 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **A move with no way** (section 10): the AI posts nothing for a unit that has no way to where it is sent, and the move
   counts as none - so a step that only tried an impossible move does not stand in for one that moves. The original's
   `MoveUnit` posts its command whatever; the reach tests the reading has (7.3, steps 6 and 7) are asked as well.
-- ~~**The march check** (section 9) passes over a unit the same pass has just sent somewhere else.~~ Gone 2026-11-19: the
+- ~~**The march check** (section 9) passes over a unit the same pass has just sent somewhere else.~~ Gone: the
   original looks at it, by its new destination and its old way, and a cut it posts runs after the new order and stands;
   the unit is sent on normally after (section 9; `FINDINGS-liveread.md`, section 148).
 - **The areas a plan keeps** - its theatre's areas and fronts, an agent's focus areas, the areas its attack failed in or
@@ -1575,40 +1575,40 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   area is carried over to the new area holding its first province under the same holder, or dropped. How the original's
   areas outlive a change of hands was not read; kept as they were, they went stale and a block's positions with them.
 - ~~**Where a unit is bound** (section 10): the original's reader answers nowhere for a unit under a support attack; ours
-  answers its way's end, the exception not yet set against the comparisons.~~ Built 2026-11-15 as the original's two
+  answers its way's end, the exception not yet set against the comparisons.~~ Built as the original's two
   readers; which one each of the original's other callers uses was not looked up, and those ask the pending one here.
 - **The pull** (7.3, step 7): two of its tests were not read - a destination the original takes from another helper,
   and a test of a division bound for its own depot - and are left out.
 
 ## 20. Not built
 
-- ~~Paradrops (`CAIUnit_PlanParadrops`)~~: built since 2026-11-18 (section 9.1).
+- ~~Paradrops (`CAIUnit_PlanParadrops`)~~: built (section 9.1).
 - ~~The Allies' Baltic ban on patrols and intercepts (`CAIUnit_IsBalticBarredToAllies`), and the four provinces the raid
-  passes over.~~ Built 2026-11-21 (section 14, *The Allies' Baltic ban*).
+  passes over.~~ Built (section 14, *The Allies' Baltic ban*).
 - Of invasions: ~~the reinforcement of a friend's area by sea (the ranking's second list and the planner's friendly branch)~~ - built (section 9, `CInvasionPlanner`);
-  ~~the tallies of transports and brigades short~~ - built 2026-11-28 with the played country's invasions (section 16),
+  ~~the tallies of transports and brigades short~~ - built with the played country's invasions (section 16),
   the brigades in the aircraft wants' demand; the transports wait for the played country's force planner, whose want of
   transport ships they go into (`agents.md`, section 13) - nought for every AI country in the original too (both adds test
   for an agent, `reversing/findings/FINDINGS-forceneeds.md`, section 7); ~~the carrier aircraft sent over the
-  beach~~ - built 2026-11-27 (section 16, stage 2), on `CDaylight.HoursToAiSunset`, so an enhanced game's fix
-  `ai_air_local_sunset` holds for it too; ~~a landed division put under a theatre's headquarters~~ - built 2026-11-28
-  (section 15); ~~the played country's invasions over its own units~~ - built 2026-11-28 (section 16); and, of stage 3, **the landing beside an objective no enemy holds any more** - where
+  beach~~ - built (section 16, stage 2), on `CDaylight.HoursToAiSunset`, so an enhanced game's fix
+  `ai_air_local_sunset` holds for it too; ~~a landed division put under a theatre's headquarters~~ - built
+  (section 15); ~~the played country's invasions over its own units~~ - built (section 16); and, of stage 3, **the landing beside an objective no enemy holds any more** - where
   its area has under four provinces and more than ten friendly land units a province the original gives the `invasion`
   on the nearest neighbour province it may invade (`PickNearestInvadableNeighbourProvince`), and here the fleet is given
   the `transport` to the objective as in every other such case.
 - ~~The enemy's war industry handed to the agents whose air bases are nearest (section 12): so no strategic bombing or nuke
-  mission (17.4; `nukes.md`, *Ours*), and the strategic list (17.1) measures against the objectives.~~ Built 2026-11-21
+  mission (17.4; `nukes.md`, *Ours*), and the strategic list (17.1) measures against the objectives.~~ Built
   (section 12, step 4a; 17.1; 17.4).
 - The scenario game's rules (nine tenths of the garrisons to the line): there is one start.
-- ~~A strategic redeployment's cost in supplies (`STRAT_REDEP_SUPPLY_MOD`)~~: built since 2026-11-18, twice the
-  supplies and no fuel (`upkeep.md`, section 1). Its cost in organisation, `STRAT_REDEP_ORG_LOSS`, is built since
-  2026-11-18 too (`organisation.md`, section 3).
-- ~~The human's delegated AI: the objectives' areas (11.1), the agentless divisions of the played country (7.4).~~ Built
-  2026-11-28: the agentless divisions among the garrisons' candidates (7.4), the attack leaving them alone (11.2), the
+- ~~A strategic redeployment's cost in supplies (`STRAT_REDEP_SUPPLY_MOD`)~~: built, twice the
+  supplies and no fuel (`upkeep.md`, section 1). Its cost in organisation, `STRAT_REDEP_ORG_LOSS`, is built
+  too (`organisation.md`, section 3).
+- ~~The human's delegated AI: the objectives' areas (11.1), the agentless divisions of the played country (7.4).~~ Built:
+  the agentless divisions among the garrisons' candidates (7.4), the attack leaving them alone (11.2), the
   sealift's objectives per area (15, step 1) and the need's objective areas (`agents.md`, 7.5, step 3). The attack's
   targets (11.1) have no such branch, which the listing shows; its own force planner, which the transports short go
-  into, is built since the same day (`agents.md`, 9.1).
-- ~~**A province lost**~~: built since 2026-11-18 (section 7.7).
+  into, is built too (`agents.md`, 9.1).
+- ~~**A province lost**~~: built (section 7.7).
 
 ## 21. Checked against the saves
 
@@ -1634,7 +1634,7 @@ them 258 - what differs grows over months, every choice resting on positions alr
 
 ~~**The fleets move too much**: 242 against the save's 222 on 4 January (211 before the naval body). Italy, at war, keeps
 28 to the save's 18 - a fleet on patrol is never merged, and 21 without the patrols - and Britain at peace 41 to 36;
-which of the naval body's steps keeps fleets from merging that the original merges is not found.~~ Found on 2026-10-20:
+which of the naval body's steps keeps fleets from merging that the original merges is not found.~~ Found:
 the ports spread a fleet just ordered to join, or the one it joins, and the rebase took the place of the join - see *A
 war that never ended* below.
 
@@ -1651,8 +1651,8 @@ single wings is rebased on its agent's first full pass, before any merge, and la
 under the 0.75 the offensive air stance asks; the four at 4986 are fit and merge on 7 January, the five at 4691 later.
 **The original merges first**: its merged 3. Nihon Koukuujieitai stands at 4691 on 4 January at about 0.62 - worn by
 one flight, not by two - and 5. Nihon Koukuujieitai and the 3 Zerosen no Hikodan, which others joined, never left 5020.
-Which of the first hours' passes merges before the first rebase is not found; it wants a reading of those hours. **Read on
-2026-11-12** (`reversing/findings/FINDINGS-liveread.md`, section 56), a new game logged hour by hour beside its own saves:
+Which of the first hours' passes merges before the first rebase is not found; it wants a reading of those hours. **Read**
+(`reversing/findings/FINDINGS-liveread.md`, section 56), a new game logged hour by hour beside its own saves:
 the original too rebases first and lands its wings at half their organisation, and merges anyway - at peace the triage
 lists every group, worn or not, and the orphans attached at the second hour set their agent's **regroup air pending**, so
 the Zerosen merge at the third hour and the worn bombers at the full pass of the twelfth. With both built, the 4 January
@@ -1662,7 +1662,7 @@ game's own (the new game gives Japan's count exactly).
 To 20 April: air units 98 of 101 countries, where they stand 41 of 53, the mission 52 of 53 - China flies an intercept
 the save does not have.
 
-**Four corrections a look in play found** (2026-10-19, after Germany's divisions were seen to stay in Gera and Leipzig
+**Four corrections a look in play found** (after Germany's divisions were seen to stay in Gera and Leipzig
 and an Italian division sent to Bender Beila). The check takes `player=TAG` - the Ireland game's saves have Germany run
 by the AI - and `trace=TAG`, which writes each pass of one country's land block and attack; and it sets the land each
 country holds of another beside the save's.
@@ -1687,7 +1687,7 @@ of an attack, which it no longer does. ~~Italy is still slower than the original
 February to its 8~~ - see the next paragraph. The figures against a save of February move by tens from one build to the
 next, a few hundred divisions hanging on whether the Spanish Civil War's events fire.
 
-**Attacks that stopped and started** (2026-10-19, a look at a game in play: Italian divisions in Ethiopia "joining
+**Attacks that stopped and started** (a look at a game in play: Italian divisions in Ethiopia "joining
 an attack, then stopping, then attacking again, over and over"). The trace (`trace=ITA`, which now also names what each
 move and each halt came from) showed two causes, both departures from readings the fact base had (`FINDINGS-moving.md`
 A.4c):
@@ -1704,7 +1704,7 @@ A.4c):
 With both: halts in Italy's land block from 197 to 2 to 2 February, and **Italy holds 9 Ethiopian provinces on 2 February
 to the original's 8**. To 4 January: moved or not 767 of 908, bound 273 of 542, standing where the save has them 738.
 
-**A defender that never took its province back** (2026-10-19, seen in play: an Ethiopian unit sitting in a province
+**A defender that never took its province back** (seen in play: an Ethiopian unit sitting in a province
 Italy held, taking it back only when another unit walked in). A unit takes the province it stands in each hour only while
 it has no way, is in no battle and is not falling back (`landcombat.md`); these were marked falling back with no way left,
 which nothing clears. Three ways the AI left them so, each against a reading:
@@ -1720,7 +1720,7 @@ which nothing clears. Three ways the AI left them so, each against a reading:
 The check now counts each day the land units left marked falling back with no way: **0 to 2 February**, where there had
 been four sitting in Italian-held land on that day.
 
-**Units that never stopped moving** (2026-10-19, a reference game as Ireland: China's divisions all marching north
+**Units that never stopped moving** (a reference game as Ireland: China's divisions all marching north
 for some days, then south for a day, then north again; Italy's army and navy "always moving" at home). Not a rule that
 lets a unit arrive before it is asked again - the original asks every pass, as here - but four faults of ours:
 
@@ -1748,7 +1748,7 @@ Italy's fleet orders to 2 February: about 560 to 102, none over 14 a fleet; Ital
 where the save has them 740**, fleets 237 to the save's 222. To 2 February: moved or not 806 of 930, bound 249 of 601,
 standing where the save has them 496, and Italy holds 7 Ethiopian provinces to the original's 8.
 
-**A war that never ended** (2026-10-20, seen in play: Italy's navy "still looks wrong. In the original the AI puts
+**A war that never ended** (seen in play: Italy's navy "still looks wrong. In the original the AI puts
 their navy back at base if it goes to back to peace"). Run to 20 April, Ethiopia capitulates on 30 March and Italy's
 patrols went on for three weeks after. Three faults of ours, each against the record:
 
@@ -1777,7 +1777,7 @@ original's rule. No event or decision of the base game annexes it afterwards.
 about 10 ms an hour, its hold lists and the day's balancing the dearest parts (`OpenHOI3.SaveCheck profile` lists them
 under the pass).
 
-**The Marco Polo Bridge a year late** (2026-11-02, the reference Ireland game played on to August 1938, Japan and
+**The Marco Polo Bridge a year late** (the reference Ireland game played on to August 1938, Japan and
 China both the original's AI). The original's Japan took `marco_polo_bridge_incident` between 1 July 01:00 and 2 July
 16:00 1937 - the autosave of 1 July has no flag and no war, the save of 5 July both - and ours in July 1938. The decision
 is posted when the prepared war is ready (`foreignminister.md`, section 7): at most 30% of the front facing China empty.

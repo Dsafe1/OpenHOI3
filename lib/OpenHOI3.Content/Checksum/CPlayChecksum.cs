@@ -23,7 +23,7 @@ public static class CPlayChecksum
 	/// <summary>
 	/// The kinds of file counted, by their extension: those a game reads out of these folders. Anything else lying
 	/// there is a machine's own and no part of the game - a `Thumbs.db` Windows made, an archive or a `.bak` a player
-	/// kept, a map cache under another folder's name - and counting it parted two players of one game: on 2026-11-20
+	/// kept, a map cache under another folder's name - and counting it parted two players of one game:
 	/// two installs of the same files were refused each other for sixteen such files in one of them.
 	/// </summary>
 	public static readonly string[] Extensions = { ".txt", ".lua", ".csv", ".bmp", ".dds", ".tga", ".map" };
@@ -53,7 +53,7 @@ public static class CPlayChecksum
 	/// <summary>
 	/// The one folder under <c>map</c> a game reads: the terrain's pictures. Any other there is a machine's own - a cache
 	/// kept under another name held 1,774 tile pictures, of a kind that counts, and they parted two players of the same
-	/// files (2026-11-20).
+	/// files.
 	/// </summary>
 	private const string MapSubfolder = "terrain";
 

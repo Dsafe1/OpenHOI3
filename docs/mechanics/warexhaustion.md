@@ -1,6 +1,6 @@
 # War exhaustion
 
-What a country's wars wear it down by. Built 2026-11-07, read out of the original in
+What a country's wars wear it down by. Built, read out of the original in
 `reversing/findings/FINDINGS-diplostate.md` (section C.3, the month), `reversing/findings/FINDINGS-leadership.md`
 (section 10, a new game's starting figure), `reversing/findings/FINDINGS-effectrun.md` (the effect) and
 `reversing/findings/FINDINGS-triggergrammar.md` (the condition); the classes are `Sim/Wars/CWarExhaustion` and
@@ -38,7 +38,7 @@ The month before a new game's first hour runs it too, where technology's decay i
 `disableWarExhaustionNeutralityReset`: with `no_exhaustion_to_neutrality` a month of peace adds
 **nothing to neutrality**, and the figure goes back to nought all the same. Everything else stands - the figure
 gathers at war under its maximum and weighs by the `war_exhaustion` static modifier. Not named, it is the original's
-hand-over; a faithful game has no choice. Until 2026-12-14 it was the define `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY`
+hand-over; a faithful game has no choice. At first it was the define `OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY`
 given as nought, which nothing reads now (`docs/enhanced.md`, *What is built*). BiceLib's patch does more, setting the figure to
 nought every month, which was not wanted here (`docs/enhanced.md`). The new game's month runs under it too, so no
 country at peace starts with its history's wars paid into its neutrality.

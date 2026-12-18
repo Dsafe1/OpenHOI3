@@ -1,6 +1,6 @@
 # The map editor
 
-**Ours, built 2026-12-16**: the second of three stages (`mapinspector.md`), in the inspector's window. It paints a mod's
+**Ours, built**: the second of three stages (`mapinspector.md`), in the inspector's window. It paints a mod's
 `terrain.bmp` and `climate.bmp`, moves the points of `positions.txt`, and says in `terrain.txt` what a palette number stands for. It is also
 how BlackICE's provinces too cold or too warm are to be mended: by repainting (the user's word), not by an option of the engine.
 
@@ -23,7 +23,7 @@ plain mountain and 18 degrees too cold.
 folder its maker works in - BlackICE's in the install is. Another folder's map is then read in its place, so that what is seen is
 what is edited. The folder is remembered for that mod in `openhoi_mapeditor.txt` in the player's folder (`CMapEditorFolders`). Then:
 
-- **Paint terrain**, on whichever view of the map is up - no tool but the climate's changes it (the user's word, 2026-12-16): a
+- **Paint terrain**, on whichever view of the map is up - no tool but the climate's changes it (the user's word): a
   terrain and one of its looks, or a right click on the map to take what is there; a brush of 1 to 40 pixels,
   Ctrl and the wheel too; held to the province the stroke begins in, or free. **Land is painted on land only and water on water
   only**: the coast is made where the two meet, and has a tool of its own (`mapshapes.md`).
@@ -60,10 +60,10 @@ it. By terrain, by number or by pixels, and those painted nowhere alone. A numbe
 brush, and - while editing - **given another terrain or another look**, which changes its entry's `type` and `priority` and leaves a
 comment of what it was. Water stays water and land land.
 
-**Three of BlackICE's are painted nowhere**: 36, 232 and 237. The user's word, 2026-12-16: they are to stand for `hills_desert`,
+**Three of BlackICE's are painted nowhere**: 36, 232 and 237. The user's word: they are to stand for `hills_desert`,
 `mountain_jungle` and `hills_jungle`, the three most needed. The editor offers each where *Mend* wants it and writes it when saved.
 **That a number may take another's picture** was read from how the original builds its cache (`mechanics/mapcache.md`, section
-10), and **seen in the original on 2026-12-16**, by the user: a province mended with 232 "looks exactly like Openhoi3".
+10), and **seen in the original**, by the user: a province mended with 232 "looks exactly like Openhoi3".
 
 ## 5. Mend
 

@@ -1,7 +1,7 @@
 # LuaJIT
 
 The interpreter the install's Lua runs on by default: LuaJIT's, taking about a fifth less time than Lua 5.1.4 on
-the AI's scripts. Chosen on 2026-11-19, on a measurement of both (`docs/performance.md`, section 2):
+the AI's scripts. Chosen on a measurement of both (`docs/performance.md`, section 2):
 "Since the pairs order is unspecified, no code should rely on it." The original's own Lua 5.1.4 is kept
 beside it in `native/lua`, behind a switch (`docs/mechanics/lua.md`, section 1).
 
@@ -27,7 +27,7 @@ Lua 5.1.4 does:
   content** (`lstring.c`, `luaS_newlstr`). LuaJIT numbers its strings in the order they are made, so where a key
   stood in a table hung on what the state had run before - and the trading runs the countries on eight states
   side by side, each taking whichever country is next, so BlackICE's game came out otherwise from one run to the
-  next (2026-11-19). With the content's hash it does not, and a string key's first place in a table is 5.1.4's.
+  next. With the content's hash it does not, and a string key's first place in a table is 5.1.4's.
 
 **What the build sets** (`build.ps1`): every security randomisation off - `LUAJIT_SECURITY_PRNG`, `_STRHASH`,
 `_STRID` and `_MCODE` all 0 - so that a table's order, and everything else, is the same on every run, as a replay

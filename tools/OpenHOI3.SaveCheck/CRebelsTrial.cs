@@ -116,7 +116,7 @@ internal static class CRebelsTrial
 
 		int factionsMade = state.LastRebelId;
 		// Every change of base the occupier's air groups are given, by group: a group sent back and forth is the fault the
-		// trial was widened for (French planes changing bases on a rising in France, 2026-12-14).
+		// trial was widened for (French planes changing bases on a rising in France).
 		var rebases = new Dictionary<int, List<string>>();
 		var agents = new Dictionary<int, string>();
 		var agentChanges = new Dictionary<int, int>();

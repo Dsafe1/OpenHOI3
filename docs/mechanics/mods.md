@@ -2,8 +2,8 @@
 
 How the original lays a mod over the install, and how this game does: the descriptor, the search path, `replace_path`,
 the player's folder, the command line that selects a mod, and the survey of what a mod asks of this game. Read in
-`reversing/findings/FINDINGS-modlayer.md` (2026-11-16), with the checksum's account of the search path in
-`reversing/findings/FINDINGS-checksum.md`, section 3, which that reading corrects. Built 2026-11-16
+`reversing/findings/FINDINGS-modlayer.md`, with the checksum's account of the search path in
+`reversing/findings/FINDINGS-checksum.md`, section 3, which that reading corrects. Built
 (`lib/OpenHOI3.Content/Mods`, `CDirectorySettings`); **stage 1 of mod compatibility** - the layer, the launch and the
 survey. Stage 2, a BlackICE new game set beside a BlackICE save, is begun (section 7), and stage 3, playing it, is the
 worklist's *Next up*.
@@ -32,7 +32,7 @@ The keys it reads:
 A key given twice keeps its last value. A descriptor with no `name`, or with neither `path` nor `archive`, is **refused**
 and logged `Incorrect MOD descriptor: "<file>"`; the install's own `mod/*.mod`, written in the older `extend`/`replace`
 form, are refused so under Their Finest Hour - **they are not mods but the base game's expansions from before it** (Dies
-Irae Götterdämmerung, Dies Irae USA, Secret Weapons of WWII; the user's account, 2026-11-18), and only `tfh/mod` holds
+Irae Götterdämmerung, Dies Irae USA, Secret Weapons of WWII; the user's account), and only `tfh/mod` holds
 Their Finest Hour's mods, which is all the launcher offers (`docs/launcher.md`, section 4). Of two descriptors of one name the first is kept.
 
 *Ours*: `CModReader` reads the keys above and **reports every other** - `extend` and `replace` among them - where the
@@ -86,15 +86,15 @@ read is logged as a duplicate and dropped, while a line with no text in it is lo
 to a later line. `confirmed` (`reversing/findings/FINDINGS-localisation.md`, sections 1 and 2). So BlackICE's `TECH_INVEST`, given twice in `zDD-tech.csv`, is its first line - "$TECH$
 $DIRECTION$ $VALUE$", which names the technology and the amount - where reading the last gave "Gain Tech." for every
 technology an event gives; 101 of its keys are given two different English texts, and none of the base game's.
-`CLocalisation` sorts its tables so and keeps the first text (2026-11-19). **A key is matched case and all**: the
+`CLocalisation` sorts its tables so and keeps the first text. **A key is matched case and all**: the
 table is an exact, case-sensitive set (`confirmed`, the same findings, section 2), so the base game's `MANPOWER`
 ("Manpower Increase") and `manpower` ("Manpower") are two keys with two texts - as are `WAR_EXHAUSTION`, `ALLIES`,
 `OPTIONS`, `industry` and `NONE`, besides eleven pairs whose texts agree - where matching without case, as this did
-until 2026-11-19, kept one text for both. A line with fewer columns than the language's
+at first, kept one text for both. A line with fewer columns than the language's
 takes another of the line's fields in the original - very likely the English - where this takes nothing: not read, and
 English, the column read here, is never short.
 
-**Every folder read whole is listed so since 2026-11-20** (`CDirectorySettings.ListFiles`): the original has one lister,
+**Every folder read whole is listed so** (`CDirectorySettings.ListFiles`): the original has one lister,
 `ListFilesWithExtension`, and with `ListSubdirectories` it is the only caller of PhysFS's enumeration outside PhysFS
 (`reversing/findings/FINDINGS-modlayer.md`, section 6), so the interface files, the localisation, the units and models,
 the technologies, the history, the events, the decisions, the music, the loading screens and the historical battle plans
@@ -153,7 +153,7 @@ the main menu with it.
 The main menu's `version_label` then carries the original's four spaces, `Mod: ` and the mod's localised name after the
 letters (`CVersionText`; `reversing/findings/FINDINGS-frontend.md`, A.1) - the frontmost mod's, which of several the
 original names not being read. **The lobby's `checksum` does not**: the original gives it the name and the letters alone
-(read 2026-12-05; until then it carried the mod's name here too).
+(read since; before that it carried the mod's name here too).
 
 *Not built*: `userdir.txt`, `-settings=`, `-logpostfix=`, `-exclude_dlc=` and `-dlcmod`.
 
@@ -167,7 +167,7 @@ cannot name, can be chosen. `--install=` is read before anything else, ahead of 
 <mod name>` keep their second argument too. Under a mod the tool works in the install, as the original does (section 6) -
 or in the folder `OPENHOI3_WORKDIR` names, one whose `tfh` links to the install's, so that a run writes nothing into the
 install - and every argument naming a relative file or folder (a path, or a name ending `.hoi3`, `.txt`, `.gz`, `.csv` and
-the like, or a `key=` whose value is one) is made whole against where it was started first. Since 2026-11-16.
+the like, or a `key=` whose value is one) is made whole against where it was started first.
 
 ## 4. Checked
 
@@ -214,8 +214,8 @@ more of the world and the map.
 
 1. **`lfs`, LuaFileSystem**, a native module the original loads from `tfh/mod/lfs.dll`: `script/file-io.lua` requires it on
    its first line, so `autoexec.lua` stops at its second require, and **none of BlackICE's AI is loaded** - every call of
-   the game into the scripts fails, `AI_GenerateNonHistoricalRelation` 6,988 times in the new game alone. **Settled
-   2026-11-16** by the global `OpenHOI3` (section 6): BlackICE's `file-io.lua` requires `lfs` only where it is absent.
+   the game into the scripts fails, `AI_GenerateNonHistoricalRelation` 6,988 times in the new game alone. **Settled**
+   by the global `OpenHOI3` (section 6): BlackICE's `file-io.lua` requires `lfs` only where it is absent.
 2. **`remove_brigade`**, an effect not built: 6,919 uses, the order-of-battle events above all (Soviet, Spanish Civil War,
    German).
 3. **`wx`, wxLua**, the native GUI library of BlackICE's old utility: 3,988 uses of 73 fields in 14 files, and 1,824 calls of
@@ -227,7 +227,7 @@ more of the world and the map.
 5. The original's Lua API not provided: **country variables** - `CSetVariableCommand` (80 uses) and the methods
    `GetVariable` (81) and `GetVariables` (38) - `CMinisterTypeDataBase`, nine `CModifier._MODIFIER_*_` constants, and 29
    methods more (`GetProductionDistributionAt` 13, `GetPercentage` 11, `GetUnits` 6, ...), a few of them wx's objects in
-   files that do not name `wx`. **Built 2026-11-16** (`lua.md`, sections 4 to 5.1): the variables and the command, the unit
+   files that do not name `wx`. **Built** (`lua.md`, sections 4 to 5.1): the variables and the command, the unit
    list, the shares and `CFixedPoint64`, the free spies, allies, owned provinces, subject flag and cabinet, every modifier
    kind, the minister type database, a building's working level, a transport, any agreement, a faction's members, and every
    minister's `GetCountry`. What the survey still lists as missing methods - 61 calls of 15 - are wx's widgets' (`Clear`,
@@ -251,7 +251,7 @@ keeps its own working folder, since its commands take relative file arguments, b
 install - or to the folder `OPENHOI3_WORKDIR` names, one whose `tfh` is a link to the install's, for a run that is not to
 write into the install. A mod's script writes where the original's does: BlackICE's `lua_output.txt` in the install.
 
-**Off Windows, a script's own paths are read as Windows reads them** (*ours*, `CLuaWindowsPaths`, 2026-12-01). The
+**Off Windows, a script's own paths are read as Windows reads them** (*ours*, `CLuaWindowsPaths`). The
 original's C library takes '\' as a separator and finds a name in any case, and the scripts lean on both: BlackICE's
 `autoexec.lua` puts `.\tfh\mod\BlackICE 15.1\script\utility\stats\?.lua` on `package.path` and requires `stats` through
 it. On Linux, where `fopen` takes the path as it is written, so `io.open`, `io.lines`, `io.input`, `io.output`,
@@ -261,8 +261,8 @@ with BlackICE 15.1's `file-io.lua` requiring `lfs` only where `OpenHOI3` is nil,
 utility off (`G_UtilityEnabled = false`, as the utility needs `wx`): `headless` to 1 February 1936, no Lua error;
 without the searcher, `stats` was not found and none of the AI loaded.
 
-**A mod that sets itself up by a person's decision names the country a game nobody plays is played as** (*ours*,
-2026-12-03): `common/openhoi_headless.txt` with `player = TAG`, in any layer, read by the savegame tool's games with
+**A mod that sets itself up by a person's decision names the country a game nobody plays is played as** (*ours*):
+`common/openhoi_headless.txt` with `player = TAG`, in any layer, read by the savegame tool's games with
 nobody at the keyboard and by nothing else - the AI plays that country in a person's place, so the script's `ai = no`
 holds for it and the mod's set-up is taken (`headless.md`, section 6). Beside it, `decisions = { ... }` the country
 takes at the start, in order, and `answers = { EVENT = OPTION ... }` for its events: the set-up a person would make by
@@ -272,7 +272,7 @@ plays*).
 
 **The global `OpenHOI3`** (*ours*, `CLuaGlobal`) is in every Lua state, and the original has no such global, so a script
 that finds it knows which engine runs it. **It is put together in two steps, and nothing reaches it any other way**
-(`lib/OpenHOI3.Lua/Global`; restructured so on 2026-12-05): a member is there because a part names it
+(`lib/OpenHOI3.Lua/Global`; restructured so): a member is there because a part names it
 (`ILuaGlobalPart`: its members, the engine's functions they are made of, the Lua that makes them) and the part was
 added (`CLuaGlobal.Add`).
 
@@ -288,14 +288,14 @@ Its `Files[path]` (`CLuaFiles`) is the names of a folder's files - its subfolder
 the order the file system lists them, as LuaFileSystem's `lfs.dir` gives them on Windows - or nil where there is no such
 folder; a relative path is taken against the working folder, and a folder is listed the first time it is asked for and
 kept. It stands in for the one thing BlackICE asks of `lfs`, a native module this engine cannot load (a 32-bit DLL built
-for the original's interpreter); designed so on 2026-11-16. BlackICE's `script/file-io.lua` requires `lfs` only
+for the original's interpreter). BlackICE's `script/file-io.lua` requires `lfs` only
 where `OpenHOI3` is nil and lists a folder through `OpenHOI3.Files` where it is not, so the original is untouched.
 
-Since 2026-11-21 the global also says the rules: `OpenHOI3.Enhanced`, true in an enhanced game, and
+The global also says the rules: `OpenHOI3.Enhanced`, true in an enhanced game, and
 `OpenHOI3.Fixes`, `true` under the name of each fix that is on - the folders' as the scripts load, the game's from its
 first call on, a loaded save's included (`docs/enhanced.md`, *What is built*).
 
-Since 2026-12-05 it takes a script's own lines: `OpenHOI3.Log(text)` keeps one among the program's log lines, under a
+It takes a script's own lines: `OpenHOI3.Log(text)` keeps one among the program's log lines, under a
 kind of its own, for a page to show - what BlackICE's `Utils.LUA_DEBUGOUT` sends beside writing its file (`logs.md`,
 section 5).
 
@@ -313,13 +313,13 @@ day; on 2026-11-19 the month gives **no Lua error**.
 
 ## 7. Stage 2: a BlackICE new game beside a BlackICE save
 
-**Finished, by the user's word of 2026-11-21**: "Declare the stage as finished. If we need more references we will make
-them again." Since that day BlackICE's working copy holds `common/openhoi_enhanced.txt`, so a game made from it is an
+**Finished, by the user's word**: "Declare the stage as finished. If we need more references we will make
+them again." Since then BlackICE's working copy holds `common/openhoi_enhanced.txt`, so a game made from it is an
 enhanced one (`docs/enhanced.md`, *What is built*) and the saves below, which are a faithful game's, are no reference
 for it any more: a figure that differs may be a fix. What follows is the stage as it stood.
 
-Begun 2026-11-19. **The reference saves** are `Documents\Paradox Interactive\Hearts of Iron III\BlackICE GitHub\save
-games\Ireland1936_01_01_00.hoi3` and ten more of the same game to `Ireland1936_03_16_04.hoi3`, made that day by the
+**The reference saves** are `Documents\Paradox Interactive\Hearts of Iron III\BlackICE GitHub\save
+games\Ireland1936_01_01_00.hoi3` and ten more of the same game to `Ireland1936_03_16_04.hoi3`, made by the
 original with BlackICE GitHub as installed then and **BiceLib loaded with only `fixMaxInfrastructure` on** - the fix this
 game makes for every game (`docs/compatibility.md`, entry 29) - so the original's own rules otherwise. A save made with
 BiceLib's other patches on is no reference here: each changes a rule. **The checks are the base game's, given
@@ -353,13 +353,13 @@ the mod's Lua writes nothing into the install (section 6).
 **The later saves** (2026-11-19). **Every one loads whole**: the units, brigades, leaders and lines, the wars, pacts,
 trade routes, convoys and battles of the 16 January, 17 January and 16 March saves all the save's, their battles'
 modifiers as entered too; the keys not loaded are the start save's and a province's `history` and six ships' `home`.
-The 16 March save's three risings - the first rebel factions of any reference save - are read since 2026-11-19 and
+The 16 March save's three risings - the first rebel factions of any reference save - are read and
 written back byte for byte, armies numbered on the rebels' counter (`rebels.md`, section 6; `savegame.md`, section 14).
 **The writer** leaves out a variable at nought and walks the rest by name as the original's (`savegame.md`, section 8),
 and writes a technology declared twice at both places.
 
 **A check that plays forward is taken from the save as loaded, under BlackICE**: `march ... loaded` and `research ...
-loaded` (since 2026-11-19). Their plain run makes a new game and gives it the save's laws, levels and units, which is
+loaded`. Their plain run makes a new game and gives it the save's laws, levels and units, which is
 enough for the base game; under BlackICE it leaves out what play has given - its AI's decisions give hidden
 technologies (`AI_Transport_Ship_Amphib_Unlock` gives every AI country's transports 4 more speed), its Lua keeps country
 variables the triggered modifiers read (the training and resource balances), events give modifiers. So, 17 to 18
@@ -388,9 +388,9 @@ where ours moved it only at its first day's head; its threat, antagonism and fri
 is the building that carries `air_capacity`**, which BlackICE gives `fake_air_base` and not `air_base` (`buildinglines.md`,
 section 1.1): the four countries' provinces with an `air_base` and no `fake_air_base` are on no list of the save's.
 
-**A technology declared twice** (2026-11-19, `research.md`, section 1): BlackICE's `cag_design_hidden` is two technologies
+**A technology declared twice** (`research.md`, section 1): BlackICE's `cag_design_hidden` is two technologies
 under one name in the original, a look by name finding the later, and is so here; it had been the earlier alone, and the
-checks had set ours beside the save's first entry of the two. The mod made the two one the same day, a slip of its own;
+checks had set ours beside the save's first entry of the two. The mod has since made the two one, a slip of its own;
 the rule stays, the original's for any mod that declares a name twice.
 
 **The writer, set beside the March save** (2026-11-19, evening): nothing it holds is left out but one Saudi event

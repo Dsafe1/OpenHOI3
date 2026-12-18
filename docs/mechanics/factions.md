@@ -13,7 +13,7 @@ A faction is an ideology group's (`common/ideologies.txt`): its name, its corner
 `modifier`, its `neutrality` and its `rule` block. **Its members are an ordered list, and the first of them
 leads it** - leadership is nothing but position (`FINDINGS-faction.md` §3). A country in no faction holds
 the null faction, which is no real faction. **A save keeps the order**: the members are written leader first and a
-load seats them in the file's order (`savegame.md`, section 14), where until 2026-12-13 a load stood them in the
+load seats them in the file's order (`savegame.md`, section 14), where at first a load stood them in the
 countries' order and could change a faction's leader.
 
 **Rules.** A faction's `rule = { ... }` names any of three rules, each `yes` or `no` (`FINDINGS-factionplay.md`
@@ -203,7 +203,7 @@ kept, only that it is finished.
 **A game finished by the conditions**, and **the clock passing the defines' `end_date`** (1948.1.1, strictly
 after) though that marks nothing finished, put up the original's `VCConfirm` dialog once: "Victory!" or
 "Defeat!", "§Y$FACTION$§W has achieved their victory conditions. Do you want to continue playing or resign
-the current game?", Resign and Continue (C.8). **Built since 2026-11-08: `endgame.md`.**
+the current game?", Resign and Continue (C.8). **Built: `endgame.md`.**
 
 ## Kept as read, though they look odd
 
@@ -237,12 +237,12 @@ the current game?", Resign and Continue (C.8). **Built since 2026-11-08: `endgam
 ## Not built
 
 - **The custom game's leave and join** (B.1): there is no custom game.
-- ~~**The AI inviting, and limited wars by the AI**~~ - built with the foreign minister, 2026-10-16: the install's Lua
+- ~~**The AI inviting, and limited wars by the AI**~~ - built with the foreign minister: the install's Lua
   posts its invitations through `CFactionAction`, and a prepared war is declared limited by `PrepareLimitedWar` or the
   faction's rule (`foreignminister.md`, sections 4 to 6).
-- ~~**The victory conditions' random fill**~~ - built 2026-11-21 (section 8); Their Finest Hour never needs it, and a
+- ~~**The victory conditions' random fill**~~ - built (section 8); Their Finest Hour never needs it, and a
   mod that does is told so.
-- ~~**`release_vassal`** and the liberation and puppet commands that also join a faction~~ - built 2026-11-09
+- ~~**`release_vassal`** and the liberation and puppet commands that also join a faction~~ - built
   (`effects.md`, section 8; `politics.md`, section 11.1: `CCreateVassalCommand` and `CLiberateCountryCommand` put the
   puppet in its overlord's faction with its wars).
 

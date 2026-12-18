@@ -26,7 +26,7 @@ namespace OpenHOI3.Gfx;
 /// </param>
 /// <param name="RegularByNumber">
 /// Its one file's own weight is not its ordinary one, so upright text is asked of it by number too, 400, as bold is at
-/// 700: Noto Sans SC's file is its thinnest weight, 100, which is what was drawn until 2026-12-07.
+/// 700: Noto Sans SC's file is its thinnest weight, 100, which is what was drawn at first.
 /// </param>
 public sealed record CShippedTypeface(string Regular, string? Bold = null, string? Italic = null,
 	string? BoldItalic = null, bool SameWidths = false, bool VariableWeight = false, bool Fetched = false,

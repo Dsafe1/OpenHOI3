@@ -14,7 +14,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// A unit's damage to ships told as ships (<c>docs/mechanics/wiki.md</c>, section 4; 2026-12-04): the infobox's "Ships hit"
+/// A unit's damage to ships told as ships (<c>docs/mechanics/wiki.md</c>, section 4): the infobox's "Ships hit"
 /// beside "Ships sunk", a fleet's lead "hitting two ships, sinking one", a wing's "Its fire hit two ships and sank one",
 /// the points in the damage table alone; and a record from before ships hit were kept telling its sunk alone, never "hit
 /// no ships".

@@ -44,7 +44,7 @@ public static class CStateHash
 
 	/// <summary>
 	/// What a game playing the AI back makes for itself all the same, and so has to hold as the game it follows does
-	/// (<c>docs/multiplayer.md</c>, section 3; added 2026-11-20): the theatres, which every machine makes each hour -
+	/// (<c>docs/multiplayer.md</c>, section 3): the theatres, which every machine makes each hour -
 	/// their numbers, provinces and headquarters - the two counters their making moves, every unit's plan as far as a
 	/// battle reads it, and how many offers wait for an answer.
 	/// </summary>

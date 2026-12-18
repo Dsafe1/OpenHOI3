@@ -108,7 +108,7 @@ public static class CSealift
 	/// For the human's delegated AI: the plan's objectives stamped with the theatre counted by their areas, and while those
 	/// outside the theatre's largest area outnumber the ones in it by more than its surplus, its need is lowered a division
 	/// at a time, not under one - so troops are let go for the objectives elsewhere. A country the AI runs has neither
-	/// (FINDINGS-moving.md, F, step 4; read on the listing 2026-11-28, CAIUnit::AssignAreaTargetsAndSealift).
+	/// (FINDINGS-moving.md, F, step 4; read on the listing, CAIUnit::AssignAreaTargetsAndSealift).
 	/// </summary>
 	private static void LowerLargestForObjectives(CGameState state, CCountry country, CUnit headquarters, CTheatre theatre,
 		CSupplyNetwork network, Dictionary<CSupplyArea, long> need, Dictionary<CSupplyArea, long> have)

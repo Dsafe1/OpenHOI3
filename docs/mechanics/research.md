@@ -41,7 +41,7 @@ one line a category for every country.)
 writes both, each country's and each brigade's, and a unit type's levels listed by position count the one that names
 it - but **every look by name finds the later**: a history line, a condition, an effect, a save's entry read back. So
 the earlier is reached only through the unit types it names, and stays at its first level. *Measured* on a BlackICE
-start save (2026-11-19), whose one technology declared twice is `cag_design_hidden` - BlackICE's named carrier air
+start save, whose one technology declared twice is `cag_design_hidden` - BlackICE's named carrier air
 groups in `00_unique_unit_techs.txt`, its carriers in `unique_ships_techs.txt`: the save holds Britain's at 0 and then
 at 1, the hidden-technology event having given the later its level, and the carriers' lines are the save's price only
 with the later in its own place in their lists. *Ours*: the earlier is kept for its unit types alone
@@ -50,7 +50,7 @@ the later would read the later's level - BlackICE's named carrier air groups wit
 where the original's would read the earlier's nought; whether any is in play was not looked at. The writer writes both,
 the earlier at its place and at nought (`CGameState.TechnologyDeclarations`), and a load reads both entries into the
 later, the second standing, as a look by name does. Their Finest Hour declares none twice, and BlackICE's repository
-none since 2026-11-19, when its two `cag_design_hidden` were made one in `unique_ships_techs.txt` - a slip of the mod's,
+none since its two `cag_design_hidden` were made one in `unique_ships_techs.txt` - a slip of the mod's,
 by its maintainer's word - so the rule rests on that one save, made with the files before. A save of then loaded into
 the mod as it is now reads both of its entries into the one technology, the second standing.
 
@@ -130,7 +130,7 @@ forbids it**; being late gives no bonus.
   true root is 2.236; 10 gives 3.179. Section 7 has the steps.
 
 Where another country shares a category with this one, the higher of the two abilities is
-used - built since 2026-10-13 (`aid.md`, section 2; `CCountry.Ability`).
+used - built (`aid.md`, section 2; `CCountry.Ability`).
 
 The steps, in order, each product divided by 1000 and truncated before the next:
 
@@ -228,7 +228,7 @@ On the first of each month every ability of every country shrinks: `confirmed`
   `reversing/findings/FINDINGS-bicelibsites.md`, section 4; `FINDINGS-techdecay.md`, section
   4). *Exe-hardcoded*; a fault of the original, kept (`docs/enhanced.md`, *Economy and
   production*) - and mended in an enhanced game by the fix `minister_tech_decay`, which adds the
-  ministers' figure to the technologies' (2026-11-21; `docs/enhanced.md`, *What is built*). A modifier of -1 or less stops the decay; it cannot turn it into a gain.
+  ministers' figure to the technologies' (`docs/enhanced.md`, *What is built*). A modifier of -1 or less stops the decay; it cannot turn it into a gain.
 - **`slack` is the reinforcement share plus the upgrade share** of the country's IC
   (`production.md`, section 1): the positions of the two sliders, whether or not anything
   is spent through them. A country with a tenth of its IC on each loses a fifth less.
@@ -253,10 +253,10 @@ progress needs.
 ## 8. Ours, and what the savegames confirm
 
 - **The queue is set by a command**, whole: a list of technologies, each of which must
-  exist, appear once and be allowed. A country nobody plays has its queue filled by its tech minister since
-  2026-10-16, through `CStartResearchCommand` and `CStopResearchCommand` (`ministers.md`, sections 2 and 3).
+  exist, appear once and be allowed. A country nobody plays has its queue filled by its tech minister,
+  through `CStartResearchCommand` and `CStopResearchCommand` (`ministers.md`, sections 2 and 3).
 - **A level's effect applies at once**, by rebuilding the country's technology totals.
-- **A theory shared between countries** is read at the higher of the two levels since 2026-10-13 (section 3;
+- **A theory shared between countries** is read at the higher of the two levels (section 3;
   `aid.md`, section 2). The custom-game ceiling on a technology's level is not there.
 - **A history file's abilities and levels are taken as written.** (measured: the savegame
   of 1 January has every country's abilities exactly as its history file gives them, 1316
@@ -283,7 +283,7 @@ The few that do not are countries whose queue or shares the AI moved between the
 saves. Technologies that finished a level in between, or whose leadership or cost changed,
 are left out and counted.
 
-- **A month's decay inside the stretch raises the cost from the next day on** (since 2026-11-19 the tool works each
+- **A month's decay inside the stretch raises the cost from the next day on** (the tool works each
   day's gain again after each decay): the 1st's research is the old month's, the month's pass coming after the day's
   (`tick.md`, section 3), so the days from the 2nd on gain what the decayed abilities allow - a unit or two of 32768 less
   a day. Holding the earlier save's gain for the whole stretch had left one project in two ahead by exactly the days
@@ -295,7 +295,7 @@ are left out and counted.
   modifier, `neutrality`, that takes 5% off the research efficiency of every country in
   none of the three factions - ninety of them in early 1936. Until triggered modifiers were
   built (`modifiers.md`, section 5) the tool gave that one by hand, from the file's figure
-  and the save's factions; since 2026-10-14 the day's test gives it, to the same ninety, and
+  and the save's factions; now the day's test gives it, to the same ninety, and
   the three rows come out as the hand had them. Without it only the factions' members fit,
   and everyone else is 5% fast.
 - **The autosaves have moved on since the table was made**: on 2026-10-14 the same three
@@ -324,7 +324,7 @@ are left out and counted.
 
 ## 9. A new game's head start
 
-Read 2026-11-02 (`reversing/findings/FINDINGS-starttech.md`, section 4), the original's
+Read (`reversing/findings/FINDINGS-starttech.md`, section 4), the original's
 `SetUpCountryLawsAndTechnologyForNewGame`, its second half; the first is the laws' (`politics.md`, section 13).
 `confirmed` throughout. As a new game is entered - **every country, the player's too**, once, before its order of
 battle is read, and **never when a save is loaded** - each country buys technology levels:
@@ -357,7 +357,7 @@ and `allow`, and the files' order, which breaks ties.
 technology database at a cost of 125 with no bonus. Buying it does nothing but take 1250 of the budget, and the start save
 holds it at 1 in the 88 countries whose budget reaches it. *Ours*: it is a charge on the budget and no technology here; its
 level alone is kept, `CCountry.NullTechnologyLevel`, set to 1 where it is bought, read from a save and written first in
-the technology block as the original writes it (since 2026-11-14, `savegame.md`, section 19).
+the technology block as the original writes it (`savegame.md`, section 19).
 
 **Against the start save**: a new game's technology levels are the save's in **28,987 of 28,987** - where they were
 28,511 before, the 476 the save holds above the history now given (`OpenHOI3.SaveCheck techgap`, 2026-11-02). That is
@@ -402,7 +402,7 @@ part, the battles fought did.
 
 Sources: `reversing/findings/FINDINGS-landbattle.md`, `FINDINGS-seabattle.md`, `FINDINGS-airbattle.md`,
 `FINDINGS-bombing.md`; the shared gain and the defines' names, `reversing/findings/FINDINGS-definesuse.md`, sections 2
-and 3. Built 2026-11-18 (`CCombatPractical`).
+and 3. Built (`CCombatPractical`).
 Nothing new is kept: the practicals are a country's abilities, saved and loaded already.
 
 ## 11. What the player is told of a level finished
@@ -442,7 +442,7 @@ here the list is made only for a project the day's leadership is about to finish
 whose message names it, so what is said is the same. The message reads the effects and names as the message is shown,
 from the technologies the level allowed, which the simulation works out when the level is gained.
 
-Sources: `reversing/findings/FINDINGS-researchshare.md`, section 1.1. Built 2026-11-28 (`CResearchMessages`,
+Sources: `reversing/findings/FINDINGS-researchshare.md`, section 1.1. Built (`CResearchMessages`,
 `CMessages.ResearchValue`). Nothing new is kept: a message is told and not saved.
 
 ## What is not established, in one place

@@ -43,7 +43,7 @@ A click selects its unit and centres the map on it, closing any country screen, 
 
 ## 6. Dragging
 
-A press on a row's `drag_button` picks its unit up, on its portrait its leader. A press on a brigade's row of the unit panel picks the brigade up; on one of its child rows, or on a unit's row of the outliner, the unit (since 2026-11-13); on its leader button, the unit's leader (the same). A plain click on any of them does what it did, the drag beginning only once the mouse moves. It is a drag once the mouse has moved more than **2 pixels** on either axis. A floating row follows it, with no expand button; a leader's at 10 to its right. A closed row the mouse stays on for a second opens. Above or below a list, in its column, the list creeps by `sqrt(distance) * elapsed`, a line each time that passes 1.
+A press on a row's `drag_button` picks its unit up, on its portrait its leader. A press on a brigade's row of the unit panel picks the brigade up; on one of its child rows, or on a unit's row of the outliner, the unit; on its leader button, the unit's leader. A plain click on any of them does what it did, the drag beginning only once the mouse moves. It is a drag once the mouse has moved more than **2 pixels** on either axis. A floating row follows it, with no expand button; a leader's at 10 to its right. A closed row the mouse stays on for a second opens. Above or below a list, in its column, the list creeps by `sqrt(distance) * elapsed`, a line each time that passes 1.
 
 **On release, on a row** (the main list first):
 
@@ -57,7 +57,7 @@ A drop not on a row does nothing. Nothing is undoable.
 
 **After a drop every row in view shows what the command did**: a unit moved takes its place in the tree, a row's brigades
 and name are written again each frame, and a leader moved shows on his new row - and **his old row shows the file's own
-picture**, where until 2026-11-13 it kept his portrait when the unit was left with none, so that he seemed to stand on both.
+picture**, where at first it kept his portrait when the unit was left with none, so that he seemed to stand on both.
 
 ## 7. The second list
 
@@ -65,7 +65,7 @@ The same as the first, with its own rows, scroll and expansion.
 
 ## 8. What is missing and what is the original's
 
-- **The deploy menu's line** is a source too since 2026-11-13 (`reversing/findings/FINDINGS-deploymenu.md`, section 6,
+- **The deploy menu's line** is a source too (`reversing/findings/FINDINGS-deploymenu.md`, section 6,
   `confirmed`; `mapunits.md`, section 6): handed over once the pointer is in the browser's window, a unit of one brigade as
   that brigade and any other as the unit, the sub-unit test asked anywhere rather than in the same province; its drop posts
   the deploy command and then the browser's own. Every source of the original's is built. The window of the original has no

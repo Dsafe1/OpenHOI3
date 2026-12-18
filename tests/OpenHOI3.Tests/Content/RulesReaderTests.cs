@@ -141,7 +141,7 @@ public class RulesReaderTests : IDisposable
 	[Fact]
 	public void ASaveFromBeforeTheFixesMovedPlaysTheFormerFixesItDidNotGoWithout()
 	{
-		// Written before 2026-12-15: no form, and air_defence_counts among the fixes gone without, as BlackICE's were.
+		// Written before eighteen fixes became choices: no form, and air_defence_counts among the fixes gone without, as BlackICE's were.
 		ClausewitzNode old = ClausewitzParser.Parse(
 			"openhoi_rules=\"enhanced without air_defence_counts minister_tech_decay with ai_lends_no_units\"\n");
 		Assert.Equal(1, CSaveTop.RulesFormOf(old));

@@ -2,7 +2,7 @@ namespace OpenHOI3.Interface.Tooltips;
 
 /// <summary>
 /// The map modes a province's tooltip has a part for here: the original's modes 0 (and 13),
-/// 1, 4 and 18, and since 2026-11-07 the rest. See <c>docs/mechanics/tooltips.md</c>, section 7,
+/// 1, 4 and 18, and the rest. See <c>docs/mechanics/tooltips.md</c>, section 7,
 /// and <c>docs/mechanics/mapmodes.md</c>.
 /// </summary>
 public enum EMapTooltipMode

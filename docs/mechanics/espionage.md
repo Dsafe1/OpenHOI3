@@ -182,7 +182,7 @@ for every country O in order but A that owns a province, with q = O's presence i
   catching.
 - **The two are read nowhere else**, and nothing swaps them: `counter_espionage` is the catcher's own and helps at
   home only; `espionage_bonus` is the country the spies are in, and only hinders catching there. Both are written
-  green when positive, which for `espionage_bonus` reads as the opposite of what it does. Settled 2026-10-14
+  green when positive, which for `espionage_bonus` reads as the opposite of what it does. Settled
   (`reversing/findings/FINDINGS-occupation.md`, section F) on an account from play: it works "more as a
   'Domestic Counterespionage Difficulty' modifier", with no effect abroad and an inverted tooltip - which is
   `espionage_bonus`, BlackICE's name for it. A model of the start save's two days from the save's own spies expects

@@ -1,8 +1,8 @@
 # Mouse cursors
 
-Read from `reversing/findings/FINDINGS-cursors.md` (2026-11-30). Figures marked [exe] are hard-coded in the original;
+Read from `reversing/findings/FINDINGS-cursors.md`. Figures marked [exe] are hard-coded in the original;
 [install] come from the install's files. Built in `Content/Cursors` (the files and their numbers), `Interface/Map/CMapCursor`
-(the map's choice) and `src/Gui/CGameCursors` (showing one). Until 2026-11-30 this engine showed the system's arrow
+(the map's choice) and `src/Gui/CGameCursors` (showing one). At first this engine showed the system's arrow
 everywhere.
 
 ## 1. The cursors
@@ -80,11 +80,11 @@ The first test that answers wins (`CMapCursor`):
 
 ## 4. The setting
 
-`game_cursors = yes` or `no` in `openhoi_settings.txt` (`gameoptions.md`, section 5) - **ours**, asked for by the user on
-2026-11-30: `no` leaves the system's arrow everywhere. Read as the program starts, in any game, a faithful one too, as the
+`game_cursors = yes` or `no` in `openhoi_settings.txt` (`gameoptions.md`, section 5) - **ours**, asked for by the user:
+`no` leaves the system's arrow everywhere. Read as the program starts, in any game, a faithful one too, as the
 window's mode and the interface's scale are; written always. With no file, the original's cursors. **The game options'
 Video tab sets it** where a mod declares the box, `openhoi_cursors_checkbox` (`gameoptions.md`, section 3; asked for by
-the user on 2026-11-30): ticked is the original's cursors, and Apply puts the choice in force at once.
+the user): ticked is the original's cursors, and Apply puts the choice in force at once.
 
 ## Ours
 

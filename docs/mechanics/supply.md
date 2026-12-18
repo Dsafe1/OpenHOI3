@@ -102,17 +102,17 @@ one's edges in order.
 province out of one, splitting what it leaves in two where it must, merging two of the new
 holder's where the province joins them. This makes them all again, which comes to the same
 areas; what could differ is the order of an area's provinces after a merge, and with it a tie.
-**Not the same where a province's infrastructure changes in play** (found 2026-12-15, not built;
+**Not the same where a province's infrastructure changes in play** (not built;
 `reversing/findings/FINDINGS-extrainfra.md`, section 3): the original makes its areas from scratch only as a game is
 entered, and in play a building's level set by an effect only ever *joins* a province to an area, where its figure
 rises past the least - a fall takes it out of none. So a province an event takes to one level or none stays in its
 area until it changes hands or the game is loaded; ours is out of it at the network's next making, which is how a
 loaded game of the original's has it. The worklist's *Loose ends* has it.
 
-*Ours: the making made cheaper, the network the same* (2026-12-10; `docs/performance.md`, section 16). A long war
+*Ours: the making made cheaper, the network the same* (`docs/performance.md`, section 16). A long war
 makes the network whole some 280 times a game day - every change of hands outside a run of `CProvinceHands.Batch`,
 and every province given back at a peace's midnight, the next province's day reading the network it left (section
-18). Nothing it gives has changed, and until 2026-12-13 none of it was kept from one making to the next but its working
+18). Nothing it gives has changed, and at first none of it was kept from one making to the next but its working
 arrays (what is kept since is the next paragraph):
 
 - **Each holder's list** is gathered for the provinces an area can start from only, into one array by country, and
@@ -142,7 +142,7 @@ every area the AI keeps, set the network beside the build before - the same on t
 BlackICE's 1960 save, made whole and after hundreds of provinces handed back one by one; `SupplyNetworkTests` set a
 making in the kept arrays beside one in new arrays after a run of changes of hands and of a capital.
 
-*Ours: what the last making worked out, taken again* (2026-12-13; `docs/performance.md`, section 30). The network is
+*Ours: what the last making worked out, taken again* (`docs/performance.md`, section 30). The network is
 still made whole, in the same order and with the same ties - but a making takes again what the last one worked out
 where nothing it was worked out from can have moved, and works out the rest (`CSupplyScratch`, kept by the game,
 never saved: a loaded game's first making is one from nothing). What each part reads, and so what makes it worked out
@@ -169,7 +169,7 @@ difference is thrown.
 
 ## 3. Sides and groups
 
-`confirmed`. An account of the original, 2026-10-09, before any of it was read: "puppets are part
+`confirmed`. An account of the original, before any of it was read: "puppets are part
 of their masters network, unless they are not directly reachable (overseas or no direct
 country with master, even if that country is an ally). Allies keep their own networks, but ofc
 supply the allied units on their territory." The reading agrees with every word of it.
@@ -203,8 +203,8 @@ the puppet of its `first` from `start_date` up to, and not on, `end_date`. An `a
 entry is kept the same way, for section 5. Guarantees, pacts and relations are read past.
 **The dates are read only up to the start**, as the original reads them: nothing in a game already running applies a
 history entry, so Mengjiang, Japan's from 12 May 1936 in the files, is so at a later bookmark's start and never in a
-game begun before it. `confirmed` 2026-11-28 on the call graph, and *measured* on the reference games
-(`reversing/findings/FINDINGS-bookmarks.md`, section 2.6); until then this said it as ours. A puppet made or freed
+game begun before it. `confirmed` on the call graph, and *measured* on the reference games
+(`reversing/findings/FINDINGS-bookmarks.md`, section 2.6); before that this said it as ours. A puppet made or freed
 during a game - by a capitulation, a
 release or a liberation (`war.md`, section 13; `rebels.md`, section 12; `politics.md`, section 11.1) -
 is grouped by the rules above at once, the network being made whole each time it is asked for.
@@ -263,8 +263,8 @@ A province's score, with infrastructure counted as 1000 for ten levels and a nav
 
 **The faction leader's ten million changes no depot**: a group holds one capital of a country that is nobody's
 puppet at most - all the joining rule of section 3 allows - and that capital wins by its million already. It is built
-all the same, since 2026-11-28 (`CSupplyNetworks.CapitalTerm`), read again on the bytes that day: the faction's
-list of members with members and its first the controller. Until then it was left out for that reason; the supply check of the
+all the same (`CSupplyNetworks.CapitalTerm`), read again on the bytes: the faction's
+list of members with members and its first the controller. At first it was left out for that reason; the supply check of the
 Ireland game's save of 23 May 1940 says the same with it and without it.
 
 ## 5. A province's depot
@@ -389,7 +389,7 @@ arrives (section 12). On arriving in a province, a load loses
                                                                     at war with its owner
 
 ~~*Ours:* suppression is not built and counts as none, so the partisans take their whole share.~~ **The suppression is
-built since 2026-11-15** (`confirmed`, `SupplyLoss` read on the listing): the province's own figure, the suppression in
+built** (`confirmed`, `SupplyLoss` read on the listing): the province's own figure, the suppression in
 and around it its last day made (`revolt.md`, section 2) - so a new game's first day and a loaded game's first day read
 nought - held between 0 and 1. Each product is truncated in turn: the partisans' share is
 `PARTISAN_EFFECT_ON_SUPPLY_TAX x local_partisan_support`, then times `1 - suppression`, then added to the multiplier.
@@ -398,7 +398,7 @@ nought - held between 0 and 1. Each product is truncated in turn: the partisans'
 and 77.882 at 1941.12.11 where it was 129.496, its divisions deep in the Soviet Union standing on ground its garrisons
 suppress; with it every brigade's strength of the 1941.12.11 start save is ours, 5513 of 5513 where 5505 were, and
 Germany's fuel used there the save's to the thousandth.
-~~There is no weather yet, so the mud is nothing.~~ The mud is the province's own since 2026-10-15 (`weather.md`).
+~~There is no weather yet, so the mud is nothing.~~ The mud is the province's own (`weather.md`).
 
 ## 9. Checked against savegames
 
@@ -420,7 +420,7 @@ one of our networks - which a wrong grouping would make happen. **The fifth is a
 has on which province a group's depot is**: where it is not the depot, the most supplies lie
 at another port of the same network or where the garrison stands, a little ahead of the depot.
 
-**And the original was watched picking a depot, on 2026-10-09**, which is the one
+**And the original was watched picking a depot**, which is the one
 thing the saves could not show. To see whether Manchukuo's depot at Hamhung matched the
 running game, countries were released out of Japan's Korea and looked at:
 
@@ -454,7 +454,7 @@ later. `inferred`: it fits what was seen and it was not read. **It also foretold
 account had not said**: that with North Korea alone released the move to Pusan would not come at
 once either. Asked, the answer was "Only after a few days." *Ours:* the network is made whole
 whenever it is asked for, so here a released puppet is in its master's group at once -
-**kept so on purpose**, by the decision of the same day: `docs/compatibility.md`,
+**kept so on purpose**, by decision: `docs/compatibility.md`,
 entry 9.
 
 On the first day there are 260 areas in 248 groups and 234 depots. Germany's land draws on
@@ -489,7 +489,7 @@ and was paid for friends' units.
 
 **What its ground's units asked for** (the original's `unit_demand`, which the supply slider's need
 is made from, `upkeep.md` section 8) is added to by every unit's draw, whatever it was given
-(section 13), by every finished unit waiting to be placed, and then - `confirmed`, read 2026-11-15
+(section 13), by every finished unit waiting to be placed, and then - `confirmed`, read
 (`reversing/findings/FINDINGS-laterstart.md`, section 18) - by **the carriage**: in the country's own
 day, straight after its units and its waiting units have drawn, every province it controls
 
@@ -501,7 +501,7 @@ writes it, and **entering a game does not**: a new game's first screen shows the
 loaded game none until its first midnight, since no save keeps it (`upkeep.md`, section 8). *Built*
 (`CSupplyCarriage`), and not set beside anything - no save keeps the figure; it moved no share of the
 four start saves' first screens but made the writer's `distribution` the save's for 7 more countries at
-1936 (`write ... new`, 67 written otherwise where 74). Until 2026-11-15 there was no carriage, and an
+1936 (`write ... new`, 67 written otherwise where 74). At first there was no carriage, and an
 estimate of the units' daily use was laid over the second day's as a game was entered.
 
 **The usage is one pool, the original's `usage`** (`reversing/findings/FINDINGS-supplypass.md`,
@@ -517,7 +517,7 @@ save's: entering a game puts nothing into it. **Measured**, `firstdays` with a n
 run: the 1936 start save's `usage` supplies for Germany 92.666, Britain 75.262 and Ireland 0.300,
 the save's each, and `write ... new` 52 of 70 countries' `usage` supplies the save's (the rest
 not chased: the network's own differences, section 17, reach the capital's takes); at 1941.12.11 Britain's 178.246 to the
-save's 178.293 and Germany's 775.131 to 697.444. Until 2026-11-15 this project kept the capital's
+save's 178.293 and Germany's 775.131 to 697.444. At first this project kept the capital's
 takes in a pool of its own, left them out of the expense and the save, and put an estimate of the
 units' daily use in their place as a game was entered.
 
@@ -668,11 +668,11 @@ of supplies and of fuel apart - so a quarter over on an empty province and a lit
 full one. What is paid is the friend's to supply: it counts as asked for by the friend's units.
 **A government in exile pays nothing**: its unit draws as on its own side's depot, and what it asks
 is counted as asked by the province's holder (`reversing/findings/FINDINGS-supplypass.md`, section 4;
-`war.md`, section 14). Until 2026-11-15 an exile paid, and at a new game's filling of the provinces,
+`war.md`, section 14). At first an exile paid, and at a new game's filling of the provinces,
 which puts each stockpile back after every pass, the exiles' payments piled up in London - 2,000
 supplies too many at 1941.6.22 once the exiles had any to pay with.
 
-**Ground that draws on nothing is paid for, into nowhere** (`confirmed`, read 2026-11-19;
+**Ground that draws on nothing is paid for, into nowhere** (`confirmed`, read in
 `reversing/findings/FINDINGS-supplypass.md`, section 4): its depot is province 0, which the null country holds, and the
 friend test's first arm - the other's overlord is this country - holds between the null country and **every country
 with no overlord**, both ids being nought. So such a country's unit there pays as on a friend's depot, a quarter over on
@@ -696,7 +696,7 @@ What a unit standing in the holder's acting capital is given - its fuel only whe
 the holder's **usage** (section 11). A capital counts no need of its own, so a unit in one is given what it asks while there is any. **Where its pool has
 gone below nought** - a capital's pool is its country's stockpile, charged whatever it holds during the day - the need
 of nought makes the share's division the original's fixed-point division by nought, which answers -1: the unit's share
-is the pool's size over a thousand, truncated, so it gets nearly nothing, and nothing fails. Read 2026-10-16 after the
+is the pool's size over a thousand, truncated, so it gets nearly nothing, and nothing fails. Read after the
 headless run met it as a division by zero on 29 April 1938 (`FINDINGS-supplypass.md`, section 4).
 
 - What a unit asks is counted for **the country that holds the ground**, friend's payment
@@ -708,7 +708,7 @@ headless run met it as a division by zero on 29 April 1938 (`FINDINGS-supplypass
 
 **A unit on loan to another country is billed to its lender**: the lender is the one that pays a
 friend's depot, so a Romanian division lent to Germany pays Germany for what it draws on a
-German depot (`expeditions.md`, section 4). Built with the expeditions; and since 2026-11-15 an
+German depot (`expeditions.md`, section 4). Built with the expeditions; and an
 order of battle's `expeditionary_owner` line makes its unit lent, so the 1941 bookmarks' lent
 divisions are paid for - **measured** at 1941.12.11, Canada pays 11.872 supplies where the save
 has 11.886 and Hungary 12.103 where it has 11.588, both nothing before. *Ours:* the original's arcade mode, where
@@ -721,16 +721,16 @@ it**, supplies and fuel, out of the province it is leaving - as much of that as 
 has. Coming off the sea, or out of nowhere - a unit just placed - it takes them out of its
 country's stockpile; but in a game under way a unit from nowhere on ground **another owns and
 it holds** takes from that ground's depot, and on ground it neither owns nor holds it comes with
-nothing. On ground it owns it takes from the stockpile whoever holds it. **Corrected
-2026-11-15** off the listing of `CUnit::CarrySupplies` (`reversing/findings/FINDINGS-supplypass.md`,
+nothing. On ground it owns it takes from the stockpile whoever holds it. **Corrected**
+off the listing of `CUnit::CarrySupplies` (`reversing/findings/FINDINGS-supplypass.md`,
 section 5): the owner is tested first, and the depot is the one of ground held and not owned -
-this said the other way round until then.
+this said the other way round before that.
 
 **Every land unit put in a province from nowhere brings its days**, because the original puts it
 there the way a marching unit enters one, before its province is written: a unit placed from the
 deploy menu, **a new theatre headquarters** the AI makes (`theatres.md`, section 10), **a new
 command over a unit** (`agents.md`, section 4.4; `attaching.md`) and **a rebel army** as it rises
-(`rebels.md`) - all read 2026-11-15. What it uses is worked out with no commander's reach coming
+(`rebels.md`) - all read. What it uses is worked out with no commander's reach coming
 down to it, the unit being nowhere yet. **Measured:** a new headquarters of a fifth of an
 `hq_brigade` brings fifteen days of 0.134 - **2.010 supplies** - and that is what a country given
 one in a new game's first hour has less in its stockpile on the first screen (1.800, 1.335 and
@@ -742,9 +742,9 @@ That, and not the network, is what feeds an army that has walked beyond its supp
 eats what it carried, for a fortnight, and then it starves.
 
 **A unit put ashore off a fleet brings its days twice** - into the province it is leaving, which
-is the sea, and again into the land it enters - since 2026-10-15 (`transport.md`, section 4).
+is the sea, and again into the land it enters (`transport.md`, section 4).
 **A unit dropped from the air brings `PARASUPPLYPOOL_DAYS`** (7) days of what it uses into the province it is dropped
-in, since 2026-10-16 (`transport.md`, section 13.4).
+in (`transport.md`, section 13.4).
 
 ## 15. Where supplies are made, and the sea
 
@@ -778,8 +778,8 @@ parcels on their way in.
 by convoy: into the harbours of its block and not to the depot itself, several to a block, as
 much as the harbours, the ships and the room there allow. What a harbour holds over its days
 goes inland by the pass's third phase, and what such a depot holds spare goes home only as far
-as the convoys that end at it carry (section 12). All of it is in `convoys.md`. Until
-2026-10-10 the sea was stood in for, with no ships and no limit.
+as the convoys that end at it carry (section 12). All of it is in `convoys.md`. At first
+the sea was stood in for, with no ships and no limit.
 
 ## 16. A new game
 
@@ -809,9 +809,9 @@ convoys are looked at again, it is given its free transports, and the ships are 
 (`convoys.md`, sections 3 and 11). So the harbours across the sea are filled for nothing as
 well.
 
-*Ours:* **all three are done when a new game is made**, since 2026-10-10, and in that order:
+*Ours:* **all three are done when a new game is made**, and in that order:
 `CTick.RunFirstDays`, with a month's pass and an hour's after them as the original has
-(`tick.md`, section 6). Until then only the filling was, with the part of the two days that
+(`tick.md`, section 6). At first only the filling was, with the part of the two days that
 bears on the sea done by hand around it. The filling takes about two seconds: 251 passes on
 the first day of 1936, where the furthest province is 249 from its depot.
 
@@ -837,13 +837,13 @@ today and yesterday.
 
 **What differs is what goes in and not the pass**: where a whole country's units, laws and
 production are the save's, its whole network agrees. Two things are not the save's here, and a
-third was until 2026-10-11.
+third was at first.
 
 - ~~**Leaders.** The original has given most units one, and a leader changes what a unit uses
   (`upkeep.md`, section 1).~~ Built: units have the same leaders here and the same use of
   them (`leaders.md`, section 8), and Germany's network, a few hundredths out everywhere
   before, agrees province for province. Moscow's does not. Its units' use was the Comintern's
-  modifier, which reaches its members since 2026-10-13 (`factions.md`, section 1) and makes the
+  modifier, which now reaches its members (`factions.md`, section 1) and makes the
   capital's garrison the save's; the network still differs, for a reason not found.
 - **Units on the move.** The original's AI has some: fuel is asked for in 144 provinces where
   nothing here burns any.
@@ -858,7 +858,7 @@ Run it after touching `lib/OpenHOI3.Sim/Supply` or `lib/OpenHOI3.Sim/Convoys`.
 
 ## 18. Days out of supply, and `on_encirclement`
 
-Built 2026-11-14 (`Sim/Supply/COutOfSupplyDays`; `reversing/findings/FINDINGS-supplynetwork.md`, section 5;
+Built (`Sim/Supply/COutOfSupplyDays`; `reversing/findings/FINDINGS-supplynetwork.md`, section 5;
 `FINDINGS-eventfire.md`, section 1.6). **Each province counts the days in a row it has drawn on no depot**: wherever the
 original gives a province its depot, the count goes up by one where it draws on none and to nought where it draws on
 one. A province nobody owns draws on none, so the sea counts every day from the start. That happens [exe]:
@@ -870,7 +870,7 @@ one. A province nobody owns draws on none, so the sea counts every day from the 
   every province, none of the save's depots being kept, so a loaded count is one more than the save's;
 - **once a day on the one province farthest from its depot, where that is over 500** - in the day's supply pass,
   after the sort farthest first (section 11) and before the provinces' own days - and **not built, by decision**
-  (2026-11-28: "Don't build it, document it"). Read on the bytes that day: the farthest province's distance, held to
+  ("Don't build it, document it"). Read on the bytes: the farthest province's distance, held to
   500 as the pass's greatest, and over 500 the province given its depot again [exe].
 
   What it can do hangs on the original's piece-by-piece labels. A province's distance starts at 100,000 where it
@@ -915,15 +915,15 @@ weather and the last convoy attack (`savegame.md`).
 ## Not built
 
 - ~~**The message a province's first day out of supply raises**, if any is more than `on_encirclement`'s event~~ -
-  there is none: read 2026-11-28, the original's day gives the depot and fires `on_encirclement` and raises no
+  there is none: the original's day gives the depot and fires `on_encirclement` and raises no
   message, and no message type is about supply (`reversing/findings/FINDINGS-supplynetwork.md`, section 5); a unit
-  out of supply is an alert's (`alerts.md`). ~~And the day's count on the farthest province~~ - left out by decision,
-  2026-11-28 (section 18).
+  out of supply is an alert's (`alerts.md`). ~~And the day's count on the farthest province~~ - left out by decision
+  (section 18).
 - **Arcade mode** (section 13). ~~A unit on loan~~ is billed to its lender since the expeditions were built
-  (section 13; `expeditions.md`), ~~units carried by aircraft~~ bring their days since 2026-10-16 (section 14;
-  `transport.md`, section 13.4), and units carried by ships since 2026-10-15 (`transport.md`).
-- ~~**Leaders**, which change what a unit uses.~~ Built 2026-10-11 (section 17; `leaders.md`, section 8).
-- ~~**Suppression**~~ (built 2026-11-15, section 8) ~~and **the faction leader's capital**~~ (built 2026-11-28,
+  (section 13; `expeditions.md`), ~~units carried by aircraft~~ bring their days (section 14;
+  `transport.md`, section 13.4), and units carried by ships too (`transport.md`).
+- ~~**Leaders**, which change what a unit uses.~~ Built (section 17; `leaders.md`, section 8).
+- ~~**Suppression**~~ (built, section 8) ~~and **the faction leader's capital**~~ (built,
   section 4).
 - ~~**A puppet made or freed during a game**, and an alliance likewise.~~ Both are seen at once, the network being
   made whole each time it is asked for (section 3); the history's dated entries are read at the start alone, as the
@@ -941,7 +941,7 @@ weather and the last convoy attack (`savegame.md`).
   settle a tie in the score differently from making the areas afresh.
 - **What else makes the original group the areas again** besides a province changing hands:
   fifteen places call for it and one was read.
-- ~~**How a depot across the sea is filled.**~~ Read on 2026-10-10: at peace every harbour of
+- ~~**How a depot across the sea is filled.**~~ Read: at peace every harbour of
   the block gets a convoy, and the last step of the pass carries what a harbour holds spare
   inward to the depot (`convoys.md`, sections 6 and 7).
 - **Whether the fuel's different test in the pass is meant** (section 12). It is what the
@@ -949,6 +949,6 @@ weather and the last convoy attack (`savegame.md`).
 - **A second pool of the original's** that the pass and the unit's draw both add to, and
   nothing read explained.
 - ~~**A second flag on a port** that one of the original's port tests skips a province for.~~
-  Read on 2026-11-14: it is the port's blockade, and the one test that skips a port for it is
+  Read: it is the port's blockade, and the one test that skips a port for it is
   the open port of the `blockaded` modifier's step 2 (`modifiers.md`, section 3) - nothing in
   supply.

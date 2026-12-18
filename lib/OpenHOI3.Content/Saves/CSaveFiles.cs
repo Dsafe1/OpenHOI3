@@ -20,7 +20,7 @@ public static class CSaveFiles
 
 	/// <summary>
 	/// The folder an enhanced game's saves are written to and listed from, below the original's: they hold keys the
-	/// original does not know, and kept apart nobody loads one there (decided 2026-11-21).
+	/// original does not know, and kept apart nobody loads one there (so decided).
 	/// </summary>
 	public const string EnhancedFolderName = FolderName + "/openhoi";
 

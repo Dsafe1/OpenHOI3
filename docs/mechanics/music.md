@@ -30,8 +30,8 @@ where neither `days`, `months`, `years` nor a top-level `factor` sets them, and 
 whose conditions hold multiplies them by `F`, in thousandths, in order - the original's `GetDays`, `CEventChance.Days`
 here. The conditions are asked **in the played country's scope** [exe]. Their Finest Hour's chances ask
 `total_offensives`, `total_defensives`, `total_sea_battles` and `total_we_bomb` 20 times, and BlackICE's music
-`total_offensives` and `total_defensives` 4 more: they see the played country's war record since 2026-11-16, as the
-day last counted it (`triggers.md`, section 5.1) - until then they answered false.
+`total_offensives` and `total_defensives` 4 more: they see the played country's war record, as the
+day last counted it (`triggers.md`, section 5.1) - at first they answered false.
 
 ### 2.2 The pick
 
@@ -46,7 +46,7 @@ wins, so `factor = 0` means never; and **a factor of 2 or more beats every song 
 least against 9 at most) - factors are tiers more than odds. A Soviet player's four parts of the Soviet suite, factor 3
 for `SOV` in the install, are all chosen before any other song, in an order the rolls decide.
 
-**An enhanced game's choice `weighted_songs`** (2026-11-27): one draw picks among the songs that are not among the six
+**An enhanced game's choice `weighted_songs`**: one draw picks among the songs that are not among the six
 chosen last, each weighing its chance where that is above nought - the song whose running total first passes the
 draw's remainder by their sum. So a factor of 3 is three times as likely and not always first, and equal weights are
 equally likely. The draw's source is the same as before, never the game's; the list of six is kept as before, so
@@ -83,7 +83,7 @@ loading screen, where the master volume is above nought, and plays through the m
 game, until the game's first frame stops it [exe].
 
 *Ours:* it starts as the first frame of ours is drawn - the loading screen - and not before: until then the engine's own
-splash stands, which the original has none of. Every track is started at the settings' volume; until 2026-11-13 the title
+splash stands, which the original has none of. Every track is started at the settings' volume; at first the title
 theme began at full volume, the volume being set only by the first frame's look, which the startup held off.
 
 At the main menu the original plays the title theme again when it ends - but two looks in one frame race for the track's
@@ -112,7 +112,7 @@ nought. It follows the settings as they change, the game options window's slider
   is; whether the original's makes its in-game screen again, which would stop and pick, was not read.
 - A game loaded in the place of the one played - a playback crossing a load or seeking, a game between machines
   brought into step - leaves what plays playing too, and no song is picked while it loads; from its first frame the
-  songs' chances are asked of the game loaded (`CMusic.LoadingInPlace`). Until 2026-12-10 they were asked of the game
+  songs' chances are asked of the game loaded (`CMusic.LoadingInPlace`). At first they were asked of the game
   given way to for the rest of the session, which was held for it (`performance.md`, section 13).
 
 ## Not established

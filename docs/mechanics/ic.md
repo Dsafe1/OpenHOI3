@@ -40,7 +40,7 @@ files: 907 province files state a building's level more than once with the same 
 adding those up would put many of them past the building's maximum of 10. Another 69 repeat
 it with different numbers, where the last one stated is taken to stand. (measured)
 
-Both levels are held since 2026-10-10 (`bombing.md`): `BuildingMaxLevel` is what was built and `BuildingLevel`
+Both levels are held (`bombing.md`): `BuildingMaxLevel` is what was built and `BuildingLevel`
 what works of it. Bombing, a defender falling back and a capture damage what works (`bombing.md`; `landcombat.md`,
 section 7; `war.md`, section 11), and the day's repair fills it again (`CProvinceRepair`).
 
@@ -73,7 +73,7 @@ static modifier has `local_ic = -0.5` (`modifiers.md`, section 3).
 
 **The sum does not start at zero.** One game-wide modifier's IC is added to every country's
 as a flat amount, and **it is `base_values` in `static_modifiers.txt`, which has
-`ic = 5`**. `confirmed` - first (measured) on 2026-10-07, as the only static modifier with
+`ic = 5`**. `confirmed` - first (measured), as the only static modifier with
 an `ic` in it, and then read. So every country has five IC before any province is counted,
 including one that holds nothing.
 
@@ -110,8 +110,8 @@ armament minister its history seats - an administrative genius - and uses resour
 not 7 in the 1941.6.22, 1941.12.11, 1943.2.1 and 1944.6.20 start saves, its supplies made 22.914
 as the save's where they were 20.050 (2026-11-16). Every other country owning nothing in the
 eight start saves gives the same figure either way, and all but one agree with their save - Italy
-at 1944.6.20, 7 where the save has 6, which neither rule explains (`bookmarks.md`). Until
-2026-11-16 this said its ministers had no part in the figure at all. **It is the IC alone**:
+at 1944.6.20, 7 where the save has 6, which neither rule explains (`bookmarks.md`). At first
+this said its ministers had no part in the figure at all. **It is the IC alone**:
 leaving such a country's ministers out of everything was tried, and its money, officers,
 influence and spies stopped agreeing. And **a country that loses its last province keeps the IC
 its last day gave it**, by the same gate; one that owns a province and controls none is worked
@@ -122,7 +122,7 @@ worked out on loading without its ministers, as one that never had any is, and k
 (`CCountry.IcWorkedOut`); Estonia's 8 is 7 after a load (`docs/enhanced.md`, *A whole game's
 replay*).
 
-**Off-map IC - an enhanced game's rule** (the fix `offmap_ic`, 2026-11-22; `docs/enhanced.md`). The original keeps
+**Off-map IC - an enhanced game's rule** (the fix `offmap_ic`; `docs/enhanced.md`). The original keeps
 a country's own `ic` modifier - what an event modifier, a triggered modifier, a law or a minister gives as
 `ic = N` - and never reads it [exe] (`reversing/findings/FINDINGS-ic.md`, *The offmap IC fix*). A country's modifier
 holds under `ic` three things: what `base_values` gives, which is the sum's seed already; the plain IC of every
@@ -146,11 +146,11 @@ energy, 0.5 rare materials**, for every country without exception, into a pool e
 the total as it stands here, after its floor of one and before the shortage cap and lend-lease
 below. A need and not a use: nothing is taken for it, and **the economy ledger's "Used by
 Industry" row shows it** beside "Usage", which is what left the stockpile (`statistics.md`,
-section 2). Not saved, and made again on entering a game. `confirmed` (corrected 2026-11-15: this
+section 2). Not saved, and made again on entering a game. `confirmed` (corrected: this
 section had it among the steps entering leaves out, but the calculation's test for the daily
 steps jumps straight to it; `reversing/findings/FINDINGS-supplypass.md`, section 11). *Measured*
 on our first screen, nothing keeping it: Germany 201, 402 and 100.5 at 1936 and 317, 634 and 158.5
-at 1941.12.11; Ireland 7, 14 and 3.5 at 1936. Built 2026-11-15 (`CCountry.ResourcesNeeded`,
+at 1941.12.11; Ireland 7, 14 and 3.5 at 1936. Built (`CCountry.ResourcesNeeded`,
 `CIndustrialCapacity.FillResourcesNeeded`).
 
 These run in the daily calculation but not in the one made on entering a game - which is
@@ -206,7 +206,7 @@ IC (`production.md`, section 1) and converts nothing. `confirmed`
 other - energy into crude oil, the cap, crude oil into fuel - before the shares are run.
 
 - **The day's net flows are the original's fifteen pools as they stand when the conversion
-  reads them** (`CDailyLedger`; read 2026-11-15): income is home production - and convoyed in,
+  reads them** (`CDailyLedger`): income is home production - and convoyed in,
   but not for supplies or fuel - what came back, what exiles handed over, debt repaid to it, what
   was made by turning, traded for and came as tribute; expense is what was sent from the capital,
   used, turned into another good, convoyed out and traded away, less debt it repaid and the
@@ -215,7 +215,7 @@ other - energy into crude oil, the cap, crude oil into fuel - before the shares 
   exiles' hand-over, at the head of the day before the supply pass, and industry uses nothing
   until the shares run after the conversion; the IC calculation zeroes the conversions' own pools
   as it begins; and today's home production is in, `CollectDailyProduction` running just before.
-  So yesterday's industry holds nothing back - until 2026-11-15 it did, this project taking
+  So yesterday's industry holds nothing back - at first it did, this project taking
   yesterday's usage of energy off the balance. The refining's "crude oil coming in" is the same
   income of crude oil. **Measured:** with it, the 1936 start save's crude oil and energy are 77 of
   77 countries the save's, where 69 were (the United States had converted on one day of the two
@@ -228,7 +228,7 @@ other - energy into crude oil, the cap, crude oil into fuel - before the shares 
 - The original rounds the energy through single-precision floats. Whole thousandths go
   through that unchanged up to about 16,000 units, which the smallest of the three limits
   always is; this project uses integers.
-- Industry's need is kept as a figure of its own since 2026-11-15 (above), and lend-lease since 2026-10-13
+- Industry's need is kept as a figure of its own (above), and lend-lease too
   (`aid.md`, section 3): the whole IC received is added to the total after the cap (`CLendLeaseIc`).
 
 A country's total before the cap is its base
@@ -240,8 +240,8 @@ lower bound, and every country clears it.
 
 ## 4.1 A country's own conversions - an enhanced game's rule
 
-**Ours, built 2026-11-22**: in the place of BiceLib's `customResourceConversion`, whose rule this is
-(`docs/bicelib/features.md` of the mod's repository; `docs/enhanced.md`, *Rules*), and by the decision of 2026-11-20 a
+**Ours, built**: in the place of BiceLib's `customResourceConversion`, whose rule this is
+(`docs/bicelib/features.md` of the mod's repository; `docs/enhanced.md`, *Rules*), and by the user's decision a
 setting of the country's own and not country variables. Only an enhanced game has it (`docs/enhanced.md`, *The
 shape*); it is no fix a mod names, there being nothing to mend - with no setting touched an enhanced game converts as
 a faithful one.
@@ -299,6 +299,6 @@ setting; the command; the save's two keys.
 
 - ~~which of a country's pools hold **yesterday's figures and which today's** at the moment
   the energy conversion reads them~~ - the usage, the conversions' pools and home production
-  settled 2026-11-15 (section 4); when convoyed, traded, repaid and tribute-sent goods are
+  settled (section 4); when convoyed, traded, repaid and tribute-sent goods are
   cleared, not read;
 - whether a history line **sets or adds to** a building level.

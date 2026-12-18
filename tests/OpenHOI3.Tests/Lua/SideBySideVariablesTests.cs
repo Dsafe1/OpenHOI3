@@ -16,7 +16,7 @@ namespace OpenHOI3.Tests.Lua;
 /// <summary>
 /// The AI's scripts run side by side only read the game: a country variable their conditions ask for and do not find,
 /// which <c>check_variable</c> makes at nought, is made once the runs are over, in the runs' order
-/// (<c>CGameState.VariablesAsked</c>). Made as they asked, until 2026-11-30, two workers making one country's variables
+/// (<c>CGameState.VariablesAsked</c>). Made as they asked, as at first, two workers making one country's variables
 /// at once broke its table, and a BlackICE game loaded and run on threw on its next reading.
 /// </summary>
 public sealed class SideBySideVariablesTests : IDisposable

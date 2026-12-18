@@ -49,8 +49,8 @@ public static class CReinforcement
 		{
 			return false;
 		}
-		// A ship in any province that is land, which is to say in any port - not only its base, which this asked until
-		// 2026-12-02 (FINDINGS-unitdaily.md, section 4: CanReinforce reads the province's land byte).
+		// A ship in any province that is land, which is to say in any port - not only its base, which this asked at first
+		// (FINDINGS-unitdaily.md, section 4: CanReinforce reads the province's land byte).
 		if (unit.Kind == EUnitKind.Navy)
 		{
 			return unit.Location > 0 && unit.Location < state.Provinces.Count && !state.Province(unit.Location).IsSea;

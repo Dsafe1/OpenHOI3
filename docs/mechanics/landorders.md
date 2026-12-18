@@ -117,7 +117,7 @@ It is given the **very safe** way there at once (`movement.md`, section 3). Then
 - in the province: done;
 - otherwise **its attack delay is started again, every hour of the journey** - a draw of the game's generator each hour
   for each unit redeploying - so it always arrives with a fresh delay. **An enhanced game's fix
-  `redeploy_delay_once`** (2026-11-27): each hour of the way the delay is **held** at no less than the one an attack
+  `redeploy_delay_once`**: each hour of the way the delay is **held** at no less than the one an attack
   starts with no roll in it - `UNIT_ATTACK_DELAY` with the officers' and the doctrine's terms, twelve hours at the
   least - and nothing is drawn; the delay is drawn once, in the hour the unit is found in the province. So the unit
   arrives with a whole delay, and one whose redeployment is cut short - halted by the player, given another order,
@@ -150,10 +150,10 @@ Each looks wrong and is built so - do not tidy them:
 - **The date widget may be set in the past**, which holds nothing back.
 - **A strategic redeployment starts its attack delay again every hour** on the way, drawing on the generator each time.
 - **A strategic redeployment's test asks nothing about distance or a way**; one with no way there is dropped the hour
-  it is given. Confirmed on 2026-11-04, on its row being open for a province it cannot reach: "The
+  it is given. Confirmed, on its row being open for a province it cannot reach: "The
   availability of the strategic redeploy to unreachable provinces is the same in the original."
 - ~~**A support attack counts its hours of attacking in its own hour as well as the battle's.**~~ **Not so**, found
-  on 2026-11-27 when this was to be mended: the unit's own hourly count is made only for a land unit in a battle
+  when this was to be mended: the unit's own hourly count is made only for a land unit in a battle
   with a way **and progress above nought** along it (read again on the listing, the test before the count in
   `CUnit::CheckOrderAndCombat`), and a support attack's progress never grows (section 7). So the order's hour is
   the **only** count a support attacker gets, and without it its delay would never be cut after a short battle.

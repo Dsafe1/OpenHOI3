@@ -6,7 +6,7 @@ namespace OpenHOI3.Interface.Screens;
 /// <summary>
 /// The Video tab's row for the display the game is on - the settings' <c>graphics</c> <c>adapter</c>, which the original
 /// reads as it makes its device and no window of its sets (<c>docs/mechanics/settings.md</c>, section 1;
-/// <see cref="CAdapterScreen"/>). Ours, asked for by the user on 2026-11-30. A mod's interface files declare it in the
+/// <see cref="CAdapterScreen"/>). Ours, asked for by the user. A mod's interface files declare it in the
 /// window <see cref="CUiScaleRow.WindowName"/>, as a row of the original's kind: a label, a value the screen writes and
 /// two arrows that step it round the displays. It is shown in any game, a faithful one too. Element names are the
 /// contract here as everywhere. <c>docs/mechanics/gameoptions.md</c>, section 3.

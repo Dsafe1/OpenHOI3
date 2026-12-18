@@ -2,7 +2,7 @@
 
 The map's surface - its land, beaches, sea, borders - drawn as the original draws it: the install's own meshes, through
 the install's own `gfx/FX` effect files translated to Godot shaders (`shaders.md`), each fed what the executable feeds it,
-so that a mod's terrain or water shader - BlackICE changes both - is the one seen. By the decision of 2026-11-06,
+so that a mod's terrain or water shader - BlackICE changes both - is the one seen. By the user's decision,
 moddable shaders are to be supported, and that before the far view. Read in
 `reversing/findings/FINDINGS-mapdraw.md` (A the land and camera, B the sea, borders and generated textures, C the scene)
 and `FINDINGS-farmap.md` (A the far view's thresholds). **[exe]** a rule the executable holds; **[mod: file]** what a file
@@ -27,7 +27,7 @@ its stated size is reported and left out. `OpenHOI3.SaveCheck quads` reads it wh
 land vertices, 443,825 land triangles over 10,621 provinces, 572,496 beach triangles in 941 tiles, tile-local coordinates
 −106 to 108, no triangle mixing provinces - the fact base's figures, every one. **A map changed without its cache** - a mod
 shipping a new provinces.bmp and no cache - the original makes the cache again (`CProvinceManager_BuildQuads`), and so
-does this since 2026-11-08, read whole and built into the player's folder (`mapcache.md`; section 2.1).
+does this, read whole and built into the player's folder (`mapcache.md`; section 2.1).
 
 ### 2.1 Where the cache is found, and when it is the map's (`Content/Map/CMapCache`)
 
@@ -45,13 +45,13 @@ brought back by subtracting 65535 once whenever it passes 65535 - not a remainde
 A file not there counts nought. `climate.bmp`, `rivers.bmp`, `continent.txt`, `region.txt`, `coastlines.txt` and
 `trees.txt` are not in it [exe], so a mod that changes only those keeps its cache - and the original's `climate.bin` goes
 stale unseen. **A cache whose `time` is missing or holds another stamp is stale**: the original builds a new one; here
-nothing of it is read - no meshes, no border corners. **Since 2026-11-08 the game asks the player's folder alone and builds the cache there where it is not the map's** (`mapcache.md`, section 11; `docs/compatibility.md`, entry 22), the map drawn
+nothing of it is read - no meshes, no border corners. **The game asks the player's folder alone and builds the cache there where it is not the map's** (`mapcache.md`, section 11; `docs/compatibility.md`, entry 22), the map drawn
 flat only where it has no terrain to build from; the savegame tool's `quads` still looks in both, as the original does. *Measured* on
 2026-11-06: TFH's map files make `93E125C4`, as `tfh/map/cache/time` and the user folder's `time` hold, and BlackICE
 GitHub's make `383756A4`, as its user folder's does. Working the stamp out takes about 140 ms, as the session's map is set
 up.
 
-**A mod's `user_dir` is asked since mods are layered** (2026-11-16; `mods.md`, section 2): with a mod the folder is the
+**A mod's `user_dir` is asked since mods are layered** (`mods.md`, section 2): with a mod the folder is the
 mod's player folder, `...\Hearts of Iron III\<user_dir>\map\cache`, where the original writes it then
 (`CDirectorySettings.UserFolder`; `mapcache.md`, section 11).
 
@@ -69,7 +69,7 @@ which stands at the label point, after a translation by its point less the label
 so it stands at the file's x and y exactly, a pixel's middle on whole figures, and a building the file does not place at
 the label point (`mapunits.md`, section 9). The 2D map draws every one of them half a pixel east and south of its figures,
 by the rule above (`Interface/Map/CWorldPoint`); the 3D surface takes them as they are - a ring's `WorldMatrix`. *Corrected
-2026-11-15*: until then a building the file placed was drawn at its figures as they are, half a pixel west and south of the
+since*: at first a building the file placed was drawn at its figures as they are, half a pixel west and south of the
 original's, while one it did not place, the capital marker and the counters carried the half pixel.
 
 The camera is the original's: field of view 0.785, near 8 [exe], left-handed (`D3DXMatrixLookAtLH`,
@@ -182,7 +182,7 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   raster the junctions read. The original tests `map.bin` by date - it is the map's while none of positions,
   provinces.bmp, terrain.bmp, definition.csv, adjacencies, terrain.txt, continent, region and coastlines is missing or newer
   [exe] - and not `rivers.bmp`, so it traces an edited river bitmap from the old sources. **Here `rivers.bmp` is tested
-  too** (decided on 2026-11-06; `docs/compatibility.md`, entry 20), and where the file is missing, stale or
+  too** (decided; `docs/compatibility.md`, entry 20), and where the file is missing, stale or
   does not read the sources are those its builder would write - every index-0 pixel by rows from the south and then from the
   west [exe] - and the log says why. On this machine the player's folder's `map.bin` is the original's rebuild of TFH's,
   newer than every file, and its 722 sources are the bitmap's in order; the one TFH ships is older than all ten, some by
@@ -191,7 +191,7 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   mesh, under 65,536 vertices, with three materials for the copies of the map as the sea zones' borders have; a loop of
   river pixels, which the original would walk for
   ever, cut and reported; vTime in seconds - its unit not read, and the flow's and the foam's speed were found
-  right in play on 2026-11-06.
+  right in play.
 - **The surf, beach.fx's BeachShader near and BeachShaderColor far** (C.7; `Content/Map/CWavePixel`,
   `Interface/Map/CSurfQuads`): only where settings.txt's `waves` is on, and made once [exe]. The cache's seventh piece of a
   tile is its wave pixels, 28 bytes each - a coastal pixel the terrain paints as water, x and y, its type of 52 by where
@@ -227,7 +227,7 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   sheet's snowed right half [exe]. On TFH's map 1,136,896 pixels draw and **1,002,520 trees** stand - forest, forest2,
   jungle and jungle2, whose density is 1 or more, every pixel of theirs, the fact base's figures; woods, woods2 and
   treemoun their 0.7, 0.7 and 0.5 shares - in 1,718 tiles, at most 2,500 a tile. The generator is the original's, its
-  seeding and twist both as the bytes have them since 2026-11-07, so the chance types' trees should stand where the
+  seeding and twist both as the bytes have them, so the chance types' trees should stand where the
   original's do; the fact base's simulation, its twist the textbook one, gave 1,002,313. **The draw**: under height 100 [exe], in
   the terrain and weather modes only, after the sea zones' borders, a pass for each type with its sheet; the shader lifts
   every card by the land's height; blended by source alpha, tested at 8, the depth tested and written. **At most 16 tiles
@@ -266,8 +266,8 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   has its name **two map pixels south of the centre of its bounding box** [exe the 2.0], whatever its scale - the
   point the original's geometry pass writes before positions.txt is read (`reversing/findings/FINDINGS-provincenamepoint.md`).
   The fact base's reading had it at the map's (0, 0), never seen, from the template's constructor; a
-  screenshot of the original, 2026-11-07, named Stolp, Belgard and Falkenburg, none with a `text_position`, where ours
-  had nothing, and the reading was corrected to the centre; a screenshot of 2026-11-12 had Bautzen, Lauban, Sagar and
+  screenshot of the original named Stolp, Belgard and Falkenburg, none with a `text_position`, where ours
+  had nothing, and the reading was corrected to the centre; a later screenshot had Bautzen, Lauban, Sagar and
   four more 1.9 pixels south of ours, and the 2.0 was read. Its terrain is still counted around the plain centre
   (section 4 of `map.md`). **The layout** [exe]: a name over 50 characters cut to
   49; broken only at a glyph with no height - the space - and only where the line, the word and its space taken in, is
@@ -282,14 +282,14 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   as the country names are, each letter the typeface standing for the font at its glyph's box; the tiles in view the
   ground the 2D view covers, where the original's list of visible tiles was not read; the names fade by the wall clock
   from the frame, as the original's clock is the renderer's seconds; a name is the province's own, so one renamed by
-  `change_province_name` (`effects.md`, section 5; built 2026-10-12) is written so the next time its slot is taken.
+  `change_province_name` (`effects.md`, section 5) is written so the next time its slot is taken.
 - **The device states** around each draw, `FINDINGS-mapdraw.md` C.1 and C.2: the land unblended (ONE / ZERO); the beaches
   SRCALPHA / ZERO, which their Graphical and General passes override; the sea SRCALPHA / INVSRCALPHA; the baseline alpha
   test at 8 / GREATEREQUAL where a pass turns the test on - each handed to the translator as the states the pass is laid over.
-  **The land is drawn with the alpha test off** since 2026-11-14 (*inferred*, `FINDINGS-airorders.md`, section 8): the land
+  **The land is drawn with the alpha test off** (*inferred*, `FINDINGS-airorders.md`, section 8): the land
   passes set none, the last write before the scene is the unit layers' test off, and the General shaders' alpha is the
   lookup's less 0.7, so under the test every colour of an alpha under 0.7 - the air and naval modes' a half, the air orders
-  window's "nothing" - would drop its land whole. Until then the lookups were written at full alpha and nothing was dropped.
+  window's "nothing" - would drop its land whole. At first the lookups were written at full alpha and nothing was dropped.
 
 ## 5. The generated textures
 
@@ -299,7 +299,7 @@ nothing [exe]. In style 0 the first holds the province's state instead: red 1.0 
 under, nought where it is not simulated; blue the share frozen in the Weather mode; green the highlight [exe]. In any other
 style both hold the mode's colours as written, **alpha and all** - a selected province's alpha full (section 4, the highlight)
 - and the sea's rasters take them word for word (B.2); so the air orders window's "nothing", alpha nought, reaches the
-shaders as nought (`fleetsandair.md`, section 4). Until 2026-11-14 every alpha was written full here.
+shaders as nought (`fleetsandair.md`, section 4). At first every alpha was written full here.
 
 **5.2 The sea's**: two 1024 by 1024 rasters of the map, each texel the colour of the province under it (sampled nearest), grey
 (0x80808080) off any province; and the fog, 1024 by 1024 of one channel, each texel four samples blended bilinearly -
@@ -325,7 +325,7 @@ turns Direct3D's clip depth with `z = w − z` and its y over after the vertex s
 
 ## 6. Where it stands
 
-**Built 2026-11-06: the land, the beaches and the sea** (`src/Map/CMapSurface`, `CSurfaceTile`), drawn through
+**Built: the land, the beaches and the sea** (`src/Map/CMapSurface`, `CSurfaceTile`), drawn through
 terrain_2_0.fx and water.fx as translated, under the 2D layers, which it lies under pixel for pixel; tried with
 `--screenshot` at four heights in the political and terrain modes, and it has not been reviewed in play. What was seen:
 the far view's General_Low with the overlay laid over the political colours and their stripes; near, General's greyed
@@ -356,7 +356,7 @@ showed the surface upside down**, Godot's clip y running the other way to Direct
   time, a way or a sea technique every fifteen frames, while the player looks at the map; a switch then costs what any
   colouring does, 80 to 150 ms, the colours some 40 of it and the rest the textures they rewrite. **Nothing is drawn ahead
   of its use**: each way made ahead was drawn under the one shown for two frames to warm it, which flickered the map as a
-  game began (reported in testing, 2026-11-07) and, measured, made a first switch no faster; without the warming of
+  game began (reported in testing) and, measured, made a first switch no faster; without the warming of
   the other height a first zoom inwards costs about 50 ms instead of 35.
 - **What the camera does not see is not drawn** (`CMapCulling`, *ours*, 2026-11-19). The effects place every vertex
   themselves, so Godot cannot tell what is on screen and drew every tile's land, beaches, borders, water borders, rivers
@@ -377,19 +377,19 @@ showed the surface upside down**, Godot's clip y running the other way to Direct
   textures - where until then each lived on until the managed side's collector took its wrapper. Under the debugger that
   was long enough for the lobby's surfaces, one for each world it shows, to still hold their texture sets when the game's
   borders were first drawn on zooming in, and the D3D12 rendering device's descriptor heap ran out, Godot logging every
-  frame after (a test run, 2026-11-06). The heap is also raised to 262,144 descriptors in `project.godot`
+  frame after (a test run). The heap is also raised to 262,144 descriptors in `project.godot`
   (`rendering_device/d3d12/max_resource_descriptors`), one surface zoomed in using a good part of the default.
 - **A DXT1 file's see-through texels are decoded as Direct3D decodes them** - black with no alpha - where Godot's decoder
   makes every DXT1 texel solid (`CTextureManager`, for a file that has any). `map/terrain/stripes.dds` is one, and the
   province techniques mix in the second colour by its alpha: with every texel solid, occupied land was drawn wholly in the
-  owner's colour and showed no stripes (reported in testing, 2026-11-06).
+  owner's colour and showed no stripes (reported in testing).
 - **A compressed picture whose size is not a power of two is unpacked and each texel set to its nearest colour of five,
   six and five bits** (`CTextureManager`) - *inferred* as what the original's device holds: its texture handler rounds the
   size up to powers of two with no filter (A.3), so D3DX compresses the picture afresh into a texture of the new size, and
   a flat stretch then comes out as that nearest colour. TFH's `colormap_political.dds` is the case that showed it: a land
   and sea mask in DXT3, land 121 and sea 102, which the far technique lays under the province colours. Its own blocks
   decode to (123, 121, 123) near the coasts and (121, 121, 121) inland - a little greener on the GPU - so the far view's
-  land near a coast and inland differed by a shade in 12-pixel steps (reported in testing, 2026-11-06). A screenshot
+  land near a coast and inland differed by a shade in 12-pixel steps (reported in testing). A screenshot
   of the original has the land (123, 121, 123)'s tint everywhere, red and blue two above green, inland Germany (151, 149,
   151); with the picture set so, ours is (150, 148, 150) and the step gone.
 - **The original's `map/terrain/base.dds` keeps five of the ten levels its mipmap chain should have**, which Godot's
@@ -413,18 +413,18 @@ showed the surface upside down**, Godot's clip y running the other way to Direct
   reviewed in play: near, the Elbe, the Weser and the rest light bands over the land; far, the rivers fine white lines and
   every coast a dark line. **The near surf's foam was not made out** on a screenshot zoomed in on the German coast - the
   pass adds white by three alphas, so it is faint by its own art, and whether as faint as the original's is for a review in play.
-- **The trees, built 2026-11-07** (section 4), after a reading in the fact base (C.8), which corrected the record's
+- **The trees, built** (section 4), after a reading in the fact base (C.8), which corrected the record's
   trees.txt reader - it reads `tree_density` too - and its quad a tree - four. Checked with `--screenshot` and `--trees`:
   the Black Forest a canopy of clumps seen from above, the Rhine plain bare; Karelia's trees snowed in the weather mode
   and green in the terrain mode. **The reference settings.txt has `renderTrees=no`**, so without `--trees` none are
   seen, as the original would show none. They have not been reviewed in play.
-- **The province names, built 2026-11-07** (section 4), after a reading in the fact base (`FINDINGS-farmap.md`, B.7),
+- **The province names, built** (section 4), after a reading in the fact base (`FINDINGS-farmap.md`, B.7),
   which found the shown byte gating nothing and the record's `MapTile_Update` an instruction inside another function.
   Checked with `--screenshot` under Kassel: every name on its point, Göttingen, Duderstadt and Wuppertal turned as
   positions.txt turns them, in its own case, black. **kart_font's "Another Typewriter" had no stand-in**, and Liberation
   Sans drawn into its boxes left gaps round the narrow letters - "Bi el ef el d"; it is drawn in Liberation Mono since
   (`fonts/readme.md`), its letters 28 to 40 pixels wide being nearly a monospace. They have not been reviewed in play.
-- **The hierarchy's lines and the air map's rings, built 2026-11-07** (section 4), through `hierarchy.fx` and `circle.fx`
+- **The hierarchy's lines and the air map's rings, built** (section 4), through `hierarchy.fx` and `circle.fx`
   after readings in the fact base (`FINDINGS-hierarchy.md` 7, `FINDINGS-airmap.md` 8), which corrected the lines' seam
   - the end further east moved a width west, a copy drawn a width east only. Checked with `--screenshot`: OB West's
   corps and divisions in their blues with the arrowheads running, and the air mode's rings green round Germany's bases at
@@ -434,7 +434,7 @@ showed the surface upside down**, Godot's clip y running the other way to Direct
 
 ## 7. Off-screen views of the surface
 
-*Ours*, built 4 December 2026 for the Wiki's maps (`wiki.md`, section 5a): the surface drawn a second time, into a view of
+*Ours*, built for the Wiki's maps (`wiki.md`, section 5a): the surface drawn a second time, into a view of
 its own, with colours of its own - a picture of the map as it was, or as a page colours it, that looks as the map does,
 while the game's map does not change for it. The original has nothing like it.
 
@@ -450,7 +450,7 @@ while the game's map does not change for it. The original has nothing like it.
   takes the flags off first. *Measured*: the game's own culling has the same wide rectangles for the land borders, and
   draws them so; left as it is here. A way or a sea technique the surface has not made yet is made, as it would be in a
   while (section 6).
-- **Kept near** (`CMapMirror.AlwaysNear`, 8 December 2026, for a video of the war: `video.md`, section 4): a view that
+- **Kept near** (`CMapMirror.AlwaysNear`, for a video of the war: `video.md`, section 4): a view that
   asks for it takes the near look at any height - General, the near sea and surf, and the land borders whatever
   `border_cutoff` says, with the border picture of the height (`borders3.tga` above the second of `border_heights`, a
   country's dashes alone) - where the game's map draws its far paper. Such a view under 2.5 picture pixels a map pixel is
@@ -469,7 +469,7 @@ while the game's map does not change for it. The original has nothing like it.
   corners as read from the map cache (`CMapSurfaceKeeper`), never the game's view's, whose bytes carry over. One copy
   serves every view of a surface, made on a thread of its own the first time a view is asked for (some 0.1 s, 14 MB for
   TFH's 139,085 corners); each view's passes start from what the last left. **A view made with corners of its own**
-  (`CMapSurface.Mirror(parent, ownCorners: true)`, 8 December 2026) works them out on a copy of its own instead, made
+  (`CMapSurface.Mirror(parent, ownCorners: true)`) works them out on a copy of its own instead, made
   the same way: a video's two views of the land before and after its sweeps (`video.md`, section 4, *Borders that
   move*) are drawn by turns every frame, and each is to carry its own junctions from one frame to its next, as the
   game's view does, not start from the other's. The fog is a white texel: every province known well.
@@ -480,7 +480,7 @@ while the game's map does not change for it. The original has nothing like it.
 
 ## 8. A tint over the provinces
 
-**Ours** (2026-12-16; `CMapSurfaceTint`, `MapTintLand.gdshader`, `MapTintSea.gdshader`), for an enhanced game's weather figures
+**Ours** (`CMapSurfaceTint`, `MapTintLand.gdshader`, `MapTintSea.gdshader`), for an enhanced game's weather figures
 (`custommapmodes.md`, section 9): a colour and a strength for each province laid over the map as its style draws it, where
 the terrain modes' Graphical technique takes no province's colour and the water's Color techniques lay one at a fixed 0.8.
 
@@ -494,9 +494,9 @@ the terrain modes' Graphical technique takes no province's colour and the water'
   a lower one the near water, which is blended, was drawn over the tint and hid it, where the far water is not and did not.
 - On a render layer of its own, so that the camera's mask shows and hides it and no off-screen view draws it. Made with the
   ways under the loading screen in an enhanced game: made as it was first wanted, the first frame took 340 ms.
-- **By pixel instead of by province** (`SetPixelTint`, 2026-12-16), for the map inspector (`docs/mapinspector.md`, section 4): a
+- **By pixel instead of by province** (`SetPixelTint`), for the map inspector (`docs/mapinspector.md`, section 4): a
   texture of the map's size holding a picture's palette numbers, and one of 256 colours they are looked up in, with no
   blending between pixels. `SetTint` goes back to the provinces. No game uses it.
-- **A tile's ground by another picture** (`SetGround`, 2026-12-16), for the map editor (`docs/mapeditor.md`, section 2): the tile's
+- **A tile's ground by another picture** (`SetGround`), for the map editor (`docs/mapeditor.md`, section 2): the tile's
   terrain-index picture (section 4, tex1) put in the place of the cache's in every way the tile is drawn. Each surface reads the cache's
   pictures itself now and not through the texture loader, which keeps a file by its name.

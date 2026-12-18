@@ -2,12 +2,12 @@
 
 Relation, threat and neutrality - the figures every agreement, every war and the AI's opinion of an
 offer are made of - how a new game sets them and how each moves. The first of diplomacy's pieces,
-cut so on 2026-10-12: this; the diplomacy screen; Lua; the agreements; war and peace;
+cut so: this; the diplomacy screen; Lua; the agreements; war and peace;
 factions. The alignment triangle threat is weighed on is `alignment.md`, brought into this piece for
 it; the Lua a new game asks is `lua.md`.
 
 Sources: `reversing/findings/FINDINGS-diplostate.md` (A the start, B threat, C relation and
-neutrality, read 2026-10-12), `reversing/findings/FINDINGS-politics.md` (the daily pass, section 4),
+neutrality), `reversing/findings/FINDINGS-politics.md` (the daily pass, section 4),
 `reversing/findings/FINDINGS-effectrun.md` (the effects), `reversing/findings/FINDINGS-triggerleaves.md`
 and `FINDINGS-numtriggers.md` (the conditions). The start is checked against the reference start
 save pair for pair; the rest was read and set against nothing but saves of one game.
@@ -164,7 +164,7 @@ original's, kept.
 | a war goal enforced at a surrender | 5.2 from the winner's acting capital | the casus belli's `threat` | the winner | with war and peace |
 | an annexation | between the annexed and every other, both ways, -9999.000, floored at 0 | | | with war and peace |
 
-**The history's threat at a new game, in turn** (`reversing/findings/FINDINGS-laterstart.md`, section 2; built 2026-11-15,
+**The history's threat at a new game, in turn** (`reversing/findings/FINDINGS-laterstart.md`, section 2; built,
 *measured* on the bookmarks' start saves - no country of Their Finest Hour has history threat before 1938, so the 1936 start
 never shows it). The original's entry sets the countries up one at a time in the countries' order, and a country spreads
 its history threat **at the end of its own turn**. So:
@@ -202,7 +202,7 @@ neutrality** is neutrality less the threat it feels from its most-threatening co
   `prepare_for_war` carry it.
 - **Each month**, but REB's: war exhaustion grows by its modifier, is capped by its maximum, and **at
   peace, all of it is paid back to neutrality at once** and set to 0 (`warexhaustion.md`, section 2;
-  built since 2026-11-07).
+  built).
 - **The `neutrality` effect** adds its value, floored at 0, and makes effective neutrality again.
 - No war, peace, puppet or annexation writes neutrality.
 
@@ -233,11 +233,11 @@ war on another while its effective neutrality is at most
 ## Ours
 
 - **The most-threatening country is worked out for every country each day**, and for both countries at a battle's
-  capture since 2026-11-28 (`landcombat.md`, section 7) - **at no other time**, where the original also chooses it again
+  capture (`landcombat.md`, section 7) - **at no other time**, where the original also chooses it again
   with every other change that rebuilds a country's neighbours. The daily part is
-  the original's, read on 2026-11-21 (`reversing/findings/FINDINGS-diplostate.md`, B.5a): the flag its daily update
+  the original's (`reversing/findings/FINDINGS-diplostate.md`, B.5a): the flag its daily update
   tests is only "takes part in the game", which every country of a campaign holds, and the election comes before any
-  country's day, as here. **REB fears nobody** because the election refuses the rebels itself - read the same day.
+  country's day, as here. **REB fears nobody** because the election refuses the rebels itself - read with it.
   What is ours: the original also elects again at once, for the countries concerned, when an offer is answered, a
   province changes holder, war is declared or a pact made by its action, a puppet is made or a country freed, a
   decision is taken, mobilisation is turned, and by the effects on cores, guarantees, access, pacts and the end of a

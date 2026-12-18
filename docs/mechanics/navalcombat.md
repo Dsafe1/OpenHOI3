@@ -10,7 +10,7 @@ Everything is from `reversing/findings/FINDINGS-seabattle.md`, which joins
 `reversing/findings/FINDINGS-navaldetection.md` (the sighting, positioning, breaking off) and
 `reversing/findings/FINDINGS-combatmods.md` (what the hour makes of a ship) to a reading of the
 rest. **It was read out of the original and never watched** - one hour of one battle was set beside the running
-game on 2026-11-10 (the end): no savegame at hand had
+game (the end): no savegame at hand had
 a battle at sea in it then, and the original's rolls cannot be made again (`landcombat.md`,
 section 8). Each rule says how sure it is; what this project does of its own is marked *Ours*.
 
@@ -73,7 +73,7 @@ that one**: a failed sighting of it ends the look, whoever else is there. Then, 
 
 **An air unit looks ten times as readily** (a bomber after ships, `bombing.md`): the roll is out of 1,000 and not 10,000,
 and its detection is never halved against a submarine [exe, `ShouldStartNavalCombat`'s two places that ask `IsAir`;
-`reversing/findings/FINDINGS-liveread.md`, section 109]. Until 2026-11-16 this rolled out of 10,000 for every looker, so a
+`reversing/findings/FINDINGS-liveread.md`, section 109]. At first this rolled out of 10,000 for every looker, so a
 bomber looking for ships drew on through its pairs where the original's had seen them: set beside the original's own run
 draw for draw, every hour's draws before its first battle were the original's but for these, 7 to 29 too many an hour,
 and with it rolled out of 1,000 eleven of twelve hours agree to the draw and every battle's dice are the original's.
@@ -91,7 +91,7 @@ strike in July 1941 rolled once a ship where the original's rolled nothing.
   so a carrier that is a capital ship counts as one - or else a screen.
 - **A fleet under way is harder to see**, and each pair's figure is cut to a whole number
   before the roll: with nothing in its favour a pair has one chance in ten thousand.
-- **How well a country knows a sea province** is `intelligence.md`'s since 2026-10-14 - made again daily and raised
+- **How well a country knows a sea province** is `intelligence.md`'s - made again daily and raised
   at the end of every hour where a unit came or went. It was first built once a day: 2 where it had a unit
   there at the day's turn, 9 where that unit was a patrol shadowing somebody - a sighting with
   no roll - and nothing for water a fleet has only just sailed into. `navalmissions.md`,
@@ -102,14 +102,14 @@ strike in July 1941 rolled once a ship where the original's rolled nothing.
   water a convoy was attacked in is watched the harder. And **the first enemy fleet** above is
   the first the looking fleet's own order lets it go for: a patrol by its stance, and a raider
   or a transport none - the found fleet's order asks nothing, so a raider found is fought
-  [exe; `reversing/findings/FINDINGS-liveread.md`, section 126]. Until 2026-11-18 ours asked
+  [exe; `reversing/findings/FINDINGS-liveread.md`, section 126]. At first ours asked
   the found fleet's order, which no fleet ever took a raider into a battle by. All of it is
   `navalmissions.md`, sections 3, 4 and 9.
 
 **The looking fleet's leaders' `spotting_chance`** multiplies each pair's figure, as one and
 the trait, down the fleet's chain of command (`leaders.md`, section 10).
 
-**A fleet carrying units that are fighting or under way is seen at once**, without a roll - built since 2026-10-15
+**A fleet carrying units that are fighting or under way is seen at once**, without a roll - built
 with carrying (`transport.md`, section 5; `CNavalSpotting`).
 
 ## 2. Where the ships stand
@@ -191,10 +191,10 @@ nothing. In the original's order:
   then every submarine of that fleet and of the fleets after it has the bonus for the first
   `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS` rounds - five times its attack on top, in the base game,
   at three chances in ten, for three hours.
-- **Ours, an enhanced game's choice `sub_surprise_per_ship`** (2026-12-13, the
+- **Ours, an enhanced game's choice `sub_surprise_per_ship`** (the
   user's ask: "rolled for each submarine separately so only few subs would get that bonus out of
   entire fleet"), `[mod: common/openhoi_enhanced.txt]`, named under `with` - a mod's choice and no
-  fix, and until 2026-12-14 the define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, which nothing
+  fix, and at first the define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, which nothing
   reads now (`enhanced.md`, *What is built*): with it
   the fleets' roll is not made, and in the first round **each attacking submarine rolls
   `roll(100) < NAVAL_COMBAT_SUB_SURPRISE_CHANCE` for itself**, in the order of its fleet and of the
@@ -211,15 +211,15 @@ nothing. In the original's order:
   in that round, and a win of either stands - the two chances the side's own roll has there
   (`savegame.md`, section 20), and the generator a draw ahead for each submarine. Without the name,
   or in a faithful game, the original's rule. BlackICE had it on for a day, as the define, and
-  does not name it since 2026-12-14.
-- ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made since 2026-10-15 (`weather.md`).
+  does not name it since.
+- ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made (`weather.md`).
 - **The sea itself is asked by nothing, and it is built so.** `confirmed`
   (`reversing/findings/FINDINGS-combatmods.md`, section 11): the terrain is asked for in a land
   battle alone, so the `attack` and `defence` of a sea terrain - in `map/terrain.txt`, in a
   ship's unit file (`arctic_sea = { attack = -0.25 defence = -0.1 }`) or in a technology's
   block for a ship type - do nothing in a fight, whatever a mod writes. The block's `movement`
   does reach a fleet's speed (`movement.md`). **An enhanced game's choice `sea_terrain_combat`**
-  (2026-12-05) asks it: for each ship, the terrain's own figures and the ship's own for that
+  asks it: for each ship, the terrain's own figures and the ship's own for that
   terrain, its technologies in them - the two `attack`s on the ship's attack and the two
   `defence`s on its defence, **whichever side of the battle the ship is on** (the user's word:
   "The modifiers should not depend on who is attacking and who is defending"; a land battle
@@ -241,7 +241,7 @@ nothing. In the original's order:
   ships his rank's `NAVAL_RANK_*` define commands is at least the fleet's - and some skill. **No
   trait comes into it**, nor the country's `leader_defence`, which a land battle's has.
 
-The difficulty setting is built since 2026-11-06 (`frontend.md`, section 4.3).
+The difficulty setting is built (`frontend.md`, section 4.3).
 
 ## 4. Who a ship shoots at
 
@@ -291,7 +291,7 @@ organisation picks a target each hour:
   not stop where its roll points: it ends on **the last ship of the side's last fleet** (the
   shooter left out), unless the roll pointed past every ship, and then there is no target. It
   is built so. Such a target is kept a quarter of the time each hour. **An enhanced game's fix
-  `friendly_fire_target`** (2026-11-27): the walk stops at the ship the roll points to, so the shots are
+  `friendly_fire_target`**: the walk stops at the ship the roll points to, so the shots are
   spread over the side; the roll is the same one, and one past every ship is still no target.
 
 ## 5. The shot, the damage, and the distance
@@ -322,7 +322,7 @@ original's fight (`reversing/findings/FINDINGS-airdefence.md`); `hull` is what p
 as a plain divisor, and every shot is avoided at the one flat chance. A crowded fleet is hit
 harder: its penalty widens both of the dice thrown against it.
 
-**An enhanced game's choice `sea_defence_counts`** (2026-12-05, the user's choice of four ways to
+**An enhanced game's choice `sea_defence_counts`** (the user's choice of four ways to
 make a sea terrain's `defence` protect a ship: "4 would be the best since it also activates
 the sea_defence stat"). A ship meets shots with its defence as a unit does on land and, under
 `air_defence_counts`, a wing in the air (`aircombat.md`, section 8):
@@ -372,7 +372,7 @@ transport runs in at its whole speed** until it is at 1; that is the original's.
 
 - a ship whose notes pass its strength is counted as lost - strictly more, so one taken to nothing exactly, or left
   under 0.1 and sunk below, is not: a whole one on the side's `losses`, which a decided battle's figures read
-  (`triggers.md`, section 5.2; counted since 2026-11-16, `reversing/findings/FINDINGS-triggerleaves.md`, section 4.3);
+  (`triggers.md`, section 5.2; `reversing/findings/FINDINGS-triggerleaves.md`, section 4.3);
 - every ship's notes are taken off it **whole** - a brigade's are divided by a hundred, a
   ship's are not - and neither more than it has;
 - **every ship under 0.1 strength is sunk**: out of its fleet, and onto its side's list.
@@ -381,11 +381,11 @@ transport runs in at its whole speed** until it is at 1; that is the original's.
 does with the empty fleet was not followed.
 
 Built since, each in its own place: a pride of the fleet that is sunk gives the ship that sank it 5 experience, to
-at most 100, and fires `on_enemy_pride_sunk` and `on_our_pride_sunk` (2026-10-12; `events.md`, section 8;
-`COnActions.PrideSunk`); a round gives each country `NAVAL_DOCTRINE_INCREASE` of a practical (2026-11-18;
-`research.md`, section 10; `CCombatPractical`); a transport's damage is shared out over the land units it carries,
-and what a fleet can no longer carry goes overboard (2026-10-15; `transport.md`, section 6); and a carrier's
-aircraft, which the original sends into the battle from here (2026-10-16; `transport.md`, section 13.2).
+at most 100, and fires `on_enemy_pride_sunk` and `on_our_pride_sunk` (`events.md`, section 8;
+`COnActions.PrideSunk`); a round gives each country `NAVAL_DOCTRINE_INCREASE` of a practical
+(`research.md`, section 10; `CCombatPractical`); a transport's damage is shared out over the land units it carries,
+and what a fleet can no longer carry goes overboard (`transport.md`, section 6); and a carrier's
+aircraft, which the original sends into the battle from here (`transport.md`, section 13.2).
 
 ## 6. The end
 
@@ -435,7 +435,7 @@ it. A fleet that fell back out of a lost battle has none: it is falling back ins
 at 4, since 4.5 is cut. The same count is what ends the battle above and what lets a fleet leave
 by order.
 
-A battle decided raises its "decided" message (2026-11-22; `messages.md`, section 9.1) and fires the on_actions
+A battle decided raises its "decided" message (`messages.md`, section 9.1) and fires the on_actions
 (`events.md`, section 8), and every battle that ends goes on the list of finished battles (`airmap.md`, section 2;
 `CCombatHistory`) - all through `CCombats`, as on land (`landcombat.md`, section 7).
 
@@ -467,34 +467,34 @@ with a seed of 1 unless one is given:
                                        hours with four ships left of nine, two battleships among
                                        the five sunk
 
-(Run again on 2026-10-11 once the leaders and the experience of an hour in battle were built;
+(Run again once the leaders and the experience of an hour in battle were built;
 every figure moved. The trial ends with each side's leaders' experience: the German admiral of
 the first goes from 8000 to 11993 in those fourteen hours, a hair short of skill 5.) The crowded fleet is
 worth a second look when somebody can watch the original: a side at a low positioning finds few
 targets, and what it does shoot at is often its own last ship (section 4).
 
-**In the client** the AI's fleets sail under their own missions since 2026-10-19 (`moving.md`, section 14);
+**In the client** the AI's fleets sail under their own missions (`moving.md`, section 14);
 `--sail=ENG:10531` still sends the strongest fleet of a country that can reach that sea province there, and with
 `--war=GER:ENG` the player's own fleet has something to find.
 
 **On screen** a battle at sea has the land battle's row in a fleet's panel and the same window
 with halves of its own - a list of each side's ships, each ship's picture standing along its
 row by its distance: `combatview.md`, section 10. **It has no marker on the map**: the
-original's is a land battle's alone, and the one this had until 2026-10-10 came from a
+original's is a land battle's alone, and the one this had at first came from a
 sentence of the fact base that was wrong (`combatview.md`, section 8). *Ours:* the readout of a
 selected sea province with a battle in it says who fights whom, with how many ships, and how
 many each has had sunk.
 
 ### Not built
 
-Everything this listed is built: the missions on 2026-10-10 (`navalmissions.md`) - reserve, patrol, intercept,
+Everything this listed is built: the missions (`navalmissions.md`) - reserve, patrol, intercept,
 sortie, the raid on convoys and their escort, with the battle a raid fights, in which the attacker shoots with
-`convoy_attack` and nobody is asked whether they have lost - and transport and invasion with carrying on 2026-10-15
+`convoy_attack` and nobody is asked whether they have lost - and transport and invasion with carrying
 (`transport.md`, sections 7 and 10); aircraft and every kind of bombing (`aircombat.md`, `bombing.md`), and a
-carrier's own, sent into its fleet's battle, on 2026-10-16 (`transport.md`, section 13.2); what a country knows of a
-province, read whole on 2026-10-14 (`intelligence.md`); what a battle gives a leader on 2026-10-11, with the
-experience of every ship (`leaders.md`, section 11); the weather on 2026-10-15 (`weather.md`); and the AI's fleets on
-2026-10-19 (`moving.md`, section 14).
+carrier's own, sent into its fleet's battle (`transport.md`, section 13.2); what a country knows of a
+province, read whole (`intelligence.md`); what a battle gives a leader, with the
+experience of every ship (`leaders.md`, section 11); the weather (`weather.md`); and the AI's fleets
+(`moving.md`, section 14).
 
 ### Not established
 
@@ -505,7 +505,7 @@ experience of every ship (`leaders.md`, section 11); the weather on 2026-10-15 (
 - What keeps a unit out of a battle for the count the original runs down an hour at a time
   beside the fleet's own wait.
 
-**Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 11): one hour of a battle of six ships against one in November 1937,
+**Set beside the running game** (`reversing/findings/FINDINGS-liveread.md`, section 11): one hour of a battle of six ships against one in November 1937,
 from the original's generator at its start, with what a load does not carry put in by hand - each ship's target and its distance, which a load draws up afresh in the
 original as here (`reversing/findings/FINDINGS-savedbattle.md`, A.6) - and its experience. Each ship's products, position and distance, both sides' positioning, every
 draw and every ship's strength and organisation after the hour are the original's. Breaking off and a battle's first hour were not shown.

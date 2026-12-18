@@ -24,7 +24,7 @@ public sealed class CWikiVideoChains
 
 	/// <summary>
 	/// How many times each inner point of a chain is moved halfway to the middle of its two neighbours before its corners
-	/// are cut (9 December 2026): a province's edge turning a corner every two or three texels - a jog of the raster rather
+	/// are cut: a province's edge turning a corner every two or three texels - a jog of the raster rather
 	/// than of the land - is laid into a curve, where cutting the corners alone left it a step at a film's scale.
 	/// </summary>
 	public const int Relaxations = 3;

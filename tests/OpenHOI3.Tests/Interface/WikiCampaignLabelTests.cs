@@ -32,7 +32,7 @@ public class WikiCampaignLabelTests
 		};
 		var placer = new CWikiVideoLabels(view) { HeightShare = CWikiCampaignMap.LabelShare };
 		(double half, double tall) = CWikiCampaignMap.Reach(6_119_398, placer.HeightOf(6_119_398));
-		// Where it stands, its middle and both its ends - all the rule asked until 4 December 2026 - are on its land, but the
+		// Where it stands, its middle and both its ends - all the rule asked at first - are on its land, but the
 		// notch is under its glyphs.
 		Assert.Equal(new[] { 3, 3, 3 }, new[] { ProvinceAt((int)(310 - 0.6 * 163), 200), ProvinceAt(310, 200), ProvinceAt((int)(310 + 0.6 * 163), 200) });
 		Assert.True(310 - half < 260 && 200 - tall < 195);

@@ -15,7 +15,7 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// Each ship in a battle at sea (<c>battle_ship</c>, <c>docs/mechanics/playthrough.md</c>, section 3; 2026-12-07): its
+/// Each ship in a battle at sea (<c>battle_ship</c>, <c>docs/mechanics/playthrough.md</c>, section 3): its
 /// strength and organisation at its first settling and its last, what the battle took off it, and its fate - sunk, its
 /// fleet gone before the end, or there at the end; written as its fleet leaves or the battle ends, the same after a save
 /// and a load half way, and none for a battle a save from before had open.

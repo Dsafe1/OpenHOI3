@@ -18,12 +18,12 @@ namespace OpenHOI3.Content.Saves;
 /// </summary>
 public static class CSaveBattleAnalysis
 {
-	/// <summary>That the open part keeps the tallies (2026-12-04).</summary>
+	/// <summary>That the open part keeps the tallies.</summary>
 	public const string KeptKey = "battle_analysis";
 
 	public const string OpenKey = "open_battle_analysis";
 
-	/// <summary>The land battles being fought that have no tally, a save from before having had them open (2026-12-04): written where there are any.</summary>
+	/// <summary>The land battles being fought that have no tally, a save from before having had them open: written where there are any.</summary>
 	public const string PartialKey = "partial_analysis";
 
 	private const string BattleKey = "b";

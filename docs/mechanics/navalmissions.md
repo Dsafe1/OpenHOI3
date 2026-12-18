@@ -160,7 +160,7 @@ shadowed fleet is **twice as easily sighted** by anybody, and water a patrol sha
 in is known to its country at 9 from the day's turn (section 9), which is a sighting with no
 roll. A friend is of the patrol's own real faction, or has a **friendly agreement** in its record towards the patrol's country: an
 alliance, military access, a vassal bond either way or a guarantee either way (`reversing/findings/FINDINGS-liveread.md`,
-section 41; `CCountryLists.HasFriendlyAgreement`, since 2026-11-11). And a fleet is let go when its shadow's
+section 41; `CCountryLists.HasFriendlyAgreement`). And a fleet is let go when its shadow's
 order is taken away; what the original does then was not followed.
 
 **The convoys.** A patrol in no battle that has not been told to return to base and is not
@@ -172,8 +172,8 @@ reading's**; the record had the call under the raid order until this reading.
 not aggressive starts no battle with a fleet that has more than five thirds of its own carriers
 and capital ships; and of a fleet it has found, an aggressive patrol goes for any, a passive one
 for none, and a defensive one only for a fleet weaker than itself. Found by somebody, a patrol
-is fought like any fleet (`reversing/findings/FINDINGS-liveread.md`, section 126; until
-2026-11-18 ours had the stance decide who might bring the patrol to battle).
+is fought like any fleet (`reversing/findings/FINDINGS-liveread.md`, section 126; at first
+ours had the stance decide who might bring the patrol to battle).
 
 ### 3.1 What a new shadow tells the player
 
@@ -208,7 +208,7 @@ with two differences in the move: the round is taken **without a thought for the
 not while the fleet lies at its own base - from there it first makes for its province.
 
 **A raider starts no battle between fleets, but one found by an enemy fleet is fought** like
-any other (`reversing/findings/FINDINGS-liveread.md`, section 126; until 2026-11-18 ours held
+any other (`reversing/findings/FINDINGS-liveread.md`, section 126; at first ours held
 it the defender of none). It can also be taken into a battle being fought where it is, on the
 side whose enemies are its own. A bomber after ships goes for it too.
 
@@ -246,7 +246,7 @@ one whose target went into port or out of range, and one that was beaten. It is 
 the order's province alone - the original can load more from a save and nothing read adds any. **A save
 keeps it as the original writes it** [exe]: `start`, the province of the fleet's base as the order was given
 (the one it was in, with no base), which nothing reads; a `provinces` line for each waypoint; and `current`,
-the one it is making for, nought before it has one. *Corrected 2026-11-28*: `start` was read as the
+the one it is making for, nought before it has one. *Corrected*: `start` was read as the
 waypoints and the `provinces` lines into nothing a sortie asks, so a save's sortie of several waypoints came
 in as one, at its base.
 
@@ -323,7 +323,7 @@ count (`convoys.md`), which no fleet adds to.
 
 So a ship's `surface_detection` is its chance in fifty of finding each convoy, and **escorts are
 spread thinner the longer the route**: five on four provinces defend at 6.25, on twenty at 1.25. **A technology's
-`escort_efficiency` multiplies them**, the convoy's own country's - built since 2026-11-20, read on the bytes
+`escort_efficiency` multiplies them**, the convoy's own country's - built, read on the bytes
 (`reversing/findings/FINDINGS-fleetbasehour.md`, section 3); five escorts on four provinces with 0.24 of it defend at
 7.75.
 
@@ -381,9 +381,9 @@ follow an attack, each `confirmed` (`FINDINGS-supplyconvoys.md`) and built with 
 - for a hundred days it is **given** escorts up to its share of what its country has, where a
   convoy never attacked is given none - and gives none back.
 
-A lend-lease convoy loses efficiency since 2026-11-18 (`aid.md`, section 3; `CConvoyLosses`). The raider's country's threat for each ship
+A lend-lease convoy loses efficiency (`aid.md`, section 3; `CConvoyLosses`). The raider's country's threat for each ship
 sunk (`diplomacy.md`, 5.3) and the strategic warfare figures (`politics.md`, section 6;
-`strategicwarfare.md`) are built, and so is the experience a raid gives, since 2026-10-11
+`strategicwarfare.md`) are built, and so is the experience a raid gives
 (`leaders.md`, section 11): before each of its first three rounds, at `EXP_GAIN_CONVOY_MODIFIER`.
 
 **A convoy's ship sunk outright counts for nothing** (`confirmed` as the count's walk, the
@@ -417,8 +417,8 @@ in its province with no bombing, and picks again - and **its pick never takes th
 is in**, so it leaves the hour it arrives, for another of its list or home where there is none
 other. From its base it flies out again at once. With one province on its list it goes there,
 tries if its hours have run, comes home and goes back - every other sortie finding its hours
-not yet run, for a base near its water (`docs/enhanced.md`). **An enhanced game's fix `air_raid_waits`**
-(2026-11-27): at its base the unit waits while its hours to the next try are more than the flight out takes -
+not yet run, for a base near its water (`docs/enhanced.md`). **An enhanced game's fix `air_raid_waits`**:
+at its base the unit waits while its hours to the next try are more than the flight out takes -
 each leg of its way at the speed it would fly it, a part of an hour a whole one - so that it arrives as they run
 out. Away from its base, with no way or with no speed, it never waits.
 
@@ -527,7 +527,7 @@ battle message** (`messages.md`, section 9).
                                                        the other is in, today or yesterday
         x 2,                                           where the other is shadowed by a patrol
 
-**How well a country knows a province** is `intelligence.md`'s, read whole since 2026-10-14: made
+**How well a country knows a province** is `intelligence.md`'s, read whole: made
 again once a day, and **raised at the end of every hour** for the provinces units left or
 entered. For a fleet:
 
@@ -537,9 +537,9 @@ entered. For a fleet:
     its country's own and its friends' ground, a port among it   9
 
 So a fleet that has just sailed into a province knows it at 2 by the end of that hour, where
-this was first built to know nothing of it until midnight. The answer on 2026-10-10,
+this was first built to know nothing of it until midnight. The first answer,
 asked whether it was daily or hourly, was that it is probably daily - given before the hour's raise
-was read; raised for a decision once it was, the decision on 2026-10-14 was "Keep it as read."
+was read; raised for a decision once it was, the decision was "Keep it as read."
 
 ## 10. Mission efficiency
 
@@ -552,7 +552,7 @@ in a block named after the mission:
 A country's efficiency at a mission is each such `efficiency` times the level it has of the
 technology, plus the country's modifier of the mission, which a file writes by the mission's own key -
 `convoy_raid = 0.25`, as three of the base game's event modifiers do - and the original names
-`<mission>_eff` (`modifiers.md`, section 2; until 2026-11-14 this read a kind `convoy_raid_eff` no
+`<mission>_eff` (`modifiers.md`, section 2; at first this read a kind `convoy_raid_eff` no
 file can set). It
 is used twice: in the sighting above, and **on the attack and the defence of every ship of a
 fleet whose order is that mission**, in any battle it is in (`navalcombat.md`, section 3); a
@@ -568,7 +568,7 @@ such a block that is neither of the two is reported.
 - **The window of orders** (`fleetsandair.md`, section 4) lists the missions for a fleet and
   ticks the ones that can be given; its stance and its priority go with the order. Under them
   comes a row for each of the country's own convoys through the province, "Escort *start* -
-  *end*". Transport and invasion are built since 2026-10-15, and are `transport.md`'s, sections
+  *end*". Transport and invasion are built, and are `transport.md`'s, sections
   7 and 10.
 - **A unit's panel** says what the order is, as the original does: "Patrol(Searching)" or
   "Patrol(Shadowing)"; "Intercept(Waiting)", "(Attacking)" or "(Returning)"; "Escort *start* -
@@ -578,7 +578,7 @@ such a block that is neither of the two is reported.
 ## 12. Worth a look in the original
 
 These are the places where the reading says something a player might not expect. Each is
-built as read. **Decided on 2026-10-10, with the six shown in a line each: "All those things
+built as read. **Decided, with the six shown in a line each: "All those things
 are correct, and they may be bugs, but thats ok."** So they are the original's by that decision as
 well as by the reading, and they stay; do not tidy them. (That it meant these six is how the
 answer was taken - it came after a list that also asked three other things, section 13 and
@@ -587,8 +587,7 @@ line that was shown.)
 
 1. **An interceptor goes out once.** After its first return to base it lies in port under its
    order and does nothing (section 5).
-2. **A patrol sinks convoys**, every twelve hours, like a raider (section 3). Not a bug, by the user's word of
-   2026-11-27.
+2. **A patrol sinks convoys**, every twelve hours, like a raider (section 3). Not a bug, by the user's word.
 3. **A sortie ordered from anywhere but the fleet's base** is given a path that does not begin
    where it is, and stops (section 6); and one that turns aside for an enemy does not go on. One of
    several waypoints, which only a save gives, stops at the first (section 6) - not among the six of the
@@ -627,8 +626,7 @@ in Channel Approach.").
 
 **From the air**, `air` after the rest: the raider's air unit with the most `sea_attack` that
 reaches such water from its base is given the raid on convoys from the air for it, and the
-raider's country is played so that the AI leaves it be. `raid <install> ITA ENG 30 0 air`, on
-2026-11-14:
+raider's country is played so that the AI leaves it be. `raid <install> ITA ENG 30 0 air`:
 
     Italy's 3rd Comando Aerosiluranti, one wing attacking at 2.45 - 12.25 against escorts - from
     Roma at the Gulf of Tunis, which 39 of Britain's convoys go through: there in two hours, home
@@ -657,27 +655,27 @@ gives the air unit with the most sea attack that reaches the province the raid f
 
 - ~~**The AI's raid from the air**: whether the original's AI gives the order was not read~~ - **it never does**
   (`confirmed`, `reversing/findings/FINDINGS-navalmissions.md`, 9.1a): the AI makes an order in one way only, and none
-  of the tokens it passes is the raid's; no script gives an order. So the AI here gives it to nobody, as the original's. A carrier's aircraft in a battle are built since 2026-10-16
+  of the tokens it passes is the raid's; no script gives an order. So the AI here gives it to nobody, as the original's. A carrier's aircraft in a battle are built
   (`transport.md`, section 13.2), and the air missions are `aircombat.md`'s and `bombing.md`'s.
 - ~~**Weather** and the **AI** - no fleet of a country nobody plays is ever given a mission but
-  by `--mission`.~~ The weather is made since 2026-10-15 (`weather.md`) and a raid's battle rounds
+  by `--mission`.~~ The weather is made (`weather.md`) and a raid's battle rounds
   count it as any sea battle does (`navalcombat.md`, section 3); the AI gives its fleets their
-  patrols, raids and intercepts since 2026-10-19 (`moving.md`, section 14). The leaders a
-  raid's battle asks are built since 2026-10-11 (`leaders.md`, section 10).
-- ~~**Intelligence** beyond a unit's own part (section 9).~~ Read whole and built 2026-10-14 (`intelligence.md`).
+  patrols, raids and intercepts (`moving.md`, section 14). The leaders a
+  raid's battle asks are built (`leaders.md`, section 10).
+- ~~**Intelligence** beyond a unit's own part (section 9).~~ Read whole and built (`intelligence.md`).
 - **Several waypoints for a sortie.**
-- ~~The **message of a patrol's new shadow**, `PATROLTRACK`.~~ Built 2026-11-14 (section 3.1), with a convoy too
+- ~~The **message of a patrol's new shadow**, `PATROLTRACK`.~~ Built (section 3.1), with a convoy too
   strong and ships lost (section 8.2).
 
 ### Not established
 
 - ~~Whether the intelligence levels are in practice worked out daily or hourly (section 9).
-  It is thought to be daily, which is what is built.~~ Settled 2026-10-14: made again daily and raised
+  It is thought to be daily, which is what is built.~~ Settled: made again daily and raised
   at the end of every hour, both built (section 9; `intelligence.md`).
 - What the original's list of a country's naval bases holds, and in what order (section 1).
 - ~~What an order's two dates are set to by anything but the orders window~~: the AI's patrol is given the hour and a
   week on, its raid three weeks (`moving.md`, section D), and the order ends when the hour reaches the second. An order
-  from the window carries two equal dates and never ends by date. Built 2026-11-16: the United States' 18th Navy and
+  from the window carries two equal dates and never ends by date. Built: the United States' 18th Navy and
   Cruiser Fleet 7 come off patrol at 11:00 on 16 July 1941 in the Ireland game, go home and are given a new week, as
   the original's do (`reversing/findings/FINDINGS-liveread.md`, section 112).
 - One byte on a fleet that keeps it out of a reserve's exchange, and one answer every naval

@@ -4,9 +4,9 @@ What the original shows of a land battle - the window, its row in a unit's panel
 on the map and the arrow of the unit that attacks - written as rules this project can
 implement. It is the third piece of land combat; what a battle *does* is `landcombat.md`.
 
-Read out of the original on 2026-10-09: `reversing/findings/FINDINGS-combatview.md`.
+Read out of the original: `reversing/findings/FINDINGS-combatview.md`.
 `confirmed` means read; *measured* means taken off three screenshots of a
-battle in the original, of that day, set beside ours; *ours* means decided here. It was built from
+battle in the original, set beside ours; *ours* means decided here. It was built from
 the reading, tried with real clicks (`--click`), and then **set against those screenshots,
 which corrected four things**: where a turned flag stands, that a bar's picture is drawn
 upside down, that a round shield's flag is cut to a disc, and that a name too long for its box
@@ -19,20 +19,20 @@ at sea `CNavalSideView` and `CCombatShipEntry`, for one in the air and for a bom
 `CAirSideView` and `CCombatWingEntry`, whose text is `CAirCombatText.cs` beside the other -
 the panel's row `src/Screens/CUnitCombatEntry.cs`, the marker `src/Map/CBattleMarkers.cs`.
 
-**A battle at sea has the same window and row, with other halves**: section 10, built on
-2026-10-10 from a reading and tried with real clicks. **It was reviewed in play that day:
+**A battle at sea has the same window and row, with other halves**: section 10, built
+from a reading and tried with real clicks. **It was reviewed in play:
 "The sea battle window looked perfect."** No screenshot of the original's was laid beside it
 and measured, as three were for the land window.
 
 **A battle in the air and a bombing have the window and the row too, with a third kind of
-half**: section 11, built on 2026-10-10 from a reading (`reversing/findings/FINDINGS-combatview.md`,
+half**: section 11, built from a reading (`reversing/findings/FINDINGS-combatview.md`,
 sections 13 and 14) and tried with real clicks. **It has not been reviewed in play**, and
 nothing of the original's was laid beside it.
 
 **Only a battle on land has a marker on the map.** The reading for the air side found the one
 place the marker is refreshed, and it leaves out a battle at sea, a battle in the air and every
-bombing: section 8. A battle at sea was built with the land battle's marker on 2026-10-10, from
-a sentence of the fact base that was wrong, and has none since that evening - **which has not been raised for a decision**, and the
+bombing: section 8. A battle at sea was built with the land battle's marker at first, from
+a sentence of the fact base that was wrong, and has none now - **which has not been raised for a decision**, and the
 review in play saw the marker on the sea.
 
 ---
@@ -45,7 +45,7 @@ review in play saw the marker on the sea.
   up; selecting anything else takes it down.
 - **A click on its row in a unit's panel** (section 7) lets go of the unit selected, selects
   the battle and puts the province fought over in the middle of the map. **Ours leaves the
-  map where it is** - decided on 2026-10-09; `docs/compatibility.md`, entry 8.
+  map where it is** - so decided; `docs/compatibility.md`, entry 8.
 - **The window takes itself down**: it is written again every frame, and goes when either
   side has no units, or when both of a side's lists are empty.
 - *Ours:* a click on the battle's **marker** (section 8) does what a click on the row does
@@ -56,7 +56,7 @@ review in play saw the marker on the sea.
   place**, and **everything let go** - which a country screen's opening and its closing do (`topscreens.md`,
   section B.1), and the in-game menu's opening, Escape, a click on the sea and the province view's close button.
   The Statistics screen clears nothing where no country screen is open, so a battle's window stays under it.
-  **Built so since 2026-11-26**, on its being seen in play that only a unit took the window down. And the click
+  **Built so**, on its being seen in play that only a unit took the window down. And the click
   that selects a battle **lets go of everything first**, a selected province with the unit, so the province view
   goes as the unit's panel does.
 - *Ours:* the window stands where the file puts it, which is where the unit panel is. The original hides
@@ -88,8 +88,8 @@ The window is `combat` of `interface/combat.gui`. `confirmed` unless marked.
   beaten attacker is. With a way there, the unit leaves every battle it is in, is marked as
   falling back where the other side still has somebody, and is left with no order; with
   nowhere to go, or no way there, **nothing happens** - the button removes nobody, where a
-  beaten unit with nowhere is removed from the game. Built so since 2026-11-14
-  (`CFallBackCommand`); until then a land unit was only halted, which broke an attack off and
+  beaten unit with nowhere is removed from the game. Built so
+  (`CFallBackCommand`); before that a land unit was only halted, which broke an attack off and
   left a defender standing.
 
 ## 3. Every frame
@@ -136,12 +136,12 @@ same thing once an hour has been fought - and a battle on screen always has had 
 - **A list is kept, not made again**: while it holds the same units each entry is only written
   again; when a unit comes or goes the list is emptied and filled.
 - **A side with no tactic** keeps whatever name and picture it showed.
-- **The leader is built** (2026-10-11, with the window a leader is chosen in: `leaders.md`,
+- **The leader is built** (with the window a leader is chosen in: `leaders.md`,
   section 12), for the three kinds of side alike, and tried with real clicks on Italy's attack at
   Gurbo: Giorgis for Italy, Imru - a corps commander in reserve, of higher rank than the
   division's general on the front - for Ethiopia, with the arrow of initiative his.
 - "The countries still fighting" is the side's list the original makes again whenever a unit
-  leaves it (`CCombatSide.Standing`); until 2026-10-11 the flag and `NO_COMMANDER` were asked of
+  leaves it (`CCombatSide.Standing`); at first the flag and `NO_COMMANDER` were asked of
   the list of every country the side ever fought as, which differs only once a country's units
   have all gone.
 
@@ -250,7 +250,7 @@ begun is two red lines with an outlined head.
 
 `confirmed` (`reversing/findings/FINDINGS-combatview.md`, section 12) unless marked. What a
 battle at sea *does* is `navalcombat.md`. Nothing here was measured against a picture of the
-original's; the window was reviewed in play on 2026-10-10 and it "looked perfect".
+original's; the window was reviewed in play and it "looked perfect".
 
 **The row in a fleet's panel and the window are the land battle's** - one row, one window -
 with the same share behind the bar (section 6), worked out for ships. **It has no marker**
@@ -271,8 +271,8 @@ a ship's guns and its type do not come into it.
   (`navalcombat.md`, section 6, *Falling back*), and nothing where there is none. A fleet that has not
   counted long enough keeps it and starts its count, its ships opening the distance, and
   sets off for it once the count has run - four hours with no trait; one already counted
-  out, by the battle's own roll, is given its way at once (since 2026-11-14,
-  `reversing/findings/FINDINGS-movement.md`, section 2; `FINDINGS-seabattle.md`, section 5);
+  out, by the battle's own roll, is given its way at once
+  (`reversing/findings/FINDINGS-movement.md`, section 2; `FINDINGS-seabattle.md`, section 5);
 - the icons of what the hour holds for the ships are the same ones, of every ship on either
   side: mission efficiency, poor screens and the submarines' surprise have theirs;
 - its two halves are `naval_l_combat_side` for the attacker and `naval_r_combat_side` for the
@@ -312,8 +312,8 @@ defender's:
   with none**. The two sides' pictures are different files. What the frames show was not read.
 
 *Ours:* a ship with no name of its own - the throwaway ships of a raid never get here - shows
-its type's key. Each side's leader is shown since 2026-10-11 (`leaders.md`, section 12) and the sound since 2026-11-12 (`sound.md`, section 8). A row's tooltip is built since
-2026-10-12 (section 12).
+its type's key. Each side's leader is shown (`leaders.md`, section 12) and the sound is built (`sound.md`, section 8). A row's tooltip is built
+(section 12).
 
 **On the map** there is nothing: the window is reached by the row in a fleet's panel.
 
@@ -399,18 +399,18 @@ theirs, and a division under bombs is worth what it is in a battle.
 the original asks the building one thing more, which was not identified. *Ours:* a unit's panel
 says a bombing mission is "attacking" the province while the unit is in a bombing there, and
 "resting" otherwise (`bombing.md`, section 13). ~~*Not built:* a bombed row's tooltip.~~ Built
-2026-11-14 (section 12, `CBattleUnitTooltips.BombedRow`).
-Each side's leader is shown since 2026-10-11 (`leaders.md`, section 12) and the sound since 2026-11-12 (`sound.md`, section 8). A wing's row's tooltip is built since 2026-10-12 (section 12).
+(section 12, `CBattleUnitTooltips.BombedRow`).
+Each side's leader is shown (`leaders.md`, section 12) and the sound is built (`sound.md`, section 8). A wing's row's tooltip is built (section 12).
 
 **On the map** the original shows a battle in the air and a bombing only once they are over,
 and only in its air map mode: three small icons to a province - an air battle, "bombed us",
 "bombed them" - counted each day out of the list of finished battles
-(`reversing/findings/FINDINGS-combatview.md`, section 14). Built since 2026-10-11, with the
+(`reversing/findings/FINDINGS-combatview.md`, section 14). Built with the
 list of finished battles: `airmap.md`, section 4.
 
 ## 12. Tooltips
 
-Read 2026-10-12, `reversing/findings/FINDINGS-battletooltips.md`; built in
+Read in `reversing/findings/FINDINGS-battletooltips.md`; built in
 `lib/OpenHOI3.Interface/Tooltips` - `CBattleTooltips`, `CBattleUnitTooltips` and
 `CBattleRowTooltip` - and tried with `--click`. `confirmed` unless marked.
 
@@ -451,7 +451,7 @@ anything else, the whole:
 A landing's scale makes the first figure the figure times the scale, green above the figure and
 red below, and then " / " and the figure itself in the other colour; with no landing the line is
 one yellow figure. **A landing unit's lines** - in the transports, its progress, its two scales -
-come after the leader's, and are `transport.md`'s, section 12; built since 2026-10-15 and set
+come after the leader's, and are `transport.md`'s, section 12; built and set
 beside three screenshots of the original of a landing at Danzig, figure for figure.
 
 **An attacker's reserve** says `BATTLE_REINFORCE_CHANCE` + `: §Y` + its chance of coming up
@@ -472,8 +472,8 @@ beside three screenshots of the original of a landing at Danzig, figure for figu
     its combat modifiers, as a unit's
 
 **A wing** - its bars, and anything else its attack, defence and modifiers as a ship's. **A row
-of what is bombed** says a figure wherever it is asked (since 2026-11-14,
-`CBattleUnitTooltips.BombedRow`): a building its working level to two places, `/` and its built
+of what is bombed** says a figure wherever it is asked
+(`CBattleUnitTooltips.BombedRow`): a building its working level to two places, `/` and its built
 level to none - `2.50/4`; a good held what lies in the province, two places; a good made what the
 province makes now `/` the most it can, both to two places [exe].
 
@@ -490,7 +490,7 @@ defender's damage where it defends.
     each unit: "@" and its country's tag, " £" and its first brigade's type - "unknown", the
           unknown counter, where the player knows it under intel level 3 or it has no brigade -
           " " and its name; joined by ", " and " " + AND + " " before the last
-          (corrected 2026-11-13: this said "none for an army or above", reading the figure
+          (corrected: this said "none for an army or above", reading the figure
           tested as the unit's level; it is the intel level - FINDINGS-combatview.md, section 15)
     a fleet's or an air unit's ships or wings each so, with the FLEET's name, the joins counted
           by units - so one fleet's ships run together, kept as read
@@ -499,8 +499,8 @@ defender's damage where it defends.
           submarines; _AIR with fighters, bombers and rockets
     "\n" + COMB_TT_VS + "\n", and the defender's side the same
 
-**A bombing's row adds what of the province it bombs** (since 2026-11-14,
-`CBattleRowTooltip.Bombed`) [exe], by its first bomber's mission and nothing where the bombers are
+**A bombing's row adds what of the province it bombs**
+(`CBattleRowTooltip.Bombed`) [exe], by its first bomber's mission and nothing where the bombers are
 gone: a space and each building the mission bombs that the province has built any of; then a space,
 `BOMB_PROD_OFF`, a space and each good whose **stockpile** it bombs; then the same with
 `BOMB_POOL_OFF` and each good whose **production** it bombs that the province can make. Each list is
@@ -518,16 +518,16 @@ After BiceLib's `activateCombatUnitStats`; `CBattleStatsText`, `CBattleDamage`, 
 a land unit's whole tooltip - a unit on the front or a reserve of the defender's; not the bars', not a ship's or a
 wing's - where the localisation has `OPENHOI_BATTLE_STATS_BASE`. Every word is the mod's, thirteen keys
 `OPENHOI_BATTLE_STATS_...` and `OPENHOI_BATTLE_DAMAGE_...`. Two tables with **no heading over either**, the figures'
-corner empty and the damage's `_DAMAGE_HEAD`'s words (the user's word, 2026-12-12, on seeing the first tables; the
-figures' heading, `_STATS_HEAD`, was dropped that day, and `_STATS_BASE` switches the block on in its place).
+corner empty and the damage's `_DAMAGE_HEAD`'s words (the user's word, on seeing the first tables; the
+figures' heading, `_STATS_HEAD`, was dropped then, and `_STATS_BASE` switches the block on in its place).
 
 **The figures.** A line break and a table: a row each for soft attack, hard attack, defensiveness and toughness, and
 two columns - `_STATS_BASE`, the figure **summed over the unit's brigades** from the brigades' own figures, nothing
 weighed by strength; and `_STATS_EFFECTIVE`, what the battle makes of it - the two attacks by the attack percentage
 above, the other two by the defend percentage, a landing's second scale in both - the same figure where that is
 exactly one. So the block says what the two percentages are percentages of. Piercing and armour are left out: the
-lines above have them, and no modifier scales them. To one decimal, the two columns ending together. Until
-2026-12-12 the effective figure stood after an arrow, and only where it differed.
+lines above have them, and no modifier scales them. To one decimal, the two columns ending together. At first
+the effective figure stood after an arrow, and only where it differed.
 
 **The damage**, once the unit has dealt or taken any: a table - strength and organisation in two columns under their
 names, and **the battle** and **the last hour** in which it dealt or took anything each a group across the table, its
@@ -545,9 +545,9 @@ dealt and taken set in under it.
 - **Land battles only**, as BiceLib's. What bombs take off a unit that has figures counts as taken, by nobody.
 
 **Both are tables the tooltip box draws** (`builtin.md`, section 8): cells in columns on the built-in table styles'
-bands and rules, the figures and what they come to each ending together. Until 2026-12-12 the columns were made of
-spaces measured in the tooltip's font; asked for that day: "a proper table, built from our builtin UI library".
-Seen on 2026-12-12 with BlackICE, by a scripted hover over the 80. Infanterie-Division in the Battle of Dno on a 1943
+bands and rules, the figures and what they come to each ending together. At first the columns were made of
+spaces measured in the tooltip's font; asked for instead: "a proper table, built from our builtin UI library".
+Seen with BlackICE, by a scripted hover over the 80. Infanterie-Division in the Battle of Dno on a 1943
 save, two hours in: 90.4 soft attack to 185.0, 26.5 strength and 41.4 organisation dealt in the battle.
 
 **The damage is display only** - nothing in the game reads it, and it is not in the state's hash - **and in an

@@ -5,8 +5,8 @@ tooltip's second half, the lines between the halves, the wrapping, where the box
 keeps it on screen. **What each screen's tooltips say is not here**: each is a reading of that
 screen's own routine, and they come screen by screen after this.
 
-Source: `reversing/findings/FINDINGS-tooltips.md`, read 2026-10-11. A province's
-tooltip was set beside a screenshot of the original's on 2026-10-11 - "the style looks good" - and on it
+Source: `reversing/findings/FINDINGS-tooltips.md`. A province's
+tooltip was set beside a screenshot of the original's - "the style looks good" - and on it
 the box is its text with the border all round, as built: the text starts 16 in from the art's
 edge across and down, lines 15 apart, and ours is 2 pixels taller at the bottom, which was left.
 
@@ -109,11 +109,11 @@ file's own spelling is `inferred`.
 
 With no element under the mouse and the mouse over the map, the tooltip is the province under
 the mouse's own - one routine with a part for each map mode - and its point is **50 left of the minimap's upper left corner and 20 above it**, the box standing above it - wherever
-on the map the mouse is. Nothing under the mouse gives an empty tooltip. `confirmed`: corrected on 2026-11-07
+on the map the mouse is. Nothing under the mouse gives an empty tooltip. `confirmed`: corrected
 (`reversing/findings/FINDINGS-minimap.md`, section 8; `minimap.md`, section 6), where this said 50 left of the mouse
 and 20 above it - the original's routine takes the minimap's corner, which the fact base had read as the camera's.
 
-**What it says** was read whole on 2026-10-11 (`reversing/findings/FINDINGS-provincetooltip.md`)
+**What it says** was read whole (`reversing/findings/FINDINGS-provincetooltip.md`)
 and is built (`CProvinceTooltip`), all of it in `text`, in this order:
 
 1. **A selected army's line**, between newlines - the first of these that holds, where
@@ -151,7 +151,7 @@ and is built (`CProvinceTooltip`), all of it in `text`, in this order:
    goes on `OL_AO_DEFEND` where the province's controller is in the player's faction - two in
    none counting as one - else `OL_AO_ATTACK`, then `§Y` + the province's name + `§W.`: the
    outliner's own two texts (`outliner.md`). `confirmed`
-   (`reversing/findings/FINDINGS-provincetooltip.md`, section 7). This said until 2026-11-29 that
+   (`reversing/findings/FINDINGS-provincetooltip.md`, section 7). This said at first that
    the original writes them only *in* the air and naval modes; the test goes the other way.
 
 `@` and a country's three letters in a text **draw its flag**, 23 by 11, from 3 below the top of
@@ -185,7 +185,7 @@ the first unit is the first of `CMapBuildings.UnitsOf`, by its number where the 
 
 **Over a counter the map's tooltip is the unit's own** (`reversing/findings/FINDINGS-countertooltip.md`;
 `CUnitCounterTooltip`), the one on top of the stack under the mouse, and stands where a province's does, above the
-minimap's corner. Built 2026-11-07, read out of the original and tried with `--click`; it has not been reviewed in play.
+minimap's corner. Built, read out of the original and tried with `--click`; it has not been reviewed in play.
 
 **Which units** [exe]: a fleet in port the fleets in that port, an air unit at its base the units based there, anything
 else the units in its province - less land units at sea, and fleets in port under a hovered land unit. **Every country's,
@@ -241,7 +241,7 @@ with more lines than the screen has room for shows as many as fit and is moved t
 Every element of a `.gui` file accepts `pdx_tooltip` and `pdx_tooltip_delayed`, and a button
 `tooltip`, `tooltipText` and `delayedTooltipText`. **Not one of these keys has a value in any file
 of Their Finest Hour's or of BlackICE's**, so every tooltip a player sees is made by code. What
-the original does with them, read 2026-11-29 (`reversing/findings/FINDINGS-tooltips.md`,
+the original does with them (`reversing/findings/FINDINGS-tooltips.md`,
 section 8):
 
 - **`pdx_tooltip` and `pdx_tooltip_delayed` do nothing.** The original looks each up in the
@@ -284,7 +284,7 @@ happens without one was not read.
 ## Not built
 
 - ~~**The console's `tooltips`**, which turns every tooltip off and on, and its tooltip debug,
-  which adds a province's tag and number: there is no console.~~ Built 2026-11-09 with the
+  which adds a province's tag and number: there is no console.~~ Built with the
   console: `debug tooltips` and `tooltipdebug` (`console.md`).
 - **What each screen's tooltips say.** The map's is built (section 7), the top bar's
   (`topbar.md`, section 14), the production screen's (`productionscreen.md`, section 8), the
@@ -297,7 +297,7 @@ happens without one was not read.
 
 ## Not established
 
-- ~~**What the minimap does to the map's tooltip.**~~ Answered 2026-11-07: the tooltip stands over the minimap's
+- ~~**What the minimap does to the map's tooltip.**~~ Answered: the tooltip stands over the minimap's
   corner wherever the mouse is, which is why the screenshot of the original has it there (section 7; `minimap.md`).
 - How the original breaks a tooltip's lines - at spaces, as a text box's own are broken here.
 - How it draws a text box's texture (section 1).

@@ -91,7 +91,7 @@ public static class CWikiUnitPage
 		var inflicted = men ? r.InflictedByBattle(id) : new Dictionary<int, (long Inflicted, long Lost)>();
 		bool dealt = inflicted.Values.Any(v => v.Inflicted > 0);
 		long InflictedIn(int battle) => inflicted.TryGetValue(battle, out var v) ? CWikiRecord.Men(v.Inflicted) : 0;
-		// Totals of the exact figures, rounded once (2026-12-04): a battle's row is rounded on its own, so the rows shown may
+		// Totals of the exact figures, rounded once: a battle's row is rounded on its own, so the rows shown may
 		// add to a little less.
 		long inflictedShown = CWikiRecord.Men(byBattle.Keys.Sum(b => inflicted.TryGetValue(b, out var v) ? v.Inflicted : 0));
 		long landLost = Shown(inflicted.Keys.Where(byBattle.ContainsKey).Sum(b => byBattle[b].Lost));
@@ -285,8 +285,7 @@ public static class CWikiUnitPage
 		}
 		// Its road: how far; then, for an army's unit, in whose land it fought (CWikiBattleLands) - not from its first battle's
 		// province to its last's, which said nothing of where it went between. Not through how many provinces, nor how often
-		// it moved: the record sees where a unit is once an hour, and a unit may cross more than one province in an hour
-		// (2026-12-04).
+		// it moved: the record sees where a unit is once an hour, and a unit may cross more than one province in an hour.
 		var road = r.Road(id);
 		var lands = !air && !fleet ? CWikiBattleLands.Sentence(r, byBattle.Keys) : new List<CWikiRun>();
 		if (road.Count > 1 && !air)
@@ -682,7 +681,7 @@ public static class CWikiUnitPage
 	private static string ListOf(CWikiWords w, List<string> parts) => w.And(parts);
 
 	/// <summary>
-	/// The different enemy ships a unit's fire hit (<c>ship_hit</c>, from 2026-12-04): each ship once, however often and in
+	/// The different enemy ships a unit's fire hit (<c>ship_hit</c>): each ship once, however often and in
 	/// however many battles it was hit - over the engagements given, or over its whole service. Nought for a record from
 	/// before, which has none of its rows.
 	/// </summary>
@@ -1283,7 +1282,7 @@ public static class CWikiUnitPage
 		CWikiWords w = r.Words;
 		bool still = r.Alive(id);
 		int divisions = byBattle.Values.SelectMany(b => b.Divisions).Distinct().Count();
-		// Totals of the exact figures, rounded once (2026-12-04).
+		// Totals of the exact figures, rounded once.
 		long lost = CWikiRecord.Men(byBattle.Values.Sum(b => b.Lost)), inflicted = CWikiRecord.Men(byBattle.Values.Sum(b => CWikiRecord.Dealt(b.Dealt)));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_UNDER_COMMAND", "Under its command"));
 		// "Under its command 23 divisions have fought 212 battles on land, losing 31,000 men and costing the enemy 28,000." - the
@@ -1588,7 +1587,7 @@ public static class CWikiUnitPage
 		return (parts.Count == 0 ? "–" : string.Join(", ", parts), men + tenths + ships * 1000);
 	}
 
-	// ---- Fire beyond land, missions, bombing, passengers, readiness (2026-12-03; wiki.md, section 4) ----------------
+	// ---- Fire beyond land, missions, bombing, passengers, readiness (wiki.md, section 4) ----------------
 
 	/// <summary>
 	/// What a fight of another kind than land was for the unit, by the kind of battle and its side alone - never by a share
@@ -1622,7 +1621,7 @@ public static class CWikiUnitPage
 
 	/// <summary>
 	/// What the unit's fire took off the enemy in air battles, bombings and naval battles (<c>battle_unit</c>'s dealt, which
-	/// the record keeps for those since 2026-12-03; a land battle's is its "Inflicted"), told only where exact: air strength
+	/// the record keeps for those; a land battle's is its "Inflicted"), told only where exact: air strength
 	/// shot down where all the fire could hit was aircraft (<see cref="AtAircraft"/>), men where it was troops
 	/// (<see cref="AtTroops"/>), and the different ships it hit (<c>ship_hit</c>) - never a share of a fight's damage
 	/// guessed by kind, which would be a figure no rule makes. A narrow table by fight: its battles, the ships hit where any, its damage in
@@ -1781,7 +1780,7 @@ public static class CWikiUnitPage
 		or EUnitOrder.RebaseCarrier or EUnitOrder.JoinFleet or EUnitOrder.JoinAir;
 
 	/// <summary>
-	/// An air unit's or a fleet's orders (<c>unit_mission</c>, from 2026-12-03): "It flew 41 missions, most often air
+	/// An air unit's or a fleet's orders (<c>unit_mission</c>): "It flew 41 missions, most often air
 	/// superiority (18) and ground attack (12)." and every order as a row - the mission, where, from, to and its days, the
 	/// latest first - a move or change of base among them but not counted as a mission.
 	/// </summary>
@@ -1860,7 +1859,7 @@ public static class CWikiUnitPage
 	}
 
 	/// <summary>
-	/// What an air unit's bombs took off provinces (<c>bombing</c>, from 2026-12-03): "Its bombs struck 14 provinces in 23
+	/// What an air unit's bombs took off provinces (<c>bombing</c>): "Its bombs struck 14 provinces in 23
 	/// raids." with what they took by target - a building's levels to a tenth, goods in whole units - and the provinces
 	/// struck, each with its raids, first and last.
 	/// </summary>
@@ -1915,7 +1914,7 @@ public static class CWikiUnitPage
 	}
 
 	/// <summary>
-	/// Land units carried by sea and air (<c>unit_carried</c>, from 2026-12-03): for a land unit each passage - by whom, when
+	/// Land units carried by sea and air (<c>unit_carried</c>): for a land unit each passage - by whom, when
 	/// it boarded and got off, where it came ashore and whether that was a landing on an enemy's ground; for a fleet or an
 	/// air unit each unit it carried the same. "It was carried three times, landing on an enemy's shore once, at Bergen on
 	/// 9 April 1940." A passage begun before the record has no boarding.
@@ -2051,8 +2050,8 @@ public static class CWikiUnitPage
 	}
 
 	/// <summary>
-	/// A unit's organisation and experience on the first of each month (<c>unit_month</c>'s last two columns, from
-	/// 2026-12-03), in points, as a chart in its statistics; months an older record kept without them, nought in both, left out.
+	/// A unit's organisation and experience on the first of each month (<c>unit_month</c>'s last two columns),
+	/// in points, as a chart in its statistics; months an older record kept without them, nought in both, left out.
 	/// </summary>
 	public static void Readiness(CWikiRecord r, CWikiPage page, int id)
 	{

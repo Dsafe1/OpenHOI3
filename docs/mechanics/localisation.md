@@ -1,8 +1,8 @@
 # The localisation tables
 
-Read from `reversing/findings/FINDINGS-localisation.md` (2026-11-19, and section 5 on 2026-11-30). Figures marked [exe]
+Read from `reversing/findings/FINDINGS-localisation.md`. Figures marked [exe]
 are hard-coded in the original; [install] come from the install's files. Built in `Content/CLocalisation` and
-`Content/CTableBuffer`. Until 2026-11-30 the tables were read in English alone, line by line, and the settings'
+`Content/CTableBuffer`. At first the tables were read in English alone, line by line, and the settings'
 language was read and used by nothing.
 
 ## 1. The language
@@ -46,8 +46,8 @@ tables in `localisation/openhoi/` after them. Then the text is cut as the origin
 which the original logs as a duplicate and this engine reports with both places. A line that gives its key no text
 leaves it to a later one, which the original logs as an empty key; in English each is reported, in another language
 one line says how many - a table filled in English alone is the ordinary case there. **Keys are matched case and
-all.** **A key no table gives text shows as itself** - its name, as the original shows it (the user's word,
-2026-11-30); so BlackICE in another language shows its keys.
+all.** **A key no table gives text shows as itself** - its name, as the original shows it (the user's word);
+so BlackICE in another language shows its keys.
 
 ## 4. A game whose text is Chinese
 
@@ -58,8 +58,8 @@ Chinese translation is, byte for byte, the game the original would hold. **Only 
 bytes as one character** (`interface.md`, section 6, *Text of another character set*; `docs/compatibility.md`, entry
 47).
 
-Built 2026-12-05 for a translation of BlackICE 12 - 130 tables, 82,000 lines, its Chinese in the English column
-alone. It was built three ways that day. First a table's texts were made their characters as they were read, which
+Built for a translation of BlackICE 12 - 130 tables, 82,000 lines, its Chinese in the English column
+alone. It was built three ways in one day. First a table's texts were made their characters as they were read, which
 carried characters into the game's state: into a save, into the game sent between machines, into the names two
 games are set beside each other by - each of which then wanted its own way back to bytes, and one of which was found
 only by a check that happened to look. Then, on the user's word - "we are only saving the bytes exactly as is, then
@@ -95,10 +95,10 @@ keys the translation does not give are in English.
 
 ## Not established
 
-- ~~**What a key with no text shows.**~~ Its name, in the original as here - the user's word, 2026-11-30, from the
+- ~~**What a key with no text shows.**~~ Its name, in the original as here - the user's word, from the
   running original. The reading had pointed to nothing; where the name comes from was not read.
 - **How the original draws a language not written in Windows-1252** - Polish, Czech, Hungarian and Russian are read
-  as bytes like the others, and drawn here as Windows-1252. Chinese is drawn since 2026-12-05 (section 4;
+  as bytes like the others, and drawn here as Windows-1252. Chinese is drawn (section 4;
   `interface.md`, section 6), by what a translation's files hold and not by a reading of the executable that plays
   it.
 - **How a patched original pairs bytes, and where it breaks a line**: `interface.md`'s walk and its breaks are ours.

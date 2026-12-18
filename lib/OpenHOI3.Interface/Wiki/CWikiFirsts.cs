@@ -9,7 +9,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// The technology levels a country was the first in the world to research (<c>docs/mechanics/wiki.md</c>, section 4,
 /// <i>Research</i>): of each technology and level, the first a country reached by its own research - a level no country
 /// held as the record began, and no country had reached before it. What each country held as the record began is the
-/// record's <c>technology_start</c> (from 4 December 2026), with what its first day's rows raised, which the game's head
+/// record's <c>technology_start</c>, with what its first day's rows raised, which the game's head
 /// start fills. A record begun before that table was kept holds no row of a level held at the start, so there it is read
 /// from a country's first row of a technology after the first day - the level before it - else its last of the first
 /// day; and of a technology it never changed, its level as it stands. Only the countries that held land as the record

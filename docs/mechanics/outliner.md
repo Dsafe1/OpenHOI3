@@ -1,7 +1,7 @@
 # The outliner
 
 The list down the right of the in-game screen: the player's battles, units, allied objectives and bombings, a section
-each. Window `outliner` in `interface/outliner.gui`. Read whole on 2026-11-03 in one wave of three readers
+each. Window `outliner` in `interface/outliner.gui`. Read whole in one wave of three readers
 (`reversing/findings/FINDINGS-outliner.md`), against three screenshots of the original: a land battle row and its
 tooltip, the land units' tree and an army's tooltip, the naval units' counts. Every figure in them is accounted for.
 
@@ -14,7 +14,7 @@ tooltip, the land units' tree and an army's tooltip, the naval units' counts. Ev
   opens again if it was shut that way.
 - **Open or shut from one game to the next**: the player's `settings.txt` key `outliner = { ... }` holds 10 when it is
   open (section 3). **Shutting it takes 10 out and opening it puts 10 back**, at once, and the file is written with them
-  as the game is left (since 2026-11-30; section 3) - so the outliner opens in the next game as it stood when the last
+  as the game is left (section 3) - so the outliner opens in the next game as it stood when the last
   one was left. Shut by a country screen counts as shut: a game left while one is up starts the next with the outliner
   shut [exe], kept (section 8).
 - The window stands at the top right where its file puts it; the list's height is at most
@@ -69,7 +69,7 @@ order. With no such key: open, with land units, fleets and air units (`{ 10 4 5 
 it is not there, one turned off takes it out, and opening and shutting do the same with 10 - so the file's numbers stand
 in the order they were last turned on, as the original writes them (`COutlinerSettings`). The list is the player's
 settings', written whole with the rest **as a game is left**, as the original's in-game screen writes them on its way out
-(`settings.md`) - not as each switch changes. Checked 2026-11-30 on the player's own `{ 2 3 7 8 9 1 10 }`:
+(`settings.md`) - not as each switch changes. Checked on the player's own `{ 2 3 7 8 9 1 10 }`:
 shut and left, `{ 2 3 7 8 9 1 }`; shut, opened, Land Units turned on and left, `{ 2 3 7 8 9 1 10 4 }`.
 
 A switch is a checkbox at the top of the window, read each frame; a change shows within a frame. The file's
@@ -89,10 +89,10 @@ Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the w
 
 - **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; on a land row where the unit or any
   unit above it has an AI agent, first `§G`, never closed - **the player's own too**, a headquarters he has handed to the
-  AI and all under it, for nothing asks whose unit it is (built 2026-11-29, read on the listing; ours greens it once the
+  AI and all under it, for nothing asks whose unit it is (built, read on the listing; ours greens it once the
   AI's pass has taken the headquarters up, and when the original's agent comes was not read); otherwise, where the unit
   has an aggression of its own, a star after the name - `§R*§!` above a tenth, `§B*§!` below minus a tenth, `§g*§!` between
-  (built 2026-11-29, read on the listing; `reversing/findings/FINDINGS-outliner.md`, B.2); a unit in one of the player's
+  (built, read on the listing; `reversing/findings/FINDINGS-outliner.md`, B.2); a unit in one of the player's
   selection groups `(§Yn§W) ` after that - the first group of ten holding it, no space before, one after. A fleet's or an
   air unit's row has neither the green nor the star.
 - **`info_text`**: a land unit's strength as a share of the most its brigades may have, in percent to one decimal, cut:
@@ -151,13 +151,13 @@ the original makes and never frees on every opening; the configuration window.
 
 ## 9. Not built
 
-~~A unit's aggression star~~ (built 2026-11-29, section 5). The custom game's bar.
+~~A unit's aggression star~~ (built, section 5). The custom game's bar.
 
 **A row standing for a naval or an air base is not made on purpose by the original either**: its rebuild makes a fleet
 or air row for a unit and nothing else - each row's constructor has one caller, handed the unit it walks (read on the
-listing 2026-11-29). The base row is what a fleet's or air unit's row becomes **when its unit has gone**: its name the
+listing). The base row is what a fleet's or air unit's row becomes **when its unit has gone**: its name the
 province's, its figure `0`, its tooltip `OL_NAVAL_BASE` or `OL_AIR_BASE` with the base's count of units, a click
 selecting the province - and it stays, because such a row's test of whether it is still wanted answers yes outright for
-a province with the base built. Not built, by decision (2026-11-29): a leftover row (`docs/enhanced.md`). ~~The press-and-drag of a unit's row onto another~~ is built since 2026-11-13: a
+a province with the base built. Not built, by decision: a leftover row (`docs/enhanced.md`). ~~The press-and-drag of a unit's row onto another~~ is built: a
 unit's row picks its unit up as the unit panel's child rows do, to be dropped on the order of battle browser's rows
 (`oobbrowser.md`).

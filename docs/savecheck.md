@@ -1,6 +1,6 @@
 # The savegame tool: what each check does, and what it gave
 
-`tools/OpenHOI3.SaveCheck`, command by command. Moved here from `CLAUDE.md` on 2026-11-29, word for word: it had
+`tools/OpenHOI3.SaveCheck`, command by command. Moved here from `CLAUDE.md`, word for word: it had
 grown to a third of that file. **The rule is in `CLAUDE.md`**: after touching a loader or a formula, run the check
 that covers it - each section here ends by saying what it covers - and a figure measured from a save goes in the
 spec marked *measured*. The dated results are what each check gave on that day, kept so that a later run has
@@ -144,13 +144,13 @@ Run it after touching `Sim/Revolts` or what a unit's suppression is made of.
 save has a rising: the occupier at war with the occupied and holding ten of its provinces away from its capital,
 a rising of the roll's three brigades in the first of them and another in the occupier's own land where no unit stands,
 and the days run, telling each faction's armies and land and what the roll makes (`docs/mechanics/rebels.md`, section
-14). On 2026-10-15, Germany and Poland for thirty days: the Polish partisans hand Zarasai straight back and march into
-the land Germany holds, the rabble take Cranz, and the roll makes nothing - on 2026-11-26 the rabble's army is gone by
+14). Germany and Poland for thirty days: the Polish partisans hand Zarasai straight back and march into
+the land Germany holds, the rabble take Cranz, and the roll makes nothing - later the rabble's army is gone by
 the second day and Germany has Cranz back by 16 January, the unit AI's frontier counting the rebels' land as a war
 since (`agents.md`, section 8.2, step 7); `peace` is the rising alone with no war, the same there, each day saying how
 many of the country's land units stand beside the rebels' land and are bound for it. **Every rebel brigade is at nought
 organisation after its first hour**, the rebels having no officers (`rebels.md`, section 13) - the original's, by the
-account of 2026-10-15: they "dont" have organisation. Run it after touching
+user's account: they "dont" have organisation. Run it after touching
 `Sim/Revolts`, `CRelease`, the capture in `CCombats` or what makes an agent's frontier at war.
 
 `at=ID` makes the rising in the country's own land in that province, `norising` makes none - the control - and the
@@ -199,8 +199,8 @@ every kind of pact, the trade routes, the convoys and each country's pool beside
 the 7 January save's and the Ireland game's of August 1938 (section 6). And every battle - kind, province, hours, units,
 each side's figures, lists and a bomber's tallies - the list's order, every finished battle and every sunk ship: on
 2026-11-05 all of five saves' with every kind of battle but a naval bombing in them, `Ireland1938_08_03_14.hoi3` the
-fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. It takes the rules switches every trial does
-since 2026-12-06 - `enhanced`, `without=FIX`, `noplaythrough`, `nostatistics`, and since 2026-12-14 `with=CHOICE`
+fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. It takes the rules switches every trial does -
+`enhanced`, `without=FIX`, `noplaythrough`, `nostatistics`, and `with=CHOICE`
 for a mod's choice - set once the save is loaded, so a
 player's save can be followed with a fix and without it: on the friend's BlackICE save of 14 June 1941, `load <install>
 <save> 1008 trace=ENG "mod=BlackICE GitHub"` and again with `without=garrisons_by_sea`, three minutes each - the trace's
@@ -311,7 +311,7 @@ On 2026-12-12, after a save came to say the Wiki's fog of war both ways (`mechan
 game's 1942 save, which has no `openhoi_wiki_intel`, was written back with `openhoi_wiki_intel=no` - read as off, as a
 save made before the rule is - its one new key of ours in the comparison's "written, not in the save".
 
-**Every command that reads a save takes a compressed one** since 2026-12-09 - a zip archive of one entry, the save's
+**Every command that reads a save takes a compressed one** - a zip archive of one entry, the save's
 text (`mechanics/savegame.md`, section 30) - and reads it as the plain one; what a command writes stays text.
 
 ## `compress`
@@ -361,24 +361,24 @@ BlackICE's AI loaded (13,594 since its `file-io.lua` asks the global `OpenHOI3` 
 original's country variables in Lua. It runs in the install as its working folder, where the mod's Lua writes
 `lua_output.txt` as the original's does - set `OPENHOI3_WORKDIR` to a scratch folder whose `tfh` links to the install's
 for a run that is not to write there - and after touching `CDirectorySettings`, `Content/Mods` or a reader a mod's files reach. **Every
-command takes `mod=<name>`** anywhere among its arguments since 2026-11-16 (`CToolDirectories`): the mod laid over the
+command takes `mod=<name>`** anywhere among its arguments (`CToolDirectories`): the mod laid over the
 install, the working folder moved to the install - or to `OPENHOI3_WORKDIR` - and a relative file argument made whole
 first. **`mod=A|B` lays several**, a mod and what it depends on, each selected as the client's several `--mod=` are
-(2026-12-05: `"mod=BlackICE 12.0.3|BlackICE CN"`, a translation in front of the mod it is of). **A mod's save loaded
+(`"mod=BlackICE 12.0.3|BlackICE CN"`, a translation in front of the mod it is of). **A mod's save loaded
 without it loads against the base game with no error**: the mod's unit types are left out, every ship's maximum
-strength reads 100, and the traces look plausible but are wrong - on 2026-12-02 a round of sealift traces and ship
+strength reads 100, and the traces look plausible but are wrong - a round of sealift traces and ship
 repair probes on BlackICE saves, a heavy cruiser at 134 of 100, had to be run again. So check that the tool's `mod:`
 line names the mod. A BlackICE new game runs under `events` and the start-save checks so: `events <linked install> GER 30
-mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16. **And `userdir=<folder>`** (2026-12-02): the player's folder for the run, as the client's `-userdir=` -
+mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16. **And `userdir=<folder>`**: the player's folder for the run, as the client's `-userdir=` -
 so that a mod's descriptor in that folder's `mod/` is found, its `path` a full one to a mod kept outside the install:
 `headless <install> 1945 saves=<folder> userdir=<folder> mod="BlackICE GitHub"` plays BlackICE's repository as it is
 checked out. `modsurvey` lays its mod over that folder too, and `settings` with no file reads that folder's
-`settings.txt` (2026-12-02, `CToolDirectories.Base`; until then both read the Documents folder's).
+`settings.txt` (`CToolDirectories.Base`; earlier both read the Documents folder's).
 
 ## `settings`
 
 `OpenHOI3.SaveCheck settings [settings.txt | install]` reads the player's settings - the file named, an install's
-player's folder's (off Windows the Proton prefix's, as the client finds it; 2 December 2026, before which a Linux
+player's folder's (off Windows the Proton prefix's, as the client finds it; earlier a Linux
 player's was never found), or the Documents folder's with neither; `userdir=`'s in place of the last two - and
 writes them again in memory beside the file: on 2026-11-04 the reference base game file and BlackICE's came out byte
 for byte (`docs/mechanics/settings.md`, section 2). Run it after touching `Content/Settings`.
@@ -427,7 +427,7 @@ counted about a province's name and the weather's base.
 
 `OpenHOI3.SaveCheck navaldist <install>` checks the distances by sea against the
 original's `map/cache/navaldist.bin`: all 17,621,016 agree, and it takes twenty seconds.
-**A battle has no save to be played forward against**: several reference saves hold one since 2026-11-05, but a save does not hold the generator's state, and the
+**A battle has no save to be played forward against**: several reference saves hold one, but a save does not hold the generator's state, and the
 original's rolls cannot be made again (`docs/mechanics/landcombat.md`, section 8).
 
 ## `battle`
@@ -443,7 +443,7 @@ is the same at sea: the strongest fleet of each of two countries is put in one s
 played by a person, and the fight is told hour by hour - Germany against the United Kingdom
 with no tags given. Run it after touching the `CNaval` classes there.
 
-Since 2026-12-05 `sea=` names the sea - a province's number, or a terrain, the first sea province of it - where
+`sea=` names the sea - a province's number, or a terrain, the first sea province of it - where
 the default is the sea the first fleet's port opens onto; the sea's terrain and the game's rules are said, and after
 the first round what the hour made of each ship, its attack and every thing noted on it; `enhanced` and `without=`
 change the rules as in `headless`. **A fleet with a submarine starts no battle against screens enough, and the other
@@ -485,7 +485,7 @@ attacking in BlackICE, Germany's back in the Helgoland Bight, and Japan's, which
 ## `raid`
 
 `OpenHOI3.SaveCheck raid <install> [raider] [victim] [days] [seed] [air | patrol] [enhanced] [without=FIX ...]`
-(the two rules switches since 2026-12-05, as `headless` has them) is the trial of a
+(the two rules switches as `headless` has them) is the trial of a
 fleet's missions: two countries are put at war, the first one's fleet with the most
 `convoy_attack` is sent to raid the water the most of the other's convoys go through, and
 each sinking is told - Germany against the United Kingdom for thirty days with no tags
@@ -549,7 +549,7 @@ of a point in the first).
 `OpenHOI3.SaveCheck script <install> [kind]` needs no save: it reads every event and
 decision and lists each problem in them, of one kind if a kind is given - `UnknownKey`,
 `UnknownName`, `OtherCase`, `WrongShape`, `Structure`, `Quirk` - and counts what it read by
-kind. **The base game should give fifteen problems, all its own** - four in its events, seven in its on_actions, whose battle events Their Finest Hour empties, two unknown keys, `unit_transfer` in two rebel types, which the original drops, and since 2026-11-19 two names in `cb_types.txt`'s `peace_order` that are no casus belli type
+kind. **The base game should give fifteen problems, all its own** - four in its events, seven in its on_actions, whose battle events Their Finest Hour empties, two unknown keys, `unit_transfer` in two rebel types, which the original drops, and two names in `cb_types.txt`'s `peace_order` that are no casus belli type
 (`docs/mechanics/script.md`, section 10). Run it after touching `Content/Script` or a list a
 key may name.
 
@@ -669,12 +669,12 @@ On 2026-10-13 Italy against France brought the Allies in whole, the Soviet Union
 had Japan called and accept. With `peace` after the rest the actor then offers the recipient peace as the
 row would and the hours run to the answer: Turkey's to Iraq scores 66 (70 on 2026-11-21) (79 later that day) and is accepted at the next hour.
 With `occupy` the recipient's units are taken away, the actor given all it owns to hold, and a day run:
-on 2026-10-13 Ethiopia became Italy's puppet, Austria was annexed by Germany and France went into exile in
-London. The land is given as a capture gives it, so it also says the occupation policy the capture set: on
-2026-10-14 `collaboration_government` for Italy towards Ethiopia and `civil_war` for China towards Guangxi, as
+Ethiopia became Italy's puppet, Austria was annexed by Germany and France went into exile in
+London. The land is given as a capture gives it, so it also says the occupation policy the capture set:
+`collaboration_government` for Italy towards Ethiopia and `civil_war` for China towards Guangxi, as
 the original's saves of February and April hold (`occupation.md`, section 6). With `lend=TAG` after `occupy`, that
 country first lends the recipient two divisions, one on a neutral's ground and one in its own seat, and says what
-became of each: on 2026-11-14 `GER FRA occupy lend=ENG` sent the first home to London, both sides told, and left the
+became of each: `GER FRA occupy lend=ENG` sent the first home to London, both sides told, and left the
 second France's on loan (`expeditions.md`, section 5). Run it after touching `Sim/Wars`,
 `Sim/Occupation`, what a declaration reads or `CExpeditions`.
 
@@ -701,8 +701,8 @@ decisions' orders kept by the decision (`modwindows.md`, section 6.5): 103 decis
 their time the part `CExecuteDecisionCommand`'s to the tenth of a millisecond - and one order of one decision three
 quarters of it.
 
-**A native page is filled, not drawn** (since 2026-12-05): one that names a window (`nativepages.md`) has a `Fill` and
-no `Draw`, and until then the command drew it all the same and told `attempt to call field 'Draw' (a nil value)` - of
+**A native page is filled, not drawn**: one that names a window (`nativepages.md`) has a `Fill` and
+no `Draw`, and at first the command drew it all the same and told `attempt to call field 'Draw' (a nil value)` - of
 BlackICE's `country_info/lssliders`, `prodsliders` and `tradeai`, which the game itself never draws. Now its `Fill`
 runs into a window that keeps what was asked of its elements, a call a line (`SetText title | LS Sliders AI`), nothing
 in it pressed, ticked or typed and every element's text empty.
@@ -720,7 +720,7 @@ one for `sub_surprise_per_ship`, as the mod's `with` names them.
 ## `enhancedstart`
 
 `OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and choices taken after
-BiceLib's: the rules, each of a mod's choices on or off (the two of them here were defines until 2026-12-14) and the
+BiceLib's: the rules, each of a mod's choices on or off (the two of them here were defines at first) and the
 answers of the two, the land units whose own country's leader has another rank than
 their level, the leaders still to come by the rank each comes at, the queued brigades with a historical model, and
 every country's candidate events and manpower record written to a save and read back. On 2026-11-26, BlackICE: none at another rank, 377
@@ -803,7 +803,7 @@ given a tag, that country's fleets and air units both ways. With the start save 
 2026-10-17 every theatre's army groups, armies, corps, divisions and fleets 106 of 106. `_01_01_00` to `_01_04_12`: **active, the
 stances, the area and the objectives 106 of 106**, the ladder 87 to 99 of 106 by level, air units 99 of 101 countries,
 fleets 95 of 101 - on 2026-11-02 the ladder 91 to 99, air units 96 and fleets 97, on 2026-11-09 the ladder 104 to 106 with the pick of divisions as the running game showed it and the AI's lending of units; what differs is the powers
-(`docs/mechanics/agents.md`, section 14). **Since the third piece, 2026-10-19**, it also sets the plan's axis and embark
+(`docs/mechanics/agents.md`, section 14). **Since the third piece**, it also sets the plan's axis and embark
 and debark beside the save, and every division and air unit of a country nobody plays: where it stands, whether a
 division moved or is on its way and where it is bound, and an air unit's mission whole, and the land each country holds
 of another; and it counts, each day, the land units left marked falling back with no way, which nothing would clear -
@@ -867,7 +867,7 @@ section 2). Build it in Release for figures worth comparing. On
 2026-10-13 a day took 0.43 s, an ordinary hour 15 ms - 11 of them the AI's trading in the install's Lua, run
 side by side - and an hour that turns a day 90 ms. On 2026-11-16, 760 ms a day before each country traded once a day
 at its hour and 530 to 570 after: an ordinary hour's median 22.6 ms to 14 ms, the trading 11.3 ms an hour to 2.5, an
-hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an ordinary hour's median 12.9 ms and an hour that turns a day 109 ms. `warm=DAYS` plays that many days before anything is measured, `inturn` runs the unit AI's countries in turn where they run side by side, to time the one beside the other, and the run tells the world it measured; `save=FILE` loads a saved game in the new one's place, `orders` counts every order by kind and country and a transfer by what was moved, `hash` writes the state's hash as the run ends - two builds that play the same end on one line - and, since 2026-12-13, the playthrough record's digest beside it (`record N characters, sha256 ...`: the record's block as a save writes it, which the hash leaves out; `performance.md`, section 25), and `without=FIX` plays an enhanced game without that fix; `enhanced` plays a game of folders with no rules file as an enhanced one, and `headless` takes both too, which is how a fix of the AI's is set beside the game without it (`headless.md`). On 2026-11-26, a BlackICE save of July 1939: 2.3 s a day, 180 transfers of wings a day until the fix `air_regroup_agrees` (`docs/performance.md`, section 2). On 2026-12-03, `5 SWE from=1941.6.22 warm=3`: about 1,070 ms a day before that day's round and about 900 after, the run's last hash the same (`docs/performance.md`, section 2). The original, at its fastest on the July 1941 save, plays an hour a frame,
+hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an ordinary hour's median 12.9 ms and an hour that turns a day 109 ms. `warm=DAYS` plays that many days before anything is measured, `inturn` runs the unit AI's countries in turn where they run side by side, to time the one beside the other, and the run tells the world it measured; `save=FILE` loads a saved game in the new one's place, `orders` counts every order by kind and country and a transfer by what was moved, `hash` writes the state's hash as the run ends - two builds that play the same end on one line - and the playthrough record's digest beside it (`record N characters, sha256 ...`: the record's block as a save writes it, which the hash leaves out; `performance.md`, section 25), and `without=FIX` plays an enhanced game without that fix; `enhanced` plays a game of folders with no rules file as an enhanced one, and `headless` takes both too, which is how a fix of the AI's is set beside the game without it (`headless.md`). On 2026-11-26, a BlackICE save of July 1939: 2.3 s a day, 180 transfers of wings a day until the fix `air_regroup_agrees` (`docs/performance.md`, section 2). On 2026-12-03, `5 SWE from=1941.6.22 warm=3`: about 1,070 ms a day before that day's round and about 900 after, the run's last hash the same (`docs/performance.md`, section 2). The original, at its fastest on the July 1941 save, plays an hour a frame,
 35 ms, 0.84 s a day with no step at midnight; ours on that save, headless, 62 ms an hour (74 before). Run it after
 anything that may have made the hour slower.
 
@@ -911,12 +911,12 @@ And every making of the supply network is made again from nothing beside it, set
 build's before.
 And what a tech minister's run keeps of whether it may research each technology is worked out again at every ask and
 at the run's end (`performance.md`, section 29): the same run to 1960.1.4, none thrown, the same midnights.
-After the work's last review (2026-12-13: a refusal beside the ministers thrown after the join, the sea distances'
+After the work's last review (a refusal beside the ministers thrown after the join, the sea distances'
 table made once, saves written whole beside their files): the same run to 1960.1.4, none thrown, the midnights
 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496; and `profile <install> 3 save=<1960 save> warm=1 hash` the
 end hash and the record's digest (`393602E66B428443`) of the build before.
 
-**`recordreplay`**, with `saves=FOLDER` (2026-12-17), records the game beside its saves as the client records one
+**`recordreplay`**, with `saves=FOLDER`, records the game beside its saves as the client records one
 (`docs/replay.md`, section 10.2): a recording in the folder's `replays`, each save a mark in it and naming its place. With
 `load=` it goes on from the place that save names, the save kept as the recording's start, so a long game saved and loaded
 is **one run a stretch**, each a process of its own: a new game is written as its first save and the run ends, then
@@ -925,7 +925,7 @@ saves compressed. The last save's `replaysave ... hash` plays the whole chain ba
 **BlackICE's `autoexec.lua` reads part of its scripts by a path of the working folder's, `tfh/mod/BlackICE GitHub/script`**,
 which the tool makes the install: a long run on a copy of the mod wants `OPENHOI3_WORKDIR` set to a folder whose
 `tfh/mod/BlackICE GitHub` is that copy, or files moved into the install as a stretch loads leave its AI without scripts - every
-minister's function "there is no function", seen so on 2026-12-17. **That day**, BlackICE with its own set-up to 1945.1.1, 36
+minister's function "there is no function", seen so. **On 2026-12-17**, BlackICE with its own set-up to 1945.1.1, 36
 stretches: the Lua without an error, nothing thrown, below nought only Free France's money for 8 days twice; about 220 s a
 quarter in 1942 to 1944; and played back whole in 3,663 s, **3,285 of 3,285 midnights the same** across 35 loads.
 
@@ -1000,8 +1000,8 @@ production ministers act in it** (`ministers.md`): each snapshot also writes eve
 two sets of shares and its units waiting, and its summed research progress, which is what to set beside a save's -
 on 11 March 1936 the eight majors' are the Ireland game's to within a few levels. A run to 1937 takes about three
 minutes. **No unit moves yet**: what it tests beyond the economy is everything else running unattended. Run it, in
-Release, after a change that a long game could break - and, by the decision of 2026-10-16, a few years at a
-time for now. **Since 2026-11-03 it records and replays** (`docs/replay.md`): `record=FILE` writes the AI's commands,
+Release, after a change that a long game could break - and, by the user's decision, a few years at a
+time for now. **It records and replays** (`docs/replay.md`): `record=FILE` writes the AI's commands,
 draws and unit numbers as the game runs, and `replay=FILE` plays a recording back in the AI's place, the rest of the
 game running again at about a third of the time - **a recording holds only while the rules do not change**, so replay
 one to trace a run further or to see a bug again, never to try a fix; `hash` writes the state's hash part by part each
@@ -1061,7 +1061,7 @@ midnights main's. **A hash of a mod's game is of the mod's files as they stood**
 other hashes a day apart, the install's copy of BlackICE having been written anew between - set two builds beside
 each other in one sitting.
 
-**`player=TAG` plays the game as a country** (2026-12-03, `headless.md`, section 6): the AI plays it in a person's
+**`player=TAG` plays the game as a country** (`headless.md`, section 6): the AI plays it in a person's
 place - the script's `ai = no` holds for it, its foreign minister puts a person's decisions to the Lua, its events are
 answered at once by the AI, each open once at a time as a person's - so a mod that sets itself up by a person's
 decision is set up. With no `player=` the mod's `common/openhoi_headless.txt` names the country; `player=none` plays
@@ -1100,7 +1100,7 @@ from the one rule that reads the stand-in in an AI country's day, an AI's threat
 (`CStrategyThreats`) - with that rule left as for nobody the two games are the same at the three midnights looked at; by 1
 April Italy 87 units to 90, China 51 IC to 45, every other great power's IC, manpower and technology the same.
 
-**The set-up as a list** (2026-12-03, `headless.md`, section 6): the mod's `common/openhoi_headless.txt` holds, beside
+**The set-up as a list** (`headless.md`, section 6): the mod's `common/openhoi_headless.txt` holds, beside
 `player`, `decisions = { ... }`, taken by the stand-in before the first hour in that order, and `answers = { EVENT =
 OPTION ... }`; **`setup=FILE`** reads a file of that form from anywhere in place of the mod's; `decision=NAME`, as often
 as wanted, replaces the file's list (`decision=none`: none), and `answer=` the file's answer to that event. A listed
@@ -1159,7 +1159,7 @@ province's `strategic_resource_efficiency` added to its resource's efficiency (`
 and after - as they must, no province holding the kind unless a player's covert operation gives it.
 
 **Land in no area between two enemies** (2026-12-14, `mechanics/war.md`, section 11; a contributor's, built on its branch for
-every game, then as a fix, and landed as the enhanced mode's choice `stranded_land_blocks` on 2026-12-15, below - so
+every game, then as a fix, and landed as the enhanced mode's choice `stranded_land_blocks`, below - so
 the runs of this paragraph and the next two had it on in every game, a faithful one too, and every run of these four
 paragraphs is its contributor's), on main's build and the branch's: `headless <install> <ten days on>
 from=<start> hash` from each of the eight bookmarks - 1936.1.1, 1938.9.1, 1939.9.1, 1940.5.10, 1941.6.22,
@@ -1234,7 +1234,7 @@ their contributor's; what the blocks hand over is held by the 21 tests of `Stran
 naming the choice, two of them without it and in a faithful game.
 
 **The enhanced fix `building_effect_floor`** (2026-12-15, `mechanics/effects.md`, section 5), the branch's build
-beside main's runs of the same day (`72cdcc39`; the stranded land's commits between hashed as it): `headless <install>
+beside main's runs above (`72cdcc39`; the stranded land's commits between hashed as it): `headless <install>
 1936.1.16 hash`, a faithful game, 15 of 15 midnights the same whole; with `enhanced`, 15 of 15 the same whole - no
 effect of the base game's takes a building below nought in that fortnight, so this shows nothing else moved and no
 more; and with `enhanced without=building_effect_floor` against its own with the fix, 15 of 15 the same in every part
@@ -1270,15 +1270,15 @@ game 31 of 31 days, 2 of 2 crossings the start kept, 22 of 22 from the second re
 third's; BlackICE as Germany 17 of 17, 2 of 2, 12 of 12 and 6 of 6. A pair that differs is left beside each other in
 the folder as `crossing_<date>.hoi3` and `kept_<date>.hoi3`. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` plays the game that led to a player's own
 save back with no screen and says where each recording ended or stopped fitting - the look to take when a replay
-made in play stops. **`until=Y.M.D,Y.M.D,... saveto=FOLDER`** (2026-12-03) writes the game as played back at midnight of
+made in play stops. **`until=Y.M.D,Y.M.D,... saveto=FOLDER`** writes the game as played back at midnight of
 each date into the folder as `played_<year>_<month>_<day>.hoi3` and stops after the last: what the player's game looked
 like before any save of theirs, to load with `load ... trace=TAG`, since a playback runs none of the AI's steps and a
 trace of one says nothing. A BlackICE game wants `"mod=BlackICE GitHub"`, or it stops fitting on its first day. On the
 user's Ireland game, thirteen dates from April 1936 to June 1937 in about twenty minutes, which is how France's idle
-divisions in Indochina were found (`mechanics/moving.md`, section 7.7). **Since 2026-12-17 `replaysave` crosses as the client does**: each later recording is
+divisions in Indochina were found (`mechanics/moving.md`, section 7.7). **`replaysave` crosses as the client does**: each later recording is
 played with its header's lobby choices from the start it keeps, where the tool had loaded the save written at the crossing,
 which need not be the player's; it says where the two differ, and with `saveto=` leaves them as `recording_2_kept.hoi3` and
-`recording_2_written.hoi3`. On the user's Ireland game of that day, hashes beside the client's: 488 of 488 midnights across its
+`recording_2_written.hoi3`. On the user's Ireland game of 2026-12-17, hashes beside the client's: 488 of 488 midnights across its
 load, where before the 206 after it were others - and the two saves did differ (`docs/replay.md`, *Not established*).
 Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
@@ -1327,7 +1327,7 @@ where it holds nothing, or a game change entering made; or DIFFERENT, at the fir
 the open part's keys gained - lacking in a save from before they were kept - and those different. It ends "every table
 comes back row for row, and every key of the open part kept", or how many do not. On that day, `written again:
 DIFFERENT` on the base game's 1942 save and BlackICE's 1952 one was `decision` alone at its first word: both saves
-are from before its `by` (5 December 2026), its years of two columns written of three, the rows the same - 48 and
+are from before its `by`, its years of two columns written of three, the rows the same - 48 and
 119,050. The 1942 save also had `capital_moved` (100 rows) and `pact` (530) told at the load's hour, both kept since
 after it was made, and `ships_kept`, `pacts_kept` and `reinforced` gained; the 1952 save `ships_kept`. BlackICE's 1960
 save had `decision` word for word, and six `war_side` leavings told at the load's hour - Canada, Honduras and El
@@ -1374,7 +1374,7 @@ since the last turn), 28,036 over a tenth, 12,797 a quarter, 3,278 a half; 386,6
 game's to 1940: 4,681 stints, none over a quarter and seven over a tenth; 50,899 months, none. `playthrough.md`,
 section 8 (*A battle's men lost against the units' strength*).
 
-After the units' record it tells (2026-12-04) the pacts by kind - standing as the record began, made and ended - the
+After the units' record it tells the pacts by kind - standing as the record began, made and ended - the
 war goals enforced by type with what they did, then each goal a line (its date, war, who on whom, its type, "made up"
 where the capitulation made it, annexed, exiled or puppet, its provinces), each peace by who offered it, and each
 exile; and after the load, *the pacts' look of an hour*, the hour's look at the pacts timed over 200 on the loaded game.
@@ -1580,7 +1580,7 @@ save, Europe, 22 June to 22 July 1941 at 4 days and 30 frames, `every=60`: six l
 "8.54M" by 16 July); 233 frames walked in 4,772 ms, against 1,784 with `overlay=counters`.
 
 `OpenHOI3.SaveCheck wikigrow <install> <save.hoi3> [pages=N] [steps=H,H,...] [player=TAG] [mod=NAME] [address ...]`
-(2026-12-12, `CWikiGrowCheck`) asks **whether a Wiki that grows its indexes with the record says what one that reads
+(`CWikiGrowCheck`) asks **whether a Wiki that grows its indexes with the record says what one that reads
 the record whole says** (`wiki.md`, section 5, *The indexes grown with the record*). The save is loaded and played on,
 nobody playing, in steps of the hours given (`1,23,24,168` where none are); after each step every page of a crawl -
 from the main page, the lists, the majors and each war, with the newest battles and a spread of the older, 300 pages
@@ -1656,7 +1656,7 @@ main page's count 88 where it was 89, no other line changed; the vanilla 1942 sa
 as before; the hash untouched (`wiki.md`, section 10, *Checked*).
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
-`links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the
+`links` or without, as the window shows it on hover (`<forum|https://…>`; `wiki.md`, section 4, *About the
 Wiki*); a section with no heading - a country's trivia, one list - no `##` line; a fold is written open or shut with all it holds, a timeline a line an entry, a
 capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`, then a page's
 card sentence, `[card: …]`, and a war's squares, `[squares]` (`wiki.md`, section 5, *Cards and squares*); `details` writes
@@ -1668,8 +1668,8 @@ every one); `decisions` the record's decisions taken, each with its title, how o
 page or why not - no title in words, or none the game declares by its name (`wiki.md`, section 4, *Decision*): on
 2026-12-05 the vanilla 1942 save, read from the install's root, 48 decisions each taken once, all with a page and who
 took them not known (the record is older than its `by`); read from `tfh` alone, without the base game's localisation,
-29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`), and its second picture where it has one (`/ else GFX_terrainimg_urban`, 2026-12-06, a province's: `wiki.md`, section 4, *Province*). `maps=FOLDER` paints a page's maps as PNGs - since 2026-12-06 in the two modes offered, mixed and factions, or the one a map names, where it painted four - and `html=FOLDER` saves each page as the Wiki menu's *Share*
-saves it, its maps painted in their scenes' modes, else the mixed (by role until 2026-12-06), with their overlays as an SVG over them (`wiki.md`, section 5a) - in the light encyclopedia's colours, the tool having no window's look to hand it (`CWikiHtmlColours.Encyclopedia`; 2026-12-06, the vanilla 1942 save's Germany and main page, the style's colours as its first rule): on
+29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`), and its second picture where it has one (`/ else GFX_terrainimg_urban`, a province's: `wiki.md`, section 4, *Province*). `maps=FOLDER` paints a page's maps as PNGs - in the two modes offered, mixed and factions, or the one a map names, where it painted four - and `html=FOLDER` saves each page as the Wiki menu's *Share*
+saves it, its maps painted in their scenes' modes, else the mixed (by role at first), with their overlays as an SVG over them (`wiki.md`, section 5a) - in the light encyclopedia's colours, the tool having no window's look to hand it (`CWikiHtmlColours.Encyclopedia`; the vanilla 1942 save's Germany and main page, the style's colours as its first rule): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on
 1 July 1941. `note=FILE`, given again for more, writes an article of the player's before any page is made, named as the
@@ -1691,10 +1691,10 @@ base game's 1942 save (1-7) gave its infobox's two figures to the man, war 5 of 
 of BlackICE's 1952 save with a chart (the same ten) ended on its infobox's two figures, war 5's page 2,941 ms on a
 fresh record; written with `charts=`, war 5's (`war-5-6.svg`) and the Winter War's (`war-7-6.svg`) looked at. A sparkline in running text `[spark: 49 points, 201/316]`. `charts=FOLDER` writes each chart
 of a page as SVG standing alone, laid out as the saved page lays it out (`wiki.md`, section 5b): `war-12-1.svg`, the
-page's first chart - `rsvg-convert` makes a picture of one. An order of battle's tree (2026-12-06, `wiki.md`, section
+page's first chart - `rsvg-convert` makes a picture of one. An order of battle's tree (`wiki.md`, section
 5b, *Tree*) is written `[chart tree: Army; N boxes in L levels; as it opens W x H, S shapes, T ms; all open W x H, S
 shapes, T ms; top > children]`, and with `charts=FOLDER` also as `<page>-<n>-open.svg`, the tree wholly open. A
-page's filter bar (2026-12-09, `wiki.md`, section 4, *Filters*) is written under its lead as `[filters]` and a line a
+page's filter bar (`wiki.md`, section 4, *Filters*) is written under its lead as `[filters]` and a line a
 filter - `Kind (chips): All 7,811 · Land 2,071 · *Naval* 4,820 · Air 920`, the chosen in stars, a step in a `>`, a
 list's first 12 choices and how many more (every one with `all`, each with its address with `links`) - then the
 search box, what is shown with the link back to all, and in red what of the address was not read; an order of battle
@@ -1707,16 +1707,16 @@ eighteen "2nd CAG" of one id, alone); Germany, annexed, `kind=land&status=destro
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
 
-`campaigns` (2026-12-07, `wiki.md`, section 2) writes every war's campaigns - id, dates, battles, name, then the land
+`campaigns` (`wiki.md`, section 2) writes every war's campaigns - id, dates, battles, name, then the land
 `[TAG/continent, attacker leader v defender leader]` - after the time the campaigns of every war took to make, three
 times on a record read afresh with its battles worked out first, and the time of the grouping alone
 (`CWikiCampaignGrouping.Of`). On 2026-12-07, Release builds run one after the other: BlackICE's 1952 save
 (`"mod=BlackICE GitHub" player=USA`) 99, 40 and 75-87 ms for its twelve wars, the grouping alone 26-65 ms, where the
 pair-and-lull grouping it replaced took 92-109 ms; the base game's 1942 save 26, 3 and 2 ms where 12, 3 and 3. The
 side leaders, worked out only when a campaign's page or map asks, are not in it; for every campaign they had cost 33-72
-ms more. Under each campaign since 2026-12-07 its result as its infobox gives it, from its page made on a record with
+ms more. Under each campaign its result as its infobox gives it, from its page made on a record with
 no map, and how it was judged - `result: German victory  [Gained: 3-0 of 7]`, the provinces each side took of those
-fought over (`wiki.md`, section 4, *Campaign*, *Its result*). Last since 2026-12-09 two lines: how many listed
+fought over (`wiki.md`, section 4, *Campaign*, *Its result*). Last, two lines: how many listed
 campaigns' addresses open their own page, naming any that opens another war's, and how many titles two campaigns of
 one war share (`wiki.md`, section 2, *A campaign's id*, *Named*). On 2026-12-09: BlackICE's 1952 save (`final1952`,
 `"mod=BlackICE 15.1"`) "201 of 201" and "0 shared", where five of its campaigns at sea had opened the other war's page
@@ -1882,7 +1882,7 @@ BlackICE's count fewer (59852 "sank 69-18 of 87" to "68-18 of 86"), none of the 
     "Casualties"; `wiki://war/5`, "Casualties and losses", its At sea note "... those lost by the Axis' side, then by the
     Allies' side".
 
-`titles` (2026-12-07, `wiki.md`, section 2, *Its name*) writes the time a record read afresh takes to work its battles
+`titles` (`wiki.md`, section 2, *Its name*) writes the time a record read afresh takes to work its battles
 out, titles and all, three times; each kind's battles by form; how many titles are numbered, the tenth or later, with
 a year or date, and with a former name; and with `all` every battle - number, form, title, former names, a tab apart.
 Run on 2026-12-07, Debug builds, beside the same listing of the titles before (a probe on the previous build's
@@ -1914,7 +1914,7 @@ libraries), joined by battle number:
   As of a past day: `wiki://battle/663@1937-11-15` "Battle of Shanghai ... has been fought ... since 14 November",
   `293@1937-09-10` "Battle of the Beibu Wan" in its lull, `2@1936-06-01` "Battle of Makale", none at Makale yet.
 
-`grades` (2026-12-07, `wiki.md`, section 4, *A battle's grade*) writes how many land victories over have each grade,
+`grades` (`wiki.md`, section 4, *A battle's grade*) writes how many land victories over have each grade,
 then the first 30 Pyrrhic ones - number, grade, title, the men each side lost, the engagements each won, and the most
 men the victors had as their infobox gives them ("?" where the record cannot say) - and with `all` every land victory
 so. Run on 2026-12-07, Debug builds, before and after a Pyrrhic victory had to cost the victors a third or more of the
@@ -1937,7 +1937,7 @@ most they had, the two listings joined by battle number:
   (`69`), 175 to 170, reads "Close Japanese victory"; the Battle of Dibre (`9`), 146 to 88 of 6,000, "Italian victory",
   "it meets none of the rules for a grade".
 
-`ships` (2026-12-07, `wiki.md`, section 4, *A battle at sea's ships*; `playthrough.md`, `battle_ship`) writes the
+`ships` (`wiki.md`, section 4, *A battle at sea's ships*; `playthrough.md`, `battle_ship`) writes the
 record's `battle_ship` rows and the days they span; how long the ships of every battle at sea take to work out; then,
 of the battles whose ships the record kept and of those made out of their fleets, how many battles, ships, sunk and
 damaged, and each battle's - ships, sunk, damaged, held the field, retreated, and for a recorded one the strength its
