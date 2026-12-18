@@ -848,14 +848,16 @@ public partial class CFrontEnd : Node
 			return;
 		}
 		_newest = (path, header);
+		// A key or an icon: an icon may be drawn smaller (its scale), under the section's key.
 		window.TryFindButton("continue_flag")?.SetCountry(country);
+		window.TryFindIcon("continue_flag")?.SetCountry(country);
 		if (window.FindTextBox("continue_country") is { } name)
 		{
 			name.Text = country.Name;
 		}
 		if (window.FindTextBox("continue_date") is { } date)
 		{
-			date.Text = header.Hours is { } hours ? CLobbyText.Date(Localise, hours).Trim() : "";
+			date.Text = header.Hours is { } hours ? CLobbyText.Day(Localise, hours) : "";
 		}
 		_menu.SetContinuable(true);
 	}
