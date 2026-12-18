@@ -1797,24 +1797,52 @@ public partial class CMapView : Node2D
 		return CMapCamera.HeightAt(MinZoom(), GetViewportRect().Size.Y);
 	}
 
+	/// <summary>The camera's speeds under a mod's map look: of the height's logarithm, and of the look point, a second.</summary>
+	private float _heightSpeed;
+	private Vector2 _aimSpeed;
+
 	/// <summary>
 	/// One frame of the original's ease: the height and the look point each close 0.197 of the gap to the ones wanted -
 	/// a frame, not a second, as the original's does (<c>docs/enhanced.md</c>). A few thousandths short is taken as there.
+	/// *Ours*, under a mod's map look with the player's Legacy map off: a damped spring instead (<see cref="CCameraSpring"/>;
+	/// <c>mapdraw.md</c>, section 9), its speed built up and let down - the original's ease starts at full speed, which
+	/// the user found "smooth but extremely sharp" (2026-12-18) - the height's on its logarithm, so every notch alike.
 	/// </summary>
-	private void EaseCamera()
+	private void EaseCamera(double delta)
 	{
 		if (_heightWanted is null && _aimWanted is null)
 		{
+			_heightSpeed = 0f;
+			_aimSpeed = Vector2.Zero;
 			return;
 		}
 		Vector2 size = GetViewportRect().Size;
+		bool springs = NewLook && CameraSettings?.Invoke().Legacy != true;
+		// A long frame - the colours made again, a window filled - taken as a twentieth, so the camera does not leap.
+		float step = Mathf.Min((float)delta, 1f / 20f);
 		if (_heightWanted is { } wanted)
 		{
-			float next = CMapZoom.EaseTowards(CameraHeight, wanted);
-			if (Math.Abs(wanted - next) <= wanted * 1e-5f)
+			float next;
+			if (springs)
 			{
-				next = wanted;
-				_heightWanted = null;
+				float target = Mathf.Log(wanted);
+				float now = CCameraSpring.Step(Mathf.Log(CameraHeight), target, ref _heightSpeed, CCameraSpring.ZoomSeconds, step);
+				next = Mathf.Exp(now);
+				if (CCameraSpring.Settled(now, target, _heightSpeed, 2e-4f))
+				{
+					next = wanted;
+					_heightWanted = null;
+					_heightSpeed = 0f;
+				}
+			}
+			else
+			{
+				next = CMapZoom.EaseTowards(CameraHeight, wanted);
+				if (Math.Abs(wanted - next) <= wanted * 1e-5f)
+				{
+					next = wanted;
+					_heightWanted = null;
+				}
 			}
 			_camera.Zoom = Vector2.One * Mathf.Clamp(CMapCamera.ZoomAt(next, size.Y), MinZoom(), MaxZoom());
 			_material.SetShaderParameter("province_border", Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
@@ -1824,11 +1852,26 @@ public partial class CMapView : Node2D
 			Vector2 from = _camera.Position;
 			// The short way round the map: the camera folds back onto the middle copy, the aim may not have.
 			aim.X = from.X + Mathf.Wrap(aim.X - from.X, -_map.Width / 2f, _map.Width / 2f);
-			Vector2 next = new(CMapZoom.EaseTowards(from.X, aim.X), CMapZoom.EaseTowards(from.Y, aim.Y));
-			if ((aim - next).Length() <= 0.01f)
+			Vector2 next;
+			if (springs)
 			{
-				next = aim;
-				_aimWanted = null;
+				next = new Vector2(CCameraSpring.Step(from.X, aim.X, ref _aimSpeed.X, CCameraSpring.PanSeconds, step),
+					CCameraSpring.Step(from.Y, aim.Y, ref _aimSpeed.Y, CCameraSpring.PanSeconds, step));
+				if (CCameraSpring.Settled(next.X, aim.X, _aimSpeed.X, 0.02f) && CCameraSpring.Settled(next.Y, aim.Y, _aimSpeed.Y, 0.02f))
+				{
+					next = aim;
+					_aimWanted = null;
+					_aimSpeed = Vector2.Zero;
+				}
+			}
+			else
+			{
+				next = new(CMapZoom.EaseTowards(from.X, aim.X), CMapZoom.EaseTowards(from.Y, aim.Y));
+				if ((aim - next).Length() <= 0.01f)
+				{
+					next = aim;
+					_aimWanted = null;
+				}
 			}
 			_camera.Position = next;
 		}
@@ -1866,10 +1909,12 @@ public partial class CMapView : Node2D
 	private void StopEase(bool height)
 	{
 		_aimWanted = null;
+		_aimSpeed = Vector2.Zero;
 		_glide = null;
 		if (height)
 		{
 			_heightWanted = null;
+			_heightSpeed = 0f;
 		}
 	}
 
@@ -2645,7 +2690,7 @@ public partial class CMapView : Node2D
 		{
 			Scroll(delta);
 		}
-		EaseCamera();
+		EaseCamera(delta);
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;
