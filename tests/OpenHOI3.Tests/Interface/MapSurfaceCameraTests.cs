@@ -53,4 +53,55 @@ public class MapSurfaceCameraTests
 		var high = new CMapSurfaceCamera(new Vector2(2808, 1080), 1080 / 2160f / 1.2f, new Vector2(1920, 1080), 5616, 2160);
 		Assert.True(high.Height > 2000);
 	}
+
+	[Fact]
+	public void The_camera_runs_on_across_the_seam_a_lap_away_and_a_tile_keeps_its_copy()
+	{
+		var screen = new Vector2(1920, 1080);
+		var east = new CMapSurfaceCamera(new Vector2(5600, 1000), 1f, screen, 5616, 2160);
+
+		// The 2D view folds its camera back to the west edge as it crosses the seam: the surface's goes on a lap east.
+		int lap = CMapSurfaceCamera.LapAfter(east, 18, 5616);
+		Assert.Equal(1, lap);
+		var crossed = new CMapSurfaceCamera(new Vector2(18, 1000), 1f, screen, 5616, 2160, lap);
+		Assert.Equal(18 - 0.5f + 5616, crossed.X);
+		Assert.Equal(17.5f, crossed.FoldedX);
+
+		// A tile at the west edge was drawn a map's width east, and still is; one at the east edge stays where it is.
+		Assert.Equal(east.Shift(25), crossed.Shift(25));
+		Assert.Equal(east.Shift(5590), crossed.Shift(5590));
+		Assert.Equal(1, crossed.CopyOf(25));
+		Assert.Equal(0, crossed.CopyOf(5590));
+		// Half the world away from the camera (5633.5 - 2808) a tile passes from the map itself to the copy east of it.
+		Assert.Equal(0, crossed.CopyOf(2830));
+		Assert.Equal(1, crossed.CopyOf(2820));
+
+		// Back across the seam the lap is given up; a move that crosses nothing keeps it; and no camera yet is the map itself.
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(crossed, 5600, 5616));
+		Assert.Equal(1, CMapSurfaceCamera.LapAfter(crossed, 2000, 5616));
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(null, 18, 5616));
+		// Westward the laps count below nought, and past the most laps the camera is set back on the map.
+		Assert.Equal(-1, CMapSurfaceCamera.LapAfter(new CMapSurfaceCamera(new Vector2(18, 1000), 1f, screen, 5616, 2160), 5600, 5616));
+		var far = new CMapSurfaceCamera(new Vector2(5600, 1000), 1f, screen, 5616, 2160, CMapSurfaceCamera.MostLaps);
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(far, 18, 5616));
+	}
+
+	[Fact]
+	public void Each_slot_draws_a_copy_about_the_camera_and_only_the_one_left_behind_changes_with_the_lap()
+	{
+		var screen = new Vector2(1920, 1080);
+		var home = new CMapSurfaceCamera(new Vector2(2808, 1000), 1f, screen, 5616, 2160);
+		var next = new CMapSurfaceCamera(new Vector2(2808, 1000), 1f, screen, 5616, 2160, 1);
+
+		// The three slots draw the lap and one either side of it, each copy in the slot its number counted round three.
+		int[] copies = { home.CopyInSlot(0), home.CopyInSlot(1), home.CopyInSlot(2) };
+		Assert.Equal(new[] { 0, 1, -1 }, copies);
+		for (int slot = 0; slot < CMapSurfaceCamera.CopySlots; slot++)
+		{
+			Assert.Equal(slot, CMapSurfaceCamera.SlotOf(home.CopyInSlot(slot)));
+		}
+		// A lap on, the copies 0 and 1 keep their slots and only the west one's is given the copy 2.
+		Assert.Equal(new[] { 0, 1, 2 }, new[] { next.CopyInSlot(0), next.CopyInSlot(1), next.CopyInSlot(2) });
+		Assert.Equal(2, CMapSurfaceCamera.SlotOf(-1));
+	}
 }

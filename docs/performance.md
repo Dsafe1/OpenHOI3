@@ -1953,3 +1953,29 @@ measure as this table's.
   while it ran.
 
 **Not measured**: BlackICE late in the war, in the original.
+
+## 32. The map's seam crossed without a hitch
+
+The camera crossing the map's seam stopped the frame: the 2D view folds its camera back onto the map there, the
+surface's was folded with it, and every tile of the land was given the copy of the map on the other side in one frame -
+its world matrix set again on each of its materials, which Godot then uploaded as it drew. Now the surface's camera runs
+on a lap east or west and a tile changes copy only as it passes half the world away (`mechanics/mapdraw.md`, section 3).
+
+Measured with the `Play OpenHOI3 (fast)` build, Germany at the start, a jump of the minimap from beside the seam to
+just over it set beside a jump as long that crosses nothing, by `--perf` phases; the surface's part timed by a probe
+taken out after:
+
+| | before | after |
+| --- | --- | --- |
+| tiles given another copy, crossing the seam | 1,742 of 1,774 | 32 |
+| their world matrices set | 25.1 ms | 0.5 ms |
+| the surface's whole update | 33 ms | 6.8 ms |
+| the worst frame of the crossing | 41.5 ms, 35.6 of it drawing | 13.0 ms, 11.9 of it drawing |
+| the same jump crossing nothing | 45 tiles, 0.7 ms | the same |
+
+The camera's place drawn a lap away was set beside the same view in the map's own lap, Europe from close by with a
+headquarters' lines up: a lap west the pictures are as alike as two runs in the map's own lap are; a lap east some
+thousands of pixels move by a shade and a few dozen by more, the last bits of the larger coordinates.
+
+**Seen and not chased**: a frame of some 50 to 65 ms in the main thread's step once in a few seconds, with the camera
+still as much as moving, in both builds.

@@ -164,7 +164,7 @@ public partial class CMapSurface
 			material.SetShaderParameter("map_projection", Matrix(_camera.Projection));
 		}
 		_tintMaterials[^1].SetShaderParameter("view_projection", Matrix(_camera.ViewProjection));
-		_tintMaterials[^1].SetShaderParameter("camera_place", new Vector2(_camera.X, _camera.Z));
+		_tintMaterials[^1].SetShaderParameter("camera_place", new Vector2(_camera.FoldedX, _camera.Z));
 		foreach ((CSurfaceTile part, MeshInstance3D instance) in _tintTiles)
 		{
 			if (instance.Position.X != part.Tile.Middle(_columns).X + part.Shift)

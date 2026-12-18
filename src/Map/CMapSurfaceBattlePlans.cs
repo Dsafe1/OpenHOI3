@@ -259,8 +259,10 @@ public partial class CMapSurface
 			return;
 		}
 		float[] viewProjection = CD3DMatrix.Multiply(camera.ViewAt, camera.Projection);
-		Projection here = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(0, 0, 0), viewProjection));
-		Projection east = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(_map.Width, 0, 0), viewProjection));
+		// Both in the camera's lap, as they were before it ran on past the seam.
+		float lap = camera.Lap * (float)_map.Width;
+		Projection here = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(lap, 0, 0), viewProjection));
+		Projection east = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(lap + _map.Width, 0, 0), viewProjection));
 		foreach (CPlanDrawn drawn in _planDrawn.Values)
 		{
 			int perCopy = drawn.Materials.Count / Math.Max(drawn.Instances.Count, 1);

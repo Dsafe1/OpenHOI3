@@ -27,11 +27,17 @@ public sealed class CMapSurfaceCamera
 	/// <param name="screen">The screen's size in pixels.</param>
 	/// <param name="mapWidth">The map's width in pixels.</param>
 	/// <param name="mapHeight">The map's height in pixels.</param>
-	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight)
+	/// <param name="lap">
+	/// How many of the map's widths east of the map itself the camera hangs: the 2D view folds its camera back onto the map
+	/// as it crosses the seam, and the surface counts the folds, so that the camera it draws by never jumps.
+	/// </param>
+	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, int lap = 0)
 	{
 		MapWidth = mapWidth;
+		Lap = lap;
 		Height = screen.Y / zoom / (2f * MathF.Tan(FieldOfView / 2f));
-		X = centre.X - 0.5f;
+		FoldedX = centre.X - 0.5f;
+		X = FoldedX + lap * (float)mapWidth;
 		Z = mapHeight - 0.5f - centre.Y;
 		View = CD3DMatrix.LookAtLH(new Vector3(0, Height, 0), Vector3.Zero, Vector3.UnitZ);
 		Projection = CD3DMatrix.PerspectiveFovLH(FieldOfView, screen.X / screen.Y, Near, MathF.Max(Far, Height + FarMargin));
@@ -43,9 +49,22 @@ public sealed class CMapSurfaceCamera
 	/// <summary>The camera's height.</summary>
 	public float Height { get; }
 
-	/// <summary>Where it hangs over the map, in the world's x and z.</summary>
+	/// <summary>
+	/// Where it hangs over the map, in the world's x and z: x as many of the map's widths east as <see cref="Lap"/> says, so
+	/// that it runs on across the seam.
+	/// </summary>
 	public float X { get; }
 	public float Z { get; }
+
+	/// <summary>How many of the map's widths east of the map itself the camera hangs, west where it is less than nought.</summary>
+	public int Lap { get; }
+
+	/// <summary>
+	/// Its x folded back onto the map: what an effect that places its own mesh from the camera is given. Kept as the 2D view
+	/// gives it, not worked back from <see cref="X"/>, which a lap away would lose the last bits of it and move the sea's
+	/// waves a hair.
+	/// </summary>
+	public float FoldedX { get; }
 
 	public float[] View { get; }
 	public float[] Projection { get; }
@@ -74,19 +93,83 @@ public sealed class CMapSurfaceCamera
 		return CD3DMatrix.Translation(middleX + Shift(middleX), 0, middleZ);
 	}
 
-	/// <summary>How far a tile is moved east or west to the copy of the map nearest the camera: nought or a map's width.</summary>
+	/// <summary>
+	/// How far a tile is moved east or west to the copy of the map nearest the camera: a whole number of the map's widths,
+	/// the camera's lap or one either side of it.
+	/// </summary>
 	public float Shift(float middleX)
 	{
 		return Wrap(middleX - X) - (middleX - X);
 	}
 
-	/// <summary>A distance east of the camera, a map's width added or taken off to bring it nearest.</summary>
+	/// <summary>Which copy of the map a point of the map itself is drawn in: its <see cref="Shift"/> in the map's widths.</summary>
+	public int CopyOf(float middleX)
+	{
+		return (int)MathF.Round(Shift(middleX) / MapWidth);
+	}
+
+	/// <summary>A distance east of the camera, as many of the map's widths added or taken off as bring it nearest.</summary>
 	public float Wrap(float dx)
 	{
+		float laps = MathF.Round(dx / MapWidth, MidpointRounding.ToZero);
+		dx -= laps * MapWidth;
 		if (dx > MapWidth / 2f)
 		{
 			return dx - MapWidth;
 		}
 		return dx < -MapWidth / 2f ? dx + MapWidth : dx;
+	}
+
+	/// <summary>
+	/// The three materials an effect has for the copies of the map, and which copy each is given: a copy's slot is its number
+	/// counted round three, so that only the copy the camera has left behind is given another when it passes into the
+	/// next lap, and a mesh keeps its material until it is drawn in another copy itself.
+	/// </summary>
+	public const int CopySlots = 3;
+
+	/// <summary>
+	/// The most laps the camera is counted round before it is set back on the map itself, which costs a frame in which every
+	/// tile is given its copy again - once in two whole turns of the world one way. Each lap east makes the world's
+	/// coordinates the camera draws by larger, and their last bits coarser: a lap east moves a few edges' pixels by a shade,
+	/// measured beside the same view in the map's own lap, and much further a border's edge would come out a pixel off here
+	/// and there.
+	/// </summary>
+	public const int MostLaps = 2;
+
+	/// <summary>
+	/// The lap of a camera at the 2D view's <paramref name="centreX"/>, which the view keeps on the map itself: the last
+	/// camera's lap, one more or one fewer where the view has folded across the seam - which a move of over half the map's
+	/// width says, as nothing moves the view so far in one go but a fold - and nought with no camera yet or past
+	/// <see cref="MostLaps"/>.
+	/// </summary>
+	public static int LapAfter(CMapSurfaceCamera? last, float centreX, int mapWidth)
+	{
+		if (last is null)
+		{
+			return 0;
+		}
+		int lap = last.Lap;
+		float moved = centreX - 0.5f + lap * (float)mapWidth - last.X;
+		if (moved > mapWidth / 2f)
+		{
+			lap--;
+		}
+		else if (moved < -mapWidth / 2f)
+		{
+			lap++;
+		}
+		return Math.Abs(lap) > MostLaps ? 0 : lap;
+	}
+
+	/// <summary>The slot of the materials a copy of the map is drawn through.</summary>
+	public static int SlotOf(int copy)
+	{
+		return (copy % CopySlots + CopySlots) % CopySlots;
+	}
+
+	/// <summary>The copy a slot draws while the camera is in this lap: the lap or one either side of it.</summary>
+	public int CopyInSlot(int slot)
+	{
+		return Lap - 1 + SlotOf(slot - (Lap - 1));
 	}
 }

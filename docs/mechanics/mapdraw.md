@@ -90,6 +90,17 @@ height / the zoom) / 0.828**, and the 3D surface lies under the 2D layers pixel 
   global uniforms, `shaders.md` section 3.11 - and a tile's own matrix changes only where it crosses the seam. Moving the
   camera set some 8,000 parameters and took 9 ms; it sets two and takes a tenth of one (`CMapSurfaceCamera.ViewAt`,
   `WorldAt`). The sea keeps the original's camera-relative form, its one material taking it as water.fx asks.
+- **The camera runs on across the seam, a lap east or west** (*ours*, `CMapSurfaceCamera.Lap`). The 2D view folds its
+  camera back onto the map as it crosses the seam; were the surface's folded with it, every tile would change its copy in
+  that frame, and the frame held some 40 ms against a few for a move as long anywhere else. So the surface counts the
+  folds and its camera's x goes on a map's width further each time, and a tile changes copy only as it passes half the
+  world away, as anywhere else. The sea and its tint, which place their own quad from the camera, take its x folded back.
+  The rivers, the surf, the trees and the sea zones' borders draw each copy through one of three materials by the
+  copy's number counted round three, so a lap on gives the one copy left behind to the slot it frees and no mesh changes
+  material; the lines of a hierarchy, the plans and the front are moved by the lap, as they stand on the map itself. At
+  two laps either way the camera is set back on the map, a frame of the old cost once in two whole turns of the world:
+  each lap makes the world's coordinates larger and their last bits coarser, and a lap east already moves a few edges'
+  pixels by a shade beside the same view in the map's own lap.
 - Matrices are handed as the effects take them - D3DX row-major, `mul(row vector, M)` - each HLSL row a Godot column
   (`shaders.md`, section 3.3); and Direct3D's clip depth, nought near, is turned to Godot's, one near (section 5).
 
