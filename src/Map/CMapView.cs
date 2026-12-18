@@ -2641,6 +2641,9 @@ public partial class CMapView : Node2D
 
 	private static readonly int FrameSection = Debug.CFrameSections.Register("map view");
 
+	/// <summary>The camera's frame time, held to its recent median (<see cref="CFramePace"/>).</summary>
+	private readonly CFramePace _pace = new();
+
 	public override void _Process(double delta)
 	{
 		var started = Debug.CFrameSections.Start();
@@ -2657,11 +2660,14 @@ public partial class CMapView : Node2D
 		StepSun(delta);
 		StepScreen();
 		Vector2 before = _camera.Position;
+		// Under the new look the camera moves by the frame's time held to its recent median, so a slow frame's time paid
+		// back over the next frames does not make the map lurch (CFramePace); the original's look keeps the frame's own.
+		double moving = NewLook && CameraSettings?.Invoke().Legacy != true ? _pace.Next(delta) : delta;
 		if (!_pulled)
 		{
-			Scroll(delta);
+			Scroll(moving);
 		}
-		EaseCamera(delta);
+		EaseCamera(moving);
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;
