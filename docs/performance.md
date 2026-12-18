@@ -1959,13 +1959,22 @@ measure as this table's.
 
 **Not measured**: BlackICE late in the war, in the original.
 
+## 32. The culling asks the engine only of what changes
 ## 32. The map's seam crossed without a hitch
 
+The user, 2026-12-18: the map "feels jittery when moving the camera through the edges of the screen", on a screen of
+180 Hz - 5.5 ms a frame. Measured with the camera driven to the right each frame, the game paused, Italy (`--perf`): the
+map view took 2.1 ms of every frame, and of it the surface's culling 1.5 ms at the median and up to 11 ms - `CMapCulling`
+asked each of some ten thousand meshes, every frame the camera moved, whether it was still there and what layers it had,
+two calls into the engine each. One frame in a hundred ran past the screen's refresh.
 The camera crossing the map's seam stopped the frame: the 2D view folds its camera back onto the map there, the
 surface's was folded with it, and every tile of the land was given the copy of the map on the other side in one frame -
 its world matrix set again on each of its materials, which Godot then uploaded as it drew. Now the surface's camera runs
 on a lap east or west and a tile changes copy only as it passes half the world away (`mechanics/mapdraw.md`, section 3).
 
+Each entry now keeps the layers last given to its mesh, and the engine is asked of only where they change (nothing else
+sets a surface mesh's layers after it is made). The same run: frames 4.38 / 4.78 / 6.27 ms at the median, 95th and 99th
+hundredths before, 3.73 / 4.17 / 4.53 after; the map view 2.12 to 1.45 ms at the median.
 Measured with the `Play OpenHOI3 (fast)` build, Germany at the start, a jump of the minimap from beside the seam to
 just over it set beside a jump as long that crosses nothing, by `--perf` phases; the surface's part timed by a probe
 taken out after:
