@@ -378,7 +378,8 @@ public static class CFrontEndLookReader
 			{
 				return fallback;
 			}
-			if (node.IsBlock || !float.TryParse(node.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+			if (node.IsBlock || !float.TryParse(node.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+				|| !float.IsFinite(value))
 			{
 				Report(node, $"{_node.Key}'s {key} is not a figure");
 				return fallback;

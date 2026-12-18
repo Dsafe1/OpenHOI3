@@ -604,8 +604,16 @@ public partial class CUnitCounters : Node2D
 	private readonly List<(int First, int End, Vector2 Here)> _drawnStacks = new();
 
 	/// <summary>The stacks drawn placed again for the camera's lean as it is now.</summary>
+	private bool _releant;
+
 	private void Relean()
 	{
+		// Flat and not leant before, every stack already stands as drawn: nothing to place (the base game's case).
+		if (Lean is null && !_releant)
+		{
+			return;
+		}
+		_releant = Lean is not null;
 		foreach ((int first, int end, Vector2 here) in _drawnStacks)
 		{
 			Transform2D moved = Transform2D.Identity;

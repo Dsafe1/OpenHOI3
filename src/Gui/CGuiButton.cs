@@ -267,7 +267,7 @@ public partial class CGuiButton : CGuiObject
 	/// called; one with any only while it is shown - the engine's call each frame of every button of every window, shut
 	/// or not, was the most of a paused frame on a long game's screens (docs/performance.md, section 14).
 	/// </summary>
-	private bool WantsFrames => _tooltipBox is not null || _lookParts is not null
+	private bool WantsFrames => _tooltipBox is not null || _lookParts is { Moves: true }
 		|| _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
 
 	/// <summary>The engine turns processing on as the button is ready, for the <c>_Process</c> it has: it is set by what the button wants.</summary>
@@ -616,6 +616,7 @@ public partial class CGuiButton : CGuiObject
 		if (_rect is not null && _texture is not null)
 		{
 			_rect.Texture = Frame(_texture, ShownFrame, _sprite?.FrameCount ?? 1);
+			_lookParts?.ShowFrame(_rect.Texture, _sprite?.FrameCount ?? 1, ShownFrame);
 		}
 	}
 

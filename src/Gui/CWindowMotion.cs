@@ -65,6 +65,15 @@ public sealed class CWindowMotion
 		_shown = window.Visible;
 		_shownFrame = Engine.GetProcessFrames();
 		window.VisibilityChanged += Changed;
+		// The blur is the window's sibling: a window freed mid-way in takes its tween with it, so the blur goes with it here.
+		window.TreeExiting += () =>
+		{
+			if (_focus is not null && GodotObject.IsInstanceValid(_focus))
+			{
+				_focus.QueueFree();
+			}
+			_focus = null;
+		};
 		// The window's clip, drawn by the window itself and kept where its place is however far it has slid.
 		window.Draw += () =>
 		{

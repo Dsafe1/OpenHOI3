@@ -20,7 +20,7 @@ public sealed class CEnhancedOptions
 	/// The rows a mod's file may leave out without being told of it: those that came after its file was written, which
 	/// then stand only where it declares them.
 	/// </summary>
-	public static readonly string[] OptionalRows = { "popup" };
+	public static readonly string[] OptionalRows = { "popup", "legacy" };
 
 	public int PreMonthDays { get; private set; }
 

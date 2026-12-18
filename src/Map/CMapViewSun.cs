@@ -44,7 +44,13 @@ public partial class CMapView
 		{
 			MakeLights(surface);
 		}
-		float wanted = IsLobby || _state is null ? LobbyHour : _state.Hour;
+		// The game's hour and day read only while its hours are not running beside the frame; held as they were meanwhile.
+		if (_state is not null && !GameBusy)
+		{
+			_sunGameHour = _state.Hour;
+			_sunDayOfYear = CMapSun.DayOfYear(_state.Date.Month, _state.Date.Day);
+		}
+		float wanted = IsLobby || _state is null ? LobbyHour : _sunGameHour;
 		if (_sunHour < 0f)
 		{
 			_sunHour = wanted;
@@ -55,12 +61,15 @@ public partial class CMapView
 			float gap = Mathf.Wrap(wanted - _sunHour, -12f, 12f);
 			_sunHour = Mathf.Wrap(_sunHour + gap * Mathf.Min(1f, (float)delta * SunEase), 0f, 24f);
 		}
-		int dayOfYear = _state is null ? 1 : CMapSun.DayOfYear(_state.Date.Month, _state.Date.Day);
+		int dayOfYear = _state is null ? 1 : _sunDayOfYear;
 		var sun = new Vector4(CMapSun.OverheadLongitude(_sunHour), CMapSun.Declination(dayOfYear), 1f, 0f);
 		(float greenwich, float equator, float degreeX, float degreeY) = _mapLook.Globe;
 		var globe = new Vector4(greenwich / _map.Width, equator / _map.Height, degreeX / _map.Width, degreeY / _map.Height);
 		surface.SetSun(sun, globe);
 	}
+
+	private float _sunGameHour = LobbyHour;
+	private int _sunDayOfYear = 1;
 
 	/// <summary>
 	/// The land's lights made from the provinces as they stand: each owned land province by its label, the texture's rows

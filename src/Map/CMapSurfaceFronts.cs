@@ -18,6 +18,23 @@ public partial class CMapSurface
 	private ImageTexture? _frontsTexture;
 	private Task<byte[]>? _frontTask;
 	private (int[] Controllers, bool[] Enemies, int Count)? _frontsAgain;
+	private int _frontsGeneration;
+
+	/// <summary>
+	/// Every texel far again and any run under way dropped: the surface is kept from one game to the next, so the last
+	/// game's fronts must not show in the lobby or the next game.
+	/// </summary>
+	public void ClearFronts()
+	{
+		_frontsGeneration++;
+		_frontsAgain = null;
+		if (_frontsTexture is not null && _frontMaker is { } maker)
+		{
+			var far = new byte[maker.Width * maker.Height];
+			System.Array.Fill(far, (byte)255);
+			_frontsTexture.Update(Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, far));
+		}
+	}
 
 	/// <summary>The fronts' texture, every texel far, made the first time a material asks.</summary>
 	private ImageTexture Fronts()
@@ -46,11 +63,12 @@ public partial class CMapSurface
 		}
 		_frontMaker ??= new CMapFronts(_map.Width, _map.Height, _map.Raster);
 		CMapFronts maker = _frontMaker;
+		int generation = _frontsGeneration;
 		_frontTask = Task.Run(() => maker.Make(controllerOf, enemies, count));
-		_frontTask.ContinueWith(_ => Callable.From(FrontsDone).CallDeferred());
+		_frontTask.ContinueWith(_ => Callable.From(() => FrontsDone(generation)).CallDeferred());
 	}
 
-	private void FrontsDone()
+	private void FrontsDone(int generation)
 	{
 		Task<byte[]>? task = _frontTask;
 		_frontTask = null;
@@ -58,7 +76,7 @@ public partial class CMapSurface
 		{
 			return;
 		}
-		if (task.IsCompletedSuccessfully && _frontMaker is { } maker)
+		if (task.IsCompletedSuccessfully && generation == _frontsGeneration && _frontMaker is { } maker)
 		{
 			Fronts().Update(Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, task.Result));
 		}

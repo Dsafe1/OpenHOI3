@@ -67,7 +67,7 @@ public partial class CMapView
 			signature.Append('|');
 			foreach (int c in controllerOf)
 			{
-				signature.Append((char)('0' + Math.Max(-1, c) % 64));
+				signature.Append(Math.Max(-1, c)).Append(',');
 			}
 		}
 		string made = signature.ToString();

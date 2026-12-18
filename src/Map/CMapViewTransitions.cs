@@ -178,6 +178,8 @@ public partial class CMapView
 		}
 		Vector2 screen = GetViewportRect().Size;
 		Vector2 from = _camera.Position;
+		// The short way round the map, as the camera's ease goes.
+		to.X = from.X + Mathf.Wrap(to.X - from.X, -_map.Width / 2f, _map.Width / 2f);
 		// How far, in screens at the present zoom.
 		float screens = (to - from).Length() * _camera.Zoom.X / Mathf.Max(screen.Y, 1f);
 		if (screens < 0.02f && Mathf.Abs(height - CameraHeight) < 0.5f)
