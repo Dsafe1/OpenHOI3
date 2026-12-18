@@ -26,17 +26,21 @@ public sealed class CLuaConversions : ILuaGlobalPart
 		["setconversion"] = SetConversion,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Conversion = function(tag) " +
-		"local played, rate, ecap, efloor, ccap, energy, crude, fuel, eo, ep, ek, et, co, cp, ck, ct = conversion(tostring(tag)) " +
-		"if played == nil then return nil end " +
-		"return { played = played, oil_rate = rate, energy_cap = ecap, energy_floor = efloor, crude_cap = ccap, " +
-		"energy = energy, crude_oil = crude, fuel = fuel, " +
-		"energy_conversion = { own = eo, per_day = ep, keep = ek, target = et }, " +
-		"crude_oil_conversion = { own = co, per_day = cp, keep = ck, target = ct } } end " +
-		"OpenHOI3.SetConversion = function(tag, which, own, per_day, keep, target) " +
-		"return setconversion(tostring(tag), tostring(which), own and true or false, " +
-		"tonumber(per_day) or 0, tonumber(keep) or 0, tonumber(target) or 0) end";
+	public string Glue => @"
+OpenHOI3.Conversion = function(tag)
+	local played, rate, ecap, efloor, ccap, energy, crude, fuel, eo, ep, ek, et, co, cp, ck, ct = conversion(tostring(tag))
+	if played == nil then return nil end
+	return {
+		played = played, oil_rate = rate, energy_cap = ecap, energy_floor = efloor, crude_cap = ccap,
+		energy = energy, crude_oil = crude, fuel = fuel,
+		energy_conversion = { own = eo, per_day = ep, keep = ek, target = et },
+		crude_oil_conversion = { own = co, per_day = cp, keep = ck, target = ct }
+	}
+end
+OpenHOI3.SetConversion = function(tag, which, own, per_day, keep, target)
+	return setconversion(tostring(tag), tostring(which), own and true or false,
+		tonumber(per_day) or 0, tonumber(keep) or 0, tonumber(target) or 0)
+end";
 
 	/// <summary>
 	/// A country's two conversions as sixteen figures, which the Lua's side makes a table of: whether a person plays it,

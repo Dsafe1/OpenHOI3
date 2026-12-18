@@ -28,8 +28,11 @@ internal sealed class CLuaRandom
 	{
 		lua.SetGlobal("__ohoi_random", (CLuaFunction)Random);
 		lua.SetGlobal("__ohoi_randomseed", (CLuaFunction)RandomSeed);
-		lua.Run(Encoding.Latin1.GetBytes("math.random = __ohoi_random math.randomseed = __ohoi_randomseed " +
-			"__ohoi_random = nil __ohoi_randomseed = nil"), "=OpenHOI3");
+		lua.Run(Encoding.Latin1.GetBytes(@"
+math.random = __ohoi_random
+math.randomseed = __ohoi_randomseed
+__ohoi_random = nil
+__ohoi_randomseed = nil"), "=OpenHOI3");
 	}
 
 	private int Random(CLuaCall call)

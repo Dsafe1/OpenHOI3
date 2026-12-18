@@ -34,10 +34,16 @@ public sealed class CLuaPageCalls : ILuaGlobalPart
 		["wikiopen"] = call => { _wikiOpen = call.String(1); return 0; },
 	};
 
-	public string Glue =>
-		"OpenHOI3.Localise = function(key) return localise(tostring(key)) end " +
-		"OpenHOI3.Refresh = function() refresh() end " +
-		"OpenHOI3.Wiki = { Open = function(address) wikiopen(tostring(address)) end }";
+	public string Glue => @"
+OpenHOI3.Localise = function(key)
+	return localise(tostring(key))
+end
+OpenHOI3.Refresh = function()
+	refresh()
+end
+OpenHOI3.Wiki = {
+	Open = function(address) wikiopen(tostring(address)) end
+}";
 
 	/// <summary>Whether a page asked to gather again, taken and forgotten.</summary>
 	public bool TakeRefresh()

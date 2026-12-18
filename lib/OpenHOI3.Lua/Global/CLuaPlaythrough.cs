@@ -38,61 +38,219 @@ public sealed class CLuaPlaythrough : ILuaGlobalPart
 		["pt_war_name"] = WarName,
 	};
 
-	public string Glue => CLuaGlobal.Lines +
-		"local pt_columns = nil " +
-		"local function pt_split(line) local p = {} for part in string.gmatch(line .. '\\t', '(.-)\\t') do p[#p + 1] = part end return p end " +
-		"local function pt_known() if pt_columns ~= nil then return pt_columns end local known = {} local any = false " +
-		"for _, line in ipairs(lines(pt_tables())) do local p = pt_split(line) local columns = {} " +
-		"for column in string.gmatch(p[2] or '', '[^,]+') do columns[#columns + 1] = { name = column:gsub('^%$', ''), text = column:sub(1, 1) == '$' } end " +
-		"known[p[1]] = columns any = true end if any then pt_columns = known end return known end " +
-		"local function pt_rows(name, joined) local columns = pt_known()[name] local list = {} if columns == nil then return list end " +
-		"for _, line in ipairs(lines(joined)) do local p = pt_split(line) " +
-		"local row = { hour = tonumber(p[1]), date = p[2], hour_of_day = tonumber(p[3]) } " +
-		"for i, column in ipairs(columns) do local value = p[i + 3] if column.text then row[column.name] = value else row[column.name] = tonumber(value) end end " +
-		"list[#list + 1] = row end return list end " +
-		"local function pt_first(list) return list[1] end " +
-		"local P = {} OpenHOI3.Playthrough = P " +
-		"P.Recording = function() return pt_on() end " +
-		"P.Tables = function() local tables = {} for name, columns in pairs(pt_known()) do local list = {} " +
-		"for i, column in ipairs(columns) do list[i] = column.name end tables[name] = list end return tables end " +
-		"P.Names = function() local names = {} for _, line in ipairs(lines(pt_names())) do local p = pt_split(line) local list = {} local i = 0 " +
-		"for name in string.gmatch(p[2] or '', '[^,]+') do list[i] = name i = i + 1 end names[p[1]] = list end return names end " +
-		"P.Find = function(name, column, value, from, to, most) return pt_rows(tostring(name), pt_find(tostring(name), tostring(column), value, from, to, most)) end " +
-		"P.Between = function(name, from, to, most) return pt_rows(tostring(name), pt_between(tostring(name), from, to, most)) end " +
-		"P.Unit = function(id) id = tonumber(id) return { created = pt_first(P.Find('unit_created', 'unit', id)), " +
-		"removed = pt_first(P.Find('unit_removed', 'unit', id)), renamed = P.Find('unit_renamed', 'unit', id), owners = P.Find('unit_owner', 'unit', id), " +
-		"parents = P.Find('unit_parent', 'unit', id), children = P.Find('unit_parent', 'to', id), leaders = P.Find('unit_leader', 'unit', id), " +
-		"brigades = P.Find('brigade_created', 'unit', id), brigades_in = P.Find('brigade_moved', 'to', id), brigades_out = P.Find('brigade_moved', 'from', id), " +
-		"battles = P.Find('battle_unit', 'unit', id), months = P.Find('unit_month', 'unit', id), losses = P.Find('losses', 'unit', id), " +
-		"convoy_raids = P.Find('convoy_raid', 'unit', id) } end " +
-		"P.UnitMoves = function(id, from, to, most) return P.Find('unit_moved', 'unit', tonumber(id), from, to, most) end " +
-		"P.Brigade = function(id) id = tonumber(id) return { created = pt_first(P.Find('brigade_created', 'brigade', id)), " +
-		"moves = P.Find('brigade_moved', 'brigade', id), sunk = pt_first(P.Find('ship_sunk', 'brigade', id)), sank = P.Find('ship_sunk', 'by', id), " +
-		"removed = pt_first(P.Find('brigade_removed', 'brigade', id)) } end " +
-		"P.Battle = function(n) n = tonumber(n) return { started = pt_first(P.Find('battle_started', 'battle', n)), " +
-		"ended = pt_first(P.Find('battle_ended', 'battle', n)), countries = P.Find('battle_country', 'battle', n), units = P.Find('battle_unit', 'battle', n) } end " +
-		"P.Leader = function(id) id = tonumber(id) return { ranks = P.Find('leader_rank', 'leader', id), skills = P.Find('leader_skill', 'leader', id), " +
-		"traits = P.Find('leader_trait', 'leader', id), left = pt_first(P.Find('leader_left', 'leader', id)), given = P.Find('unit_leader', 'to', id), " +
-		"relieved = P.Find('unit_leader', 'from', id), attacked = P.Find('battle_ended', 'attacker_leader', id), " +
-		"defended = P.Find('battle_ended', 'defender_leader', id), in_battles = P.Find('battle_unit', 'leader', id), " +
-		"units_lost = P.Find('unit_removed', 'leader', id) } end " +
-		"P.War = function(n) n = tonumber(n) return { name = pt_war_name(n), started = pt_first(P.Find('war_started', 'war', n)), " +
-		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n), battles = P.Find('battle_ended', 'war', n), " +
-		"surrenders = P.Find('surrender', 'war', n) } end " +
-		"P.Country = function(tag, from, to) tag = tostring(tag) local function f(name, column) return P.Find(name, column, tag, from, to) end " +
-		"return { months = f('country_month', 'country'), ministers = f('minister', 'country'), laws = f('law', 'country'), " +
-		"technologies = f('technology', 'country'), factions = f('faction', 'country'), overlords = f('overlord', 'country'), " +
-		"annexed = pt_first(P.Find('annexed', 'country', tag)), annexations = f('annexed', 'by'), events = f('event', 'country'), " +
-		"decisions = f('decision', 'country'), wars = f('war_side', 'country'), battles = f('battle_country', 'country'), " +
-		"units_created = f('unit_created', 'owner'), units_removed = f('unit_removed', 'owner'), losses = f('losses', 'owner'), " +
-		"reinforced = f('country_reinforced', 'country'), " +
-		"fronts = f('front_month', 'country'), raids = f('convoy_raid', 'raider'), raided = f('convoy_raid', 'convoy'), " +
-		"parties = f('party_month', 'country'), surrenders = f('surrender', 'country'), gained = f('province_owner', 'to'), " +
-		"lost = f('province_owner', 'from') } end " +
-		"P.Province = function(p, from, to) p = tonumber(p) local function f(name) return P.Find(name, 'province', p, from, to) end " +
-		"return { battles = f('battle_started'), raids = f('convoy_raid'), stationed = f('unit_month'), fronts = f('front_province'), " +
-		"events = f('event'), owners = f('province_owner') } end " +
-		"P.Minister = function(id) return P.Find('minister', 'minister', tonumber(id)) end";
+	public string Glue => CLuaGlobal.Lines + @"
+local pt_columns = nil
+
+local function pt_split(line)
+	local p = {}
+	for part in string.gmatch(line .. '\t', '(.-)\t') do p[#p + 1] = part end
+	return p
+end
+
+local function pt_known()
+	if pt_columns ~= nil then return pt_columns end
+	local known = {}
+	local any = false
+	for _, line in ipairs(lines(pt_tables())) do
+		local p = pt_split(line)
+		local columns = {}
+		for column in string.gmatch(p[2] or '', '[^,]+') do
+			columns[#columns + 1] = { name = column:gsub('^%$', ''), text = column:sub(1, 1) == '$' }
+		end
+		known[p[1]] = columns
+		any = true
+	end
+	if any then pt_columns = known end
+	return known
+end
+
+local function pt_rows(name, joined)
+	local columns = pt_known()[name]
+	local list = {}
+	if columns == nil then return list end
+	for _, line in ipairs(lines(joined)) do
+		local p = pt_split(line)
+		local row = { hour = tonumber(p[1]), date = p[2], hour_of_day = tonumber(p[3]) }
+		for i, column in ipairs(columns) do
+			local value = p[i + 3]
+			if column.text then
+				row[column.name] = value
+			else
+				row[column.name] = tonumber(value)
+			end
+		end
+		list[#list + 1] = row
+	end
+	return list
+end
+
+local function pt_first(list)
+	return list[1]
+end
+
+local P = {}
+OpenHOI3.Playthrough = P
+
+P.Recording = function()
+	return pt_on()
+end
+
+P.Tables = function()
+	local tables = {}
+	for name, columns in pairs(pt_known()) do
+		local list = {}
+		for i, column in ipairs(columns) do list[i] = column.name end
+		tables[name] = list
+	end
+	return tables
+end
+
+P.Names = function()
+	local names = {}
+	for _, line in ipairs(lines(pt_names())) do
+		local p = pt_split(line)
+		local list = {}
+		local i = 0
+		for name in string.gmatch(p[2] or '', '[^,]+') do
+			list[i] = name
+			i = i + 1
+		end
+		names[p[1]] = list
+	end
+	return names
+end
+
+P.Find = function(name, column, value, from, to, most)
+	return pt_rows(tostring(name), pt_find(tostring(name), tostring(column), value, from, to, most))
+end
+
+P.Between = function(name, from, to, most)
+	return pt_rows(tostring(name), pt_between(tostring(name), from, to, most))
+end
+
+P.Unit = function(id)
+	id = tonumber(id)
+	return {
+		created = pt_first(P.Find('unit_created', 'unit', id)),
+		removed = pt_first(P.Find('unit_removed', 'unit', id)),
+		renamed = P.Find('unit_renamed', 'unit', id),
+		owners = P.Find('unit_owner', 'unit', id),
+		parents = P.Find('unit_parent', 'unit', id),
+		children = P.Find('unit_parent', 'to', id),
+		leaders = P.Find('unit_leader', 'unit', id),
+		brigades = P.Find('brigade_created', 'unit', id),
+		brigades_in = P.Find('brigade_moved', 'to', id),
+		brigades_out = P.Find('brigade_moved', 'from', id),
+		battles = P.Find('battle_unit', 'unit', id),
+		months = P.Find('unit_month', 'unit', id),
+		losses = P.Find('losses', 'unit', id),
+		convoy_raids = P.Find('convoy_raid', 'unit', id)
+	}
+end
+
+P.UnitMoves = function(id, from, to, most)
+	return P.Find('unit_moved', 'unit', tonumber(id), from, to, most)
+end
+
+P.Brigade = function(id)
+	id = tonumber(id)
+	return {
+		created = pt_first(P.Find('brigade_created', 'brigade', id)),
+		moves = P.Find('brigade_moved', 'brigade', id),
+		sunk = pt_first(P.Find('ship_sunk', 'brigade', id)),
+		sank = P.Find('ship_sunk', 'by', id),
+		removed = pt_first(P.Find('brigade_removed', 'brigade', id))
+	}
+end
+
+P.Battle = function(n)
+	n = tonumber(n)
+	return {
+		started = pt_first(P.Find('battle_started', 'battle', n)),
+		ended = pt_first(P.Find('battle_ended', 'battle', n)),
+		countries = P.Find('battle_country', 'battle', n),
+		units = P.Find('battle_unit', 'battle', n)
+	}
+end
+
+P.Leader = function(id)
+	id = tonumber(id)
+	return {
+		ranks = P.Find('leader_rank', 'leader', id),
+		skills = P.Find('leader_skill', 'leader', id),
+		traits = P.Find('leader_trait', 'leader', id),
+		left = pt_first(P.Find('leader_left', 'leader', id)),
+		given = P.Find('unit_leader', 'to', id),
+		relieved = P.Find('unit_leader', 'from', id),
+		attacked = P.Find('battle_ended', 'attacker_leader', id),
+		defended = P.Find('battle_ended', 'defender_leader', id),
+		in_battles = P.Find('battle_unit', 'leader', id),
+		units_lost = P.Find('unit_removed', 'leader', id)
+	}
+end
+
+P.War = function(n)
+	n = tonumber(n)
+	return {
+		name = pt_war_name(n),
+		started = pt_first(P.Find('war_started', 'war', n)),
+		ended = pt_first(P.Find('war_ended', 'war', n)),
+		sides = P.Find('war_side', 'war', n),
+		battles = P.Find('battle_ended', 'war', n),
+		surrenders = P.Find('surrender', 'war', n)
+	}
+end
+
+P.Country = function(tag, from, to)
+	tag = tostring(tag)
+	local function f(name, column)
+		return P.Find(name, column, tag, from, to)
+	end
+	return {
+		months = f('country_month', 'country'),
+		ministers = f('minister', 'country'),
+		laws = f('law', 'country'),
+		technologies = f('technology', 'country'),
+		factions = f('faction', 'country'),
+		overlords = f('overlord', 'country'),
+		annexed = pt_first(P.Find('annexed', 'country', tag)),
+		annexations = f('annexed', 'by'),
+		events = f('event', 'country'),
+		decisions = f('decision', 'country'),
+		wars = f('war_side', 'country'),
+		battles = f('battle_country', 'country'),
+		units_created = f('unit_created', 'owner'),
+		units_removed = f('unit_removed', 'owner'),
+		losses = f('losses', 'owner'),
+		reinforced = f('country_reinforced', 'country'),
+		fronts = f('front_month', 'country'),
+		raids = f('convoy_raid', 'raider'),
+		raided = f('convoy_raid', 'convoy'),
+		parties = f('party_month', 'country'),
+		surrenders = f('surrender', 'country'),
+		gained = f('province_owner', 'to'),
+		lost = f('province_owner', 'from')
+	}
+end
+
+P.Province = function(p, from, to)
+	p = tonumber(p)
+	local function f(name)
+		return P.Find(name, 'province', p, from, to)
+	end
+	return {
+		battles = f('battle_started'),
+		raids = f('convoy_raid'),
+		stationed = f('unit_month'),
+		fronts = f('front_province'),
+		events = f('event'),
+		owners = f('province_owner')
+	}
+end
+
+P.Minister = function(id)
+	return P.Find('minister', 'minister', tonumber(id))
+end";
 
 	/// <summary>Each table: its name, then its columns apart by commas, a text column's after <c>$</c> - a line a table.</summary>
 	private int Tables(CLuaCall call)

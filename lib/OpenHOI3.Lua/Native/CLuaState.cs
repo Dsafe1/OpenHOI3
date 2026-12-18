@@ -68,13 +68,13 @@ public sealed unsafe class CLuaState : IDisposable
 	/// Makes the <c>__index</c> of a class with fields from its table of methods and its C# function
 	/// of fields: a method of that name, else the field's value.
 	/// </summary>
-	private const string IndexMaker =
-		"local methods, fields = ...\n" +
-		"return function(object, key)\n" +
-		"  local method = methods[key]\n" +
-		"  if method ~= nil then return method end\n" +
-		"  return fields(object, key)\n" +
-		"end\n";
+	private const string IndexMaker = @"
+local methods, fields = ...
+return function(object, key)
+	local method = methods[key]
+	if method ~= nil then return method end
+	return fields(object, key)
+end";
 
 	/// <summary><see cref="IndexMaker"/>, loaded, by its key in the registry.</summary>
 	private readonly int _indexMaker;

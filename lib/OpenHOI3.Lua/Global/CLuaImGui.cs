@@ -62,43 +62,74 @@ public sealed class CLuaImGui : ILuaGlobalPart
 				glue.Append(name).Append(" = ").Append(name).Append(", ");
 			}
 			glue.Append("} ");
-			// The window's own settings, for a page that offers them (modwindows.md, section 6.4). They are the window's and
-			// not the library's, so they stand beside the widgets and not among them.
-			glue.Append("local get, set = OpenHOI3.ImGui.WindowSetting, OpenHOI3.ImGui.SetWindowSetting "
-				+ "OpenHOI3.ImGui.WindowSetting, OpenHOI3.ImGui.SetWindowSetting = nil, nil "
-				+ "OpenHOI3.Window = { "
-				+ "Scale = function() return tonumber(get('scale')) or 1 end, "
-				+ "SetScale = function(scale) set('scale', string.format('%.2f', tonumber(scale) or 1)) end, "
-				+ "Theme = function() return get('theme') end, "
-				+ "Themes = function() local list = {} for name in string.gmatch(get('themes'), '%S+') do list[#list + 1] = name end return list end, "
-				+ "SetTheme = function(name) set('theme', tostring(name)) end, "
-				+ "Key = function() return get('key') end, "
-				+ "Capturing = function() return get('capturing') == 'yes' end, "
-				+ "CaptureKey = function() set('key', 'capture') end, "
-				+ "CancelCapture = function() set('key', 'cancel') end, "
-				+ "ResetLayout = function() set('layout', 'reset') end } ");
-			// The values cross as one text: a series may be longer than a call takes arguments.
-			glue.Append("local plot = OpenHOI3.ImGui.PlotLines OpenHOI3.ImGui.PlotLines = function(label, values, width, height, overlay) "
-				+ "return plot(label, table.concat(values or {}, ' '), width or 0, height or 0, overlay or '') end ");
-			// Several lines in one frame: each crosses as one text - its first step, its colour's four parts, its values.
-			glue.Append("local many = OpenHOI3.ImGui.PlotMany OpenHOI3.ImGui.PlotMany = function(id, series, height, axes) "
-				+ "axes = axes or {} "
-				+ "local texts = {} for index, one in ipairs(series or {}) do local colour = one.colour or {} "
-				+ "texts[index] = (tonumber(one.first) or 0) .. ' ' .. (colour[1] or 1) .. ' ' .. (colour[2] or 1) .. ' ' .. (colour[3] or 1) "
-				+ ".. ' ' .. (colour[4] or 1) .. ' ' .. table.concat(one.values or {}, ' ') end "
-				+ "return many(id, height or 0, tostring(axes.x or ''), tostring(axes.y or ''), tostring(axes.from or ''), "
-				+ "tostring(axes.to or ''), unpack(texts)) end ");
-			// A combo's choices come as a list, which crosses as so many texts.
-			glue.Append("local combo = OpenHOI3.ImGui.Combo OpenHOI3.ImGui.Combo = function(label, index, items) "
-				+ "return combo(label, index, unpack(items or {})) end ");
-			// Only the rows in view of a long list, as a loop: for first, last in ImGui.ListClipper(count) do ... end, the rows
-			// counted from one, each run of them first to last. A loop left early is ended with the page's drawing.
-			glue.Append("local clipbegin, clipstep = OpenHOI3.ImGui.ListClipperBegin, OpenHOI3.ImGui.ListClipperStep "
-				+ "OpenHOI3.ImGui.ListClipper = function(count, height) clipbegin(tonumber(count) or 0, tonumber(height) or 0) "
-				+ "return function() local more, first, last = clipstep() if more then return first, last end end end");
+			glue.Append(Wrappers);
 			return glue.ToString();
 		}
 	}
+
+	/// <summary>
+	/// What stands beside the widgets: the window's own settings, and the widgets whose arguments are reshaped before
+	/// they cross - each replacing the plain one of its name.
+	/// </summary>
+	private const string Wrappers = @"
+-- The window's own settings, for a page that offers them (modwindows.md, section 6.4). They are the window's and
+-- not the library's, so they stand beside the widgets and not among them.
+local get, set = OpenHOI3.ImGui.WindowSetting, OpenHOI3.ImGui.SetWindowSetting
+OpenHOI3.ImGui.WindowSetting, OpenHOI3.ImGui.SetWindowSetting = nil, nil
+OpenHOI3.Window = {
+	Scale = function() return tonumber(get('scale')) or 1 end,
+	SetScale = function(scale) set('scale', string.format('%.2f', tonumber(scale) or 1)) end,
+	Theme = function() return get('theme') end,
+	Themes = function()
+		local list = {}
+		for name in string.gmatch(get('themes'), '%S+') do list[#list + 1] = name end
+		return list
+	end,
+	SetTheme = function(name) set('theme', tostring(name)) end,
+	Key = function() return get('key') end,
+	Capturing = function() return get('capturing') == 'yes' end,
+	CaptureKey = function() set('key', 'capture') end,
+	CancelCapture = function() set('key', 'cancel') end,
+	ResetLayout = function() set('layout', 'reset') end
+}
+
+-- The values cross as one text: a series may be longer than a call takes arguments.
+local plot = OpenHOI3.ImGui.PlotLines
+OpenHOI3.ImGui.PlotLines = function(label, values, width, height, overlay)
+	return plot(label, table.concat(values or {}, ' '), width or 0, height or 0, overlay or '')
+end
+
+-- Several lines in one frame: each crosses as one text - its first step, its colour's four parts, its values.
+local many = OpenHOI3.ImGui.PlotMany
+OpenHOI3.ImGui.PlotMany = function(id, series, height, axes)
+	axes = axes or {}
+	local texts = {}
+	for index, one in ipairs(series or {}) do
+		local colour = one.colour or {}
+		texts[index] = (tonumber(one.first) or 0)
+			.. ' ' .. (colour[1] or 1) .. ' ' .. (colour[2] or 1) .. ' ' .. (colour[3] or 1) .. ' ' .. (colour[4] or 1)
+			.. ' ' .. table.concat(one.values or {}, ' ')
+	end
+	return many(id, height or 0, tostring(axes.x or ''), tostring(axes.y or ''), tostring(axes.from or ''),
+		tostring(axes.to or ''), unpack(texts))
+end
+
+-- A combo's choices come as a list, which crosses as so many texts.
+local combo = OpenHOI3.ImGui.Combo
+OpenHOI3.ImGui.Combo = function(label, index, items)
+	return combo(label, index, unpack(items or {}))
+end
+
+-- Only the rows in view of a long list, as a loop: for first, last in ImGui.ListClipper(count) do ... end, the rows
+-- counted from one, each run of them first to last. A loop left early is ended with the page's drawing.
+local clipbegin, clipstep = OpenHOI3.ImGui.ListClipperBegin, OpenHOI3.ImGui.ListClipperStep
+OpenHOI3.ImGui.ListClipper = function(count, height)
+	clipbegin(tonumber(count) or 0, tonumber(height) or 0)
+	return function()
+		local more, first, last = clipstep()
+		if more then return first, last end
+	end
+end";
 
 	private Dictionary<string, CLuaFunction> Widgets()
 	{

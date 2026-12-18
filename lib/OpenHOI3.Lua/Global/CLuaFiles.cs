@@ -37,15 +37,18 @@ public sealed class CLuaFiles : ILuaGlobalPart
 		["list"] = List,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Files = setmetatable({}, { __index = function(files, path) " +
-		"if type(path) ~= 'string' then return nil end " +
-		"local joined = list(path) " +
-		"if joined == nil then return nil end " +
-		"local names = {} " +
-		"for name in string.gmatch(joined, '[^\\n]+') do names[#names + 1] = name end " +
-		"rawset(files, path, names) " +
-		"return names end })";
+	public string Glue => @"
+OpenHOI3.Files = setmetatable({}, {
+	__index = function(files, path)
+		if type(path) ~= 'string' then return nil end
+		local joined = list(path)
+		if joined == nil then return nil end
+		local names = {}
+		for name in string.gmatch(joined, '[^\n]+') do names[#names + 1] = name end
+		rawset(files, path, names)
+		return names
+	end
+})";
 
 	/// <summary>The files of a folder joined by the separator, or nil where it is not a folder or cannot be read.</summary>
 	private int List(CLuaCall call)

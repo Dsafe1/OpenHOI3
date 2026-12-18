@@ -43,26 +43,41 @@ public sealed class CLuaProfile : ILuaGlobalPart
 	};
 
 	// Asking starts the timing, and it is read where the game is.
-	public string Glue => CLuaGlobal.Lines +
-		"OpenHOI3.Profile = { " +
-		"Read = function() " +
-		"local seconds, hours, hour_ms, hour_most, days, day_ms, day_most, last, steps, figures, decisions = profile() " +
-		"if seconds == nil then return nil end " +
-		"local result = { seconds = seconds, hours = hours, hour_ms = hour_ms, hour_most = hour_most, " +
-		"days = days, day_ms = day_ms, day_most = day_most, last = {}, steps = {}, engine = {}, decisions = {} } " +
-		"for _, line in ipairs(lines(decisions)) do " +
-		"local name, orders, taken, ms, ask_ms, most_ms = string.match(line, '^(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)$') " +
-		"result.decisions[#result.decisions + 1] = { name = name, orders = tonumber(orders), taken = tonumber(taken), " +
-		"ms = tonumber(ms), ask_ms = tonumber(ask_ms), most_ms = tonumber(most_ms) } end " +
-		"for value in string.gmatch(last, '%S+') do result.last[#result.last + 1] = tonumber(value) end " +
-		"for _, line in ipairs(lines(steps)) do " +
-		"local name, ms, calls, part, parent = string.match(line, '^(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)$') " +
-		"result.steps[#result.steps + 1] = { name = name, ms = tonumber(ms), calls = tonumber(calls), part = part == '1', parent = parent } end " +
-		"for _, line in ipairs(lines(figures)) do local key, value = string.match(line, '^(.*)\\t(.*)$') " +
-		"result.engine[key] = tonumber(value) end " +
-		"return result end, " +
-		"Reset = function() profilereset() end, " +
-		"Stop = function() profilestop() end }";
+	public string Glue => CLuaGlobal.Lines + @"
+OpenHOI3.Profile = {
+	Read = function()
+		local seconds, hours, hour_ms, hour_most, days, day_ms, day_most, last, steps, figures, decisions = profile()
+		if seconds == nil then return nil end
+		local result = {
+			seconds = seconds, hours = hours, hour_ms = hour_ms, hour_most = hour_most,
+			days = days, day_ms = day_ms, day_most = day_most,
+			last = {}, steps = {}, engine = {}, decisions = {}
+		}
+		for _, line in ipairs(lines(decisions)) do
+			local name, orders, taken, ms, ask_ms, most_ms = string.match(line, '^(.*)\t(.*)\t(.*)\t(.*)\t(.*)\t(.*)$')
+			result.decisions[#result.decisions + 1] = {
+				name = name, orders = tonumber(orders), taken = tonumber(taken),
+				ms = tonumber(ms), ask_ms = tonumber(ask_ms), most_ms = tonumber(most_ms)
+			}
+		end
+		for value in string.gmatch(last, '%S+') do
+			result.last[#result.last + 1] = tonumber(value)
+		end
+		for _, line in ipairs(lines(steps)) do
+			local name, ms, calls, part, parent = string.match(line, '^(.*)\t(.*)\t(.*)\t(.*)\t(.*)$')
+			result.steps[#result.steps + 1] = {
+				name = name, ms = tonumber(ms), calls = tonumber(calls), part = part == '1', parent = parent
+			}
+		end
+		for _, line in ipairs(lines(figures)) do
+			local key, value = string.match(line, '^(.*)\t(.*)$')
+			result.engine[key] = tonumber(value)
+		end
+		return result
+	end,
+	Reset = function() profilereset() end,
+	Stop = function() profilestop() end
+}";
 
 	/// <summary>
 	/// The engine's own timing as a page reads it (<c>docs/mechanics/modwindows.md</c>, section 6.5): **asking starts

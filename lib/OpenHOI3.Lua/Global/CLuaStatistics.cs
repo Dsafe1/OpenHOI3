@@ -39,16 +39,20 @@ public sealed class CLuaStatistics : ILuaGlobalPart
 		["st_export"] = Export,
 	};
 
-	public string Glue => CLuaGlobal.Lines +
-		"OpenHOI3.Statistics = { " +
-		"Collecting = function() return st_on() end, " +
-		"Names = function() return lines(st_names()) end, " +
-		"Countries = function() return lines(st_countries()) end, " +
-		"Series = function(tag, name) local first, joined = st_series(tostring(tag), tostring(name)) " +
-		"if first == nil then return nil end local values = {} " +
-		"for value in string.gmatch(joined, '%S+') do values[#values + 1] = tonumber(value) end " +
-		"return { first_day = first, values = values } end, " +
-		"Export = function() return st_export() end }";
+	public string Glue => CLuaGlobal.Lines + @"
+OpenHOI3.Statistics = {
+	Collecting = function() return st_on() end,
+	Names = function() return lines(st_names()) end,
+	Countries = function() return lines(st_countries()) end,
+	Series = function(tag, name)
+		local first, joined = st_series(tostring(tag), tostring(name))
+		if first == nil then return nil end
+		local values = {}
+		for value in string.gmatch(joined, '%S+') do values[#values + 1] = tonumber(value) end
+		return { first_day = first, values = values }
+	end,
+	Export = function() return st_export() end
+}";
 
 	/// <summary>
 	/// One series of one country: the number of its first day and its values, a number a day in the series' own units,

@@ -38,20 +38,28 @@ public sealed class CLuaFixSwitches : ILuaGlobalPart
 		["setchoice"] = SetChoice,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Rules = function() local enhanced, may_change, joined, chosen = rules() " +
-		"if enhanced == nil then return nil end " +
-		"local fixes = {} " +
-		"for line in string.gmatch(joined or '', '[^\\n]+') do " +
-		"local name, on, at_load = string.match(line, '^(.*)\\t(.*)\\t(.*)$') " +
-		"fixes[#fixes + 1] = { name = name, on = on == '1', at_load = at_load == '1' } end " +
-		"local choices = {} " +
-		"for line in string.gmatch(chosen or '', '[^\\n]+') do " +
-		"local name, on = string.match(line, '^(.*)\\t(.*)$') " +
-		"choices[#choices + 1] = { name = name, on = on == '1' } end " +
-		"return { enhanced = enhanced, may_change = may_change, fixes = fixes, choices = choices } end " +
-		"OpenHOI3.SetFix = function(name, on) return setfix(tostring(name), on and true or false) end " +
-		"OpenHOI3.SetChoice = function(name, on) return setchoice(tostring(name), on and true or false) end";
+	public string Glue => @"
+OpenHOI3.Rules = function()
+	local enhanced, may_change, joined, chosen = rules()
+	if enhanced == nil then return nil end
+	local fixes = {}
+	for line in string.gmatch(joined or '', '[^\n]+') do
+		local name, on, at_load = string.match(line, '^(.*)\t(.*)\t(.*)$')
+		fixes[#fixes + 1] = { name = name, on = on == '1', at_load = at_load == '1' }
+	end
+	local choices = {}
+	for line in string.gmatch(chosen or '', '[^\n]+') do
+		local name, on = string.match(line, '^(.*)\t(.*)$')
+		choices[#choices + 1] = { name = name, on = on == '1' }
+	end
+	return { enhanced = enhanced, may_change = may_change, fixes = fixes, choices = choices }
+end
+OpenHOI3.SetFix = function(name, on)
+	return setfix(tostring(name), on and true or false)
+end
+OpenHOI3.SetChoice = function(name, on)
+	return setchoice(tostring(name), on and true or false)
+end";
 
 	/// <summary>
 	/// The game's rules, for a page: whether it is an enhanced game, whether this machine may switch a fix, and every

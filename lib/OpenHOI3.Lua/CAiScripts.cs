@@ -770,8 +770,9 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	private void InstallSearcher()
 	{
 		_lua.SetGlobal("__ohoi_searcher", (CLuaFunction)Search);
-		_lua.Run(Encoding.Latin1.GetBytes("table.insert(package.loaders, 2, __ohoi_searcher) __ohoi_searcher = nil"),
-			"=OpenHOI3");
+		_lua.Run(Encoding.Latin1.GetBytes(@"
+table.insert(package.loaders, 2, __ohoi_searcher)
+__ohoi_searcher = nil"), "=OpenHOI3");
 	}
 
 	private int Search(CLuaCall call)

@@ -31,19 +31,35 @@ public sealed class CLuaCombats : ILuaGlobalPart
 		["lastcombats"] = LastCombats,
 	};
 
-	public string Glue => CLuaGlobal.Lines +
-		"OpenHOI3.CombatTally = function(tag, from_day, to_day) local joined, recorded = tally(tostring(tag), tonumber(from_day) or 0, tonumber(to_day) or 0) " +
-		"local result = { recorded = recorded or 0 } " +
-		"for _, line in ipairs(lines(joined)) do local p = {} for part in string.gmatch(line .. '\\t', '(.-)\\t') do p[#p + 1] = part end " +
-		"result[p[1]] = { combats = tonumber(p[2]), won = tonumber(p[3]), lost = tonumber(p[4]), as_attacker = tonumber(p[5]), " +
-		"as_defender = tonumber(p[6]), kills = tonumber(p[7]), losses = tonumber(p[8]) } end " +
-		"return result end " +
-		"OpenHOI3.LastCombats = function(tag, count) local list = {} " +
-		"for _, line in ipairs(lines(lastcombats(tostring(tag), tonumber(count) or 16))) do local p = {} " +
-		"for part in string.gmatch(line .. '\\t', '(.-)\\t') do p[#p + 1] = part end " +
-		"list[#list + 1] = { ended = p[1], kind = p[2], result = p[3], role = p[4], against = p[5], enemy_losses = tonumber(p[6]), " +
-		"enemy_men = tonumber(p[7]), own_losses = tonumber(p[8]), own_men = tonumber(p[9]), province = tonumber(p[10]) } end " +
-		"return list end";
+	public string Glue => CLuaGlobal.Lines + @"
+OpenHOI3.CombatTally = function(tag, from_day, to_day)
+	local joined, recorded = tally(tostring(tag), tonumber(from_day) or 0, tonumber(to_day) or 0)
+	local result = { recorded = recorded or 0 }
+	for _, line in ipairs(lines(joined)) do
+		local p = {}
+		for part in string.gmatch(line .. '\t', '(.-)\t') do p[#p + 1] = part end
+		result[p[1]] = {
+			combats = tonumber(p[2]), won = tonumber(p[3]), lost = tonumber(p[4]),
+			as_attacker = tonumber(p[5]), as_defender = tonumber(p[6]),
+			kills = tonumber(p[7]), losses = tonumber(p[8])
+		}
+	end
+	return result
+end
+OpenHOI3.LastCombats = function(tag, count)
+	local list = {}
+	for _, line in ipairs(lines(lastcombats(tostring(tag), tonumber(count) or 16))) do
+		local p = {}
+		for part in string.gmatch(line .. '\t', '(.-)\t') do p[#p + 1] = part end
+		list[#list + 1] = {
+			ended = p[1], kind = p[2], result = p[3], role = p[4], against = p[5],
+			enemy_losses = tonumber(p[6]), enemy_men = tonumber(p[7]),
+			own_losses = tonumber(p[8]), own_men = tonumber(p[9]),
+			province = tonumber(p[10])
+		}
+	end
+	return list
+end";
 
 	/// <summary>
 	/// A country's finished battles from one day to another, both whole, counted for each kind - a line a kind: its

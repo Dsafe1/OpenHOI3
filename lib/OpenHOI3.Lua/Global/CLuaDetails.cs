@@ -29,32 +29,59 @@ public sealed class CLuaDetails : ILuaGlobalPart
 		["oob"] = OrderOfBattle,
 	};
 
-	public string Glue => CLuaGlobal.Lines +
-		// Where the running game has a leader: nil for none of that number, else whether he is in service and, where
-		// he commands a unit, its name and the province it stands in.
-		"OpenHOI3.LeaderDetails = function(id) local known, active, unit, province = leader(tonumber(id) or -1) " +
-		"if not known then return nil end " +
-		"return { active = active, unit_name = unit, province_id = province } end " +
-		// A province's own figures, in thousandths as the mod's data divides them: nil for no province of that number.
-		"OpenHOI3.ProvinceDetails = function(id) " +
-		"local known, supply, fuel, oil, metal, energy, rares, manpower, leadership, lic, loil, lenergy, lmetal, lrares, lleadership = province(tonumber(id) or -1) " +
-		"if not known then return nil end " +
-		"return { id = tonumber(id), supply_pool = supply, fuel_pool = fuel, oil = oil, metal = metal, energy = energy, rares = rares, " +
-		"manpower = manpower, leadership = leadership, modifiers = { local_ic = lic, local_oil = loil, local_energy = lenergy, " +
-		"local_metal = lmetal, local_rares = lrares, local_leadership = lleadership } } end " +
-		// A country's order of battle, every unit with what it holds: a line a unit and a line a regiment, their parts
-		// by tabs, made into tables here. A unit's parent is the number of the unit over it, 0 for none.
-		"OpenHOI3.OrderOfBattle = function(tag) local units, byId = {}, {} " +
-		"for _, line in ipairs(lines(oob(tostring(tag)))) do local p = {} " +
-		"for part in string.gmatch(line .. '\\t', '(.-)\\t') do p[#p + 1] = part end " +
-		"if p[1] == 'U' then local unit = { id = tonumber(p[2]), parent = tonumber(p[3]), branch = p[4], kind = p[5], name = p[6], " +
-		"province = tonumber(p[7]), supply = tonumber(p[11]), fuel = tonumber(p[12]), supply_used = tonumber(p[13]), fuel_used = tonumber(p[14]), " +
-		"dug_in = tonumber(p[15]), combined_arms = tonumber(p[16]), cooldown = tonumber(p[17]), orders = p[18], regiments = {} } " +
-		"if p[8] ~= '' or p[9] ~= '-1' then unit.leader = { name = p[8], skill = tonumber(p[9]), max_skill = tonumber(p[10]) } end " +
-		"units[#units + 1] = unit byId[unit.id] = unit " +
-		"elseif p[1] == 'R' and byId[tonumber(p[2])] ~= nil then local regiments = byId[tonumber(p[2])].regiments " +
-		"regiments[#regiments + 1] = { name = p[3], type = p[4], strength = tonumber(p[5]), organisation = tonumber(p[6]) } end end " +
-		"return units end";
+	public string Glue => CLuaGlobal.Lines + @"
+-- Where the running game has a leader: nil for none of that number, else whether he is in service and, where
+-- he commands a unit, its name and the province it stands in.
+OpenHOI3.LeaderDetails = function(id)
+	local known, active, unit, province = leader(tonumber(id) or -1)
+	if not known then return nil end
+	return { active = active, unit_name = unit, province_id = province }
+end
+
+-- A province's own figures, in thousandths as the mod's data divides them: nil for no province of that number.
+OpenHOI3.ProvinceDetails = function(id)
+	local known, supply, fuel, oil, metal, energy, rares, manpower, leadership,
+		lic, loil, lenergy, lmetal, lrares, lleadership = province(tonumber(id) or -1)
+	if not known then return nil end
+	return {
+		id = tonumber(id), supply_pool = supply, fuel_pool = fuel,
+		oil = oil, metal = metal, energy = energy, rares = rares,
+		manpower = manpower, leadership = leadership,
+		modifiers = {
+			local_ic = lic, local_oil = loil, local_energy = lenergy,
+			local_metal = lmetal, local_rares = lrares, local_leadership = lleadership
+		}
+	}
+end
+
+-- A country's order of battle, every unit with what it holds: a line a unit and a line a regiment, their parts
+-- by tabs, made into tables here. A unit's parent is the number of the unit over it, 0 for none.
+OpenHOI3.OrderOfBattle = function(tag)
+	local units, byId = {}, {}
+	for _, line in ipairs(lines(oob(tostring(tag)))) do
+		local p = {}
+		for part in string.gmatch(line .. '\t', '(.-)\t') do p[#p + 1] = part end
+		if p[1] == 'U' then
+			local unit = {
+				id = tonumber(p[2]), parent = tonumber(p[3]), branch = p[4], kind = p[5], name = p[6],
+				province = tonumber(p[7]),
+				supply = tonumber(p[11]), fuel = tonumber(p[12]),
+				supply_used = tonumber(p[13]), fuel_used = tonumber(p[14]),
+				dug_in = tonumber(p[15]), combined_arms = tonumber(p[16]), cooldown = tonumber(p[17]),
+				orders = p[18], regiments = {}
+			}
+			if p[8] ~= '' or p[9] ~= '-1' then
+				unit.leader = { name = p[8], skill = tonumber(p[9]), max_skill = tonumber(p[10]) }
+			end
+			units[#units + 1] = unit
+			byId[unit.id] = unit
+		elseif p[1] == 'R' and byId[tonumber(p[2])] ~= nil then
+			local regiments = byId[tonumber(p[2])].regiments
+			regiments[#regiments + 1] = { name = p[3], type = p[4], strength = tonumber(p[5]), organisation = tonumber(p[6]) }
+		end
+	end
+	return units
+end";
 
 	/// <summary>
 	/// A leader by his number: whether there is one, whether he is in service, and where he commands a unit its name

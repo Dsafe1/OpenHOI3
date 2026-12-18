@@ -124,8 +124,12 @@ end";
 		byte[] head = Encoding.Latin1.GetBytes("__ohoi_wiki_article = (function() ");
 		byte[] tail = Encoding.Latin1.GetBytes("\nend)()");
 		if (!_scripts.RunChunk(head.Concat(body).Concat(tail).ToArray(), Folder + "/" + relative)
-			|| !_scripts.RunChunk(Encoding.Latin1.GetBytes(
-				$"function __ohoi_wiki_reg() local a = __ohoi_wiki_article __ohoi_wiki_article = nil return __ohoi_wiki_register('{name}', a) end"), "=OpenHOI3.Wiki"))
+			|| !_scripts.RunChunk(Encoding.Latin1.GetBytes($@"
+function __ohoi_wiki_reg()
+	local a = __ohoi_wiki_article
+	__ohoi_wiki_article = nil
+	return __ohoi_wiki_register('{name}', a)
+end"), "=OpenHOI3.Wiki"))
 		{
 			return;
 		}

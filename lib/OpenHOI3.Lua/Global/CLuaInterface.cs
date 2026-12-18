@@ -29,30 +29,55 @@ public sealed class CLuaInterface : ILuaGlobalPart
 		["ui_do"] = Do,
 	};
 
-	public string Glue =>
-		"local function ui_record(record) " +
-		"local p = {} for part in string.gmatch(record .. '\\31', '([^\\31]*)\\31') do p[#p + 1] = part end " +
-		"if #p < 11 then return nil end " +
-		"return { id = tonumber(p[1]), name = p[2], kind = p[3], file = p[4], line = tonumber(p[5]), takes_mouse = p[6] == '1', " +
-		"shown = p[7] == '1', has_font = p[8] == '1', font = p[9], declared_font = p[10], text = p[11] } end " +
-		"OpenHOI3.Interface = { " +
-		"UnderMouse = function() local held, joined = ui_under() if held == nil then return nil end local elements = {} " +
-		"for record in string.gmatch(joined, '[^\\30]+') do local element = ui_record(record) " +
-		"if element ~= nil then elements[#elements + 1] = element end end " +
-		"return { held = held, elements = elements } end, " +
-		"Element = function(id) local record = ui_element(tonumber(id) or -1) if record == nil then return nil end " +
-		"return ui_record(string.gsub(record, '\\30', '')) end, " +
-		"Fonts = function() local list = {} for line in string.gmatch(ui_fonts() or '', '[^\\n]+') do " +
-		"local name, truetype, file = string.match(line, '^(.*)\\t(.*)\\t(.*)$') " +
-		"if name ~= nil then list[#list + 1] = { name = name, true_type = truetype == '1', file = file } end end return list end, " +
-		// Each answers one value, nil included, and not none: a page's tostring(...) of none is an error.
-		"SetFont = function(id, font, every) local changed = ui_setfont(tonumber(id) or -1, tostring(font), every and true or false) return changed end, " +
-		"Restore = function() return ui_do('restore') or 0 end, " +
-		"Changed = function() return ui_do('changed') or 0 end, " +
-		"Pick = function() ui_do('pick') end, " +
-		"CancelPick = function() ui_do('cancel') end, " +
-		"Picking = function() return ui_do('picking') == true end, " +
-		"TakePicked = function() local picked = ui_do('picked') return picked end }";
+	public string Glue => @"
+local function ui_record(record)
+	local p = {}
+	for part in string.gmatch(record .. '\31', '([^\31]*)\31') do p[#p + 1] = part end
+	if #p < 11 then return nil end
+	return {
+		id = tonumber(p[1]), name = p[2], kind = p[3], file = p[4], line = tonumber(p[5]), takes_mouse = p[6] == '1',
+		shown = p[7] == '1', has_font = p[8] == '1', font = p[9], declared_font = p[10], text = p[11]
+	}
+end
+OpenHOI3.Interface = {
+	UnderMouse = function()
+		local held, joined = ui_under()
+		if held == nil then return nil end
+		local elements = {}
+		for record in string.gmatch(joined, '[^\30]+') do
+			local element = ui_record(record)
+			if element ~= nil then elements[#elements + 1] = element end
+		end
+		return { held = held, elements = elements }
+	end,
+	Element = function(id)
+		local record = ui_element(tonumber(id) or -1)
+		if record == nil then return nil end
+		return ui_record(string.gsub(record, '\30', ''))
+	end,
+	Fonts = function()
+		local list = {}
+		for line in string.gmatch(ui_fonts() or '', '[^\n]+') do
+			local name, truetype, file = string.match(line, '^(.*)\t(.*)\t(.*)$')
+			if name ~= nil then list[#list + 1] = { name = name, true_type = truetype == '1', file = file } end
+		end
+		return list
+	end,
+	-- Each answers one value, nil included, and not none: a page's tostring(...) of none is an error.
+	SetFont = function(id, font, every)
+		local changed = ui_setfont(tonumber(id) or -1, tostring(font), every and true or false)
+		return changed
+	end,
+	Restore = function() return ui_do('restore') or 0 end,
+	Changed = function() return ui_do('changed') or 0 end,
+	Pick = function() ui_do('pick') end,
+	CancelPick = function() ui_do('cancel') end,
+	Picking = function() return ui_do('picking') == true end,
+	TakePicked = function()
+		local picked = ui_do('picked')
+		return picked
+	end
+}";
 
 	/// <summary>An element as one record, its fields between marks no text holds, for the glue to split.</summary>
 	private static void AppendElement(StringBuilder text, CInterfaceElement element)

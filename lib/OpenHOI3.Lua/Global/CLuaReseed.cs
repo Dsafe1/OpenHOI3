@@ -36,11 +36,15 @@ public sealed class CLuaReseed : ILuaGlobalPart
 		["reseed"] = Reseed,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Seed = function() local seed, may_change = seed() " +
-		"if seed == nil then return nil end " +
-		"return { seed = seed, may_change = may_change } end " +
-		"OpenHOI3.Reseed = function(seed) return reseed(seed) end";
+	public string Glue => @"
+OpenHOI3.Seed = function()
+	local seed, may_change = seed()
+	if seed == nil then return nil end
+	return { seed = seed, may_change = may_change }
+end
+OpenHOI3.Reseed = function(seed)
+	return reseed(seed)
+end";
 
 	/// <summary>The seed the game holds and whether this machine may seed it again; nothing with no game to ask.</summary>
 	private int Seed(CLuaCall call)

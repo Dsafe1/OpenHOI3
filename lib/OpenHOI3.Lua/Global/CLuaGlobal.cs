@@ -36,9 +36,15 @@ public sealed class CLuaGlobal
 	/// A helper of the glue's, for a part that begins its glue with it: a text of lines as a list of them, empty lines
 	/// left out - how a list crosses from the engine.
 	/// </summary>
-	public const string Lines =
-		"local function lines(joined) local list = {} " +
-		"for line in string.gmatch(joined or '', '[^\\n]+') do list[#list + 1] = line end return list end ";
+	public const string Lines = @"
+local function lines(joined)
+	local list = {}
+	for line in string.gmatch(joined or '', '[^\n]+') do
+		list[#list + 1] = line
+	end
+	return list
+end
+";
 
 	/// <summary>
 	/// The marks between a record's fields and between two records, where a part's texts may hold tabs and line

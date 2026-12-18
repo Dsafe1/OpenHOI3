@@ -18,29 +18,38 @@ namespace OpenHOI3.Lua.Native;
 /// </summary>
 public static class CLuaWindowsPaths
 {
-	private const string Maker =
-		"local fix = __ohoi_path __ohoi_path = nil " +
-		"local function fixed(name) if type(name) == 'string' then return fix(name) end return name end " +
-		"local open, lines, input, output, dofile0, loadfile0 = io.open, io.lines, io.input, io.output, dofile, loadfile " +
-		"io.open = function(name, ...) return open(fixed(name), ...) end " +
-		"io.lines = function(name, ...) return lines(fixed(name), ...) end " +
-		"io.input = function(file) return input(fixed(file)) end " +
-		"io.output = function(file) return output(fixed(file)) end " +
-		"dofile = function(name) return dofile0(fixed(name)) end " +
-		"loadfile = function(name) return loadfile0(fixed(name)) end " +
-		"table.insert(package.loaders, 3, function(name) " +
-		"local path = string.gsub(name, '%.', '/') " +
-		"local tried = '' " +
-		"for template in string.gmatch(package.path, '[^;]+') do " +
-		"local file = fixed((string.gsub(template, '%?', path))) " +
-		"local handle = open(file, 'r') " +
-		"if handle then handle:close() " +
-		"local chunk, problem = loadfile0(file) " +
-		"if chunk == nil then error(\"error loading module '\" .. name .. \"' from file '\" .. file .. \"':\\n\\t\" .. problem, 0) end " +
-		"return chunk end " +
-		"tried = tried .. \"\\n\\tno file '\" .. file .. \"'\" " +
-		"end " +
-		"return tried end)";
+	private const string Maker = @"
+local fix = __ohoi_path
+__ohoi_path = nil
+local function fixed(name)
+	if type(name) == 'string' then return fix(name) end
+	return name
+end
+local open, lines, input, output, dofile0, loadfile0 = io.open, io.lines, io.input, io.output, dofile, loadfile
+io.open = function(name, ...) return open(fixed(name), ...) end
+io.lines = function(name, ...) return lines(fixed(name), ...) end
+io.input = function(file) return input(fixed(file)) end
+io.output = function(file) return output(fixed(file)) end
+dofile = function(name) return dofile0(fixed(name)) end
+loadfile = function(name) return loadfile0(fixed(name)) end
+table.insert(package.loaders, 3, function(name)
+	local path = string.gsub(name, '%.', '/')
+	local tried = ''
+	for template in string.gmatch(package.path, '[^;]+') do
+		local file = fixed((string.gsub(template, '%?', path)))
+		local handle = open(file, 'r')
+		if handle then
+			handle:close()
+			local chunk, problem = loadfile0(file)
+			if chunk == nil then
+				error(""error loading module '"" .. name .. ""' from file '"" .. file .. ""':\n\t"" .. problem, 0)
+			end
+			return chunk
+		end
+		tried = tried .. ""\n\tno file '"" .. file .. ""'""
+	end
+	return tried
+end)";
 
 	/// <summary>
 	/// Wraps the state's file functions and adds the searcher, off Windows; after the engine's searcher is in place, so that

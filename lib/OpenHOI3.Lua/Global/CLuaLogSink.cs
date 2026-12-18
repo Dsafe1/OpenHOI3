@@ -36,5 +36,8 @@ public sealed class CLuaLogSink : ILuaGlobalPart
 		},
 	};
 
-	public string Glue => "OpenHOI3.Log = function(text) log(tostring(text)) end";
+	public string Glue => @"
+OpenHOI3.Log = function(text)
+	log(tostring(text))
+end";
 }

@@ -37,23 +37,40 @@ public sealed class CLuaCountryReads : ILuaGlobalPart
 			? call.Return(CLuaPageGame.Number(Sim.Combat.CCombatDamage.TricklebackOf(country))) : 0,
 	};
 
-	public string Glue => CLuaGlobal.Lines +
-		"OpenHOI3.CountryFlags = function(tag) return lines(countryflags(tostring(tag))) end " +
-		"OpenHOI3.GlobalFlags = function() return lines(globalflags()) end " +
-		// A country's variables and the modifiers it was given for a time, a row a line, the row's parts by tabs.
-		"OpenHOI3.CountryVariables = function(tag) local list = {} " +
-		"for _, line in ipairs(lines(countryvariables(tostring(tag)))) do " +
-		"local name, value = string.match(line, '^(.*)\\t(.*)$') list[#list + 1] = { name = name, value = tonumber(value) or 0 } end " +
-		"return list end " +
-		"OpenHOI3.CountryModifiers = function(tag) local list = {} " +
-		"for _, line in ipairs(lines(countrymodifiers(tostring(tag)))) do " +
-		"local name, expires, never = string.match(line, '^(.*)\\t(.*)\\t(.*)$') " +
-		"list[#list + 1] = { name = name, expires = expires, never = never == '1' } end " +
-		"return list end " +
-		// Two figures of a country the original's Lua cannot reach: its off-map IC, in whole IC, and the share of its
-		// casualties that returns to its manpower, its modifier's and its technologies' together. Nil for no country.
-		"OpenHOI3.OffmapIc = function(tag) return (offmapic(tostring(tag))) end " +
-		"OpenHOI3.Trickleback = function(tag) return (trickleback(tostring(tag))) end";
+	public string Glue => CLuaGlobal.Lines + @"
+OpenHOI3.CountryFlags = function(tag)
+	return lines(countryflags(tostring(tag)))
+end
+OpenHOI3.GlobalFlags = function()
+	return lines(globalflags())
+end
+
+-- A country's variables and the modifiers it was given for a time, a row a line, the row's parts by tabs.
+OpenHOI3.CountryVariables = function(tag)
+	local list = {}
+	for _, line in ipairs(lines(countryvariables(tostring(tag)))) do
+		local name, value = string.match(line, '^(.*)\t(.*)$')
+		list[#list + 1] = { name = name, value = tonumber(value) or 0 }
+	end
+	return list
+end
+OpenHOI3.CountryModifiers = function(tag)
+	local list = {}
+	for _, line in ipairs(lines(countrymodifiers(tostring(tag)))) do
+		local name, expires, never = string.match(line, '^(.*)\t(.*)\t(.*)$')
+		list[#list + 1] = { name = name, expires = expires, never = never == '1' }
+	end
+	return list
+end
+
+-- Two figures of a country the original's Lua cannot reach: its off-map IC, in whole IC, and the share of its
+-- casualties that returns to its manpower, its modifier's and its technologies' together. Nil for no country.
+OpenHOI3.OffmapIc = function(tag)
+	return (offmapic(tostring(tag)))
+end
+OpenHOI3.Trickleback = function(tag)
+	return (trickleback(tostring(tag)))
+end";
 
 	/// <summary>The flags a country holds, sorted by name and joined by line breaks; empty for a tag that is no country's.</summary>
 	private int CountryFlags(CLuaCall call)

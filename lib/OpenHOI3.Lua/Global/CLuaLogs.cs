@@ -21,15 +21,22 @@ public sealed class CLuaLogs : ILuaGlobalPart
 	};
 
 	// The lines after the last a page has, each a record between separators.
-	public string Glue =>
-		// The kinds by their words, in the order of ELogKind.
-		"local logkinds = { 'info', 'warning', 'error', 'problem', 'script' } " +
-		"OpenHOI3.Logs = { Read = function(after, most) " +
-		"local first, last, joined = logs(tonumber(after) or 0, tonumber(most) or 0) local lines = {} " +
-		"for record in string.gmatch(joined, '[^\\30]+') do " +
-		"local number, time, kind, text = string.match(record, '^(%d+)\\31([^\\31]*)\\31(%d)\\31(.*)$') " +
-		"if number ~= nil then lines[#lines + 1] = { number = tonumber(number), time = time, kind = logkinds[tonumber(kind) + 1], text = text } end end " +
-		"return { first = first, last = last, lines = lines } end }";
+	public string Glue => @"
+-- The kinds by their words, in the order of ELogKind.
+local logkinds = { 'info', 'warning', 'error', 'problem', 'script' }
+OpenHOI3.Logs = {
+	Read = function(after, most)
+		local first, last, joined = logs(tonumber(after) or 0, tonumber(most) or 0)
+		local lines = {}
+		for record in string.gmatch(joined, '[^\30]+') do
+			local number, time, kind, text = string.match(record, '^(%d+)\31([^\31]*)\31(%d)\31(.*)$')
+			if number ~= nil then
+				lines[#lines + 1] = { number = tonumber(number), time = time, kind = logkinds[tonumber(kind) + 1], text = text }
+			end
+		end
+		return { first = first, last = last, lines = lines }
+	end
+}";
 
 	/// <summary>
 	/// The oldest line still kept, the last logged, and the lines after the number given - at most as many as asked

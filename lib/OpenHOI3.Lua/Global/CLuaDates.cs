@@ -28,11 +28,18 @@ public sealed class CLuaDates : ILuaGlobalPart
 		["dateof"] = DateOf,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Today = function() local year, month, day, hour, number = today() if year == nil then return nil end " +
-		"return { year = year, month = month, day = day, hour = hour, day_number = number } end " +
-		"OpenHOI3.DayNumber = function(year, month, day) return daynumber(tonumber(year) or 0, tonumber(month) or 0, tonumber(day) or 0) end " +
-		"OpenHOI3.DateOf = function(number) return dateof(tonumber(number) or 0) end";
+	public string Glue => @"
+OpenHOI3.Today = function()
+	local year, month, day, hour, number = today()
+	if year == nil then return nil end
+	return { year = year, month = month, day = day, hour = hour, day_number = number }
+end
+OpenHOI3.DayNumber = function(year, month, day)
+	return daynumber(tonumber(year) or 0, tonumber(month) or 0, tonumber(day) or 0)
+end
+OpenHOI3.DateOf = function(number)
+	return dateof(tonumber(number) or 0)
+end";
 
 	/// <summary>The game's date: year, month, day, hour and the number of its day; nothing where no game is asked.</summary>
 	private int Today(CLuaCall call)
