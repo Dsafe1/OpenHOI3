@@ -97,10 +97,14 @@ height / the zoom) / 0.828**, and the 3D surface lies under the 2D layers pixel 
   world away, as anywhere else. The sea and its tint, which place their own quad from the camera, take its x folded back.
   The rivers, the surf, the trees and the sea zones' borders draw each copy through one of three materials by the
   copy's number counted round three, so a lap on gives the one copy left behind to the slot it frees and no mesh changes
-  material; the lines of a hierarchy, the plans and the front are moved by the lap, as they stand on the map itself. At
-  two laps either way the camera is set back on the map, a frame of the old cost once in two whole turns of the world:
-  each lap makes the world's coordinates larger and their last bits coarser, and a lap east already moves a few edges'
-  pixels by a shade beside the same view in the map's own lap.
+  material; the lines of a hierarchy, the plans and the front are moved by the lap, as they stand on the map itself.
+  **Each lap makes the world's coordinates larger and their last bits coarser** - a lap east already moves a few edges'
+  pixels by a shade beside the same view in the map's own lap - so a camera further out than a lap either way is set
+  back on the map once it has stood still half a second, its frame of giving every tile its copy again (some 45 to 65
+  ms) showing nothing moving (`CMapSurfaceCamera.LapAtRest`). While it moves it is set back only where the lap would
+  draw coarser than a tenth of a screen pixel at its zoom - some 300 laps with the whole map on screen, 36 at the height
+  a game starts at, 3 at the lowest (`TooCoarse`). Set back at two laps whatever it did, a scroll held at the highest
+  hitched every third crossing of the seam.
 - Matrices are handed as the effects take them - D3DX row-major, `mul(row vector, M)` - each HLSL row a Godot column
   (`shaders.md`, section 3.3); and Direct3D's clip depth, nought near, is turned to Godot's, one near (section 5).
 

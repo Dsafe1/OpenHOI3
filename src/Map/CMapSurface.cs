@@ -438,7 +438,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>An effect's parameter on a material by every name the given translations have for it.</summary>
 	private void Set(ShaderMaterial material, CGodotShader?[] translations, string fxName, Variant value)
 	{
-		foreach (string name in Names(translations, fxName, texture: false))
+		foreach (StringName name in Names(translations, fxName, texture: false))
 		{
 			material.SetShaderParameter(name, value);
 		}
@@ -451,29 +451,34 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
-		foreach (string name in Names(translations, texture, texture: true))
+		foreach (StringName name in Names(translations, texture, texture: true))
 		{
 			material.SetShaderParameter(name, value);
 		}
 	}
 
-	/// <summary>The shaders' names for an effect's parameter or texture across a set of translations, worked out once.</summary>
-	private string[] Names(CGodotShader?[] translations, string fxName, bool texture)
+	/// <summary>
+	/// The shaders' names for an effect's parameter or texture across a set of translations, worked out once and kept as the
+	/// engine's names: a name handed over as a string is made into one at every call, and the tiles' world matrices, set as
+	/// they pass half the world away, made some thousands a second of a scroll at the camera's highest.
+	/// </summary>
+	private StringName[] Names(CGodotShader?[] translations, string fxName, bool texture)
 	{
 		var key = (translations, fxName, texture);
-		if (!_names.TryGetValue(key, out string[]? names))
+		if (!_names.TryGetValue(key, out StringName[]? names))
 		{
-			names = texture
+			string[] found = texture
 				? translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>())
 					.Where(t => string.Equals(t.Texture, fxName, StringComparison.Ordinal)).Select(t => t.Name).Distinct().ToArray()
 				: translations.SelectMany(t => t?.Uniforms ?? Array.Empty<CShaderUniform>())
 					.Where(u => u.FxName == fxName && !u.Shared).Select(u => u.Name).Distinct().ToArray();
+			names = Array.ConvertAll(found, name => new StringName(name));
 			_names[key] = names;
 		}
 		return names;
 	}
 
-	private readonly Dictionary<(CGodotShader?[], string, bool), string[]> _names = new();
+	private readonly Dictionary<(CGodotShader?[], string, bool), StringName[]> _names = new();
 
 	/// <summary>A D3DX row-major matrix as the translation takes it: each row a column of Godot's (<c>shaders.md</c>, 3.3).</summary>
 	private static Projection Matrix(float[] m)
@@ -535,6 +540,9 @@ public partial class CMapSurface : Node3D
 
 	// ----------------------------------------------------------------------------------------------------------- camera
 
+	/// <summary>How long the camera has stood still: since the view was last made again.</summary>
+	private readonly System.Diagnostics.Stopwatch _stillSince = System.Diagnostics.Stopwatch.StartNew();
+
 	/// <summary>
 	/// The 2D view's middle, zoom and the screen: the camera made again where any has changed. The view folds its camera back
 	/// onto the map as it crosses the seam; the surface's runs on a lap east or west instead (<see cref="CMapSurfaceCamera.Lap"/>),
@@ -543,13 +551,20 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	public void SetView(Vector2 centre, float zoom, Vector2 screen)
 	{
-		int lap = CMapSurfaceCamera.LapAfter(_camera, centre.X, _map.Width);
+		int lap = CMapSurfaceCamera.LapAfter(_camera, centre.X, _map.Width, zoom);
 		if (_camera is { } last && last.Lap == lap && last.FoldedX == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
 			&& Mathf.IsEqualApprox(last.Height, screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f)))
 			&& _screen == screen)
 		{
-			return;
+			// Standing still, a camera far out is set back on the map, where its frame of giving every tile its copy again
+			// shows nothing moving (CMapSurfaceCamera.RestLaps).
+			lap = CMapSurfaceCamera.LapAtRest(lap, _stillSince.Elapsed.TotalMilliseconds);
+			if (lap == last.Lap)
+			{
+				return;
+			}
 		}
+		_stillSince.Restart();
 		_screen = screen;
 		_camera = new CMapSurfaceCamera(new System.Numerics.Vector2(centre.X, centre.Y), zoom,
 			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, lap);
@@ -584,14 +599,20 @@ public partial class CMapSurface : Node3D
 			if (shift != part.Shift)
 			{
 				part.Shift = shift;
-				Projection world = Matrix(_camera.WorldAt(midX, midY));
+				Variant world = Matrix(_camera.WorldAt(midX, midY));
 				for (int way = 0; way < CSurfaceTile.Ways; way++)
 				{
 					if (_wayTranslations[way] is { } translations)
 					{
-						foreach (ShaderMaterial material in part.Materials(way))
+						// The tile's two materials asked for by their places, not through Materials, which makes an
+						// enumerator a way.
+						if (part.Land[way] is { } land)
 						{
-							Set(material, translations, "WorldMatrix", world);
+							Set(land, translations, "WorldMatrix", world);
+						}
+						if (part.Beach[way] is { } beach)
+						{
+							Set(beach, translations, "WorldMatrix", world);
 						}
 					}
 				}

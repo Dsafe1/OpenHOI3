@@ -61,7 +61,7 @@ public class MapSurfaceCameraTests
 		var east = new CMapSurfaceCamera(new Vector2(5600, 1000), 1f, screen, 5616, 2160);
 
 		// The 2D view folds its camera back to the west edge as it crosses the seam: the surface's goes on a lap east.
-		int lap = CMapSurfaceCamera.LapAfter(east, 18, 5616);
+		int lap = CMapSurfaceCamera.LapAfter(east, 18, 5616, 1f);
 		Assert.Equal(1, lap);
 		var crossed = new CMapSurfaceCamera(new Vector2(18, 1000), 1f, screen, 5616, 2160, lap);
 		Assert.Equal(18 - 0.5f + 5616, crossed.X);
@@ -77,13 +77,35 @@ public class MapSurfaceCameraTests
 		Assert.Equal(1, crossed.CopyOf(2820));
 
 		// Back across the seam the lap is given up; a move that crosses nothing keeps it; and no camera yet is the map itself.
-		Assert.Equal(0, CMapSurfaceCamera.LapAfter(crossed, 5600, 5616));
-		Assert.Equal(1, CMapSurfaceCamera.LapAfter(crossed, 2000, 5616));
-		Assert.Equal(0, CMapSurfaceCamera.LapAfter(null, 18, 5616));
-		// Westward the laps count below nought, and past the most laps the camera is set back on the map.
-		Assert.Equal(-1, CMapSurfaceCamera.LapAfter(new CMapSurfaceCamera(new Vector2(18, 1000), 1f, screen, 5616, 2160), 5600, 5616));
-		var far = new CMapSurfaceCamera(new Vector2(5600, 1000), 1f, screen, 5616, 2160, CMapSurfaceCamera.MostLaps);
-		Assert.Equal(0, CMapSurfaceCamera.LapAfter(far, 18, 5616));
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(crossed, 5600, 5616, 1f));
+		Assert.Equal(1, CMapSurfaceCamera.LapAfter(crossed, 2000, 5616, 1f));
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(null, 18, 5616, 1f));
+		// Westward the laps count below nought.
+		Assert.Equal(-1, CMapSurfaceCamera.LapAfter(new CMapSurfaceCamera(new Vector2(18, 1000), 1f, screen, 5616, 2160), 5600, 5616, 1f));
+		// The laps it is let run while it moves go by how coarse they would draw: at the lowest camera (a map pixel some 32.6 of
+		// the screen's) a fourth lap is too coarse and a third is not, and with the whole map on screen two hundred are fine.
+		var low = new CMapSurfaceCamera(new Vector2(5600, 1000), 32.6f, screen, 5616, 2160, 3);
+		Assert.Equal(0, CMapSurfaceCamera.LapAfter(low, 18, 5616, 32.6f));
+		var lowEarlier = new CMapSurfaceCamera(new Vector2(5600, 1000), 32.6f, screen, 5616, 2160, 2);
+		Assert.Equal(3, CMapSurfaceCamera.LapAfter(lowEarlier, 18, 5616, 32.6f));
+		Assert.False(CMapSurfaceCamera.TooCoarse(200, 5616, 0.5f));
+	}
+
+	[Fact]
+	public void A_camera_further_out_than_a_lap_is_set_back_only_once_it_has_stood_still()
+	{
+		// While it moves, and a lap either side at rest, it keeps its lap.
+		Assert.Equal(5, CMapSurfaceCamera.LapAtRest(5, 0));
+		Assert.Equal(-3, CMapSurfaceCamera.LapAtRest(-3, CMapSurfaceCamera.RestMilliseconds - 1));
+		Assert.Equal(1, CMapSurfaceCamera.LapAtRest(1, 60_000));
+		Assert.Equal(-1, CMapSurfaceCamera.LapAtRest(-1, 60_000));
+		// Further out and still long enough, it is set back on the map itself.
+		Assert.Equal(0, CMapSurfaceCamera.LapAtRest(2, CMapSurfaceCamera.RestMilliseconds));
+		Assert.Equal(0, CMapSurfaceCamera.LapAtRest(-7, 10_000));
+		// Scrolling on, a turn of the world adds a lap each time until the most, without setting it back.
+		var screen = new Vector2(1920, 1080);
+		var out2 = new CMapSurfaceCamera(new Vector2(5600, 1000), 1f, screen, 5616, 2160, 2);
+		Assert.Equal(3, CMapSurfaceCamera.LapAfter(out2, 18, 5616, 1f));
 	}
 
 	[Fact]

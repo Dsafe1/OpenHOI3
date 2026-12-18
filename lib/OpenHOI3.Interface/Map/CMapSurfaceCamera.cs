@@ -128,21 +128,50 @@ public sealed class CMapSurfaceCamera
 	public const int CopySlots = 3;
 
 	/// <summary>
-	/// The most laps the camera is counted round before it is set back on the map itself, which costs a frame in which every
-	/// tile is given its copy again - once in two whole turns of the world one way. Each lap east makes the world's
-	/// coordinates the camera draws by larger, and their last bits coarser: a lap east moves a few edges' pixels by a shade,
-	/// measured beside the same view in the map's own lap, and much further a border's edge would come out a pixel off here
-	/// and there.
+	/// The laps a camera at rest may stay out: past them it is set back on the map itself once it has stood still for
+	/// <see cref="RestMilliseconds"/> (<see cref="LapAtRest"/>). Setting it back costs a frame in which every tile is given its
+	/// copy again, some 45 ms, which nothing moving shows while the camera stands still. Each lap east makes the world's
+	/// coordinates the camera draws by larger, and their last bits coarser: a lap east moves a few edges' pixels by a
+	/// shade, measured beside the same view in the map's own lap, and much further a border's edge would come out a pixel
+	/// off here and there.
 	/// </summary>
-	public const int MostLaps = 2;
+	public const int RestLaps = 1;
+
+	/// <summary>How long the camera stands still before one further out than <see cref="RestLaps"/> is set back.</summary>
+	public const double RestMilliseconds = 500;
+
+	/// <summary>
+	/// How coarse, in screen pixels, the camera's coordinates may grow while it moves before it is set back on the map all
+	/// the same: a float's last bit is its size over 2^23, and the zoom makes a map pixel so many of the screen's. A
+	/// tenth of a pixel lets some 300 laps out with the whole map on screen, 36 at the height a game starts at and 3 at
+	/// the lowest - minutes of a scroll held at any height, as the scroll's speed goes with the height too.
+	/// </summary>
+	public const float MostCoarseness = 0.1f;
+
+	/// <summary>Whether a camera this many laps out at this zoom would draw coarser than <see cref="MostCoarseness"/>.</summary>
+	public static bool TooCoarse(int lap, int mapWidth, float zoom)
+	{
+		float furthest = (Math.Abs(lap) + 1) * (float)mapWidth;
+		return furthest / 8388608f * zoom > MostCoarseness;
+	}
+
+	/// <summary>
+	/// The lap a camera that has not moved for <paramref name="stillMilliseconds"/> is drawn in: nought where it is further
+	/// out than <see cref="RestLaps"/> and has stood still <see cref="RestMilliseconds"/>, its own otherwise. Setting it back
+	/// while it moved held a frame every few laps of a scroll at the highest.
+	/// </summary>
+	public static int LapAtRest(int lap, double stillMilliseconds)
+	{
+		return Math.Abs(lap) > RestLaps && stillMilliseconds >= RestMilliseconds ? 0 : lap;
+	}
 
 	/// <summary>
 	/// The lap of a camera at the 2D view's <paramref name="centreX"/>, which the view keeps on the map itself: the last
 	/// camera's lap, one more or one fewer where the view has folded across the seam - which a move of over half the map's
-	/// width says, as nothing moves the view so far in one go but a fold - and nought with no camera yet or past
-	/// <see cref="MostLaps"/>.
+	/// width says, as nothing moves the view so far in one go but a fold - and nought with no camera yet or where the lap
+	/// would draw coarser than <see cref="MostCoarseness"/> at <paramref name="zoom"/>.
 	/// </summary>
-	public static int LapAfter(CMapSurfaceCamera? last, float centreX, int mapWidth)
+	public static int LapAfter(CMapSurfaceCamera? last, float centreX, int mapWidth, float zoom)
 	{
 		if (last is null)
 		{
@@ -158,7 +187,7 @@ public sealed class CMapSurfaceCamera
 		{
 			lap++;
 		}
-		return Math.Abs(lap) > MostLaps ? 0 : lap;
+		return TooCoarse(lap, mapWidth, zoom) ? 0 : lap;
 	}
 
 	/// <summary>The slot of the materials a copy of the map is drawn through.</summary>

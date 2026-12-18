@@ -1986,3 +1986,28 @@ A frame of some 50 to 65 ms seen in the phases after the crossing, with the came
 measuring's own: the writing of the phase before, counted as the next phase's first frame (section 14). The crossing's
 phase followed none, so its figures above are the game's. Standing still with no phases, 7,679 frames held none over
 18 ms but the first.
+
+**A scroll held at the highest hitched every third crossing**, which the user felt: the camera was set back on the map
+at two laps whatever it was doing, every tile given its copy again in a frame of some 45 ms, once in about 3.5 s of the
+arrow key held with the whole map on screen. It is set back now only where it has stood still half a second, or where
+its lap would draw coarser than a tenth of a pixel at its zoom (`mechanics/mapdraw.md`, section 3).
+
+**And the scroll's garbage brought a young collection every 2.5 s**, each holding its frame some 21 ms: with the whole
+map on screen every tile changes copy once a lap, a dozen a frame, and each change handed its effect's parameter names
+to the engine as strings, which the engine's C# makes into a name of its own at every call, and walked its materials
+through an enumerator. The surface keeps its parameter names as the engine's names now, made once, and asks a tile's
+two materials by their places.
+
+Measured with the `Play OpenHOI3 (fast)` build, Germany at the start, the whole map on screen, the arrow key's scroll
+east held by a probe taken out after:
+
+| | before | after |
+| --- | --- | --- |
+| the map view's allocation a frame of the scroll | 30.5 KB | 9.5 KB |
+| the whole frame's, the frame log's own 8 KB in it | 56 KB | 40 KB |
+| young collections in 15 s of the scroll | 6 | 3 |
+| the worst frame crossing the seam, 17 laps of it | 45 ms every third crossing | 22.5 ms, none at the seam |
+| the camera set back once the scroll stopped | - | one frame of 65 ms, nothing moving |
+
+The rest of the scroll's garbage is the tooltip of the province under the pointer, made again each frame as the map
+moves under it (13 KB a frame), and the frame log's own; not looked into.
