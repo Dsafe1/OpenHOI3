@@ -600,6 +600,11 @@ none while the music is stopped. Without a hush declared nothing changes. BlackI
 user's choice, 2026-12-17, over a first stop through an echo). The
 reader is tested in `FrontEndLookTests`; the sound itself by ear.
 
+**A slide takes back only itself** (2026-12-18): a window's way in moves it by the slide's step each frame and takes the
+slide back at its end, so that what its screen does to it meanwhile stays - made as high as the screen, as the order of
+battle is as it opens (which came back at its file's height before), or placed anew beside another window, which ends the
+slide on that axis.
+
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
