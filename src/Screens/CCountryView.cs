@@ -266,7 +266,7 @@ public abstract partial class CCountryView : Control
 			int closing = ++_closings;
 			GetTree().CreateTimer(window.MotionOut + 0.05).Timeout += () =>
 			{
-				if (!_open && closing == _closings)
+				if (IsInstanceValid(this) && !_open && closing == _closings)
 				{
 					Visible = false;
 				}

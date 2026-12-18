@@ -20,6 +20,7 @@ public sealed class CButtonLookParts
 	private readonly TextureRect? _over;
 	private readonly TextureRect? _lit;
 	private readonly TextureRect? _chosen;
+	private readonly ShaderMaterial? _glassMaterial;
 	private readonly Color _restText;
 	private readonly Color _overText;
 	private readonly Color _chosenText;
@@ -34,6 +35,7 @@ public sealed class CButtonLookParts
 		_over = over;
 		_lit = lit;
 		_chosen = chosen;
+		_glassMaterial = glass?.Material as ShaderMaterial;
 		_restText = restText;
 		_overText = overText;
 		_chosenText = chosenText;
@@ -171,11 +173,30 @@ public sealed class CButtonLookParts
 		Advance(0d, false, caption);
 	}
 
+	/// <summary>
+	/// The button shows another frame of its sheet: the glass shaped by that frame (where it is shaped by the button's own
+	/// picture) and the lightning laid over it.
+	/// </summary>
+	public void ShowFrame(Texture2D? shown, int frames, int frame)
+	{
+		if (_glassMaterial is not null && _look.Glass is { WithOver: false })
+		{
+			frames = System.Math.Max(1, frames);
+			frame = System.Math.Clamp(frame, 1, frames);
+			_glassMaterial.SetShaderParameter("frame", new Vector4((frame - 1) / (float)frames, 0f, frame / (float)frames, 1f));
+		}
+		if (_lit is not null && shown is not null)
+		{
+			_lit.Texture = shown;
+		}
+	}
+
 	/// <summary>The parts taken off the button, for a sprite of another kind.</summary>
 	public void Remove()
 	{
 		_glass?.QueueFree();
 		_over?.QueueFree();
 		_lit?.QueueFree();
+		_chosen?.QueueFree();
 	}
 }

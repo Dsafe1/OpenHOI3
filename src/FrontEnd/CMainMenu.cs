@@ -297,14 +297,14 @@ public partial class CMainMenu : Control
 			Credits.Open();
 		});
 		// A mod's sections beside the entries, made as parts of the menu's window, so its entrance can bring them in.
-		_continue = CGuiWindow.Create(_context, ContinueName);
+		_continue = CGuiWindow.CreateDeclared(_context, ContinueName);
 		if (_continue is not null)
 		{
 			_window.AddChild(_continue);
 			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
 			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
 		}
-		_creditsSide = CGuiWindow.Create(_context, CreditsSideName);
+		_creditsSide = CGuiWindow.CreateDeclared(_context, CreditsSideName);
 		if (_creditsSide is not null)
 		{
 			_window.AddChild(_creditsSide);

@@ -800,6 +800,7 @@ public partial class CMapSurface : Node3D
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
+		ClearFronts();
 		foreach (int unit in _fronts.Keys.ToList())
 		{
 			ClearFront(unit);

@@ -197,6 +197,16 @@ public sealed partial class CWindowView : Control
 		QueueRedraw();
 	}
 
+	/// <summary>
+	/// Whether nothing else lies over the view where the mouse is: the control under it is the view's, or a window the view
+	/// is part of - not another window over it, such as an event over the technology tree.
+	/// </summary>
+	private bool OnTop()
+	{
+		Control? hovered = GetViewport().GuiGetHoveredControl();
+		return hovered is null || hovered == this || IsAncestorOf(hovered) || hovered.IsAncestorOf(this);
+	}
+
 	public override void _Input(InputEvent @event)
 	{
 		if (!IsVisibleInTree())
@@ -207,7 +217,7 @@ public sealed partial class CWindowView : Control
 		{
 			// Where the event itself says the mouse is - a scripted click's too - in the view's own units.
 			Vector2 local = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
-			bool inside = new Rect2(Vector2.Zero, Size).HasPoint(local);
+			bool inside = new Rect2(Vector2.Zero, Size).HasPoint(local) && OnTop();
 			if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && button.Pressed && inside)
 			{
 				float step = button.ButtonIndex == MouseButton.WheelUp ? -WheelStep : WheelStep;

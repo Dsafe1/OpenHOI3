@@ -96,6 +96,13 @@ public partial class CGuiWindow : CGuiObject
 	private Control? _background;
 
 	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
+	/// <summary>
+	/// A window of a mod's own declaring (<c>openhoi_...</c>), made when the mod declares it and nothing otherwise - with
+	/// no problem reported, the window being optional.
+	/// </summary>
+	public static CGuiWindow? CreateDeclared(CGuiContext context, string name)
+		=> context.Types.FindWindow(name) is null ? null : Create(context, name);
+
 	public static CGuiWindow? Create(CGuiContext context, string name)
 	{
 		CGuiWindowType? type = context.Types.FindWindow(name);

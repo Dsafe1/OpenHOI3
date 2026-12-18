@@ -552,8 +552,11 @@ public sealed partial class CGameOptionsWindow : Control
 			string stepped = row;
 			if (enhanced)
 			{
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
+				// The Legacy map row is newer than the mods' windows: one without it is not a problem.
+				bool optional = row == "legacy";
+				CGuiButton? Key(string name) => optional ? _enhancedWindow.TryFindButton(name) : _enhancedWindow.FindButton(name);
+				Bind(Key(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
+				Bind(Key(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
 				continue;
 			}
 			// Settings an enhanced game alone has: nothing of them is shown in another.
@@ -635,7 +638,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			foreach (string row in CEnhancedOptions.Rows)
 			{
-				if (_enhancedWindow.FindTextBox(CEnhancedOptionRows.ValueName(row)) is { } value)
+				if (_enhancedWindow.TryFindElement(CEnhancedOptionRows.ValueName(row)) is CGuiTextBox value)
 				{
 					value.Text = CEnhancedOptionsText.Value(row, _enhanced, _context.Localisation.Localise);
 				}

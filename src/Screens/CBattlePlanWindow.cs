@@ -178,7 +178,7 @@ public partial class CBattlePlanWindow : Control
 		}
 		// Ours: the pen, where a mod declares its key - a window of the mod's own, put among the tools at its place
 		// (battleplans.md, section 9).
-		if (CGuiWindow.Create(_context, CBattlePlanText.PenWindowName) is { } pen)
+		if (CGuiWindow.CreateDeclared(_context, CBattlePlanText.PenWindowName) is { } pen)
 		{
 			_tools.AddChild(pen);
 			_penWindow = pen;
