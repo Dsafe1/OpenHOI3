@@ -74,6 +74,8 @@ public partial class CLoadingPicture : Control
 	/// <summary>The whole screen faded to black over so many seconds, from now: as the mod's title music's loading part fades.</summary>
 	public void FadeToBlack(float seconds)
 	{
+		_finished = true;
+		_front?.QueueRedraw();
 		_blackFrom = Time.GetTicksUsec();
 		_blackSeconds = Math.Max(seconds, 0.001f);
 		SetProcess(true);
@@ -81,6 +83,45 @@ public partial class CLoadingPicture : Control
 
 	/// <summary>How many lines this screen has shown, the one now shown among them: the mod's line's step number.</summary>
 	private int _steps;
+
+	/// <summary>The localisation key of the line about to be shown, which places it in its load's order.</summary>
+	public string Key { get; set; } = "";
+
+	/// <summary>The order of lines this screen's load shows, found by its first line; null where it is none known.</summary>
+	private string[]? _order;
+
+	/// <summary>How many lines of the order are passed - the one now shown not among them.</summary>
+	private int _passed;
+
+	/// <summary>Whether the load is over - the screen fading out - and the bar full.</summary>
+	private bool _finished;
+
+	/// <summary>The line just shown placed in its load's order: the order found by the first line, the lines before it passed.</summary>
+	private void Locate(string key)
+	{
+		if (_steps == 1)
+		{
+			_order = Array.Find(CLoadingSteps.Orders, order => order.Length > 0 && order[0] == key);
+		}
+		if (_order is not null && Array.IndexOf(_order, key) is >= 0 and var index)
+		{
+			_passed = Math.Max(_passed, index);
+		}
+	}
+
+	/// <summary>How many of <paramref name="count"/> segments are lit: the share of the load's lines passed, all at its end.</summary>
+	private int Lit(int count)
+	{
+		if (_finished)
+		{
+			return count;
+		}
+		if (_order is { Length: > 0 } order)
+		{
+			return (int)Math.Round((double)_passed / order.Length * count);
+		}
+		return Math.Min(_steps, count);
+	}
 
 	/// <summary>The picture under the mod's line, where its look has one.</summary>
 	private Texture2D? _plate;
@@ -97,6 +138,7 @@ public partial class CLoadingPicture : Control
 				if (value.Length > 0)
 				{
 					_steps++;
+					Locate(Key);
 				}
 				QueueRedraw();
 				_front?.QueueRedraw();
@@ -189,10 +231,11 @@ public partial class CLoadingPicture : Control
 			float x0 = right ? Size.X - segments.Left - segments.Count * (segments.Width + segments.Gap) + segments.Gap : segments.Left;
 			float top = Mathf.Round(Size.Y - segments.Bottom);
 			var off = new Color(segments.Off.X, segments.Off.Y, segments.Off.Z);
+			int lit = Lit(segments.Count);
 			for (int k = 0; k < segments.Count; k++)
 			{
 				float x = Mathf.Round(x0 + k * (segments.Width + segments.Gap));
-				_front.DrawRect(new Rect2(x, top, segments.Width, segments.Height), k < _steps ? ruleColour : off);
+				_front.DrawRect(new Rect2(x, top, segments.Width, segments.Height), k < lit ? ruleColour : off);
 			}
 		}
 		string shown = look.Number && _steps > 0 && _line.Length > 0 ? $"{_steps:00} // {_line}" : _line;

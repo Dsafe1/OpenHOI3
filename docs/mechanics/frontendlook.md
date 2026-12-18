@@ -84,7 +84,7 @@ menu - shows the folder's pictures one after another by the clock, in place of t
         rule_color = { 1 0.62 0.25 }
         plate = "gfx/openhoi/loading/plate.png"   # a picture under it all, flush to the corner on the line's side
         number = yes        # the line written after its step's number: "03 // CREATING THE WORLD..."
-        segments = {        # a row lit one for each step so far, in rule_color
+        segments = {        # a row lit by the share of the load passed, in rule_color
             count = 24  width = 13  height = 8  gap = 6
             left = 28           # in from the line's side
             bottom = 40         # the row's top above the screen's foot
@@ -101,10 +101,12 @@ the most important part" - the user's word, so the whole picture is seen now.
 **The plate, the number and the segments** - ours, 2026-12-17, for BlackICE's "iron rails" look (the user's choice of
 mock-ups): the plate is drawn first, at its own size, flush to the screen's foot and to the line's side (the right for
 `align = right`, the left otherwise). A step is each new line the screen shows (`CLoadingPicture.Line`), counted from 1
-for each loading screen; `number` writes it before the line in two figures, and the segments light one for each step
-so far, the last lit the step under way, the rest drawn in `off_color`. **A load says nothing of how many steps it will
-take**, so the row counts steps and is no share of the whole - no percentage is written - and past its last segment it
-stays full.
+for each loading screen; `number` writes it before the line in two figures. **The segments show the share of the load
+passed** (since 2026-12-18; the user: a bar of 24 segments ended a load with 4 lit): each kind of load's lines are known
+in order (`CLoadingSteps.Orders`, measured - the program's start, 8 lines; a game made or loaded, 4), the order found by
+the screen's first line, and the segments lit are the lines passed - the one under way not among them - over the
+order's length, rounded; as the screen fades out at the load's end they are all lit. A load whose first line begins no
+known order lights one for each step so far, as before, full past its last. No percentage is written.
 
 **The main thread.** A frame is drawn only while the main thread is free, and the steps the loading screen runs there
 hold it for seconds: on 2026-12-16 the front end's map 1.5 s and its windows with the first frames of the map 1.9 s, under

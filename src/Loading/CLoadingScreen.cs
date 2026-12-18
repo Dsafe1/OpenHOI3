@@ -94,6 +94,7 @@ public partial class CLoadingScreen : CanvasLayer
 		{
 			text = CLoadingSteps.MapModesText;
 		}
+		_picture.Key = key;
 		_picture.Line = _localisation is null ? "" : text ?? _localisation.Localise(key);
 		if (_picture.Line.Length > 0 && ShotPath() is { } path)
 		{
