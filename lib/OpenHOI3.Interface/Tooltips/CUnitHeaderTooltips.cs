@@ -53,7 +53,7 @@ public static class CUnitHeaderTooltips
 			case "unitname":
 				return Pair(localise, "UW_UNITNAMES_IRO", "UW_UNITNAMES_DRO");
 			case "unitstrength":
-				return new CTooltip { Text = Strength(localise, unit) };
+				return new CTooltip { Text = Strength(localise, unit, state.Rules.Chooses(Sim.Rules.EChoice.StrengthListsAll)) };
 			case "unitleader":
 			case "leader_photo":
 				return unit.Leader is { } leader ? new CTooltip { Text = CLeaderTooltip.For(localise, state, leader) } : CTooltip.Empty;
@@ -258,11 +258,17 @@ public static class CUnitHeaderTooltips
 		return localise(level >= 0 && level < Levels.Length ? Levels[level] + "_DESC" : "NONE");
 	}
 
+	/// <summary>The heading of a fleet's or an air unit's strength under <see cref="Sim.Rules.EChoice.StrengthListsAll"/>; the mod's.</summary>
+	public const string FollowingUnitsKey = "OPENHOI_UW_FOLLOWING_UNITS";
+
 	/// <summary>
 	/// <c>unitstrength</c>: a land unit's most men and each brigade's men against its most; a
 	/// fleet's or an air unit's ships or wings that are short of their most, or that all are fit.
+	/// With <paramref name="all"/> - the enhanced mode's <see cref="Sim.Rules.EChoice.StrengthListsAll"/> - a fleet's or
+	/// an air unit's every ship or wing, under <see cref="FollowingUnitsKey"/>, or under no heading where the
+	/// localisation has none.
 	/// </summary>
-	public static string Strength(Func<string, string> localise, CUnit unit)
+	public static string Strength(Func<string, string> localise, CUnit unit, bool all = false)
 	{
 		var text = new StringBuilder();
 		if (CMovementSpeed.IsLand(unit))
@@ -286,12 +292,17 @@ public static class CUnitHeaderTooltips
 		{
 			long full = subUnit.Stats[CSubUnitType.MaxStrength].Raw;
 			long share = full > 0 ? subUnit.Strength.Raw * Scale / full : Scale;
-			if (share >= Scale)
+			if (share >= Scale && !all)
 			{
 				continue;
 			}
 			string colour = share >= 900 ? " §G" : share >= 660 ? " §Y" : " §R";
 			text.Append(BrigadeName(subUnit)).Append(colour).Append(StrengthFigure(subUnit)).Append("§W\n");
+		}
+		if (all)
+		{
+			string heading = localise(FollowingUnitsKey);
+			return (heading == FollowingUnitsKey ? "" : heading) + text;
 		}
 		return text.Length > 0 ? localise("UW_FOLLOWING_HURT") + text : localise("UW_ALL_FIT");
 	}

@@ -310,6 +310,31 @@ public class UnitPanelTooltipTests
 	}
 
 	[Fact]
+	public void WithTheChoiceAFleetsStrengthListsEveryShipUnderTheModsHeading()
+	{
+		CGameState state = State(out CCountry country);
+		CSubUnitType destroyer = Type("destroyer", EUnitBranch.Naval, "100");
+		CUnit fleet = Unit(country, EUnitKind.Navy, Berlin, "1. Flotte", destroyer, destroyer, destroyer);
+		fleet.SubUnits[2].Strength = CFixedPoint.FromInt(65);
+		string Heading(string key) => key == CUnitHeaderTooltips.FollowingUnitsKey ? "The fleet's ships.\n" : Localise(key);
+
+		// Without the choice, the original's: the hurt alone.
+		Assert.Equal("The following units are damaged.\n£destroyer Brigade 2 §R65§W\n",
+			CUnitHeaderTooltips.Header(Heading, state, country, fleet, "unitstrength").Text);
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.StrengthListsAll }));
+		Assert.Equal(
+			"The fleet's ships.\n£destroyer Brigade 0 §G100§W\n£destroyer Brigade 1 §G100§W\n£destroyer Brigade 2 §R65§W\n",
+			CUnitHeaderTooltips.Header(Heading, state, country, fleet, "unitstrength").Text);
+
+		// A fleet all fit is listed all the same, and a mod with no heading has none.
+		fleet.SubUnits[2].Strength = CFixedPoint.FromInt(100);
+		Assert.Equal("£destroyer Brigade 0 §G100§W\n£destroyer Brigade 1 §G100§W\n£destroyer Brigade 2 §G100§W\n",
+			CUnitHeaderTooltips.Header(Localise, state, country, fleet, "unitstrength").Text);
+	}
+
+	[Fact]
 	public void TheStrengthBarSaysItsShareToOnePlace()
 	{
 		State(out CCountry country);

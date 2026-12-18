@@ -81,6 +81,7 @@ A line is on where the mod's localisation has its text, unless its row says othe
 | The lines a scrolled tooltip leaves out, above and below | Any tooltip taller than the screen (the fix `tooltip_scroll`) | `OPENHOI_TOOLTIP_MORE_ABOVE`, `OPENHOI_TOOLTIP_MORE_BELOW`; a yellow "..." without them | [`tooltips.md`](mechanics/tooltips.md), section 8 |
 | The lines a message's popup leaves out | A popup taller than the screen (the fix `popups_on_screen`) | `OPENHOI_POPUP_MORE_LINES` | [`messages.md`](mechanics/messages.md), section 4 |
 | What a province's modifiers come to | The province view's resource figures (the fix `building_contributions`) | `OPENHOI_MODIFIERS_TOTAL` | [`provinceview.md`](mechanics/provinceview.md), section 7 |
+| Every ship of a fleet and every wing of an air unit with its strength, not only the damaged | A unit's strength figure, in the unit panel and a list of selected units (the choice `strength_lists_all`) | `OPENHOI_UW_FOLLOWING_UNITS`, the heading; none without it | [`unitpanel.md`](mechanics/unitpanel.md), section 10 |
 
 ### Before a game and around it
 
@@ -242,6 +243,7 @@ the mod names it under `with`.**
 | --- | --- | --- |
 | `ctrl_unassign_selected` | With Ctrl held, the leader window's "remove all" takes the leaders off the selected units alone. | [`leaders.md`](mechanics/leaders.md), section 12 |
 | `simplified_terrain_sea` | The Simplified Terrain map mode colours the sea by its terrain, as it colours the land. Display only. | [`mapmodes.md`](mechanics/mapmodes.md), section 6 |
+| `strength_lists_all` | A fleet's or an air unit's strength tooltip lists every ship or wing, those at full strength too, under the mod's `OPENHOI_UW_FOLLOWING_UNITS`. The original lists only the damaged. Display only. | [`unitpanel.md`](mechanics/unitpanel.md), section 10 |
 | `weighted_songs` | The next song is drawn among those that may play, each as likely as its chance. In the original a song of twice the chance beats every other outright. | [`music.md`](mechanics/music.md), section 2.2 |
 
 ## Figures and keys

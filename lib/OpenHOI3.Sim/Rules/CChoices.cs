@@ -37,6 +37,7 @@ public static class CChoices
 		(EChoice.AirReserveRebase, "air_reserve_rebase"),
 		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),
 		(EChoice.StrandedLandBlocks, "stranded_land_blocks"),
+		(EChoice.StrengthListsAll, "strength_lists_all"),
 	};
 
 	/// <summary>

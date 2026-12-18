@@ -982,6 +982,13 @@ Begun 2026-11-21, in the order built; [`enhanced-features.md`](enhanced-features
   section 11. Both arms tested; a game that is not enhanced, or does not name it, never reaches the blocks. **Run as
   the fix it then was**, by its contributor: the base game's eight starts hashed as main's, and BlackICE's 1956 save
   of that game saw Ghat handed over and the Republic capitulate with it, and neither without it (`savecheck.md`).
+- ✅ **The choice `strength_lists_all`, 2026-12-18**, asked for by a colleague of the user's: a fleet's or an air
+  unit's strength tooltip - the figure in the unit panel's header and in each row of a list of selected units - lists
+  every ship or wing with its strength, those at their most too, where the original lists only those short of it
+  under `UW_FOLLOWING_HURT` and says `UW_ALL_FIT` where none is. The heading is the mod's `OPENHOI_UW_FOLLOWING_UNITS`,
+  none where it has no such text, since the original's says the units are damaged; the colours are the original's, so
+  a ship at its most is green (`mechanics/unitpanel.md`, section 10.1). A choice, nothing of the original's being
+  wrong. Display only. Both arms tested.
 
 - ✅ **`building_effect_floor`, 2026-12-15**, on the user's word ("cap the provinces at 0"), after BlackICE's
   atomic bomb events of 2026-12-12, which take twenty levels off every building of the province hit: a script's

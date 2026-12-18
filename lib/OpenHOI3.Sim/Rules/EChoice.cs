@@ -182,4 +182,12 @@ public enum EChoice
 	/// holder's own hinterland goes by it too, once the front cuts it off (docs/mechanics/war.md, section 11).
 	/// </summary>
 	StrandedLandBlocks,
+
+	/// <summary>
+	/// A fleet's or an air unit's strength tooltip lists every ship or wing, those at their most too, under the mod's
+	/// <c>OPENHOI_UW_FOLLOWING_UNITS</c>; the original lists only those short of their most, under
+	/// <c>UW_FOLLOWING_HURT</c>, and says <c>UW_ALL_FIT</c> where none is (<c>docs/mechanics/unitpanel.md</c>, section
+	/// 10). Display only: it moves no figure of a game.
+	/// </summary>
+	StrengthListsAll,
 }
