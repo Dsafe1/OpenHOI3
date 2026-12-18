@@ -760,6 +760,11 @@ drawn, the tooltips, the top bar, the outliner, the battle plans, a country scre
 buttons - each with its calls and what it allocates. At a phase's end the memory allocated a frame, the collections
 made, the engine's draw calls and the nodes it calls each frame, by kind. `--perf` turns the screen's refresh off:
 with it on, at 180 Hz, a frame of 5.6 ms work took two refreshes, 11.1 ms, which the first runs mistook for the work.
+**The writing of a phase is no frame's**: the next is measured from after it, its allocations and collections not
+counted. Until section 32 it was the next phase's first frame - its sorting, its walk of every node and the young
+collection its 3 to 4 MB of garbage brought on, 35 to 77 ms - so the worst frame of every phase that followed another,
+the still phases' "young collections" of 30 to 50 ms below among them, may be the measuring's own; a run of the same
+phases standing still had them at 35, 49 and 77 ms before and under 4.5 ms after, with no collection in any.
 The scenarios: standing still over the whole world, a continent and Europe close in, panning with the arrows close
 and far, zooming in and out with the wheel, the pointer moved over the map with its tooltips, a province selected,
 each of the sixteen map mode buttons, the Wiki opened, open and shut, the production screen and the diplomacy screen.
@@ -1977,5 +1982,7 @@ The camera's place drawn a lap away was set beside the same view in the map's ow
 headquarters' lines up: a lap west the pictures are as alike as two runs in the map's own lap are; a lap east some
 thousands of pixels move by a shade and a few dozen by more, the last bits of the larger coordinates.
 
-**Seen and not chased**: a frame of some 50 to 65 ms in the main thread's step once in a few seconds, with the camera
-still as much as moving, in both builds.
+A frame of some 50 to 65 ms seen in the phases after the crossing, with the camera still as much as moving, was the
+measuring's own: the writing of the phase before, counted as the next phase's first frame (section 14). The crossing's
+phase followed none, so its figures above are the game's. Standing still with no phases, 7,679 frames held none over
+18 ms but the first.

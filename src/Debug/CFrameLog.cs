@@ -189,16 +189,32 @@ public sealed class CFrameLog
 	}
 
 	/// <summary>
-	/// Ends the phase being measured, writing its distribution, and starts one of that name; <c>end</c> starts none.
+	/// Ends the phase being measured, writing its distribution, and starts one of that name; <c>end</c> starts none. The
+	/// next frame is measured from after the writing: its sorting and its walk of every node took a frame some 35 to 75 ms,
+	/// with the collection its garbage brought on, which was then counted as the worst frame of the phase begun.
 	/// </summary>
 	public void Phase(string name)
 	{
 		if (_phase is not null)
 		{
 			WritePhase(_phase);
+			StartAfterWriting();
 		}
 		_samples.Clear();
 		_phase = name == "end" ? null : name;
+	}
+
+	/// <summary>The clocks and the collector's counts taken again, so that what the measuring did is no frame's.</summary>
+	private void StartAfterWriting()
+	{
+		_lastFrameAt = _wall.Elapsed.TotalMilliseconds;
+		_workFrom = CThreadClock.Milliseconds();
+		_allocatedBefore = System.GC.GetTotalAllocatedBytes(false);
+		for (int generation = 0; generation < 3; generation++)
+		{
+			_collectionsBefore[generation] = System.GC.CollectionCount(generation);
+		}
+		_pauseBefore = System.GC.GetTotalPauseDuration();
 	}
 
 	private void WritePhase(string name)
