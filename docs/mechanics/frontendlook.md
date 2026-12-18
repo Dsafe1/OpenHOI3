@@ -269,6 +269,9 @@ shows and hides with its panel (never over the Quick Start panel):
   into `continue_flag` (`SetCountry`; a key, or an icon, which may be drawn smaller by its `scale`), the country's name into `continue_country` and the save's date and hour into
   `continue_date` - the day alone, no hour (`CLobbyText.Day`; the user, 2026-12-18: "cut the hour ... so that it can be a slimmer button"). `continue_button` and `continue_flag` load the save into the front end's world
   and play it as its player at once - what clicking its row in the lobby and then Play does (`CFrontEnd.ContinueNewest`).
+  The save is read behind the loading screen, as the game is prepared (`CFrontEnd.Prepare`), with the lobby's options
+  taken from it as its row would - never shown on the lobby's map (the user, 2026-12-18: read before the loading screen
+  came up, the menu froze for the whole load).
   **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
 - **`openhoi_menu_credits`**: its `credits_key` rolls the credits over the main menu as it stands - the panel and its
   bar kept, no credits window and so no Back (`CCreditsScreen.Open(inPlace: true)`) - and puts them away again; while
