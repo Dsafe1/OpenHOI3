@@ -1556,6 +1556,7 @@ public partial class CSession : Node
 			ShowProvince(_shownProvince);
 		};
 		_mapView.UnitsOrdered += OrderUnits;
+		_mapView.ProvinceAsked += AskDiplomacy;
 		_mapView.GroupStored += StoreGroup;
 		_mapView.BoxReleased += () =>
 		{
@@ -1887,6 +1888,23 @@ public partial class CSession : Node
 	/// screens' close buttons, the alerts and the rest. Either way the side menus close and **the selection is cleared**, units
 	/// and provinces alike, as the original's toggle ends (countryviews.md, section 1).
 	/// </summary>
+	/// <summary>
+	/// Ours, in an enhanced game: a province right-clicked with nothing selected opens Diplomacy on its owner - or turns
+	/// it to that country where it is open. A province nobody owns, the sea's, does nothing.
+	/// </summary>
+	private void AskDiplomacy(int province)
+	{
+		if (!State.Rules.Enhanced || _diplomacy is null || GameBusy || State.Country(State.Province(province).Owner) is not { } owner)
+		{
+			return;
+		}
+		_diplomacy.ShowCountry(owner);
+		if (!_diplomacy.IsOpen)
+		{
+			Toggle(_diplomacy);
+		}
+	}
+
 	private void Toggle(CCountryView? view)
 	{
 		if (view is null)
