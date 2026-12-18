@@ -455,6 +455,12 @@ these ways, each looking like a result until a control showed the test was dead:
   choice is covered by the line that points at `docs/enhanced-features.md`. A release is the
   user's to tag; when one is made, *Unreleased* becomes `## [<x>] - <yyyy-mm-dd>` and an empty
   *Unreleased* is opened above it.
+- **No date in what you write, unless the point does not make sense without one** (the user's
+  word): not in a spec, a document, a comment, a commit message or this file. A rule or a
+  decision stands without the day it was made, and "the user's word" needs no day after it. A
+  date stays where the form asks for one - a release's heading in `changelog.md`, an entry of
+  `docs/compatibility.md` - and where the reader has to know when: a figure that may have
+  changed since it was measured, which of two stances is the later.
 - **Scripts go in the scratchpad, written with the `Write` tool, not a bash heredoc**:
   heredocs here mangle apostrophes, turn `\Users` into a `\U` escape and have turned every
   `\n` inside C# strings into a real line break. Edit a source file with the `Edit` tool, not
