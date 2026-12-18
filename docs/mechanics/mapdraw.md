@@ -608,6 +608,15 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   (`LookAt`) stay at once. With the player's Legacy map on, without the mod's look, before the view is on screen, and in
   a scripted run unless it asks with `--animate`, the camera is put there at once, as the original puts it. Checked by
   frames of a glide from the lobby's American flag, Europe to Washington, 2026-12-18.
+- **The camera eases by a spring** (the user's word, 2026-12-18: the original's ease is "smooth but extremely sharp"):
+  where the original closes 0.197 of the gap to the height and the look point wanted every frame - full speed at once,
+  and quicker the higher the frame rate (`docs/enhanced.md`) - the camera here is brought there by a critically damped
+  spring (`CCameraSpring`, `CMapView.EaseCamera`): its speed built up from nought and let down to it, never past the
+  place, about 0.18 seconds to come most of the way, the same at any frame rate; the height's on its logarithm, so every
+  notch alike, and the pan's on the same time, so a notch's pull towards the pointer keeps step with its zoom. What is
+  wanted is the original's throughout - a notch's target and pull, the keys' and the screen's edges' steps - only how
+  the camera comes to it is ours. A frame's step is held to a twentieth. With the player's Legacy map on, or without
+  the mod's look, the original's ease.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).
