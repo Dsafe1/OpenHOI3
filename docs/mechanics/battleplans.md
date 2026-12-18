@@ -50,6 +50,14 @@ Every tool takes the left press; plain select leaves it to the map as well. Righ
 
 **Select**: a release within 5 of its press clears the selection and tests: icons, signs, then arrows by their points (squared under 31.25, the nearest), then borders. **Arrows and borders**: a press, the mouse, a release; Shift at the press branches off the nearest arrow. **Icons**: press, hold, release. **Text**: a preview follows the mouse and a press drops it; the box `apply`s to a selected arrow's label or sign, an empty one deleting a sign.
 
+**The pen** (*ours*, 2026-12-18; the user: "a pen tool ... so that you can even draw stuff"): a mod's window
+`openhoi_plan_pen` with a button `pen`, put among the tools at its place - BlackICE's under `erase` - and its tooltip the
+mod's `OPENHOI_BP_TOOLTIP_TOOL_PEN`. With it a press, the mouse and a release draw a line as the hand went: a point
+whenever the mouse is more than a map pixel and a half from the last (the arrows' five), and no smoothing at the release.
+It takes the borders' styles and colour, starting on a style of type `bb_pen` where the settings have one, and is kept
+among the plan's borders - so a plan with pen lines is an ordinary plan, read, saved and drawn by the original as borders
+of many points. Without the mod's window there is no pen.
+
 ## 10. The stroke
 
 The first point twice; a new point once the last but one is over 5 away; the last always under the mouse. On release, more than two points: each but the ends a quarter itself and three quarters its neighbours' middle, from the old values. A Catmull-Rom spline, four samples a segment. Two vertices a sample, `start` to `stop` half-widths along it, `u` the arc length over `textureloop` where the type has one and the progress otherwise; four more for the head. A branch's prefix goes on with its parent's progress.

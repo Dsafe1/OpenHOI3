@@ -176,7 +176,27 @@ public partial class CBattlePlanWindow : Control
 			button.Tooltip = () => new CTooltip { Text = L(CBattlePlanText.ToolTip(chosen)) };
 			_toolButtons.Add(button);
 		}
+		// Ours: the pen, where a mod declares its key - a window of the mod's own, put among the tools at its place
+		// (battleplans.md, section 9).
+		if (CGuiWindow.Create(_context, CBattlePlanText.PenWindowName) is { } pen)
+		{
+			_tools.AddChild(pen);
+			_penWindow = pen;
+			if (pen.TryFindButton(CBattlePlanText.PenButtonName) is { } key)
+			{
+				key.Pressed += () => PressTool(EPlanTool.Pen);
+				key.Tooltip = () => new CTooltip { Text = L(CBattlePlanText.PenTip) };
+				_penButton = key;
+			}
+			if (_toolMarker is not null)
+			{
+				_tools.MoveChild(_toolMarker, _tools.GetChildCount() - 1);
+			}
+		}
 	}
+
+	private CGuiWindow? _penWindow;
+	private CGuiButton? _penButton;
 
 	private void PressTool(EPlanTool tool)
 	{
@@ -665,10 +685,21 @@ public partial class CBattlePlanWindow : Control
 		int toolIndex = (int)Editor.Tool;
 		if (_toolMarker is not null)
 		{
-			_toolMarker.Visible = toolIndex < _toolButtons.Count;
-			if (_toolMarker.Visible)
+			if (Editor.Tool == EPlanTool.Pen)
 			{
-				_toolMarker.Position = _toolButtons[toolIndex].Position;
+				_toolMarker.Visible = _penButton is not null && _penWindow is not null;
+				if (_penButton is not null && _penWindow is not null)
+				{
+					_toolMarker.Position = _penWindow.Position + _penButton.Position;
+				}
+			}
+			else
+			{
+				_toolMarker.Visible = toolIndex < _toolButtons.Count;
+				if (_toolMarker.Visible)
+				{
+					_toolMarker.Position = _toolButtons[toolIndex].Position;
+				}
 			}
 		}
 		if (_textPrompt is not null)

@@ -155,6 +155,39 @@ public class BattlePlanTests
 	}
 
 	[Fact]
+	public void APensLineIsKeptAsDrawnAmongTheBorders()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		editor.Press(100, 100, false);
+		// A zigzag the hand drew, two pixels a step: every step kept, none moved by the arrows' smoothing.
+		for (int step = 1; step <= 10; step++)
+		{
+			editor.Move(100 + step * 2, step % 2 == 0 ? 100 : 102);
+		}
+		editor.Release(120, 100);
+		CPlanStroke line = Assert.Single(plan.Borders);
+		Assert.Empty(plan.Arrows);
+		Assert.Equal("bb_0", line.Type);
+		Assert.True(line.Points.Count >= 10);
+		Assert.Contains((2f, 2f), line.Points);
+		Assert.Contains((4f, 0f), line.Points);
+		Assert.True(line.IsSelected);
+	}
+
+	[Fact]
+	public void ThePenStartsOnTheBorderStyleNamedForIt()
+	{
+		var settings = new CBattlePlanSettings();
+		settings.Read(ClausewitzParser.Parse("tool_color = { icon = c option = { name = RED red = 1 green = 0 blue = 0 } }\n"
+			+ "tool_borders = { icon = b option = { name = ONE type = bb_0 } option = { name = PEN type = bb_pen } }"));
+		var editor = new CPlanEditor(settings, new CPlanObjectTypes());
+		Assert.Equal(1, editor.OptionOf(EPlanTool.Pen));
+		Assert.Equal(0, editor.OptionOf(EPlanTool.Borders));
+	}
+
+	[Fact]
 	public void AClickSelectsTheNearestArrowByItsPoints()
 	{
 		var plan = new CBattlePlan { IsLive = true };
