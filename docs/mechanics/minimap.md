@@ -49,9 +49,11 @@ and there is no way to shut it: the file's `minimap_closed` is commented out and
 
 **Its size is a straight line in the camera's height**, not the view's projection, and does not depend on the screen's
 shape: about 28 by 18 pixels at the starting height of 330. **Nothing clips it or wraps it** round the map's seam - near
-an edge it runs off the picture. `confirmed`. *Ours:* each side is cut where it leaves the picture, and a side wholly
-off it is not drawn - the camera here goes on past 1000, which made the frame several times the picture's size
-(`docs/compatibility.md`, entry 53). It is not wrapped round the seam either.
+an edge it runs off the picture. `confirmed`. *Ours:* it is wrapped round the picture east and west, as the map is -
+what runs off one edge comes in at the other - and cut at the edges, north and south only cut: a side wholly off the
+picture is not drawn, and no line is drawn along an edge where the frame was cut. The camera here goes on past 1000,
+which made the frame several times the picture's size, and near the seam it showed half of what the screen does
+(`docs/compatibility.md`, entry 53).
 
 **A left press strictly inside the picture takes the camera there at once, its height left alone**: `confirmed`
 

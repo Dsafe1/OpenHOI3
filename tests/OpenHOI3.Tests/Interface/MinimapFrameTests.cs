@@ -42,19 +42,34 @@ public class MinimapFrameTests
 		Assert.Equal(new Vector2(1703, 995), inside[0]);
 		Assert.Equal(new Vector2(1703, 1014), inside[1]);
 
-		// Over the map's west edge, from far above: the left side lies off the picture and is dropped, the top and the
-		// bottom are cut at its left edge, and nothing is drawn along that edge.
-		Vector2[] frame = { new(1450, 900), new(1450, 1100), new(1600, 1100), new(1600, 900), new(1450, 900) };
-		Vector2[] cut = CMinimapFrame.Clip(frame, Corner, Size);
-		Assert.Equal(new[] { new Vector2(1600, 945), new Vector2(1600, 1073) }, cut);
+		// Taller than the picture: north and south it is only cut, the top and the bottom lying off it dropped.
+		Vector2[] frame = { new(1650, 900), new(1650, 1100), new(1700, 1100), new(1700, 900), new(1650, 900) };
+		Assert.Equal(new[]
+		{
+			new Vector2(1650, 945), new Vector2(1650, 1073),
+			new Vector2(1700, 945), new Vector2(1700, 1073),
+		}, CMinimapFrame.Clip(frame, Corner, Size));
 
+		// Over the map's west edge: what runs off the picture's west edge comes in at its east one, the frame's west side
+		// standing a picture's width east, and nothing is drawn along either edge.
 		Vector2[] wide = { new(1450, 950), new(1450, 1000), new(1600, 1000), new(1600, 950), new(1450, 950) };
 		Assert.Equal(new[]
 		{
+			// Where it is.
 			new Vector2(1557, 1000), new Vector2(1600, 1000),
 			new Vector2(1600, 950), new Vector2(1600, 1000),
 			new Vector2(1557, 950), new Vector2(1600, 950),
+			// Its west part, a picture's width east (1450 + 320 = 1770).
+			new Vector2(1770, 950), new Vector2(1770, 1000),
+			new Vector2(1770, 1000), new Vector2(1877, 1000),
+			new Vector2(1770, 950), new Vector2(1877, 950),
 		}, CMinimapFrame.Clip(wide, Corner, Size));
+
+		// A side standing on the east edge is drawn on the west edge only, where the map goes on.
+		Vector2[] onEdge = { new(1877, 950), new(1877, 1000), new(1900, 1000), new(1900, 950), new(1877, 950) };
+		Vector2[] drawn = CMinimapFrame.Clip(onEdge, Corner, Size);
+		Assert.Contains(new Vector2(1557, 950), drawn);
+		Assert.DoesNotContain(new Vector2(1877, 950), drawn);
 	}
 
 	[Fact]

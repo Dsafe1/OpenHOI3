@@ -48,10 +48,11 @@ public static class CMinimapFrame
 	}
 
 	/// <summary>
-	/// The frame's sides cut at the picture's edges, as pairs of end points: a side that lies off the picture is dropped
-	/// and one that runs off it is cut where it leaves, so no line is drawn along the picture's edge where the frame was
-	/// cut. *Ours*: the original's frame runs off the picture near an edge, and here the camera goes higher than the
-	/// original's, which makes the frame far larger than the original's ever is (<c>docs/compatibility.md</c>).
+	/// The frame's sides as they are drawn, as pairs of end points: wrapped round the picture east and west, as the map is,
+	/// and cut at its edges - what runs off one side comes in at the other, a side that lies off the picture is dropped,
+	/// and no line is drawn along the picture's edge where the frame was cut. North and south it is only cut. *Ours*: the
+	/// original's frame runs off the picture near an edge, and here the camera goes higher than the original's, which makes
+	/// the frame far larger than the original's ever is (<c>docs/compatibility.md</c>, entry 53).
 	/// </summary>
 	public static Vector2[] Clip(Vector2[] corners, Vector2 corner, Vector2 size)
 	{
@@ -60,28 +61,32 @@ public static class CMinimapFrame
 		float right = corner.X + size.X;
 		float bottom = corner.Y + size.Y;
 		var segments = new System.Collections.Generic.List<Vector2>();
-		for (int index = 0; index + 1 < corners.Length; index++)
+		foreach (float east in new[] { -size.X, 0f, size.X })
 		{
-			Vector2 from = corners[index];
-			Vector2 to = corners[index + 1];
-			if (from.Y == to.Y)
+			for (int index = 0; index + 1 < corners.Length; index++)
 			{
-				float start = Math.Max(Math.Min(from.X, to.X), left);
-				float end = Math.Min(Math.Max(from.X, to.X), right);
-				if (from.Y >= top && from.Y <= bottom && start <= end)
+				Vector2 from = corners[index] + new Vector2(east, 0f);
+				Vector2 to = corners[index + 1] + new Vector2(east, 0f);
+				if (from.Y == to.Y)
 				{
-					segments.Add(new Vector2(start, from.Y));
-					segments.Add(new Vector2(end, from.Y));
+					float start = Math.Max(Math.Min(from.X, to.X), left);
+					float end = Math.Min(Math.Max(from.X, to.X), right);
+					if (from.Y >= top && from.Y <= bottom && start < end)
+					{
+						segments.Add(new Vector2(start, from.Y));
+						segments.Add(new Vector2(end, from.Y));
+					}
 				}
-			}
-			else if (from.X == to.X)
-			{
-				float start = Math.Max(Math.Min(from.Y, to.Y), top);
-				float end = Math.Min(Math.Max(from.Y, to.Y), bottom);
-				if (from.X >= left && from.X <= right && start <= end)
+				else if (from.X == to.X)
 				{
-					segments.Add(new Vector2(from.X, start));
-					segments.Add(new Vector2(from.X, end));
+					float start = Math.Max(Math.Min(from.Y, to.Y), top);
+					float end = Math.Min(Math.Max(from.Y, to.Y), bottom);
+					// The picture's east edge is its west edge again: a side standing on it is drawn at the west one only.
+					if (from.X >= left && from.X < right && start <= end)
+					{
+						segments.Add(new Vector2(from.X, start));
+						segments.Add(new Vector2(from.X, end));
+					}
 				}
 			}
 		}

@@ -897,17 +897,19 @@ of which this entry's missing word of who chose was one.
 | why | a save written on a thread of its own fails after the menu has closed, and an autosave with no window at all; a full disk or a folder with no right to write would otherwise lose the player a game they believe saved |
 | to undo | `CSession.SayWrittenSaves` calling `CDiagnostics.Warn` alone, as before |
 
-## 53. The minimap's frame is cut at the picture's edges
+## 53. The minimap's frame is wrapped round the picture and cut at its edges
 
 **Built** 2026-12-18, the user's choice that day, given the three ways to mend the frame they saw running far past
-the minimap. In every game: it is how the camera's view is drawn, and changes nothing the game holds.
+the minimap: cut at the picture's edges. Wrapped round it east and west the same day, on their word: "so it doesnt only
+show half of what you are actually looking at". In every game: it is how the camera's view is drawn, and changes
+nothing the game holds.
 
 | | |
 | --- | --- |
-| the original | the frame is worked out from the camera and drawn as it comes out, never clipped to the picture; near an edge of the map it runs off the picture, by up to about 38 pixels at the camera's highest, 1000 (`mechanics/minimap.md`, section 2) |
-| here | the frame is worked out as the original's, and each side is cut where it leaves the picture; a side wholly off it is not drawn, and nothing is drawn along the picture's edge where the frame was cut |
+| the original | the frame is worked out from the camera and drawn as it comes out, never clipped to the picture nor wrapped round it; near an edge of the map it runs off the picture, by up to about 38 pixels at the camera's highest, 1000 (`mechanics/minimap.md`, section 2) |
+| here | the frame is worked out as the original's, drawn again a picture's width east and west, and each side is cut where it leaves the picture: what runs off one edge comes in at the other, as the map goes on, while north and south it is only cut. A side wholly off the picture is not drawn, and nothing is drawn along the picture's edge where the frame was cut |
 | a mod loses | nothing: the frame's size and place are the original's arithmetic, on the picture the mod's `minimap_pic` declares |
-| why | the camera here goes on past 1000 until the whole map is on screen (`mechanics/mapunits.md`, section 7), and the frame, which grows with the height, then stood several times the picture's size across the minimap's buttons and the map |
+| why | the camera here goes on past 1000 until the whole map is on screen (`mechanics/mapunits.md`, section 7), and the frame, which grows with the height, then stood several times the picture's size across the minimap's buttons and the map; cut but not wrapped, it showed near the seam only the half of the view on one side of it |
 | to undo | `CMinimapView.UpdateFrame` drawing `CMinimapFrame.Corners` as a closed line, without `Clip` |
 
 ## Stricter, with the same meaning
