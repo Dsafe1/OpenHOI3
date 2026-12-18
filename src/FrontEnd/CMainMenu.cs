@@ -26,8 +26,9 @@ public partial class CMainMenu : Control
 	public const string ContinueName = "openhoi_menu_continue";
 
 	/// <summary>
-	/// Ours, a mod's own: a section whose <c>credits_key</c> opens the credits, as the panel's own does - named apart from
-	/// it, which a mod's look may hide by its name.
+	/// Ours, a mod's own: a section whose <c>credits_key</c> rolls the credits over the main menu as it stands and puts
+	/// them away again, its words the mod's <c>OPENHOI_MENU_HIDE_CREDITS</c> while they roll - named apart from the
+	/// panel's own <c>credits_button</c>, which a mod's look may hide by its name.
 	/// </summary>
 	public const string CreditsSideName = "openhoi_menu_credits";
 
@@ -327,11 +328,7 @@ public partial class CMainMenu : Control
 		if (_creditsSide is not null)
 		{
 			_window.AddChild(_creditsSide);
-			Bind(_creditsSide, "credits_key", () =>
-			{
-				ShowPanel(false);
-				Credits.Open();
-			});
+			Bind(_creditsSide, "credits_key", ToggleCredits);
 		}
 		Bind(menuPanel, "single_player_button", () => SinglePlayerPressed?.Invoke());
 		Bind(menuPanel, "settings_button", () => SettingsPressed?.Invoke());
@@ -466,6 +463,48 @@ public partial class CMainMenu : Control
 		if (_creditsSide is not null)
 		{
 			_creditsSide.Visible = shown && !QuickShown;
+			if (!shown)
+			{
+				HideCredits();
+			}
+		}
+	}
+
+	/// <summary>The key's words while the credits roll in place, where the mod gives them.</summary>
+	public const string HideCreditsKey = "OPENHOI_MENU_HIDE_CREDITS";
+
+	private string? _creditsWords;
+
+	/// <summary>The credits rolled over the menu, or put away: the side key's words follow.</summary>
+	private void ToggleCredits()
+	{
+		if (Credits is null || _creditsSide?.TryFindButton("credits_key") is not { } key)
+		{
+			return;
+		}
+		if (Credits.IsOpen)
+		{
+			HideCredits();
+			return;
+		}
+		Credits.Open(inPlace: true);
+		_creditsWords ??= key.CaptionText;
+		if (_context.Localisation.Find(HideCreditsKey) is { } hide)
+		{
+			key.SetText(hide);
+		}
+	}
+
+	/// <summary>Credits rolling in place put away, the key's words back - as the menu goes, too.</summary>
+	private void HideCredits()
+	{
+		if (Credits is { IsOpen: true })
+		{
+			Credits.Hide();
+		}
+		if (_creditsWords is { } words && _creditsSide?.TryFindButton("credits_key") is { } key)
+		{
+			key.SetText(words);
 		}
 	}
 

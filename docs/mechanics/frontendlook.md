@@ -254,8 +254,12 @@ shows and hides with its panel (never over the Quick Start panel):
   `continue_date` - the day alone, no hour (`CLobbyText.Day`; the user, 2026-12-18: "cut the hour ... so that it can be a slimmer button"). `continue_button` and `continue_flag` load the save into the front end's world
   and play it as its player at once - what clicking its row in the lobby and then Play does (`CFrontEnd.ContinueNewest`).
   **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
-- **`openhoi_menu_credits`**: its `credits_key` opens the credits as the panel's own `credits_button` does - named
-  apart from it, since a mod's look may hide `credits_button` by its name (section 4.1).
+- **`openhoi_menu_credits`**: its `credits_key` rolls the credits over the main menu as it stands - the panel and its
+  bar kept, no credits window and so no Back (`CCreditsScreen.Open(inPlace: true)`) - and puts them away again; while
+  they roll its words are the mod's `OPENHOI_MENU_HIDE_CREDITS`, where the mod gives it (the user, 2026-12-18: "clicking
+  the credits button just scrolls the credits in the main menu"). The menu going - a panel opened, a game started -
+  puts them away too. Named apart from the panel's own `credits_button`, which a mod's look may hide by its name
+  (section 4.1) and which still opens the original's credits screen.
 
 The engine words nothing in either: the label is the mod's localisation. Checked on 2026-12-18 by screenshots of
 BlackICE's two sections in the foot bar, the continue section under the pointer, and a click on it starting the save.

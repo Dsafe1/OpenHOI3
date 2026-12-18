@@ -58,7 +58,16 @@ public sealed partial class CCreditsScreen : Control
 	/// below the band, the window with its Back button. Ours: with no file, or an empty one, the window is still made, where
 	/// the original leaves the player with nothing to press.
 	/// </summary>
-	public void Open()
+	public void Open() => Open(inPlace: false);
+
+	/// <summary>Whether the credits are rolling.</summary>
+	public bool IsOpen => Visible;
+
+	/// <summary>
+	/// The credits rolled; <paramref name="inPlace"/>, over the main menu as it stands - ours, for a mod's section beside
+	/// its entries (frontendlook.md, section 4.5): no window, so no Back, and put away by <see cref="Hide"/>.
+	/// </summary>
+	public void Open(bool inPlace)
 	{
 		Clear();
 		if (_readFile() is { Length: > 0 } file)
@@ -70,7 +79,7 @@ public sealed partial class CCreditsScreen : Control
 			CDiagnostics.Problem($"interface: {CCreditsText.File} could not be read or is empty");
 		}
 		_scroll = new CCreditsScroll(_lines.Count);
-		_window = CGuiWindow.Create(_context, WindowName);
+		_window = inPlace ? null : CGuiWindow.Create(_context, WindowName);
 		if (_window is not null)
 		{
 			AddChild(_window);
@@ -82,6 +91,13 @@ public sealed partial class CCreditsScreen : Control
 		Array.Fill(_shownLine, -2);
 		Visible = true;
 		Place();
+	}
+
+	/// <summary>The credits put away where they were rolled in place: nothing else is told.</summary>
+	public new void Hide()
+	{
+		Visible = false;
+		Clear();
 	}
 
 	private void Close()
