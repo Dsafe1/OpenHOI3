@@ -34,6 +34,7 @@ an enhanced mode holds what goes beyond the original.
 | `docs/savecheck.md` | every command of the savegame tool, what it covers and what it gave |
 | `docs/compatibility.md` | every deliberate departure from the original |
 | `docs/enhanced-features.md` | everything an enhanced game has that is built, for a player and a modder to look up: what is on screen, the fixes, the choices, what a mod supplies |
+| `changelog.md` | what changes from one release to the next, for players and modders, in the Keep a Changelog form |
 | `docs/enhanced.md`, `docs/blackice.md` | the enhanced mode, the faults of the original kept for it, and BlackICE's release on it |
 | `docs/layout.md` | the folders and what each is for |
 | `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md`, `docs/mapeditor.md`, `docs/mapshapes.md`, `docs/maprivers.md` | those eight |
@@ -443,6 +444,17 @@ these ways, each looking like a result until a control showed the test was dead:
   tell whether a row says the right thing, and it does not see a feature that brings no new
   name** - a gesture, a figure added to an existing tooltip - so those are written by hand.
   When a rule changes what it does, change its row too.
+- **What a player or a modder would notice gets its line in `changelog.md`, in the session it
+  is built** (the user's word, 2026-12-18), without being asked for it. The file is in the Keep a
+  Changelog form: the line goes under *Unreleased*, beneath *Added*, *Changed*, *Deprecated*,
+  *Removed*, *Fixed* or *Security*, says in a line or two what is different for them, and links
+  the spec or `docs/enhanced-features.md` for the rest. Not for a refactoring, a test or a
+  document; and a mend of something *Unreleased* itself added gets no line - correct the line
+  that added it. **Until the first release, *Unreleased* is that release's own account and is
+  kept short**: a larger feature of the enhanced mode joins the list there, and a single fix or
+  choice is covered by the line that points at `docs/enhanced-features.md`. A release is the
+  user's to tag; when one is made, *Unreleased* becomes `## [<x>] - <yyyy-mm-dd>` and an empty
+  *Unreleased* is opened above it.
 - **Scripts go in the scratchpad, written with the `Write` tool, not a bash heredoc**:
   heredocs here mangle apostrophes, turn `\Users` into a `\U` escape and have turned every
   `\n` inside C# strings into a real line break. Edit a source file with the `Edit` tool, not

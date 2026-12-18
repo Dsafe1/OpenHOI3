@@ -42,7 +42,7 @@ research, units and their movement, land, naval and air combat, supply and convo
 and decisions, diplomacy, trade, war and peace, factions, politics, espionage, occupation and revolts,
 weather, the AI of every country nobody plays, saving and loading, replays of a whole game,
 multiplayer over the network, and most of the original's screens. Expect rough edges and missing
-pieces.
+pieces. What changes from one release to the next is in [`changelog.md`](changelog.md).
 
 Wherever the original can be checked, it is checked: a tool loads an install and sets what OpenHOI3
 computes beside savegames the original wrote, field by field - start-date ownership, technology,

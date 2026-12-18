@@ -1,0 +1,45 @@
+# Changelog
+
+What changes in OpenHOI3 from one release to the next, for players and modders. The format is
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+A release is a tag `v<x>`, and its engine calls itself `openhoi3-<x>`. The builds published so far were early ones
+for testing and have no section of their own: the first release is the one being written below.
+
+## [Unreleased]
+
+### Added
+
+- **Initial release.** An engine for Hearts of Iron 3: Their Finest Hour that plays an install as it is - the base
+  game from the main menu to the end date, alone or between machines, on the install's own script, interface
+  files, Lua and saves, with a launcher that lists the mods to play. [`readme.md`](readme.md) says what is built,
+  and [`docs/compatibility.md`](docs/compatibility.md) what is deliberately different from the original.
+- **The enhanced mode**, for what goes beyond the original. A mod switches it on with the file
+  `common/openhoi_enhanced.txt`; a game made without one is the faithful game. The larger things it has:
+  - **The Wiki**: the playthrough as an encyclopedia - wars, battles, commanders, units, countries, a newspaper,
+    war videos and the player's own notes.
+  - **Replays of a whole game**: recorded beside its saves, watched through any country, taken over at any hour
+    and given to somebody else as one file.
+  - **Windows of a mod's own**, drawn by the mod's Lua, and pages of a mod's inside the game's own screens.
+  - **More map modes**: a building's level, a resource's amount, the supply's and the weather's figures.
+  - **Units dealt out again as units of one template**, from three or more selected in one province.
+  - **A search in the leader window**, with a tick that lists the leaders already commanding a unit.
+  - **The decision list folded into groups**, and a tick that takes a decision out of the alert.
+  - **Event modifiers in the Strategic Effects window**, each with the day it ends.
+  - **Tooltips that show how a figure was worked out**: a production line's cost and time, a research line's, the
+    consumer goods need, a unit's figures and its damage in a battle, the manpower need by branch. A tooltip or a
+    popup taller than the screen can be read to its end.
+  - **A country's own conversions**: energy into crude oil and crude oil into fuel, set by the player.
+  - **More options**: a save some days before the month ends, a save by time played, scrolling at the screen's
+    edge, where an event's window comes up.
+  - **Rules of the lobby**: collect statistics, record a replay, the Wiki's fog of war. The statistics of every
+    country, a value a day, and every finished battle are kept in the save.
+  - **Fixes**: faults of the original mended in the economy, diplomacy, leaders, combat, the AI, script and the
+    interface. Each is on unless the mod names it under `without`.
+  - **Choices**: rules a mod may switch on under `with` - a ship's and a wing's defence that counts, seasons in
+    the south, garrisons the AI moves by sea, and more.
+  - **Figures and keys for a mod**: how many units a corps, an army and an army group may hold, and what a unit
+    type of the mod's own is to the AI.
+
+  [`docs/enhanced-features.md`](docs/enhanced-features.md) lists all of it: every fix and choice by name, how a
+  player reaches each feature and what a mod supplies for it.
