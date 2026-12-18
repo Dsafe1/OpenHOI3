@@ -28,6 +28,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	private readonly CGuiTextBox? _strength;
 	private readonly CGuiTextBox? _leader;
 	private readonly CGuiIcon? _photo;
+	private readonly CGuiIcon? _background;
 
 	/// <summary>The leader whose portrait is up, so that it is loaded again only when he changes.</summary>
 	private CLeader? _shownLeader;
@@ -90,6 +91,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		_strength = window.FindTextBox("unitstrength");
 		_leader = window.FindTextBox("unitleader");
 		_photo = window.FindIcon("leader_photo");
+		_background = window.FindIcon("unitpanel_bg");
 		_activity = window.FindIcon("unit_activity");
 		_size = window.FindIcon("counter_size");
 		_organisationBar = window.FindIcon("org_bar");
@@ -199,6 +201,10 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	{
 		_size?.SetFrame(CDeployMenuText.SizeFrame(_unit));
 		_activity?.SetFrame(CUnitPanelText.ActivityFrame(_unit));
+		if (_background is { } background)
+		{
+			background.SetFrame(Interface.Screens.CUnitTint.Frame(1, 1, background.FrameCount, _unit));
+		}
 		Set(_strength, CUnitPanelText.Strength(_state, _unit));
 		Set(_leader, CUnitPanelText.Leader(_state, _unit, _context.Localisation.Localise));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, _unit));
