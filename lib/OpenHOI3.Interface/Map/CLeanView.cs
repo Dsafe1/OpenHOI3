@@ -18,7 +18,7 @@ public sealed class CLeanView
 
 	public CLeanView(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, float tilt)
 	{
-		_camera = new CMapSurfaceCamera(centre, zoom, screen, mapWidth, mapHeight, tilt);
+		_camera = new CMapSurfaceCamera(centre, zoom, screen, mapWidth, mapHeight, tilt: tilt);
 		_centre = centre;
 		_zoom = zoom;
 		_screen = screen;

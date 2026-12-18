@@ -195,6 +195,13 @@ public partial class CMapSurface
 			instance.QueueFree();
 		}
 		drawn.Instances.Clear();
+		// Its materials taken off the surface's list as well, which otherwise kept every one ever made - one set for each
+		// point a line was drawn again at.
+		foreach ((ShaderMaterial material, _) in drawn.Materials)
+		{
+			_copyMaterials.Remove(material);
+			material.Dispose();
+		}
 		drawn.Materials.Clear();
 		drawn.Mesh?.Dispose();
 		drawn.Mesh = null;
