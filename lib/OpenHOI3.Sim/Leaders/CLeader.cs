@@ -34,8 +34,11 @@ public sealed class CLeader
 	public int Skill { get; set; }
 
 	/// <summary>
-	/// Not a cap: how fast he learns, which is faster the further below it he is and a
-	/// third as fast at or above it. His file's figure for life.
+	/// Not a cap: how fast he learns. What a battle gives him is taken times one and a
+	/// fifth of the square of how far his skill is from it - six times at five below -
+	/// and a third of that once he is at it or past it: a third at it, and more again
+	/// the further past, two fifths at one above. His file's figure for life.
+	/// <see cref="CLeaders.AddExperience"/>.
 	/// </summary>
 	public int MaxSkill { get; set; }
 
