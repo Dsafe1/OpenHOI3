@@ -510,6 +510,15 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   key; a list counts by its rows. So the map under a background's clear edge or glow stays where it is instead of going
   down with the window, as the user saw it do on 2026-12-18. Checked by frames of both 0.07 s into their way out, the
   map's lines running on unbroken through the fading windows.
+  **The cover is laid by hand, a byte a pixel** (`LayCover`): each texture's alpha is read back once and kept by its
+  texture - a sprite's sheet once for all its frames, a texture with no alpha as covering whole - and stretched between
+  its pixels over what the cover holds, in the order the window draws. Laid through the engine's pictures instead -
+  every icon's sheet read back, uncompressed, cut, stretched and blended, each time - the cover of a BlackICE country
+  screen took 55 to 90 ms on a window of 1760 by 990, and the screen stood still that long before it went, which the
+  user saw as a delay on closing. By hand it takes 3 to 6 ms, 10 to 20 the first time a screen goes, and the two covers
+  agree to 2 parts in 255 on every pixel of BlackICE's six country screens, its province view and its game menu
+  (*measured*, optimised code). The halvings a blur is read from are made only where the way out blurs. A way out now
+  costs 17 to 30 ms before it plays, 9 of them the screen read back.
 - **An event's window with a mod's view over its description** (`window_view` naming `Description`) grows where its
   options would cover the view: to the height that puts its first option `CEventWindowLayout.ViewGap` (10) under the
   view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by
