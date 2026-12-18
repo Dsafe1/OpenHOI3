@@ -715,6 +715,17 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	private void ShowOptions()
 	{
+		TakeOptions();
+		if (_lobbyOptions is not null)
+		{
+			_lobbyOptions.Refresh();
+			_lobbyOptions.Visible = true;
+		}
+	}
+
+	/// <summary>The lobby's choices taken from the world shown, as its Options panel shows them; touches no engine object.</summary>
+	private void TakeOptions()
+	{
 		// The rule on other files is the host's session's and in no save: it stays as it was chosen.
 		bool otherFiles = ChosenPlay.AllowOtherFiles;
 		bool recorded = ChosenPlay.RecordReplay;
@@ -724,11 +735,6 @@ public partial class CFrontEnd : Node
 		// and a new game's stays as it was chosen (docs/replay.md, section 10).
 		ChosenPlay.RecordReplay = SaveLoaded ? World.ReplayLink is not null : recorded;
 		ChosenAutomation.CopyFrom(World.Automation);
-		if (_lobbyOptions is not null)
-		{
-			_lobbyOptions.Refresh();
-			_lobbyOptions.Visible = true;
-		}
 	}
 
 	/// <summary>
@@ -856,12 +862,18 @@ public partial class CFrontEnd : Node
 	/// <summary>The newest save loaded into the front end's world and played at once as its player, as Play after its row.</summary>
 	private void ContinueNewest()
 	{
-		if (_newest is not { Header.Player: { } player } newest || !LoadSave(newest.Path))
+		if (_newest is not { Header.Player: { } player } newest || !File.Exists(newest.Path))
 		{
 			return;
 		}
+		// Read behind the loading screen, in Prepare: read here, the menu stood still for the whole of the save's load before
+		// the loading screen came up. The lobby's map is never shown for it, so nothing of the read needs the engine.
+		_continuePath = newest.Path;
 		Launch(player);
 	}
+
+	/// <summary>The save Continue chose, read as the game is prepared; null where none is waiting.</summary>
+	private string? _continuePath;
 
 	private void QuickStart(CQuickStart start)
 	{
@@ -908,9 +920,24 @@ public partial class CFrontEnd : Node
 	public bool LoadSave(string path)
 	{
 		CGameState before = World;
+		if (!ReadSave(path))
+		{
+			return false;
+		}
+		ShowOnMap(World);
+		ShowOptions();
+		LetGo(before);
+		return true;
+	}
+
+	/// <summary>
+	/// A save read into the front end's world, on countries read afresh, as every world the front end makes is - nothing
+	/// shown, so it touches no engine object and may run on the loading screen's thread; answers whether it loaded.
+	/// </summary>
+	private bool ReadSave(string path)
+	{
 		try
 		{
-			// On countries read afresh, as every world the front end makes is.
 			CCountries countries = CCountries.Load(_directories, _localisation);
 			(CGameState state, CSaveReport _) = CSaveLoader.Load(_directories, _map, _localisation, countries, path,
 				aiScripts: _aiScripts);
@@ -927,9 +954,6 @@ public partial class CFrontEnd : Node
 		LoadedReplay = World.ReplayLink is { } link && System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path)) is { } folder
 			? Content.Replays.CReplayStore.Probe(Content.Replays.CReplayStore.Folder(folder), link, MadeWith?.Invoke() ?? "")
 			: null;
-		ShowOnMap(World);
-		ShowOptions();
-		LetGo(before);
 		return true;
 	}
 
@@ -1055,6 +1079,18 @@ public partial class CFrontEnd : Node
 			GD.Print($"Quick Start as {chosen} at {made.Date}.{made.Hour} set up in {clock.ElapsedMilliseconds} ms.");
 			_handedOver = true;
 			return new CPreparedGame(made, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles);
+		}
+		// Continue's save, read now behind the loading screen; a save that will not read fails the start as a load would.
+		if (_continuePath is { } continuing)
+		{
+			_continuePath = null;
+			CGameState shown = World;
+			if (!ReadSave(continuing))
+			{
+				throw new IOException($"Could not load '{continuing}'.");
+			}
+			TakeOptions();
+			LetGo(shown);
 		}
 		CGameState state = World;
 		// The Options panel's choices are the game's from Play, a loaded save's too (frontend.md, section 4).
