@@ -102,7 +102,11 @@ client that joins in 1948, about 2 in 1940.
 **Whether a game keeps the record is the lobby's choice**, on unless it is turned off: `CGamePlaySettings.
 CollectStatistics`. It is shown in a window of the mod's beside the lobby's own options, `openhoi_lobby_rules`,
 where the mod's `interface/openhoi` declares one: its button `statistics` turns the rule over and shows an `X` while
-it is on, and the chat says the change as it says an option's. **What the rule keeps is said under the mouse on the
+it is on, and the chat says the change as it says an option's. **A rule's tick declared as a `checkboxType` shows its
+ticked frame instead**, as a decision's alert does (`events.md`, section 12) - this rule's and the three others' of
+the window, `other_files`, `record_replay` and `wiki_intel` - and keeps the frame while it is greyed, so a machine
+that joined sees the host's choice. A `guiButtonType` given a checkbox's picture is still a button and shows only the
+`X`: BlackICE's restyled window declared its two so, and its ticks took the press and showed nothing. **What the rule keeps is said under the mouse on the
 `?` beside it** - the button `statistics_help`, and nowhere else - in the text of
 `OPENHOI_RULE_STATISTICS_TIP`: figures of the game, in the save, nothing of the player and nothing sent anywhere. Asked
 for on 2026-11-24: "Players might think this is a user data collection." On a client the button is greyed and the host's

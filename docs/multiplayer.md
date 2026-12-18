@@ -739,7 +739,8 @@ play checksum counts and the original's does not - the AI's Lua first of all.
 **The rule** is `CGamePlaySettings.AllowOtherFiles`, the host's, off unless it is turned on, **of an enhanced game
 alone**: a faithful game's host lets nobody in by it, whatever is chosen (`Main.AllowOtherFiles`). It is the
 session's: in no save, and a save chosen in the lobby leaves it as it was chosen. It is turned by the button `other_files` of the lobby's window of rules,
-`openhoi_lobby_rules`, which shows an `X` while it is on; `other_files_help` beside it says what it does under the
+`openhoi_lobby_rules`, which shows an `X` while it is on, or as a `checkboxType` its ticked frame
+(`mechanics/statisticsrecord.md`, section 6); `other_files_help` beside it says what it does under the
 mouse and `other_files_label` names it. **The window and its elements are the mod's**, declared in a file of its
 `interface/openhoi` as the statistics rule's are (`mechanics/statisticsrecord.md`, section 6) - BlackICE's
 `interface/openhoi/lobbyrules.gui` - and where no file declares the button there is no rule to turn; the engine
