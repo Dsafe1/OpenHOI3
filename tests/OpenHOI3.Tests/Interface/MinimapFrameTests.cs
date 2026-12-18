@@ -33,6 +33,31 @@ public class MinimapFrameTests
 	}
 
 	[Fact]
+	public void TheFrameIsCutAtThePicturesEdges()
+	{
+		// Wholly inside: the four sides as they are.
+		Vector2[] inside = CMinimapFrame.Clip(CMinimapFrame.Corners(2808f, 1080f, 330f, MapWidth, MapHeight, Corner, Size),
+			Corner, Size);
+		Assert.Equal(8, inside.Length);
+		Assert.Equal(new Vector2(1703, 995), inside[0]);
+		Assert.Equal(new Vector2(1703, 1014), inside[1]);
+
+		// Over the map's west edge, from far above: the left side lies off the picture and is dropped, the top and the
+		// bottom are cut at its left edge, and nothing is drawn along that edge.
+		Vector2[] frame = { new(1450, 900), new(1450, 1100), new(1600, 1100), new(1600, 900), new(1450, 900) };
+		Vector2[] cut = CMinimapFrame.Clip(frame, Corner, Size);
+		Assert.Equal(new[] { new Vector2(1600, 945), new Vector2(1600, 1073) }, cut);
+
+		Vector2[] wide = { new(1450, 950), new(1450, 1000), new(1600, 1000), new(1600, 950), new(1450, 950) };
+		Assert.Equal(new[]
+		{
+			new Vector2(1557, 1000), new Vector2(1600, 1000),
+			new Vector2(1600, 950), new Vector2(1600, 1000),
+			new Vector2(1557, 950), new Vector2(1600, 950),
+		}, CMinimapFrame.Clip(wide, Corner, Size));
+	}
+
+	[Fact]
 	public void APressStrictlyInsideThePictureTakesTheCameraThere()
 	{
 		Assert.True(CMinimapFrame.Press(new Vector2(1717, 1009), Corner, Size, MapWidth, MapHeight, out float x, out float y));

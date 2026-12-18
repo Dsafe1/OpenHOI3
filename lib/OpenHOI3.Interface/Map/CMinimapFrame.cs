@@ -19,7 +19,8 @@ public static class CMinimapFrame
 
 	/// <summary>
 	/// The frame's five points, the first again at the end, each coordinate cut to a whole pixel - a straight line in the
-	/// camera's height and not the view's projection, never clipped to the picture nor wrapped round it:
+	/// camera's height and not the view's projection, neither clipped to the picture nor wrapped round it, as the original
+	/// makes them (<see cref="Clip"/> cuts them at the picture before they are drawn):
 	///
 	///     centre   the minimap's corner + (x / map width, 1 - y / map height) of its size, 4 up
 	///     t        height / 960
@@ -44,6 +45,47 @@ public static class CMinimapFrame
 			At(centreX + halfWidth, centreY - halfHeight),
 			At(centreX - halfWidth, centreY - halfHeight),
 		};
+	}
+
+	/// <summary>
+	/// The frame's sides cut at the picture's edges, as pairs of end points: a side that lies off the picture is dropped
+	/// and one that runs off it is cut where it leaves, so no line is drawn along the picture's edge where the frame was
+	/// cut. *Ours*: the original's frame runs off the picture near an edge, and here the camera goes higher than the
+	/// original's, which makes the frame far larger than the original's ever is (<c>docs/compatibility.md</c>).
+	/// </summary>
+	public static Vector2[] Clip(Vector2[] corners, Vector2 corner, Vector2 size)
+	{
+		float left = corner.X;
+		float top = corner.Y;
+		float right = corner.X + size.X;
+		float bottom = corner.Y + size.Y;
+		var segments = new System.Collections.Generic.List<Vector2>();
+		for (int index = 0; index + 1 < corners.Length; index++)
+		{
+			Vector2 from = corners[index];
+			Vector2 to = corners[index + 1];
+			if (from.Y == to.Y)
+			{
+				float start = Math.Max(Math.Min(from.X, to.X), left);
+				float end = Math.Min(Math.Max(from.X, to.X), right);
+				if (from.Y >= top && from.Y <= bottom && start <= end)
+				{
+					segments.Add(new Vector2(start, from.Y));
+					segments.Add(new Vector2(end, from.Y));
+				}
+			}
+			else if (from.X == to.X)
+			{
+				float start = Math.Max(Math.Min(from.Y, to.Y), top);
+				float end = Math.Min(Math.Max(from.Y, to.Y), bottom);
+				if (from.X >= left && from.X <= right && start <= end)
+				{
+					segments.Add(new Vector2(from.X, start));
+					segments.Add(new Vector2(from.X, end));
+				}
+			}
+		}
+		return segments.ToArray();
 	}
 
 	/// <summary>

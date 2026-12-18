@@ -11,8 +11,8 @@ namespace OpenHOI3.Screens;
 /// The minimap at the lower right of the in-game screen, as the original makes it out of <c>menubar.gui</c>'s three top-level
 /// icons: <c>minimap_bg</c>, the picture <c>minimap_pic</c> - a fixed picture of the whole map that no map mode, date or
 /// owner changes - and <c>minimap_overlay</c>, the day and night slid along it by the hour; over them the camera's view as
-/// a white frame a pixel wide; and a left press inside the picture taking the camera there at once, its height left
-/// alone. No drag, no tooltip, no way to shut it; hidden while a country screen is up. See
+/// a white frame a pixel wide, cut at the picture's edges; and a left press inside the picture taking the camera there
+/// at once, its height left alone. No drag, no tooltip, no way to shut it; hidden while a country screen is up. See
 /// <c>docs/mechanics/minimap.md</c>.
 /// </summary>
 public partial class CMinimapView : Control
@@ -106,15 +106,18 @@ public partial class CMinimapView : Control
 		System.Numerics.Vector2 camera = _map.CameraOnMap;
 		System.Numerics.Vector2 mapSize = _map.MapSize;
 		Rect2 rect = _picture.GetGlobalRect();
+		var corner = new System.Numerics.Vector2(rect.Position.X, rect.Position.Y);
+		var size = new System.Numerics.Vector2(rect.Size.X, rect.Size.Y);
 		System.Numerics.Vector2[] corners = CMinimapFrame.Corners(camera.X, camera.Y, _map.CameraHeight, mapSize.X, mapSize.Y,
-			new System.Numerics.Vector2(rect.Position.X, rect.Position.Y), new System.Numerics.Vector2(rect.Size.X, rect.Size.Y));
-		var points = new Vector2[corners.Length];
+			corner, size);
+		System.Numerics.Vector2[] segments = CMinimapFrame.Clip(corners, corner, size);
+		var points = new Vector2[segments.Length];
 		Vector2 origin = GetGlobalRect().Position;
-		for (int index = 0; index < corners.Length; index++)
+		for (int index = 0; index < segments.Length; index++)
 		{
-			points[index] = new Vector2(corners[index].X, corners[index].Y) - origin;
+			points[index] = new Vector2(segments[index].X, segments[index].Y) - origin;
 		}
-		_frame.SetPoints(points);
+		_frame.SetSegments(points);
 	}
 
 	/// <summary>A left press strictly inside the picture takes the camera there; nothing else does anything.</summary>
