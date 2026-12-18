@@ -108,7 +108,10 @@ public partial class CMapView
 	}
 
 	/// <summary>The map's coming into focus: where it starts, its delay and length, and how far through it is.</summary>
-	private (float Blur, float Dark, float Delay, float Seconds, float Done)? _focusing;
+	private (float Blur, float Dark, float Grey, float Delay, float Seconds, float Done)? _focusing;
+
+	/// <summary>How much longer than the light the colour takes to come back: it arrives last.</summary>
+	private const float GreyLonger = 1.6f;
 
 	/// <summary>
 	/// The map drawn blurred by <paramref name="blur"/> and darkened by <paramref name="dark"/>, both easing to nought over
@@ -116,14 +119,15 @@ public partial class CMapView
 	/// (<see cref="Focus"/>). Under the new look alone; a frame's step held to a thirtieth of a second, so that the long
 	/// first frames of a game do not pass it by.
 	/// </summary>
-	public void PlayFocus(float blur, float dark, float delay, float seconds)
+	public void PlayFocus(float blur, float dark, float delay, float seconds, float grey = 0f)
 	{
 		if (!NewLook)
 		{
 			return;
 		}
-		_focusing = (blur, dark, delay, Mathf.Max(seconds, 0.01f), 0f);
+		_focusing = (blur, dark, grey, delay, Mathf.Max(seconds, 0.01f), 0f);
 		Focus = (blur, dark);
+		FocusGrey = grey;
 	}
 
 	private void StepFocus(double delta)
@@ -136,7 +140,10 @@ public partial class CMapView
 		float s = Mathf.Clamp((done - focusing.Delay) / focusing.Seconds, 0f, 1f);
 		s = s * s * s * (s * (s * 6f - 15f) + 10f);
 		Focus = (focusing.Blur * (1f - s), focusing.Dark * (1f - s));
-		_focusing = done >= focusing.Delay + focusing.Seconds ? null : focusing with { Done = done };
+		float g = Mathf.Clamp((done - focusing.Delay) / (focusing.Seconds * GreyLonger), 0f, 1f);
+		g = g * g * (3f - 2f * g);
+		FocusGrey = focusing.Grey * (1f - g);
+		_focusing = done >= focusing.Delay + focusing.Seconds * (focusing.Grey > 0f ? GreyLonger : 1f) ? null : focusing with { Done = done };
 	}
 
 	/// <summary>The opening, and a glide, ended where they are: the player took the camera.</summary>

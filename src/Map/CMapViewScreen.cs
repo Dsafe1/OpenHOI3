@@ -20,12 +20,15 @@ public partial class CMapView
 	/// </summary>
 	public (float Blur, float Dark) Focus { get; set; }
 
+	/// <summary>How much of the map's colour is held back, 0 to 1: a game's opening brings it from grey to its colours.</summary>
+	public float FocusGrey { get; set; }
+
 	/// <summary>The pass made where the look asks for any of it, its strengths set for the lean as it now is.</summary>
 	private void StepScreen()
 	{
 		CMapLook look = _mapLook;
 		bool wanted = NewLook && (look.TiltShift > 0f || look.Vignette > 0f || look.Grain > 0f || look.Grade > 0f
-			|| Focus.Blur > 0f || Focus.Dark > 0f);
+			|| Focus.Blur > 0f || Focus.Dark > 0f || FocusGrey > 0f);
 		if (!wanted)
 		{
 			if (_screenLayer is not null)
@@ -52,5 +55,6 @@ public partial class CMapView
 		_screenMaterial.SetShaderParameter("grade", look.Grade);
 		_screenMaterial.SetShaderParameter("focus_blur", Focus.Blur);
 		_screenMaterial.SetShaderParameter("focus_dark", Focus.Dark);
+		_screenMaterial.SetShaderParameter("focus_grey", FocusGrey);
 	}
 }

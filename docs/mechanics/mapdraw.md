@@ -596,7 +596,9 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   completed, and also focus in from a blur"): the loading screen goes to black over 0.9 seconds (`Main.StartSession`,
   `CSession.OpensFromBlack`), then the map is drawn black and blurred by 5 mipmap levels, both easing away over 2.5
   seconds (`CMapView.PlayFocus`, through the screen pass's `Focus`), and the interface's layers fade in from 1.4 to 2.5
-  seconds (`CSession.FadeHudIn`). A window opened during it is shown at once.
+  seconds (`CSession.FadeHudIn`). A window opened during it is shown at once. **It comes up from grey** (the user's word,
+  2026-12-18): the map starts without colour and gains it over 1.6 times the focus's time, about 4 seconds, eased, so the
+  colour arrives last (`FocusGrey`, the pass's `focus_grey`).
 - **The camera glides where it is sent** (the user's word, 2026-12-18: "quick but smooth"): every `CMapView.CentreOn` -
   a major's flag or a country chosen in the lobby, the outliner, a battle, a message's or a unit's Go To, the theatres,
   the Wiki - takes the camera from where it is to the province, and to the height asked where one is, over 0.3 seconds

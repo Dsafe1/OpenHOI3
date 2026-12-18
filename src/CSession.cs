@@ -365,7 +365,7 @@ public partial class CSession : Node
 		{
 			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);
 			// The map up from black and out of a blur as the camera comes down, and the interface after it.
-			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f);
+			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f, grey: 1f);
 			FadeHudIn(OpeningSeconds * 0.45f, OpeningSeconds * 0.35f);
 		}
 		if (_carried is null || SwitchesAgain)
