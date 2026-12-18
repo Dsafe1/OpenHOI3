@@ -557,6 +557,11 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
   map texts, the selection box and a hierarchy's lines lie on the leant ground in perspective: `MapLean.gdshader`, a
   vertex shader given to those layers while leant, moves every point they draw to where it shows (a straight line on
   the ground stays one on the screen). The arrows and paths are laid on it by moving their edges (`CPathArrows.Lean`).
+  **While the game's hours run beside the frame** the counters' drawing is held (`CHeldRedraw`), so leant counters stayed
+  where the camera had been and leapt at each hour's end - at the top speed, scrolling, the whole time (the user,
+  2026-12-18). The stacks drawn are kept with their items, and a camera that moves while the drawing is held places them
+  again for the lean as it is (`CUnitCounters.Relean`), reading nothing of the game. Not yet: a selected unit's path and
+  arrows, and a hierarchy's lines, still wait for the hour's end.
   In the lobby's arrival the names fade as before, as it was made to.
 
 Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at the user's asking:
