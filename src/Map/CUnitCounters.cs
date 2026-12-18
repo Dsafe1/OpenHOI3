@@ -591,6 +591,33 @@ public partial class CUnitCounters : Node2D
 		_markers.ViewChanged(zoom, view);
 		_weather.ViewChanged(view);
 		Redraw.Request();
+		// Held while the game's hours run, the drawing stays as it was - but a leant camera places each counter by where its
+		// spot shows, which moves with the camera: the stacks drawn are placed again for the camera as it is now, from what
+		// was drawn, reading nothing of the game. Flat, the counters are in the map's own frame and move with it as they are.
+		if (Redraw.Held)
+		{
+			Relean();
+		}
+	}
+
+	/// <summary>Each stack drawn: its items, first to past the last, and the point of the map it stands on.</summary>
+	private readonly List<(int First, int End, Vector2 Here)> _drawnStacks = new();
+
+	/// <summary>The stacks drawn placed again for the camera's lean as it is now.</summary>
+	private void Relean()
+	{
+		foreach ((int first, int end, Vector2 here) in _drawnStacks)
+		{
+			Transform2D moved = Transform2D.Identity;
+			if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
+			{
+				moved = new Transform2D(0f, new Vector2(scale, scale), 0f, new Vector2(flat.X, flat.Y) - here * scale);
+			}
+			for (int at = first; at < end && at < _items.Count; at++)
+			{
+				RenderingServer.CanvasItemSetTransform(_items[at], moved);
+			}
+		}
 	}
 
 	public override void _Process(double delta)
@@ -942,6 +969,7 @@ public partial class CUnitCounters : Node2D
 	private void DrawLayer()
 	{
 		ClearItems();
+		_drawnStacks.Clear();
 		_arrows.Clear();
 		DrawConvoyArrows();
 		DrawPlanArrows();
@@ -964,6 +992,7 @@ public partial class CUnitCounters : Node2D
 				{
 					int first = _itemsUsed;
 					DrawStack(kind, stack, here);
+					_drawnStacks.Add((first, _itemsUsed, here));
 					// Leant: the stack's items moved and scaled about its place to where the place shows.
 					if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
 					{
