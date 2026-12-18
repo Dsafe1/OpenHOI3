@@ -250,8 +250,8 @@ shows and hides with its panel (never over the Quick Start panel):
 
 - **`openhoi_menu_continue`** continues the newest save: the newest of the saves the lobby lists (`CSaveFiles.List`,
   newest first, the enhanced folder in an enhanced game), its header read (`CSaveHeader`) and its player's flag written
-  into `continue_flag` (`SetCountry`), the country's name into `continue_country` and the save's date and hour into
-  `continue_date` (`CLobbyText.Date`). `continue_button` and `continue_flag` load the save into the front end's world
+  into `continue_flag` (`SetCountry`; a key, or an icon, which may be drawn smaller by its `scale`), the country's name into `continue_country` and the save's date and hour into
+  `continue_date` - the day alone, no hour (`CLobbyText.Day`; the user, 2026-12-18: "cut the hour ... so that it can be a slimmer button"). `continue_button` and `continue_flag` load the save into the front end's world
   and play it as its player at once - what clicking its row in the lobby and then Play does (`CFrontEnd.ContinueNewest`).
   **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
 - **`openhoi_menu_credits`**: its `credits_key` opens the credits as the panel's own `credits_button` does - named
