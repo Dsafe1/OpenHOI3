@@ -98,6 +98,8 @@ silent (*inferred*, not heard). **Built so: the title theme plays once.** It is 
 The end-of-game screen plays `music/victorymarchverdi.mp3` where the winner is the player's faction, and
 `music/diesiraeintro.mp3` otherwise, a stalemate among it, where the master volume is above nought [exe]. It plays once and
 goes on into the main menu after the screen's Exit, nothing starting after it [exe; the main menu's part follows section 3].
+**A mod that declares title music** (`frontendlook.md`, section 3) has it played there instead, from its drop and
+round and round, on into the menu.
 
 ## 5. The loudness
 

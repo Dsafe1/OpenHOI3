@@ -133,8 +133,9 @@ split at `drop`:
    making of a game, until the game's first frame stops it as it stops the original's theme.
 
 **A return to the menu** - from a game, from the end-of-game screen - shows its loading screen in silence, as the
-original does, and starts the track at `drop` with the entrance, unless a track is still playing: the end-of-game
-screen's march, which goes on into the menu as the original's does, and the menu then stays silent after it.
+original does, and starts the track at `drop` with the entrance, unless the track is already playing round.
+**The end-of-game screen** plays the track from `drop` in the place of the original's march or dies irae, round and
+round as at the menu, and it goes on into the menu, whose entrance then comes at once (decided 2026-12-18).
 
 The track's volume is the music's (`music.md`, section 5) and follows the settings as they change. Where the master
 volume is nought nothing starts, as with the original's theme.

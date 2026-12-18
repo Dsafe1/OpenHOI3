@@ -329,15 +329,23 @@ public partial class CMusic : Node
 
 	/// <summary>
 	/// The end-of-game screen: the game left, and the victory march where the player's faction won, else the dies irae, where
-	/// the master volume is above nought. It plays once and carries on into the main menu.
+	/// the master volume is above nought. It plays once and carries on into the main menu. Where a mod declares its title
+	/// music, that plays in their place from its drop, round and round, on into the menu as it does there
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 3).
 	/// </summary>
 	public void PlayEnd(bool won)
 	{
 		LeaveGame();
-		if (Audible)
+		if (!Audible)
 		{
-			Play(won ? CMusicTracks.Victory : CMusicTracks.Defeat);
+			return;
 		}
+		if (_title is { } title)
+		{
+			PlayTitleFrom(title, title.Drop, ETitlePart.Loop);
+			return;
+		}
+		Play(won ? CMusicTracks.Victory : CMusicTracks.Defeat);
 	}
 
 	/// <summary>
