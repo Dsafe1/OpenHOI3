@@ -1953,3 +1953,15 @@ measure as this table's.
   while it ran.
 
 **Not measured**: BlackICE late in the war, in the original.
+
+## 32. The culling asks the engine only of what changes
+
+The user, 2026-12-18: the map "feels jittery when moving the camera through the edges of the screen", on a screen of
+180 Hz - 5.5 ms a frame. Measured with the camera driven to the right each frame, the game paused, Italy (`--perf`): the
+map view took 2.1 ms of every frame, and of it the surface's culling 1.5 ms at the median and up to 11 ms - `CMapCulling`
+asked each of some ten thousand meshes, every frame the camera moved, whether it was still there and what layers it had,
+two calls into the engine each. One frame in a hundred ran past the screen's refresh.
+
+Each entry now keeps the layers last given to its mesh, and the engine is asked of only where they change (nothing else
+sets a surface mesh's layers after it is made). The same run: frames 4.38 / 4.78 / 6.27 ms at the median, 95th and 99th
+hundredths before, 3.73 / 4.17 / 4.53 after; the map view 2.12 to 1.45 ms at the median.
