@@ -366,9 +366,12 @@ these ways, each looking like a result until a control showed the test was dead:
 
 ## Always
 
-- **Never commit unless asked.** A commit message is **one line**, with no body and **no
-  attribution trailer** - no `Co-Authored-By`, no "Generated with" - whatever a tool adds by
-  default.
+- **Never commit unless asked.** A commit message is a **subject of at most 72 characters**
+  that begins with the area and says what changed for the player or the modder. Where one
+  commit holds several changes, a blank line and **one short bullet for each** - what changed
+  and why, in plain English, a line or two, never a paragraph and never what the spec already
+  says at length. **No attribution trailer** - no `Co-Authored-By`, no "Generated with" -
+  whatever a tool adds by default.
 - **Always build an export after finishing a feature** (the user's word, 2026-12-16): `tools/build_both.ps1`, in the
   worktree the feature was built in, started once to see that it runs - without being asked for it.
 - **Always start a test game in the background, and without a console** (the user's word, 2026-12-16): the user is at the
