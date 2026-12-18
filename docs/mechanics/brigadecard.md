@@ -119,3 +119,9 @@ they use - their ships and wings fight one by one, so a sum or a best there is a
 game holds. The old inspector's column of a unit's speed on each terrain is not carried over.
 
 The texts are the mod's, in `localisation/openhoi`.
+
+## Ours: a mod's motion (2026-12-18)
+
+The card, a unit's card and the sunk ships' list are put up hidden and shown once they are filled, and go by
+`CGuiWindow.Leave`: with a mod's motion for their window (`windows.txt`) its way in and out play - the window hidden,
+drawn going, and freed once its way out is over; without, freed at once as before.

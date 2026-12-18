@@ -31,6 +31,8 @@ public sealed class CSunkShipsWindow
 		_simulation = simulation;
 		_owner = owner;
 		_ship = ship.Id;
+		// Put up hidden, and shown once it is filled, so that a mod's motion plays its way in (frontendlook.md, section 8).
+		window.ShowQuietly(false);
 		parent.AddChild(window);
 		Func<string, string> localise = context.Localisation.Localise;
 		if (window.FindTextBox("label") is { } label)
@@ -80,7 +82,13 @@ public sealed class CSunkShipsWindow
 	public static CSunkShipsWindow? Open(Node parent, CGuiContext context, CSimulation simulation, CCountryTag owner, CSubUnit ship)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CBrigadeCardText.SunkWindowName);
-		return window is null ? null : new CSunkShipsWindow(parent, window, context, simulation, owner, ship);
+		if (window is null)
+		{
+			return null;
+		}
+		var made = new CSunkShipsWindow(parent, window, context, simulation, owner, ship);
+		window.Visible = true;
+		return made;
 	}
 
 	/// <summary>Each frame; it goes if shut or if its ship cannot be found.</summary>
@@ -89,7 +97,7 @@ public sealed class CSunkShipsWindow
 		CGameState state = _simulation.State;
 		if (_closed || (CUnitFinder.FindSubUnit(state, _owner, _ship) ?? CSunkShips.Find(state, _ship)) is null)
 		{
-			_window.QueueFree();
+			_window.Leave();
 			Closed?.Invoke();
 		}
 	}
