@@ -42,6 +42,8 @@ public sealed class CBrigadeCard
 		_owner = owner;
 		_id = subUnit.Id;
 		SubUnit = subUnit;
+		// Put up hidden, and shown once it is filled, so that a mod's motion plays its way in (frontendlook.md, section 8).
+		window.ShowQuietly(false);
 		parent.AddChild(window);
 
 		Func<string, string> localise = context.Localisation.Localise;
@@ -122,7 +124,13 @@ public sealed class CBrigadeCard
 	public static CBrigadeCard? Open(Node parent, CGuiContext context, CSimulation simulation, CCountry owner, CSubUnit subUnit)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CBrigadeCardText.WindowName);
-		return window is null ? null : new CBrigadeCard(parent, window, context, simulation, owner, subUnit);
+		if (window is null)
+		{
+			return null;
+		}
+		var made = new CBrigadeCard(parent, window, context, simulation, owner, subUnit);
+		window.Visible = true;
+		return made;
 	}
 
 	private void AskPride()
@@ -164,7 +172,7 @@ public sealed class CBrigadeCard
 		{
 			_simulation.Post(rename);
 		}
-		_window.QueueFree();
+		_window.Leave();
 		Closed?.Invoke();
 	}
 }

@@ -64,6 +64,21 @@ public partial class CGuiWindow : CGuiObject
 		_motion?.Change();
 	}
 
+	/// <summary>
+	/// A window made fresh for a moment - a card, a list - goes: with a mod's motion, hidden and drawn going, freed once its
+	/// way out is over; without, freed at once (frontendlook.md, section 8).
+	/// </summary>
+	public void Leave()
+	{
+		if (!HasMotion || !IsInsideTree() || !Visible)
+		{
+			QueueFree();
+			return;
+		}
+		Visible = false;
+		GetTree().CreateTimer(MotionOut + 0.05f).Timeout += QueueFree;
+	}
+
 	/// <summary>The window shown or hidden at once, its motion not played.</summary>
 	public void ShowQuietly(bool shown)
 	{

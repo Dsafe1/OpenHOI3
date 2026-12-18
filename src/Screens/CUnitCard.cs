@@ -29,6 +29,8 @@ public sealed class CUnitCard
 		_simulation = simulation;
 		_owner = unit.Owner;
 		UnitId = unit.Id;
+		// Put up hidden, and shown once it is filled, so that a mod's motion plays its way in (frontendlook.md, section 8).
+		window.ShowQuietly(false);
 		parent.AddChild(window);
 
 		Func<string, string> localise = context.Localisation.Localise;
@@ -104,7 +106,13 @@ public sealed class CUnitCard
 	public static CUnitCard? Open(Node parent, CGuiContext context, CSimulation simulation, CCountry owner, CUnit unit)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CBrigadeCardText.WindowName);
-		return window is null ? null : new CUnitCard(parent, window, context, simulation, owner, unit);
+		if (window is null)
+		{
+			return null;
+		}
+		var made = new CUnitCard(parent, window, context, simulation, owner, unit);
+		window.Visible = true;
+		return made;
 	}
 
 	/// <summary>Each frame, while it is up; goes if it was shut or its unit cannot be found.</summary>
@@ -112,7 +120,7 @@ public sealed class CUnitCard
 	{
 		if (_closed || CUnitFinder.Find(_simulation.State, _owner, UnitId) is null)
 		{
-			_window.QueueFree();
+			_window.Leave();
 			Closed?.Invoke();
 		}
 	}
