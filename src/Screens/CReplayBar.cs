@@ -13,8 +13,9 @@ namespace OpenHOI3.Screens;
 /// through, and a button that lists the countries to look through instead. Both windows are the mod's -
 /// <c>openhoi_replay_bar</c> with the texts <c>title</c> and <c>country</c> and the button <c>choose</c>, and
 /// <c>openhoi_replay_countries</c> with the list <c>list</c> of <c>openhoi_replay_country_entry</c> rows, each a button
-/// <c>pick</c> - and with neither declared there is no bar. It stands under the HUD, so it is not processed while
-/// hours run beside the frame.
+/// <c>pick</c> - and with neither declared there is no bar. Where the mod's file says <c>moveable</c> the bar is dragged,
+/// and comes up again where it was left (section 16). It stands under the HUD, so it is not processed while hours run
+/// beside the frame.
 /// </summary>
 public sealed partial class CReplayBar : Control
 {
@@ -27,6 +28,19 @@ public sealed partial class CReplayBar : Control
 	private CCountry? _looked;
 	private CGuiWindow? _bar;
 	private CGuiWindow? _list;
+
+	/// <summary>
+	/// Where on the screen the player last dragged the bar, where the mod's file lets it be dragged: kept from one bar to
+	/// the next, which a change of country makes anew with its session. Nothing until it is dragged, and the bar comes up
+	/// where its file puts it.
+	/// </summary>
+	private static Vector2? s_place;
+
+	/// <summary>Where this bar came up: one that is elsewhere as it goes was dragged.</summary>
+	private Vector2 _cameUpAt;
+
+	/// <summary>Where the bar stood when its open list was last put beside it.</summary>
+	private Vector2 _placedBy;
 
 	/// <summary>Another country chosen to look through.</summary>
 	public event Action<CCountryTag>? Chosen;
@@ -52,6 +66,11 @@ public sealed partial class CReplayBar : Control
 			return;
 		}
 		AddChild(_bar);
+		if (s_place is { } place)
+		{
+			_bar.DragTo(place);
+		}
+		_cameUpAt = _bar.GlobalPosition;
 		if (_bar.TryFindElement("title") is CGuiTextBox title)
 		{
 			title.Text = CReplayText.Text(Localise, CReplayBarText.TitleKey, CReplayBarText.Title);
@@ -111,8 +130,45 @@ public sealed partial class CReplayBar : Control
 		return button;
 	}
 
+	public override void _ExitTree()
+	{
+		if (_bar is not null && _bar.GlobalPosition.DistanceSquaredTo(_cameUpAt) > 0.25f)
+		{
+			s_place = _bar.GlobalPosition;
+		}
+	}
+
+	/// <summary>
+	/// A list the bar opens, put under it with its left edge on the bar's - or over it, where under it would run past
+	/// the screen's foot, as it may once the bar is dragged down - and held inside the screen's sides.
+	/// </summary>
+	private void PlaceBeside(CGuiWindow window)
+	{
+		Rect2 screen = GetViewport().GetVisibleRect();
+		Rect2 bar = _bar!.GetGlobalRect();
+		Vector2 size = window.GetGlobalRect().Size;
+		float y = bar.End.Y + size.Y <= screen.End.Y || bar.Position.Y - size.Y < screen.Position.Y
+			? bar.End.Y
+			: bar.Position.Y - size.Y;
+		float x = Mathf.Clamp(bar.Position.X, screen.Position.X, Mathf.Max(screen.Position.X, screen.End.X - size.X));
+		window.GlobalPosition = new Vector2(x, y);
+	}
+
 	public override void _Process(double delta)
 	{
+		// An open list goes with the bar as it is dragged.
+		if (_bar is not null && _bar.GlobalPosition != _placedBy)
+		{
+			_placedBy = _bar.GlobalPosition;
+			if (_list is not null)
+			{
+				PlaceBeside(_list);
+			}
+			if (_saves is not null)
+			{
+				PlaceBeside(_saves);
+			}
+		}
 		CReplaySeekView? seek = Seek?.Invoke();
 		if (_previous is not null)
 		{
@@ -163,7 +219,7 @@ public sealed partial class CReplayBar : Control
 				list.Add(entry);
 			}
 		}
-		window.GlobalPosition = _bar.GlobalPosition + new Vector2(0, _bar.Size.Y);
+		PlaceBeside(window);
 	}
 
 	private void CloseSaves()
@@ -208,8 +264,7 @@ public sealed partial class CReplayBar : Control
 				list.Add(entry);
 			}
 		}
-		// Under the bar, its left edge on the bar's.
-		window.GlobalPosition = _bar.GlobalPosition + new Vector2(0, _bar.Size.Y);
+		PlaceBeside(window);
 	}
 
 	private void CloseList()
