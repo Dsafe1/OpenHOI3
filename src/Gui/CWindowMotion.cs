@@ -28,8 +28,26 @@ public sealed class CWindowMotion
 	private ulong _shownFrame;
 
 	private Tween? _tween;
-	private Vector4 _offsets;
 	private Vector2 _slid;
+
+	/// <summary>Where the motion last left the window's corner; NaN before it has moved it.</summary>
+	private Vector2 _setAt = new(float.NaN, float.NaN);
+
+	/// <summary>
+	/// The window put somewhere anew while it came in - beside another window, by its screen: that is its place now, and
+	/// the slide is over on that axis, as it no longer stands in the window's corner.
+	/// </summary>
+	private void Followed()
+	{
+		if (!float.IsNaN(_setAt.X) && _window.OffsetLeft != _setAt.X)
+		{
+			_slid.X = 0f;
+		}
+		if (!float.IsNaN(_setAt.Y) && _window.OffsetTop != _setAt.Y)
+		{
+			_slid.Y = 0f;
+		}
+	}
 	private Color _modulate = Colors.White;
 	private Vector2 _scale = Vector2.One;
 	private Vector2 _pivot;
@@ -126,7 +144,6 @@ public sealed class CWindowMotion
 		{
 			return;
 		}
-		_offsets = new Vector4(_window.OffsetLeft, _window.OffsetTop, _window.OffsetRight, _window.OffsetBottom);
 		_modulate = _window.Modulate;
 		_scale = _window.Scale;
 		_pivot = _window.PivotOffset;
@@ -242,11 +259,16 @@ public sealed class CWindowMotion
 	{
 		float e = 1f - MathF.Pow(1f - t, 3f);
 		var slide = new Vector2(move.Slide.X, move.Slide.Y) * (1f - e);
+		// Only the slide's step since the last frame: what the window's screen does to it meanwhile - made as high as the
+		// screen, moved beside another window - stays (the order of battle came back at its file's height, 2026-12-18).
+		Followed();
+		Vector2 step = slide - _slid;
 		_slid = slide;
-		_window.OffsetLeft = _offsets.X + slide.X;
-		_window.OffsetTop = _offsets.Y + slide.Y;
-		_window.OffsetRight = _offsets.Z + slide.X;
-		_window.OffsetBottom = _offsets.W + slide.Y;
+		_window.OffsetLeft += step.X;
+		_window.OffsetTop += step.Y;
+		_window.OffsetRight += step.X;
+		_window.OffsetBottom += step.Y;
+		_setAt = new Vector2(_window.OffsetLeft, _window.OffsetTop);
 		if (move.Zoom != 1f)
 		{
 			_zoom = Mathf.Lerp(move.Zoom, 1f, e);
@@ -293,10 +315,12 @@ public sealed class CWindowMotion
 		}
 		if (_moving)
 		{
-			_window.OffsetLeft = _offsets.X;
-			_window.OffsetTop = _offsets.Y;
-			_window.OffsetRight = _offsets.Z;
-			_window.OffsetBottom = _offsets.W;
+			// The slide taken back; whatever else was done to the window while it came in stays.
+			Followed();
+			_window.OffsetLeft -= _slid.X;
+			_window.OffsetTop -= _slid.Y;
+			_window.OffsetRight -= _slid.X;
+			_window.OffsetBottom -= _slid.Y;
 			_window.Modulate = _modulate;
 			_window.ClipChildren = CanvasItem.ClipChildrenMode.Disabled;
 			if (_zoom != 1f)
@@ -306,6 +330,7 @@ public sealed class CWindowMotion
 				_zoom = 1f;
 			}
 			_slid = Vector2.Zero;
+			_setAt = new Vector2(float.NaN, float.NaN);
 			_moving = false;
 			_window.QueueRedraw();
 		}
