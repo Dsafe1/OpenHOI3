@@ -394,6 +394,12 @@ IC with a minister's and a law's lines, and manpower's delayed half.
 
 ## 15. Ours
 
+- **The speed shown while paused** (the user, 2026-12-18: "when paused you cant tell what speed is set"): the original's
+  `speed_indicator` has one paused frame that tells no speed (section 12). In an enhanced game, an indicator whose
+  sprite holds 11 frames or more shows the speed set in a pause too, in the five frames after the speeds' - frame 7 for
+  the slowest to 11 for the fastest (`CTopBarText.SpeedFrame`). With fewer frames, or in a faithful game, the original's.
+  BlackICE's draws the set speed's pips there dimmed, red-edged; the original reads only its first six frames.
+
 - ~~**The country played is Germany** unless the game is started with `--country=TAG`.
   There is no screen to choose one on.~~ The country is chosen in the lobby (`frontend.md`), or given
   with `--country=TAG`.

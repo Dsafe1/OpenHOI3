@@ -231,6 +231,19 @@ public static class CTopBarText
 		return paused ? 1 : speed + 2;
 	}
 
+	/// <summary>
+	/// Ours, in an enhanced game: a speed indicator with <see cref="SpeedFramesWithPause"/> frames or more shows the speed
+	/// set while paused too, in the frames after the speeds' - the original's one paused frame tells none
+	/// (<c>docs/mechanics/topbar.md</c>, *Ours*).
+	/// </summary>
+	public static int SpeedFrame(bool paused, int speed, int frames, bool enhanced)
+	{
+		return paused && enhanced && frames >= SpeedFramesWithPause ? speed + 2 + CClock.SpeedCount : SpeedFrame(paused, speed);
+	}
+
+	/// <summary>The paused frame, five speeds running and five paused.</summary>
+	public const int SpeedFramesWithPause = 1 + 2 * CClock.SpeedCount;
+
 	/// <summary>The frame of the bar behind the date: the first while paused, the second while time runs.</summary>
 	public static int PauseFrame(bool paused)
 	{
