@@ -245,7 +245,10 @@ public partial class CFrontEnd : Node
 		_menu.Begin(Settings.Simple);
 		_menu.Switched += quick => Settings = Settings with { Simple = quick };
 		_menu.QuickStartPressed += QuickStart;
+		_menu.ContinuePressed += ContinueNewest;
 		layer.AddChild(_menu);
+		// Once the menu has made its windows, as it enters the tree.
+		FillContinue();
 		_lobby = new CLobby();
 		_lobby.Setup(this);
 		layer.AddChild(_lobby);
@@ -820,6 +823,53 @@ public partial class CFrontEnd : Node
 	/// screen, as Play's is, with the five areas handed to the AI and the tech minister on sliders and research
 	/// (<c>docs/mechanics/bookmarks.md</c>, section 4).
 	/// </summary>
+	/// <summary>The newest save, its path and its header, where the main menu offers to continue it.</summary>
+	private (string Path, Content.Saves.CSaveHeader Header)? _newest;
+
+	/// <summary>
+	/// The main menu's section that continues the newest save, where the mod declares one (frontendlook.md, section 4.2):
+	/// the newest of the saves the lobby lists, its player's flag, name and date written in; hidden where there is none, or
+	/// its player is no country of the world.
+	/// </summary>
+	private void FillContinue()
+	{
+		_newest = null;
+		if (_menu?.ContinueWindow is not { } window)
+		{
+			return;
+		}
+		System.Collections.Generic.List<string> folders = _directories.UserAndLayerFolders(Content.Saves.CSaveFiles.FolderFor(_directories)).ToList();
+		System.Collections.Generic.IReadOnlyList<string> saves = Content.Saves.CSaveFiles.List(folders);
+		string? path = saves.Count > 0 ? Content.Saves.CSaveFiles.Find(folders, saves[0]) : null;
+		Content.Saves.CSaveHeader? header = path is null ? null : Content.Saves.CSaveHeader.Read(path);
+		if (path is null || header is not { Player: { } player } || World.Country(player) is not { } country)
+		{
+			_menu.SetContinuable(false);
+			return;
+		}
+		_newest = (path, header);
+		window.TryFindButton("continue_flag")?.SetCountry(country);
+		if (window.FindTextBox("continue_country") is { } name)
+		{
+			name.Text = country.Name;
+		}
+		if (window.FindTextBox("continue_date") is { } date)
+		{
+			date.Text = header.Hours is { } hours ? CLobbyText.Date(Localise, hours).Trim() : "";
+		}
+		_menu.SetContinuable(true);
+	}
+
+	/// <summary>The newest save loaded into the front end's world and played at once as its player, as Play after its row.</summary>
+	private void ContinueNewest()
+	{
+		if (_newest is not { Header.Player: { } player } newest || !LoadSave(newest.Path))
+		{
+			return;
+		}
+		Launch(player);
+	}
+
 	private void QuickStart(CQuickStart start)
 	{
 		if (_aiScripts is null)
