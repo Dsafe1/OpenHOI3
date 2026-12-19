@@ -196,6 +196,9 @@ public sealed class CWindowMotion
 				Name = _window.Name + "Focus", Color = Colors.White, Material = material,
 				MouseFilter = Control.MouseFilterEnum.Ignore,
 			};
+			// The screen copied afresh just before it is read: Godot copies it once a frame, for the first thing that reads
+			// it, and a copy taken before the window was drawn showed the map where the window was coming in, for a frame.
+			_focus.AddChild(new BackBufferCopy { CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ShowBehindParent = true });
 			parent.AddChild(_focus);
 			parent.MoveChild(_focus, _window.GetIndex() + 1);
 		}

@@ -471,7 +471,9 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   where `fade` (its alpha at 1.6*t*, held to 1), and from `zoom` to its own size about the middle of its place - a
   window larger than its place clipped to it, as a slide is. Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
-  beside it is blurred.
+  beside it is blurred. The screen is copied afresh just before that blur reads it (`BackBufferCopy`): Godot copies it
+  once a frame, for the first thing that reads it, and a copy taken before the window was drawn showed the map in the
+  window's place for a frame (BlackICE's outliner and log, 2026-12-19).
 - **Out**: the frame on screen is read back where the window was - the same rectangle, in the window's pixels: the
   canvas's transform and then the stretch from the 1080-high canvas to the window, and only the part on the screen, the
   picture standing for that part alone (until 2026-12-17 the stretch was left out and a window reaching past the
@@ -712,13 +714,15 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   zoom, the camera alone (`CMapView.Shown`) - so a scene can move with the map; a scene's own control carries words for
   the engine's tooltip by the meta `openhoi_tooltip`; and `State` gives a shield's `country`
   and its `flag`, for a scene drawing the flag itself - an icon too, with its `frame`, the country being the one last given it
-  (`CGuiIcon.SetCountry`; the top bar's `player_flag`); `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
+  (`CGuiIcon.SetCountry`; the top bar's `player_flag`); a button's `picture`, its sprite's whole texture, and its
+  `frames`, for a scene drawing the button's own sign in a look of its own; `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
   swaying a little as the map moves, and waves the chosen nation's flag.
 - **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
   with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
   ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
   only when it is drawn from its declaration, and the outliner adds its foot (`outliner_bottom`) under its list only then
-  - a scene draws its own, from where the list ends. BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
+  - a scene draws its own, from where the list ends - and the diplomatic offers' blinking scales the alpha a button was
+  made with, so that one hosted bare stays undrawn. BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
   host every element bare under faces of its own; checked 2026-12-19 by screenshot as Italy, with and without the
   production screen open.
 - **The lobby's major nations.** `shields = no` in the lobby's block of `frontend.txt` [mod] has the engine lay none of

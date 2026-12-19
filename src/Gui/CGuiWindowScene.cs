@@ -267,6 +267,11 @@ public partial class CGuiWindow
 				state.Bool(KeyHovered, ref state.Hovered, button.Hovered);
 				state.Bool(KeyHeld, ref state.Held, button.Held);
 				ShowCountry(state, answer, button.Country);
+				if (!state.Filled && button.Picture is { } picture)
+				{
+					answer[KeyPicture] = picture;
+					answer[KeyFrames] = button.FrameCount;
+				}
 				break;
 			case CGuiTextBox box:
 				state.Text(KeyText, box.Text);
@@ -366,6 +371,8 @@ public partial class CGuiWindow
 	private static readonly Variant KeyHeld = "held";
 	private static readonly Variant KeyCountry = "country";
 	private static readonly Variant KeyFlag = "flag";
+	private static readonly Variant KeyPicture = "picture";
+	private static readonly Variant KeyFrames = "frames";
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);

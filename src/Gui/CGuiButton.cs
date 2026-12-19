@@ -21,6 +21,9 @@ public partial class CGuiButton : CGuiObject
 	private CSpriteType? _sprite;
 	private ShaderMaterial? _material;
 	private Texture2D? _texture;
+
+	/// <summary>The sprite's picture, every frame of it, for a scene drawing the button's face itself; null for a shield.</summary>
+	public Texture2D? Picture => _texture;
 	private CAlphaMask? _mask;
 	private TextureRect? _rect;
 	private CGuiCaption? _caption;

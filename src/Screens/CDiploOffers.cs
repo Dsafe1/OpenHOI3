@@ -33,6 +33,12 @@ public sealed partial class CDiploOffers : Control
 		public required long ShownAt { get; init; }
 		public required CGuiWindow Window { get; init; }
 		public CGuiButton? Button { get; init; }
+
+		/// <summary>
+		/// The button's alpha as it was made, which the blinking scales: nought where a mod's scene hosts it bare, drawing
+		/// its face itself (frontendlook.md, section 10).
+		/// </summary>
+		public float Alpha { get; init; } = 1f;
 	}
 
 	private CGuiContext _context = null!;
@@ -99,7 +105,8 @@ public sealed partial class CDiploOffers : Control
 			return;
 		}
 		Func<string, string> localise = _context.Localisation.Localise;
-		var icon = new COfferIcon { Offer = offer, ShownAt = shownAt, Window = window, Button = window.FindButton("diplomessageicon_button") };
+		CGuiButton? made = window.FindButton("diplomessageicon_button");
+		var icon = new COfferIcon { Offer = offer, ShownAt = shownAt, Window = window, Button = made, Alpha = made?.Modulate.A ?? 1f };
 		CTooltip Tooltip()
 		{
 			(string text, string delayed) = COfferAskText.IconTooltip(localise, _simulation.State, offer, shownAt);
@@ -183,7 +190,7 @@ public sealed partial class CDiploOffers : Control
 			if (icon.Button is { } button)
 			{
 				float alpha = COfferAskText.Blinks(icon.ShownAt, now) ? COfferAskText.BlinkAlpha(_clock) : 1f;
-				button.Modulate = new Color(1f, 1f, 1f, alpha);
+				button.Modulate = new Color(1f, 1f, 1f, alpha * icon.Alpha);
 			}
 		}
 	}
