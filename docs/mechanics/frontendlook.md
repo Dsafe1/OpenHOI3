@@ -654,7 +654,7 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   engine's every means: it may dress, animate and build anything. The engine gives a script on the scene's root the
   window as it is made, by calling `openhoi_ready(window)` where the root has it, and the window answers:
   `Press(name)` does what the engine binds to that name, as a press of it would; `Localise(key)` gives the mod's words;
-  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. The engine writes and shows what it has through the window
+  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. `PlaySound(name)` plays a sound of the game's sound file, as a key's click; `EffectsVolumeDb()` gives the player's effects volume for a sound the script plays itself. The engine writes and shows what it has through the window
   as well, in either kind: `SetText(name, words)`, `GetText(name)`, `SetFlag(name, country)` - a scene's picture shows the
   flag's file - and `SetShown(name, shown)`. The main menu's continue and credits sections may be nodes of the menu panel's
   scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows.

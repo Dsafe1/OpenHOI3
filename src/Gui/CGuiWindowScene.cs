@@ -161,6 +161,15 @@ public partial class CGuiWindow
 		}
 	}
 
+	/// <summary>For a scene's script: a sound of the game's sound file played by its name, as a key's click is.</summary>
+	public void PlaySound(string name) => _sceneContext?.Sounds?.Play(name);
+
+	/// <summary>
+	/// For a scene's script: the player's sound effects volume, as decibels, for a sound it plays itself from a file of the
+	/// mod's (<see cref="ModFile"/>) - silence where effects are off.
+	/// </summary>
+	public float EffectsVolumeDb() => _sceneContext?.Sounds?.VolumeDb() ?? 0f;
+
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
 
