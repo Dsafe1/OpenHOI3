@@ -711,8 +711,16 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   (`CTooltips`). `MapCamera()` gives a script where the map's camera stands - its centre in the map's pixels and its
   zoom, the camera alone (`CMapView.Shown`) - so a scene can move with the map; a scene's own control carries words for
   the engine's tooltip by the meta `openhoi_tooltip`; and `State` gives a shield's `country`
-  and its `flag`, for a scene drawing the flag itself; `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
+  and its `flag`, for a scene drawing the flag itself - an icon too, with its `frame`, the country being the one last given it
+  (`CGuiIcon.SetCountry`; the top bar's `player_flag`); `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
   swaying a little as the map moves, and waves the chosen nation's flag.
+- **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
+  with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
+  ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
+  only when it is drawn from its declaration, and the outliner adds its foot (`outliner_bottom`) under its list only then
+  - a scene draws its own, from where the list ends. BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
+  host every element bare under faces of its own; checked 2026-12-19 by screenshot as Italy, with and without the
+  production screen open.
 - **The lobby's major nations.** `shields = no` in the lobby's block of `frontend.txt` [mod] has the engine lay none of
   the original's shields over the map (`CLobbyLook.Shields`); the lobby (`CLobby`, the lobby window's parent) gives a
   scene the start's majors instead - `Majors()`, each its `tag`, `name`, `flag`, the shield's `tip` and whether it is the

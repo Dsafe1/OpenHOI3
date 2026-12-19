@@ -266,23 +266,19 @@ public partial class CGuiWindow
 				state.Bool(KeyChecked, ref state.Checked, button.Checked);
 				state.Bool(KeyHovered, ref state.Hovered, button.Hovered);
 				state.Bool(KeyHeld, ref state.Held, button.Held);
-				if (!state.Filled || !ReferenceEquals(state.Country, button.Country))
-				{
-					state.Country = button.Country;
-					if (button.Country is { } country && _sceneContext?.Shields.Flag(country) is { } flag)
-					{
-						answer[KeyCountry] = country.Tag.ToString();
-						answer[KeyFlag] = flag;
-					}
-					else
-					{
-						answer.Remove(KeyCountry);
-						answer.Remove(KeyFlag);
-					}
-				}
+				ShowCountry(state, answer, button.Country);
 				break;
 			case CGuiTextBox box:
 				state.Text(KeyText, box.Text);
+				break;
+			case CGuiIcon icon:
+				// An icon: its frame, and the country whose flag it shows, with the flag's picture.
+				if (!state.Filled || state.Frame != icon.Frame)
+				{
+					state.Frame = icon.Frame;
+					answer[KeyFrame] = icon.Frame;
+				}
+				ShowCountry(state, answer, icon.Country);
 				break;
 			case CGuiScrollbar bar:
 				// A slider: where it stands, as a share of its range, whether it is held or under the pointer, and locked.
@@ -300,6 +296,26 @@ public partial class CGuiWindow
 		}
 		state.Filled = true;
 		return answer;
+	}
+
+	/// <summary>The country an element shows, and its flag's picture, written into its answer when it changes.</summary>
+	private void ShowCountry(CSceneState state, Godot.Collections.Dictionary answer, Sim.Countries.CCountry? shown)
+	{
+		if (state.Filled && ReferenceEquals(state.Country, shown))
+		{
+			return;
+		}
+		state.Country = shown;
+		if (shown is { } country && _sceneContext?.Shields.Flag(country) is { } flag)
+		{
+			answer[KeyCountry] = country.Tag.ToString();
+			answer[KeyFlag] = flag;
+		}
+		else
+		{
+			answer.Remove(KeyCountry);
+			answer.Remove(KeyFlag);
+		}
 	}
 
 	/// <summary>A scene's answer about one element (<see cref="StateOf"/>), and what it last held, to write only what changed.</summary>

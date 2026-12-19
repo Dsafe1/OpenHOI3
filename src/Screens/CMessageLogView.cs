@@ -181,8 +181,9 @@ public sealed partial class CMessageLogView : Control
 		}
 		AddChild(bar);
 		// The bar holds the chat as well, which is not built, so it is not shown; the log, the Strategic Effects button, the
-		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md).
-		foreach (Node child in bar.GetChildren())
+		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md). A mod's scene in the bar's place
+		// builds only what it hosts, and its own nodes are not the bar's to hide (frontendlook.md, section 10).
+		foreach (Node child in bar.IsScene ? new Godot.Collections.Array<Node>() : bar.GetChildren())
 		{
 			string name = child.Name.ToString();
 			if (child is Control shown && name != "messagelog_window" && name != "OPENbutton" && name != ModifiersButtonName

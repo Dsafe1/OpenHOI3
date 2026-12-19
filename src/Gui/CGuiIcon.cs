@@ -502,6 +502,7 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>Shows a country's flag, where the sprite is one that draws flags.</summary>
 	public void SetCountry(CCountry country)
 	{
+		Country = country;
 		if (_sprite is not { IsMaskedShield: true })
 		{
 			return;
@@ -521,6 +522,12 @@ public partial class CGuiIcon : CGuiObject
 
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
+
+	/// <summary>The country last given (<see cref="SetCountry"/>), for a scene drawing the icon's face itself.</summary>
+	public CCountry? Country { get; private set; }
+
+	/// <summary>The frame of the sheet shown, counted from one.</summary>
+	public int Frame => _frame;
 
 	private void ShowTexture(Texture2D? texture)
 	{
