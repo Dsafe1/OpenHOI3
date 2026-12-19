@@ -273,6 +273,12 @@ public partial class CGuiWindow : CGuiObject
 					{
 						list.Resize(wanted);
 					}
+					else if (sized is CGuiTextBox box)
+					{
+						// A text box breaks and cuts its lines at the width it is given.
+						box.LaidOutWidth = wanted.X;
+						box.Size = wanted;
+					}
 					else
 					{
 						sized.Size = wanted;

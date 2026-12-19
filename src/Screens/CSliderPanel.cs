@@ -58,7 +58,8 @@ public sealed class CSliderPanel
 			slider.Window.MoveTo(new Vector2(
 				(start?.Position.X ?? 0) + row * (offset?.Position.X ?? 0),
 				(start?.Position.Y ?? 0) + row * (offset?.Position.Y ?? 0)));
-			parent.AddChild(slider.Window);
+			// Beside the window, or into a scene's node for the place where one draws the window (frontendlook.md, section 10).
+			parent.AddBeside(slider.Window, startPosition);
 
 			slider.Moved += value => Move(share, value);
 			slider.LockPressed += () => _group.SetHeld(share, !_group.IsHeld(share));

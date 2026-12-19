@@ -739,12 +739,15 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   the mouse, and `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
   entries in view) and `scrolls` (whether it has more entries than rows), for the scene to draw a rail of its own. Of a
   progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
-  own - an overlapping box lays its elements over that width, and again whenever it changes. A scene's root may give its window a size of its own with
+  own - an overlapping box lays its elements over that width, and again whenever it changes; a text box breaks and cuts its
+  lines at that width in place of its file's `maxWidth` (BlackICE's theatre needs, whose line of what each theatre asks for
+  ran past the file's box). A scene's root may give its window a size of its own with
   the same meta: a list's line made so is as tall as its scene says, and the list counts its rows by it (BlackICE's
   diplomacy rows are taller than the file's, their text larger).
 - **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files
   name with a `positionType` - the diplomacy screen's continents' buttons (`continent_offset`), its factions' boxes
-  (`faction_start`) and their sort buttons (`diplomacy_sort_faction_start`) - go, in a window drawn with a scene that has a
+  (`faction_start`) and their sort buttons (`diplomacy_sort_faction_start`), and the production screen's six sliders
+  (`domestic_eco_slider_start`) - go, in a window drawn with a scene that has a
   host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
   out and may draw their faces, and where it does not they stand where the files put them, as ever.
 - **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
