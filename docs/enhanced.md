@@ -217,6 +217,29 @@ Add to it whenever a spec records something of the original's that looks like a 
   map.
 - ❌ **A save could hold the AI's generator.** The original keeps two generators, the game's and the AI's, and a save holds where the game's stands (`seed`, `count`) and nothing of the AI's, which a load seeds afresh. Here a load restores the game's (`compatibility.md`, entry 15) and seeds the AI's from the save's `seed` at its first draw, so a save loaded twice plays the same, but the AI's rolls after a load are not those the saved game would have made. Writing its draws beside `count` would mend that; the decision is to keep the save's keys the original's. `savegame.md`, 4; `landcombat.md`, 8. *Oversight.* Risk: none to a check; one key more in every save.
 - 🟡 **A replay of a whole game, for the player to enjoy** - **built**, recording, watching and sharing (`replay.md`, sections 10 to 17), another way than this entry foresaw: the playback makes each load the player made, so nothing has to be added to the save; the list below is still what a load loses, and each entry mended makes a crossing's step smaller. *Still open*: moving to a date without playing everything before it, clearing recordings no save leads to, and a recording that outlives its engine. Wished for: a game recorded from its start to its end and played back to watch, through every save and load the player made on the way. The replay built today (`replay.md`) is **for development only**: it records from one starting point - a new game, or one save loaded - and plays back from that same point, so it never has to cross a load. A whole game's recording does, and that is the headache: **after a load the game must go on exactly as it would have without one**, or the recording's next command finds a different game. Today it does not: a save in the original's keys does not hold everything later play depends on, and entering a loaded game works some of it out again. The next section lists what. So this needs a save of the enhanced engine's own, holding all of it, and a load that does not enter the game afresh - or a recording that carries what a load loses. Every addition is to be checked against it (`CLAUDE.md`, *Always*; `OpenHOI3.SaveCheck reload`), and what it finds is listed there. *Unfinished.* Risk: none to the normal engine; the enhanced save's keys differ from the original's.
+- ❌ **A depot for a pocket.** Asked for. In the original a block of land with no port and no capital, beside no
+  friend's land, draws on nothing (`supply.md`, section 5), and the day's pass moves goods only between provinces that
+  draw on one depot, out to the farther and back to the nearer (section 12): so in such a pocket nothing moves at all.
+  What lies in each province stays there, and a unit eats what the province it stands in holds and nothing of the
+  next one's. All that changes province is the fifteen days a unit carries with it (section 14) and what an air supply
+  brings (`transport.md`, section 13.5); and a country with no overlord pays up to a quarter over for what its units
+  draw there, into nowhere (*Economy and production*, below). Seen in a BlackICE game of this engine's: the Soviet
+  Caucasus cut off around Baku, 23 provinces eleven days out of supply, 142 supplies in Kizlyar and 131 in Baku beside
+  ten provinces holding none; and two provinces of Java with no unit in them, 345 days out of supply, holding about
+  5,000 supplies and 15,000 fuel each.
+
+  The candidate: such a block is given a depot of its own, its provinces draw on it, and the pass carries what lies in
+  the pocket to where its units stand - the pocket's stock shared out, nothing coming in from outside.
+
+  *Proposed with it, nothing decided*: the depot is the province the group's score takes (section 4), which with no
+  port and no capital goes by the infrastructure there and around it; the pocket is still counted as out of supply,
+  `out_of_supply_days` and `on_encirclement` (section 18) asking today whether a province has a depot; and its units
+  draw as on their own side's depot, which ends the payment into nowhere there. *Not decided*: whether it is a fix or
+  a choice; whether what the pocket's own factories would make stays in it, where land cut off from the capital makes
+  nothing today (section 15); whether the depot gathers what is spare, as a stockpile does, or leaves it in the
+  provinces; what the supply map and its tooltip say of such a depot; and whether the AI is to know its pocket can
+  feed itself for a while. `supply.md`, sections 5 and 12. *Oversight*, likely. Risk: none while it is off; with it on,
+  the supply of every cut-off block, and a loaded game has to make the same depot again from the save.
 
 ## The shape
 
