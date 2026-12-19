@@ -724,6 +724,12 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
   BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
   blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
+- **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
+  (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
+  laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by
+  `openhoi_ready(box)` (the box offers `ModFile`), and run while the interface is held (`CTooltipBox.MakeBackdrop`). The
+  text, its colours and its tables stay the engine's. BlackICE's (`hud_tooltip.tscn`): iron with a dark edge, a red tick
+  and a soft shadow, the box fading in as it appears.
 - **A scene moves on while the hours run.** While hours run beside the frame the interface is held (`tick.md`, section
   2): the HUD and its screens are not processed. A scene's own script is: it reads nothing of the game, only what the
   engine has written into its elements (`StateOf`) and the window's methods, so the engine runs its root (`Always`) and
