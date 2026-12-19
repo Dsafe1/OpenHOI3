@@ -617,6 +617,12 @@ public partial class CLobby : Control
 			{
 				continue;
 			}
+			_majors.Add(country.Tag);
+			// A mod's scene that shows the majors itself has the engine lay no shield of its own (frontendlook.md, section 10).
+			if (_frontEnd.Look.Lobby is { Shields: false })
+			{
+				continue;
+			}
 			var shield = new CGuiButton();
 			shield.Initialise(type, _context);
 			shield.Name = "shield_" + country.Tag.Value;
@@ -637,8 +643,56 @@ public partial class CLobby : Control
 		PlaceShields();
 	}
 
+	/// <summary>The start's major nations, as its shields offer them, in their order; empty with a save chosen.</summary>
+	private readonly List<CCountryTag> _majors = new();
+
+	/// <summary>
+	/// For a mod's scene (<c>docs/mechanics/frontendlook.md</c>, section 10): the start's major nations the shields offer,
+	/// in their order - each its <c>tag</c>, <c>name</c>, <c>flag</c>, the shield's <c>tip</c> and whether it is the one
+	/// <c>chosen</c> - so a scene may show them itself where the mod has the engine lay none (<c>shields = no</c>).
+	/// </summary>
+	public Godot.Collections.Array Majors()
+	{
+		var majors = new Godot.Collections.Array();
+		foreach (CCountryTag tag in _majors)
+		{
+			if (World.Country(tag) is not { } country)
+			{
+				continue;
+			}
+			var major = new Godot.Collections.Dictionary
+			{
+				["tag"] = tag.Value,
+				["name"] = country.Name,
+				["tip"] = Interface.Text.CTextTemplate.Fill(Localise("SHORTCUT_SHIELD"), ("TAG", country.Name)),
+				["chosen"] = _chosen is { } chosen && chosen.Equals(tag),
+			};
+			if (_context.Shields.Flag(country) is { } flag)
+			{
+				major["flag"] = flag;
+			}
+			majors.Add(major);
+		}
+		return majors;
+	}
+
+	/// <summary>For a mod's scene: a major nation chosen by its tag, as a press of its shield chooses it, the map put over its capital.</summary>
+	public void ChooseMajor(string tag)
+	{
+		foreach (CCountryTag major in _majors)
+		{
+			if (major.Value == tag)
+			{
+				Choose(major);
+				CentreOnCapital(major);
+				return;
+			}
+		}
+	}
+
 	private void ClearShields()
 	{
+		_majors.Clear();
 		foreach (Node shield in _shields?.GetChildren() ?? new Godot.Collections.Array<Node>())
 		{
 			_shields!.RemoveChild(shield);

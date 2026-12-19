@@ -387,6 +387,15 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void TheLobbyLaysItsShieldsUnlessAModsSceneShowsTheMajorsItself()
+	{
+		var problems = new List<string>();
+		Assert.True(CFrontEndLookReader.Parse("lobby = { fade = 1 }", problems.Add).Lobby!.Shields);
+		Assert.False(CFrontEndLookReader.Parse("lobby = { shields = no }", problems.Add).Lobby!.Shields);
+		Assert.Empty(problems);
+	}
+
+	[Fact]
 	public void TheLobbysArrivalIsReadAndItsCameraComesUpToTheLobbysView()
 	{
 		var problems = new List<string>();

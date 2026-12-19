@@ -128,6 +128,7 @@ public partial class CTooltips : CanvasLayer
 	public bool Enabled { get; set; } = true;
 
 	private const string ViewMeta = "openhoi_view";
+	private const string TipMeta = "openhoi_tooltip";
 
 	private CTooltip Ask(int screenHeight)
 	{
@@ -146,6 +147,12 @@ public partial class CTooltips : CanvasLayer
 			}
 			if (Element(hovered) is not { } element)
 			{
+				// A mod's scene's own control may carry its words for the engine's tooltip by the meta openhoi_tooltip.
+				if (hovered.HasMeta(TipMeta) && hovered.GetMeta(TipMeta).AsString() is { Length: > 0 } words)
+				{
+					Vector2 at = hovered.GetGlobalRect().Position;
+					return CTooltipPlacement.AtElement(new CTooltip { Text = words }, (int)at.X, (int)at.Y, screenHeight);
+				}
 				return CTooltip.Empty;
 			}
 			// A node above it may answer for it first.

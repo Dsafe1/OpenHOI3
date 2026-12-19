@@ -270,6 +270,7 @@ public static class CFrontEndLookReader
 			Fade = block.Float("fade", 1.2f, 0f, 30f),
 			Camera = block.Block("camera") is { } camera ? LobbyCamera(camera) : null,
 			Focus = block.Block("focus") is { } focus ? LobbyFocus(focus) : null,
+			Shields = block.Bool("shields", true),
 			Groups = block.Blocks("group").Select(Entrance).ToList(),
 		};
 		block.Done();
