@@ -734,7 +734,7 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   the mouse, and `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
   entries in view) and `scrolls` (whether it has more entries than rows), for the scene to draw a rail of its own. Of a
   progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
-  own - an overlapping box lays its elements over that width. A scene's root may give its window a size of its own with
+  own - an overlapping box lays its elements over that width, and again whenever it changes. A scene's root may give its window a size of its own with
   the same meta: a list's line made so is as tall as its scene says, and the list counts its rows by it (BlackICE's
   diplomacy rows are taller than the file's, their text larger).
 - **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files

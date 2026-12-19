@@ -25,6 +25,15 @@ public partial class CGuiOverlappingBox : CGuiObject
 
 	public int Count => _elements.Count;
 
+	/// <summary>Laid out again when its width changes - a mod's scene giving it another (frontendlook.md, section 10).</summary>
+	public override void _Notification(int what)
+	{
+		if (what == NotificationResized)
+		{
+			Arrange();
+		}
+	}
+
 	public void Add(Control element)
 	{
 		AddChild(element);
