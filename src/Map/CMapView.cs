@@ -1743,12 +1743,18 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The camera over a point of the map at once, its height left alone: what a press on the minimap does
-	/// (<c>docs/mechanics/minimap.md</c>, section 2). Y is counted north.
+	/// (<c>docs/mechanics/minimap.md</c>, section 2). Y is counted north. Under a mod's map look it glides there, as a
+	/// province chosen does (<see cref="GlideTo"/>).
 	/// </summary>
 	public void JumpTo(float x, float yNorth)
 	{
 		StopEase(height: false);
-		_camera.Position = new Vector2(x, _map.Height - yNorth);
+		var at = new Vector2(x, _map.Height - yNorth);
+		if (GlideTo(at, CameraHeight))
+		{
+			return;
+		}
+		_camera.Position = at;
 		ClampCamera();
 	}
 

@@ -61,6 +61,9 @@ which made the frame several times the picture's size, and near the seam it show
     x = (rx - 1) x the map's width / the picture's width
     y = (the picture's height - (ry - 1)) x the map's height / the picture's height       counted north
 
+Under a mod's map look (the player's Legacy map off) the camera glides there instead, as it does to a province chosen
+from a list (`CMapView.JumpTo`, `GlideTo`; *ours*, at the user's word, 2026-12-19).
+
 The press goes no further: the map under the minimap never sees it and nothing is selected. **There is no drag** - a
 move, a release, the right and middle buttons do nothing - **no tooltip of its own**, and no sound. `confirmed`, but the
 tooltip `inferred`.
