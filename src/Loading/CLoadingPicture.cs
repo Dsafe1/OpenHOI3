@@ -81,6 +81,20 @@ public partial class CLoadingPicture : Control
 		SetProcess(true);
 	}
 
+	/// <summary>
+	/// The screen coming up out of black over so many seconds, as it does after the lobby has gone dark
+	/// (<c>frontendlook.md</c>, section 3): its pictures under a black that thins away.
+	/// </summary>
+	public void FadeFromBlack(float seconds)
+	{
+		_lightFrom = Time.GetTicksUsec();
+		_lightSeconds = Math.Max(seconds, 0.001f);
+		SetProcess(true);
+	}
+
+	private ulong _lightFrom;
+	private float _lightSeconds;
+
 	/// <summary>How many lines this screen has shown, the one now shown among them: the mod's line's step number.</summary>
 	private int _steps;
 
@@ -352,6 +366,15 @@ public partial class CLoadingPicture : Control
 	/// <summary>The black the screen is fading to, over all of it.</summary>
 	private void DrawBlack(CanvasItem? on = null)
 	{
+		if (_lightSeconds > 0f)
+		{
+			float light = Math.Clamp((float)((Time.GetTicksUsec() - _lightFrom) / 1_000_000d / _lightSeconds), 0f, 1f);
+			if (light < 1f)
+			{
+				// Eased, so the pictures come up slowly out of the dark and then quickly.
+				(on ?? this).DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, 1f - light * light));
+			}
+		}
 		if (_blackSeconds <= 0f)
 		{
 			return;

@@ -758,6 +758,9 @@ public partial class Main : Control
 	/// Play pressed: the loading screen up, the front end put away, the game made on the screen's thread and played; the
 	/// front end freed.
 	/// </summary>
+	/// <summary>Seconds the loading screen takes to come up out of the black the lobby went into as Play was pressed.</summary>
+	private const float LoadingFromBlack = 1.2f;
+
 	private async Task Play(CCountryTag chosen)
 	{
 		if (_frontEnd is not { } frontEnd)
@@ -768,11 +771,18 @@ public partial class Main : Control
 		_music.StartGame();
 		// And the lobby going before the loading screen comes up, where the mod gives it the time: its scene told, the map
 		// taken down into blur and black.
+		bool left = false;
 		if (_look.GameStart is { Leave: > 0f } start)
 		{
 			await frontEnd.Leave(start.Leave);
+			left = true;
 		}
 		CLoadingScreen screen = OpenLoadingScreen(frontEnd.Localisation);
+		// Out of the dark the lobby went into, the loading screen comes up rather than cutting in.
+		if (left)
+		{
+			screen.FadeFromBlack(LoadingFromBlack);
+		}
 		await screen.Drawn();
 		_startSettings = frontEnd.Settings;
 		_frontEnd = null;

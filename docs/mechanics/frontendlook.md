@@ -161,7 +161,7 @@ volume is nought nothing starts, as with the original's theme.
 is pressed, before the loading screen comes up (`CFrontEnd.Leave`): the start's sound plays as before; nothing in the
 lobby answers the mouse any more and a second press starts nothing; the lobby's scene, where it has
 `openhoi_leaving(seconds)`, is told; and the map goes down into blur and then black, so that the loading screen comes up
-out of the dark. Nought or missing, the loading screen comes up at once, as before. BlackICE gives 1.4 seconds: lightning
+out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load going on under it. Nought or missing, the loading screen comes up at once, as before. BlackICE gives 1.4 seconds: lightning
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
 plate lifting and the nations dropping away.
 

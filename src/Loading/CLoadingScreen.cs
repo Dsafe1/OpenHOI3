@@ -38,6 +38,9 @@ public partial class CLoadingScreen : CanvasLayer
 
 	private Content.Frontend.CLoadingSlideshowLook? _slideshow;
 
+	/// <summary>The whole screen come up out of black over so many seconds, not waited for: the load goes on under it.</summary>
+	public void FadeFromBlack(float seconds) => _picture.FadeFromBlack(seconds);
+
 	/// <summary>The whole screen faded to black over so many seconds, and waited for.</summary>
 	public async Task FadeToBlack(float seconds)
 	{
