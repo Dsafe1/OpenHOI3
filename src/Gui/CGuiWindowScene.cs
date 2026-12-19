@@ -56,7 +56,96 @@ public partial class CGuiWindow
 		{
 			root.Call("openhoi_ready", this);
 		}
+		if (root is Control && root.HasMethod(GoingMethod))
+		{
+			VisibilityChanged += SceneShownOrHidden;
+			TreeExiting += () => _goingHolder?.QueueFree();
+		}
 		return true;
+	}
+
+	/// <summary>
+	/// A scene's method asked as its window is hidden, answering how many seconds it would take to go; the scene is then held
+	/// on the screen that long, in the window's place, taking no input, to go as it likes - with what it shows still its
+	/// own, no picture of it - and put back in its window after (frontendlook.md, section 10).
+	/// </summary>
+	private const string GoingMethod = "openhoi_going";
+
+	/// <summary>What holds the scene on the screen while it goes; null while it is in its window.</summary>
+	private Control? _goingHolder;
+
+	/// <summary>The mouse filters of the scene's controls, kept while it goes.</summary>
+	private readonly Dictionary<Control, MouseFilterEnum> _goingFilters = new();
+
+	private void SceneShownOrHidden()
+	{
+		if (Visible)
+		{
+			BringSceneBack();
+			return;
+		}
+		if (_goingHolder is not null || Scene is not Control scene || GetParent() is not Control parent
+			|| !parent.IsVisibleInTree() || !IsInsideTree())
+		{
+			return;
+		}
+		float seconds = scene.Call(GoingMethod).AsSingle();
+		if (seconds <= 0f)
+		{
+			return;
+		}
+		var holder = new Control
+		{
+			Name = Name + "Going", MouseFilter = MouseFilterEnum.Ignore,
+			Position = Position, Size = Size, Scale = Scale, PivotOffset = PivotOffset,
+		};
+		parent.AddChild(holder);
+		parent.MoveChild(holder, GetIndex() + 1);
+		scene.Reparent(holder, false);
+		Quiet(scene);
+		_goingHolder = holder;
+		GetTree().CreateTimer(seconds).Timeout += () =>
+		{
+			if (_goingHolder == holder)
+			{
+				BringSceneBack();
+			}
+		};
+	}
+
+	/// <summary>Every control of the scene let the mouse through while it goes, as it was kept.</summary>
+	private void Quiet(Node node)
+	{
+		foreach (Node child in node.GetChildren())
+		{
+			if (child is Control control)
+			{
+				_goingFilters[control] = control.MouseFilter;
+				control.MouseFilter = MouseFilterEnum.Ignore;
+			}
+			Quiet(child);
+		}
+	}
+
+	private void BringSceneBack()
+	{
+		if (_goingHolder is not { } holder || Scene is not Control scene)
+		{
+			return;
+		}
+		_goingHolder = null;
+		foreach ((Control control, MouseFilterEnum filter) in _goingFilters)
+		{
+			if (IsInstanceValid(control))
+			{
+				control.MouseFilter = filter;
+			}
+		}
+		_goingFilters.Clear();
+		scene.Reparent(this, false);
+		MoveChild(scene, 0);
+		scene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		holder.QueueFree();
 	}
 
 	/// <summary>Every named node of the scene by its name, the first of a name kept.</summary>

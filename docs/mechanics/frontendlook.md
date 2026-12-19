@@ -717,6 +717,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   (`CGuiIcon.SetCountry`; the top bar's `player_flag`); a button's `picture`, its sprite's whole texture, and its
   `frames`, for a scene drawing the button's own sign in a look of its own; `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
   swaying a little as the map moves, and waves the chosen nation's flag.
+- **A scene that comes and goes by itself.** A window's scene that has `openhoi_going()` is asked, as its window is
+  hidden, how many seconds it would take to go; the engine then holds the scene on the screen that long, in the window's
+  place, every control of it letting the mouse through, and puts it back in its window after (or at once, if the window
+  is shown again first). What goes is the scene itself, still drawing - no picture of the screen is taken, as the
+  window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
+  BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
+  blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
 - **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
   with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
   ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
