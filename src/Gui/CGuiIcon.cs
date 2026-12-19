@@ -459,9 +459,16 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void SetBarColour(Color colour)
 	{
+		BarColour = colour;
 		_bar?.Set("vFirstColor", colour);
 		QueueRedraw();
 	}
+
+	/// <summary>The colour a screen gave a progress bar's fill (<see cref="SetBarColour"/>); null where none was given.</summary>
+	public Color? BarColour { get; private set; }
+
+	/// <summary>A pie chart's slices as a screen last gave them (<see cref="SetSlices"/>); empty for any other icon.</summary>
+	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;
 
 	/// <summary>A progress bar's material, made from its sprite's effect; null for any other icon.</summary>
 	private CProgressBarMaterial? _bar;

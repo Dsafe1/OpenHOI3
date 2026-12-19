@@ -529,6 +529,24 @@ public partial class CGuiWindow
 						answer[KeyValue] = filled;
 					}
 				}
+				// The colour the screen tints it with - a bar's fill, else the icon's own tint - and a pie chart's slices,
+				// each [whole percent, colour], from three o'clock against the clock.
+				Color tint = icon.BarColour ?? new Color(icon.Modulate, 1f);
+				if (!state.Filled || state.Tint != tint)
+				{
+					state.Tint = tint;
+					answer[KeyColour] = tint;
+				}
+				if (!state.Filled || !ReferenceEquals(state.Slices, icon.Slices))
+				{
+					state.Slices = icon.Slices;
+					var slices = new Godot.Collections.Array();
+					foreach ((int percent, Color colour) in icon.Slices)
+					{
+						slices.Add(new Godot.Collections.Array { percent, colour });
+					}
+					answer[KeySlices] = slices;
+				}
 				break;
 			case CGuiListBox list:
 				// A list: how far it is scrolled, nought to one, the share of it in view, and whether it scrolls at all.
@@ -601,6 +619,8 @@ public partial class CGuiWindow
 		public bool Scrolls;
 		public string? Words;
 		public Sim.Countries.CCountry? Country;
+		public Color Tint;
+		public object? Slices;
 
 		public void Bool(Variant key, ref bool held, bool now)
 		{
@@ -638,6 +658,8 @@ public partial class CGuiWindow
 	private static readonly Variant KeyFlag = "flag";
 	private static readonly Variant KeyPicture = "picture";
 	private static readonly Variant KeyFrames = "frames";
+	private static readonly Variant KeyColour = "colour";
+	private static readonly Variant KeySlices = "slices";
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);

@@ -23,6 +23,12 @@ public partial class CGuiObject : Control
 	public static void MarkBare(Node node)
 	{
 		node.SetMeta(BareMeta, true);
+		// An icon's picture is a child it draws through: hidden, so that a screen tinting the icon - a party's colour swatch -
+		// does not bring the picture back into sight over the scene's own drawing.
+		if (node is TextureRect picture)
+		{
+			picture.Visible = false;
+		}
 		foreach (Node child in node.GetChildren())
 		{
 			MarkBare(child);

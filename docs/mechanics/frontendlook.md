@@ -715,7 +715,10 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   the engine's tooltip by the meta `openhoi_tooltip`; and `State` gives a shield's `country`
   and its `flag`, for a scene drawing the flag itself - an icon too, with its `frame`, the country being the one last given it
   (`CGuiIcon.SetCountry`; the top bar's `player_flag`); a button's `picture`, its sprite's whole texture, and its
-  `frames`, for a scene drawing the button's own sign in a look of its own; `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
+  `frames`, for a scene drawing the button's own sign in a look of its own; an icon's `colour` - the colour a screen
+  fills a progress bar with (`SetBarColour`), else the icon's own tint, opaque - and a pie chart's `slices`, each
+  `[whole percent, colour]` from three o'clock against the clock as the pie draws them, for a scene drawing its own ring
+  and matching each party across its windows by its colour (BlackICE's politics screen, 2026-12-20); `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
   swaying a little as the map moves, and waves the chosen nation's flag.
 - **A scene that comes and goes by itself.** A window's scene that has `openhoi_going()` is asked, as its window is
   hidden, how many seconds it would take to go; the engine then holds the scene on the screen that long, in the window's
@@ -741,7 +744,8 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   and kept (`CGuiContext.LoadScenes`): each file brings its own script, compiled as it is loaded, some 20 ms a file, which
   a window's first making paid.
 - **What makes a scene's windows quick.** A bare element is never seen, so it draws nothing at all (`CGuiObject.BareMeta`,
-  given to it and all it holds). A window put away quietly (`ShowQuietly`) - a screen covered by a window of its own, as
+  given to it and all it holds; an icon's picture, a child it draws through, is hidden too, so that a screen tinting the
+  icon - the politics screen's party swatches - does not bring it back into sight). A window put away quietly (`ShowQuietly`) - a screen covered by a window of its own, as
   the production screen by its order windows - does not go: its scene stays in it. A builder's list keeps the lines of the
   types it showed before, written again, and makes only new ones (`CBuilderListEntry.Fill`), as the build queue keeps its
   lines (`CGuiListBox.Arrange`). Each of these held the frames the production screen and its windows came up in, by some

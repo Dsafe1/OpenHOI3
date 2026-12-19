@@ -1814,3 +1814,6 @@ wrong before the font's own arithmetic was read.
   with its window still shown and hides the window once it has gone, nothing of the scene moved - `frontendlook.md`,
   section 10; and the technology screen's folders' trees made once, behind the loading screen, and kept -
   `technologyscreen.md`, section 8. First used for BlackICE's technology screen as scenes.
+- an icon's tint and a pie chart's slices told to a scene, 2026-12-20: `colour` and `slices` in `StateOf`, and a bare
+  icon's picture kept hidden when a screen tints the icon - `frontendlook.md`, section 10. First used for BlackICE's
+  politics screen as scenes, its parties' ring and table.
