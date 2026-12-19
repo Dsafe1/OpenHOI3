@@ -262,6 +262,28 @@ public partial class CGuiWindow : CGuiObject
 			{
 				built.Modulate = new Color(1f, 1f, 1f, 0f);
 			}
+			// A host may give what it holds a size of its own - a list box's rows counted again into it - and have a list
+			// box's bar built bare, the scene drawing its face (frontendlook.md, section 10).
+			if (drawnByScene && parent != this && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is Control sized)
+			{
+				if (parent.HasMeta(SizeMeta) && parent.GetMeta(SizeMeta).VariantType == Variant.Type.Vector2)
+				{
+					Vector2 wanted = parent.GetMeta(SizeMeta).AsVector2();
+					if (sized is CGuiListBox list)
+					{
+						list.Resize(wanted);
+					}
+					else
+					{
+						sized.Size = wanted;
+					}
+				}
+				if (sized is CGuiListBox barred && parent.HasMeta(BarMeta)
+					&& string.Equals(parent.GetMeta(BarMeta).AsString(), "bare", StringComparison.OrdinalIgnoreCase))
+				{
+					barred.BareBar = true;
+				}
+			}
 			// A host may ask an edit box it shows to leave its own picture out, the scene drawing what lies behind it.
 			if (drawnByScene && parent != this && parent.HasMeta(PictureMeta) && !parent.GetMeta(PictureMeta).AsBool()
 				&& parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CGuiTextBox plain)

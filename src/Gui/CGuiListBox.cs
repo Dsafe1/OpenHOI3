@@ -90,8 +90,12 @@ public partial class CGuiListBox : CGuiObject
 		_scrollbar = new CGuiScrollbar();
 		_scrollbar.Initialise(scrollbarType, _context, length);
 		// At the box's top right, moved by the file's `offset`, as the original places it (interface.md, section 2).
-		_scrollbar.Position = new Vector2(_type.Size.X + _type.Offset.X, _type.Offset.Y);
+		_scrollbar.Position = new Vector2(Size.X + _type.Offset.X, _type.Offset.Y);
 		_scrollbar.Visible = false;
+		if (_bareBar)
+		{
+			_scrollbar.Modulate = new Color(1f, 1f, 1f, 0f);
+		}
 		// Never greyed by what holds the list: the original's list hands whether to take the mouse to its rows alone, so
 		// its bar - and the wheel - still move it where a screen's automation stops the rest (interface.md, section 2).
 		_scrollbar.Greying = EGreying.Enabled;
@@ -134,6 +138,51 @@ public partial class CGuiListBox : CGuiObject
 
 	/// <summary>The first row in view.</summary>
 	public int First => _first;
+
+	private bool _bareBar;
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10): the box's scrollbar built but not drawn, taking the mouse as
+	/// ever, the scene drawing its face from <see cref="ScrollShare"/> and <see cref="ViewShare"/>.
+	/// </summary>
+	public bool BareBar
+	{
+		get => _bareBar;
+		set
+		{
+			_bareBar = value;
+			if (_scrollbar is not null)
+			{
+				_scrollbar.Modulate = new Color(1f, 1f, 1f, value ? 0f : 1f);
+			}
+		}
+	}
+
+	/// <summary>How far down the list is scrolled, nought at its top and one at its foot; nought where it all shows.</summary>
+	public float ScrollShare => Unseen > 0 ? _first / (float)Unseen : 0f;
+
+	/// <summary>The share of the entries in view, one where they all show.</summary>
+	public float ViewShare => _byHeights || _entries.Count == 0 ? 1f : Math.Min(1f, _rows / (float)_entries.Count);
+
+	/// <summary>Whether there are more entries than rows, so the list scrolls.</summary>
+	public bool Scrolls => Unseen > 0;
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10): the box made this wide and this high, its rows counted again
+	/// into the height and its bar laid at its new right edge.
+	/// </summary>
+	public void Resize(Vector2 size)
+	{
+		Size = new Vector2(size.X, Size.Y);
+		if (!Mathf.IsEqualApprox(Size.Y, size.Y))
+		{
+			SetHeight(size.Y);
+		}
+		else if (_scrollbar is not null)
+		{
+			_scrollbar.Position = new Vector2(Size.X + _type.Offset.X, _type.Offset.Y);
+		}
+	}
 
 	/// <summary>Brings a row to the top of the view, as far as the list goes.</summary>
 	public void ScrollTo(int first)

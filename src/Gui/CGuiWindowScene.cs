@@ -122,12 +122,14 @@ public partial class CGuiWindow
 			BringSceneBack();
 			return;
 		}
+		SceneGoing = 0f;
 		if (_goingHolder is not null || Scene is not Control scene || GetParent() is not Control parent
 			|| !parent.IsVisibleInTree() || !IsInsideTree())
 		{
 			return;
 		}
 		float seconds = scene.Call(GoingMethod).AsSingle();
+		SceneGoing = Math.Max(seconds, 0f);
 		if (seconds <= 0f)
 		{
 			return;
@@ -343,6 +345,12 @@ public partial class CGuiWindow
 	/// <summary>A host's meta asking the edit box it shows to draw no picture of its own (frontendlook.md, section 10).</summary>
 	private const string PictureMeta = "openhoi_picture";
 
+	/// <summary>A host's meta giving what it holds a size of its own (a <c>Vector2</c>).</summary>
+	private const string SizeMeta = "openhoi_size";
+
+	/// <summary>A host's meta asking a list box it holds for its bar built bare ("bare").</summary>
+	private const string BarMeta = "openhoi_bar";
+
 	private readonly Dictionary<Control, CSceneState> _states = new();
 	private static readonly Godot.Collections.Dictionary NotFound = new() { ["found"] = false };
 
@@ -411,6 +419,32 @@ public partial class CGuiWindow
 					answer[KeyFrame] = icon.Frame;
 				}
 				ShowCountry(state, answer, icon.Country);
+				// A bar's share, nought to one.
+				if (icon.Progress is { } progress)
+				{
+					float filled = progress / 100f;
+					if (!state.Filled || Math.Abs(state.Share - filled) > 1e-5f)
+					{
+						state.Share = filled;
+						answer[KeyValue] = filled;
+					}
+				}
+				break;
+			case CGuiListBox list:
+				// A list: how far it is scrolled, nought to one, the share of it in view, and whether it scrolls at all.
+				float scrolled = list.ScrollShare;
+				if (!state.Filled || Math.Abs(state.Share - scrolled) > 1e-5f)
+				{
+					state.Share = scrolled;
+					answer[KeyValue] = scrolled;
+				}
+				float view = list.ViewShare;
+				if (!state.Filled || Math.Abs(state.View - view) > 1e-5f)
+				{
+					state.View = view;
+					answer[KeyView] = view;
+				}
+				state.Bool(KeyScrolls, ref state.Scrolls, list.Scrolls);
 				break;
 			case CGuiScrollbar bar:
 				// A slider: where it stands, as a share of its range, whether it is held or under the pointer, and locked.
@@ -463,6 +497,8 @@ public partial class CGuiWindow
 		public bool Held;
 		public int Frame;
 		public float Share;
+		public float View;
+		public bool Scrolls;
 		public string? Words;
 		public Sim.Countries.CCountry? Country;
 
@@ -495,6 +531,8 @@ public partial class CGuiWindow
 	private static readonly Variant KeyChecked = "checked";
 	private static readonly Variant KeyHovered = "hovered";
 	private static readonly Variant KeyValue = "value";
+	private static readonly Variant KeyView = "view";
+	private static readonly Variant KeyScrolls = "scrolls";
 	private static readonly Variant KeyHeld = "held";
 	private static readonly Variant KeyCountry = "country";
 	private static readonly Variant KeyFlag = "flag";
@@ -503,6 +541,32 @@ public partial class CGuiWindow
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
+
+	/// <summary>
+	/// An element a screen makes beside the window's declared ones, put in the window at the place the files name: in a
+	/// window drawn with a scene that hosts that place - a node of the place's name with the meta <c>openhoi_element</c> -
+	/// into that node, bare where it is hosted bare, so the scene lays it out and may draw its face; else in the window
+	/// itself, as ever (frontendlook.md, section 10).
+	/// </summary>
+	public void AddBeside(Control element, string place)
+	{
+		if (Scene is not null && Host(place) is { } host)
+		{
+			host.Node.AddChild(element);
+			if (host.Bare)
+			{
+				element.Modulate = new Color(1f, 1f, 1f, 0f);
+			}
+			return;
+		}
+		AddChild(element);
+	}
+
+	/// <summary>Whether the window's scene goes by itself as the window is hidden (<c>openhoi_going</c>).</summary>
+	public bool SceneGoes => Scene is Control scene && scene.HasMethod(GoingMethod);
+
+	/// <summary>How long the scene said it takes to go, the last time the window was hidden; nought where it did not go.</summary>
+	public float SceneGoing { get; private set; }
 
 	/// <summary>
 	/// What pressing the button of that name does, in a window of either kind: the declared button's press, or a scene's

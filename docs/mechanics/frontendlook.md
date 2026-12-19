@@ -724,6 +724,22 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
   BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
   blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
+  A country screen's window that goes so (`CCountryView`) keeps the screen's node up while it goes, its window hidden
+  first; shown again, the window is shown with the node. BlackICE's diplomacy page drops in from the screens' tabs and
+  goes back up so, with no `window_motion` of its own.
+- **Lists in a scene.** A host holding a list box may give it a size of its own with the meta `openhoi_size` (a
+  `Vector2`): the box takes that width and height, its rows counted again into the height and its bar laid at its new
+  right edge - a list's rows are never cut across, so a scene may draw them wider than the file's box. A script may do
+  the same later with the box's `Resize(size)`. The meta `openhoi_bar = "bare"` builds the box's bar bare, still taking
+  the mouse, and `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
+  entries in view) and `scrolls` (whether it has more entries than rows), for the scene to draw a rail of its own. Of a
+  progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
+  own.
+- **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files
+  name with a `positionType` - the diplomacy screen's continents' buttons (`continent_offset`), its factions' boxes
+  (`faction_start`) and their sort buttons (`diplomacy_sort_faction_start`) - go, in a window drawn with a scene that has a
+  host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
+  out and may draw their faces, and where it does not they stand where the files put them, as ever.
 - **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
   (`menubar`), not one of the bar's elements: where a mod's scene draws the bar and moves itself - BlackICE's sways with
   the map's camera - the minimap is kept at the same offset as the scene's root, following it as it moves.

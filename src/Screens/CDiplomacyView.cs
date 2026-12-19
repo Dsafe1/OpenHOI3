@@ -206,7 +206,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				continue;
 			}
-			window.AddChild(sorter);
+			window.AddBeside(sorter, "diplomacy_sort_faction_start");
 			sorter.MoveTo(at);
 			at += step;
 			CIdeologyGroup faction = group;
@@ -245,7 +245,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			var button = new CGuiButton();
 			button.Initialise(type, Context);
 			button.Name = "cont_button_" + i;
-			window.AddChild(button);
+			window.AddBeside(button, "continent_offset");
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
@@ -264,7 +264,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				continue;
 			}
-			window.AddChild(box.Window);
+			window.AddBeside(box.Window, "faction_start");
 			box.Window.MoveTo(at);
 			at += step;
 			box.Chosen += Choose;
