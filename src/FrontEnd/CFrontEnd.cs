@@ -221,6 +221,12 @@ public partial class CFrontEnd : Node
 		GD.Print($"Front end's map made in {clock.ElapsedMilliseconds} ms.");
 	}
 
+	/// <summary>
+	/// The next way of drawing the map's surface nothing has made yet, made now: the loading screen's step, so that the lobby
+	/// does not stop on them (<c>loadingscreen.md</c>, section 3). False once all are made.
+	/// </summary>
+	public bool PrepareMapStep() => _mapView?.Surface3D?.PrepareNow() == true;
+
 	public override void _Ready()
 	{
 		var clock = Stopwatch.StartNew();

@@ -76,6 +76,11 @@ Where the original steps the pictures at a line that has no step here - its prov
 here steps once more, so that **each line shows the picture the original shows with it**. A return to the menu reads the
 front end again, with its lines, where the original shows `LOAD_GFX` alone.
 
+**The front end's map ways, ours (2026-12-19).** The front end's loading makes every way of drawing the map's surface
+before the main menu, as a game's loading does (`CFrontEnd.PrepareMapStep`, a frame drawn between each): about 2.7 s on
+BlackICE, under the loading screen. Made later, they were made one every 15 frames once the lobby's entrance ended, each
+holding a frame some 140 ms as its camera came down.
+
 ## 4. Preparing the map modes
 
 *Ours, and so is its line*, written in English where no table has `OPENHOI3_PREPARING_MAP_MODES`: the map is put under the

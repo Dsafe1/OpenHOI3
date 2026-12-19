@@ -205,6 +205,9 @@ public partial class CGuiWindow
 
 	private const string HostMeta = "openhoi_element";
 
+	private readonly Dictionary<Control, Godot.Collections.Dictionary> _states = new();
+	private static readonly Godot.Collections.Dictionary NotFound = new() { ["found"] = false };
+
 	/// <summary>
 	/// For a scene's script: what the declared element of that name shows and how it stands, for a scene drawing the face of
 	/// one it hosts bare - <c>found</c>, <c>shown</c>, and as the element has them <c>text</c>, <c>frame</c>,
@@ -221,13 +224,20 @@ public partial class CGuiWindow
 	/// </summary>
 	public Godot.Collections.Dictionary StateOf(Node? node)
 	{
-		var state = new Godot.Collections.Dictionary();
 		Control? element = node as CGuiObject;
-		state["found"] = element is not null;
 		if (element is null)
 		{
-			return state;
+			return NotFound;
 		}
+		// One answer kept for each element and filled again: a scene asks every frame, and a new dictionary for each
+		// question had the collector stop the frames every few seconds.
+		if (!_states.TryGetValue(element, out Godot.Collections.Dictionary? state))
+		{
+			state = new Godot.Collections.Dictionary();
+			_states[element] = state;
+		}
+		state.Clear();
+		state["found"] = true;
 		state["shown"] = element.IsVisibleInTree();
 		switch (element)
 		{

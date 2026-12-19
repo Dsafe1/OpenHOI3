@@ -658,6 +658,15 @@ public partial class Main : Control
 		});
 		_frontEnd = frontEnd;
 		await screen.Settled();
+		// Every way the map's surface is drawn made now, under the loading screen, as a game's loading makes them: made later,
+		// once the lobby lets them be made, each held a frame some 140 ms as the lobby's camera came down
+		// (loadingscreen.md, section 3).
+		var ways = System.Diagnostics.Stopwatch.StartNew();
+		while (frontEnd.PrepareMapStep())
+		{
+			await screen.Drawn();
+		}
+		GD.Print($"Front end's map ways made in {ways.ElapsedMilliseconds} ms.");
 		// The game left given back, behind the loading screen: its session is freed by now, and nothing of it is reached
 		// (docs/performance.md, section 12).
 		if (known is not null)
