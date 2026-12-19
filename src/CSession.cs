@@ -2190,6 +2190,8 @@ public partial class CSession : Node
 	public override void _ExitTree()
 	{
 		RenderingServer.FramePostDraw -= StartHours;
+		// The scenes' hold goes with the game: the front end's, or the next game's, start let go.
+		Gui.CGuiWindow.HoldScenes(false);
 		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
 		// - then every save asked for and not yet begun is made, an autosave decided on with them, whether its notice was
 		// shown or not; and a save's file being written is written whole before the program may end. So leaving the game,
@@ -3612,6 +3614,7 @@ public partial class CSession : Node
 			_tooltips.ProcessMode = mode;
 		}
 		_mapView.GameBusy = held;
+		Gui.CGuiWindow.HoldScenes(held);
 	}
 
 	private bool _interfaceHeld;

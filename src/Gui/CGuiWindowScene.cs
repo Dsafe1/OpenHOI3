@@ -56,6 +56,11 @@ public partial class CGuiWindow
 		{
 			root.Call("openhoi_ready", this);
 		}
+		// The scene's own script runs while the interface is held - it reads nothing of the game, only what the engine has
+		// written into its elements - and the elements it hosts are held with the rest of the interface.
+		InterfaceHeld += HoldScene;
+		TreeExiting += () => InterfaceHeld -= HoldScene;
+		HoldScene(_interfaceHeld);
 		if (root is Control && root.HasMethod(GoingMethod))
 		{
 			VisibilityChanged += SceneShownOrHidden;
@@ -70,6 +75,39 @@ public partial class CGuiWindow
 	/// own, no picture of it - and put back in its window after (frontendlook.md, section 10).
 	/// </summary>
 	private const string GoingMethod = "openhoi_going";
+
+	/// <summary>Raised as the interface is held while hours run beside the frame, and let go (<see cref="HoldScenes"/>).</summary>
+	private static event Action<bool>? InterfaceHeld;
+
+	private static bool _interfaceHeld;
+
+	/// <summary>
+	/// The interface held while hours run beside the frame, or let go (CSession): every scene's own script goes on running,
+	/// so that what it draws moves on at every speed, while the engine's elements it hosts are held with the rest of the
+	/// interface - a scene reads nothing of the game, only what the engine has written into its elements
+	/// (frontendlook.md, section 10).
+	/// </summary>
+	public static void HoldScenes(bool held)
+	{
+		_interfaceHeld = held;
+		InterfaceHeld?.Invoke(held);
+	}
+
+	private void HoldScene(bool held)
+	{
+		if (Scene is not { } root || !IsInstanceValid(root))
+		{
+			return;
+		}
+		root.ProcessMode = held ? ProcessModeEnum.Always : ProcessModeEnum.Inherit;
+		foreach (Node node in _sceneNodes.Values)
+		{
+			if (IsInstanceValid(node) && node.HasMeta(HostMeta))
+			{
+				node.ProcessMode = held ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+			}
+		}
+	}
 
 	/// <summary>What holds the scene on the screen while it goes; null while it is in its window.</summary>
 	private Control? _goingHolder;

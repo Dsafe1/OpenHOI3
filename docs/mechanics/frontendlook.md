@@ -724,6 +724,12 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
   BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
   blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
+- **A scene moves on while the hours run.** While hours run beside the frame the interface is held (`tick.md`, section
+  2): the HUD and its screens are not processed. A scene's own script is: it reads nothing of the game, only what the
+  engine has written into its elements (`StateOf`) and the window's methods, so the engine runs its root (`Always`) and
+  holds only the elements it hosts (`Disabled`), and lets both go with the rest (`CGuiWindow.HoldScenes`, from
+  `CSession.HoldInterface`). At the top speed the hours run nearly every frame, and BlackICE's top bar's figures rolled
+  only on the frames between them until this (2026-12-19). A scene's script must never read the game itself.
 - **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
   with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
   ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
