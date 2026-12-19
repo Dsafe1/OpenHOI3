@@ -1323,6 +1323,13 @@ public partial class CSession : Node
 			_minimap.Setup(gui, _mapView);
 			layer.AddChild(_minimap);
 			layer.MoveChild(_minimap, 1);
+			// A mod's scene drawing the bar may move itself - sway, slide - and the minimap, laid beside the bar by the
+			// engine, moves with it (frontendlook.md, section 10).
+			if (messageLog.Bar?.Scene is Control barScene)
+			{
+				CMinimapView minimap = _minimap;
+				barScene.ItemRectChanged += () => minimap.Position = barScene.Position;
+			}
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
 			_menuBackground.Setup(gui);

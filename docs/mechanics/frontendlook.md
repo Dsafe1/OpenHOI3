@@ -724,6 +724,9 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
   BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
   blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
+- **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
+  (`menubar`), not one of the bar's elements: where a mod's scene draws the bar and moves itself - BlackICE's sways with
+  the map's camera - the minimap is kept at the same offset as the scene's root, following it as it moves.
 - **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
   (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
   laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by

@@ -148,6 +148,9 @@ public sealed partial class CMessageLogView : Control
 	/// <summary>Raised when the button that opens and shuts the victory conditions' window is pressed.</summary>
 	public event System.Action? GoalsPressed;
 
+	/// <summary>The bar's window, once the log is in the tree.</summary>
+	public CGuiWindow? Bar { get; private set; }
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CGuiContext context)
 	{
@@ -179,6 +182,7 @@ public sealed partial class CMessageLogView : Control
 		{
 			return;
 		}
+		Bar = bar;
 		AddChild(bar);
 		// The bar holds the chat as well, which is not built, so it is not shown; the log, the Strategic Effects button, the
 		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md). A mod's scene in the bar's place
