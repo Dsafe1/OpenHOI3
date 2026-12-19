@@ -36,8 +36,15 @@ public partial class CMainMenu : Control
 	private CGuiWindow? _creditsSide;
 	private bool _continuable;
 
-	/// <summary>The section that continues the newest save, where the mod declares one.</summary>
-	public CGuiWindow? ContinueWindow => _continue;
+	/// <summary>
+	/// The panel's scene where it holds the sections itself, nodes named as their windows, instead of the mod declaring the
+	/// windows (frontendlook.md, section 10).
+	/// </summary>
+	private CGuiWindow? _continueIn;
+	private CGuiWindow? _creditsIn;
+
+	/// <summary>The section that continues the newest save, where the mod declares one: its own window, or the scene holding it.</summary>
+	public CGuiWindow? ContinueWindow => _continue ?? _continueIn;
 
 	/// <summary>The section's key pressed: the newest save to be started.</summary>
 	public event Action? ContinuePressed;
@@ -325,11 +332,21 @@ public partial class CMainMenu : Control
 			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
 			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
 		}
+		else if (menuPanel.FindSceneNode(ContinueName) is not null)
+		{
+			_continueIn = menuPanel;
+			Bind(menuPanel, "continue_button", () => ContinuePressed?.Invoke());
+		}
 		_creditsSide = CGuiWindow.CreateDeclared(_context, CreditsSideName);
 		if (_creditsSide is not null)
 		{
 			_window.AddChild(_creditsSide);
 			Bind(_creditsSide, "credits_key", ToggleCredits);
+		}
+		else if (menuPanel.FindSceneNode(CreditsSideName) is not null)
+		{
+			_creditsIn = menuPanel;
+			Bind(menuPanel, "credits_key", ToggleCredits);
 		}
 		Bind(menuPanel, "single_player_button", () => SinglePlayerPressed?.Invoke());
 		Bind(menuPanel, "settings_button", () => SettingsPressed?.Invoke());
@@ -461,13 +478,15 @@ public partial class CMainMenu : Control
 		{
 			_continue.Visible = shown && !QuickShown && _continuable;
 		}
+		_continueIn?.SetShown(ContinueName, shown && !QuickShown && _continuable);
 		if (_creditsSide is not null)
 		{
 			_creditsSide.Visible = shown && !QuickShown;
-			if (!shown)
-			{
-				HideCredits();
-			}
+		}
+		_creditsIn?.SetShown(CreditsSideName, shown && !QuickShown);
+		if (!shown && (_creditsSide ?? _creditsIn) is not null)
+		{
+			HideCredits();
 		}
 	}
 
@@ -479,7 +498,7 @@ public partial class CMainMenu : Control
 	/// <summary>The credits rolled over the menu, or put away: the side key's words follow.</summary>
 	private void ToggleCredits()
 	{
-		if (Credits is null || _creditsSide?.TryFindButton("credits_key") is not { } key)
+		if (Credits is null || (_creditsSide ?? _creditsIn) is not { } side)
 		{
 			return;
 		}
@@ -489,10 +508,10 @@ public partial class CMainMenu : Control
 			return;
 		}
 		Credits.Open(inPlace: true);
-		_creditsWords ??= key.CaptionText;
+		_creditsWords ??= side.GetText("credits_key");
 		if (_context.Localisation.Find(HideCreditsKey) is { } hide)
 		{
-			key.SetText(hide);
+			side.SetText("credits_key", hide);
 		}
 	}
 
@@ -503,9 +522,9 @@ public partial class CMainMenu : Control
 		{
 			Credits.Hide();
 		}
-		if (_creditsWords is { } words && _creditsSide?.TryFindButton("credits_key") is { } key)
+		if (_creditsWords is { } words && (_creditsSide ?? _creditsIn) is { } side)
 		{
-			key.SetText(words);
+			side.SetText("credits_key", words);
 		}
 	}
 

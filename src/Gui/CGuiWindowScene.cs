@@ -95,6 +95,72 @@ public partial class CGuiWindow
 	/// </summary>
 	public float Flash() => FrontEnd.CMenuScene.CurrentFlash;
 
+	/// <summary>
+	/// Words written into the element of that name, in a window of either kind: a declared text box's or button's, or a
+	/// scene's label's or button's. Nothing where the window has none of the name.
+	/// </summary>
+	public void SetText(string name, string text)
+	{
+		if (_textBoxes.GetValueOrDefault(name) is { } box)
+		{
+			box.Text = text;
+		}
+		else if (_buttons.GetValueOrDefault(name) is { } button)
+		{
+			button.SetText(text);
+		}
+		else if (FindSceneNode(name) is Label label)
+		{
+			label.Text = text;
+		}
+		else if (FindSceneNode(name) is Button sceneButton)
+		{
+			sceneButton.Text = text;
+		}
+	}
+
+	/// <summary>The words of the element of that name, in a window of either kind, or null.</summary>
+	public string? GetText(string name)
+	{
+		if (_textBoxes.GetValueOrDefault(name) is { } box)
+		{
+			return box.Text;
+		}
+		if (_buttons.GetValueOrDefault(name) is { } button)
+		{
+			return button.CaptionText;
+		}
+		return FindSceneNode(name) switch
+		{
+			Label label => label.Text,
+			Button sceneButton => sceneButton.Text,
+			_ => null,
+		};
+	}
+
+	/// <summary>
+	/// A country's flag given to the element of that name: a declared shield's key or icon draws it as its sprite does, a
+	/// scene's picture shows the flag's file as it is.
+	/// </summary>
+	public void SetFlag(string name, Sim.Countries.CCountry country)
+	{
+		_buttons.GetValueOrDefault(name)?.SetCountry(country);
+		_icons.GetValueOrDefault(name)?.SetCountry(country);
+		if (FindSceneNode(name) is TextureRect picture && _sceneContext?.Shields.Flag(country) is { } flag)
+		{
+			picture.Texture = flag;
+		}
+	}
+
+	/// <summary>A scene's node of that name shown or hidden; nothing in a window of its declaration.</summary>
+	public void SetShown(string name, bool shown)
+	{
+		if (FindSceneNode(name) is CanvasItem item)
+		{
+			item.Visible = shown;
+		}
+	}
+
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
 
