@@ -351,7 +351,10 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
   shown, for a sheet - eased over the faintest alpha. A picture that is partly see-through dark glass in the original
   so becomes frosted glass here, the scene moving behind it. With **`shape = over`** the glass is shaped by `over`'s
   picture instead, the whole of it, and comes in and goes with it: glass behind the button under the mouse alone. (A
-  look whose `over` picture cannot be read has no such glass.)
+  look whose `over` picture cannot be read has no such glass.) Each glass blurs the screen as it is drawn up to it: the
+  screen is copied afresh under it, its rectangle and 48 pixels about it, just before it (`BackBufferCopy`). Godot copies
+  the screen once a frame for the first thing that reads it, and a glass drawn later blurred that copy, without what was
+  drawn between - the main menu's scene reads it, so the options' glass covered a mod's menu bar under it (2026-12-19).
 - **`over`** is a picture of the button's size, drawn over its own and faded in as the mouse comes over it, at a share
   that moves to 1 in `over_in` seconds and back to nought in `over_out`, eased (3*s*² − 2*s*³); a button switched off
   has none of it, and one hidden is back at rest at once. The words go from `text_color` to `over_text_color` with it,

@@ -26,6 +26,9 @@ public sealed class CButtonLookParts
 	}
 
 	private const string GlassShaderPath = "res://src/Gui/Glass.gdshader";
+
+	/// <summary>How far about a glass the screen is copied for it, for its blur to read.</summary>
+	private const float GlassReach = 48f;
 	private static Shader? _glassShader;
 
 	private readonly CButtonLook _look;
@@ -82,6 +85,15 @@ public sealed class CButtonLookParts
 			glass.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 			button.AddChild(glass);
 			button.MoveChild(glass, sprite.GetIndex());
+			// The screen copied afresh under it just before it is drawn, its own rectangle and the blur's reach about it:
+			// Godot copies the screen once a frame, for the first thing that reads it, and a glass drawn later blurred that
+			// copy - without what was drawn in between, which it then covered (a mod's menu bar under the options).
+			var copy = new BackBufferCopy { Name = "GlassCopy", CopyMode = BackBufferCopy.CopyModeEnum.Rect };
+			void Fit() => copy.Rect = new Rect2(-GlassReach, -GlassReach, button.Size + new Vector2(2f * GlassReach, 2f * GlassReach));
+			Fit();
+			button.Resized += Fit;
+			button.AddChild(copy);
+			button.MoveChild(copy, glass.GetIndex());
 		}
 		TextureRect? over = null;
 		if (overPicture is not null)
