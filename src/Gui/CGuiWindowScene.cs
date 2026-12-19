@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Frontend;
+
+namespace OpenHOI3.Gui;
+
+/// <summary>
+/// Ours, for an enhanced mod (<c>docs/mechanics/frontendlook.md</c>, section 10): a window drawn with a Godot scene of the
+/// mod's own instead of what its <c>.gui</c> file declares in it. The window keeps its declared place and size, and the
+/// scene fills it; what the window does is still the engine's, bound by name to the scene's nodes - a button named as the
+/// original's is pressed as the original's is - and the scene's scripts run as they are, free to do anything else.
+/// A script on the scene's root is told of the window as it is made, by a method <c>openhoi_ready(window)</c> where it has
+/// one, and may press the window's named buttons through <see cref="Press"/>.
+/// </summary>
+public partial class CGuiWindow
+{
+	/// <summary>The scene the window is drawn with; null for a window of its <c>.gui</c> declaration.</summary>
+	public Node? Scene { get; private set; }
+
+	private readonly Dictionary<string, Node> _sceneNodes = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, Action> _scenePressed = new(StringComparer.OrdinalIgnoreCase);
+	private CGuiContext? _sceneContext;
+
+	/// <summary>Whether the window is drawn with a mod's scene.</summary>
+	public bool IsScene => Scene is not null;
+
+	/// <summary>The scene made from its file and put in the window; false where it will not load, the window then built as declared.</summary>
+	private bool MakeScene(CWindowScene declared, CGuiContext context)
+	{
+		_sceneContext = context;
+		PackedScene? packed;
+		try
+		{
+			packed = ResourceLoader.Load<PackedScene>(declared.Path, "PackedScene", ResourceLoader.CacheMode.Reuse);
+		}
+		catch (Exception e)
+		{
+			CDiagnostics.Problem($"interface: {declared.Window}'s scene '{declared.Scene}' could not be loaded: {e.Message}; the window is built as its .gui declares");
+			return false;
+		}
+		if (packed?.Instantiate() is not { } root)
+		{
+			CDiagnostics.Problem($"interface: {declared.Window}'s scene '{declared.Scene}' could not be loaded; the window is built as its .gui declares");
+			return false;
+		}
+		if (root is Control control)
+		{
+			control.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		}
+		Scene = root;
+		AddChild(root);
+		Index(root);
+		if (root.HasMethod("openhoi_ready"))
+		{
+			root.Call("openhoi_ready", this);
+		}
+		return true;
+	}
+
+	/// <summary>Every named node of the scene by its name, the first of a name kept.</summary>
+	private void Index(Node node)
+	{
+		foreach (Node child in node.GetChildren())
+		{
+			_sceneNodes.TryAdd(child.Name, child);
+			// Words given as a localisation key are the mod's localisation's, as a .gui file's are.
+			if (child is Button { Text.Length: > 0 } button && Localised(button.Text) is { } buttonText)
+			{
+				button.Text = buttonText;
+			}
+			else if (child is Label { Text.Length: > 0 } label && Localised(label.Text) is { } labelText)
+			{
+				label.Text = labelText;
+			}
+			Index(child);
+		}
+	}
+
+	private string? Localised(string key) => _sceneContext?.Localisation.Find(key);
+
+	/// <summary>For a scene's script: the localisation's words for a key, or the key itself where it has none.</summary>
+	public string Localise(string key) => Localised(key) ?? key;
+
+	/// <summary>
+	/// For a scene's script: a file of the game by its path relative to a layer, as a mod names its files - the frontmost
+	/// layer's that has it, the mod's own first - on disk, for a font, a picture or a sound to load.
+	/// </summary>
+	public string ModFile(string gameRelative) => _sceneContext?.Directories?.Resolve(gameRelative) ?? gameRelative;
+
+	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
+	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
+
+	/// <summary>
+	/// What pressing the button of that name does, in a window of either kind: the declared button's press, or a scene's
+	/// button's - any Godot button - and what <see cref="Press"/> of that name does. False where the window has neither.
+	/// </summary>
+	public bool OnPressed(string name, Action pressed)
+	{
+		if (TryFindButton(name) is { } button)
+		{
+			button.Pressed += pressed;
+			return true;
+		}
+		if (Scene is null)
+		{
+			return false;
+		}
+		_scenePressed[name] = _scenePressed.TryGetValue(name, out Action? before) ? before + pressed : pressed;
+		if (FindSceneNode(name) is BaseButton sceneButton)
+		{
+			sceneButton.Pressed += pressed;
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// For a scene's script: what the engine does for the button of that name, as if it were pressed - a scene may draw it
+	/// any way it likes, or not as a button at all. Nothing where the engine binds nothing to the name.
+	/// </summary>
+	public void Press(string name)
+	{
+		if (_scenePressed.TryGetValue(name, out Action? pressed))
+		{
+			pressed();
+		}
+	}
+}

@@ -13,6 +13,9 @@ namespace OpenHOI3.Gui;
 public sealed class CGuiContext
 {
 	public required CLocalisation Localisation { get; init; }
+
+	/// <summary>The install and its mods' layers, for what a mod's scene asks of its own files (frontendlook.md, section 10).</summary>
+	public CDirectorySettings? Directories { get; init; }
 	public required CGuiTypes Types { get; init; }
 	public required CSpriteTypes Sprites { get; init; }
 	public required CTextureManager Textures { get; init; }
@@ -65,6 +68,9 @@ public sealed class CGuiContext
 	/// </summary>
 	public Content.Frontend.CWindowMotions WindowMotions { get; init; } = Content.Frontend.CWindowMotions.None;
 
+	/// <summary>The windows a mod draws with Godot scenes of its own, in an enhanced game (frontendlook.md, section 10).</summary>
+	public Content.Frontend.CWindowScenes WindowScenes { get; init; } = Content.Frontend.CWindowScenes.None;
+
 	/// <summary>A mod's choices for how the in-game interface writes its figures, <c>interface/openhoi/hud.txt</c>.</summary>
 	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
 
@@ -109,6 +115,9 @@ public sealed class CGuiContext
 			MapLook = Content.Map.CMapLookReader.Read(directories),
 			// And how its windows come in and go out (frontendlook.md, section 8).
 			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
+			// And which windows it draws with scenes of its own (frontendlook.md, section 10).
+			WindowScenes = Content.Frontend.CWindowSceneReader.Read(directories),
+			Directories = directories,
 			// And how its in-game interface writes its figures (topbar.md, section 15).
 			HudLook = Content.Frontend.CHudLookReader.Read(directories),
 		};

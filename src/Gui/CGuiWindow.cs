@@ -175,7 +175,9 @@ public partial class CGuiWindow : CGuiObject
 			};
 		}
 
-		foreach (CGuiType child in type.Children)
+		// A mod's scene in place of what the file declares in the window, where the mod gives one (frontendlook.md, section 10).
+		bool drawnByScene = context.WindowScenes.Find(type.Name) is { } declared && MakeScene(declared, context);
+		foreach (CGuiType child in drawnByScene ? (IEnumerable<CGuiType>)Array.Empty<CGuiType>() : type.Children)
 		{
 			bool isBackground = type.Background.Length > 0
 				&& child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
@@ -580,6 +582,11 @@ public partial class CGuiWindow : CGuiObject
 		if (index.TryGetValue(name, out T? found))
 		{
 			return found;
+		}
+		// A window drawn with a mod's scene has none of its declared elements, and asking is no problem.
+		if (IsScene)
+		{
+			return null;
 		}
 		CDiagnostics.Problem(GuiType.File, GuiType.Line, $"interface: the window '{GuiType.Name}' has no {kind} named '{name}'");
 		return null;

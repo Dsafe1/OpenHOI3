@@ -628,6 +628,41 @@ entrance, the loading line, the button looks' reader, the window motions' reader
 the menu, frame times logged through the loading, the fade and the menu - and tried by the user three times, whose words
 shaped sections 3, 4.2 and 4.4.
 
+## 10. Windows drawn with a mod's scene
+
+Ours, in an enhanced game. A mod may draw any window, a nested one too, with a Godot scene of its own instead of what its
+`.gui` file declares in it, and chooses window by window: every window it does not list keeps its `.gui` declaration.
+The aim is that a mod can in time replace every part of the interface this way, its look and layout made with Godot's own
+controls, containers, themes and shaders rather than pictures - and its scripts.
+
+- **The declaration** is `interface/openhoi/scenes.txt` [mod], read in an enhanced game alone
+  (`Content/Frontend/CWindowSceneReader`):
+  `window_scene = { window = "mainmenu_panel" scene = "interface/openhoi/scenes/mainmenu.tscn" }`. The scene's path is
+  relative to a layer, as every other file of a mod; the frontmost layer that has the file gives it. A scene that is in no
+  layer, a file that is not `.tscn` or `.scn`, a block without a window or a scene, and a window given two in one file are
+  reported, and the window keeps its declaration.
+- **Where it goes.** The window is made as ever from its `.gui` type - its place, size, motion, hush and view - and the
+  scene, made from the file (`ResourceLoader`, cached), fills it in place of the elements the file declares in it
+  (`src/Gui/CGuiWindowScene.cs`). A scene that will not load is reported and the window is built as declared.
+- **What it does stays the engine's, by name.** A screen finds what it binds by the original's element names, as it
+  does in a `.gui` window: a scene's node named as the original's button - any Godot button - is pressed as the
+  original's is (`CGuiWindow.OnPressed`), and a screen's own animations that find elements by name, such as the main
+  menu's entrance, find the scene's. A scene that leaves an element out is not a problem: asking a scene's window for a
+  declared element answers nothing, without a report. A button's or a label's text that is a localisation key is
+  replaced with the mod's localisation, as a `.gui` file's is.
+- **Scripts run as they are, nothing cut off.** A scene may carry GDScript, built in or beside it, and it runs with the
+  engine's every means: it may dress, animate and build anything. The engine gives a script on the scene's root the
+  window as it is made, by calling `openhoi_ready(window)` where the root has it, and the window answers:
+  `Press(name)` does what the engine binds to that name, as a press of it would; `Localise(key)` gives the mod's words;
+  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer.
+  What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
+  the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands.
+- **Not built yet:** a window the engine makes from code rather than by name (a row of a list), text boxes, icons and
+  list boxes found in a scene, and a means for a script to read the game. The main menu's keys are the first window
+  drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,
+  no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked
+  2026-12-19 by screenshot and by `--click` on its Options key, which opened Settings.
+
 ## Not built
 
 - A sharper copy of a button's picture for large screens: the picture is drawn at the size it is, so its hairlines are

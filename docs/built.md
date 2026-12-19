@@ -1801,3 +1801,8 @@ what was wrong is mended - the worklist's *Next up* and *Loose ends* say what is
 **When something on screen is a unit or two from the original, measure a screenshot
 against the art and read the routine**; two guesses at where centred text goes were
 wrong before the font's own arithmetic was read.
+- a mod's windows drawn with Godot scenes of its own, 2026-12-19, in an enhanced game, at the user's word ("giving mods
+  the ability to replace every part of the UI via tscn ... don't do anything that would cut off scripting"):
+  `interface/openhoi/scenes.txt` names the windows, each a `.tscn` filling the window in place of its `.gui` elements,
+  bound by the original's names, its scripts free and handed the window - `frontendlook.md`, section 10. First used for
+  BlackICE's main menu keys.

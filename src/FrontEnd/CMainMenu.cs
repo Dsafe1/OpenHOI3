@@ -151,7 +151,8 @@ public partial class CMainMenu : Control
 		foreach (string name in look.Hide)
 		{
 			Godot.Collections.Array<Node> found = _window.FindChildren(name, "", true, false);
-			if (found.Count == 0)
+			// A mod's scene in place of the menu's panel draws what it likes: an element it leaves out is no problem.
+			if (found.Count == 0 && _window.FindWindow(PanelName) is not { IsScene: true })
 			{
 				Content.CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the main menu has no element '{name}'");
 			}
@@ -508,11 +509,9 @@ public partial class CMainMenu : Control
 		}
 	}
 
+	/// <summary>A key's press bound, in a window of its declaration or one a mod draws with a scene (frontendlook.md, section 10).</summary>
 	private static void Bind(CGuiWindow window, string name, Action pressed)
 	{
-		if (window.TryFindButton(name) is { } button)
-		{
-			button.Pressed += pressed;
-		}
+		window.OnPressed(name, pressed);
 	}
 }
