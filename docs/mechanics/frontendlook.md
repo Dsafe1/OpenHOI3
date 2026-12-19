@@ -679,7 +679,7 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   its view by the meta `openhoi_view` has its tooltips looked for inside the view, as the element hovered there
   (`CTooltips`). `MapCamera()` gives a script where the map's camera stands - its centre in the map's pixels and its
   zoom, the camera alone (`CMapView.Shown`) - so a scene can move with the map; and `State` gives a shield's `country`
-  and its `flag`, for a scene drawing the flag itself. BlackICE's lobby leans its two slabs back a few degrees this way,
+  and its `flag`, for a scene drawing the flag itself; `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
   swaying a little as the map moves, and waves the chosen nation's flag.
 - **Not built yet:** a means for a script to read the game. The main menu's keys are the first window
   drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,

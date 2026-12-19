@@ -211,11 +211,18 @@ public partial class CGuiWindow
 	/// <c>disabled</c>, <c>chosen</c>, <c>checked</c>, <c>hovered</c>, <c>held</c>. Only <c>found</c>, false, where the
 	/// window has no element of the name.
 	/// </summary>
-	public Godot.Collections.Dictionary State(string name)
+	public Godot.Collections.Dictionary State(string name) =>
+		StateOf(_buttons.GetValueOrDefault(name) as Control ?? _textBoxes.GetValueOrDefault(name)
+			?? _icons.GetValueOrDefault(name) as Control ?? _windows.GetValueOrDefault(name));
+
+	/// <summary>
+	/// For a scene's script: <see cref="State"/> of an element of the engine's the script holds itself rather than names -
+	/// one the engine lays beside the window, such as the lobby's shields under its node <c>Shields</c>.
+	/// </summary>
+	public Godot.Collections.Dictionary StateOf(Node? node)
 	{
 		var state = new Godot.Collections.Dictionary();
-		Control? element = _buttons.GetValueOrDefault(name) as Control ?? _textBoxes.GetValueOrDefault(name)
-			?? _icons.GetValueOrDefault(name) as Control ?? _windows.GetValueOrDefault(name);
+		Control? element = node as CGuiObject;
 		state["found"] = element is not null;
 		if (element is null)
 		{
