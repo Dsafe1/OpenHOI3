@@ -734,8 +734,9 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
   ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
   only when it is drawn from its declaration, and the outliner adds its foot (`outliner_bottom`) under its list only then
-  - a scene draws its own, from where the list ends - and a diplomatic offer drawn by a scene blinks as a whole, its
-  window, as it nears its end, where the original blinks the button (one hosted bare is not drawn). BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
+  - a scene draws its own, from where the list ends - and a diplomatic offer drawn by a scene is not blinked: its scene's
+  `openhoi_urgent(urgent)` is told when the offer starts and stops running out (from its 120th hour), where the original
+  blinks the button, and the scene shows it as it likes (BlackICE: a smooth red pulse). BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
   host every element bare under faces of its own; checked 2026-12-19 by screenshot as Italy, with and without the
   production screen open.
 - **The lobby's major nations.** `shields = no` in the lobby's block of `frontend.txt` [mod] has the engine lay none of

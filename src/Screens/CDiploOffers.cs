@@ -23,6 +23,9 @@ namespace OpenHOI3.Screens;
 public sealed partial class CDiploOffers : Control
 {
 	private const string BarName = "diplomessageicons_window";
+
+	/// <summary>A mod's scene's method, told whether the offer it draws is running out - the original's icon blinks then.</summary>
+	private const string UrgentMethod = "openhoi_urgent";
 	private const string IconWindowName = "diplomessageicon_entry_window";
 	private const string StartName = "diplomessageicon_start";
 	private const string OffsetName = "diplomessageicon_offset";
@@ -34,6 +37,8 @@ public sealed partial class CDiploOffers : Control
 		public required CGuiWindow Window { get; init; }
 		public CGuiButton? Button { get; init; }
 
+		/// <summary>Whether a mod's scene drawing the icon has been told the offer is running out.</summary>
+		public bool Urgent { get; set; }
 	}
 
 	private CGuiContext _context = null!;
@@ -181,15 +186,20 @@ public sealed partial class CDiploOffers : Control
 				Decline(icon);
 				continue;
 			}
-			float alpha = COfferAskText.Blinks(icon.ShownAt, now) ? COfferAskText.BlinkAlpha(_clock) : 1f;
+			bool blinks = COfferAskText.Blinks(icon.ShownAt, now);
 			if (icon.Window.IsScene)
 			{
-				// A mod's scene draws the icon whole, its button hosted bare: the whole icon blinks (frontendlook.md, section 10).
-				icon.Window.Modulate = new Color(1f, 1f, 1f, alpha);
+				// A mod's scene draws the icon whole, its button hosted bare: it is told the offer is running out and shows it
+				// as it likes, where the original blinks the button (frontendlook.md, section 10).
+				if (blinks != icon.Urgent && icon.Window.Scene is { } scene && scene.HasMethod(UrgentMethod))
+				{
+					icon.Urgent = blinks;
+					scene.Call(UrgentMethod, blinks);
+				}
 			}
 			else if (icon.Button is { } button)
 			{
-				button.Modulate = new Color(1f, 1f, 1f, alpha);
+				button.Modulate = new Color(1f, 1f, 1f, blinks ? COfferAskText.BlinkAlpha(_clock) : 1f);
 			}
 		}
 	}
