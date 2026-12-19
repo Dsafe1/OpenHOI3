@@ -228,6 +228,35 @@ public partial class CFrontEnd : Node
 	public bool PrepareMapStep() => _mapView?.Surface3D?.PrepareNow() == true;
 
 	/// <summary>
+	/// The lobby going, as Play was pressed, over so many seconds before the loading screen comes up: nothing in it answers
+	/// the mouse any more, its scene plays its going (<see cref="CLobby.Leaving"/>), and the map goes down into blur and on
+	/// into black, so that the loading screen comes up out of the dark (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public async System.Threading.Tasks.Task Leave(float seconds)
+	{
+		_lobby?.Leaving(seconds);
+		ulong start = Time.GetTicksUsec();
+		while (IsInsideTree())
+		{
+			float t = (Time.GetTicksUsec() - start) / 1_000_000f / seconds;
+			if (t >= 1f)
+			{
+				break;
+			}
+			if (_mapView is not null)
+			{
+				// Blurring at once, darkening slowly and then to black, the way a strike's glare goes.
+				_mapView.Focus = (6f * Mathf.Min(1f, t * 2.5f), Mathf.Min(1f, t * t * 1.25f));
+			}
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		}
+		if (_mapView is not null)
+		{
+			_mapView.Focus = (6f, 1f);
+		}
+	}
+
+	/// <summary>
 	/// The lobby shown or hidden again behind the loading screen, unopened, so that its first frames - shaders compiled, faces
 	/// laid out - are drawn where nobody sees them (<c>loadingscreen.md</c>, section 3).
 	/// </summary>
@@ -1084,6 +1113,11 @@ public partial class CFrontEnd : Node
 			_lobbyOptions.Visible = false;
 		}
 		if (_aiScripts is null)
+		{
+			return;
+		}
+		// Pressed once: the lobby may take a moment to go (Leave), and a second press must not start a second game.
+		if (_handedOver)
 		{
 			return;
 		}

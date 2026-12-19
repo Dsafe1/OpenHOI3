@@ -387,6 +387,15 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void TheGameStartsLeaveIsReadAndIsNoughtWhereNotGiven()
+	{
+		var problems = new List<string>();
+		Assert.Equal(1.4f, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" leave = 1.4 }", problems.Add).GameStart!.Leave);
+		Assert.Equal(0f, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" }", problems.Add).GameStart!.Leave);
+		Assert.Empty(problems);
+	}
+
+	[Fact]
 	public void TheLobbyLaysItsShieldsUnlessAModsSceneShowsTheMajorsItself()
 	{
 		var problems = new List<string>();

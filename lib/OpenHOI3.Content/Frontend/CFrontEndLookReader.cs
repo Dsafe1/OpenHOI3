@@ -163,7 +163,8 @@ public static class CFrontEndLookReader
 	private static CGameStartLook? Start(CBlock block)
 	{
 		var look = new CGameStartLook(block.Text("sound", ""), block.Text("music", ""),
-			block.Float("dim", CGameStartLook.DefaultDim, 0f, 1f), block.Float("fade_in", CGameStartLook.DefaultFadeIn, 0f, 60f));
+			block.Float("dim", CGameStartLook.DefaultDim, 0f, 1f), block.Float("fade_in", CGameStartLook.DefaultFadeIn, 0f, 60f),
+			block.Float("leave", 0f, 0f, 10f));
 		block.Done();
 		if (look.Sound.Length == 0 && look.Music.Length == 0)
 		{

@@ -52,6 +52,23 @@ public partial class CLobby : Control
 	/// <summary>Back pressed: the main menu again, a loaded save let go.</summary>
 	public event Action? BackPressed;
 
+	/// <summary>
+	/// The lobby going, Play pressed: nothing in it answers the mouse from now, and its window's scene, where a mod draws it
+	/// with one that has <c>openhoi_leaving(seconds)</c>, is told how long it has to go (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public void Leaving(float seconds)
+	{
+		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
+		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		AddChild(still);
+		if (_window?.Scene is { } scene && scene.HasMethod(LeavingMethod))
+		{
+			scene.Call(LeavingMethod, seconds);
+		}
+	}
+
+	private static readonly StringName LeavingMethod = "openhoi_leaving";
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CFrontEnd frontEnd)
 	{
