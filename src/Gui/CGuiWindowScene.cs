@@ -213,13 +213,17 @@ public partial class CGuiWindow
 
 	private const string HostMeta = "openhoi_element";
 
+	/// <summary>A host's meta asking the edit box it shows to draw no picture of its own (frontendlook.md, section 10).</summary>
+	private const string PictureMeta = "openhoi_picture";
+
 	private readonly Dictionary<Control, CSceneState> _states = new();
 	private static readonly Godot.Collections.Dictionary NotFound = new() { ["found"] = false };
 
 	/// <summary>
 	/// For a scene's script: what the declared element of that name shows and how it stands, for a scene drawing the face of
 	/// one it hosts bare - <c>found</c>, <c>shown</c>, and as the element has them <c>text</c>, <c>frame</c>,
-	/// <c>disabled</c>, <c>chosen</c>, <c>checked</c>, <c>hovered</c>, <c>held</c>. Only <c>found</c>, false, where the
+	/// <c>disabled</c>, <c>chosen</c>, <c>checked</c>, <c>hovered</c>, <c>held</c>; a slider's <c>value</c>, where it
+	/// stands as a share of its range, nought to one. Only <c>found</c>, false, where the
 	/// window has no element of the name.
 	/// </summary>
 	public Godot.Collections.Dictionary State(string name) =>
@@ -280,6 +284,19 @@ public partial class CGuiWindow
 			case CGuiTextBox box:
 				state.Text(KeyText, box.Text);
 				break;
+			case CGuiScrollbar bar:
+				// A slider: where it stands, as a share of its range, whether it is held or under the pointer, and locked.
+				float share = bar.Share;
+				if (!state.Filled || Math.Abs(state.Share - share) > 1e-5f)
+				{
+					state.Share = share;
+					answer[KeyValue] = share;
+				}
+				state.Bool(KeyHeld, ref state.Held, bar.Held);
+				state.Bool(KeyHovered, ref state.Hovered, bar.IsVisibleInTree()
+					&& bar.GetGlobalRect().HasPoint(bar.GetGlobalMousePosition()));
+				state.Bool(KeyDisabled, ref state.Disabled, bar.Locked);
+				break;
 		}
 		state.Filled = true;
 		return answer;
@@ -297,6 +314,7 @@ public partial class CGuiWindow
 		public bool Hovered;
 		public bool Held;
 		public int Frame;
+		public float Share;
 		public string? Words;
 		public Sim.Countries.CCountry? Country;
 
@@ -328,6 +346,7 @@ public partial class CGuiWindow
 	private static readonly Variant KeyChosen = "chosen";
 	private static readonly Variant KeyChecked = "checked";
 	private static readonly Variant KeyHovered = "hovered";
+	private static readonly Variant KeyValue = "value";
 	private static readonly Variant KeyHeld = "held";
 	private static readonly Variant KeyCountry = "country";
 	private static readonly Variant KeyFlag = "flag";

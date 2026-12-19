@@ -155,6 +155,9 @@ public partial class CGuiTextBox : CGuiObject
 	/// </summary>
 	public CEditText? Editor { get; private set; }
 
+	/// <summary>Whether an edit box draws its picture: a mod's scene hosting it may draw what lies behind it instead.</summary>
+	public bool DrawsPicture { get; set; } = true;
+
 	/// <summary>
 	/// The original's <c>read_only</c>: the box still takes the keyboard on a click, but types nothing, shows no caret and
 	/// lets every key go on - as a row of several selected units' name is marked (<c>interface.md</c>, section 8).
@@ -710,7 +713,7 @@ public partial class CGuiTextBox : CGuiObject
 		var type = (CGuiTextBoxType)GuiType;
 		// An edit box's picture: drawn where the original puts the object that draws its line, the border in, and as large
 		// as that object shows - the box less the border once (interface.md, section 8).
-		if (type.IsEdit && _picture is { } picture)
+		if (type.IsEdit && DrawsPicture && _picture is { } picture)
 		{
 			(float shownWidth, float shownHeight) = CTextBoxPlacement.Shown(true, type.MaxWidth, type.MaxHeight,
 				type.BorderSize.X, type.BorderSize.Y, 0f, 0, 0f);

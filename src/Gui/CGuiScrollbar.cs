@@ -227,6 +227,9 @@ public partial class CGuiScrollbar : CGuiObject
 
 	public CFixedPoint Maximum => new(_maximum);
 
+	/// <summary>Where the slider stands as a share of its range, nought at its least to one at its most.</summary>
+	public float Share => _maximum > _minimum ? (float)(_value - _minimum) / (_maximum - _minimum) : 0f;
+
 	/// <summary>The step its file gives it, which a value is held to.</summary>
 	public CFixedPoint StepSize => new(_step);
 

@@ -262,6 +262,12 @@ public partial class CGuiWindow : CGuiObject
 			{
 				built.Modulate = new Color(1f, 1f, 1f, 0f);
 			}
+			// A host may ask an edit box it shows to leave its own picture out, the scene drawing what lies behind it.
+			if (drawnByScene && parent != this && parent.HasMeta(PictureMeta) && !parent.GetMeta(PictureMeta).AsBool()
+				&& parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CGuiTextBox plain)
+			{
+				plain.DrawsPicture = false;
+			}
 		}
 
 		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
