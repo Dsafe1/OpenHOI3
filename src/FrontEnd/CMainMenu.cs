@@ -53,7 +53,7 @@ public partial class CMainMenu : Control
 	public void SetContinuable(bool continuable)
 	{
 		_continuable = continuable;
-		ShowPanel(_window?.FindWindow(PanelName) is { Visible: true } || _window?.FindWindow(QuickPanelName) is { Visible: true });
+		ShowPanel(_panelShown);
 	}
 
 	/// <summary>The panels of the window other than the main menu, which the original shows as other views.</summary>
@@ -485,10 +485,21 @@ public partial class CMainMenu : Control
 	/// </summary>
 	public void ShowPanel(bool shown)
 	{
+		_panelShown = shown;
+		// A mod's scene in the panel's place that can dim itself stays, dimmed, under what is opened over the menu - the
+		// options, the multiplayer menu - and comes back up as it closes (frontendlook.md, section 10).
+		bool dims = false;
 		if (_window?.FindWindow(PanelName) is { } panel)
 		{
-			panel.Visible = shown && !QuickShown;
+			dims = !QuickShown && panel.Scene is { } scene && scene.HasMethod(DimmedMethod);
+			panel.Visible = (shown || dims) && !QuickShown;
+			if (dims)
+			{
+				panel.Scene!.Call(DimmedMethod, !shown);
+			}
 		}
+		// Its sections stay with it, dimmed as it is.
+		bool sections = shown || dims;
 		if (_window?.FindWindow(QuickPanelName) is { } quickPanel)
 		{
 			quickPanel.Visible = shown && QuickShown;
@@ -497,17 +508,22 @@ public partial class CMainMenu : Control
 		{
 			_continue.Visible = shown && !QuickShown && _continuable;
 		}
-		_continueIn?.SetShown(ContinueName, shown && !QuickShown && _continuable);
+		_continueIn?.SetShown(ContinueName, sections && !QuickShown && _continuable);
 		if (_creditsSide is not null)
 		{
 			_creditsSide.Visible = shown && !QuickShown;
 		}
-		_creditsIn?.SetShown(CreditsSideName, shown && !QuickShown);
+		_creditsIn?.SetShown(CreditsSideName, sections && !QuickShown);
 		if (!shown && (_creditsSide ?? _creditsIn) is not null)
 		{
 			HideCredits();
 		}
 	}
+
+	/// <summary>Whether the menu's panel was last shown rather than put away under something opened over it.</summary>
+	private bool _panelShown = true;
+
+	private static readonly StringName DimmedMethod = "openhoi_dimmed";
 
 	/// <summary>The key's words while the credits roll in place, where the mod gives them.</summary>
 	public const string HideCreditsKey = "OPENHOI_MENU_HIDE_CREDITS";

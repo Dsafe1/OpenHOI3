@@ -673,7 +673,12 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. `MenuSceneCover(size)` gives where a picture of that many pixels lies on the screen as the main menu's scene draws its layers just now - covering the screen, pushed and lifted with them (section 4) - in the coordinates a node's `get_global_transform_with_canvas()` gives, an empty rectangle where no scene is shown: so that a script lays what it draws over a layer's picture (BlackICE's searchlights pass behind its name). `PlaySound(name)` plays a sound of the game's sound file, as a key's click; `EffectsVolumeDb()` gives the player's effects volume for a sound the script plays itself. The engine writes and shows what it has through the window
   as well, in either kind: `SetText(name, words)`, `GetText(name)`, `SetFlag(name, country)` - a scene's picture shows the
   flag's file - and `SetShown(name, shown)`. The main menu's continue and credits sections may be nodes of the menu panel's
-  scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows.
+  scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows. **A main menu panel's
+  scene that has `openhoi_dimmed(dimmed)` is dimmed rather than hidden** (the user's word, 2026-12-19): where the original
+  puts the panel away under what opens over the menu - the options, the multiplayer menu, the original's credits - the
+  panel stays shown, its sections with it, and its scene is told `true`, and `false` as the panel comes back. The scene
+  dims itself and answers nothing meanwhile; BlackICE's bar sinks a little and darkens, and rises back. Without the method
+  the panel is hidden as before.
   What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
   the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands.
 - **What the engine fills, a scene hosts.** A node of a declared element's name with the meta `openhoi_element` holds
