@@ -546,6 +546,10 @@ public partial class CGuiIcon : CGuiObject
 
 	public override void _Draw()
 	{
+		if (HasMeta(CGuiObject.BareMeta))
+		{
+			return;
+		}
 		var started = Debug.CFrameSections.Start();
 		DrawIcon();
 		Debug.CFrameSections.Stop(DrawSection, started);

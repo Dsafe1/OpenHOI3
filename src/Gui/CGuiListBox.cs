@@ -214,6 +214,64 @@ public partial class CGuiListBox : CGuiObject
 		SetProcess(false);
 	}
 
+	/// <summary>Every entry in its order while a filter hides some (<see cref="Filter"/>); null with none.</summary>
+	private List<Control>? _unfiltered;
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10): only the entries the callable answers true for are listed - each
+	/// asked once, with the entry - the rest hidden and laid out as if not there, the list back at its top. Filled or emptied
+	/// again, the list drops the filter. An empty callable shows them all again.
+	/// </summary>
+	public void Filter(Callable keep)
+	{
+		DropFilter();
+		if (keep.Delegate is not null || keep.Target is not null)
+		{
+			var all = new List<Control>(_entries);
+			_entries.Clear();
+			foreach (Control entry in all)
+			{
+				if (keep.Call(entry).AsBool())
+				{
+					_entries.Add(entry);
+				}
+				else
+				{
+					entry.Visible = false;
+				}
+			}
+			_unfiltered = all;
+		}
+		_kept = -1;
+		_first = 0;
+		Settle();
+	}
+
+	/// <summary>Every entry listed again, in its order (<see cref="Filter"/>).</summary>
+	public void ClearFilter()
+	{
+		DropFilter();
+		_kept = -1;
+		Settle();
+	}
+
+	private void DropFilter()
+	{
+		if (_unfiltered is null)
+		{
+			return;
+		}
+		_entries.Clear();
+		foreach (Control entry in _unfiltered)
+		{
+			if (IsInstanceValid(entry) && !entry.IsQueuedForDeletion())
+			{
+				_entries.Add(entry);
+			}
+		}
+		_unfiltered = null;
+	}
+
 	/// <summary>How many entries the list holds.</summary>
 	public int Count => _entries.Count;
 
@@ -228,6 +286,7 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	public void Add(Control entry)
 	{
+		DropFilter();
 		_content.AddChild(entry);
 		_entries.Add(entry);
 		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), entry.Size.Y);
@@ -243,6 +302,7 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	public void Arrange(IReadOnlyList<Control> entries)
 	{
+		DropFilter();
 		var wanted = new HashSet<Control>(entries);
 		foreach (Control entry in _entries)
 		{
@@ -276,6 +336,7 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	public List<Control> Detach()
 	{
+		DropFilter();
 		Keep();
 		var entries = new List<Control>(_entries);
 		foreach (Control entry in entries)
@@ -311,6 +372,7 @@ public partial class CGuiListBox : CGuiObject
 
 	private void Empty()
 	{
+		DropFilter();
 		foreach (Control entry in _entries)
 		{
 			_content.RemoveChild(entry);

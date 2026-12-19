@@ -154,6 +154,10 @@ public partial class CGuiCaption : Control
 
 	public override void _Draw()
 	{
+		if (HasMeta(CGuiObject.BareMeta))
+		{
+			return;
+		}
 		if (_font is null)
 		{
 			return;

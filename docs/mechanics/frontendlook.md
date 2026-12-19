@@ -731,7 +731,21 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   with a scene, the game's loading makes the screen, fills it and draws it once behind the loading screen, then puts it
   away (`CCountryView.DrawUnseen`), so that its first opening makes no window, fills no list and compiles no shader:
   opened first so, BlackICE's diplomacy held that frame some 400 ms. Screens drawn as their files declare are still made
-  as they are first opened (`loadingscreen.md`, section 4).
+  as they are first opened (`loadingscreen.md`, section 4). The window itself is shown, quietly, while it is drawn so,
+  and what the screen opens later is filled too: the production screen's four order windows fill their lists then
+  (`CCountryView.FilledUnseen`, `CBuilderWindow.FillUnseen`). Before the screens, every scene the mod declares is loaded
+  and kept (`CGuiContext.LoadScenes`): each file brings its own script, compiled as it is loaded, some 20 ms a file, which
+  a window's first making paid.
+- **What makes a scene's windows quick.** A bare element is never seen, so it draws nothing at all (`CGuiObject.BareMeta`,
+  given to it and all it holds). A window put away quietly (`ShowQuietly`) - a screen covered by a window of its own, as
+  the production screen by its order windows - does not go: its scene stays in it. A builder's list keeps the lines of the
+  types it showed before, written again, and makes only new ones (`CBuilderListEntry.Fill`), as the build queue keeps its
+  lines (`CGuiListBox.Arrange`). Each of these held the frames the production screen and its windows came up in, by some
+  30 to 140 ms (2026-12-19).
+- **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
+  callable of each entry, and lists those it answers true for, the rest hidden and laid out as if not there, the list at
+  its top; `list.ClearFilter()` lists them all again; the list drops the filter as it is filled or emptied again
+  (`CGuiListBox`). BlackICE's port list for a new convoy has a search field so (`dlg_ports.tscn`).
 - **Lists in a scene.** A host holding a list box may give it a size of its own with the meta `openhoi_size` (a
   `Vector2`): the box takes that width and height, its rows counted again into the height and its bar laid at its new
   right edge - a list's rows are never cut across, so a scene may draw them wider than the file's box. A script may do
@@ -763,7 +777,8 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   2): the HUD and its screens are not processed. A scene's own script is: it reads nothing of the game, only what the
   engine has written into its elements (`StateOf`) and the window's methods, so the engine runs its root (`Always`) and
   holds only the elements it hosts (`Disabled`), and lets both go with the rest (`CGuiWindow.HoldScenes`, from
-  `CSession.HoldInterface`). At the top speed the hours run nearly every frame, and BlackICE's top bar's figures rolled
+  `CSession.HoldInterface`) - only for a scene on the screen, or one shown while the interface is held: set for every
+  scene, the hundreds of a long list's lines, the hold held the frame some 80 ms. At the top speed the hours run nearly every frame, and BlackICE's top bar's figures rolled
   only on the frames between them until this (2026-12-19). A scene's script must never read the game itself.
 - **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
   with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared

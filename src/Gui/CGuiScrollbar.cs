@@ -363,6 +363,10 @@ public partial class CGuiScrollbar : CGuiObject
 
 	public override void _Draw()
 	{
+		if (HasMeta(BareMeta))
+		{
+			return;
+		}
 		// The track runs between the end buttons, as the original lays it, and on under the lines of each that are wholly
 		// transparent on its side: else the top arrow's empty foot leaves a line of whatever is behind the bar between it and
 		// the track or the slider (docs/mechanics/interface.md, section 2).

@@ -348,6 +348,13 @@ public partial class CSession : Node
 		}
 		await screen.Settled();
 		GD.Print($"Map modes prepared in {clock.ElapsedMilliseconds} ms.");
+		// Every scene a mod draws a window with loaded ahead, and kept (CGuiContext.LoadScenes).
+		var scenes = Stopwatch.StartNew();
+		if (_gui is { } gui && gui.WindowScenes.Count > 0)
+		{
+			GD.Print($"Scenes loaded ahead: {gui.LoadScenes()} in {scenes.ElapsedMilliseconds} ms.");
+			await screen.Drawn();
+		}
 		// The country screens a mod draws with scenes made and drawn once behind the loading screen (CCountryView.DrawUnseen).
 		var screens = Stopwatch.StartNew();
 		var unseen = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }

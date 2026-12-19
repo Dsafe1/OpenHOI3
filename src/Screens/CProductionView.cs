@@ -314,6 +314,15 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		return element == Window || Window.IsAncestorOf(element) ? CTooltip.Empty : null;
 	}
 
+	/// <summary>Ours: the order windows' lists filled behind the loading screen too (CBuilderWindow.FillUnseen).</summary>
+	protected override void FilledUnseen()
+	{
+		foreach (CBuilderWindow builder in _builders)
+		{
+			builder.FillUnseen();
+		}
+	}
+
 	private void AddBuilder(CGuiWindow window, string button, CBuilderWindow builder)
 	{
 		builder.Setup(Context, Simulation, Player);

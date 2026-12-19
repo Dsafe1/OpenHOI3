@@ -699,6 +699,10 @@ public partial class CGuiTextBox : CGuiObject
 
 	public override void _Draw()
 	{
+		if (HasMeta(CGuiObject.BareMeta))
+		{
+			return;
+		}
 		var started = Debug.CFrameSections.Start();
 		DrawBox();
 		Debug.CFrameSections.Stop(DrawSection, started);

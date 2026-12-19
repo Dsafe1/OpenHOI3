@@ -178,6 +178,9 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	}
 
 	/// <summary>The brigades the country may put in a division, as it would build each today.</summary>
+	/// <summary>The picker's lines, kept for the next time it is filled.</summary>
+	private List<CBuilderListEntry>? _pickerLines;
+
 	private void Populate()
 	{
 		if (_pickerList is null)
@@ -187,8 +190,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		CGameState state = Simulation.State;
 		List<CSubUnit> brigades = CBuilderLists.Sorted(
 			CBuilderLists.AsBuiltToday(state, Player, EUnitBranch.Land), _sortBy, _sortSmallestFirst);
-		foreach (CBuilderListEntry entry in CBuilderListEntry.Fill(Context, _pickerList, PickerEntry,
-			CBuilderLists.Land, Player, brigades))
+		_pickerLines = CBuilderListEntry.Fill(Context, _pickerList, PickerEntry, CBuilderLists.Land, Player, brigades, _pickerLines);
+		foreach (CBuilderListEntry entry in _pickerLines)
 		{
 			entry.ColourByGroup(state, ListButtonSprite);
 			CSubUnitType type = entry.Type;

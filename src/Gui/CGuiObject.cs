@@ -12,6 +12,23 @@ namespace OpenHOI3.Gui;
 /// </summary>
 public partial class CGuiObject : Control
 {
+	/// <summary>
+	/// The meta a scene's bare element carries, and everything built in it (frontendlook.md, section 10): it is never seen
+	/// - built at no opacity, the scene drawing its face - so it draws nothing. Drawing every text of a list's rows
+	/// unseen held the frame a builder's table came up in by a tenth of a second.
+	/// </summary>
+	public static readonly StringName BareMeta = "openhoi_bare";
+
+	/// <summary>Marks an element bare, and what it holds.</summary>
+	public static void MarkBare(Node node)
+	{
+		node.SetMeta(BareMeta, true);
+		foreach (Node child in node.GetChildren())
+		{
+			MarkBare(child);
+		}
+	}
+
 	public CGuiType GuiType { get; private set; } = null!;
 
 	private Func<CTooltip>? _tooltip;

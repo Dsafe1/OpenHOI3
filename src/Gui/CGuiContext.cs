@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Messages;
@@ -75,6 +78,38 @@ public sealed class CGuiContext
 	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
 
 	private CButtonShader? _buttonShader;
+
+	/// <summary>The mod's scenes loaded ahead (<see cref="LoadScenes"/>), held so that they stay loaded.</summary>
+	private readonly List<PackedScene> _scenesLoaded = new();
+
+	/// <summary>
+	/// Ours: every scene the mod draws a window with loaded ahead of its first use, behind the loading screen, and kept -
+	/// each file brings its own script, read and compiled as it is loaded, some 20 ms, which a screen's first opening paid
+	/// for every window it made (frontendlook.md, section 10). Answers how many files were loaded.
+	/// </summary>
+	public int LoadScenes()
+	{
+		var paths = new HashSet<string>(StringComparer.Ordinal);
+		foreach (Content.Frontend.CWindowScene scene in WindowScenes.All)
+		{
+			if (!paths.Add(scene.Path))
+			{
+				continue;
+			}
+			try
+			{
+				if (ResourceLoader.Load<PackedScene>(scene.Path, "PackedScene", ResourceLoader.CacheMode.Reuse) is { } packed)
+				{
+					_scenesLoaded.Add(packed);
+				}
+			}
+			catch (Exception)
+			{
+				// Reported where the window is made (CGuiWindow.MakeScene), which then builds it as declared.
+			}
+		}
+		return _scenesLoaded.Count;
+	}
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>
 	public CButtonShader ButtonShader => _buttonShader ??= new CButtonShader(Effects);

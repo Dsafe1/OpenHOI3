@@ -22,6 +22,9 @@ public sealed class CWindowScenes
 	/// <summary>How many windows are replaced.</summary>
 	public int Count => _scenes.Count;
 
+	/// <summary>Every window's scene, one entry a window.</summary>
+	public IEnumerable<CWindowScene> All => _scenes.Values;
+
 	/// <summary>The scene a window is drawn with, or null where it keeps its <c>.gui</c> declaration.</summary>
 	public CWindowScene? Find(string window) => _scenes.GetValueOrDefault(window);
 }

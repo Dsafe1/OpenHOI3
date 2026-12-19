@@ -73,6 +73,17 @@ public partial class CGuiWindow
 		InterfaceHeld += HoldScene;
 		TreeExiting += () => InterfaceHeld -= HoldScene;
 		HoldScene(_interfaceHeld);
+		// Shown while the interface is held - a screen opened at the top speed - it runs on from then.
+		if (root is CanvasItem shown)
+		{
+			shown.VisibilityChanged += () =>
+			{
+				if (_interfaceHeld && !_sceneHeld && shown.IsVisibleInTree())
+			{
+					HoldScene(true);
+				}
+			};
+		}
 		if (root is Control && root.HasMethod(GoingMethod))
 		{
 			VisibilityChanged += SceneShownOrHidden;
@@ -105,12 +116,27 @@ public partial class CGuiWindow
 		InterfaceHeld?.Invoke(held);
 	}
 
+	/// <summary>Whether this window's scene was set to run on while the interface is held, to be set back as it is let go.</summary>
+	private bool _sceneHeld;
+
 	private void HoldScene(bool held)
 	{
 		if (Scene is not { } root || !IsInstanceValid(root))
 		{
 			return;
 		}
+		// Only a scene on the screen runs on: one not shown is held with the rest of the interface, as it draws nothing. Every
+		// scene set again at each hold - a list's hundreds of lines, each node's mode passed down to all it holds - held the
+		// frame the hours began in by some 80 ms with the production screen up.
+		if (held && !IsVisibleInTree())
+		{
+			return;
+		}
+		if (!held && !_sceneHeld)
+		{
+			return;
+		}
+		_sceneHeld = held;
 		root.ProcessMode = held ? ProcessModeEnum.Always : ProcessModeEnum.Inherit;
 		foreach (Node node in _sceneNodes.Values)
 		{
@@ -135,6 +161,13 @@ public partial class CGuiWindow
 			return;
 		}
 		SceneGoing = 0f;
+		// Put away quietly - a screen covered by a window of its own, as the production screen by its builders - it goes at
+		// once: a scene taken out of its window to go carries every node it holds out and back, which for the production
+		// screen's queue of hundreds of lines held the frame some 30 ms each way.
+		if (MotionHeld)
+		{
+			return;
+		}
 		if (_goingHolder is not null || Scene is not Control scene || GetParent() is not Control parent
 			|| !parent.IsVisibleInTree() || !IsInsideTree())
 		{
@@ -568,6 +601,7 @@ public partial class CGuiWindow
 			if (host.Bare)
 			{
 				element.Modulate = new Color(1f, 1f, 1f, 0f);
+				CGuiObject.MarkBare(element);
 			}
 			return;
 		}

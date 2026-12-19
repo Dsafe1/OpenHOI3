@@ -134,6 +134,9 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		Populate();
 	}
 
+	/// <summary>The list's lines, kept for the next time it is filled.</summary>
+	private List<CBuilderListEntry>? _lines;
+
 	private void Populate()
 	{
 		if (_list is null)
@@ -142,7 +145,8 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		}
 		List<CSubUnit> subUnits = CBuilderLists.Sorted(
 			CBuilderLists.AsBuiltToday(Simulation.State, Player, Branch), _sortBy, _sortSmallestFirst);
-		foreach (CBuilderListEntry entry in CBuilderListEntry.Fill(Context, _list, EntryType, Columns, Player, subUnits))
+		_lines = CBuilderListEntry.Fill(Context, _list, EntryType, Columns, Player, subUnits, _lines);
+		foreach (CBuilderListEntry entry in _lines)
 		{
 			if (GroupSprite is { } sprite)
 			{

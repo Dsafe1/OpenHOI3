@@ -261,6 +261,7 @@ public partial class CGuiWindow : CGuiObject
 			if (bare && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CanvasItem built)
 			{
 				built.Modulate = new Color(1f, 1f, 1f, 0f);
+				CGuiObject.MarkBare(built);
 			}
 			// A host may give what it holds a size of its own - a list box's rows counted again into it - and have a list
 			// box's bar built bare, the scene drawing its face (frontendlook.md, section 10).

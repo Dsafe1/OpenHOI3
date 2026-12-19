@@ -151,6 +151,20 @@ public abstract partial class CBuilderWindow : Control
 		Refresh();
 	}
 
+	/// <summary>
+	/// Ours: the window's lists filled while it is not up, behind the loading screen - so that its first opening keeps their
+	/// lines (CBuilderListEntry.Fill) and makes none, where a mod's scenes draw them (frontendlook.md, section 10).
+	/// </summary>
+	public void FillUnseen()
+	{
+		if (Window is null || Visible)
+		{
+			return;
+		}
+		Opened();
+		Refresh();
+	}
+
 	public void Close()
 	{
 		if (!Visible)

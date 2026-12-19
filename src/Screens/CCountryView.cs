@@ -232,11 +232,16 @@ public abstract partial class CCountryView : Control
 				return;
 			}
 			Visible = true;
+			// The window itself shown too, quietly, so that its scene lays itself out and draws: hidden, it did neither, and the
+			// screen's first opening did it all in one frame.
+			Window.ShowQuietly(true);
 			Opened();
 			Refresh();
+			FilledUnseen();
 		}
 		else if (!_open)
 		{
+			Window?.ShowQuietly(false);
 			Visible = false;
 		}
 	}
@@ -375,6 +380,11 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>Fills them.</summary>
 	protected abstract void Refresh();
+
+	/// <summary>The screen has been made and filled behind the loading screen (<see cref="DrawUnseen"/>): what it opens later may be filled too.</summary>
+	protected virtual void FilledUnseen()
+	{
+	}
 
 	/// <summary>The screen has just gone up.</summary>
 	protected virtual void Opened()
