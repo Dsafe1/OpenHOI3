@@ -46,6 +46,9 @@ public partial class CMapSurface
 	private ImageTexture? _tintTexture;
 	private Node3D? _tintNode;
 	private readonly List<(CSurfaceTile Part, MeshInstance3D Instance)> _tintTiles = new();
+
+	/// <summary>The shift each of <see cref="_tintTiles"/> was last placed at, which lags its tile's where it is not drawn.</summary>
+	private readonly List<float> _tintPlaced = new();
 	private readonly List<ShaderMaterial> _tintMaterials = new();
 	private readonly byte[] _tintBytes = new byte[LookupSize * LookupSize * 4];
 	private bool _tintShown;
@@ -158,6 +161,7 @@ public partial class CMapSurface
 		instance.SortingOffset = TintSorting;
 		PlaceTint(part, instance);
 		_tintTiles.Add((part, instance));
+		_tintPlaced.Add(part.Shift);
 	}
 
 	/// <summary>A tile's tint at the tile's middle, at the copy of the map the tile is drawn at.</summary>
@@ -167,7 +171,7 @@ public partial class CMapSurface
 		instance.Position = new Vector3(middleX + part.Shift, 0, middleY);
 	}
 
-	/// <summary>The tint given the camera, and its tiles the copies of the map they are drawn at.</summary>
+	/// <summary>The tint given the camera; its tiles are moved to their copies of the map with the land's (<see cref="PlaceTintTiles"/>).</summary>
 	private void ApplyTintView()
 	{
 		if (_camera is null || _tintNode is null)
@@ -181,11 +185,27 @@ public partial class CMapSurface
 		}
 		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_view_projection, Matrix(_camera.ViewProjection));
 		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_camera_place, new Vector2(_camera.FoldedX, _camera.Z));
-		foreach ((CSurfaceTile part, MeshInstance3D instance) in _tintTiles)
+	}
+
+	/// <summary>
+	/// The tint's tiles moved to the copy of the map their tiles are drawn at - only while the tint is shown, and only where
+	/// the culling shows the tile, as the land's materials are placed (<c>mapdraw.md</c>, section 3). *Ours*: the camera
+	/// crossing the seam moved all of the tint's 1,800 instances at once, shown or not, and the first time that held a frame
+	/// some 200 ms, with no map mode showing the tint (measured 2026-12-19).
+	/// </summary>
+	private void PlaceTintTiles()
+	{
+		if (!_tintShown)
 		{
-			if (instance.Position.X != part.Tile.Middle(_columns).X + part.Shift)
+			return;
+		}
+		for (int i = 0; i < _tintTiles.Count; i++)
+		{
+			(CSurfaceTile part, MeshInstance3D instance) = _tintTiles[i];
+			if (_tintPlaced[i] != part.Shift && _culling.Shown(instance))
 			{
 				PlaceTint(part, instance);
+				_tintPlaced[i] = part.Shift;
 			}
 		}
 	}
@@ -207,6 +227,7 @@ public partial class CMapSurface
 		}
 		_tintMaterials.Clear();
 		_tintTiles.Clear();
+		_tintPlaced.Clear();
 		_tintTexture?.Dispose();
 		_tintTexture = null;
 		_tintImage.Dispose();

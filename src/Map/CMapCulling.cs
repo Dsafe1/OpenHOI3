@@ -90,6 +90,19 @@ public sealed class CMapCulling
 		var entry = new Entry(instance, x0, z0, x1, z1, middleX) { WarmUntil = _frame + WarmFrames };
 		_entries.Add(entry);
 		_warming.Add(entry);
+		_byInstance[instance] = entry;
+	}
+
+	private readonly Dictionary<MeshInstance3D, Entry> _byInstance = new();
+
+	/// <summary>Whether the culling last showed a mesh; false for none, true for a mesh it does not hold.</summary>
+	public bool Shown(MeshInstance3D? instance)
+	{
+		if (instance is null)
+		{
+			return false;
+		}
+		return !_byInstance.TryGetValue(instance, out Entry? entry) || entry.Given != 0;
 	}
 
 	/// <summary>

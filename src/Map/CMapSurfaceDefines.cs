@@ -93,8 +93,9 @@ public partial class CMapSurface
 				border.Shader = borderShader;
 				SetBorderTile(part);
 			}
-			// Each tile's world matrix given again where it stands, at the next view.
-			part.Shift = float.NaN;
+			// Each tile's world matrix given again where it stands, as it is next drawn.
+			System.Array.Fill(part.Placed, float.NaN);
+			part.BorderPlaced = float.NaN;
 		}
 		_borderPicture = -1;
 		ApplyView();

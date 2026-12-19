@@ -64,6 +64,8 @@ public partial class CMapSurface
 	internal void AimMirror(CMapMirror mirror, System.Numerics.Vector2 centre, float zoom, Vector2I size)
 	{
 		ClearMirror(mirror);
+		// The view's materials are worked out from the game's, so every tile's has to be where the game's camera wants it.
+		PlaceTiles(every: true);
 		size = new Vector2I(Math.Max(1, size.X), Math.Max(1, size.Y));
 		mirror.Viewport.Size = size;
 		// The near look seen from high up is drawn at twice the picture's size each way and averaged down to it: its terrain

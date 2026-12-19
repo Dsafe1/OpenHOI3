@@ -407,6 +407,8 @@ public partial class CMapSurface : Node3D
 		uint Sea(string? technique) => technique is not null && _seaWays.TryGetValue(technique, out var sea) ? sea.Layer : 0;
 		_camera3D.CullMask = BaseLayer | (_shownWay >= 0 ? WayLayer(_shownWay) : 0) | (_bordersShown ? BorderLayer : 0) | Sea(_shownSea)
 			| (Far ? SurfFarLayer : SurfNearLayer) | (_treesShown ? TreeLayer : 0) | (_tintShown ? TintLayer : 0);
+		// What is now shown placed where the camera wants it: a tile is moved to its copy of the map only when drawn.
+		PlaceTiles(every: false);
 	}
 
 	/// <summary>
@@ -486,6 +488,7 @@ public partial class CMapSurface : Node3D
 			var landMaterial = new ShaderMaterial { Shader = land.Shader };
 			part.Land[way] = landMaterial;
 			MeshInstance3D landInstance = Instance($"Land{part.Tile.Index}", part.LandMesh, landMaterial, WayLayer(way));
+			part.LandInstances[way] = landInstance;
 			node.AddChild(landInstance);
 			_culling.AddTile(landInstance, part.Tile.Middle(_columns), part.Tile.LandPositions, 2);
 			if (part.BeachMesh is { } beachMesh)
@@ -493,6 +496,7 @@ public partial class CMapSurface : Node3D
 				var beachMaterial = new ShaderMaterial { Shader = beach.Shader };
 				part.Beach[way] = beachMaterial;
 				MeshInstance3D beachInstance = Instance($"Beach{part.Tile.Index}", beachMesh, beachMaterial, WayLayer(way));
+				part.BeachInstances[way] = beachInstance;
 				node.AddChild(beachInstance);
 				_culling.AddTile(beachInstance, part.Tile.Middle(_columns), part.Tile.BeachPositions, 2);
 			}
@@ -507,6 +511,8 @@ public partial class CMapSurface : Node3D
 		Texture2D? colourMap = File(political ? "colormap_political.dds" : "colormap.dds");
 		Texture2D? overlay = far ? File("map_overlay_tile.dds") : File("noise_test2.dds");
 		Texture2D? sheet = far ? File("texturesheet2.tga") : File("texturesheet.tga");
+		// SetTile gives the world matrix at the tile's present shift.
+		part.Placed[way] = part.Shift;
 		foreach (ShaderMaterial material in part.Materials(way))
 		{
 			SetTile(part, material, translations);
@@ -692,7 +698,8 @@ public partial class CMapSurface : Node3D
 
 	/// <summary>
 	/// The camera given to the effects: the shared view and projection, a tile's world matrix only where it has crossed
-	/// the seam, the sea's own two, and the techniques and their textures where the height has crossed a threshold.
+	/// the seam and is drawn (<see cref="PlaceTiles"/>), the sea's own two, and the techniques and their textures where the
+	/// height has crossed a threshold.
 	/// </summary>
 	private void ApplyView()
 	{
@@ -710,39 +717,14 @@ public partial class CMapSurface : Node3D
 		RenderingServer.GlobalShaderParameterSet(SharedProjection, Matrix(_camera.Projection));
 		foreach (CSurfaceTile part in _parts)
 		{
-			(int midX, int midY) = part.Tile.Middle(_columns);
-			float shift = _camera.Shift(midX);
-			if (shift != part.Shift)
-			{
-				part.Shift = shift;
-				Variant world = Matrix(_camera.WorldAt(midX, midY));
-				for (int way = 0; way < CSurfaceTile.Ways; way++)
-				{
-					if (_wayTranslations[way] is { } translations)
-					{
-						// The tile's two materials asked for by their places, not through Materials, which makes an
-						// enumerator a way.
-						if (part.Land[way] is { } land)
-						{
-							Set(land, translations, "WorldMatrix", world);
-						}
-						if (part.Beach[way] is { } beach)
-						{
-							Set(beach, translations, "WorldMatrix", world);
-						}
-					}
-				}
-				if (part.Border is { } border)
-				{
-					Set(border, BorderAll, "WorldMatrix", world);
-				}
-			}
+			part.Shift = _camera.Shift(part.Tile.Middle(_columns).X);
 		}
 		ApplyTintView();
 		ApplyBorderHeight(_camera.Height);
 		ApplyWaterBorderView(_camera);
 		ApplyCopies(_camera);
 		_culling.Apply(_camera, _screen);
+		PlaceTiles(every: false);
 		ApplyTrees();
 		ApplyHierarchyView(_camera);
 		ApplyFrontView(_camera);
@@ -752,6 +734,66 @@ public partial class CMapSurface : Node3D
 		{
 			SetSeaCamera(material, translations, _camera);
 		}
+	}
+
+	/// <summary>
+	/// Each tile's materials given the world matrix of the copy of the map the camera wants it at - with
+	/// <paramref name="every"/> false only the way shown, where the culling shows the tile, and its land borders where they
+	/// are shown and in view; and the tint's tiles likewise, where the tint is shown. A tile out of view keeps its last
+	/// matrix until it comes into view, which is the frame the culling shows it. *Ours*: the camera crossing the seam moves
+	/// nearly every tile to the other copy, and giving all 1,787 tiles' materials of every way a new matrix in one frame took
+	/// some 130 ms (measured 2026-12-19, gliding from the United States to Japan); in view are some hundred.
+	/// </summary>
+	private void PlaceTiles(bool every)
+	{
+		if (_camera is null)
+		{
+			return;
+		}
+		float aspect = _screen.X / MathF.Max(1f, _screen.Y);
+		foreach (CSurfaceTile part in _parts)
+		{
+			float shift = part.Shift;
+			Projection? world = null;
+			for (int way = 0; way < CSurfaceTile.Ways; way++)
+			{
+				if (part.Placed[way] == shift || _wayTranslations[way] is not { } translations)
+				{
+					continue;
+				}
+				if (!every && (way != _shownWay || !(_culling.Shown(part.LandInstances[way]) || _culling.Shown(part.BeachInstances[way]))))
+				{
+					continue;
+				}
+				(int midX, int midY) = part.Tile.Middle(_columns);
+				world ??= Matrix(_camera.WorldAt(midX, midY));
+				foreach (ShaderMaterial material in part.Materials(way))
+				{
+					Set(material, translations, "WorldMatrix", world.Value);
+				}
+				part.Placed[way] = shift;
+			}
+			if (part.Border is { } border && part.BorderPlaced != shift)
+			{
+				(int midX, int midY) = part.Tile.Middle(_columns);
+				if (!every)
+				{
+					if (!_bordersShown)
+					{
+						continue;
+					}
+					(float x0, float z0, float x1, float z1) = BorderCover(part);
+					if (!CMapCulling.Sees(_camera, aspect, x0, z0, x1, z1, midX))
+					{
+						continue;
+					}
+				}
+				world ??= Matrix(_camera.WorldAt(midX, midY));
+				Set(border, BorderAll, "WorldMatrix", world.Value);
+				part.BorderPlaced = shift;
+			}
+		}
+		PlaceTintTiles();
 	}
 
 	/// <summary>The console's <c>debug render</c>: the layers that are a node of their own here.</summary>
@@ -2284,6 +2326,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>What TerrainShader_Border is fed for a tile beyond the shared view: its world matrix and the lookup (B.3).</summary>
 	private void SetBorderTile(CSurfaceTile part)
 	{
+		part.BorderPlaced = 0f;
 		if (part.Border is not { } border)
 		{
 			return;

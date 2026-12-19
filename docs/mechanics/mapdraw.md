@@ -90,6 +90,14 @@ height / the zoom) / 0.828**, and the 3D surface lies under the 2D layers pixel 
   global uniforms, `shaders.md` section 3.11 - and a tile's own matrix changes only where it crosses the seam. Moving the
   camera set some 8,000 parameters and took 9 ms; it sets two and takes a tenth of one (`CMapSurfaceCamera.ViewAt`,
   `WorldAt`). The sea keeps the original's camera-relative form, its one material taking it as water.fx asks.
+- **A tile is moved to its copy of the map only when it is drawn** (*ours*, `CMapSurface.PlaceTiles`): the camera
+  crossing the seam wants nearly every tile at the other copy, and giving all 1,787 tiles' materials of every way a new
+  matrix in that one frame took some 130 ms - a stall each time the view passed over the Pacific (measured 2026-12-19).
+  The shift each way's materials were last given is kept on the tile; only the way shown, where the culling shows the
+  tile, and the land borders where shown and in view are given theirs, the rest in the frame they come into view. An
+  off-screen view (section 7) copies the game's materials, so it places every tile first. The custom map modes' tint
+  (`custommapmodes.md`, section 9) moves its instances the same way, and only while it is shown: it moved all of its
+  1,800 at the seam, shown or not, which held the first crossing of a session some 200 ms more.
 - **The camera runs on across the seam, a lap east or west** (*ours*, `CMapSurfaceCamera.Lap`). The 2D view folds its
   camera back onto the map as it crosses the seam; were the surface's folded with it, every tile would change its copy in
   that frame, and the frame held some 40 ms against a few for a move as long anywhere else. So the surface counts the
