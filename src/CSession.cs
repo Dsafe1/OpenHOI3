@@ -348,6 +348,21 @@ public partial class CSession : Node
 		}
 		await screen.Settled();
 		GD.Print($"Map modes prepared in {clock.ElapsedMilliseconds} ms.");
+		// The country screens a mod draws with scenes made and drawn once behind the loading screen (CCountryView.DrawUnseen).
+		var screens = Stopwatch.StartNew();
+		var unseen = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
+			.Where(view => view is { DrawnByScene: true }).Select(view => view!).ToList();
+		if (unseen.Count > 0)
+		{
+			foreach (CCountryView view in unseen)
+			{
+				view.DrawUnseen(true);
+				await screen.Drawn();
+				await screen.Drawn();
+				view.DrawUnseen(false);
+			}
+			GD.Print($"Screens drawn with scenes made in {screens.ElapsedMilliseconds} ms.");
+		}
 	}
 
 	/// <summary>

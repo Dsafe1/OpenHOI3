@@ -214,6 +214,33 @@ public abstract partial class CCountryView : Control
 		Window?.ShowQuietly(!away);
 	}
 
+	/// <summary>Whether the screen's window is drawn with a mod's scene (frontendlook.md, section 10).</summary>
+	public bool DrawnByScene => Context?.WindowScenes.Find(WindowName) is not null;
+
+	/// <summary>
+	/// Ours, for a screen drawn with a mod's scene: the screen made, filled and shown behind the loading screen, or put away
+	/// again - so that its first opening makes no window, fills no list and compiles no shader, which held that frame some
+	/// 400 ms for BlackICE's diplomacy (frontendlook.md, section 10). Nothing is pressed and nothing is told it opened.
+	/// </summary>
+	public void DrawUnseen(bool shown)
+	{
+		if (shown)
+		{
+			Make();
+			if (Window is null || _open)
+			{
+				return;
+			}
+			Visible = true;
+			Opened();
+			Refresh();
+		}
+		else if (!_open)
+		{
+			Visible = false;
+		}
+	}
+
 	public void Open()
 	{
 		Make();

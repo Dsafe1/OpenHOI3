@@ -727,6 +727,11 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   A country screen's window that goes so (`CCountryView`) keeps the screen's node up while it goes, its window hidden
   first; shown again, the window is shown with the node. BlackICE's diplomacy page drops in from the screens' tabs and
   goes back up so, with no `window_motion` of its own.
+- **A country screen drawn with a scene is made under the loading screen.** Where a mod draws a country screen's window
+  with a scene, the game's loading makes the screen, fills it and draws it once behind the loading screen, then puts it
+  away (`CCountryView.DrawUnseen`), so that its first opening makes no window, fills no list and compiles no shader:
+  opened first so, BlackICE's diplomacy held that frame some 400 ms. Screens drawn as their files declare are still made
+  as they are first opened (`loadingscreen.md`, section 4).
 - **Lists in a scene.** A host holding a list box may give it a size of its own with the meta `openhoi_size` (a
   `Vector2`): the box takes that width and height, its rows counted again into the height and its bar laid at its new
   right edge - a list's rows are never cut across, so a scene may draw them wider than the file's box. A script may do
