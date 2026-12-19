@@ -660,8 +660,21 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows.
   What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
   the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands.
-- **Not built yet:** a window the engine makes from code rather than by name (a row of a list), text boxes, icons and
-  list boxes found in a scene, and a means for a script to read the game. The main menu's keys are the first window
+- **What the engine fills, a scene hosts.** A node of a declared element's name with the meta `openhoi_element` holds
+  that element, built as the file declares it and laid out in the node as the file lays it out in the window - so a node
+  that fills the window, or a part that slides with it, gives it its place unchanged - and every screen finds it as in a
+  `.gui` window: a list with its rows, a text box written, an icon given a frame, a nested window with its own elements.
+  `openhoi_element = true` draws it as declared; `"bare"` builds it but draws nothing of it (its modulate's alpha
+  nought), so what it does, says and holds - its press, its tooltip, its greying, its frame - stay the engine's and the
+  scene draws its face. `State(name)` answers a script how a declared element stands: `found`, `shown`, and as it has
+  them `text`, `frame`, `disabled`, `chosen`, `checked`, `hovered`, `held`; a hosted element's node is the host's
+  child, for where it is. A declared element the scene does not host is not built. A row the engine makes from a row's
+  type (a list's entries, `CGuiWindow.CreateEntry`) is a window like any other, drawn with its own scene where the mod
+  lists that type. BlackICE's single-player lobby is drawn so (`interface/openhoi/scenes/lobby.tscn`, its rows
+  `lobby_start.tscn` and `lobby_save.tscn`): its lists, chat and chosen nation hosted as declared, its tabs, header
+  words and keys hosted bare under faces of its own; checked 2026-12-19 by screenshot with no nation, with Italy chosen
+  and the pointer on Play (its tooltip the engine's), and on the saves tab.
+- **Not built yet:** a means for a script to read the game. The main menu's keys are the first window
   drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,
   no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked
   2026-12-19 by screenshot and by `--click` on its Options key, which opened Settings.

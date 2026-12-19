@@ -170,6 +170,62 @@ public partial class CGuiWindow
 	/// </summary>
 	public float EffectsVolumeDb() => _sceneContext?.Sounds?.VolumeDb() ?? 0f;
 
+	/// <summary>
+	/// The scene's node that hosts the declared element of that name, and whether it is hosted bare: a node of the name with
+	/// the meta <c>openhoi_element</c> - true to have the element drawn as declared, "bare" to have it built but not drawn,
+	/// its face the scene's own, what it does, says and holds still the engine's. Null where the scene does not host it.
+	/// </summary>
+	private (Node Node, bool Bare)? Host(string name)
+	{
+		if (FindSceneNode(name) is not { } node || !node.HasMeta(HostMeta))
+		{
+			return null;
+		}
+		Variant meta = node.GetMeta(HostMeta);
+		if (meta.VariantType == Variant.Type.String)
+		{
+			return string.Equals(meta.AsString(), "bare", StringComparison.OrdinalIgnoreCase) ? (node, true) : (node, false);
+		}
+		return meta.VariantType == Variant.Type.Bool && !meta.AsBool() ? null : (node, false);
+	}
+
+	private const string HostMeta = "openhoi_element";
+
+	/// <summary>
+	/// For a scene's script: what the declared element of that name shows and how it stands, for a scene drawing the face of
+	/// one it hosts bare - <c>found</c>, <c>shown</c>, and as the element has them <c>text</c>, <c>frame</c>,
+	/// <c>disabled</c>, <c>chosen</c>, <c>checked</c>, <c>hovered</c>, <c>held</c>. Only <c>found</c>, false, where the
+	/// window has no element of the name.
+	/// </summary>
+	public Godot.Collections.Dictionary State(string name)
+	{
+		var state = new Godot.Collections.Dictionary();
+		Control? element = _buttons.GetValueOrDefault(name) as Control ?? _textBoxes.GetValueOrDefault(name)
+			?? _icons.GetValueOrDefault(name) as Control ?? _windows.GetValueOrDefault(name);
+		state["found"] = element is not null;
+		if (element is null)
+		{
+			return state;
+		}
+		state["shown"] = element.IsVisibleInTree();
+		switch (element)
+		{
+			case CGuiButton button:
+				state["text"] = button.CaptionText;
+				state["frame"] = button.Frame;
+				state["disabled"] = button.Disabled;
+				state["chosen"] = button.Chosen;
+				state["checked"] = button.Checked;
+				state["hovered"] = button.Hovered;
+				state["held"] = button.Held;
+				break;
+			case CGuiTextBox box:
+				state["text"] = box.Text;
+				break;
+		}
+		return state;
+	}
+
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
 

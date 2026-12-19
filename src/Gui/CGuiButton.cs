@@ -601,6 +601,15 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>How many frames the button's sprite holds.</summary>
 	public int FrameCount => Math.Max(1, _sprite?.FrameCount ?? 1);
 
+	/// <summary>The frame chosen, counted from one.</summary>
+	public int Frame => _frame;
+
+	/// <summary>Whether the pointer is over the button.</summary>
+	public bool Hovered => _hovered;
+
+	/// <summary>Whether the button is held down.</summary>
+	public bool Held => _held;
+
 	public void SetFrame(int frame)
 	{
 		if (frame == _frame)

@@ -1806,3 +1806,7 @@ wrong before the font's own arithmetic was read.
   `interface/openhoi/scenes.txt` names the windows, each a `.tscn` filling the window in place of its `.gui` elements,
   bound by the original's names, its scripts free and handed the window - `frontendlook.md`, section 10. First used for
   BlackICE's main menu keys.
+- a scene hosting its window's declared elements, 2026-12-19, in an enhanced game: a node with the meta
+  `openhoi_element` holds the element of its name as declared, or bare under the scene's own face, every screen binding
+  it as before, and `State(name)` tells a script how it stands - `frontendlook.md`, section 10. First used for BlackICE's
+  single-player lobby and its rows.

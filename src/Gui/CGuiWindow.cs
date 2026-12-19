@@ -176,10 +176,22 @@ public partial class CGuiWindow : CGuiObject
 		}
 
 		// A mod's scene in place of what the file declares in the window, where the mod gives one (frontendlook.md, section 10).
+		// A scene builds only what it hosts of the declared elements, each in the node of its name, laid out there as the file
+		// lays it out in the window; a bare one is not drawn, the scene drawing its face.
 		bool drawnByScene = context.WindowScenes.Find(type.Name) is { } declared && MakeScene(declared, context);
-		foreach (CGuiType child in drawnByScene ? (IEnumerable<CGuiType>)Array.Empty<CGuiType>() : type.Children)
+		foreach (CGuiType child in type.Children)
 		{
-			bool isBackground = type.Background.Length > 0
+			Node parent = this;
+			bool bare = false;
+			if (drawnByScene)
+			{
+				if (Host(child.Name) is not { } host)
+				{
+					continue;
+				}
+				(parent, bare) = host;
+			}
+			bool isBackground = !drawnByScene && type.Background.Length > 0
 				&& child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
 			if (isBackground && child is CGuiButtonType backgroundType && Background(backgroundType, context) is { } background)
 			{
@@ -194,28 +206,28 @@ public partial class CGuiWindow : CGuiObject
 				case CGuiWindowType windowType:
 					var window = new CGuiWindow();
 					window.Initialise(windowType, context);
-					AddChild(window);
+					parent.AddChild(window);
 					_windows.TryAdd(child.Name, window);
 					break;
 
 				case CGuiButtonType buttonType:
 					var button = new CGuiButton();
 					button.Initialise(buttonType, context);
-					AddChild(button);
+					parent.AddChild(button);
 					_buttons.TryAdd(child.Name, button);
 					break;
 
 				case CGuiIconType iconType:
 					var icon = new CGuiIcon();
 					icon.Initialise(iconType, context);
-					AddChild(icon);
+					parent.AddChild(icon);
 					_icons.TryAdd(child.Name, icon);
 					break;
 
 				case CGuiTextBoxType textBoxType:
 					var textBox = new CGuiTextBox();
 					textBox.Initialise(textBoxType, context);
-					AddChild(textBox);
+					parent.AddChild(textBox);
 					// The original keeps text boxes in an index where a second of one
 					// name takes the place of the first.
 					_textBoxes[child.Name] = textBox;
@@ -224,27 +236,31 @@ public partial class CGuiWindow : CGuiObject
 				case CGuiListBoxType listBoxType:
 					var listBox = new CGuiListBox();
 					listBox.Initialise(listBoxType, context);
-					AddChild(listBox);
+					parent.AddChild(listBox);
 					_listBoxes.TryAdd(child.Name, listBox);
 					break;
 
 				case CGuiScrollbarType scrollbarType:
 					var scrollbar = new CGuiScrollbar();
 					scrollbar.Initialise(scrollbarType, context);
-					AddChild(scrollbar);
+					parent.AddChild(scrollbar);
 					_scrollbars.TryAdd(child.Name, scrollbar);
 					break;
 
 				case CGuiOverlappingBoxType boxType:
 					var box = new CGuiOverlappingBox();
 					box.Initialise(boxType);
-					AddChild(box);
+					parent.AddChild(box);
 					_boxes.TryAdd(child.Name, box);
 					break;
 
 				default:
 					Unbuilt++;
 					break;
+			}
+			if (bare && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CanvasItem built)
+			{
+				built.Modulate = new Color(1f, 1f, 1f, 0f);
 			}
 		}
 
