@@ -134,7 +134,7 @@ public partial class CGuiWindow : CGuiObject
 	public void MoveTo(Vector2 position)
 	{
 		var type = (CGuiWindowType)GuiType;
-		var size = new Vector2(type.Size.X, type.Size.Y);
+		Vector2 size = SceneSize ?? new Vector2(type.Size.X, type.Size.Y);
 		AnchorLeft = 0f;
 		AnchorRight = 0f;
 		AnchorTop = 0f;

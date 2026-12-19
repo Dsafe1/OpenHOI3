@@ -23,6 +23,13 @@ public partial class CGuiWindow
 	private readonly Dictionary<string, Action> _scenePressed = new(StringComparer.OrdinalIgnoreCase);
 	private CGuiContext? _sceneContext;
 
+	/// <summary>
+	/// The size a window's scene gives its window with the meta <c>openhoi_size</c> on its root (a <c>Vector2</c>) in place of
+	/// the file's; null where it gives none. A list's line made so is as tall as its scene says, the list counting its
+	/// rows by it (frontendlook.md, section 10).
+	/// </summary>
+	public Vector2? SceneSize { get; private set; }
+
 	/// <summary>Whether the window is drawn with a mod's scene.</summary>
 	public bool IsScene => Scene is not null;
 
@@ -50,6 +57,11 @@ public partial class CGuiWindow
 			control.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		}
 		Scene = root;
+		if (root.HasMeta(SizeMeta) && root.GetMeta(SizeMeta).VariantType == Variant.Type.Vector2 && !((OpenHOI3.Content.Gui.CGuiWindowType)GuiType).FullScreen)
+		{
+			SceneSize = root.GetMeta(SizeMeta).AsVector2();
+			Size = SceneSize.Value;
+		}
 		AddChild(root);
 		Index(root);
 		if (root.HasMethod("openhoi_ready"))

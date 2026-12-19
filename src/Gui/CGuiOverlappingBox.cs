@@ -49,7 +49,8 @@ public partial class CGuiOverlappingBox : CGuiObject
 			return;
 		}
 		// The original's figures are whole: the box's width, the first element's and the spacing.
-		List<int> places = Interface.COverlappingLayout.Places(_type.Size.X, (int)_elements[0].Size.X,
+		// The box's own width, which is the file's unless a mod's scene has given it another (frontendlook.md, section 10).
+		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(Size.X), (int)_elements[0].Size.X,
 			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, _type.Format);
 		for (int index = 0; index < _elements.Count; index++)
 		{
