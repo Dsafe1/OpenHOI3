@@ -285,6 +285,14 @@ A game made from files that still give one is told the choice that took its plac
 | What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen, the map's camera, the program's memory | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
 | A page of the program's memory, its most numerous and its largest objects, with a button that writes a memory report | `OpenHOI3.Memory.Read()`, `OpenHOI3.Memory.Objects()` and `OpenHOI3.Memory.Report()`, called as a page draws; BlackICE's page is Memory, under its Debug tab | [`modwindows.md`](mechanics/modwindows.md), section 6.11 |
 | A condition only an enhanced game answers true | `has_global_flag = openhoi_enhanced` | [`effects.md`](mechanics/effects.md), section 3.1 |
+| Windows drawn with a Godot scene of the mod's own, window by window - its scripts free, told of the window by `openhoi_ready(window)` | `interface/openhoi/scenes.txt` | [`frontendlook.md`](mechanics/frontendlook.md), section 10 |
+| The main menu's scene, its continue and credits sections - as windows of their own or nodes of its panel's scene - and the words of its credits key while the credits roll | `openhoi_menu_scene`, `openhoi_menu_continue`, `openhoi_menu_credits`; `OPENHOI_MENU_HIDE_CREDITS` | [`frontendlook.md`](mechanics/frontendlook.md), section 4 |
+| Text kept on one line, drawn smaller where it would not fit | `openhoi_one_line` | [`interface.md`](mechanics/interface.md), section 9 |
+| The top bar's window of the mod's own | `openhoi_topbar` | [`topbar.md`](mechanics/topbar.md), section 15 |
+| The technology screen's home, its folders' tiles and its way back | `openhoi_tech_home`, `openhoi_tech_bar`, `openhoi_tech_back`, `openhoi_tech_folder`, `openhoi_techhome_<folder>`, `openhoi_techfolder_<folder>` | [`technologyscreen.md`](mechanics/technologyscreen.md), section 8 |
+| The theatre screen's forces as a list of rows | `openhoi_theatre_forces`, `openhoi_theatre_force_entry` | [`theatresscreen.md`](mechanics/theatresscreen.md) |
+| The Order of Battle's line from a unit to its commander | `openhoi_branch` | [`oobbrowser.md`](mechanics/oobbrowser.md) |
+| The battle plan editor's pen and its tooltip | `openhoi_plan_pen`; `OPENHOI_BP_TOOLTIP_TOOL_PEN` | [`battleplans.md`](mechanics/battleplans.md), section 9 |
 
 What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), *The shape*.
 
