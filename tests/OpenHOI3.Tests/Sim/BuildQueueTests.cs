@@ -443,6 +443,50 @@ public class BuildQueueTests
 		Assert.Equal(CFixedPoint.One, second.Progress);                     // the work done on it stays
 	}
 
+	[Theory]
+	[InlineData("faithful", false)]
+	[InlineData("enhanced", true)]
+	[InlineData("without", false)]
+	public void AnEnhancedGamePricesTheQueueAgainEveryDay(string rules, bool priced)
+	{
+		// The original prices a line again only on a day something of the queue is finished: a change in between - here
+		// industrial efficiency - leaves the old price. The fix queue_prices_current prices every line at the day's end.
+		CSubUnitType type = HeavyCruiser();
+		CCountry country = Germany();
+		CGameState state = State(country, type);
+		if (rules != "faithful")
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(rules == "without"
+				? new[] { OpenHOI3.Sim.Rules.EFix.QueuePricesCurrent }
+				: System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
+		var line = new CConstruction(country.Tag) { Id = 2, UnitId = 3 };
+		line.Brigades.Add(new CBrigadeOrder(type));
+		CBuildQueue.Recalculate(country, line);
+		country.Constructions.Add(line);
+		Assert.Equal(CFixedPoint.FromInt(6), line.Cost);
+		CFixedPoint days = line.Duration;
+
+		country.Modifier.Set(CBuildCosts.IndustrialEfficiency, CFixedPoint.Parse("0.1"));
+		CBuildQueue.RunDaily(state, country, CFixed15.FromInt(31));
+
+		Assert.Single(country.Constructions);
+		Assert.Equal(CFixedPoint.One, line.Progress);                           // the work done stays as it was paid
+		if (priced)
+		{
+			Assert.Equal(CBuildQueue.PriceUnit(country, line), (line.Cost, line.Duration));
+			Assert.True(line.Cost < CFixedPoint.FromInt(6));
+			Assert.True(line.Duration < days);
+			// And the need is counted at the new price, in the shares' kind of number.
+			Assert.Equal(CFixed15.FromThousandths(line.Cost).ToThousandths(), country.ProductionCost);
+		}
+		else
+		{
+			Assert.Equal(CFixedPoint.FromInt(6), line.Cost);
+			Assert.Equal(days, line.Duration);
+		}
+	}
+
 	[Fact]
 	public void ALineForAnotherCountryIsPaidForByTheQueuesAndDeliveredToTheOneItNames()
 	{

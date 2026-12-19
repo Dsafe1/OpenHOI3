@@ -68,7 +68,7 @@ A line is on where the mod's localisation has its text, unless its row says othe
 
 | What | Where | The mod's part | Spec |
 | --- | --- | --- | --- |
-| How a line's cost and time were worked out | A line of the production queue | `OPENHOI_PRODUCTION_COST_...`; the heading's key switches it on | [`productionscreen.md`](mechanics/productionscreen.md), section 8 |
+| How a line's cost and time were worked out | A line of the production queue, with Alt held; without it, one line saying so | `OPENHOI_PRODUCTION_COST_...`; the heading's key switches it on, and `OPENHOI_PRODUCTION_COST_HOLD_ALT` puts it behind Alt | [`productionscreen.md`](mechanics/productionscreen.md), section 8 |
 | How a level's cost and days were worked out | A line of the research queue | `OPENHOI_RESEARCH_COST_...`; the heading's key switches it on | [`technologyscreen.md`](mechanics/technologyscreen.md), section 9 |
 | How the need was worked out | The consumer goods slider | `OPENHOI_GOODS_COST_...`; the heading's key switches it on | [`sliders.md`](mechanics/sliders.md), section 6 |
 | A leader's skill with his max skill | The leader window | `OPENHOI_LEADER_SKILL` | [`leaders.md`](mechanics/leaders.md), section 12 |
@@ -120,6 +120,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `unit_figure_decimals` | A unit type's figure of more than three decimals is cut to three: 0.3375 is 0.337, where the original reads 3.375. It is set as the files are read, so a running game cannot switch it. | [`units.md`](mechanics/units.md), section 2 |
 | `historical_model_choice` | A historical model that asks for a level above the one held loses to every model that does not, so a country is not shown a model it has not researched. Display only. | [`units.md`](mechanics/units.md), section 5 |
 | `queued_historical_model` | A queued brigade's `historical_model` gives a level for every technology of its type, so no level lands on the technology before it. | [`buildqueue.md`](mechanics/buildqueue.md), section 5 |
+| `queue_prices_current` | Every line of the production queue is priced again each day, so its cost and days follow the country's practicals, technology and ministers as they are. In the original a line keeps its price until something in the queue is finished or a law changes - for a small queue, months. | [`buildqueue.md`](mechanics/buildqueue.md), section 2 |
 
 ### Diplomacy and politics
 

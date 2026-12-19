@@ -477,6 +477,15 @@ public static class CBuildQueue
 				Recalculate(For(state, country, construction), construction);
 			}
 		}
+		else if (state.Rules.Has(Rules.EFix.QueuePricesCurrent))
+		{
+			// An enhanced game prices the queue every day, not only on a day something is finished; the modifier is the
+			// day's own, made at its head (buildqueue.md, section 2).
+			foreach (CConstruction construction in country.Constructions)
+			{
+				Recalculate(For(state, country, construction), construction);
+			}
+		}
 		UpdateCost(country);
 		return new CFixedPoint(spent);
 	}

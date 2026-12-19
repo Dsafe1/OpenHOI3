@@ -219,8 +219,10 @@ public static class CProductionTooltips
 	/// how its cost and days were come to (<see cref="CProductionCostText"/>).
 	/// </summary>
 	/// <param name="state">The game, and <paramref name="queue"/> the country whose queue it is: both, or the cost's block is left out.</param>
+	/// <param name="detailed">Whether the cost's working is asked for - Alt held; none asks for it always.</param>
 	public static CTooltip QueueLine(Func<string, string> localise, CConstruction construction, string element,
-		Func<Sim.Countries.CCountryTag, string>? countryName = null, CGameState? state = null, CCountry? queue = null)
+		Func<Sim.Countries.CCountryTag, string>? countryName = null, CGameState? state = null, CCountry? queue = null,
+		Func<bool>? detailed = null)
 	{
 		switch (element.ToLowerInvariant())
 		{
@@ -258,7 +260,8 @@ public static class CProductionTooltips
 				};
 			default:
 				string cost = state is null || queue is null ? ""
-					: CProductionCostText.Block(localise, state, CBuildQueue.For(state, queue, construction), construction);
+					: CProductionCostText.Block(localise, state, CBuildQueue.For(state, queue, construction), construction,
+						detailed?.Invoke() ?? true);
 				return new CTooltip { Text = Speed(localise, construction) + cost };
 		}
 	}

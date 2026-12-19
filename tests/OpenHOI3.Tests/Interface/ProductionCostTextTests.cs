@@ -217,6 +217,31 @@ public class ProductionCostTextTests
 	}
 
 	[Fact]
+	public void Without_Alt_the_working_is_one_line_saying_to_hold_it()
+	{
+		(CGameState state, CCountry germany) = Game();
+		CConstruction line = Line(germany, false, Type("infantry_brigade", EUnitBranch.Land, "2", "100"));
+		string Hold(string key) => key == CProductionCostText.HoldAltKey ? "§GHold Alt for the breakdown§W" : Localise(key);
+
+		Assert.Equal("\n\n§GHold Alt for the breakdown§W", CProductionCostText.Block(Hold, state, germany, line, detailed: false));
+		Assert.Equal(CProductionCostText.Block(Localise, state, germany, line),
+			CProductionCostText.Block(Hold, state, germany, line, detailed: true));
+		// A localisation without the line keeps the working whole, Alt or not.
+		Assert.Equal(CProductionCostText.Block(Localise, state, germany, line),
+			CProductionCostText.Block(Localise, state, germany, line, detailed: false));
+		// And the line follows the block: nothing outside an enhanced game.
+		(CGameState normal, CCountry german) = Game(enhanced: false);
+		Assert.Equal("", CProductionCostText.Block(Hold, normal, german, line, detailed: false));
+
+		// The queue's tooltip asks as it is drawn.
+		bool alt = false;
+		string Tip() => CProductionTooltips.QueueLine(Hold, line, "ic_cost", state: state, queue: germany, detailed: () => alt).Text;
+		Assert.EndsWith("\n\n§GHold Alt for the breakdown§W", Tip());
+		alt = true;
+		Assert.Contains("How it is priced", Tip());
+	}
+
+	[Fact]
 	public void A_building_s_line_shows_its_own_figures_and_the_discount_in_its_category()
 	{
 		(CGameState state, CCountry germany) = Game();

@@ -393,4 +393,13 @@ public enum EFix
 	/// take twenty levels off every building of the province (docs/mechanics/effects.md, section 5).
 	/// </summary>
 	BuildingEffectFloor,
+
+	/// <summary>
+	/// Every line of a build queue is priced again each day, at the end of the day's production share, so what a line
+	/// costs and takes follows the country as it is - a practical that has decayed or grown, a technology or a minister
+	/// that changes the cost. The original prices a line again only when it is queued, on a day any line of the queue
+	/// is finished, for the next unit of a series, at a new game and on a change of law, so a small queue keeps a price
+	/// that is months old (docs/mechanics/buildqueue.md, section 2).
+	/// </summary>
+	QueuePricesCurrent,
 }

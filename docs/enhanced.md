@@ -1004,6 +1004,17 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   its own is kept. Both arms tested, a faithful game's and one without the fix among them (`EffectTests`); the base
   game's first fortnight hashes as main's, faithful and enhanced (`savecheck.md`).
 
+- ✅ **`queue_prices_current`**, on the user's word ("a recalculation every once in a while should be done", the
+  performance to be checked): the original prices a line of the build queue again only when it is queued, on a day
+  something of the queue is finished, for a series' next unit, at a new game and on a change of law, so a small queue
+  that finishes nothing for months keeps a price months old - a practical's decay, a technology, a minister's
+  industrial efficiency reaching it late or never. Under the fix every line is priced again at the end of every day's
+  share, the need counted at the new prices in the same step (`CBuildQueue.RunDaily`; `mechanics/buildqueue.md`,
+  section 2). **Daily, because it is cheap**: some 20 ms a day for every queue of BlackICE's January 1943, under 1% of
+  a day - measured with `profile`, two runs each way (the spec has the figures). Nothing of its own is kept; a save and
+  a load leave every line's price and the need as played straight on (`reload ... enhanced`). A running game may
+  switch it. Both arms tested (`BuildQueueTests`), a faithful game's and one without the fix among them.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -1424,6 +1435,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **A unit figure of more than three decimals is read ten times or more too large.** **Mended by the fix `unit_figure_decimals`.** The unit loader reads every digit after the point as one number of thousandths and pads only where there are fewer than three, so `build_cost_ic = 0.3375` - BlackICE's division-size technologies - is 3.375, and `0.0025` would be 0.025; the loader of modifiers and the rest cut to three as written. Built as the original's (`units.md`, 2). *Bug.* Risk: none in Their Finest Hour, which writes no such figure; three lines of BlackICE.
 - ❌ **Building orders are barely checked,** and a new line's size is never capped. `buildinglines.md`, "What looks wrong". *Oversight.* Risk: small.
 - ❌ **A line's price ignores its size,** and an order joining a line is not priced again. `buildinglines.md`, "What looks wrong". *Oversight.* Risk: moderate.
+- ✅ **A queued line keeps an old price.** **Mended by the fix `queue_prices_current`.** A line is priced again only when something of the queue is finished, for a series' next unit, at a new game or on a change of law, so a queue that finishes nothing pays and counts months-old prices - a practical's decay reaching it late, a technology or a minister's efficiency not at all. `buildqueue.md`, 2. *Oversight.* Risk: small - the need and the days follow the country day by day.
 - ❌ **The escort rule is enforced by a button only.** `convoylines.md`, "What looks wrong", 1 and 2. *Oversight.* Risk: small.
 - ❌ **A trade's cancel cost is shown and never charged.** `trade.md`, 15. *Display.* Risk: small if charged.
 - ❌ **A route with no convoy is accepted and dies the next day.** `trade.md`, 3 and 15. *Oversight.* Risk: small.

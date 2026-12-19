@@ -29,6 +29,7 @@ public static class CFixes
 		(EFix.TraitFortDefence, "trait_fort_defence"),
 		(EFix.HistoricalModelChoice, "historical_model_choice"),
 		(EFix.QueuedHistoricalModel, "queued_historical_model"),
+		(EFix.QueuePricesCurrent, "queue_prices_current"),
 		(EFix.OobLeaderRanks, "oob_leader_ranks"),
 		(EFix.HistoryLeaderRanks, "history_leader_ranks"),
 		(EFix.SavedEventCandidates, "saved_event_candidates"),

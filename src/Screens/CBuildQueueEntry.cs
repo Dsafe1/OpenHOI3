@@ -100,9 +100,10 @@ public sealed class CBuildQueueEntry
 		{
 			return null;
 		}
-		// The line answers by which of its elements is under the mouse; in an enhanced game, with how it was priced.
+		// The line answers by which of its elements is under the mouse; in an enhanced game, with how it was priced - the
+		// working while Alt is held.
 		window.SetTooltips(element => CProductionTooltips.QueueLine(context.Localisation.Localise, construction, element,
-			tag => state.Country(tag)?.Name ?? tag.Value, state, queue));
+			tag => state.Country(tag)?.Name ?? tag.Value, state, queue, () => Godot.Input.IsKeyPressed(Godot.Key.Alt)));
 		CCountry? licensor = CBuildQueueText.Licensor(construction) is { } tag ? state.Country(tag) : null;
 		return new CBuildQueueEntry(window, construction, targetName, licensor);
 	}

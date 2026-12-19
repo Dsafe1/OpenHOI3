@@ -284,8 +284,9 @@ section 3).
   for the IC alone, and what the brigade costs a day and takes. A unit of several ends with what it costs and takes, and
   a line saying how; every line with the IC one of the unit comes to in all, `OPENHOI_PRODUCTION_COST_TOTAL`. The
   result is the queue's own pricing (`CBuildQueue.PriceUnit`, `CBuildCosts`), so it is today's: **a line is priced again
-  only on certain days**, and where its figures are not today's, `OPENHOI_PRODUCTION_COST_STALE` says what it still
-  holds. The other three kinds of line, each by its own price:
+  only on certain days** - every day's end under the fix `queue_prices_current` (`buildqueue.md`, section 2) - and where
+  its figures are not today's, `OPENHOI_PRODUCTION_COST_STALE` says what it still holds. The other three kinds of
+  line, each by its own price:
   - **a brigade's change of type** (`upgrades.md`, section 3): the new brigade's rows and the old type's, plain and at
     the new brigade's levels, each under its name; then `OPENHOI_PRODUCTION_COST_CREDIT`, what is taken off for the old -
     the share of its IC a day by the cost define and the strength the brigade had, the share of its days by the time
@@ -296,7 +297,13 @@ section 3).
     the multiplier where it has any, the least, 0.01, where that bites, and the result. A convoy's line is priced once,
     when it is ordered, so where today's figures differ `OPENHOI_PRODUCTION_COST_ONCE` says what it was ordered at.
 
-  Twenty-three keys `OPENHOI_PRODUCTION_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's
+  **The working is shown while Alt is held** (asked for by the user: a unit of seven brigades made a table of some
+  sixty rows). Without Alt, `OPENHOI_PRODUCTION_COST_HOLD_ALT` alone stands in the block's place, after its blank
+  line; the tooltip is asked again every frame, so pressing Alt over a line opens the working at once and letting go
+  shuts it, and Alt with the wheel or the arrow keys scrolls one taller than the screen (`tooltips.md`). A mod whose
+  localisation has no such key sees the working whole, as before.
+
+  Twenty-four keys `OPENHOI_PRODUCTION_COST_...` in the mod's `localisation/openhoi/texts.csv`, the heading's
   switching the block on. The figures are a table the tooltip box draws (`builtin.md`, section 8; the
   columns were spaces in the tooltip's font before): the column names over a rule, a type's name a group across the
   table with its rows set in under it, and each result - a brigade's, a unit's, a building's, a convoy's, a change's - a

@@ -88,6 +88,16 @@ So what a practical's decay does to a cost reaches the queue late. (measured: Ge
 destroyers cost 4.860 a day from January until a cruiser is finished in March, and 4.941
 from then - its destroyer practical having fallen from 5 to 4.811 in the two months.)
 
+**An enhanced game prices every line every day** - the fix `queue_prices_current`, asked for by the user: at the end
+of the day's share, as a day something is finished does, so the share's need is counted at the new prices in the same
+step (section 4). The country's modifier is not made again for it, the day's own having been made at the day's head;
+the work done is left alone, as above. A convoy's line is still priced once (`convoylines.md`, section 2). Nothing of
+its own is kept: the prices a save holds are what the day's end left, and a loaded game prices them again at its next
+day's end as the game it was saved from would have. **Its cost** (measured 2026-12-19, `profile` of BlackICE's save of
+January 1943, ten days played as Germany, Release, two runs each way): the step that holds the share 110 to 114 ms a
+day with the fix and 90 to 94 without - some 20 ms a day for every queue of the world, under 1% of a day of 2.4 to 2.6
+s, the whole days within what runs differ by.
+
 (measured, and exact) All thirty lines of the start save have this cost and these days
 under the laws the save shows. The Graf Spee is built with twelve levels between its seven
 technologies: `6 * (1 + 0.12 + 0.05)` is its 7.020 IC and `280 * (1 + 0.12 + 0.05 + 0.20)`

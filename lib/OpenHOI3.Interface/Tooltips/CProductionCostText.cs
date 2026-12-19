@@ -100,6 +100,12 @@ public static class CProductionCostText
 	/// <summary>The same for a convoy's line, which is priced once, when it is ordered.</summary>
 	public const string OnceKey = "OPENHOI_PRODUCTION_COST_ONCE";
 
+	/// <summary>
+	/// The one line shown in the block's place while Alt is not held: that holding it shows how the line was priced. A
+	/// localisation without it has the block shown whole, Alt or not.
+	/// </summary>
+	public const string HoldAltKey = "OPENHOI_PRODUCTION_COST_HOLD_ALT";
+
 	private const string Y = "§Y";
 	private const string W = "§W";
 	private const long Scale = CFixedPoint.Scale;
@@ -110,11 +116,20 @@ public static class CProductionCostText
 	/// (<see cref="CTooltipTable"/>): a column of captions, then IC a day and days, each of figures.
 	/// </summary>
 	/// <param name="country">The country that prices the line: <see cref="CBuildQueue.For"/>.</param>
-	public static string Block(Func<string, string> localise, CGameState state, CCountry country, CConstruction construction)
+	/// <param name="detailed">
+	/// Whether the working is asked for - Alt held. Where not, and the localisation has <see cref="HoldAltKey"/>, that line
+	/// alone stands in the block's place: a unit of seven brigades has a table of some sixty rows.
+	/// </param>
+	public static string Block(Func<string, string> localise, CGameState state, CCountry country, CConstruction construction,
+		bool detailed = true)
 	{
 		if (!state.Rules.Enhanced || localise(HeadKey) == HeadKey || (construction.IsUnit && construction.Brigades.Count == 0))
 		{
 			return "";
+		}
+		if (!detailed && localise(HoldAltKey) is var hold && hold != HoldAltKey)
+		{
+			return "\n\n" + hold;
 		}
 		var table = new CTable(localise);
 		table.Table.Header("", W + localise(IcKey), W + localise(DaysKey));

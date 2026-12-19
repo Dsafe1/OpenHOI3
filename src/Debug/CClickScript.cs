@@ -288,6 +288,15 @@ public sealed class CClickScript
 				}
 				continue;
 			}
+			// alt+ holds Alt down until alt- lets it go, for what is shown while it is held - a tooltip's working, an
+			// event's whole effects - as a hover asks for it in between.
+			if (entry is "alt+" or "alt-")
+			{
+				await Frames(1);
+				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = entry == "alt+" });
+				await Frames(2);
+				continue;
+			}
 			// m before a point only moves the pointer there, which is how a tooltip is asked for.
 			if (entry.StartsWith('m'))
 			{
