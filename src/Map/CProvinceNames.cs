@@ -46,6 +46,15 @@ public partial class CProvinceNames : Node2D
 
 	private HashSet<int> _visible = new();
 	private bool _shown;
+
+	/// <summary>
+	/// The seconds the names take to fade in or out as a whole as the camera crosses <see cref="NameHeight"/> - the mod's
+	/// map look's <c>layer_fade</c>; nought, the original's, shows and hides them at once. *Ours*.
+	/// </summary>
+	public float FadeSeconds { get; set; }
+
+	/// <summary>How much of the layer shows: one under the height, nought above, eased between over <see cref="FadeSeconds"/>.</summary>
+	private float _layerAlpha;
 	private double _clock;
 	private (CGuiFont Font, CFontDescriptor Descriptor, Color Ink)? _font;
 	private bool _fontLooked;
@@ -104,11 +113,19 @@ public partial class CProvinceNames : Node2D
 			_spareTiles = _visible;
 			_visible = visible;
 		}
-		bool shown = height < NameHeight;
-		if (shown)
+		bool wanted = height < NameHeight;
+		if (wanted)
 		{
 			TakeSlots();
 		}
+		float target = wanted ? 1f : 0f;
+		_layerAlpha = FadeSeconds <= 0f ? target : Mathf.MoveToward(_layerAlpha, target, (float)delta / FadeSeconds);
+		if (Modulate.A != _layerAlpha && _layerAlpha > 0f)
+		{
+			Modulate = new Color(1, 1, 1, _layerAlpha);
+		}
+		// Drawn while any of the layer shows: fading out, the names stay as they were.
+		bool shown = _layerAlpha > 0f;
 		// Drawn again where anything drawn would differ: the names shown or their slots, a name still fading in, the view
 		// moved - which copy of the map a name is drawn on goes by it. Every frame, a long game's frame drew a thousand names
 		// letter by letter the same as the last (docs/performance.md, section 14).

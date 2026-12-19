@@ -101,7 +101,8 @@ public static class CMapLookReader
 					block.Float("tilt_shift", 0f, 0f, 8f),
 					block.Float("vignette", 0f, 0f, 1f),
 					block.Float("grain", 0f, 0f, 0.5f),
-					block.Float("grade", 0f, 0f, 1f));
+					block.Float("grade", 0f, 0f, 1f),
+					block.Float("layer_fade", 0f, 0f, 5f));
 				block.Done();
 				continue;
 			}

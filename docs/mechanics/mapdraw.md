@@ -607,6 +607,12 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   effect on the margins" - by `tilt_shift` mipmap levels at the most lean, held out of focus as the lobby arrives
   (`CMapView.Focus`, `frontendlook.md`, section 7), and graded - a vignette, film grain, cold shadows and
   warm lights. The map-mode fade's frame is laid over it, so it is not graded twice.
+- **The names and the counters fade** (`layer_fade` in the map look, seconds, nought by default; the user's word,
+  2026-12-19: "I need both cases fading, not being instantaneous"): the province names fade in and out as a whole as the
+  camera crosses the height that shows them (`CProvinceNames.FadeSeconds`) - each name still fading in over 1.5 seconds
+  as it takes its slot, as the original's - the country names as the far view begins (`CMapView.StepCountryNames`), and
+  what the far view hides - the counters, the buildings, the markers, the objectives - as it ends
+  (`CUnitCounters.FadeSeconds`), drawn until they have faded out. Nothing of the game is read for it.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height

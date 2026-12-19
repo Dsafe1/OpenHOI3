@@ -239,7 +239,7 @@ public partial class CUnitCounters : Node2D
 	private void ShowBuildings()
 	{
 		// A mode chosen before the map is in the tree has no view yet: the first view told decides the height's half.
-		bool far = IsInsideTree() && CMapCamera.IsFarView(CameraHeight());
+		bool far = IsInsideTree() && FarNow();
 		bool shown = CMapBuildings.AreShown(far, _airMap.Visible || _navalMap.Visible);
 		if (shown != _buildings.Visible)
 		{
@@ -577,7 +577,7 @@ public partial class CUnitCounters : Node2D
 		_zoom = zoom;
 		_view = view;
 		// In the far view the map is bare: no counter, no building, no line of a hierarchy.
-		bool close = !CMapCamera.IsFarView(CameraHeight());
+		bool close = !FarNow();
 		ShowBuildings();
 		_objectives.Visible = close;
 		_objectives.ViewChanged(view);
@@ -634,6 +634,49 @@ public partial class CUnitCounters : Node2D
 		{
 			// A selected counter's ring pulses by the clock's seconds, one figure for every counter.
 			CCounterKind.SetPulse(Time.GetTicksMsec() / 1000.0);
+		}
+		StepCloseFade(delta);
+	}
+
+	/// <summary>
+	/// The seconds what the far view hides - the counters, the buildings, the markers, the objectives - takes to fade out as
+	/// the camera rises into it, and in as it comes down: the mod's map look's <c>layer_fade</c>, told by the map view;
+	/// nought, the original's, at once. *Ours*.
+	/// </summary>
+	public float FadeSeconds { get; set; }
+
+	/// <summary>How much of what the far view hides shows; below nought until the first view, which is taken at once.</summary>
+	private float _closeAlpha = -1f;
+
+	/// <summary>
+	/// Whether the map is bare for the far view: the camera in it and what it hides faded out - so that, rising into it,
+	/// the counters are drawn while they fade.
+	/// </summary>
+	private bool FarNow() => CMapCamera.IsFarView(CameraHeight()) && _closeAlpha <= 0f;
+
+	private void StepCloseFade(double delta)
+	{
+		if (_zoom <= 0f || !IsInsideTree())
+		{
+			return;
+		}
+		float target = CMapCamera.IsFarView(CameraHeight()) ? 0f : 1f;
+		float next = _closeAlpha < 0f || FadeSeconds <= 0f ? target : Mathf.MoveToward(_closeAlpha, target, (float)delta / FadeSeconds);
+		if (next == _closeAlpha)
+		{
+			return;
+		}
+		bool wasFar = FarNow();
+		_closeAlpha = next;
+		var tint = new Color(1, 1, 1, _closeAlpha);
+		_plates.Modulate = tint;
+		_buildings.Modulate = tint;
+		_markers.Modulate = tint;
+		_objectives.Modulate = tint;
+		// Faded out, the far view is bare; come back, the counters are drawn again.
+		if (FarNow() != wasFar)
+		{
+			ViewChanged(_zoom, _view);
 		}
 	}
 
@@ -693,7 +736,7 @@ public partial class CUnitCounters : Node2D
 	private CCounterKind? Kind()
 	{
 		float height = CameraHeight();
-		if (CMapCamera.IsFarView(height))
+		if (FarNow())
 		{
 			return null;
 		}

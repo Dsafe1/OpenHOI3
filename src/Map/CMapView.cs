@@ -425,6 +425,39 @@ public partial class CMapView : Node2D
 		return _map.Level(height) > 0 && Style(_mode) != 0;
 	}
 
+	/// <summary>
+	/// The seconds the names and the counters fade in and out over as the camera crosses the heights that show them: the
+	/// mod's map look's <c>layer_fade</c>, under the mod's look (the player's Legacy map off); else at once, as the original.
+	/// </summary>
+	private float LayerFade => NewLook ? _mapLook.LayerFade : 0f;
+
+	/// <summary>How much of the country names shows, eased towards <see cref="NamesShown"/> over <see cref="LayerFade"/>.</summary>
+	private float _namesAlpha;
+
+	/// <summary>
+	/// The country names shown where <see cref="NamesShown"/> says, faded in and out over <see cref="LayerFade"/>: each frame,
+	/// the game's hours running or not, for it reads nothing of the game.
+	/// </summary>
+	private void StepCountryNames(double delta)
+	{
+		if (_names is null)
+		{
+			return;
+		}
+		float target = NamesShown() && TextShown ? 1f : 0f;
+		float fade = LayerFade;
+		_namesAlpha = fade <= 0f ? target : Mathf.MoveToward(_namesAlpha, target, (float)delta / fade);
+		bool visible = _namesAlpha > 0f;
+		if (_names.Visible != visible)
+		{
+			_names.Visible = visible;
+		}
+		if (visible && _names.Modulate.A != _namesAlpha)
+		{
+			_names.Modulate = new Color(1, 1, 1, _namesAlpha);
+		}
+	}
+
 	/// <summary>Whether the camera is in the far view, above the first of `terrain_sheet_heights`: where the AI debugger writes nothing.</summary>
 	public bool InFarView => _map.Level(GetViewportRect().Size.Y / _camera.Zoom.Y / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f))) > 0;
 
@@ -2767,7 +2800,16 @@ public partial class CMapView : Node2D
 			_coloursUnder = drawn.DefinesMade;
 			RefreshColours();
 		}
+		if (_provinceNames is not null)
+		{
+			_provinceNames.FadeSeconds = LayerFade;
+		}
+		if (_counters is not null)
+		{
+			_counters.FadeSeconds = LayerFade;
+		}
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
+		StepCountryNames(delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;
 		_sinceCustom += delta;
@@ -2809,10 +2851,6 @@ public partial class CMapView : Node2D
 				: new List<CObjectiveMarker>());
 		}
 		ChooseCursor();
-		if (_names is not null)
-		{
-			_names.Visible = NamesShown() && TextShown;
-		}
 		if (_bordersDirty && (_sinceBorders >= BordersInterval || _bordersAt < 0))
 		{
 			_bordersDirty = false;
