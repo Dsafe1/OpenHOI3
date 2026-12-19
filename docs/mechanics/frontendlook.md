@@ -654,7 +654,7 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   engine's every means: it may dress, animate and build anything. The engine gives a script on the scene's root the
   window as it is made, by calling `openhoi_ready(window)` where the root has it, and the window answers:
   `Press(name)` does what the engine binds to that name, as a press of it would; `Localise(key)` gives the mod's words;
-  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer.
+  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one.
   What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
   the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands.
 - **Not built yet:** a window the engine makes from code rather than by name (a row of a list), text boxes, icons and

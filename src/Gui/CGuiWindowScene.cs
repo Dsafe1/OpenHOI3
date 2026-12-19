@@ -89,6 +89,12 @@ public partial class CGuiWindow
 	/// </summary>
 	public string ModFile(string gameRelative) => _sceneContext?.Directories?.Resolve(gameRelative) ?? gameRelative;
 
+	/// <summary>
+	/// For a scene's script: how bright the front end's lightning is this frame, nought to one - nought where the front end
+	/// has no scene of lightning - so a scene can catch it as the menu's buttons do.
+	/// </summary>
+	public float Flash() => FrontEnd.CMenuScene.CurrentFlash;
+
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
 
