@@ -256,6 +256,13 @@ public class FrontEndLookTests
 		Assert.Equal(0.55f, dim.Flash(0.01), 2);
 		dim.Strike(10, full: true);
 		Assert.Equal(1f, dim.Flash(10.01), 2);
+		// And the greatest the look allows: as many flashes as it gives a strike, though the draw would give the fewest.
+		var few = new CLightning(look with { FlashesMin = 1, FlashesMax = 3 }, () => 0.0);
+		few.Strike(0);
+		Assert.True(few.Flash(0.41) < 0.1f);
+		few.Strike(10, full: true);
+		Assert.Equal(1f, few.Flash(10.21), 2);
+		Assert.Equal(1f, few.Flash(10.41), 2);
 	}
 
 	[Fact]

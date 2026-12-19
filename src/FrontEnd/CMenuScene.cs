@@ -44,6 +44,11 @@ public partial class CMenuScene : Control
 	private CEntrance? _entering;
 	private ulong _startedAt;
 	private bool _started;
+	private double _leftAt = -1d;
+	private float _leaving;
+
+	/// <summary>The scene shown now, for <see cref="Cover"/>; null where none is.</summary>
+	private static CMenuScene? _shown;
 
 	/// <summary>
 	/// The lightning's flash on the scene shown now, nought to its brightest and nought where none is shown: what a button
@@ -63,6 +68,46 @@ public partial class CMenuScene : Control
 	public override void _ExitTree()
 	{
 		CurrentFlash = 0f;
+		if (_shown == this)
+		{
+			_shown = null;
+		}
+	}
+
+	public override void _EnterTree()
+	{
+		_shown = this;
+	}
+
+	/// <summary>
+	/// Where a picture of so many pixels lies on the screen as the scene draws its layers now - covering it, pushed and lifted
+	/// with them - in the viewport's coordinates with its canvas; null where no scene is shown. What a mod's scene asks to lay
+	/// what it draws over the layers (<c>frontendlook.md</c>, section 10).
+	/// </summary>
+	public static Rect2? Cover(Vector2 picture)
+	{
+		if (_shown is not { } scene || !IsInstanceValid(scene) || !scene.IsVisibleInTree() || scene._layers.Count == 0)
+		{
+			return null;
+		}
+		CMenuSceneLayer layer = scene._layers[0];
+		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = Interface.Loading.CLoadingLayout.Cover(layer.Size.X, layer.Size.Y,
+			Math.Max(picture.X, 1f), Math.Max(picture.Y, 1f));
+		Transform2D toScreen = layer.GetGlobalTransformWithCanvas();
+		Vector2 from = toScreen * new Vector2(at.X, at.Y);
+		Vector2 to = toScreen * new Vector2(at.X + size.X, at.Y + size.Y);
+		return new Rect2(from, to - from);
+	}
+
+	/// <summary>
+	/// The scene going, as Continue was pressed: the greatest strike, and the scene into black over so many seconds, so that
+	/// the loading screen comes up out of the dark (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public void Leave(float seconds)
+	{
+		_leftAt = Seconds;
+		_leaving = Math.Max(seconds, 0.01f);
+		_lightning?.Strike(_leftAt, full: true);
 	}
 
 	public override void _Ready()
@@ -189,6 +234,12 @@ public partial class CMenuScene : Control
 		if (_overlay is not null)
 		{
 			float shown = _entering is null ? (_entrance is null || _started ? 1f : 0f) : Math.Max(_entering.Revealed(now), flash);
+			if (_leftAt >= 0d)
+			{
+				// Going: the strike's glare dying away into black, slowly and then to nothing.
+				float t = Math.Clamp((float)((now - _leftAt) / _leaving), 0f, 1f);
+				shown = Math.Max(shown * (1f - t * t), flash * (1f - t));
+			}
 			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_shown, shown);
 			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_seconds, clock);
 			Vector2I window = DisplayServer.WindowGetSize();

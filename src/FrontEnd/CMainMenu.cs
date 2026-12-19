@@ -229,6 +229,25 @@ public partial class CMainMenu : Control
 	}
 
 	/// <summary>
+	/// The main menu going, as Continue was pressed: nothing in it answers the mouse from now, its panel's scene, where a mod
+	/// draws it with one that has <c>openhoi_leaving(seconds)</c>, is told how long it has to go, and the mod's scene strikes
+	/// and goes into black (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public void Leaving(float seconds)
+	{
+		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
+		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		AddChild(still);
+		if (_window?.FindWindow(PanelName)?.Scene is { } panel && panel.HasMethod(LeavingMethod))
+		{
+			panel.Call(LeavingMethod, seconds);
+		}
+		_scene?.Leave(seconds);
+	}
+
+	private static readonly StringName LeavingMethod = "openhoi_leaving";
+
+	/// <summary>
 	/// The main menu comes on: the entrance begun and the scene's first strike, where the mod declares them
 	/// (<c>docs/mechanics/frontendlook.md</c>, section 5).
 	/// </summary>

@@ -165,6 +165,13 @@ out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load goi
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
 plate lifting and the nations dropping away.
 
+**Continue's going (ours, 2026-12-19).** Continue on the main menu starts its save through the same start, so `leave`
+gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main menu
+panel's scene, where it has `openhoi_leaving(seconds)`, is told; and the mod's scene (section 4) strikes its greatest
+strike and goes into black over those seconds, the glare dying away with it (`CMenuScene.Leave`), so that the loading
+screen comes up out of the dark as from the lobby. BlackICE's menu bar drops away under the strike with Play's thunder,
+and its searchlights, guns and snow go into the dark with the scene.
+
 ## 4. The main menu's scene
 
 ### 4.1 What it replaces
@@ -255,8 +262,9 @@ The flash, 0 to 1, is what the layers' `lit` and `lit_alpha` and `glitch` follow
 tenth of `flash` and falls in the rest, the strength of each drawn between 0.55 and 1, and the last dies away over
 `afterglow`. A strike's thunder is one of `sounds`, drawn, played after the delay at the sound effects' volume
 (`sound.md`, section 4, at a `volume` of 100). The draws are the process's. The first strike is the entrance's (section 5),
-**each of its flashes at full strength** (the user's word, 2026-12-16: "just a bright lighting"), and the next comes
-`every` after it.
+**each of its flashes at full strength** (the user's word, 2026-12-16: "just a bright lighting"), **and as many flashes as
+`flashes` allows** - the greatest strike the look gives, every time the menu comes on (the user's word, 2026-12-19) - and the
+next comes `every` after it. Continue's going strikes the same (section 3).
 
 ### 4.4 The map under it
 
@@ -662,7 +670,7 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   engine's every means: it may dress, animate and build anything. The engine gives a script on the scene's root the
   window as it is made, by calling `openhoi_ready(window)` where the root has it, and the window answers:
   `Press(name)` does what the engine binds to that name, as a press of it would; `Localise(key)` gives the mod's words;
-  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. `PlaySound(name)` plays a sound of the game's sound file, as a key's click; `EffectsVolumeDb()` gives the player's effects volume for a sound the script plays itself. The engine writes and shows what it has through the window
+  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. `MenuSceneCover(size)` gives where a picture of that many pixels lies on the screen as the main menu's scene draws its layers just now - covering the screen, pushed and lifted with them (section 4) - in the coordinates a node's `get_global_transform_with_canvas()` gives, an empty rectangle where no scene is shown: so that a script lays what it draws over a layer's picture (BlackICE's searchlights pass behind its name). `PlaySound(name)` plays a sound of the game's sound file, as a key's click; `EffectsVolumeDb()` gives the player's effects volume for a sound the script plays itself. The engine writes and shows what it has through the window
   as well, in either kind: `SetText(name, words)`, `GetText(name)`, `SetFlag(name, country)` - a scene's picture shows the
   flag's file - and `SetShown(name, shown)`. The main menu's continue and credits sections may be nodes of the menu panel's
   scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows.

@@ -96,6 +96,14 @@ public partial class CGuiWindow
 	public float Flash() => FrontEnd.CMenuScene.CurrentFlash;
 
 	/// <summary>
+	/// Where a picture of so many pixels lies on the screen as the main menu's scene draws its layers now - covering the
+	/// screen, pushed and lifted with them - in the viewport's coordinates with its canvas, as a node's
+	/// <c>get_global_transform_with_canvas()</c> gives them; an empty rectangle where no scene is shown. So that a scene can
+	/// lay what it draws over a layer's picture.
+	/// </summary>
+	public Rect2 MenuSceneCover(Vector2 picture) => FrontEnd.CMenuScene.Cover(picture) ?? new Rect2();
+
+	/// <summary>
 	/// Words written into the element of that name, in a window of either kind: a declared text box's or button's, or a
 	/// scene's label's or button's. Nothing where the window has none of the name.
 	/// </summary>

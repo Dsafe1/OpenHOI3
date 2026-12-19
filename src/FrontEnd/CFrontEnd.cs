@@ -234,7 +234,15 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public async System.Threading.Tasks.Task Leave(float seconds)
 	{
-		_lobby?.Leaving(seconds);
+		// Continue goes from the main menu, Play from the lobby: whichever is up plays its going.
+		if (_lobbyOpen)
+		{
+			_lobby?.Leaving(seconds);
+		}
+		else
+		{
+			_menu.Leaving(seconds);
+		}
 		ulong start = Time.GetTicksUsec();
 		while (IsInsideTree())
 		{

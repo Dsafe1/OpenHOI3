@@ -30,13 +30,14 @@ public sealed class CLightning
 	private double Between(double low, double high) => low + (high - low) * _draw();
 
 	/// <summary>
-	/// A strike now - the entrance's, and each of the lightning's own - and the next drawn after it. The entrance's is at full
-	/// strength, each flash of it at its brightest.
+	/// A strike now - the entrance's, and each of the lightning's own - and the next drawn after it. The entrance's is the
+	/// greatest the look allows: as many flashes as it gives a strike, each at its brightest.
 	/// </summary>
 	public void Strike(double now, bool full = false)
 	{
-		int flashes = (int)Math.Floor(Between(_look.FlashesMin, _look.FlashesMax + 1 - 1e-9));
-		flashes = Math.Clamp(flashes, _look.FlashesMin, Math.Max(_look.FlashesMax, _look.FlashesMin));
+		int most = Math.Max(_look.FlashesMax, _look.FlashesMin);
+		int flashes = full ? most : (int)Math.Floor(Between(_look.FlashesMin, _look.FlashesMax + 1 - 1e-9));
+		flashes = Math.Clamp(flashes, _look.FlashesMin, most);
 		double at = now;
 		for (int i = 0; i < flashes; i++)
 		{
