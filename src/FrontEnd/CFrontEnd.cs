@@ -227,6 +227,18 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public bool PrepareMapStep() => _mapView?.Surface3D?.PrepareNow() == true;
 
+	/// <summary>
+	/// The lobby shown or hidden again behind the loading screen, unopened, so that its first frames - shaders compiled, faces
+	/// laid out - are drawn where nobody sees them (<c>loadingscreen.md</c>, section 3).
+	/// </summary>
+	public void DrawLobbyUnseen(bool shown)
+	{
+		if (_lobby is not null)
+		{
+			_lobby.Visible = shown;
+		}
+	}
+
 	public override void _Ready()
 	{
 		var clock = Stopwatch.StartNew();

@@ -205,7 +205,7 @@ public partial class CGuiWindow
 
 	private const string HostMeta = "openhoi_element";
 
-	private readonly Dictionary<Control, Godot.Collections.Dictionary> _states = new();
+	private readonly Dictionary<Control, CSceneState> _states = new();
 	private static readonly Godot.Collections.Dictionary NotFound = new() { ["found"] = false };
 
 	/// <summary>
@@ -229,38 +229,100 @@ public partial class CGuiWindow
 		{
 			return NotFound;
 		}
-		// One answer kept for each element and filled again: a scene asks every frame, and a new dictionary for each
-		// question had the collector stop the frames every few seconds.
-		if (!_states.TryGetValue(element, out Godot.Collections.Dictionary? state))
+		// One answer kept for each element, and only what changed written into it: a scene asks every frame, and a new
+		// dictionary for each question - or each key and text written again - had the collector stop the frames every few
+		// seconds (Godot tracks every string it is handed as a value of its own).
+		if (!_states.TryGetValue(element, out CSceneState? state))
 		{
-			state = new Godot.Collections.Dictionary();
+			state = new CSceneState();
+			state.Answer[KeyFound] = true;
 			_states[element] = state;
 		}
-		state.Clear();
-		state["found"] = true;
-		state["shown"] = element.IsVisibleInTree();
+		Godot.Collections.Dictionary answer = state.Answer;
+		state.Bool(KeyShown, ref state.Shown, element.IsVisibleInTree());
 		switch (element)
 		{
 			case CGuiButton button:
-				state["text"] = button.CaptionText;
-				state["frame"] = button.Frame;
-				state["disabled"] = button.Disabled;
-				state["chosen"] = button.Chosen;
-				state["checked"] = button.Checked;
-				state["hovered"] = button.Hovered;
-				state["held"] = button.Held;
-				if (button.Country is { } country && _sceneContext?.Shields.Flag(country) is { } flag)
+				state.Text(KeyText, button.CaptionText);
+				if (!state.Filled || state.Frame != button.Frame)
 				{
-					state["country"] = country.Tag.ToString();
-					state["flag"] = flag;
+					state.Frame = button.Frame;
+					answer[KeyFrame] = button.Frame;
+				}
+				state.Bool(KeyDisabled, ref state.Disabled, button.Disabled);
+				state.Bool(KeyChosen, ref state.Chosen, button.Chosen);
+				state.Bool(KeyChecked, ref state.Checked, button.Checked);
+				state.Bool(KeyHovered, ref state.Hovered, button.Hovered);
+				state.Bool(KeyHeld, ref state.Held, button.Held);
+				if (!state.Filled || !ReferenceEquals(state.Country, button.Country))
+				{
+					state.Country = button.Country;
+					if (button.Country is { } country && _sceneContext?.Shields.Flag(country) is { } flag)
+					{
+						answer[KeyCountry] = country.Tag.ToString();
+						answer[KeyFlag] = flag;
+					}
+					else
+					{
+						answer.Remove(KeyCountry);
+						answer.Remove(KeyFlag);
+					}
 				}
 				break;
 			case CGuiTextBox box:
-				state["text"] = box.Text;
+				state.Text(KeyText, box.Text);
 				break;
 		}
-		return state;
+		state.Filled = true;
+		return answer;
 	}
+
+	/// <summary>A scene's answer about one element (<see cref="StateOf"/>), and what it last held, to write only what changed.</summary>
+	private sealed class CSceneState
+	{
+		public readonly Godot.Collections.Dictionary Answer = new();
+		public bool Filled;
+		public bool Shown;
+		public bool Disabled;
+		public bool Chosen;
+		public bool Checked;
+		public bool Hovered;
+		public bool Held;
+		public int Frame;
+		public string? Words;
+		public Sim.Countries.CCountry? Country;
+
+		public void Bool(Variant key, ref bool held, bool now)
+		{
+			if (!Filled || held != now)
+			{
+				held = now;
+				Answer[key] = now;
+			}
+		}
+
+		public void Text(Variant key, string now)
+		{
+			if (!Filled || !string.Equals(Words, now, StringComparison.Ordinal))
+			{
+				Words = now;
+				Answer[key] = now;
+			}
+		}
+	}
+
+	// The answer's keys, each made once.
+	private static readonly Variant KeyFound = "found";
+	private static readonly Variant KeyShown = "shown";
+	private static readonly Variant KeyText = "text";
+	private static readonly Variant KeyFrame = "frame";
+	private static readonly Variant KeyDisabled = "disabled";
+	private static readonly Variant KeyChosen = "chosen";
+	private static readonly Variant KeyChecked = "checked";
+	private static readonly Variant KeyHovered = "hovered";
+	private static readonly Variant KeyHeld = "held";
+	private static readonly Variant KeyCountry = "country";
+	private static readonly Variant KeyFlag = "flag";
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);

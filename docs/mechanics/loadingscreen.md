@@ -79,7 +79,12 @@ front end again, with its lines, where the original shows `LOAD_GFX` alone.
 **The front end's map ways, ours (2026-12-19).** The front end's loading makes every way of drawing the map's surface
 before the main menu, as a game's loading does (`CFrontEnd.PrepareMapStep`, a frame drawn between each): about 2.7 s on
 BlackICE, under the loading screen. Made later, they were made one every 15 frames once the lobby's entrance ended, each
-holding a frame some 140 ms as its camera came down.
+holding a frame some 140 ms as its camera came down. Meanwhile the lobby is drawn unseen behind the screen
+(`CFrontEnd.DrawLobbyUnseen`), so that its first showing compiles no shader and lays out no face at a new size (115 ms
+of its first frame before), and the loading ends with the memory it let go of collected (`CMemoryReturn`, as after a game
+left), else the first collection came as the lobby opened (a pause of some 40 ms; on BlackICE 1.4 GB committed given
+back to 0.8 GB). Measured 2026-12-19 on BlackICE: the lobby's opening 25 ms of work and no collection, no frame of its
+entrance over 40 ms.
 
 ## 4. Preparing the map modes
 

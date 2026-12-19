@@ -662,17 +662,21 @@ public partial class Main : Control
 		// once the lobby lets them be made, each held a frame some 140 ms as the lobby's camera came down
 		// (loadingscreen.md, section 3).
 		var ways = System.Diagnostics.Stopwatch.StartNew();
+		// The lobby drawn behind the loading screen meanwhile, so that its first showing compiles no shader and lays out no
+		// face at a new size: drawn first as it opened, that held its first frame some 115 ms.
+		frontEnd.DrawLobbyUnseen(true);
+		await screen.Drawn();
 		while (frontEnd.PrepareMapStep())
 		{
 			await screen.Drawn();
 		}
+		await screen.Drawn();
+		frontEnd.DrawLobbyUnseen(false);
 		GD.Print($"Front end's map ways made in {ways.ElapsedMilliseconds} ms.");
-		// The game left given back, behind the loading screen: its session is freed by now, and nothing of it is reached
-		// (docs/performance.md, section 12).
-		if (known is not null)
-		{
-			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
-		}
+		// What the loading let go of collected behind the loading screen - and a game left, its session freed by now and
+		// nothing of it reached (docs/performance.md, section 12). Left to the collector, the first collection came as the
+		// lobby opened, a pause of some 40 ms in its first frame.
+		GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
 		// A mod's title music: the loading's part faded out with the screen, and the drop with the menu's entrance
 		// (frontendlook.md, sections 3 and 5).
 		if (_look.TitleMusic is { } title && _music.IntroPlaying)

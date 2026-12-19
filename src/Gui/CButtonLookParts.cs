@@ -12,6 +12,19 @@ namespace OpenHOI3.Gui;
 /// </summary>
 public sealed class CButtonLookParts
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesButtonLookParts
+	{
+		public static readonly Godot.StringName N_blur = "blur";
+		public static readonly Godot.StringName N_darken = "darken";
+		public static readonly Godot.StringName N_frame = "frame";
+		public static readonly Godot.StringName N_grain = "grain";
+		public static readonly Godot.StringName N_shape = "shape";
+		public static readonly Godot.StringName N_shaped = "shaped";
+		public static readonly Godot.StringName N_tint = "tint";
+	}
+
 	private const string GlassShaderPath = "res://src/Gui/Glass.gdshader";
 	private static Shader? _glassShader;
 
@@ -57,14 +70,14 @@ public sealed class CButtonLookParts
 			frames = System.Math.Max(1, frames);
 			frame = System.Math.Clamp(frame, 1, frames);
 			// Shaped by the picture under the mouse, the whole of it, or by the frame of its own the button shows.
-			material.SetShaderParameter("shape", glassLook.WithOver ? overPicture : sheet);
-			material.SetShaderParameter("shaped", true);
-			material.SetShaderParameter("frame", glassLook.WithOver ? new Vector4(0f, 0f, 1f, 1f)
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_shape, glassLook.WithOver ? overPicture : sheet);
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_shaped, true);
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_frame, glassLook.WithOver ? new Vector4(0f, 0f, 1f, 1f)
 				: new Vector4((frame - 1) / (float)frames, 0f, frame / (float)frames, 1f));
-			material.SetShaderParameter("blur", glassLook.Blur);
-			material.SetShaderParameter("darken", glassLook.Darken);
-			material.SetShaderParameter("tint", new Vector3(glassLook.Tint.X, glassLook.Tint.Y, glassLook.Tint.Z));
-			material.SetShaderParameter("grain", glassLook.Grain);
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_blur, glassLook.Blur);
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_darken, glassLook.Darken);
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_tint, new Vector3(glassLook.Tint.X, glassLook.Tint.Y, glassLook.Tint.Z));
+			material.SetShaderParameter(ShaderNamesButtonLookParts.N_grain, glassLook.Grain);
 			glass = new ColorRect { Name = "Glass", Color = Colors.White, Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
 			glass.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 			button.AddChild(glass);
@@ -183,7 +196,7 @@ public sealed class CButtonLookParts
 		{
 			frames = System.Math.Max(1, frames);
 			frame = System.Math.Clamp(frame, 1, frames);
-			_glassMaterial.SetShaderParameter("frame", new Vector4((frame - 1) / (float)frames, 0f, frame / (float)frames, 1f));
+			_glassMaterial.SetShaderParameter(ShaderNamesButtonLookParts.N_frame, new Vector4((frame - 1) / (float)frames, 0f, frame / (float)frames, 1f));
 		}
 		if (_lit is not null && shown is not null)
 		{

@@ -13,6 +13,22 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CMapSurface
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMapSurfaceTint
+	{
+		public static readonly Godot.StringName N_beach = "beach";
+		public static readonly Godot.StringName N_by_pixel = "by_pixel";
+		public static readonly Godot.StringName N_camera_place = "camera_place";
+		public static readonly Godot.StringName N_map_projection = "map_projection";
+		public static readonly Godot.StringName N_map_view = "map_view";
+		public static readonly Godot.StringName N_pixel_colours = "pixel_colours";
+		public static readonly Godot.StringName N_pixels = "pixels";
+		public static readonly Godot.StringName N_province_ids = "province_ids";
+		public static readonly Godot.StringName N_tint = "tint";
+		public static readonly Godot.StringName N_view_projection = "view_projection";
+	}
+
 	private const string TintLandPath = "res://src/Map/MapTintLand.gdshader";
 	private const string TintSeaPath = "res://src/Map/MapTintSea.gdshader";
 
@@ -60,10 +76,10 @@ public partial class CMapSurface
 				_tintImage.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, _tintBytes);
 				_tintTexture!.Update(_tintImage);
 			}
-			_tintMaterials[^1].SetShaderParameter("province_ids", provinces);
+			_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_province_ids, provinces);
 			foreach (ShaderMaterial material in _tintMaterials)
 			{
-				material.SetShaderParameter("by_pixel", false);
+				material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_by_pixel, false);
 			}
 		}
 		if (shown != _tintShown)
@@ -88,9 +104,9 @@ public partial class CMapSurface
 		MakeTint();
 		foreach (ShaderMaterial material in _tintMaterials)
 		{
-			material.SetShaderParameter("pixels", numbers);
-			material.SetShaderParameter("pixel_colours", colours);
-			material.SetShaderParameter("by_pixel", true);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_pixels, numbers);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_pixel_colours, colours);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_by_pixel, true);
 		}
 		_tintShown = true;
 		ApplyCullMask();
@@ -107,12 +123,12 @@ public partial class CMapSurface
 		var landShader = GD.Load<Shader>(TintLandPath);
 		var land = new ShaderMaterial { Shader = landShader };
 		var beach = new ShaderMaterial { Shader = landShader };
-		beach.SetShaderParameter("beach", true);
+		beach.SetShaderParameter(ShaderNamesMapSurfaceTint.N_beach, true);
 		var sea = new ShaderMaterial { Shader = GD.Load<Shader>(TintSeaPath), RenderPriority = SeaPriority };
 		_tintMaterials.AddRange(new[] { land, beach, sea });
 		foreach (ShaderMaterial material in _tintMaterials)
 		{
-			material.SetShaderParameter("tint", _tintTexture);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_tint, _tintTexture);
 		}
 		_tintNode = new Node3D { Name = "Tint" };
 		AddChild(_tintNode);
@@ -160,11 +176,11 @@ public partial class CMapSurface
 		}
 		foreach (ShaderMaterial material in _tintMaterials.SkipLast(1))
 		{
-			material.SetShaderParameter("map_view", Matrix(_camera.ViewAt));
-			material.SetShaderParameter("map_projection", Matrix(_camera.Projection));
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_map_view, Matrix(_camera.ViewAt));
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_map_projection, Matrix(_camera.Projection));
 		}
-		_tintMaterials[^1].SetShaderParameter("view_projection", Matrix(_camera.ViewProjection));
-		_tintMaterials[^1].SetShaderParameter("camera_place", new Vector2(_camera.FoldedX, _camera.Z));
+		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_view_projection, Matrix(_camera.ViewProjection));
+		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_camera_place, new Vector2(_camera.FoldedX, _camera.Z));
 		foreach ((CSurfaceTile part, MeshInstance3D instance) in _tintTiles)
 		{
 			if (instance.Position.X != part.Tile.Middle(_columns).X + part.Shift)

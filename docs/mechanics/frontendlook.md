@@ -668,7 +668,11 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   nought), so what it does, says and holds - its press, its tooltip, its greying, its frame - stay the engine's and the
   scene draws its face. `State(name)` answers a script how a declared element stands: `found`, `shown`, and as it has
   them `text`, `frame`, `disabled`, `chosen`, `checked`, `hovered`, `held`; a hosted element's node is the host's
-  child, for where it is. A declared element the scene does not host is not built. A row the engine makes from a row's
+  child, for where it is. The answer is one dictionary kept for each element, only what changed written into it, its
+  keys made once: a scene asks every frame, and a script that asks by node (`StateOf`) rather than by name hands the
+  engine no new string - asked by name a few hundred times a frame, and a new answer each time, the scenes had the
+  front end allocate 16 MB a second and the collector stop the frames every two or three seconds (0.24 MB a second on
+  the main menu now). A shader parameter set every frame is given a `StringName` made once, for the same reason. A declared element the scene does not host is not built. A row the engine makes from a row's
   type (a list's entries, `CGuiWindow.CreateEntry`) is a window like any other, drawn with its own scene where the mod
   lists that type. BlackICE's single-player lobby is drawn so (`interface/openhoi/scenes/lobby.tscn`, its rows
   `lobby_start.tscn` and `lobby_save.tscn`): its lists, chat and chosen nation hosted as declared, its tabs, header

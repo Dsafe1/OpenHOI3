@@ -19,6 +19,16 @@ namespace OpenHOI3.Gui;
 /// </summary>
 public sealed class CWindowMotion
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesWindowMotion
+	{
+		public static readonly Godot.StringName N_alpha = "alpha";
+		public static readonly Godot.StringName N_amount = "amount";
+		public static readonly Godot.StringName N_lod = "lod";
+		public static readonly Godot.StringName N_radius = "radius";
+	}
+
 	private static Shader? _focusShader;
 	private static Shader? _ghostShader;
 
@@ -312,8 +322,8 @@ public sealed class CWindowMotion
 			_focus.Size = shown.Size;
 			// The blur in the canvas's units, as the screen is drawn.
 			float scale = _window.GetGlobalTransformWithCanvas().Scale.Y;
-			material.SetShaderParameter("radius", move.Blur * scale);
-			material.SetShaderParameter("amount", 1f - e);
+			material.SetShaderParameter(ShaderNamesWindowMotion.N_radius, move.Blur * scale);
+			material.SetShaderParameter(ShaderNamesWindowMotion.N_amount, 1f - e);
 		}
 		_window.QueueRedraw();
 	}
@@ -694,8 +704,8 @@ public sealed class CWindowMotion
 			{
 				ghost.Scale = Vector2.One * Mathf.Lerp(1f, move.Zoom, 1f - (1f - t) * (1f - t));
 			}
-			material.SetShaderParameter("lod", move.Blur > 0f ? Mathf.Log(1f + move.Blur * scale * e) / Mathf.Log(2f) : 0f);
-			material.SetShaderParameter("alpha", move.Fade ? 1f - t : 1f);
+			material.SetShaderParameter(ShaderNamesWindowMotion.N_lod, move.Blur > 0f ? Mathf.Log(1f + move.Blur * scale * e) / Mathf.Log(2f) : 0f);
+			material.SetShaderParameter(ShaderNamesWindowMotion.N_alpha, move.Fade ? 1f - t : 1f);
 		}), 0f, 1f, move.Time);
 		tween.TweenCallback(Callable.From(() =>
 		{

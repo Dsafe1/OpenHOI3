@@ -19,6 +19,17 @@ namespace OpenHOI3.FrontEnd;
 /// </summary>
 public partial class CMenuScene : Control
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMenuScene
+	{
+		public static readonly Godot.StringName N_grain = "grain";
+		public static readonly Godot.StringName N_seconds = "seconds";
+		public static readonly Godot.StringName N_shown = "shown";
+		public static readonly Godot.StringName N_size = "size";
+		public static readonly Godot.StringName N_vignette = "vignette";
+	}
+
 	private const string OverlayShaderPath = "res://src/FrontEnd/MenuSceneOverlay.gdshader";
 
 	private CMenuSceneLook _look = null!;
@@ -87,9 +98,9 @@ public partial class CMenuScene : Control
 			_layers.Add(layer);
 		}
 		_overlay = new ShaderMaterial { Shader = GD.Load<Shader>(OverlayShaderPath) };
-		_overlay.SetShaderParameter("grain", _look.Grain);
-		_overlay.SetShaderParameter("vignette", _look.Vignette);
-		_overlay.SetShaderParameter("shown", _entrance is null ? 1f : 0f);
+		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_grain, _look.Grain);
+		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_vignette, _look.Vignette);
+		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_shown, _entrance is null ? 1f : 0f);
 		var overlay = new ColorRect { Name = "Overlay", Material = _overlay, MouseFilter = MouseFilterEnum.Ignore };
 		overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(overlay);
@@ -178,10 +189,10 @@ public partial class CMenuScene : Control
 		if (_overlay is not null)
 		{
 			float shown = _entering is null ? (_entrance is null || _started ? 1f : 0f) : Math.Max(_entering.Revealed(now), flash);
-			_overlay.SetShaderParameter("shown", shown);
-			_overlay.SetShaderParameter("seconds", clock);
+			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_shown, shown);
+			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_seconds, clock);
 			Vector2I window = DisplayServer.WindowGetSize();
-			_overlay.SetShaderParameter("size", new Vector2(Math.Max(window.X, 1), Math.Max(window.Y, 1)));
+			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_size, new Vector2(Math.Max(window.X, 1), Math.Max(window.Y, 1)));
 		}
 	}
 

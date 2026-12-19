@@ -28,6 +28,31 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CMapView : Node2D
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMapView
+	{
+		public static readonly Godot.StringName N_has_stripes = "has_stripes";
+		public static readonly Godot.StringName N_hovered_province = "hovered_province";
+		public static readonly Godot.StringName N_lean_centre = "lean_centre";
+		public static readonly Godot.StringName N_lean_eye = "lean_eye";
+		public static readonly Godot.StringName N_lean_forward = "lean_forward";
+		public static readonly Godot.StringName N_lean_map = "lean_map";
+		public static readonly Godot.StringName N_lean_origin = "lean_origin";
+		public static readonly Godot.StringName N_lean_right = "lean_right";
+		public static readonly Godot.StringName N_lean_screen = "lean_screen";
+		public static readonly Godot.StringName N_lean_tan = "lean_tan";
+		public static readonly Godot.StringName N_lean_up = "lean_up";
+		public static readonly Godot.StringName N_lean_zoom = "lean_zoom";
+		public static readonly Godot.StringName N_map_size = "map_size";
+		public static readonly Godot.StringName N_palette = "palette";
+		public static readonly Godot.StringName N_province_border = "province_border";
+		public static readonly Godot.StringName N_province_ids = "province_ids";
+		public static readonly Godot.StringName N_selection = "selection";
+		public static readonly Godot.StringName N_stripe_palette = "stripe_palette";
+		public static readonly Godot.StringName N_stripes = "stripes";
+	}
+
 	/// <summary>What a province's colour says about it.</summary>
 	public enum MapMode
 	{
@@ -752,8 +777,8 @@ public partial class CMapView : Node2D
 		}
 		_material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
 		_provinceIds = BuildProvinceTexture();
-		_material.SetShaderParameter("province_ids", _provinceIds);
-		_material.SetShaderParameter("map_size", new Vector2I(_map.Width, _map.Height));
+		_material.SetShaderParameter(ShaderNamesMapView.N_province_ids, _provinceIds);
+		_material.SetShaderParameter(ShaderNamesMapView.N_map_size, new Vector2I(_map.Width, _map.Height));
 		Material = _material;
 
 		int rows = (_map.ProvinceCount + PaletteWidth - 1) / PaletteWidth;
@@ -762,20 +787,20 @@ public partial class CMapView : Node2D
 		_stripeBytes = new byte[PaletteWidth * rows * 4];
 		_paletteImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.Rgba8);
 		_paletteTexture = ImageTexture.CreateFromImage(_paletteImage);
-		_material.SetShaderParameter("palette", _paletteTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_palette, _paletteTexture);
 		_stripeImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.Rgba8);
 		_stripeTexture = ImageTexture.CreateFromImage(_stripeImage);
-		_material.SetShaderParameter("stripe_palette", _stripeTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_stripe_palette, _stripeTexture);
 		// A texel a province, lit where it is selected: every selected province is outlined (provinceview.md, section 1).
 		_selectionImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.R8);
 		_selectionTexture = ImageTexture.CreateFromImage(_selectionImage);
-		_material.SetShaderParameter("selection", _selectionTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_selection, _selectionTexture);
 
 		// The stripes are the original's own picture, and without it nothing is striped.
 		if (_textures?.LoadImage(StripesPath) is { } stripes)
 		{
-			_material.SetShaderParameter("stripes", ImageTexture.CreateFromImage(StripeMask(stripes)));
-			_material.SetShaderParameter("has_stripes", true);
+			_material.SetShaderParameter(ShaderNamesMapView.N_stripes, ImageTexture.CreateFromImage(StripeMask(stripes)));
+			_material.SetShaderParameter(ShaderNamesMapView.N_has_stripes, true);
 		}
 		RefreshColours();
 
@@ -1513,7 +1538,7 @@ public partial class CMapView : Node2D
 	{
 		zoom = Mathf.Clamp(zoom, MinZoom(), MaxZoom());
 		_camera.Zoom = new Vector2(zoom, zoom);
-		_material.SetShaderParameter("province_border", Mathf.SmoothStep(1.2f, 2.5f, zoom));
+		_material.SetShaderParameter(ShaderNamesMapView.N_province_border, Mathf.SmoothStep(1.2f, 2.5f, zoom));
 		ClampCamera();
 	}
 
@@ -1589,16 +1614,16 @@ public partial class CMapView : Node2D
 			(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward, System.Numerics.Vector3 right, System.Numerics.Vector3 up) = camera.Axes();
 			Vector2 size = GetViewportRect().Size;
 			float tanY = Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f);
-			_leanMaterial.SetShaderParameter("lean_origin", new Vector2(camera.X, camera.Z));
-			_leanMaterial.SetShaderParameter("lean_eye", new Vector3(eye.X, eye.Y, eye.Z));
-			_leanMaterial.SetShaderParameter("lean_forward", new Vector3(forward.X, forward.Y, forward.Z));
-			_leanMaterial.SetShaderParameter("lean_right", new Vector3(right.X, right.Y, right.Z));
-			_leanMaterial.SetShaderParameter("lean_up", new Vector3(up.X, up.Y, up.Z));
-			_leanMaterial.SetShaderParameter("lean_tan", new Vector2(tanY * size.X / size.Y, tanY));
-			_leanMaterial.SetShaderParameter("lean_centre", _camera.Position);
-			_leanMaterial.SetShaderParameter("lean_zoom", _camera.Zoom.X);
-			_leanMaterial.SetShaderParameter("lean_screen", size);
-			_leanMaterial.SetShaderParameter("lean_map", new Vector2(_map.Width, _map.Height));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_origin, new Vector2(camera.X, camera.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_eye, new Vector3(eye.X, eye.Y, eye.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_forward, new Vector3(forward.X, forward.Y, forward.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_right, new Vector3(right.X, right.Y, right.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_up, new Vector3(up.X, up.Y, up.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_tan, new Vector2(tanY * size.X / size.Y, tanY));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_centre, _camera.Position);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_zoom, _camera.Zoom.X);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_screen, size);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_map, new Vector2(_map.Width, _map.Height));
 		}
 		foreach (CanvasItem? layer in DrapedLayers())
 		{
@@ -1864,7 +1889,7 @@ public partial class CMapView : Node2D
 				}
 			}
 			_camera.Zoom = Vector2.One * Mathf.Clamp(CMapCamera.ZoomAt(next, size.Y), MinZoom(), MaxZoom());
-			_material.SetShaderParameter("province_border", Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
+			_material.SetShaderParameter(ShaderNamesMapView.N_province_border, Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
 		}
 		if (_aimWanted is { } aim)
 		{
@@ -2243,7 +2268,7 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_hovered = province;
-		_material.SetShaderParameter("hovered_province", province);
+		_material.SetShaderParameter(ShaderNamesMapView.N_hovered_province, province);
 		EmitSignal(SignalName.ProvinceHovered, province);
 	}
 

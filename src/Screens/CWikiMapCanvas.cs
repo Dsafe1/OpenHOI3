@@ -13,6 +13,20 @@ namespace OpenHOI3.Screens;
 /// </summary>
 public sealed class CWikiMapCanvas : IWikiMapPicture
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesWikiMapCanvas
+	{
+		public static readonly Godot.StringName N_lines = "lines";
+		public static readonly Godot.StringName N_map_per_pixel = "map_per_pixel";
+		public static readonly Godot.StringName N_palette = "palette";
+		public static readonly Godot.StringName N_province_ids = "province_ids";
+		public static readonly Godot.StringName N_strong_keep = "strong_keep";
+		public static readonly Godot.StringName N_thin_keep = "thin_keep";
+		public static readonly Godot.StringName N_view_size = "view_size";
+		public static readonly Godot.StringName N_visible = "visible";
+	}
+
 	private readonly SubViewport _viewport;
 	private readonly ColorRect _rect;
 	private readonly ShaderMaterial _material;
@@ -44,12 +58,12 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 			Size = new Vector2I(1, 1),
 		};
 		_material = new ShaderMaterial { Shader = shader };
-		_material.SetShaderParameter("province_ids", ImageTexture.CreateFromImage(Image.CreateFromData(raster.Width, raster.Height, false,
+		_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_province_ids, ImageTexture.CreateFromImage(Image.CreateFromData(raster.Width, raster.Height, false,
 			Image.Format.Rg8, raster.IdBytes())));
-		_material.SetShaderParameter("view_size", new Vector2I(raster.Width, raster.Height));
-		_material.SetShaderParameter("thin_keep", (float)CWikiMapPainter.ThinLine);
-		_material.SetShaderParameter("strong_keep", (float)CWikiMapPainter.StrongLine);
-		_material.SetShaderParameter("visible", new Vector4(0, 0, raster.Width, raster.Height));
+		_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_view_size, new Vector2I(raster.Width, raster.Height));
+		_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_thin_keep, (float)CWikiMapPainter.ThinLine);
+		_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_strong_keep, (float)CWikiMapPainter.StrongLine);
+		_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_visible, new Vector4(0, 0, raster.Width, raster.Height));
 		_rect = new ColorRect { Material = _material, Position = Vector2.Zero, Size = Vector2.One };
 		_viewport.AddChild(_rect);
 		parent.AddChild(_viewport);
@@ -76,7 +90,7 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 		{
 			_viewport.Size = size;
 			_rect.Size = size;
-			_material.SetShaderParameter("map_per_pixel", (float)_raster.Width / size.X);
+			_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_map_per_pixel, (float)_raster.Width / size.X);
 		}
 		if (_linesOf != moment || _paletteOf != (moment, mode))
 		{
@@ -85,12 +99,12 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 			if (_linesOf != moment)
 			{
 				using Image lines = Image.CreateFromData(_raster.Width, _raster.Height, false, Image.Format.Rg8, _raster.Lines(colouring));
-				_material.SetShaderParameter("lines", ImageTexture.CreateFromImage(lines));
+				_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_lines, ImageTexture.CreateFromImage(lines));
 				_linesOf = moment;
 			}
 			using Image palette = Image.CreateFromData(CWikiMapRaster.PaletteWidth, _raster.PaletteRows, false, Image.Format.Rgba8,
 				_raster.Palette(colouring));
-			_material.SetShaderParameter("palette", ImageTexture.CreateFromImage(palette));
+			_material.SetShaderParameter(ShaderNamesWikiMapCanvas.N_palette, ImageTexture.CreateFromImage(palette));
 			_paletteOf = (moment, mode);
 		}
 		_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;

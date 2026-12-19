@@ -10,6 +10,19 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CMapView
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMapViewScreen
+	{
+		public static readonly Godot.StringName N_focus_blur = "focus_blur";
+		public static readonly Godot.StringName N_focus_dark = "focus_dark";
+		public static readonly Godot.StringName N_focus_grey = "focus_grey";
+		public static readonly Godot.StringName N_grade = "grade";
+		public static readonly Godot.StringName N_grain = "grain";
+		public static readonly Godot.StringName N_tilt_shift = "tilt_shift";
+		public static readonly Godot.StringName N_vignette = "vignette";
+	}
+
 	private CanvasLayer? _screenLayer;
 	private ColorRect? _screenRect;
 	private ShaderMaterial? _screenMaterial;
@@ -49,12 +62,12 @@ public partial class CMapView
 		}
 		_screenLayer.Visible = true;
 		float lean = Mathf.Clamp(ShownTilt / Mathf.Max(0.01f, look.TiltClose), 0f, 1f);
-		_screenMaterial!.SetShaderParameter("tilt_shift", look.TiltShift * lean);
-		_screenMaterial.SetShaderParameter("vignette", look.Vignette);
-		_screenMaterial.SetShaderParameter("grain", look.Grain);
-		_screenMaterial.SetShaderParameter("grade", look.Grade);
-		_screenMaterial.SetShaderParameter("focus_blur", Focus.Blur);
-		_screenMaterial.SetShaderParameter("focus_dark", Focus.Dark);
-		_screenMaterial.SetShaderParameter("focus_grey", FocusGrey);
+		_screenMaterial!.SetShaderParameter(ShaderNamesMapViewScreen.N_tilt_shift, look.TiltShift * lean);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette, look.Vignette);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grain, look.Grain);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grade, look.Grade);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_blur, Focus.Blur);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_dark, Focus.Dark);
+		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_grey, FocusGrey);
 	}
 }
