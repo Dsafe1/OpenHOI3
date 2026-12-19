@@ -724,9 +724,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
   BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
   blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
-  A country screen's window that goes so (`CCountryView`) keeps the screen's node up while it goes, its window hidden
-  first; shown again, the window is shown with the node. BlackICE's diplomacy page drops in from the screens' tabs and
-  goes back up so, with no `window_motion` of its own.
+  A country screen's window that goes so (`CCountryView`) goes where it stands (`CGuiWindow.GoInPlace`, 2026-12-19): the
+  scene is asked how long it takes with its window still shown, its shown controls let the mouse through, and window and
+  screen's node are hidden once it has gone (`EndGoingInPlace`); opened again first, the window is hidden quietly and
+  shown, so that it comes in afresh - the scene answering that by coming back down from where it got to. Nothing of the
+  scene is moved: taken out of its window to go, a scene carried every node it held out and back, which with the
+  technology screen's trees held the frame half a second each way. BlackICE's diplomacy, production and technology pages
+  drop in from the screens' tabs and go back up so, with no `window_motion` of their own.
 - **A country screen drawn with a scene is made under the loading screen.** Where a mod draws a country screen's window
   with a scene, the game's loading makes the screen, fills it and draws it once behind the loading screen, then puts it
   away (`CCountryView.DrawUnseen`), so that its first opening makes no window, fills no list and compiles no shader:

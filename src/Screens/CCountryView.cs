@@ -270,7 +270,9 @@ public abstract partial class CCountryView : Control
 		else
 		{
 			Visible = true;
-			// A window drawn with a scene that goes by itself was left hidden by its going: shown again, it comes in.
+			// A window drawn with a scene that goes by itself was left hidden by its going: shown again, it comes in. One
+			// opened again while it goes is hidden first, so that it comes in afresh.
+			Window.EndGoingInPlace();
 			Window.Visible = true;
 		}
 		ShowSkin();
@@ -308,18 +310,20 @@ public abstract partial class CCountryView : Control
 		}
 		else if (Window is { SceneGoes: true } drawn && Visible && IsInsideTree())
 		{
-			// A window drawn with a scene that goes by itself (frontendlook.md, section 10): the window hidden, which its
-			// scene answers with how long it takes, and the screen's node kept up that long.
-			drawn.Visible = false;
+			// A window drawn with a scene that goes by itself (frontendlook.md, section 10): the scene asked to go where it
+			// stands, the window still shown, and window and screen hidden once it has gone.
+			float seconds = drawn.GoInPlace();
 			if (_topColour is not null)
 			{
 				_topColour.Visible = false;
 			}
 			int closing = ++_closings;
-			GetTree().CreateTimer(drawn.SceneGoing + 0.05).Timeout += () =>
+			GetTree().CreateTimer(seconds + 0.05).Timeout += () =>
 			{
 				if (IsInstanceValid(this) && !_open && closing == _closings)
 				{
+					drawn.EndGoingInPlace();
+					drawn.Visible = false;
 					Visible = false;
 				}
 			};

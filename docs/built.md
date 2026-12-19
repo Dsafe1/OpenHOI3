@@ -1810,3 +1810,7 @@ wrong before the font's own arithmetic was read.
   `openhoi_element` holds the element of its name as declared, or bare under the scene's own face, every screen binding
   it as before, and `State(name)` tells a script how it stands - `frontendlook.md`, section 10. First used for BlackICE's
   single-player lobby and its rows.
+- a country screen's scene going where it stands, 2026-12-19: `CGuiWindow.GoInPlace` asks the scene how long it takes
+  with its window still shown and hides the window once it has gone, nothing of the scene moved - `frontendlook.md`,
+  section 10; and the technology screen's folders' trees made once, behind the loading screen, and kept -
+  `technologyscreen.md`, section 8. First used for BlackICE's technology screen as scenes.

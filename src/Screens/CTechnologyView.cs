@@ -39,7 +39,13 @@ public partial class CTechnologyView : CCountryView
 	};
 
 	private readonly List<(string Folder, CGuiButton? Button, CGuiIcon? Picture)> _folders = new();
-	private readonly List<CTechTreeEntry> _tree = new();
+	private List<CTechTreeEntry> _tree = new();
+
+	/// <summary>
+	/// Each folder's entries once made, kept hidden while another folder is open: a folder's tree is made once - behind the
+	/// loading screen where the screen is made there - not again each time it is chosen.
+	/// </summary>
+	private readonly Dictionary<string, List<CTechTreeEntry>> _trees = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<CTechSkillEntry> _skills = new();
 	private readonly List<CCurrentResearchEntry> _queue = new();
 	private CSliderPanel? _sliders;
@@ -284,25 +290,54 @@ public partial class CTechnologyView : CCountryView
 		_treeFolder = _folder;
 		foreach (CTechTreeEntry old in _tree)
 		{
-			_treeWindow.RemoveChild(old.Window);
-			old.Window.QueueFree();
+			old.Window.Visible = false;
 		}
-		_tree.Clear();
+		_tree = Folder(_folder);
+		foreach (CTechTreeEntry entry in _tree)
+		{
+			entry.Window.Visible = true;
+		}
+	}
 
+	/// <summary>A folder's entries - every technology of it, at the position named after it - made the first time it is asked for.</summary>
+	private List<CTechTreeEntry> Folder(string folder)
+	{
+		if (_trees.TryGetValue(folder, out List<CTechTreeEntry>? made))
+		{
+			return made;
+		}
+		var tree = new List<CTechTreeEntry>();
+		_trees[folder] = tree;
+		if (_treeWindow is null)
+		{
+			return tree;
+		}
 		foreach (CTechnology technology in Simulation.State.Technologies.Values)
 		{
-			if (!technology.Folder.Equals(_folder, StringComparison.OrdinalIgnoreCase)
+			if (!technology.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase)
 				|| CTechTreeEntry.Create(Context, technology) is not { } entry)
 			{
 				continue;
 			}
 			Place(entry.Window, technology.Name);
+			entry.Window.Visible = false;
 			_treeWindow.AddChild(entry.Window);
 			entry.Pressed += () => Select(technology);
 			entry.DoublePressed += () => ToggleResearch(technology);
 			// The whole entry answers alike, whichever of its elements is under the mouse.
 			entry.Window.SetTooltips(_ => CTechnologyTooltips.TreeEntry(Context.Localisation.Localise, Simulation.State, Player, technology));
-			_tree.Add(entry);
+			entry.Update(Simulation.State, Player, Context.Localisation.Localise);
+			tree.Add(entry);
+		}
+		return tree;
+	}
+
+	/// <summary>Every folder's tree made behind the loading screen, so that none is made as it is first opened.</summary>
+	protected override void FilledUnseen()
+	{
+		foreach ((string folder, CGuiButton? _, CGuiIcon? _) in _folders)
+		{
+			Folder(folder);
 		}
 	}
 

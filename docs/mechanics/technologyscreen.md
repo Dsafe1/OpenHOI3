@@ -268,6 +268,11 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   mod's `openhoi_tech_home`, no folder chosen, and its tiles open the folders, a back key on `openhoi_tech_bar` leading
   home. Nothing the game holds changes: the folder open is the screen's, as the original's is, and the queue, the
   choice and the tooltips are as without it. Without the window, the original's folder buttons, one folder always open.
+- **Each folder's tree is made once and kept** (2026-12-19), the folders not open hidden: the original empties the tree
+  and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
+  is first made - behind the loading screen, with a mod's scene (`CCountryView.DrawUnseen`, `FilledUnseen`) - so that
+  choosing a folder makes nothing. Only the open folder's entries are filled each pass, as the original fills its tree.
+  BlackICE's tree, its cards scenes of their own, cost some 60-80 ms a folder made as it was opened.
 
 ## 9. Tooltips
 

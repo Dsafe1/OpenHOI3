@@ -198,11 +198,18 @@ public partial class CGuiWindow
 		};
 	}
 
-	/// <summary>Every control of the scene let the mouse through while it goes, as it was kept.</summary>
+	/// <summary>
+	/// Every control of the scene let the mouse through while it goes, as it was kept - those shown: a hidden one takes no
+	/// mouse, nor anything under it, and the technology screen keeps thousands so.
+	/// </summary>
 	private void Quiet(Node node)
 	{
 		foreach (Node child in node.GetChildren())
 		{
+			if (child is CanvasItem { Visible: false })
+			{
+				continue;
+			}
 			if (child is Control control)
 			{
 				_goingFilters[control] = control.MouseFilter;
@@ -212,13 +219,9 @@ public partial class CGuiWindow
 		}
 	}
 
-	private void BringSceneBack()
+	/// <summary>Every control of the scene takes the mouse again as it did before it went.</summary>
+	private void Unquiet()
 	{
-		if (_goingHolder is not { } holder || Scene is not Control scene)
-		{
-			return;
-		}
-		_goingHolder = null;
 		foreach ((Control control, MouseFilterEnum filter) in _goingFilters)
 		{
 			if (IsInstanceValid(control))
@@ -227,6 +230,58 @@ public partial class CGuiWindow
 			}
 		}
 		_goingFilters.Clear();
+	}
+
+	/// <summary>Whether the window's scene is going with the window still shown (<see cref="GoInPlace"/>).</summary>
+	public bool GoingInPlace { get; private set; }
+
+	/// <summary>
+	/// For what keeps a window up while its scene goes - a country screen's node: the scene asked to go with its window
+	/// still shown, the mouse let through it, nothing of it moved; <see cref="EndGoingInPlace"/> hides the window once it has
+	/// gone. A scene taken out of its window to go carries every node it holds out and back, which for the technology
+	/// screen's trees, every folder's kept, held the frame half a second. How long it takes; nought where it does not go.
+	/// </summary>
+	public float GoInPlace()
+	{
+		if (GoingInPlace)
+		{
+			return SceneGoing;
+		}
+		if (Scene is not Control scene || !scene.HasMethod(GoingMethod) || !IsVisibleInTree())
+		{
+			return 0f;
+		}
+		float seconds = scene.Call(GoingMethod).AsSingle();
+		SceneGoing = Math.Max(seconds, 0f);
+		if (seconds <= 0f)
+		{
+			return 0f;
+		}
+		GoingInPlace = true;
+		Quiet(scene);
+		return SceneGoing;
+	}
+
+	/// <summary>The scene's going in its window over: the window hidden, quietly - or shown again, by whoever shows it next.</summary>
+	public void EndGoingInPlace()
+	{
+		if (!GoingInPlace)
+		{
+			return;
+		}
+		GoingInPlace = false;
+		Unquiet();
+		ShowQuietly(false);
+	}
+
+	private void BringSceneBack()
+	{
+		if (_goingHolder is not { } holder || Scene is not Control scene)
+		{
+			return;
+		}
+		_goingHolder = null;
+		Unquiet();
 		scene.Reparent(this, false);
 		MoveChild(scene, 0);
 		scene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
