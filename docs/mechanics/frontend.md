@@ -45,9 +45,12 @@ nothing loaded (B.1). The camera over the map's (2900, 1600), its rows counted f
 ours, 1.43, which frames Europe from Ireland to Turkey as a screenshot of the original does (*measured*).
 **That zoom is fixed**: the wheel does nothing on the lobby's map, by decision. **The map moves as a
 game's does otherwise**: the arrows, and the pointer at the screen's edge - by the enhanced game's option where the
-folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until the
+folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until 2026-12-15, the
+user's report). The pointer at the edge moves it only while the lobby is open: behind the main menu a pointer
+resting at an edge scrolled the hidden map until it met the map's end, each step a stall of the menu's frames, some
+100 ms every 1.3 s (the user's report, 2026-12-19). A chosen country is
 user's report). A chosen country is
-lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided;
+lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided on
 the amount of the lift is the in-game selection's, set beside no screenshot of the lobby).
 
 **The chat log** `chatlog` [exe] (B.1, B.2): a row of `temp_frontend.gui`'s `lobby_chat_text` a line, a paragraph cut

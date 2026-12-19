@@ -276,7 +276,7 @@ public partial class CFrontEnd : Node
 			{
 				if (_mapView is not null)
 				{
-					_mapView.EdgeScrolling = enhanced.EdgeScrolling && !CSession.IsScriptedRun();
+					_mapView.EdgeScrolling = _lobbyOpen && enhanced.EdgeScrolling && !CSession.IsScriptedRun();
 				}
 			};
 		}
@@ -684,6 +684,11 @@ public partial class CFrontEnd : Node
 			MakeWorld();
 		}
 		_lobby.Close();
+		_lobbyOpen = false;
+		if (_mapView is not null)
+		{
+			_mapView.EdgeScrolling = false;
+		}
 		if (_lobbyOptions is not null)
 		{
 			_lobbyOptions.Visible = false;
@@ -704,6 +709,8 @@ public partial class CFrontEnd : Node
 	private void OpenLobby()
 	{
 		_lobby.Open();
+		_lobbyOpen = true;
+		_mapView.EdgeScrolling = EdgeScrolling();
 		ShowOptions();
 		if (Look.Lobby is { } arrival && _lobbyEntrance is not null
 			&& (!CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate")))
@@ -986,7 +993,9 @@ public partial class CFrontEnd : Node
 		// view enters the tree, so that its surface is made in that style alone and not in the terrain's first, which the
 		// lobby never draws - 0.6 s of a still window (loadingscreen.md, section 3).
 		_mapView.IsLobby = true;
-		_mapView.EdgeScrolling = EdgeScrolling();
+		// Still behind the main menu: the map moves with the pointer at the screen's edge only once the lobby is open, or a
+		// pointer resting at an edge scrolls the hidden map under the menu, each step of it a stall of the menu's frames.
+		_mapView.EdgeScrolling = false;
 		// A country chosen glides the camera to it under a mod's map look (CMapViewTransitions) - not in a scripted run.
 		_mapView.Glides = !CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate");
 		_mapView.Mode = CMapView.MapMode.Political;
@@ -1007,6 +1016,9 @@ public partial class CFrontEnd : Node
 	/// Whether the lobby's map moves with the pointer at the screen's edge, as a game's does: always in a faithful game,
 	/// as the enhanced game's option says in an enhanced one, and never in a run a script drives.
 	/// </summary>
+	/// <summary>Whether the lobby is open over the map: only then does the map follow the pointer to the screen's edge.</summary>
+	private bool _lobbyOpen;
+
 	private bool EdgeScrolling()
 	{
 		bool wanted = !Content.Rules.CRulesReader.IsEnhanced(_directories)
