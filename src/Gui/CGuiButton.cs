@@ -522,6 +522,7 @@ public partial class CGuiButton : CGuiObject
 		}
 		_shield?.QueueFree();
 		_shield = shield;
+		Country = country;
 		_texture = null;
 		_mask = null;
 		Place(GuiType, size);
@@ -550,6 +551,9 @@ public partial class CGuiButton : CGuiObject
 
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
+
+	/// <summary>The country whose shield the button shows, or null.</summary>
+	public CCountry? Country { get; private set; }
 
 	/// <summary>
 	/// A shield turned by its type's rotation, as a turned flag icon is: about its own middle, a pixel and a half to the

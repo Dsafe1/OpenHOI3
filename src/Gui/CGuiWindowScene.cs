@@ -161,6 +161,20 @@ public partial class CGuiWindow
 		}
 	}
 
+	/// <summary>
+	/// For a scene's script: where the map's camera stands and how near - its centre's x and y in the map's pixels and its
+	/// zoom - so a scene can move with the map; zero where no map is shown. The camera only, never the game.
+	/// </summary>
+	public Vector3 MapCamera()
+	{
+		if (Map.CMapView.Shown is not { } view || !GodotObject.IsInstanceValid(view))
+		{
+			return Vector3.Zero;
+		}
+		(Vector2 centre, float zoom) = view.View;
+		return new Vector3(centre.X, centre.Y, zoom);
+	}
+
 	/// <summary>For a scene's script: a sound of the game's sound file played by its name, as a key's click is.</summary>
 	public void PlaySound(string name) => _sceneContext?.Sounds?.Play(name);
 
@@ -218,6 +232,11 @@ public partial class CGuiWindow
 				state["checked"] = button.Checked;
 				state["hovered"] = button.Hovered;
 				state["held"] = button.Held;
+				if (button.Country is { } country && _sceneContext?.Shields.Flag(country) is { } flag)
+				{
+					state["country"] = country.Tag.ToString();
+					state["flag"] = flag;
+				}
 				break;
 			case CGuiTextBox box:
 				state["text"] = box.Text;

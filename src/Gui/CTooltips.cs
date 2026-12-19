@@ -127,6 +127,8 @@ public partial class CTooltips : CanvasLayer
 	/// <summary>The console's <c>debug tooltips</c>: none at all where off.</summary>
 	public bool Enabled { get; set; } = true;
 
+	private const string ViewMeta = "openhoi_view";
+
 	private CTooltip Ask(int screenHeight)
 	{
 		if (!Enabled)
@@ -135,6 +137,13 @@ public partial class CTooltips : CanvasLayer
 		}
 		if (GetViewport().GuiGetHoveredControl() is { } hovered)
 		{
+			// A mod's scene may show a part of itself through a view of its own, a control naming the view by the meta
+			// openhoi_view: what is hovered is looked for inside it (frontendlook.md, section 10).
+			while (hovered.HasMeta(ViewMeta) && hovered.GetMeta(ViewMeta).AsGodotObject() is SubViewport view
+				&& view.GuiGetHoveredControl() is { } inside)
+			{
+				hovered = inside;
+			}
 			if (Element(hovered) is not { } element)
 			{
 				return CTooltip.Empty;

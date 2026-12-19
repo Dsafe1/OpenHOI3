@@ -674,6 +674,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `lobby_start.tscn` and `lobby_save.tscn`): its lists, chat and chosen nation hosted as declared, its tabs, header
   words and keys hosted bare under faces of its own; checked 2026-12-19 by screenshot with no nation, with Italy chosen
   and the pointer on Play (its tooltip the engine's), and on the saves tab.
+- **A scene's own views, the map's camera.** A scene may draw a part of itself into a `SubViewport` of its own and show it
+  through a control - turned, warped, lit - handing that control's input on into the view itself; a control that names
+  its view by the meta `openhoi_view` has its tooltips looked for inside the view, as the element hovered there
+  (`CTooltips`). `MapCamera()` gives a script where the map's camera stands - its centre in the map's pixels and its
+  zoom, the camera alone (`CMapView.Shown`) - so a scene can move with the map; and `State` gives a shield's `country`
+  and its `flag`, for a scene drawing the flag itself. BlackICE's lobby leans its two slabs back a few degrees this way,
+  swaying a little as the map moves, and waves the chosen nation's flag.
 - **Not built yet:** a means for a script to read the game. The main menu's keys are the first window
   drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,
   no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked
