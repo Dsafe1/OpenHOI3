@@ -212,7 +212,8 @@ both of its sides have a country and a unit.
 *Ours*, where a mod declares a scene for `openhoi_battle_marker` in `interface/openhoi/scenes.txt` (the user,
 2026-12-20: "It could be replaced by a godot scene thing to look better"): the scene draws the markers in place of the
 billboard. It is laid in the markers' own layer over the part of the map in view (a control is drawn only where its
-rectangle shows), told the markers node by `openhoi_ready(markers)` (`markers.ModFile(path)` for its files), handed
+rectangle shows), its corner on a whole map pixel (a control's place snaps to whole units of the map's, many screen
+pixels close in) and placed each frame after the camera has moved, told the markers node by `openhoi_ready(markers)` (`markers.ModFile(path)` for its files), handed
 the markers as they are worked out by `openhoi_battles(list)` - each a dictionary: `share` (the attacker's, 0 to 1),
 `text` (the number the billboard writes), `mood` (`good`, `even`, `bad` for the player, the billboard's frame),
 `defends`, `turn` (the badge's turn), `province`, and `attacker`/`defender` with their flags' pictures

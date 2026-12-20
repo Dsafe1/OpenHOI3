@@ -37,7 +37,14 @@ public partial class CSoundEffects : Node
 		_directories = directories;
 		_settings = settings;
 		_effects = CSoundEffectReader.Load(directories, CDiagnostics.Problem);
+		Looks = OpenHOI3.Content.Frontend.CSoundLookReader.Read(directories);
 	}
+
+	/// <summary>
+	/// Ours, an enhanced game's: a mod's way with some of the sounds - a pitch, heard once when started together
+	/// (<c>interface/openhoi/sounds.txt</c>; frontendlook.md, section 8.5). None in a faithful game.
+	/// </summary>
+	public OpenHOI3.Content.Frontend.CSoundLooks Looks { get; private set; } = OpenHOI3.Content.Frontend.CSoundLooks.None;
 
 	public override void _Ready()
 	{
@@ -63,6 +70,12 @@ public partial class CSoundEffects : Node
 	public void Play(string name)
 	{
 		if (!Enabled || name.Length == 0)
+		{
+			return;
+		}
+		OpenHOI3.Content.Frontend.CSoundLook? look = Looks.Find(name);
+		// A sound the mod has heard once: several windows coming up together sound it once, not on a voice each.
+		if (look is { Once: true } && IsPlaying(name))
 		{
 			return;
 		}
@@ -113,7 +126,8 @@ public partial class CSoundEffects : Node
 				Stream = stream,
 				MaxPolyphony = effect.Single ? 1 : CSoundEffect.Voices,
 				// A pitch is a playback rate in Hz, given against the file's own rate.
-				PitchScale = effect.Pitch > 0 && stream.MixRate > 0 ? (float)effect.Pitch / stream.MixRate : 1f,
+				PitchScale = (effect.Pitch > 0 && stream.MixRate > 0 ? (float)effect.Pitch / stream.MixRate : 1f)
+					* (Looks.Find(effect.Name)?.Pitch ?? 1f),
 			};
 			// A pan, as the original's DirectSound applies one: each side's gain on the samples themselves, a mono sound
 			// made stereo (sound.md, section 2).

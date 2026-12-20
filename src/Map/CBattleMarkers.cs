@@ -205,6 +205,9 @@ public partial class CBattleMarkers : Node2D
 		var places = new Vector3[_markers.Count];
 		float reach = 40f / Mathf.Max(_zoom, 0.0001f);
 		Rect2 over = _view.Grow(reach * 2f);
+		// On whole map pixels: a control's place is snapped to whole units of its parent's, here the map's, which at a close
+		// zoom are many screen pixels - the scene went in steps as the view moved while the places in it moved smoothly.
+		over = new Rect2(over.Position.Floor(), over.Size.Ceil() + Vector2.One);
 		_scene.Position = over.Position;
 		_scene.Size = over.Size;
 		for (int k = 0; k < _markers.Count; k++)

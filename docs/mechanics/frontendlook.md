@@ -654,6 +654,19 @@ slide back at its end, so that what its screen does to it meanwhile stays - made
 battle is as it opens (which came back at its file's height before), or placed anew beside another window, which ends the
 slide on that axis.
 
+### 8.5 The game's sounds the mod's way
+
+A mod's `interface/openhoi/sounds.txt` (`CSoundLookReader`; enhanced game alone, frontmost layer's entry for a sound)
+holds `sound = { name = "<sound.sfx name>" pitch = 0.6 once = yes }` blocks:
+
+- `pitch` (0.25 to 4, default 1): the sound played at that times its rate, after the sound file's own `pitch` - lower and
+  deeper below one (`CSoundEffects`, the sound's player made with it).
+- `once` (default no): the sound is not started again while it sounds. The event windows sound `message` on a voice of
+  their own each, as the original does (`sound.md`, section 7), so a burst of events at a day's turn stacks it; a mod
+  may have it heard once.
+
+BlackICE: `message` once, `diplomaticoffer` at 0.55.
+
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
