@@ -93,6 +93,8 @@ Not built: whether a slice has a tooltip - the original's pie can say which slic
 - **A legend longer than about eleven lines runs into the heading of the pie under it**: the pies are 240 apart and a label is 16 high. BlackICE has that many land types.
 - **A colour's two ends are both at `pie_line_offset_two`'s height**; `pie_line_offset`'s is read and not used.
 
+*Ours*, in a mod that draws the window with a scene (`frontendlook.md`, section 10): the screen makes none of its own nodes for the pages and hands each page to the scene as data; what is shown and what each key does are unchanged.
+
 ## 5. What is saved
 
 Only `nation_size_statistics` is ever filled in the original, yearly, and nothing reads it; `income_statistics` and `inflation_statistics` stay empty (`reversing/findings/FINDINGS-topscreens.md`, B.6 and B.7). **The graphs it would feed are dead in the original**: the file's graph section is hidden and never drawn, so nothing here draws one either.

@@ -62,6 +62,8 @@ Every chart and tab has a tooltip of its own, `SWM_TOOLTIP_*`; nothing else in t
 
 A `LineChartType` is drawn by the install's own `gfx/FX/linechart.fx`, translated like any effect: the effect places each vertex from a table of 40 colours and heights, so it runs in a 3D viewport of its own, twice the chart's size, whose picture stands in the interface. Each segment is the original's two triangles, six vertices of four small numbers: the point, the way to the other end, the side, whether it is the outline. The table's height is percent / 100; `bIsOutline`, the file's `outline`; `vHalfLineWidthScale` half the file's `linewidth`, and the width over the points.
 
+*Ours*, in a mod that draws the window with a scene (`frontendlook.md`, section 10): the screen makes none of its own nodes for the charts and gives each chart's icon its lines; what is shown and what each key does are unchanged.
+
 ## 6. The save
 
 `strategic_warfare` at the top level, last: `player`, `count`, and for each enemy at column 0 its `end`, `start_date`, `end_date` if ended, `years` and nine `container`s of `max_elements`, `offset`, `is_full` and `data`, eight figures an element on one line, the closing brace after them on that line. Byte for byte against a save of the original's that has enemies with whole rings - Germany's game at 31 March 1936; any save's block should come back so.

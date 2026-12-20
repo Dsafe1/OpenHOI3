@@ -1834,6 +1834,11 @@ wrong before the font's own arithmetic was read.
   model level written once an hour instead of every frame - the panel's steady allocation, some 22 MB a second with a
   division selected and a collection about every second, back to what the game makes with nothing selected
   (`unitpanel.md`, *Ours*). First used for BlackICE's unit panel, order of battle and cards as scenes.
+- the statistics and strategic warfare screens drawn by a mod's scene, 2026-12-20 - `frontendlook.md`, section 10: the
+  ledger's pages handed over as data (`openhoi_draws`, `CLedgerView.Page`, `CLedgerPages.Title`, tested against the built
+  pages), a line chart's lines answered to the scene, both screens drawn once behind the loading screen. First used for
+  BlackICE's ledger (an index of every page, one scroll, columns laid from what they hold) and its strategic warfare
+  window (charts drawn in the scene).
 - a list of entries' own heights scrolled in part, `CGuiListBox.ScrollFrom`, 2026-12-20 - `frontendlook.md`, section 10;
   and the reorganise window let go by `Leave`. First used for BlackICE's unit panel, which keeps its head in view over
   its brigades and the units under it.

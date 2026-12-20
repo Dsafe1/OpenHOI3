@@ -768,6 +768,21 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `ScrolledTop`, `ScrolledLength`, `ScrolledRoom` and `ScrolledOffset` to draw its plate and a rail (`CGuiListBox`).
   BlackICE's unit panel keeps its header, status, order and keys and scrolls its brigades and all under them
   (`up_panel.tscn`, 2026-12-20: the user, "only [the brigades] and below should be scrollable, all together").
+- **A screen's code-made content handed to a scene as data.** The statistics screen makes its tables and pies in code, not
+  from the files' elements. Where its window's scene carries the root meta `openhoi_draws = true` it makes none of them:
+  the screen (`window.get_parent()`, `CLedgerView`) offers `Page()` - the page's `title`, `page`, `count`, the player's
+  name, a table's `columns` (`header`, the file's `left`/`right` spans, `numeric`, the column's `icon` picture with its
+  `frames` and `frame`), `sort_column`, `sort_ascending`, `rows` (the cells' texts), `tips` (a cell's tooltip by row
+  times 64 plus column) and `units`, or a pie page's `pies` (`heading`, `slices` of `label`, `percent`, `colour`) - made
+  once a page, with `PageVersion` moving on at each new page or order; `Titles()` every page's title without the pages
+  made (`CLedgerPages.Title`); and `Show(page)`, `Sort(column)`, `ChooseRow(row)` and `Close()` for what its keys, heads
+  and leaders' rows do. The scene draws and scrolls the page itself. BlackICE's ledger (`st_ledger.tscn`, 2026-12-20).
+- **A line chart drawn by a scene.** In a window drawn by a scene the strategic warfare screen makes no chart of its own
+  (`CLineChart`, a 3D view): it gives the chart's icon its lines (`CGuiIcon.Lines`), which `StateOf` answers as `lines`,
+  each `[heights nought to one, colour]`, and the scene draws them. Its `Close()` shuts the window for a scene's veil.
+- **Drawn once unseen.** The statistics screen (a table and a pie page) and every kind of strategic warfare, where a
+  scene draws them, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their `DrawUnseen`),
+  as the country screens are: the first showing of a kind's panel stalled a frame for a fifth of a second (2026-12-20).
 - **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
   callable of each entry, and lists those it answers true for, the rest hidden and laid out as if not there, the list at
   its top; `list.ClearFilter()` lists them all again; the list drops the filter as it is filled or emptied again
