@@ -203,7 +203,8 @@ public partial class COrdersWindow : Control
 			_air = null;
 			AreaShown?.Invoke(null);
 		}
-		_window.QueueFree();
+		// A window drawn by a mod's scene goes by itself before it is freed (frontendlook.md, section 10).
+		_window.Leave();
 		_window = null;
 		_accept = null;
 		_stanceValue = null;

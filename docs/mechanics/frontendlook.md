@@ -842,7 +842,10 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `event_province_option_offset`; in a playback the option taken is marked by its button's `chosen`, and the rest are
   left to the scene to draw faint) - go, in a window drawn with a scene that has a
   host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
-  out and may draw their faces, and where it does not they stand where the files put them, as ever.
+  out and may draw their faces, and where it does not they stand where the files put them, as ever. The orders windows'
+  date (`datewidget`, at `land_mission_timewidget_start`, `mission_timewidget_start` and `mission_timewidget_stop`) goes
+  the same way, at the host's corner rather than the place's position, and a window of orders drawn with a scene plays
+  its going as it closes (`COrdersWindow.Close` leaves it, 2026-12-20).
 - **A scene's own controls take their own clicks in a window that is dragged.** A moveable window is dragged by a left
   press anywhere on it but its buttons, scrollbars and lists (`interface.md`, section 7); a key, a slider or a box typed
   into that a mod's scene makes - any Godot `BaseButton`, `Range`, `LineEdit` or `TextEdit` - is one of those too

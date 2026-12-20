@@ -1872,3 +1872,6 @@ wrong before the font's own arithmetic was read.
 - the leader window's rows made over a few frames, its filter's after (355 ms held to about 60 on BlackICE's Italy), its
   scene's going played as it closes, and a host's `openhoi_format` for a box of overlapping elements, 2026-12-20 -
   `leaders.md`, section 12; `frontendlook.md`, section 10. First used for BlackICE's leader window as scenes.
+- the orders windows' date taken into a scene's host of its place's name, and a window of orders leaving as it closes so
+  its scene's going plays, 2026-12-20 - `frontendlook.md`, section 10; `fleetsandair.md`, section 4. First used for
+  BlackICE's land, naval and air orders as scenes.
