@@ -1866,3 +1866,6 @@ wrong before the font's own arithmetic was read.
 - a mod's own screen among the country screens - a native page's `screen`, `CModScreenView` - and a scene's
   `ToggleScreen`/`ScreenOpen`; a scene's tooltips standing over the minimap's corner as a province's, 2026-12-20 -
   `nativepages.md`, section 8; `frontendlook.md`, section 10. First used for BlackICE's BICE screen and tab.
+- a mod's screen opened by a key of its own (a page's `shortcut`, F9 for BlackICE's) and a docked scene told the
+  country the open screen is about (`window.ChosenCountry()`), 2026-12-20 - `nativepages.md`, sections 7 and 8. First
+  used for BlackICE's puppet focus in the diplomacy's dossier.

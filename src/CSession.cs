@@ -1197,6 +1197,28 @@ public partial class CSession : Node
 					{
 						var view = new CModScreenView(page.Screen, page.Window);
 						view.Setup(gui, _simulation, Player);
+						// Its key, as F1 to F6 are the six's: the engine's name for a key, never one the six or the
+						// game's own keys hold (nativepages.md, section 8).
+						if (page.Shortcut.Length > 0)
+						{
+							Key key = OS.FindKeycodeFromString(page.Shortcut);
+							if (key is >= Key.F9 and <= Key.F10 || key is >= Key.F13 and <= Key.F24)
+							{
+								view.OpenKey = key;
+								view.KeyAllowed = () => _topBar?.IsVisibleInTree() == true;
+								view.KeyPressed += () =>
+								{
+									if (!GameBusy)
+									{
+										Toggle(view);
+									}
+								};
+							}
+							else
+							{
+								GD.PushWarning($"interface: the page {page.Name} names the key '{page.Shortcut}', which is none a screen may take (F9, F10, F13 to F24)");
+							}
+						}
 						layer.AddChild(view);
 						_modScreens.Add(view);
 					}
@@ -1581,6 +1603,7 @@ public partial class CSession : Node
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
 				gui.PageOpen = name => _nativePages?.IsOpen(name) == true;
+				gui.ChosenCountry = () => AllScreens.FirstOrDefault(view => view?.IsOpen == true)?.ChosenCountry?.Tag.Value ?? "";
 				// A page's own window stands as a screen: it shuts the country screens and the Statistics, an event's
 				// window goes under it (countryviews.md, section 4), and what lies behind is blurred as behind a screen.
 				_nativePages.WindowRaised += () =>

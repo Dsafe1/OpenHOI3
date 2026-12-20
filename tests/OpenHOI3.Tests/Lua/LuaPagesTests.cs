@@ -521,6 +521,19 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void AScreenPageNamesItsScreenAndTheKeyThatOpensIt()
+	{
+		Page("bice", "return { window = 'bice_window', screen = 'bice', shortcut = 'F9', Collect = function(player) return {} end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CModPage page = Assert.Single(windows.Pages);
+			Assert.Equal(("bice", "F9", ""), (page.Screen, page.Shortcut, page.Host));
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsAProvincesOwnFiguresInThousandths()
 	{
 		Page("province", "local ImGui = OpenHOI3.ImGui return { "

@@ -48,6 +48,29 @@ public partial class CModScreenView : CCountryView
 		}
 	}
 
+	/// <summary>
+	/// The key that opens and shuts the screen, as F1 to F6 do the six: a page's <c>shortcut</c>, by the engine's name for a
+	/// key (<c>F9</c>); none where it names none.
+	/// </summary>
+	public Key OpenKey { get; set; } = Key.None;
+
+	/// <summary>Whether the key may act now: the top bar, whose tabs' keys F1 to F6 are, is up.</summary>
+	public System.Func<bool>? KeyAllowed { get; set; }
+
+	/// <summary>The key pressed: the session opens or shuts the screen as a tab does.</summary>
+	public event System.Action? KeyPressed;
+
+	public override void _UnhandledKeyInput(InputEvent @event)
+	{
+		if (OpenKey == Key.None || @event is not InputEventKey { Pressed: true, Echo: false } key || key.Keycode != OpenKey
+			|| key.CtrlPressed || key.AltPressed || key.ShiftPressed || key.MetaPressed || KeyAllowed?.Invoke() == false)
+		{
+			return;
+		}
+		GetViewport().SetInputAsHandled();
+		KeyPressed?.Invoke();
+	}
+
 	protected override void Build(CGuiWindow window)
 	{
 	}

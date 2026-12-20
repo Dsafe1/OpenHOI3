@@ -93,6 +93,8 @@ public sealed partial class CDiplomacyView : CCountryView
 
 	// The panel.
 	private CCountry _chosen = null!;
+
+	public override CCountry? ChosenCountry => _chosen;
 	private CGuiWindow? _info;
 	private CGuiListBox? _statusList;
 	private List<string> _statusShown = new();

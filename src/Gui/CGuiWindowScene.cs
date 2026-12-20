@@ -447,6 +447,12 @@ public partial class CGuiWindow
 	/// <summary>For a scene's script: whether a country screen - a mod's own too - is open, by its name: a tab lit for it.</summary>
 	public bool ScreenOpen(string name) => _sceneContext?.ScreenOpen?.Invoke(name) == true;
 
+	/// <summary>
+	/// For a scene's script: the tag of the country the open country screen is about - the diplomacy's or the
+	/// intelligence's chosen country - else empty: what a page docked in that screen shows of it (nativepages.md, section 7).
+	/// </summary>
+	public string ChosenCountry() => _sceneContext?.ChosenCountry?.Invoke() ?? "";
+
 	/// <summary>For a scene's script: whether a native page's window is up, by the page's name - a tab lit for it.</summary>
 	public bool PageOpen(string name) => _sceneContext?.PageOpen?.Invoke(name) == true;
 

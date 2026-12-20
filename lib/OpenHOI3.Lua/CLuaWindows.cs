@@ -52,7 +52,7 @@ function __ohoi_window_register(name, page)
 	pages[name] = page
 	return tostring(page.title or ''), tonumber(page.order) or 0, tostring(page.group or ''), tonumber(page.group_order) or 0,
 		native and page.window or '', tostring(page.host or ''), tostring(page.opener or ''), tostring(page.dock or ''),
-		tostring(page.screen or '')
+		tostring(page.screen or ''), tostring(page.shortcut or '')
 end
 function __ohoi_window_fill(name, player)
 	local page = pages[name]
@@ -313,10 +313,10 @@ end"), "=OpenHOI3"))
 		try
 		{
 			// No game is asked while a page is registered: a page reads one in its Collect.
-			if (_scripts.Lua.Call("__ohoi_w_register", 9) is [string title, double order, string group, double groupOrder,
-				string window, string host, string opener, string dock, string screen])
+			if (_scripts.Lua.Call("__ohoi_w_register", 10) is [string title, double order, string group, double groupOrder,
+				string window, string host, string opener, string dock, string screen, string shortcut])
 			{
-				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener, dock, screen));
+				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener, dock, screen, shortcut));
 			}
 		}
 		catch (CLuaException e)

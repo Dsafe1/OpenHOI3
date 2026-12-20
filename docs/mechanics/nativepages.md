@@ -149,6 +149,9 @@ it opens, an opening country screen shuts it, what lies behind it is blurred as 
 (`openhoi_going`) plays its going as it is shut. **`window.GamePicture(path)`** reads a picture of the
 game's or the mod's by its path - a `.dds`, a `.tga` - as the game's textures are read, for a scene to draw. **`window.SetTip(text)`** is what the window says in the game's tooltip while the
 mouse is over it, set by the scene for what of its drawing is under the mouse; empty for none.
+**`window.ChosenCountry()`** is the tag of the country the open country screen is about - the diplomacy's or the
+intelligence's chosen country (`CCountryView.ChosenCountry`) - else empty: what a page docked in that screen shows of it,
+the page having gathered for every country it may be (BlackICE's puppet focus in the diplomacy's dossier, 2026-12-20).
 
 ## 8. A mod's own screen
 
@@ -161,4 +164,10 @@ the Statistics, an event's window going under it, and its scene's going played a
 page into the screen's window while it is open, as a docked page's (section 7). A page may name it as its `host` and
 dock in it; a scene opens it with **`window.ToggleScreen(name)`**, as a tab does, and asks **`window.ScreenOpen(name)`**
 to light its tab - both for the six too, by the names a host gives them.
+
+**`shortcut = "<key>"`** on such a page is the key that opens and shuts the screen, as F1 to F6 do the six's (asked by
+the user, 2026-12-20: "a key for the tab, F9"). It is the engine's name for a key and only one no screen or game key
+holds - F9, F10, F13 to F24; any other is reported and ignored. It acts as the six's keys do: only while the top bar is
+up, not while the game's hours run beside the frame, not with Ctrl, Alt, Shift or Meta held, and not when the key went
+to an edit box first. The original's own `shortcut` of a `.gui` button is untouched: its names stop at F8.
 

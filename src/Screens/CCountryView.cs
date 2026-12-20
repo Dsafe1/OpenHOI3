@@ -143,6 +143,12 @@ public abstract partial class CCountryView : Control
 	/// </summary>
 	protected virtual EAutomation? AutomationArea => null;
 
+	/// <summary>
+	/// The country the screen is about, where it is about one - the diplomacy's and the intelligence's chosen country - for
+	/// a scene docked in it (<c>docs/mechanics/nativepages.md</c>, section 7); null for a screen about none.
+	/// </summary>
+	public virtual CCountry? ChosenCountry => null;
+
 	/// <summary>An arrow pressed: the area's next value, the left one up and the right one down, wrapping (frontend.md, 4.4).</summary>
 	private void StepAutomation(EAutomation area, bool left)
 	{

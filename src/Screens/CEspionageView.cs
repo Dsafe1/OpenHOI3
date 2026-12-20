@@ -50,6 +50,8 @@ public sealed partial class CEspionageView : CCountryView
 
 	// The chosen country's panel.
 	private CCountry? _chosen;
+
+	public override CCountry? ChosenCountry => _chosen;
 	private CGuiWindow? _info;
 	private CGuiButton? _targetPriority;
 	private int _targetFrame;
