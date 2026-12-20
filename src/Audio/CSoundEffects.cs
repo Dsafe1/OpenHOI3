@@ -76,13 +76,18 @@ public partial class CSoundEffects : Node
 		return WorldBusName;
 	}
 
+	/// <summary>The hush last set on the world's bus.</summary>
+	private float _worldHush;
+
 	/// <summary>How far the music is hushed, eased, nought to one: the world's sounds follow it.</summary>
 	public void FollowHush(float eased)
 	{
-		if (_worldBus < 0)
+		// Only as it changes: the music hands it every frame.
+		if (_worldBus < 0 || eased == _worldHush)
 		{
 			return;
 		}
+		_worldHush = eased;
 		AudioServer.SetBusEffectEnabled(_worldBus, 0, eased > 0f);
 		if (_worldMuffle is not null)
 		{

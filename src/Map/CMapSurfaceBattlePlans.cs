@@ -395,8 +395,11 @@ public partial class CMapSurface
 	private static bool InSight(float[] matrix, CPlanDrawn drawn)
 	{
 		int left = 0, right = 0, below = 0, above = 0, behind = 0;
-		foreach ((float x, float y) in new[] { (drawn.MinX, drawn.MinY), (drawn.MaxX, drawn.MinY), (drawn.MinX, drawn.MaxY), (drawn.MaxX, drawn.MaxY) })
+		// The four corners by a count, no array made: this runs for every copy of every plan, every frame.
+		for (int corner = 0; corner < 4; corner++)
 		{
+			float x = (corner & 1) == 0 ? drawn.MinX : drawn.MaxX;
+			float y = (corner & 2) == 0 ? drawn.MinY : drawn.MaxY;
 			System.Numerics.Vector4 clip = CD3DMatrix.Transform(new System.Numerics.Vector4(x, 0.5f, y, 1f), matrix);
 			if (clip.W <= 0f)
 			{

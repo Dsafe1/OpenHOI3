@@ -1891,3 +1891,13 @@ wrong before the font's own arithmetic was read.
 - **A mod's opening event** (2026-12-20, enhanced look branch): `opening_event` in `game_start` names an event fired for
   the player once a new game has opened, the camera come down - posted as the player's command, never for a save loaded
   or a playback. BlackICE's welcome. `docs/mechanics/frontendlook.md`, section 3.
+
+- **The front-end look's review fixes** (2026-12-21, enhanced look branch): a save read for the lobby is let go when the
+  lobby has shown another world or been left meanwhile, and the bookmarks, tabs and Back wait for it; the Wiki's and a
+  video's off-screen maps give a mod's look the political flag and none of the live game's fog, selection, fronts, night or
+  fields; the scenes' hold follows the windows in the tree, a scene's screen calls made during it kept for its end, its
+  answers for freed elements swept, its goings counted and its timers safe on freed windows; the panels' carriers, hidden
+  windows left unprocessed and the battles' world bus only under a mod's scenes or hush - a faithful game built as before;
+  the opening event fired in a recorded game and, between machines, by every player on the game the host sent at its
+  first frame (a new line `N`); and smaller costs taken off the frame. `frontend.md`, the lobby's tabs; `mapdraw.md`,
+  sections 7 and 9; `frontendlook.md`, sections 3 and 10; `multiplayer.md`, its lines.

@@ -420,6 +420,11 @@ end"), "=OpenHOI3"))
 
 	public void Act(CGameState state, CModPage page, CCountryTag player, string action, string value)
 	{
+		// A page that failed does nothing asked of its scene, as it hands its scene nothing, until it gathers afresh.
+		if (_failed.ContainsKey(page.Name))
+		{
+			return;
+		}
 		_game.State = state;
 		try
 		{

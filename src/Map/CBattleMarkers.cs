@@ -196,13 +196,24 @@ public partial class CBattleMarkers : Node2D
 	/// corner, the scene laid over the view, as a control is drawn only where its rectangle shows - and the lean's scale
 	/// there, a scale of nought for one out of the view; and the screen pixels to a map pixel.
 	/// </summary>
+	private Vector3[] _places = Array.Empty<Vector3>();
+
 	private void PlaceScene()
 	{
 		if (_scene is null || !_scene.HasMethod(PlaceMethod))
 		{
 			return;
 		}
-		var places = new Vector3[_markers.Count];
+		// One array kept, made again only as the markers' count changes: this runs every frame.
+		if (_places.Length != _markers.Count)
+		{
+			_places = new Vector3[_markers.Count];
+		}
+		else
+		{
+			Array.Clear(_places);
+		}
+		Vector3[] places = _places;
 		float reach = 40f / Mathf.Max(_zoom, 0.0001f);
 		Rect2 over = _view.Grow(reach * 2f);
 		// On whole map pixels: a control's place is snapped to whole units of its parent's, here the map's, which at a close

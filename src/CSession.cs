@@ -166,15 +166,18 @@ public partial class CSession : Node
 			// What the holder shows - its windows, and those of a holder of its own inside it - where it stands unmoved.
 			Rect2? shown = null;
 			Transform2D back = carrier.GetGlobalTransform().AffineInverse();
-			foreach (Node child in holder.GetChildren())
+			// By index, no array of children made: this runs every frame the plane moves.
+			for (int i = 0, count = holder.GetChildCount(); i < count; i++)
 			{
-				foreach (Node part in child is CGuiWindow ? new[] { child } : (IEnumerable<Node>)child.GetChildren())
+				Node child = holder.GetChild(i);
+				if (child is CGuiWindow)
 				{
-					if (part is CGuiWindow window && window.IsVisibleInTree() && window.Size.X > 0f)
-					{
-						Rect2 here = back * window.GetGlobalRect();
-						shown = shown is { } union ? union.Merge(here) : here;
-					}
+					shown = Shown(child, back, shown);
+					continue;
+				}
+				for (int j = 0, parts = child.GetChildCount(); j < parts; j++)
+				{
+					shown = Shown(child.GetChild(j), back, shown);
 				}
 			}
 			if (shown is not { } rect || tilt == Vector3.Zero)
@@ -198,6 +201,17 @@ public partial class CSession : Node
 			var lean = new Transform2D(xAxis, yAxis, Vector2.Zero);
 			carrier.Transform = new Transform2D(xAxis, yAxis, moved - lean * centre);
 		}
+	}
+
+	/// <summary>What a carried panel shows, with a window of it where that is shown, in its carrier's own place.</summary>
+	private static Rect2? Shown(Node part, Transform2D back, Rect2? shown)
+	{
+		if (part is not CGuiWindow window || !window.IsVisibleInTree() || window.Size.X <= 0f)
+		{
+			return shown;
+		}
+		Rect2 here = back * window.GetGlobalRect();
+		return shown is { } union ? union.Merge(here) : here;
 	}
 
 	/// <summary>
@@ -3193,13 +3207,65 @@ public partial class CSession : Node
 	};
 
 	/// <summary>The six country screens and a mod's own (nativepages.md, section 8), each a screen in all the ways a screen is.</summary>
-	private System.Collections.Generic.IEnumerable<CCountryView?> AllScreens
-		=> new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }.Concat(_modScreens);
+	private IReadOnlyList<CCountryView?> AllScreens
+	{
+		get
+		{
+			// One list kept, made again only where a screen has changed: asked every frame.
+			int count = 6 + _modScreens.Count;
+			if (_allScreens.Length != count || !ReferenceEquals(_allScreens[0], _production) || !ReferenceEquals(_allScreens[1], _technology)
+				|| !ReferenceEquals(_allScreens[2], _diplomacy) || !ReferenceEquals(_allScreens[3], _politics)
+				|| !ReferenceEquals(_allScreens[4], _espionage) || !ReferenceEquals(_allScreens[5], _theatres)
+				|| !ModScreensKept())
+			{
+				_allScreens = new CCountryView?[count];
+				_allScreens[0] = _production;
+				_allScreens[1] = _technology;
+				_allScreens[2] = _diplomacy;
+				_allScreens[3] = _politics;
+				_allScreens[4] = _espionage;
+				_allScreens[5] = _theatres;
+				for (int i = 0; i < _modScreens.Count; i++)
+				{
+					_allScreens[6 + i] = _modScreens[i];
+				}
+			}
+			return _allScreens;
+		}
+	}
+
+	private CCountryView?[] _allScreens = System.Array.Empty<CCountryView?>();
+
+	/// <summary>Whether the list kept holds the mod's screens as they are, in their order.</summary>
+	private bool ModScreensKept()
+	{
+		for (int i = 0; i < _modScreens.Count; i++)
+		{
+			if (!ReferenceEquals(_allScreens[6 + i], _modScreens[i]))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 
 	/// <summary>A mod's own screens: one for each native page that names a <c>screen</c>.</summary>
 	private readonly System.Collections.Generic.List<CModScreenView> _modScreens = new();
 
-	private bool ModScreenOpen => _modScreens.Any(view => view.IsOpen);
+	private bool ModScreenOpen
+	{
+		get
+		{
+			foreach (CModScreenView view in _modScreens)
+			{
+				if (view.IsOpen)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
 
 	/// <summary>Where a docked page's window goes: the node of that name in its host's scene - the top bar's for <c>hud</c>.</summary>
 	private Control? DockIn(string host, string dock)

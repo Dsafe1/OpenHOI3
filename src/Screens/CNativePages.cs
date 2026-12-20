@@ -42,6 +42,10 @@ public partial class CNativePages : Control
 
 		/// <summary>What its scene asked of the page, to be done where the game may be read.</summary>
 		public List<(string Action, string Value)> Asked { get; } = new();
+
+		/// <summary>Whether no file declares its window, or its opener's: asked once and not again every frame.</summary>
+		public bool WindowUndeclared { get; set; }
+		public bool OpenerUndeclared { get; set; }
 	}
 
 	private CGuiContext _context = null!;
@@ -110,8 +114,14 @@ public partial class CNativePages : Control
 
 	private void Open(CShown page)
 	{
-		if (page.Window is not null || CGuiWindow.Create(_context, page.Page.Window) is not { } window)
+		if (page.Window is not null || page.WindowUndeclared)
 		{
+			return;
+		}
+		// A window no file declares is reported once: a docked page asks for it every frame its host is up.
+		if (CGuiWindow.Create(_context, page.Page.Window) is not { } window)
+		{
+			page.WindowUndeclared = true;
 			return;
 		}
 		page.Window = window;
@@ -177,7 +187,23 @@ public partial class CNativePages : Control
 	public bool IsOpen(string name) => _shown?.Any(page => page.Page.Name == name && page.Window is not null) == true;
 
 	/// <summary>Whether a page's own window - one with neither a host nor a dock - is up: it stands as a screen does.</summary>
-	public bool OwnWindowOpen => _shown?.Any(page => Own(page) && page.Window is not null) == true;
+	public bool OwnWindowOpen
+	{
+		get
+		{
+			// A loop, not a query: asked every frame.
+			foreach (CShown page in _shown ?? NoneShown)
+			{
+				if (page.Window is not null && Own(page))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	private static readonly List<CShown> NoneShown = new();
 
 	/// <summary>Every page's own window shut, as a country screen opens over them.</summary>
 	public void ShutOwn()
@@ -233,7 +259,14 @@ public partial class CNativePages : Control
 			if (hosted && page.Page.Opener.Length > 0)
 			{
 				bool fresh = false;
-				if (hostOpen && page.Opener is null && CGuiWindow.Create(_context, page.Page.Opener) is { } opener)
+				CGuiWindow? opener = null;
+				if (hostOpen && page.Opener is null && !page.OpenerUndeclared)
+				{
+					opener = CGuiWindow.Create(_context, page.Page.Opener);
+					// Reported once, not every frame the host is up.
+					page.OpenerUndeclared = opener is null;
+				}
+				if (opener is not null)
 				{
 					page.Opener = opener;
 					AddChild(opener);

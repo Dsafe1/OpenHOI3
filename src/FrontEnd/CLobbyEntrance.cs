@@ -23,12 +23,6 @@ public partial class CLobbyEntrance : Control
 	private float _targetHeight;
 	private ulong _startedAt;
 
-	/// <summary>Its frames and the longest of them, printed as it ends: a frame held there stops the camera.</summary>
-	private int _frames;
-	private double _longest;
-	private double _longestAt;
-	private int _over50;
-
 	/// <summary>Whether it is still playing.</summary>
 	public bool Playing { get; private set; }
 
@@ -103,16 +97,6 @@ public partial class CLobbyEntrance : Control
 			return;
 		}
 		double seconds = (Time.GetTicksUsec() - _startedAt) / 1_000_000d;
-		_frames++;
-		if (delta > _longest)
-		{
-			_longest = delta;
-			_longestAt = seconds;
-		}
-		if (delta > 0.05)
-		{
-			_over50++;
-		}
 		Step(seconds);
 	}
 
@@ -157,10 +141,6 @@ public partial class CLobbyEntrance : Control
 			return;
 		}
 		Playing = false;
-		GD.Print($"Lobby's arrival: {_frames} frames, the longest {_longest * 1000:0} ms at {_longestAt:0.00} s, {_over50} over 50 ms.");
-		_frames = 0;
-		_longest = 0;
-		_over50 = 0;
 		Visible = false;
 		SetProcess(false);
 		_menu.Visible = false;
