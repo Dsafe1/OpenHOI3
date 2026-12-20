@@ -21,8 +21,8 @@ public static class CArrowMesh
 	/// <summary>The first point twice; then a new point when the last but one is over five away; and the last always follows.</summary>
 	public static void AddPoint(List<(float X, float Y)> points, float x, float y) => AddPoint(points, x, y, Spacing);
 
-	/// <summary>The pen's spacing, squared: a point a map pixel and a half from the last.</summary>
-	public const float PenSpacing = 2.25f;
+	/// <summary>The pen's spacing, squared: a point three quarters of a map pixel from the last.</summary>
+	public const float PenSpacing = 0.5625f;
 
 	/// <summary>As <see cref="AddPoint(List{ValueTuple{float, float}}, float, float)"/>, the points this far apart, squared.</summary>
 	public static void AddPoint(List<(float X, float Y)> points, float x, float y, float spacing)

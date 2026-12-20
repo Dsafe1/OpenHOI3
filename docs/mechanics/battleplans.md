@@ -53,7 +53,7 @@ Every tool takes the left press; plain select leaves it to the map as well. Righ
 **The pen** (*ours*, 2026-12-18; the user: "a pen tool ... so that you can even draw stuff"): a mod's window
 `openhoi_plan_pen` with a button `pen`, put among the tools at its place - BlackICE's under `erase` - and its tooltip the
 mod's `OPENHOI_BP_TOOLTIP_TOOL_PEN`. With it a press, the mouse and a release draw a line as the hand went: a point
-whenever the mouse is more than a map pixel and a half from the last (the arrows' five), and no smoothing at the release.
+whenever the mouse is more than three quarters of a map pixel from the last (a pixel and a half until 2026-12-20; the user: "I want that distance at least halved") (the arrows' five), and no smoothing at the release.
 Every place the mouse passes is taken as its events come, not once a frame, and the line runs on to where the button is
 let go - a flick between two frames is a line - and a press let go where it was made leaves a dot, a line of 0.6 map
 pixels (2026-12-20; the user: "Pen tool should allow for shorter strokes").
