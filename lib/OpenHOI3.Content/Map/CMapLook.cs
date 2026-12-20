@@ -37,10 +37,21 @@ namespace OpenHOI3.Content.Map;
 /// The seconds the province names, the country names and the counters take to fade in or out as the camera crosses the
 /// height that shows or hides them; nought, the original's, shows and hides them at once.
 /// </param>
+/// <param name="TiltSway">
+/// Ours: how much more or less the leant camera leans for a moment as it moves, as a share of its lean - more as it goes
+/// north or comes down, less as it goes south or rises - settling again as it stops; nought, a lean by the height alone.
+/// </param>
+/// <param name="ScreensBlur">
+/// Ours: behind a country screen, in place of the original's picture, what lies under it - the map, the log, the minimap
+/// and the outliner, kept up - blurred by so many mipmap levels; nought, the original's picture and the minimap and the
+/// outliner taken down.
+/// </param>
+/// <param name="ScreensDark">How much that is darkened, 0 to 1.</param>
 public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
 	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null, float TiltClose = 0f, float TiltFrom = 300f,
 	float TiltTo = 60f, bool DayNight = false, (float Greenwich, float Equator, float DegreeX, float DegreeY) Globe = default,
-	float TiltShift = 0f, float Vignette = 0f, float Grain = 0f, float Grade = 0f, float LayerFade = 0f)
+	float TiltShift = 0f, float Vignette = 0f, float Grain = 0f, float Grade = 0f, float LayerFade = 0f, float TiltSway = 0f,
+	float ScreensBlur = 0f, float ScreensDark = 0f)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();

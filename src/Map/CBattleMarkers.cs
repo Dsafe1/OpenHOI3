@@ -54,11 +54,31 @@ public partial class CBattleMarkers : Node2D
 	/// <summary>The country the markers are shown for. A battle it has no part in has none.</summary>
 	public CCountryTag? Player { get; set; }
 
+	/// <summary>
+	/// Ours: the name a mod declares a scene for in <c>interface/openhoi/scenes.txt</c> to draw the markers itself, in place
+	/// of the billboard (<c>combatview.md</c>, section 8).
+	/// </summary>
+	public const string SceneName = "openhoi_battle_marker";
+
+	/// <summary>The mod's scene drawing the markers, or null: the billboard drawn.</summary>
+	private Control? _scene;
+
+	private CGuiContext _gui = null!;
+
+	private static readonly StringName BattlesMethod = "openhoi_battles";
+	private static readonly StringName PlaceMethod = "openhoi_place";
+	private static readonly StringName ReadyMethod = "openhoi_ready";
+	private static readonly StringName ReachMeta = "openhoi_reach";
+
+	/// <summary>A file of the mod's by its path in the game, for the scene's fonts and sounds.</summary>
+	public string ModFile(string gameRelative) => _gui.Directories?.Resolve(gameRelative) ?? gameRelative;
+
 	/// <param name="placeOf">Where a unit's counter stands, on the middle copy of the map.</param>
 	public void Setup(CMap map, CGameState state, CGuiContext gui, CBillboardTypes billboards, Func<CUnit, Vector2> placeOf)
 	{
 		_map = map;
 		_state = state;
+		_gui = gui;
 		_placeOf = placeOf;
 		_far = Load(gui, billboards.Find(CBillboardTypes.CombatStatus));
 		_near = Load(gui, billboards.Find(CBillboardTypes.CombatStatusClose));
@@ -67,6 +87,7 @@ public partial class CBattleMarkers : Node2D
 		// its own over it, which the effect does not draw.
 		Material = CBillboardMaterial.Make(gui, billboards);
 		_numbers = RenderingServer.CanvasItemCreate();
+		MakeScene(gui);
 	}
 
 	/// <summary>Where the markers' numbers are written: a canvas item under this one, drawn over its badges.</summary>
@@ -80,6 +101,112 @@ public partial class CBattleMarkers : Node2D
 	public override void _ExitTree()
 	{
 		RenderingServer.FreeRid(_numbers);
+	}
+
+	/// <summary>
+	/// The mod's scene, where it declares one: laid in the markers' own map pixels, taking no mouse - a click on a marker is
+	/// still the engine's - run while the game's hours run beside the frame, reading nothing of the game, told this node by
+	/// <c>openhoi_ready</c>.
+	/// </summary>
+	private void MakeScene(CGuiContext gui)
+	{
+		if (gui.WindowScenes.Find(SceneName) is not { } declared)
+		{
+			return;
+		}
+		Node? root = null;
+		try
+		{
+			root = ResourceLoader.Load<PackedScene>(declared.Path, "PackedScene", ResourceLoader.CacheMode.Reuse)?.Instantiate();
+		}
+		catch (Exception e)
+		{
+			Content.CDiagnostics.Problem($"map: the battle markers' scene '{declared.Scene}' could not be loaded: {e.Message}; the billboard is drawn");
+			return;
+		}
+		if (root is not Control scene)
+		{
+			root?.QueueFree();
+			Content.CDiagnostics.Problem($"map: the battle markers' scene '{declared.Scene}' could not be loaded as a control; the billboard is drawn");
+			return;
+		}
+		// The billboard's effect is the markers' own drawing, not the scene's.
+		Material = null;
+		scene.MouseFilter = Control.MouseFilterEnum.Ignore;
+		scene.ProcessMode = ProcessModeEnum.Always;
+		_scene = scene;
+		AddChild(scene);
+		if (scene.HasMethod(ReadyMethod))
+		{
+			scene.Call(ReadyMethod, this);
+		}
+	}
+
+	/// <summary>The markers handed to the scene: each battle's two sides, its share and how it goes for the player.</summary>
+	private void TellScene()
+	{
+		if (_scene is null || !_scene.HasMethod(BattlesMethod))
+		{
+			return;
+		}
+		var battles = new Godot.Collections.Array();
+		foreach (Marker marker in _markers)
+		{
+			CCombat combat = marker.Combat;
+			var battle = new Godot.Collections.Dictionary
+			{
+				["share"] = CCombatViewText.Progress(CCombatViewText.Share(combat)) / 100f,
+				["text"] = marker.Text,
+				["mood"] = marker.Frame == CCombatViewText.MarkerGood ? "good" : marker.Frame == CCombatViewText.MarkerBad ? "bad" : "even",
+				["defends"] = Player is { } player && CCombatViewText.Defends(combat, player),
+				["turn"] = marker.Turn,
+				["province"] = combat.Province,
+			};
+			if (CCombatViewText.Flag(_state, combat.Attacker) is { } a && _state.Country(a) is { } ac && _gui.Shields.Flag(ac) is { } af)
+			{
+				battle["attacker"] = a.ToString();
+				battle["attacker_flag"] = af;
+			}
+			if (CCombatViewText.Flag(_state, combat.Defender) is { } d && _state.Country(d) is { } dc && _gui.Shields.Flag(dc) is { } df)
+			{
+				battle["defender"] = d.ToString();
+				battle["defender_flag"] = df;
+			}
+			battles.Add(battle);
+		}
+		_scene.Call(BattlesMethod, battles);
+	}
+
+	/// <summary>
+	/// Where each marker stands now, for the scene: its place in the scene's own pixels - map pixels from the scene's
+	/// corner, the scene laid over the view, as a control is drawn only where its rectangle shows - and the lean's scale
+	/// there, a scale of nought for one out of the view; and the screen pixels to a map pixel.
+	/// </summary>
+	private void PlaceScene()
+	{
+		if (_scene is null || !_scene.HasMethod(PlaceMethod))
+		{
+			return;
+		}
+		var places = new Vector3[_markers.Count];
+		float reach = 40f / Mathf.Max(_zoom, 0.0001f);
+		Rect2 over = _view.Grow(reach * 2f);
+		_scene.Position = over.Position;
+		_scene.Size = over.Size;
+		for (int k = 0; k < _markers.Count; k++)
+		{
+			Marker marker = _markers[k];
+			for (int copy = -1; copy <= 1; copy++)
+			{
+				var here = new Vector2(marker.Place.X + copy * _map.Width, marker.Place.Y);
+				if (_view.Grow(reach).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
+				{
+					places[k] = new Vector3(at.X - over.Position.X, at.Y - over.Position.Y, scale);
+					break;
+				}
+			}
+		}
+		_scene.Call(PlaceMethod, places, _zoom);
 	}
 
 	private static Picture? Load(CGuiContext gui, CBillboardType? type)
@@ -118,6 +245,7 @@ public partial class CBattleMarkers : Node2D
 					CCombatViewText.MarkerText(share)));
 			}
 		}
+		TellScene();
 		QueueRedraw();
 	}
 
@@ -159,6 +287,11 @@ public partial class CBattleMarkers : Node2D
 	public override void _Draw()
 	{
 		RenderingServer.CanvasItemClear(_numbers);
+		if (_scene is not null)
+		{
+			PlaceScene();
+			return;
+		}
 		if (Current() is not { } picture)
 		{
 			return;
@@ -213,11 +346,16 @@ public partial class CBattleMarkers : Node2D
 		}
 		float half = picture.Type.Scale;
 		float reach = half * BadgeShare;
+		// A scene's markers reach as far as it says, in screen pixels, about their place.
+		if (_scene is not null)
+		{
+			reach = (float)_scene.GetMeta(ReachMeta, 24f) / Mathf.Max(_zoom, 0.0001f);
+		}
 		float x = Mathf.PosMod(point.X, _map.Width);
 		CCombat? found = null;
 		foreach (Marker marker in _markers)
 		{
-			Vector2 middle = marker.Place + (BadgeMiddle * half).Rotated(marker.Turn);
+			Vector2 middle = _scene is not null ? marker.Place : marker.Place + (BadgeMiddle * half).Rotated(marker.Turn);
 			float across = Mathf.Abs(Mathf.PosMod(middle.X, _map.Width) - x);
 			across = Mathf.Min(across, _map.Width - across);
 			if (across * across + (middle.Y - point.Y) * (middle.Y - point.Y) <= reach * reach)

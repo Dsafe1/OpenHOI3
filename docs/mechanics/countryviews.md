@@ -129,6 +129,15 @@ builder is shown and hidden quietly. BlackICE drops its production page out of t
 
 A country screen also takes down the minimap, `minimap_bg` and `minimap_overlay` while it is up [exe], as well; the Statistics do not.
 
+*Ours*, where a mod's map look asks for it (`screens_blur`, mipmap levels, and `screens_dark`, 0 to 1, in
+`interface/openhoi/maplook.txt`; nought by default; the user, 2026-12-20: "Maybe it could render + add a blur effect to
+what's behind the tab"): a country screen puts up no picture and takes down neither the minimap nor the outliner.
+What lies under the screens - the map, the log, the minimap, the outliner - is read back blurred and darkened by
+`CScreensBackdrop`, a layer over them and under the screens and the top bar, easing in over 0.28 seconds as a screen
+opens and out over 0.22 as the last closes; it takes the clicks the picture took. The outliner, which stands over the
+screens, is moved under the backdrop as a screen opens and back under the top bar once the backdrop has gone. The
+Statistics keep the picture. Nothing of the game is read for it.
+
 `reversing/findings/FINDINGS-minimap.md`, *The picture behind the country screens*.
 
 **The haze over it** is the screen's `topcolor_*` window, at its declared size and place, and its one picture

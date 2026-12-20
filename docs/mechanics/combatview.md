@@ -209,6 +209,22 @@ both of its sides have a country and a unit.
 
 `confirmed` unless marked.
 
+*Ours*, where a mod declares a scene for `openhoi_battle_marker` in `interface/openhoi/scenes.txt` (the user,
+2026-12-20: "It could be replaced by a godot scene thing to look better"): the scene draws the markers in place of the
+billboard. It is laid in the markers' own layer over the part of the map in view (a control is drawn only where its
+rectangle shows), told the markers node by `openhoi_ready(markers)` (`markers.ModFile(path)` for its files), handed
+the markers as they are worked out by `openhoi_battles(list)` - each a dictionary: `share` (the attacker's, 0 to 1),
+`text` (the number the billboard writes), `mood` (`good`, `even`, `bad` for the player, the billboard's frame),
+`defends`, `turn` (the badge's turn), `province`, and `attacker`/`defender` with their flags' pictures
+(`attacker_flag`, `defender_flag`) - and where each stands whenever the view changes by `openhoi_place(places, zoom)`:
+a `Vector3` each, its place in the scene's pixels and the lean's scale there, nought for one out of view, with the
+screen pixels to a map pixel. A click on one is still the engine's, as far from its place as the scene's meta
+`openhoi_reach` says in screen pixels. The battles it shows and when are the billboard's. Nothing of the game is read
+by the scene.
+
+Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
+why is not established (BlackICE now draws them by its scene).
+
 - **Only for a battle the player has a part in.** Nobody else's battle has a marker.
 - **Only for a battle on land, and not before its fourth hour.** The original refreshes the
   marker in one place, at the end of a battle's hour, beside the two questions of who has lost -

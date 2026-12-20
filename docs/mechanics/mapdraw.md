@@ -621,6 +621,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   as it takes its slot, as the original's - the country names as the far view begins (`CMapView.StepCountryNames`), and
   what the far view hides - the counters, the buildings, the markers, the objectives - as it ends
   (`CUnitCounters.FadeSeconds`), drawn until they have faded out. Nothing of the game is read for it.
+- **The lean sways with the camera's motion** (`tilt_sway` in the map look, a share of the lean, nought by default;
+  the user, 2026-12-20: "maybe the camera itself can tilt a little when moving to a direction"): where the camera
+  leans already, it leans up to that share more as it goes north or comes down and less as it goes south or rises,
+  by its speed across the screen (2,400 pixels a second the most) and the zoom's rate, eased in and settling as it
+  stops (`CMapView.StepSway`). Far out, where it looks straight down, nothing changes.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height

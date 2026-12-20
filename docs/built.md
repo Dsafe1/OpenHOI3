@@ -1351,6 +1351,11 @@ history: `git show 257ed568:CLAUDE.md`.
   a motion's `zoom`): a mod's home of the folders the screen opens on, its tiles opening a folder's tree and a back key
   leading home, the two zooming one into the other "similar to phone apps", and the tree dragged with the left button
   too - at the user's word and sketch - `frontendlook.md`, sections 8 to 8.2; `technologyscreen.md`, section 8
+- Battle markers by a scene, a swaying lean and a blur behind the screens, 2026-12-20, ours and an enhanced game's
+  (`CBattleMarkers.MakeScene`, `CMapView.StepSway`, `CScreensBackdrop`): a mod's scene drawing the map's battle markers
+  from the battles handed to it, the leant camera leaning a little more or less as it moves, and what lies under a
+  country screen blurred and darkened with the minimap and the outliner kept up - at the user's word -
+  `combatview.md`, section 8; `mapdraw.md`, section 9; `countryviews.md`, section 6
 
 ## The diary
 

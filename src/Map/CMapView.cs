@@ -1696,8 +1696,35 @@ public partial class CMapView : Node2D
 		}
 	}
 
-	/// <summary>The lean the 3D camera is given: the lobby's arrival's or the height's, the more.</summary>
-	public float ShownTilt => Mathf.Max(Tilt, CloseTilt);
+	/// <summary>
+	/// The lean the 3D camera is given: the lobby's arrival's or the height's, the more - the height's swayed a little by how
+	/// the camera moves (<see cref="CMapLook.TiltSway"/>).
+	/// </summary>
+	public float ShownTilt => Mathf.Max(Tilt, Mathf.Min(CloseTilt * (1f + _sway), CMapSurfaceCamera.MostTilt));
+
+	/// <summary>The lean's sway now, a share of the height's lean, easing towards what the camera's motion asks.</summary>
+	private float _sway;
+
+	/// <summary>
+	/// The lean swayed by the camera's motion this frame, where the mod's map look asks: more as it goes north or comes
+	/// down, less as it goes south or rises, by its speed across the screen, settling as it stops. Only where the camera
+	/// leans already, so the straight-down view far out is never leant.
+	/// </summary>
+	private void StepSway(double delta, Vector2 before, float zoomBefore)
+	{
+		float most = _mapLook.TiltSway;
+		if (most <= 0f || delta <= 0d || CloseTilt <= 0f || Tilt > 0f)
+		{
+			_sway = 0f;
+			return;
+		}
+		float seconds = (float)delta;
+		// Screen pixels a second, north up; and the zoom's rate, in e-folds a second.
+		float north = (before.Y - _camera.Position.Y) * _camera.Zoom.X / seconds;
+		float diving = Mathf.Log(Mathf.Max(_camera.Zoom.X, 1e-6f) / Mathf.Max(zoomBefore, 1e-6f)) / seconds;
+		float want = most * (0.6f * Mathf.Clamp(north / 2400f, -1f, 1f) + 0.4f * Mathf.Clamp(diving / 3f, -1f, 1f));
+		_sway += (want - _sway) * Mathf.Min(1f, seconds * 3.5f);
+	}
 
 	private float _overlaysShown = 1f;
 	private float _overlaysLaid = 1f;
@@ -2778,6 +2805,7 @@ public partial class CMapView : Node2D
 		StepSun(delta);
 		StepScreen();
 		Vector2 before = _camera.Position;
+		float zoomBefore = _camera.Zoom.X;
 		// Under the new look the camera moves by the frame's time held to its recent median, so a slow frame's time paid
 		// back over the next frames does not make the map lurch (CFramePace); the original's look keeps the frame's own.
 		double moving = NewLook && CameraSettings?.Invoke().Legacy != true ? _pace.Next(delta) : delta;
@@ -2786,6 +2814,7 @@ public partial class CMapView : Node2D
 			Scroll(moving);
 		}
 		EaseCamera(moving);
+		StepSway(moving, before, zoomBefore);
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;

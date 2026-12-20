@@ -72,6 +72,12 @@ public partial class CSession : Node
 	private CTheatreView? _theatres;
 	private CLedgerView? _statistics;
 	private CMenuBackground? _menuBackground;
+
+	/// <summary>Ours, where the mod's map look asks: what is under a country screen blurred, in place of the picture.</summary>
+	private CScreensBackdrop? _backdrop;
+
+	/// <summary>Whether the outliner stands under the backdrop now, a country screen up over it.</summary>
+	private bool _outlinerUnder;
 	private CWarfareView? _warfare;
 	private CStrategicEffectsView? _strategicEffects;
 	private CVictoryConditionsView? _victoryConditions;
@@ -1380,6 +1386,15 @@ public partial class CSession : Node
 			_menuBackground.Setup(gui);
 			layer.AddChild(_menuBackground);
 			layer.MoveChild(_menuBackground, 2);
+			// Or, where the mod's map look asks, what lies under the screens blurred: over the log, the minimap and the
+			// picture, under the screens (countryviews.md, section 6).
+			if (gui.MapLook.ScreensBlur > 0f)
+			{
+				_backdrop = new CScreensBackdrop();
+				_backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+				layer.AddChild(_backdrop);
+				layer.MoveChild(_backdrop, 3);
+			}
 			_modeButtons = messageLog;
 			messageLog.ModeButtonPressed += ChooseMapMode;
 			// An enhanced game's native pages of the mod's: windows of the interface files its Lua fills (nativepages.md).
@@ -2147,15 +2162,38 @@ public partial class CSession : Node
 	{
 		bool countryView = _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
 			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
-		bool shown = countryView || _statistics?.IsOpen == true;
+		bool shown = (countryView && _backdrop is null) || _statistics?.IsOpen == true;
 		if (_menuBackground is not null && _menuBackground.Visible != shown)
 		{
 			_menuBackground.SetShown(shown);
 		}
-		if (_minimap is not null && _minimap.Visible == countryView)
+		_backdrop?.SetShown(countryView);
+		if (_minimap is not null && _minimap.Visible == countryView && _backdrop is null)
 		{
 			_minimap.Visible = !countryView;
 		}
+		StandOutliner(countryView);
+	}
+
+	/// <summary>
+	/// With the backdrop, the outliner stays up under a country screen: taken under the backdrop, to be blurred with the
+	/// rest, as a screen opens, and back under the top bar once the backdrop has gone (countryviews.md, section 6).
+	/// </summary>
+	private void StandOutliner(bool countryView)
+	{
+		if (_backdrop is null || _outliner is null || _hud is null || _topBar is null)
+		{
+			return;
+		}
+		bool under = countryView || _backdrop.Amount > 0f;
+		if (under == _outlinerUnder)
+		{
+			return;
+		}
+		_outlinerUnder = under;
+		// Just under the one or the other: moved down, it goes in at the backdrop's place and the backdrop one up; moved up,
+		// taken out first, the top bar comes one down, and it goes in just under it.
+		_hud.MoveChild(_outliner, under ? _backdrop.GetIndex() : _topBar.GetIndex() - 1);
 	}
 
 	/// <summary>
@@ -2897,10 +2935,10 @@ public partial class CSession : Node
 		// (minimap.md, section 1).
 		bool covered = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
 			.Any(view => view is { IsOpen: true });
-		_outliner?.SetCovered(covered);
+		_outliner?.SetCovered(covered && _backdrop is null);
 		if (_minimap is not null)
 		{
-			_minimap.Visible = !covered;
+			_minimap.Visible = !covered || _backdrop is not null;
 			_minimap.SetHour(State.Hour);
 		}
 		// The button of the map's mode down, whoever set it (minimap.md, section 4) - but in one of the game's own modes,
@@ -4863,6 +4901,8 @@ public partial class CSession : Node
 			});
 			if (battle is not null)
 			{
+				GD.Print($"--combat: the {combatKind} battle in province {battle.Province}; every battle: "
+					+ string.Join(", ", State.Combats.Select(each => $"{each.Kind} {each.Province}")));
 				ShowCombat(battle);
 			}
 			else
