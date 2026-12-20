@@ -54,6 +54,9 @@ Every tool takes the left press; plain select leaves it to the map as well. Righ
 `openhoi_plan_pen` with a button `pen`, put among the tools at its place - BlackICE's under `erase` - and its tooltip the
 mod's `OPENHOI_BP_TOOLTIP_TOOL_PEN`. With it a press, the mouse and a release draw a line as the hand went: a point
 whenever the mouse is more than a map pixel and a half from the last (the arrows' five), and no smoothing at the release.
+Every place the mouse passes is taken as its events come, not once a frame, and the line runs on to where the button is
+let go - a flick between two frames is a line - and a press let go where it was made leaves a dot, a line of 0.6 map
+pixels (2026-12-20; the user: "Pen tool should allow for shorter strokes").
 It takes the borders' styles and colour, starting on a style of type `bb_pen` where the settings have one, and is kept
 among the plan's borders - so a plan with pen lines is an ordinary plan, read, saved and drawn by the original as borders
 of many points. Without the mod's window there is no pen.
@@ -71,6 +74,13 @@ Through the install's `battlearrow.fx` (`BattleArrow`, two passes) and `mapinfo.
 The arrows go a colour at a time, the stencil cleared between colours (`reversing/findings/FINDINGS-battleplandraw.md`), and the effect's stencil - equal to nought, incremented where it passes - lets a pixel be painted once in a colour: two arrows of one colour crossing paint the crossing once, the first pass's fill before the second's outline, and an arrow of another colour blends over them. The icons are drawn after every arrow. Godot clears its stencil once a frame, so each colour's passes write a value of their own (`shaders.md`, section 3.7), and each colour's fills and outlines have their own render priority, in the palette's order. Checked with `--click` on 2026-11-13: two red arrows crossing are one red where they cross (168,112,93, where the same run without the stencil gave a darker 193,85,72), and a blue arrow through them blends with both.
 
 **Within a colour every fill is drawn before any outline** - the effect's passes are the outer loop and the arrows the inner, each arrow's body then its head within a pass - and **the arrows go in the order of a stable sort by their type's `start`, the greater first**, equals as the list holds them. `confirmed` (`reversing/findings/FINDINGS-battleplandraw.md`, section 8). So where two arrows of one colour cross, the first in that order takes the crossing in each pass - its fill's transparency and fading - and no outline crosses a fill. This said at first that the original draws each arrow's fill and then its outline: it does not. Here each colour's fills and outlines have their own render priority, and the arrows within one a sorting offset by their place in that order (`CPlanArrowOrder`), they all lying at one depth. *Ours:* the list's order among equals is the order the plans give their strokes here, the original's by the plan layers' walk - `inferred` to be the same. A colour past the fiftieth shares the fiftieth's stencil.
+
+**What each frame costs** (*ours*, 2026-12-20; the user: "the pen tool causes lag"): an object's colour, pulse, place in its
+colour's order and view matrix are handed to its materials only when they change - the pulse only while it is selected,
+the matrix only as the camera moves - and a copy whose box lies wholly beyond one edge of the screen is hidden, the copy a
+map's width east almost always. Before, every plan object set a dozen parameters each frame and drew both copies: on a
+save with 149 pen lines a frame took 7.2 ms against 4.0 for a fresh game; after, 4.2 (`--perf`, the camera still and
+scrolling alike).
 
 ## 12. Text on the map
 

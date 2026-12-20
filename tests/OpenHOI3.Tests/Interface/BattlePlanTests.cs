@@ -177,6 +177,33 @@ public class BattlePlanTests
 	}
 
 	[Fact]
+	public void APensFlickBetweenTwoFramesGoesToWhereTheButtonWasLetGo()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		// No frame's move between the press and the release: the line still runs to the release.
+		editor.Press(100, 100, false);
+		editor.Release(106, 103);
+		CPlanStroke line = Assert.Single(plan.Borders);
+		Assert.Equal((6f, 3f), line.Points[^1]);
+		Assert.NotEmpty(CArrowMesh.Samples(line.Points));
+	}
+
+	[Fact]
+	public void APenTapLeavesADot()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		editor.Press(100, 100, false);
+		editor.Release(100, 100);
+		CPlanStroke dot = Assert.Single(plan.Borders);
+		Assert.Equal(new[] { (0f, 0f), (CArrowMesh.DotLength, 0f) }, dot.Points);
+		Assert.NotEmpty(CArrowMesh.Samples(dot.Points));
+	}
+
+	[Fact]
 	public void ThePenStartsOnTheBorderStyleNamedForIt()
 	{
 		var settings = new CBattlePlanSettings();

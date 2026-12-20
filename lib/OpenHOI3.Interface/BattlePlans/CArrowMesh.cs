@@ -41,6 +41,22 @@ public static class CArrowMesh
 		points[^1] = (x, y);
 	}
 
+	/// <summary>How long a pen's dot is: a press let go where it was made.</summary>
+	public const float DotLength = 0.6f;
+
+	/// <summary>A pen's line too short to make a curve given the length of a dot, so that a tap leaves a mark.</summary>
+	public static void MakeDot(List<(float X, float Y)> points)
+	{
+		if (points.Count == 0 || Samples(points).Count > 0)
+		{
+			return;
+		}
+		(float X, float Y) first = points[0];
+		points.Clear();
+		points.Add(first);
+		points.Add((first.X + DotLength, first.Y));
+	}
+
 	/// <summary>Each point but the ends becomes a quarter itself and three quarters its neighbours' middle, from the old values.</summary>
 	public static void Smooth(List<(float X, float Y)> points, int snapPrefix)
 	{

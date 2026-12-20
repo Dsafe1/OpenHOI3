@@ -317,8 +317,14 @@ public sealed class CPlanEditor
 		if (_stroke is { } stroke && Plan is { } plan)
 		{
 			_stroke = null;
-			// A pen's line stays as the hand drew it.
-			if (Tool != EPlanTool.Pen)
+			// A pen's line stays as the hand drew it, to where the button was let go; a press let go where it was made
+			// leaves a dot.
+			if (Tool == EPlanTool.Pen)
+			{
+				CArrowMesh.AddPoint(stroke.Points, x - stroke.OriginX, y - stroke.OriginY, CArrowMesh.PenSpacing);
+				CArrowMesh.MakeDot(stroke.Points);
+			}
+			else
 			{
 				CArrowMesh.Smooth(stroke.Points, stroke.SnapPrefix);
 			}

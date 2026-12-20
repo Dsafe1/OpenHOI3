@@ -537,6 +537,13 @@ public partial class CBattlePlanWindow : Control
 		{
 			_mouse = mouse.Position;
 		}
+		// The pen takes every place the mouse passes, not only where it is at a frame: a line drawn faster than the
+		// frames come keeps its shape.
+		if (input is InputEventMouseMotion motion && _leftHeld && Editor.Drawing is not null && Editor.Tool == EPlanTool.Pen)
+		{
+			(float x, float y) = _map.WorldAt(motion.Position);
+			Editor.Move(x, y);
+		}
 		if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release && _leftHeld)
 		{
 			_leftHeld = false;

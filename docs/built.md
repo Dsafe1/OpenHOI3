@@ -1883,3 +1883,7 @@ wrong before the font's own arithmetic was read.
   loading screen as a scene.
 - a save chosen in the lobby read on a thread of its own, the lobby drawing on and a mod's scene told (`LoadingSave()`),
   2026-12-20 - `frontend.md`, the lobby's tabs. First used for BlackICE's lobby: the map veiled, a plate naming the save.
+
+- **Battle plans: the pen's short strokes and its cost** (2026-12-20, enhanced look branch): the pen takes every mouse
+  event and runs on to the release, a tap leaves a dot; plan objects set their materials only on a change and a copy off
+  screen is hidden - 149 pen lines went from 3.2 ms a frame to 0.2. `docs/mechanics/battleplans.md`, sections 9 and 11.

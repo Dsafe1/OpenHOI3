@@ -48,6 +48,19 @@ public partial class CMapSurface
 
 		/// <summary>The materials for each copy: one, or a first pass with its second.</summary>
 		public readonly List<(ShaderMaterial Material, CGodotShader? Translation)> Materials = new();
+
+		/// <summary>
+		/// What was last handed to its materials and instances, so that each is set only when it changes: a plan of some
+		/// hundred pen lines set every one of them each frame, a dozen calls a line.
+		/// </summary>
+		public Vector4? Colour;
+		public float Pulse = float.NaN;
+		public int Rank = -1;
+		public float Rotation = float.NaN;
+		public float[]? View;
+
+		/// <summary>Where it lies on the map, so that a copy out of sight is not drawn.</summary>
+		public float MinX, MinY, MaxX, MaxY;
 	}
 
 	private readonly Dictionary<object, CPlanDrawn> _planDrawn = new();
@@ -177,6 +190,11 @@ public partial class CMapSurface
 	/// </summary>
 	private static void SetOrder(CPlanDrawn drawn, int rank)
 	{
+		if (drawn.Rank == rank)
+		{
+			return;
+		}
+		drawn.Rank = rank;
 		foreach (MeshInstance3D instance in drawn.Instances)
 		{
 			instance.SortingOffset = rank * ArrowOrderStep;
@@ -205,6 +223,42 @@ public partial class CMapSurface
 		drawn.Materials.Clear();
 		drawn.Mesh?.Dispose();
 		drawn.Mesh = null;
+		drawn.Colour = null;
+		drawn.Pulse = float.NaN;
+		drawn.Rank = -1;
+		drawn.Rotation = float.NaN;
+		drawn.View = null;
+	}
+
+	/// <summary>The box round the vertices, where a copy is looked for on screen.</summary>
+	private static void Bound(CPlanDrawn drawn, List<CPlanVertex> vertices)
+	{
+		drawn.MinX = drawn.MinY = float.MaxValue;
+		drawn.MaxX = drawn.MaxY = float.MinValue;
+		foreach (CPlanVertex vertex in vertices)
+		{
+			drawn.MinX = Math.Min(drawn.MinX, vertex.X);
+			drawn.MaxX = Math.Max(drawn.MaxX, vertex.X);
+			drawn.MinY = Math.Min(drawn.MinY, vertex.Y);
+			drawn.MaxY = Math.Max(drawn.MaxY, vertex.Y);
+		}
+	}
+
+	/// <summary>The colour and the pulse handed over only when either moves: the pulse only while selected.</summary>
+	private void Tint(CPlanDrawn drawn, Vector4 colour, float pulse, string transparency)
+	{
+		if (drawn.Colour == colour && drawn.Pulse == pulse)
+		{
+			return;
+		}
+		drawn.Colour = colour;
+		drawn.Pulse = pulse;
+		foreach ((ShaderMaterial material, CGodotShader? translation) in drawn.Materials)
+		{
+			CGodotShader?[] one = { translation };
+			Set(material, one, "ArrowColorAlpha", colour);
+			Set(material, one, transparency, pulse);
+		}
 	}
 
 	private bool DrawStroke(CPlanStroke stroke, CBattleArrowType type, Func<int, (float R, float G, float B)> palette, double time)
@@ -238,6 +292,7 @@ public partial class CMapSurface
 			{
 				return true;
 			}
+			Bound(drawn, vertices);
 			var indices = new List<ushort>();
 			for (int at = 0; at + 3 < body; at += 2)
 			{
@@ -263,12 +318,7 @@ public partial class CMapSurface
 			}
 		}
 		(float r, float g, float b) = palette(stroke.Colour);
-		foreach ((ShaderMaterial material, CGodotShader? translation) in drawn.Materials)
-		{
-			CGodotShader?[] one = { translation };
-			Set(material, one, "ArrowColorAlpha", new Vector4(r, g, b, 1f));
-			Set(material, one, "ArrowTransparency", Pulse(time, stroke.IsSelected));
-		}
+		Tint(drawn, new Vector4(r, g, b, 1f), Pulse(time, stroke.IsSelected), "ArrowTransparency");
 		return true;
 	}
 
@@ -303,6 +353,9 @@ public partial class CMapSurface
 			Discard(drawn);
 			drawn.Signature = signature;
 			var corners = new[] { (x - s, y - s, 0f, 1f), (x + s, y - s, 1f, 1f), (x - s, y + s, 0f, 0f), (x + s, y + s, 1f, 0f) };
+			// Turned about its middle, so the box is the circle round it.
+			float reach = s * 1.4143f;
+			(drawn.MinX, drawn.MinY, drawn.MaxX, drawn.MaxY) = (x - reach, y - reach, x + reach, y + reach);
 			drawn.Mesh = BuildMesh(new ushort[] { 0, 1, 2, 1, 3, 2 }, 4, _iconEffect.Value.Translation, (semantic, v) => semantic switch
 			{
 				"POSITION" => new Vector4(corners[v].Item1, corners[v].Item2, 0, 1),
@@ -322,14 +375,40 @@ public partial class CMapSurface
 			}
 		}
 		(float r, float g, float b) = palette(icon.Colour);
-		foreach ((ShaderMaterial material, _) in drawn.Materials)
+		Tint(drawn, new Vector4(r, g, b, 1f), Pulse(time, icon.IsSelected), "IconTransparency");
+		if (drawn.Rotation != icon.Rotation)
 		{
-			Set(material, one, "ArrowColorAlpha", new Vector4(r, g, b, 1f));
-			Set(material, one, "IconTransparency", Pulse(time, icon.IsSelected));
-			Set(material, one, "IconRotation", icon.Rotation);
-			Set(material, one, "IconPosition", new Godot.Vector2(x, y));
+			drawn.Rotation = icon.Rotation;
+			foreach ((ShaderMaterial material, _) in drawn.Materials)
+			{
+				Set(material, one, "IconRotation", icon.Rotation);
+				Set(material, one, "IconPosition", new Godot.Vector2(x, y));
+			}
 		}
 		return true;
+	}
+
+	/// <summary>
+	/// Whether any of a box on the map, lying at the arrows' height, may be on the screen through the given matrix: false
+	/// only where its four corners are all beyond one edge.
+	/// </summary>
+	private static bool InSight(float[] matrix, CPlanDrawn drawn)
+	{
+		int left = 0, right = 0, below = 0, above = 0, behind = 0;
+		foreach ((float x, float y) in new[] { (drawn.MinX, drawn.MinY), (drawn.MaxX, drawn.MinY), (drawn.MinX, drawn.MaxY), (drawn.MaxX, drawn.MaxY) })
+		{
+			System.Numerics.Vector4 clip = CD3DMatrix.Transform(new System.Numerics.Vector4(x, 0.5f, y, 1f), matrix);
+			if (clip.W <= 0f)
+			{
+				behind++;
+				continue;
+			}
+			if (clip.X < -clip.W) left++;
+			if (clip.X > clip.W) right++;
+			if (clip.Y < -clip.W) below++;
+			if (clip.Y > clip.W) above++;
+		}
+		return behind < 4 && left < 4 && right < 4 && below < 4 && above < 4;
 	}
 
 	/// <summary>Every plan mesh's view × projection, the second copy a map's width east.</summary>
@@ -342,16 +421,34 @@ public partial class CMapSurface
 		float[] viewProjection = CD3DMatrix.Multiply(camera.ViewAt, camera.Projection);
 		// Both in the camera's lap, as they were before it ran on past the seam.
 		float lap = camera.Lap * (float)_map.Width;
-		Projection here = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(lap, 0, 0), viewProjection));
-		Projection east = Matrix(CD3DMatrix.Multiply(CD3DMatrix.Translation(lap + _map.Width, 0, 0), viewProjection));
+		float[] hereD3D = CD3DMatrix.Multiply(CD3DMatrix.Translation(lap, 0, 0), viewProjection);
+		float[] eastD3D = CD3DMatrix.Multiply(CD3DMatrix.Translation(lap + _map.Width, 0, 0), viewProjection);
+		Projection? here = null, east = null;
 		foreach (CPlanDrawn drawn in _planDrawn.Values)
 		{
+			// Nothing handed over while the camera stands: it was a dozen calls a line a frame.
+			if (drawn.View is { } view && view.AsSpan().SequenceEqual(hereD3D))
+			{
+				continue;
+			}
+			drawn.View = hereD3D;
+			here ??= Matrix(hereD3D);
+			east ??= Matrix(eastD3D);
 			int perCopy = drawn.Materials.Count / Math.Max(drawn.Instances.Count, 1);
 			for (int index = 0; index < drawn.Materials.Count; index++)
 			{
 				(ShaderMaterial material, CGodotShader? translation) = drawn.Materials[index];
 				CGodotShader?[] one = { translation };
-				Set(material, one, "WorldViewProjectionMatrix", index / Math.Max(perCopy, 1) == 0 ? here : east);
+				Set(material, one, "WorldViewProjectionMatrix", index / Math.Max(perCopy, 1) == 0 ? here.Value : east.Value);
+			}
+			// A copy wholly off the screen is not drawn: the copy a map's width east almost never is.
+			for (int copy = 0; copy < drawn.Instances.Count; copy++)
+			{
+				bool seen = InSight(copy == 0 ? hereD3D : eastD3D, drawn);
+				if (drawn.Instances[copy].Visible != seen)
+				{
+					drawn.Instances[copy].Visible = seen;
+				}
 			}
 		}
 	}
