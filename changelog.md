@@ -8,6 +8,8 @@ for testing and have no section of their own: the first release is the one being
 
 ## [Unreleased]
 
+## [1.0.0] - 2026.12.20
+
 ### Added
 
 - **Initial release.** An engine for Hearts of Iron 3: Their Finest Hour that plays an install as it is - the base
