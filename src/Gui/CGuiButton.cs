@@ -705,7 +705,9 @@ public partial class CGuiButton : CGuiObject
 		{
 			return false;
 		}
-		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f)
+		// A bare button's face is a mod's scene's drawing, which fills its rectangle: the picture it does not show is not
+		// its shape (frontendlook.md, section 10).
+		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f || HasMeta(BareMeta))
 		{
 			return true;
 		}
