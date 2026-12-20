@@ -6,7 +6,7 @@
 
 ## 1. Opening and shutting
 
-The unit panel's `oob_button` opens it, or shuts it if up. It does not pause and is not modal. It shuts itself whenever the units selected are not exactly one, so it lives as long as one unit stays selected. A country screen opening leaves it up. Beside it, the unit panel stands at the browser's width.
+The unit panel's `oob_button` opens it, or shuts it if up. It does not pause and is not modal. It shuts itself whenever the units selected are not exactly one, so it lives as long as one unit stays selected. A country screen opening leaves it up. Beside it, the unit panel stands at the browser's width. The panel's leader window stays at its own place and stands over the browser, its second list among it (`leaders.md`, section 12).
 
 ## 2. The window
 

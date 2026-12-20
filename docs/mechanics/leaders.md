@@ -540,6 +540,20 @@ both open it: whatever window was up for the unit goes and **a new one is always
 second click opens it afresh rather than closing it. The panel writes it each frame and ends it
 the frame after it is hidden; a panel made again ends it too.
 
+**Where it stands.** At its file's place, (325, 150) in `unitpanel.gui` [gui], which the panel
+moving aside for the order of battle browser does not change. **It comes up in front of the
+windows there are** [exe]: a window made by name is drawn over every window made before it
+(`reversing/findings/FINDINGS-guistatic.md`, section 6.5), and this one is made anew at each press,
+where the browser's is made once as the game is entered
+(`reversing/findings/FINDINGS-oobbrowser.md`, section 2). So with the browser's two lists side by
+side - 373 wide each, the second from 373 to 746 - **the window stands over the second list**, as
+the user saw in the original. Built so: the window is made in a layer of the panel's own that the
+session puts over the browser (`CUnitPanel.Over`); before, it was the panel's child and the
+browser, drawn after the panel, hid it. *Ours*: that layer has one place - over the panel and the
+browser, under the brigade cards, the top bar, the outliner and the events' windows - where the
+original's order is by which window was made or raised last. *Not read*: whether opening the
+browser raises its window over a leader window already up.
+
 **Its head** is the leader the unit had as the window opened, **kept for the window's life**: his
 portrait, name, skill as a number, rank on the strip and an icon for each trait (`trait_entry`,
 its `trait_icon` the sprite `icon_` and the trait's key). With none it is the original's empty

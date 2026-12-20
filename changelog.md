@@ -18,6 +18,7 @@ for testing and have no section of their own: the first release is the one being
 - A text box or button written `format = center` is set left, as in the original.
 - The selection groups of Ctrl and a digit are kept in a save.
 - The message log's category boxes follow `settings.txt` and are kept between games.
+- The leader window comes up over the order of battle browser's second list.
 
 ## [1.0.0] - 2026-12-20
 

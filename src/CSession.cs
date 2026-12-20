@@ -1087,7 +1087,14 @@ public partial class CSession : Node
 			_unitPanel.UnitDragStarted += browser.BeginDragUnit;
 			_unitPanel.LeaderDragStarted += browser.BeginDragLeader;
 			_browser = browser;
+			// The leader window over the browser: with its two lists side by side the second stands where the window
+			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
+			layer.AddChild(_unitPanel.Over);
 			layer.AddChild(cards);
+		}
+		else
+		{
+			layer.AddChild(_unitPanel.Over);
 		}
 		_mapView.CombatSelected += ShowCombat;
 

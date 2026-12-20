@@ -202,6 +202,23 @@ public partial class CUnitPanel : Control
 		}
 	}
 
+	/// <summary>
+	/// Where the leader window is made: a layer of the panel's own that its owner puts in the interface over the order
+	/// of battle browser, which the panel itself stands under - the original's leader window is made anew at each press
+	/// and so comes up in front of the windows made before it, the browser's two among them (<c>leaders.md</c>, section
+	/// 12). Shown and hidden with the panel. Left out of the tree, the window is made in the panel as before.
+	/// </summary>
+	public Control Over { get; } = new() { Name = "UnitPanelOver", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+
+	public override void _ExitTree()
+	{
+		// A layer nobody put in the interface goes with the panel.
+		if (Over.GetParent() is null)
+		{
+			Over.QueueFree();
+		}
+	}
+
 	/// <summary>The panel stands this far from the screen's left, beside the order of battle browser.</summary>
 	public void SetLeft(float x)
 	{
@@ -242,6 +259,9 @@ public partial class CUnitPanel : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		Visible = false;
+		// The layer its leader window stands in goes with it.
+		Over.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		VisibilityChanged += () => Over.Visible = Visible;
 
 		// The panel of several selected units stands in this one's place; the single panel is never up beside it.
 		_multi = new CMultiUnitPanel();
@@ -394,7 +414,8 @@ public partial class CUnitPanel : Control
 	private void OpenLeaders(CUnit unit)
 	{
 		CloseLeaders();
-		_leaders = CLeaderSelectionPanel.Open(this, _context, _simulation, _player, unit, _keptTraitFilters);
+		_leaders = CLeaderSelectionPanel.Open(Over.IsInsideTree() ? Over : this, _context, _simulation, _player, unit,
+			_keptTraitFilters);
 		if (_leaders is not null)
 		{
 			_leaders.RemoveAllPressed += ConfirmRemoveAll;
