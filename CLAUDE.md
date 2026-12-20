@@ -447,12 +447,13 @@ these ways, each looking like a result until a control showed the test was dead:
 - **What a player or a modder would notice gets its line in `changelog.md`, in the session it
   is built** (the user's word), without being asked for it. The file is in the Keep a
   Changelog form: the line goes under *Unreleased*, beneath *Added*, *Changed*, *Deprecated*,
-  *Removed*, *Fixed* or *Security*, says in a line or two what is different for them, and links
-  the spec or `docs/enhanced-features.md` for the rest. Not for a refactoring, a test or a
-  document; and a mend of something *Unreleased* itself added gets no line - correct the line
-  that added it. **Until the first release, *Unreleased* is that release's own account and is
-  kept short**: a larger feature of the enhanced mode joins the list there, and a single fix or
-  choice is covered by the line that points at `docs/enhanced-features.md`. A release is the
+  *Removed*, *Fixed* or *Security*, and **is a bullet of one short sentence, about twelve words
+  at most, with no link to the documents** (the user's word) saying what is different for them -
+  no bold heading, no second sentence, no sub-bullets.
+  Not for a refactoring, a test or a document; and a mend of something *Unreleased* itself
+  added gets no line - correct the line that added it. **Until the first release, *Unreleased*
+  is that release's own account and is kept short**: a larger feature of the enhanced mode
+  joins the list there, and a single fix or choice is covered by the enhanced mode's line. A release is the
   user's to tag; when one is made, *Unreleased* becomes `## [<x>] - <yyyy-mm-dd>` and an empty
   *Unreleased* is opened above it.
 - **No date in what you write, unless the point does not make sense without one** (the user's
