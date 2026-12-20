@@ -675,7 +675,12 @@ order the traits lie in its memory; here in the order of the traits file** (*our
   before. The original's pictures have one frame, so nothing changes there.
 - **The panel's way in and out**: the panel's node stays up while its window has a mod's motion (`windows.txt`), so the
   window's way out plays as the last unit is let go; selecting another unit writes the panel again in place. Beside the
-  order of battle browser it slides to its new place over 0.26 s rather than jumping.
+  order of battle browser it slides to its new place over 0.26 s rather than jumping. A panel drawn with a scene that
+  goes by itself (`frontendlook.md`, sections 8 and 10) goes in place as the last unit is let go, its entries kept until
+  the scene has gone (2026-12-20).
+- **A brigade's model level is written once an hour** or when its type changes, not every frame: asked every frame it
+  walked the country's models and allocated, some 22 MB a second with a division selected, which collected the garbage
+  about once a second (measured, 2026-12-20). The level moves with research and the brigade's type alone.
 
 ## What is not built
 

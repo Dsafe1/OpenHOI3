@@ -72,6 +72,9 @@ The same as the first, with its own rows, scroll and expansion.
   the panel as far.
 - **A row tinted by its unit's kind**: `drag_button`'s picture with 14 frames or more shows its unit's kind's two (the
   row and the row lit), in `CUnitTint`'s order (`unitpanel.md`, *Ours*); with fewer, its first two, as before.
+- **A window drawn with a scene** (`frontendlook.md`, section 10) holds its elements in the scene's nodes rather than as
+  its children: the browser finds its list and its buttons there too (`CGuiWindow.TryFindOwn`), each view its own
+  (2026-12-20, BlackICE's order of battle as scenes).
 - **`openhoi_branch`**, an element of a mod's row, is shown on every row but the roots: a branch drawn towards the
   commander's row.
 

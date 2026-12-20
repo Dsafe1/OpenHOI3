@@ -70,6 +70,14 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	public void Leave()
 	{
+		// A window drawn with a scene that goes by itself (frontendlook.md, section 10): hidden, its scene goes, and the
+		// window is freed once it has.
+		if (!HasMotion && SceneGoes && IsInsideTree() && Visible)
+		{
+			Visible = false;
+			GetTree().CreateTimer(SceneGoing + 0.05f).Timeout += QueueFree;
+			return;
+		}
 		if (!HasMotion || !IsInsideTree() || !Visible)
 		{
 			QueueFree();
@@ -576,6 +584,19 @@ public partial class CGuiWindow : CGuiObject
 	public CGuiButton? TryFindButton(string name)
 	{
 		return _buttons.GetValueOrDefault(name);
+	}
+
+	/// <summary>
+	/// An element of any kind the window holds itself, by its name - a nested window's not looked in - or null: for code
+	/// that walks a window's own children, which a window drawn with a scene holds in the scene's nodes instead
+	/// (frontendlook.md, section 10).
+	/// </summary>
+	public Control? TryFindOwn(string name)
+	{
+		return _listBoxes.GetValueOrDefault(name) as Control ?? _buttons.GetValueOrDefault(name) as Control
+			?? _windows.GetValueOrDefault(name) as Control ?? _icons.GetValueOrDefault(name) as Control
+			?? _textBoxes.GetValueOrDefault(name) as Control ?? _scrollbars.GetValueOrDefault(name) as Control
+			?? _boxes.GetValueOrDefault(name);
 	}
 
 	/// <summary>A list box the window may or may not have; see <see cref="TryFindButton"/>.</summary>

@@ -337,20 +337,61 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		bool wasShown = _unit is not null;
 		_unit = unit;
 		if (_window is not null)
 		{
+			// A panel drawn with a scene that goes by itself (frontendlook.md, section 10): the scene asked to go where it
+			// stands, its entries kept as they were until it has gone, and the list emptied then - unless a unit was
+			// selected again meanwhile.
+			if (unit is null && wasShown && _window is { SceneGoes: true, Visible: true } && IsVisibleInTree())
+			{
+				CloseLeaders();
+				CloseUpgradeList();
+				float seconds = _window.GoInPlace();
+				if (seconds > 0f)
+				{
+					int going = ++_goings;
+					_goingOut = true;
+					GetTree().CreateTimer(seconds + 0.05).Timeout += () =>
+					{
+						if (!IsInstanceValid(this) || going != _goings)
+						{
+							return;
+						}
+						_goingOut = false;
+						_window.EndGoingInPlace();
+						_window.Visible = _unit is not null;
+						ShowPanels();
+						Rebuild();
+					};
+					ShowPanels();
+					return;
+				}
+			}
+			if (_window.GoingInPlace)
+			{
+				++_goings;
+				_goingOut = false;
+				_window.EndGoingInPlace();
+			}
 			_window.Visible = unit is not null;
 		}
 		ShowPanels();
 		Rebuild();
 	}
 
+	/// <summary>Whether the panel's scene is going, its entries kept until it has (<see cref="ShowUnit"/>).</summary>
+	private bool _goingOut;
+
+	/// <summary>Counts the panel's goings, so that one overtaken by a new selection does not end the next.</summary>
+	private int _goings;
+
 	private void ShowPanels()
 	{
 		// A mod's motion for the panel plays its way out: the node stays up, the window it holds hidden and drawn going
-		// (frontendlook.md, section 8).
-		Visible = IsOpen || _window is { HasMotion: true };
+		// (frontendlook.md, section 8); a scene that goes by itself the same.
+		Visible = IsOpen || _window is { HasMotion: true } || _goingOut;
 	}
 
 	public override void _Process(double delta)

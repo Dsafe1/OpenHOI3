@@ -135,6 +135,11 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 		return window is null ? null : new CUnitBrigadeRow(window, context, state, owner, line);
 	}
 
+	/// <summary>The hour and the type the model's level was last written for.</summary>
+	private long _levelAt = -1;
+
+	private CSubUnitType? _levelType;
+
 	public override void Update()
 	{
 		if (_line is not null)
@@ -154,7 +159,14 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 				&& CBrigadeUpgrades.Targets(_state, _player, SubUnit).Count > 0);
 		}
 		Set(_name, SubUnit.Name);
-		Set(_level, CUnitPanelText.BrigadeLevel(_state, _owner, SubUnit));
+		// The model's level moves with research and with the brigade's type, by the hour at most; asked every frame it walked
+		// the country's models and allocated with each brigade, which collected the garbage about once a second.
+		if (_levelAt != _state.TotalHours || !ReferenceEquals(_levelType, SubUnit.Type))
+		{
+			_levelAt = _state.TotalHours;
+			_levelType = SubUnit.Type;
+			Set(_level, CUnitPanelText.BrigadeLevel(_state, _owner, SubUnit));
+		}
 		Set(_amount, CUnitPanelText.BrigadeMen(SubUnit));
 		// With a pride's bonus, as the card's and the summary's: the original's CSubUnit::ExperienceWithPride.
 		_experience?.SetFrame(CUnitPanelText.ExperienceFrame(CBrigadeCardText.Experience(_state, SubUnit)));

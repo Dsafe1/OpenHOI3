@@ -147,7 +147,13 @@ public partial class COobBrowser : Control
 
 	private static T? Direct<T>(Node window, string name) where T : Node
 	{
-		return window.GetChildren().OfType<T>().FirstOrDefault(child => child.Name == name);
+		T? direct = window.GetChildren().OfType<T>().FirstOrDefault(child => child.Name == name);
+		// A window drawn with a scene holds its elements in the scene's nodes, not as its children (frontendlook.md, s. 10).
+		if (direct is null && window is CGuiWindow { IsScene: true } drawn)
+		{
+			return drawn.TryFindOwn(name) as T;
+		}
+		return direct;
 	}
 
 	private CGuiWindow? MakeFloating(string name)

@@ -1828,3 +1828,9 @@ wrong before the font's own arithmetic was read.
 - a battle window drawn by a scene freed only after its scene has gone, 2026-12-20 - `frontendlook.md`, section 8; and
   the developer switch `--combat=land|naval|air`, bringing up the window of the game's first battle of that kind
   (above `RunDeveloperArguments`). First used for BlackICE's province view and battle window as scenes.
+- the unit panel, the order of battle and the cards drawn by scenes, 2026-12-20: the unit panel going in place as the last
+  unit is let go, a card let go by `Leave` freed once its scene has gone (`frontendlook.md`, section 8), the order of
+  battle finding its parts in a scene window (`CGuiWindow.TryFindOwn`, `oobbrowser.md`, *Ours*), and a brigade row's
+  model level written once an hour instead of every frame - the panel's steady allocation, some 22 MB a second with a
+  division selected and a collection about every second, back to what the game makes with nothing selected
+  (`unitpanel.md`, *Ours*). First used for BlackICE's unit panel, order of battle and cards as scenes.
