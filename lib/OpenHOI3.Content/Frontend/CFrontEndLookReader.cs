@@ -165,11 +165,11 @@ public static class CFrontEndLookReader
 	{
 		var look = new CGameStartLook(block.Text("sound", ""), block.Text("music", ""),
 			block.Float("dim", CGameStartLook.DefaultDim, 0f, 1f), block.Float("fade_in", CGameStartLook.DefaultFadeIn, 0f, 60f),
-			block.Float("leave", 0f, 0f, 10f));
+			block.Float("leave", 0f, 0f, 10f), (int)block.Float("opening_event", 0f, 0f, 9999999f));
 		block.Done();
-		if (look.Sound.Length == 0 && look.Music.Length == 0)
+		if (look.Sound.Length == 0 && look.Music.Length == 0 && look.OpeningEvent == 0)
 		{
-			block.Report("game_start names neither a sound nor music, and is left out");
+			block.Report("game_start names neither a sound, music nor an opening event, and is left out");
 			return null;
 		}
 		return look;

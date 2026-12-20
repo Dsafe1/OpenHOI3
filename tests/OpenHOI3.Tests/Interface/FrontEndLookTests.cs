@@ -140,7 +140,7 @@ public class FrontEndLookTests
 		Assert.Contains(problems, p => p.Contains("darken of 2 is held to 1"));
 		Assert.Contains(problems, p => p.Contains("quick_start is yes or no"));
 		Assert.Contains(problems, p => p.Contains("'colour' is not a block"));
-		Assert.Contains(problems, p => p.Contains("game_start names neither a sound nor music"));
+		Assert.Contains(problems, p => p.Contains("game_start names neither a sound, music nor an opening event"));
 		Assert.Equal(9, problems.Count);
 	}
 
@@ -411,6 +411,15 @@ public class FrontEndLookTests
 		var problems = new List<string>();
 		Assert.Equal(1.4f, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" leave = 1.4 }", problems.Add).GameStart!.Leave);
 		Assert.Equal(0f, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" }", problems.Add).GameStart!.Leave);
+		Assert.Empty(problems);
+	}
+
+	[Fact]
+	public void TheOpeningEventIsReadAndMayStandAlone()
+	{
+		var problems = new List<string>();
+		Assert.Equal(59990, CFrontEndLookReader.Parse("game_start = { opening_event = 59990 }", problems.Add).GameStart!.OpeningEvent);
+		Assert.Equal(0, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" }", problems.Add).GameStart!.OpeningEvent);
 		Assert.Empty(problems);
 	}
 

@@ -1887,3 +1887,7 @@ wrong before the font's own arithmetic was read.
 - **Battle plans: the pen's short strokes and its cost** (2026-12-20, enhanced look branch): the pen takes every mouse
   event and runs on to the release, a tap leaves a dot; plan objects set their materials only on a change and a copy off
   screen is hidden - 149 pen lines went from 3.2 ms a frame to 0.2. `docs/mechanics/battleplans.md`, sections 9 and 11.
+
+- **A mod's opening event** (2026-12-20, enhanced look branch): `opening_event` in `game_start` names an event fired for
+  the player once a new game has opened, the camera come down - posted as the player's command, never for a save loaded
+  or a playback. BlackICE's welcome. `docs/mechanics/frontendlook.md`, section 3.

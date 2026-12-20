@@ -1716,6 +1716,7 @@ public partial class Main : Control
 			Name = "Session", Music = _music, PlaysClicks = switched, Surfaces = _surfaces, Net = _net,
 			SwitchesAgain = switched && _replayChain is not null && _replayAt > 0 || switchesAgain,
 			LookThrough = _replayLook, Arriving = arriving ?? System.Array.Empty<CCountryTag>(),
+			OpeningEvent = _look.GameStart?.OpeningEvent ?? 0,
 		};
 		session.Setup(_directories, game, carried, replayFile);
 		session.LookChosen += tag => _replayLook = tag;

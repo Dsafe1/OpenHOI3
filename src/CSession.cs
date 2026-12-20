@@ -564,6 +564,7 @@ public partial class CSession : Node
 			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f, grey: 1f);
 			FadeHudIn(OpeningSeconds * 0.45f, OpeningSeconds * 0.35f);
 		}
+		FireOpeningEvent(OpensFromBlack ? OpeningSeconds : 0.5f);
 		if (_carried is null || SwitchesAgain)
 		{
 			RunDeveloperArguments();
@@ -577,6 +578,37 @@ public partial class CSession : Node
 	/// </summary>
 	public bool OpensFromBlack => _carried is null && _mapView.NewLook
 		&& (!IsScriptedRun() || UserArguments().Contains("--animate"));
+
+	/// <summary>
+	/// Ours: the event a mod's <c>game_start</c> names as its <c>opening_event</c> (frontendlook.md, section 3), fired for
+	/// the player once, on a new game - not a save loaded, a session made again around the same game or a playback, which
+	/// plays back the one its recording posted - after <paramref name="delay"/> seconds, the camera come down. Posted as the
+	/// player's command, so that a recording and the other machines of a game between machines have it as it went.
+	/// </summary>
+	private void FireOpeningEvent(float delay)
+	{
+		if (OpeningEvent <= 0 || _carried is not null || State.LoadedFromSave || State.Replay is { IsReplaying: true }
+			|| Player is null)
+		{
+			return;
+		}
+		CCountryTag whose = Player.Tag;
+		GetTree().CreateTimer(delay).Timeout += () =>
+		{
+			if (IsInstanceValid(this) && IsInsideTree())
+			{
+				_simulation.Post(new CFireEventCommand(OpeningEvent, whose));
+				// Paused, as a game opens, it is shown at once; with the clock running the next hour's turn takes it.
+				if (!GameBusy)
+				{
+					_simulation.Pump();
+				}
+			}
+		};
+	}
+
+	/// <summary>The event fired for the player as a new game opens, nought for none (<see cref="FireOpeningEvent"/>).</summary>
+	public int OpeningEvent { get; init; }
 
 	/// <summary>Each of the interface's layers brought from clear to solid, after a delay, over so many seconds.</summary>
 	private void FadeHudIn(float delay, float seconds)

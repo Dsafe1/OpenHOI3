@@ -183,6 +183,13 @@ out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load goi
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
 plate lifting and the nations dropping away.
 
+**The opening event (ours, 2026-12-20).** `opening_event = <id>` in `game_start` [mod] names an event fired for the
+player once a **new** game has opened (`CSession.FireOpeningEvent`): after the camera's opening has come down (3.1
+seconds), or half a second where there is no opening. Not for a save loaded (`CGameState.LoadedFromSave`), a session
+made again around the same game, or a playback, which has the event its recording posted. It is posted as the player's
+command (`CFireEventCommand`, its trigger not asked), so a recording and a game between machines carry it; the event is
+the mod's own, best `is_triggered_only`. The key may stand alone in the block. BlackICE names 59990, its welcome.
+
 **Continue's going (ours, 2026-12-19).** Continue on the main menu starts its save through the same start, so `leave`
 gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main menu
 panel's scene, where it has `openhoi_leaving(seconds)`, is told; and the mod's scene (section 4) strikes its greatest
