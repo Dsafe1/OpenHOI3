@@ -96,6 +96,7 @@ public static class CSaveLoader
 		ClausewitzNode? combats = null;
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
+		var selectionGroups = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
 		int rulesForm = CSaveTop.RulesFormOf(root);
@@ -206,6 +207,10 @@ public static class CSaveLoader
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
 					break;
+				// The digits' selection groups, read once every unit has its number (CSaveSelectionGroups).
+				case CSaveSelectionGroups.Key when node.IsBlock:
+					selectionGroups.Add(node);
+					break;
 				// The local player's, given to whoever is played once that is known (savegame.md, section 14).
 				case "automate_trade":
 					automateTrade = node.Value == "yes";
@@ -221,6 +226,10 @@ public static class CSaveLoader
 		}
 
 		units.Finish();
+		foreach (ClausewitzNode groups in selectionGroups)
+		{
+			CSaveSelectionGroups.Read(state, groups, ids, report);
+		}
 		Sim.Units.CBrigadeUpgrades.RegisterLines(state);
 		state.LastUnitId = Math.Max(state.LastUnitId, ids.Highest);
 		// The rebels' armies and brigades, numbered on their counter, keep that number for the save (rebels.md, section 6).

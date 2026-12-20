@@ -3463,8 +3463,8 @@ None of these blocks the list above.
   loader's numbering of types, built as the files' order.
 
 - **Selection leaves out** (`docs/mechanics/selection.md`, *Ours*, *Not built* and *Not established*):
-  Ctrl and a click on the single panel's battle row, which here opens the battle and selects nothing more; the selection
-  groups are not saved; the rows do not move right for an open side menu; and **whether the
+  Ctrl and a click on the single panel's battle row, which here opens the battle and selects nothing more; ~~the selection
+  groups are not saved~~ (saved and loaded, `savegame.md`, section 32); the rows do not move right for an open side menu; and **whether the
   original ever sees Alt**, which by the bytes cancels a box and by its keyboard is never set - here Alt does nothing.
 
 - **The province view leaves out** (`docs/mechanics/provinceview.md`, *Ours* and *Not established*):

@@ -1377,3 +1377,58 @@ was made on, when it had three modes. Nothing of the simulation reads the rule: 
 the state's hash. The rule to keep the record, the Wiki behaviour's other half, is `openhoi_statistics`' `collect`
 (`statisticsrecord.md`, section 5). Checked by `OpenHOI3.SaveCheck write` on the vanilla 1942 save, which has no
 key: written back with `openhoi_wiki_intel=no`.
+
+## 32. The selection groups
+
+Built (`CSaveSelectionGroups`; `selection.md`, section 7), from `reversing/findings/FINDINGS-savegame.md`,
+section B.6. All [exe]. At the top, after `allied_objectives` and before `strategic_warfare`, **one block for each
+country that has a unit in any of its ten groups**, in the countries' order:
+
+    selectionGroups=
+    {
+    	tag="ITA"
+    	0=
+    	{
+
+    		{
+    			id=12
+    			type=41
+    		}
+    	}
+    	3=
+    	{
+
+    		{
+    			id=7
+    			type=41
+    		}
+
+    		{
+    			id=2
+    			type=4713
+    		}
+    	}
+    }
+
+the country's `tag`, then each group that holds units under its number, nought to nine, a unit an id pair in a block
+**with no key**, the serial first as everywhere (section 5), an empty line before each - the original's block opener
+begins with a line's end, which after a key ends the key's line and with no key leaves a line empty. A group with no
+unit writes no key and a country with none no block. A unit that is gone is still in its group, and is written: a
+recall passes over it.
+
+**Read back, a block is the whole of its country's ten**: a group it does not name is emptied, and a second block
+for one country replaces the first, the original reading a block into ten lists of its own and copying all ten over
+the country's. A group's key is a whole number written as itself - `3`, not `03`. Read once every unit has its
+number, so a pair answers the number its unit was given.
+
+*Stricter*: a block whose tag no country has is reported and left out, where the original gives it to its null
+country; and a key that is no number of a group - `10`, `03`, a word - is reported and left out, where the original
+reports only one that is no whole number and writes a number past nine **beyond its ten lists**, into its own
+loader's memory.
+
+Nothing of the simulation reads a group, so a game saved and loaded plays on as it would have; what the block keeps
+is each player's own arrangement. Checked by tests and by `OpenHOI3.SaveCheck write` on a copy of
+`Germany1936_01_07_22` with three groups of the save's own units written into it by hand in the layout above:
+the two blocks came back byte for byte, the top level 31 of 31 blocks the same, and the save as it is gave 29 of 29
+with no block written. **No save of the original's that holds the key has been seen**: the layout is the writer's as
+read, not set beside a file.

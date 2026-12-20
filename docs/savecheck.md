@@ -296,7 +296,10 @@ strategies and theatres but for the figures nothing holds (section 16); `write <
 beside the start save, its history counter the save's 5,608 and its pacts the save's in its order. On 2026-11-29
 `keys=lend_lease,lendlease` gave no lend-lease key missing, added or differing in `Germany1936_03_31_19`,
 `Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave`, the three `*_yesterday` keys held since; main's
-build beside it listed those three as in the save and not written. Run it after
+build beside it listed those three as in the save and not written. On 2026-12-20, for the selection groups
+(`savegame.md`, section 32): a copy of `Germany1936_01_07_22` with two `selectionGroups` blocks of the save's own units
+written into it by hand gave the top level 31 of 31 blocks the same and the two blocks byte for byte, and the save as it
+is 29 of 29 with none written - no save of the original's holding the key was at hand. Run it after
 touching `CSaveWriter`, `CSaveUnitWriter`, a reader's `Write`, how a pact is numbered or anything they write.
 On 2026-12-10, after the text format's reader came to stream (`performance.md`, section 10), the build before and the
 build after wrote the base game's 1942 save and BlackICE's 1952 save back byte for byte the same - 244,561,323 bytes

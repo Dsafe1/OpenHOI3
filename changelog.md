@@ -16,6 +16,7 @@ for testing and have no section of their own: the first release is the one being
 
 - The game follows the resolution and `fullScreen` set in `settings.txt`.
 - A text box or button written `format = center` is set left, as in the original.
+- The selection groups of Ctrl and a digit are kept in a save.
 
 ## [1.0.0] - 2026-12-20
 

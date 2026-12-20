@@ -234,7 +234,8 @@ section 2, `FINDINGS-airorders.md` section 10)
 ## 7. Selection groups
 
 The digits are selection groups, ten for each country, **kept in the game state** - a command sets one, so it is the
-same on every machine. `confirmed`
+same on every machine - **and saved with the game**: a save holds every country's groups and a load gives them back
+(`savegame.md`, section 32). `confirmed`
 
 | keys | does |
 | --- | --- |
@@ -287,7 +288,7 @@ same on every machine. `confirmed`
 - The province right-click menu. ~~The theatre map mode's box~~ is built (the theatre editor's,
   `attaching.md`, section 7), and ~~the cursor's picture while dragging~~ too, with every other cursor of the
   original's (`cursors.md`).
-- The selection groups are not saved, nor loaded.
+- ~~The selection groups are not saved, nor loaded.~~ Saved and loaded, as the original's (`savegame.md`, section 32).
 
 ## 11. Not established
 
