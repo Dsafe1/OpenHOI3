@@ -926,6 +926,37 @@ over a size for a window alone. In every game.
 | why | a game cannot change the screen's mode on Linux, nor on Windows without a call of the system's that leaves the desktop switched where the game dies; a lower size still buys the frame rate a player sets it for, and a higher one draws the map finer. The interface cannot be drawn at another size than the window without giving up the canvas of entry 2, and its own scale is the player's on the Video tab (entry 37) |
 | to undo | change the screen's mode in `CGameOptionsWindow.StartWindow` for a full screen - `ChangeDisplaySettingsEx` with `CDS_FULLSCREEN` on Windows, which the system puts back when the program ends - and leave `ApplyMapScale` at 1 |
 
+## 55. The message log's category boxes are kept between games
+
+**Decided** 2026-12-20, the user's choice of three after players reported that the state of the log did not survive
+leaving the game: "Every game", over an enhanced game alone and over the original's way. Asked with it whether a
+closed log should be remembered: "No, as the original" - the log is open as a game is entered, there as here.
+
+| | |
+| --- | --- |
+| the original | sets the log's six category boxes, as a game is entered, from the six numbers of `categories` in `settings.txt` - 1 shown, 0 hidden and ticked - and **never writes the boxes back**: the file is written as a game is left with the numbers it was read with, so a filter changed in play lasts until the game is left (`reversing/findings/FINDINGS-settingswindow.md`, section C.8) |
+| here | the boxes are set from the key the same way, and a box that changes a number puts the six into the player's settings, written as the game is left. In every game |
+| a mod loses | nothing: no file of a mod's holds the key. A player who plays the original too finds the filter last set here in force there, the original reading the same key |
+| why | a filter is set once for a playthrough, and setting it again at every start reads as a fault. The original keeps the outliner's switches in the same file the same way |
+| to undo | drop the `CategoriesChanged` handler in `CSession`: the key is then read and never changed |
+
+`docs/mechanics/messages.md`, section 5.1.
+
+## 56. Six noughts in `categories` are every category shown, and so is no key
+
+**Decided** 2026-12-20, the user's choice of three, with entry 55: "All shown", over telling the first release's files
+apart from a player's own and over the original's meaning.
+
+| | |
+| --- | --- |
+| the original | reads `categories` over six noughts of its constructor's, and 0 is a category hidden: six noughts, or a file with no key, are a log that shows nothing, every box ticked. No player of it meets that, the `settings.txt` shipped beside the executable - which it reads where the player has none - saying six ones |
+| here | six noughts, however they come about - written, or left by a list that is short or empty - are six ones; and a player with no file or no key has six ones, the install's own file not being read (entry 13) |
+| a mod loses | nothing. A player who hides all six categories finds all six shown at the next start; five hidden are kept |
+| why | the first release wrote six noughts into every settings file it made, taking the constructor's default for a key it did not apply - so applying the key as the original does would have emptied the log of everyone who played that release |
+| to undo | take the test for six noughts out of `CMessageLogFilter`'s constructor |
+
+`docs/mechanics/messages.md`, section 5.1.
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

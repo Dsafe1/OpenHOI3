@@ -12,8 +12,12 @@ public sealed record CUserSettings
 	/// <summary>What a player with no <c>outliner</c> key has. Before <see cref="Default"/>, which is made from it.</summary>
 	public static readonly IReadOnlyList<int> DefaultOutliner = new[] { 10, 4, 5, 6 };
 
-	/// <summary>What a player with no <c>categories</c> key has: six noughts. What they mean is not read.</summary>
-	public static readonly IReadOnlyList<int> DefaultCategories = new[] { 0, 0, 0, 0, 0, 0 };
+	/// <summary>
+	/// What a player with no <c>categories</c> key has: six ones, every category of the log shown - what the settings
+	/// file shipped with the original gives a new player of it. The original's constructor has six noughts, every
+	/// category hidden (<c>docs/compatibility.md</c>, entry 56).
+	/// </summary>
+	public static readonly IReadOnlyList<int> DefaultCategories = new[] { 1, 1, 1, 1, 1, 1 };
 
 	/// <summary>The settings a player with no file has: the original's own defaults.</summary>
 	public static CUserSettings Default { get; } = new();
@@ -129,7 +133,11 @@ public sealed record CUserSettings
 
 	public bool UseLegacyCamera { get; init; }
 
-	/// <summary><c>categories</c>: what they mean is not read; written only where there are any.</summary>
+	/// <summary>
+	/// <c>categories</c>: the message log's six category filters as a game is entered, in the categories' order - 1 a
+	/// category shown, 0 one hidden with its box ticked - and as the boxes stood when the last game was left
+	/// (<c>docs/mechanics/messages.md</c>, section 5.1). Written only where there are any.
+	/// </summary>
 	public IReadOnlyList<int> Categories { get; init; } = DefaultCategories;
 
 	/// <summary>

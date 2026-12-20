@@ -170,12 +170,50 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
   message added**, so messages of several rows let it grow past 100.
 - **A ticked category box hides its category**: its messages are kept and given no rows. Ticking or
   clearing one makes the list again from the oldest message kept, **stopping after 101** - so with more
-  than that shown, the newest are left out until the next is added.
+  than that shown, the newest are left out until the next is added. Which boxes are ticked as a game is
+  entered is the player's settings' (section 5.1).
+- **The log is open as a game is entered**, whatever it was when the last was left [exe]: the original
+  keeps that nowhere, and so it is here (the user's choice, with section 5.1's).
 - A left click on a row of an event's or a decision's message does nothing.
 - *Ours*: the list's rows are made once a frame, however many messages the frame brought. Each
   message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
   the list ends as is the same.
+
+### 5.1 The filters and the player's settings
+
+*From `reversing/findings/FINDINGS-settingswindow.md`, section C.8.* `CMessageLogFilter` in `Interface/Messages`,
+`CMessageLogView`.
+
+**The six numbers of `categories` in the player's `settings.txt` are the log's filters as a game is entered**
+[settings; their meaning exe], one for each category in the order combat, diplomacy, units, provinces, events, others:
+
+| number | the category | its box |
+| --- | --- | --- |
+| 1 | shown | clear |
+| 0 | hidden | ticked |
+| any other | hidden | clear |
+
+- The original reads the file's numbers over six noughts of its own: **the first six are taken**, a seventh is
+  dropped, and **one the file does not reach is 0**.
+- A box ticked turns a 1 to 0 and a box cleared a 0 to 1; nothing else changes a number. The log shows a category
+  only where its number is exactly 1.
+
+**What looks wrong and is built so**: a number that is neither 0 nor 1 - only a file written by hand has one - hides
+its category with the box clear, and no click brings it back: ticked, the box wants a 1 to change, and cleared a 0.
+
+**Ours, two departures by the user's choice:**
+
+- **The boxes are kept** (`docs/compatibility.md`, entry 55). The original never writes them back: its file keeps
+  the numbers it was read with, so a filter changed in play is gone as the game is left. Here a box that changes a
+  number puts the six into the player's settings, which are written as the game is left - as the outliner's switches
+  are, in the original too. In every game.
+- **Six noughts are every category shown, and so is a file with no `categories`** (entry 56). The original's
+  constructor has six noughts - every category hidden - which no player of it meets, the `settings.txt` shipped
+  beside its executable saying six ones. The first release here wrote those six noughts into every settings file it
+  made, the key then being read by nothing.
+
+A game saved and loaded is not touched by any of it: the filters are the player's, not the game's.
 
 ## 6. On the map
 

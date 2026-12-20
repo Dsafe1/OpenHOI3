@@ -46,7 +46,8 @@ defaults are the original's constructors' [exe]. A number is a figure, not thous
 | `openhoi3_port` | 19390 | **a key of ours**, which the original passes over and drops when it writes the file: the port a game is hosted on and an address with none is joined at; written after `lasthost` and only where it is not 19390, so a file that never set it comes out the original's byte for byte (`docs/multiplayer.md`, section 13). Set by the game options' Game tab where a mod declares its row (`gameoptions.md`, section 3) |
 | `debug_saves` | 0 | read and written |
 | `autosave` | `YEARLY` | read and written, and the autosave's frequency (`savegame.md`, section 11). A name that is none of the six is reported and read as `YEARLY` |
-| `simple`, `categories` | yes, six noughts | read and written; what they mean is not read |
+| `simple` | yes | read and written; which panel of the front end comes up first in the original (`reversing/findings/FINDINGS-frontend.md`, section A.1), which nothing here asks |
+| `categories` | six ones (the original's constructor: six noughts) | **applied**: the message log's six category filters as a game is entered - 1 a category shown, 0 one hidden with its box ticked - **and the boxes carried back** as they change, written with the rest as the game is left; six noughts are read as six ones (`messages.md`, section 5.1; `docs/compatibility.md`, entries 55 and 56) |
 | `use_legacy_camera` | no | **applied**: the zoom goes by it (`CMapView.CameraSettings`) |
 | `outliner` | 10 4 5 6 | **applied**: the outliner's sections (`outliner.md`, section 3); **its switches and whether it is open carried back** as they change, and written with the rest as the game is left |
 
@@ -77,6 +78,6 @@ disk by the check.
 
 ## Not established
 
-- What `simple` and `categories` mean.
+- ~~What `simple` and `categories` mean.~~ Read: the table above.
 - ~~Which file a mod reads; the original keeps one in a mod's user folder too, and no mod is played here yet.~~ A mod is
   played now, and its player folder's file is read and written (the head of this page; `mods.md`, section 2).

@@ -74,6 +74,21 @@ public class UserSettingsTests : IDisposable
 	}
 
 	[Fact]
+	public void The_log_s_categories_are_read_as_written_and_with_no_key_are_six_ones()
+	{
+		File.WriteAllText(_path, "categories=\n{\n1 0 1 1 0 1 }\n");
+		Assert.Equal(new[] { 1, 0, 1, 1, 0, 1 }, CUserSettingsReader.Read(_path).Categories);
+
+		// The file's own numbers are kept, six noughts too: what they mean is the log's (CMessageLogFilter).
+		File.WriteAllText(_path, "categories=\n{\n0 0 0 0 0 0 }\n");
+		Assert.Equal(new[] { 0, 0, 0, 0, 0, 0 }, CUserSettingsReader.Read(_path).Categories);
+
+		File.WriteAllText(_path, "gui=\n{\nlanguage=l_english\n}\n");
+		Assert.Equal(new[] { 1, 1, 1, 1, 1, 1 }, CUserSettingsReader.Read(_path).Categories);
+		Assert.Equal(new[] { 1, 1, 1, 1, 1, 1 }, CUserSettings.Default.Categories);
+	}
+
+	[Fact]
 	public void Written_in_the_originals_order_and_format_and_read_back_the_same()
 	{
 		CUserSettings settings = CUserSettings.Default with { Width = 1920, Height = 1080, RefreshRate = 144, MasterVolume = 55f, Autosave = "MONTHLY" };
@@ -84,7 +99,7 @@ public class UserSettingsTests : IDisposable
 			+ "refreshRate=144\r\nfullScreen=yes\r\nshadows=no\r\nshadowSize=2048\r\nmulti_sampling=0\r\nanisotropic_filtering=0\r\n"
 			+ "gamma=50.000000\r\n}\r\nsound_fx_volume=100.000000\r\n", text);
 		Assert.Contains("master_volume=55.000000\r\nambient_volume=50.000000\r\nmapRenderingOptions=\r\n{\r\nrenderTrees=yes\r\n", text);
-		Assert.EndsWith("autosave=\"MONTHLY\"\r\nsimple=yes\r\nuse_legacy_camera=no\r\ncategories=\r\n{\r\n0 0 0 0 0 0 }\r\n"
+		Assert.EndsWith("autosave=\"MONTHLY\"\r\nsimple=yes\r\nuse_legacy_camera=no\r\ncategories=\r\n{\r\n1 1 1 1 1 1 }\r\n"
 			+ "outliner=\r\n{\r\n10 4 5 6 }\r\n", text);
 		File.WriteAllText(_path, text);
 		Assert.Equal(text, CUserSettingsWriter.Write(CUserSettingsReader.Read(_path) with { Path = null }));

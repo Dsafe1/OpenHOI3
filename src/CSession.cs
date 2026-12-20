@@ -1235,6 +1235,11 @@ public partial class CSession : Node
 					: null,
 			};
 			messageLog.Setup(gui);
+			// The log's category filters are the player's `categories`, and go back there as a box changes one, written
+			// with the rest as the game is left (docs/mechanics/messages.md, section 5.1; docs/compatibility.md, entry 55).
+			messageLog.Filter = new Interface.Messages.CMessageLogFilter(Settings.Categories);
+			Settings = Settings with { Categories = messageLog.Filter.Values };
+			messageLog.CategoriesChanged += list => Settings = Settings with { Categories = list };
 			// An Alt and a click on a row: its message's battle, unit, province or country in the Wiki (wiki.md, section 1).
 			if (_wikiView is not null)
 			{
