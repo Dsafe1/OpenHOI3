@@ -24,6 +24,7 @@ public sealed partial class CWarfareView : Control
 	private readonly List<CWarfareEntry> _rows = new();
 	private readonly HashSet<CCountryTag> _selected = new();
 	private readonly Dictionary<string, CLineChart> _charts = new();
+	private readonly Dictionary<string, CGuiIcon> _lineIcons = new();
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private CGuiWindow? _window;
@@ -110,13 +111,21 @@ public sealed partial class CWarfareView : Control
 	/// <summary>A chart for each <c>linechart_</c> element of a tab, standing in its place, its tooltip its own.</summary>
 	private void MakeCharts(CGuiWindow sub)
 	{
-		foreach (Node child in sub.GetChildren())
+		// In a window drawn by a scene the icons stand in the scene's nodes, not straight in the window.
+		foreach (Node child in sub.IsScene ? sub.FindChildren("linechart_*", "", true, false) : sub.GetChildren())
 		{
 			if (child is not CGuiIcon icon || !icon.Name.ToString().StartsWith("linechart_", StringComparison.Ordinal))
 			{
 				continue;
 			}
 			string name = icon.Name;
+			// A window drawn by a mod's scene draws its charts itself from the icon's lines (frontendlook.md, section 10).
+			if (sub.IsScene)
+			{
+				_lineIcons[name] = icon;
+				icon.Tooltip = () => CWarfareText.Tooltip(_context.Localisation.Localise, name);
+				continue;
+			}
 			if (_context.Sprites.Find("GFX_swm_linechart") is not { } sprite)
 			{
 				continue;
@@ -309,6 +318,13 @@ public sealed partial class CWarfareView : Control
 
 	private void Draw(string chart, IReadOnlyList<CWarfareSeries> lines, long scale)
 	{
+		if (_lineIcons.TryGetValue(chart, out CGuiIcon? icon))
+		{
+			icon.Lines = lines.Count == 0
+				? new (IReadOnlyList<int>, Color)[] { (new[] { 0, 0, 0 }, new Color(0f, 1f, 0f)) }
+				: lines.Select(line => ((IReadOnlyList<int>)line.Values.Select(value => CWarfareText.Height(value, scale)).ToList(), line.Colour.ToGodot())).ToList();
+			return;
+		}
 		if (!_charts.TryGetValue(chart, out CLineChart? drawn))
 		{
 			return;
@@ -392,5 +408,47 @@ public sealed partial class CWarfareView : Control
 		Text("man_loss_avg_them", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", mt, 2));
 		Frame("comparator_ic", CWarfareText.LandIcFrame(iu, it));
 		Frame("comparator_man", CWarfareText.LandMenFrame(mu, mt));
+	}
+
+	/// <summary>For a mod's scene: the window shut, as its close key shuts it.</summary>
+	public void Close()
+	{
+		if (_window is not null)
+		{
+			_window.Visible = false;
+		}
+	}
+
+	/// <summary>Whether a mod's scene draws the window (made here, where it was not yet).</summary>
+	public bool DrawnByScene
+	{
+		get
+		{
+			Make();
+			return _window is { IsScene: true };
+		}
+	}
+
+	/// <summary>
+	/// The window shown at a kind, quietly, behind the loading screen, so that its scenes lay themselves out and draw once
+	/// before the player first opens it - each kind's first showing stalled a frame for a fifth of a second
+	/// (<c>CSession.PrepareMapModes</c>); and hidden again, at the kind it is opened on.
+	/// </summary>
+	public void DrawUnseen(bool shown, int tab = 0)
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (shown)
+		{
+			_tab = tab;
+			ShowTab();
+			_window.ShowQuietly(true);
+			return;
+		}
+		_window.ShowQuietly(false);
+		_tab = 0;
+		ShowTab();
 	}
 }

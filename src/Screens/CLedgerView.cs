@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gfx;
@@ -187,7 +188,7 @@ public sealed partial class CLedgerView : Control
 	/// <summary>The wheel over the window moves the table, and goes no further: the map under it stays where it is.</summary>
 	public override void _Input(InputEvent input)
 	{
-		if (!IsOpen || _window is null || input is not InputEventMouseButton { Pressed: true } button
+		if (!IsOpen || _window is null || SceneDraws || input is not InputEventMouseButton { Pressed: true } button
 			|| button.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)
 			|| !_window.GetGlobalRect().HasPoint(button.Position))
 		{
@@ -227,6 +228,11 @@ public sealed partial class CLedgerView : Control
 		if (_overlay is not null)
 		{
 			_overlay.Visible = _shown.Pies is null;
+		}
+		_version++;
+		if (SceneDraws)
+		{
+			return;
 		}
 		MakeScrollbar();
 		Redraw();
@@ -357,6 +363,11 @@ public sealed partial class CLedgerView : Control
 		_sorts[_page] = (column, ascending);
 		_shown?.Sort(column, ascending);
 		_firstRow = 0;
+		_version++;
+		if (SceneDraws)
+		{
+			return;
+		}
 		ShowScrollbarAt();
 		Redraw();
 	}
@@ -475,5 +486,196 @@ public sealed partial class CLedgerView : Control
 		}
 		box.Text = text;
 		return box;
+	}
+
+	private const string DrawsMeta = "openhoi_draws";
+	private int _version;
+	private int _given = -1;
+	private Godot.Collections.Dictionary? _data;
+	private readonly Dictionary<string, Texture2D?> _icons = new();
+
+	/// <summary>
+	/// Whether the window's scene draws the pages itself - its root carrying the meta <c>openhoi_draws</c>, true - so the
+	/// screen makes none of its tables' and pies' nodes and offers each page to the scene as data instead
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 10).
+	/// </summary>
+	private bool SceneDraws => _window?.Scene is Node scene && scene.HasMeta(DrawsMeta) && scene.GetMeta(DrawsMeta).AsBool();
+
+	/// <summary>For a mod's scene: a count that moves on whenever the page shown or its order changes.</summary>
+	public int PageVersion => _version;
+
+	/// <summary>
+	/// For a mod's scene: the page shown, as data - its <c>title</c>, <c>page</c>, <c>count</c> of pages, the player's
+	/// <c>player</c> name; on a table its <c>columns</c> (each <c>header</c>, <c>left</c> and <c>right</c> of the file's
+	/// spans, <c>numeric</c>, and its <c>icon</c> picture with <c>frames</c> and <c>frame</c> where it has one),
+	/// <c>sort_column</c> and <c>sort_ascending</c> (-1 where unsorted), <c>rows</c> (each its cells' texts),
+	/// <c>tips</c> (a cell's tooltip by row times 64 plus column) and <c>units</c> (1 for a row that chooses a unit); on a
+	/// pie page its <c>pies</c>, each a <c>heading</c> and its <c>slices</c>, each <c>label</c>, <c>percent</c> and
+	/// <c>colour</c>. Made once a page.
+	/// </summary>
+	public Godot.Collections.Dictionary Page()
+	{
+		if (_data is not null && _given == _version)
+		{
+			return _data;
+		}
+		_given = _version;
+		var data = new Godot.Collections.Dictionary
+		{
+			["page"] = _page,
+			["count"] = CLedgerPages.Count,
+			["player"] = _player.Name,
+		};
+		_data = data;
+		if (_shown is not { } page)
+		{
+			return data;
+		}
+		data["title"] = page.Title;
+		if (page.Pies is { } pies)
+		{
+			var made = new Godot.Collections.Array();
+			foreach (CLedgerPie pie in pies)
+			{
+				var slices = new Godot.Collections.Array();
+				foreach (CLedgerSlice slice in pie.Slices)
+				{
+					slices.Add(new Godot.Collections.Dictionary { ["label"] = slice.Label, ["percent"] = slice.Percent, ["colour"] = slice.Colour.ToGodot() });
+				}
+				made.Add(new Godot.Collections.Dictionary { ["heading"] = pie.Heading, ["slices"] = slices });
+			}
+			data["pies"] = made;
+			return data;
+		}
+		var columns = new Godot.Collections.Array();
+		for (int column = 0; column < page.Columns.Count; column++)
+		{
+			CLedgerColumn head = page.Columns[column];
+			(int left, int right) = column < page.Spans.Count ? page.Spans[column] : (0, 0);
+			bool numeric = page.Rows.Count > 0 && page.Rows.All(row => column >= row.Cells.Count || row.Cells[column].Text.Length == 0
+				|| row.Cells[column].SortInt is not null || row.Cells[column].SortFloat is not null);
+			var made = new Godot.Collections.Dictionary { ["header"] = head.Header, ["left"] = left, ["right"] = right, ["numeric"] = numeric };
+			if (head.Icon is { } icon && Icon(icon, out int frames, out int frame) is { } picture)
+			{
+				made["icon"] = picture;
+				made["frames"] = frames;
+				made["frame"] = frame;
+			}
+			columns.Add(made);
+		}
+		data["columns"] = columns;
+		bool sorted = _sorts.TryGetValue(_page, out (int Column, bool Ascending) sort);
+		data["sort_column"] = sorted ? sort.Column : -1;
+		data["sort_ascending"] = sorted && sort.Ascending;
+		var rows = new Godot.Collections.Array();
+		var tips = new Godot.Collections.Dictionary();
+		var units = new int[page.Rows.Count];
+		for (int index = 0; index < page.Rows.Count; index++)
+		{
+			CLedgerRow row = page.Rows[index];
+			var cells = new string[row.Cells.Count];
+			for (int column = 0; column < row.Cells.Count; column++)
+			{
+				cells[column] = row.Cells[column].Text;
+				if (row.Cells[column].Tooltip is { } tip)
+				{
+					tips[index * 64 + column] = tip;
+				}
+			}
+			rows.Add(cells);
+			units[index] = row.Unit is null ? 0 : 1;
+		}
+		data["rows"] = rows;
+		data["tips"] = tips;
+		data["units"] = units;
+		return data;
+	}
+
+	/// <summary>A column's icon by its type's name: the picture of its sprite, its frames and the frame it shows.</summary>
+	private Texture2D? Icon(string name, out int frames, out int frame)
+	{
+		frames = 1;
+		frame = 1;
+		if (_context.Types.Find(name) is not CGuiIconType type || _context.Sprites.Find(type.Sprite) is not { } sprite)
+		{
+			return null;
+		}
+		frames = Math.Max(1, sprite.FrameCount);
+		frame = type.Frame < 1 ? 1 : type.Frame;
+		if (!_icons.TryGetValue(name, out Texture2D? picture))
+		{
+			picture = _context.Textures.Load(sprite);
+			_icons[name] = picture;
+		}
+		return picture;
+	}
+
+	/// <summary>For a mod's scene: every page's title, in order, without the pages being made.</summary>
+	public Godot.Collections.Array Titles()
+	{
+		var pages = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise);
+		var titles = new Godot.Collections.Array();
+		for (int page = 0; page < CLedgerPages.Count; page++)
+		{
+			titles.Add(pages.Title(page));
+		}
+		return titles;
+	}
+
+	/// <summary>For a mod's scene: a page shown, as the page keys show one.</summary>
+	public void Show(int page)
+	{
+		if (page >= 0 && page < CLedgerPages.Count && IsOpen)
+		{
+			ShowPage(page);
+		}
+	}
+
+	/// <summary>For a mod's scene: the table sorted by a column, as a press of its header sorts it.</summary>
+	public void Sort(int column) => SortBy(column);
+
+	/// <summary>For a mod's scene: a row's unit chosen, as a press of a leader's row chooses it; nothing for a row with none.</summary>
+	public void ChooseRow(int row)
+	{
+		if (_shown is { } page && row >= 0 && row < page.Rows.Count && page.Rows[row].Unit is { } unit)
+		{
+			UnitChosen?.Invoke(unit);
+			SetClosed();
+		}
+	}
+
+	/// <summary>For a mod's scene: the screen shut, as its close key shuts it.</summary>
+	public void Close() => Shut();
+
+	/// <summary>Whether a mod's scene draws the pages (made here, where they were not yet).</summary>
+	public bool DrawnByScene
+	{
+		get
+		{
+			Make();
+			return SceneDraws;
+		}
+	}
+
+	/// <summary>
+	/// The window shown at a page, quietly, behind the loading screen, so that its scene lays out and draws a table and the
+	/// pies once before the player first opens it (<c>CSession.PrepareMapModes</c>); and hidden again, back at its first page,
+	/// the game's pause not touched.
+	/// </summary>
+	public void DrawUnseen(bool shown, int page = 0)
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (shown)
+		{
+			_window.ShowQuietly(true);
+			ShowPage(page);
+			return;
+		}
+		_window.ShowQuietly(false);
+		_page = 0;
+		_shown = null;
 	}
 }

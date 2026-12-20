@@ -125,6 +125,17 @@ public class LedgerTests
 		Assert.Equal(9, CLedgerColumns.Of(1, 9).Count);
 	}
 
+	[Fact]
+	public void EveryPagesTitleIsTheTitleItIsBuiltWith()
+	{
+		CGameState state = World();
+		var pages = new CLedgerPages(state, state.Country(new CCountryTag("GER"))!, key => key);
+		for (int page = 0; page < CLedgerPages.Count; page++)
+		{
+			Assert.Equal(pages.Build(page).Title, pages.Title(page));
+		}
+	}
+
 	private static CGameState World()
 	{
 		var germany = new CCountry { Tag = new CCountryTag("GER"), Name = "Germany", DefinitionFile = "", Capital = 1 };

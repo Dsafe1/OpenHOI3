@@ -95,6 +95,39 @@ public sealed class CLedgerPages
 		return built;
 	}
 
+	/// <summary>
+	/// A page's title without the page being made - each title as <see cref="Build"/> gives it - for a mod's scene that
+	/// lists every page at once (<c>docs/mechanics/frontendlook.md</c>, section 10).
+	/// </summary>
+	public string Title(int page) => page switch
+	{
+		0 => _localise("ELEDGER_NATIONAL_STATISTICS"),
+		1 => "Nation Statistics",
+		2 => _localise("LEDGER_ALLARMIES_TITLE"),
+		3 => _localise("LEDGER_ALLNAVIES_TITLE"),
+		4 => _localise("LEDGER_ALLAIR_TITLE"),
+		5 => _localise("LEDGER_SUNK_SHIP"),
+		6 => _localise("LEDGER_TERRITORIAL_TITLE"),
+		7 => _localise("LEDGER_BUILDING_TITLE"),
+		8 => _localise("LEDGER_FLOW_TITLE"),
+		9 or 10 => _localise("PW_STRAT_RESOURCES"),
+		11 => _localise("LEDGER_CONVOYS_TITLE"),
+		12 => _localise("LEDGER_POLITICIANS_TITLE"),
+		13 => _localise("LEDGER_BRIGADE_TITLE"),
+		14 => _localise("LEDGER_SHIP_TITLE"),
+		15 => _localise("LEDGER_PLANE_TITLE"),
+		16 => _localise("LEDGER_BRIGADE_STATS"),
+		17 => _localise("LEDGER_SHIP_STATS"),
+		18 => _localise("LEDGER_PLANE_STATS"),
+		19 => _localise("LEDGER_LAND_COMMMANDER"),
+		20 => _localise("LEDGER_SEA_COMMMANDER"),
+		21 => _localise("LEDGER_AIR_COMMMANDER"),
+		22 => _localise("LEDGER_PIE_ALL"),
+		23 => _localise("LEDGER_PIE_LAND"),
+		24 => _localise("LEDGER_PIE_AIR"),
+		_ => _localise("LEDGER_PIE_NAVAL"),
+	};
+
 	private CLedgerPage Make(int page) => page switch
 	{
 		0 => NationalStatistics(),

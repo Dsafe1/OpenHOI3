@@ -370,6 +370,27 @@ public partial class CSession : Node
 			}
 			GD.Print($"Screens drawn with scenes made in {screens.ElapsedMilliseconds} ms.");
 		}
+		// So too the statistics' pages - a table and the pies - and every kind of strategic warfare.
+		if (_statistics is { DrawnByScene: true } ledger)
+		{
+			foreach (int page in new[] { 0, 22 })
+			{
+				ledger.DrawUnseen(true, page);
+				await screen.Drawn();
+				await screen.Drawn();
+			}
+			ledger.DrawUnseen(false);
+		}
+		if (_warfare is { DrawnByScene: true } warfare)
+		{
+			for (int tab = 0; tab < 3; tab++)
+			{
+				warfare.DrawUnseen(true, tab);
+				await screen.Drawn();
+				await screen.Drawn();
+			}
+			warfare.DrawUnseen(false);
+		}
 	}
 
 	/// <summary>

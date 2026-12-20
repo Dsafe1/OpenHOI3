@@ -467,6 +467,12 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>The colour a screen gave a progress bar's fill (<see cref="SetBarColour"/>); null where none was given.</summary>
 	public Color? BarColour { get; private set; }
 
+	/// <summary>
+	/// A line chart's lines as a screen gave them for a mod's scene to draw - each its heights, nought to a hundred, and its
+	/// colour - where the window is drawn by a scene and the screen makes no chart of its own; null for any other icon.
+	/// </summary>
+	public System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? Lines { get; set; }
+
 	/// <summary>A pie chart's slices as a screen last gave them (<see cref="SetSlices"/>); empty for any other icon.</summary>
 	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;
 

@@ -547,6 +547,22 @@ public partial class CGuiWindow
 					}
 					answer[KeySlices] = slices;
 				}
+				// A line chart's lines, each [heights nought to one, colour], where a screen gave them for the scene.
+				if (icon.Lines is { } lines && !ReferenceEquals(state.Lines, lines))
+				{
+					state.Lines = lines;
+					var made = new Godot.Collections.Array();
+					foreach ((System.Collections.Generic.IReadOnlyList<int> heights, Color colour) in lines)
+					{
+						var points = new float[heights.Count];
+						for (int point = 0; point < heights.Count; point++)
+						{
+							points[point] = heights[point] / 100f;
+						}
+						made.Add(new Godot.Collections.Array { points, colour });
+					}
+					answer[KeyLines] = made;
+				}
 				break;
 			case CGuiListBox list:
 				// A list: how far it is scrolled, nought to one, the share of it in view, and whether it scrolls at all.
@@ -621,6 +637,7 @@ public partial class CGuiWindow
 		public Sim.Countries.CCountry? Country;
 		public Color Tint;
 		public object? Slices;
+		public object? Lines;
 
 		public void Bool(Variant key, ref bool held, bool now)
 		{
@@ -660,6 +677,7 @@ public partial class CGuiWindow
 	private static readonly Variant KeyFrames = "frames";
 	private static readonly Variant KeyColour = "colour";
 	private static readonly Variant KeySlices = "slices";
+	private static readonly Variant KeyLines = "lines";
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
