@@ -211,7 +211,112 @@ public partial class CGuiListBox : CGuiObject
 	public override void _Process(double delta)
 	{
 		_kept = -1;
+		// The part scrolled eases to where the wheel sent it (ScrollFrom).
+		if (_scrolledEntries is not null && !Mathf.IsEqualApprox(ScrolledOffset, _scrollTarget))
+		{
+			float step = (_scrollTarget - ScrolledOffset) * Math.Min(1f, (float)delta * 14f);
+			ScrolledOffset = Math.Abs(_scrollTarget - ScrolledOffset) < 0.5f ? _scrollTarget : ScrolledOffset + step;
+			_scrolledEntries.Position = new Vector2(0f, -ScrolledOffset);
+			return;
+		}
 		SetProcess(false);
+	}
+
+	/// <summary>The window of the first entry that scrolls, where the list scrolls in part (<see cref="ScrollFrom"/>).</summary>
+	private string? _scrollFrom;
+
+	/// <summary>The part scrolled: cut to the room under the entries above it, and what it holds, moved by the offset.</summary>
+	private Control? _scrolled;
+	private Control? _scrolledEntries;
+	private float _scrollTarget;
+
+	/// <summary>How far the part scrolled is scrolled down.</summary>
+	public float ScrolledOffset { get; private set; }
+
+	/// <summary>How far a notch of the wheel moves a part scrolled.</summary>
+	private const float ScrollNotch = 72f;
+
+	/// <summary>Where the part scrolled begins in the box: the height of the entries above it.</summary>
+	public float ScrolledTop { get; private set; }
+
+	/// <summary>How long what the part scrolled holds is.</summary>
+	public float ScrolledLength { get; private set; }
+
+	/// <summary>How much of it the box shows: its height under the entries above.</summary>
+	public float ScrolledRoom { get; private set; }
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10): a list of entries' own heights whose entries from the first one
+	/// made from the window of that name on scroll together under those above it, which stay - a unit panel's header kept
+	/// in view over its brigades and the units under it. That part is cut to the box's height left under the entries
+	/// above and moved by the wheel over it, eased; emptied, the list is at its top again. Every entry is shown whole,
+	/// none hidden for not fitting, and the box's bar is not used.
+	/// </summary>
+	public void ScrollFrom(string window)
+	{
+		_scrollFrom = window;
+		if (_scrolled is null)
+		{
+			_scrolled = new Control { Name = "Scrolled", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
+			_scrolledEntries = new Control { Name = "ScrolledEntries", MouseFilter = MouseFilterEnum.Ignore };
+			_scrolled.AddChild(_scrolledEntries);
+			AddChild(_scrolled);
+		}
+		Settle();
+	}
+
+	private static void Hold(Control entry, Control into)
+	{
+		if (entry.GetParent() != into)
+		{
+			entry.GetParent()?.RemoveChild(entry);
+			into.AddChild(entry);
+		}
+	}
+
+	/// <summary>The entries above the part scrolled from the border down, and the rest in it (<see cref="ScrollFrom"/>).</summary>
+	private void LayOutScrolled(Control scrolled, Control held)
+	{
+		int border = (int)_type.BorderSize.X;
+		int split = _entries.FindIndex(entry => entry is CGuiObject { GuiType: { } type }
+			&& string.Equals(type.Name, _scrollFrom, StringComparison.OrdinalIgnoreCase));
+		if (split < 0)
+		{
+			split = _entries.Count;
+		}
+		float top = border;
+		float below = 0f;
+		for (int index = 0; index < _entries.Count; index++)
+		{
+			Control entry = _entries[index];
+			entry.Visible = true;
+			if (index < split)
+			{
+				Hold(entry, _content);
+				entry.Position = new Vector2(border, top);
+				top += entry.Size.Y;
+			}
+			else
+			{
+				Hold(entry, held);
+				entry.Position = new Vector2(border, below);
+				below += entry.Size.Y;
+			}
+		}
+		ScrolledTop = top;
+		ScrolledLength = below;
+		ScrolledRoom = Math.Max(Size.Y - top, 0f);
+		scrolled.Position = new Vector2(0f, top);
+		// As wide as what it holds may draw: nothing else in a list cuts an entry across.
+		scrolled.Size = new Vector2(Size.X + 64f, ScrolledRoom);
+		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
+		_scrollTarget = Math.Clamp(_scrollTarget, 0f, most);
+		ScrolledOffset = Math.Clamp(ScrolledOffset, 0f, most);
+		held.Position = new Vector2(0f, -ScrolledOffset);
+		if (_scrollbar is not null)
+		{
+			_scrollbar.Visible = false;
+		}
 	}
 
 	/// <summary>Every entry in its order while a filter hides some (<see cref="Filter"/>); null with none.</summary>
@@ -308,7 +413,7 @@ public partial class CGuiListBox : CGuiObject
 		{
 			if (!wanted.Contains(entry))
 			{
-				_content.RemoveChild(entry);
+				entry.GetParent()?.RemoveChild(entry);
 				entry.QueueFree();
 			}
 		}
@@ -341,7 +446,7 @@ public partial class CGuiListBox : CGuiObject
 		var entries = new List<Control>(_entries);
 		foreach (Control entry in entries)
 		{
-			_content.RemoveChild(entry);
+			entry.GetParent()?.RemoveChild(entry);
 		}
 		_entries.Clear();
 		Settle();
@@ -375,10 +480,13 @@ public partial class CGuiListBox : CGuiObject
 		DropFilter();
 		foreach (Control entry in _entries)
 		{
-			_content.RemoveChild(entry);
+			entry.GetParent()?.RemoveChild(entry);
 			entry.QueueFree();
 		}
 		_entries.Clear();
+		// A list of entries' own heights scrolled in part starts at its top again, as a list emptied does.
+		ScrolledOffset = 0f;
+		_scrollTarget = 0f;
 		Settle();
 	}
 
@@ -416,6 +524,11 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	private void LayOutByHeights()
 	{
+		if (_scrollFrom is not null && _scrolled is not null && _scrolledEntries is not null)
+		{
+			LayOutScrolled(_scrolled, _scrolledEntries);
+			return;
+		}
 		float share = 0f;
 		var heights = new List<int>(_entries.Count);
 		foreach (Control entry in _entries)
@@ -513,6 +626,19 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		// The wheel over a part scrolled moves it, eased (ScrollFrom).
+		if (_scrolled is not null && _scrollFrom is not null && @event is InputEventMouseButton { Pressed: true } turned
+			&& turned.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && IsVisibleInTree()
+			&& ScrolledLength > ScrolledRoom
+			&& new Rect2(Vector2.Zero, _scrolled.Size).HasPoint(_scrolled.GetGlobalTransformWithCanvas().AffineInverse() * turned.Position)
+			&& !CGuiModalBlocker.IsUnderPointer(GetViewport()))
+		{
+			GetViewport().SetInputAsHandled();
+			_scrollTarget = Math.Clamp(_scrollTarget + (turned.ButtonIndex == MouseButton.WheelUp ? -ScrollNotch : ScrollNotch),
+				0f, ScrolledLength - ScrolledRoom);
+			SetProcess(true);
+			return;
+		}
 		if (@event is not InputEventMouseButton { Pressed: true } wheel
 			|| (_byHeights ? _scrollbar is not { Visible: true } : Unseen <= 0)
 			|| wheel.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)

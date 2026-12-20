@@ -761,6 +761,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   types it showed before, written again, and makes only new ones (`CBuilderListEntry.Fill`), as the build queue keeps its
   lines (`CGuiListBox.Arrange`). Each of these held the frames the production screen and its windows came up in, by some
   30 to 140 ms (2026-12-19).
+- **A list scrolled in part by a scene.** A list of entries' own heights (the unit panel's) may keep its first entries
+  in view and scroll the rest: `list.ScrollFrom("window")` makes the entries from the first one made from that window
+  on a part of their own under those above, cut to the box's height left under them, moved by the wheel over it and
+  eased, every entry shown whole and the box's bar unused; emptied, the list is at its top again. A script reads
+  `ScrolledTop`, `ScrolledLength`, `ScrolledRoom` and `ScrolledOffset` to draw its plate and a rail (`CGuiListBox`).
+  BlackICE's unit panel keeps its header, status, order and keys and scrolls its brigades and all under them
+  (`up_panel.tscn`, 2026-12-20: the user, "only [the brigades] and below should be scrollable, all together").
 - **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
   callable of each entry, and lists those it answers true for, the rest hidden and laid out as if not there, the list at
   its top; `list.ClearFilter()` lists them all again; the list drops the filter as it is filled or emptied again
