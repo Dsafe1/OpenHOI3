@@ -69,6 +69,12 @@ public partial class CMinimapView : Control
 	/// <summary>The picture's upper left corner on the screen - where a province's tooltip stands - or null where there is none.</summary>
 	public Vector2? Corner => _picture?.GetGlobalRect().Position;
 
+	/// <summary>The picture on the screen, or null where there is none.</summary>
+	public Rect2? PictureRect => _picture?.GetGlobalRect();
+
+	/// <summary>The picture's middle in the minimap's own pixels, unscaled, or its own middle where there is none.</summary>
+	public Vector2 PictureMiddle => _picture is { } picture ? picture.GetRect().GetCenter() : Size / 2f;
+
 	/// <summary>The hour of the day, which slides the overlay: set every hour, as the original sets it.</summary>
 	public void SetHour(int hour)
 	{

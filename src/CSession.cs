@@ -78,6 +78,44 @@ public partial class CSession : Node
 
 	/// <summary>Whether the outliner stands under the backdrop now, a country screen up over it.</summary>
 	private bool _outlinerUnder;
+
+	/// <summary>A mod's scene drawing the bar the minimap is laid beside, or null.</summary>
+	private Control? _barScene;
+
+	/// <summary>How far the minimap is carried from beside the bar by the bar's tilt (<see cref="CarryMinimap"/>).</summary>
+	private Vector2 _minimapCarried;
+
+	private static readonly StringName TiltMeta = "openhoi_tilt";
+
+	/// <summary>
+	/// Where the bar's scene tilts its panels with the map's camera (its meta <c>openhoi_tilt</c>: pitch, yaw, push), the
+	/// minimap laid beside it carried by the same sum - moved and scaled about its picture's middle as that point of the
+	/// plane moves (<c>frontendlook.md</c>, section 10).
+	/// </summary>
+	private void CarryMinimap()
+	{
+		if (_barScene is null || _minimap is null || _minimap.PictureRect is not { } picture)
+		{
+			return;
+		}
+		Vector3 tilt = _barScene.HasMeta(TiltMeta) ? _barScene.GetMeta(TiltMeta).AsVector3() : Vector3.Zero;
+		Vector2 screen = _minimap.GetViewportRect().Size;
+		Vector2 middle = picture.GetCenter() - _minimapCarried - screen / 2f;
+		var flat = new System.Numerics.Vector2(middle.X, middle.Y);
+		System.Numerics.Vector2 at = Interface.Screens.CHudTilt.Forward(flat, screen.Y, tilt.X, tilt.Y, tilt.Z);
+		System.Numerics.Vector2 across = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(10f, 0f), screen.Y, tilt.X, tilt.Y, tilt.Z);
+		System.Numerics.Vector2 down = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(0f, 10f), screen.Y, tilt.X, tilt.Y, tilt.Z);
+		var carried = new Vector2(at.X - flat.X, at.Y - flat.Y);
+		var scale = new Vector2((across.X - at.X) / 10f, (down.Y - at.Y) / 10f);
+		if (carried.IsEqualApprox(_minimapCarried) && scale.IsEqualApprox(_minimap.Scale))
+		{
+			return;
+		}
+		_minimapCarried = carried;
+		_minimap.PivotOffset = _minimap.PictureMiddle;
+		_minimap.Scale = scale;
+		_minimap.Position = _barScene.Position + carried;
+	}
 	private CWarfareView? _warfare;
 	private CStrategicEffectsView? _strategicEffects;
 	private CVictoryConditionsView? _victoryConditions;
@@ -1379,7 +1417,8 @@ public partial class CSession : Node
 			if (messageLog.Bar?.Scene is Control barScene)
 			{
 				CMinimapView minimap = _minimap;
-				barScene.ItemRectChanged += () => minimap.Position = barScene.Position;
+				_barScene = barScene;
+				barScene.ItemRectChanged += () => minimap.Position = barScene.Position + _minimapCarried;
 			}
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
@@ -2173,6 +2212,7 @@ public partial class CSession : Node
 			_minimap.Visible = !countryView;
 		}
 		StandOutliner(countryView);
+		CarryMinimap();
 	}
 
 	/// <summary>

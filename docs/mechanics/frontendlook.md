@@ -845,6 +845,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked
   2026-12-19 by screenshot and by `--click` on its Options key, which opened Settings.
 
+
+**The interface tilting with the map's camera** (the user, 2026-12-20: "the topbar tilting inwards or outwards... to
+give a sense of movement and depth"): a mod's scene may draw its panels as one plane through the screen's middle, turned
+and pushed by the camera's motion - BlackICE's HUD scenes gather their panels in a canvas group drawn through
+`common/hud_tilt.gdshader`. The engine lays the minimap beside the bar's scene and not in it, so where that scene sets
+its meta `openhoi_tilt` (a `Vector3`: pitch, yaw, push) the minimap is carried by the same sum, moved and scaled about
+its picture's middle (`CHudTilt.Forward`, `CSession.CarryMinimap`). Nothing of the game is read for it.
 ## Not built
 
 - A sharper copy of a button's picture for large screens: the picture is drawn at the size it is, so its hairlines are

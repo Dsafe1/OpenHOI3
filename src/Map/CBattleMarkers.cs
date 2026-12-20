@@ -98,6 +98,14 @@ public partial class CBattleMarkers : Node2D
 		RenderingServer.CanvasItemSetParent(_numbers, GetCanvasItem());
 	}
 
+	public override void _Process(double delta)
+	{
+		if (_scene is not null && IsVisibleInTree())
+		{
+			PlaceScene();
+		}
+	}
+
 	public override void _ExitTree()
 	{
 		RenderingServer.FreeRid(_numbers);
@@ -136,6 +144,9 @@ public partial class CBattleMarkers : Node2D
 		scene.ProcessMode = ProcessModeEnum.Always;
 		_scene = scene;
 		AddChild(scene);
+		// Placed as each frame is processed, after the camera has moved, so the markers keep to the map; the hours beside
+		// the frame do not hold it, as it reads nothing of the game.
+		ProcessMode = ProcessModeEnum.Always;
 		if (scene.HasMethod(ReadyMethod))
 		{
 			scene.Call(ReadyMethod, this);
@@ -289,7 +300,6 @@ public partial class CBattleMarkers : Node2D
 		RenderingServer.CanvasItemClear(_numbers);
 		if (_scene is not null)
 		{
-			PlaceScene();
 			return;
 		}
 		if (Current() is not { } picture)
