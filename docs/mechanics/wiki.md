@@ -3006,6 +3006,9 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
 ## 5. The window
 
+**Its way in and out** is a mod's to give, as for a window of the files: a `window_motion` for `openhoi_wiki` fades it and
+slides it to its place and away (`frontendlook.md`, section 8); with none it is shown and hidden at once.
+
 **The title** wraps at the body's right edge - beside a floating infobox, at its left - and **the infobox's title**
 inside the box, each line centred; at first each was one line, and a long one ran past the box or under the
 button ("Return of the 371. Infanterie-Division to La Fleche").

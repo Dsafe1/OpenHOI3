@@ -1834,6 +1834,8 @@ wrong before the font's own arithmetic was read.
   model level written once an hour instead of every frame - the panel's steady allocation, some 22 MB a second with a
   division selected and a collection about every second, back to what the game makes with nothing selected
   (`unitpanel.md`, *Ours*). First used for BlackICE's unit panel, order of battle and cards as scenes.
+- the Wiki's window coming in and going by a mod's `window_motion` for `openhoi_wiki`, 2026-12-20 - `frontendlook.md`,
+  section 8 (`CImGuiWindowMotion`). First used by BlackICE: it rises and fades in, and sinks away.
 - the statistics and strategic warfare screens drawn by a mod's scene, 2026-12-20 - `frontendlook.md`, section 10: the
   ledger's pages handed over as data (`openhoi_draws`, `CLedgerView.Page`, `CLedgerPages.Title`, tested against the built
   pages), a line chart's lines answered to the scene, both screens drawn once behind the loading screen. First used for

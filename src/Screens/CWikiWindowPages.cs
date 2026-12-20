@@ -469,6 +469,7 @@ public sealed partial class CWikiWindow
 		_noteTyping = false;
 		// The save dialogs answered since the last frame: what they saved written, on this thread.
 		_export?.TakeAnswers();
+		_delta = delta;
 		Frame();
 		AdvanceCommand();
 		MakeCard();
@@ -516,13 +517,18 @@ public sealed partial class CWikiWindow
 				Show(address, byMod: true);
 			}
 		}
+		// A mod's motion for the window (CImGuiWindowMotion): hidden, it is still drawn while its way out plays.
+		bool drawn = _motion.Step(_shown, _delta);
 		if (!_shown)
 		{
 			// Hidden, it has no keys: Home, End and Ctrl+W go to the game. An Escape owed from before it was hidden by
 			// other means is not to shut it again as it is next shown.
 			_hasKeys = false;
 			_keyShut = false;
-			return;
+			if (!drawn)
+			{
+				return;
+			}
 		}
 		// The last child is the first asked for input; the mod window keeps that place while it is shown.
 		if (GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1 && parent.GetChild(parent.GetChildCount() - 1) is not CModWindows)
@@ -555,6 +561,7 @@ public sealed partial class CWikiWindow
 			(Vec2 at, Vec2 size) = CWikiWindowPlacing.First(_place, ImGui.GetIO().DisplaySize);
 			ImGui.SetNextWindowPos(at, ImGuiCond.Always);
 			ImGui.SetNextWindowSize(size, ImGuiCond.Always);
+			_motionHome = at;
 			_keeper.Placed();
 			// Its title bar alone or over the whole screen, that is the place it goes back to.
 			if (_frame.State != EWindowFrameState.Normal)
@@ -563,11 +570,26 @@ public sealed partial class CWikiWindow
 			}
 		}
 		// The frame's and the title's look, pushed for the window's begin alone (CWikiWindowTheme).
+		// On its way in or out it stands off its place, where the player left it, and is faded - over the whole screen or as a
+		// bar it is only faded; going, it takes nothing of the pointer. Its alpha pushed under the frame's look, which pops
+		// what it pushed as soon as the window is begun; popped as the window is ended.
+		bool placing = _motion.Placing && _frame.State == EWindowFrameState.Normal;
+		if (placing)
+		{
+			ImGui.SetNextWindowPos(_motionHome + _motion.Offset, ImGuiCond.Always);
+		}
+		ImGui.PushStyleVar(ImGuiStyleVar.Alpha, _motion.Alpha);
 		(int, int) frameLook = PushFrameLook();
 		// The title bar a desktop window's: the bar alone, the whole screen, shut (modwindows.md, section 7, The title
 		// bar). Nothing of the window is drawn while its bar stands alone.
-		bool began = _frame.Begin("Wiki###openhoiwiki", ref open, ImGuiWindowFlags.NoSavedSettings);
+		bool began = _frame.Begin("Wiki###openhoiwiki", ref open,
+			ImGuiWindowFlags.NoSavedSettings | (_motion.Going ? ImGuiWindowFlags.NoInputs : ImGuiWindowFlags.None));
 		Pop(frameLook);
+		if (!placing && _frame.DrawnAs == EWindowFrameState.Normal)
+		{
+			// Where it rests, for the next way in or out to start from.
+			_motionHome = ImGui.GetWindowPos();
+		}
 		// Back as the player left it from its bar or the whole screen: the place it is given is the code's, not a drag of
 		// the player's - but for a bar that was dragged alone, which moved the window as a drag of it does.
 		if (_frame.DrawnAs == EWindowFrameState.Normal && _stood != EWindowFrameState.Normal)
@@ -617,6 +639,7 @@ public sealed partial class CWikiWindow
 		finally
 		{
 			ImGui.End();
+			ImGui.PopStyleVar();
 		}
 		// Escape is read here and not with the window's other keys (TakeKeys), which are read and let go as it is drawn.
 		if (!open || _keyShut)

@@ -915,6 +915,8 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// Its way in and out, where the mod gives one (frontendlook.md, section 8).
+		_wikiView.Motion = gui.WindowMotions.Find("openhoi_wiki");
 		// The look of its window and pages, its text's size, its explanations and where its window was left, kept with this
 		// engine's other settings and written as each is chosen (wiki.md, section 5). A game whose folders are not an
 		// enhanced one's read none of the file: what it holds is kept, the Wiki's keys changed.

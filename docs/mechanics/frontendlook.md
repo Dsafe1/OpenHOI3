@@ -459,6 +459,11 @@ would, over the window as it is next - a cross-fade where it fades. A screen ask
 technology screen as its tree is made on another folder; none plays over a window that came on screen, itself or with
 what holds it, in the frame before, so a screen opening on another folder shows no picture of what was behind it.
 
+- **The Wiki's window** takes a motion too, by the name `openhoi_wiki` (2026-12-20; `CImGuiWindowMotion`): it is the
+  engine's own window of Dear ImGui's, not a window of the files, so of a way only `time`, `slide` and `fade` are taken -
+  faded through the library's alpha, standing `slide` off where the player left it and eased (1 − (1 − *t*)³ both ways),
+  drawn on while its way out plays and taking no input meanwhile; over the whole screen or as its bar alone it only
+  fades. Shown again on its way out, it comes back from where it stands. With no motion it is shown and hidden at once.
 - **It is drawn alone.** The window is shown and hidden at once for every screen that asks - what it holds, its buttons,
   what it says - and nothing waits on its motion; so a game is the same with it or without, and a save never sees it.
 - **In**: the window starts `slide` away from its place and comes to it eased (1 − (1 − *t*)³), **kept within its own
