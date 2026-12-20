@@ -198,7 +198,7 @@ public partial class CCombatWindow : Control
 		{
 			going.Visible = false;
 			float seconds = going.HasMotion ? going.MotionOut : going.SceneGoing;
-			GetTree().CreateTimer(seconds + 0.05f).Timeout += going.QueueFree;
+			CGuiWindow.FreeAfter(going, seconds + 0.05f);
 		}
 		else
 		{
@@ -240,7 +240,9 @@ public partial class CCombatWindow : Control
 		if (_context.Sounds is { } sounds && (_battleSound is null || !sounds.IsPlaying(_battleSound)))
 		{
 			_battleSound = Interface.Sound.CBattleSounds.Name(combat.Kind, _battleRolls.Next());
-			sounds.Play(_battleSound, world: true);
+			// On the world's bus, hushed with the music, only where a mod hushes it (frontendlook.md, section 8.4); a faithful
+			// game's battles are heard as any sound is.
+			sounds.Play(_battleSound, world: _context.WindowMotions.HushCount > 0);
 		}
 
 		_progress?.SetProgress(CCombatViewText.Progress(CCombatViewText.Share(combat)));

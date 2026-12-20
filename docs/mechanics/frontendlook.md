@@ -751,7 +751,14 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   dims itself and answers nothing meanwhile; BlackICE's bar sinks a little and darkens, and rises back. Without the method
   the panel is hidden as before.
   What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
-  the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands.
+  the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands. A scene's
+  script runs on while the hours run (its root processed always, the elements it hosts held), so **what it asks that
+  would read the game** - `Press`, `OpenScreen`, `ToggleScreen`, `TogglePage` - from a timer or a tween meanwhile is
+  kept and done, in its order, as the interface is let go (`CGuiWindow.HoldScenes`), answering true at once; a game
+  left meanwhile forgets them. The hold knows the scenes' windows that are in the tree, each added as it comes into it
+  and taken off as it leaves (a list's row taken out and put back as the list lays out again), set back as it was
+  where it left held. The answers `State` keeps for elements since freed are let go now and then (whenever their
+  count has doubled).
 - **What the engine fills, a scene hosts.** A node of a declared element's name with the meta `openhoi_element` holds
   that element, built as the file declares it and laid out in the node as the file lays it out in the window - so a node
   that fills the window, or a part that slides with it, gives it its place unchanged - and every screen finds it as in a
@@ -881,7 +888,10 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   the bar would be, the first-order sum of `CHudTilt.Forward` there (`CSession.CarryPanels`). A click goes through the
   same sum, so what is pressed is what is seen. A control under a 2D node has no rectangle to anchor to, so the engine
   sizes each holder to the screen itself. Looked at every frame while the plane moves, every eighth while it stands;
-  without the meta every carrier stands still.
+  without the meta every carrier stands still. **Only where the mod draws windows with scenes** (`scenes.txt` names any):
+  a faithful game's panels stand in the layer as ever, with no carrier (2026-12-21, at the user's word that the base
+  game stay as it was). So too a hidden window is set unprocessed (`CGuiWindow.FollowShown`) only under a mod's scenes,
+  and a battle's sound goes on the world's bus only where the mod declares a hush (section 8.4).
 - **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
   (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
   laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by

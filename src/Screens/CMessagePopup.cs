@@ -321,7 +321,7 @@ public sealed partial class CMessagePopup : Control
 		{
 			// A popup drawn with a scene that goes by itself is held on screen while it goes (frontendlook.md, section 10).
 			window.Visible = false;
-			GetTree().CreateTimer((window.HasMotion ? window.MotionOut : window.SceneGoing) + 0.05f).Timeout += QueueFree;
+			CGuiWindow.FreeAfter(this, (window.HasMotion ? window.MotionOut : window.SceneGoing) + 0.05f);
 			return;
 		}
 		QueueFree();

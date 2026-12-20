@@ -112,7 +112,7 @@ public sealed partial class COfferAskDialog : Control
 		if (Window is { HasMotion: true, Visible: true } window && IsInsideTree())
 		{
 			window.Visible = false;
-			GetTree().CreateTimer(window.MotionOut + 0.05f).Timeout += QueueFree;
+			CGuiWindow.FreeAfter(this, window.MotionOut + 0.05f);
 			return;
 		}
 		QueueFree();

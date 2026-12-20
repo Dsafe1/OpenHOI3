@@ -75,7 +75,7 @@ public partial class CGuiWindow : CGuiObject
 		if (!HasMotion && SceneGoes && IsInsideTree() && Visible)
 		{
 			Visible = false;
-			GetTree().CreateTimer(SceneGoing + 0.05f).Timeout += QueueFree;
+			FreeAfter(this, SceneGoing + 0.05f);
 			return;
 		}
 		if (!HasMotion || !IsInsideTree() || !Visible)
@@ -84,7 +84,22 @@ public partial class CGuiWindow : CGuiObject
 			return;
 		}
 		Visible = false;
-		GetTree().CreateTimer(MotionOut + 0.05f).Timeout += QueueFree;
+		FreeAfter(this, MotionOut + 0.05f);
+	}
+
+	/// <summary>
+	/// A node freed after so many seconds, unless it has gone already - its parent freed first, a screen let go: the timer
+	/// outlives what it was set for, and a call on a freed node fails.
+	/// </summary>
+	public static void FreeAfter(Node node, double seconds)
+	{
+		node.GetTree().CreateTimer(seconds).Timeout += () =>
+		{
+			if (IsInstanceValid(node) && !node.IsQueuedForDeletion())
+			{
+				node.QueueFree();
+			}
+		};
 	}
 
 	/// <summary>The window shown or hidden at once, its motion not played.</summary>
@@ -188,8 +203,12 @@ public partial class CGuiWindow : CGuiObject
 		// A window hidden is not processed, nor anything in it (ours): it draws nothing and answers nothing. So holding the
 		// interface while hours run (CSession.HoldInterface), which passes the mode down to every node under the HUD, stops
 		// at the hidden ones - the screens made ahead and their kept rows, some 50,000 nodes, made each hold and each letting
-		// go take some 70 ms, at every hour the game ran.
-		VisibilityChanged += FollowShown;
+		// go take some 70 ms, at every hour the game ran. Where a mod draws windows with scenes of its own, whose screens are
+		// made ahead: a faithful game's windows are processed as they always were.
+		if (context.WindowScenes.Count > 0)
+		{
+			VisibilityChanged += FollowShown;
+		}
 
 		// Its up sound as it is shown and its down sound as it is hidden, its parent's showing and hiding it with it, as the
 		// original's Show and Hide reach every child; no check that one is playing (sound.md, section 5).

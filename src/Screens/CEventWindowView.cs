@@ -157,7 +157,7 @@ public sealed partial class CEventWindowView : Control
 			bool wasShown = window.Visible;
 			window.Visible = false;
 			float seconds = window.HasMotion ? window.MotionOut : wasShown ? window.SceneGoing : 0f;
-			GetTree().CreateTimer(seconds + 0.05f).Timeout += QueueFree;
+			CGuiWindow.FreeAfter(this, seconds + 0.05f);
 			return;
 		}
 		QueueFree();

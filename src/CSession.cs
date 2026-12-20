@@ -98,8 +98,14 @@ public partial class CSession : Node
 	/// which <see cref="CarryPanels"/> leans with the bar (a control cannot be slanted; a node above it can, and the holder,
 	/// with no control over it, still fills the screen).
 	/// </summary>
-	private Node2D Carrier(Control holder)
+	private Node Carrier(Control holder)
 	{
+		// Only where a mod draws windows with scenes of its own, whose bar may lean: a faithful game's panels stand in the
+		// layer as they always have.
+		if (_gui is not { WindowScenes.Count: > 0 })
+		{
+			return holder;
+		}
 		var carrier = new Node2D { Name = "Carrier" + holder.GetType().Name };
 		carrier.AddChild(holder);
 		// Sized to the screen once it is in the tree, and again each frame (CarryPanels): its own full-rect anchors
@@ -125,6 +131,10 @@ public partial class CSession : Node
 	/// </summary>
 	private void CarryPanels()
 	{
+		if (_carriers.Count == 0)
+		{
+			return;
+		}
 		// A control under a 2D node has nothing to be anchored to: each holder is given the screen's size itself.
 		foreach (Node2D carrier in _carriers)
 		{
@@ -2544,7 +2554,9 @@ public partial class CSession : Node
 	public override void _ExitTree()
 	{
 		RenderingServer.FramePostDraw -= StartHours;
-		// The scenes' hold goes with the game: the front end's, or the next game's, start let go.
+		// The scenes' hold goes with the game: the front end's, or the next game's, start let go - what they asked of this
+		// game meanwhile not done.
+		Gui.CGuiWindow.ForgetHeldCalls();
 		Gui.CGuiWindow.HoldScenes(false);
 		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
 		// - then every save asked for and not yet begun is made, an autosave decided on with them, whether its notice was

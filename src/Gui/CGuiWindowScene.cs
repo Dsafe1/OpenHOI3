@@ -70,9 +70,18 @@ public partial class CGuiWindow
 		}
 		// The scene's own script runs while the interface is held - it reads nothing of the game, only what the engine has
 		// written into its elements - and the elements it hosts are held with the rest of the interface.
-		InterfaceHeld += HoldScene;
-		TreeExiting += () => InterfaceHeld -= HoldScene;
-		HoldScene(_interfaceHeld);
+		// Known to the hold while in the tree, each time it comes back to it - a list's row is taken out and put back as its
+		// list lays out again - and let go as it leaves, set back as it was where it left held.
+		TreeEntered += () =>
+		{
+			SceneWindows.Add(this);
+			HoldScene(_interfaceHeld);
+		};
+		TreeExiting += () =>
+		{
+			SceneWindows.Remove(this);
+			HoldScene(false);
+		};
 		// Shown while the interface is held - a screen opened at the top speed - it runs on from then.
 		if (root is CanvasItem shown)
 		{
@@ -87,7 +96,9 @@ public partial class CGuiWindow
 		if (root is Control && root.HasMethod(GoingMethod))
 		{
 			VisibilityChanged += SceneShownOrHidden;
-			TreeExiting += () => _goingHolder?.QueueFree();
+			// Gone from the tree while its scene goes in the holder beside it: the scene taken back - once out of the tree, where
+			// it may be given children - so that it goes or stays with its window, and the holder let go.
+			TreeExited += BringSceneBack;
 		}
 		return true;
 	}
@@ -99,8 +110,11 @@ public partial class CGuiWindow
 	/// </summary>
 	private const string GoingMethod = "openhoi_going";
 
-	/// <summary>Raised as the interface is held while hours run beside the frame, and let go (<see cref="HoldScenes"/>).</summary>
-	private static event Action<bool>? InterfaceHeld;
+	/// <summary>
+	/// The windows drawn with scenes that are in the tree, which <see cref="HoldScenes"/> holds and lets go: a set, so that
+	/// one coming and going is not a walk of every other's, and a window never put in the tree or freed is not kept.
+	/// </summary>
+	private static readonly HashSet<CGuiWindow> SceneWindows = new();
 
 	private static bool _interfaceHeld;
 
@@ -113,7 +127,46 @@ public partial class CGuiWindow
 	public static void HoldScenes(bool held)
 	{
 		_interfaceHeld = held;
-		InterfaceHeld?.Invoke(held);
+		foreach (CGuiWindow window in SceneWindows)
+		{
+			window.HoldScene(held);
+		}
+		if (held)
+		{
+			return;
+		}
+		// What scenes asked of the engine while the hours ran, done now that the game may be read, in its order.
+		while (HeldCalls.Count > 0)
+		{
+			HeldCalls.Dequeue()();
+		}
+	}
+
+	/// <summary>
+	/// A scene's call that would open a screen or press a window's button - which reads the game - asked while the hours run
+	/// beside the frame: kept, and done as the interface is let go (frontendlook.md, section 10). A scene's own script runs
+	/// on through the hold, so a timer or a tween of its may ask at any moment.
+	/// </summary>
+	private static readonly Queue<Action> HeldCalls = new();
+
+	/// <summary>What scenes asked during the hold forgotten: the game they asked of is going.</summary>
+	public static void ForgetHeldCalls() => HeldCalls.Clear();
+
+	/// <summary>The call done now, or kept for the hold's end while the interface is held; answers what it answers now.</summary>
+	private bool WhenFree(Func<bool> call)
+	{
+		if (!_interfaceHeld)
+		{
+			return call();
+		}
+		HeldCalls.Enqueue(() =>
+		{
+			if (IsInstanceValid(this))
+			{
+				call();
+			}
+		});
+		return true;
 	}
 
 	/// <summary>Whether this window's scene was set to run on while the interface is held, to be set back as it is let go.</summary>
@@ -191,7 +244,7 @@ public partial class CGuiWindow
 		_goingHolder = holder;
 		GetTree().CreateTimer(seconds).Timeout += () =>
 		{
-			if (_goingHolder == holder)
+			if (IsInstanceValid(this) && _goingHolder == holder)
 			{
 				BringSceneBack();
 			}
@@ -278,14 +331,19 @@ public partial class CGuiWindow
 			Visible = false;
 			return;
 		}
+		// Counted, so that a going called off and begun again is ended by its own timer, not the first's.
+		int mine = ++_goings;
 		GetTree().CreateTimer(going + 0.02f).Timeout += () =>
 		{
-			if (IsInstanceValid(this) && GoingInPlace)
+			if (IsInstanceValid(this) && GoingInPlace && _goings == mine)
 			{
 				EndGoingInPlace();
 			}
 		};
 	}
+
+	/// <summary>How many goings <see cref="HideGoing"/> has begun: a timer ends only the last.</summary>
+	private int _goings;
 
 	/// <summary>Shown, a going under way called off first so that it is not hidden when that ends.</summary>
 	public void ShowAgain()
@@ -316,16 +374,22 @@ public partial class CGuiWindow
 
 	private void BringSceneBack()
 	{
-		if (_goingHolder is not { } holder || Scene is not Control scene)
+		if (_goingHolder is not { } holder)
 		{
 			return;
 		}
 		_goingHolder = null;
 		Unquiet();
-		scene.Reparent(this, false);
-		MoveChild(scene, 0);
-		scene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		holder.QueueFree();
+		if (Scene is Control scene && IsInstanceValid(scene))
+		{
+			scene.Reparent(this, false);
+			MoveChild(scene, 0);
+			scene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		}
+		if (IsInstanceValid(holder))
+		{
+			holder.QueueFree();
+		}
 	}
 
 	/// <summary>Every named node of the scene by its name, the first of a name kept.</summary>
@@ -476,13 +540,13 @@ public partial class CGuiWindow
 	/// <c>politics</c>, <c>intelligence</c>, <c>theatres</c> - as its tab opens it; nothing where it is open already.
 	/// Answers whether there is such a screen.
 	/// </summary>
-	public bool OpenScreen(string name) => _sceneContext?.OpenScreen?.Invoke(name) == true;
+	public bool OpenScreen(string name) => _sceneContext?.OpenScreen is { } open && WhenFree(() => open(name));
 
 	/// <summary>
 	/// For a scene's script: a country screen - a mod's own too (nativepages.md, section 8) - opened, or shut where it is
 	/// open, by its name, as its tab does: the other screens shut as it opens.
 	/// </summary>
-	public bool ToggleScreen(string name) => _sceneContext?.ToggleScreen?.Invoke(name) == true;
+	public bool ToggleScreen(string name) => _sceneContext?.ToggleScreen is { } toggle && WhenFree(() => toggle(name));
 
 	/// <summary>For a scene's script: whether a country screen - a mod's own too - is open, by its name: a tab lit for it.</summary>
 	public bool ScreenOpen(string name) => _sceneContext?.ScreenOpen?.Invoke(name) == true;
@@ -497,7 +561,7 @@ public partial class CGuiWindow
 	public bool PageOpen(string name) => _sceneContext?.PageOpen?.Invoke(name) == true;
 
 	/// <summary>For a scene's script: a native page's window opened, or shut where it is up, by the page's name.</summary>
-	public bool TogglePage(string name) => _sceneContext?.TogglePage?.Invoke(name) == true;
+	public bool TogglePage(string name) => _sceneContext?.TogglePage is { } toggle && WhenFree(() => toggle(name));
 
 	/// <summary>
 	/// The scene handed what its native page gathered, as the page's JSON reads (nativepages.md, section 7): its root's
@@ -583,6 +647,28 @@ public partial class CGuiWindow
 	private const string BarMeta = "openhoi_bar";
 
 	private readonly Dictionary<Control, CSceneState> _states = new();
+
+	/// <summary>How many answers there may be before the gone elements' are looked for again.</summary>
+	private int _statesSweptAt = 64;
+
+	/// <summary>The answers about elements freed let go, and the next look put at twice as many as are left.</summary>
+	private void SweepStates()
+	{
+		List<Control>? gone = null;
+		foreach (Control element in _states.Keys)
+		{
+			if (!IsInstanceValid(element) || element.IsQueuedForDeletion())
+			{
+				(gone ??= new List<Control>()).Add(element);
+			}
+		}
+		foreach (Control element in gone ?? (IEnumerable<Control>)Array.Empty<Control>())
+		{
+			_states[element].Answer.Dispose();
+			_states.Remove(element);
+		}
+		_statesSweptAt = Math.Max(64, _states.Count * 2);
+	}
 	private static readonly Godot.Collections.Dictionary NotFound = new() { ["found"] = false };
 
 	/// <summary>
@@ -612,6 +698,12 @@ public partial class CGuiWindow
 		// seconds (Godot tracks every string it is handed as a value of its own).
 		if (!_states.TryGetValue(element, out CSceneState? state))
 		{
+			// The elements a scene asked about that are gone let go now and then - a lobby's shields made again for each
+			// bookmark, a list's rows - each answer holding pictures, for as long as the window lives.
+			if (_states.Count >= _statesSweptAt)
+			{
+				SweepStates();
+			}
 			state = new CSceneState();
 			state.Answer[KeyFound] = true;
 			_states[element] = state;
@@ -888,7 +980,11 @@ public partial class CGuiWindow
 	{
 		if (_scenePressed.TryGetValue(name, out Action? pressed))
 		{
-			pressed();
+			WhenFree(() =>
+			{
+				pressed();
+				return true;
+			});
 		}
 	}
 }
