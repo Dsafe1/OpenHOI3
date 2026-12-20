@@ -1822,3 +1822,6 @@ wrong before the font's own arithmetic was read.
   - `espionagescreen.md`, *Ours*; and a window hidden by its own flag not processed, so that holding the interface while
   hours run passes over the hidden screens (each hold some 70 ms down to 4-7) - `tick.md`, section 2. First used for
   BlackICE's intelligence screen as scenes.
+- the theatres screen's list of forces keeping its rows between theatres, 2026-12-20 - `theatresscreen.md`, section 9.
+  First used for BlackICE's theatres screen as scenes, where choosing the Italian supreme command took about twenty
+  milliseconds and now one to three.

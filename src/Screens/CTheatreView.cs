@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim.Commands;
@@ -23,6 +24,7 @@ public sealed partial class CTheatreView : CCountryView
 	private CGuiListBox? _allied;
 	private CGuiListBox? _areas;
 	private CGuiListBox? _forces;
+	private readonly List<CGuiWindow> _forceRows = new();
 	private CGuiWindow? _selected;
 	private CGuiButton? _goTo;
 	private CGuiButton? _build;
@@ -88,19 +90,31 @@ public sealed partial class CTheatreView : CCountryView
 		{
 			return;
 		}
-		_forces.Clear();
 		Func<string, string> localise = Context.Localisation.Localise;
+		var shown = new List<Control>();
 		foreach ((string type, int count) in CTheatreScreenText.ForceCounts(Simulation.State, theatre, headquarters))
 		{
-			if (CGuiWindow.CreateEntry(Context, CTheatreScreenText.ForceRowName) is not { } row)
+			CGuiWindow? row = shown.Count < _forceRows.Count ? _forceRows[shown.Count] : CGuiWindow.CreateEntry(Context, CTheatreScreenText.ForceRowName);
+			if (row is null)
 			{
-				return;
+				break;
+			}
+			if (shown.Count == _forceRows.Count)
+			{
+				_forceRows.Add(row);
 			}
 			Set(row.FindTextBox("counter"), CTheatreScreenText.Counter(type));
 			Set(row.FindTextBox("count"), count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			Set(row.FindTextBox("name"), localise(type));
-			_forces.Add(row);
+			shown.Add(row);
 		}
+		// Every row made is kept in the list for the next theatre, those past this one's types filtered out (ours: made again
+		// at each choice, a theatre of twenty types took twenty milliseconds).
+		_forces.Arrange(_forceRows);
+		var listed = new HashSet<Control>(shown);
+		_forces.Filter(Callable.From((Control row) => listed.Contains(row)));
+		_forces.ScrollTo(0);
+		_forces.Relayout();
 	}
 
 	protected override void Opened()
