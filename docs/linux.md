@@ -137,10 +137,12 @@ the same filters. Three scripts do on Linux what the PowerShell ones do on Windo
 | `tools/build_engine.sh` | `tools/build_engine.ps1` | `export/OpenHOI3/` - the engine, its `data_OpenHOI3_linuxbsd_x86_64` with the two `.so`, its licences and `engine.txt` naming `OpenHOI3.x86_64` |
 | `tools/build_launcher.sh` | `tools/build_launcher.ps1` | `export/Launcher/` - `OpenHOI3.Launcher`, self-contained, for `linux-x64` |
 | `tools/build_both.sh` | `tools/build_both.ps1` | both, the engine as the launcher's own |
+| `tools/build_release.sh` | `tools/build_release.ps1` | `export/release/` - a release's three archives and their checksums (section 7) |
 
 The version an engine says is made as `tools/engine_version.ps1` makes it, and `--release` refuses a tree that is no
-release as `-Release` does. `tools/build_release.ps1` - the archives and checksums of a release - has no Linux
-counterpart: publishing is section 6's question. A standalone build is used as on Windows: its folder's contents beside
+release as `-Release` does. `tools/build_release.sh` packs as `tools/build_release.ps1` does, with `--latest` and
+`--allow-untagged` for its `-Latest` and `-AllowUntagged`, and writes no notes: a release's notes are written once,
+for both systems, by the Windows script. A standalone build is used as on Windows: its folder's contents beside
 `hoi3_tfh.exe`, or started by the launcher.
 
 ## 6. Engines a mod ships, and BlackICE
@@ -155,12 +157,14 @@ for a missing engine, the launcher's own is taken where its version is the one t
 otherwise. A program it cannot tell is taken as before, so nothing that worked stops working; `engine.txt`'s format and
 the launcher's contract are unchanged.
 
-**What is not decided, and is not this change's to decide**: whether releases carry a Linux engine and launcher beside
-the Windows ones, and how a mod ships both. Today `build.yml` publishes Windows archives only, under fixed names
-(`OpenHOI3-engine-latest.zip` and the rest). Ways it could go: Linux archives beside them under names of their own; a
-mod's `engine` folder holding one engine for each system, or `engine.txt` naming a program for each; or a mod shipping
-none for Linux and a Linux player playing it on the launcher's own engine of the same version. Each touches the
-launcher's contract and the mods that ship an engine, so it is the project's and those mods' to choose together.
+**Releases carry a Linux engine and launcher beside the Windows ones** (the user's word), under names of their own
+(section 7): the Windows archives keep theirs, so a mod's packaging that fetches them by name is as it was.
+
+**What is not decided**: how a mod ships an engine for both systems. Ways it could go: a mod's `engine` folder holding
+one engine for each system, or `engine.txt` naming a program for each; or a mod shipping none for Linux and a Linux
+player playing it on the launcher's own engine of the same version - which a release's Linux archive now gives him.
+The first two touch the launcher's contract and the mods that ship an engine, so they are the project's and those mods'
+to choose together.
 
 **BlackICE**, the mod this matters to:
 
@@ -175,22 +179,38 @@ launcher's contract and the mods that ship an engine, so it is the project's and
   windows - and one more thing: its statistics (`script/utility/stats/stats.lua`, off unless turned on from the utility's
   window, which cannot open here) make folders through `os.execute` with Windows's `mkdir`, which on Linux makes none.
 - *BlackICE 16, as planned* (`blackice.md`; `launcher.md`, section 9): its installer fetches a release of this engine and
-  of the launcher and puts them in the mod's `engine` and `launcher` folders. As releases are today those are Windows
-  builds. **A Linux player would get a Windows launcher, which does not start, and the mod's Windows engine** - which a
+  of the launcher and puts them in the mod's `engine` and `launcher` folders, and the archives it fetches are the Windows
+  ones. **A Linux player would get a Windows launcher, which does not start, and the mod's Windows engine** - which a
   Linux launcher of their own now passes over, saying so, playing the mod on its own engine where the versions agree
-  and refusing it otherwise. Playing BlackICE 16 on Linux so wants one of the ways above, and BlackICE's installer
-  (`installer/fetchEngine.py`) fetching what it chooses; the installer itself is a Windows program, though an archive any
-  unzip opens. Nothing of this changes BlackICE on Windows, and nothing has to change in BlackICE for Linux before 16.
+  and refusing it otherwise. **So a Linux player of BlackICE 16 takes the Linux archive of the engine release the mod
+  names** (`OpenHOI3-linux-<x>.tar.gz`, section 7), whose launcher's own engine is that version; not tried. For the mod
+  to bring a Linux engine itself wants one of the ways above, and BlackICE's installer (`installer/fetchEngine.py`)
+  fetching what it chooses; the installer itself is a Windows program, though an archive any unzip opens. Nothing of this changes BlackICE on Windows, and nothing has to change in BlackICE for Linux before 16.
 - *A game between a Windows and a Linux machine* has not been tried, with BlackICE or without (section 8).
 
 ## 7. Continuous integration
 
-`.github/workflows/linux.yml`, a workflow of its own beside `build.yml`, **run only by hand** (*Actions*, *Linux*, *Run
-workflow*), so a push or a pull request is as it was: it builds the interpreters with the runner's gcc, runs every test,
-builds the engine and the launcher with `tools/build_both.sh`, and keeps them with the run for 14 days as one
-`OpenHOI3-linux.tar.gz` - a folder `OpenHOI3` holding the launcher with its engine, its programs still executable, which
-a zip would not keep. It publishes nothing. A fork runs it the same way to make a Linux build of its own. `build.yml` is unchanged; it runs
-on a push to `main` and on a tag, not on a pull request, so a change is built on Windows only once it is taken.
+**The Linux build is a job of the one pipeline**, `.github/workflows/build.yml` (`launcher.md`, section 7.1), beside the
+Windows job and started with it: by a push to `main`, by a tag `v<x>`, or by hand. On an Ubuntu runner it builds the
+interpreters with the runner's gcc, runs every test, fetches Breitkopf Fraktur on the terms the Windows job does, and
+packs with `tools/build_release.sh`:
+
+| archive | holds |
+| --- | --- |
+| `OpenHOI3-linux-<x>.tar.gz` | a folder `OpenHOI3` with the launcher and the engine as its own: what a player unpacks, starting `OpenHOI3/OpenHOI3.Launcher` |
+| `OpenHOI3-engine-linux-<x>.tar.gz` | the engine alone, `engine.txt` at its root |
+| `OpenHOI3-launcher-linux-<x>.tar.gz` | the launcher alone |
+
+`<x>` is the release's number, or `latest` for the rolling build, as the Windows archives are named. They are `.tar.gz`,
+which keeps the programs executable as a zip does not. **Each is published with the Windows archives, in the one
+release** - a tag's, or `latest` - and listed in its `SHA256SUMS.txt` after them; a run started by hand publishes
+nothing and keeps them with the run for 14 days, which is how a fork makes a Linux build of its own. A release is
+published only where both systems were built, so a change that breaks the Linux build holds back the Windows one
+too. The pipeline runs on a push to `main` and on a tag, not on a pull request, so a change is built on either system
+only once it is taken.
+
+It was a workflow of its own until releases took the Linux build in, `linux.yml`, run only by hand and publishing
+nothing: what it made was to be had from the run's page alone, for 14 days.
 
 ## 8. Not done, and not checked
 
@@ -206,4 +226,6 @@ on a push to `main` and on a tag, not on a pull request, so a change is built on
 - **arm64 Linux**: `native/build.sh` builds LuaJIT for it; nothing else was tried.
 - **`os.execute`** runs a script's line through `/bin/sh`, where the original's ran it through `cmd`: a mod's Windows
   command does not do on Linux what it does on Windows (BlackICE's statistics, section 6).
-- **A Linux release** - section 6.
+- **How a mod ships an engine for Linux** - section 6.
+- **The Linux job of the pipeline and its publishing** are written and not yet run on GitHub: the packing and the
+  joining of the two lists of checksums were tried on a made-up build on a developer's machine.

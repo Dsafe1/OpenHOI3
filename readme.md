@@ -91,7 +91,8 @@ the executable. On Linux the Steam libraries are searched after that, so a copy 
 ### On Linux
 
 The Windows game, installed by Steam (which runs it there through Proton), is the install; it is found in Steam's
-library where it is. Get the [Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/),
+library where it is. **A published build is played without building anything**: `OpenHOI3-linux-<x>.tar.gz` on the
+releases page, unpacked anywhere, and `OpenHOI3/OpenHOI3.Launcher` started. To build it yourself, get the [Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/),
 the .NET SDK 9 (`dotnet-sdk-9.0` on Arch, Ubuntu and Fedora), the .NET 8 runtime where the distribution has it, and a
 C compiler, then:
 
@@ -113,8 +114,9 @@ Editor*. Set the path of the Godot executable in the `godotTools.editorPath.godo
 `.vscode/settings.json` (git-ignored) or your user settings. The developer switches are listed above
 `RunDeveloperArguments` in [`src/CSession.cs`](src/CSession.cs).
 
-**Builds are published on GitHub**: a numbered release for each tag `v<x>`, and one called `latest` that is made
-again from the main branch at every change ([`.github/workflows/build.yml`](.github/workflows/build.yml)).
+**Builds are published on GitHub**, for Windows and for Linux: a numbered release for each tag `v<x>`, and one called
+`latest` that is made again from the main branch at every change
+([`.github/workflows/build.yml`](.github/workflows/build.yml)).
 
 **A standalone build** is made by [`tools/build_engine.ps1`](tools/build_engine.ps1) into `export/OpenHOI3/`
 (on Linux [`tools/build_engine.sh`](tools/build_engine.sh)). It

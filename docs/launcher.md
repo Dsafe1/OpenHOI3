@@ -178,8 +178,9 @@ Three scripts in `tools/` (the user's: "Just make it 3"):
   player is given.
 
 On Linux, **`build_engine.sh`**, **`build_launcher.sh`** and **`build_both.sh`** do the same, step for
-step, with the `Linux` preset of `export_presets.cfg` and the `linux-x64` runtime (`linux.md`, section 5). The release
-packing below has no Linux counterpart.
+step, with the `Linux` preset of `export_presets.cfg` and the `linux-x64` runtime (`linux.md`, section 5), and
+**`build_release.sh`** packs a release as the fourth below does, as `.tar.gz` and without the notes (`linux.md`,
+section 7).
 
 And a fourth and a helper:
 
@@ -191,7 +192,8 @@ And a fourth and a helper:
   player of the base game; `SHA256SUMS.txt`, which a mod's packaging checks what it fetched against; and `release.md`,
   the notes, with the version a mod names and the tag that is the source. **It publishes nothing**: it ends by printing
   the `git push` of the tag and the `gh release create` that would, which are its user's to run. `-AllowUntagged`
-  packs a tree that is no release under its date-and-commit version, as a trial of the packaging.
+  packs a tree that is no release under its date-and-commit version, as a trial of the packaging. `-Linux` makes the
+  notes name the three Linux archives as well, which the pipeline builds beside these; nothing of them is built by it.
 
 A release is made so: commit, `git tag v<x>`, `tools/build_release.ps1`, then the two commands it prints - or, since
 the pipeline below, commit, `git tag v<x>` and `git push origin v<x>`, and GitHub builds and publishes it.
@@ -199,17 +201,27 @@ the pipeline below, commit, `git tag v<x>` and `git push origin v<x>`, and GitHu
 ### 7.1 The pipeline
 
 Asked for: "tagged releases which persist, and a 'latest' version which is always used when BlackICE
-builds a non-tagged version". `.github/workflows/build.yml`, one job on a Windows runner, by the same script a
-developer packs a release with:
+builds a non-tagged version". `.github/workflows/build.yml`, by the same scripts a developer packs a release with:
 
 | started by | builds | publishes |
 | --- | --- | --- |
-| a tag `v<x>` pushed | the tag's tree as a release, `openhoi3-<x>` | the release `v<x>`, with the four files; it **stays as it is** - a release already there has its files replaced by a later run of the same tag |
+| a tag `v<x>` pushed | the tag's tree as a release, `openhoi3-<x>` | the release `v<x>`, with the seven files; it **stays as it is** - a release already there has its files replaced by a later run of the same tag |
 | `main` pushed | the tree as no release, `openhoi3-<date>-<commit>` | the release of the tag **`latest`**, a pre-release: the files replaced, the checksums last, the title and notes naming the commit built - **the tag itself is not moved** |
-| by hand | the branch it is started on, as `latest` is built | nothing; the archives are kept with the run for 14 days |
+| by hand | the branch it is started on as `latest` is built, a tag as a release | nothing; the archives are kept with the run for 14 days |
+
+**Three jobs** (the user's word, that a release carry the Linux build): `windows` and `linux`, each on a runner of its
+system - the tests, then `build_release.ps1 -Linux` or `build_release.sh`, the archives kept with the run - and
+`publish`, which runs for a push alone and only where both were built. It puts the archives of both under one
+`SHA256SUMS.txt`, the Windows ones first, checks each against it, and publishes them as the one release: the three
+`.zip`, the three `.tar.gz` (`linux.md`, section 7) and the checksums. So no release holds one system's build without
+the other's, and a change that breaks either build publishes neither. **The two engines must say one version**, since a
+machine is let into another's game by it (section 8): `publish` reads both `engine.txt` and stops where they differ -
+which a build that is no release could, its version beginning with the day, on two runners either side of midnight; it
+is run again then.
 
 **The rolling build's archives are named by the tag and not by the version** - `OpenHOI3-engine-latest.zip`,
-`OpenHOI3-launcher-latest.zip`, `OpenHOI3-latest.zip` (`build_release.ps1 -Latest`) - so that they are found at
+`OpenHOI3-launcher-latest.zip`, `OpenHOI3-latest.zip` (`build_release.ps1 -Latest`), and `OpenHOI3-linux-latest.tar.gz`
+with its two (`build_release.sh --latest`) - so that they are found at
 one address, `releases/download/latest/...`; the `engine.txt` inside says the version the build is, which is what a
 mod played on it names (section 2). A newer push to `main` overtakes the build of an older one; a tag's build is
 never cut short. `latest` is kept a pre-release so that the page's "latest release" stays the newest numbered one.
@@ -221,10 +233,10 @@ release's title and notes name the commit, the `engine.txt` in the archives the 
 release's address - so the tag is only that address, and the source archive GitHub offers beside the release is the
 old commit's, which the notes say.
 
-**What the runner is given**: .NET 8 and 9; Godot's .NET editor and its Windows export templates, fetched from
-Godot's own releases by `tools/fetch_godot.ps1` and kept in the runner's cache by the version, `GODOT_VERSION` in the
-workflow; the Visual Studio C++ tools it has, for the two Lua interpreters. The tests are run before anything is
-built. **Breitkopf Fraktur is fetched only where the repository's variable `FETCH_FRAKTUR` is `true`** - its licence
+**What a runner is given**: .NET 8 and 9; Godot's .NET editor and its export templates, fetched from
+Godot's own releases - on Windows by `tools/fetch_godot.ps1` - and kept in the runner's cache by the version,
+`GODOT_VERSION` in the workflow; the Visual Studio C++ tools the Windows runner has, and the Linux one's gcc, for the
+two Lua interpreters. The tests are run before anything is built. **Breitkopf Fraktur is fetched only where the repository's variable `FETCH_FRAKTUR` is `true`** - its licence
 forbids publishing the file, and whether a published build may carry it is its owner's to decide, so by default the
 pipeline's builds draw the Axis names in Liberation Sans and leave that licence out, as any build without the
 file does (`fonts/readme.md`).
@@ -233,9 +245,11 @@ file does (`fonts/readme.md`).
 
 **Tried on 2026-11-26, as far as a developer's machine goes**: `fetch_godot.ps1` into an empty folder with an empty
 templates folder (25 s), then a fresh clone of the branch built with `build_release.ps1 -Latest` on that Godot alone:
-imported, exported and packed in 90 s, the three archives and the tree left with nothing changed. **Not run on
-GitHub**: the workflow's own steps - the cache, the publishing with `gh`, the moving of the tag - are untried until
-it is pushed.
+imported, exported and packed in 90 s, the three archives and the tree left with nothing changed. **Run on GitHub
+since**, for `main` at every change and for the tag `v1.0.0`, as one Windows job that built and published. **The
+three jobs are not yet run there**: the Linux job's steps are the hand-run workflow's that built `v1.0.0` for Linux,
+its packing and the joining of the two lists of checksums were tried on a made-up build on a developer's machine, and
+the publishing from a job of its own waits for the first push.
 
 The launcher run by hand takes **`--engine=<folder>`** in place of its own `engine` folder.
 

@@ -14,19 +14,22 @@
   on GitHub; running it is its user's step. The tag's page there is also the offer of source the GPL asks of whoever
   ships the engine (docs/launcher.md, section 10).
 
-  Usage: tools/build_release.ps1 [-Godot <path to the Godot .NET editor>] [-Runtime win-x64] [-AllowUntagged] [-Latest]
+  Usage: tools/build_release.ps1 [-Godot <path to the Godot .NET editor>] [-Runtime win-x64] [-AllowUntagged] [-Latest] [-Linux]
     -AllowUntagged  builds the archives from a tree that is no release, under its date-and-commit version: a trial of
                     the packaging, never to be published.
     -Latest         the rolling build of the main branch (docs/launcher.md, section 7.1): a tree that is no release,
                     its archives named OpenHOI3-engine-latest.zip and so on whatever its version, so that they are
                     found at one address. The engine.txt inside says the date-and-commit version it is. The pipeline
                     publishes them as the release of the tag latest, made again at every change.
+    -Linux          the notes name the Linux archives as well - the three tools/build_release.sh packs, which the
+                    pipeline builds on a runner of its own and publishes beside these. Nothing of them is built here.
 #>
 param(
     [string] $Godot,
     [string] $Runtime = 'win-x64',
     [switch] $AllowUntagged,
-    [switch] $Latest
+    [switch] $Latest,
+    [switch] $Linux
 )
 $ErrorActionPreference = 'Stop'
 # The rolling build is of a tree that is no release.
@@ -108,6 +111,25 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 $contract = (Select-String -Path (Join-Path $engineFolder 'engine.txt') -Pattern '^contract = (\d+)' | Select-Object -First 1).Matches[0].Groups[1].Value
 $tag = if ($AllowUntagged) { '(no tag: a trial of the packaging)' } else { "v$name" }
 $commit = (& git -C $root rev-parse HEAD 2>$null)
+
+# The archives as the notes list them: what each is, and what the two a mod takes are for.
+function Get-ArchiveLines([string] $for) {
+    $system = if ($Linux) { ', for Windows' } else { '' }
+    $lines = @(
+        "- ``OpenHOI3-$name.zip`` - the launcher with the engine$($system): unpack it anywhere and start ``OpenHOI3.Launcher.exe``."
+        "- ``OpenHOI3-engine-$name.zip`` - the engine alone, for $for."
+        "- ``OpenHOI3-launcher-$name.zip`` - the launcher alone, for $for."
+    )
+    if ($Linux) {
+        $lines += @(
+            "- ``OpenHOI3-linux-$name.tar.gz`` - the launcher with the engine, for Linux (x86-64): unpack it anywhere and start ``OpenHOI3/OpenHOI3.Launcher``."
+            "- ``OpenHOI3-engine-linux-$name.tar.gz`` and ``OpenHOI3-launcher-linux-$name.tar.gz`` - the engine and the launcher alone, for Linux."
+        )
+    }
+    $lines += "- ``SHA256SUMS.txt`` - the archives' SHA-256."
+    return $lines -join "`n"
+}
+
 $latestNotes = @"
 OpenHOI3 latest: $version
 
@@ -121,10 +143,7 @@ named here, not the one the tag stands on.
 The engine says it is ``$version`` in its ``engine.txt``; a mod played on it names that version. The launcher's
 command line is contract $contract.
 
-- ``OpenHOI3-latest.zip`` - the launcher with the engine: unpack it anywhere and start ``OpenHOI3.Launcher.exe``.
-- ``OpenHOI3-engine-latest.zip`` - the engine alone, for a mod's test build.
-- ``OpenHOI3-launcher-latest.zip`` - the launcher alone, for a mod's test build.
-- ``SHA256SUMS.txt`` - the archives' SHA-256.
+$(Get-ArchiveLines "a mod's test build")
 
 You need your own copy of Hearts of Iron 3: Their Finest Hour; nothing of the game is in these archives.
 
@@ -137,10 +156,7 @@ OpenHOI3 $name
 The engine's version is ``$version``: a mod made for it says ``engine = "$version"`` in its .mod file and ships
 the contents of ``OpenHOI3-engine-$name.zip`` in its ``engine`` folder. The launcher's command line is contract $contract.
 
-- ``OpenHOI3-$name.zip`` - the launcher with the engine: unpack it anywhere and start ``OpenHOI3.Launcher.exe``.
-- ``OpenHOI3-engine-$name.zip`` - the engine alone, for a mod's release.
-- ``OpenHOI3-launcher-$name.zip`` - the launcher alone, for a mod's release.
-- ``SHA256SUMS.txt`` - the archives' SHA-256.
+$(Get-ArchiveLines "a mod's release")
 
 You need your own copy of Hearts of Iron 3: Their Finest Hour; nothing of the game is in these archives.
 

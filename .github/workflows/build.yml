@@ -1,14 +1,16 @@
 name: Build
 
-# Builds the engine and its launcher and publishes them (docs/launcher.md, section 7.1):
+# Builds the engine and its launcher for Windows and for Linux and publishes them (docs/launcher.md, section 7.1):
 #
 #   a tag v<x> is pushed   -> the release v<x>, which stays as it is: what a mod's release names and ships
 #   main is pushed          -> the release "latest", made again each time: for trying what is not released yet, and
 #                              for a mod's test builds
-#   started by hand         -> the branch it is started on, built as "latest" is and kept as an artifact of the run,
-#                              nothing published: a trial of the pipeline
+#   started by hand         -> the branch or tag it is started on, built as a push of it is and kept as artifacts of
+#                              the run, nothing published: a trial of the pipeline, and how a fork makes a build
 #
-# The archives are those tools/build_release.ps1 makes on a developer's machine, by the same script.
+# Three jobs: one a system, each testing and building on its own runner, and one that publishes what both made as one
+# release - so that a release never holds one system's build and not the other's. The archives are those
+# tools/build_release.ps1 and tools/build_release.sh make on a developer's machine, by the same scripts.
 on:
   push:
     branches: [main]
@@ -16,8 +18,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  # To make a release and to replace the files of "latest".
-  contents: write
+  # The two builds only read; the publishing job asks for more itself.
+  contents: read
 
 concurrency:
   # A newer push to main overtakes the build of an older one; a tag's build is never cut short.
@@ -28,7 +30,7 @@ env:
   GODOT_VERSION: '4.7.1'
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 90
 
@@ -86,10 +88,11 @@ jobs:
         run: dotnet test tests/OpenHOI3.Tests
 
       - name: Build
-        # A tag's tree is a release and is packed under its number; any other is packed as "latest".
+        # A tag's tree is a release and is packed under its number; any other is packed as "latest". The notes are
+        # written here for both systems (-Linux): they name the archives the Linux job packs as well.
         shell: pwsh
         run: |
-          $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/build_release.ps1', '-Godot', '${{ steps.godot.outputs.editor }}')
+          $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/build_release.ps1', '-Linux', '-Godot', '${{ steps.godot.outputs.editor }}')
           if ($env:GITHUB_REF_TYPE -ne 'tag') { $arguments += '-Latest' }
           powershell @arguments
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -100,30 +103,171 @@ jobs:
       - name: Keep the archives with the run
         uses: actions/upload-artifact@v4
         with:
-          name: OpenHOI3-${{ github.ref_name }}-${{ github.run_number }}
+          name: OpenHOI3-windows-${{ github.run_number }}
           path: export/release/
           # The archives are compressed already.
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish the release of the tag
-        if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+  linux:
+    # The same on Linux (docs/linux.md, section 7): the two Lua interpreters by native/build.sh, every test, and the
+    # engine and the launcher by tools/build_release.sh, packed as .tar.gz, which keeps the programs executable.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        # 9 builds, as Godot's tooling asks; 8 is what the projects target and the tests run on.
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Restore Godot from the cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-mono-linux
+
+      - name: Fetch Godot
+        # The .NET editor for Linux and the export templates, from Godot's own releases; nothing where the cache had them.
+        id: godot
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          $files = @(Get-ChildItem export/release -File | Where-Object { $_.Name -ne 'release.md' } | ForEach-Object { $_.FullName })
-          gh release view $tag 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
+          releases="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          name="Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64"
+          folder="$RUNNER_TEMP/godot"
+          if [[ ! -d "$folder/$name" ]]; then
+            mkdir -p "$folder"
+            curl -sSL -o "$folder/$name.zip" "$releases/$name.zip"
+            unzip -q -o "$folder/$name.zip" -d "$folder"
+            rm "$folder/$name.zip"
+          fi
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          if [[ ! -f "$templates/linux_release.x86_64" ]]; then
+            mkdir -p "$(dirname "$templates")"
+            curl -sSL -o "$RUNNER_TEMP/templates.tpz" "$releases/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz"
+            unzip -q -o "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+            rm -rf "$templates"
+            mv "$RUNNER_TEMP/templates/templates" "$templates"
+          fi
+          editor="$folder/$name/Godot_v${GODOT_VERSION}-stable_mono_linux.x86_64"
+          chmod +x "$editor"
+          echo "editor=$editor" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch Breitkopf Fraktur
+        # As the Windows job fetches it, and on the same terms: only where FETCH_FRAKTUR is "true", and a download
+        # that fails leaves a build that draws the Axis names in Liberation Sans, as tools/build_engine.sh says.
+        if: ${{ vars.FETCH_FRAKTUR == 'true' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/breitkopf-fraktur.zip"
+          curl -sSL --fail -o "$archive" 'https://www.1001fonts.com/download/breitkopf-fraktur.zip'
+          unzip -q -o "$archive" -d "$RUNNER_TEMP/breitkopf-fraktur"
+          font="$(find "$RUNNER_TEMP/breitkopf-fraktur" -name 'BreitkopfFraktur.ttf' -print -quit)"
+          if [[ -z "$font" ]]; then
+            echo 'The archive held no BreitkopfFraktur.ttf.' >&2
+            exit 1
+          fi
+          cp "$font" fonts/BreitkopfFraktur.ttf
+          echo "BreitkopfFraktur.ttf, $(stat -c %s fonts/BreitkopfFraktur.ttf) bytes"
+
+      - name: Test
+        # Builds the libraries - the two Lua interpreters among them, with the runner's gcc - and runs every test; none
+        # needs an install of the game.
+        run: dotnet test tests/OpenHOI3.Tests
+
+      - name: Build
+        # A tag's tree is a release and is packed under its number; any other is packed as "latest".
+        run: |
+          arguments=(--godot "${{ steps.godot.outputs.editor }}")
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then arguments+=(--latest); fi
+          bash tools/build_release.sh "${arguments[@]}"
+          cat export/OpenHOI3/engine.txt
+          # Said for whoever reads a failed run: a tree the build left changed would be no release.
+          git status --porcelain
+
+      - name: Keep the archives with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenHOI3-linux-${{ github.run_number }}
+          path: export/release/
+          # The archives are compressed already.
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    # Only a push publishes, and only where both systems were built: a tag its own release, main the release "latest".
+    if: ${{ github.event_name == 'push' }}
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # To make a release and to replace the files of "latest".
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # No tree is checked out here, so gh is told the repository.
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Fetch the Windows archives
+        uses: actions/download-artifact@v4
+        with:
+          name: OpenHOI3-windows-${{ github.run_number }}
+          path: built/windows
+
+      - name: Fetch the Linux archives
+        uses: actions/download-artifact@v4
+        with:
+          name: OpenHOI3-linux-${{ github.run_number }}
+          path: built/linux
+
+      - name: Make one release of the two
+        # The archives of both in one folder under one list of checksums, the Windows ones first as a mod's packaging
+        # has always found them, and each archive checked against it. The two engines must say one version: a machine
+        # is let into another's game by it (docs/mechanics/checksum.md, section 8), and a build that is no release
+        # takes its version from the day, which two runners either side of midnight would read differently.
+        id: release
+        run: |
+          set -euo pipefail
+          mkdir release
+          mv built/windows/*.zip built/windows/release.md built/linux/*.tar.gz release/
+          cat built/windows/SHA256SUMS.txt built/linux/SHA256SUMS.txt > release/SHA256SUMS.txt
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          said() { sed -n 's/^version = "\([^"]*\)".*/\1/p' | head -n 1; }
+          windows="$(unzip -p OpenHOI3-engine-*.zip engine.txt | said)"
+          linux="$(tar -xzOf OpenHOI3-engine-linux-*.tar.gz ./engine.txt | said)"
+          echo "Windows: $windows"
+          echo "Linux:   $linux"
+          if [[ -z "$windows" || "$windows" != "$linux" ]]; then
+            echo "The two engines do not say one version, so they are not published as one release: run it again." >&2
+            exit 1
+          fi
+          echo "version=$windows" >> "$GITHUB_OUTPUT"
+          ls -l
+
+      - name: Publish the release of the tag
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          files=(release/*.zip release/*.tar.gz release/SHA256SUMS.txt)
+          if gh release view "$tag" > /dev/null 2>&1; then
             # The release is there already - made by hand, or by an earlier run of this tag: its files are replaced.
-            gh release upload $tag @files --clobber
-          }
-          else {
-            gh release create $tag --verify-tag --title "OpenHOI3 $($tag.Substring(1))" --notes-file export/release/release.md @files
-          }
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" --verify-tag --title "OpenHOI3 ${tag#v}" --notes-file release/release.md "${files[@]}"
+          fi
 
       - name: Publish as latest
         # The release's files are replaced, the checksums last, and its title and notes made to say the commit built.
@@ -132,25 +276,16 @@ jobs:
         # stays where the first run made it and only names the release's address; what was built is the commit the
         # notes and the engine.txt name. It is kept a pre-release, so that the page's "latest release" stays the
         # newest numbered one.
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: ${{ github.ref == 'refs/heads/main' }}
         run: |
-          $version = (Select-String -Path export/OpenHOI3/engine.txt -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
-          $title = "OpenHOI3 latest ($version)"
-          $archives = @(Get-ChildItem export/release -Filter '*.zip' | ForEach-Object { $_.FullName })
-          $sums = (Resolve-Path export/release/SHA256SUMS.txt).Path
-          gh release view latest 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload latest @archives --clobber
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-            gh release upload latest $sums --clobber
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-            gh release edit latest --title $title --notes-file export/release/release.md --prerelease
-          }
-          else {
+          set -euo pipefail
+          title="OpenHOI3 latest (${{ steps.release.outputs.version }})"
+          archives=(release/*.zip release/*.tar.gz)
+          if gh release view latest > /dev/null 2>&1; then
+            gh release upload latest "${archives[@]}" --clobber
+            gh release upload latest release/SHA256SUMS.txt --clobber
+            gh release edit latest --title "$title" --notes-file release/release.md --prerelease
+          else
             # The first time alone: the release, and with it the tag, made at this commit.
-            gh release create latest --target $env:GITHUB_SHA --prerelease --title $title --notes-file export/release/release.md @archives $sums
-          }
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+            gh release create latest --target "$GITHUB_SHA" --prerelease --title "$title" --notes-file release/release.md "${archives[@]}" release/SHA256SUMS.txt
+          fi
