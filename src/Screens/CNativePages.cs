@@ -51,6 +51,7 @@ public partial class CNativePages : Control
 	private Func<string, bool> _hostOpen = _ => false;
 	private Func<string, bool> _hostCovered = _ => false;
 	private Func<string, string, Control?> _dockIn = (_, _) => null;
+	private Func<string, CGuiWindow?> _screenWindow = _ => null;
 	private CCountryTag _player;
 	private List<CShown>? _shown;
 
@@ -59,9 +60,11 @@ public partial class CNativePages : Control
 	/// by no scene or has no such node.
 	/// </param>
 	public void Setup(CGuiContext context, CSimulation simulation, Func<IModPages?> pages, Func<bool> busy, Func<string, bool> hostOpen,
-		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, Control?>? dockIn = null)
+		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, Control?>? dockIn = null,
+		Func<string, CGuiWindow?>? screenWindow = null)
 	{
 		_dockIn = dockIn ?? ((_, _) => null);
+		_screenWindow = screenWindow ?? (_ => null);
 		_context = context;
 		_simulation = simulation;
 		_pages = pages;
@@ -188,7 +191,7 @@ public partial class CNativePages : Control
 		}
 	}
 
-	private static bool Own(CShown page) => page.Page.Host.Length == 0 && page.Page.Dock.Length == 0;
+	private static bool Own(CShown page) => page.Page.Host.Length == 0 && page.Page.Dock.Length == 0 && page.Page.Screen.Length == 0;
 
 	/// <summary>
 	/// Whether a page is docked and its host is up: the in-game interface's (<c>hud</c>) always, a country screen's while it
@@ -214,6 +217,11 @@ public partial class CNativePages : Control
 		}
 		foreach (CShown page in shown)
 		{
+			if (page.Page.Screen.Length > 0)
+			{
+				ProcessScreen(pages, page);
+				continue;
+			}
 			if (page.Page.Dock.Length > 0)
 			{
 				ProcessDocked(pages, page);
@@ -274,6 +282,30 @@ public partial class CNativePages : Control
 		}
 	}
 
+	/// <summary>
+	/// A screen's page (section 8): its window is the screen's, made and shown by the screen as a country screen's is, and
+	/// served - gathered, its scene handed what it gathered, its asking done - while the screen is open.
+	/// </summary>
+	private void ProcessScreen(IModPages pages, CShown page)
+	{
+		if (!_hostOpen(page.Page.Screen) || _screenWindow(page.Page.Screen) is not { } window)
+		{
+			return;
+		}
+		if (!ReferenceEquals(page.Window, window))
+		{
+			page.Window = window;
+			page.Canvas = new CNativeWindowCanvas(window, _context, page.Page.Name);
+			page.Gathered = false;
+			page.CollectedAt = 0;
+			page.Handed = null;
+			page.Asked.Clear();
+			CShown mine = page;
+			window.PageActed += (action, value) => mine.Asked.Add((action, value));
+		}
+		Serve(pages, page);
+	}
+
 	/// <summary>A docked page: its window made as its host comes up, and served while it is up.</summary>
 	private void ProcessDocked(IModPages pages, CShown page)
 	{
@@ -306,7 +338,11 @@ public partial class CNativePages : Control
 			if (page.Gathered)
 			{
 				pages.Fill(page.Page, _player, page.Canvas);
-				page.Window.Visible = true;
+				// A screen's window is shown and hidden by its screen.
+				if (page.Page.Screen.Length == 0)
+				{
+					page.Window.Visible = true;
+				}
 				if (page.Canvas.TakeClose())
 				{
 					Shut(page);

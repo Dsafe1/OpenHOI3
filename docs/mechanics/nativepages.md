@@ -149,3 +149,16 @@ it opens, an opening country screen shuts it, what lies behind it is blurred as 
 (`openhoi_going`) plays its going as it is shut. **`window.GamePicture(path)`** reads a picture of the
 game's or the mod's by its path - a `.dds`, a `.tga` - as the game's textures are read, for a scene to draw. **`window.SetTip(text)`** is what the window says in the game's tooltip while the
 mouse is over it, set by the scene for what of its drawing is under the mouse; empty for none.
+
+## 8. A mod's own screen
+
+Asked by the user, 2026-12-20, of BlackICE's BICE page: "the bice tab does not behave like the other tabs ... I was
+under the impression that the code would have been reused". **`screen = "<name>"`** on a page that names a window
+makes that window a country screen of its own, after the six (`CModScreenView`, a `CCountryView`): made, opened and
+closed by the same code - under the top bar with them, the picture or blur behind it, the minimap and the outliner
+standing aside, shut by Escape, by its close button and by another screen's opening, opening it shutting the others and
+the Statistics, an event's window going under it, and its scene's going played as it shuts. The native pages serve the
+page into the screen's window while it is open, as a docked page's (section 7). A page may name it as its `host` and
+dock in it; a scene opens it with **`window.ToggleScreen(name)`**, as a tab does, and asks **`window.ScreenOpen(name)`**
+to light its tab - both for the six too, by the names a host gives them.
+

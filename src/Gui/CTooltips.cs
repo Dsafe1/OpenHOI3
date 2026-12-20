@@ -131,9 +131,10 @@ public partial class CTooltips : CanvasLayer
 	private const string TipMeta = "openhoi_tooltip";
 
 	/// <summary>
-	/// Where a mod's scene says its tooltips go - the meta openhoi_tips_at on it, an x of its own: the tooltip of whatever
-	/// is hovered inside it stands there, level with the hovered control, instead of over it (frontendlook.md, section 10).
-	/// A country page has it so, over the blurred map at its right.
+	/// A mod's scene that says its tooltips stand aside - the meta openhoi_tips_at on it, or on a node over what is hovered -
+	/// has the tooltip of whatever is hovered inside it stand where a province's does: over the minimap's corner, at the
+	/// screen's lower right, over the blurred map beside a country screen (frontendlook.md, section 10). With no minimap
+	/// it stands at the meta's x, level with the hovered control.
 	/// </summary>
 	private CTooltip Aside(CTooltip tooltip, int screenHeight)
 	{
@@ -145,9 +146,12 @@ public partial class CTooltips : CanvasLayer
 		{
 			if (node is CanvasItem holder && node.HasMeta(AsideMeta))
 			{
+				if (MapTooltipAnchor?.Invoke() is { } corner)
+				{
+					return CTooltipPlacement.AtMinimap(tooltip, (int)corner.X, (int)corner.Y);
+				}
 				float x = (holder.GetGlobalTransform() * new Vector2((float)node.GetMeta(AsideMeta).AsDouble(), 0f)).X;
 				Rect2 at = hovered.GetGlobalRect();
-				// From the hovered control's top down, or up from its foot in the screen's lowest fifth.
 				return at.Position.Y > screenHeight * 0.8f
 					? tooltip with { X = (int)x, Y = (int)at.End.Y, Below = false }
 					: tooltip with { X = (int)x, Y = (int)at.Position.Y, Below = true };

@@ -509,7 +509,7 @@ public partial class CSession : Node
 		}
 		// The country screens a mod draws with scenes made and drawn once behind the loading screen (CCountryView.DrawUnseen).
 		var screens = Stopwatch.StartNew();
-		var unseen = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
+		var unseen = AllScreens
 			.Where(view => view is { DrawnByScene: true }).Select(view => view!).ToList();
 		if (unseen.Count > 0)
 		{
@@ -1187,13 +1187,28 @@ public partial class CSession : Node
 			_theatres.HeadquartersChosen += ChooseUnit;
 			_theatres.ProvinceChosen += province => mapView.CentreOn(province);
 			layer.AddChild(_theatres);
+			// An enhanced game's own screens of the mod's, after the six, each a native page that names a screen
+			// (nativepages.md, section 8).
+			if (_enhancedGame && Player is not null && ModWindows() is { } modPages)
+			{
+				foreach (Content.Windows.CModPage page in modPages.Pages)
+				{
+					if (page.IsNative && page.Screen.Length > 0 && ScreenNamed(page.Screen) is null)
+					{
+						var view = new CModScreenView(page.Screen, page.Window);
+						view.Setup(gui, _simulation, Player);
+						layer.AddChild(view);
+						_modScreens.Add(view);
+					}
+				}
+			}
 			_statistics = new CLedgerView();
 			_statistics.Setup(gui, _simulation, Player);
 			_statistics.UnitChosen += ChooseUnit;
 			_statistics.Opening += CloseCountryViews;
 			layer.AddChild(_statistics);
 			// The six screens' pictures are the country's the game was entered with, a tag giving none (console.md, section 3).
-			foreach (CCountryView view in new CCountryView[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+			foreach (CCountryView view in AllScreens.OfType<CCountryView>())
 			{
 				view.SkinCountry = _enteredAs;
 			}
@@ -1373,7 +1388,7 @@ public partial class CSession : Node
 		_topBar.IntelligencePressed += () => Toggle(_espionage);
 		_topBar.TheatresPressed += () => Toggle(_theatres);
 		// A screen's own close button is the same toggle in the original, the selection cleared with it (countryviews.md, section 1).
-		foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? view in AllScreens)
 		{
 			if (view is not null)
 			{
@@ -1550,7 +1565,18 @@ public partial class CSession : Node
 			if (_enhancedGame && Player is not null)
 			{
 				_nativePages = new CNativePages();
-				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag, DockIn);
+				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag, DockIn,
+					screen => _modScreens.FirstOrDefault(view => view.ScreenName == screen)?.PageWindow);
+				gui.ToggleScreen = name =>
+				{
+					if (ScreenNamed(name) is not { } view)
+					{
+						return false;
+					}
+					Toggle(view);
+					return true;
+				};
+				gui.ScreenOpen = name => ScreenNamed(name) is { IsOpen: true };
 				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
@@ -1593,7 +1619,7 @@ public partial class CSession : Node
 				layer.AddChild(customModes);
 				_customMapModes = customModes;
 				customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-					|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || _statistics?.IsOpen == true;
+					|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen || _statistics?.IsOpen == true;
 				customModes.PaletteChanged += palette =>
 				{
 					EnhancedSettings = EnhancedSettings with { MapPalette = palette };
@@ -1879,7 +1905,7 @@ public partial class CSession : Node
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
 		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
-			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true
+			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen
 			|| _statistics?.IsOpen == true;
 		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _wikiView?.IsTyping == true
 			|| _wikiView?.HoldsArrows == true
@@ -1896,7 +1922,7 @@ public partial class CSession : Node
 		{
 			_deployMenu?.Close();
 			_mapView.ClearSelection();
-			foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+			foreach (CCountryView? view in AllScreens)
 			{
 				view?.Close();
 			}
@@ -2168,7 +2194,7 @@ public partial class CSession : Node
 			return;
 		}
 		_statistics?.Shut();
-		foreach (CCountryView? other in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? other in AllScreens)
 		{
 			if (!ReferenceEquals(other, view))
 			{
@@ -2188,7 +2214,7 @@ public partial class CSession : Node
 	/// </summary>
 	private void CloseCountryViews()
 	{
-		foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? view in AllScreens)
 		{
 			if (view is { IsOpen: true })
 			{
@@ -2323,7 +2349,7 @@ public partial class CSession : Node
 	private void UpdateMenuBackground()
 	{
 		bool countryView = _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true
+			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen
 			|| _nativePages?.OwnWindowOpen == true;
 		bool shown = (countryView && _backdrop is null) || _statistics?.IsOpen == true;
 		if (_menuBackground is not null && _menuBackground.Visible != shown)
@@ -2380,7 +2406,7 @@ public partial class CSession : Node
 		switch (alert)
 		{
 			case Interface.Alerts.EAlert.DeployableUnits:
-				foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+				foreach (CCountryView? view in AllScreens)
 				{
 					view?.Close();
 				}
@@ -3045,7 +3071,7 @@ public partial class CSession : Node
 	private CNativePages? _nativePages;
 
 	/// <summary>Whether the country screen a native page names as its host is open, by the name the page gives it.</summary>
-	/// <summary>A country screen by its name, as a page's host names it; null for any other.</summary>
+	/// <summary>A country screen by its name, as a page's host names it - a mod's own screen by its own name; null for any other.</summary>
 	private CCountryView? ScreenNamed(string host) => host.ToLowerInvariant() switch
 	{
 		"production" => _production,
@@ -3054,8 +3080,17 @@ public partial class CSession : Node
 		"politics" => _politics,
 		"intelligence" => _espionage,
 		"theatres" => _theatres,
-		_ => null,
+		_ => _modScreens.FirstOrDefault(view => view.ScreenName.Equals(host, System.StringComparison.OrdinalIgnoreCase)),
 	};
+
+	/// <summary>The six country screens and a mod's own (nativepages.md, section 8), each a screen in all the ways a screen is.</summary>
+	private System.Collections.Generic.IEnumerable<CCountryView?> AllScreens
+		=> new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }.Concat(_modScreens);
+
+	/// <summary>A mod's own screens: one for each native page that names a <c>screen</c>.</summary>
+	private readonly System.Collections.Generic.List<CModScreenView> _modScreens = new();
+
+	private bool ModScreenOpen => _modScreens.Any(view => view.IsOpen);
 
 	/// <summary>Where a docked page's window goes: the node of that name in its host's scene - the top bar's for <c>hud</c>.</summary>
 	private Control? DockIn(string host, string dock)
@@ -3081,16 +3116,7 @@ public partial class CSession : Node
 
 	private bool HostScreenOpen(string host)
 	{
-		CCountryView? view = host.ToLowerInvariant() switch
-		{
-			"production" => _production,
-			"technology" => _technology,
-			"diplomacy" => _diplomacy,
-			"politics" => _politics,
-			"intelligence" => _espionage,
-			"theatres" => _theatres,
-			_ => null,
-		};
+		CCountryView? view = ScreenNamed(host);
 		// A window a unit is ordered from stands over the production screen: what a page put on that screen goes
 		// with it, as if the screen were shut.
 		return view is { IsOpen: true } && !(view == _production && _production?.BuilderOpen == true);
@@ -3132,7 +3158,7 @@ public partial class CSession : Node
 		}
 		// The outliner steps aside while a country screen is up (outliner.md, section 1), and the minimap is hidden
 		// (minimap.md, section 1).
-		bool covered = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
+		bool covered = AllScreens
 			.Any(view => view is { IsOpen: true });
 		_outliner?.SetCovered(covered && _backdrop is null);
 		if (_minimap is not null)

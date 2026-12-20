@@ -898,9 +898,9 @@ its meta `openhoi_tilt` (a `Vector3`: pitch, yaw, push) the minimap is carried b
 its picture's middle (`CHudTilt.Forward`, `CSession.CarryMinimap`). Nothing of the game is read for it.
 - **Where a scene's tooltips stand** (the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It should
   go to the right side ... since the right of the screen is blurred out"): a scene whose root - or any node over what is
-  hovered - has the meta `openhoi_tips_at`, an x of its own, has the tooltip of whatever is hovered inside it stand at
-  that x, level with the hovered control's top (from its foot, standing on it, in the screen's lowest fifth), instead
-  of under the element (`CTooltips.Aside`). BlackICE's country pages and its BICE page give it so, past their right edge.
+  hovered - has the meta `openhoi_tips_at`, an x of its own, has the tooltip of whatever is hovered inside it stand where
+  a province's does, over the minimap's corner at the screen's lower right (the user: "kinda lower right like on top of
+  where the map (blurred) is"); with no minimap, at that x, level with the hovered control (`CTooltips.Aside`). BlackICE's country pages and its BICE page give it so, past their right edge.
 
 ## Not built
 

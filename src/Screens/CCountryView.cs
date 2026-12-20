@@ -84,7 +84,8 @@ public abstract partial class CCountryView : Control
 			return;
 		}
 		_made = true;
-		_topColour = CGuiWindow.Create(Context, TopColourName);
+		// A mod's own screen has none (CModScreenView).
+		_topColour = TopColourName.Length > 0 ? CGuiWindow.Create(Context, TopColourName) : null;
 		if (_topColour is not null)
 		{
 			// The window at its declared size and place: its one picture, a tileSpriteType, is a quad of the size its sprite

@@ -51,7 +51,8 @@ function __ohoi_window_register(name, page)
 	if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end
 	pages[name] = page
 	return tostring(page.title or ''), tonumber(page.order) or 0, tostring(page.group or ''), tonumber(page.group_order) or 0,
-		native and page.window or '', tostring(page.host or ''), tostring(page.opener or ''), tostring(page.dock or '')
+		native and page.window or '', tostring(page.host or ''), tostring(page.opener or ''), tostring(page.dock or ''),
+		tostring(page.screen or '')
 end
 function __ohoi_window_fill(name, player)
 	local page = pages[name]
@@ -312,10 +313,10 @@ end"), "=OpenHOI3"))
 		try
 		{
 			// No game is asked while a page is registered: a page reads one in its Collect.
-			if (_scripts.Lua.Call("__ohoi_w_register", 8) is [string title, double order, string group, double groupOrder,
-				string window, string host, string opener, string dock])
+			if (_scripts.Lua.Call("__ohoi_w_register", 9) is [string title, double order, string group, double groupOrder,
+				string window, string host, string opener, string dock, string screen])
 			{
-				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener, dock));
+				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener, dock, screen));
 			}
 		}
 		catch (CLuaException e)

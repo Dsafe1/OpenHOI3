@@ -1863,3 +1863,6 @@ wrong before the font's own arithmetic was read.
   `nativepages.md`, section 7. First used for BlackICE's utility made native: the national focus, war exhaustion and
   IC days on the top bar, the focus card in politics, the industry card in production, the research efficiency, the
   readiness in theatres and the BlackICE window behind its key; the Insert key's pages kept as they were.
+- a mod's own screen among the country screens - a native page's `screen`, `CModScreenView` - and a scene's
+  `ToggleScreen`/`ScreenOpen`; a scene's tooltips standing over the minimap's corner as a province's, 2026-12-20 -
+  `nativepages.md`, section 8; `frontendlook.md`, section 10. First used for BlackICE's BICE screen and tab.
