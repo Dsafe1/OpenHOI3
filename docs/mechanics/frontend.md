@@ -73,8 +73,11 @@ frame 1. `scenario_tab` and `cgm_tab` are hidden (*Ours*).
 **A save chosen is read on a thread of its own** (*Ours*, 2026-12-20; the user: "when clicking on a big saved game the
 game just freezes. There is no feedback"): the save and the countries it is loaded on are read off the main thread - the
 lobby goes on drawing - and the world made the lobby's, shown on the map and its options laid on the main thread after.
-While it reads, every save's row, the map's countries and Play wait, and a mod's scene may show it by the lobby's
-`LoadingSave()` (the save's name, empty while none is read). A save of BlackICE's in 1960 read in 37.6 s and was shown in
+While it reads, every save's row, the map's countries, the bookmarks, the two tabs, Back and Play wait - a world built
+meanwhile would be built on the Lua the read is using - and a mod's scene may show it by the lobby's
+`LoadingSave()` (the save's name, empty while none is read). A read that ends after the lobby has shown another world
+or been left is let go, its record's file with it, not shown (`CFrontEnd.LoadSaveAsync`, counting the worlds shown);
+a front end gone while it reads lets its Lua go once the read is done. A save of BlackICE's in 1960 read in 37.6 s and was shown in
 0.1 s.
 
 **The bookmarks** (B.2; `bookmarks.md`, sections 1 and 2): a row of `temp_frontend.gui`'s `bookmark_entry` for each

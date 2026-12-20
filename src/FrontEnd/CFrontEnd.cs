@@ -463,6 +463,11 @@ public partial class CFrontEnd : Node
 		{
 			return;
 		}
+		if (_readingSave)
+		{
+			_scriptsGoAfterRead = true;
+			return;
+		}
 		_aiScripts?.Dispose();
 		_aiScripts = null;
 	}
@@ -721,6 +726,8 @@ public partial class CFrontEnd : Node
 	/// <summary>The main menu on its backdrop, the lobby hidden; a loaded save is let go and the world is the start again.</summary>
 	public void ShowMenu()
 	{
+		// A save still being read for the lobby left is not shown when it ends (LoadSaveAsync).
+		_worldStamp++;
 		HostAs = null;
 		if (LobbyNet is not null)
 		{
@@ -846,6 +853,7 @@ public partial class CFrontEnd : Node
 		var clock = Stopwatch.StartNew();
 		CGameState before = World;
 		bool fromSave = SaveLoaded;
+		_worldStamp++;
 		World = BuildWorldAt(hours);
 		SaveLoaded = false;
 		// The Wiki's fog of war is a game's own, and a save's says what that game was played by - off, for one made
@@ -1024,12 +1032,37 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public async Task<bool> LoadSaveAsync(string path)
 	{
-		CGameState before = World;
+		int stamp = _worldStamp;
 		var clock = Stopwatch.StartNew();
-		if (await Task.Run(() => ReadSaveFile(path)) is not { } read || !TakeSave(path, read))
+		_readingSave = true;
+		(CGameState State, CCountries Countries)? read;
+		try
+		{
+			read = await Task.Run(() => ReadSaveFile(path));
+		}
+		finally
+		{
+			_readingSave = false;
+			// A front end gone while the read used its Lua lets the Lua go now.
+			if (_scriptsGoAfterRead)
+			{
+				_aiScripts?.Dispose();
+				_aiScripts = null;
+			}
+		}
+		if (read is not { } taken)
 		{
 			return false;
 		}
+		// The lobby moved on while the save was read - another world shown, the lobby left, the front end gone: what the
+		// read made is let go, not shown.
+		if (stamp != _worldStamp || !IsInstanceValid(this) || !IsInsideTree())
+		{
+			taken.State.Playthrough.Dispose();
+			return false;
+		}
+		CGameState before = World;
+		TakeSave(path, taken);
 		long readMs = clock.ElapsedMilliseconds;
 		clock.Restart();
 		ShowOnMap(World);
@@ -1039,9 +1072,22 @@ public partial class CFrontEnd : Node
 		return true;
 	}
 
+	/// <summary>
+	/// Ours: counts the worlds the front end has shown and the times the lobby was left, so a save read on a thread that
+	/// comes back after either is dropped rather than shown (<see cref="LoadSaveAsync"/>).
+	/// </summary>
+	private int _worldStamp;
+
+	/// <summary>Whether a save is being read on a thread, on the front end's Lua.</summary>
+	private bool _readingSave;
+
+	/// <summary>Whether the front end left the tree while a save was read, its Lua to go once the read is done.</summary>
+	private bool _scriptsGoAfterRead;
+
 	/// <summary>The world read from a save made the front end's.</summary>
 	private bool TakeSave(string path, (CGameState State, CCountries Countries) read)
 	{
+		_worldStamp++;
 		World = read.State;
 		_countries = read.Countries;
 		SaveLoaded = true;

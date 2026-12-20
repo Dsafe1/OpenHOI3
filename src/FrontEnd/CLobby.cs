@@ -167,7 +167,14 @@ public partial class CLobby : Control
 		MakeSaveFolderButton();
 		if (_window.TryFindButton("back_button") is { } back)
 		{
-			back.Pressed += () => BackPressed?.Invoke();
+			// Not while a save is read: the read would come back to a lobby gone (frontend.md, section 9).
+			back.Pressed += () =>
+			{
+				if (_loadingSave is null)
+				{
+					BackPressed?.Invoke();
+				}
+			};
 		}
 		if (_play is not null)
 		{
@@ -363,6 +370,12 @@ public partial class CLobby : Control
 	/// </summary>
 	private void ShowStartTab()
 	{
+		// While a save is read the tabs wait, as its row and Play do: a world made now would be made on the Lua the read uses.
+		if (_loadingSave is not null)
+		{
+			SetTabs();
+			return;
+		}
 		_savesShown = false;
 		SetTabs();
 		if (!_frontEnd.SaveLoaded)
@@ -387,6 +400,11 @@ public partial class CLobby : Control
 
 	private void ShowSavesTab()
 	{
+		if (_loadingSave is not null)
+		{
+			SetTabs();
+			return;
+		}
 		_savesShown = true;
 		SetTabs();
 		FillSaves();
@@ -502,6 +520,12 @@ public partial class CLobby : Control
 		if (ClientMode && !byHost)
 		{
 			LightRow(_frontEnd.Bookmark);
+			return;
+		}
+		// Nor while a save is read: the bookmark's world would be built on the Lua the read is using.
+		if (_loadingSave is not null && !byHost)
+		{
+			LightRow(null);
 			return;
 		}
 		bool fromSave = _frontEnd.SaveLoaded;
