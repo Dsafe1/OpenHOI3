@@ -801,6 +801,9 @@ public partial class CGuiButton : CGuiObject
 		}
 	}
 
+	/// <summary>The sound a click on it makes: its own key, else its sprite's, else <c>click</c>.</summary>
+	public string ClickSound => _clickSound;
+
 	/// <summary>The sound a click makes, and a checkbox's tick: its own key, else its sprite's, else <c>click</c>.</summary>
 	private string _clickSound = Interface.Sound.CClickSound.Default;
 

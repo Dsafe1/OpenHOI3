@@ -122,6 +122,10 @@ builder is shown and hidden quietly. BlackICE drops its production page out of t
   having none is no fault.
 - **`--screen=production` and `--screen=technology`** after `--` on the command line open
   a screen at once, for looking at it without a mouse.
+- **In an enhanced game a screen opens with its tab's sound however it is opened** (the user, 2026-12-20): an alert, a
+  province right-clicked, the outliner, a key - every way through the toggle - plays the click sound of the top bar's
+  button for that screen, as a press of the tab does; the tab's own press sounding already, it is not heard twice
+  (`CSession.Toggle`, `CTopBar.ButtonSound`). The original sounds only the button pressed.
 
 ## 6. The picture behind them
 

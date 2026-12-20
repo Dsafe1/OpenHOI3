@@ -77,6 +77,9 @@ public partial class CTopBar : Control
 	/// <summary>The button a mod's interface may declare in the top bar's window for the Wiki.</summary>
 	public const string WikiButtonName = "topbarbutton_openhoiwiki";
 
+	/// <summary>The sound a click on the top bar's button of that name makes, or an empty string where it has none.</summary>
+	public string ButtonSound(string name) => _window?.TryFindButton(name)?.ClickSound ?? "";
+
 	/// <summary>
 	/// In a game with no Wiki - a faithful one, or one whose rule to collect statistics is off - a mod's declared button
 	/// put away, as a row of ours with nothing to do is (wiki.md, section 1); the engine adds none of its own.

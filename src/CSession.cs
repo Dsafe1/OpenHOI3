@@ -2201,6 +2201,16 @@ public partial class CSession : Node
 		}
 	}
 
+	/// <summary>The top bar's button that opens a country screen, or an empty string for none.</summary>
+	private string TabOf(CCountryView view) =>
+		ReferenceEquals(view, _diplomacy) ? "topbarbutton_diplo"
+		: ReferenceEquals(view, _production) ? "topbarbutton_prod"
+		: ReferenceEquals(view, _technology) ? "topbarbutton_tech"
+		: ReferenceEquals(view, _politics) ? "topbarbutton_politics"
+		: ReferenceEquals(view, _espionage) ? "topbarbutton_intelligence"
+		: ReferenceEquals(view, _theatres) ? "topbarbutton_theatre"
+		: "";
+
 	private void Toggle(CCountryView? view)
 	{
 		if (view is null)
@@ -2226,6 +2236,13 @@ public partial class CSession : Node
 		}
 		_nativePages?.ShutOwn();
 		view.Open();
+		// Ours, in an enhanced game: the screen opens with its tab's sound however it is opened - an alert, a province
+		// right-clicked, the outliner - as it does from the tab, whose own click has it sounding already
+		// (countryviews.md, section 1).
+		if (State.Rules.Enhanced && TabOf(view) is { Length: > 0 } tab && _topBar?.ButtonSound(tab) is { Length: > 0 } sound)
+		{
+			Sounds?.PlayUnlessPlaying(sound);
+		}
 		// A screen is raised over every window as it opens, an event's that stood among them (countryviews.md, section 4).
 		_events?.ScreenOpened();
 		_mapView.ClearSelection();
