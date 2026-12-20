@@ -111,17 +111,19 @@ public partial class CMinimapView : Control
 		}
 		System.Numerics.Vector2 camera = _map.CameraOnMap;
 		System.Numerics.Vector2 mapSize = _map.MapSize;
-		Rect2 rect = _picture.GetGlobalRect();
+		// In the minimap's own terms, which its frame line draws in: where a mod's interface carries the minimap - moves and
+		// scales it with its sway - the frame goes with it, and is not left where the screen had it (frontendlook.md,
+		// section 10).
+		Rect2 rect = GetGlobalTransform().AffineInverse() * _picture.GetGlobalRect();
 		var corner = new System.Numerics.Vector2(rect.Position.X, rect.Position.Y);
 		var size = new System.Numerics.Vector2(rect.Size.X, rect.Size.Y);
 		System.Numerics.Vector2[] corners = CMinimapFrame.Corners(camera.X, camera.Y, _map.CameraHeight, mapSize.X, mapSize.Y,
 			corner, size);
 		System.Numerics.Vector2[] segments = CMinimapFrame.Clip(corners, corner, size);
 		var points = new Vector2[segments.Length];
-		Vector2 origin = GetGlobalRect().Position;
 		for (int index = 0; index < segments.Length; index++)
 		{
-			points[index] = new Vector2(segments[index].X, segments[index].Y) - origin;
+			points[index] = new Vector2(segments[index].X, segments[index].Y);
 		}
 		_frame.SetSegments(points);
 	}
