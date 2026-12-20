@@ -62,9 +62,17 @@ public sealed partial class CGameOptionsWindow : Control
 	};
 
 	/// <summary>
+	/// The size and rate the run started at - the settings' as the start read them. A size chosen on the Video tab waits
+	/// for the next start, as the original's does, so this is what the restart question compares with and what a window
+	/// is made at (gameoptions.md, section 3, <i>The resolution</i>).
+	/// </summary>
+	public static (int Width, int Height, int Rate) Running { get; set; } = (1920, 1080, 60);
+
+	/// <summary>
 	/// The window put in a mode, at once: the screen alone for full screen, the engine's frameless window over the
-	/// whole screen for borderless, and for windowed a framed window - made as large as the screen allows where it
-	/// would otherwise not fit on it. Nothing where it is in that mode already, or there is no screen.
+	/// whole screen for borderless, and for windowed a framed window of the size the run started at (<see cref="Running"/>),
+	/// centred on its screen - made as large as the screen allows where it would not fit on it. The map is then drawn at
+	/// that size (<see cref="ApplyMapScale"/>). Nothing where it is in that mode already, or there is no screen.
 	/// </summary>
 	public static void ApplyWindowMode(EWindowMode mode)
 	{
@@ -82,13 +90,69 @@ public sealed partial class CGameOptionsWindow : Control
 				break;
 			default:
 				DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
-				Vector2I room = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
-				Vector2I size = DisplayServer.WindowGetSizeWithDecorations();
-				if (size.X > room.X || size.Y > room.Y)
-				{
-					DisplayServer.WindowSetMode(DisplayServer.WindowMode.Maximized);
-				}
+				SizeWindow();
 				break;
+		}
+	}
+
+	/// <summary>
+	/// The window as a run starts it: put in its mode, and a framed window made the size the run started at even where
+	/// it is framed already - which <see cref="ApplyWindowMode"/> leaves alone, a window the player has sized being theirs.
+	/// </summary>
+	public static void StartWindow(EWindowMode mode)
+	{
+		if (DisplayServer.GetName() == "headless")
+		{
+			return;
+		}
+		if (mode != EWindowMode.Windowed)
+		{
+			ApplyWindowMode(mode);
+			return;
+		}
+		if (DisplayServer.WindowGetMode() != DisplayServer.WindowMode.Windowed)
+		{
+			DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+		}
+		SizeWindow();
+	}
+
+	/// <summary>
+	/// A framed window made the size the run started at, centred in the room its screen leaves, or made as large as the
+	/// screen allows where that size with its frame would not fit.
+	/// </summary>
+	private static void SizeWindow()
+	{
+		Rect2I room = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen());
+		DisplayServer.WindowSetSize(new Vector2I(Running.Width, Running.Height));
+		Vector2I framed = DisplayServer.WindowGetSizeWithDecorations();
+		if (framed.X > room.Size.X || framed.Y > room.Size.Y)
+		{
+			DisplayServer.WindowSetMode(DisplayServer.WindowMode.Maximized);
+			return;
+		}
+		// The frame's own top and left, which the window's place is measured without.
+		Vector2I frame = DisplayServer.WindowGetPosition() - DisplayServer.WindowGetPositionWithDecorations();
+		DisplayServer.WindowSetPosition(room.Position + (room.Size - framed) / 2 + frame);
+	}
+
+	/// <summary>
+	/// The map drawn at the size the run started at (<see cref="CScreenResolution.MapScale"/>): in either full screen the
+	/// screen keeps its mode, which the engine cannot change, and the map's 3D is drawn that much smaller or larger and
+	/// stretched to it; in a window, which is that size, as it is. The interface is drawn at the screen's own pixels
+	/// whatever the size, on its canvas 1080 high (docs/compatibility.md, entry 2).
+	/// </summary>
+	public static void ApplyMapScale(Window root)
+	{
+		if (DisplayServer.GetName() == "headless")
+		{
+			return;
+		}
+		float scale = CScreenResolution.MapScale(CurrentWindowMode(), Running.Height, root.Size.Y);
+		if (!Mathf.IsEqualApprox(root.Scaling3DScale, scale))
+		{
+			root.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
+			root.Scaling3DScale = scale;
 		}
 	}
 
@@ -209,17 +273,18 @@ public sealed partial class CGameOptionsWindow : Control
 		return modes;
 	}
 
-	/// <summary>Has to be called before the node enters the tree.</summary>
-	/// <param name="running">The mode the game runs at, which a changed choice asks a restart for.</param>
+	/// <summary>
+	/// Has to be called before the node enters the tree. The mode the game runs at, which a changed choice asks a restart
+	/// for, is the one the run started at (<see cref="Running"/>).
+	/// </summary>
 	public void Setup(CGuiContext context, Func<CUserSettings> settings, Action<CUserSettings> setSettings,
-		IReadOnlyList<CDisplayMode> modes, (int Width, int Height, int Rate) running,
-		string windowName = WindowName)
+		IReadOnlyList<CDisplayMode> modes, string windowName = WindowName)
 	{
 		_windowName = windowName;
 		_context = context;
 		_settings = settings;
 		_setSettings = setSettings;
-		_running = running;
+		_running = Running;
 		_options = new CGameOptions(modes, settings());
 	}
 
@@ -693,6 +758,7 @@ public sealed partial class CGameOptionsWindow : Control
 			_adapterOpened = _adapter;
 		}
 		ApplyWindowMode(mode);
+		ApplyMapScale(GetTree().Root);
 		// The interface's scale, on the same terms: kept only where it is a choice - another than the one stored, or,
 		// with none stored, another than the one in force when the window opened. The slider has put it in force
 		// already; from here on it is what leaving the window leaves.

@@ -3074,9 +3074,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **The window's mode is built and not reviewed in play** (`gameoptions.md`, section 3;
   `compatibility.md`, entry 33): Fullscreen, Windowed and Borderless Window on the Video tab's row that was the
   original's multisampling, in force at Apply and read at the start of an exported game. Tried with `--click` as
-  far as Borderless Window; **Fullscreen and the start's reading are not tried**. The resolution and refresh rate
-  rows are still stored and not applied - a window of the size chosen, or the screen's mode changed for full
-  screen, is not built.
+  far as Borderless Window; **Fullscreen is not tried**. The start's reading is tried on an export for a window: the
+  settings' size makes a framed window of it (`gameoptions.md`, section 3, *The resolution*), and with no mode chosen
+  `fullScreen` chooses. **Not tried: a full screen drawing the map at the settings' size** (`compatibility.md`, entry
+  54) - neither the stretched picture nor its frame rate has been looked at. The refresh rate is still stored and
+  not applied, and the resolution row still offers only the settings' size and the screen's.
 - **The interface's scale is built and not reviewed in play** (`gameoptions.md`, section 3;
   `compatibility.md`, entry 37): a slider a mod declares for the Video tab (`openhoi_video_options`), 50% to 150%, in place
   of the original's counters box, which is greyed with a tooltip where none is declared; in force as the slider is let go, put back by Back, kept by Apply as `ui_scale` in `openhoi_settings.txt` and read at every start but a scripted run's

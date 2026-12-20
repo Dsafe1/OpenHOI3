@@ -251,7 +251,7 @@ public partial class CFrontEnd : Node
 		_lobbyOptions.Imported += () => _lobby.ShowSavedGames();
 		_options = new CGameOptionsWindow();
 		_options.Setup(_gui, () => Settings, settings => Settings = settings, CGameOptionsWindow.DisplayModes(Settings),
-			(Settings.Width, Settings.Height, Settings.RefreshRate), CGameOptionsWindow.FrontEndWindowName);
+			CGameOptionsWindow.FrontEndWindowName);
 		_options.SettingsPath = CUserSettingsReader.DefaultPath(_directories);
 		_options.OwnSettingsPath = CEnhancedSettingsFile.DefaultPath(_directories);
 		// An enhanced game's own options with them, kept in their own file; a game reads it as it starts (gameoptions.md, section 5).

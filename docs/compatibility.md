@@ -633,7 +633,7 @@ the video category by replacing the 'multisample level' setting."
 | | |
 | --- | --- |
 | the original | the Video tab's third row - `multisample_label` with the text `SM_MULTISAMPLE`, `multisample_value` and its two buttons - steps `graphics.multi_sampling` through the sample counts the screen supports and asks a restart for a change; full screen or a window is `graphics.fullScreen`, taken at the start, with no row of its own (`reversing/findings/FINDINGS-settingswindow.md`) |
-| here | that row, by the same element names, steps the window's mode - Fullscreen, Windowed, Borderless Window - under the heading "Window Mode", put in force at Apply with no restart and kept as `window_mode` in `openhoi_settings.txt`, in every game; the samples and `fullScreen` are read from `settings.txt` and written back as they were (`mechanics/gameoptions.md`, section 3) |
+| here | that row, by the same element names, steps the window's mode - Fullscreen, Windowed, Borderless Window - under the heading "Window Mode", put in force at Apply with no restart and kept as `window_mode` in `openhoi_settings.txt`, in every game; the samples and `fullScreen` are read from `settings.txt` and written back as they were, `fullScreen` choosing the mode at the start where none is kept (`mechanics/gameoptions.md`, section 3) |
 | a mod loses | a `settings.gui` that words or lays out the row for multisampling is laid out the same and headed "Window Mode" whatever its `SM_MULTISAMPLE` says; the player can no longer set the samples in the game, only in the file. A mod may word the row with `OPENHOI_WINDOW_MODE` and the three `OPENHOI_WINDOW_MODE_...` keys |
 | why | the three window modes were asked for, and the samples' row was the one given up for them: "I dont even know what that does" |
 | to undo | bind the row's buttons to a sample count again in `CGameOptionsWindow` and `CGameOptions`, leave the heading's text alone, and give the window's mode a row of its own - an enhanced game's `openhoi_game_options` window has room |
@@ -911,6 +911,20 @@ nothing the game holds.
 | a mod loses | nothing: the frame's size and place are the original's arithmetic, on the picture the mod's `minimap_pic` declares |
 | why | the camera here goes on past 1000 until the whole map is on screen (`mechanics/mapunits.md`, section 7), and the frame, which grows with the height, then stood several times the picture's size across the minimap's buttons and the map; cut but not wrapped, it showed near the seam only the half of the view on one side of it |
 | to undo | `CMinimapView.UpdateFrame` drawing `CMinimapFrame.Corners` as a closed line, without `Clip` |
+
+## 54. A full screen keeps the screen's mode and draws the map at the settings' size
+
+**Decided** 2026-12-20, the user's choice of three after a player reported that the resolution written in
+`settings.txt` was not followed: "Render at it, stretch up", over changing the display's mode through the system and
+over a size for a window alone. In every game.
+
+| | |
+| --- | --- |
+| the original | makes its Direct3D 9 device at `graphics` `size` and `refreshRate`: with `fullScreen` the screen is switched to that mode, without it a window is made that size (`reversing/findings/FINDINGS-settingswindow.md`) |
+| here | a window is made that size, as the original's. In either full screen - Fullscreen or Borderless Window (entry 33) - the screen keeps its own mode and rate, which the engine cannot change: the map is drawn at the settings' height and stretched to the screen's, and the interface drawn at the screen's own pixels on its canvas 1080 high (entry 2). The rate is not applied in any mode (`mechanics/gameoptions.md`, section 3, *The resolution*) |
+| a mod loses | nothing: no file of a mod's sets the resolution |
+| why | a game cannot change the screen's mode on Linux, nor on Windows without a call of the system's that leaves the desktop switched where the game dies; a lower size still buys the frame rate a player sets it for, and a higher one draws the map finer. The interface cannot be drawn at another size than the window without giving up the canvas of entry 2, and its own scale is the player's on the Video tab (entry 37) |
+| to undo | change the screen's mode in `CGameOptionsWindow.StartWindow` for a full screen - `ChangeDisplaySettingsEx` with `CDS_FULLSCREEN` on Windows, which the system puts back when the program ends - and leave `ApplyMapScale` at 1 |
 
 ## Stricter, with the same meaning
 

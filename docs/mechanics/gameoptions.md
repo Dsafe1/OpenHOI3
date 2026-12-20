@@ -141,21 +141,24 @@ category by replacing the 'multisample level' setting" (`docs/compatibility.md`,
 - **The buttons go round the three**, in that order, either way, never greyed (`CGameOptions.StepWindowMode`).
 - **What each is** (`CGameOptionsWindow.ApplyWindowMode`): *Fullscreen* is the screen for the game alone, the
   engine's exclusive full screen; *Borderless Window* is a window with no frame over the whole screen, the engine's
-  plain full screen, with the other programs a key away; *Windowed* is a framed window, made as large as the
-  screen allows where it would otherwise not fit on it. The screen's size and rate are never changed: the
-  resolution and refresh rate rows are stored and not applied, as before (*Ours*).
+  plain full screen, with the other programs a key away; *Windowed* is a framed window of the size the run started
+  at, centred on its screen, made as large as the screen allows where it would otherwise not fit on it. The screen's
+  own mode and rate are never changed (*The resolution*, below).
 - **At each opening** the row shows the mode stored, or - none stored - the mode the window is in.
 - **Apply puts it in force at once, with no restart asked**, and stores it where it is a choice: another than the
   one stored, or, with none stored, another than the window was in. So a player who never touches the row has no
-  mode stored, and the window is left as the system opens it.
+  mode stored, and the window goes by the settings' `fullScreen`, as the original's does.
 - **It is kept in `openhoi_settings.txt`**, this engine's own file beside `settings.txt` (section 5), as
   `window_mode = fullscreen`, `windowed` or `borderless` - in a faithful game too, which reads nothing else of that
-  file; the other keys are written back as they were. The original's `fullScreen` is left as it is, read and
-  written and not applied: `settings.txt` is the original's too, and a third value there would be its to
-  misread. A failure to write is told as the settings' own is.
+  file; the other keys are written back as they were. The original's `fullScreen` is never written by the row, only
+  read at the start where no mode is kept: `settings.txt` is the original's too, and a third value there would be
+  its to misread. A failure to write is told as the settings' own is.
 - **At the start** the program reads the key and puts the window in that mode before the first screen
-  (`Main._Ready`) - only where one is stored, and **not when run from the editor**, whose runs are a developer's and
-  the scripted checks' and stay windows.
+  (`Main._Ready`); with none stored, **the settings' `fullScreen` chooses**, as the original starts: yes is
+  Fullscreen, no is Windowed (`CScreenResolution.StartMode`). **Not when run from the editor, nor in a run a script
+  drives** (`--click=`, `--screenshot=`), whose windows stay as they were opened; and a window that takes no focus
+  (`no_focus` in an `override.cfg`, a developer's background test game) is never made to cover the screen - it is
+  made a window of the settings' size whatever the mode.
 - **The samples** are what `settings.txt` says, applied as a session starts as before, and written back
   unchanged; no row chooses them. They smooth the stair-stepped edges of what is drawn, at a cost in frame rate.
 
@@ -163,6 +166,24 @@ Tried with `--click`: the row under its heading, the arrows stepping it, and App
 Window covering the whole screen and storing the key with the file's other keys kept. "Borderless Window" just
 fits between the row's arrows in the original's layout. Not tried: Fullscreen, and the start reading the key,
 which only an exported game does.
+
+**The resolution** - the settings' `graphics` `size`, as the original takes it at its start: a window of that size,
+or with `fullScreen` the screen switched to that mode [exe] (`reversing/findings/FINDINGS-settingswindow.md`,
+section B.2). Here, as the run begins (`Main._Ready`, `CGameOptionsWindow.StartWindow`):
+
+- **Windowed** is a framed window whose inside is that size, centred in the room its screen leaves; with its frame
+  larger than that room, as large as the room. The map and the interface are drawn at the window's own pixels.
+- **Fullscreen and Borderless Window keep the screen's own mode and rate**, which the engine cannot change; the map
+  is drawn at the settings' height and stretched to the screen's - 900 on a screen 1440 high draws it at 0.625 of
+  the screen, a size larger than the screen draws it finer - held to a quarter and twice
+  (`CScreenResolution.MapScale`). The interface is drawn at the screen's own pixels on its canvas 1080 high whatever
+  the size (`docs/compatibility.md`, entries 2 and 54), its scale being the player's own (below). The original's fall
+  back to 1024 by 768 for a size its card does not offer in full screen is not made: any size is drawn.
+- **The refresh rate is not applied** in any mode: a window and a full screen keep the screen's.
+- **A size chosen on the Video tab waits for the next start**, with the original's notice, as before (section 2): the
+  restart question compares with the size the run started at, not the settings' latest. Applying another window mode
+  makes a window of the size the run started at.
+- The start writes `Window: 1600x900, Windowed; settings 1600x900, the map drawn at 1 of it.` to the log.
 
 **The counters box is greyed, and a mod may put the interface's scale in its place** - decided: "I want
 do add a UI scale slider to openhoi3. The 'use counters' setting could be replaces by it since we dont support the
@@ -398,11 +419,14 @@ timer goes by steps. Its event window choice rewrites the mod's own interface fi
 
 - **The screen's modes**: the original asks the graphics card for every mode of at least 1024 by 720, in the driver's
   order. Here the list is the size and rate the settings name - with the screen's own rate beside it where the screen is
-  that size - and the screen's own size where it is another, and the game is taken to run at what the settings name. The
+  that size - and the screen's own size where it is another, and the game is taken to run at what the settings named as
+  it started. The
   sample counts that may be had are 2, 4 and 8, the engine's.
-- **What waits on a start is not applied at one**: OpenHOI3 does not take its size, rate or full screen from the
-  settings. Multisampling it does take, at the session's start. **The window's mode is the player's own choice on
-  the Video tab** (section 3), kept in a file of ours; with none chosen the game opens in the window it is given.
+- **What waits on a start is applied at one, but for the screen's mode**: the size makes a window of it, or draws the
+  map at it in a full screen; the screen's own mode and rate are never changed (section 3, *The resolution*;
+  `docs/compatibility.md`, entry 54). Multisampling is taken at the session's start. **The window's mode is the
+  player's own choice on the Video tab** (section 3), kept in a file of ours; with none chosen the settings'
+  `fullScreen` says, as the original's start.
 - **The settings nothing here drives yet** are kept, shown and written all the same: the mouse speed,
   which no window sets. `settings.md`, section 1, says of each setting whether it is applied and from when; this list named the
   volumes, the scroll speed, the zoom speed, the legacy camera, the trees, the water, the unit names and the counter distance and scale

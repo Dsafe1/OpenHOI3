@@ -10,9 +10,11 @@ for testing and have no section of their own: the first release is the one being
 
 ### Added
 
-- **Builds for Linux on the releases page**, beside the Windows ones: `OpenHOI3-linux-<x>.tar.gz` holds the launcher
-  with its engine, to be unpacked anywhere and started with `OpenHOI3/OpenHOI3.Launcher`. The build called `latest`
-  has one now; numbered releases have one from the next. [`docs/linux.md`](docs/linux.md) has the rest.
+- Linux builds on the releases page, beside the Windows ones.
+
+### Fixed
+
+- The game follows the resolution and `fullScreen` set in `settings.txt`.
 
 ## [1.0.0] - 2026-12-20
 

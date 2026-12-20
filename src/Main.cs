@@ -286,20 +286,38 @@ public partial class Main : Control
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		_startSettings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(directories));
 		_language = CLocalisation.LanguageOf(_startSettings.Language);
-		// The window as the player last chose it on the game options' Video tab - where one was chosen: with none the
-		// window stays as the system opened it. Not under the editor, whose runs are a developer's and stay windows
-		// (docs/mechanics/gameoptions.md, section 3).
+		// The window as the player last chose it on the game options' Video tab, and with none chosen as the settings'
+		// fullScreen has it, a window of the settings' size; the map drawn at that size in a full screen
+		// (docs/mechanics/gameoptions.md, section 3, The resolution). Not in a developer's run - under the editor or one a
+		// script drives - which stays the window it was opened as; and a test game's window that takes no focus is never
+		// made to cover the screen, a window of the settings' size instead.
 		Content.Settings.CEnhancedSettings ownSettings =
 			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories));
 		ApplyGraphicsSettings(_startSettings);
-		if (!OS.HasFeature("editor") && ownSettings.WindowMode is { } windowMode)
+		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
+		Screens.CGameOptionsWindow.Running = (_startSettings.Width, _startSettings.Height, _startSettings.RefreshRate);
+		if (!OS.HasFeature("editor") && !scripted)
 		{
-			Screens.CGameOptionsWindow.ApplyWindowMode(windowMode);
+			Content.Settings.EWindowMode startMode =
+				Interface.Screens.CScreenResolution.StartMode(ownSettings.WindowMode, _startSettings.FullScreen);
+			if (ProjectSettings.GetSetting("display/window/size/no_focus").AsBool())
+			{
+				startMode = Content.Settings.EWindowMode.Windowed;
+			}
+			Screens.CGameOptionsWindow.StartWindow(startMode);
+		}
+		Window root = GetTree().Root;
+		root.SizeChanged += () => Screens.CGameOptionsWindow.ApplyMapScale(root);
+		Screens.CGameOptionsWindow.ApplyMapScale(root);
+		if (DisplayServer.GetName() != "headless")
+		{
+			GD.Print($"Window: {DisplayServer.WindowGetSize().X}x{DisplayServer.WindowGetSize().Y}, "
+				+ $"{Screens.CGameOptionsWindow.CurrentWindowMode()}; settings {_startSettings.Width}x{_startSettings.Height}, "
+				+ $"the map drawn at {root.Scaling3DScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} of it.");
 		}
 		// The interface's scale as the player chose it there, in any run - but not one a script drives, whose clicks
 		// are points of the canvas as it is with no scale: such a run takes the scale --uiscale= gives it, or none.
 		string? scaleSwitch = CSession.UserArguments().LastOrDefault(argument => argument.StartsWith(UiScaleSwitch));
-		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
 		float? uiScale = scaleSwitch is null ? (scripted ? null : ownSettings.UiScale)
 			: float.TryParse(scaleSwitch[UiScaleSwitch.Length..], System.Globalization.NumberStyles.AllowDecimalPoint,
 				System.Globalization.CultureInfo.InvariantCulture, out float asked) ? asked : null;
