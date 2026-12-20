@@ -633,6 +633,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   on the leant ground - the counters, the names, the pointer's province - goes by the same camera.
 - **The player may stop the lean** (`camera_lean` in `openhoi_settings.txt`, the options' Controls tab,
   `gameoptions.md` section 3): off, the camera looks straight down at every height whatever the map look asks.
+- **The political mode alone**: every effect may read `OpenhoiPolitical`, a global uniform at 1 while the political map
+  mode is shown - a mod's own figure in full not over it - and 0 in every other (`CMapSurface.PoliticalShown`, set with
+  the style). BlackICE's files keep their look - the country band, the tint deepening to the edge, the fog, the fronts -
+  to the political mode and draw every other mode as the original does, with the selection's glow and the night, and
+  the original's border lines (the user, 2026-12-20: "Every other mapmode does [look weird], because of the shader").
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height

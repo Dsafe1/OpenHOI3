@@ -1875,3 +1875,6 @@ wrong before the font's own arithmetic was read.
 - the orders windows' date taken into a scene's host of its place's name, and a window of orders leaving as it closes so
   its scene's going plays, 2026-12-20 - `frontendlook.md`, section 10; `fleetsandair.md`, section 4. First used for
   BlackICE's land, naval and air orders as scenes.
+- the political map mode told to the map's effects as `OpenhoiPolitical`, so a mod's look can be kept to it, 2026-12-20 -
+  `mapdraw.md`, section 9. First used for BlackICE's map look: every other mode drawn as the original's, its border lines
+  back.

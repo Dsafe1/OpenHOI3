@@ -46,7 +46,24 @@ public partial class CMapSurface : Node3D
 		["OpenhoiTime"] = SharedTime,
 		["OpenhoiSun"] = SharedSun,
 		["OpenhoiGlobe"] = SharedGlobe,
+		["OpenhoiPolitical"] = SharedPolitical,
 	};
+
+	/// <summary>
+	/// Ours, for an enhanced mod's map look: 1 while the political map mode is shown and 0 in every other, so that an effect
+	/// can keep a look of its own to the owners' colours (mapdraw.md, section 9).
+	/// </summary>
+	private const string SharedPolitical = "fx_map_political";
+
+	/// <summary>Whether the political map mode is shown, handed to every effect that reads <c>OpenhoiPolitical</c>.</summary>
+	public static bool PoliticalShown
+	{
+		set
+		{
+			RegisterShared();
+			RenderingServer.GlobalShaderParameterSet(SharedPolitical, value ? 1f : 0f);
+		}
+	}
 
 	private static readonly Dictionary<string, string> TimedShared = new(Shared) { ["vTime"] = SharedTime };
 
@@ -176,6 +193,7 @@ public partial class CMapSurface : Node3D
 		RenderingServer.GlobalShaderParameterAdd(SharedTime, RenderingServer.GlobalShaderParameterType.Float, 0f);
 		RenderingServer.GlobalShaderParameterAdd(SharedSun, RenderingServer.GlobalShaderParameterType.Vec4, Vector4.Zero);
 		RenderingServer.GlobalShaderParameterAdd(SharedGlobe, RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0, 0, 1, 1));
+		RenderingServer.GlobalShaderParameterAdd(SharedPolitical, RenderingServer.GlobalShaderParameterType.Float, 1f);
 	}
 
 	/// <summary>
