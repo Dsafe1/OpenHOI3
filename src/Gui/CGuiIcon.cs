@@ -420,6 +420,7 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void SetLook(EButtonLook look)
 	{
+		Look = look;
 		if (_shield is not null)
 		{
 			_shield.SetLook(look);
@@ -440,6 +441,9 @@ public partial class CGuiIcon : CGuiObject
 		}
 		_context.ButtonShader.Set(material, look);
 	}
+
+	/// <summary>The look it was last drawn in (<see cref="SetLook"/>): a scene drawing its face reads a greyed one as disabled.</summary>
+	public EButtonLook Look { get; private set; } = EButtonLook.Up;
 
 	/// <summary>How much of a progress bar is filled, in hundredths. Nothing to any other icon.</summary>
 	public void SetProgress(int hundredths)

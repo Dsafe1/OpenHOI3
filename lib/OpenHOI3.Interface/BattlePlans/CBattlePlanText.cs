@@ -28,6 +28,12 @@ public static class CBattlePlanText
 
 	public const string PenButtonName = "pen";
 
+	/// <summary>
+	/// Where the option keys a tool's options window makes are put where a mod's scene draws that window: a node of this
+	/// name hosting them (frontendlook.md, section 10).
+	/// </summary>
+	public const string OptionPlaceName = "openhoi_option_keys";
+
 	public const string PenTip = "OPENHOI_BP_TOOLTIP_TOOL_PEN";
 
 	/// <summary>A file row's name: after the last slash and before the first point.</summary>

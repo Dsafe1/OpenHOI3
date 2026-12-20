@@ -56,7 +56,7 @@ public partial class CBattlePlanWindow : Control
 	/// <summary>Whether plans are drawn with the window shut: the menu bar's toggle.</summary>
 	public bool ShowOnMap { get; set; } = true;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public void Setup(CGuiContext context, CGameState state, CCountry player, CDirectorySettings directories, string savedRoot, CMapView map,
 		CBattlePlanSettings settings, CPlanObjectTypes types)
@@ -188,7 +188,7 @@ public partial class CBattlePlanWindow : Control
 				key.Tooltip = () => new CTooltip { Text = L(CBattlePlanText.PenTip) };
 				_penButton = key;
 			}
-			if (_toolMarker is not null)
+			if (_toolMarker?.GetParent() == _tools)
 			{
 				_tools.MoveChild(_toolMarker, _tools.GetChildCount() - 1);
 			}
@@ -232,10 +232,12 @@ public partial class CBattlePlanWindow : Control
 			button.Tooltip = () => Editor.OptionsOf(Editor.Tool) is { } tool && chosen < tool.Options.Count
 				? new CTooltip { Text = L(tool.Options[chosen].Name) }
 				: CTooltip.Empty;
-			_options.AddChild(button);
+			// Where a mod's scene draws the window and hosts the place, there, bare, the scene drawing their faces
+			// (frontendlook.md, section 10).
+			_options.AddBeside(button, CBattlePlanText.OptionPlaceName);
 			_optionButtons.Add(button);
 		}
-		if (_optionMarker is not null)
+		if (_optionMarker?.GetParent() == _options)
 		{
 			_options.MoveChild(_optionMarker, _options.GetChildCount() - 1);
 		}
@@ -262,7 +264,7 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		_window.MoveToFront();
 		_tab = CurrentTab;
 		_saving = false;
@@ -276,7 +278,8 @@ public partial class CBattlePlanWindow : Control
 			return;
 		}
 		Editor.ClearSelection();
-		_window.Visible = false;
+		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		_window.HideGoing();
 	}
 
 	private string TagFolder(string root) => Path.Combine(root, _player.Tag.Value);

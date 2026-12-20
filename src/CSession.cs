@@ -1668,6 +1668,7 @@ public partial class CSession : Node
 			gotoBox.ProvinceChosen += province => _mapView.CentreOn(province);
 			layer.AddChild(gotoBox);
 			messageLog.GotoPressed += gotoBox.Show;
+			_gotoBox = gotoBox;
 
 			// Battle plans: the window, what is drawn on the map and the bar's two buttons (docs/mechanics/battleplans.md).
 			var planTypes = Content.BattlePlans.CPlanObjectTypes.Load(_directories);
@@ -2551,6 +2552,7 @@ public partial class CSession : Node
 	/// </summary>
 	/// <summary>The battle plan window, whose book the plans between machines go into.</summary>
 	private CBattlePlanWindow? _battlePlans;
+	private CGotoBoxView? _gotoBox;
 
 	/// <summary>Seconds since this machine's changed plans were last sent.</summary>
 	private double _sincePlansSent;
@@ -4491,7 +4493,7 @@ public partial class CSession : Node
 	/// <c>--builder=division:type,type</c> (or <c>ship:</c>, <c>air:</c>, <c>brigade:</c> and one
 	/// type) opens the window that orders one, with that in it,
 	/// <c>--technology=key</c> chooses one on the technology screen,
-	/// <c>--screen=politics</c> the politics screen, <c>--screen=wiki:wiki://country/GER@900</c> the Wiki at a page, scrolled 900 down - and <c>--wikitry=</c> steps played in it, read by the Wiki window itself (docs/mechanics/wiki.md, section 5) - <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--event=2602</c>
+	/// <c>--screen=politics</c> the politics screen, <c>--screen=wiki:wiki://country/GER@900</c> the Wiki at a page, scrolled 900 down - and <c>--wikitry=</c> steps played in it, read by the Wiki window itself (docs/mechanics/wiki.md, section 5) - <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--screen=battleplans</c> the battle plans window, <c>--screen=goto</c> the go-to box, <c>--event=2602</c>
 	/// fires that event for the player, its trigger not asked, <c>--event=2602:1861</c> for a province of his and
 	/// <c>--event=2001:SPR</c> for another country, which answers it as the AI does,
 	/// <c>--lock=Supplies</c> locks that slider of the production screen,
@@ -4784,6 +4786,14 @@ public partial class CSession : Node
 			else if (argument == "--screen=strategiceffects")
 			{
 				_strategicEffects?.SetOpen(true);
+			}
+			else if (argument == "--screen=battleplans")
+			{
+				_battlePlans?.Toggle();
+			}
+			else if (argument == "--screen=goto")
+			{
+				_gotoBox?.Show();
 			}
 			else if (argument == "--screen=diplomacy")
 			{

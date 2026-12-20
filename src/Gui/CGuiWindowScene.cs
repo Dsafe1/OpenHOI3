@@ -262,6 +262,46 @@ public partial class CGuiWindow
 		return SceneGoing;
 	}
 
+	/// <summary>
+	/// The window hidden, after its scene's going where a mod's scene draws it and goes by itself - shown still and the
+	/// mouse let through it while it goes (frontendlook.md, section 10); else at once. Shown again meanwhile, it stays.
+	/// </summary>
+	public void HideGoing()
+	{
+		if (!Visible || GoingInPlace)
+		{
+			return;
+		}
+		float going = GoInPlace();
+		if (going <= 0f || !IsInsideTree())
+		{
+			Visible = false;
+			return;
+		}
+		GetTree().CreateTimer(going + 0.02f).Timeout += () =>
+		{
+			if (IsInstanceValid(this) && GoingInPlace)
+			{
+				EndGoingInPlace();
+			}
+		};
+	}
+
+	/// <summary>Shown, a going under way called off first so that it is not hidden when that ends.</summary>
+	public void ShowAgain()
+	{
+		if (GoingInPlace)
+		{
+			GoingInPlace = false;
+			Unquiet();
+			Visible = false;
+		}
+		Visible = true;
+	}
+
+	/// <summary>Whether it is up and not on its way out.</summary>
+	public bool IsUp => Visible && !GoingInPlace;
+
 	/// <summary>The scene's going in its window over: the window hidden, quietly - or shown again, by whoever shows it next.</summary>
 	public void EndGoingInPlace()
 	{
@@ -593,8 +633,10 @@ public partial class CGuiWindow
 				state.Bool(KeyHovered, ref state.Hovered, button.Hovered);
 				state.Bool(KeyHeld, ref state.Held, button.Held);
 				ShowCountry(state, answer, button.Country);
-				if (!state.Filled && button.Picture is { } picture)
+				// Again where a screen gives it another picture: the battle plans' option keys take each tool's.
+				if (button.Picture is { } picture && (!state.Filled || !ReferenceEquals(state.Picture, picture)))
 				{
+					state.Picture = picture;
 					answer[KeyPicture] = picture;
 					answer[KeyFrames] = button.FrameCount;
 				}
@@ -609,6 +651,8 @@ public partial class CGuiWindow
 					state.Frame = icon.Frame;
 					answer[KeyFrame] = icon.Frame;
 				}
+				// Greyed by its screen: the Strategic Effects window's rows a country does not have.
+				state.Bool(KeyDisabled, ref state.Disabled, icon.Look == EButtonLook.Disabled);
 				ShowCountry(state, answer, icon.Country);
 				// A bar's share, nought to one.
 				if (icon.Progress is { } progress)

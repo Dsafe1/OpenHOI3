@@ -52,7 +52,7 @@ public sealed partial class CStrategicEffectsView : Control
 		_player = player;
 	}
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -184,16 +184,19 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			return;
 		}
-		_window.Visible = open;
-		if (open)
+		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		if (!open)
 		{
-			Fill();
+			_window.HideGoing();
+			if (_searchText is not null && _context.KeyboardFocus == _searchText)
+			{
+				// Shut, the search's box gives the keyboard up, so that it does not type again unasked as the window opens.
+				_context.KeyboardFocus = null;
+			}
+			return;
 		}
-		else if (_searchText is not null && _context.KeyboardFocus == _searchText)
-		{
-			// Shut, the search's box gives the keyboard up, so that it does not type again unasked as the window opens.
-			_context.KeyboardFocus = null;
-		}
+		_window.ShowAgain();
+		Fill();
 	}
 
 	/// <summary>Once a game day while it is open.</summary>

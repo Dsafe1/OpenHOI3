@@ -111,7 +111,11 @@ public partial class CGuiWindow : CGuiObject
 	public static CGuiWindow? CreateDeclared(CGuiContext context, string name)
 		=> context.Types.FindWindow(name) is null ? null : Create(context, name);
 
-	public static CGuiWindow? Create(CGuiContext context, string name)
+	/// <param name="within">
+	/// The window it is made for, where it is made apart and put in that one by its screen - a list's row - so that a mod
+	/// may give it a scene of its own there (<c>within/name</c> in scenes.txt; frontendlook.md, section 10).
+	/// </param>
+	public static CGuiWindow? Create(CGuiContext context, string name, string? within = null)
 	{
 		CGuiWindowType? type = context.Types.FindWindow(name);
 		if (type is null)
@@ -120,7 +124,7 @@ public partial class CGuiWindow : CGuiObject
 			return null;
 		}
 		var window = new CGuiWindow();
-		window.Initialise(type, context);
+		window.Initialise(type, context, within);
 		return window;
 	}
 
@@ -128,9 +132,9 @@ public partial class CGuiWindow : CGuiObject
 	/// Makes a window that is one of many of its type - a line of a list, an entry of
 	/// the technology tree - with its upper left corner where its owner will put it.
 	/// </summary>
-	public static CGuiWindow? CreateEntry(CGuiContext context, string name)
+	public static CGuiWindow? CreateEntry(CGuiContext context, string name, string? within = null)
 	{
-		CGuiWindow? window = Create(context, name);
+		CGuiWindow? window = Create(context, name, within);
 		if (window is not null)
 		{
 			window.MoveTo(Vector2.Zero);

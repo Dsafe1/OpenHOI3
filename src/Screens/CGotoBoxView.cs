@@ -30,7 +30,7 @@ public sealed partial class CGotoBoxView : Control
 	/// <summary>The map shown at this province.</summary>
 	public event Action<int>? ProvinceChosen;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -57,7 +57,7 @@ public sealed partial class CGotoBoxView : Control
 		}
 		if (_window.TryFindButton("cancel") is { } cancel)
 		{
-			cancel.Pressed += () => _window.Visible = false;
+			cancel.Pressed += () => _window.HideGoing();
 		}
 		_window.Visible = false;
 	}
@@ -68,7 +68,7 @@ public sealed partial class CGotoBoxView : Control
 		{
 			return;
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		_edit?.TakeKeyboard();
 		ShowList();
 	}
@@ -103,7 +103,7 @@ public sealed partial class CGotoBoxView : Control
 		(var rows, bool mayGo) = CGotoBoxText.Filter(_state, _shown);
 		foreach (CProvince province in rows)
 		{
-			if (CGuiWindow.CreateEntry(_context, CGotoBoxText.RowName) is not { } row || row.TryFindButton("game") is not { } button)
+			if (CGuiWindow.CreateEntry(_context, CGotoBoxText.RowName, CGotoBoxText.WindowName) is not { } row || row.TryFindButton("game") is not { } button)
 			{
 				continue;
 			}
@@ -148,9 +148,7 @@ public sealed partial class CGotoBoxView : Control
 		}
 		_shown = "";
 		_list?.Clear();
-		if (_window is not null)
-		{
-			_window.Visible = false;
-		}
+		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		_window?.HideGoing();
 	}
 }
