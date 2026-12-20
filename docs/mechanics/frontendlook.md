@@ -671,7 +671,7 @@ holds `sound = { name = "<sound.sfx name>" pitch = 0.6 once = yes }` blocks:
   by the pitch.
 
 BlackICE: `message` once; `diplomaticoffer` at 0.42, cut at 0.2 s (heard about half a second), muffled above 1.5 kHz of
-the file (about 630 Hz heard) and at 0.45 of its loudness.
+the file (about 630 Hz heard) and at 0.65 of its loudness.
 
 ## 9. Checked
 
