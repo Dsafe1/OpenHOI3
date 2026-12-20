@@ -87,6 +87,70 @@ public partial class CSession : Node
 
 	private static readonly StringName TiltMeta = "openhoi_tilt";
 
+	/// <summary>The brigade cards, the last of the panels carried by the bar's tilt (<see cref="CarryPanels"/>).</summary>
+	private CBrigadeCards? _cards;
+
+	private Vector3 _panelsTilt;
+	private int _panelsLooked;
+
+	/// <summary>
+	/// The panels that stand over the map beside the bar - the province view, the unit panel, a battle's window, the order
+	/// of battle and the brigade cards - carried by the bar's tilt as the minimap is: each holder, which fills the screen
+	/// and is placed by nothing else, moved and scaled about the middle of what it shows as that point of the leant plane
+	/// moves. A click goes through the same sum, so what is pressed is what is seen (frontendlook.md, section 10).
+	/// </summary>
+	private void CarryPanels()
+	{
+		Vector3 tilt = _barScene is not null && _barScene.HasMeta(TiltMeta) ? _barScene.GetMeta(TiltMeta).AsVector3() : Vector3.Zero;
+		// While the plane stands still, looked at again only now and then - for a panel come up or gone.
+		_panelsLooked++;
+		if (tilt == _panelsTilt && _panelsLooked % 8 != 0)
+		{
+			return;
+		}
+		_panelsTilt = tilt;
+		foreach (Control? holder in new Control?[] { _provinceView, _unitPanel, _combat, _browser, _cards })
+		{
+			if (holder is null || !holder.IsVisibleInTree())
+			{
+				continue;
+			}
+			// What the holder shows - its windows, and those of a holder of its own inside it - in its own terms, where it
+			// stands unmoved.
+			Rect2? shown = null;
+			Transform2D back = holder.GetGlobalTransform().AffineInverse();
+			foreach (Node child in holder.GetChildren())
+			{
+				foreach (Node part in child is CGuiWindow ? new[] { child } : (IEnumerable<Node>)child.GetChildren())
+				{
+					if (part is CGuiWindow window && window.IsVisibleInTree() && window.Size.X > 0f)
+					{
+						Rect2 here = back * window.GetGlobalRect();
+						shown = shown is { } union ? union.Merge(here) : here;
+					}
+				}
+			}
+			if (shown is not { } rect || tilt == Vector3.Zero)
+			{
+				if (holder.Scale != Vector2.One || holder.Position != Vector2.Zero)
+				{
+					holder.Scale = Vector2.One;
+					holder.Position = Vector2.Zero;
+				}
+				continue;
+			}
+			Vector2 screen = holder.GetViewportRect().Size;
+			Vector2 middle = rect.GetCenter() - screen / 2f;
+			var flat = new System.Numerics.Vector2(middle.X, middle.Y);
+			System.Numerics.Vector2 at = Interface.Screens.CHudTilt.Forward(flat, screen.Y, tilt.X, tilt.Y, tilt.Z);
+			System.Numerics.Vector2 across = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(10f, 0f), screen.Y, tilt.X, tilt.Y, tilt.Z);
+			System.Numerics.Vector2 down = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(0f, 10f), screen.Y, tilt.X, tilt.Y, tilt.Z);
+			holder.PivotOffset = rect.GetCenter();
+			holder.Scale = new Vector2((across.X - at.X) / 10f, (down.Y - at.Y) / 10f);
+			holder.Position = new Vector2(at.X - flat.X, at.Y - flat.Y);
+		}
+	}
+
 	/// <summary>
 	/// Where the bar's scene tilts its panels with the map's camera (its meta <c>openhoi_tilt</c>: pitch, yaw, push), the
 	/// minimap laid beside it carried by the same sum - moved and scaled about its picture's middle as that point of the
@@ -1236,6 +1300,7 @@ public partial class CSession : Node
 			// The leader window over the browser: with its two lists side by side the second stands where the window
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
+			_cards = cards;
 			layer.AddChild(cards);
 		}
 		else
@@ -2213,6 +2278,7 @@ public partial class CSession : Node
 		}
 		StandOutliner(countryView);
 		CarryMinimap();
+		CarryPanels();
 	}
 
 	/// <summary>
