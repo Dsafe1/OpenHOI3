@@ -1099,6 +1099,12 @@ history: `git show 257ed568:CLAUDE.md`.
   each row's values in a list of the original's kind the mod declares, a value a row, its scrollbar where they do not
   fit, and a word too wide for the name's column broken after an underscore (`CModifierCardText`, `CLongWordBreak`).
   Tested on the breaking and the lines; seen on `AI Zitadelle`'s eleven values scrolled - section 8
+- A search in the Strategic Effects window (`CModifierSearch`, `CSearchMatch`, `CStrategicEffectsView`): an enhanced
+  game's, asked for - a window the mod declares in the heading, right of the event tab, whose box narrows both views
+  to the rows whose name or values hold what is typed, capitals, accents and colours aside; the text kept while the
+  window is shut, the keyboard given back at a press elsewhere. The match is the leader search's, now one routine.
+  Tested on the name, the values and the escapes; tried with `--click` on BlackICE's Germany in both views -
+  `strategiceffects.md`, section 9
 - Who is at war with whom kept as a table (`CWarPairs`, `CWarSide`, `CWarList`,
   `CGameState.WarSidesVersion`): every pair of countries' opposite sides and one side, and each country's being at
   war, worked out again at the first ask after a change to the wars or a side - which the wars' list and each side,

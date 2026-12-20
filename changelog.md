@@ -25,7 +25,8 @@ for testing and have no section of their own: the first release is the one being
   - **Units dealt out again as units of one template**, from three or more selected in one province.
   - **A search in the leader window**, with a tick that lists the leaders already commanding a unit.
   - **The decision list folded into groups**, and a tick that takes a decision out of the alert.
-  - **Event modifiers in the Strategic Effects window**, each with the day it ends.
+  - **Event modifiers in the Strategic Effects window**, each with the day it ends, and a search of both lists by
+    name or effect.
   - **Tooltips that show how a figure was worked out**: a production line's cost and time, a research line's, the
     consumer goods need, a unit's figures and its damage in a battle, the manpower need by branch. A tooltip or a
     popup taller than the screen can be read to its end.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
@@ -13,7 +14,8 @@ namespace OpenHOI3.Screens;
 /// The Strategic Effects window, <c>modifier_window</c>: a row for every triggered modifier the player's country might
 /// have, in file order, filled as it opens and again once a game day while it is open. The bottom bar's
 /// <c>menubar_modifiers_button</c> opens and shuts it, its <c>close_button</c> shuts it. In an enhanced game whose mod
-/// declares the two tabs, they stand in the heading's place and the second shows the event modifiers the country holds.
+/// declares the two tabs, they stand in the heading's place and the second shows the event modifiers the country holds;
+/// and whose mod declares the search, a box narrows either view to the rows whose name or values hold what is typed.
 /// See <c>docs/mechanics/strategiceffects.md</c>.
 /// </summary>
 public sealed partial class CStrategicEffectsView : Control
@@ -35,6 +37,13 @@ public sealed partial class CStrategicEffectsView : Control
 
 	/// <summary>Whether the rows were last made for the event modifiers, so that a change of tab makes them again.</summary>
 	private bool _rowsForEvents;
+
+	/// <summary>An enhanced game's search's box, where the mod declares the search, and what says what it is for.</summary>
+	private CGuiTextBox? _searchText;
+	private Control? _searchHint;
+
+	/// <summary>What the search's box holds; kept while the window is shut, as the box keeps it.</summary>
+	private string _search = "";
 
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry player)
 	{
@@ -64,8 +73,52 @@ public sealed partial class CStrategicEffectsView : Control
 		if (_simulation.State.Rules.Enhanced)
 		{
 			MakeTabs(_window);
+			MakeSearch(_window);
 		}
 		_window.Visible = false;
+	}
+
+	/// <summary>
+	/// An enhanced game's search, the mod's window put into this one, its corner measured from this one's: a box that
+	/// narrows both views to the rows whose name or values hold what is typed (section 9). A press anywhere else gives
+	/// the keyboard back, the window standing open while the game is played.
+	/// </summary>
+	private void MakeSearch(CGuiWindow window)
+	{
+		if (_context.Types.FindWindow(CModifierSearch.WindowName) is null
+			|| CGuiWindow.Create(_context, CModifierSearch.WindowName) is not { } search)
+		{
+			return;
+		}
+		window.AddChild(search);
+		_searchHint = search.TryFindElement(CModifierSearch.HintName);
+		_searchText = search.FindTextBox(CModifierSearch.TextName);
+		if (_searchText is not { } box)
+		{
+			return;
+		}
+		box.GivesUpKeyboard = true;
+		box.Typed += () =>
+		{
+			_search = box.Text;
+			ShowHint();
+			if (IsOpen)
+			{
+				Fill();
+				// What is kept is shown from its top: the place the whole list was scrolled to says nothing of it.
+				_list?.ScrollTo(0);
+			}
+		};
+		ShowHint();
+	}
+
+	/// <summary>The search's hint shown while nothing is typed.</summary>
+	private void ShowHint()
+	{
+		if (_searchHint is not null)
+		{
+			_searchHint.Visible = _search.Length == 0;
+		}
 	}
 
 	/// <summary>
@@ -136,6 +189,11 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			Fill();
 		}
+		else if (_searchText is not null && _context.KeyboardFocus == _searchText)
+		{
+			// Shut, the search's box gives the keyboard up, so that it does not type again unasked as the window opens.
+			_context.KeyboardFocus = null;
+		}
 	}
 
 	/// <summary>Once a game day while it is open.</summary>
@@ -155,9 +213,16 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			return;
 		}
+		Func<string, string> localise = _context.Localisation.Localise;
+		bool narrows = CModifierSearch.Narrows(_search);
 		if (_events)
 		{
 			List<CTimedModifier> given = CEventEffectsText.Rows(_player);
+			if (narrows)
+			{
+				given.RemoveAll(one => !CModifierSearch.Passes(_search, CEventEffectsText.Name(localise, one),
+					CEventEffectsText.Effect(localise, one)));
+			}
 			if (MakeRows(given.Count, true))
 			{
 				for (int i = 0; i < given.Count; i++)
@@ -168,6 +233,11 @@ public sealed partial class CStrategicEffectsView : Control
 			return;
 		}
 		List<CStrategicEffectRow> rows = CStrategicEffectsText.Rows(state, _player);
+		if (narrows)
+		{
+			rows.RemoveAll(row => !CModifierSearch.Passes(_search, CStrategicEffectsText.Name(localise, row.Entry),
+				CStrategicEffectsText.Effect(localise, row.Entry)));
+		}
 		if (MakeRows(rows.Count, false))
 		{
 			for (int i = 0; i < rows.Count; i++)

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim.Leaders;
 
 namespace OpenHOI3.Interface.Screens;
@@ -122,9 +122,5 @@ public sealed class CLeaderSearch
 		}
 	}
 
-	private static bool Holds(string within, string text)
-	{
-		return CultureInfo.InvariantCulture.CompareInfo.IndexOf(within, text,
-			CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
-	}
+	private static bool Holds(string within, string text) => CSearchMatch.Holds(within, text);
 }

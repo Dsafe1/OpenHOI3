@@ -36,6 +36,14 @@ Four choices sit under all of it:
 
 ## Next up
 
+**The Strategic Effects window's search** (`mechanics/strategiceffects.md`, section 9): a box right of the event tab
+that narrows both views by name or effect, an enhanced game's, the mod's window. Built, tested and tried with
+`--click` on BlackICE's working copy in both views; **BlackICE's files are in its working copy, not committed** (the
+window in `interface/openhoi/modifiertabs.gui`, the hint in `localisation/openhoi/texts.csv`). **Chosen without being
+asked, to be confirmed**: the text is kept while the window is shut; the box takes the keyboard at a click, not as the
+window opens; one text is looked for whole, not word by word; the hint stands in the font's black, its grey being too
+pale on the field.
+
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision
 journal, is built for the land AI whole: the commitment, the land block - split, line, garrisons, reserve, fallback,

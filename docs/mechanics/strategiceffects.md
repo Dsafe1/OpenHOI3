@@ -135,6 +135,39 @@ any width whole. Built that day (`CModifierCardText`, `CLongWordBreak`).
   space, is left to the font - so a localised name breaks as before. Colour escapes take no room. The name's box being
   of fixed size, what does not fit its height is still cut off.
 
+## 9. A search - ours, an enhanced game's, in both views
+
+Asked for: a box to type in that narrows the list, right of the event tab, looking in a row's name and in its values.
+Built as a window the mod declares (`CModifierSearch`, `CSearchMatch`, `CStrategicEffectsView`).
+
+- **`openhoi_modifier_search`** [mod], put into `modifier_window` and measured from its corner, as the tabs are; it
+  needs neither the tabs nor the list of section 8. Its box is the edit box **`search_text`**. An element
+  **`search_hint`**, which a mod may leave out, is shown while the box holds nothing: the mod's words for what the box
+  is for. With the window undeclared there is no search. BlackICE's stands between the event tab and `close_button`, on
+  a built-in field (`builtin.md`, section 4), its hint `OPENHOI_MODIFIER_SEARCH_HINT`, "Search name or effect", a text
+  box under the edit box at the place the typed line stands.
+- **While the box holds something other than spaces, each view keeps only the rows that hold it**: in `modifier_name`,
+  or in the values as the row writes them (section 3) - a value's own name, the colon, its sign and figure, so "metal"
+  finds every modifier with a value of metal and "-5" every one that takes five off something. The text's spaces at
+  either end aside, capitals and accents disregarded, colour escapes taking no part; the name is the localised one,
+  not the key, and the expiry of section 7 is not looked in. The match is the leader window's search's
+  (`leaders.md`, section 12).
+- **It narrows after the view has made its rows**, so what is kept stands in the view's own order with its own tally,
+  and is narrowed again at each filling - once a game day, as a tab is chosen, as the window opens. As the text
+  changes, the list is shown from its top.
+- **The text is kept** as a tab is chosen and while the window is shut, for as long as the game is on screen: the box
+  shows it, so a list that is short says why.
+- **A click on the box gives it the keyboard**, and no shortcut fires while it has it. **A press anywhere else gives
+  the keyboard back**, and so does shutting the window - it stands open while the game is played, and the keys are the
+  game's again without the box being emptied. Opening the window does not give the box the keyboard. Escape is not the
+  box's, so it shuts the window as ever.
+- Searching changes nothing in the game, a save or a replay.
+
+Tried with `--click` on BlackICE, Germany: "Metal" keeps the shortages of zinc and manganese and the others with a
+value of metal, and not those of tungsten, rubber and nickel; "ZINC" the one row of that name, kept with its text
+through shutting the window and opening it again, and letters typed after a click on a row go nowhere; on a later
+save's event tab "money" keeps the modifiers with a value of money.
+
 ## What looks wrong and is built so
 
 - **The tally counts a block over a set in the wrong scope** and **a scope that names nothing as though it named
@@ -147,6 +180,7 @@ any width whole. Built that day (`CModifierCardText`, `CLongWordBreak`).
 - `--screen=strategiceffects` opens it at the start, for a look.
 - The event modifiers' tab, an enhanced game's (section 7).
 - A row's values in a list that scrolls, and a name too wide broken, an enhanced game's (section 8).
+- The search, an enhanced game's (section 9).
 
 ## Not established
 

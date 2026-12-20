@@ -54,6 +54,10 @@ Add to it whenever a spec records something of the original's that looks like a 
   with a scrollbar where they run past the row, and a name with no space broken where it is too wide - BlackICE's
   `AI Zitadelle` ran out of the window and an unlocalised key past its column (section 8; `CModifierCardText`,
   `CLongWordBreak`). *Display.* Risk: none.
+- ✅ **A search in the Strategic Effects window.** Asked for: a box right of the event tab that narrows the list,
+  looking in a modifier's name and in its effects. Built as a window a mod declares, in both views, the text kept
+  while the window is shut and the keyboard given back at a press elsewhere (`mechanics/strategiceffects.md`,
+  section 9; `CModifierSearch`; BlackICE's `interface/openhoi/modifiertabs.gui`). *Display.* Risk: none.
 - ✅ **Several units dealt out again as units of one template.** Asked for: with more than two units
   selected in one province the reorganise button live again, and a window with what the units hold on the left - sorted
   and coloured as the brigade builder's list, the brigades that switch combined arms on taken together where the
