@@ -38,8 +38,8 @@ Four choices sit under all of it:
 
 **The Strategic Effects window's search** (`mechanics/strategiceffects.md`, section 9): a box right of the event tab
 that narrows both views by name or effect, an enhanced game's, the mod's window. Built, tested and tried with
-`--click` on BlackICE's working copy in both views; **BlackICE's files are in its working copy, not committed** (the
-window in `interface/openhoi/modifiertabs.gui`, the hint in `localisation/openhoi/texts.csv`). **Chosen without being
+`--click` on BlackICE's working copy in both views; BlackICE's files are on its master (the window in
+`interface/openhoi/modifiertabs.gui`, the hint in `localisation/openhoi/texts.csv`). **Chosen without being
 asked, to be confirmed**: the text is kept while the window is shut; the box takes the keyboard at a click, not as the
 window opens; one text is looked for whole, not word by word; the hint stands in the font's black, its grey being too
 pale on the field.
