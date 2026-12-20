@@ -1878,3 +1878,6 @@ wrong before the font's own arithmetic was read.
 - the political map mode told to the map's effects as `OpenhoiPolitical`, so a mod's look can be kept to it, 2026-12-20 -
   `mapdraw.md`, section 9. First used for BlackICE's map look: every other mode drawn as the original's, its border lines
   back.
+- a mod's Godot scene over the loading screen's pictures (`scene` in `loading_slideshow`), and a battle's sounds muffled
+  with the music behind a hushing window, 2026-12-20 - `frontendlook.md`, sections 2 and 8.4. First used for BlackICE's
+  loading screen as a scene.

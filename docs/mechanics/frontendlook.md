@@ -66,6 +66,16 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   first. `fade` is held to `hold`; `hold` is at least 0.25. A fade is moved on by each frame's time, a frame counted
   at no more than 0.05 s, so that a frame that comes late stops it and never jumps it; a picture's hold goes by the clock,
   a long frame counted whole, so that the next is due on time.
+- **A scene over the pictures** (`scene = "interface/openhoi/scenes/loading.tscn"`, 2026-12-20; the user: "The loading
+  doesn't match our new style. It doesn't even feel like it is a tscn"): a Godot scene of the mod's, laid over the
+  pictures and under the black the screen fades to, draws the line itself, the `line` block's plate, steps and words left
+  out. Its root, a Control, is told `openhoi_ready(screen)` once - the screen answering `ModFile(path)` (a file of the
+  game on disk, the mod's first), `SlideShare()` (how far the picture shown has come in) and `SlideIndex()` (how many
+  pictures have come) - and `openhoi_line(number, text, share, finished)` as each line is shown and as the load ends:
+  the line's number on this screen, its words, the share of the load's lines passed (as the segments count them) and
+  whether it is over. The scene is drawn on the main thread like the rest of the screen, so the main thread's work stops
+  it as it stops the pictures. A scene that does not load is reported and the screen goes on without it.
+  `--loadingshot=` takes its picture a second and a half after the first line.
 - **The slideshow carries on through the main thread's work** (the user, 2026-12-20: "08 // CREATING THE WORLD ... the
   slides stop"): between two pieces of work on the main thread - each step of `OnMain`, each way of the map's surface
   made, each country screen drawn unseen - a picture that has held its time is let come in and its fade drawn whole
@@ -653,7 +663,10 @@ milliseconds, panned apart, and a feedback that rings on. Above nought it plays 
 screen. At nought the track stops where it is (its stream paused) and the echo rings out for some seconds. With no such window shown it plays on from there, coming back over `back` as the filter
 opens and the echo is let go. The music goes through a bus of its own for it, `OpenHOI3Music`, sent to the master, its two
 effects switched off at rest. Presentation only: nothing of the game hears it, and a game's songs are picked as before -
-none while the music is stopped. Without a hush declared nothing changes. BlackICE ducks the game menu and its two options windows to a third, muffled, with no echo (the
+none while the music is stopped. Without a hush declared nothing changes. **A battle's sounds follow the music**
+(2026-12-20; the user: "Battle sounds are not muffled when in settings, unlike music"): the combat window plays them on a
+bus of their own, `OpenHOI3World`, whose low-pass sweeps with the music's and which goes down by up to 9 dB, so that the
+window's own keys stay clear. BlackICE ducks the game menu and its two options windows to a third, muffled, with no echo (the
 user's choice, 2026-12-17, over a first stop through an echo). The
 reader is tested in `FrontEndLookTests`; the sound itself by ear.
 

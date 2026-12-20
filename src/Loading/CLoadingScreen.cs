@@ -107,7 +107,7 @@ public partial class CLoadingScreen : CanvasLayer
 	}
 
 	/// <summary>
-	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, once that line is drawn -
+	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, a second and a half after -
 	/// a look at the screen, which no other switch can take since the game's own come after it.
 	/// </summary>
 	private static string? ShotPath()
@@ -131,7 +131,12 @@ public partial class CLoadingScreen : CanvasLayer
 
 	private async void TakeShot(string path)
 	{
-		await Drawn(2);
+		// A second and a half after the first line, so that what comes in with it is in.
+		ulong until = Time.GetTicksMsec() + 1500;
+		while (Time.GetTicksMsec() < until)
+		{
+			await Drawn();
+		}
 		Error saved = GetViewport().GetTexture().GetImage().SavePng(path);
 		GD.Print($"--loadingshot: {path} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
 	}

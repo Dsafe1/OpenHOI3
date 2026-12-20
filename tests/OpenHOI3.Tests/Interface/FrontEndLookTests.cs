@@ -321,6 +321,18 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void ALoadingSlideshowMayNameAScene()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = { scene = "interface/openhoi/scenes/loading.tscn" }
+			""", problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal("interface/openhoi/scenes/loading.tscn", look.Slideshow!.Scene);
+		Assert.Null(CFrontEndLookReader.Parse("loading_slideshow = { }", problems.Add).Slideshow!.Scene);
+	}
+
+	[Fact]
 	public void ALoadingLineMayStandOnAPlateNumberedOverItsSteps()
 	{
 		var problems = new List<string>();

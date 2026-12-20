@@ -240,7 +240,7 @@ public partial class CCombatWindow : Control
 		if (_context.Sounds is { } sounds && (_battleSound is null || !sounds.IsPlaying(_battleSound)))
 		{
 			_battleSound = Interface.Sound.CBattleSounds.Name(combat.Kind, _battleRolls.Next());
-			sounds.Play(_battleSound);
+			sounds.Play(_battleSound, world: true);
 		}
 
 		_progress?.SetProgress(CCombatViewText.Progress(CCombatViewText.Share(combat)));

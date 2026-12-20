@@ -352,6 +352,8 @@ public partial class Main : Control
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
 		AddChild(_sounds);
+		// The battles' sounds muffled with the music while a hushing window is up (frontendlook.md, section 8.4).
+		_music.Hushed = _sounds.FollowHush;
 		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
 		// (docs/mechanics/cursors.md); every screen's files are given them.
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);

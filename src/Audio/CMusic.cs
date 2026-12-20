@@ -173,6 +173,9 @@ public partial class CMusic : Node
 	private CWindowHushLook? _hushLook;
 	private ulong _ringsUntil;
 
+	/// <summary>Told each frame how far the music is hushed, eased, nought to one: for the world's sounds to follow.</summary>
+	public Action<float>? Hushed { get; set; }
+
 	private string MakeBus()
 	{
 		_bus = AudioServer.GetBusIndex(BusName);
@@ -227,6 +230,7 @@ public partial class CMusic : Node
 			_player.StreamPaused = false;
 		}
 		float e = _hush * _hush * (3f - 2f * _hush);
+		Hushed?.Invoke(e);
 		bool working = _hush > 0f || Time.GetTicksMsec() < _ringsUntil;
 		AudioServer.SetBusEffectEnabled(_bus, 0, working);
 		AudioServer.SetBusEffectEnabled(_bus, 1, working && look.Echo > 0f);

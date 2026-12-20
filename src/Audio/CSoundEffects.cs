@@ -51,6 +51,46 @@ public partial class CSoundEffects : Node
 		ProcessMode = ProcessModeEnum.Always;
 	}
 
+	/// <summary>
+	/// Ours: the bus the battles' sounds are played on, muffled and lowered as the music is while a mod's hushing window is
+	/// up (frontendlook.md, section 8.4) - the sounds of the world, not of the window's own keys.
+	/// </summary>
+	private const string WorldBusName = "OpenHOI3World";
+
+	private int _worldBus = -1;
+	private AudioEffectLowPassFilter? _worldMuffle;
+
+	private string WorldBus()
+	{
+		_worldBus = AudioServer.GetBusIndex(WorldBusName);
+		if (_worldBus < 0)
+		{
+			AudioServer.AddBus();
+			_worldBus = AudioServer.BusCount - 1;
+			AudioServer.SetBusName(_worldBus, WorldBusName);
+			AudioServer.SetBusSend(_worldBus, "Master");
+			_worldMuffle = new AudioEffectLowPassFilter { CutoffHz = 20000f, Resonance = 0.6f };
+			AudioServer.AddBusEffect(_worldBus, _worldMuffle);
+			AudioServer.SetBusEffectEnabled(_worldBus, 0, false);
+		}
+		return WorldBusName;
+	}
+
+	/// <summary>How far the music is hushed, eased, nought to one: the world's sounds follow it.</summary>
+	public void FollowHush(float eased)
+	{
+		if (_worldBus < 0)
+		{
+			return;
+		}
+		AudioServer.SetBusEffectEnabled(_worldBus, 0, eased > 0f);
+		if (_worldMuffle is not null)
+		{
+			_worldMuffle.CutoffHz = Mathf.Lerp(20000f, 650f, eased);
+		}
+		AudioServer.SetBusVolumeDb(_worldBus, -9f * eased);
+	}
+
 	/// <summary>Whether any voice of the sound is playing.</summary>
 	public bool IsPlaying(string name)
 	{
@@ -67,7 +107,12 @@ public partial class CSoundEffects : Node
 	}
 
 	/// <summary>Plays the sound on a free voice of its 64, or its one voice from the start; the event window's way.</summary>
-	public void Play(string name)
+	public void Play(string name) => Play(name, world: false);
+
+	/// <summary>
+	/// Plays the sound as <see cref="Play(string)"/>; a sound of the world - a battle - on the bus hushed with the music.
+	/// </summary>
+	public void Play(string name, bool world)
 	{
 		if (!Enabled || name.Length == 0)
 		{
@@ -81,7 +126,7 @@ public partial class CSoundEffects : Node
 		}
 		CUserSettings settings = _settings();
 		float scale = CSoundVolume.Scale(settings.MasterVolume, settings.SoundFxVolume);
-		if (scale <= 0f || Player(name) is not { } player || !_effects.TryGetValue(name, out CSoundEffect? effect))
+		if (scale <= 0f || Player(name, world) is not { } player || !_effects.TryGetValue(name, out CSoundEffect? effect))
 		{
 			return;
 		}
@@ -104,7 +149,7 @@ public partial class CSoundEffects : Node
 		return scale <= 0f ? -80f : CSoundVolume.Decibels(volume, scale);
 	}
 
-	private AudioStreamPlayer? Player(string name)
+	private AudioStreamPlayer? Player(string name, bool world = false)
 	{
 		if (_players.TryGetValue(name, out AudioStreamPlayer? made))
 		{
@@ -141,6 +186,10 @@ public partial class CSoundEffects : Node
 			else if (effect.Pan != 0)
 			{
 				CDiagnostics.Warn($"sound: '{effect.Name}' has a pan, and its samples are of a kind it is not applied to");
+			}
+			if (world)
+			{
+				player.Bus = WorldBus();
 			}
 			AddChild(player);
 		}

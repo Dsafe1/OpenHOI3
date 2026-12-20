@@ -79,6 +79,7 @@ public partial class CLoadingPicture : Control
 	{
 		_finished = true;
 		_front?.QueueRedraw();
+		TellScene();
 		_blackFrom = Time.GetTicksUsec();
 		_blackSeconds = Math.Max(seconds, 0.001f);
 		SetProcess(true);
@@ -159,6 +160,7 @@ public partial class CLoadingPicture : Control
 				}
 				QueueRedraw();
 				_front?.QueueRedraw();
+				TellScene();
 			}
 		}
 	}
@@ -193,10 +195,17 @@ public partial class CLoadingPicture : Control
 				_slideTextures[first] = CTextureManager.DecodeFile(_slides[first]) is { } image ? ImageTexture.CreateFromImage(image) : null;
 			}
 		}
-		if (_slideshowLook?.Line is { } line && _slideshow is not null)
+		if (_slideshowLook?.Scene is { } scenePath && _slideshow is not null)
 		{
-			_lineLook = line;
-			_plate = line.Plate is { } plate ? _textures.LoadFromGamePath(plate) : null;
+			MakeScene(scenePath);
+		}
+		if (_scene is not null || (_slideshowLook?.Line is { } line && _slideshow is not null))
+		{
+			if (_scene is null && _slideshowLook?.Line is { } own)
+			{
+				_lineLook = own;
+				_plate = own.Plate is { } plate ? _textures.LoadFromGamePath(plate) : null;
+			}
 			_front = new Control { Name = "Front", MouseFilter = MouseFilterEnum.Ignore };
 			_front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 			_front.Draw += DrawFront;
@@ -204,6 +213,65 @@ public partial class CLoadingPicture : Control
 		}
 		SetProcess(_slideshow is not null);
 	}
+
+	/// <summary>
+	/// Ours, a mod's (<c>docs/mechanics/frontendlook.md</c>, section 2): its Godot scene laid over the pictures and under the
+	/// black, drawing the line itself. Its root is told <c>openhoi_ready(screen)</c> once - the screen answering
+	/// <see cref="ModFile"/>, <see cref="SlideShare"/> and <see cref="SlideIndex"/> - and <c>openhoi_line(number, text,
+	/// share, finished)</c> as each line is shown: the step's number, its words, the share of the load's lines passed, and
+	/// whether the load is over.
+	/// </summary>
+	private Control? _scene;
+
+	private void MakeScene(string gameRelative)
+	{
+		string path = _directories.Resolve(gameRelative);
+		try
+		{
+			if (ResourceLoader.Load<PackedScene>(path, "PackedScene", ResourceLoader.CacheMode.Reuse)?.Instantiate() is Control made)
+			{
+				_scene = made;
+				_scene.MouseFilter = MouseFilterEnum.Ignore;
+				_scene.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+				AddChild(_scene);
+				if (_scene.HasMethod(SceneReady))
+				{
+					_scene.Call(SceneReady, this);
+				}
+				return;
+			}
+			CDiagnostics.Problem($"loading screen: the scene '{gameRelative}' is not a Control's scene");
+		}
+		catch (Exception e)
+		{
+			CDiagnostics.Problem($"loading screen: the scene '{gameRelative}' could not be loaded: {e.Message}");
+		}
+	}
+
+	private static readonly StringName SceneReady = "openhoi_ready";
+	private static readonly StringName SceneLine = "openhoi_line";
+
+	/// <summary>The line as it stands told to the mod's scene.</summary>
+	private void TellScene()
+	{
+		if (_scene is not null && _scene.HasMethod(SceneLine))
+		{
+			float share = _finished ? 1f : _order is { Length: > 0 } order ? (float)_passed / order.Length : 0f;
+			_scene.Call(SceneLine, _steps, _line, share, _finished);
+		}
+	}
+
+	/// <summary>For the mod's scene: a file of the game by its path relative to a layer, the mod's own first, on disk.</summary>
+	public string ModFile(string gameRelative) => _directories.Resolve(gameRelative);
+
+	/// <summary>For the mod's scene: how far the picture now shown has come in, nought to one.</summary>
+	public float SlideShare() => _slideshow?.Current.Share ?? 1f;
+
+	/// <summary>For the mod's scene: how many pictures have been shown, so that it may mark each new one.</summary>
+	public int SlideIndex() => _slideCount;
+
+	private int _slideCount;
+	private int _lastShown = -1;
 
 	/// <summary>Where the mod's slideshow writes its line, where it says; the node that draws it over the pictures.</summary>
 	private Content.Frontend.CLoadingLineLook? _lineLook;
@@ -230,8 +298,13 @@ public partial class CLoadingPicture : Control
 	/// </summary>
 	private void DrawFront()
 	{
-		if (_front is null || _lineLook is not { } look)
+		if (_front is null)
 		{
+			return;
+		}
+		if (_lineLook is not { } look)
+		{
+			DrawBlack(_front);
 			return;
 		}
 		var ruleColour = new Color(look.RuleColour.X, look.RuleColour.Y, look.RuleColour.Z);
@@ -328,6 +401,11 @@ public partial class CLoadingPicture : Control
 			// a fade under way moves by short steps, stopped by a long frame rather than jumped.
 			_slideshow.Advance(_slideshow.Fading ? Math.Min(delta, LongestStep) : delta, MayChange && ready);
 			_lastSlide = _slideshow.Current.Shown;
+			if (_slideshow.Current.Shown != _lastShown)
+			{
+				_lastShown = _slideshow.Current.Shown;
+				_slideCount++;
+			}
 		}
 		QueueRedraw();
 		_front?.QueueRedraw();

@@ -103,7 +103,8 @@ public static class CFrontEndLookReader
 			hold,
 			block.Float("fade", Math.Min(CLoadingSlideshowLook.DefaultFade, hold), 0f, hold),
 			block.Choice("order", "shuffled", "name", "shuffled") == "shuffled",
-			block.Block("line") is { } line ? Line(line) : null);
+			block.Block("line") is { } line ? Line(line) : null,
+			block.Text("scene", "") is { Length: > 0 } scene ? scene : null);
 		block.Done();
 		return look;
 	}
