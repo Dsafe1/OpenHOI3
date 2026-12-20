@@ -221,6 +221,30 @@ public class GuiTypesTests
 	}
 
 	[Fact]
+	public void CenterIsNotTakenByATextBoxOrAButtonButIsByAnInstantTextBox()
+	{
+		// BlackICE's espionage screen gives label_free_spies `format = center`; the original sets it left (interface.md, section 1).
+		var warnings = new List<string>();
+		CGuiWindowType panel = Read("""
+			guiTypes = {
+				windowType = {
+					name = "panel"
+					textBoxType = { name = "label" font = "f" maxWidth = 256 maxHeight = 32 format = center }
+					textBoxType = { name = "after_right" font = "f" format = right format = center }
+					instantTextBoxType = { name = "value" font = "f" maxWidth = 80 maxHeight = 32 format = center }
+					guiButtonType = { name = "button" quadTextureSprite = "x" format = left format = center }
+				}
+			}
+			""", warnings).FindWindow("panel")!;
+
+		Assert.Equal(EGuiTextFormat.Left, panel.Find<CGuiTextBoxType>("label")!.Format);
+		Assert.Equal(EGuiTextFormat.Right, panel.Find<CGuiTextBoxType>("after_right")!.Format);
+		Assert.Equal(EGuiTextFormat.Centre, panel.Find<CGuiTextBoxType>("value")!.Format);
+		Assert.Equal(EGuiTextFormat.Left, panel.Find<CGuiButtonType>("button")!.Format);
+		Assert.Equal(3, warnings.Count(warning => warning.Contains("'format = center', which it does not take")));
+	}
+
+	[Fact]
 	public void AKeyAnElementDoesNotTakeIsReportedAtEachLineItComesUp()
 	{
 		// A line for each place, as a compiler writes it, so that each can be opened (logs.md, section 4).

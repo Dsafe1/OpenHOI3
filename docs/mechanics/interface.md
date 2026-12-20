@@ -114,6 +114,15 @@ its men stand to the left, just after the box's corner, where the second would h
 the row's end (`reorganise.md`, section 2). The original's reading of the key was not opened; a
 format word is taken to be matched as a word, which a quoted string is not.
 
+**Nor is `format = center` on a `textBoxType` or a `guiButtonType`**, and there too the one before it stands -
+the default where there is none, left for a text box. `confirmed`, read off the loaders
+(`reversing/findings/FINDINGS-textdraw.md`, section 1.1): the words are tokens, `centre` one and `center` another, and
+those two kinds' readers take `left`, `right` and `centre` alone, setting nothing for any other word, while an
+`instantTextBoxType`'s and an `OverlappingElementsBoxType`'s take `center` as `centre`. Their Finest Hour writes
+`center` 51 times, every one on an instant text box. BlackICE's espionage screen gives it on `label_free_spies`, a
+text box 256 wide over a counter 80 wide: the original sets "Free Spies" left, over the counter, where centred in the
+box it ran into the country list. [exe]
+
 *Ours, and stricter than the original:* a top-level key that is not `guiTypes`, a keyword
 that is no kind of element, a key a kind does not take, a key given twice, and an
 orientation or a format that is not a known word are each reported, once for each kind
@@ -945,7 +954,8 @@ never the font's own letters. So:
   read; a typeface has its own, and a large font drawn from its glyphs has none.
 - **A text box set to the text it already shows does nothing.** `confirmed` So a screen
   may set every box every frame.
-- **`format` is `left`, `centre` or `right`**, and `center` is written 51 times and works.
+- **`format` is `left`, `centre` or `right`**, and `center` is written 51 times and works - on an
+  `instantTextBoxType`, where every one of the 51 is; a `textBoxType` and a button do not take it (section 1).
   `measured` *Ours:* the text is set against that side of the box, inside `borderSize`.
   How the original uses `borderSize` and where it breaks a line are read since: the placing
   above, and the breaking a few items up.

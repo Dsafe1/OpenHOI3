@@ -682,6 +682,13 @@ public sealed class CGuiTypes
 				repeats = true;
 				continue;
 			}
+			// Nor is `center` on a kind whose reader knows only `centre` (interface.md, section 1).
+			if (IsUntakenCenter(node, child))
+			{
+				Complain(child.Line, $"{node.Key} gives 'format = center', which it does not take: it is not 'centre'");
+				repeats = true;
+				continue;
+			}
 			if (last.ContainsKey(child.Key))
 			{
 				// Valid, and what the original does with it is known; it is said because
@@ -700,7 +707,7 @@ public sealed class CGuiTypes
 		foreach (ClausewitzNode child in node.Children)
 		{
 			if (child.Key is null || IsElement(child)
-				|| (!IsQuotedFormat(child) && ReferenceEquals(last[child.Key], child)))
+				|| (!IsQuotedFormat(child) && !IsUntakenCenter(node, child) && ReferenceEquals(last[child.Key], child)))
 			{
 				settled.Children.Add(child);
 			}
@@ -716,6 +723,22 @@ public sealed class CGuiTypes
 	private static bool IsQuotedFormat(ClausewitzNode child)
 	{
 		return child.IsQuoted && string.Equals(child.Key, "format", StringComparison.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// <c>format = center</c> on a <c>textBoxType</c> or a <c>guiButtonType</c>: <i>confirmed</i>, read off the original's
+	/// loaders (<c>reversing/findings/FINDINGS-textdraw.md</c>, section 1.1). Their readers match the word against
+	/// <c>left</c>, <c>right</c> and <c>centre</c> alone, and any other sets nothing; an <c>instantTextBoxType</c>'s and an
+	/// <c>OverlappingElementsBoxType</c>'s also take <c>center</c>. BlackICE's espionage screen gives it on
+	/// <c>label_free_spies</c>, which the original therefore sets left, above its counter.
+	/// </summary>
+	private static bool IsUntakenCenter(ClausewitzNode node, ClausewitzNode child)
+	{
+		return string.Equals(child.Key, "format", StringComparison.OrdinalIgnoreCase)
+			&& string.Equals(child.Value, "center", StringComparison.OrdinalIgnoreCase)
+			&& (string.Equals(node.Key, "textBoxType", StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(node.Key, "guiButtonType", StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(node.Key, "checkboxType", StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static bool IsElement(ClausewitzNode node)
