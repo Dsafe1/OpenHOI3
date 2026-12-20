@@ -463,6 +463,25 @@ public partial class CGuiWindow
 	/// </summary>
 	public float InterfaceSway() => CInterfaceMotion.Sway;
 
+	/// <summary>
+	/// For a scene's script: what the window says in the game's tooltip while the mouse is over it - the scene sets it for
+	/// whatever of its own drawing is under the mouse, an empty text for none. Colour escapes and new lines as in any
+	/// tooltip (nativepages.md, section 7).
+	/// </summary>
+	public void SetTip(string text)
+	{
+		_sceneTip = text ?? "";
+		Tooltip ??= () => new Interface.Tooltips.CTooltip { Text = _sceneTip };
+	}
+
+	private string _sceneTip = "";
+
+	/// <summary>
+	/// For a scene's script: a picture of the game's or the mod's by its path under the game (<c>gfx/...</c>), read as every
+	/// texture of the game is, any of its formats, and kept; null where there is none (nativepages.md, section 7).
+	/// </summary>
+	public Texture2D? GamePicture(string gameRelative) => _sceneContext?.Textures.LoadFromGamePath(gameRelative);
+
 	/// <summary>For a scene's script: a sound of the game's sound file played by its name, as a key's click is.</summary>
 	public void PlaySound(string name) => _sceneContext?.Sounds?.Play(name);
 

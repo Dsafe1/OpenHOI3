@@ -1858,3 +1858,8 @@ wrong before the font's own arithmetic was read.
   the options' Controls tab's interface sway and camera lean; the leant camera turned as it goes east or west,
   2026-12-20 - `frontendlook.md`, section 2; `gameoptions.md`, section 3; `mapdraw.md`, section 9: `CLoadingScreen.Breathe`,
   `CGuiContext.LoadScenes`, `CMotionRow`, `CInterfaceMotion`, a scene's `InterfaceSway()`, `turn_sway` in the map look.
+- native pages drawn by scenes and docked in a screen's or the top bar's scene - a page's `dock`, `Scene`, `Act`, a
+  scene's `openhoi_page`, `PageAct`, `OpenScreen`, `TogglePage`, `GamePicture`, `SetTip` - 2026-12-20 -
+  `nativepages.md`, section 7. First used for BlackICE's utility made native: the national focus, war exhaustion and
+  IC days on the top bar, the focus card in politics, the industry card in production, the research efficiency, the
+  readiness in theatres and the BlackICE window behind its key; the Insert key's pages kept as they were.

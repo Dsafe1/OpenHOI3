@@ -1330,7 +1330,7 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
-	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillSceneOrActFunction()
+	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillCollectSceneOrActFunction()
 	{
 		Page("sliders", "return { title = 'T', window = 'my_window', host = 'production', opener = 'my_opener', Fill = function() end }");
 		Page("plain", "return { Draw = function() end }");
@@ -1344,7 +1344,7 @@ public sealed class LuaPagesTests : IDisposable
 			Assert.False(windows.Pages.Single(page => page.Name == "plain").IsNative);
 			// A window named and nothing to fill it with: no page.
 			Assert.DoesNotContain(windows.Pages, page => page.Name == "broken");
-			Assert.Single(_reports, report => report.Contains("names a window and has no Fill, Scene or Act function"));
+			Assert.Single(_reports, report => report.Contains("names a window and has no Fill, Collect, Scene or Act function"));
 		}
 	}
 

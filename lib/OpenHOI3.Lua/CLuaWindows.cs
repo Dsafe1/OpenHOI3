@@ -44,8 +44,9 @@ function __ohoi_window_register(name, page)
 	if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end
 	-- A page that names a window is a native one and fills it, or hands its scene what to show; any other draws itself.
 	local native = type(page.window) == 'string' and page.window ~= ''
-	if native and type(page.Fill) ~= 'function' and type(page.Scene) ~= 'function' and type(page.Act) ~= 'function' then
-		error('the page ' .. name .. ' names a window and has no Fill, Scene or Act function', 0)
+	if native and type(page.Fill) ~= 'function' and type(page.Collect) ~= 'function' and type(page.Scene) ~= 'function'
+		and type(page.Act) ~= 'function' then
+		error('the page ' .. name .. ' names a window and has no Fill, Collect, Scene or Act function', 0)
 	end
 	if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end
 	pages[name] = page

@@ -139,6 +139,9 @@ each a page's choice:
   (a truth `1` or `0`). It is done where the game may be read, as a `Collect` is - what the mod's Lua posts there is
   the player's order - and the page gathers again a quarter of a second later.
 
-A page with a window needs a `Fill`, a `Scene` or an `Act`. And for any scene: **`window.OpenScreen(name)`** opens a
+A page with a window needs a `Fill`, a `Collect`, a `Scene` or an `Act`: one drawn by a scene that only shows
+what it gathers needs only its `Collect`. And for any scene: **`window.OpenScreen(name)`** opens a
 country screen by the name a host is given, as its tab would; **`window.TogglePage(name)`** opens or shuts a native
-page's window by its page's name (`CNativePages`, `CGuiWindow.FindSceneControl`).
+page's window by its page's name (`CNativePages`, `CGuiWindow.FindSceneControl`). **`window.GamePicture(path)`** reads a picture of the
+game's or the mod's by its path - a `.dds`, a `.tga` - as the game's textures are read, for a scene to draw. **`window.SetTip(text)`** is what the window says in the game's tooltip while the
+mouse is over it, set by the scene for what of its drawing is under the mouse; empty for none.

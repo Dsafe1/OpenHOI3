@@ -104,7 +104,12 @@ public partial class CSession : Node
 		carrier.AddChild(holder);
 		// Sized to the screen once it is in the tree, and again each frame (CarryPanels): its own full-rect anchors
 		// have no rectangle to take under a 2D node.
-		holder.Ready += () => holder.Size = holder.GetViewportRect().Size;
+		// Its anchors put at its corner first: a control anchored across its parent may not be sized, and said so in the log.
+		holder.Ready += () =>
+		{
+			holder.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+			holder.Size = holder.GetViewportRect().Size;
+		};
 		_carriers.Add(carrier);
 		return carrier;
 	}
