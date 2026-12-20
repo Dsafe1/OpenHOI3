@@ -249,8 +249,9 @@ imported, exported and packed in 90 s, the three archives and the tree left with
 since**: as one Windows job that built and published, for `main` at every change and for the tag `v1.0.0`; and as
 the three jobs, started by hand on a branch - both systems built in five minutes, nothing published - and then by a
 push to `main`, which gave `latest` its seven files, each archive checked against the one list and both engines
-saying one version. **A tag has not been pushed since**: the release `v1.0.0` was published by the one Windows job
-and holds no Linux archive, and the first release of the three jobs is the next.
+saying one version. **A tag has not been pushed since**: the release `v1.0.0` was published by the one Windows job,
+its one Linux archive added by hand afterwards (`linux.md`, section 8), and the first release of the three jobs is
+the next.
 
 The launcher run by hand takes **`--engine=<folder>`** in place of its own `engine` folder.
 

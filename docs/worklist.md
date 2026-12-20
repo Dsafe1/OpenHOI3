@@ -3050,13 +3050,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   built*): `key_without_equals`, `unit_figure_decimals`, `yield_modifiers`. Each arm is tested; BlackICE's files hold
   none of the faulty lines today and no province yields fuel or money, so no run shows them. The first two are read
   with the files, by the folders' rules: a save of a faithful game loaded under an enhanced folder gets them.
-- **The pipeline publishes for Windows and Linux; no numbered release has a Linux build yet** (`launcher.md`,
+- **The pipeline publishes for Windows and Linux; no tag has been built by its three jobs yet** (`launcher.md`,
   section 7.1; `linux.md`, section 7): `.github/workflows/build.yml` publishes a release for each tag `v<x>` and a
   rolling `latest` from `main`, and BlackICE's test builds take `latest`. Its three jobs - Windows, Linux, and one
   that publishes both as one release - have run for `main`, with `FETCH_FRAKTUR` set, and `latest` holds both
-  systems' archives. **The release `v1.0.0` holds no Linux archive**: it was published before, and a run of that tag
-  again uses the tag's own workflow, so it gets one only by hand or with the next tag. **And no published Linux
-  build was started on a Linux machine** (`linux.md`, section 8).
+  systems' archives. **The release `v1.0.0` was published before, and its Linux archive was added by hand**: one
+  archive, the launcher with its engine, from a run of the tag that fetched no Breitkopf Fraktur - so with neither
+  the engine nor the launcher alone, and the Axis names in Liberation Sans. The next tag is the first whose
+  release the three jobs make. **And no published Linux build was started on a Linux machine** (`linux.md`,
+  section 8).
 - **Three things raised from play.** *The player's automatic deployment left its units under no
   headquarters*: the original's placing, for the played country alone, also attaches the unit to the headquarters
   of the province's theatre, which the findings had and the build had left out - built (`ministers.md`, section 6).

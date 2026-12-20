@@ -230,5 +230,7 @@ nothing: what it made was to be had from the run's page alone, for 14 days.
 - **A published Linux build played**: the pipeline builds, packs and publishes it (section 7), and its archives were
   looked into - the programs executable, `engine.txt` at the engine's root - but none was unpacked on a Linux machine
   and started. The build that was played (section 1) was made on that machine.
-- **A numbered release with a Linux build**: `latest` has one; the release `v1.0.0` was published before the Linux
-  job and has none.
+- **A numbered release whose Linux build the pipeline made**: `latest` has the three archives. The release `v1.0.0`
+  was published before the Linux job, and holds `OpenHOI3-linux-1.0.0.tar.gz` alone, added by hand from a run of its
+  tag: the launcher with its engine, which says `openhoi3-1.0.0` as the Windows build does, built without Breitkopf
+  Fraktur.
