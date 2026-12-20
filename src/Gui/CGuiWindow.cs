@@ -145,7 +145,19 @@ public partial class CGuiWindow : CGuiObject
 		OffsetBottom = position.Y + size.Y;
 	}
 
-	public void Initialise(CGuiWindowType type, CGuiContext context)
+	/// <param name="within">The name of the window this one is declared in, where it is one: a scene declared for
+	/// <c>parent/name</c> is taken before one for the name alone.</param>
+	/// <summary>Processed while shown, not while hidden by its own flag (see <see cref="Initialise"/>).</summary>
+	private void FollowShown()
+	{
+		ProcessModeEnum mode = Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+		if (ProcessMode != mode)
+		{
+			ProcessMode = mode;
+		}
+	}
+
+	public void Initialise(CGuiWindowType type, CGuiContext context, string? within = null)
 	{
 		if (type.FullScreen)
 		{
@@ -160,6 +172,12 @@ public partial class CGuiWindow : CGuiObject
 
 		// A window is a place for things and takes no clicks itself; what is in it does.
 		MouseFilter = MouseFilterEnum.Ignore;
+
+		// A window hidden is not processed, nor anything in it (ours): it draws nothing and answers nothing. So holding the
+		// interface while hours run (CSession.HoldInterface), which passes the mode down to every node under the HUD, stops
+		// at the hidden ones - the screens made ahead and their kept rows, some 50,000 nodes, made each hold and each letting
+		// go take some 70 ms, at every hour the game ran.
+		VisibilityChanged += FollowShown;
 
 		// Its up sound as it is shown and its down sound as it is hidden, its parent's showing and hiding it with it, as the
 		// original's Show and Hide reach every child; no check that one is playing (sound.md, section 5).
@@ -178,7 +196,7 @@ public partial class CGuiWindow : CGuiObject
 		// A mod's scene in place of what the file declares in the window, where the mod gives one (frontendlook.md, section 10).
 		// A scene builds only what it hosts of the declared elements, each in the node of its name, laid out there as the file
 		// lays it out in the window; a bare one is not drawn, the scene drawing its face.
-		bool drawnByScene = context.WindowScenes.Find(type.Name) is { } declared && MakeScene(declared, context);
+		bool drawnByScene = context.WindowScenes.Find(within, type.Name) is { } declared && MakeScene(declared, context);
 		foreach (CGuiType child in type.Children)
 		{
 			Node parent = this;
@@ -205,7 +223,7 @@ public partial class CGuiWindow : CGuiObject
 			{
 				case CGuiWindowType windowType:
 					var window = new CGuiWindow();
-					window.Initialise(windowType, context);
+					window.Initialise(windowType, context, type.Name);
 					parent.AddChild(window);
 					_windows.TryAdd(child.Name, window);
 					break;

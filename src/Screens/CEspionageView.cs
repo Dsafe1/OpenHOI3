@@ -37,6 +37,7 @@ public sealed partial class CEspionageView : CCountryView
 	private Func<List<CCountry>> _list = () => new List<CCountry>();
 	private readonly List<CCountry> _countries = new();
 	private readonly List<CEspionageCountryEntry> _rows = new();
+	private readonly Dictionary<CCountry, CEspionageCountryEntry> _made = new();
 	private CGuiListBox? _countryList;
 	private ESpySort _sort = ESpySort.Name;
 	private bool _descending = true;
@@ -157,7 +158,7 @@ public sealed partial class CEspionageView : CCountryView
 			{
 				continue;
 			}
-			window.AddChild(box);
+			window.AddBeside(box, "espionage_faction_start");
 			box.MoveTo(at);
 			at += step;
 			if (box.FindButton("faction_symbol_button") is { } button)
@@ -188,7 +189,7 @@ public sealed partial class CEspionageView : CCountryView
 			var button = new CGuiButton();
 			button.Initialise(type, Context);
 			button.Name = "cont_button_" + i;
-			window.AddChild(button);
+			window.AddBeside(button, "espionage_continent_offset");
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
@@ -406,6 +407,11 @@ public sealed partial class CEspionageView : CCountryView
 		MakeRows(CEspionageLists.Sorted(Player, _countries, sort, descending));
 	}
 
+	/// <summary>
+	/// The list made of these countries' rows. Each row the list already holds is taken again, renewed as if made, and only
+	/// given its new place, and the list starts at its top as the original's emptied and filled again does: made anew,
+	/// the 150-odd rows of the All tab stalled every opening of the screen (ours).
+	/// </summary>
 	private void MakeRows(IReadOnlyList<CCountry> countries)
 	{
 		_rows.Clear();
@@ -413,9 +419,21 @@ public sealed partial class CEspionageView : CCountryView
 		{
 			return;
 		}
-		_countryList.Clear();
+		var windows = new List<Control>(countries.Count);
+		var listed = new HashSet<CCountry>(countries);
+		foreach (CCountry gone in _made.Keys.Where(country => !listed.Contains(country)).ToList())
+		{
+			_made.Remove(gone);
+		}
 		foreach (CCountry country in countries)
 		{
+			if (_made.TryGetValue(country, out CEspionageCountryEntry? kept))
+			{
+				kept.Renew();
+				_rows.Add(kept);
+				windows.Add(kept.Window);
+				continue;
+			}
 			if (CEspionageCountryEntry.Create(Context, country, Player) is { } row)
 			{
 				row.Chosen += Choose;
@@ -429,9 +447,12 @@ public sealed partial class CEspionageView : CCountryView
 					}
 				};
 				_rows.Add(row);
-				_countryList.Add(row.Window);
+				_made[country] = row;
+				windows.Add(row.Window);
 			}
 		}
+		_countryList.Arrange(windows);
+		_countryList.ScrollTo(0);
 		_countryList.Relayout();
 	}
 

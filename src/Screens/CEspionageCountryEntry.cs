@@ -18,6 +18,7 @@ public sealed class CEspionageCountryEntry
 
 	private readonly CCountry _player;
 	private readonly CGuiButton? _priority;
+	private readonly CGuiButton? _box;
 	private readonly CGuiTextBox? _threat;
 	private readonly CGuiTextBox? _covert;
 	private readonly CGuiTextBox? _spies;
@@ -30,6 +31,7 @@ public sealed class CEspionageCountryEntry
 		_player = player;
 
 		CGuiButton? box = window.FindButton("country_button");
+		_box = box;
 		if (box is not null)
 		{
 			box.Checked = false;
@@ -100,6 +102,26 @@ public sealed class CEspionageCountryEntry
 		if (Country == chosen && _priority is not null && _frame != targetFrame && targetFrame > 0)
 		{
 			_frame = targetFrame;
+			_priority.SetFrame(_frame);
+		}
+	}
+
+	/// <summary>
+	/// The row taken into the list again instead of being made anew (ours, the list's rows kept between fillings): as a
+	/// row just made - unchecked, the spies whole, the priority as the presence holds it.
+	/// </summary>
+	public void Renew()
+	{
+		if (_box is not null)
+		{
+			_box.Checked = false;
+		}
+		Set(_threat, CEspionageScreenText.RowThreat(_player, Country));
+		Set(_covert, CEspionageScreenText.RowCovert(_player, Country));
+		Set(_spies, CEspionageScreenText.RowSpies(_player, Country, made: true));
+		if (_priority is not null)
+		{
+			_frame = CEspionageScreenText.PriorityFrame(CGameState.Presence(_player, Country).Priority);
 			_priority.SetFrame(_frame);
 		}
 	}

@@ -661,7 +661,11 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `window_scene = { window = "mainmenu_panel" scene = "interface/openhoi/scenes/mainmenu.tscn" }`. The scene's path is
   relative to a layer, as every other file of a mod; the frontmost layer that has the file gives it. A scene that is in no
   layer, a file that is not `.tscn` or `.scn`, a block without a window or a scene, and a window given two in one file are
-  reported, and the window keeps its declaration.
+  reported, and the window keeps its declaration. **A window inside another** can be named with the window it is declared
+  in, `window = "country_espionage/country_info"`: that scene is taken for the window made inside that one before a
+  scene declared for the bare name, which serves the window everywhere else - the files give two windows of different
+  screens one name (`country_info` is the diplomacy screen's nation and the intelligence screen's chosen country)
+  (`CWindowScenes.Find(within, window)`, `CGuiWindow.Initialise`).
 - **Where it goes.** The window is made as ever from its `.gui` type - its place, size, motion, hush and view - and the
   scene, made from the file (`ResourceLoader`, cached), fills it in place of the elements the file declares in it
   (`src/Gui/CGuiWindowScene.cs`). A scene that will not load is reported and the window is built as declared.

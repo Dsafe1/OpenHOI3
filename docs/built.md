@@ -1817,3 +1817,8 @@ wrong before the font's own arithmetic was read.
 - an icon's tint and a pie chart's slices told to a scene, 2026-12-20: `colour` and `slices` in `StateOf`, and a bare
   icon's picture kept hidden when a screen tints the icon - `frontendlook.md`, section 10. First used for BlackICE's
   politics screen as scenes, its parties' ring and table.
+- a scene for a window inside a named window alone, 2026-12-20: `window = "country_espionage/country_info"` in a mod's
+  `scenes.txt` - `frontendlook.md`, section 10; the intelligence screen's country list keeping its rows between fillings
+  - `espionagescreen.md`, *Ours*; and a window hidden by its own flag not processed, so that holding the interface while
+  hours run passes over the hidden screens (each hold some 70 ms down to 4-7) - `tick.md`, section 2. First used for
+  BlackICE's intelligence screen as scenes.

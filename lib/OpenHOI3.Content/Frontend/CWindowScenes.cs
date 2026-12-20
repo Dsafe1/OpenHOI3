@@ -27,4 +27,11 @@ public sealed class CWindowScenes
 
 	/// <summary>The scene a window is drawn with, or null where it keeps its <c>.gui</c> declaration.</summary>
 	public CWindowScene? Find(string window) => _scenes.GetValueOrDefault(window);
+
+	/// <summary>
+	/// The scene of a window made inside another: one declared for <c>parent/window</c> first, so a mod can tell apart two
+	/// windows the files give one name in different screens, else the window's own.
+	/// </summary>
+	public CWindowScene? Find(string? within, string window) =>
+		within is { Length: > 0 } && _scenes.GetValueOrDefault(within + "/" + window) is { } inner ? inner : Find(window);
 }

@@ -186,6 +186,11 @@ The original's, none raised for a decision but the first:
 
 ## Ours
 
+- **The country list's rows are kept** between fillings (`CEspionageView.MakeRows`): a country's row the list holds
+  is taken again, renewed as a row just made - unchecked, its spies whole, its priority the presence's - and put in its
+  new place, and the list starts at its top as the original's emptied and filled again does. Made anew, the 150-odd
+  rows of the All tab held every opening of the screen some 80 ms with the rows drawn by a mod's scenes; kept, the
+  opening takes some 5 ms.
 - **The estimates' generator** is the game's kind of generator seeded the usual way with the month's key; how the
   original turns that key into its first state was not read.
 - **A good's name in an estimate's tooltip** is the `_IRO` key the diplomacy screen names it by; the original's own
