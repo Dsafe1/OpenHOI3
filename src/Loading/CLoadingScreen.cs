@@ -173,8 +173,40 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
+		await Breathe();
 		await AtRest();
 		work();
+	}
+
+	/// <summary>
+	/// Between two pieces of main-thread work: a picture of a mod's slideshow that has held its time let come in now, its fade
+	/// drawn whole before the next piece, so that the slideshow carries on through a load done on the main thread rather than
+	/// stopping on one picture until it ends (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is due.
+	/// </summary>
+	public async Task Breathe()
+	{
+		if (!_picture.Due)
+		{
+			return;
+		}
+		bool was = _picture.MayChange;
+		_picture.MayChange = true;
+		try
+		{
+			// The next picture may still be read on its thread: a few frames for it, then the fade.
+			for (int frame = 0; frame < 30 && _picture.Due && !_picture.Fading; frame++)
+			{
+				await Drawn();
+			}
+			while (_picture.Fading)
+			{
+				await Drawn();
+			}
+		}
+		finally
+		{
+			_picture.MayChange = was;
+		}
 	}
 
 	/// <summary>

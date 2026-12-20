@@ -1,0 +1,29 @@
+namespace OpenHOI3.Interface.Screens;
+
+/// <summary>
+/// The names of the Controls tab's rows for how the interface and the camera move (<c>docs/mechanics/gameoptions.md</c>,
+/// section 3): one window, <see cref="WindowName"/>, which a mod's interface files declare and the engine makes as a part
+/// of <c>menu_settings_CONTROLS</c>, its positions measured from that tab's corner. A slider for how much a mod's interface
+/// scenes sway and lean with the map's camera, and a box for whether the camera leans as it comes down. With no window
+/// declared neither is shown and both stay as the settings file has them. Element names are the contract.
+/// </summary>
+public static class CMotionRow
+{
+	/// <summary>The window that holds the rows, placed in the Controls tab by its own position.</summary>
+	public const string WindowName = "openhoi_controls_options";
+
+	/// <summary>The sway's slider, a <c>scrollbarType</c>, from none to the whole of a mod's motion.</summary>
+	public const string SwaySlider = "openhoi_interface_sway_slider";
+
+	/// <summary>The sway's heading, whose text is the file's own.</summary>
+	public const string SwayLabel = "openhoi_interface_sway_label";
+
+	/// <summary>What the sway's slider stands at, written by the screen: <c>75%</c>. A file may leave it out.</summary>
+	public const string SwayValue = "openhoi_interface_sway_value";
+
+	/// <summary>The camera's lean: a box, ticked where the camera leans as it comes down.</summary>
+	public const string LeanBox = "openhoi_camera_lean_checkbox";
+
+	/// <summary>The sway's figure as the slider shows it, in whole hundredths: <c>75%</c>.</summary>
+	public static string Value(float sway) => $"{(int)System.MathF.Round(System.Math.Clamp(sway, 0f, 1f) * 100f)}%";
+}

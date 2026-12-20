@@ -342,6 +342,10 @@ public sealed partial class CGameOptionsWindow : Control
 		_video = _window.FindWindow("menu_settings_VIDEO");
 		_audio = _window.FindWindow("menu_settings_AUDIO");
 		_controls = _window.FindWindow("menu_settings_CONTROLS");
+		if (_controls is not null)
+		{
+			AddControlsRows(_controls);
+		}
 		Bind(_window.FindButton("BackButton"), Close);
 		Bind(_window.FindButton("ApplyButton"), Apply);
 		// The tabs are plain buttons: each shows its window in the current one's place, and nothing marks it chosen.
@@ -474,6 +478,57 @@ public sealed partial class CGameOptionsWindow : Control
 		_uiScaleSlider.Released += _ => ApplyUiScale(GetTree().Root, _options.UiScale);
 	}
 
+	/// <summary>
+	/// The rows of ours on the Controls tab: the window <c>openhoi_controls_options</c>, which a mod's interface files declare
+	/// (<see cref="CMotionRow"/>) - how much the interface sways with the camera, a slider, and whether the camera leans, a box.
+	/// The sway is in force as the slider moves, so the player sees it; leaving without Apply puts it back.
+	/// </summary>
+	private void AddControlsRows(CGuiWindow controls)
+	{
+		if (_context.Types.FindWindow(CMotionRow.WindowName) is null)
+		{
+			return;
+		}
+		CGuiWindow row = CGuiWindow.Create(_context, CMotionRow.WindowName);
+		controls.AddChild(row);
+		_leanBox = row.TryFindButton(CMotionRow.LeanBox);
+		_swayValue = row.TryFindElement(CMotionRow.SwayValue) as CGuiTextBox;
+		_swaySlider = row.TryFindScrollbar(CMotionRow.SwaySlider);
+		if (_swaySlider is null)
+		{
+			foreach (string name in new[] { CMotionRow.SwayLabel, CMotionRow.SwayValue })
+			{
+				if (row.TryFindElement(name) is { } element)
+				{
+					element.Visible = false;
+				}
+			}
+			_swayValue = null;
+			return;
+		}
+		_swaySlider.SetRange(CUiScale.Fixed(0f), CUiScale.Fixed(1f));
+		_swaySlider.Moved += value =>
+		{
+			_sway = Math.Clamp(Float(value), 0f, 1f);
+			CInterfaceMotion.Set(_sway, CInterfaceMotion.Lean);
+			ShowValues();
+		};
+	}
+
+	/// <summary>The sway's slider and figure, and the lean's box, where a mod declares them (<see cref="CMotionRow"/>).</summary>
+	private CGuiScrollbar? _swaySlider;
+
+	private CGuiTextBox? _swayValue;
+
+	private CGuiButton? _leanBox;
+
+	/// <summary>The sway as the slider stands, and as the file held it at the last opening: what leaving without Apply puts back.</summary>
+	private float _sway = 1f;
+
+	private float _storedSway = 1f;
+
+	private bool _storedLean = true;
+
 	/// <summary>The window up on the tab last chosen, every control but the autosave frequency's made again from the settings.</summary>
 	public void Open()
 	{
@@ -503,6 +558,8 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			ApplyUiScale(GetTree().Root, before);
 		}
+		// So does a sway tried.
+		CInterfaceMotion.Set(_storedSway, CInterfaceMotion.Lean);
 	}
 
 	private void HideTabs()
@@ -551,6 +608,18 @@ public sealed partial class CGameOptionsWindow : Control
 		if (_uiScaleSlider is not null)
 		{
 			_uiScaleSlider.Value = CUiScale.Fixed(_options.UiScale);
+		}
+		// The interface's sway and the camera's lean: the file's, or - none read - as they are in force.
+		_storedSway = own?.InterfaceSway ?? CInterfaceMotion.Sway;
+		_storedLean = own?.CameraLean ?? CInterfaceMotion.Lean;
+		_sway = _storedSway;
+		if (_swaySlider is not null)
+		{
+			_swaySlider.Value = CUiScale.Fixed(_sway);
+		}
+		if (_leanBox is not null)
+		{
+			_leanBox.Checked = _storedLean;
 		}
 		// The cursors: the file's choice, or - none read - the ones shown.
 		_storedCursors = own?.GameCursors ?? _context.Cursors?.Enabled ?? true;
@@ -757,6 +826,10 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_uiScaleValue.Text = CUiScale.Value(_options.UiScale);
 		}
+		if (_swayValue is not null)
+		{
+			_swayValue.Text = CMotionRow.Value(_sway);
+		}
 		if (_adapterValue is not null)
 		{
 			int screen = CAdapterScreen.Screen(_adapter, Adapters(), DisplayServer.GetPrimaryScreen(), out _);
@@ -825,6 +898,11 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			shown.Enabled = cursors;
 		}
+		// The interface's sway and the camera's lean, at once, and kept where they are otherwise than the file.
+		float sway = _swaySlider is null ? _storedSway : _sway;
+		bool lean = _leanBox?.Checked ?? _storedLean;
+		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || lean != _storedLean);
+		CInterfaceMotion.Set(sway, lean);
 		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
 		bool compress = _compressBox?.Checked ?? _storedCompress;
 		bool keepCompress = OwnSettingsPath.Length > 0 && compress != _storedCompress;
@@ -849,8 +927,10 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors };
+			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraLean = lean };
 			_storedCursors = cursors;
+			_storedSway = sway;
+			_storedLean = lean;
 			// Compressed saves only where the player changed the box: a key not chosen is not written, since one file may
 			// be an enhanced mod's and a faithful game's alike, and the faithful game's saves stay the original's by it.
 			if (keepCompress)
@@ -867,10 +947,16 @@ public sealed partial class CGameOptionsWindow : Control
 				return;
 			}
 		}
-		else if (keepMode || keepScale || keepCursors || keepCompress)
+		else if (keepMode || keepScale || keepCursors || keepCompress || keepMotion)
 		{
-			// Any other game: the four keys into the file, whatever else it holds left as it is.
+			// Any other game: the keys into the file, whatever else it holds left as it is.
 			CEnhancedSettings kept = CEnhancedSettingsFile.Read(OwnSettingsPath);
+			if (keepMotion)
+			{
+				_storedSway = sway;
+				_storedLean = lean;
+				kept = kept with { InterfaceSway = sway, CameraLean = lean };
+			}
 			if (keepCursors)
 			{
 				_storedCursors = cursors;

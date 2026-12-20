@@ -671,12 +671,13 @@ public partial class CMapSurface : Node3D
 	/// so that a tile is given another copy of the map only as it passes half the world away, as when the camera moves
 	/// anywhere else - a fold that moved every tile at once held its frame some 40 ms.
 	/// </summary>
-	public void SetView(Vector2 centre, float zoom, Vector2 screen, float tilt = 0f)
+	public void SetView(Vector2 centre, float zoom, Vector2 screen, float tilt = 0f, float turn = 0f)
 	{
 		int lap = CMapSurfaceCamera.LapAfter(_camera, centre.X, _map.Width, zoom);
 		if (_camera is { } last && last.Lap == lap && last.FoldedX == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
 			&& Mathf.IsEqualApprox(last.Height, screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f)))
-			&& _screen == screen && last.Tilt == Math.Clamp(tilt, 0f, CMapSurfaceCamera.MostTilt))
+			&& _screen == screen && last.Tilt == Math.Clamp(tilt, 0f, CMapSurfaceCamera.MostTilt)
+			&& last.Turn == Math.Clamp(turn, -CMapSurfaceCamera.MostTurn, CMapSurfaceCamera.MostTurn))
 		{
 			// Standing still, a camera far out is set back on the map, where its frame of giving every tile its copy again
 			// shows nothing moving (CMapSurfaceCamera.RestLaps).
@@ -689,7 +690,7 @@ public partial class CMapSurface : Node3D
 		_stillSince.Restart();
 		_screen = screen;
 		_camera = new CMapSurfaceCamera(new System.Numerics.Vector2(centre.X, centre.Y), zoom,
-			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, lap, tilt);
+			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, lap, tilt, turn);
 		if (IsInsideTree())
 		{
 			ApplyView();

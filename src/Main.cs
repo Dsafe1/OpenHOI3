@@ -355,6 +355,8 @@ public partial class Main : Control
 		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
 		// (docs/mechanics/cursors.md); every screen's files are given them.
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
+		// And how the interface and the camera move, by the same file (gameoptions.md, section 3).
+		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.CameraLean);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
 		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).
@@ -669,6 +671,7 @@ public partial class Main : Control
 		while (frontEnd.PrepareMapStep())
 		{
 			await screen.Drawn();
+			await screen.Breathe();
 		}
 		await screen.Drawn();
 		frontEnd.DrawLobbyUnseen(false);

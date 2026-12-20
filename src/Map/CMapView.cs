@@ -1599,7 +1599,7 @@ public partial class CMapView : Node2D
 			view = new Rect2(min.X, min.Y, max.X - min.X, max.Y - min.Y);
 		}
 		_counters?.ViewChanged(_camera.Zoom.X, view);
-		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
+		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt, ShownTurn);
 		CameraMoved?.Invoke();
 	}
 
@@ -1617,7 +1617,7 @@ public partial class CMapView : Node2D
 	/// How far the camera leans for the height, where the mod's map look asks and the effect files draw its map (the
 	/// player's Legacy map off): nought otherwise (<c>docs/mechanics/mapdraw.md</c>, section 9).
 	/// </summary>
-	private float CloseTilt => _surface is { KnowledgeInAlpha: true } ? _mapLook.TiltAt(CameraHeight) : 0f;
+	private float CloseTilt => _surface is { KnowledgeInAlpha: true } && Gui.CInterfaceMotion.Lean ? _mapLook.TiltAt(CameraHeight) : 0f;
 
 	/// <summary>
 	/// The leant camera's view for what is drawn over the map, made for the camera as it stands: the counters and the
@@ -1633,7 +1633,7 @@ public partial class CMapView : Node2D
 		{
 			Vector2 size = GetViewportRect().Size;
 			lean = new CLeanView(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
-				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt);
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt, ShownTurn);
 		}
 		if (_counters is not null)
 		{
@@ -1706,6 +1706,14 @@ public partial class CMapView : Node2D
 	private float _sway;
 
 	/// <summary>
+	/// How far the lean is turned now, in radians, as the camera goes east or west (<see cref="CMapLook.TurnSway"/>): only
+	/// where the height leans it, and never in the lobby's arrival.
+	/// </summary>
+	public float ShownTurn => Tilt > 0f || CloseTilt <= 0f ? 0f : _turn;
+
+	private float _turn;
+
+	/// <summary>
 	/// The lean swayed by the camera's motion this frame, where the mod's map look asks: more as it goes north or comes
 	/// down, less as it goes south or rises, by its speed across the screen, settling as it stops. Only where the camera
 	/// leans already, so the straight-down view far out is never leant.
@@ -1713,17 +1721,28 @@ public partial class CMapView : Node2D
 	private void StepSway(double delta, Vector2 before, float zoomBefore)
 	{
 		float most = _mapLook.TiltSway;
-		if (most <= 0f || delta <= 0d || CloseTilt <= 0f || Tilt > 0f)
+		float turns = _mapLook.TurnSway;
+		if ((most <= 0f && turns <= 0f) || delta <= 0d || CloseTilt <= 0f || Tilt > 0f)
 		{
 			_sway = 0f;
+			_turn = 0f;
 			return;
 		}
 		float seconds = (float)delta;
-		// Screen pixels a second, north up; and the zoom's rate, in e-folds a second.
+		// Screen pixels a second, north up and east to the right; and the zoom's rate, in e-folds a second.
 		float north = (before.Y - _camera.Position.Y) * _camera.Zoom.X / seconds;
+		float east = (_camera.Position.X - before.X) * _camera.Zoom.X / seconds;
+		// A jump across the map's seam reads as a pass the other way at once: not a motion.
+		if (Mathf.Abs(east) > 40000f)
+		{
+			east = 0f;
+		}
 		float diving = Mathf.Log(Mathf.Max(_camera.Zoom.X, 1e-6f) / Mathf.Max(zoomBefore, 1e-6f)) / seconds;
 		float want = most * (0.6f * Mathf.Clamp(north / 2400f, -1f, 1f) + 0.4f * Mathf.Clamp(diving / 3f, -1f, 1f));
 		_sway += (want - _sway) * Mathf.Min(1f, seconds * 3.5f);
+		// Turned the way it goes, as one turns one's head: looking on east as it goes east.
+		float wantTurn = turns * Mathf.Clamp(east / 2400f, -1f, 1f);
+		_turn += (wantTurn - _turn) * Mathf.Min(1f, seconds * 3f);
 	}
 
 	private float _overlaysShown = 1f;
@@ -1824,7 +1843,7 @@ public partial class CMapView : Node2D
 			// Leant, the ground under the pointer is where its ray meets it (CMapSurfaceCamera.GroundAt).
 			Vector2 size = GetViewportRect().Size;
 			var camera = new CMapSurfaceCamera(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
-				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt: tilt);
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt: tilt, turn: ShownTurn);
 			System.Numerics.Vector2 ground = camera.GroundAt(new System.Numerics.Vector2(screen.X, screen.Y));
 			return new Vector2(ground.X, ground.Y);
 		}
@@ -2823,7 +2842,7 @@ public partial class CMapView : Node2D
 			UpdateHover(GetViewport().GetMousePosition());
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
-		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt);
+		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt, ShownTurn);
 		if (ShownTilt > 0f || _draped)
 		{
 			UpdateLean();

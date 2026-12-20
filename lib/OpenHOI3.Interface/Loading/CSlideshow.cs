@@ -56,6 +56,9 @@ public sealed class CSlideshow
 	public bool Fading { get; private set; }
 
 	/// <summary>The picture that comes in next, to be read ahead; -1 where there is none.</summary>
+	/// <summary>Whether the picture shown has held its time and the next would begin coming in, were it let.</summary>
+	public bool Due => _order.Length >= 2 && !Fading && _into >= _hold - _fade;
+
 	public int Next => _order.Length < 2 ? -1 : _order[(int)((_step + 1) % _order.Length)];
 
 	/// <summary>

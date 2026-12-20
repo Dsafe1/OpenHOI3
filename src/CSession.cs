@@ -487,14 +487,21 @@ public partial class CSession : Node
 		while (_mapView.Surface3D?.PrepareNow() == true)
 		{
 			await screen.Drawn();
+			await screen.Breathe();
 		}
 		await screen.Settled();
+		await screen.Breathe();
 		GD.Print($"Map modes prepared in {clock.ElapsedMilliseconds} ms.");
 		// Every scene a mod draws a window with loaded ahead, and kept (CGuiContext.LoadScenes).
 		var scenes = Stopwatch.StartNew();
 		if (_gui is { } gui && gui.WindowScenes.Count > 0)
 		{
-			GD.Print($"Scenes loaded ahead: {gui.LoadScenes()} in {scenes.ElapsedMilliseconds} ms.");
+			int loaded = await gui.LoadScenes(async () =>
+			{
+				await screen.Drawn();
+				await screen.Breathe();
+			});
+			GD.Print($"Scenes loaded ahead: {loaded} in {scenes.ElapsedMilliseconds} ms.");
 			await screen.Drawn();
 		}
 		// The country screens a mod draws with scenes made and drawn once behind the loading screen (CCountryView.DrawUnseen).
@@ -509,6 +516,7 @@ public partial class CSession : Node
 				await screen.Drawn();
 				await screen.Drawn();
 				view.DrawUnseen(false);
+				await screen.Breathe();
 			}
 			GD.Print($"Screens drawn with scenes made in {screens.ElapsedMilliseconds} ms.");
 		}

@@ -36,7 +36,8 @@ public sealed class CMapSurfaceCamera
 	/// radians, still looking at the view's middle from as far away - the north of the map rising to the top of the screen.
 	/// Nought, as everywhere else, is the original's camera.
 	/// </param>
-	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, int lap = 0, float tilt = 0f)
+	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, int lap = 0, float tilt = 0f,
+		float turn = 0f)
 	{
 		MapWidth = mapWidth;
 		Lap = lap;
@@ -47,7 +48,11 @@ public sealed class CMapSurfaceCamera
 		X = FoldedX + lap * (float)mapWidth;
 		Z = mapHeight - 0.5f - centre.Y;
 		Tilt = Math.Clamp(tilt, 0f, MostTilt);
-		_eye = new Vector3(0, Height * MathF.Cos(Tilt), -Height * MathF.Sin(Tilt));
+		Turn = Math.Clamp(turn, -MostTurn, MostTurn);
+		// Leant, the eye stands back from the centre to the south - and, turned, round to the west or the east of it, looking
+		// on east or west - the north kept up the screen.
+		_eye = new Vector3(-Height * MathF.Sin(Tilt) * MathF.Sin(Turn), Height * MathF.Cos(Tilt),
+			-Height * MathF.Sin(Tilt) * MathF.Cos(Turn));
 		View = CD3DMatrix.LookAtLH(_eye, Vector3.Zero, Vector3.UnitZ);
 		float aspect = screen.X / screen.Y;
 		(FootX0, FootZ0, FootX1, FootZ1, float farthest) = Footprint(aspect);
@@ -61,6 +66,15 @@ public sealed class CMapSurfaceCamera
 
 	/// <summary>How far the camera leans back from straight down, in radians.</summary>
 	public float Tilt { get; }
+
+	/// <summary>
+	/// How far the lean is turned from the south, in radians, positive to the west, so that the camera looks on east; nought
+	/// where it does not lean. Ours, for a mod's map look (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </summary>
+	public float Turn { get; }
+
+	/// <summary>The most the lean is turned either way.</summary>
+	public const float MostTurn = 0.6f;
 
 	/// <summary>The eye, from the view's middle on the ground.</summary>
 	private readonly Vector3 _eye;

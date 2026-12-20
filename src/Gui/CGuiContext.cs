@@ -85,30 +85,65 @@ public sealed class CGuiContext
 	/// <summary>
 	/// Ours: every scene the mod draws a window with loaded ahead of its first use, behind the loading screen, and kept -
 	/// each file brings its own script, read and compiled as it is loaded, some 20 ms, which a screen's first opening paid
-	/// for every window it made (frontendlook.md, section 10). Answers how many files were loaded.
+	/// for every window it made (frontendlook.md, section 10). Loaded on Godot's loading threads, the frames going on
+	/// meanwhile - <paramref name="nextFrame"/> awaited between looks - where on the main thread the 182 files of BlackICE
+	/// stopped the loading screen some 3 s. Answers how many files were loaded.
 	/// </summary>
-	public int LoadScenes()
+	public async System.Threading.Tasks.Task<int> LoadScenes(Func<System.Threading.Tasks.Task> nextFrame)
 	{
 		var paths = new HashSet<string>(StringComparer.Ordinal);
+		var pending = new List<string>();
 		foreach (Content.Frontend.CWindowScene scene in WindowScenes.All)
 		{
 			if (!paths.Add(scene.Path))
 			{
 				continue;
 			}
-			try
+			if (ResourceLoader.LoadThreadedRequest(scene.Path, "PackedScene", false, ResourceLoader.CacheMode.Reuse) == Error.Ok)
 			{
-				if (ResourceLoader.Load<PackedScene>(scene.Path, "PackedScene", ResourceLoader.CacheMode.Reuse) is { } packed)
+				pending.Add(scene.Path);
+			}
+			else
+			{
+				LoadSceneNow(scene.Path);
+			}
+		}
+		while (pending.Count > 0)
+		{
+			await nextFrame();
+			for (int i = pending.Count - 1; i >= 0; i--)
+			{
+				string path = pending[i];
+				ResourceLoader.ThreadLoadStatus status = ResourceLoader.LoadThreadedGetStatus(path);
+				if (status == ResourceLoader.ThreadLoadStatus.InProgress)
+				{
+					continue;
+				}
+				pending.RemoveAt(i);
+				if (status == ResourceLoader.ThreadLoadStatus.Loaded && ResourceLoader.LoadThreadedGet(path) is PackedScene packed)
 				{
 					_scenesLoaded.Add(packed);
 				}
-			}
-			catch (Exception)
-			{
-				// Reported where the window is made (CGuiWindow.MakeScene), which then builds it as declared.
+				// A file that failed is reported where its window is made (CGuiWindow.MakeScene), which then builds it as declared.
 			}
 		}
 		return _scenesLoaded.Count;
+	}
+
+	/// <summary>A scene loaded on the main thread, where the loading threads would not take it.</summary>
+	private void LoadSceneNow(string path)
+	{
+		try
+		{
+			if (ResourceLoader.Load<PackedScene>(path, "PackedScene", ResourceLoader.CacheMode.Reuse) is { } packed)
+			{
+				_scenesLoaded.Add(packed);
+			}
+		}
+		catch (Exception)
+		{
+			// Reported where the window is made (CGuiWindow.MakeScene), which then builds it as declared.
+		}
 	}
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>

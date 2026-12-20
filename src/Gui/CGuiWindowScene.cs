@@ -412,6 +412,12 @@ public partial class CGuiWindow
 		return new Vector3(centre.X, centre.Y, zoom);
 	}
 
+	/// <summary>
+	/// For a scene's script: how much the player lets the interface sway and lean with the camera, 0 to 1 - a scene that
+	/// moves with the map multiplies its motion by it (<see cref="CInterfaceMotion"/>).
+	/// </summary>
+	public float InterfaceSway() => CInterfaceMotion.Sway;
+
 	/// <summary>For a scene's script: a sound of the game's sound file played by its name, as a key's click is.</summary>
 	public void PlaySound(string name) => _sceneContext?.Sounds?.Play(name);
 

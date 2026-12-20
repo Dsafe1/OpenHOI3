@@ -55,6 +55,9 @@ public partial class CLoadingPicture : Control
 	/// </summary>
 	public bool MayChange { get; set; }
 
+	/// <summary>Whether the picture shown has held its time, the next waiting to be let in (<see cref="CLoadingScreen.Breathe"/>).</summary>
+	public bool Due => _slideshow?.Due == true;
+
 	/// <summary>Whether a fade is under way, which main-thread work waits out.</summary>
 	public bool Fading => _slideshow?.Fading == true;
 
@@ -321,7 +324,9 @@ public partial class CLoadingPicture : Control
 			// a picture holds, never in a fade, which the upload would stop for a frame.
 			int next = _slideshow.Next;
 			bool ready = next < 0 || _slideTextures.ContainsKey(next) || (!_slideshow.Fading && Slide(next) is not null);
-			_slideshow.Advance(Math.Min(delta, LongestStep), MayChange && ready);
+			// A picture holds by the clock, a long frame of main-thread work counted whole, so that the next is due on time; only
+			// a fade under way moves by short steps, stopped by a long frame rather than jumped.
+			_slideshow.Advance(_slideshow.Fading ? Math.Min(delta, LongestStep) : delta, MayChange && ready);
 			_lastSlide = _slideshow.Current.Shown;
 		}
 		QueueRedraw();

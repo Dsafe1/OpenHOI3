@@ -259,6 +259,21 @@ the base game, with no list, shows them so. Not tried: the other country screens
 were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. At first
 the whole window was put away then, the box left as its file has it.
 
+**How the interface and the camera move, ours** - asked for by the user, 2026-12-20: "Make the UI tilting editable in
+settings ... like a slider for the tilting level. Ah also on/off for camera tilting": two rows a mod's interface files
+declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionRow`), made as a part of
+`menu_settings_CONTROLS`:
+
+- **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
+  `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface scenes sway and lean with the map's camera.
+  A scene's script reads it with `InterfaceSway()` and multiplies its own motion by it; nought holds the interface still.
+  In force as the slider moves; Back puts the old one back.
+- **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
+  mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
+- **Apply keeps both** as `interface_sway` and `camera_lean` in `openhoi_settings.txt` - in an enhanced game always,
+  in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
+  declared the file alone sets them.
+
 **The mouse cursors, ours** - asked for by the user, the cursor "into the 'video' one": the original's own
 cursors or the system's arrow, `game_cursors` in `openhoi_settings.txt` (`cursors.md`, section 4), in any game, a
 faithful one too:

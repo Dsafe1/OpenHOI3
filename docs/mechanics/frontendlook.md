@@ -63,8 +63,15 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   process's generator, never the game's (as the music's is, `music.md`, section 2.2).
 - **The clock**: each picture holds, then the next fades in over it for `fade` seconds at a share that rises from 0 to
   1, smoothed (3*s*² − 2*s*³), `hold` seconds from one picture's coming to the next's. After the last it goes round to the
-  first. `fade` is held to `hold`; `hold` is at least 0.25. The slideshow is moved on by each frame's time, a frame counted
-  at no more than 0.05 s, so that a frame that comes late stops it and never jumps it.
+  first. `fade` is held to `hold`; `hold` is at least 0.25. A fade is moved on by each frame's time, a frame counted
+  at no more than 0.05 s, so that a frame that comes late stops it and never jumps it; a picture's hold goes by the clock,
+  a long frame counted whole, so that the next is due on time.
+- **The slideshow carries on through the main thread's work** (the user, 2026-12-20: "08 // CREATING THE WORLD ... the
+  slides stop"): between two pieces of work on the main thread - each step of `OnMain`, each way of the map's surface
+  made, each country screen drawn unseen - a picture that has held its time is let come in and its fade drawn whole
+  before the next piece (`CLoadingScreen.Breathe`), where before the pictures stood still until the main thread's work
+  was all done, some 5 s at the program's start. The mod's window scenes are loaded on Godot's loading threads
+  (`CGuiContext.LoadScenes`), the frames going on, where on the main thread BlackICE's 182 files stopped them 3 s.
 - **The next picture is read ahead** on a thread of its own, and made a texture while a picture holds, never in a fade;
   a picture not yet read holds the one before until it is.
 - **The size**: each picture **covers the screen** - scaled by the larger of the screen's width over its own and the

@@ -626,6 +626,13 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   leans already, it leans up to that share more as it goes north or comes down and less as it goes south or rises,
   by its speed across the screen (2,400 pixels a second the most) and the zoom's rate, eased in and settling as it
   stops (`CMapView.StepSway`). Far out, where it looks straight down, nothing changes.
+- **And turns as it goes east or west** (`turn_sway` in the map look, radians at the most, nought by default; the user,
+  2026-12-20: "I wonder if we can make the camera tilt when moving horizontally"): the leant camera's eye goes round
+  from the south towards the west as it goes east - looking on the way it goes - by its speed across the screen, eased
+  and settling as it stops (`CMapSurfaceCamera.Turn`, at most 0.6). The north stays up the screen; everything that lies
+  on the leant ground - the counters, the names, the pointer's province - goes by the same camera.
+- **The player may stop the lean** (`camera_lean` in `openhoi_settings.txt`, the options' Controls tab,
+  `gameoptions.md` section 3): off, the camera looks straight down at every height whatever the map look asks.
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height

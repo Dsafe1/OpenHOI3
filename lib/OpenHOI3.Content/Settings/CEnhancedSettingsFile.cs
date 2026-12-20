@@ -58,6 +58,8 @@ public static class CEnhancedSettingsFile
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
+	private const string InterfaceSwayKey = "interface_sway";
+	private const string CameraLeanKey = "camera_lean";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -140,6 +142,12 @@ public static class CEnhancedSettingsFile
 				case UiScaleKey when Figure(value) is { } scale:
 					settings = settings with { UiScale = scale };
 					break;
+				case InterfaceSwayKey when Figure(value) is { } sway:
+					settings = settings with { InterfaceSway = sway };
+					break;
+				case CameraLeanKey when value is "yes" or "no":
+					settings = settings with { CameraLean = value == "yes" };
+					break;
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
 					break;
@@ -203,6 +211,9 @@ public static class CEnhancedSettingsFile
 		}
 		// The original's cursors or the system's arrow, in every game.
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
+		// How a mod's interface sways with the camera, and whether the camera leans where its map look asks.
+		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSwayKey} = {held.InterfaceSway:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{CameraLeanKey} = {(held.CameraLean ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

@@ -1854,3 +1854,7 @@ wrong before the font's own arithmetic was read.
   took marked by `chosen`, an icon's `picture` for a scene, both kinds waiting for the scene's way out. First used for
   BlackICE's event cards (photograph, text that scrolls, options as wide keys, a deck of the events under the top one)
   and its report and battle popups.
+- the loading slideshow carried on through the main thread's work, the mod's scenes loaded on Godot's loading threads;
+  the options' Controls tab's interface sway and camera lean; the leant camera turned as it goes east or west,
+  2026-12-20 - `frontendlook.md`, section 2; `gameoptions.md`, section 3; `mapdraw.md`, section 9: `CLoadingScreen.Breathe`,
+  `CGuiContext.LoadScenes`, `CMotionRow`, `CInterfaceMotion`, a scene's `InterfaceSway()`, `turn_sway` in the map look.
