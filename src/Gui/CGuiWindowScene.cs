@@ -536,6 +536,9 @@ public partial class CGuiWindow
 	/// <summary>A host's meta giving what it holds a size of its own (a <c>Vector2</c>).</summary>
 	private const string SizeMeta = "openhoi_size";
 
+	/// <summary>A host's meta naming the side a box of overlapping elements it holds is laid from: left, right or centre.</summary>
+	private const string FormatMeta = "openhoi_format";
+
 	/// <summary>A host's meta asking a list box it holds for its bar built bare ("bare").</summary>
 	private const string BarMeta = "openhoi_bar";
 

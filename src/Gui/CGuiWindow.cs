@@ -311,6 +311,17 @@ public partial class CGuiWindow : CGuiObject
 						sized.Size = wanted;
 					}
 				}
+				// And lay a box of overlapping elements out from another side than its file's.
+				if (sized is CGuiOverlappingBox overlapping && parent.HasMeta(FormatMeta))
+				{
+					overlapping.Format = parent.GetMeta(FormatMeta).AsString().ToLowerInvariant() switch
+					{
+						"left" => Content.Gui.EGuiTextFormat.Left,
+						"right" => Content.Gui.EGuiTextFormat.Right,
+						"centre" or "center" => Content.Gui.EGuiTextFormat.Centre,
+						_ => overlapping.Format,
+					};
+				}
 				if (sized is CGuiListBox barred && parent.HasMeta(BarMeta)
 					&& string.Equals(parent.GetMeta(BarMeta).AsString(), "bare", StringComparison.OrdinalIgnoreCase))
 				{

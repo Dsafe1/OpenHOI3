@@ -25,6 +25,19 @@ public partial class CGuiOverlappingBox : CGuiObject
 
 	public int Count => _elements.Count;
 
+	/// <summary>The side the elements are laid from: the file's, unless a mod's scene names another (frontendlook.md, section 10).</summary>
+	public Content.Gui.EGuiTextFormat Format
+	{
+		get => _format ?? _type.Format;
+		set
+		{
+			_format = value;
+			Arrange();
+		}
+	}
+
+	private Content.Gui.EGuiTextFormat? _format;
+
 	/// <summary>Laid out again when its width changes - a mod's scene giving it another (frontendlook.md, section 10).</summary>
 	public override void _Notification(int what)
 	{
@@ -60,7 +73,7 @@ public partial class CGuiOverlappingBox : CGuiObject
 		// The original's figures are whole: the box's width, the first element's and the spacing.
 		// The box's own width, which is the file's unless a mod's scene has given it another (frontendlook.md, section 10).
 		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(Size.X), (int)_elements[0].Size.X,
-			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, _type.Format);
+			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, Format);
 		for (int index = 0; index < _elements.Count; index++)
 		{
 			_elements[index].Position = new Vector2(places[index], 0f);

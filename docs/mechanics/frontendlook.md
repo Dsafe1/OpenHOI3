@@ -830,7 +830,9 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
   own - an overlapping box lays its elements over that width, and again whenever it changes; a text box breaks and cuts its
   lines at that width in place of its file's `maxWidth` (BlackICE's theatre needs, whose line of what each theatre asks for
-  ran past the file's box). A scene's root may give its window a size of its own with
+  ran past the file's box). **A host's meta `openhoi_format`** (`left`, `right` or `centre`) lays a box of overlapping
+  elements it holds from that side in place of its file's `format` (BlackICE's leader window: the traits under a name,
+  which the file centres). A scene's root may give its window a size of its own with
   the same meta: a list's line made so is as tall as its scene says, and the list counts its rows by it (BlackICE's
   diplomacy rows are taller than the file's, their text larger).
 - **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files

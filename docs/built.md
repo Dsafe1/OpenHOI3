@@ -1869,3 +1869,6 @@ wrong before the font's own arithmetic was read.
 - a mod's screen opened by a key of its own (a page's `shortcut`, F9 for BlackICE's) and a docked scene told the
   country the open screen is about (`window.ChosenCountry()`), 2026-12-20 - `nativepages.md`, sections 7 and 8. First
   used for BlackICE's puppet focus in the diplomacy's dossier.
+- the leader window's rows made over a few frames, its filter's after (355 ms held to about 60 on BlackICE's Italy), its
+  scene's going played as it closes, and a host's `openhoi_format` for a box of overlapping elements, 2026-12-20 -
+  `leaders.md`, section 12; `frontendlook.md`, section 10. First used for BlackICE's leader window as scenes.
