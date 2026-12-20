@@ -814,6 +814,11 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   left to the scene to draw faint) - go, in a window drawn with a scene that has a
   host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
   out and may draw their faces, and where it does not they stand where the files put them, as ever.
+- **A scene's own controls take their own clicks in a window that is dragged.** A moveable window is dragged by a left
+  press anywhere on it but its buttons, scrollbars and lists (`interface.md`, section 7); a key, a slider or a box typed
+  into that a mod's scene makes - any Godot `BaseButton`, `Range`, `LineEdit` or `TextEdit` - is one of those too
+  (`CGuiWindow.Grips`). Before, a press on such a key inside the window's file-sized box started a drag instead (BlackICE's
+  event cards, wider than the original's window: the shuffle key took clicks only on the part outside the box).
 - **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
   (`menubar`), not one of the bar's elements: where a mod's scene draws the bar and moves itself - BlackICE's sways with
   the map's camera - the minimap is kept at the same offset as the scene's root, following it as it moves.

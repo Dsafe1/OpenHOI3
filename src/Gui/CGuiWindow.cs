@@ -485,6 +485,12 @@ public partial class CGuiWindow : CGuiObject
 			{
 				return false;
 			}
+			// Ours: a control a mod's scene makes - a key, a slider, a box typed into - takes its own click, as the
+			// window's buttons do, wherever it stands in the window (frontendlook.md, section 10).
+			if (node is BaseButton or Godot.Range or LineEdit or TextEdit)
+			{
+				return false;
+			}
 		}
 		foreach (Control taker in Takers(this))
 		{
