@@ -836,7 +836,7 @@ public partial class Main : Control
 				hosted.ReplayOptions = FrontEnd.CLobbyOptions.Values(game.State.GamePlay, game.State.Automation);
 			}
 		}
-		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving);
+		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving, newGame: loadedFrom is null);
 	}
 
 	/// <summary>The lobby's Watch replay: the game that led to the save played back in the front end's place.</summary>
@@ -1457,6 +1457,8 @@ public partial class Main : Control
 		}
 		var prepared = new FrontEnd.CPreparedGame(made.State, made.Map, made.Localisation, gui, made.AiScripts);
 		CReplayFile? file = made.ReplayFile;
+		// Before it may be loaded again to be recorded, which makes any game one loaded from a save.
+		bool newGame = !made.State.LoadedFromSave;
 		// The game is the prepared one's from here: nothing else holds it while it may be loaded again to be recorded.
 		made = null!;
 		// --recordreplay: the game recorded beside its saves, as the lobby's rule has it (docs/replay.md, section 10).
@@ -1478,7 +1480,7 @@ public partial class Main : Control
 				GD.Print("--recordreplay: only an enhanced game is recorded beside its saves; left aside.");
 			}
 		}
-		await StartSession(screen, prepared, replayFile: file, switched: true);
+		await StartSession(screen, prepared, replayFile: file, switched: true, newGame: newGame);
 	}
 
 	/// <summary>This machine's play checksum, in hexadecimal (docs/mechanics/checksum.md, section 8). Takes some seconds.</summary>
@@ -1579,6 +1581,8 @@ public partial class Main : Control
 		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
+		// A new game the host sent at its first frame, its players' opening events still owed (frontendlook.md, section 3).
+		bool newGame = _net?.TakeOpening() == true;
 		// The game is here whole: what said how far it had come gives way to the loading screen's own line.
 		_progressSaid = -1;
 		if (_notice is { } said && IsInstanceValid(said))
@@ -1682,7 +1686,7 @@ public partial class Main : Control
 			await screen.OnMain(CLoadingSteps.GuiDefinitions, () => gui = Gui.CGuiContext.Load(_directories, localisation));
 		}
 		await StartSession(screen, new FrontEnd.CPreparedGame(made.State, made.Map, localisation, gui!, made.Scripts,
-			left?.Read.Cache, left?.Read.Tiles), left?.Carry, takenFile, switched);
+			left?.Read.Cache, left?.Read.Tiles), left?.Carry, takenFile, switched, newGame: newGame);
 		_music.LoadedInPlace(made.State);
 	}
 
@@ -1694,7 +1698,7 @@ public partial class Main : Control
 	/// are then the game's to play, where the front end played them itself.</param>
 	/// <param name="arriving">The countries of players waiting to join a game its host has just begun.</param>
 	private async Task StartSession(CLoadingScreen screen, FrontEnd.CPreparedGame game, Debug.CSessionCarry? carried = null,
-		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null)
+		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null, bool newGame = false)
 	{
 		// The songs, read against the game's own names; a session made again around the same game keeps the music as it is.
 		IReadOnlyList<CSong>? songs = null;
@@ -1717,6 +1721,7 @@ public partial class Main : Control
 			SwitchesAgain = switched && _replayChain is not null && _replayAt > 0 || switchesAgain,
 			LookThrough = _replayLook, Arriving = arriving ?? System.Array.Empty<CCountryTag>(),
 			OpeningEvent = _look.GameStart?.OpeningEvent ?? 0,
+			NewGame = newGame,
 		};
 		session.Setup(_directories, game, carried, replayFile);
 		session.LookChosen += tag => _replayLook = tag;

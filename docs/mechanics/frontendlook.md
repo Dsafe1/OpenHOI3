@@ -185,10 +185,18 @@ plate lifting and the nations dropping away.
 
 **The opening event (ours, 2026-12-20).** `opening_event = <id>` in `game_start` [mod] names an event fired for the
 player once a **new** game has opened (`CSession.FireOpeningEvent`): after the camera's opening has come down (3.1
-seconds), or half a second where there is no opening. Not for a save loaded (`CGameState.LoadedFromSave`), a session
-made again around the same game, or a playback, which has the event its recording posted. It is posted as the player's
+seconds), or half a second where there is no opening. A new game is said so by what starts it (`CSession.NewGame`):
+Play on a start, not a save - a recorded game too, though it is loaded again from its first frame (until 2026-12-21
+it was not fired there, the reload counted as a save's) - and not a session made again around the same game, nor a
+playback (`CSimulation.TakesCommands`), which has the event its recording posted. It is posted as the player's
 command (`CFireEventCommand`, its trigger not asked), so a recording and a game between machines carry it; the event is
 the mod's own, best `is_triggered_only`. The key may stand alone in the block. BlackICE names 59990, its welcome.
+**Between machines** (2026-12-21, the user's word that a client post its own): every machine loads the game the host
+sends at its first frame, so a host whose new game is sent before its opening was posted says so to every machine
+before the offer (`CWire.Opening`, `CNetHost.OpeningOwed`) and posts none itself; each machine's session of the game it
+then loads is new (`CNetGame.TakeOpening`) and its primary player posts his own - a client's going to the host as his
+order for his own country (`COrderCheck`), and run in the host's order. A machine joining a game already under way is
+not shown it.
 
 **Continue's going (ours, 2026-12-19).** Continue on the main menu starts its save through the same start, so `leave`
 gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main menu

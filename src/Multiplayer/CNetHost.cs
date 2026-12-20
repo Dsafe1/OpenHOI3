@@ -500,6 +500,23 @@ public sealed class CNetHost : CNetGame
 	/// <param name="save">Makes the save of it.</param>
 	public bool SendGame(CGameState state, System.Func<byte[]> save)
 	{
+		bool sent = Send(state, save);
+		if (!sent)
+		{
+			// Nothing sent: the opening stays the session's to post.
+			OpeningOwed = false;
+		}
+		return sent;
+	}
+
+	/// <summary>
+	/// Set by the session just before <see cref="SendGame"/>: its game is new and its opening events not yet posted, so
+	/// that the game sent carries the word (<see cref="CWire.Opening"/>).
+	/// </summary>
+	public bool OpeningOwed { get; set; }
+
+	private bool Send(CGameState state, System.Func<byte[]> save)
+	{
 		if (_session is not { } session)
 		{
 			return false;
@@ -550,8 +567,17 @@ public sealed class CNetHost : CNetGame
 		}
 		byte[] game = save();
 		string playedLine = CWire.Line(CWire.Played, string.Join(",", played.Select(tag => tag.Value)));
+		// A new game sent at its first frame, its opening events not yet posted: every machine's player posts his own as
+		// the game it loads opens, this one's too (frontendlook.md, section 3).
+		bool opening = OpeningOwed;
+		OpeningOwed = false;
+		OpeningForLoad = opening;
 		foreach (CNetPeer peer in _peers.Where(peer => peer.Country is not null))
 		{
+			if (opening)
+			{
+				peer.Link.Send(CWire.Line(CWire.Opening));
+			}
 			peer.HostPeer = null;
 			peer.Link.Send(playedLine);
 			SayAssigned(peer);

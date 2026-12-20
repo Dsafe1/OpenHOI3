@@ -30,6 +30,20 @@ public abstract class CNetGame : System.IDisposable
 	/// </summary>
 	public event System.Action<byte[], IReadOnlyList<CCountryTag>>? GameToLoad;
 
+	/// <summary>
+	/// Whether the next game to load is a new one whose opening events are still owed (<see cref="Sim.Multiplayer.CWire.Opening"/>):
+	/// the host's first frame of it sent before they were posted.
+	/// </summary>
+	protected bool OpeningForLoad { get; set; }
+
+	/// <summary>Whether the game about to be loaded is a new one whose opening is owed; asked once, by the load.</summary>
+	public bool TakeOpening()
+	{
+		bool owed = OpeningForLoad;
+		OpeningForLoad = false;
+		return owed;
+	}
+
 	/// <summary>Why the game is over for this machine - the host gone, or this machine not let in; null while it is not.</summary>
 	public string? Ended { get; protected set; }
 

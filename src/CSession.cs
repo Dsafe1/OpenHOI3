@@ -591,31 +591,50 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Ours: the event a mod's <c>game_start</c> names as its <c>opening_event</c> (frontendlook.md, section 3), fired for
-	/// the player once, on a new game - not a save loaded, a session made again around the same game or a playback, which
-	/// plays back the one its recording posted - after <paramref name="delay"/> seconds, the camera come down. Posted as the
-	/// player's command, so that a recording and the other machines of a game between machines have it as it went.
+	/// the player once, on a new game (<see cref="NewGame"/>) - not a save loaded, a session made again around the same game
+	/// or a playback, which plays back the one its recording posted - after <paramref name="delay"/> seconds, the camera
+	/// come down. Posted as the player's command, so that a recording and the other machines of a game between machines
+	/// have it as it went: a client's goes to the host as its player's order, for its own country (COrderCheck), and comes
+	/// back in the host's order; of players sharing a country, the primary alone posts it.
 	/// </summary>
 	private void FireOpeningEvent(float delay)
 	{
-		if (OpeningEvent <= 0 || _carried is not null || State.LoadedFromSave || State.Replay is { IsReplaying: true }
-			|| Player is null)
+		if (OpeningEvent <= 0 || !NewGame || !_simulation.TakesCommands || Player is null || Net is { Primary: false })
 		{
 			return;
 		}
 		CCountryTag whose = Player.Tag;
 		GetTree().CreateTimer(delay).Timeout += () =>
 		{
-			if (IsInstanceValid(this) && IsInsideTree())
+			if (IsInstanceValid(this) && IsInsideTree() && !_openingDone)
 			{
+				_openingDone = true;
 				_simulation.Post(new CFireEventCommand(OpeningEvent, whose));
-				// Paused, as a game opens, it is shown at once; with the clock running the next hour's turn takes it.
-				if (!GameBusy)
+				// Paused, as a game opens, it is shown at once; with the clock running the next hour's turn takes it. A
+				// client's comes back from the host.
+				if (!GameBusy && Net is not { IsHost: false })
 				{
 					_simulation.Pump();
 				}
 			}
 		};
 	}
+
+	/// <summary>
+	/// Whether the session's game is a new one, set by what starts it: Play on a start rather than a save - recorded or
+	/// not, though a recorded game is loaded again from its first frame - and, between machines, the game a host sent at
+	/// its first frame before its opening was posted (<see cref="Multiplayer.CNetGame.TakeOpening"/>).
+	/// </summary>
+	public bool NewGame { get; init; }
+
+	/// <summary>
+	/// Whether this session's opening event is posted, or handed on with the game a host sent before it was - which may be
+	/// under the loading screen, before <see cref="Begin"/> (<see cref="FireOpeningEvent"/>).
+	/// </summary>
+	private bool _openingDone;
+
+	/// <summary>Whether this session's game is new and its opening event not yet posted nor handed on.</summary>
+	private bool OpeningOwed => NewGame && OpeningEvent > 0 && !_openingDone;
 
 	/// <summary>The event fired for the player as a new game opens, nought for none (<see cref="FireOpeningEvent"/>).</summary>
 	public int OpeningEvent { get; init; }
@@ -755,6 +774,9 @@ public partial class CSession : Node
 		{
 			// Every order given runs first, so that the save holds it.
 			_simulation.Pump();
+			// A new game sent before its opening events were posted: every machine posts its player's as the game it loads
+			// opens, this one's too, and this session posts none.
+			host.OpeningOwed = OpeningOwed;
 			if (host.SendGame(State, () =>
 			{
 				// A recorded game marks the place, which the recording of the game loaded from these bytes names as its
@@ -764,6 +786,7 @@ public partial class CSession : Node
 				return NetGameBytes();
 			}))
 			{
+				_openingDone = true;
 				return -1;
 			}
 		}

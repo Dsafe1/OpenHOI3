@@ -357,6 +357,10 @@ public sealed class CNetClient : CNetGame
 			case CWire.Played:
 				_played = rest.Split(',', System.StringSplitOptions.RemoveEmptyEntries).Select(tag => new CCountryTag(tag)).ToList();
 				return;
+			case CWire.Opening:
+				// The game offered next is a new one: this machine's player posts his opening event as it opens.
+				OpeningForLoad = true;
+				return;
 			case CWire.Assigned:
 			{
 				// The tag, then whether this machine's player is that country's primary: 0 where another chose it first.
