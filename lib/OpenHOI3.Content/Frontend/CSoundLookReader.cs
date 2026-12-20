@@ -74,6 +74,9 @@ public static class CSoundLookReader
 				Name = block.Text("name", ""),
 				Pitch = block.Float("pitch", 1f, 0.25f, 4f),
 				Once = block.Bool("once", false),
+				Volume = block.Float("volume", 1f, 0f, 1f),
+				Length = block.Float("length", 0f, 0f, 30f),
+				Muffle = block.Float("muffle", 0f, 0f, 20000f),
 			};
 			block.Done();
 			if (look.Name.Length == 0)

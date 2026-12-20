@@ -118,8 +118,11 @@ public partial class CSoundEffects : Node
 				CDiagnostics.Problem($"sound: no sound '{name}' in {CSoundEffectReader.FilePath}");
 			}
 		}
-		else if (Load(effect) is { } stream)
+		else if (Load(effect) is { } loaded)
 		{
+			// A mod's sound cut, muffled or made quieter, on its samples, once (frontendlook.md, section 8.5).
+			AudioStreamWav stream = Looks.Find(effect.Name) is { Reshaped: true } look && Shaped(loaded, look) is { } shaped
+				? shaped : loaded;
 			player = new AudioStreamPlayer
 			{
 				Name = "Sound_" + effect.Name,
@@ -143,6 +146,40 @@ public partial class CSoundEffects : Node
 		}
 		_players[name] = player;
 		return player;
+	}
+
+	/// <summary>The sound reworked as a mod's look asks, as sixteen bits; null for samples other than 8 or 16 bits.</summary>
+	private static AudioStreamWav? Shaped(AudioStreamWav stream, OpenHOI3.Content.Frontend.CSoundLook look)
+	{
+		if (Sixteen(stream) is not { } data)
+		{
+			return null;
+		}
+		return new AudioStreamWav
+		{
+			Format = AudioStreamWav.FormatEnum.Format16Bits,
+			Stereo = stream.Stereo,
+			MixRate = stream.MixRate,
+			Data = Interface.Sound.CSoundShape.Apply16(data, stream.Stereo, stream.MixRate, look.Length, look.Muffle, look.Volume),
+		};
+	}
+
+	/// <summary>A sound's samples as sixteen bits; null for samples of another kind.</summary>
+	private static byte[]? Sixteen(AudioStreamWav stream)
+	{
+		byte[] data = stream.Data;
+		if (stream.Format == AudioStreamWav.FormatEnum.Format8Bits)
+		{
+			var wide = new byte[data.Length * 2];
+			for (int i = 0; i < data.Length; i++)
+			{
+				short sample = (short)((sbyte)data[i] << 8);
+				wide[2 * i] = (byte)sample;
+				wide[2 * i + 1] = (byte)(sample >> 8);
+			}
+			return wide;
+		}
+		return stream.Format == AudioStreamWav.FormatEnum.Format16Bits ? data : null;
 	}
 
 	/// <summary>The sound as stereo with the pan's two gains on its samples; null for samples other than 8 or 16 bits.</summary>

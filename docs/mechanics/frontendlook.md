@@ -665,7 +665,13 @@ holds `sound = { name = "<sound.sfx name>" pitch = 0.6 once = yes }` blocks:
   their own each, as the original does (`sound.md`, section 7), so a burst of events at a day's turn stacks it; a mod
   may have it heard once.
 
-BlackICE: `message` once, `diplomaticoffer` at 0.55.
+- `volume` (0 to 1, default 1), `length` (seconds, 0 for all of it) and `muffle` (Hz, 0 for none): the sound's samples
+  made quieter, cut short with a 60 ms fade, and low-passed by two one-pole filters - once, as it is loaded
+  (`Interface.Sound.CSoundShape`), in the file's own terms: a length or a frequency there is heard stretched and lowered
+  by the pitch.
+
+BlackICE: `message` once; `diplomaticoffer` at 0.42, cut at 0.2 s (heard about half a second), muffled above 1.5 kHz of
+the file (about 630 Hz heard) and at 0.45 of its loudness.
 
 ## 9. Checked
 
