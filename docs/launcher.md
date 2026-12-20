@@ -246,10 +246,11 @@ file does (`fonts/readme.md`).
 **Tried on 2026-11-26, as far as a developer's machine goes**: `fetch_godot.ps1` into an empty folder with an empty
 templates folder (25 s), then a fresh clone of the branch built with `build_release.ps1 -Latest` on that Godot alone:
 imported, exported and packed in 90 s, the three archives and the tree left with nothing changed. **Run on GitHub
-since**, for `main` at every change and for the tag `v1.0.0`, as one Windows job that built and published. **The
-three jobs are not yet run there**: the Linux job's steps are the hand-run workflow's that built `v1.0.0` for Linux,
-its packing and the joining of the two lists of checksums were tried on a made-up build on a developer's machine, and
-the publishing from a job of its own waits for the first push.
+since**: as one Windows job that built and published, for `main` at every change and for the tag `v1.0.0`; and as
+the three jobs, started by hand on a branch - both systems built in five minutes, nothing published - and then by a
+push to `main`, which gave `latest` its seven files, each archive checked against the one list and both engines
+saying one version. **A tag has not been pushed since**: the release `v1.0.0` was published by the one Windows job
+and holds no Linux archive, and the first release of the three jobs is the next.
 
 The launcher run by hand takes **`--engine=<folder>`** in place of its own `engine` folder.
 

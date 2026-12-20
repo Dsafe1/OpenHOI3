@@ -227,5 +227,8 @@ nothing: what it made was to be had from the run's page alone, for 14 days.
 - **`os.execute`** runs a script's line through `/bin/sh`, where the original's ran it through `cmd`: a mod's Windows
   command does not do on Linux what it does on Windows (BlackICE's statistics, section 6).
 - **How a mod ships an engine for Linux** - section 6.
-- **The Linux job of the pipeline and its publishing** are written and not yet run on GitHub: the packing and the
-  joining of the two lists of checksums were tried on a made-up build on a developer's machine.
+- **A published Linux build played**: the pipeline builds, packs and publishes it (section 7), and its archives were
+  looked into - the programs executable, `engine.txt` at the engine's root - but none was unpacked on a Linux machine
+  and started. The build that was played (section 1) was made on that machine.
+- **A numbered release with a Linux build**: `latest` has one; the release `v1.0.0` was published before the Linux
+  job and has none.
