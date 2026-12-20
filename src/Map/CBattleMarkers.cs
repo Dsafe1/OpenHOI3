@@ -96,6 +96,9 @@ public partial class CBattleMarkers : Node2D
 	public override void _Ready()
 	{
 		RenderingServer.CanvasItemSetParent(_numbers, GetCanvasItem());
+		// A mod's scene is placed after the map view has moved its camera and leant its ground for the frame: placed
+		// before, it stood where the camera had been the frame before, and shook as the map moved.
+		ProcessPriority = 100;
 	}
 
 	public override void _Process(double delta)
