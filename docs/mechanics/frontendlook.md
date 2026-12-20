@@ -896,6 +896,12 @@ and pushed by the camera's motion - BlackICE's HUD scenes gather their panels in
 `common/hud_tilt.gdshader`. The engine lays the minimap beside the bar's scene and not in it, so where that scene sets
 its meta `openhoi_tilt` (a `Vector3`: pitch, yaw, push) the minimap is carried by the same sum, moved and scaled about
 its picture's middle (`CHudTilt.Forward`, `CSession.CarryMinimap`). Nothing of the game is read for it.
+- **Where a scene's tooltips stand** (the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It should
+  go to the right side ... since the right of the screen is blurred out"): a scene whose root - or any node over what is
+  hovered - has the meta `openhoi_tips_at`, an x of its own, has the tooltip of whatever is hovered inside it stand at
+  that x, level with the hovered control's top (from its foot, standing on it, in the screen's lowest fifth), instead
+  of under the element (`CTooltips.Aside`). BlackICE's country pages and its BICE page give it so, past their right edge.
+
 ## Not built
 
 - A sharper copy of a button's picture for large screens: the picture is drawn at the size it is, so its hairlines are

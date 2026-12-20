@@ -143,6 +143,9 @@ A page with a window needs a `Fill`, a `Collect`, a `Scene` or an `Act`: one dra
 what it gathers needs only its `Collect`. And for any scene: **`window.OpenScreen(name)`** opens a
 country screen by the name a host is given, as its tab would; **`window.TogglePage(name)`** opens or shuts a native
 page's window by its page's name - a window that is no part of a screen raised as a screen is as it comes up, an
-event's window that stood over it put under it (`countryviews.md`, section 4) - (`CNativePages`, `CGuiWindow.FindSceneControl`). **`window.GamePicture(path)`** reads a picture of the
+event's window that stood over it put under it (`countryviews.md`, section 4) - (`CNativePages`, `CGuiWindow.FindSceneControl`). **`window.PageOpen(name)`** says whether a page's window is up, for a tab drawn for it.
+**A page's own window - neither host nor dock - stands as a screen**: it shuts the country screens and the Statistics as
+it opens, an opening country screen shuts it, what lies behind it is blurred as behind a screen, and a scene that goes
+(`openhoi_going`) plays its going as it is shut. **`window.GamePicture(path)`** reads a picture of the
 game's or the mod's by its path - a `.dds`, a `.tga` - as the game's textures are read, for a scene to draw. **`window.SetTip(text)`** is what the window says in the game's tooltip while the
 mouse is over it, set by the scene for what of its drawing is under the mouse; empty for none.

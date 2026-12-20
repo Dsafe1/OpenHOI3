@@ -99,7 +99,7 @@ public partial class CTooltips : CanvasLayer
 		bool still = _still.Update(_mouse.X, _mouse.Y, seconds);
 		Vector2 screen = GetViewport().GetVisibleRect().Size;
 
-		CTooltip tooltip = Ask((int)screen.Y);
+		CTooltip tooltip = Aside(Ask((int)screen.Y), (int)screen.Y);
 		string text = CTooltipText.Compose(tooltip, still);
 		_box.Show(text);
 		if (text.Length == 0)
@@ -129,6 +129,34 @@ public partial class CTooltips : CanvasLayer
 
 	private const string ViewMeta = "openhoi_view";
 	private const string TipMeta = "openhoi_tooltip";
+
+	/// <summary>
+	/// Where a mod's scene says its tooltips go - the meta openhoi_tips_at on it, an x of its own: the tooltip of whatever
+	/// is hovered inside it stands there, level with the hovered control, instead of over it (frontendlook.md, section 10).
+	/// A country page has it so, over the blurred map at its right.
+	/// </summary>
+	private CTooltip Aside(CTooltip tooltip, int screenHeight)
+	{
+		if (tooltip.Text.Length == 0 || GetViewport().GuiGetHoveredControl() is not { } hovered)
+		{
+			return tooltip;
+		}
+		for (Node? node = hovered; node is not null; node = node.GetParent())
+		{
+			if (node is CanvasItem holder && node.HasMeta(AsideMeta))
+			{
+				float x = (holder.GetGlobalTransform() * new Vector2((float)node.GetMeta(AsideMeta).AsDouble(), 0f)).X;
+				Rect2 at = hovered.GetGlobalRect();
+				// From the hovered control's top down, or up from its foot in the screen's lowest fifth.
+				return at.Position.Y > screenHeight * 0.8f
+					? tooltip with { X = (int)x, Y = (int)at.End.Y, Below = false }
+					: tooltip with { X = (int)x, Y = (int)at.Position.Y, Below = true };
+			}
+		}
+		return tooltip;
+	}
+
+	private const string AsideMeta = "openhoi_tips_at";
 
 	private CTooltip Ask(int screenHeight)
 	{

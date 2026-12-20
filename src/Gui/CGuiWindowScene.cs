@@ -438,6 +438,9 @@ public partial class CGuiWindow
 	/// </summary>
 	public bool OpenScreen(string name) => _sceneContext?.OpenScreen?.Invoke(name) == true;
 
+	/// <summary>For a scene's script: whether a native page's window is up, by the page's name - a tab lit for it.</summary>
+	public bool PageOpen(string name) => _sceneContext?.PageOpen?.Invoke(name) == true;
+
 	/// <summary>For a scene's script: a native page's window opened, or shut where it is up, by the page's name.</summary>
 	public bool TogglePage(string name) => _sceneContext?.TogglePage?.Invoke(name) == true;
 

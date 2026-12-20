@@ -1554,8 +1554,15 @@ public partial class CSession : Node
 				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
-				// Raised as a screen is: an event's window goes under it (countryviews.md, section 4).
-				_nativePages.WindowRaised += () => _events?.ScreenOpened();
+				gui.PageOpen = name => _nativePages?.IsOpen(name) == true;
+				// A page's own window stands as a screen: it shuts the country screens and the Statistics, an event's
+				// window goes under it (countryviews.md, section 4), and what lies behind is blurred as behind a screen.
+				_nativePages.WindowRaised += () =>
+				{
+					CloseCountryViews();
+					_statistics?.Shut();
+					_events?.ScreenOpened();
+				};
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
 				// which a page's opener on the production screen had covered - and under an event's window that came up
@@ -2168,6 +2175,7 @@ public partial class CSession : Node
 				other?.Close();
 			}
 		}
+		_nativePages?.ShutOwn();
 		view.Open();
 		// A screen is raised over every window as it opens, an event's that stood among them (countryviews.md, section 4).
 		_events?.ScreenOpened();
@@ -2315,7 +2323,8 @@ public partial class CSession : Node
 	private void UpdateMenuBackground()
 	{
 		bool countryView = _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
+			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true
+			|| _nativePages?.OwnWindowOpen == true;
 		bool shown = (countryView && _backdrop is null) || _statistics?.IsOpen == true;
 		if (_menuBackground is not null && _menuBackground.Visible != shown)
 		{

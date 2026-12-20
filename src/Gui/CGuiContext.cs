@@ -56,6 +56,9 @@ public sealed class CGuiContext
 	/// <summary>A country screen opened by its name, for a scene's script (<see cref="CGuiWindow.OpenScreen"/>); set by the game.</summary>
 	public Func<string, bool>? OpenScreen { get; set; }
 
+	/// <summary>Whether a native page's window is up, by the page's name, for a scene's script; set by the game.</summary>
+	public Func<string, bool>? PageOpen { get; set; }
+
 	/// <summary>A native page's window opened or shut by the page's name, for a scene's script; set by the game.</summary>
 	public Func<string, bool>? TogglePage { get; set; }
 

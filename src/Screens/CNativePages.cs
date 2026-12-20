@@ -130,7 +130,7 @@ public partial class CNativePages : Control
 		{
 			AddChild(window);
 			// A page's own window raised as a screen is: an event's window that stood over the screens goes under it.
-			if (page.Page.Dock.Length == 0)
+			if (Own(page))
 			{
 				WindowRaised?.Invoke();
 			}
@@ -143,14 +143,52 @@ public partial class CNativePages : Control
 		}
 	}
 
-	private static void Shut(CShown page)
+	private void Shut(CShown page)
 	{
-		page.Window?.QueueFree();
+		CGuiWindow? window = page.Window;
 		page.Window = null;
 		page.Canvas = null;
 		page.Handed = null;
 		page.Asked.Clear();
+		if (window is null)
+		{
+			return;
+		}
+		// A scene that goes plays its going first, the window kept on the screen that long (frontendlook.md, section 10).
+		float going = IsInsideTree() ? window.GoInPlace() : 0f;
+		if (going > 0f)
+		{
+			GetTree().CreateTimer(going).Timeout += () =>
+			{
+				if (IsInstanceValid(window))
+				{
+					window.QueueFree();
+				}
+			};
+			return;
+		}
+		window.QueueFree();
 	}
+
+	/// <summary>Whether a page's window is up, by the page's name.</summary>
+	public bool IsOpen(string name) => _shown?.Any(page => page.Page.Name == name && page.Window is not null) == true;
+
+	/// <summary>Whether a page's own window - one with neither a host nor a dock - is up: it stands as a screen does.</summary>
+	public bool OwnWindowOpen => _shown?.Any(page => Own(page) && page.Window is not null) == true;
+
+	/// <summary>Every page's own window shut, as a country screen opens over them.</summary>
+	public void ShutOwn()
+	{
+		foreach (CShown page in _shown ?? new List<CShown>())
+		{
+			if (Own(page) && page.Window is not null)
+			{
+				Shut(page);
+			}
+		}
+	}
+
+	private static bool Own(CShown page) => page.Page.Host.Length == 0 && page.Page.Dock.Length == 0;
 
 	/// <summary>
 	/// Whether a page is docked and its host is up: the in-game interface's (<c>hud</c>) always, a country screen's while it
