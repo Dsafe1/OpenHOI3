@@ -495,7 +495,8 @@ public partial class CUnitPanel : Control
 	{
 		_confirm?.Close();
 		// It stands over the interface, not in the unit's panel: it outlives the leader window.
-		if (GetParent() is not { } layer)
+		// Over the interface: the layer, past the 2D node a mod's tilt may carry the panel on (CSession.Carrier).
+		if ((GetParent() is Node2D carrier ? carrier.GetParent() : GetParent()) is not { } layer)
 		{
 			return;
 		}

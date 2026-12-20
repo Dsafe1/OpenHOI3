@@ -94,13 +94,45 @@ public partial class CSession : Node
 	private int _panelsLooked;
 
 	/// <summary>
+	/// A panel's holder - a node that fills the screen and is placed by nothing else - put under a 2D node of its own,
+	/// which <see cref="CarryPanels"/> leans with the bar (a control cannot be slanted; a node above it can, and the holder,
+	/// with no control over it, still fills the screen).
+	/// </summary>
+	private Node2D Carrier(Control holder)
+	{
+		var carrier = new Node2D { Name = "Carrier" + holder.GetType().Name };
+		carrier.AddChild(holder);
+		// Sized to the screen once it is in the tree, and again each frame (CarryPanels): its own full-rect anchors
+		// have no rectangle to take under a 2D node.
+		holder.Ready += () => holder.Size = holder.GetViewportRect().Size;
+		_carriers.Add(carrier);
+		return carrier;
+	}
+
+	private readonly List<Node2D> _carriers = new();
+
+	/// <summary>
 	/// The panels that stand over the map beside the bar - the province view, the unit panel, a battle's window, the order
-	/// of battle and the brigade cards - carried by the bar's tilt as the minimap is: each holder, which fills the screen
-	/// and is placed by nothing else, moved and scaled about the middle of what it shows as that point of the leant plane
-	/// moves. A click goes through the same sum, so what is pressed is what is seen (frontendlook.md, section 10).
+	/// of battle and the brigade cards - leant with the bar's tilt as the bar is: each panel's carrier given the plane's
+	/// own lean at the middle of the windows it shows - moved, scaled, turned and slanted as that part of the bar would
+	/// be (the first-order sum of <see cref="Interface.Screens.CHudTilt.Forward"/> there). A click goes through the same
+	/// sum, so what is pressed is what is seen (frontendlook.md, section 10).
 	/// </summary>
 	private void CarryPanels()
 	{
+		// A control under a 2D node has nothing to be anchored to: each holder is given the screen's size itself.
+		foreach (Node2D carrier in _carriers)
+		{
+			if (IsInstanceValid(carrier) && carrier.GetChildCount() > 0 && carrier.GetChild(0) is Control held)
+			{
+				Vector2 whole = held.GetViewportRect().Size;
+				if (held.Size != whole || held.Position != Vector2.Zero)
+				{
+					held.Position = Vector2.Zero;
+					held.Size = whole;
+				}
+			}
+		}
 		Vector3 tilt = _barScene is not null && _barScene.HasMeta(TiltMeta) ? _barScene.GetMeta(TiltMeta).AsVector3() : Vector3.Zero;
 		// While the plane stands still, looked at again only now and then - for a panel come up or gone.
 		_panelsLooked++;
@@ -109,16 +141,16 @@ public partial class CSession : Node
 			return;
 		}
 		_panelsTilt = tilt;
-		foreach (Control? holder in new Control?[] { _provinceView, _unitPanel, _combat, _browser, _cards })
+		foreach (Node2D carrier in _carriers)
 		{
-			if (holder is null || !holder.IsVisibleInTree())
+			if (!IsInstanceValid(carrier) || !carrier.IsInsideTree() || carrier.GetChildCount() == 0
+				|| carrier.GetChild(0) is not Control { Visible: true } holder)
 			{
 				continue;
 			}
-			// What the holder shows - its windows, and those of a holder of its own inside it - in its own terms, where it
-			// stands unmoved.
+			// What the holder shows - its windows, and those of a holder of its own inside it - where it stands unmoved.
 			Rect2? shown = null;
-			Transform2D back = holder.GetGlobalTransform().AffineInverse();
+			Transform2D back = carrier.GetGlobalTransform().AffineInverse();
 			foreach (Node child in holder.GetChildren())
 			{
 				foreach (Node part in child is CGuiWindow ? new[] { child } : (IEnumerable<Node>)child.GetChildren())
@@ -132,22 +164,24 @@ public partial class CSession : Node
 			}
 			if (shown is not { } rect || tilt == Vector3.Zero)
 			{
-				if (holder.Scale != Vector2.One || holder.Position != Vector2.Zero)
+				if (carrier.Transform != Transform2D.Identity)
 				{
-					holder.Scale = Vector2.One;
-					holder.Position = Vector2.Zero;
+					carrier.Transform = Transform2D.Identity;
 				}
 				continue;
 			}
 			Vector2 screen = holder.GetViewportRect().Size;
-			Vector2 middle = rect.GetCenter() - screen / 2f;
-			var flat = new System.Numerics.Vector2(middle.X, middle.Y);
+			Vector2 centre = rect.GetCenter();
+			var flat = new System.Numerics.Vector2(centre.X - screen.X / 2f, centre.Y - screen.Y / 2f);
 			System.Numerics.Vector2 at = Interface.Screens.CHudTilt.Forward(flat, screen.Y, tilt.X, tilt.Y, tilt.Z);
 			System.Numerics.Vector2 across = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(10f, 0f), screen.Y, tilt.X, tilt.Y, tilt.Z);
 			System.Numerics.Vector2 down = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(0f, 10f), screen.Y, tilt.X, tilt.Y, tilt.Z);
-			holder.PivotOffset = rect.GetCenter();
-			holder.Scale = new Vector2((across.X - at.X) / 10f, (down.Y - at.Y) / 10f);
-			holder.Position = new Vector2(at.X - flat.X, at.Y - flat.Y);
+			var xAxis = new Vector2((across.X - at.X) / 10f, (across.Y - at.Y) / 10f);
+			var yAxis = new Vector2((down.X - at.X) / 10f, (down.Y - at.Y) / 10f);
+			var moved = new Vector2(at.X + screen.X / 2f, at.Y + screen.Y / 2f);
+			// p' = moved + J (p - centre): the carrier's transform, its origin where the screen's corner goes.
+			var lean = new Transform2D(xAxis, yAxis, Vector2.Zero);
+			carrier.Transform = new Transform2D(xAxis, yAxis, moved - lean * centre);
 		}
 	}
 
@@ -1193,7 +1227,7 @@ public partial class CSession : Node
 		// something selects nothing for it (provinceview.md, section 1).
 		_provinceView = new CProvinceView();
 		_provinceView.Setup(gui, _simulation, Player);
-		layer.AddChild(_provinceView);
+		layer.AddChild(Carrier(_provinceView));
 		_mapView.ProvinceSelected += ShowProvinceView;
 		_provinceView.CloseRequested += () => _mapView.ClearSelection();
 		_provinceView.FlagPressed += FlagPressed;
@@ -1211,7 +1245,7 @@ public partial class CSession : Node
 		// the original's does.
 		_unitPanel = new CUnitPanel();
 		_unitPanel.Setup(gui, _simulation, actor);
-		layer.AddChild(_unitPanel);
+		layer.AddChild(Carrier(_unitPanel));
 		_unitPanel.UnitChosen += ChooseUnit;
 		_unitPanel.ProvinceWanted += province => _mapView.CentreOn(province);
 		_unitPanel.Ordered += () => _ordered = true;
@@ -1261,7 +1295,7 @@ public partial class CSession : Node
 		// battle is selected in a unit's place: so the unit is let go.
 		_combat = new CCombatWindow();
 		_combat.Setup(gui, _simulation, actor);
-		layer.AddChild(_combat);
+		layer.AddChild(Carrier(_combat));
 		_combat.Toggled += () => ShowProvince(_shownProvince);
 		// A battle is selected as a unit is, and its window is up only while it is: a province selected in its place,
 		// or everything let go - which a country screen's opening and closing, the in-game menu, Escape, a click on the
@@ -1287,7 +1321,7 @@ public partial class CSession : Node
 			// The order of battle browser, with the unit panel moved aside for it (docs/mechanics/oobbrowser.md).
 			var browser = new COobBrowser { Selection = () => _mapView.Units.Units };
 			browser.Setup(gui, _simulation, Player);
-			layer.AddChild(browser);
+			layer.AddChild(Carrier(browser));
 			browser.UnitChosen += unit => ChooseUnit(unit);
 			browser.CountryViewsClosing += CloseCountryViews;
 			browser.WidthChanged += _ => LayOutLeftColumn();
@@ -1301,7 +1335,7 @@ public partial class CSession : Node
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
 			_cards = cards;
-			layer.AddChild(cards);
+			layer.AddChild(Carrier(cards));
 		}
 		else
 		{

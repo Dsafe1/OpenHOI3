@@ -842,10 +842,13 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   (`menubar`), not one of the bar's elements: where a mod's scene draws the bar and moves itself - BlackICE's sways with
   the map's camera - the minimap is kept at the same offset as the scene's root, following it as it moves.
 - **The panels over the map go with the bar's tilt too.** The province view, the unit panel, a battle's window, the order
-  of battle and the brigade cards are each held by a node that fills the screen and nothing else places; where the bar's
-  scene tilts (`openhoi_tilt`), each holder is carried as the minimap is - moved and scaled about the middle of the
-  windows it shows, as that point of the leant plane moves (`CSession.CarryPanels`) - and a click goes through the same
-  sum. Looked at every frame while the plane moves, every eighth while it stands. Without the meta, nothing moves.
+  of battle and the brigade cards are each held by a node that fills the screen and nothing else places; each holder
+  stands under a 2D node of its own (`CSession.Carrier`), and where the bar's scene tilts (`openhoi_tilt`) that node is
+  given the plane's lean at the middle of the windows the panel shows - moved, scaled, turned and slanted as that part of
+  the bar would be, the first-order sum of `CHudTilt.Forward` there (`CSession.CarryPanels`). A click goes through the
+  same sum, so what is pressed is what is seen. A control under a 2D node has no rectangle to anchor to, so the engine
+  sizes each holder to the screen itself. Looked at every frame while the plane moves, every eighth while it stands;
+  without the meta every carrier stands still.
 - **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
   (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
   laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by
