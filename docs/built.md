@@ -1881,3 +1881,5 @@ wrong before the font's own arithmetic was read.
 - a mod's Godot scene over the loading screen's pictures (`scene` in `loading_slideshow`), and a battle's sounds muffled
   with the music behind a hushing window, 2026-12-20 - `frontendlook.md`, sections 2 and 8.4. First used for BlackICE's
   loading screen as a scene.
+- a save chosen in the lobby read on a thread of its own, the lobby drawing on and a mod's scene told (`LoadingSave()`),
+  2026-12-20 - `frontend.md`, the lobby's tabs. First used for BlackICE's lobby: the map veiled, a plate naming the save.

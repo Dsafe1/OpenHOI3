@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Definitions;
@@ -998,21 +999,51 @@ public partial class CFrontEnd : Node
 	/// A save read into the front end's world, on countries read afresh, as every world the front end makes is - nothing
 	/// shown, so it touches no engine object and may run on the loading screen's thread; answers whether it loaded.
 	/// </summary>
-	private bool ReadSave(string path)
+	private bool ReadSave(string path) => ReadSaveFile(path) is { } read && TakeSave(path, read);
+
+	/// <summary>A save read into a world of its own, on countries read afresh, setting nothing: null where it did not load.</summary>
+	private (CGameState State, CCountries Countries)? ReadSaveFile(string path)
 	{
 		try
 		{
 			CCountries countries = CCountries.Load(_directories, _localisation);
 			(CGameState state, CSaveReport _) = CSaveLoader.Load(_directories, _map, _localisation, countries, path,
 				aiScripts: _aiScripts);
-			World = state;
-			_countries = countries;
+			return (state, countries);
 		}
 		catch (Exception failed) when (failed is IOException or InvalidDataException or FormatException)
 		{
 			CDiagnostics.Warn($"Could not load '{path}': {failed.Message}");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Ours: a save chosen in the lobby read on a thread of its own, the lobby going on drawing - a late game's save takes
+	/// seconds - then shown on the main thread as <see cref="LoadSave"/> shows it (frontend.md, section 9).
+	/// </summary>
+	public async Task<bool> LoadSaveAsync(string path)
+	{
+		CGameState before = World;
+		var clock = Stopwatch.StartNew();
+		if (await Task.Run(() => ReadSaveFile(path)) is not { } read || !TakeSave(path, read))
+		{
 			return false;
 		}
+		long readMs = clock.ElapsedMilliseconds;
+		clock.Restart();
+		ShowOnMap(World);
+		ShowOptions();
+		LetGo(before);
+		GD.Print($"Save read in {readMs} ms on a worker, shown in {clock.ElapsedMilliseconds} ms.");
+		return true;
+	}
+
+	/// <summary>The world read from a save made the front end's.</summary>
+	private bool TakeSave(string path, (CGameState State, CCountries Countries) read)
+	{
+		World = read.State;
+		_countries = read.Countries;
 		SaveLoaded = true;
 		_loadedSavePath = path;
 		LoadedReplay = World.ReplayLink is { } link && System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path)) is { } folder

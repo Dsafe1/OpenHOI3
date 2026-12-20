@@ -70,6 +70,13 @@ name, and a screenshot of the original and a reference file both say "Player").
 **The tabs**: `newgame_tab` shows `bookmarks`, `savedgame_tab` `save_games`; a pressed tab takes frame 2 and the other
 frame 1. `scenario_tab` and `cgm_tab` are hidden (*Ours*).
 
+**A save chosen is read on a thread of its own** (*Ours*, 2026-12-20; the user: "when clicking on a big saved game the
+game just freezes. There is no feedback"): the save and the countries it is loaded on are read off the main thread - the
+lobby goes on drawing - and the world made the lobby's, shown on the map and its options laid on the main thread after.
+While it reads, every save's row, the map's countries and Play wait, and a mod's scene may show it by the lobby's
+`LoadingSave()` (the save's name, empty while none is read). A save of BlackICE's in 1960 read in 37.6 s and was shown in
+0.1 s.
+
 **The bookmarks** (B.2; `bookmarks.md`, sections 1 and 2): a row of `temp_frontend.gui`'s `bookmark_entry` for each
 historical bookmark of `common/bookmarks.txt` [mod], in its order - its `icon` the button's sprite, its localised `name`
 as `title`, its date as ` 0:00, 1 January, 1936` (B.2) as `date`, frame 2 while it is chosen. The lobby opens with the

@@ -292,8 +292,8 @@ public partial class CLobby : Control
 			// Between machines: never on a client, whose game the host starts; and on the host not while a player has
 			// chosen no country or one of no land (docs/multiplayer.md, section 7).
 			// A client joining a game that runs presses it to join as the country it has chosen (section 10).
-			_play.Disabled = HotJoinMode ? _chosen is null
-				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || WhyNotPlayers() is not null;
+			_play.Disabled = _loadingSave is not null || (HotJoinMode ? _chosen is null
+				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || WhyNotPlayers() is not null);
 		}
 		if (_victoryButton is not null)
 		{
@@ -817,12 +817,21 @@ public partial class CLobby : Control
 	/// A save chosen: the start unchosen and its shields gone, the row ticked and the others not, the save loaded at once,
 	/// and its player chosen and the map put over its capital.
 	/// </summary>
-	private void ChooseSave(string path, CSaveHeader header, CGuiButton box)
+	/// <summary>
+	/// Ours: the save being read, while it is - for a mod's scene to show (<c>LoadingSave()</c>); every save's row, the shields
+	/// and Play wait meanwhile.
+	/// </summary>
+	private string? _loadingSave;
+
+	/// <summary>For a mod's scene: the name of the save being read, or empty while none is.</summary>
+	public string LoadingSave() => _loadingSave is { } path ? System.IO.Path.GetFileNameWithoutExtension(path) : "";
+
+	private async void ChooseSave(string path, CSaveHeader header, CGuiButton box)
 	{
-		// On a client the game is the host's to choose.
-		if (ClientMode)
+		// On a client the game is the host's to choose; and one save at a time.
+		if (ClientMode || _loadingSave is not null)
 		{
-			box.Checked = false;
+			box.Checked = _loadingSave is not null && ReferenceEquals(box, _loadingBox);
 			return;
 		}
 		foreach (CGuiButton other in _saveBoxes)
@@ -841,7 +850,24 @@ public partial class CLobby : Control
 		{
 			Say(Localise("TRANSERING_SAVE"));
 		}
-		if (!_frontEnd.LoadSave(path))
+		_loadingSave = path;
+		_loadingBox = box;
+		RefreshPanel();
+		bool loaded;
+		try
+		{
+			loaded = await _frontEnd.LoadSaveAsync(path);
+		}
+		finally
+		{
+			_loadingSave = null;
+			_loadingBox = null;
+		}
+		if (!IsInstanceValid(this))
+		{
+			return;
+		}
+		if (!loaded)
 		{
 			box.Checked = false;
 			RefreshPanel();
@@ -860,8 +886,14 @@ public partial class CLobby : Control
 		RefreshPanel();
 	}
 
+	private CGuiButton? _loadingBox;
+
 	private void Choose(CCountryTag tag)
 	{
+		if (_loadingSave is not null)
+		{
+			return;
+		}
 		_chosen = tag;
 		RefreshPanel();
 	}
