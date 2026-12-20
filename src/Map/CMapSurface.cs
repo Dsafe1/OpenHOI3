@@ -205,9 +205,13 @@ public partial class CMapSurface : Node3D
 	private const string SharedSun = "fx_map_sun";
 	private const string SharedGlobe = "fx_map_globe";
 
+	/// <summary>The globe last given, which an off-screen view hands its effects too (CMapSurfaceMirrors).</summary>
+	private Vector4 _globe = new(0, 0, 1, 1);
+
 	/// <summary>The sun and the globe given to every effect that reads them; the sea's material is given them as well.</summary>
 	public void SetSun(Vector4 sun, Vector4 globe)
 	{
+		_globe = globe;
 		RenderingServer.GlobalShaderParameterSet(SharedSun, sun);
 		RenderingServer.GlobalShaderParameterSet(SharedGlobe, globe);
 		foreach ((ShaderMaterial material, CGodotShader?[] translations, _) in _seaWays.Values)
@@ -599,8 +603,9 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	private StringName[] Names(CGodotShader?[] translations, string fxName, bool texture)
 	{
-		var key = (translations, fxName, texture);
-		if (!_names.TryGetValue(key, out StringName[]? names))
+		// Keyed by the translations themselves, not the array holding them: callers make a new array each frame, and a key
+		// by the array's reference never matched again, so the cache grew by every arrow's entries every frame.
+		if (!_names.TryGetValue((translations, fxName, texture), out StringName[]? names))
 		{
 			string[] found = texture
 				? translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>())
@@ -608,7 +613,8 @@ public partial class CMapSurface : Node3D
 				: translations.SelectMany(t => t?.Uniforms ?? Array.Empty<CShaderUniform>())
 					.Where(u => u.FxName == fxName && !u.Shared).Select(u => u.Name).Distinct().ToArray();
 			names = Array.ConvertAll(found, name => new StringName(name));
-			_names[key] = names;
+			// A copy of the array kept as the key, so that a caller's array changed later does not change the key.
+			_names[((CGodotShader?[])translations.Clone(), fxName, texture)] = names;
 		}
 		return names;
 	}
@@ -618,7 +624,8 @@ public partial class CMapSurface : Node3D
 	/// (<see cref="CTranslationSetComparer"/>): the battle plans hand over an array made for the call, and by the array
 	/// every frame's asking was a new entry that held a name of the engine's for good.
 	/// </summary>
-	private readonly Dictionary<(CGodotShader?[], string, bool), StringName[]> _names = new(CTranslationSetComparer.Instance);
+	private readonly Dictionary<(CGodotShader?[] Translations, string FxName, bool Texture), StringName[]> _names =
+		new(CTranslationSetComparer.Instance);
 
 	/// <summary>A D3DX row-major matrix as the translation takes it: each row a column of Godot's (<c>shaders.md</c>, 3.3).</summary>
 	private static Projection Matrix(float[] m)

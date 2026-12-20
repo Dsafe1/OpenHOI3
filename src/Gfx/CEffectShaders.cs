@@ -17,6 +17,12 @@ public sealed class CEffectShaders
 	private readonly Dictionary<string, CFxEffect?> _effects = new(System.StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<(string File, string Technique, int Pass, EShaderTarget Target, string? Drawn, string States, int StencilLayer), (Shader? Shader, CGodotShader? Translation)> _shaders = new();
 
+	/// <summary>Each shader made, by the translation it was made from - for a user holding the shader alone.</summary>
+	private readonly Dictionary<Shader, CGodotShader> _translations = new();
+
+	/// <summary>The translation a shader made here was made from, or null for one made elsewhere.</summary>
+	public CGodotShader? TranslationOf(Shader shader) => _translations.GetValueOrDefault(shader);
+
 	public CEffectShaders(CDirectorySettings directories)
 	{
 		_directories = directories;
@@ -107,6 +113,7 @@ public sealed class CEffectShaders
 				Content.CDiagnostics.Warn($"shaders: {file} {technique}.{found.Passes[pass].Name}: {problem}");
 			}
 			made = (new Shader { Code = translation.Code }, translation);
+			_translations[made.Shader] = translation;
 		}
 		else if (Effect(file) is not null)
 		{

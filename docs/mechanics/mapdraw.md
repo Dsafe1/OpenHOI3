@@ -485,7 +485,16 @@ while the game's map does not change for it. The original has nothing like it.
   nought; every parameter copied from the surface's material, but a world matrix moved to the copy of the map nearest
   its camera, the sea zones' borders' world-view-projection made for its camera, the sea's camera its own, and the
   textures: **its own province colour lookups, border lookup and fog** in place of the surface's, the border picture of
-  its height. Every other texture is the surface's, read and never written.
+  its height. Every other texture is the surface's, read and never written. **What a mod's map look reads of the live
+  game it is not handed** (section 9; the user's word, 2026-12-21, that the Wiki's maps and a video drawn on the
+  political map look as the political map does): by the effect's name for each parameter or texture (the translation
+  the shader was made from, `CEffectShaders.TranslationOf`), `OpenhoiPolitical` is 1 - every Wiki map mode is a
+  colouring in the political style - `OpenhoiSun` nought (no night), `OpenhoiGlobe` the surface's, `OpenhoiFieldsFresh`
+  nought - the distance fields are the live game's borders, wrong for another moment, so no border band is drawn in a
+  view (making fields for each moment was declined for its cost) - `OpenhoiCountryMap` a white texel (every province
+  known: its alpha is the live game's fog), only where an effect asks for it by that name and not the sea's `color0`,
+  the same texture - `OpenhoiSelection` a texel of nought (nothing selected) and `OpenhoiFronts` one of 255 (no front
+  near).
 - **Its colours** are what it is given (`Paint`): each province's two colours written as the lookups are in any style but
   0 (section 5.1), alpha and all. **Its land borders** (`Border`): whether two provinces are held alike and a number for
   who holds each - the border lookup made as the map's (section 4), its junctions by the game's passes on a copy of the
@@ -638,6 +647,8 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   the style). BlackICE's files keep their look - the country band, the tint deepening to the edge, the fog, the fronts -
   to the political mode and draw every other mode as the original does, with the selection's glow and the night, and
   the original's border lines (the user, 2026-12-20: "Every other mapmode does [look weird], because of the shader").
+  An off-screen view - the Wiki's maps, a video's - is given 1, with no night, selection, fronts or fog of the live
+  game's and its fields not fresh (section 7).
 - **A change of map mode fades in**: the frame on screen is kept and laid over the map under the interface, and fades
   out over 0.45 seconds as the new mode shows (`CMapViewTransitions`), a frame's step held to a thirtieth of a second.
 - **A game opens on the political map**, the camera coming down onto the player's country from 1.4 times the height
