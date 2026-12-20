@@ -1554,6 +1554,8 @@ public partial class CSession : Node
 				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
+				// Raised as a screen is: an event's window goes under it (countryviews.md, section 4).
+				_nativePages.WindowRaised += () => _events?.ScreenOpened();
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
 				// which a page's opener on the production screen had covered - and under an event's window that came up

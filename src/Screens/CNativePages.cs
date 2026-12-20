@@ -129,6 +129,11 @@ public partial class CNativePages : Control
 		else
 		{
 			AddChild(window);
+			// A page's own window raised as a screen is: an event's window that stood over the screens goes under it.
+			if (page.Page.Dock.Length == 0)
+			{
+				WindowRaised?.Invoke();
+			}
 		}
 		// Hidden until it is gathered and filled once: no frame of the bare layout.
 		window.Visible = false;
@@ -156,6 +161,9 @@ public partial class CNativePages : Control
 	{
 		return page.Page.Host.Equals(HudHost, StringComparison.OrdinalIgnoreCase) || _hostOpen(page.Page.Host);
 	}
+
+	/// <summary>A page's window that is no part of a screen has come up, over every window there is.</summary>
+	public event Action? WindowRaised;
 
 	/// <summary>The host of a page docked in the in-game interface, which is up for the whole game.</summary>
 	public const string HudHost = "hud";
