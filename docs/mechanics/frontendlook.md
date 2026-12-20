@@ -524,7 +524,7 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   let go at once (its sounds stop, another battle's window may come up over it). A battle window drawn by a scene that
   goes by itself (`openhoi_going`, section 10) is freed the same way once the time its scene asked for has passed
   (BlackICE's battle window as scenes, 2026-12-20). **A card made fresh and let go** by `CGuiWindow.Leave` - the
-  brigade card, the unit card, the sunk ships - the same: drawn by a scene that goes by itself, it is hidden, its scene
+  brigade card, the unit card, the sunk ships, the reorganise window - the same: drawn by a scene that goes by itself, it is hidden, its scene
   goes, and the window is freed once the time asked has passed (BlackICE's cards as scenes, 2026-12-20). **The unit
   panel** drawn by a scene that goes by itself goes in place as the last unit is let go (`GoInPlace`, as a country
   screen): its entries are kept as they were until the scene has gone and the list emptied then; a unit selected while
