@@ -1849,3 +1849,8 @@ wrong before the font's own arithmetic was read.
 - a list of entries' own heights scrolled in part, `CGuiListBox.ScrollFrom`, 2026-12-20 - `frontendlook.md`, section 10;
   and the reorganise window let go by `Leave`. First used for BlackICE's unit panel, which keeps its head in view over
   its brigades and the units under it.
+- event windows and message popups drawn by a mod's scenes, 2026-12-20 - `frontendlook.md`, section 10; `events.md`,
+  section 10; `messages.md`, section 4: an event's options put in the scene's host of their place, the option a playback
+  took marked by `chosen`, an icon's `picture` for a scene, both kinds waiting for the scene's way out. First used for
+  BlackICE's event cards (photograph, text that scrolls, options as wide keys, a deck of the events under the top one)
+  and its report and battle popups.

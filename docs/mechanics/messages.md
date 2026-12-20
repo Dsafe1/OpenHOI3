@@ -163,6 +163,9 @@ It stands at the mouse's x and 150 above its y, moved back only by what it passe
 **OK writes the four into the type and the player's `messagetypes_custom.txt` at once**; Cancel closes. Each right click
 opens another window. A change is to the type, so it holds for every later message of it.
 
+*Ours*, an enhanced game's interface: a popup a mod draws with a scene (`frontendlook.md`, section 10) is closed once
+the scene's own way out has played (`CMessagePopup.Close`), as one with a mod's motion is.
+
 ## 5. The log
 
 **The message log** is `messagelog_window` in the `menubar` window of `interface/menubar.gui`: a list

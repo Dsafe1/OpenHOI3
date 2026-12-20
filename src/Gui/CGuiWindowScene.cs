@@ -529,6 +529,12 @@ public partial class CGuiWindow
 						answer[KeyValue] = filled;
 					}
 				}
+				// The picture it shows - a screen's own, an event's photograph - for a scene drawing its face itself.
+				if (!state.Filled || !ReferenceEquals(state.Picture, icon.ShownPicture))
+				{
+					state.Picture = icon.ShownPicture;
+					answer[KeyPicture] = icon.ShownPicture!;
+				}
 				// The colour the screen tints it with - a bar's fill, else the icon's own tint - and a pie chart's slices,
 				// each [whole percent, colour], from three o'clock against the clock.
 				Color tint = icon.BarColour ?? new Color(icon.Modulate, 1f);
@@ -638,6 +644,7 @@ public partial class CGuiWindow
 		public Color Tint;
 		public object? Slices;
 		public object? Lines;
+		public object? Picture;
 
 		public void Bool(Variant key, ref bool held, bool now)
 		{

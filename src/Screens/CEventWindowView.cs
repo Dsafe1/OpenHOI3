@@ -151,10 +151,13 @@ public sealed partial class CEventWindowView : Control
 			return;
 		}
 		_dismissed = true;
-		if (_window is { HasMotion: true } window && IsInsideTree())
+		if (_window is { } window && (window.HasMotion || window.SceneGoes) && IsInsideTree())
 		{
+			// A window drawn with a scene that goes by itself is held on screen while it goes (frontendlook.md, section 10).
+			bool wasShown = window.Visible;
 			window.Visible = false;
-			GetTree().CreateTimer(window.MotionOut + 0.05f).Timeout += QueueFree;
+			float seconds = window.HasMotion ? window.MotionOut : wasShown ? window.SceneGoing : 0f;
+			GetTree().CreateTimer(seconds + 0.05f).Timeout += QueueFree;
 			return;
 		}
 		QueueFree();
@@ -188,7 +191,8 @@ public sealed partial class CEventWindowView : Control
 		{
 			var button = new CGuiButton();
 			button.Initialise(type, _context);
-			window.AddChild(button);
+			// Where a scene draws the window and hosts the options' place, it lays them out and draws their faces.
+			window.AddBeside(button, CEventWindowLayout.OffsetName(scope));
 			Vector2 size = button.Size;
 			CGuiPoint at = CEventWindowLayout.OptionPosition(height, options.Count, i, offset);
 			button.AnchorLeft = 0f;
@@ -204,7 +208,12 @@ public sealed partial class CEventWindowView : Control
 			CEventOption shownOption = options[i];
 			button.Tooltip = () => new CTooltip { Text = CEffectText.For(Words(), shownOption.Effects, TooltipScope()) };
 			button.Disabled = true;
-			if (Chosen is { } taken && taken != i)
+			if (Chosen is { } taken && window.IsScene)
+			{
+				// A scene is told the option taken by its button's mark, and draws the rest faint itself.
+				button.Chosen = taken == i;
+			}
+			else if (Chosen is { } notTaken && notTaken != i)
 			{
 				button.Modulate = NotTaken;
 			}
@@ -278,8 +287,9 @@ public sealed partial class CEventWindowView : Control
 			return;
 		}
 		_simulation.Post(new CSelectEventOptionCommand(Open.Event, Open.Scope, option));
-		// Its way out plays while the answer is taken; without one it goes at once, as it did.
-		if (_window is { HasMotion: true } shown)
+		// Its way out plays while the answer is taken - a mod's motion or its scene's own going; without one it goes at
+		// once, as it did.
+		if (_window is { } shown && (shown.HasMotion || shown.SceneGoes))
 		{
 			shown.Visible = false;
 		}

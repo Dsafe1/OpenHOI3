@@ -285,6 +285,9 @@ public partial class CGuiIcon : CGuiObject
 			: new AtlasTexture { Atlas = picture, Region = new Rect2(part.SourceX, part.SourceY, part.SourceWidth, part.SourceHeight) };
 	}
 
+	/// <summary>The picture the icon shows, its sprite's own or one a screen gave it - null where it shows none.</summary>
+	public Texture2D? ShownPicture => _rect?.Texture;
+
 	/// <summary>The picture over the whole of the icon again, after <see cref="ShowPicture"/> put it in a part of it.</summary>
 	private void FillBox()
 	{

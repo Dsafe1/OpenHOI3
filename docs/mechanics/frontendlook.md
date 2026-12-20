@@ -731,7 +731,9 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   the engine's tooltip by the meta `openhoi_tooltip`; and `State` gives a shield's `country`
   and its `flag`, for a scene drawing the flag itself - an icon too, with its `frame`, the country being the one last given it
   (`CGuiIcon.SetCountry`; the top bar's `player_flag`); a button's `picture`, its sprite's whole texture, and its
-  `frames`, for a scene drawing the button's own sign in a look of its own; an icon's `colour` - the colour a screen
+  `frames`, for a scene drawing the button's own sign in a look of its own; an icon's `picture`, what it shows - its
+  sprite's frame or a picture a screen gave it, an event's photograph (`CGuiIcon.ShownPicture`) - for a scene drawing it
+  in a box of its own; an icon's `colour` - the colour a screen
   fills a progress bar with (`SetBarColour`), else the icon's own tint, opaque - and a pie chart's `slices`, each
   `[whole percent, colour]` from three o'clock against the clock as the pie draws them, for a scene drawing its own ring
   and matching each party across its windows by its colour (BlackICE's politics screen, 2026-12-20); `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
@@ -807,7 +809,9 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
 - **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files
   name with a `positionType` - the diplomacy screen's continents' buttons (`continent_offset`), its factions' boxes
   (`faction_start`) and their sort buttons (`diplomacy_sort_faction_start`), and the production screen's six sliders
-  (`domestic_eco_slider_start`) - go, in a window drawn with a scene that has a
+  (`domestic_eco_slider_start`), and an event window's options (`event_option_offset`,
+  `event_province_option_offset`; in a playback the option taken is marked by its button's `chosen`, and the rest are
+  left to the scene to draw faint) - go, in a window drawn with a scene that has a
   host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
   out and may draw their faces, and where it does not they stand where the files put them, as ever.
 - **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
