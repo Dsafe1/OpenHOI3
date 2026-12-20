@@ -1825,3 +1825,6 @@ wrong before the font's own arithmetic was read.
 - the theatres screen's list of forces keeping its rows between theatres, 2026-12-20 - `theatresscreen.md`, section 9.
   First used for BlackICE's theatres screen as scenes, where choosing the Italian supreme command took about twenty
   milliseconds and now one to three.
+- a battle window drawn by a scene freed only after its scene has gone, 2026-12-20 - `frontendlook.md`, section 8; and
+  the developer switch `--combat=land|naval|air`, bringing up the window of the game's first battle of that kind
+  (above `RunDeveloperArguments`). First used for BlackICE's province view and battle window as scenes.

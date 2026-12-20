@@ -521,7 +521,9 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   shown once filled, and on an answer hidden and freed once its way out has passed.
 - **A battle's window** (`CCombatWindow`, `combatview.md` section 1) the same way: readied hidden, shown once its two
   sides are hung and filled; whatever lets the battle go hides it and frees it once its way out has passed, the battle
-  let go at once (its sounds stop, another battle's window may come up over it). **The province view**
+  let go at once (its sounds stop, another battle's window may come up over it). A battle window drawn by a scene that
+  goes by itself (`openhoi_going`, section 10) is freed the same way once the time its scene asked for has passed
+  (BlackICE's battle window as scenes, 2026-12-20). **The province view**
   (`CProvinceView`) is one window kept for the game, readied hidden without its motion, so the way in plays as a
   province is selected and the way out as the selection goes. Checked on 2026-12-17 by screenshots of BlackICE's, which
   rise from the foot and sink back.
