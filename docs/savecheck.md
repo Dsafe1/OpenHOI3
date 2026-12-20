@@ -720,6 +720,13 @@ page under Debug between Engine Fixes and Logs, 46 calls - its help, "3 of 4 cho
 a description for `ai_lends_no_units`, `lone_brigade_takes_no_place` and `no_exhaustion_to_neutrality`, an unticked
 one for `sub_surprise_per_ship`, as the mod's `with` names them.
 
+A colour a page pushes is printed `{Text 0.85 0.35 0.35 1}`, its pop `{/}`, and a greyed stretch `{greyed True}`.
+On BlackICE's checkout (`userdir=`, with `OPENHOI3_WORKDIR` a folder whose `tfh\mod\BlackICE GitHub` is a junction to
+it, so that the page's `require` reads the checkout too) the OOB Browser's tree, shut, two hours into 1936: the Soviet
+Union's 94 units without a commander made six of its eight districts red, themselves leaderless; Italy's four roots
+red; Japan's Daihon'ei the dim red of a formation with a commander and a gap below it; the United Kingdom and France
+none. 39 pages, no Lua error.
+
 ## `enhancedstart`
 
 `OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and choices taken after

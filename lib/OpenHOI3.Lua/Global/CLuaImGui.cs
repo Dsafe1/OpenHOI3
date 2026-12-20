@@ -30,6 +30,7 @@ public sealed class CLuaImGui : ILuaGlobalPart
 		Disabled,
 		Tooltip,
 		Clipper,
+		Colour,
 	}
 
 	private readonly List<EScope> _open = new();
@@ -213,6 +214,9 @@ end";
 			["PopID"] = call => End(call, EScope.Id),
 			["BeginDisabled"] = BeginDisabled,
 			["EndDisabled"] = call => End(call, EScope.Disabled),
+			["PushStyleColor"] = call => Begin(call, EScope.Colour, canvas => canvas.PushStyleColor(call.String(1), (float)call.Number(2),
+				(float)call.Number(3), (float)call.Number(4), call.ArgumentCount >= 5 ? (float)call.Number(5) : 1f)),
+			["PopStyleColor"] = PopStyleColor,
 			["BeginTooltip"] = BeginTooltip,
 			["EndTooltip"] = call => End(call, EScope.Tooltip),
 			["ListClipperBegin"] = ListClipperBegin,
@@ -279,6 +283,9 @@ end";
 				break;
 			case EScope.Clipper:
 				canvas.ListClipperEnd();
+				break;
+			case EScope.Colour:
+				canvas.PopStyleColor();
 				break;
 		}
 	}
@@ -371,6 +378,18 @@ end";
 		{
 			canvas.BeginDisabled(call.ArgumentCount < 1 || call.Boolean(1));
 			_open.Add(EScope.Disabled);
+		}
+		return 0;
+	}
+
+	/// <summary><c>PopStyleColor([count])</c>: so many colours ended, one with none given, each as an end of its own.</summary>
+	private int PopStyleColor(CLuaCall call)
+	{
+		// No more than one past what is open: the rest would only be counted as unmatched too.
+		int count = Math.Clamp(call.ArgumentCount >= 1 ? call.Integer(1) : 1, 0, _open.Count + 1);
+		for (int i = 0; i < count; i++)
+		{
+			End(call, EScope.Colour);
 		}
 		return 0;
 	}

@@ -2231,6 +2231,12 @@ public partial class CSession : Node
 		// Whether a save is still being made beside the frames, for its owed time above and the notice (SayWrittenSaves).
 		_savingBeside &= busy;
 		HoldInterface(busy);
+		// A mod's page asked, as it drew, for the map over a province - BlackICE's OOB Browser's "Move to". The camera alone
+		// moves, which it may while hours run (docs/mechanics/modwindows.md, section 6.10).
+		if (_modWindows?.TakeMapCentre() is > 0 and int province)
+		{
+			_mapView.CentreOn(province);
+		}
 		if (busy)
 		{
 			// The game is the hours' until they are collected: the map's camera moves and nothing else reads it.

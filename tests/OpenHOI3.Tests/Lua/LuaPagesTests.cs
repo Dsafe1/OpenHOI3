@@ -711,6 +711,45 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageColoursALabelAndAColourItLeftPushedIsPoppedForIt()
+	{
+		Page("colours", "local ImGui = OpenHOI3.ImGui return { Draw = function() "
+			+ "ImGui.PushStyleColor('Text', 0.5, 0.25, 0.25, 1) ImGui.Selectable('unled', false) ImGui.PopStyleColor() "
+			+ "ImGui.PushStyleColor('Text', 1, 0, 0) ImGui.PushStyleColor('Button', 0, 0, 1, 1) ImGui.PopStyleColor(2) "
+			+ "ImGui.BeginChild('list', 0, 100) ImGui.PushStyleColor('Text', 0, 1, 0, 1) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[]
+			{
+				"PushStyleColor Text 0.5 0.25 0.25 1", "Selectable unled False", "PopStyleColor",
+				// The alpha is the library's opaque where none is given; a count pops so many.
+				"PushStyleColor Text 1 0 0 1", "PushStyleColor Button 0 0 1 1", "PopStyleColor", "PopStyleColor",
+				// Left pushed inside a child: popped before the child is ended, which the library asks of a window's colours.
+				"BeginChild list 0 100", "PushStyleColor Text 0 1 0 1", "PopStyleColor", "EndChild",
+			}, canvas.Calls);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void AColourTheLibraryHasNotIsPushedAsNothingAndItsPopIsToldSo()
+	{
+		Page("nocolour", "local ImGui = OpenHOI3.ImGui return { Draw = function() "
+			+ "ImGui.Text(tostring(ImGui.PushStyleColor('" + CRecordingCanvas.NoSuchColour + "', 1, 0, 0, 1))) ImGui.PopStyleColor(1000000) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "PushStyleColor NoSuchColour 1 0 0 1", "Text false" }, canvas.Calls);
+			Assert.Contains(_reports, report => report.Contains("nocolour") && report.Contains("did not begin"));
+		}
+	}
+
+	[Fact]
 	public void ADrawingThatFailsIsSaidInTheWindowUntilThePageGathersAgain()
 	{
 		Page("failing", "local ImGui = OpenHOI3.ImGui local broken = true return { "

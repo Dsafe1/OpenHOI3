@@ -293,4 +293,15 @@ public sealed class CRecordingCanvas : IModWindowCanvas
 
 	public void BeginDisabled(bool disabled) => Calls.Add("BeginDisabled " + disabled);
 	public void EndDisabled() => Calls.Add("EndDisabled");
+
+	/// <summary>A colour pushed under any name but this one, which stands for one the library has not.</summary>
+	public const string NoSuchColour = "NoSuchColour";
+
+	public bool PushStyleColor(string element, float red, float green, float blue, float alpha)
+	{
+		Calls.Add(System.FormattableString.Invariant($"PushStyleColor {element} {red} {green} {blue} {alpha}"));
+		return element != NoSuchColour;
+	}
+
+	public void PopStyleColor() => Calls.Add("PopStyleColor");
 }

@@ -163,4 +163,12 @@ public interface IModWindowCanvas
 	/// <summary>What follows is greyed and takes no press, until the matching end - where <paramref name="disabled"/> is false, it is as ever.</summary>
 	void BeginDisabled(bool disabled);
 	void EndDisabled();
+
+	/// <summary>
+	/// What follows has one of the library's colours in another, until the matching pop - <paramref name="element"/> by
+	/// the library's own name, <c>Text</c> for a label's words. Answers whether it was pushed: a name the library has not
+	/// pushes nothing.
+	/// </summary>
+	bool PushStyleColor(string element, float red, float green, float blue, float alpha);
+	void PopStyleColor();
 }

@@ -49,4 +49,11 @@ public interface IModPages
 	/// or null; the asking is taken with it. The Wiki opens it (<c>docs/mechanics/wiki.md</c>, section 6).
 	/// </summary>
 	string? TakeWikiOpen();
+
+	/// <summary>
+	/// The province a page asked the map centred on as it drew (<c>OpenHOI3.Map.CentreOn</c>), or 0; the asking is taken
+	/// with it. The map's camera moves to it, which is the screen's alone and no order of the game's
+	/// (<c>docs/mechanics/modwindows.md</c>, section 6.10).
+	/// </summary>
+	int TakeMapCentre();
 }

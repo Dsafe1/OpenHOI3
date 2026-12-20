@@ -393,4 +393,17 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	public void BeginDisabled(bool disabled) => ImGui.BeginDisabled(disabled);
 
 	public void EndDisabled() => ImGui.EndDisabled();
+
+	public bool PushStyleColor(string element, float red, float green, float blue, float alpha)
+	{
+		// By its name only: a number would let a page name the count that ends the list, which is no colour.
+		if (int.TryParse(element, out _) || !System.Enum.TryParse(element, ignoreCase: false, out ImGuiCol colour) || colour == ImGuiCol.COUNT)
+		{
+			return false;
+		}
+		ImGui.PushStyleColor(colour, new System.Numerics.Vector4(red, green, blue, alpha));
+		return true;
+	}
+
+	public void PopStyleColor() => ImGui.PopStyleColor();
 }

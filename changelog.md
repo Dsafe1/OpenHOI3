@@ -11,6 +11,7 @@ for testing and have no section of their own: the first release is the one being
 ### Added
 
 - Linux builds on the releases page, beside the Windows ones.
+- A mod's window page can move the map over a province.
 
 ### Fixed
 

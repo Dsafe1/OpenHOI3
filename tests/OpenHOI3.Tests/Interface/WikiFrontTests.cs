@@ -379,6 +379,8 @@ public class WikiFrontTests
 		public bool TakeRefresh() => false;
 
 		public string? TakeWikiOpen() => null;
+
+		public int TakeMapCentre() => 0;
 	}
 
 	private sealed class CModWikiStandIn : OpenHOI3.Content.Windows.IModWiki

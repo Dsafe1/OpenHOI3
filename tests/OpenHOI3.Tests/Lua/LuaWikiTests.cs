@@ -103,4 +103,27 @@ public sealed class LuaWikiTests : IDisposable
 		Assert.Equal("wiki://leader/272", windows.TakeWikiOpen());
 		Assert.Null(windows.TakeWikiOpen());
 	}
+
+	[Fact]
+	public void AModWindowsPageCentresTheMapOnAProvince()
+	{
+		Write("windows", "units", "return { Draw = function() " +
+			"if OpenHOI3.ImGui.Button('Move to') then OpenHOI3.Map.CentreOn(1861) end " +
+			"if OpenHOI3.ImGui.Button('Nowhere') then OpenHOI3.Map.CentreOn(nil) end end }");
+		CDirectorySettings directories = CDirectorySettings.At(_root);
+		using var scripts = new CAiScripts(directories, _reports.Add);
+		var windows = new CLuaWindows(scripts, directories, key => key, _reports.Add);
+		Assert.Equal(0, windows.TakeMapCentre());
+		var canvas = new CRecordingCanvas();
+		canvas.Pressed.Add("Move to");
+		windows.Draw(windows.Pages.Single(), Ger, canvas);
+		Assert.Equal(1861, windows.TakeMapCentre());
+		Assert.Equal(0, windows.TakeMapCentre());
+		// A unit being built stands in no province: asked for none, the map stays.
+		canvas.Pressed.Clear();
+		canvas.Pressed.Add("Nowhere");
+		windows.Draw(windows.Pages.Single(), Ger, canvas);
+		Assert.Equal(0, windows.TakeMapCentre());
+		Assert.Empty(_reports);
+	}
 }

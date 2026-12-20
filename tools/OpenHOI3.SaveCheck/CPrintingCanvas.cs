@@ -88,7 +88,7 @@ public class CPrintingCanvas : DispatchProxy
 		Type answer = method.ReturnType;
 		if (answer == typeof(bool))
 		{
-			return method.Name.StartsWith("Begin", StringComparison.Ordinal) || method.Name is "TableNextColumn" or "CollapsingHeader" or "TreeNode";
+			return method.Name.StartsWith("Begin", StringComparison.Ordinal) || method.Name is "TableNextColumn" or "CollapsingHeader" or "TreeNode" or "PushStyleColor";
 		}
 		if (answer == typeof((int, bool)))
 		{
@@ -153,6 +153,16 @@ public class CPrintingCanvas : DispatchProxy
 					break;
 				case "Button" or "SmallButton" or "Checkbox" or "InputText" or "PlotLines" or "PlotMany" or "ProgressBar" or "Combo" or "Selectable":
 					yield return "<" + name + "> " + text;
+					break;
+				// A colour pushed: what follows until its pop is drawn in it.
+				case "PushStyleColor":
+					yield return "{" + text + "}";
+					break;
+				case "PopStyleColor":
+					yield return "{/}";
+					break;
+				case "BeginDisabled":
+					yield return "{greyed " + text + "}";
 					break;
 			}
 		}

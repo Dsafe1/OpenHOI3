@@ -25,7 +25,7 @@ public sealed class LuaGlobalTests : IDisposable
 	private static readonly string[] ForThePages =
 	{
 		"CombatTally", "Conversion", "CountryFlags", "CountryModifiers", "CountryVariables", "DateOf", "DayNumber",
-		"GlobalFlags", "Gui", "ImGui", "Interface", "LastCombats", "LeaderDetails", "Localise", "Logs", "OffmapIc",
+		"GlobalFlags", "Gui", "ImGui", "Interface", "LastCombats", "LeaderDetails", "Localise", "Logs", "Map", "OffmapIc",
 		"OrderOfBattle", "Playthrough", "Profile", "ProvinceDetails", "Refresh", "Reseed", "Rules", "Seed", "SetChoice",
 		"SetConversion", "SetFix", "Statistics", "Today", "Trickleback", "Wiki", "Window",
 	};

@@ -309,6 +309,8 @@ public class WikiTests
 		public bool TakeRefresh() => false;
 
 		public string? TakeWikiOpen() => null;
+
+		public int TakeMapCentre() => 0;
 	}
 
 	/// <summary>A mod's articles: one of its own, in the country tab's category, and one adding to every country's page.</summary>

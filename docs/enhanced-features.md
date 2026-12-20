@@ -274,7 +274,7 @@ A game made from files that still give one is told the choice that took its plac
 | Pages that fill a window of the game's own interface | A page that names a window, a screen and an opener | [`nativepages.md`](mechanics/nativepages.md) |
 | Interface elements the engine paints, with no texture | `built_in = { ... }` on an icon or a button; styles in `interface/openhoi/builtin_styles.txt` | [`builtin.md`](mechanics/builtin.md) |
 | Articles in the Wiki and additions to its pages | `script/openhoi/wiki/` | [`wiki.md`](mechanics/wiki.md), section 6 |
-| What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
+| What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen, the map's camera | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
 | A condition only an enhanced game answers true | `has_global_flag = openhoi_enhanced` | [`effects.md`](mechanics/effects.md), section 3.1 |
 
 What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), *The shape*.

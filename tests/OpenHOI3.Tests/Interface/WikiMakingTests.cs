@@ -233,6 +233,8 @@ public class WikiMakingTests
 		public bool TakeRefresh() => false;
 
 		public string? TakeWikiOpen() => null;
+
+		public int TakeMapCentre() => 0;
 	}
 
 	/// <summary>A mod's articles - one of its own, one adding to every country's page and one to the battles' - noting the thread each was built on, as its Lua's would be.</summary>

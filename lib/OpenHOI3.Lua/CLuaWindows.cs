@@ -329,6 +329,8 @@ end"), "=OpenHOI3"))
 
 	public string? TakeWikiOpen() => _calls.TakeWikiOpen();
 
+	public int TakeMapCentre() => _calls.TakeMapCentre();
+
 	public bool TakeRefresh() => _calls.TakeRefresh();
 
 	public IReadOnlyList<Sim.Commands.CCommand> TakePosted()

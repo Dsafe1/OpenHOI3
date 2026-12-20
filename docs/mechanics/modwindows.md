@@ -108,6 +108,7 @@ place and size, which the library remembers - is the engine's; a page draws what
 | room | `GetContentRegionAvail()`, answering `width, height` - what is left to the right and below, for sharing out |
 | parts | `BeginChild(id [, width, height])`, `EndChild`, `TreeNode`, `TreePop`, `PushID`, `PopID` |
 | greyed | `BeginDisabled(disabled)`, `EndDisabled` - what stands between is greyed and takes no press where `disabled` is true; ended whatever was given |
+| another colour | `PushStyleColor(element, r, g, b [, a])`, `PopStyleColor([count])` - one of the library's colours in another until popped, the element by the library's own name - `Text` for a label's or a `Selectable`'s words, `Button`, `FrameBg` - and the alpha opaque where none is given; `count` pops so many. Answers whether it was pushed: a name the library has not, or a number, pushes nothing, and its pop is an end with nothing open. Kept paired as the rest, so a colour pushed inside a child is popped before the child ends, which the library asks of a window's colours. Asked for by the OOB Browser, whose rows are red where a commander is missing |
 | the item before | `IsItemHovered`, `IsItemActive` - held, or typed into - `IsItemDeactivatedAfterEdit` - let go of this frame, changed: a slider released - `SetTooltip(text)` |
 | a number and a bar | `InputFloat(label, value [, decimals])`, answering `changed, value` - a box with no buttons beside it; `ProgressBar(share [, width, text])` - filled to a share of its width, the text over it |
 | a tooltip of the page's own | `BeginTooltip()` ... `EndTooltip()` - what is drawn between them is the tooltip at the mouse, for more than `SetTooltip`'s one text: a coloured line, several. Left open, it is ended with the page's drawing |
@@ -230,6 +231,7 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
 - `OpenHOI3.Logs` - the program's log, section 6.7;
 - `OpenHOI3.Wiki` - the Wiki opened at a page, section 6.8;
 - `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
+- `OpenHOI3.Map` - the map's camera moved over a province, section 6.10;
 - `OpenHOI3.Statistics` - an enhanced game's statistics record (`statisticsrecord.md`, section 7);
 - `OpenHOI3.Playthrough` - an enhanced game's playthrough record (`playthrough.md`, section 6).
 
@@ -518,6 +520,24 @@ that takes the mouse - with 68 fonts declared; and with the line also changing w
 date was drawn in it, set beside a control run without. **The page's own buttons and list were pressed by nobody**
 - a scripted click does not reach the library's window (section 8) - so picking by the button, choosing a font,
 Every element of this name and Restore all are to be tried by hand.
+
+### 6.10 The map's camera: `OpenHOI3.Map`
+
+`OpenHOI3.Map.CentreOn(province)`, called as a page draws, moves the map's camera over that province at the zoom it
+has - what the unit panel's location button and the Wiki's "show on map" do (`CMapView.CentreOn`). Asked for by
+BlackICE's OOB Browser, whose "Move to" moves the map to the unit chosen, as the overlay's does on the original.
+
+- **It is the screen's alone**, as a change of font is (section 6.9): no order, nothing of the game's, not in the
+  hash, not saved, not sent to the other machines. So it is not one of the orders of section 6.1, and it asks no
+  game.
+- **It is done in the frame's own turn**, once a frame, by the session (`IModPages.TakeMapCentre`) - **also while
+  hours run beside the frame**, when the map moves its camera and nothing else (`tick.md`, section 2). A page in the
+  Wiki's window asks the same way.
+- **The last asked in a frame is the one done.** Nothing, a 0 or a number that is no province of the map's leaves
+  the camera where it is: a unit being built stands in none, and a page may ask with its province as it is.
+- **Nothing is selected and no window shuts**: the mod's window stays up over the map, as the overlay's did.
+
+Checked by `LuaWikiTests` - a page's button asking, taken once, and an ask for no province taken as none.
 
 ## 7. How it is drawn
 
