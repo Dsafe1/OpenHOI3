@@ -413,6 +413,51 @@ public partial class CGuiWindow
 	}
 
 	/// <summary>
+	/// For a scene's script drawing a native page's window: an action handed to the page's Lua, <c>Act(action, value,
+	/// player)</c>, done where the game may be read - what it orders is the player's order (nativepages.md, section 7).
+	/// </summary>
+	public void PageAct(string action, Variant value)
+	{
+		string text = value.VariantType switch
+		{
+			Variant.Type.Nil => "",
+			Variant.Type.Bool => value.AsBool() ? "1" : "0",
+			Variant.Type.Float => value.AsDouble().ToString(System.Globalization.CultureInfo.InvariantCulture),
+			_ => value.ToString(),
+		};
+		PageActed?.Invoke(action, text);
+	}
+
+	/// <summary>Raised by <see cref="PageAct"/>: the native pages hear it for the page whose window this is.</summary>
+	public event Action<string, string>? PageActed;
+
+	/// <summary>
+	/// For a scene's script: a country screen opened by its name - <c>production</c>, <c>technology</c>, <c>diplomacy</c>,
+	/// <c>politics</c>, <c>intelligence</c>, <c>theatres</c> - as its tab opens it; nothing where it is open already.
+	/// Answers whether there is such a screen.
+	/// </summary>
+	public bool OpenScreen(string name) => _sceneContext?.OpenScreen?.Invoke(name) == true;
+
+	/// <summary>For a scene's script: a native page's window opened, or shut where it is up, by the page's name.</summary>
+	public bool TogglePage(string name) => _sceneContext?.TogglePage?.Invoke(name) == true;
+
+	/// <summary>
+	/// The scene handed what its native page gathered, as the page's JSON reads (nativepages.md, section 7): its root's
+	/// <c>openhoi_page(data)</c>, where it has one.
+	/// </summary>
+	public void HandPage(string json)
+	{
+		if (Scene is not { } root || !root.HasMethod(PageMethod))
+		{
+			return;
+		}
+		Variant data = Json.ParseString(json);
+		root.Call(PageMethod, data);
+	}
+
+	private static readonly StringName PageMethod = "openhoi_page";
+
+	/// <summary>
 	/// For a scene's script: how much the player lets the interface sway and lean with the camera, 0 to 1 - a scene that
 	/// moves with the map multiplies its motion by it (<see cref="CInterfaceMotion"/>).
 	/// </summary>
@@ -694,6 +739,12 @@ public partial class CGuiWindow
 
 	/// <summary>A node of the window's scene by its name, or null - in a window of its declaration, always null.</summary>
 	public Node? FindSceneNode(string name) => _sceneNodes.GetValueOrDefault(name);
+
+	/// <summary>
+	/// A control of the window's scene by its node's name, anywhere in it - a place the scene keeps for something the
+	/// engine puts in it, a docked page's window (nativepages.md, section 7); null where there is none.
+	/// </summary>
+	public Control? FindSceneControl(string name) => Scene?.FindChild(name, true, false) as Control;
 
 	/// <summary>
 	/// An element a screen makes beside the window's declared ones, put in the window at the place the files name: in a

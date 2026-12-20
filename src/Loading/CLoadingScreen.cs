@@ -183,6 +183,12 @@ public partial class CLoadingScreen : CanvasLayer
 	/// drawn whole before the next piece, so that the slideshow carries on through a load done on the main thread rather than
 	/// stopping on one picture until it ends (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is due.
 	/// </summary>
+	/// <summary>
+	/// Main-thread work done in short slices with a frame between each: the slideshow let fade meanwhile, a step a slice -
+	/// the fade a little coarser, the work not held back by it (<c>CGuiContext.LoadScenes</c>).
+	/// </summary>
+	public void SlidesMoveBetweenSlices(bool on) => _picture.MayChange = on;
+
 	public async Task Breathe()
 	{
 		if (!_picture.Due)

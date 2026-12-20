@@ -36,6 +36,12 @@ public partial class CNativePages : Control
 		public CNativeWindowCanvas? Canvas { get; set; }
 		public bool Gathered { get; set; }
 		public ulong CollectedAt { get; set; }
+
+		/// <summary>What its scene was last handed, so that the same is not handed again.</summary>
+		public string? Handed { get; set; }
+
+		/// <summary>What its scene asked of the page, to be done where the game may be read.</summary>
+		public List<(string Action, string Value)> Asked { get; } = new();
 	}
 
 	private CGuiContext _context = null!;
@@ -44,12 +50,18 @@ public partial class CNativePages : Control
 	private Func<bool> _busy = () => false;
 	private Func<string, bool> _hostOpen = _ => false;
 	private Func<string, bool> _hostCovered = _ => false;
+	private Func<string, string, Control?> _dockIn = (_, _) => null;
 	private CCountryTag _player;
 	private List<CShown>? _shown;
 
+	/// <param name="dockIn">
+	/// The node of a host's scene of that name a docked page's window is put in (section 7), or null where the host is drawn
+	/// by no scene or has no such node.
+	/// </param>
 	public void Setup(CGuiContext context, CSimulation simulation, Func<IModPages?> pages, Func<bool> busy, Func<string, bool> hostOpen,
-		Func<string, bool> hostCovered, CCountryTag player)
+		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, Control?>? dockIn = null)
 	{
+		_dockIn = dockIn ?? ((_, _) => null);
 		_context = context;
 		_simulation = simulation;
 		_pages = pages;
@@ -103,7 +115,21 @@ public partial class CNativePages : Control
 		page.Canvas = new CNativeWindowCanvas(window, _context, page.Page.Name);
 		page.Gathered = false;
 		page.CollectedAt = 0;
-		AddChild(window);
+		page.Handed = null;
+		page.Asked.Clear();
+		CShown mine = page;
+		window.PageActed += (action, value) => mine.Asked.Add((action, value));
+		// A docked page's window goes in its host's scene, at the node of the name the page gives, and moves with it; it
+		// fills that node. Where the host has no such node it stands over the screen at its own position.
+		if (page.Page.Dock.Length > 0 && _dockIn(page.Page.Host, page.Page.Dock) is { } dock)
+		{
+			dock.AddChild(window);
+			window.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		}
+		else
+		{
+			AddChild(window);
+		}
 		// Hidden until it is gathered and filled once: no frame of the bare layout.
 		window.Visible = false;
 		if (window.TryFindButton(CloseButton) is { } close)
@@ -117,7 +143,22 @@ public partial class CNativePages : Control
 		page.Window?.QueueFree();
 		page.Window = null;
 		page.Canvas = null;
+		page.Handed = null;
+		page.Asked.Clear();
 	}
+
+	/// <summary>
+	/// Whether a page is docked and its host is up: the in-game interface's (<c>hud</c>) always, a country screen's while it
+	/// is open. A docked page's window is made as its host comes up and kept after, hidden with it, so that it goes with the
+	/// screen's own way out; it is gathered only while the host is up.
+	/// </summary>
+	private bool DockUp(CShown page)
+	{
+		return page.Page.Host.Equals(HudHost, StringComparison.OrdinalIgnoreCase) || _hostOpen(page.Page.Host);
+	}
+
+	/// <summary>The host of a page docked in the in-game interface, which is up for the whole game.</summary>
+	public const string HudHost = "hud";
 
 	public override void _Process(double delta)
 	{
@@ -127,6 +168,11 @@ public partial class CNativePages : Control
 		}
 		foreach (CShown page in shown)
 		{
+			if (page.Page.Dock.Length > 0)
+			{
+				ProcessDocked(pages, page);
+				continue;
+			}
 			bool hosted = page.Page.Host.Length > 0;
 			bool hostOpen = hosted && _hostOpen(page.Page.Host);
 			// The opener stands while the host screen is open, and the window goes with the screen.
@@ -178,7 +224,39 @@ public partial class CNativePages : Control
 			{
 				continue;
 			}
+			Serve(pages, page);
+		}
+	}
 
+	/// <summary>A docked page: its window made as its host comes up, and served while it is up.</summary>
+	private void ProcessDocked(IModPages pages, CShown page)
+	{
+		bool up = DockUp(page);
+		// The host's scene may be made again (a new game): a window whose dock went is made afresh.
+		if (page.Window is not null && !GodotObject.IsInstanceValid(page.Window))
+		{
+			page.Window = null;
+			page.Canvas = null;
+		}
+		if (up && page.Window is null)
+		{
+			Open(page);
+		}
+		if (!up || page.Window is null || page.Canvas is null)
+		{
+			return;
+		}
+		Serve(pages, page);
+	}
+
+	/// <summary>A page's window up: filled, its scene handed what it gathered, its orders posted, and gathered again in time.</summary>
+	private void Serve(IModPages pages, CShown page)
+	{
+		if (page.Window is null || page.Canvas is null)
+		{
+			return;
+		}
+		{
 			if (page.Gathered)
 			{
 				pages.Fill(page.Page, _player, page.Canvas);
@@ -186,7 +264,7 @@ public partial class CNativePages : Control
 				if (page.Canvas.TakeClose())
 				{
 					Shut(page);
-					continue;
+					return;
 				}
 			}
 			// What it ordered as it filled is posted as a player's order, and it gathers again soon after.
@@ -203,12 +281,33 @@ public partial class CNativePages : Control
 			{
 				page.CollectedAt = 0;
 			}
+			// What its scene asked is done where the game may be read, and gathered again at once to show what came of it.
+			if (!_busy() && page.Asked.Count > 0)
+			{
+				foreach ((string action, string value) in page.Asked.ToArray())
+				{
+					pages.Act(_simulation.State, page.Page, _player, action, value);
+				}
+				page.Asked.Clear();
+				foreach (Sim.Commands.CCommand command in pages.TakePosted())
+				{
+					_simulation.Post(command);
+				}
+				// Gathered again once the orders have reached the game.
+				page.CollectedAt = Time.GetTicksMsec() - (ulong)((CollectEvery - AfterAnOrder) * 1000.0);
+			}
 			// Gathered after the frame's filling, for the next - and not while the game's hours run beside the frame.
 			if (!_busy() && (!page.Gathered || Time.GetTicksMsec() - page.CollectedAt >= CollectEvery * 1000.0))
 			{
 				pages.Collect(_simulation.State, page.Page, _player);
 				page.Gathered = true;
 				page.CollectedAt = Time.GetTicksMsec();
+				// A window drawn by a scene is handed what was gathered, where it changed.
+				if (page.Window.IsScene && pages.SceneData(page.Page, _player) is { } json && json != page.Handed)
+				{
+					page.Handed = json;
+					page.Window.HandPage(json);
+				}
 			}
 		}
 	}

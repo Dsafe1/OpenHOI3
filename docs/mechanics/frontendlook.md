@@ -70,8 +70,9 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   slides stop"): between two pieces of work on the main thread - each step of `OnMain`, each way of the map's surface
   made, each country screen drawn unseen - a picture that has held its time is let come in and its fade drawn whole
   before the next piece (`CLoadingScreen.Breathe`), where before the pictures stood still until the main thread's work
-  was all done, some 5 s at the program's start. The mod's window scenes are loaded on Godot's loading threads
-  (`CGuiContext.LoadScenes`), the frames going on, where on the main thread BlackICE's 182 files stopped them 3 s.
+  was all done, some 5 s at the program's start. The mod's window scenes are loaded a slice at a time, a frame
+  after each 40 ms, the slideshow's fade going on a step a frame (`CGuiContext.LoadScenes`), where in one piece BlackICE's 182 files stopped the frames 3 s. Not on
+  Godot's loading threads: tried, the heap was corrupted as the main thread made windows of the same scenes.
 - **The next picture is read ahead** on a thread of its own, and made a texture while a picture holds, never in a fade;
   a picture not yet read holds the one before until it is.
 - **The size**: each picture **covers the screen** - scaled by the larger of the screen's width over its own and the

@@ -482,6 +482,45 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void ANativePageHandsItsSceneWhatItGatheredAsJsonAndDoesWhatTheSceneAsks()
+	{
+		// A page whose window a scene draws: docked in the in-game interface, with no Fill; its Scene shapes what the scene
+		// is handed, and its Act posts the original's command as a press in Collect would.
+		Page("bar", "local got = '' return { window = 'bar_window', host = 'hud', dock = 'Dock', "
+			+ "Collect = function(player) return { days = 120.5, name = 'Ground \\\"Forces\\\"', tiers = { 90, 360 }, on = true, got = got } end, "
+			+ "Scene = function(data) return data end, "
+			+ "Act = function(action, value, player) got = action .. '=' .. value "
+			+ "CCurrentGameState.Post(CSetVariableCommand(CCountryDataBase.GetTag(player), CString('national_focus'), CFixedPoint(tonumber(value)))) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CModPage page = Assert.Single(windows.Pages);
+			Assert.True(page.IsNative);
+			Assert.Equal(("hud", "Dock"), (page.Host, page.Dock));
+			CGameState state = State();
+			windows.Collect(state, page, Ger);
+			string json = windows.SceneData(page, Ger)!;
+			using (System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(json))
+			{
+				System.Text.Json.JsonElement root = read.RootElement;
+				Assert.Equal(120.5, root.GetProperty("days").GetDouble());
+				Assert.Equal("Ground \"Forces\"", root.GetProperty("name").GetString());
+				Assert.Equal(new[] { 90.0, 360.0 }, root.GetProperty("tiers").EnumerateArray().Select(e => e.GetDouble()));
+				Assert.True(root.GetProperty("on").GetBoolean());
+			}
+			// Filled with no Fill: nothing, and no failure.
+			windows.Fill(page, Ger, null!);
+			windows.Act(state, page, Ger, "focus", "4");
+			var posted = Assert.IsType<OpenHOI3.Sim.Commands.CSetVariableCommand>(Assert.Single(windows.TakePosted()));
+			Assert.Equal(CFixedPoint.FromInt(4), posted.Value);
+			Assert.Empty(state.Outbox);
+			windows.Collect(state, page, Ger);
+			Assert.Contains("\"got\":\"focus=4\"", windows.SceneData(page, Ger));
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsAProvincesOwnFiguresInThousandths()
 	{
 		Page("province", "local ImGui = OpenHOI3.ImGui return { "
@@ -1291,7 +1330,7 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
-	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillFunction()
+	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillSceneOrActFunction()
 	{
 		Page("sliders", "return { title = 'T', window = 'my_window', host = 'production', opener = 'my_opener', Fill = function() end }");
 		Page("plain", "return { Draw = function() end }");
@@ -1305,7 +1344,7 @@ public sealed class LuaPagesTests : IDisposable
 			Assert.False(windows.Pages.Single(page => page.Name == "plain").IsNative);
 			// A window named and nothing to fill it with: no page.
 			Assert.DoesNotContain(windows.Pages, page => page.Name == "broken");
-			Assert.Single(_reports, report => report.Contains("names a window and has no Fill function"));
+			Assert.Single(_reports, report => report.Contains("names a window and has no Fill, Scene or Act function"));
 		}
 	}
 

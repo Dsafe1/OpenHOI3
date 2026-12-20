@@ -10,7 +10,7 @@ namespace OpenHOI3.Content.Windows;
 /// <param name="Group">The localisation key of the tab it stands under; empty for a page that names none.</param>
 /// <param name="GroupOrder">Where its tab stands among the tabs: the lowest any of the tab's pages gives, lower first.</param>
 public sealed record CModPage(string Name, string Title, int Order, string Group = "", int GroupOrder = 0,
-	string Window = "", string Host = "", string Opener = "")
+	string Window = "", string Host = "", string Opener = "", string Dock = "")
 {
 	/// <summary>
 	/// Whether the page fills a window of the interface files and is no page of the mod's own windows: it names one

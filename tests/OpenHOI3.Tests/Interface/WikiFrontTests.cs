@@ -381,6 +381,11 @@ public class WikiFrontTests
 		public string? TakeWikiOpen() => null;
 
 		public int TakeMapCentre() => 0;
+		public string? SceneData(OpenHOI3.Content.Windows.CModPage page, CCountryTag player) => null;
+
+		public void Act(CGameState state, OpenHOI3.Content.Windows.CModPage page, CCountryTag player, string action, string value)
+		{
+		}
 	}
 
 	private sealed class CModWikiStandIn : OpenHOI3.Content.Windows.IModWiki

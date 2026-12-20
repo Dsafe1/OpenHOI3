@@ -118,3 +118,27 @@ screen opens - BlackICE's two openers wait for its production page to have dropp
 `frontendlook.md`, section 8); covered and uncovered it is shown and hidden at once.
 
 **A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.
+
+## 7. A page drawn by a scene, docked in a screen
+
+Asked by the user, 2026-12-20, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
+Country Info pages shown in the country screens and the top bar, each drawn by the mod's own scene. Three additions,
+each a page's choice:
+
+- **`dock = "<node>"`** with a `host`: the page's window is made as its host comes up and put **inside the host's
+  scene**, at the node of that name, filling it, so that it moves, leans and goes with the screen; it is kept after,
+  hidden with the host, and gathered only while the host is up. `host = "hud"` is the in-game interface's top bar, up
+  the whole game. Where the host has no scene or no such node the window stands over the screen at its own position.
+  A docked page has no opener and no close.
+- **`Scene(data, player)`**: a page's window drawn by a mod's scene (`window_scene`) is handed, after each gathering
+  where it changed, what `Scene` answers from what `Collect` last answered - or that answer itself where the page has
+  no `Scene` - as JSON, which the engine reads into a dictionary and gives the scene's root's
+  **`openhoi_page(data)`**. A table whose keys run 1 to n is an array, any other an object; numbers, texts and
+  truths as they are; what JSON cannot hold is null. **The scene never reads the game**: it shows what it is handed.
+- **`Act(action, value, player)`**: the scene asks with **`window.PageAct(action, value)`**, the value made a text
+  (a truth `1` or `0`). It is done where the game may be read, as a `Collect` is - what the mod's Lua posts there is
+  the player's order - and the page gathers again a quarter of a second later.
+
+A page with a window needs a `Fill`, a `Scene` or an `Act`. And for any scene: **`window.OpenScreen(name)`** opens a
+country screen by the name a host is given, as its tab would; **`window.TogglePage(name)`** opens or shuts a native
+page's window by its page's name (`CNativePages`, `CGuiWindow.FindSceneControl`).

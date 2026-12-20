@@ -53,6 +53,12 @@ public sealed class CGuiContext
 	/// <summary>The original's mouse cursors, one for the whole run, which a screen shows one of by number (cursors.md).</summary>
 	public CGameCursors? Cursors { get; set; }
 
+	/// <summary>A country screen opened by its name, for a scene's script (<see cref="CGuiWindow.OpenScreen"/>); set by the game.</summary>
+	public Func<string, bool>? OpenScreen { get; set; }
+
+	/// <summary>A native page's window opened or shut by the page's name, for a scene's script; set by the game.</summary>
+	public Func<string, bool>? TogglePage { get; set; }
+
 	/// <summary>The install's effect files as Godot shaders, a mod's over the install's (<c>docs/mechanics/shaders.md</c>).</summary>
 	public required CEffectShaders Effects { get; init; }
 
@@ -85,52 +91,32 @@ public sealed class CGuiContext
 	/// <summary>
 	/// Ours: every scene the mod draws a window with loaded ahead of its first use, behind the loading screen, and kept -
 	/// each file brings its own script, read and compiled as it is loaded, some 20 ms, which a screen's first opening paid
-	/// for every window it made (frontendlook.md, section 10). Loaded on Godot's loading threads, the frames going on
-	/// meanwhile - <paramref name="nextFrame"/> awaited between looks - where on the main thread the 182 files of BlackICE
-	/// stopped the loading screen some 3 s. Answers how many files were loaded.
+	/// for every window it made (frontendlook.md, section 10). Loaded on the main thread a slice at a time, a frame drawn -
+	/// <paramref name="nextFrame"/> awaited - after each 40 ms or so, so that the loading screen goes on, where in one
+	/// piece the 182 files of BlackICE stopped it some 3 s. Not on Godot's loading threads: tried, the process's heap was
+	/// corrupted as the main thread made windows of the same scenes. Answers how many files were loaded.
 	/// </summary>
 	public async System.Threading.Tasks.Task<int> LoadScenes(Func<System.Threading.Tasks.Task> nextFrame)
 	{
 		var paths = new HashSet<string>(StringComparer.Ordinal);
-		var pending = new List<string>();
+		var slice = System.Diagnostics.Stopwatch.StartNew();
 		foreach (Content.Frontend.CWindowScene scene in WindowScenes.All)
 		{
 			if (!paths.Add(scene.Path))
 			{
 				continue;
 			}
-			if (ResourceLoader.LoadThreadedRequest(scene.Path, "PackedScene", false, ResourceLoader.CacheMode.Reuse) == Error.Ok)
+			LoadSceneNow(scene.Path);
+			if (slice.ElapsedMilliseconds >= 40)
 			{
-				pending.Add(scene.Path);
-			}
-			else
-			{
-				LoadSceneNow(scene.Path);
-			}
-		}
-		while (pending.Count > 0)
-		{
-			await nextFrame();
-			for (int i = pending.Count - 1; i >= 0; i--)
-			{
-				string path = pending[i];
-				ResourceLoader.ThreadLoadStatus status = ResourceLoader.LoadThreadedGetStatus(path);
-				if (status == ResourceLoader.ThreadLoadStatus.InProgress)
-				{
-					continue;
-				}
-				pending.RemoveAt(i);
-				if (status == ResourceLoader.ThreadLoadStatus.Loaded && ResourceLoader.LoadThreadedGet(path) is PackedScene packed)
-				{
-					_scenesLoaded.Add(packed);
-				}
-				// A file that failed is reported where its window is made (CGuiWindow.MakeScene), which then builds it as declared.
+				await nextFrame();
+				slice.Restart();
 			}
 		}
 		return _scenesLoaded.Count;
 	}
 
-	/// <summary>A scene loaded on the main thread, where the loading threads would not take it.</summary>
+	/// <summary>A scene loaded and kept.</summary>
 	private void LoadSceneNow(string path)
 	{
 		try

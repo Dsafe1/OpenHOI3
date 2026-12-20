@@ -311,6 +311,11 @@ public class WikiTests
 		public string? TakeWikiOpen() => null;
 
 		public int TakeMapCentre() => 0;
+		public string? SceneData(OpenHOI3.Content.Windows.CModPage page, CCountryTag player) => null;
+
+		public void Act(CGameState state, OpenHOI3.Content.Windows.CModPage page, CCountryTag player, string action, string value)
+		{
+		}
 	}
 
 	/// <summary>A mod's articles: one of its own, in the country tab's category, and one adding to every country's page.</summary>

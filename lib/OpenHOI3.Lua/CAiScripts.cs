@@ -711,6 +711,23 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		}
 	}
 
+	/// <summary>
+	/// The same, answering what the function answers: <paramref name="results"/> values, or null where it failed (reported).
+	/// </summary>
+	public object?[]? CallOutsideGame(string function, int results, params object?[] arguments)
+	{
+		_state = null;
+		try
+		{
+			return _lua.Call(function, results, arguments);
+		}
+		catch (CLuaException e)
+		{
+			Fail(e.Message);
+			return null;
+		}
+	}
+
 	/// <summary>A chunk run in the state, a Lua error reported and false answered.</summary>
 	public bool RunChunk(byte[] chunk, string name)
 	{

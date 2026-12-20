@@ -22,6 +22,9 @@ public partial class CTopBar : Control
 	private CSimulation _simulation = null!;
 	private CGuiWindow? _window;
 
+	/// <summary>A control of the bar's scene by its name, for a docked page's window; null with no scene or none so named.</summary>
+	public Control? SceneControl(string name) => _window?.FindSceneControl(name);
+
 	private CGuiTextBox? _energy;
 	private CGuiTextBox? _metal;
 	private CGuiTextBox? _rareMaterials;

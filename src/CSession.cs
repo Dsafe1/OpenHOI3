@@ -496,11 +496,9 @@ public partial class CSession : Node
 		var scenes = Stopwatch.StartNew();
 		if (_gui is { } gui && gui.WindowScenes.Count > 0)
 		{
-			int loaded = await gui.LoadScenes(async () =>
-			{
-				await screen.Drawn();
-				await screen.Breathe();
-			});
+			screen.SlidesMoveBetweenSlices(true);
+			int loaded = await gui.LoadScenes(screen.Drawn);
+			screen.SlidesMoveBetweenSlices(false);
 			GD.Print($"Scenes loaded ahead: {loaded} in {scenes.ElapsedMilliseconds} ms.");
 			await screen.Drawn();
 		}
@@ -1547,7 +1545,10 @@ public partial class CSession : Node
 			if (_enhancedGame && Player is not null)
 			{
 				_nativePages = new CNativePages();
-				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag);
+				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag, DockIn);
+				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
+				gui.OpenScreen = OpenScreenNamed;
+				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
 				// which a page's opener on the production screen had covered - and under an event's window that came up
@@ -3028,6 +3029,40 @@ public partial class CSession : Node
 	private CNativePages? _nativePages;
 
 	/// <summary>Whether the country screen a native page names as its host is open, by the name the page gives it.</summary>
+	/// <summary>A country screen by its name, as a page's host names it; null for any other.</summary>
+	private CCountryView? ScreenNamed(string host) => host.ToLowerInvariant() switch
+	{
+		"production" => _production,
+		"technology" => _technology,
+		"diplomacy" => _diplomacy,
+		"politics" => _politics,
+		"intelligence" => _espionage,
+		"theatres" => _theatres,
+		_ => null,
+	};
+
+	/// <summary>Where a docked page's window goes: the node of that name in its host's scene - the top bar's for <c>hud</c>.</summary>
+	private Control? DockIn(string host, string dock)
+	{
+		return host.Equals(CNativePages.HudHost, System.StringComparison.OrdinalIgnoreCase)
+			? _topBar?.SceneControl(dock)
+			: ScreenNamed(host)?.SceneControl(dock);
+	}
+
+	/// <summary>A country screen opened by its name, as its tab opens it; nothing where it is open. False for no such screen.</summary>
+	private bool OpenScreenNamed(string name)
+	{
+		if (ScreenNamed(name) is not { } view)
+		{
+			return false;
+		}
+		if (!view.IsOpen)
+		{
+			Toggle(view);
+		}
+		return true;
+	}
+
 	private bool HostScreenOpen(string host)
 	{
 		CCountryView? view = host.ToLowerInvariant() switch

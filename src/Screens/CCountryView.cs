@@ -29,6 +29,9 @@ public abstract partial class CCountryView : Control
 	/// <summary>The main window, or null when no file declares it.</summary>
 	protected CGuiWindow? Window { get; private set; }
 
+	/// <summary>A control of the screen's scene by its name, for a docked page's window; null with no scene or none so named.</summary>
+	public Control? SceneControl(string name) => Window?.FindSceneControl(name);
+
 	/// <summary>The country the screen is about.</summary>
 	public CCountry Player { get; set; } = null!;
 
