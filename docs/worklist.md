@@ -40,17 +40,28 @@ Four choices sit under all of it:
 lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the
 first year of the war, recorded and played back across two loads, and tried with `--click` in the lobby and in play.
 **Measured** against the original's own Arcade game, and held in a check that needs no savegame
-(`SaveCheck arcadestart <install>`, 84 of 84): at the first screen each great power's stockpile of supplies and fuel,
+(`SaveCheck startfigures <install> arcade`, 84 of 84): at the first screen each great power's stockpile of supplies and fuel,
 its usage, its convoys and its free transports the original's, none having any - the reading's most surprising
 consequence, and the original's; and Germany's stockpile the original's to the thousandth on three days of the first
 month (`supply.md`, section 19, *Measured*, which says how that game is made). **To be tried by hand**: a game played
 in it for a while, at war.
 
-**The specs' other measurements still name the files they were made on** - twenty specs, some 130 mentions, the
-saves on one machine - where the rule is now that a spec says how the game is made and what it holds (`CLAUDE.md`,
-*Always*, *Check against the savegame*; `savecheck.md`, *The start-date check*). Reworking them is not begun: each
-wants the game's making set down, which for the long Ireland game is a played campaign nobody makes again, and a
-check with no save where the figure does not hang on a roll.
+**The specs no longer hang on saves one machine has** (`CLAUDE.md`, *Always*, *Check against the savegame*). Done:
+`savecheck.md`, *The games the checks were run on*, says how each game a result names is made and whose its figures
+are - anybody's for a first screen and a country nothing was ordered in, one game's for what the AI did; every spec
+passage that named a file says which kind it is; `savegame.md` says at its head that its results are readings any
+save of the original's shows; and `SaveCheck startfigures <install> [arcade]` holds the original's 1936 first screen,
+Normal and Arcade, with no savegame. **Left**:
+
+- **The United Kingdom's supplies at a Normal first screen**, 256.514 over the original's in ours - more than the
+  original's own runs part by, found in making the table and not explained (`stockpile.md`, section 3).
+- **The later bookmarks' first screens** are anybody's and are in no check without a save yet: the next unit number at
+  each (7201, 7875, 8098; `units.md`, section 3) and the great powers' stockpiles would go in `startfigures`.
+- **A game with something of each kind in it, made by a recipe**: the battles, carriers and lend-lease the reader's
+  results want were found in the Irish watches and Germany's later 1936, which nobody makes again. A short list of
+  what to order from a first screen to have each in a save a week on would let anybody run those results.
+- **What one game did** stays what it was seen to be: the AI's marches of the first days, the orders of 20 June 1944,
+  Italy's seats of March 1936. No recipe gives those again; the rules they bear on stand on the readings and the tests.
 
 **The Strategic Effects window's search** (`mechanics/strategiceffects.md`, section 9): a box right of the event tab
 that narrows both views by name or effect, an enhanced game's, the mod's window. Built, tested and tried with

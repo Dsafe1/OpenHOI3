@@ -652,7 +652,8 @@ hour (`units.md`, "A file of units as a game runs"). The AI's `staging_province`
 
 **Against the saves.** `OpenHOI3.SaveCheck march` moves every fleet of the earlier save forward and sets it beside the
 later; a fleet's passengers now come aboard as the save has them and go with it. On 2026-10-15 the French fleet carrying
-the Division de Tonkin gives, from `Germany1936_01_07_22` to `_01_08_02`, from `_02` to `_03` and from `_03` to `_07`, a
+the Division de Tonkin gives, over three stretches of the German week - 7 January 22:00 to 8 January 02:00, on to 03:00
+and on to 07:00, one game's (`docs/savecheck.md`, *The games the checks were run on*) - a
 passenger standing where its fleet does 1 of 1 and where the hours took it - province and previous province - 1 of 1.
 
 **A trial**, since no save has a landing: `OpenHOI3.SaveCheck landing <install> [country] [enemy] [hand|mission][-defended]
@@ -689,7 +690,7 @@ plane or a paratrooper: `OpenHOI3.SaveCheck airborne <install> [paradrop|carrier
   delivers at 4:00 and loads again at 9:00, and over five days carries 13.6 supplies there, about 1.5 a load - what
   Garmisch went short of, under the cap of 15.
 
-**The two select buttons, tried with `--click`** (section 12). France played in `Germany1936_01_07_22`, the
+**The two select buttons, tried with `--click`** (section 12). France played in the German week's save of 7 January 22:00 - any save with a fleet carrying an army does - the
 French transport fleet selected: its panel lists the Division de Tonkin, `select_land` pressable and `select_air` greyed;
 `select_land` pressed, the Division de Tonkin's panel stands alone, the map where it was; `select_air` pressed instead,
 nothing - and a press of the Diplomacy button after it opens the screen, the run's positive control. The United Kingdom

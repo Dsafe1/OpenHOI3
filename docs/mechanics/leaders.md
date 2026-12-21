@@ -261,7 +261,7 @@ faithful: four at another rank, and everybody to come at rank 1.
 ## 6. What the save says
 
 `OpenHOI3.SaveCheck <install> <save>` sets the leaders of a new game beside a savegame two
-days into one (`Germany1936_01_01_00.hoi3`): `confirmed`
+days into one - Germany's first screen of 1936, which anybody's new game of the original's gives: `confirmed`
 
 | | agree |
 | --- | --- |

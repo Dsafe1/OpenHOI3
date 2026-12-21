@@ -174,7 +174,7 @@ countries; it is worked out here when asked for (`CCountryLists.StrongAlliesAtWa
 section 2).
 
 (measured, 2026-11-18, a look) `OpenHOI3.SaveCheck load` with a later save sets each country's entries made since the
-earlier save beside the later save's `alliance` list. `Ireland1939_09_01_00.hoi3` played to `_09_06_18`: Poland alone
+earlier save beside the later save's `alliance` list. A game of the original's at 1 September 1939 run on here to its save of 6 September 18:00, one game's: Poland alone
 has entries in both, small charges at midnight and no credit - nobody fights in Poland beside it that week - 23
 summing to -0.020 in the save and 32 summing to -0.016 in ours. Ours has more Polish units in battles at midnight, which
 is the AI's moves, and more entries of 0.000 - 14 to the save's 3 - which at Poland's 52 IC is a unit of one brigade;

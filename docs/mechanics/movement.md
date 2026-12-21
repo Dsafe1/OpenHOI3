@@ -410,8 +410,8 @@ the move:
 - **`loaded`** after the saves loads the earlier save as a game (`savegame.md`) and takes each division as it
   loads - its own brigades, their technology, its leader and whether it is falling back - where without it a
   division is put together out of a new game's brigades and the start date's technology, which only a save of
-  early 1936 answers. *Measured* 2026-11-14 on the war start of 6 September 1939 (`Ireland1939_09_06_18`, two
-  reference runs saved hourly): seven single hours, 57 to 60 of 55 to 61 divisions an hour to the
+  early 1936 answers. *Measured* 2026-11-14 on the war start of 6 September 1939 (the Irish watch at 18:00 that day, one
+  game's, run on twice in the original and saved hourly; `docs/savecheck.md`, *The games the checks were run on*): seven single hours, 57 to 60 of 55 to 61 divisions an hour to the
   thousandth with it, 40 to 45 without - the misses without it Poland's retreating divisions, a tenth faster,
   and the 1939 brigades and technology. Those left with it are a Hungarian cavalry division in mountain mud
   (0.032 an hour in the saves, 0.072 here), a German division of a headquarters brigade alone (0.019, 0.150)

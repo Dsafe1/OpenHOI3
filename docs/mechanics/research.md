@@ -394,7 +394,8 @@ practical, by the same diminishing gain a finished level gives (section 4): `con
   thousandth.
 
 (measured, 2026-11-18) `OpenHOI3.SaveCheck load` with a later save now sets these practicals beside it.
-`Ireland1940_05_23_15.hoi3` played one hour to `_16`: the land practical moved for the same two countries in the save
+The Irish watch's save of 23 May 1940 15:00 run one hour here to its next, one game's (`docs/savecheck.md`, *The games
+the checks were run on*): the land practical moved for the same two countries in the save
 and in ours, 100 of 101 countries the save's, France 6.456 to the save's 6.459 and ours 6.458 - a battle fewer of its
 in ours that hour. Five hours to `_20`: France 6.479 saved and 6.472 ours, Germany's air practical 20.763 to 20.771 in
 the save, which fought air battles ours did not. Every move on either side is a whole number of hours' gain; where they

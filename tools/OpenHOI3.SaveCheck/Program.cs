@@ -181,10 +181,10 @@ if (args.Length > 0 && args[0] == "seabattle")
 	return CSeaBattleTrial.Run(args);
 }
 
-// A new game in the Arcade game mode set beside the original's figures, with no savegame.
-if (args.Length > 0 && args[0] == "arcadestart")
+// A new game set beside the original's own first screen, Normal or Arcade, with no savegame.
+if (args.Length > 0 && args[0] == CStartFiguresCheck.Command)
 {
-	return CArcadeStartCheck.Run(args);
+	return CStartFiguresCheck.Run(args);
 }
 
 // A new game with its two days run is set beside a save of the start date, nothing given to it.

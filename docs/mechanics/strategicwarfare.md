@@ -64,4 +64,4 @@ A `LineChartType` is drawn by the install's own `gfx/FX/linechart.fx`, translate
 
 ## 6. The save
 
-`strategic_warfare` at the top level, last: `player`, `count`, and for each enemy at column 0 its `end`, `start_date`, `end_date` if ended, `years` and nine `container`s of `max_elements`, `offset`, `is_full` and `data`, eight figures an element on one line, the closing brace after them on that line. Byte for byte against `Germany1936_03_31_19`.
+`strategic_warfare` at the top level, last: `player`, `count`, and for each enemy at column 0 its `end`, `start_date`, `end_date` if ended, `years` and nine `container`s of `max_elements`, `offset`, `is_full` and `data`, eight figures an element on one line, the closing brace after them on that line. Byte for byte against a save of the original's that has enemies with whole rings - Germany's game at 31 March 1936; any save's block should come back so.

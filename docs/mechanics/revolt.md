@@ -117,7 +117,8 @@ in Their Finest Hour or BlackICE.
 holders, revolt risk, the policies and every division of the start's orders of battle where it stands with its
 brigades' strength - and steps every province once.
 
-- **`Germany1936_01_07_22.hoi3` to `_01_08_02`**: Italy took 9987 at 19:00 on 7 January. Its suppression comes to
+- **The German week, 7 January 22:00 to 8 January 02:00** (one game's; `docs/savecheck.md`, *The games the checks were
+  run on*): Italy took 9987 at 19:00 on 7 January. Its suppression comes to
   **0.692** - its own militia division counted twice (98 + 98), 9995 one edge out (331), 10003 (98) and a corps
   headquarters two edges out at 10022 (67) - and the day's step to **0.031**, the save's figure: **1 of 1**.
 - The six Ethiopian provinces of 20 April (0.081, 1.375, 0.974, 0.147, 1.500, 1.500) were taken between 7 January and

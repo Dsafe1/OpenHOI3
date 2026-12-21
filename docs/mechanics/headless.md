@@ -72,7 +72,8 @@ or declares a war but by script. So the run tests the economy, politics, diploma
 
 ## 3. The run of 2026-10-16
 
-`headless <install> 1948 Germany1936_04_20_03.hoi3`, Their Finest Hour unmodded, a Release build: **1 January 1936
+`headless <install> 1948 <savegame>`, the save one of a German game of the original's at 20 April 1936, set beside the
+run as it passes that hour; Their Finest Hour unmodded, a Release build: **1 January 1936
 to 1 January 1948 in 2,614 seconds** - about 192 a year, 0.53 a day; 1937 and 1938 ran slower while the test suite
 shared the machine. **It completes.** Its first attempt threw on 29 April 1938 (section 4, the first item); with that
 mended nothing threw, and no country's goods or manpower was below nought at any day's end.
@@ -301,7 +302,8 @@ to 69 in January - so it was not what made the war short. What still differs is 
 January 1938 its crude oil 0.75 to the save's 2,718, energy 1.95 to 9,815, metal 4 to 5,465, supplies 127 to 4,176 - a
 country losing its war, against one holding on.
 
-**The second game** is the original's own too: `Ireland1939_09_06_18.hoi3`, the save the war-start recordings are made
+**The second game** is the original's own too: the Irish watch at 6 September 1939 18:00 - a game played from 1936
+with the AI running every power (`docs/savecheck.md`, *The games the checks were run on*) - the save the war-start recordings are made
 from (`docs/replay.md`), which is no bookmark's - its Germany-Soviet pact starts on 6 August 1939 at 16:00, where the
 bookmark's history has 23 August, and its finished wars carry no names, where the 1939 bookmark's save has the Spanish
 Civil War's and the Abyssinian War's - and so a game the original's AI played on from 1936. Its Japan-China

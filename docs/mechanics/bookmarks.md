@@ -274,8 +274,10 @@ control over both your military forces and your production" - while all four bod
 `tools/OpenHOI3.SaveCheck`'s checks that set a new game beside a save of its first hour - `firstdays`, `politics`,
 `diplomacy`, `espionage`, `aistrategy`, `theatres`, `agents`, `techgap`, `supplypass`, `write ... new` and the plain
 start-date check - make their game **at the save's date** (`CStartSave`), so a save made at a bookmark's first hour is a
-start save of that bookmark. The reference saves, Ireland played in each:
-`Ireland1939_09_01_00.hoi3`, `Ireland1941_06_22_00.hoi3`, `Ireland1941_12_11_00.hoi3`.
+start save of that bookmark. **Anybody makes one**: a new game of the original's at the bookmark, a country chosen,
+saved before the clock is started. The checks were run on Ireland's at 1 September 1939, 22 June 1941 and 11 December
+1941; what such a first screen holds does not hang on the game, but for its weather and what the filling leaves a few
+stockpiles (`stockpile.md`, section 3).
 
 The client's `--date=1939.9.1` beside `--country=` begins a game at that date, as the lobby's bookmark of it would.
 

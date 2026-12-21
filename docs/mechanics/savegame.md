@@ -3,7 +3,20 @@
 A game here is saved in the original's own format and the original's saves load here - chosen
 over a format of our own and over a replay. Read out of the original
 (`reversing/findings/FINDINGS-savegame.md`; the value writers `reversing/findings/FINDINGS-save.md`), and set against
-45 reference saves. `confirmed` unless marked.
+45 saves the original wrote. `confirmed` unless marked.
+
+**What the results below hang on, and what they do not.** Nearly every one is a reading of a save itself: a save
+loaded and counted - "2,001 of 2,001 units" - or loaded and written straight back, "byte for byte". **Any save of the
+original's shows it**: `OpenHOI3.SaveCheck load <install> <save>` and `write <install> <save>` on a save anybody makes
+give every line as all of its count, the counts being that save's size and not the claim. So no result here hangs on a
+file somebody has; what a result wants of a save is that the thing be in it - a battle of each kind, a carrier with
+its air group, a lend-lease convoy, a cabinet after an election - and it says which game it found that in. **A save is
+named as the original names it**, the played country and then the year, month, day and hour, and
+`docs/savecheck.md`, *The games the checks were run on*, says how each of those games is made: the first screens and
+the German week anybody makes again; the Irish watches, the German games later in 1936 and the Soviet July of 1941 are
+one game's each, played on for months or years, and nobody makes those again - which matters for the few results below
+that say what one game did (a defender's province, an interceptor's order, Italy's seats in March 1936) and for no
+other.
 
 **[exe]** marks a rule the original's executable holds, **[mod: ...]** what a file may change.
 

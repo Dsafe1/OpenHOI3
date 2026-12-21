@@ -882,7 +882,7 @@ three stances, the two powers, the area in order, the objectives and what it wan
 both ways.
 
 **The first screen**, given the start save as both saves: army groups, armies, corps, divisions and fleets under each
-theatre 106 of 106, air units 104 - the sort of section 2.1. On 2026-10-17, from `Germany1936_01_01_00` to `_01_04_12` (84
+theatre 106 of 106, air units 104 - the sort of section 2.1. On 2026-10-17, from Germany's first screen of 1936 to the German week's save of 4 January 12:00 - one game's, how made in `docs/savecheck.md`, *The games the checks were run on* - (84
 hours): **the plan's active, stance, air and naval stance, area
 in order and objectives agree for all 106 theatres**; the ladder - army groups 99, armies 96, corps 89 and divisions 87 of
 106 theatres - and the army groups, armies and corps of every country 115, 171 and 328 against the save's 116, 173 and 328;
@@ -907,7 +907,7 @@ and returning none. Of the running game's 102 picks in four days, 101 are ours i
 a theatre's headquarters asks whether areas the country may enter join them, seeking no way. The other is the Soviet Union's: its 42nd Corps has four divisions there on 2 January and
 five here, so it moves as divisions and not whole.
 
-**At war** (`Ireland1941_07_16_07`, run 51 hours both ways, 2026-11-09; `FINDINGS-balancing.md`): 27 of the 28 theatres
+**At war** (the Irish watch at 16 July 1941 07:00, one game's, run 51 hours both ways, 2026-11-09; `FINDINGS-balancing.md`): 27 of the 28 theatres
 compared agree in need and count on the first pass, the Soviet Union's 75 among them, and Vichy's ten picks and Portugal's three
 all agree. Germany's theatre 6 is 73 and 118 against the running game's 72 and 119: its 214. Infanterie-Division, waiting in the
 save, is placed by both but in other provinces (1626 there, 1861 here) and is under the theatre there by the next day, not here. Of

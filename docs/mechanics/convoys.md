@@ -333,7 +333,8 @@ check that needs no save).
 
 `OpenHOI3.SaveCheck supplypass <install> <start-date savegame>` makes a game with the save's
 units, laws and technology, runs a day, the filling and a day with convoys manned for nothing,
-and sets the convoys beside the save's. On `Germany1936_01_01_00.hoi3`, 2026-10-10:
+and sets the convoys beside the save's. On Germany's first screen of 1936 in the Normal game mode,
+which anybody's new game gives, 2026-10-10:
 
 | | |
 | --- | --- |

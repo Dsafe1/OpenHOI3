@@ -82,8 +82,8 @@ march over. So an island joined to the mainland by a crossing is one area with i
   each province by province in the order of their numbers; so at a new game of 1936 the list is in the order of the
   provinces' numbers, and at a later start the land the history gave a country after 1936 comes after the rest
   (`CProvince.ControlOrder`). At both bookmarks of 1941 Norway is the last of Germany's areas, and its theatre the last
-  of Germany's three, as their start saves have them; with the provinces' numbers it was the first (**measured**,
-  `Ireland1941_06_22_00.hoi3` and `Ireland1941_12_11_00.hoi3`). A change of hands in a game puts the province on the end of
+  of Germany's three, as their first screens have them; with the provinces' numbers it was the first (**measured**;
+  anybody's - a new game at either bookmark saved before the clock is started). A change of hands in a game puts the province on the end of
   its new controller's list. *Ours*: a save keeps no such order, so a loaded game's lists are in the order of the
   provinces' numbers (`docs/enhanced.md`).
 
@@ -894,8 +894,8 @@ province a depot and none is there yet - the first controller it is given includ
 has already not counting, and every pass of the replay alike (the loader's `TakeControl`): so as a game is made, land
 the history gave one controller is counted twice and the sea once, before the two days - which gives the 1936 start
 save's every figure, **3,547 provinces at 3 and 853 at 4** (`OpenHOI3.SaveCheck write ... new ...`, 2026-11-14;
-*measured*, the history's call itself not read). The seven days to `Germany1936_01_07_22` make them 9 and 10, as that
-save has them. **A later start shows it is a count of changes**: land out of supply stands at three and one for each
+*measured*, the history's call itself not read). Seven days on they are 9 and 10, as a save of the German week at 7 January
+22:00 has them - a day adding one to each, whatever the game. **A later start shows it is a count of changes**: land out of supply stands at three and one for each
 change the history made by the date - Norway's Karesuando, Norway's and then Germany's on 1941.6.22, at 5; Kovdor,
 Finland's, the Soviet Union's and Finland's again by 1941.12.11, at 6; Gallabat, Britain's, Italy's, Britain's and
 Italy's by 1941.6.22, at 7 - and a province named in two files counts the changes of both. The count is the save's in
@@ -1034,7 +1034,7 @@ the province its `acting_capital` names, and its block holds `usage`, `convoys` 
 `convoy` block for each convoy. **The figures do not hang on the game they were read off**: they were read off one
 game of the original's and are met by a game made here with another seed.
 
-**Set beside a game of ours with no savegame**: `OpenHOI3.SaveCheck arcadestart <install>` makes that game here -
+**Set beside a game of ours with no savegame**: `OpenHOI3.SaveCheck startfigures <install> arcade` makes that game here -
 Germany played, nothing ordered, the install's Lua for everybody else - and sets the table and Germany's three later
 days beside it: **84 of 84 figures the original's**, Germany's stockpile on 1 February among them. Run it after touching
 the draw, the making, the filling, the convoys' making or the usage.

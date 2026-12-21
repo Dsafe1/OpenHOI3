@@ -111,9 +111,9 @@ technology levels and its modifiers and already knows whether it is at war. `con
 **Only a country that owns a province, or the rebels, has its file read** (`CCountry::LoadOobFile`;
 `reversing/findings/FINDINGS-bookmarks.md`, section 2.4). At a later start a country the history has left with no land
 keeps the file its history named and gets no unit, and gives no number to one: at 1939 Austria, Czechoslovakia and the
-Spanish Republic, whose files would have made 315 numbers more - with them left out the next unit number is the start
-save's at all three later bookmarks, 7201, 7875 and 8098 (**measured**, `Ireland1939_09_01_00.hoi3`,
-`Ireland1941_06_22_00.hoi3`, `Ireland1941_12_11_00.hoi3`).
+Spanish Republic, whose files would have made 315 numbers more - with them left out the next unit number is the original's
+at all three later bookmarks, 7201, 7875 and 8098 (**measured**: the `unit` figure at the head of a save of the
+first screen of 1 September 1939, 22 June 1941 and 11 December 1941, which anybody's new game there gives).
 
 The history's `officers_ratio` is kept for section 7.
 
@@ -159,7 +159,7 @@ block's contents being read as keys of the unit around it.
 it, throws that token away for not being `=`, and the unit's loader reads the block's contents to its closing brace
 whatever the value was (`reversing/findings/FINDINGS-effectgrammar.md`, section 1). Their Finest Hour's
 `SWE_DayOfInfamy.txt` opens its army so and `JAP_DayOfInfamy.txt` two theatres, 232 numbers between them, which the
-Day of Infamy's start save has (**measured**, `Ireland1941_12_11_00.hoi3`); our parser makes the word and the block two
+Day of Infamy's first screen has, anybody's (**measured**); our parser makes the word and the block two
 entries, and the reader puts them back together (`COrderOfBattleReader.Entries`).
 
 **A block under another country's tag is what the country holds of that one.** The original reads an order of battle
@@ -169,8 +169,8 @@ the relation held to +-200, the threat, `military_access`, the three dates, an o
 allowed, the debt and its repayment - and leaves what it does not name as it was (`reversing/findings/FINDINGS-laterstart.md`).
 Their Finest Hour's German files of 1941 and after (`GER_1941.txt`, `GER_DayOfInfamy.txt`, `GER_TheTideHasTurned.txt`,
 `GER_1944.txt`) open with `SWE = { military_access = yes }`, so **Germany may pass through Sweden** from the 1941
-bookmarks on, which both 1941 start saves hold and no diplomacy history gives (**measured**, `Ireland1941_06_22_00.hoi3`
-and `Ireland1941_12_11_00.hoi3`; `COrderOfBattleReader.ReadPairBlock`, `CSaveStatus.Apply`). A key the pair block does not
+bookmarks on, which the first screens of both 1941 bookmarks hold, anybody's, and no diplomacy history gives (**measured**;
+`COrderOfBattleReader.ReadPairBlock`, `CSaveStatus.Apply`). A key the pair block does not
 know is reported. *Mod-able*: the files; *exe-hardcoded*: that a tag reads so. The other keys of a country's own the
 loader would take from such a file - a technology's level, a law, anything a saved country holds - are reported and
 left, **by decision ("Document only")**: none of the base game's, Their Finest Hour's or BlackICE's 1,173
@@ -211,12 +211,13 @@ So **equals keep the order they came in**, and a new one of the highest priority
   reinforcement, upgrades and the save walk a unit's sub units in this order too, and need nothing of their own.
 - **The base game's start save bears it out unit for unit** (**measured**, 2026-11-18): Their Finest Hour's
   `ENG_1936.txt` lists the 5th Indian Infantry as two `infantry_brigade` (7) and then a `gurkha_brigade` (9), and
-  `Germany1936_01_01_00.hoi3` has the Gurkhas first; the Home Fleet's `carrier` (10) leads its six battleships (9).
-  Across the 50 reference saves of the base game that the original wrote, and the 19 of BlackICE, not
+  the original's first screen of 1936, anybody's, has the Gurkhas first; the Home Fleet's `carrier` (10) leads its six battleships (9).
+  Across 50 saves of the base game that the original wrote, and 19 of BlackICE - every game of `docs/savecheck.md`, *The
+  games the checks were run on*, a rule any save of the original's should show - not
   one unit of more than one priority is out of this order (in BlackICE's, leaving aside four types older saves hold
-  that today's files no longer declare). The folder's three others have units out of it exactly as the history files
-  list them, and are this project's own: `Germany1936_01_01_08.hoi3` among them, eight hours after a start save that is
-  in order. **BlackICE** gives its `division_hq_standard` priority 1 and its `infantry_brigade` 83, and its files
+  that today's files no longer declare). Three saves beside them had units out of it exactly as the history files
+  list them, and were this project's own, written before the rule was built - one of them eight hours after a first
+  screen of the original's that is in order. **BlackICE** gives its `division_hq_standard` priority 1 and its `infantry_brigade` 83, and its files
   list the headquarters first: in its start save the infantry leads, and so does the counter.
 - A new game here is the start save's in this since 2026-11-18, every one of the base game's 1,665 units and of
   BlackICE's 2,813 in the save's order; 39 and 1,133 were not before, 35 and 781 of them with another sub unit first.
@@ -400,7 +401,7 @@ for a member of a faction that does not lead it, the faction leader's - Hungary 
 `infantry_brigade_1`; else the type's name and ` (` the number plus one in Roman numerals `)`. `confirmed` for the
 order; the leader is the faction's first member.
 
-So **a save loaded is shown as it was**, its levels being in it: in `Germany1936_04_20_03.hoi3` 2,413 brigades show as
+So **a save loaded is shown as it was**, its levels being in it: in a save of a German game of the original's at 20 April 1936, one game's, 2,413 brigades show as
 I, 1,415 as II, 247 as III and 8 as IV, 321 of them marked, where all had shown as I. And a new game's brigades show,
 by their levels, as the model their order of battle names: 3,685 of 3,706 on 1 January 1936 (`OpenHOI3.SaveCheck` on the
 start save); the 21 others are models whose levels an earlier model has too - Britain's file has no `battleship.0` and

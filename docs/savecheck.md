@@ -72,7 +72,7 @@ something to be set beside; they are not what it gives today.
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
-| `arcadestart` | its own |
+| `startfigures` | its own |
 
 ## The start-date check, and the reference saves
 
@@ -90,9 +90,8 @@ read that line before setting a figure beside one written here.
 be committed, so a result that names a file and no more can be had again by nobody else. What a spec measures is
 written as what the original's own game holds, with how to make that game - the mod, the start, the country, the
 lobby's options, what was ordered, the hour saved - and, where it can be, as a check that needs no save at all
-(`arcadestart`, below, is the first). Most of what follows was written before that rule and still names the files of
-the games it was measured on; the name tells the country and the hour, and the section says the rest where it is
-known.
+(`startfigures`, at this page's end, is the first). *The games the checks were run on*, next, says how each game a
+result below names is made, and which of its figures anybody finds again.
 
 The run on a Normal start save also sets every country's leaders in service and every unit's leader beside the
 save's - 101 of 101 and 1555 of 1555 - and should after any change to `Sim/Leaders`, the
@@ -101,6 +100,48 @@ and the organisation of every brigade under an army with a commander, 764 of 764
 his reach decides. It ends by saying how many land units start out of radio range - 95,
 none of them Germany's - which is a look, since a save keeps nothing of it.
 **Anything that moves from day to day is checked against two saves of one game**:
+
+## The games the checks were run on
+
+**The original names a save by itself**: the played country's name, then the year, month, day and hour -
+`Germany1936_01_07_22` is Germany's game at 22:00 on 7 January 1936 (`mechanics/ingamemenu.md`, section 6). So a name
+in a result below, or in a spec, says whose game and which hour, and **nothing of where a file lies**: none is in the
+repository, and some the results name are no longer where they were made. What a name does not say is how the game
+was played to that hour - nor who wrote it, this engine's client naming its saves the same way
+(`Germany1936_01_01_08` is one of ours). This is that, for every game the results name - "the reference
+saves", where a spec says so - all of them the unmodded Their Finest Hour, the lobby's difficulty and game mode Normal
+unless said. **Every one made before 7 November 2026 was written by an executable carrying two of the BlackICE DLL's
+patches on disk**, the ministers' technology decay and the war exhaustion held at nought, which those two figures show
+and nothing else found (`mechanics/research.md`, section 8; `mechanics/warexhaustion.md`); a save of an untouched game
+has the original's there.
+
+**Three kinds of result, and what each asks of a save.**
+
+- **A reading of the save itself** - `load` and `write`: "2,001 of 2,001 units", "byte for byte". The claim is of this
+  engine's reader and writer, and **any save of the original's shows it**: the counts are that save's size and the
+  result is that each line says all of them. A save with what the line is about in it is what is wanted - a battle of
+  each kind, a carrier with its air group, a lend-lease convoy - and the result says which it was run on for that.
+- **A figure of the original's that no roll decides** - a first screen, or the played country's own with nothing
+  ordered. **Anybody's game made the same way holds it**, and the spec gives the figure: it is where the engine's rule
+  can be set beside the original with no save at all (`startfigures`).
+- **What one game did** - where the AI marched, which day a battle began, what a country's shares were in its third
+  year. **Nobody makes that game again.** Such a result says what was seen and is kept as that; the rule it bears on
+  stands on the reading the spec cites and on the tests, not on the file.
+
+| the game | how it is made | its saves | whose figures |
+| --- | --- | --- | --- |
+| **a first screen** | a new game at a bookmark, the country chosen, saved before the clock is started | Germany at 1936; Ireland at each of 1 September 1938, 1 September 1939, 10 May 1940, 22 June 1941, 11 December 1941, 1 February 1943 and 20 June 1944 | anybody's, but the weather and, in a few countries, the supplies the filling leaves (`mechanics/stockpile.md`, section 3) |
+| **the Arcade first month** | Germany's first screen with the lobby's Game Mode set to Arcade, then the clock run with nothing ordered | the first screen, 5 January 02:00, 12 January 06:00 and 1 February 03:00, 1936 | anybody's for the first screen and for Germany's own (`mechanics/supply.md`, section 19, *Measured*); the rest of the world that game's |
+| **the German week** | Germany's first screen, then the clock run with nothing handed to the AI; what was ordered in it is not known | 4 January 12:00, 7 January 14:00 and 22:00, and 8 January 02:00, 03:00, 06:00 and 07:00, 1936 | that game's - Germany's own anybody's as far as nothing was ordered |
+| **Germany's later 1936** | Germany played on, its sliders on automatic by 31 March and its trade and, in April, its research too; lend-lease given by 31 March; whether one game or three is not known | 31 March 19:00, 20 April 03:00 and 2 September 21:00, 1936 | those games' |
+| **the Irish watch from 1936** | Ireland chosen so that the AI plays every power, the clock run; its sliders and trade on automatic from 1937 | 2 and 6 February and 11 March 1936; then about one a month from 5 July 1937 to 3 August 1938, and 25 August 1938 | that game's |
+| **the Irish watches from a bookmark** | the same from a later start: Ireland, sliders and trade on automatic, the clock run | from 1 September 1939: 6 September 18:00 to 20:00, hour by hour; from 10 May 1940: 23 May 15:00 to 20:00, hour by hour; from 22 June 1941: 16 July 07:00, and hours of 16 and 17 July; from 20 June 1944: every hour of its first day and 25 June 00:00; and one of 30 March 1941 with production and research handed to the AI | those games' |
+| **the Soviet July of 1941** | the Soviet Union's game in July 1941, its start and what was ordered in it not known | 16 July 18:00 to 21:00, hour by hour | that game's; its saves are no longer in the folder they were made in |
+| **an autosave** | whatever game last wrote the three rolling files, so the name says nothing | where a result names one it says the month: `olderautosave` of July 1941, a game not known closer; `autosave_prewar` of 1 July 1937, the Irish watch from 1936 | those games' |
+| **a game of this engine's** | a headless run saved by this tool - the command is in the result that names it | `1945.hoi3`, `Wiki-1940.hoi3` and the like | made again by the command, the same to the hash for the same build |
+
+**Germany's first screen in Arcade takes the name of its first screen in Normal**, the name not saying the mode: a
+check that makes a new game beside a start save reads the save's mode and says it.
 
 ## `adjacency`
 
@@ -929,8 +970,8 @@ arcade` gives 218 paths as loaded and 392 as entered, beside 275 and 426 for the
 them supply's** - no usage, no units' demand, no pool - a loaded game keeping the usage its save holds
 (`mechanics/supply.md`, section 19, *Ours*).
 
-**Set beside the original's own Arcade game** the same day, and without a file of anybody's: `arcadestart`, at
-this page's end, is the check, and `mechanics/supply.md`, section 19, *Measured*, has the original's figures and how
+**Set beside the original's own Arcade game** the same day, and without a file of anybody's: `startfigures <install>
+arcade`, at this page's end, is the check, and `mechanics/supply.md`, section 19, *Measured*, has the original's figures and how
 its game is made - a new game of 1936 as Germany, the Game Mode Arcade, nothing ordered. **`firstdays`, `write
 <install> new` and so every check that makes a new game beside a start save make it in the save's own mode**
 (`CToolGameMode.OfSave`) and say which, and `firstdays` on an Arcade start save also sets each country's usage and
@@ -942,7 +983,7 @@ differing in weather alone. **`load <install> <a save> 24 <a later save of the g
 and fuel beside the later save** (`CStockpileCheck`) and names the player's: Germany's the later save's to the
 thousandth with its usage over two stretches of that game, four and seven days, and over a third of twenty its fuel
 the save's and its supplies 0.010 over - what a load loses of an upgrade under way, the game played straight on in
-`arcadestart` having the original's figure. The other countries' differ as their AI's shares do, `load` running none
+`startfigures` having the original's figure. The other countries' differ as their AI's shares do, `load` running none
 of it.
 
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
@@ -2517,17 +2558,22 @@ December and its provinces 29,571 to 66,676 (2026-11-21, twenty days: 29,604 to 
 Never copy a savegame, or anything from one, into the repository; a formula measured from
 it goes in the spec marked *measured*, with the figure it reproduced.
 
-## `arcadestart`
+## `startfigures`
 
-`OpenHOI3.SaveCheck arcadestart <install>` sets the Arcade game mode beside the original's **with no savegame**: it
-makes a new game of 1936 here in Arcade, Germany played and nothing ordered, the install's Lua for every other country,
-and sets it beside the figures the original's own such game holds, which `mechanics/supply.md`, section 19,
-*Measured*, lists with how anybody with the original finds them again. At the first screen, each of the eight great
-powers' stockpile of supplies and of fuel, its usage of the two and of every other good, its free transports and
-escorts, its convoys and how many of them are supply convoys; then Germany's stockpile and free transports 4, 11 and
-31 midnights on. It ends 0 where every figure is the original's and 1 where one is not. On 2026-12-21: **84 of 84**,
-Germany's 14,207.767 supplies and 9,444.810 fuel on 1 February among them; run on with the days counted as a plain
-173.661 supplies a midnight it said the 31st was off by 0.040, a destroyer flotilla's upgrade being done by then,
-which is how a miss was seen to be told. Run it after touching the unit's draw, where supplies and fuel are made,
-the new game's filling, the making of convoys or a country's usage - and, the figures being the unmodded game's,
-with no mod laid over the install.
+`OpenHOI3.SaveCheck startfigures <install> [arcade]` sets a new game beside the original's own **with no savegame**:
+it makes a new game of 1936 here, Germany played and nothing ordered, the install's Lua for every other country, and
+sets it beside the figures the original's own such game holds, which the specs list with how anybody with the original
+finds them again - `mechanics/stockpile.md`, section 3, for the Normal game mode, and `mechanics/supply.md`, section
+19, *Measured*, for Arcade. At the first screen, each of the eight great powers' stockpile of supplies and of fuel,
+its free transports and escorts and its convoys; with `arcade`, its usage of supplies, of fuel and of every other good
+and how many of its convoys are supply convoys too, and then Germany's stockpile and free transports 4, 11 and 31
+midnights on. A figure that is one game's - the supplies the Normal filling leaves five of the eight, which the
+original's own runs part in - is told apart as `known`, and as `CLOSED` should ours come to meet it, to be taken off
+the list. It ends 0 where every other figure is the original's, and 1 on a miss. On 2026-12-21: **Normal, 35 of 35**
+and the five known - the United Kingdom's 256.514 over and not explained, the rest within the original's spread or
+near it; **Arcade, 84 of 84**, Germany's 14,207.767 supplies and 9,444.810 fuel on 1 February among them. Run on with
+the Arcade days counted as a plain 173.661 supplies a midnight, it said the 31st was off by 0.040, a destroyer
+flotilla's upgrade being done by then, which is how a miss was seen to be told. Run it after touching what a new
+game starts a stockpile with, the two days before the first hour, the unit's draw, where supplies and fuel are made,
+the filling, the making of convoys or a country's usage - and, the figures being the unmodded game's, with no mod laid
+over the install.

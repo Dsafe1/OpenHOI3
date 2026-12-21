@@ -183,6 +183,30 @@ mud the pass's tax reads, is the likely source (*inferred*) - and not a rule fou
 supplies themselves - 8.9 for the United States, the save having the more - as a new game's weather does, so the
 ten countries a few thousandths to a tenth apart are inside the original's own spread.
 
+**What the original's first screen holds**, so that the check hangs on no file somebody has. The unmodded Their
+Finest Hour, a new game of 1 January 1936 as Germany, the lobby's game mode and difficulty Normal, every area the
+player's, nothing ordered, read before the clock is started:
+
+| | stockpile: supplies | fuel | free transports | free escorts | convoys |
+| --- | --- | --- | --- | --- | --- |
+| Germany | 8,410.780 | 5,833.290 | 72 | 2 | 2 |
+| United Kingdom | *13,186.906* | 11,923.350 | 80 | 78 | 78 |
+| France | 10,703.586 | 7,760.114 | 49 | 44 | 44 |
+| Italy | *8,519.283* | 4,740.276 | 34 | 0 | 6 |
+| Soviet Union | 10,224.009 | 6,896.910 | 80 | 2 | 2 |
+| United States | *8,488.369* | 10,113.250 | 128 | 17 | 17 |
+| Japan | *14,910.280* | 10,459.700 | 47 | 27 | 27 |
+| China | *5,137.580* | 841.392 | 30 | 0 | 0 |
+
+A country's stockpile is the `pool` of the province its `acting_capital` names in the game's save, which is plain
+text; its block holds `convoys`, its free transports, `escorts`, and a `convoy` block for each convoy. **The five
+figures in italics are one game's**: they are the supplies the filling leaves, which the original's own runs part in
+as above, and ours gives 13,443.420, 8,519.285, 8,499.836, 14,839.053 and 5,136.133 - four within that spread or near
+it, **the United Kingdom's 256.514 over and not explained**. Every other figure is met by a game made here with
+another seed, so it does not hang on the game it was read off. `OpenHOI3.SaveCheck startfigures <install>` makes that
+game here and sets the table beside it with no savegame: 35 of 35 of the others the original's, the five told apart
+as known. The Arcade game mode's first screen is `supply.md`, section 19.
+
 ## 4. What a day does to it
 
 The original keeps 23 pools on each country that record a day's movements, and its figures

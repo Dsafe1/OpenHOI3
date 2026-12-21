@@ -1441,11 +1441,11 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
     and only the first to start carries it (`nukes.md`, section 3). **The logistical strike marks nobody as taken**, so a
     group given one in the pass is given this too where it has a target, and this one, posted later, is the one that
     stands. No test of what the country sees, and none of daylight.
-    **Set beside the running game** (2026-11-21, *measured*): the original from the 1944.6.20 bookmark's start save
-    (`Ireland1944_06_20_00`), saved every hour for a day, gives its first strategic orders at 06:00 - the 8th and 15th
+    **Set beside the running game** (2026-11-21, *measured*): the original from the 1944.6.20 bookmark's first screen
+    as Ireland, which anybody's new game gives, the clock run and saved every hour for a day - that day one game's - gives its first strategic orders at 06:00 - the 8th and 15th
     Air Force, at 2687 and 2884, and the 12th - then the 48th Air wing by 08:00 and Britain's 3rd and 6th Group, 5th
     Group and two Air Commands by 18:00, nine standing then, each over a list of Germany's provinces held by their owner;
-    after five days (`aigaps1944_06_25_00`, the player's save folder) three stand, given on the 24th. Ours from the same
+    after five days of the same game three stand, given on the 24th. Ours from the same
     save gives the 8th and 15th Air Force theirs at 05:00 - an hour early, as Italy's intercepts are (section 21) - the
     48th Air wing at 10:00 and 3rd and 6th Group at 15:00 and 20:00, and 8th Group, which the original's does not. **Ours
     then gives none of them another in the five days**, the groups never coming back to the pool, where the original's
@@ -1619,7 +1619,8 @@ save's has, and - for one the save has moving - whether it is bound for the same
 way, so "on its way" is read off it: the original had **542 of 908 divisions moving by 4 January**, many not yet out of
 their first province.
 
-On 2026-10-19, `Germany1936_01_01_00` to `_01_04_12`: **moved or not 708 of 908** (about 366 with nothing moving),
+On 2026-10-19, Germany's first screen of 1936 to the German week's save of 4 January 12:00 - what the original's AI did
+in one game (`docs/savecheck.md`, *The games the checks were run on*): **moved or not 708 of 908** (about 366 with nothing moving),
 **bound where the save's is 208 of 542**, standing where the save has them 725. What differs is which position a
 division is sent to - the line's shares hang on the scores, the hold list and the balancing, each with its own gaps
 (`agents.md`, section 14). Italy against Ethiopia: 35 of 49 divisions move or stay as the original's, 14 of 31 bound for

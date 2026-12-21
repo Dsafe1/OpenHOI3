@@ -36,7 +36,7 @@ is one of a province's edges in their order (`movement.md`, section 2); **an imp
 4. **Made from nothing at once** for a country nobody plays, in a running game, wherever its strategy is made again at
    once: a war joined or left, a faction joined, a peace (`aistrategy.md`, section 1); for a played country there, only
    refreshed. **Checked against the original's own build, called on the running game** at the war's start (Germany, 23
-   hours after `Ireland1939_09_06_18`, once Australia's joining the Allies has made its war change): the same four
+   hours after the Irish watch's save of 6 September 1939 18:00, one game's, once Australia's joining the Allies has made its war change): the same four
    theatres, the old two kept by overlap and two new ones of 3 fronts and 1, not hot, with 182, 103, 53 and 31 provinces
    in both - only the new ids differ. The hourly mark's refresh at that state makes none, in both
    (`reversing/findings/FINDINGS-liveread.md`, section 90).
@@ -274,7 +274,7 @@ read. `docs/enhanced.md`, *A whole game's replay*.
   move, as the original's country hour has them: at the Day of Infamy Japan takes Wake Island in the first hour, after the
   United States' theatres are made with it, which the start save of that bookmark has - the island in a theatre of 31
   provinces of Alaska and the Pacific, numbered 76 - where it was made after the island had gone and the rest went into the
-  mainland's (**measured**, `Ireland1941_12_11_00.hoi3`).
+  mainland's (**measured**; anybody's - the Day of Infamy's first screen).
 - **Not built**: the fronts by the sea (section 2), which nothing reads; ~~the AI's unit agents, which the original tells of every theatre made,
   kept or dropped and which put the history's other top-level units under a theatre - the next piece~~ - built,
   an agent made with each theatre and removed with it, and the units with no parent put under a theatre's headquarters

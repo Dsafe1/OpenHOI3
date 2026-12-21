@@ -123,8 +123,8 @@ at first; the 1936 start has no such case. `docs/enhanced.md` lists the dead hal
 **`defend_prov`**: the capital, 200, where the country holds it; then each province the country holds, 50 for a strategic
 resource and 20 for an air base built, where that is anything. **The adder takes no province the country does not hold**
 (`CAIStrategy::AddDefendProv` tests the province's controller), so a government in exile has no capital on its list: at
-the Day of Infamy France, Denmark, Norway, Belgium and the Netherlands, as the bookmark's start save has them (**measured**,
-`Ireland1941_12_11_00.hoi3`). In the order of the country's list of the provinces it controls, which is the order
+the Day of Infamy France, Denmark, Norway, Belgium and the Netherlands, as the bookmark's first screen has them (**measured**; anybody's -
+a new game at the Day of Infamy saved before the clock is started). In the order of the country's list of the provinces it controls, which is the order
 it took them (`supply.md`, section 2): at a new game of 1936 the provinces' numbers, at a later start the land the
 history gave it after 1936 at the end.
 
@@ -292,7 +292,7 @@ a player gets it and sets every country's strategy beside the save's: the person
 with their weights; given a tag, that country's lists both ways; `explain=` prints the figures one country's terms of
 another are made of.
 
-**Measured, 2026-10-16**, against `Germany1936_01_01_00.hoi3`: **the personality and all eight lists agree entry for
+**Measured, 2026-10-16**, against Germany's first screen of 1936 in the original, which anybody's new game gives: **the personality and all eight lists agree entry for
 entry, in order and weight, for all 78 countries with a strategy** - the save's other 23 blocks are empty, the rebels and
 countries that do not exist on the start date. Germany's leave the walk out, the save's player being Germany. Two things
 were found by the check rather than by the reading, and then read: the region scope, without which the Soviet Union's,

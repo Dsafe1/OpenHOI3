@@ -633,7 +633,7 @@ the record's `MT19937Seed`), which `CRandom` follows. **An hour of the original 
 state at its start**, dumped from the running game, a save holding only its seed and count; that is the next step of *Next up* in
 `docs/worklist.md`.
 
-**Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 7): the first hour of `Ireland1938_08_03_14.hoi3`, the
+**Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 7): the first hour after the Irish watch's save of 3 August 1938 14:00 (one game's; `docs/savecheck.md`, *The games the checks were run on*), the
 original's generator put in before each battle (`OpenHOI3.SaveCheck load ... generator=FOLDER battles=FILE`). Every battle both had going gives the same
 fronts, the same side's stream, the same draws and every brigade the same strength and organisation to the thousandth, but for one brigade whose
 organisation and strength went a few hundredths otherwise: its country's experience for that hour, rolled before the battles, had come out otherwise.

@@ -415,14 +415,15 @@ these ways, each looking like a result until a control showed the test was dead:
   beside saves the original wrote; a rule that reproduces a save to the thousandth is worth
   more than one that reads well. **After touching a loader, a formula or a pass, run the
   check that covers it** - `docs/savecheck.md` has every command, what it covers and what it
-  gave, and is where a new result is written down. The reference saves are in
-  `Documents\Paradox Interactive\Hearts of Iron III\save games`; anything that moves from day
+  gave, and is where a new result is written down. The games the checks were run on, and how
+  each is made, are in its *The games the checks were run on*; a player's own saves are in
+  `Documents\Paradox Interactive\Hearts of Iron III\save games`. Anything that moves from day
   to day is checked against two saves of one game. A formula measured from a save goes in the
   spec marked *measured*, with the figure it reproduced. **A spec does not hang on a save only
   one machine has** (the user's word): it says what the original's own game holds and how that
   game is made - the mod, the start, the country, the lobby's options, what was ordered, the hour
   saved - so that anybody with the original finds the figure again; never a file's name and no
-  more. Where it can be, the figures go in a check that needs no save, as `arcadestart` does.
+  more. Where it can be, the figures go in a check that needs no save, as `startfigures` does.
   **A mod's save needs `mod=<name>`**
   on every command: without it the save loads against the base game with no error, the mod's
   types left out and plausible figures read - check the tool's `mod:` line.

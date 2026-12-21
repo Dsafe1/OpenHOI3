@@ -318,8 +318,8 @@ them again." Since then BlackICE's working copy holds `common/openhoi_enhanced.t
 enhanced one (`docs/enhanced.md`, *What is built*) and the saves below, which are a faithful game's, are no reference
 for it any more: a figure that differs may be a fix. What follows is the stage as it stood.
 
-**The reference saves** are `Documents\Paradox Interactive\Hearts of Iron III\BlackICE GitHub\save
-games\Ireland1936_01_01_00.hoi3` and ten more of the same game to `Ireland1936_03_16_04.hoi3`, made by the
+**The reference saves** are eleven of one game of Ireland's, its first screen of 1936 to 16 March 1936 04:00 - the
+watch of `docs/savecheck.md`, *The games the checks were run on*, with the mod, in the mod's own player folder - made by the
 original with BlackICE GitHub as installed then and **BiceLib loaded with only `fixMaxInfrastructure` on** - the fix this
 game makes for every game (`docs/compatibility.md`, entry 29) - so the original's own rules otherwise. A save made with
 BiceLib's other patches on is no reference here: each changes a rule. **The checks are the base game's, given
