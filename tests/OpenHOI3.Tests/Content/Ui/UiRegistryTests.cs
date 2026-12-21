@@ -105,15 +105,15 @@ public class UiRegistryTests
 	[Fact]
 	public void The_capabilities_are_the_entries_names_and_the_families_they_name()
 	{
-		// The last two as stage 1's dialog was built: a press done, a shield drawn.
+		// The last four as stage 1's windows were built: a press done, a shield drawn, a list gliding, a fact published.
 		foreach (string capability in new[] { "row", "meter", "meter_blocks", "fill", "hover", "brushed",
-			"roll", "element", "ramp", "mix", "window", "theme", "density", "press", "shield" })
+			"roll", "element", "ramp", "mix", "window", "theme", "density", "press", "shield", "glide", "fact" })
 		{
 			Assert.True(Registry.Has(capability), capability);
 		}
 		// Specified and read, their computing or drawing not built: a later version's (section 24) - the last three as src/Ui
 		// was built: computed, not drawn.
-		foreach (string capability in new[] { "glide", "snow", "tilt", "openhoi_battle_marker", "deck", "scroll", "glass",
+		foreach (string capability in new[] { "snow", "tilt", "openhoi_battle_marker", "deck", "scroll", "glass",
 			"clip_shape", "urgent", "item" })
 		{
 			Assert.False(Registry.Has(capability), capability);

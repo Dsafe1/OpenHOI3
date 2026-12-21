@@ -83,7 +83,7 @@ public partial class CGuiListBox : CGuiObject
 
 	private void MakeScrollbar(float length)
 	{
-		if (_context?.Types.FindScrollbar(_type.Scrollbar) is not { } scrollbarType)
+		if (_noBar || _context?.Types.FindScrollbar(_type.Scrollbar) is not { } scrollbarType)
 		{
 			return;
 		}
@@ -177,6 +177,76 @@ public partial class CGuiListBox : CGuiObject
 	/// original's windows.
 	/// </summary>
 	public bool Glides { get; set; }
+
+	private bool _noBar;
+
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 16): the list without the scrollbar its file names, its surface
+	/// drawing a rail of its own from <see cref="ScrollShare"/> and <see cref="ViewShare"/> and moving the list by
+	/// <see cref="GlideTo"/>.
+	/// </summary>
+	public void DropBar()
+	{
+		_noBar = true;
+		_scrollbar?.QueueFree();
+		_scrollbar = null;
+	}
+
+	/// <summary>The gliding list drawn somewhere else, or as long as it was not: what a rail beside it follows.</summary>
+	public event Action? Glided;
+
+	/// <summary>A gliding list sent to a share of how far it goes: eased there, or at once as a dragged thumb puts it.</summary>
+	public void GlideTo(float share, bool eased)
+	{
+		_kept = -1;
+		_aim = Math.Clamp(share, 0f, 1f) * GlideMost;
+		if (!eased)
+		{
+			_offset = _aim;
+			Glide();
+			return;
+		}
+		SetProcess(true);
+	}
+
+	/// <summary>A gliding list sent a notch of the wheel up or down.</summary>
+	public void GlideNotches(int notches)
+	{
+		_aim = Math.Clamp(_aim + notches * GlideNotch, 0f, GlideMost);
+		SetProcess(true);
+	}
+
+	private float? _rowWidth;
+
+	/// <summary>
+	/// The width a declared window gives the list's rows (uilanguage.md, section 11.2): each declared row laid out in it, as
+	/// it is added and as the width changes. Null for the original's lists, whose rows are as wide as their files say.
+	/// </summary>
+	public float? RowWidth
+	{
+		get => _rowWidth;
+		set
+		{
+			if (_rowWidth == value)
+			{
+				return;
+			}
+			_rowWidth = value;
+			foreach (Control entry in _entries)
+			{
+				Widen(entry);
+			}
+			Settle();
+		}
+	}
+
+	private void Widen(Control entry)
+	{
+		if (_rowWidth is { } width && entry is CGuiWindow { OwnSurface: { } surface })
+		{
+			surface.Give(width);
+		}
+	}
 
 	/// <summary>How far down the list is drawn, in the box's units (Glides).</summary>
 	private float _offset;
@@ -513,6 +583,7 @@ public partial class CGuiListBox : CGuiObject
 	public void Add(Control entry)
 	{
 		DropFilter();
+		Widen(entry);
 		_content.AddChild(entry);
 		_entries.Add(entry);
 		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), entry.Size.Y);
@@ -544,6 +615,7 @@ public partial class CGuiListBox : CGuiObject
 		{
 			if (!held.Contains(entry))
 			{
+				Widen(entry);
 				_content.AddChild(entry);
 			}
 			_entries.Add(entry);
@@ -814,6 +886,7 @@ public partial class CGuiListBox : CGuiObject
 		{
 			scene.QueueRedraw();
 		}
+		Glided?.Invoke();
 	}
 
 	/// <summary>
@@ -838,7 +911,7 @@ public partial class CGuiListBox : CGuiObject
 		if (@event is not InputEventMouseButton { Pressed: true } wheel
 			|| (_byHeights ? _scrollbar is not { Visible: true } : !Scrolls)
 			|| wheel.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)
-			|| !IsVisibleInTree() || !new Rect2(Vector2.Zero, Size).HasPoint(GetLocalMousePosition())
+			|| !IsVisibleInTree() || !new Rect2(Vector2.Zero, Size).HasPoint(GetGlobalTransformWithCanvas().AffineInverse() * wheel.Position)
 			|| CGuiModalBlocker.IsUnderPointer(GetViewport()))
 		{
 			return;

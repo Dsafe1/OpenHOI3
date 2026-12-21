@@ -8,6 +8,6 @@ public static class CUiBoxKind
 	public static readonly CUiKind Kind = CUiElements.Make("box", "CGuiOverlappingBox",
 		new[] { "overlappingelementsboxtype" }, "an overlapping box of the .gui files", new[]
 		{
-			CUiKeys.Word("from", "left", "right", "centre") with { Since = CUiVersion.Later },
+			CUiKeys.Word("from", "left", "right", "centre"),
 		});
 }

@@ -35,6 +35,7 @@ public static class CUiLayout
 	public static void Run(CUiBox root, CUiLayoutOptions options, double width, double height, double x = 0, double y = 0)
 	{
 		var run = new Pass(options);
+		Clear(root);
 		run.Up(root, true);
 		root.W = RootSize(root, true, width);
 		run.Down(root, true);
@@ -44,6 +45,16 @@ public static class CUiLayout
 		run.Down(root, false);
 		run.Place(root, x, y);
 		run.Snap(root);
+	}
+
+	/// <summary>What a run before found gone: a window is laid out at the canvas's size and again at its place's.</summary>
+	private static void Clear(CUiBox box)
+	{
+		box.Starved = false;
+		foreach (CUiBox child in box.Children)
+		{
+			Clear(child);
+		}
 	}
 
 	/// <summary>

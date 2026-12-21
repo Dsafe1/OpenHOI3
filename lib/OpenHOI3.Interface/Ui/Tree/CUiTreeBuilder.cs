@@ -137,6 +137,10 @@ public sealed class CUiTreeBuilder
 	private void Inline(CUiTreeNode placed, Scope scope)
 	{
 		string name = placed.Name;
+		if (_set.PutIn.Contains($"{scope.Window}/{name}"))
+		{
+			return;                                         // its screen puts it in, with a surface of its own
+		}
 		CUiWindow? declared = _set.FindWindow(name, scope.Window);
 		if (declared is null || scope.Windows.Contains(declared.Name, StringComparer.OrdinalIgnoreCase))
 		{

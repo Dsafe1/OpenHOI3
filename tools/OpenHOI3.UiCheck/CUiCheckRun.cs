@@ -119,7 +119,8 @@ internal sealed class CUiCheckRun
 		void Problem(string message) => _report.Add("report", window.Name, "", 0, message, false, context);
 
 		CGuiWindowType? type = _inputs.Gui is null ? null : CUiElementCheck.TypeOf(_inputs.Gui, window);
-		CUiRect host = Host(type, screen);
+		// What holds a row or a window put in another says where it stands: it is laid out by itself, at the corner.
+		CUiRect host = window.Props.Has("sample_width") ? new CUiRect(0, 0, 0, 0) : Host(type, screen);
 		var anchors = new CUiCheckAnchors(screen, host);
 		CUiTree tree = CUiTreeBuilder.Build(Set, window, conditions, Problem, look);
 		CUiLayoutBuilder? builder = null;
@@ -140,6 +141,11 @@ internal sealed class CUiCheckRun
 				box.TextStyle = box.TextStyle with { Font = new CUiFontToken("", "", gui) };
 			}
 		}
+		// A row, or a window its screen puts in another, is as wide as what holds it gives it, which only it can say here.
+		if (window.Props.Get("sample_width") is { } sampleWidth)
+		{
+			root.Width = CUiLength.Units(look.NumberOf(sampleWidth));
+		}
 		var options = new CUiLayoutOptions(_measure)
 		{
 			Scale = shape.PixelScale,
@@ -159,7 +165,9 @@ internal sealed class CUiCheckRun
 		var findings = new List<CUiFinding>();
 		if (type is not null)
 		{
-			findings.AddRange(CUiCheck.Elements(laid, type.Children.Select(child => child.Name).Where(name => name.Length > 0).ToList()));
+			findings.AddRange(CUiCheck.Elements(laid, type.Children.Select(child => child.Name).Where(name => name.Length > 0)
+				.Concat(Set.PutIn.Where(put => put.StartsWith(window.Window + "/", StringComparison.OrdinalIgnoreCase))
+					.Select(put => put[(window.Window.Length + 1)..])).ToList()));
 		}
 		findings.AddRange(CUiCheck.Fits(laid));
 		findings.AddRange(CUiCheck.Outside(laid, screen));

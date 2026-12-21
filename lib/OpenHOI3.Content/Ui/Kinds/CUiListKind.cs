@@ -9,14 +9,24 @@ namespace OpenHOI3.Content.Ui.Kinds;
 /// </summary>
 public static class CUiListKind
 {
+	/// <summary>A list's rail: the strip kept free at its right, the track's style, the thumb's, its width and the room before it.</summary>
+	public static readonly CUiSchema Rail = new("a list's rail", new[]
+	{
+		CUiKeys.Name("style") with { Doc = "the track's" }, CUiKeys.Name("thumb") with { Doc = "the thumb's" },
+		CUiKeys.Number("width", least: 1) with { Default = "8" }, CUiKeys.Number("gap", least: 0) with { Default = "4" },
+	});
+
 	public static readonly CUiKind Kind = CUiElements.Make("list", "CGuiListBox", new[] { "listboxtype" },
 		"a list of the .gui files", new[]
 		{
 			CUiKeys.Word("scroll", "glide", "rows") with
 			{
-				Default = "rows", Since = CUiVersion.Later, WordCapabilities = new Dictionary<string, string> { ["glide"] = "glide" },
+				Default = "rows", WordCapabilities = new Dictionary<string, string> { ["glide"] = "glide" },
 			},
-			CUiKeys.Name("rail") with { Doc = "the style its rail is drawn in", Since = CUiVersion.Later },
+			CUiKeys.Either(CUiKeys.Name("rail"), CUiKeys.Block("rail", _ => Rail)) with
+			{
+				Doc = "the style of its rail's thumb, or `{ style thumb width gap }`; a gliding list's",
+			},
 			CUiKeys.Length("row_height") with { Since = CUiVersion.Later },
 			CUiKeys.Name("columns") with { Doc = "a columns set's name", Since = CUiVersion.Later },
 			CUiKeys.Bool("fill") with { Since = CUiVersion.Later },

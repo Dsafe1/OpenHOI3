@@ -144,6 +144,9 @@ public partial class CGuiObject : Control
 		}
 	}
 
+	/// <summary>The size its file, or the picture a screen gave it, makes it: what a declared window fits to the box it gives it.</summary>
+	public Vector2 NaturalSize { get; private set; }
+
 	/// <summary>
 	/// Puts the control where its type says: its upper left corner at the type's
 	/// position, measured from the point of the parent its orientation names. The point
@@ -153,6 +156,18 @@ public partial class CGuiObject : Control
 	protected void Place(CGuiType type, Vector2 size)
 	{
 		GuiType = type;
+		if (Surface is not null)
+		{
+			// Laid out by a declared window (uilanguage.md, section 11.1): a picture given it later changes the size it has of
+			// its own, never where it stands.
+			if (NaturalSize != size)
+			{
+				NaturalSize = size;
+				TellSurface();
+			}
+			return;
+		}
+		NaturalSize = size;
 		Name = type.Name.Length == 0 ? type.Keyword : type.Name;
 
 		(float x, float y) = CGuiLayout.Anchor(type.Orientation);

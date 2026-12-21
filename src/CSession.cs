@@ -565,6 +565,19 @@ public partial class CSession : Node
 			}
 			GD.Print($"Screens drawn with scenes made in {screens.ElapsedMilliseconds} ms.");
 		}
+		// And one of each window declared in the interface language (CUiClient.ShowUnseen).
+		if (_gui?.UiLanguage is { } language)
+		{
+			var declared = Stopwatch.StartNew();
+			var place = new Control { Name = "DeclaredUnseen", MouseFilter = Control.MouseFilterEnum.Ignore };
+			place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			_hud.AddChild(place);
+			int shown = language.ShowUnseen(place);
+			await screen.Drawn();
+			await screen.Drawn();
+			place.QueueFree();
+			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");
+		}
 		// So too the statistics' pages - a table and the pies - and every kind of strategic warfare.
 		if (_statistics is { DrawnByScene: true } ledger)
 		{

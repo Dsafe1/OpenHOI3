@@ -400,8 +400,16 @@ public sealed class CUiDrawListBuilder
 				return;
 			}
 			case "meter":
-				Meter(into, box.Node, props, rect, style, alpha);
+				Meter(into, box.Node, props, rect, style, alpha, null);
 				return;
+			case "icon" when props.Text("as").Length > 0:
+			{
+				// A progress icon's fill, or its frame's share of its frames, as a meter or a ring (section 10.3).
+				double share = double.TryParse(Sources?.Value("element", node.Name + ".value"), System.Globalization.NumberStyles.Float,
+					System.Globalization.CultureInfo.InvariantCulture, out double read) ? read : 0;
+				Meter(into, box.Node, props, rect, style, alpha, share);
+				return;
+			}
 		}
 		if (box.Text is null || !WritesHere(node, props))
 		{
@@ -473,14 +481,14 @@ public sealed class CUiDrawListBuilder
 	/// up - with <c>partial</c>, the whole ones lit and the one the share ends in lit in part, by a clip; or a ring.
 	/// <c>colours = { lit unlit }</c>; lit in the words' colour and unlit clear where none is given.
 	/// </summary>
-	private void Meter(List<CUiDrawCommand> into, int id, CUiProps props, CUiRect rect, CUiComputedStyle style, double alpha)
+	private void Meter(List<CUiDrawCommand> into, int id, CUiProps props, CUiRect rect, CUiComputedStyle style, double alpha, double? given)
 	{
-		double value = Math.Clamp(props.Get("value") is { Form: EUiValueForm.Binding } bound && Sources is not null
-			? CUiBindingEval.Number(bound, Sources, _look) ?? 0 : Figure(props.Get("value"), 0), 0, 1);
+		double value = Math.Clamp(given ?? (props.Get("value") is { Form: EUiValueForm.Binding } bound && Sources is not null
+			? CUiBindingEval.Number(bound, Sources, _look) ?? 0 : Figure(props.Get("value"), 0)), 0, 1);
 		IReadOnlyList<CUiValue> colours = props.Get("colours")?.Items ?? Array.Empty<CUiValue>();
 		CUiRgba lit = (colours.Count > 0 ? Colour(colours[0]) : style.Text.Colour).TimesAlpha(alpha);
 		CUiRgba unlit = (colours.Count > 1 ? Colour(colours[1]) : CUiRgba.Clear).TimesAlpha(alpha);
-		switch (props.Text("form", "bar"))
+		switch (props.Text("as") == "ring" ? "ring" : props.Text("form", "bar"))
 		{
 			case "blocks":
 			{

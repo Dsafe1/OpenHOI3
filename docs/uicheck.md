@@ -74,6 +74,9 @@ the top bar, the minimap, another window - are a running game's, and an expressi
 
 ## 4. What it measures with
 
+**A row, and a window put in another**, is as wide as what holds it says, which only that knows: `sample_width = 650` on the
+window is what the check lays it out in, at the corner. `window:<name>` in a `place` is taken as a panel 440 wide at the left.
+
 **Words.** Each node is measured writing, in the language of the look: its `sample`; its `text`; an element's `.gui`
 declaration's text (a text box's `text`, a button's `buttonText`); each the language's words where the key is one and as
 written where not. A `text` element that says none of these - one a screen fills - is measured as twelve of its

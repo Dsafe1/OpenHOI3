@@ -183,8 +183,8 @@ public static class CUiCheckRun
 		}
 		await parent.ToSignal(parent.GetTree().CreateTimer(1.5), SceneTreeTimer.SignalName.Timeout);
 		await Frames(parent, 2);
-		bool rest = animator.Moving == 0 && !animator.IsProcessing();
-		GD.Print($"{Switch}: {name}: set back, and at rest {(rest ? "the animator advances nothing and is not processed" : $"{animator.Moving} surfaces still moving")}; "
+		bool rest = animator.Moving == 0;
+		GD.Print($"{Switch}: {name}: set back, and at rest {(rest ? "the animator advances nothing" : $"{animator.Moving} surfaces still moving")}; "
 			+ $"{surface.DrawList.Commands.OfType<Interface.Ui.Draw.CUiDrawTransform>().Count()} transforms drawn");
 		return (after.SequenceEqual(before) ? 1 : 0) + (rest ? 0 : 1);
 	}

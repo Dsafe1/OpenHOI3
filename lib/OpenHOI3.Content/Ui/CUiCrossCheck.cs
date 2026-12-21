@@ -410,6 +410,14 @@ public sealed class CUiCrossCheck
 			Report(node.File, item.Line, $"no style or template is called `{item.Text}`" +
 				CUiNearest.Suggest(item.Text, StyleNames().Concat(_set.Templates.Keys)));
 		}
+		foreach (string key in new[] { "style", "thumb" })
+		{
+			if (props.Get("rail")?.Block?.Get(key) is { } railed && !StyleNames().Contains(railed.Text, StringComparer.OrdinalIgnoreCase))
+			{
+				Report(node.File, railed.Line, $"the rail's {key} `{railed.Text}` is no style any layer declares" +
+					CUiNearest.Suggest(railed.Text, StyleNames()));
+			}
+		}
 		if (props.Get("columns") is { Form: EUiValueForm.Text } columns && !_set.Columns.ContainsKey(columns.Text))
 		{
 			Report(node.File, columns.Line, $"no columns set is called `{columns.Text}`" + CUiNearest.Suggest(columns.Text, _set.Columns.Keys));

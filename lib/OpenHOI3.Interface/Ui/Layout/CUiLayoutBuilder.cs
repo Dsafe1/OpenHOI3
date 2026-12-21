@@ -276,8 +276,10 @@ public sealed class CUiLayoutBuilder
 		}
 		if (node.IsElement && Declared?.Invoke(node) is { } declared)
 		{
-			box.IntrinsicWidth = declared.W;
-			box.IntrinsicHeight = declared.H;
+			// On an axis the declaration sizes it is as large as that says, down to nothing: its file's size is what it is where
+			// layout gives none, not the least it may be - a leader's traits' box, 570 wide in its file, filling a row of 600.
+			box.IntrinsicWidth = box.Width.Kind == EUiLength.Fit ? declared.W : null;
+			box.IntrinsicHeight = box.Height.Kind == EUiLength.Fit ? declared.H : null;
 		}
 	}
 

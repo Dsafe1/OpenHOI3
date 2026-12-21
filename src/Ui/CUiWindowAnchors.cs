@@ -54,6 +54,13 @@ public sealed class CUiWindowAnchors : IUiAnchors
 				}
 			}
 		}
+		// A window the engine or a scene draws, where it told (CGuiContext.TellDrawnAt).
+		if (rectangle.StartsWith("window:", StringComparison.OrdinalIgnoreCase)
+			&& _surface.Client.Context.DrawnAt.TryGetValue(rectangle["window:".Length..], out Godot.Rect2 told))
+		{
+			rect = new CUiRect(told.Position.X, told.Position.Y, told.Size.X, told.Size.Y);
+			return true;
+		}
 		rect = CUiRect.Empty;
 		return false;
 	}

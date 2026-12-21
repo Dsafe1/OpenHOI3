@@ -98,6 +98,22 @@ public sealed class CGuiContext
 	/// </summary>
 	public Ui.CUiClient? UiLanguage { get; private set; }
 
+	/// <summary>Where windows are drawn on the screen, by their names, as their scenes and their surfaces told (<see cref="TellDrawnAt"/>).</summary>
+	public System.Collections.Generic.Dictionary<string, Rect2> DrawnAt { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>A window is drawn somewhere else: raised with its name, for the declared windows that stand by it.</summary>
+	public event Action<string>? DrawnAtChanged;
+
+	public void TellDrawnAt(string name, Rect2 rect)
+	{
+		if (DrawnAt.TryGetValue(name, out Rect2 known) && known.IsEqualApprox(rect))
+		{
+			return;
+		}
+		DrawnAt[name] = rect;
+		DrawnAtChanged?.Invoke(name);
+	}
+
 	/// <summary>
 	/// Where a declared window whose veil covers the screen is put up, over the whole interface but the tooltips
 	/// (<see cref="CGuiWindow.PutUp"/>); set by the game, none on the main menu.

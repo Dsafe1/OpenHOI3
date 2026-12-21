@@ -62,6 +62,28 @@ public class UiLayoutBuilderTests
 	}
 
 	[Fact]
+	public void An_elements_files_size_is_its_size_only_where_layout_gives_it_none()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = { width = 300
+				box = { name = "traits" width = fill height = 30 }
+				box = { name = "loose" }
+			} }
+			""");
+		var conditions = new CUiConditionSet(files.Look());
+		CUiTree tree = CUiTreeBuilder.Build(files.Set, files.Set.Windows["w"], conditions, files.Problems.Add, files.Look());
+		var builder = new CUiLayoutBuilder(new CUiStyleSheet(files.Look()), conditions)
+		{
+			Declared = node => node.Name == "traits" ? new CUiRect(0, 0, 570, 32) : new CUiRect(0, 0, 80, 20),
+		};
+		CUiBox root = builder.Build(tree);
+		CUiLayout.Run(root, new CUiLayoutOptions(UiLayoutTests.Measure), 1920, 1080);
+		files.NoProblems();
+		Assert.Equal(new CUiRect(0, 0, 220, 30), builder.Boxes[tree.Find("traits")!.Id].Rect);   // what is left, not its file's 570
+		Assert.Equal(new CUiRect(220, 0, 80, 20), builder.Boxes[tree.Find("loose")!.Id].Rect);
+	}
+
+	[Fact]
 	public void A_grid_of_a_columns_set_puts_each_child_in_its_named_column()
 	{
 		var files = new UiFiles("""

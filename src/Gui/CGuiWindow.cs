@@ -426,6 +426,37 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>The surface of the declared window this one is placed in and laid out by; null where it is laid out alone.</summary>
 	internal Ui.CUiSurface? LaidBy { get; set; }
 
+	private Dictionary<string, string>? _facts;
+
+	/// <summary>
+	/// A fact of the interface's own published under this window, for what declares it and the windows in it
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 13.4): which way a list is sorted, whether a part is open - never the
+	/// game's. It dies with the window. Nothing for a window no mod declares, which has nobody to ask.
+	/// </summary>
+	public void Publish(string name, string value)
+	{
+		_facts ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		if (_facts.TryGetValue(name, out string? known) && known == value)
+		{
+			return;
+		}
+		_facts[name] = value;
+		OwnSurface?.FactChanged();
+	}
+
+	/// <summary>A fact published under this window, or under the nearest window it stands in that has it; null where none has.</summary>
+	public string? FactOf(string name)
+	{
+		for (Node? at = this; at is not null; at = at.GetParent())
+		{
+			if (at is CGuiWindow { _facts: { } facts } && facts.TryGetValue(name, out string? value))
+			{
+				return value;
+			}
+		}
+		return null;
+	}
+
 	/// <summary>The surface that lays this window out and draws it from its own declaration; null for any other window.</summary>
 	internal Ui.CUiSurface? OwnSurface { get; set; }
 

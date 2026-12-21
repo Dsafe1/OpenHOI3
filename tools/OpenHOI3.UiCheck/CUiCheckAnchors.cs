@@ -1,3 +1,4 @@
+using System;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Tokens;
 
@@ -7,7 +8,8 @@ namespace OpenHOI3.UiCheck;
 /// The rectangles a window's expressions measure from, as far as the check knows them (<c>docs/uicheck.md</c>, section 3):
 /// <c>screen</c>, the canvas; <c>host</c>, where the window's <c>.gui</c> declaration puts it on the screen. The engine's
 /// own - the top bar, the minimap, another window - are a running game's and are not answered: an expression that names
-/// one is reported by the look, and comes to nought.
+/// one is reported by the look, and comes to nought - but another window's, <c>window:name</c>, which is taken to stand
+/// at the screen's left, 440 wide, as a unit's panel does: what stands beside it is then laid out on the screen.
 /// </summary>
 internal sealed class CUiCheckAnchors : IUiAnchors
 {
@@ -30,6 +32,9 @@ internal sealed class CUiCheckAnchors : IUiAnchors
 				return true;
 			case "host":
 				rect = Host;
+				return true;
+			case var other when other.StartsWith("window:", StringComparison.OrdinalIgnoreCase):
+				rect = new CUiRect(0, 0, 440, Screen.H);
 				return true;
 			default:
 				rect = default;

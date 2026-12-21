@@ -55,6 +55,27 @@ public class UiDrawListTests
 		return (tree, builder, root, files);
 	}
 
+	private sealed class Ranks : OpenHOI3.Interface.Ui.Bindings.IUiSources
+	{
+		public string? Value(string source, string path) => source == "element" && path == "rank.value" ? "0.5" : null;
+	}
+
+	[Fact]
+	public void An_icon_as_a_meter_is_lit_by_its_frames_share_of_its_frames()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = {
+				icon = { name = "rank" as = meter form = blocks count = 4 gap = 4 width = 76 height = 8 colours = { "#FFFFFF" "#000000" } }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiDrawList list = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()) { Sources = new Ranks() }.Build();
+		List<CUiDrawPolygon> blocks = list.Before(tree.Find("rank")!.Id).Cast<CUiDrawPolygon>().ToList();
+		Assert.Equal(new[] { Hex("#FFFFFF"), Hex("#FFFFFF"), Hex("#000000"), Hex("#000000") }, blocks.Select(block => block.Colour));
+		Assert.Equal(Points((20, 0), (36, 0), (36, 8), (20, 8)), blocks[1].Points);
+	}
+
 	[Fact]
 	public void A_plate_with_a_cut_corner_a_key_and_a_text_are_drawn_command_by_command()
 	{

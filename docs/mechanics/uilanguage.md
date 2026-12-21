@@ -2882,6 +2882,46 @@ needed in `src/Ui`. Where the text above proved silent or wrong; each is how it 
   rest, Cancel): the files read in 15 ms; opening, the worst frame 23.6 ms (22.6 on the run before; the aim is 25), the 99th hundredth 5.6; at rest nothing
   allocated over the menu's own 16.0 KB a frame. Not measured: with the clock running.
 
+### Found while building the leader window
+
+Stage 1's second proof (2026-12-21): BlackICE's `leader_selection_panel`, its rows, its trait filter and its search in
+`interface/openhoi/ui/leaders.ui`, their scenes and generator gone. Each is how it is built, to be confirmed or changed.
+
+- **A window a screen puts in another** (11.2): a `window` node naming a window of the files' top level that is no child of
+  the type - the search's key and strip, a row's deployment - is *placed*, not built: the check gathers it
+  (`CUiSet.PutIn`), the tree does not make its content into the window that holds it, and when the screen adds it the
+  outer surface seats it (`PutIn`), gives it the width of its node and lays out again as it is shown, hidden or resized.
+  Not put in yet, it takes no room.
+- **The width is given, the height declared**: `CUiSurface.Give` is what a list gives its rows and an outer window one put
+  in it; the width last given a window of the name is what the next is first laid out in.
+- **A list** (16): `scroll = glide`, and `rail = { style thumb width gap }` (or a thumb's style alone) - a strip at its
+  right kept free of rows, the file's bar let go, the rail a control of its own (`CUiRail`): a tree of two nodes painted as
+  any other, its thumb dragged, `hover` and `held`. A rail wants `glide`. `pin`, `columns`, `row_height`, `fill` are not built.
+- **Facts** (13.4): `CGuiWindow.Publish(name, value)`; a condition and `[fact.x]` ask the window, then each window it stands in.
+  First: `sort_reversed`, with the sort key marked `Chosen` by its screen - what the scene had worked out by listening to
+  presses. **A condition's `of` and an `[element:x]` binding are watched**: any change of that element lays the window out again.
+- **An icon `as = meter`** is lit by its fill or its frame's share of its frames; it is drawn `face`.
+- **An icon's `fit`** (10.3) was specified and not built: `contain` and `stretch` scale the control as a whole, its hit area
+  with it; `cover` is said not to be. **A picture given an icon later never moves it** (`CGuiObject.Place`, `NaturalSize`).
+- **An element's file size is no least**: on an axis the declaration sizes, it may come down to nothing - a traits' box 570
+  wide in its file pushed a row past its window.
+- **A face stays where it eased to**: at the end of a transition the node went back to the face it was laid out in - a lit key
+  went dark after half a second, the dialogs' too.
+- **Standing beside a window a scene draws**: `window:unitpanel` is answered from where its scene told it is drawn
+  (`CGuiWindow.TellDrawnAt`), a declared window from its place; a window whose `place` names one follows it as it moves.
+- **A way out of a window hidden and shown again**: `GoInPlace` and `EndGoingInPlace` go by the surface where there is one.
+- **A style that inherits adds its new layers over those it inherits**: one wanted under them is declared, clear, in the parent.
+- **Laid out once seen**: a window as high as it declares, in a given width - a row - is not laid out until it is visible;
+  trees and style chains are kept for each look (`CUiClient.TreeOf`). A row's pass is some 0.28 ms and 240 KB, and a list
+  of 150 made each at least twice. The animator resolves in one frame what the first resolved uncover, and stays processed at rest.
+- **Made ready behind the loading screen** (`CUiClient.ShowUnseen`): one of each declared window drawn once - 11 in 90 ms -
+  as a material's shader, the masks' and the typefaces cost the first window opened 25 ms. `prepare` is not built.
+- **Freed by steps** (`CFreeBySteps`): 150 rows freed at once held the frame 36 ms.
+- **Measured** on an export, BlackICE 1936 as Italy, paused, some 150 leaders: opening, the first time and again, no frame
+  over 25 ms by its own work - the collector's pauses, 33 to 55 ms on a heap of 1 GB, come with any window or none; at rest
+  the median allocated a frame is what it is with the unit's panel alone (24 KB); the wheel's worst frame 6.5 ms, closing's
+  7.6. `--perf` writes any frame over 25 ms. Not measured: with the clock running; the scenes' own figures beside these.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2941,7 +2981,10 @@ at 1.2.0.
 `key`'s and a veil's `press` with the actions `press` and `sound`, and the `shield` kind; BlackICE's `DefaultDialog` and
 `DefaultConfirm` declared, their scene's line out of its `scenes.txt`.
 
+**Built, its second** (*Found while building the leader window*): lists gliding with a rail, windows a screen puts in
+another, facts, icons as meters and fitted, a box's `from`, windows beside one another.
+
 **Not built**: everything later - a window's `change`; grips, tilt and the other window keys at 1.2.0; an element's
-`on_press` and the other actions, controllers, pages' data, facts and `each`; lists' `glide` and rails, `scroll`, `view`,
+`on_press` and the other actions, controllers, pages' data and `each`; `scroll`, `view`,
 `deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
 materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).

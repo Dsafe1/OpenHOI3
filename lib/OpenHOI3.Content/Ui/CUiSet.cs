@@ -41,6 +41,13 @@ public sealed class CUiSet
 	/// <summary>Every sprite any layer lists as a mask.</summary>
 	public HashSet<string> Masks { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// The windows a declared window places that are none of its type's own children but windows of the files at the top
+	/// level, which its screen puts in it - <c>parent/child</c> (section 11.2): each keeps its own surface, and the window
+	/// that holds it only says where it stands. Gathered by <see cref="CUiElementCheck"/>.
+	/// </summary>
+	public HashSet<string> PutIn { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>The theme taken where the player has chosen none (section 8.2); null where no layer declares one.</summary>
 	public CUiTheme? DefaultTheme { get; internal set; }
 

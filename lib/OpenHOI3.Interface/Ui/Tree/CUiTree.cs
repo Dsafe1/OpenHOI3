@@ -32,6 +32,10 @@ public sealed class CUiTree
 		}
 	}
 
+	/// <summary>A small tree of the engine's own over nodes made for it: a list's rail, its track and its thumb.</summary>
+	public static CUiTree Of(string window, CUiTreeNode root) =>
+		new(window, root, new HashSet<string>(StringComparer.OrdinalIgnoreCase), new List<string>());
+
 	public string Window { get; }
 
 	/// <summary>The window itself, of kind <c>window</c>, its own keys its declaration's.</summary>

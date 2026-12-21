@@ -35,7 +35,7 @@ namespace OpenHOI3.Ui;
 /// <para>**A switch restyles in place** (section 18): the tree's variants taken again under the new look, laid out,
 /// painted; no element freed or made.</para>
 /// </summary>
-public partial class CUiSurface : Control
+public partial class CUiSurface : Control, IUiMoving
 {
 	private CUiClient _client = null!;
 	private CGuiWindow _window = null!;
@@ -139,12 +139,135 @@ public partial class CUiSurface : Control
 		_conditions = new CUiWindowConditions(this);
 		_sources = new CUiWindowSources(this);
 		_anchors = new CUiWindowAnchors(this);
-		_tree = CUiTreeBuilder.Build(client.Set, declared, _conditions, Problem, client.Look);
+		_tree = client.TreeOf(declared, _conditions);
 		if (within is null && window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
 		{
 			MakeVeil(veil);
 		}
 		window.VisibilityChanged += WindowShownOrHidden;
+		window.ChildEnteredTree += PutIn;
+		Watch();
+	}
+
+	// ---- what it depends on outside its own elements ------------------------------------------------------------------
+
+	private double? _given;
+	private bool _factChanged;
+	private bool _follow;
+	private readonly HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> _beside = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// The width what holds the window gives it (section 11.2): a list its rows, a declared window one its screen put in it.
+	/// The width last given a window of the name is what the next one is first laid out in, so a row is laid out once.
+	/// </summary>
+	public void Give(double width)
+	{
+		if (_given is { } known && Math.Abs(known - width) < 0.01)
+		{
+			return;
+		}
+		_given = width;
+		_client.LastGiven[_type.Name] = width;
+		if (OwnHeight() is { } height)
+		{
+			Size_(width, height);
+			_rebuild = true;
+			if (IsInsideTree())
+			{
+				_client.Animator(this).Want(this);
+			}
+		}
+		else if (_layout is not null)
+		{
+			Relayout(CUiAnimator.Now, restyled: false);
+		}
+	}
+
+	/// <summary>A fact published under the window, or one it stands in (<see cref="CGuiWindow.Publish"/>).</summary>
+	public string? FactOf(string name) => _window.FactOf(name);
+
+	/// <summary>A fact changed: laid out again in the animator's turn, whatever asks it with it.</summary>
+	public void FactChanged()
+	{
+		_factChanged = true;
+		if (IsInsideTree())
+		{
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	/// <summary>The elements a condition's <c>of</c> or a binding names, whose every change lays the window out again; the windows its place names.</summary>
+	private void Watch()
+	{
+		_watched.Clear();
+		_beside.Clear();
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			foreach (CUiWhen when in node.Whens)
+			{
+				WatchOf(when.Conditions);
+			}
+			foreach (CUiProp prop in node.Props.All)
+			{
+				foreach (CUiBinding binding in prop.Value.Bindings)
+				{
+					if (binding.Source == "element")
+					{
+						int dot = binding.Path.LastIndexOf('.');
+						_watched.Add(dot < 0 ? binding.Path : binding.Path[..dot]);
+					}
+				}
+			}
+		}
+		foreach (CUiProp prop in _declared.Props.Get("place")?.Block?.All ?? CUiProps.Empty.All)
+		{
+			foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(prop.Value.Text, @"window:([\w/]+)"))
+			{
+				_beside.Add(match.Groups[1].Value);
+			}
+		}
+	}
+
+	private void WatchOf(CUiProps conditions)
+	{
+		if (conditions.Text("of") is { Length: > 0 } of)
+		{
+			_watched.Add(of);
+		}
+		foreach (CUiProp prop in conditions.All)
+		{
+			if (prop.Key == "not" && prop.Value.Block is { } inner)
+			{
+				WatchOf(inner);
+			}
+		}
+	}
+
+	/// <summary>A window it stands beside is drawn elsewhere: placed again, in the animator's turn.</summary>
+	private void OtherMoved(string name)
+	{
+		if (_beside.Contains(name) && IsInsideTree())
+		{
+			_follow = true;
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	/// <summary>
+	/// A window its screen put in this one (section 11.2) that the declaration places: seated as an element is, laid out
+	/// where its node stands and drawn by its own surface - or as its files have it, where nothing declares it.
+	/// </summary>
+	private void PutIn(Node child)
+	{
+		if (child is not CGuiWindow { GuiType: { } type } window || _seatOf.ContainsKey(window)
+			|| !_client.Set.PutIn.Contains($"{_type.Name}/{type.Name}"))
+		{
+			return;
+		}
+		Adopt(_type.Name, type.Name, window);
+		_rebuild = true;
+		_client.Animator(this).Want(this);
 	}
 
 	// ---- the window's coming and going, and its veil (sections 14 and 16) ---------------------------------------------
@@ -266,9 +389,32 @@ public partial class CUiSurface : Control
 		return (float)length;
 	}
 
-	/// <summary>The window and all in it let the pointer through: it is on its way out.</summary>
-	private static void Quiet(Control control)
+	private readonly List<(Control Control, MouseFilterEnum Filter)> _quieted = new();
+
+	/// <summary>A window hidden once its <c>leave</c> has played, or shown again before: at rest, taking the pointer as it did.</summary>
+	public void StayAgain()
 	{
+		if (!_leaving)
+		{
+			return;
+		}
+		_leaving = false;
+		_motion = null;
+		foreach ((Control control, MouseFilterEnum filter) in _quieted)
+		{
+			if (IsInstanceValid(control))
+			{
+				control.MouseFilter = filter;
+			}
+		}
+		_quieted.Clear();
+		ApplyMotion(CUiAnimFrame.Rest);
+	}
+
+	/// <summary>The window and all in it let the pointer through: it is on its way out.</summary>
+	private void Quiet(Control control)
+	{
+		_quieted.Add((control, control.MouseFilter));
 		control.MouseFilter = MouseFilterEnum.Ignore;
 		foreach (Node child in control.GetChildren())
 		{
@@ -396,6 +542,7 @@ public partial class CUiSurface : Control
 	{
 		var seat = new CUiSeat(control, window, name) { DeclaredSize = control.Size };
 		_seats.Add(seat);
+		_seatByNode.Clear();
 		_seatOf[control] = seat;
 		if (control is CGuiObject element)
 		{
@@ -413,15 +560,43 @@ public partial class CUiSurface : Control
 	/// <summary>The window laid out, its elements placed and its list made, now: as it is made, before it is first shown.</summary>
 	public void Lay()
 	{
+		// A window as high as it says, in a width it was given - a row - is laid out once it is first seen: a list of a
+		// hundred and fifty shows ten. What holds it needs only its size.
+		if (OwnHeight() is { } height && (_given ??= _client.LastGiven.TryGetValue(_type.Name, out double last) ? last : null) is { } width)
+		{
+			Size_(width, height);
+			_rebuild = true;
+			return;
+		}
 		_now = CUiAnimator.Now;
 		Build(_now);
 	}
+
+	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
+	private double? OwnHeight() => _window.LaidBy is null && _declared.Props.Get("place") is null
+		&& _declared.Props.Get("height") is { Form: EUiValueForm.Number or EUiValueForm.Token } height ? Look.NumberOf(height) : null;
+
+	/// <summary>The window as large as it will be laid out, before it is.</summary>
+	private void Size_(double width, double height)
+	{
+		Placed = new CUiRect(Placed.X, Placed.Y, width, height);
+		_window.DeclaredSize = new Vector2((float)width, (float)height);
+		_window.OffsetRight = _window.OffsetLeft + (float)width;
+		_window.OffsetBottom = _window.OffsetTop + (float)height;
+	}
+
+	/// <summary>The canvas and its pixels it was last laid out for: put in the tree again on the same, it is not laid out again.</summary>
+	private (double W, double H, double Scale) _laidFor;
+	private bool _repaint;
 
 	public override void _EnterTree()
 	{
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		_client.Made(this);
-		_rebuild = true;
+		_client.Context.DrawnAtChanged += OtherMoved;
+		CUiRect canvas = Screen();
+		_rebuild |= _list is null || _laidFor != (canvas.W, canvas.H, PixelScale());
+		_repaint = true;
 		_client.Animator(this).Want(this);
 		// Its way in plays as it is first put up shown; later, each time it is shown again. A row taken out of its list and
 		// put back as the list lays out again does not come in again.
@@ -442,6 +617,7 @@ public partial class CUiSurface : Control
 	public override void _ExitTree()
 	{
 		_client.Gone(this);
+		_client.Context.DrawnAtChanged -= OtherMoved;
 		_painter?.Free();
 		_painter = null;
 	}
@@ -473,19 +649,37 @@ public partial class CUiSurface : Control
 	public bool Resolve(double now)
 	{
 		_now = now;
+		if (!IsVisibleInTree())
+		{
+			return false;                                   // what it was told is kept until it is seen (_Notification)
+		}
 		if (_rebuild)
 		{
 			_rebuild = false;
 			_told.Clear();
 			Build(now);
 		}
-		bool layout = false;
+		bool layout = _factChanged;
+		_factChanged = false;
 		bool aimed = false;
 		foreach (CUiSeat seat in _told)
 		{
 			if (!IsInstanceValid(seat.Control))
 			{
 				continue;
+			}
+			layout |= _watched.Contains(seat.Name);
+			if (seat.Control is CGuiIcon { NaturalSize: var natural } && natural != seat.Natural)
+			{
+				layout = true;                              // another picture, of another size
+			}
+			if (seat.Control is CGuiWindow { OwnSurface: { } put } && put.LaidSize != seat.PutSize)
+			{
+				layout = true;                              // a window put in this one laid out to another size
+			}
+			if (seat.Control is CGuiIcon && NodeOf(seat) is { } pictured && pictured.Props.Has("as"))
+			{
+				_active.Add(pictured.Id);                   // drawn from its frame or its fill: painted again
 			}
 			string? words = WordsOf(seat.Control);
 			if (words != seat.Words)
@@ -512,7 +706,21 @@ public partial class CUiSurface : Control
 		_told.Clear();
 		if (layout)
 		{
+			_follow = false;
 			Relayout(now, restyled: false);
+		}
+		else if (_follow)
+		{
+			_follow = false;
+			CUiRect placed = PlaceOf(Screen());
+			if (Math.Abs(placed.W - Placed.W) > 0.01 || Math.Abs(placed.H - Placed.H) > 0.01)
+			{
+				Relayout(now, restyled: false);
+			}
+			else
+			{
+				PlaceWindow(placed);
+			}
 		}
 		else if (aimed)
 		{
@@ -544,7 +752,7 @@ public partial class CUiSurface : Control
 			return false;
 		}
 		life.States = states;
-		var sheet = new CUiStyleSheet(Look, _sources);
+		var sheet = new CUiStyleSheet(Look, _sources, _client.StyleChains);
 		CUiComputedStyle target = sheet.Compute(node.EffectiveProps(_conditions, states).Text("style"), states, _conditions, node);
 		_targets[node.Id] = target;
 		if (life.Tween is null)
@@ -585,7 +793,9 @@ public partial class CUiSurface : Control
 	/// <summary>The tree taken again under the look - its variants, its styles - laid out and painted; nothing made or freed.</summary>
 	public void Restyle()
 	{
-		_tree = CUiTreeBuilder.Build(_client.Set, _declared, _conditions, Problem, _client.Look);
+		_tree = _client.TreeOf(_declared, _conditions);
+		_seatByNode.Clear();
+		Watch();
 		_life.Clear();
 		_active.Clear();
 		_targets.Clear();
@@ -634,7 +844,7 @@ public partial class CUiSurface : Control
 	{
 		CUiLook look = Look;
 		double scale = PixelScale();
-		var sheet = new CUiStyleSheet(look, _sources);
+		var sheet = new CUiStyleSheet(look, _sources, _client.StyleChains);
 		_layout = new CUiLayoutBuilder(sheet, _conditions)
 		{
 			Pictures = _client.Pictures,
@@ -642,11 +852,20 @@ public partial class CUiSurface : Control
 			Declared = DeclaredRect,
 			StatesOf = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) ? life.States : NoStates,
 			Anchors = _anchors,
-			Shown = node => !node.IsElement || SeatOf(node) is not { } seat || seat.Control.Visible || seat.HiddenByVariant,
+			// A window its screen has not put in yet is not there.
+			Shown = node => !node.IsElement || (SeatOf(node) is { } seat ? seat.Control.Visible || seat.HiddenByVariant
+				: !_client.Set.PutIn.Contains($"{_type.Name}/{node.Name}")),
 		};
 		_root = _layout.Build(_tree);
+		_targets.Clear();                                   // every face computed again in the states it is in
+		if (_window.LaidBy is null && (_given ?? (_client.LastGiven.TryGetValue(_type.Name, out double last) ? last : null)) is { } given)
+		{
+			_given ??= given;
+			_root.Width = CUiLength.Units(given);
+		}
 		var options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
 		CUiRect screen = Screen();
+		_laidFor = (screen.W, screen.H, scale);
 		CUiLayout.Run(_root, options, screen.W, screen.H);
 		CUiRect placed = PlaceOf(screen);
 		if (Math.Abs(placed.W - _root.W) > 1e-6 || Math.Abs(placed.H - _root.H) > 1e-6)
@@ -696,8 +915,10 @@ public partial class CUiSurface : Control
 		Paint();
 	}
 
+	/// <summary>A node's face now: easing to the one its states give it, or settled in that one until the window is laid out again.</summary>
 	private CUiComputedStyle? LiveStyle(int node) =>
-		_active.Contains(node) && _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween ? tween.At(_now) : null;
+		_active.Contains(node) && _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween ? tween.At(_now)
+			: _targets.GetValueOrDefault(node);
 
 	/// <summary>The faces the pointer is hit by: each node's at rest, a node whose state changed by the face it is going to.</summary>
 	private IReadOnlyDictionary<int, CUiComputedStyle> HitStyles()
@@ -716,10 +937,11 @@ public partial class CUiSurface : Control
 
 	private void Paint()
 	{
-		if (_painter is null || !_list.Dirty)
+		if (_painter is null || _list is null || (!_list.Dirty && !_repaint))
 		{
 			return;
 		}
+		_repaint = false;
 		_painter.Paint(CUiCanvasPlan.Build(_list.Commands));
 		_list.Taken();
 	}
@@ -744,9 +966,21 @@ public partial class CUiSurface : Control
 		return new CUiRect(x * screen.W + _type.Position.X, y * screen.H + _type.Position.Y, _type.Size.X, _type.Size.Y);
 	}
 
+	/// <summary>The size it was last laid out to: what a window it was put in lays it out by.</summary>
+	public Vector2 LaidSize => new((float)Placed.W, (float)Placed.H);
+
 	private void PlaceWindow(CUiRect rect)
 	{
+		bool resized = rect.W != Placed.W || rect.H != Placed.H;
 		Placed = rect;
+		if (resized)
+		{
+			_window.TellSurface();
+		}
+		if (_window.LaidBy is null && _declared.Props.Get("place") is not null)
+		{
+			_client.Context.TellDrawnAt(_type.Name, new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H));
+		}
 		_window.DeclaredSize = new Vector2((float)rect.W, (float)rect.H);
 		if (_type.FullScreen || _window.LaidBy is not null)
 		{
@@ -821,12 +1055,35 @@ public partial class CUiSurface : Control
 			control.OffsetTop = (float)rect.Y - origin.Y;
 			control.OffsetRight = (float)rect.Right - origin.X;
 			control.OffsetBottom = (float)rect.Bottom - origin.Y;
+			CUiProps props = node.EffectiveProps(_conditions);
+			Vector2 fitted = Vector2.One;
+			if (control is CGuiIcon own)
+			{
+				seat.Natural = own.NaturalSize;
+				fitted = Fit(own, props, rect);
+			}
 			if (control is CGuiListBox list)
 			{
-				list.Resize(new Vector2((float)rect.W, (float)rect.H));
+				PlaceList(list, props, new Rect2(control.OffsetLeft, control.OffsetTop, (float)rect.W, (float)rect.H));
 			}
-			CUiProps props = node.EffectiveProps(_conditions);
-			if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 ? "face" : "own") == "face" && control is not CGuiWindow)
+			else if (control is CGuiOverlappingBox box_ && props.Has("from"))
+			{
+				box_.Format = props.Text("from") switch
+				{
+					"right" => EGuiTextFormat.Right, "centre" => EGuiTextFormat.Centre, _ => EGuiTextFormat.Left,
+				};
+			}
+			else if (control is CGuiWindow { OwnSurface: { } put })
+			{
+				put.Give(rect.W);
+				seat.PutSize = put.LaidSize;
+			}
+			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
+			{
+				edit.DrawsPicture = false;                  // its style draws what lies behind the line typed
+			}
+			if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own") == "face"
+				&& control is not CGuiWindow and not CGuiListBox)
 			{
 				seat.Bare = true;
 				control.Modulate = new Color(1f, 1f, 1f, 0f);
@@ -839,17 +1096,93 @@ public partial class CUiSurface : Control
 			if (control is CGuiObject element)
 			{
 				int id = node.Id;
-				Vector2 at = new((float)rect.X, (float)rect.Y);
-				element.HitShape = point => HitBy(id, point + at);
+				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
+				element.HitShape = point => HitBy(id, point * fitted + at);
 			}
 		}
 		_placing = false;
 	}
 
+	/// <summary>
+	/// An icon drawn by its own picture fitted to the box layout gives it (section 10.3): <c>contain</c> as large as fits,
+	/// in the middle, its ratio kept; <c>stretch</c> filling it - scaled as a whole, whatever it draws. As its files have it
+	/// where no <c>fit</c> is given. Answers the scale.
+	/// </summary>
+	private Vector2 Fit(CGuiIcon icon, CUiProps props, CUiRect rect)
+	{
+		string fit = props.Text("fit", "as_declared");
+		Vector2 natural = icon.NaturalSize;
+		if (icon.PlainFlag || props.Text("as").Length > 0 || fit == "as_declared" || natural.X <= 0f || natural.Y <= 0f)
+		{
+			icon.Scale = Vector2.One;
+			return Vector2.One;
+		}
+		if (fit == "cover")
+		{
+			_client.NotBuilt("icon cover", "an icon's own picture fitted `cover`: it is fitted `contain`");
+		}
+		var scale = new Vector2((float)rect.W / natural.X, (float)rect.H / natural.Y);
+		if (fit != "stretch")
+		{
+			scale = Vector2.One * Math.Min(scale.X, scale.Y);
+		}
+		Vector2 drawn = natural * scale;
+		icon.OffsetLeft += ((float)rect.W - drawn.X) / 2f;
+		icon.OffsetTop += ((float)rect.H - drawn.Y) / 2f;
+		icon.OffsetRight = icon.OffsetLeft + natural.X;
+		icon.OffsetBottom = icon.OffsetTop + natural.Y;
+		icon.PivotOffset = Vector2.Zero;
+		icon.Scale = scale;
+		return scale;
+	}
+
+	private readonly Dictionary<CGuiListBox, CUiRail> _rails = new();
+
+	/// <summary>
+	/// A list where layout puts it (section 16): with <c>scroll = glide</c> moved by the pixel, and with a <c>rail</c> a strip
+	/// at its right kept free of its rows for it, the list's own bar let go; its declared rows as wide as what is left.
+	/// </summary>
+	private void PlaceList(CGuiListBox list, CUiProps props, Rect2 room)
+	{
+		bool glides = props.Text("scroll", "rows") == "glide";
+		CUiValue? rail = props.Get("rail");
+		float strip = 0f;
+		if (glides)
+		{
+			list.Glides = true;
+		}
+		if (glides && rail is not null)
+		{
+			CUiProps keys = rail.Block ?? CUiProps.Empty;
+			float width = keys.Get("width") is { } w ? (float)Look.NumberOf(w) : 8f;
+			strip = width + (keys.Get("gap") is { } g ? (float)Look.NumberOf(g) : 4f);
+			if (!_rails.TryGetValue(list, out CUiRail? made))
+			{
+				list.DropBar();
+				made = new CUiRail(_client, list);
+				_rails[list] = made;
+				_window.AddChild(made);
+			}
+			made.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
+			made.Position = new Vector2(room.End.X - width, room.Position.Y);
+			made.Size = new Vector2(width, room.Size.Y);
+			made.Visible = list.Visible;
+			made.Follow();
+		}
+		else if (rail is not null)
+		{
+			_client.NotBuilt("rail", "a rail for a list scrolled by the row: with `scroll = glide` alone");
+		}
+		list.OffsetRight = list.OffsetLeft + room.Size.X - strip;
+		list.Resize(new Vector2(room.Size.X - strip, room.Size.Y));
+		list.RowWidth = room.Size.X - strip;
+		list.Relayout();                                    // cut to its new height, which its offsets may have set already
+	}
+
 	/// <summary>Whether a point of the window is in a node's hit area.</summary>
 	private bool HitBy(int node, Vector2 point)
 	{
-		foreach (CUiHitArea area in _hits.Areas)
+		foreach (CUiHitArea area in _hits?.Areas ?? Array.Empty<CUiHitArea>())
 		{
 			if (area.Node == node)
 			{
@@ -916,6 +1249,11 @@ public partial class CUiSurface : Control
 		{
 			Hover(-1);
 		}
+		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _told.Count > 0)
+			&& IsInsideTree() && IsVisibleInTree())
+		{
+			_client.Animator(this).Want(this);
+		}
 	}
 
 	/// <summary>The mod's own pressable part under a point - a <c>key</c> or a <c>field</c> - or -1.</summary>
@@ -980,7 +1318,19 @@ public partial class CUiSurface : Control
 
 	// ---- what the elements hold --------------------------------------------------------------------------------------
 
+	private readonly Dictionary<int, CUiSeat?> _seatByNode = new();
+
 	private CUiSeat? SeatOf(CUiTreeNode node)
+	{
+		if (!_seatByNode.TryGetValue(node.Id, out CUiSeat? seat))
+		{
+			seat = SeatFor(node);
+			_seatByNode[node.Id] = seat;
+		}
+		return seat;
+	}
+
+	private CUiSeat? SeatFor(CUiTreeNode node)
 	{
 		foreach (CUiSeat seat in _seats)
 		{
@@ -997,6 +1347,16 @@ public partial class CUiSurface : Control
 		_seats.FirstOrDefault(seat => seat.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
 	private CUiTreeNode? NodeOf(CUiSeat seat)
+	{
+		if (!ReferenceEquals(seat.InTree, _tree))
+		{
+			seat.InTree = _tree;
+			seat.Node = NodeFor(seat);
+		}
+		return seat.Node;
+	}
+
+	private CUiTreeNode? NodeFor(CUiSeat seat)
 	{
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
@@ -1043,7 +1403,8 @@ public partial class CUiSurface : Control
 		{
 			return null;
 		}
-		Vector2 size = seat.DeclaredSize;
+		Vector2 size = element is CGuiWindow { OwnSurface: { } put } ? put.LaidSize
+			: element is CGuiIcon { NaturalSize: { X: > 0f } natural } ? natural : seat.DeclaredSize;
 		return new CUiRect(type.Position.X, type.Position.Y, size.X, size.Y);
 	}
 
@@ -1113,6 +1474,7 @@ public partial class CUiSurface : Control
 			"value" => control switch
 			{
 				CGuiIcon { Progress: { } progress } => (progress / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+				CGuiIcon { FrameCount: > 1 } icon => (icon.Frame / (double)icon.FrameCount).ToString(System.Globalization.CultureInfo.InvariantCulture),
 				CGuiListBox list => list.ScrollShare.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				CGuiScrollbar bar => bar.Share.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				_ => null,

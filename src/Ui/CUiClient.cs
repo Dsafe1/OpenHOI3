@@ -7,6 +7,7 @@ using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Ui;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
 using OpenHOI3.Ui.Materials;
 
 namespace OpenHOI3.Ui;
@@ -77,6 +78,39 @@ public sealed class CUiClient
 	/// <summary>The original's colours for a colour escape, for words kept in them (<c>codes = keep</c>).</summary>
 	public CFontColourTable Colours => _context.Fonts.SharedColours;
 
+	private readonly Dictionary<CUiWindow, CUiTree> _trees = new();
+
+	/// <summary>Every style's chain under the look chosen, found once.</summary>
+	internal Dictionary<string, List<CUiStyle>> StyleChains { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// A declaration's tree under the look chosen: built once for every window made from it - a list's hundred rows - where
+	/// nothing but the look and the canvas says which of its patches hold.
+	/// </summary>
+	internal CUiTree TreeOf(CUiWindow declared, CUiWindowConditions conditions)
+	{
+		if (_trees.TryGetValue(declared, out CUiTree? known))
+		{
+			return known;
+		}
+		CUiTree tree = CUiTreeBuilder.Build(Set, declared, conditions, CDiagnostics.Problem, Look);
+		if (Set.Patches.All(patch => patch.When is null || Interface.Ui.Conditions.CUiConditionEval.SettledAtBuild(patch.When.Conditions)))
+		{
+			_trees[declared] = tree;
+		}
+		return tree;
+	}
+
+	/// <summary>The look is another, or the files were read again: everything kept under it let go.</summary>
+	private void ForgetLook()
+	{
+		_trees.Clear();
+		StyleChains.Clear();
+	}
+
+	/// <summary>The width last given a window of a name by what holds it (<see cref="CUiSurface.Give"/>).</summary>
+	internal Dictionary<string, double> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Every surface made and not yet let go, the first made first.</summary>
 	public IReadOnlyList<CUiSurface> Surfaces => _surfaces;
 
@@ -116,6 +150,7 @@ public sealed class CUiClient
 		{
 			_canvasWidth = width;
 			Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		ForgetLook();
 		}
 	}
 
@@ -165,6 +200,7 @@ public sealed class CUiClient
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		ForgetLook();
 		foreach (CUiSurface surface in _surfaces.ToList())
 		{
 			surface.Restyle();
@@ -188,6 +224,7 @@ public sealed class CUiClient
 		Materials.Forget();
 		Pictures.Forget();
 		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		ForgetLook();
 		int kept = 0;
 		foreach (CUiSurface surface in _surfaces.ToList())
 		{
@@ -202,6 +239,28 @@ public sealed class CUiClient
 		}
 		GD.Print($"Interface language: read again in {clock.ElapsedMilliseconds} ms - {_surfaces.Count} surfaces restyled"
 			+ (kept > 0 ? $", {kept} kept as they were" : "") + ".");
+	}
+
+	/// <summary>
+	/// One of every declared window of the files' top level made and shown in a place behind the loading screen, to be drawn
+	/// there and freed: a material's shader is compiled, a typeface and a picture read, as a window is first drawn, which
+	/// held the frame it first opened in - 25 ms for the leader window. Answers how many.
+	/// </summary>
+	public int ShowUnseen(Node place)
+	{
+		int shown = 0;
+		foreach (CUiWindow declared in Set.Windows.Values)
+		{
+			if (declared.Within.Length > 0 || _context.Types.FindWindow(declared.Window) is null
+				|| CGuiWindow.Create(_context, declared.Window) is not { } window)
+			{
+				continue;
+			}
+			window.MotionHeld = true;                       // no way in: drawn at once, not from nothing
+			place.AddChild(window);
+			shown++;
+		}
+		return shown;
 	}
 
 	/// <summary>Something a file asks that is not built yet, said once for the run.</summary>

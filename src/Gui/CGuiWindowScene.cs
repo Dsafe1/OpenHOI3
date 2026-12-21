@@ -300,6 +300,13 @@ public partial class CGuiWindow
 		{
 			return SceneGoing;
 		}
+		// A declared window goes by its own surface (uilanguage.md, section 14), in place always.
+		if (OwnSurface is not null)
+		{
+			SceneGoing = GoDeclared();
+			GoingInPlace = SceneGoing > 0f;
+			return SceneGoing;
+		}
 		if (Scene is not Control scene || !scene.HasMethod(GoingMethod) || !IsVisibleInTree())
 		{
 			return 0f;
@@ -351,6 +358,7 @@ public partial class CGuiWindow
 		if (GoingInPlace)
 		{
 			GoingInPlace = false;
+			OwnSurface?.StayAgain();
 			Unquiet();
 			Visible = false;
 		}
@@ -370,6 +378,16 @@ public partial class CGuiWindow
 		GoingInPlace = false;
 		Unquiet();
 		ShowQuietly(false);
+		OwnSurface?.StayAgain();
+	}
+
+	/// <summary>
+	/// Where a scene draws its window on the screen, told by the scene where the engine cannot know: what a declared
+	/// window that stands beside it measures from, <c>window:name</c> (uilanguage.md, section 11.2).
+	/// </summary>
+	public void TellDrawnAt(string name, Rect2 rect)
+	{
+		_sceneContext?.TellDrawnAt(name, rect);
 	}
 
 	private void BringSceneBack()

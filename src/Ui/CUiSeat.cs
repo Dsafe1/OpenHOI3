@@ -39,6 +39,17 @@ public sealed class CUiSeat
 	/// <summary>Where it stands, in the declared window's coordinates, as last placed.</summary>
 	public CUiRect Rect { get; set; }
 
+	/// <summary>The node that places it, and the tree that was found in.</summary>
+	public Interface.Ui.Tree.CUiTreeNode? Node { get; set; }
+
+	public Interface.Ui.Tree.CUiTree? InTree { get; set; }
+
+	/// <summary>The size an icon had of its own when it was last placed.</summary>
+	public Vector2 Natural { get; set; }
+
+	/// <summary>The size a window its screen put in was laid out to when it was last placed.</summary>
+	public Vector2 PutSize { get; set; }
+
 	/// <summary>Whether it has been made bare - drawn by the style, nothing of its own picture or words drawn.</summary>
 	public bool Bare { get; set; }
 

@@ -88,9 +88,8 @@ screens in the same look. Since: diplomacy, then technology with its tree cross-
 scenes to go - their code duplicated window by window and tied to Godot - so a mod's windows are declared in `.ui`
 files of the original's syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine.
 Stage 0, the framework with no window of the mod's, is built (`built.md`; the spec's section 24, *Found while
-building*). **Next**: stage 1's three proofs, each looked at by the user - the confirmation dialog (`DefaultDialog`,
-`DefaultConfirm`) with its veil and its rise in and sink out; the leader window; Diplomacy at both densities with the
-live switch - and beside the third a sketch of the main menu's bar in a `lean` group. Then the families of stage 2, the
+building*). Stage 1's first two proofs are built and tried in the game (2026-12-21): the confirmation dialogs and the leader window.
+**Next**: the third, Diplomacy at both densities with the live switch - and beside it a sketch of the main menu's bar in a `lean` group. Then the families of stage 2, the
 front end, and the scenes' removal (section 22). **Not built**: the settings `ui_theme` and `ui_density` and their
 options rows (section 18).
 

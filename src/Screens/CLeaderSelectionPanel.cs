@@ -70,6 +70,7 @@ public sealed class CLeaderSelectionPanel
 	private List<CTrait?> _filterTraits = new();
 	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
 	private CGuiWindow? _searchWindow;
+	private CGuiButton? _searchKey;
 	private CGuiTextBox? _searchText;
 
 	/// <summary>Raised by "remove all": whoever owns the window asks first.</summary>
@@ -189,6 +190,7 @@ public sealed class CLeaderSelectionPanel
 		}
 
 		_list = window.FindListBox("leaderlist");
+		ShowSort();
 		Fill();
 
 		_filterWindow = CGuiWindow.Create(context, CLeaderWindowText.FilterWindowName);
@@ -271,8 +273,22 @@ public sealed class CLeaderSelectionPanel
 	{
 		Save();
 		// A window drawn by a scene goes before it is freed (CGuiWindow.Leave); any other is freed at once.
-		_window.Leave();
-		_filterWindow?.Leave();
+		LetGo(_window, _list);
+		if (_filterWindow is not null)
+		{
+			LetGo(_filterWindow, _filterWindow.TryFindListBox("filterslist"));
+		}
+	}
+
+	/// <summary>A window still shown goes its way out and is freed after; one hidden, as each is once closed, a few rows a frame.</summary>
+	private static void LetGo(CGuiWindow window, CGuiListBox? list)
+	{
+		if (window.Visible)
+		{
+			window.Leave();
+			return;
+		}
+		CFreeBySteps.Take(window, list);
 	}
 
 	private void Save()
@@ -306,7 +322,25 @@ public sealed class CLeaderSelectionPanel
 	private void Resort(ELeaderSort pressed)
 	{
 		(s_sort, s_reversed) = CLeaderWindowText.Resort(s_sort, s_reversed, pressed);
+		ShowSort();
 		Fill();
+	}
+
+	/// <summary>
+	/// The key the list is sorted by marked chosen, and which way published as the fact <c>sort_reversed</c>, for a mod's
+	/// declared window (uilanguage.md, section 13.4). The original's keys show neither.
+	/// </summary>
+	private void ShowSort()
+	{
+		foreach ((string name, ELeaderSort sort) in new[]
+			{ ("sort_name", ELeaderSort.Name), ("sort_skill", ELeaderSort.Skill), ("sort_rank", ELeaderSort.Rank), ("sort_traits", ELeaderSort.Traits) })
+		{
+			if (_window.TryFindButton(name) is { } key && key.Chosen != (sort == s_sort))
+			{
+				key.Chosen = sort == s_sort;
+			}
+		}
+		_window.Publish("sort_reversed", s_reversed ? "yes" : "no");
 	}
 
 	/// <summary>
@@ -459,6 +493,7 @@ public sealed class CLeaderSelectionPanel
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (opener.TryFindButton(CLeaderSearch.ButtonName) is { } button)
 		{
+			_searchKey = button;
 			button.Pressed += ToggleSearch;
 			button.Tooltip = () => new CTooltip { Text = localise(CLeaderSearch.ButtonTipKey) };
 		}
@@ -509,11 +544,23 @@ public sealed class CLeaderSelectionPanel
 		}
 		_search.Open = !_search.Open;
 		_searchWindow.Visible = _search.Open;
+		if (_searchKey is not null)
+		{
+			_searchKey.Chosen = _search.Open;
+		}
 		if (_search.Open)
 		{
 			_searchText?.TakeKeyboard();
 		}
 		Fill();
+	}
+
+	private void ShowFilterOpen(bool open)
+	{
+		if (_window.TryFindButton("filter_traits") is { } key)
+		{
+			key.Chosen = open;
+		}
 	}
 
 	private void ToggleFilter()
@@ -525,9 +572,11 @@ public sealed class CLeaderSelectionPanel
 		if (_filterWindow.Visible && !_filterWindow.GoingInPlace)
 		{
 			Hide(_filterWindow);
+			ShowFilterOpen(false);
 		}
 		else
 		{
+			ShowFilterOpen(true);
 			// Every row of it made before it shows.
 			MakeFilterRows(_filterTraits.Count);
 			_filterWindow.EndGoingInPlace();

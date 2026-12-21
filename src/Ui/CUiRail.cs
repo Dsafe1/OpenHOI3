@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Gui;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Draw;
+using OpenHOI3.Interface.Ui.Layout;
+using OpenHOI3.Interface.Ui.Motion;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// A gliding list's rail (<c>docs/mechanics/uilanguage.md</c>, section 16): the strip its surface keeps free at the list's
+/// right, a track with a thumb as long as the share of the list in view, each drawn by a style of the mod's - a tree of two
+/// nodes laid out and painted as any other. The thumb is dragged from where it is taken; pressed off it, its middle comes
+/// under the pointer and is dragged from there; the wheel over it moves the list as over a row. The thumb is lit
+/// (<c>hover</c>) with the pointer on the rail and <c>held</c> while it is dragged. Nothing of it runs while the list stands
+/// still, and it is not there where the whole list shows.
+/// </summary>
+public partial class CUiRail : Control, IUiMoving
+{
+	/// <summary>The shortest a thumb gets, so that a long list's can still be taken.</summary>
+	private const float LeastThumb = 28f;
+
+	private static readonly IReadOnlySet<string> NoStates = new HashSet<string>();
+
+	private readonly CUiClient _client;
+	private readonly CGuiListBox _list;
+	private readonly CUiTreeNode _thumb;
+	private readonly CUiTreeNode _track;
+	private readonly CUiTree _tree;
+	private CUiCanvasPainter? _painter;
+	private CUiStyleTween? _tween;
+	private IReadOnlySet<string> _aimed = NoStates;
+	private string _trackStyle = "";
+	private string _thumbStyle = "";
+	private bool _hover;
+	private bool _held;
+	private float _grab;
+
+	public CUiRail(CUiClient client, CGuiListBox list)
+	{
+		_client = client;
+		_list = list;
+		Name = "UiRail";
+		MouseFilter = MouseFilterEnum.Stop;
+		_track = new CUiTreeNode(client.Set.Registry.Kinds["free"], CUiProps.Empty, "", 0, Array.Empty<Content.Ui.CUiWhen>());
+		_thumb = new CUiTreeNode(client.Set.Registry.Kinds["key"], CUiProps.Empty, "", 0, Array.Empty<Content.Ui.CUiWhen>());
+		_track.Children.Add(_thumb);
+		_tree = CUiTree.Of("rail", _track);
+		list.Glided += Follow;
+		TreeExiting += () =>
+		{
+			_painter?.Free();
+			_painter = null;
+		};
+	}
+
+	/// <summary>The styles it is drawn in, taken again under the look: the track's and the thumb's.</summary>
+	public void Style(string track, string thumb)
+	{
+		_trackStyle = track;
+		_thumbStyle = thumb;
+		_tween = null;
+	}
+
+	/// <summary>Where the thumb stands down the rail, and how long it is.</summary>
+	private (float Top, float Length) Thumb()
+	{
+		float length = Math.Min(Size.Y, Math.Max(LeastThumb, Size.Y * _list.ViewShare));
+		return ((Size.Y - length) * _list.ScrollShare, length);
+	}
+
+	/// <summary>The list moved, or is longer or shorter: drawn again.</summary>
+	public void Follow()
+	{
+		if (IsInsideTree())
+		{
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	public override void _EnterTree()
+	{
+		_client.Animator(this).Want(this);
+	}
+
+	public bool Resolve(double now)
+	{
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
+		bool scrolls = _list.Scrolls;
+		MouseFilter = scrolls ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+		var sheet = new CUiStyleSheet(_client.Look, null, _client.StyleChains);
+		IReadOnlySet<string> states = States();
+		if (_tween is null || !_aimed.SetEquals(states))
+		{
+			// Aimed once for each change of state: aimed again each frame it would never arrive.
+			_tween ??= new CUiStyleTween(sheet.Compute(_thumbStyle, NoStates, null, _thumb));
+			_tween.Aim(sheet.Compute(_thumbStyle, states, null, _thumb), states, now);
+			_aimed = states;
+		}
+		var styles = new Dictionary<int, CUiComputedStyle>
+		{
+			[_track.Id] = sheet.Compute(_trackStyle, NoStates, null, _track),
+			[_thumb.Id] = _tween.At(now),
+		};
+		(float top, float length) = Thumb();
+		var root = new CUiBox { Kind = EUiBoxKind.Free, Node = _track.Id, Width = CUiLength.Units(Size.X), Height = CUiLength.Units(Size.Y) };
+		if (scrolls)
+		{
+			root.Children.Add(new CUiBox
+			{
+				Node = _thumb.Id, At = (0, top), Width = CUiLength.Units(Size.X), Height = CUiLength.Units(length),
+				Snap = EUiSnap.None,
+			});
+		}
+		CUiLayout.Run(root, new CUiLayoutOptions(_client.Measure), Size.X, Size.Y);
+		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look) { Pictures = _client.Pictures, Fade = scrolls ? 1 : 0 };
+		_painter.Paint(CUiCanvasPlan.Build(drawer.Build().Commands));
+		return !_tween.Done(now);
+	}
+
+	private IReadOnlySet<string> States()
+	{
+		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (_hover || _held)
+		{
+			states.Add("hover");
+		}
+		if (_held)
+		{
+			states.Add("held");
+		}
+		return states;
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationMouseEnter || what == NotificationMouseExit)
+		{
+			_hover = what == NotificationMouseEnter;
+			Follow();
+		}
+		else if (what == NotificationVisibilityChanged && !IsVisibleInTree())
+		{
+			_hover = _held = false;
+		}
+	}
+
+	public override void _GuiInput(InputEvent @event)
+	{
+		switch (@event)
+		{
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+				_held = button.Pressed;
+				if (button.Pressed)
+				{
+					(float top, float length) = Thumb();
+					bool taken = button.Position.Y >= top && button.Position.Y <= top + length;
+					_grab = taken ? button.Position.Y - top : length / 2f;
+					Drag(button.Position.Y);
+				}
+				Follow();
+				AcceptEvent();
+				break;
+			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+				_list.GlideNotches(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
+				AcceptEvent();
+				break;
+			case InputEventMouseMotion motion when _held:
+				Drag(motion.Position.Y);
+				AcceptEvent();
+				break;
+		}
+	}
+
+	private void Drag(float y)
+	{
+		(_, float length) = Thumb();
+		float room = Size.Y - length;
+		if (room > 0f)
+		{
+			_list.GlideTo((y - _grab) / room, eased: false);
+		}
+	}
+}

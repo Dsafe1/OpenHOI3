@@ -372,6 +372,7 @@ public partial class CGuiTextBox : CGuiObject
 			if (editor.Text != _text)
 			{
 				_text = editor.Text;
+				TellSurface();
 				Typed?.Invoke();
 			}
 			QueueRedraw();
@@ -398,6 +399,7 @@ public partial class CGuiTextBox : CGuiObject
 		if (editor.Text != _text)
 		{
 			_text = editor.Text;
+			TellSurface();
 			Typed?.Invoke();
 		}
 		if (key.Keycode is Key.Enter or Key.KpEnter)

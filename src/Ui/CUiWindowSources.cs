@@ -7,7 +7,7 @@ namespace OpenHOI3.Ui;
 /// What a declared window's bindings read (<c>docs/mechanics/uilanguage.md</c>, section 13.3), none of it the game's:
 /// <c>element</c> - what the engine wrote into a named element of this window, its <c>text</c>, <c>plain</c>, <c>value</c>,
 /// <c>frame</c>, <c>rows</c> and <c>country</c>; <c>loc</c> - the mod's words for a key; <c>setting</c> - the theme, the
-/// density and the interface's scale. A page's <c>data</c>, an <c>each</c>'s <c>item</c> and a <c>fact</c> are not built:
+/// density and the interface's scale. <c>fact</c> - a fact published under it. A page's <c>data</c> and an <c>each</c>'s <c>item</c> are not built:
 /// such a path shows as nothing.
 /// </summary>
 public sealed class CUiWindowSources : IUiSources
@@ -26,6 +26,8 @@ public sealed class CUiWindowSources : IUiSources
 			case "element":
 				int dot = path.LastIndexOf('.');
 				return dot < 0 ? _surface.ElementValue(path, "text") : _surface.ElementValue(path[..dot], path[(dot + 1)..]);
+			case "fact":
+				return _surface.FactOf(path);
 			case "loc":
 				return _surface.Client.Context.Localisation.Localise(path);
 			case "setting":
@@ -37,7 +39,7 @@ public sealed class CUiWindowSources : IUiSources
 					_ => null,
 				};
 			default:
-				_surface.Client.NotBuilt("source " + source, $"the source '{source}': no page, row or fact is handed to a declared window yet");
+				_surface.Client.NotBuilt("source " + source, $"the source '{source}': no page or row is handed to a declared window yet");
 				return null;
 		}
 	}

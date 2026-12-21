@@ -53,6 +53,25 @@ public class UiElementCheckTests
 	}
 
 	[Fact]
+	public void A_window_of_the_top_level_a_screen_puts_in_another_is_placed_and_keeps_its_own_tree()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load(Gui, null, """
+			window = {
+				name = row_window
+				omit = { country_button country_icon name bg inner }
+				row = { window = { name = "country_espionage" width = 40 } }
+			}
+			window = { name = "country_espionage" omit = { country_info } spacer = { } }
+			""");
+		fixture.NoProblems();
+		Assert.Equal("row_window/country_espionage", Assert.Single(set.PutIn));
+		var tree = OpenHOI3.Interface.Ui.Tree.CUiTreeBuilder.Build(set, set.Windows["row_window"],
+			new OpenHOI3.Interface.Ui.Conditions.CUiConditionSet());
+		Assert.Empty(tree.Find("country_espionage")!.Children);         // not made into the window that holds it
+	}
+
+	[Fact]
 	public void An_element_the_type_lacks_or_of_another_kind_fails_the_window_and_a_loose_name_is_reported()
 	{
 		var fixture = new UiFixture();

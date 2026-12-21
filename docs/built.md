@@ -1912,3 +1912,8 @@ wrong before the font's own arithmetic was read.
   `--uicheck` headless; and `tools/OpenHOI3.UiCheck`, every window laid out on ten screens under every theme and
   density with no window. It replaces a mod's Godot scenes, which go at its end; with no `interface/openhoi/ui/` nothing
   changes. `docs/mechanics/uilanguage.md` (the spec, its section 24 for how each piece was built), `docs/uicheck.md`.
+
+- **The interface language, stage 1's first two proofs** (2026-12-21, enhanced look branch): BlackICE's yes-or-no dialogs
+  and its leader window declared in `.ui` files, their scenes and generators gone. Windows' ways in and out, veils over the
+  whole interface, presses, shields, gliding lists with rails, windows a screen puts in another, facts, icons as meters;
+  windows laid out once seen, drawn once behind the loading screen, long lists freed by steps. `uilanguage.md`, section 24.

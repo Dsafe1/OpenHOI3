@@ -9,16 +9,17 @@ namespace OpenHOI3.Ui;
 /// wall, never the game's**, and **not held with the interface**: it stands outside the HUD and is processed always, so
 /// what eases goes on easing at every speed; nothing it runs reads the game. **Processed after the screens**, by its
 /// priority, so that a surface resolves only once the screens of its frame have written its elements - the figure is on
-/// screen in the frame its hour is collected in. **At rest it is not processed at all**: a surface asks for it when
-/// something changed and leaves its list when nothing of it moves.
+/// screen in the frame its hour is collected in. **At rest it does nothing** but look
+/// whether anything is asked - it stays processed, as a node Godot begins to process in the middle of a frame is not
+/// processed in it: a surface asks for it when something changed and leaves its list when nothing of it moves.
 /// </summary>
 public partial class CUiAnimator : Node
 {
 	/// <summary>After every screen's own processing, which runs at Godot's default priority of nought.</summary>
 	public const int AfterTheScreens = 1_000_000;
 
-	private readonly HashSet<CUiSurface> _wanting = new();
-	private readonly List<CUiSurface> _step = new();
+	private readonly HashSet<IUiMoving> _wanting = new();
+	private readonly List<IUiMoving> _step = new();
 
 	/// <summary>The clock on the wall, in seconds since the run began: what every motion runs by.</summary>
 	public static double Now => Time.GetTicksUsec() / 1_000_000.0;
@@ -27,39 +28,66 @@ public partial class CUiAnimator : Node
 	{
 		ProcessMode = ProcessModeEnum.Always;
 		ProcessPriority = AfterTheScreens;
-		SetProcess(_wanting.Count > 0);
 	}
 
 	/// <summary>A surface has something to lay out, paint or move, from this frame on.</summary>
-	public void Want(CUiSurface surface)
+	public void Want(IUiMoving surface)
 	{
-		if (_wanting.Add(surface) && IsInsideTree())
-		{
-			SetProcess(true);
-		}
+		_wanting.Add(surface);
 	}
 
 	/// <summary>A surface let go: never resolved again.</summary>
-	public void Drop(CUiSurface surface) => _wanting.Remove(surface);
+	public void Drop(IUiMoving surface) => _wanting.Remove(surface);
 
 	/// <summary>How many surfaces it is advancing: nought at rest.</summary>
 	public int Moving => _wanting.Count;
 
+	private static readonly int Section = Debug.CFrameSections.Register("interface language");
+	private readonly HashSet<IUiMoving> _done = new();
+
+	/// <summary>
+	/// The frame's work: every surface that wants it, then those the first ones brought up - a list laid out shows rows that
+	/// were never seen, a window lays out one its screen put in it - so that all of it is there in the frame it was asked in.
+	/// </summary>
 	public override void _Process(double delta)
 	{
-		double now = Now;
-		_step.Clear();
-		_step.AddRange(_wanting);
-		foreach (CUiSurface surface in _step)
-		{
-			if (!IsInstanceValid(surface) || !surface.IsInsideTree() || !surface.Resolve(now))
-			{
-				_wanting.Remove(surface);
-			}
-		}
 		if (_wanting.Count == 0)
 		{
-			SetProcess(false);
+			return;
 		}
+		var started = Debug.CFrameSections.Start();
+		double now = Now;
+		_done.Clear();
+		for (int pass = 0; pass < 4; pass++)
+		{
+			_step.Clear();
+			foreach (IUiMoving wanting in _wanting)
+			{
+				if (!_done.Contains(wanting))
+				{
+					_step.Add(wanting);
+				}
+			}
+			if (_step.Count == 0)
+			{
+				break;
+			}
+			foreach (IUiMoving surface in _step)
+			{
+				_done.Add(surface);
+				if (surface is not Node node || !IsInstanceValid(node) || !node.IsInsideTree())
+				{
+					_wanting.Remove(surface);
+					continue;
+				}
+				// Taken off before it is asked, so that what its own work asks of it is not lost.
+				_wanting.Remove(surface);
+				if (surface.Resolve(now))
+				{
+					_wanting.Add(surface);
+				}
+			}
+		}
+		Debug.CFrameSections.Stop(Section, started);
 	}
 }

@@ -42,12 +42,14 @@ public sealed class CUiStyleSheet
 	private static readonly HashSet<string> NodeStyleKeys = new(StringComparer.OrdinalIgnoreCase)
 		{ "opacity", "snap", "moving", "pad", "change" };
 
-	private readonly Dictionary<string, List<CUiStyle>> _chains = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, List<CUiStyle>> _chains;
 
-	public CUiStyleSheet(CUiLook look, IUiSources? sources = null)
+	/// <param name="chains">The chains found under this look, kept by whoever makes many sheets of one look; its own where none.</param>
+	public CUiStyleSheet(CUiLook look, IUiSources? sources = null, Dictionary<string, List<CUiStyle>>? chains = null)
 	{
 		Look = look;
 		Sources = sources;
+		_chains = chains ?? new Dictionary<string, List<CUiStyle>>(StringComparer.OrdinalIgnoreCase);
 	}
 
 	public CUiLook Look { get; }

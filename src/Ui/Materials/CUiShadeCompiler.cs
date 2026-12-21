@@ -66,11 +66,8 @@ public static class CUiShadeCompiler
 			return;
 		}
 		_flashAdded = true;
-		var name = new StringName(CShadeGodotShader.FlashUniform);
-		if (!RenderingServer.GlobalShaderParameterGetList().Contains(name))
-		{
-			RenderingServer.GlobalShaderParameterAdd(name, RenderingServer.GlobalShaderParameterType.Float, 0f);
-		}
+		// Nothing else adds it, and asking the renderer for its list is for the editor alone: it says so as an error.
+		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.FlashUniform, RenderingServer.GlobalShaderParameterType.Float, 0f);
 	}
 
 	/// <summary>Sets the lightning's brightness this frame.</summary>

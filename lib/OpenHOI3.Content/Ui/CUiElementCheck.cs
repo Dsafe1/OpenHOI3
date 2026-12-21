@@ -43,6 +43,12 @@ public static class CUiElementCheck
 				}
 				if (type.Find<CGuiType>(name) is not { } element)
 				{
+					// A window of the files at the top level that the screen puts in this one: placed, not built here.
+					if (node.Kind.Name == "window" && gui.FindWindow(name) is not null)
+					{
+						set.PutIn.Add($"{window.Window}/{name}");
+						continue;
+					}
 					window.Faults.Add($"line {node.Line}: {CUiValueReader.Article(node.Kind.Name)} called {name}, which window {window.Window}'s .gui " +
 						"declaration does not have");
 					continue;

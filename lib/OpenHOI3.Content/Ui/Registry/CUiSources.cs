@@ -16,10 +16,10 @@ public static class CUiSources
 			Fields = new[] { "text", "plain", "value", "frame", "rows", "country" },
 			Doc = "what the engine wrote into a named element of this window",
 		},
-		// Handed to a declared window by nothing yet - no page, no `each`, no fact published (src/Ui).
+		// Handed to a declared window by nothing yet - no page, no `each` (src/Ui).
 		new CUiSource("data") { Doc = "what the window's page gathered", Since = CUiVersion.Later },
 		new CUiSource("item") { Doc = "inside an `each`, the row at hand", Since = CUiVersion.Later },
-		new CUiSource("fact") { Doc = "a fact a screen or a controller published", Since = CUiVersion.Later },
+		new CUiSource("fact") { Doc = "a fact a screen or a controller published" },
 		new CUiSource("loc") { Doc = "the mod's words for a key built from other bindings" },
 		new CUiSource("setting") { Fields = new[] { "theme", "density", "scale" }, Doc = "the player's interface settings" },
 	};

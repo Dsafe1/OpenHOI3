@@ -42,6 +42,7 @@ public static class CUiWindowKind
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Since = CUiVersion.Later },
 		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer", Since = CUiVersion.Later },
 		CUiKeys.Word("prepare", "at_load", "when_opened") with { Default = "when_opened", Since = CUiVersion.Later },
+		CUiKeys.Number("sample_width", least: 1) with { Doc = "how wide the check lays out a row, or a window put in another" },
 		CUiKeys.Name("controller") with { Since = CUiVersion.Later },
 	};
 

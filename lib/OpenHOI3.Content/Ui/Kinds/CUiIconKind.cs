@@ -11,6 +11,6 @@ public static class CUiIconKind
 	public static readonly CUiKind Kind = CUiElements.Make("icon", "CGuiIcon", new[] { "icontype" },
 		"an icon of the .gui files", CUiMeterKind.Own, new[]
 		{
-			CUiKeys.Word("as", "meter", "ring") with { Doc = "drawn as a meter or a ring, the value its fill or its frame's share", Since = CUiVersion.Later },
+			CUiKeys.Word("as", "meter", "ring") with { Doc = "drawn as a meter or a ring, the value its fill or its frame's share" },
 		});
 }
