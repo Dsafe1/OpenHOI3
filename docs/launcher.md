@@ -191,13 +191,24 @@ And a fourth and a helper:
   engine alone with `engine.txt` at its root, which a mod's release puts in its `engine` folder;
   `OpenHOI3-launcher-<x>.zip`, the launcher alone; `OpenHOI3-<x>.zip`, the launcher with the engine as its own, for a
   player of the base game; `SHA256SUMS.txt`, which a mod's packaging checks what it fetched against; and `release.md`,
-  the notes, with the version a mod names and the tag that is the source. **It publishes nothing**: it ends by printing
-  the `git push` of the tag and the `gh release create` that would, which are its user's to run. `-AllowUntagged`
+  the notes: **what changed**, the version a mod names and the tag that is the source. **It publishes nothing**: it
+  ends by printing the `git push` of the tag and the `gh release create` that would, which are its user's to run. `-AllowUntagged`
   packs a tree that is no release under its date-and-commit version, as a trial of the packaging. `-Linux` makes the
   notes name the three Linux archives as well, which the pipeline builds beside these; nothing of them is built by it.
 
-A release is made so: commit, `git tag v<x>`, `tools/build_release.ps1`, then the two commands it prints - or, since
-the pipeline below, commit, `git tag v<x>` and `git push origin v<x>`, and GitHub builds and publishes it.
+- **`release_changes.ps1`** gives a release's changes for its notes (asked for: "so that it also has the changelog,
+  like the BlackICE one already does"): the version's own section of `changelog.md`, between its heading
+  `## [<x>] - <yyyy-mm-dd>` and the next, under "What changed", each link the changelog writes against the repository
+  made a whole address at the tag - a release's page is not in the tree - and a line after it linking the whole
+  changelog. For a build that is no release it gives what stands under *Unreleased*, as "Not released yet"; where the
+  changelog has nothing, the notes say nothing of changes. **`-Check` refuses a release whose section is missing or
+  has no day in its heading**: `build_release.ps1` asks it before anything is built, and the pipeline's two jobs ask it
+  first of all, so a tag pushed before the changelog was written fails in seconds and not after the build. A version
+  with anything after its number - `1.2.0-rc1` - is a test build and is asked nothing.
+
+A release is made so: the changelog's *Unreleased* given the heading `## [<x>] - <yyyy-mm-dd>` with an empty
+*Unreleased* opened above it, committed; then `git tag v<x>`, `tools/build_release.ps1` and the two commands it
+prints - or, since the pipeline below, `git tag v<x>` and `git push origin v<x>`, and GitHub builds and publishes it.
 
 ### 7.1 The pipeline
 
@@ -206,8 +217,8 @@ builds a non-tagged version". `.github/workflows/build.yml`, by the same scripts
 
 | started by | builds | publishes |
 | --- | --- | --- |
-| a tag `v<x>` pushed | the tag's tree as a release, `openhoi3-<x>` | the release `v<x>`, with the seven files; it **stays as it is** - a release already there has its files replaced by a later run of the same tag |
-| `main` pushed | the tree as no release, `openhoi3-<date>-<commit>` | the release of the tag **`latest`**, a pre-release: the files replaced, the checksums last, the title and notes naming the commit built - **the tag itself is not moved** |
+| a tag `v<x>` pushed | the tag's tree as a release, `openhoi3-<x>` - refused at once where `changelog.md` has no section for `<x>` with its day | the release `v<x>`, with the seven files and, in its notes, the version's changes from the changelog; it **stays as it is** - a release already there has its files replaced by a later run of the same tag, its notes left as they are |
+| `main` pushed | the tree as no release, `openhoi3-<date>-<commit>` | the release of the tag **`latest`**, a pre-release: the files replaced, the checksums last, the title and notes naming the commit built, the notes with what is not released yet - **the tag itself is not moved** |
 | by hand | the branch it is started on as `latest` is built, a tag as a release | nothing; the archives are kept with the run for 14 days |
 
 **Three jobs** (the user's word, that a release carry the Linux build): `windows` and `linux`, each on a runner of its

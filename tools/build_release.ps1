@@ -5,10 +5,12 @@
     OpenHOI3-launcher-<x>.zip   the launcher alone, with no engine of its own
     OpenHOI3-<x>.zip            the launcher with the engine as its own: what a player of the base game is given
     SHA256SUMS.txt              each archive's SHA-256, which a mod's packaging checks what it fetched against
-    release.md                  the release's notes: the version a mod names, and where the source is
+    release.md                  the release's notes: what changed, from changelog.md (tools/release_changes.ps1), the
+                                version a mod names, and where the source is
 
   <x> is the tag without its v: the tree must be clean and its commit carry a tag v<x>, so that the engine.txt in the
-  archives says openhoi3-<x> (tools/engine_version.ps1).
+  archives says openhoi3-<x> (tools/engine_version.ps1). A release whose version is a number and nothing else must
+  have its section in changelog.md, with the day in its heading: that is asked before anything is built.
 
   Nothing is published. The script ends by printing the command that would publish the archives as the tag's release
   on GitHub; running it is its user's step. The tag's page there is also the offer of source the GPL asks of whoever
@@ -41,6 +43,13 @@ $exportRoot = Join-Path $root 'export'
 
 $version = & (Join-Path $tools 'engine_version.ps1') -RequireRelease:(-not $AllowUntagged)
 $name = if ($Latest) { 'latest' } else { $version.Substring('openhoi3-'.Length) }
+
+# A release's notes carry its changes, so its section of the changelog is asked for before the long build
+# (tools/release_changes.ps1): a tag pushed before the changelog was written fails here.
+$changesScript = Join-Path $tools 'release_changes.ps1'
+if (-not $AllowUntagged) {
+    & $changesScript -Version $name -Check
+}
 
 $buildArguments = @{ Runtime = $Runtime }
 if ($Godot) { $buildArguments['Godot'] = $Godot }
@@ -130,6 +139,11 @@ function Get-ArchiveLines([string] $for) {
     return $lines -join "`n"
 }
 
+# What changed, from changelog.md: a release's own section, and for a build that is none what is not released yet.
+# Nothing where the changelog has nothing to say of it.
+$changeLines = if ($AllowUntagged) { @(& $changesScript -Unreleased -Tag $commit -Block) } else { @(& $changesScript -Version $name -Tag $tag -Block) }
+$changes = if ($changeLines.Count -gt 0) { ($changeLines -join "`n") + "`n`n" } else { '' }
+
 $latestNotes = @"
 OpenHOI3 latest: $version
 
@@ -139,6 +153,8 @@ numbered release of the engine, which stays as it is.
 
 The tag ``latest`` only names this page's address and is not moved with each build: the commit built is the one
 named here, not the one the tag stands on.
+
+$($changes)## The archives
 
 The engine says it is ``$version`` in its ``engine.txt``; a mod played on it names that version. The launcher's
 command line is contract $contract.
@@ -152,6 +168,8 @@ https://github.com/Dsafe1/OpenHOI3/tree/$commit
 "@
 $notes = @"
 OpenHOI3 $name
+
+$($changes)## The archives
 
 The engine's version is ``$version``: a mod made for it says ``engine = "$version"`` in its .mod file and ships
 the contents of ``OpenHOI3-engine-$name.zip`` in its ``engine`` folder. The launcher's command line is contract $contract.
