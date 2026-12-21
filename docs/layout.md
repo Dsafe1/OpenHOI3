@@ -156,7 +156,8 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         the provinces' shapes (docs/mapeditor.md, docs/mapshapes.md), its rivers (docs/maprivers.md)
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
-    Gui/                the interface files' declarations, and font descriptors
+    Gui/                the interface files' declarations, font descriptors, and a typeface file's metrics read with
+                        no engine (COpenTypeReader, for the interface language's check)
     Ui/                 ours: the interface language's files, interface/openhoi/ui/**/*.ui - read over every
                         layer, merged by name, checked (docs/mechanics/uilanguage.md, sections 5, 6 and 20.1)
       Schema/           a key, a schema, a value type and a version: what every block is validated by
@@ -283,6 +284,9 @@ native/luajit/          LuaJIT's source, its licence and the build of openhoi3_l
 native/lua/             Lua 5.1.4's source, its licence, our trampoline and the build of
                         openhoi3_lua514.dll, the original's interpreter, behind a switch
 tools/OpenHOI3.SaveCheck/   checks the libraries against a savegame the original wrote
+tools/OpenHOI3.UiCheck/ ours: the interface language's check with no window - every declared window opened under every
+                        theme, density, screen and language, laid out and checked; words measured from the typefaces'
+                        own files and pictures from their headers (docs/uicheck.md)
 tools/build_*.ps1       the builds: build_engine the standalone engine, build_launcher the launcher, build_both
                         the launcher with the engine in its engine folder (docs/launcher.md, section 7)
 tools/build_*.sh        the same three for Linux (docs/linux.md, section 5)
@@ -295,8 +299,10 @@ docs/mapeditor.md       the map editor: painting, moving points, saving, the col
 docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
 docs/maprivers.md       the map editor: rivers, river crossings, straits and canals
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
+docs/uicheck.md         the interface language's check: its options, what it reads, measures and reports, and what it gave
 tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library; Docs/: a document set
-                        beside the sources it describes (docs/enhanced-features.md)
+                        beside the sources it describes (docs/enhanced-features.md); Tools/: the interface
+                        language's check run over a fake mod the tests write (docs/uicheck.md)
 ```
 
 Nothing under `lib/` references Godot, and `OpenHOI3.Sim` references nothing at all. The

@@ -2055,8 +2055,11 @@ Everything is checked as it is read, each report with its file and line, in the 
 
 A tool that needs no window, beside the savegame tool, in `tools/OpenHOI3.UiCheck`. It loads an install and a mod as
 the client does (`mod=<name>`, or a player's folder as `savecheck.md` has it), resolves every declared window under
-**every theme, every density and each of a list of canvas shapes** (1440, 1728, 1920 and 2560 wide by 1080, and each at
-the least interface scale; `shapes=` gives others), lays each out, and reports:
+**every theme, every density and each of a list of screens** - 1920 by 1080, 1366 by 768, 2560 by 1080, 1680 by 1050
+and 1280 by 1024, each at the interface scale of 1 and at the least, 0.5, the canvas stretched as the client's; `shapes=`
+gives others (decided while building it: *Found while building UiCheck*) - and in every language the mod has words in,
+lays each out, and reports as below. **The tool as built - its options, what it reads, measures and reports, and what
+it gave - is `docs/uicheck.md`.**
 
 | report | |
 | --- | --- |
@@ -2073,9 +2076,10 @@ the least interface scale; `shapes=` gives others), lays each out, and reports:
   = "<text>"` on a `text` (where there is none, the `.gui` declaration's own text; where neither, the widest capital
   of its typeface times `sample_length`, 12), and `sample_rows = <n>` on a list. The mod's own labels are measured in
   every language the mod ships words for.
-- **Text is measured from the typefaces' own files** - their advance widths, read by a small reader in
-  `Content/Gui` - without shaping or kerning, where the client asks Godot. The two may differ by a unit or two on a
-  long line; a text within two units of its room is reported as *close*, not as fitting.
+- **Text is measured from the typefaces' own files** - their advance widths and their pair kerning, read by a small
+  reader in `Content/Gui` (`COpenTypeReader`) - without shaping, where the client asks Godot. The two may differ by a
+  unit or two on a long line - more where ligatures form (`docs/uicheck.md`, section 4, measured); a text within two
+  units of its room is reported as *close*, not as fitting.
 - It writes its findings as lines, one each, and with `json=` as a file; it ends with a count and a non-zero exit
   where anything but *close*, *unused* and *not themeable* was found, so it can gate a pull request to the mod.
 - `reference` writes `docs/uireference.md` from the registry (section 21) - with, for whoever arrives knowing them,
@@ -2773,6 +2777,59 @@ wrong; each is how it is built, to be confirmed or changed.
   error on every button's translated `buttonstate.fx` material ("custom_samplers"), which is the engine's button look
   under that renderer and not this work's.
 
+### Found while building UiCheck
+
+`tools/OpenHOI3.UiCheck` and `lib/OpenHOI3.Content/Gui/COpenTypeReader` (2026-12-21; `docs/uicheck.md`). Where the text
+above proved silent or wrong; each is how it is built, to be confirmed or changed.
+
+- **The shapes are screens, not canvases.** 20.2's list - 1440, 1728, 1920 and 2560 wide by 1080 - took the canvas to be
+  1080 high always. The client's stretch (`canvas_items`, aspect `expand`) keeps the base of 1920 by 1080 whole and
+  widens or heightens it: a 4:3 or 5:4 screen gives a canvas 1920 wide and taller than 1080 (1920 by 1440, 1920 by 1536),
+  so a canvas 1440 or 1728 wide by 1080 is never met at a scale of 1. And the screen's own pixels matter apart from the
+  canvas: 1366 by 768 is the canvas of 1920 by 1080 at 0.711 of a pixel a unit, where `least_text`, `least_hit` and the
+  rounding of edges come out otherwise. **Taken**: 1920 by 1080, 1366 by 768, 2560 by 1080, 1680 by 1050 and 1280 by
+  1024, each at the interface scale of 1 and at the least, 0.5 - ten looks a theme, a density and a language.
+- **The exit**: 2 where the files' reading reported anything (20.1) or a look reported a token no layer gives; 1 where a
+  finding but a note was made; 0 else. A name of the type's neither placed nor omitted is reported at load
+  (`CUiElementCheck`), so it ends the run 2, and the tool also lists it as *left out* under its window. **Missing is never
+  the tool's**: a name the type lacks fails the window at load (11.1), and a window that failed is built from its `.gui`
+  declaration and not opened.
+- **Close only where something else sized the room.** A text as wide as its words want (`fit`, the default) has its words'
+  width for its room and was *close* everywhere; now *close* is a text whose room a fixed width, a fill or its parent gave
+  it (`CUiCheck.Fits`).
+- **Wrapped at the floor, defined.** Pass 3 marked a wrapping text raised to the least size as wrapped wherever it took
+  more than one line - a paragraph that wraps at its own size too. Now: where it takes **more lines than at its own size
+  in the same room** (`CUiLayout`). A single word raised and still wider than its room is *does not fit*, not wrapped.
+- **`least_hit` is for what a player presses**: 20.2 says a hit area, and every element takes the pointer (*Found while
+  building Interface/Ui*), so a text or an icon 12 high was *too small*. Now judged for a `button`, `checkbox`, `edit`,
+  `scrollbar`, `key` and `field` alone (`CUiCheck.Sizes`); the hit table is as it was.
+- **Hit not drawn, in the tool**: where the engine places an element is the box layout gave it (section 5's
+  `CUiBuilder`), so the rule compares that box with the drawn shape's hit area - a style's lift, scale or turn, or a hit's
+  `grow`, moving one from the other - at rest.
+- **A text token's `size`** ("the capital's cell", 8.1) is taken as the em, Godot's font size: an advance is its units
+  over the em times the size, a line the ascender less the descender over the em times the size, as Godot's font height
+  is - unrounded, where FreeType rounds a dynamic font's ascent and descent to whole pixels. **A `gui` font** in a `.ui`
+  text is that font's typeface at the token's size: the size and the narrowing the client works out for the `.gui` font's
+  own text (`interface.md`, section 6) are not applied. Both are for `src/Ui` to confirm.
+- **An element whose style names no typeface is written in its `.gui` font** (11.1): the tool sets it on the box after
+  `CUiLayoutBuilder` builds it, which does not; the client's builder will need the same, and it may belong in the
+  layout builder as a function beside `Words` and `Declared`.
+- **The stand-ins' table is copied**: which shipped file stands for which typeface is `src/Gfx/CShippedTypefaces`, Godot's,
+  which the tool may not reference; `CShippedStandIns` holds a copy kept in step by hand. Moving the table into
+  `Content/Gui` would end the copy.
+- **The sample** of a text a screen fills - twelve of the widest capital - is one word and never wraps, so such a text
+  narrower than it is *does not fit*: what it is meant to say. It is a `text` element's alone; a button that says nothing
+  is sized by its picture. `text` and `sample` are the language's words where the key is one, as written where not.
+- **Densities are tried by name at every screen**, their `below` aside, a player being free to choose one. A density
+  declared only inside a theme is no context of the density axis (`CUiAxisContexts.Of`) and is not tried.
+- **`size = { @size.key @size.key }` is refused** by the reader ("a size token, where `size` wants a number"), where
+  `width` and `height` take tokens - met writing the fake mod. Left as it is; a box's `size` of tokens would be a change
+  to the schema.
+- **Kerning is read** (20.2 said without it): set beside HarfBuzz on the shipped typefaces, advances alone were up to 0.84
+  of an em off on a line, and with the pair kerning of `GPOS` the widths are HarfBuzz's to the unit where no ligature
+  forms (`docs/uicheck.md`, section 4).
+- **Not built**: *unused*, *differs*, `reference` and `sample_rows` (a list's rows are a later version's).
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2803,7 +2860,10 @@ wrong; each is how it is built, to be confirmed or changed.
 - **That the lobby's and the main menu's perspective can be a `lean` group**: the sketch in stage 1 is the test.
 - **Every form of figure the screens write** (14.1): the number is read as the scenes' `_value` reads it - a sign,
   digits, a decimal mark, `k` or `M` - which served the top bar; the other screens' figures are not surveyed.
-- **What the check's metrics-only text widths miss**, in units, for the mod's three typefaces.
+- **What the check's metrics-only text widths miss**, in units, for the mod's three typefaces. *Measured* for the
+  shipped ones against HarfBuzz (`docs/uicheck.md`, section 4): nothing where no ligature forms, up to 0.29 of an em on a
+  line of three ligatures; against Godot's own drawing - its pixel grid, its rounding of ascent and descent - not
+  measured, and BlackICE's own typefaces not tried.
 - **Whether a `lean` group can pass input through its mapping as exactly as the lobby's scene does**, for elements of
   the engine's - the scene pushes events into a view of its own; a group must map them itself.
 - **The names in the examples** are the original's and BlackICE's where they are elements and windows (taken from the
@@ -2819,13 +2879,14 @@ reader (`CUiClient.Load`, then `CUiOlderMeans.Check`), in an enhanced game whose
 the display list, the canvas items that draw it and the check's rules, tested in `tests/.../Interface/Ui`; and
 `src/Ui` - the builder of the engine's elements, the surface drawing the display list and taking the pointer, the
 animator, the materials compiled from `.shade` (`brushed` shipped in `ui/shaders/`), the live switch, `--uicheck`,
-`--uiwatch` and the inspector (*Found while building src/Ui*). With no `interface/openhoi/ui/` no client is made and
+`--uiwatch` and the inspector (*Found while building src/Ui*); and `tools/OpenHOI3.UiCheck` (20.2, `docs/uicheck.md`),
+which runs the reader, layout and the check's rules over an install and a mod with no window, tested in
+`tests/.../Tools` - but *unused*, *differs*, `reference` and `sample_rows`. With no `interface/openhoi/ui/` no client is made and
 every window is built as it always was. **A row of the registry at 1.1.0 is one computed and drawn**; those not both wait
 at 1.2.0.
 
 **Not built**: everything stage 1 and later adds - a window's `enter`, `leave` and `change`; veils, grips, tilt and the
 other window keys at 1.2.0; actions, controllers, pages' data, facts and `each`; lists' `glide` and rails, `scroll`,
 `view`, `deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and
-the materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18);
-`tools/OpenHOI3.UiCheck` (built beside this, by its own piece). Nothing of the mod's changes yet, and no window has been
+the materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18). Nothing of the mod's changes yet, and no window has been
 looked at by eye.
