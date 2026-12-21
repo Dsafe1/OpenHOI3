@@ -77,6 +77,7 @@ end";
 	private readonly CLuaReseed _reseed;
 	private readonly CLuaProfile _profile;
 	private readonly CLuaLogs _logs = new();
+	private readonly CLuaMemory _memory = new();
 	private readonly CLuaInterface _interface = new();
 	private readonly CLuaImGui _widgets = new();
 	private readonly CLuaGui _gui = new();
@@ -124,9 +125,10 @@ end";
 			global.Add(_fixes);
 			global.Add(_reseed);
 
-			// The program itself and not the game: Profile, Logs, Interface.
+			// The program itself and not the game: Profile, Logs, Memory, Interface.
 			global.Add(_profile);
 			global.Add(_logs);
+			global.Add(_memory);
 			global.Add(_interface);
 
 			// What a page shows itself with: ImGui and Window for one that draws, Gui for one that fills a window.
@@ -180,6 +182,36 @@ end";
 	{
 		get => _profile.EngineFigures;
 		set => _profile.EngineFigures = value;
+	}
+
+	/// <summary>
+	/// What the program holds, for <c>OpenHOI3.Memory</c>: the process's and the collector's figures unless the screen
+	/// gives its own, with the engine's among them.
+	/// </summary>
+	public Func<Content.Memory.CMemoryFigures> MemoryFigures
+	{
+		get => _memory.Figures;
+		set => _memory.Figures = value;
+	}
+
+	/// <summary>
+	/// A memory report written now and its file's path, for <c>OpenHOI3.Memory.Report</c>: given by the screen, which
+	/// knows the logs folder and the engine; none in a tool, where the call answers nothing.
+	/// </summary>
+	public Func<string?>? MemoryReport
+	{
+		get => _memory.Report;
+		set => _memory.Report = value;
+	}
+
+	/// <summary>
+	/// The classes there are most objects of and the largest single objects, for <c>OpenHOI3.Memory.Objects</c>: given
+	/// by the screen, whose engine's objects they are; none in a tool, where the call answers nothing.
+	/// </summary>
+	public Func<Content.Memory.CMemoryTop?>? MemoryTop
+	{
+		get => _memory.Top;
+		set => _memory.Top = value;
 	}
 
 	/// <summary>

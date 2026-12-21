@@ -39,6 +39,12 @@ internal static unsafe class CLuaNative
 	[DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
 	public static extern void lua_close(IntPtr L);
 
+	/// <summary><c>lua_gc</c>'s questions for the memory in use: its kilobytes, and the bytes over them.</summary>
+	public const int LUA_GCCOUNT = 3, LUA_GCCOUNTB = 4;
+
+	[DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+	public static extern int lua_gc(IntPtr L, int what, int data);
+
 	[DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
 	public static extern int luaL_loadbuffer(IntPtr L, byte* buffer, nuint size, byte* name);
 

@@ -274,7 +274,8 @@ A game made from files that still give one is told the choice that took its plac
 | Pages that fill a window of the game's own interface | A page that names a window, a screen and an opener | [`nativepages.md`](mechanics/nativepages.md) |
 | Interface elements the engine paints, with no texture | `built_in = { ... }` on an icon or a button; styles in `interface/openhoi/builtin_styles.txt` | [`builtin.md`](mechanics/builtin.md) |
 | Articles in the Wiki and additions to its pages | `script/openhoi/wiki/` | [`wiki.md`](mechanics/wiki.md), section 6 |
-| What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen, the map's camera | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
+| What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen, the map's camera, the program's memory | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
+| A page of the program's memory, its most numerous and its largest objects, with a button that writes a memory report | `OpenHOI3.Memory.Read()`, `OpenHOI3.Memory.Objects()` and `OpenHOI3.Memory.Report()`, called as a page draws; BlackICE's page is Memory, under its Debug tab | [`modwindows.md`](mechanics/modwindows.md), section 6.11 |
 | A condition only an enhanced game answers true | `has_global_flag = openhoi_enhanced` | [`effects.md`](mechanics/effects.md), section 3.1 |
 
 What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), *The shape*.
@@ -315,6 +316,7 @@ These carry the engine's prefix and are there in a faithful game too.
 | The window mode's words | `OPENHOI_WINDOW_MODE` and `OPENHOI_WINDOW_MODE_...`, where a mod gives them | [`gameoptions.md`](mechanics/gameoptions.md), section 3 |
 | Elements that keep their size when the interface is scaled | `openhoi_unscaled = { ... }` in a mod's interface files | [`interface.md`](mechanics/interface.md), section 9 |
 | How a mod sets up a game nobody plays | `common/openhoi_headless.txt` | [`headless.md`](mechanics/headless.md) |
+| The machine, the graphics card and the program's memory in the log, and a memory report written by itself where the memory reaches 12 GB | `openhoi3.log` and `memory-<time>.log` in the player's folder's `logs` | [`logs.md`](mechanics/logs.md), sections 6 and 7 |
 | The map inspector and editor, for mapmakers | From the launcher; `openhoi_mapeditor.txt` in the player's folder, `map/openhoi/mapcheck.txt` in the mod | [`mapinspector.md`](mapinspector.md); [`mapeditor.md`](mapeditor.md) |
 
 What the engine does differently from the original in every game is [`compatibility.md`](compatibility.md).

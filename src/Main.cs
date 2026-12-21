@@ -246,6 +246,8 @@ public partial class Main : Control
 
 		GD.Print("OpenHOI3 starting.");
 		GD.Print(Content.Memory.CGcSettings.Line());
+		// The machine and the graphics said once, and the memory from here on (docs/mechanics/logs.md, section 6).
+		Debug.CMemoryLog.Install(this);
 		AnswerTermination();
 		MouseFilter = MouseFilterEnum.Ignore;
 		ChooseLua();
@@ -278,6 +280,10 @@ public partial class Main : Control
 		Debug.CFileLog.Instance?.Open(Content.Logs.CLogFiles.Start(logs));
 		Debug.CValidationLog.Instance.Open(Content.Logs.CLogFiles.Validation(logs));
 		Debug.CCrashLog.Folder = logs;
+		if (Debug.CMemoryLog.Instance is { } memoryLog)
+		{
+			memoryLog.Folder = logs;
+		}
 		// The install is the working folder, as the original's launcher starts it: a mod's script opens its files by paths
 		// written against it (docs/mechanics/mods.md, section 6). A path switch is kept against the folder started in.
 		CSession.LaunchFolder = System.IO.Directory.GetCurrentDirectory();

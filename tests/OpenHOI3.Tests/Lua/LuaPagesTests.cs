@@ -217,6 +217,74 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageReadsTheProgramsMemoryAndHasAReportWrittenAsItDraws()
+	{
+		Page("memory", "local ImGui = OpenHOI3.ImGui return { Collect = function() return {} end, "
+			+ "Draw = function() local m = OpenHOI3.Memory.Read() "
+			+ "ImGui.Text('own ' .. m.private_mb .. ' heap ' .. m.managed_mb .. ' video ' .. tostring(m.video_mb)) "
+			+ "ImGui.Text('report ' .. tostring(OpenHOI3.Memory.Report())) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			const long Mb = 1024 * 1024;
+			var figures = new OpenHOI3.Content.Memory.CMemoryFigures(5199 * Mb, 2164 * Mb, 2800 * Mb, 810 * Mb, 1258 * Mb, 1412, 6);
+			windows.MemoryFigures = () => figures;
+			CGameState state = State();
+
+			// With no screen behind it there are no figures of an engine's and nothing to write a report: both answer nil.
+			var canvas = new CRecordingCanvas();
+			windows.Collect(state, windows.Pages[0], Ger);
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text own 5199 heap 810 video nil", "Text report nil" }, canvas.Calls);
+
+			// The screen's figures and its report's path, asked for as the page draws.
+			int written = 0;
+			windows.MemoryFigures = () => figures with { Video = 2100 * Mb, Textures = 0, Buffers = 0, Objects = 0, Resources = 0, Nodes = 0 };
+			windows.MemoryReport = () => "logs/memory-" + ++written + ".log";
+			canvas.Calls.Clear();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text own 5199 heap 810 video 2100", "Text report logs/memory-1.log" }, canvas.Calls);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void APageReadsTheClassesThereAreMostOfAndTheLargestObjects()
+	{
+		Page("objects", "local ImGui = OpenHOI3.ImGui return { Collect = function() return {} end, "
+			+ "Draw = function() local o = OpenHOI3.Memory.Objects() if o == nil then ImGui.Text('none') return end "
+			+ "for _, c in ipairs(o.numerous) do ImGui.Text(c.name .. ' x ' .. c.count) end "
+			+ "for _, l in ipairs(o.largest) do ImGui.Text(l.name .. ' ' .. l.mb .. ' ' .. tostring(l.about)) end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			var canvas = new CRecordingCanvas();
+			windows.Collect(state, windows.Pages[0], Ger);
+			// No screen behind it: nothing to list.
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text none" }, canvas.Calls);
+
+			windows.MemoryTop = () => new OpenHOI3.Content.Memory.CMemoryTop(
+				new[] { ("Godot.MeshInstance3D", 18553), ("Godot.ShaderMaterial", 12818) },
+				new[]
+				{
+					new OpenHOI3.Content.Memory.CMemoryObject("ImageTexture 2048 x 2048 Rgba8", 16 * 1024 * 1024, true),
+					// A name with a tab or a line break of its own stays one record.
+					new OpenHOI3.Content.Memory.CMemoryObject("Image 'a\tb\nc'", 1024 * 1024 + 524288, false),
+				});
+			canvas.Calls.Clear();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[]
+			{
+				"Text Godot.MeshInstance3D x 18553", "Text Godot.ShaderMaterial x 12818",
+				"Text ImageTexture 2048 x 2048 Rgba8 16 true", "Text Image 'a b c' 1.5 false",
+			}, canvas.Calls);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsACountrysVariablesAndTheModifiersItWasGiven()
 	{
 		Page("inspect", "local ImGui = OpenHOI3.ImGui return { "

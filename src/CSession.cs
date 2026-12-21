@@ -2355,6 +2355,10 @@ public partial class CSession : Node
 				_modWindows = new CLuaWindows(scripts, _directories, _localisation.Localise)
 				{
 					EngineFigures = EngineFigures,
+					// The program's memory with the engine's own, and a report on a press (docs/mechanics/logs.md, sections 6 and 7).
+					MemoryFigures = Debug.CMemoryLog.Figures,
+					MemoryReport = () => Debug.CMemoryLog.Instance?.WriteReport("Asked for from a mod's page."),
+					MemoryTop = Debug.CMemoryLog.Top,
 					// Between machines only the host changes the game's rules (docs/multiplayer.md, section 4.1).
 					MayGiveHostOrders = () => Net is null or { IsHost: true },
 					Inspector = _interfaceInspector,
@@ -3998,6 +4002,8 @@ public partial class CSession : Node
 	/// behaviour or <c>wiki_intel</c> tick does, over a save's or a new game's on - <c>yes</c> and <c>no</c> too, another name left aside
 	/// (read by <c>Main</c> as the game is made; <c>docs/mechanics/wiki.md</c>, section 10),
 	/// <c>--hash</c> prints the game's hash each midnight,
+	/// <c>--memory-report</c> writes a memory report into the logs folder once what stands before it is done
+	/// (<c>docs/mechanics/logs.md</c>, section 7),
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file
 	/// left as it is (read as the map is made, not here),
@@ -4184,6 +4190,11 @@ public partial class CSession : Node
 			else if (argument == "--screen=victory")
 			{
 				_victoryConditions?.Toggle();
+			}
+			else if (argument == "--memory-report")
+			{
+				// A memory report written here, as a mod's page asks for one (docs/mechanics/logs.md, section 7).
+				Debug.CMemoryLog.Instance?.WriteReport("Asked for by --memory-report.");
 			}
 			else if (argument.StartsWith("--export-video=", System.StringComparison.Ordinal))
 			{

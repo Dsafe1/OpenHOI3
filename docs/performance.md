@@ -2011,3 +2011,35 @@ east held by a probe taken out after:
 
 The rest of the scroll's garbage is the tooltip of the province under the pointer, made again each frame as the map
 moves under it (13 KB a frame), and the frame log's own; not looked into.
+
+## 33. A game's memory left standing: flat here, and Direct3D 12 beside Vulkan
+
+A player reported his game's memory climbing to 40 GB, also while it stood paused, and 20 GB and climbing again after
+a load - BlackICE, September 1936, 64 GB in the machine. **None of it was brought about here.** Measured 2026-12-21
+on an export of main's with BlackICE, a card with 16 GB of its own, Direct3D 12, the process's own memory read every
+five or ten seconds from outside, the window behind the others:
+
+| the game left standing, paused | over | the process's own |
+| --- | --- | --- |
+| a new game as Germany, the pointer over the map and the top bar | 10 minutes | 5.1 GB, within 15 MB |
+| after 15 days run, and after 62 with two autosaves written | 2 and 9 minutes | 5.5 GB, within 15 MB; 5.8 GB, within 40 MB |
+| a save of December 1936, and one of December 1944 as Ireland and as Germany | 3 minutes | 5.3 GB; 5.6 GB, within 15 MB |
+| the pointer moved over 150 places with a click every tenth | 2 minutes | within 15 MB |
+| the Wiki on its main page, a country's and a war's with its map | 2.5 minutes | 6.0 GB, within 45 MB, falling |
+| the production screen; the mod's window; the weather map; zoomed out | 2 minutes | within 25 MB each |
+| the map scrolled by the arrow keys and zoomed, trees drawn, three map modes | 2 minutes | within 40 MB |
+
+**The clock running at the top speed**, frames between its hours, grew by about 0.8 GB in three to four minutes on a
+new game and on the save of 1936: the collector's heap between full collections (section 12), 954 MB of it live in a
+heap dump after eight minutes. It was not run for hours.
+
+So what was read here is not it. **Left as what differs on his machine**: his card and its driver, and whatever he
+had on screen that a script does not reach. For that the log now says the machine and the memory, and a report is
+written by itself (`mechanics/logs.md`, sections 6 and 7).
+
+**Direct3D 12 holds 1.8 GB more than Vulkan here.** The same new game, paused, started with
+`--rendering-driver vulkan` before the engine's `--`: 3.4 GB of its own where Direct3D 12 holds 5.2 GB, the map and
+the interface drawn the same to the eye. The first memory report of a new game of the base game's on Direct3D 12
+shows where that stands: 45 allocations of 64 MB, 2.9 GB of the process's own 4.6 GB, against a collector's heap of
+0.4 GB. Whether those are the engine's own blocks or the driver's was not read, and nothing was changed for it:
+`project.godot` asks for Direct3D 12 on Windows as before.

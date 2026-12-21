@@ -443,6 +443,13 @@ history: `git show 257ed568:CLAUDE.md`.
   among the program's log lines, in memory only, which a mod's page reads through `OpenHOI3.Logs`; BlackICE's
   `Utils.LUA_DEBUGOUT` sends its lines there beside writing its file, and its Logs page shows them - `logs.md`,
   section 5
+- The machine, the graphics and the memory in the log, and the memory report: two lines at the start - the system and
+  processor, the card with its driver and what the engine draws through - a memory line every five minutes and at
+  each gigabyte's change, and a file `memory-<time>.log` that says what the memory is made of - the address space
+  summed up, the ten classes there are most objects of and the ten largest objects named, the engine's objects, nodes
+  and textures by class and size, the Lua states - written when a mod's page
+  asks through `OpenHOI3.Memory`, by `--memory-report`, and by itself from 12 GB on; BlackICE's page is Memory, under
+  its Debug tab - `logs.md`, sections 6 and 7; `modwindows.md`, section 6.11
 - The lobby's button that opens the folder of saves: a mod's window `openhoi_lobby_save_folder`, a
   built-in button beside the Saved Games tab and shown only with it, opening the player's own folder of saves in the
   system's file browser - `frontend.md`, section 3

@@ -232,6 +232,7 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
 - `OpenHOI3.Wiki` - the Wiki opened at a page, section 6.8;
 - `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
 - `OpenHOI3.Map` - the map's camera moved over a province, section 6.10;
+- `OpenHOI3.Memory` - what the program holds, and a memory report written, section 6.11;
 - `OpenHOI3.Statistics` - an enhanced game's statistics record (`statisticsrecord.md`, section 7);
 - `OpenHOI3.Playthrough` - an enhanced game's playthrough record (`playthrough.md`, section 6).
 
@@ -538,6 +539,47 @@ BlackICE's OOB Browser, whose "Move to" moves the map to the unit chosen, as the
 - **Nothing is selected and no window shuts**: the mod's window stays up over the map, as the overlay's did.
 
 Checked by `LuaWikiTests` - a page's button asking, taken once, and an ask for no province taken as none.
+
+### 6.11 The program's memory: `OpenHOI3.Memory`
+
+For a page that shows what the program holds and has a memory report written - asked for: "a button in the debug
+utility to manually dump a "memory map" and object counts". BlackICE's is Memory, under its Debug tab. Nothing like
+it is in the original or in BiceLib.
+
+- **`OpenHOI3.Memory.Read()`** answers the figures of the log's memory line (`logs.md`, section 6) by key, memory in
+  megabytes:
+
+  | | |
+  | --- | --- |
+  | `private_mb`, `resident_mb`, `peak_resident_mb` | the process's own memory, what of the process is in physical memory, and the most that ever was |
+  | `managed_mb`, `managed_committed_mb` | the collector's heap, and what it holds from the system for it |
+  | `collections`, `collections_full` | collections since the start, and those through the whole heap |
+  | `video_mb`, `textures_mb`, `buffers_mb` | the video memory the engine counts, and the textures' and the buffers' part of it |
+  | `objects`, `nodes`, `resources` | the engine's objects alive, and the nodes and the resources among them |
+
+  The last six are the client's (`CMemoryLog.Figures`) and are absent where there is no screen - `SaveCheck pages`,
+  a test. **The figures read are answered again for half a second** (`CLuaMemory.KeptMs`): a page reads them as it
+  draws, a frame after a frame, and asking the system for the process's is a millisecond or more of each.
+- **`OpenHOI3.Memory.Report()`** has a memory report written (`logs.md`, section 7) and answers its file's path, or
+  nil where it could not be written - the log says why - or where there is no screen to write one.
+- **`OpenHOI3.Memory.Objects()`** counts the engine's objects the program's code holds and answers the head of them,
+  as a report's part "The most and the largest" has it (`logs.md`, section 7): `numerous`, the ten classes there are
+  most objects of, the commonest first, each `{ name, count }`; and `largest`, the ten largest single objects whose
+  size can be told - images, textures, meshes, Lua states - the largest first, each `{ name, mb, about }`, `about`
+  true where the size is worked out from a size and a format and not counted. Nil where there is no screen, or where
+  the engine's list of its objects cannot be read. **It walks every object held**, some tens of milliseconds of a
+  game's, so a page asks on a press or once as it is first shown, not each time it draws.
+
+**None of them asks a game**, so a page calls them as it draws: the figures move while the game is paused, which is
+when a player watches them. None is an order (section 6.1): nothing of a game's is read or changed, on any machine.
+
+A page made for an engine from before this asks `OpenHOI3.Memory ~= nil` first.
+
+Checked by `LuaPagesTests` - a page reading the figures, a report's path and the two lists as it draws, each nil
+where no screen gives it - and in the client: BlackICE's page on a new game as Germany, its thirteen figures and its
+two lists shown. **Neither button was pressed on screen**: a scripted click does not reach a Dear ImGui window
+(section 8). What the report's button calls is what `--memory-report` calls, which wrote its file, and what the
+other calls is what the page calls as it is first shown.
 
 ## 7. How it is drawn
 

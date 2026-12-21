@@ -14,6 +14,8 @@ for testing and have no section of their own: the first release is the one being
 - A mod's window page can move the map over a province.
 - The enhanced mode can put message popups on the left or in the middle.
 - The Arcade game mode can be chosen in the lobby.
+- The log names the graphics card and says the game's memory every five minutes.
+- A mod's window page can show the game's memory and write a memory report.
 
 ### Changed
 

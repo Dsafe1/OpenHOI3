@@ -284,4 +284,18 @@ public class LuaStateTests
 		Run(lua, "x = nil; collectgarbage('collect')");
 		Assert.Equal(0, lua.HeldObjects);
 	}
+
+	[Fact]
+	public void A_states_memory_is_read_and_it_is_listed_while_it_is_open()
+	{
+		CLuaState lua = Open();
+		long before = lua.MemoryBytes;
+		Assert.True(before > 0);
+		Assert.Contains(CLuaStates.Figures(), state => state.Bytes > 0);
+		// A text of a megabyte kept in a global is a megabyte more, as the state's own collector counts it.
+		Run(lua, "kept = string.rep('x', 1048576)");
+		Assert.True(lua.MemoryBytes >= before + 1048576);
+		lua.Dispose();
+		Assert.Equal(0, lua.MemoryBytes);
+	}
 }
