@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Ui.Kinds;
+using OpenHOI3.Content.Ui.Values;
+
+namespace OpenHOI3.Content.Ui;
+
+/// <summary>
+/// A declared window against its <c>.gui</c> declaration (<c>docs/mechanics/uilanguage.md</c>, sections 11.1 and 20.1).
+/// The window must be one of the files'; every element placed - in its tree, in the templates it uses, in its patches,
+/// which are its variants - must be a child of its type's of that name and of its kind, or the window fails; every
+/// name of its type's that nothing places and <c>omit</c> does not list is reported by name.
+/// </summary>
+public static class CUiElementCheck
+{
+	public static void Check(CUiSet set, CGuiTypes gui, Action<string> problem)
+	{
+		foreach (CUiWindow window in set.Windows.Values)
+		{
+			CGuiWindowType? type = Find(gui, window);
+			if (type is null)
+			{
+				window.Faults.Add($"no window of the .gui files is called {window.Window}" +
+					(window.Within.Length > 0 ? $" inside {window.Within}" : ""));
+				continue;
+			}
+			var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			IEnumerable<CUiNode> patched = set.Patches.Where(patch => !patch.OnTemplate && window.Is(patch.Name))
+				.SelectMany(patch => patch.Ops).SelectMany(op => op.Nodes);
+			foreach ((CUiNode node, string name) in Elements(window.Content.Concat(patched).ToList(), set, NoParams, new HashSet<CUiTemplate>()))
+			{
+				placed.Add(name);
+				if (type.Find<CGuiType>(name) is not { } element)
+				{
+					window.Faults.Add($"line {node.Line}: a {node.Kind.Name} called {name}, which window {window.Window}'s .gui " +
+						"declaration does not have");
+					continue;
+				}
+				if (!node.Kind.GuiKeywords.Contains(element.Keyword.ToLowerInvariant()))
+				{
+					window.Faults.Add($"line {node.Line}: {name} is a {element.Keyword} in the .gui files, not a {node.Kind.Name}" +
+						(KindOf(set.Registry, element.Keyword) is { } right ? $"; write `{right} = {{ name = \"{name}\" }}`" : ""));
+				}
+			}
+			foreach (string omitted in window.Omit)
+			{
+				if (type.Find<CGuiType>(omitted) is null)
+				{
+					problem(CDiagnostics.Located(window.File, window.Line,
+						$"window {window.Name} omits {omitted}, which its .gui declaration does not have"));
+				}
+			}
+			var omit = new HashSet<string>(window.Omit, StringComparer.OrdinalIgnoreCase);
+			List<string> loose = type.Children.Select(child => child.Name)
+				.Where(name => name.Length > 0 && !placed.Contains(name) && !omit.Contains(name))
+				.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+			if (loose.Count > 0)
+			{
+				problem(CDiagnostics.Located(window.File, window.Line,
+					$"window {window.Name} neither places nor omits {string.Join(", ", loose)}: they are not built"));
+			}
+		}
+	}
+
+	private static readonly IReadOnlyDictionary<string, string> NoParams = new Dictionary<string, string>();
+
+	/// <summary>The window of the <c>.gui</c> files a declaration is: inside its parent where it names one, else at the top level or inside any.</summary>
+	private static CGuiWindowType? Find(CGuiTypes gui, CUiWindow window)
+	{
+		if (window.Within.Length > 0)
+		{
+			return gui.FindWindow(window.Within) is { } parent ? Inside(parent, window.Window) : null;
+		}
+		return gui.FindWindow(window.Window)
+			?? gui.All.OfType<CGuiWindowType>().Select(top => Inside(top, window.Window)).FirstOrDefault(found => found is not null);
+	}
+
+	private static CGuiWindowType? Inside(CGuiWindowType parent, string name)
+	{
+		foreach (CGuiWindowType child in parent.Children.OfType<CGuiWindowType>())
+		{
+			if (child.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+			{
+				return child;
+			}
+			if (Inside(child, name) is { } deeper)
+			{
+				return deeper;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>The kind of node a <c>.gui</c> keyword is, for a report's suggestion.</summary>
+	private static string? KindOf(CUiRegistry registry, string keyword) =>
+		registry.Kinds.Values.FirstOrDefault(kind => kind.GuiKeywords.Contains(keyword.ToLowerInvariant()))?.Name;
+
+	/// <summary>
+	/// Every element of a tree, with its name - inside the templates it uses too, their parameters replaced by what the
+	/// use gives - each template once along a path.
+	/// </summary>
+	private static IEnumerable<(CUiNode Node, string Name)> Elements(IReadOnlyList<CUiNode> roots, CUiSet set,
+		IReadOnlyDictionary<string, string> parameters, HashSet<CUiTemplate> open)
+	{
+		foreach (CUiNode node in CUiNode.WalkAll(roots))
+		{
+			if (node.IsElement && node.Props.Get("name") is { } name)
+			{
+				string text = name.Form == EUiValueForm.Param ? Substitute(name.Text, parameters) : name.Text;
+				if (text.Length > 0 && !text.Contains('$'))
+				{
+					yield return (node, text);
+				}
+			}
+			if (node.Kind.Name == "use" && set.Templates.TryGetValue(node.Template, out CUiTemplate? template) && open.Add(template))
+			{
+				var given = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+				foreach (CUiParam param in template.Parameters)
+				{
+					if (param.Default is { } fallback)
+					{
+						given[param.Name] = fallback.Text;
+					}
+				}
+				foreach (CUiProp prop in node.Props.All.Where(prop => prop.Unchecked))
+				{
+					given[prop.Key] = prop.Value.Form == EUiValueForm.Param ? Substitute(prop.Value.Text, parameters) : prop.Value.Text;
+				}
+				foreach ((CUiNode inner, string innerName) in Elements(template.Content, set, given, open))
+				{
+					yield return (inner, innerName);
+				}
+				open.Remove(template);
+			}
+		}
+	}
+
+	private static string Substitute(string text, IReadOnlyDictionary<string, string> parameters)
+	{
+		foreach ((string name, string value) in parameters)
+		{
+			text = text.Replace("$" + name + "$", value, StringComparison.OrdinalIgnoreCase);
+		}
+		return text;
+	}
+}

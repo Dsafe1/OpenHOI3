@@ -29,4 +29,7 @@ public sealed class CUiTemplate : CUiDeclaration
 	public List<string> Faults { get; }
 
 	public bool Failed => Faults.Count > 0;
+
+	/// <summary>Its uses that would reach itself again, reported and not followed when it is instantiated (section 12.1).</summary>
+	public List<CUiNode> CutUses { get; } = new();
 }

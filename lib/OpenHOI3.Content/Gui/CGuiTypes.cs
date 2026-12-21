@@ -111,6 +111,9 @@ public sealed class CGuiTypes
 
 	public int Count => _types.Count;
 
+	/// <summary>Every top-level element, for a reader that looks for a window inside another (the interface language's check).</summary>
+	public IEnumerable<CGuiType> All => _types.Values;
+
 	/// <summary>Names declared more than once at the top level. The later declaration is the one kept.</summary>
 	public List<string> Replaced { get; } = new();
 

@@ -135,11 +135,12 @@ internal static class CUiBlockReader
 		List<CUiNode>? children = kind.TakesNodes ? new List<CUiNode>() : null;
 		CUiProps props = Read(entry, kind.Schema, read, children, kind.Schema.WithNodes(false));
 		var node = new CUiNode(kind, props, children ?? (IReadOnlyList<CUiNode>)CUiNode.None, read.File, entry.Line);
-		if (kind.IsElement && node.Name.Length == 0)
+		bool named = props.Get("name") is { } name && (name.Form == EUiValueForm.Param || name.Text.Length > 0);
+		if (kind.IsElement && !named)
 		{
 			read.Fault(entry.Line, $"a {kind.Name} needs the name of its element of the .gui files");
 		}
-		else if (kind.Family == EUiKindFamily.Hole && node.Name.Length == 0)
+		else if (kind.Family == EUiKindFamily.Hole && !named)
 		{
 			read.Fault(entry.Line, "a block needs a name, which a use fills it by");
 		}
