@@ -535,6 +535,9 @@ public partial class CGuiIcon : CGuiObject
 			_texture = null;
 			_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 			_rect.Texture = flag;
+			// Upright in its box: the file's rotation is the shield's, about the shield's own middle.
+			Rotation = 0f;
+			PivotOffset = Vector2.Zero;
 			return;
 		}
 		if (_sprite is not { IsMaskedShield: true })
