@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Check;
+using OpenHOI3.Interface.Ui.Conditions;
+using OpenHOI3.Interface.Ui.Hits;
+using OpenHOI3.Interface.Ui.Layout;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.UiCheck;
+
+/// <summary>
+/// The check's run (<c>docs/uicheck.md</c>; <c>uilanguage.md</c>, section 20.2): every declared window that did not fail at
+/// load, under every theme and density the set declares, on every screen of the run and in every language measured, its
+/// tree built, its boxes laid out and placed, and every rule of <see cref="CUiCheck"/> run on it - the very code the client
+/// runs. Each finding goes to the report once, with the looks it was found under.
+/// </summary>
+internal sealed class CUiCheckRun
+{
+	/// <summary>How many of the widest capital a text that says nothing of its words is measured with (20.2).</summary>
+	public const int SampleLength = 12;
+
+	private readonly CUiCheckInputs _inputs;
+	private readonly CUiCheckOptions _options;
+	private readonly CUiCheckReport _report;
+	private readonly CTypefaceMeasure _measure;
+
+	public CUiCheckRun(CUiCheckInputs inputs, CUiCheckOptions options, CUiCheckReport report)
+	{
+		_inputs = inputs;
+		_options = options;
+		_report = report;
+		_measure = new CTypefaceMeasure(token => inputs.Typefaces.For(token));
+	}
+
+	private CUiSet Set => _inputs.Set;
+
+	public void Run()
+	{
+		if (Set.IsEmpty)
+		{
+			return;
+		}
+		List<CUiAxisContexts> axes = CUiAxisContexts.Of(Set);
+		List<string> themes = Names(axes, "theme", _options.Themes);
+		List<string> densities = Names(axes, "density", _options.Densities);
+		var looks = new List<(CUiCheckContext Context, CUiLook Look)>();
+		foreach (string theme in themes)
+		{
+			foreach (string density in densities)
+			{
+				var chosen = new Dictionary<string, string> { ["theme"] = theme, ["density"] = density };
+				foreach (CUiCheckShape shape in _options.Shapes)
+				{
+					// One look a shape: its problems are reported once each, where first met.
+					CUiLook look = CUiLook.Resolve(Set, chosen, shape.CanvasWidth, Problem);
+					foreach (string language in _inputs.Words.Keys)
+					{
+						var context = new CUiCheckContext(theme.Length > 0 ? theme : "-", density, shape, language);
+						looks.Add((context, look));
+						_report.Looks.Add(context);
+					}
+				}
+			}
+		}
+		foreach (CUiWindow window in Set.Windows.Values.Where(window => !window.Failed).OrderBy(window => window.File, StringComparer.Ordinal)
+			.ThenBy(window => window.Line))
+		{
+			if (_options.Windows.Count > 0 && !_options.Windows.Contains(window.Name) && !_options.Windows.Contains(window.Window))
+			{
+				continue;
+			}
+			_report.Windows.Add((window.Name, window.File, window.Line));
+			foreach ((CUiCheckContext context, CUiLook look) in looks)
+			{
+				Open(window, context, look);
+			}
+		}
+		foreach ((string sprite, string why) in _inputs.Pictures.Missing)
+		{
+			_report.Remarks.Add($"{why}: laid out as the size its keys give");
+		}
+		foreach ((string chosen, IUiCheckFace face) in _inputs.Typefaces.Made)
+		{
+			_report.Typefaces.Add($"{(chosen.Length > 0 ? chosen : "no font")}: {face.Name}");
+		}
+		return;
+
+		void Problem(string message) => _report.Add("report", "", "", 0, message, false, looks.Count > 0 ? looks[^1].Context : Unknown);
+	}
+
+	private static readonly CUiCheckContext Unknown = new("-", "-", new CUiCheckShape(1920, 1080, 1), "-");
+
+	/// <summary>The contexts of an axis, in the order declared, those the run names alone; one nameless where it declares none.</summary>
+	private static List<string> Names(List<CUiAxisContexts> axes, string axis, IReadOnlyCollection<string> wanted)
+	{
+		CUiAxisContexts? found = axes.FirstOrDefault(each => each.Name == axis);
+		List<string> names = found?.Contexts.Values.Select(context => context.Name).ToList() ?? new List<string>();
+		if (wanted.Count > 0)
+		{
+			names = names.Where(name => wanted.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
+		}
+		return names.Count > 0 ? names : new List<string> { found?.Default ?? "" };
+	}
+
+	/// <summary>One window under one look: built, laid out where it stands, and checked.</summary>
+	private void Open(CUiWindow window, CUiCheckContext context, CUiLook look)
+	{
+		CUiCheckShape shape = context.Shape;
+		var screen = new CUiRect(0, 0, shape.CanvasWidth, shape.CanvasHeight);
+		CLocalisation? words = _inputs.Words.GetValueOrDefault(context.Language);
+		var conditions = new CUiConditionSet(look, shape.CanvasWidth);
+		void Problem(string message) => _report.Add("report", window.Name, "", 0, message, false, context);
+
+		CGuiWindowType? type = _inputs.Gui is null ? null : CUiElementCheck.TypeOf(_inputs.Gui, window);
+		CUiRect host = Host(type, screen);
+		var anchors = new CUiCheckAnchors(screen, host);
+		CUiTree tree = CUiTreeBuilder.Build(Set, window, conditions, Problem, look);
+		CUiLayoutBuilder? builder = null;
+		builder = new CUiLayoutBuilder(new CUiStyleSheet(look), conditions)
+		{
+			Pictures = _inputs.Pictures,
+			Anchors = anchors,
+			Words = node => Words(node, conditions, words, builder!, type, tree),
+			Declared = node => Declared(node, type, tree),
+		};
+		CUiBox root = builder.Build(tree);
+		// An element whose style names no typeface is written in its .gui declaration's font (11.1).
+		foreach (CUiBox box in builder.Boxes.Values.Where(box => box.Text is not null))
+		{
+			string gui = GuiFont(tree.Nodes[box.Node], type, tree);
+			if (box.TextStyle.Font.IsShipped && gui.Length > 0)
+			{
+				box.TextStyle = box.TextStyle with { Font = new CUiFontToken("", "", gui) };
+			}
+		}
+		var options = new CUiLayoutOptions(_measure)
+		{
+			Scale = shape.PixelScale,
+			LeastText = look.Number("least_text", 11),
+		};
+		CUiLayout.Run(root, options, screen.W, screen.H);
+		CUiRect place = CUiWindowPlace.Rect(window.Props.Get("place")?.Block, look, anchors, host, (root.W, root.H));
+		if (Math.Abs(place.W - root.W) > 1e-6 || Math.Abs(place.H - root.H) > 1e-6)
+		{
+			root.Width = CUiLength.Units(place.W);
+			root.Height = CUiLength.Units(place.H);
+		}
+		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
+
+		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);
+		CUiHits hits = CUiHits.Build(tree, root, builder.Styles);
+		var findings = new List<CUiFinding>();
+		if (type is not null)
+		{
+			findings.AddRange(CUiCheck.Elements(laid, type.Children.Select(child => child.Name).Where(name => name.Length > 0).ToList()));
+		}
+		findings.AddRange(CUiCheck.Fits(laid));
+		findings.AddRange(CUiCheck.Outside(laid, screen));
+		findings.AddRange(CUiCheck.Overlaps(laid, hits));
+		findings.AddRange(CUiCheck.Sizes(laid, hits, options.LeastText, look.Number("least_hit", CUiCheck.LeastHit)));
+		findings.AddRange(CUiCheck.ScreenInGroups(laid, Set));
+		// Where the engine puts an element is where layout put its box (section 5's CUiBuilder): set beside where its
+		// drawn shape takes the pointer, a style's lift, scale or turn moving it.
+		var taken = laid.Boxes.Values.Where(box => tree.Nodes[box.Node].IsElement).ToDictionary(box => box.Node, box => box.Rect);
+		findings.AddRange(CUiCheck.HitsDrawn(laid, hits, taken));
+		findings.AddRange(CUiCheck.Themeable(laid));
+		foreach (CUiFinding finding in findings)
+		{
+			_report.Add(Kind(finding.Kind), window.Name, finding.File, finding.Line, finding.Message, finding.IsNote, context);
+		}
+	}
+
+	/// <summary>A kind of the check's in words, as the tool prints it.</summary>
+	public static string Kind(EUiFinding kind) => kind switch
+	{
+		EUiFinding.Missing => "missing",
+		EUiFinding.LeftOut => "left out",
+		EUiFinding.DoesNotFit => "does not fit",
+		EUiFinding.Close => "close",
+		EUiFinding.CutOff => "cut off",
+		EUiFinding.TooSmall => "too small",
+		EUiFinding.Overlap => "overlap",
+		EUiFinding.BlurInGroup => "blur in a group",
+		EUiFinding.HitNotDrawn => "hit not drawn",
+		EUiFinding.NotThemeable => "not themeable",
+		_ => kind.ToString().ToLowerInvariant(),
+	};
+
+	/// <summary>Where a window's <c>.gui</c> declaration puts it on the screen: its position from its orientation's point, its size.</summary>
+	private CUiRect Host(CGuiWindowType? type, CUiRect screen)
+	{
+		if (type is null)
+		{
+			return new CUiRect(0, 0, 0, 0);
+		}
+		bool top = _inputs.Gui?.FindWindow(type.Name) == type;
+		(float x, float y) = top ? CGuiLayout.UpperLeft(type, (float)screen.W, (float)screen.H) : (0f, 0f);
+		return new CUiRect(x, y, type.Size.X, type.Size.Y);
+	}
+
+	/// <summary>The <c>.gui</c> window a node's elements are of: the window checked, or one inside it a node is inside.</summary>
+	private CGuiWindowType? GuiWindow(string name, CGuiWindowType? type)
+	{
+		if (type is null || type.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+		{
+			return type;
+		}
+		return Inside(type, name) ?? _inputs.Gui?.FindWindow(name);
+
+		static CGuiWindowType? Inside(CGuiWindowType parent, string name)
+		{
+			foreach (CGuiWindowType child in parent.Children.OfType<CGuiWindowType>())
+			{
+				if (child.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+				{
+					return child;
+				}
+				if (Inside(child, name) is { } deeper)
+				{
+					return deeper;
+				}
+			}
+			return null;
+		}
+	}
+
+	private CGuiType? Element(CUiTreeNode node, CGuiWindowType? type, CUiTree tree) =>
+		node.IsElement && node.Name.Length > 0 ? GuiWindow(node.Window.Length > 0 ? node.Window : tree.Window, type)?.Find<CGuiType>(node.Name) : null;
+
+	private string GuiFont(CUiTreeNode node, CGuiWindowType? type, CUiTree tree) => Element(node, type, tree) switch
+	{
+		CGuiTextBoxType text => text.Font,
+		CGuiButtonType button => button.Font,
+		_ => "",
+	};
+
+	/// <summary>
+	/// What a node is measured writing (20.2): its <c>sample</c>; its <c>text</c>; an element's <c>.gui</c> declaration's
+	/// text; each the language's words where the key is one, as written where not - and where none, a <c>text</c> element is
+	/// measured as twelve of its typeface's widest capital.
+	/// </summary>
+	private string? Words(CUiTreeNode node, IUiConditions conditions, CLocalisation? words, CUiLayoutBuilder builder,
+		CGuiWindowType? type, CUiTree tree)
+	{
+		CUiProps props = node.EffectiveProps(conditions);
+		string Localised(string key) => words?.Find(key) ?? key;
+		if (props.Get("sample")?.Text is { Length: > 0 } sample)
+		{
+			return Localised(sample);
+		}
+		if (props.Get("text")?.Text is { Length: > 0 } text)
+		{
+			return Localised(text);
+		}
+		string declared = Element(node, type, tree) switch
+		{
+			CGuiTextBoxType box => box.Text,
+			CGuiButtonType { Text: not CGuiButtonType.NoTextPlaceholder } button => button.Text,
+			_ => "",
+		};
+		if (declared.Length > 0)
+		{
+			return Localised(declared);
+		}
+		// A button that says nothing draws its picture; a text a screen fills is measured with a sample.
+		if (!node.IsElement || node.Kind.Name != "text")
+		{
+			return null;
+		}
+		CUiFontToken font = builder.Styles.TryGetValue(node.Id, out CUiComputedStyle? style) ? style.Text.Font : CUiFontToken.Shipped;
+		IUiCheckFace face = _inputs.Typefaces.For(font, GuiFont(node, type, tree));
+		char widest = 'A';
+		for (char capital = 'B'; capital <= 'Z'; capital++)
+		{
+			widest = face.Advance(capital) > face.Advance(widest) ? capital : widest;
+		}
+		return new string(widest, SampleLength);
+	}
+
+	/// <summary>Where an element's <c>.gui</c> declaration puts it in its parent's inner rectangle, for a <c>free</c> child that says no place.</summary>
+	private CUiRect? Declared(CUiTreeNode node, CGuiWindowType? type, CUiTree tree)
+	{
+		CGuiType? element = Element(node, type, tree);
+		CGuiWindowType? parent = GuiWindow(node.Window.Length > 0 ? node.Window : tree.Window, type);
+		if (element is null || parent is null)
+		{
+			return null;
+		}
+		(float x, float y) = CGuiLayout.UpperLeft(element, parent.Size.X, parent.Size.Y);
+		(double w, double h) = element switch
+		{
+			CGuiWindowType window => (window.Size.X, window.Size.Y),
+			CGuiButtonType { Size: { X: > 0 } size } => (size.X, size.Y),
+			CGuiButtonType button => Sprite(button.Sprite),
+			CGuiIconType icon => Sprite(icon.Sprite) is var (sw, sh) ? (sw * icon.Scale, sh * icon.Scale) : (0, 0),
+			CGuiTextBoxType text => (text.MaxWidth, text.MaxHeight),
+			CGuiListBoxType list => (list.Size.X, list.Size.Y),
+			CGuiOverlappingBoxType box => (box.Size.X, box.Size.Y),
+			CGuiScrollbarType bar => (bar.Size.X, bar.Size.Y),
+			CGuiOtherType other => (other.Size.X, other.Size.Y),
+			_ => (0, 0),
+		};
+		return new CUiRect(x, y, w, h);
+	}
+
+	private (double, double) Sprite(string sprite) =>
+		_inputs.Pictures.TryGet(sprite, out double w, out double h, out int frames) ? (w / Math.Max(1, frames), h) : (0, 0);
+}
