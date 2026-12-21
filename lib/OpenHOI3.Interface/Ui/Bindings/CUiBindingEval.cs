@@ -1,0 +1,174 @@
+using System;
+using System.Globalization;
+using System.Text;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Ui.Tokens;
+
+namespace OpenHOI3.Interface.Ui.Bindings;
+
+/// <summary>
+/// A text's bindings written out (<c>docs/mechanics/uilanguage.md</c>, section 13.3): each <c>[source:path|format]</c>
+/// replaced by what its source answers, the bindings nested in a path first (<c>[loc:OPENHOI_FOCUS_[item.key]]</c>), the
+/// formats applied in the order written - <c>signed</c> (a sign before a figure above nought), <c>percent</c> (a share
+/// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c> - and a <c>ramp</c> made a
+/// colour by a theme's stops, mixed premultiplied between two. **A path that leads nowhere shows as nothing and is
+/// reported once.** A figure is read from the text with its colour escapes taken out.
+/// </summary>
+public static class CUiBindingEval
+{
+	/// <summary>A quoted text with its bindings written out.</summary>
+	public static string Text(string text, IUiSources sources, CUiLook look)
+	{
+		var result = new StringBuilder();
+		int at = 0;
+		while (at < text.Length)
+		{
+			int open = text.IndexOf('[', at);
+			if (open < 0)
+			{
+				result.Append(text, at, text.Length - at);
+				break;
+			}
+			int close = Close(text, open);
+			if (close < 0)
+			{
+				result.Append(text, at, text.Length - at);
+				break;
+			}
+			result.Append(text, at, open - at);
+			result.Append(One(text[(open + 1)..close], sources, look, out _) ?? "");
+			at = close + 1;
+		}
+		return result.ToString();
+	}
+
+	/// <summary>A value that is one binding and nothing more, as a colour: its ramp's, or the text read as <c>#RRGGBBAA</c>; null where neither.</summary>
+	public static CUiRgba? Colour(CUiValue binding, IUiSources sources, CUiLook look)
+	{
+		string text = binding.Text;
+		if (text.Length < 2 || text[0] != '[')
+		{
+			return null;
+		}
+		string? value = One(text[1..^1], sources, look, out CUiRgba? colour);
+		if (colour is not null)
+		{
+			return colour;
+		}
+		return value is not null && CUiColour.TryParseHex(value.Trim(), out CUiColour hex) ? CUiRgba.From(hex) : null;
+	}
+
+	/// <summary>A value that is one binding and nothing more, as a figure; null where it is not one.</summary>
+	public static double? Number(CUiValue binding, IUiSources sources, CUiLook look)
+	{
+		string text = binding.Text;
+		string? value = text.Length >= 2 && text[0] == '[' ? One(text[1..^1], sources, look, out _) : null;
+		return value is not null && TryFigure(value, out double figure) ? figure : null;
+	}
+
+	private static string? One(string inner, IUiSources sources, CUiLook look, out CUiRgba? colour)
+	{
+		colour = null;
+		int bar = TopLevel(inner, '|');
+		string head = Text(bar < 0 ? inner : inner[..bar], sources, look);
+		int colon = head.IndexOf(':');
+		int dot = head.IndexOf('.');
+		int split = colon >= 0 && (dot < 0 || colon < dot) ? colon : dot;
+		string source = split < 0 ? head : head[..split];
+		string path = split < 0 ? "" : head[(split + 1)..];
+		string? value = sources.Value(source.ToLowerInvariant(), path);
+		if (value is null)
+		{
+			look.Report($"binding:[{inner}]", $"the binding [{inner}] leads nowhere; it shows as nothing");
+			return null;
+		}
+		if (bar < 0)
+		{
+			return value;
+		}
+		foreach (string format in inner[(bar + 1)..].Split('|'))
+		{
+			int formatColon = format.IndexOf(':');
+			string name = (formatColon < 0 ? format : format[..formatColon]).ToLowerInvariant();
+			string argument = formatColon < 0 ? "" : format[(formatColon + 1)..];
+			switch (name)
+			{
+				case "upper":
+					value = value.ToUpperInvariant();
+					break;
+				case "whole" when TryFigure(value, out double whole):
+					value = Math.Floor(whole + 0.5).ToString(CultureInfo.InvariantCulture);
+					break;
+				case "percent" when TryFigure(value, out double share):
+					value = Math.Floor(share * 100 + 0.5).ToString(CultureInfo.InvariantCulture) + "%";
+					break;
+				case "signed" when TryFigure(value, out double signed):
+					value = signed > 0 && !value.TrimStart().StartsWith('+') ? "+" + value : value;
+					break;
+				case "ramp" when TryFigure(value, out double at):
+					colour = Ramp(look.Ramp(argument), at, look);
+					break;
+			}
+		}
+		return value;
+	}
+
+	/// <summary>A ramp's colour at a figure: its first stop's below the first, its last's above the last, mixed between.</summary>
+	public static CUiRgba Ramp(CUiRamp? ramp, double at, CUiLook look)
+	{
+		if (ramp is null || ramp.Stops.Count == 0)
+		{
+			return CUiRgba.Magenta;
+		}
+		double Figure(int i) => look.NumberOf(ramp.Stops[i].At);
+		CUiRgba ColourAt(int i) => look.ColourOf(ramp.Stops[i].Colour);
+		if (at <= Figure(0))
+		{
+			return ColourAt(0);
+		}
+		for (int i = 1; i < ramp.Stops.Count; i++)
+		{
+			if (at <= Figure(i))
+			{
+				double share = (at - Figure(i - 1)) / (Figure(i) - Figure(i - 1));
+				return CUiRgba.Mix(ColourAt(i - 1), ColourAt(i), share);
+			}
+		}
+		return ColourAt(ramp.Stops.Count - 1);
+	}
+
+	/// <summary>A figure read from a text, its escapes taken out: <c>"§G+12.5"</c> is 12.5.</summary>
+	public static bool TryFigure(string text, out double figure) =>
+		double.TryParse(CColouredText.Strip(text).Trim().TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out figure);
+
+	private static int Close(string text, int open)
+	{
+		int depth = 0;
+		for (int i = open; i < text.Length; i++)
+		{
+			depth += text[i] == '[' ? 1 : text[i] == ']' ? -1 : 0;
+			if (depth == 0)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static int TopLevel(string text, char wanted)
+	{
+		int depth = 0;
+		for (int i = 0; i < text.Length; i++)
+		{
+			char c = text[i];
+			depth += c == '[' ? 1 : c == ']' ? -1 : 0;
+			if (c == wanted && depth == 0)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+}
