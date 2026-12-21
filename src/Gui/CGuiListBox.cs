@@ -216,6 +216,7 @@ public partial class CGuiListBox : CGuiObject
 	public override void _Process(double delta)
 	{
 		_kept = -1;
+		_keptOffset = -1f;
 		// The part scrolled eases to where the wheel sent it (ScrollFrom).
 		if (_scrolledEntries is not null && !Mathf.IsEqualApprox(ScrolledOffset, _scrollTarget))
 		{
@@ -323,6 +324,11 @@ public partial class CGuiListBox : CGuiObject
 		// As wide as what it holds may draw: nothing else in a list cuts an entry across.
 		scrolled.Size = new Vector2(Size.X + 64f, ScrolledRoom);
 		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
+		if (_keptOffset >= 0f)
+		{
+			ScrolledOffset = Math.Min(_keptOffset, most);
+			_scrollTarget = ScrolledOffset;
+		}
 		_scrollTarget = Math.Clamp(_scrollTarget, 0f, most);
 		ScrolledOffset = Math.Clamp(ScrolledOffset, 0f, most);
 		held.Position = new Vector2(0f, -ScrolledOffset);
@@ -533,8 +539,18 @@ public partial class CGuiListBox : CGuiObject
 	public void ClearKeepingPlace()
 	{
 		Keep();
+		float offset = ScrolledOffset;
 		Empty();
+		// A part scrolled filled again in the same frame comes back where it was scrolled to, as the rows' place is kept.
+		if (_scrollFrom is not null)
+		{
+			_keptOffset = offset;
+			SetProcess(true);
+		}
 	}
+
+	/// <summary>Where a part scrolled was, emptied by <see cref="ClearKeepingPlace"/>, until the frame is over; -1 for none.</summary>
+	private float _keptOffset = -1f;
 
 	private void Empty()
 	{
