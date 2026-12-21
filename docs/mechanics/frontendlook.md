@@ -723,6 +723,14 @@ Ours, in an enhanced game. A mod may draw any window, a nested one too, with a G
 The aim is that a mod can in time replace every part of the interface this way, its look and layout made with Godot's own
 controls, containers, themes and shaders rather than pictures - and its scripts.
 
+**Its successor is the interface language** (`uilanguage.md`): a window declared in `interface/openhoi/ui/**/*.ui`, in the
+files' own syntax, themed, laid out and drawn by the engine. A window with both is reported and the declaration is taken
+(section 6 there); scenes are removed once every window of a mod has moved (its section 22.4). Its developer's tools:
+**`--uicheck`** makes every declared window by itself - no front end, no map, headless too - under every theme and
+density, says what it built, laid out, drew and found, and ends the run (`uilanguage.md`, section 20.2);
+**`--uiwatch`** reads the files again as one is saved, restyling what is on screen in place (section 20.4); and
+**Ctrl+Shift+U** shows and hides the inspector, which shows the node under the pointer with its file and line (section 20.4).
+
 - **The declaration** is `interface/openhoi/scenes.txt` [mod], read in an enhanced game alone
   (`Content/Frontend/CWindowSceneReader`):
   `window_scene = { window = "mainmenu_panel" scene = "interface/openhoi/scenes/mainmenu.tscn" }`. The scene's path is

@@ -4691,6 +4691,11 @@ public partial class CSession : Node
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
 	/// docs/mechanics/gameoptions.md, section 3),
+	/// <c>--uicheck</c>, in place of any game and of the main menu, makes every window the mod declares in the interface
+	/// language under every theme and density, says what it built, laid out, drew and found, and quits - 1 where a fault
+	/// was found - headless too (<c>Ui/CUiCheckRun</c>); <c>--uiwatch</c> reads the interface language's files again as
+	/// one is saved, restyling what is on screen in place, and Ctrl+Shift+U shows its inspector
+	/// (docs/mechanics/uilanguage.md, sections 20.2 and 20.4),
 	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a frame every so
 	/// many hours of the war, each side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
 	/// stopped, nothing of the game run - <c>.webm</c> written by the engine itself, <c>.mp4</c> by ffmpeg or else Windows'

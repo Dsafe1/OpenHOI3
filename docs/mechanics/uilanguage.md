@@ -1,6 +1,6 @@
 # The interface language: a mod's windows declared as data, themed, and drawn by the engine
 
-**Ours, all of it, and a design: nothing of it is drawn yet** (what is built is said under *Not built*). An enhanced game's only (`docs/enhanced.md`, *The shape*).
+**Ours, all of it, and a design whose stage 0 is built and drawn, seen headless and not yet by eye** (what is built is said under *Not built*). An enhanced game's only (`docs/enhanced.md`, *The shape*).
 It is the proposed successor of the windows drawn with a mod's Godot scene (`frontendlook.md`, section 10), asked for
 after BlackICE's team read that work and objected to two things: **the duplicated code** - every scene carries its own
 copy of the drawing kit, and a fix lands in dozens of generated files - and **the dependence on Godot** - `.tscn`,
@@ -2675,6 +2675,104 @@ be confirmed or changed.
   (`CUiVersion.OfShade`); `CShadeBuiltIns.All` is now the registry's `ShadeBuiltIns`. The specification's own examples
   read clean on a 1.2.0 registry, as their tests now read them.
 
+### Found while building src/Ui
+
+`src/Ui` (2026-12-21): `CUiClient`, `CUiBuilder`, `CUiSurface`, `CUiCanvasPainter`, `CUiAnimator`, `CUiInspector`,
+`CUiWatch`, `CUiCheckRun`, the measure, the typefaces and the pictures answered from Godot, the engine's shadow and mask,
+and `Materials/`; and, engine-free and tested, `Interface/Ui/Draw/CUiCanvasPlan`. Where the text above proved silent or
+wrong; each is how it is built, to be confirmed or changed.
+
+- **The client cannot be run headless to its main menu or a game**: the loading screen waits for frames drawn
+  (`RenderingServer.FramePostDraw`), which the dummy renderer never sends. So **`--uicheck` runs alone** (20.2 had it "in
+  the game given"): in place of the main menu and any game it reads the words and the interface files on the main
+  thread, makes every declared window by its name as a screen does, under every theme and density in turn by the live
+  switch, and reports what it built, laid out, drew and found, then quits - 1 where a window was not built from its
+  declaration, a switch made or freed an element, or a finding is more than a note. Nothing fills the elements there, so
+  it also does what a screen and the pointer would - each text written, each button hovered - then sets them back and
+  waits for rest; reads the files again with the window up; and tries a refused shader (below). Its run of the dialog of
+  22.2 is the stage's proof. In a game, as 20.2 has it, it is not built.
+- **Godot 4.7.1 compiles a shader when its uniforms are first asked for, not as `Shader.Code` is set** (headless,
+  2026-12-21; 15.4 step 3 has it at the setting): the logger listens until `GetShaderUniformList()` has answered. Godot
+  names the line where it noticed the fault - after a missing semicolon, the next statement's - which the writer's map
+  takes to the file's (`brushed` broken on purpose: written line 75, the file's 27, "Expected a ',' or ';'").
+- **What a canvas item draws** (19.1), worked out with no engine (`CUiCanvasPlan`): a run of plain commands one item; a
+  material's layer, a shadow or glow, and a mask each an item of their own; a run of one other way of blending one item;
+  and a group item for each clip, transform and `group`, holding what is drawn under it - each item drawn in its parent's
+  order. **Patched**: two plans of one shape are compared item by item, and only an item whose commands are not the very
+  commands it had is cleared and drawn again; a group whose transform, clip or opacity moved (a lift easing) is set again,
+  not made again; a clip or a transform where there was none, or another count of items, makes the whole again.
+- **The elements are Godot's controls over the surface**, the surface the window's first child: an element drawn `own`
+  stands over every face, a later node's too, and a node's `order` and `turn` neither reorder nor turn an element's
+  control. One drawn `face` is made bare as a scene's bare element is - built at no opacity, marked `openhoi_bare`.
+- **Pushed, by hooks on the elements** (13.1, 19.1): `CGuiObject.Surface` is told by a button's look (hovered, held,
+  disabled, greyed), its frame, its being chosen and its words; a text box's words; an icon's frame and fill; a change
+  of greying; and Godot's own signal of being shown or hidden. The surface compares in the animator's turn, after the
+  screens: other words, or another shown, lay the window out again; other states ease its face. The animator stands at
+  the tree's root, processed always, its priority after every screen's, and is not processed at all at rest (shown by
+  `--uicheck`: after a write and a hover were set back and the motions ended, it advanced nothing).
+- **The hit area**: a button of a declared window takes the pointer by its hit area (`CGuiObject.HitShape`, the shape
+  drawn, `hit = parent` and `grow` with it); any other element by its rectangle, as ever. The surface takes the pointer
+  only over the mod's own `key` or `field` and a styled container that swallows it - never over an element's area, which
+  the element's control has - so the map is clicked through the rest.
+- **An element that writes no words yet is as large as its `.gui` declaration**, the layout builder's rule - and that is
+  the size it was **made** at, not the one layout last gave it, which fed each layout's result into the next and grew a
+  plate by its pad at every switch (found by the proof). So the original dialog's empty title is 500 wide; the proof's
+  window is 540, and a screen's title fits it.
+- **A window's size and place**: laid out first at the canvas's size, placed by its `place` - where none, at its host's
+  corner, as large as it lays out - and laid out again at the size the place gives it where it gives one. That size is
+  what a list counts a declared row by (`CGuiWindow.DeclaredSize`, in `MoveTo`). A declared window is not dragged: its
+  `grip` is not built (section 16).
+- **A window placed in a declared window and declared itself** is inlined into the outer tree by `Interface/Ui`: its
+  `CGuiWindow` is made, holding the elements the outer tree places of its type, laid out and drawn by the outer surface
+  (`CGuiWindow.LaidBy`); one with no declaration of its own is built from its `.gui` file and placed as an element.
+- **Words**: a typeface is drawn at whole sizes, Godot's font size being whole, and measured so; a text token's `size`
+  is taken as that size in units (8.1's "the capital's cell" is not otherwise defined). Lines are broken by the same
+  greedy breaking the measure uses. `codes = keep` takes the original's shared `colorcodes` table (a declared text is in
+  no font of the files, so no font's own table), `theme` a `colour.code_X` token, `strip` takes them out. An ellipsis
+  and a `clip` cut by characters. A tabular digit is centred in the widest digit's advance.
+- **Fills**: a polygon is drawn plain and Godot draws it unsmoothed, so each edge that is neither across nor down - a cut
+  corner - is smoothed by a line one screen pixel wide along it. A gradient is vertex colours, each the premultiplied mix
+  at its point, interpolated straight between: exact where the two colours' alphas agree.
+- **The shadow** is the engine's `UiShadow.gdshader`: a Gaussian of a deviation of half the blur, by the error function
+  of each pixel's distance from the shape's edge - exact along a straight edge, a corner by its distance rather than the
+  two-dimensional blur, so "within 5%" is not established at a corner. A glow from a side is kept outside that side. A
+  mask is `UiMask.gdshader`.
+- **Materials**: compiled once for each file and each set of parameters its layers set for each node (the layer's own
+  keys); `tint` is the layer's own (`CUiDrawMaterial.Tint`, added for it); `flash` is set by the front end's lightning in
+  any frame it changes; `changed` is the flash's strength while a change plays, negative for a fall - an approximation of
+  15.4's "falling to nought over its change's time", which `CUiValueChange` does not give; a file that reads the screen
+  relies on Godot's own copy of what is behind, not tried.
+- **The scale of a pixel** headless is 1: the dummy window is of no size that means anything (its canvas 1920 x 1920).
+- **Not built, each said once in the log when met**: `clip = shape` (cut at the bounding rectangle), the group effects
+  (drawn as they are, at the group's opacity), the `overlay` and `mask` blends (laid on by mixing), a `cover` picture cut
+  at a shape that is not a rectangle (cut at the rectangle), a style's sound given as a file (the game's own sounds by
+  name are played), a `key`'s actions, facts, a page's data and an `each`'s item. Nor a window's `enter`, `leave` and
+  `change`, a node's `animate`, what a screen makes at a `place`, a shield, the states `urgent`, `focus` and `open`, a
+  window's `open` and `close` sounds and `once`.
+- **Registry versions**: those rows, computed and not drawn, now wait at 1.2.0 with the rows *Found while building
+  Interface/Ui* moved there - `enter`, `leave`, `change` (a window's), `animate`, the kinds `place` and `shield`, the word
+  `shape` of `clip`, the words `overlay` and `mask` of `blend`, the conditions `fact` and `data`, the sources `data`,
+  `item` and `fact`, the states `urgent`, `focus` and `open`, and a style's sounds `open`, `close` and `once`. **Drawn
+  at 1.1.0**: the containers `row`, `column`, `grid`, `flow`, `stack`, `free`; the parts `label`, `rule`, `picture`,
+  `spacer`, `key`, `meter`, `use`; the elements `button`, `checkbox`, `icon`, `text`, `edit`, `list`, `box`,
+  `scrollbar`, `window`; every layer kind and the `mix`, `add` and `multiply` blends; shapes, states `hover`, `held`,
+  `disabled`, `chosen`, `checked`, `empty`; transitions and every kind of a value's `change`; tokens, themes,
+  densities, the conditions and sources left; the material `brushed` and the shading language's built-ins.
+- **Section 18's settings and the options' rows are not built**: `ui_theme` and `ui_density` would be `openhoi_settings.txt`'s
+  (`Content/Settings`), outside this piece. The live switch is (`CUiClient.Choose`), reached by the inspector and by
+  `--uicheck`; `auto` density by the canvas's width is, and a change of the canvas's width restyles.
+- **The inspector's key is Ctrl+Shift+U** (proposed). It shows 20.4's node under the pointer with its file and line, its
+  rectangle and hit area drawn over the screen, the words laid out, each key of its face with where it came from, each
+  token it names with the layer that gave it, the surface's commands and canvas items, the elements built, and the
+  check's findings; it chooses the theme and the density live and reads the files again.
+- **`--uiwatch`** watches each layer's `interface/openhoi/ui/` and reads the files again on the main thread a quarter of
+  a second after the last `.ui` or `.shade` written. A window whose new declaration fails, or places other elements, is
+  kept as it was and says so (20.4).
+- **Seen in the client only headless**: no frame of a declared window has been looked at by eye; the proof is the
+  display list, the canvas items and the findings `--uicheck` prints. The run also prints the dummy renderer's own
+  error on every button's translated `buttonstate.fx` material ("custom_samplers"), which is the engine's button look
+  under that renderer and not this work's.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2714,11 +2812,20 @@ be confirmed or changed.
 
 ## Not built
 
-All of it but `lib/OpenHOI3.Content/Ui`: the reader, the registry, layering by name and the check at load (sections 5,
-6 and 20.1), tested in `tests/.../Content/Ui`, and not yet called by the client - `CUiLoader.Load(directories, types)`
-beside `CWindowSceneReader.Read` in `CGuiContext`, and `CUiOlderMeans.Check` once the scenes and motions are read; and
-`lib/OpenHOI3.Interface/Ui`: tokens, conditions, bindings, the tree, styles, layout, motion and a value's change, hits,
-the display list and the check's rules (section 5), tested in `tests/.../Interface/Ui` and called by nothing yet.
-**Nothing is drawn**: `src/Ui` (the surface, the builder of elements, the animator, effects, materials) and
-`tools/OpenHOI3.UiCheck` are not built, so a row of the registry at 1.1.0 is one computed, not yet one seen; the rows
-neither computed nor drawn wait at 1.2.0 (*Found while building Interface/Ui*).
+**Built, stage 0** (22.2): `lib/OpenHOI3.Content/Ui` - the reader, the registry, layering by name and the check at load
+(sections 5, 6 and 20.1), tested in `tests/.../Content/Ui`, called by the client in `CGuiContext` beside the scenes'
+reader (`CUiClient.Load`, then `CUiOlderMeans.Check`), in an enhanced game whose layers have the folder alone;
+`lib/OpenHOI3.Interface/Ui` - tokens, conditions, bindings, the tree, styles, layout, motion and a value's change, hits,
+the display list, the canvas items that draw it and the check's rules, tested in `tests/.../Interface/Ui`; and
+`src/Ui` - the builder of the engine's elements, the surface drawing the display list and taking the pointer, the
+animator, the materials compiled from `.shade` (`brushed` shipped in `ui/shaders/`), the live switch, `--uicheck`,
+`--uiwatch` and the inspector (*Found while building src/Ui*). With no `interface/openhoi/ui/` no client is made and
+every window is built as it always was. **A row of the registry at 1.1.0 is one computed and drawn**; those not both wait
+at 1.2.0.
+
+**Not built**: everything stage 1 and later adds - a window's `enter`, `leave` and `change`; veils, grips, tilt and the
+other window keys at 1.2.0; actions, controllers, pages' data, facts and `each`; lists' `glide` and rails, `scroll`,
+`view`, `deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and
+the materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18);
+`tools/OpenHOI3.UiCheck` (built beside this, by its own piece). Nothing of the mod's changes yet, and no window has been
+looked at by eye.

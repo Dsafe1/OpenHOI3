@@ -58,7 +58,7 @@ public partial class CUiInspector : Node
 		bool open = true;
 		ImGui.SetNextWindowPos(new System.Numerics.Vector2(40, 120), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new System.Numerics.Vector2(560, 640), ImGuiCond.FirstUseEver);
-		if (ImGui.Begin("Interface language###openhoi_uiinspector", ref open))
+		if (ImGui.Begin("Interface language###uilanguage_inspector", ref open))
 		{
 			Choices();
 			ImGui.Separator();

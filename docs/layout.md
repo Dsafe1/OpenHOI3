@@ -22,6 +22,13 @@ src/Audio/              the music and the sound effects, one player of each for 
 src/FrontEnd/           the main menu and the lobby, with the world they offer, and the game Play
                         hands to a session
 src/Gui/                the interface runtime: windows from the original's .gui files
+src/Ui/                 ours: the interface language on Godot (docs/mechanics/uilanguage.md, section 5) - a declared
+                        window's elements built from their .gui declarations, its surface drawing the display list
+                        with canvas items and taking the pointer, the one animator, the typefaces, the measure of
+                        words and the pictures answered from Godot, the engine's shadow and mask, --uicheck,
+                        --uiwatch and the inspector
+    Materials/          a .shade file compiled for Godot: the refusal noticed by the sentinel and worded by a
+                        logger, one material a picture, a node's own values packed into per-instance uniforms
 src/Screens/            one class for each screen: the top bar, production, technology,
                         the builder windows, the deploy menu, the alerts
 lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, the tick,
