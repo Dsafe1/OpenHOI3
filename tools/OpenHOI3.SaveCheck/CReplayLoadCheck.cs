@@ -29,7 +29,7 @@ internal static class CReplayLoadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck replayload <install folder> [save date ...] [player=TAG] [folder=FOLDER] [takeover=DATE]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck replayload <install folder> [save date ...] [player=TAG] [folder=FOLDER] [takeover=DATE] [arcade]");
 			return 2;
 		}
 		string[] rest = args.Skip(2).ToArray();
@@ -62,7 +62,8 @@ internal static class CReplayLoadCheck
 			scripts.Add(ai);
 			CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 			CGameState state = save is null
-				? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: ai, played: played)
+				? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: ai, played: played,
+					gameMode: CToolGameMode.Of(rest))
 				: CSaveLoader.Load(directories, map, localisation, countries, save, played.FirstOrDefault(), ai, _ => { }).State;
 			if (player is null)
 			{

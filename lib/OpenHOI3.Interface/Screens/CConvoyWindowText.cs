@@ -150,7 +150,10 @@ public static class CConvoyWindowText
 	private static bool HasAnyConvoy(CGameState state, CProvince province) =>
 		state.Countries.Any(country => country.Convoys.Any(convoy => convoy.Path.Contains(province.Id)));
 
-	/// <summary>Whether the two create buttons may be pressed: a port that could start one, and the automatic flag for that kind off.</summary>
+	/// <summary>
+	/// Whether the two create buttons may be pressed: a port that could start one, and the automatic flag for that kind off -
+	/// and for a supply convoy, the game not in the Arcade mode.
+	/// </summary>
 	public static (bool Resource, bool Supply) MayCreate(CGameState state, CCountry country)
 	{
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
@@ -161,7 +164,8 @@ public static class CConvoyWindowText
 			resource |= !InCapitalArea(network, country, port) && !AreaHasConvoyStarting(state, network, country, port);
 			supply |= !HasAnyConvoy(state, port);
 		}
-		return (resource && !country.AutoResourceConvoys, supply && !country.AutoSupplyConvoys);
+		// The Arcade game mode has no supply convoys, so none can be asked for (supply.md, section 19).
+		return (resource && !country.AutoResourceConvoys, supply && !country.AutoSupplyConvoys && !state.GamePlay.IsArcade);
 	}
 
 	/// <summary>

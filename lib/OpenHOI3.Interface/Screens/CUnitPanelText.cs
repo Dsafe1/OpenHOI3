@@ -26,8 +26,6 @@ public static class CUnitPanelText
 	public const string NoLeaderKey = "NO_LEADER";
 	public const string SuppliedFromKey = "SUPPLIED_FROM";
 
-	/// <summary>The game mode that is arcade, as the lobby and the save give it.</summary>
-	private const int ArcadeMode = 1;
 	public const string SpeedUnitKey = "KPH";
 	public const string MoveOrderKey = "MOVE_ORDER_D";
 	public const string NoOrderKey = "NO_ORDERS";
@@ -387,7 +385,7 @@ public static class CUnitPanelText
 		int from = unit.Location > 0 && unit.Location < state.Provinces.Count
 			? CSupplyNetworks.Refresh(state).DepotOf(unit.Location)
 			: 0;
-		if (state.GamePlay.GameMode == ArcadeMode)
+		if (state.GamePlay.IsArcade)
 		{
 			from = owner.ActingCapital;
 		}

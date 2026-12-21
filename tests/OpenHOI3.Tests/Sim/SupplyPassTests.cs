@@ -680,4 +680,229 @@ public class SupplyPassTests
 		Assert.Equal(CFixedPoint.FromInt(15), Supplies(state, island));
 		Assert.Equal(CFixedPoint.FromInt(85), Supplies(state, berlin));
 	}
+
+	// --- the Arcade game mode (section 19) ---
+
+	private static CGameState Arcade(CGameState state)
+	{
+		state.GamePlay.GameMode = OpenHOI3.Sim.Settings.CGamePlaySettings.ArcadeMode;
+		return state;
+	}
+
+	[Fact]
+	public void In_Arcade_a_unit_draws_on_its_countrys_stockpile_wherever_it_stands()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int far = Land(Ger);
+		int warsaw = Land(Pol);
+		Join(berlin, far, warsaw);
+		CCountry germany = Country(Ger, berlin);
+		Country(Pol, warsaw);
+		CUnit home = Division(germany, far);
+		CUnit abroad = Division(germany, warsaw);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(100);
+		state.Province(far).Pool[EGoods.Supplies] = CFixedPoint.FromInt(7);
+
+		CSupplyDraw.Draw(state, germany, home);
+		CSupplyDraw.Draw(state, germany, abroad);
+
+		// Each took its one out of Berlin; the province it stands in is left alone, and so is whoever holds the ground.
+		Assert.Equal(CFixedPoint.One, home.SuppliesReceived);
+		Assert.Equal(CFixedPoint.One, abroad.SuppliesReceived);
+		Assert.Equal(CFixedPoint.FromInt(98), Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.FromInt(7), Supplies(state, far));
+		Assert.Equal(CFixedPoint.FromInt(2), germany.UnitDemand[EGoods.Supplies]);
+		// Nothing is booked as usage by the draw, nor paid to anybody.
+		Assert.Equal(CFixedPoint.Zero, germany.Usage[EGoods.Supplies]);
+		Assert.Equal(CFixedPoint.Zero, germany.TradedAway[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_a_stockpile_short_of_what_is_asked_gives_what_it_holds_and_the_unit_its_share()
+	{
+		int berlin = Land(Ger, industry: 5);
+		CCountry germany = Country(Ger, berlin);
+		CUnit first = Division(germany, berlin);
+		CUnit second = Division(germany, berlin);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.Parse("1.25");
+
+		CSupplyDraw.Draw(state, germany, first);
+		CSupplyDraw.Draw(state, germany, second);
+
+		// The first is given all it asked; the second the quarter that is left; what was asked is counted whole.
+		Assert.Equal(CFixedPoint.One, first.SuppliesReceived);
+		Assert.Equal(CFixedPoint.Parse("0.25"), second.SuppliesReceived);
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.FromInt(2), germany.UnitDemand[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_fuel_is_asked_for_only_on_the_move_and_a_unit_standing_still_keeps_its_figure()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int far = Land(Ger);
+		Join(berlin, far);
+		CCountry germany = Country(Ger, berlin);
+		CUnit tanks = Division(germany, far, fuel: "2");
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(10);
+		state.Province(berlin).Pool[EGoods.Fuel] = CFixedPoint.FromInt(3);
+		tanks.FuelReceived = CFixedPoint.Parse("0.4");
+
+		// Standing still: nothing is asked, nothing is counted, and the figure it had stays.
+		CSupplyDraw.Draw(state, germany, tanks);
+		Assert.Equal(CFixedPoint.Parse("0.4"), tanks.FuelReceived);
+		Assert.Equal(CFixedPoint.FromInt(3), state.Province(berlin).Pool[EGoods.Fuel]);
+		Assert.Equal(CFixedPoint.Zero, germany.UnitDemand[EGoods.Fuel]);
+
+		// On the move it takes its two, and the day after there is one left of the two it asks.
+		tanks.Path.Add(berlin);
+		CSupplyDraw.Draw(state, germany, tanks);
+		Assert.Equal(CFixedPoint.One, tanks.FuelReceived);
+		Assert.Equal(CFixedPoint.One, state.Province(berlin).Pool[EGoods.Fuel]);
+		CSupplyDraw.Draw(state, germany, tanks);
+		Assert.Equal(CFixedPoint.Parse("0.5"), tanks.FuelReceived);
+		Assert.Equal(CFixedPoint.Zero, state.Province(berlin).Pool[EGoods.Fuel]);
+		Assert.Equal(CFixedPoint.FromInt(4), germany.UnitDemand[EGoods.Fuel]);
+	}
+
+	[Fact]
+	public void In_Arcade_a_lent_unit_draws_on_its_lenders_stockpile()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int rome = Land(Ita, industry: 5);
+		Join(berlin, rome);
+		CCountry germany = Country(Ger, berlin);
+		CCountry italy = Country(Ita, rome);
+		CUnit lent = Division(germany, berlin);
+		lent.Lender = Ita;
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(10);
+		state.Province(rome).Pool[EGoods.Supplies] = CFixedPoint.FromInt(10);
+
+		CSupplyDraw.Draw(state, germany, lent);
+
+		Assert.Equal(CFixedPoint.FromInt(10), Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.FromInt(9), Supplies(state, rome));
+		Assert.Equal(CFixedPoint.One, italy.UnitDemand[EGoods.Supplies]);
+		Assert.Equal(CFixedPoint.Zero, germany.UnitDemand[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_a_days_supplies_all_go_to_the_stockpile()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int essen = Land(Ger, industry: 1);
+		Join(berlin, essen);
+		CCountry germany = Country(Ger, berlin);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Modifier.Set(CIndustrialCapacity.ProvinceIc, CFixedPoint.FromInt(5));
+		state.Province(essen).Modifier.Set(CIndustrialCapacity.ProvinceIc, CFixedPoint.FromInt(1));
+		germany.CoreHomeIc = 6000;
+
+		CSupplyMaking.ShareOut(state, germany, state.Stockpile(germany)!, EGoods.Supplies, CFixedPoint.FromInt(6));
+
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, essen));
+		Assert.Equal(CFixedPoint.FromInt(6), Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.Zero, germany.SentTo[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_the_days_pass_carries_nothing_and_leaves_every_province_as_it_was()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int near = Land(Ger);
+		int far = Land(Ger);
+		Join(berlin, near, far);
+		CCountry germany = Country(Ger, berlin);
+		Division(germany, far);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(100);
+		state.Province(near).Pool[EGoods.Supplies] = CFixedPoint.FromInt(40);
+		state.Province(far).SupplyNeed[EGoods.Supplies] = CFixedPoint.FromInt(3);
+		germany.UnitDemand[EGoods.Supplies] = CFixedPoint.FromInt(9);
+
+		CSupplyPass.RunDaily(state);
+
+		// The day's counts start from nothing as on any day; nothing moves, and no province's day is begun.
+		Assert.Equal(CFixedPoint.Zero, germany.UnitDemand[EGoods.Supplies]);
+		Assert.Equal(CFixedPoint.FromInt(100), Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.FromInt(40), Supplies(state, near));
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, far));
+		Assert.Equal(CFixedPoint.FromInt(3), state.Province(far).SupplyNeed[EGoods.Supplies]);
+		Assert.Equal(CFixedPoint.Zero, state.Province(far).SupplyDrawn[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_a_countrys_usage_is_what_its_units_use_and_nothing_else()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int far = Land(Ger);
+		Join(berlin, far);
+		CCountry germany = Country(Ger, berlin);
+		Division(germany, berlin);
+		Division(germany, far, fuel: "2");                      // standing still: its fuel is counted all the same
+		CGameState normal = State();
+		germany.Usage[EGoods.Metal] = CFixedPoint.FromInt(5);
+
+		CArcadeUsage.Count(normal, germany);
+		Assert.Equal(CFixedPoint.FromInt(5), germany.Usage[EGoods.Metal]);
+		Assert.Equal(CFixedPoint.Zero, germany.Usage[EGoods.Supplies]);
+
+		CGameState state = Arcade(normal);
+		CArcadeUsage.Count(state, germany);
+		Assert.Equal(CFixedPoint.FromInt(2), germany.Usage[EGoods.Supplies]);
+		Assert.Equal(CFixedPoint.FromInt(2), germany.Usage[EGoods.Fuel]);
+		// What industry had counted as used is gone with the rest: the count starts every good from nothing.
+		Assert.Equal(CFixedPoint.Zero, germany.Usage[EGoods.Metal]);
+
+		// And it is the same however often it is made.
+		CArcadeUsage.Count(state, germany);
+		Assert.Equal(CFixedPoint.FromInt(2), germany.Usage[EGoods.Supplies]);
+	}
+
+	[Fact]
+	public void In_Arcade_a_new_games_filling_is_one_round_of_eating_out_of_the_stockpile_which_is_put_back()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int near = Land(Ger);
+		int far = Land(Ger);
+		Join(berlin, near, far);
+		CCountry germany = Country(Ger, berlin);
+		CUnit division = Division(germany, far);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(100);
+
+		CSupplyStart.Fill(state);
+
+		// Nothing was carried out along the way, the unit ate, and the stockpile is as it was.
+		Assert.Equal(CFixedPoint.One, division.SuppliesReceived);
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, far));
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, near));
+		Assert.Equal(CFixedPoint.FromInt(100), Supplies(state, berlin));
+	}
+
+	[Fact]
+	public void In_Arcade_a_unit_the_filling_gave_nothing_is_still_given_its_days_out_of_the_stockpile_that_was_put_back()
+	{
+		int berlin = Land(Ger, industry: 5);
+		int far = Land(Ger);
+		Join(berlin, far);
+		CCountry germany = Country(Ger, berlin);
+		CUnit first = Division(germany, far);
+		CUnit second = Division(germany, far);
+		CGameState state = Arcade(State());
+		state.Province(berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(1);
+
+		CSupplyStart.Fill(state);
+
+		// The first ate the one there was; the second got nothing; the one was put back, and then went out to the province
+		// the second stands in, where in Arcade nobody will ever draw it.
+		Assert.Equal(CFixedPoint.One, first.SuppliesReceived);
+		Assert.Equal(CFixedPoint.Zero, second.SuppliesReceived);
+		Assert.Equal(CFixedPoint.Zero, Supplies(state, berlin));
+		Assert.Equal(CFixedPoint.One, Supplies(state, far));
+	}
 }

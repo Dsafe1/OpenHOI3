@@ -13,6 +13,7 @@ for testing and have no section of their own: the first release is the one being
 - Linux builds on the releases page, beside the Windows ones.
 - A mod's window page can move the map over a province.
 - The enhanced mode can put message popups on the left or in the middle.
+- The Arcade game mode can be chosen in the lobby.
 
 ### Changed
 

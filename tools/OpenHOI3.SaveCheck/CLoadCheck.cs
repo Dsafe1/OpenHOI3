@@ -553,6 +553,8 @@ public static class CLoadCheck
 			CPracticalCheck.Report(state, save, later, "  ");
 			Console.WriteLine("strategic warfare's allies entries since the save, beside the later save:");
 			CAlliesCheck.Report(state, save, later, "  ");
+			Console.WriteLine("the stockpiles of supplies and fuel, beside the later save:");
+			CStockpileCheck.Report(state, later, "  ");
 		}
 		if (series is not null)
 		{

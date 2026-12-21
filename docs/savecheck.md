@@ -72,15 +72,29 @@ something to be set beside; they are not what it gives today.
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
+| `arcadestart` | its own |
 
 ## The start-date check, and the reference saves
 
 **Check against the savegame.** `tools/OpenHOI3.SaveCheck` loads an install and reports,
 field by field, where the result differs from a savegame the original wrote on the start
 date. Run it after touching a loader or a formula; a rule that reproduces the save to the
-thousandth is worth more than one that reads well. The reference save is normally at
-`Documents\Paradox Interactive\Hearts of Iron III\save games\Germany1936_01_01_00.hoi3`.
-That run also sets every country's leaders in service and every unit's leader beside the
+thousandth is worth more than one that reads well. The reference save is one anybody makes: the unmodded game, a new
+game of 1 January 1936 as Germany, the lobby's difficulty and game mode both Normal, saved on its first screen before
+the clock is started - the original names it `Germany1936_01_01_00.hoi3` by itself and puts it in the player's
+`Documents\Paradox Interactive\Hearts of Iron III\save games`. **A save made in the lobby's Arcade game mode takes the
+same name**, and the checks that make a new game beside a start save make it in the save's own mode and say which:
+read that line before setting a figure beside one written here.
+
+**A check says how its save is made, not where one lies.** The saves are on whoever's machine made them and none may
+be committed, so a result that names a file and no more can be had again by nobody else. What a spec measures is
+written as what the original's own game holds, with how to make that game - the mod, the start, the country, the
+lobby's options, what was ordered, the hour saved - and, where it can be, as a check that needs no save at all
+(`arcadestart`, below, is the first). Most of what follows was written before that rule and still names the files of
+the games it was measured on; the name tells the country and the hour, and the section says the rest where it is
+known.
+
+The run on a Normal start save also sets every country's leaders in service and every unit's leader beside the
 save's - 101 of 101 and 1555 of 1555 - and should after any change to `Sim/Leaders`, the
 order of battle's reading or what a unit's figures are made of, which the choice weighs;
 and the organisation of every brigade under an army with a commander, 764 of 764, which
@@ -899,6 +913,37 @@ measured - where a minister's hour shows (`docs/performance.md`, section 29): Bl
 before the tech minister's asking was kept and 73 to 85 after; the midnight's hour 23 about 660.
 
 ## `headless`
+
+**`arcade`** (2026-12-21) makes the new game in the Arcade game mode, as the lobby's Game Mode row sets it before Play,
+so that its two days before the first hour are run in it (`mechanics/supply.md`, section 19); the run's first line says
+the mode, and with `load=` the switch is refused, a save keeping its own. `replayload` takes it too. That day, on the
+base game: **a Normal game's 31 midnights to 1 February 1936 the build's before** (`headless <install> 1936.2.1 hash`,
+this build and main's, every part of every line the same) - the mode's every test leaves a Normal game as it was;
+`headless <install> 1936.4.1 hash arcade`, 91 days with nothing thrown, no Lua error and nothing below nought, its first
+midnight already another game than the Normal one's; `headless <install> 1940.7.2 from=1939.9.1 arcade`, ten months of
+the war the same way, beside the same run without the switch - Japan holds 28,296 supplies in July 1940 where the Normal
+game's holds 29, its stockpile gone into the provinces across the sea; and **`replayload <install> arcade`: 31 of 31
+days the same across 2 loads**, 2 of 2 crossings the start kept, 22 of 22 and 12 of 12 from the later recordings'
+starts, each save holding `setgameplayoptions = { 2 1 }`. `reload` takes the switch too: `reload <install> 1936.1.20 24
+arcade` gives 218 paths as loaded and 392 as entered, beside 275 and 426 for the same command without it, **none of
+them supply's** - no usage, no units' demand, no pool - a loaded game keeping the usage its save holds
+(`mechanics/supply.md`, section 19, *Ours*).
+
+**Set beside the original's own Arcade game** the same day, and without a file of anybody's: `arcadestart`, at
+this page's end, is the check, and `mechanics/supply.md`, section 19, *Measured*, has the original's figures and how
+its game is made - a new game of 1936 as Germany, the Game Mode Arcade, nothing ordered. **`firstdays`, `write
+<install> new` and so every check that makes a new game beside a start save make it in the save's own mode**
+(`CToolGameMode.OfSave`) and say which, and `firstdays` on an Arcade start save also sets each country's usage and
+free transports beside the save's: on one made so, **the stockpile's supplies 78 of 78 and fuel 78 of 78**, the usage
+of supplies, of fuel and of every other good 78 of 78, free transports 78 of 78, every other line agreeing as on a
+Normal start - whose supplies are 61 of 78 on a start save of the same day's build. `write <install> new <such a
+save> keys=convoy,escorts,usage,pool`: nothing of those keys missing, added or differing, the province blocks
+differing in weather alone. **`load <install> <a save> 24 <a later save of the game>` sets every stockpile's supplies
+and fuel beside the later save** (`CStockpileCheck`) and names the player's: Germany's the later save's to the
+thousandth with its usage over two stretches of that game, four and seven days, and over a third of twenty its fuel
+the save's and its supplies 0.010 over - what a load loses of an upgrade under way, the game played straight on in
+`arcadestart` having the original's figure. The other countries' differ as their AI's shares do, `load` running none
+of it.
 
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
 front-worthy enemies and units' figures on a ground, the naval bases kept until the map moves - out again at every ask
@@ -2471,3 +2516,18 @@ December and its provinces 29,571 to 66,676 (2026-11-21, twenty days: 29,604 to 
 (`supply.md`, section 12.1). Run it when a stockpile empties in a long run.
 Never copy a savegame, or anything from one, into the repository; a formula measured from
 it goes in the spec marked *measured*, with the figure it reproduced.
+
+## `arcadestart`
+
+`OpenHOI3.SaveCheck arcadestart <install>` sets the Arcade game mode beside the original's **with no savegame**: it
+makes a new game of 1936 here in Arcade, Germany played and nothing ordered, the install's Lua for every other country,
+and sets it beside the figures the original's own such game holds, which `mechanics/supply.md`, section 19,
+*Measured*, lists with how anybody with the original finds them again. At the first screen, each of the eight great
+powers' stockpile of supplies and of fuel, its usage of the two and of every other good, its free transports and
+escorts, its convoys and how many of them are supply convoys; then Germany's stockpile and free transports 4, 11 and
+31 midnights on. It ends 0 where every figure is the original's and 1 where one is not. On 2026-12-21: **84 of 84**,
+Germany's 14,207.767 supplies and 9,444.810 fuel on 1 February among them; run on with the days counted as a plain
+173.661 supplies a midnight it said the 31st was off by 0.040, a destroyer flotilla's upgrade being done by then,
+which is how a miss was seen to be told. Run it after touching the unit's draw, where supplies and fuel are made,
+the new game's filling, the making of convoys or a country's usage - and, the figures being the unmodded game's,
+with no mod laid over the install.

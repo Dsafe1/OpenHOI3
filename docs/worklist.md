@@ -36,6 +36,22 @@ Four choices sit under all of it:
 
 ## Next up
 
+**The Arcade game mode** (`mechanics/supply.md`, section 19): built, every place the original asks the mode at, the
+lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the
+first year of the war, recorded and played back across two loads, and tried with `--click` in the lobby and in play.
+**Measured** against the original's own Arcade game, and held in a check that needs no savegame
+(`SaveCheck arcadestart <install>`, 84 of 84): at the first screen each great power's stockpile of supplies and fuel,
+its usage, its convoys and its free transports the original's, none having any - the reading's most surprising
+consequence, and the original's; and Germany's stockpile the original's to the thousandth on three days of the first
+month (`supply.md`, section 19, *Measured*, which says how that game is made). **To be tried by hand**: a game played
+in it for a while, at war.
+
+**The specs' other measurements still name the files they were made on** - twenty specs, some 130 mentions, the
+saves on one machine - where the rule is now that a spec says how the game is made and what it holds (`CLAUDE.md`,
+*Always*, *Check against the savegame*; `savecheck.md`, *The start-date check*). Reworking them is not begun: each
+wants the game's making set down, which for the long Ireland game is a played campaign nobody makes again, and a
+check with no save where the figure does not hang on a roll.
+
 **The Strategic Effects window's search** (`mechanics/strategiceffects.md`, section 9): a box right of the event tab
 that narrows both views by name or effect, an enhanced game's, the mod's window. Built, tested and tried with
 `--click` on BlackICE's working copy in both views; BlackICE's files are on its master (the window in
@@ -2214,7 +2230,7 @@ program, and Resign comes back to the main menu. The scenarios and the custom ga
 starts a game; it was reviewed in play and the main menu found right, and the lobby's shields
 were turned and placed by a screenshot of the original's. **The lobby's options are built too**
 (`frontend.md`, section 4, a second wave of two readers): the panel of `options.gui` with the difficulty, the game mode -
-greyed, Arcade not being built (entry 18) - and the five areas a player may hand to the AI, each press said in the chat;
+greyed then, Arcade not being built (entry 18; built since, `supply.md`, section 19) - and the five areas a player may hand to the AI, each press said in the chat;
 the difficulty's static modifier and its combat modifier on land, at sea, in the air and in bombing; each area handed over
 giving the played country its minister, the production one with the strategy's walk, and the finished units placed every
 hour where deployment is; all of it saved and loaded (`savegame.md`, section 17). Tried with `--click`; the panel has

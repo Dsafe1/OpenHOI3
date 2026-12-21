@@ -66,4 +66,35 @@ public class LobbyOptionsTextTests
 		Assert.Equal("Slider AI", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.Values(EAutomation.Technology), 3));
 		Assert.Equal("", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.Difficulties, 5));
 	}
+
+	[Fact]
+	public void The_game_modes_two_arrows_both_turn_Normal_into_Arcade_and_back()
+	{
+		var play = new CGamePlaySettings();
+		Assert.False(play.IsArcade);
+		foreach (int step in new[] { 1, -1 })
+		{
+			play.GameMode = CLobbyOptionsText.Step(play.GameMode, step, CGamePlaySettings.GameModeCount);
+			Assert.Equal(CGamePlaySettings.ArcadeMode, play.GameMode);
+			Assert.True(play.IsArcade);
+			Assert.Equal("ARCADE_MODE", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.GameModes, play.GameMode));
+			play.GameMode = CLobbyOptionsText.Step(play.GameMode, step, CGamePlaySettings.GameModeCount);
+			Assert.Equal("STANDARD_MODE", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.GameModes, play.GameMode));
+			Assert.False(play.IsArcade);
+		}
+		Assert.Equal("FE_ARCADE has changed to: ARCADE_MODE", CLobbyOptionsText.Changed(Localise, "FE_ARCADE",
+			CLobbyOptionsText.Text(Localise, CLobbyOptionsText.GameModes, CGamePlaySettings.ArcadeMode)));
+	}
+
+	[Fact]
+	public void The_options_carry_the_game_mode_to_another_machine_and_into_a_recording()
+	{
+		var play = new CGamePlaySettings { GameMode = CGamePlaySettings.ArcadeMode };
+		var automation = new CPlayerAutomation();
+		List<int> values = CLobbyOptionValues.Values(play, automation);
+
+		var there = new CGamePlaySettings();
+		CLobbyOptionValues.Apply(values, there, new CPlayerAutomation());
+		Assert.True(there.IsArcade);
+	}
 }

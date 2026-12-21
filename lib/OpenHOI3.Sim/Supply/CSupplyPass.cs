@@ -35,6 +35,12 @@ public static class CSupplyPass
 	public static void RunDaily(CGameState state)
 	{
 		ClearCounts(state);
+		// The Arcade game mode has no pass: nothing is measured and no province's day is begun, so what a province holds,
+		// asked for and passed on stays as it last was (supply.md, section 19).
+		if (state.GamePlay.IsArcade)
+		{
+			return;
+		}
 		CSupplyDay day = CSupplyDay.Measure(state);
 		Run(state, day);
 	}

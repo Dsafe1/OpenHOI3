@@ -127,7 +127,7 @@ original's, five with a box:
 | row | label | values, in order [exe] |
 | --- | --- | --- |
 | `difficulty` | FE_DIFFICULTY | DIFF_VERY_EASY, DIFF_EASY, DIFF_NORMAL, DIFF_HARD, DIFF_VERY_HARD - 0 to 4, a new game's Normal |
-| `arcade` | FE_ARCADE | STANDARD_MODE, ARCADE_MODE - **its arrows greyed**, Arcade not being built (*Ours*) |
+| `arcade` | FE_ARCADE | STANDARD_MODE, ARCADE_MODE - 0 and 1, a new game's Normal; with two values both arrows turn the one into the other |
 | `diplomacy`, `production`, `politics`, `intel` | FE_SETTING_* | OPT_PLAYER_CONTROL, OPT_AICONTROL - the area's flag, 0 or 1 |
 | `technology` | FE_SETTING_TECHNOLOGY | OPT_PLAYER_CONTROL, OPT_AICONTROL, TECH_AUTOMATED, LEADERSHIP_AUTOMATED - the Technology setting, 0 to 3, **its flag left alone** [exe] |
 
@@ -158,8 +158,9 @@ land, at sea, in the air and on both sides of a bombing, attacking and defending
 [exe] times `COMBAT_DIFFICULTY_IMPACT` [mod: common/defines.lua, military, 0.2] - and the AI's odds of an attack weigh it
 the same way. **"Played" is any played country**, not the local player alone [exe]. `CDifficulty` in `Sim/Settings`.
 
-**The game mode is supply alone** [exe]: Arcade draws every unit's supplies from its capital and leaves the network out.
-Not built; *Ours*.
+**The game mode is supply alone** [exe]: Arcade draws every unit's supplies from its country's stockpile and leaves the
+network out - no pass, no supply convoys, the Supply map mode's button greyed. Built; `supply.md`, section 19, has every
+place that asks it. Chosen before Play, a new game's two days are run in it.
 
 **An area handed to the AI gives the played country that area's minister**, working as any other country's
 (`CAutomation.AiRuns`) [exe]:
@@ -409,8 +410,8 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
 - **The options are the front end's until Play**, which gives them to the game, where the original's press writes the game's
   and the player's record at once; nothing reads them before Play, so it comes to the same. **The chat's line is written at
   every press**, where the original's is *inferred* to be written for each choice then differing from the game's.
-- **Arcade cannot be chosen**: its arrows are greyed, its supply from the capital not being built (`docs/compatibility.md`,
-  entry 18).
+- ~~**Arcade cannot be chosen**: its arrows are greyed, its supply from the capital not being built~~ - built
+  (`supply.md`, section 19; `docs/compatibility.md`, entry 18, struck).
 - **A save's Armies level is kept at Play**, where the original's lobby is *inferred* to write it from the sixth flag and so
   lose it; nothing reads it in play.
 - **A loaded save played as another country**, or with other options, has its ministers made or dropped by who now does

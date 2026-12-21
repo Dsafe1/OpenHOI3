@@ -2766,6 +2766,8 @@ public partial class CSession : Node
 			_shownModeButton = button;
 			_modeButtons?.ShowModeButton(button);
 		}
+		// And the supply mode's greyed in the Arcade game mode, each frame as the original's is.
+		_modeButtons?.GreyModeButtons(State.GamePlay);
 
 		// The counters are worked out again when a day has gone by, a unit of the
 		// player's has been placed or ordered, or an hour has gone by with a unit on the

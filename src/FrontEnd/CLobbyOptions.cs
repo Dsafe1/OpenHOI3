@@ -8,7 +8,7 @@ namespace OpenHOI3.FrontEnd;
 
 /// <summary>
 /// The lobby's Options panel, <c>options.gui</c>'s <c>option_window</c>, a window of its own beside the lobby: the
-/// difficulty, the game mode - its arrows greyed, Arcade not being built - and the five areas the player may hand to the
+/// difficulty, the game mode - Normal or Arcade - and the five areas the player may hand to the
 /// AI, each arrow wrapping and each press saying what changed in the lobby's chat. What it chooses is the front end's
 /// until Play. See <c>docs/mechanics/frontend.md</c>, section 4; <c>reversing/findings/FINDINGS-frontend.md</c>, C.
 /// </summary>
@@ -87,15 +87,9 @@ public partial class CLobbyOptions : Control
 		CPlayerAutomation automation = _frontEnd.ChosenAutomation;
 		Bind("difficulty_prev", () => StepDifficulty(-1));
 		Bind("difficulty_next", () => StepDifficulty(1));
-		// Arcade's supply from the capital is not built, so the game mode stays Normal (frontend.md, section 4).
-		foreach (string arrow in new[] { "arcade_prev", "arcade_next" })
-		{
-			if (_window.TryFindButton(arrow) is { } button)
-			{
-				button.Disabled = true;
-				button.Modulate = Faint;
-			}
-		}
+		// With two values both arrows turn Normal into Arcade and back (frontend.md, section 4).
+		Bind("arcade_prev", () => StepGameMode(-1));
+		Bind("arcade_next", () => StepGameMode(1));
 		foreach ((string element, string label, EAutomation area) in CLobbyOptionsText.Areas)
 		{
 			Bind(element + "_prev", () => StepArea(label, area, -1));
@@ -267,6 +261,14 @@ public partial class CLobbyOptions : Control
 				CLobbyOptionsText.Text(Localise, CLobbyOptionsText.Difficulties, play.Difficulty)));
 		}
 
+		void StepGameMode(int step)
+		{
+			play.GameMode = CLobbyOptionsText.Step(play.GameMode, step, CGamePlaySettings.GameModeCount);
+			Refresh();
+			Changed?.Invoke(CLobbyOptionsText.Changed(Localise, "FE_ARCADE",
+				CLobbyOptionsText.Text(Localise, CLobbyOptionsText.GameModes, play.GameMode)));
+		}
+
 		void StepArea(string label, EAutomation area, int step)
 		{
 			string[] values = CLobbyOptionsText.Values(area);
@@ -312,7 +314,7 @@ public partial class CLobbyOptions : Control
 			{
 				return;
 			}
-			var arrows = new System.Collections.Generic.List<string> { "difficulty_prev", "difficulty_next" };
+			var arrows = new System.Collections.Generic.List<string> { "difficulty_prev", "difficulty_next", "arcade_prev", "arcade_next" };
 			foreach ((string element, string _, EAutomation _) in CLobbyOptionsText.Areas)
 			{
 				arrows.Add(element + "_prev");

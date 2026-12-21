@@ -36,6 +36,29 @@ public class ConvoyWindowTests
 		return convoy;
 	}
 
+	[Fact]
+	public void ASupplyConvoyCannotBeAskedForInTheArcadeGameMode()
+	{
+		var navalBase = new CBuilding(0, OpenHOI3.Sim.Movement.CMovementRules.NavalBase, 10, "", CFixedPoint.Zero);
+		var england = new CCountry { Tag = Eng, Name = "England", DefinitionFile = "", Capital = 1 };
+		england.AutoSupplyConvoys = false;
+		england.AutoResourceConvoys = false;
+		var sea = new CProvince(3, "Channel", isSea: true);
+		var london = new CProvince(1, "London", isSea: false) { Owner = Eng, Controller = Eng, PortSea = 3 };
+		var malta = new CProvince(2, "Malta", isSea: false) { Owner = Eng, Controller = Eng, PortSea = 3 };
+		london.SetBuildingLevel(navalBase, CFixedPoint.FromInt(5));
+		malta.SetBuildingLevel(navalBase, CFixedPoint.FromInt(5));
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false), london, malta, sea },
+			new[] { england }, buildings: new[] { navalBase });
+
+		(bool resource, bool supply) = CConvoyWindowText.MayCreate(state, england);
+		Assert.True(supply);
+
+		// Arcade has no supply convoys; a resource convoy is asked for as ever.
+		state.GamePlay.GameMode = OpenHOI3.Sim.Settings.CGamePlaySettings.ArcadeMode;
+		Assert.Equal((resource, false), CConvoyWindowText.MayCreate(state, england));
+	}
+
 	[Theory]
 	[InlineData(1, 5, 2, 10, 1)]
 	[InlineData(10, 5, 2, 10, 3)]

@@ -119,8 +119,9 @@ internal static class CFirstDaysCheck
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts,
 			played: new[] { new CCountryTag(save.GetString("player")) },
 			beforeFirstDays: points.Length == 0 ? null : made => made.FirstDaysLook = where => Look(made, where, points),
-			date: CStartSave.Date(args[2]));
-		Console.WriteLine($"a new game, its two days run: made in {clock.ElapsedMilliseconds} ms");
+			date: CStartSave.Date(args[2]), gameMode: CToolGameMode.OfSave(save));
+		Console.WriteLine($"a new game, its two days run: made in {clock.ElapsedMilliseconds} ms; the save's game mode, "
+			+ (state.GamePlay.IsArcade ? "Arcade" : "Normal"));
 
 		Console.WriteLine($"savegame: date {save.GetString("date")}, player {save.GetString("player")}");
 		Console.WriteLine($"ours:     date {state.Date}.{state.Hour}");
@@ -205,6 +206,24 @@ internal static class CFirstDaysCheck
 					Compare("the stockpile: " + key, isPlayers, saved == stockpile[goods],
 						() => $"{who}: save {saved}, ours {stockpile[goods]}  (off by {saved - stockpile[goods]})");
 				}
+			}
+
+			// In the Arcade game mode, what the entry's last rebuild leaves as the country's usage - what its units use of
+			// supplies and fuel and nothing else - and its free transports, which that mode's filling never gives
+			// (supply.md, section 19).
+			if (state.GamePlay.IsArcade)
+			{
+				ClausewitzNode? usage = node.Get("usage");
+				foreach (EGoods goods in Enum.GetValues<EGoods>())
+				{
+					string key = CGoodsPool.KeyOf(goods);
+					CFixedPoint saved = Number(usage?.GetString(key) ?? "");
+					Compare("arcade: the usage of " + (goods is EGoods.Supplies or EGoods.Fuel ? key : "every other good"), isPlayers,
+						saved == country.Usage[goods], () => $"{who}: {key} save {saved}, ours {country.Usage[goods]}");
+				}
+				int transports = node.GetInt("convoys");
+				Compare("arcade: free transports", isPlayers, transports == country.Transports,
+					() => $"{who}: save {transports}, ours {country.Transports}");
 			}
 
 			// The occupation policy towards each country, where either side has one: the save writes none for no_occupation

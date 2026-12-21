@@ -684,7 +684,8 @@ area makes it, and a war nobody declared, as a declared war does (`agents.md`, s
 ### 11.1 The targets
 
 **The ramp**: the front provinces' distances from the area's first province's depot, max and min. For each front
-province p held by an enemy: weight 1, or (max - its distance) x 500 / (max - min); x2 where its area has under 3
+province p held by an enemy: weight 1, or (max - its distance) x 500 / (max - min); **in the Arcade game mode a flat
+100, the distances not measured** [exe] (`supply.md`, section 19); x2 where its area has under 3
 provinces. Its land neighbours: an enemy one adds half its objective priority; one the country may operate in is an
 **approach** (all approaches in the target provinces makes **all targets**), and makes it worth attacking where it is the
 country's own or a country's that exists. Not worth attacking: dropped.

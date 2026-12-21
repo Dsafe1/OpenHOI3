@@ -342,6 +342,7 @@ public static class CTick
 		Step(state, CThreat.UpdateMostThreatening);               // before any country's day, as its neighbours are
 		Step(state, Wars.CSurrender.CountVictoryPoints);          // and with them its cores' victory points
 		Step(state, Countries.CWarRecord.CountDaily);             // and its war record and lost_IC (triggers.md, section 5.1)
+		Step(state, Supply.CArcadeUsage.CountDaily);              // and, in the Arcade game mode, what its units use (supply.md, section 19)
 		Step(state, CCountryModifiers.RebuildDaily);           // each country's triggered modifiers tested first
 		Step(state, Politics.CNationalUnity.RunDaily);           // right after a country's modifier (politics.md, section 6)
 		Step(state, Politics.CMinisterPosts.JoinDaily);          // a minister whose start date is today joins the pool
@@ -466,6 +467,10 @@ public static class CTick
 		int lawPasses = Politics.CPoliticsAi.RunNewGameLaws(state);
 		// What the first screen shows is worked out for the game as it now runs.
 		RunEntryPass(state);
+		// The entry's end runs every country's rebuild of who stands where once more: in the Arcade game mode its usage
+		// is then what its units use and nothing else, the second day's industry gone from it - the start save's figure
+		// (supply.md, section 19).
+		Supply.CArcadeUsage.CountDaily(state);
 		return lawPasses;
 	}
 

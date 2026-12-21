@@ -20,7 +20,7 @@ Tooltip: what it shipped yesterday and its efficiency, `CONV_SHIP_IRO`, `NO_CONV
 
 `convoy_button` ("Create convoy") shows it; `close` shuts it and the port list. The three boxes take the country's automatic flags **when it is opened and at no other time**, so a box keeps its own tick until then, and each posts a toggle.
 
-For each port the country holds: `create_resource` is possible where the port's block is not the capital's and no convoy of the country starts in that block; `create_supply` where no convoy of any country has the port on its way. Each is greyed besides while its automatic flag is on.
+For each port the country holds: `create_resource` is possible where the port's block is not the capital's and no convoy of the country starts in that block; `create_supply` where no convoy of any country has the port on its way. Each is greyed besides while its automatic flag is on, and `create_supply` in the Arcade game mode, which has no supply convoys [exe] (`supply.md`, section 19).
 
 ## 4. `convoy_creation_window`
 

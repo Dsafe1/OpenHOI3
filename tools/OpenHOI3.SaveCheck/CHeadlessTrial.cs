@@ -24,7 +24,7 @@ using OpenHOI3.Sim.Units;
 ///   OpenHOI3.SaveCheck headless &lt;install folder&gt; [until year or date] [from=DATE | load=FILE] [savegame ...]
 ///
 /// 1948 with none given; from= makes the game at a later bookmark's date, and load= plays the game of a save of ours
-/// on where a new one would be made. Twice a year it writes each great power's
+/// on where a new one would be made; arcade makes the new game in the Arcade game mode. Twice a year it writes each great power's
 /// figures and the world's; every day it looks for a stockpile or a manpower below nought; at the end it tells how
 /// long each year took, what fired, what the Lua failed and what of the script met something not built. Given savegames of the same start, it sets every country's
 /// stockpile, manpower, officers, influence and technology beside each save as the run reaches its hour. A run that
@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -110,11 +110,21 @@ internal static class CHeadlessTrial
 			return 2;
 		}
 		CCountryTag? standIn = setup.Player;
+		// arcade: a new game made and played in the Arcade game mode, as the lobby's Game Mode row sets it before Play
+		// (supply.md, section 19). A save keeps its own mode, so with load= it says nothing.
+		int gameMode = CToolGameMode.Of(args);
+		if (gameMode != 0 && loadFrom is not null)
+		{
+			Console.Error.WriteLine("arcade makes a new game in the Arcade game mode; a save played on with load= keeps its own mode");
+			return 2;
+		}
 		CGameState state = loadFrom is null
 			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from,
-				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup))
+				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup),
+				gameMode: gameMode)
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
 				warnings.Add, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup)).State;
+		Console.WriteLine($"the game mode: {(state.GamePlay.IsArcade ? "Arcade" : "Normal")}");
 		// What the making or the load let go of given back before the hours begin, as the client does (docs/performance.md,
 		// section 12).
 		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());

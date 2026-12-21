@@ -70,7 +70,8 @@ public static class CWriteCheck
 			ClausewitzNode start = CSaveArchive.Parse(savePath);
 			state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts,
 				played: new[] { new OpenHOI3.Sim.Countries.CCountryTag(start.GetString("player")) },
-				date: CStartSave.Date(savePath));
+				date: CStartSave.Date(savePath), gameMode: CToolGameMode.OfSave(start));
+			Console.WriteLine($"the new game made in the save's game mode, {(state.GamePlay.IsArcade ? "Arcade" : "Normal")}");
 		}
 		else
 		{

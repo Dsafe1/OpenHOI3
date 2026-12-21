@@ -50,8 +50,13 @@ public static class CSupplyStart
 
 	public static void Fill(CGameState state)
 	{
-		CSupplyDay day = CSupplyDay.Measure(state, beforeGame: true);
-		int passes = Math.Min(day.Network.MostDistance, MostDistanceCounted) + PassesOver;
+		// The Arcade game mode runs it once, with nothing measured and no pass: the convoys sail, the units draw on their
+		// stockpiles, the stockpiles are put back - and the second time round, which sets the convoys up and gives the
+		// transports to go on with, never comes (supply.md, section 19).
+		bool arcade = state.GamePlay.IsArcade;
+		CSupplyDay? day = arcade ? null : CSupplyDay.Measure(state, beforeGame: true);
+		CSupplyNetwork network = day?.Network ?? CSupplyNetworks.Refresh(state);
+		int passes = day is null ? 1 : Math.Min(network.MostDistance, MostDistanceCounted) + PassesOver;
 
 		// What each unit asks for does not change from one pass to the next.
 		var units = new List<(CCountry Owner, List<(CUnit Unit, long Supplies, long Fuel)> Units)>();
@@ -83,7 +88,10 @@ public static class CSupplyStart
 				}
 			}
 
-			CSupplyPass.Run(state, day);
+			if (day is not null)
+			{
+				CSupplyPass.Run(state, day);
+			}
 
 			for (int i = 0; i < units.Count; i++)
 			{
@@ -93,7 +101,7 @@ public static class CSupplyStart
 				{
 					if ((convoy.IsSupply || pass == 0) && !convoy.IsTrade)
 					{
-						CConvoyDelivery.Run(state, day.Network, convoy);
+						CConvoyDelivery.Run(state, network, convoy);
 					}
 				}
 				foreach ((CUnit unit, long supplies, long fuel) in units[i].Units)
@@ -102,7 +110,7 @@ public static class CSupplyStart
 				}
 				// A stockpile that is its own depot is put back; one that draws on
 				// another's depot is left as the pass and the units made it.
-				if (country.ActingCapital != 0 && day.Network.DepotOf(country.ActingCapital) == country.ActingCapital
+				if (country.ActingCapital != 0 && network.DepotOf(country.ActingCapital) == country.ActingCapital
 					&& state.Stockpile(country) is { } stockpile)
 				{
 					stockpile.CopyFrom(kept[i]);
@@ -111,13 +119,13 @@ public static class CSupplyStart
 				// to go on with: one for every two of its base IC, where it has none.
 				if (pass == ConvoysOnPass)
 				{
-					CSupplyConvoys.Maintain(state, day.Network, country);
-					CResourceConvoys.Maintain(state, day.Network, country);
+					CSupplyConvoys.Maintain(state, network, country);
+					CResourceConvoys.Maintain(state, network, country);
 					if (country.Transports == 0)
 					{
 						country.Transports = country.BaseIc / 2;
 					}
-					CConvoyShips.Distribute(state, day.Network, country);
+					CConvoyShips.Distribute(state, network, country);
 				}
 			}
 		}

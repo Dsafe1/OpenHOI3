@@ -15,8 +15,20 @@ public sealed class CGamePlaySettings
 	/// <summary>0 very easy, 1 easy, 2 normal, 3 hard, 4 very hard.</summary>
 	public int Difficulty { get; set; } = NormalDifficulty;
 
-	/// <summary>0 Normal, 1 Arcade - which supply reads, and the unit panel's supplied-from line; Arcade's supply is not built.</summary>
+	/// <summary>The game mode that is Arcade, as the lobby's row and a save give it.</summary>
+	public const int ArcadeMode = 1;
+
+	/// <summary>The game modes, Normal and Arcade.</summary>
+	public const int GameModeCount = 2;
+
+	/// <summary>0 Normal, 1 Arcade - supply alone reads it (<c>docs/mechanics/supply.md</c>, section 19).</summary>
 	public int GameMode { get; set; }
+
+	/// <summary>
+	/// Whether the game is in Arcade: every unit draws on its country's stockpile and no supply network carries anything.
+	/// Asked as the original asks it, the mode above nought.
+	/// </summary>
+	public bool IsArcade => GameMode > 0;
 
 	/// <summary>
 	/// An enhanced game's rule, the lobby's choice: whether every country's figures are kept each day

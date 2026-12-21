@@ -87,7 +87,7 @@ public sealed partial class CMessageLogView : Control
 
 	/// <summary>
 	/// Shows a map mode button down - its second frame - and every other up, as the original's does by the button's own
-	/// number. Nothing is ever hidden or greyed.
+	/// number. Nothing is ever hidden, and only the supply mode's is ever greyed (<see cref="GreyModeButtons"/>).
 	/// </summary>
 	public void ShowModeButton(int number)
 	{
@@ -96,6 +96,25 @@ public sealed partial class CMessageLogView : Control
 			_modeButtons[index]?.SetFrame(index + 1 == number
 				? Interface.Map.CMapModeButtons.PressedFrame
 				: Interface.Map.CMapModeButtons.ReleasedFrame);
+		}
+	}
+
+	/// <summary>
+	/// Greys the map mode buttons the game's play settings grey - the supply mode's in the Arcade game mode - and lets the
+	/// rest be pressed, each frame as the original does (<c>minimap.md</c>, section 4).
+	/// </summary>
+	public void GreyModeButtons(Sim.Settings.CGamePlaySettings play)
+	{
+		for (int index = 0; index < _modeButtons.Length; index++)
+		{
+			if (_modeButtons[index] is { } button)
+			{
+				bool greyed = Interface.Map.CMapModeButtons.IsGreyed(index + 1, play);
+				if (button.Disabled != greyed)
+				{
+					button.Disabled = greyed;
+				}
+			}
 		}
 	}
 

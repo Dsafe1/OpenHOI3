@@ -11,6 +11,7 @@ namespace OpenHOI3.Sim.Supply;
 /// industry is of all of it, into its own pool, and only the capital's share and what
 /// the rounding leaves over are in the stockpile at once. The rest travels there with
 /// the supply pass, a province a day. See <c>docs/mechanics/supply.md</c>, section 15.
+/// In the Arcade game mode all of it goes to the stockpile (section 19).
 /// </summary>
 public static class CSupplyMaking
 {
@@ -20,8 +21,9 @@ public static class CSupplyMaking
 	public static void ShareOut(CGameState state, CCountry country, CGoodsPool stockpile, EGoods goods, CFixedPoint made)
 	{
 		long left = made.Raw;
-		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
-		if (country.CoreHomeIc > 0 && network.AreaOf(country.ActingCapital) is { } home)
+		// In the Arcade game mode nothing is made at the factories: all of it is in the stockpile at once (section 19).
+		CSupplyNetwork? network = state.GamePlay.IsArcade ? null : CSupplyNetworks.Refresh(state);
+		if (network is not null && country.CoreHomeIc > 0 && network.AreaOf(country.ActingCapital) is { } home)
 		{
 			foreach (int id in home.Provinces)
 			{

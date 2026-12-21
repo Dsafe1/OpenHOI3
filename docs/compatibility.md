@@ -367,7 +367,12 @@ left of this entry is the two tabs.
 | why | entry 1: the campaign is the one way into a game. ~~The bookmarks wait only on being built~~ |
 | to undo | ~~for the bookmarks, build them (the worklist's *Loose ends*) and take the greying off `toggle_quick_normal`;~~ for the two tabs, entry 1 first |
 
-## 18. Arcade cannot be chosen
+## ~~18. Arcade cannot be chosen~~
+
+**Undone 2026-12-21**, on the user's word ("we currently don't support the Arcade mode. Please implement it"): Arcade's
+supply is built, every place of D.2's, the row's arrows turn Normal into Arcade and back, and a save or a
+`gameplaysettings` saying Arcade plays in Arcade - so nothing of this entry stands (`docs/mechanics/supply.md`, section
+19). The table below is as it was when the entry ended.
 
 **Decided** 2026-11-06 in building the lobby's options, and not raised for a decision: Arcade's supply is not built, so
 offering it would offer the normal mode under another name. Read in `reversing/findings/FINDINGS-frontend.md`, D.2; the

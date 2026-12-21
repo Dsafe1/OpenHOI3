@@ -514,4 +514,54 @@ public class ConvoyTests
 		Assert.Equal(1, germany.Escorts);
 		Assert.Equal(CFixedPoint.FromInt(500), state.Province(world.Berlin).Pool[EGoods.Supplies]);
 	}
+
+	// --- the Arcade game mode (supply.md, section 19) ---
+
+	[Fact]
+	public void In_Arcade_no_supply_convoy_is_made_and_one_four_days_old_goes_with_its_ships()
+	{
+		var world = TwoShores();
+		CCountry germany = Country(Ger, world.Berlin);
+		CGameState state = State();
+		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+		state.IsBeingMade = true;
+		CSupplyConvoys.Maintain(state, network, germany);
+		state.IsBeingMade = false;
+		CConvoy convoy = Assert.Single(germany.Convoys);
+		int ships = convoy.Transports;
+		Assert.True(ships > 0);
+		int free = germany.Transports;
+
+		state.GamePlay.GameMode = OpenHOI3.Sim.Settings.CGamePlaySettings.ArcadeMode;
+
+		// Young, it stays - and no other is made, though the depot across the sea is asked for plenty.
+		state.Province(world.Tsingtao).SupplyDrawn[EGoods.Supplies] = CFixedPoint.FromInt(5000);
+		CSupplyConvoys.Maintain(state, network, germany);
+		Assert.Single(germany.Convoys);
+
+		// Four days on it goes, wanted or not, and its ships are the country's again.
+		state.SetClock(state.TotalHours + 4 * CGameState.HoursPerDay);
+		CSupplyConvoys.Maintain(state, network, germany);
+		Assert.Empty(germany.Convoys);
+		Assert.Equal(free + ships, germany.Transports);
+	}
+
+	[Fact]
+	public void In_Arcade_a_new_games_filling_gives_no_convoys_and_no_transports()
+	{
+		var world = TwoShores();
+		CCountry germany = Country(Ger, world.Berlin);
+		CGameState state = State();
+		state.GamePlay.GameMode = OpenHOI3.Sim.Settings.CGamePlaySettings.ArcadeMode;
+		germany.BaseIc = 9;
+		state.Province(world.Berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(500);
+		state.IsBeingMade = true;
+
+		CSupplyStart.Fill(state);
+
+		// The filling's second time round, which looks at the convoys and gives the transports, never comes.
+		Assert.Empty(germany.Convoys);
+		Assert.Equal(0, germany.Transports);
+		Assert.Equal(CFixedPoint.FromInt(500), state.Province(world.Berlin).Pool[EGoods.Supplies]);
+	}
 }

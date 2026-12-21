@@ -101,8 +101,9 @@ From left to right on screen they run 1, 14, 2 to 11, 15, 16, 12, 13 - the file'
 - **A press sets the mode, presses its button and lets every other go**: the pressed one shows its second frame and the
   rest their first, by the button's own number. `confirmed`
 - **No button is ever hidden or greyed** - but the supply mode's, `mapmode_8`, greyed every frame in the Arcade game
-  mode, which has no supply network (`reversing/findings/FINDINGS-frontend.md`, D.2); the lobby keeps the game mode at
-  Normal here (`frontend.md`, section 4), so it never is - and **no key chooses a mode**. `confirmed`. **Ours:** `Tab` went round the
+  mode, which has no supply network, and let go again every frame in a Normal game
+  (`reversing/findings/FINDINGS-frontend.md`, D.2) [exe]; built, `CMapModeButtons.IsGreyed` (`supply.md`, section 19) -
+  and **no key chooses a mode**. `confirmed`. **Ours:** `Tab` went round the
   built modes at first; it is gone, the original having no key.
 - **Its tooltip is one line**, the localised `MAPMODE_` and its number - "Terrain Mapmode" - but the seventh's is
   `MAPMODE_7G`, "Region Mapmode"; no shortcut line, the buttons having none. `confirmed`

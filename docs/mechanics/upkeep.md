@@ -98,8 +98,8 @@ built.
   share's need (section 8).
 
 The original has a second mode, which it calls arcade, where every unit draws straight on its
-country's stockpile and the network does not run. `confirmed` *Ours:* not built. It is what
-this project did until the daily pass was.
+country's stockpile and the network does not run. `confirmed` Built: `supply.md`, section 19,
+has the draw and everything else the mode changes.
 
 ## 3. Troop rotation
 

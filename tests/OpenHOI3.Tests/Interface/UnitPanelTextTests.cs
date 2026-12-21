@@ -289,6 +289,11 @@ public class UnitPanelTextTests
 		CUnit alone = Unit(germany, EUnitKind.Division, Dessau, Infantry());
 		Assert.Equal("Supplied from: ???", CUnitPanelText.SuppliedFrom(Localise, state, germany, alone));
 
+		// In the Arcade game mode: its country's acting capital, wherever it stands.
+		state.GamePlay.GameMode = OpenHOI3.Sim.Settings.CGamePlaySettings.ArcadeMode;
+		Assert.Equal("Supplied from: Berlin", CUnitPanelText.SuppliedFrom(Localise, state, germany, alone));
+		state.GamePlay.GameMode = 0;
+
 		// Aboard a fleet: its base, held by a friend.
 		var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = 90, Location = Potsdam, Base = Dessau, Name = "Fleet" };
 		alone.Transport = fleet;

@@ -19,6 +19,9 @@ namespace OpenHOI3.Sim.Convoys;
 ///     then the one furthest from it;
 ///     in play a convoy four days old goes again once its end is lost, nothing is asked
 ///     of the depot, or the block has harbour to spare of twice its own.
+///
+/// In the Arcade game mode none is made and every one four days old goes
+/// (<c>docs/mechanics/supply.md</c>, section 19).
 /// </summary>
 public static class CSupplyConvoys
 {
@@ -45,9 +48,11 @@ public static class CSupplyConvoys
 
 		// What each block still needs once its convoys are counted; below nothing is room to spare.
 		var stillNeeded = new Dictionary<CSupplyArea, long>();
+		// The Arcade game mode has no supply convoys: none is made, and below every one four days old goes.
+		bool arcade = state.GamePlay.IsArcade;
 		foreach (CSupplyArea area in areas)
 		{
-			if (area == home || area.Provinces.Count == 0)
+			if (arcade || area == home || area.Provinces.Count == 0)
 			{
 				continue;
 			}
@@ -111,7 +116,7 @@ public static class CSupplyConvoys
 			{
 				continue;
 			}
-			if (!IsStillWanted(state, network, country, home, convoy, stillNeeded))
+			if (arcade || !IsStillWanted(state, network, country, home, convoy, stillNeeded))
 			{
 				CConvoyMaker.Remove(country, convoy);
 				country.NoteConvoysChanged();

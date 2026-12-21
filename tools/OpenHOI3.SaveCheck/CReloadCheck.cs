@@ -54,7 +54,8 @@ internal static class CReloadCheck
 			return 2;
 		}
 		CGameState a = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scriptsA,
-			played: played, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup));
+			played: played, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup),
+			gameMode: CToolGameMode.Of(rest));
 		if (player is null)
 		{
 			a.Played.Clear();

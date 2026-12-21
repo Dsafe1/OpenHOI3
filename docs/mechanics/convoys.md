@@ -191,6 +191,10 @@ depot it serves; it runs from the home block to another; and it ends at the depo
 still needs more, or the block has less to spare than twice what its own harbour lands.
 `confirmed`
 
+**In the Arcade game mode there are no supply convoys** [exe]: none is made, and every one four
+days old or more is taken away whatever it serves - so a new game makes none, and a save turned
+to Arcade loses its own within four days (`supply.md`, section 19). `confirmed`
+
 ## 8. Resource convoys, and where cut-off yield waits
 
 **Where a day's yield goes** (`resources.md`, section 3, has what a province yields):
@@ -316,6 +320,14 @@ convoys are made at the end of the first, manned for nothing, sail in the fillin
 looked at again on its second pass. So a game starts with the capitals of countries that do
 not exist emptied, as the original's does, and with the convoys the check below finds - which
 runs the same first days the game does.
+
+**In the Arcade game mode the filling is one pass and its second never comes** [exe]: no look
+at the convoys again, no free transports, no sharing out there - a new game in Arcade starts
+with the transports its history gives it and no more (`supply.md`, section 19). `confirmed`,
+and **measured**: the original's own new game in Arcade has every country's free transports
+at nought - Germany 0 where a Normal start gives 72 - and no supply convoy, and its convoys
+and ours are the same (`supply.md`, section 19, *Measured*, which has the figures and the
+check that needs no save).
 
 ## 12. Checked against a savegame
 

@@ -21,4 +21,13 @@ public static class CMapModeButtons
 	/// the region mode's, is <c>MAPMODE_7G</c>.
 	/// </summary>
 	public static string TooltipKey(int button) => button == 7 ? "MAPMODE_7G" : "MAPMODE_" + button;
+
+	/// <summary>The supply mode's button.</summary>
+	public const int Supply = 8;
+
+	/// <summary>
+	/// Whether a button is greyed: the supply mode's alone, in the Arcade game mode, which has no supply network to show.
+	/// The original sets it every frame, greyed in Arcade and not in a Normal game; no other button is ever greyed.
+	/// </summary>
+	public static bool IsGreyed(int button, Sim.Settings.CGamePlaySettings play) => button == Supply && play.IsArcade;
 }

@@ -1,3 +1,4 @@
+using System;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Movement;
@@ -52,6 +53,11 @@ public static class CSupplyDraw
 	/// <summary>The same, with what it asks for worked out beforehand, in thousandths.</summary>
 	public static void Draw(CGameState state, CCountry owner, CUnit unit, long supplies, long fuel)
 	{
+		if (state.GamePlay.IsArcade)
+		{
+			DrawOnStockpile(state, owner, unit, supplies, fuel);
+			return;
+		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CProvince here = state.Province(ProvinceOf(owner, unit));
 		CProvince depot = state.Province(network.DepotOf(here.Id));
@@ -135,6 +141,41 @@ public static class CSupplyDraw
 				}
 			}
 		}
+	}
+
+	/// <summary>
+	/// The Arcade game mode's draw: straight out of the stockpile of the unit's country - its lender's where it is lent -
+	/// wherever the unit is, with no province, no depot and no payment to a friend. What it asked for is counted as its
+	/// country's units' demand, and nothing as usage, which Arcade counts another way (<see cref="CArcadeUsage"/>). A unit
+	/// that asks for nothing keeps the figure it had; and fuel is asked for only by a unit that burns it today, any other
+	/// keeping its figure too. Both figures are taken as the original takes them, with no floor: of a stockpile below
+	/// nought the unit is "given" what it holds, which brings it to nought. See <c>docs/mechanics/supply.md</c>, section 19.
+	/// </summary>
+	private static void DrawOnStockpile(CGameState state, CCountry owner, CUnit unit, long supplies, long fuel)
+	{
+		CCountry payer = state.Country(unit.FiguresOwner) ?? owner;
+		CGoodsPool? stockpile = state.Stockpile(payer);
+		if (supplies > 0)
+		{
+			unit.SuppliesReceived = new CFixedPoint(TakeFromStockpile(payer, stockpile, EGoods.Supplies, supplies));
+		}
+		if (fuel > 0 && CUnitSupply.BurnsFuel(unit))
+		{
+			unit.FuelReceived = new CFixedPoint(TakeFromStockpile(payer, stockpile, EGoods.Fuel, fuel));
+		}
+	}
+
+	/// <summary>Takes what was asked, or what the stockpile holds where that is less, and gives the share of the asking that was.</summary>
+	private static long TakeFromStockpile(CCountry payer, CGoodsPool? stockpile, EGoods goods, long asked)
+	{
+		// A country with no seat has no stockpile: it is given nothing.
+		long taken = Math.Min(asked, stockpile is null ? 0 : CSupplyPass.Held(stockpile, goods));
+		if (stockpile is not null)
+		{
+			CSupplyPass.Add(stockpile, goods, -taken);
+		}
+		CSupplyPass.Add(payer.UnitDemand, goods, asked);
+		return taken * Scale / asked;
 	}
 
 	/// <summary>What a friend's unit pays for a thousandth, by how full the province is of its days' worth.</summary>
