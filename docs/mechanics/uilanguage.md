@@ -2477,6 +2477,46 @@ specifications read, confirming items 25 and 28 and correcting them where this s
 - **What a `marker` is handed for a battle**: taken to be what the scene is handed today (`combatview.md`, section
   8); its fields' names are to be fixed when it is built.
 
+### Found while building stage 0
+
+`lib/OpenHOI3.Content/Ui`, 2026-12-21. Where the text above proved unreadable or silent; each is how it is built, to
+be confirmed or changed.
+
+- **`params = { index title note = "" }` cannot be read** (12.1): the original's syntax takes a bare word among pairs
+  for a key missing its `=` (`clausewitz.md`, section 2). Built: `params = { index title }` for what a use must give,
+  `defaults = { note = "" }` for what it may. A `$name$` neither declares is a fault that fails the template.
+- **"Reported with the version that has it"** (section 6) can be said only of a capability the engine has a row for;
+  of one it has never heard of it says that it is not its own. A published list of capabilities by version would close it.
+- **A file whose `requires` fails** leaves out its windows, styles and templates - and, built so, its patches and
+  markers, trees that may use what is missing - as if they were not written: a layer behind may still give those names
+  (BlackICE's window under a submod's), where the text reads as if the `.gui` declaration always stands. Alike with one mod.
+- **One key, several meanings, read as the union of their words and types**: `align` (a container's children, a child
+  against its parent, a text's words - a `row` inside a `column` says both with one key), `size` (a text's figure, a
+  `free` child's `{ w h }`), `at` (a `free` child's place, a picture's fit point), a button's `fit` (its picture's or its
+  words'), a `deck`'s `shown` (a count) beside every child's (yes or no). `Interface/Ui` must say which wins where both apply.
+- **`place` is a window's key (11.3) and an element (11.4)**: in a window's own block it is the key; a `place` element
+  stands inside a container. **A `positionType` is declared at the top level of the `.gui` files**, not in a window, so
+  a `place` binds one of those and is not among a window's names to place or omit.
+- **A `when` on a node holds the node's keys** beside its conditions (13.2's badge, `turn = -90`), set while they hold,
+  though 13.2's text says only that the node is there while it holds; a style's `when` addresses its layers as a state does.
+- **Where some things are written**, unsaid and built so: a style's own state `state = { name = pinned ... }` (17.2); an
+  ease a word, or `{ cubic_bezier = { x1 y1 x2 y2 } }` or `{ steps = n }`; a ramp a theme's repeatable `ramp` key; an
+  animation or change written under its kind's name is of that kind (`together = { flash = { ... } }`), and
+  `flash = @colour.x` takes a colour alone; a theme's style with `parent = <its own name>` inherits the next of that name
+  behind it, the theme's chain then the top level; of two themes saying `default = yes` the frontmost is taken, the
+  other reported.
+- **21.3's example spans two kinds**: step 2 changes `CUiMeterKind`, step 7 writes `form = blocks` on an `icon` drawn as
+  a meter. Built: the icon takes the meter's keys from the one place, so the rows reach both. A word added to an existing
+  key later than the key needs its own version (`WordSince`), which step 2 does not name.
+- **Every entry is registered as of 1.1.0**, though `Interface/Ui` and `src/Ui` build none yet, so `requires` cannot
+  tell a capability specified from one drawn. Proposed: a row whose computing or drawing is not built takes a later
+  `since` until it is.
+- **Not given here, left open**: the group effects' keys (15.3: registered with none); a `marker`'s fields (taken as
+  `attacker_flag`, `defender_flag`, `share`, `going`, `player_in`); the parameters of the engine's materials but
+  `brushed`'s (any is let through to the shading check). A patch's `set` keys are checked by name against the node's
+  kind, their types when `Interface/Ui` applies them; a token alias that closes a circle depends on the chain chosen,
+  and is `CUiTokens`' to report.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2514,4 +2554,6 @@ specifications read, confirming items 25 and 28 and correcting them where this s
 
 ## Not built
 
-All of it.
+All of it but `lib/OpenHOI3.Content/Ui`: the reader, the registry, layering by name and the check at load (sections 5,
+6 and 20.1), tested in `tests/.../Content/Ui`, and not yet called by the client - `CUiLoader.Load(directories, types)`
+beside `CWindowSceneReader.Read` in `CGuiContext`, and `CUiOlderMeans.Check` once the scenes and motions are read.
