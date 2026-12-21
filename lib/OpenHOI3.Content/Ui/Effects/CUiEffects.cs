@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Ui.Schema;
 
 namespace OpenHOI3.Content.Ui.Effects;
 
@@ -15,5 +17,5 @@ public static class CUiEffects
 		CUiHorizonFlashesEffectKind.Kind, CUiSnowEffectKind.Kind, CUiSmokeEffectKind.Kind, CUiLightningEffectKind.Kind,
 		CUiVignetteEffectKind.Kind, CUiScanlinesEffectKind.Kind, CUiGrainEffectKind.Kind,
 		CUiTiltEffectKind.Kind, CUiLeanEffectKind.Kind, CUiSwayEffectKind.Kind, CUiFadeEffectKind.Kind,
-	};
+	}.Select(effect => effect with { Since = CUiVersion.Later }).ToList();   // every effect is drawn by src/Ui/Effects, not built
 }

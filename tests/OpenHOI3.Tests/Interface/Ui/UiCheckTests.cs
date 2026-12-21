@@ -11,9 +11,10 @@ namespace OpenHOI3.Tests.Interface.Ui;
 /// <summary>Each of the check's rules on a window made to break it (<c>docs/mechanics/uilanguage.md</c>, section 20.2).</summary>
 public class UiCheckTests
 {
-	private static (CUiLaidWindow Window, CUiHits Hits, UiFiles Files) Check(string text, double width = 1920, double scale = 1)
+	private static (CUiLaidWindow Window, CUiHits Hits, UiFiles Files) Check(string text, double width = 1920, double scale = 1,
+		OpenHOI3.Content.Ui.CUiRegistry? registry = null)
 	{
-		var files = new UiFiles(text);
+		var files = new UiFiles(registry ?? OpenHOI3.Content.Ui.CUiRegistry.Standard, text);
 		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w", width, scale: scale);
 		var window = new CUiLaidWindow(tree, root, builder.Styles, scale);
 		return (window, CUiHits.Build(tree, root, builder.Styles), files);
@@ -109,12 +110,12 @@ public class UiCheckTests
 		(CUiLaidWindow window, _, UiFiles files) = Check("""
 			style = { name = "glassy" layers = { body = { kind = fill material = glass } } }
 			window = { name = "w" tilt = with_hud column = { row = { name = "pane" style = glassy width = 10 height = 10 } } }
-			""");
+			""", registry: UiFiles.Later);
 		Assert.Equal(new[] { "pane" }, Of(CUiCheck.ScreenInGroups(window, files.Set), EUiFinding.BlurInGroup));
 		(CUiLaidWindow grouped, _, UiFiles more) = Check("""
 			window = { name = "w" column = { group = { effect = lean picture = { name = "behind" material = glass } }
 				picture = { name = "free_of_it" material = glass } } }
-			""");
+			""", registry: UiFiles.Later);
 		Assert.Equal(new[] { "behind" }, Of(CUiCheck.ScreenInGroups(grouped, more.Set), EUiFinding.BlurInGroup));
 	}
 

@@ -15,5 +15,6 @@ public static class CUiScrollKind
 		}))
 	{
 		Doc = "one child, larger than itself, moved",
+		Since = CUiVersion.Later,
 	};
 }

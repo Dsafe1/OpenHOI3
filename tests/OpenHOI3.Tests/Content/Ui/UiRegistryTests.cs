@@ -105,10 +105,17 @@ public class UiRegistryTests
 	[Fact]
 	public void The_capabilities_are_the_entries_names_and_the_families_they_name()
 	{
-		foreach (string capability in new[] { "row", "meter", "meter_blocks", "glide", "clip_shape", "fill", "hover", "brushed",
-			"snow", "tilt", "roll", "element", "ramp", "mix", "window", "theme", "density", "openhoi_battle_marker" })
+		foreach (string capability in new[] { "row", "meter", "meter_blocks", "clip_shape", "fill", "hover", "brushed",
+			"roll", "element", "ramp", "mix", "window", "theme", "density" })
 		{
 			Assert.True(Registry.Has(capability), capability);
+		}
+		// Specified and read, their computing or drawing not built: a later version's (section 24).
+		foreach (string capability in new[] { "glide", "snow", "tilt", "openhoi_battle_marker", "deck", "scroll", "glass", "press" })
+		{
+			Assert.False(Registry.Has(capability), capability);
+			Assert.Equal(CUiVersion.Later, Registry.Capabilities[capability]);
+			Assert.True(Registry.WithVersion(CUiVersion.Later).Has(capability), capability);
 		}
 		Assert.False(Registry.Has("hologram"));
 	}

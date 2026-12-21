@@ -6,5 +6,5 @@ namespace OpenHOI3.Content.Ui.Kinds;
 public static class CUiEditKind
 {
 	public static readonly CUiKind Kind = CUiElements.Make("edit", "CGuiTextBox", new[] { "editboxtype" },
-		"an edit box of the .gui files", CUiSharedKeys.TextKeys, new[] { CUiKeys.Text("hint") });
+		"an edit box of the .gui files", CUiSharedKeys.TextKeys, new[] { CUiKeys.Text("hint") with { Since = CUiVersion.Later } });
 }

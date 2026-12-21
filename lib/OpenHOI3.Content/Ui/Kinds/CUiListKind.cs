@@ -14,13 +14,13 @@ public static class CUiListKind
 		{
 			CUiKeys.Word("scroll", "glide", "rows") with
 			{
-				Default = "rows", WordCapabilities = new Dictionary<string, string> { ["glide"] = "glide" },
+				Default = "rows", Since = CUiVersion.Later, WordCapabilities = new Dictionary<string, string> { ["glide"] = "glide" },
 			},
-			CUiKeys.Name("rail") with { Doc = "the style its rail is drawn in" },
-			CUiKeys.Length("row_height"),
-			CUiKeys.Name("columns") with { Doc = "a columns set's name" },
-			CUiKeys.Bool("fill"),
-			CUiKeys.Integer("pin", least: 0) with { Doc = "its first rows kept in view" },
+			CUiKeys.Name("rail") with { Doc = "the style its rail is drawn in", Since = CUiVersion.Later },
+			CUiKeys.Length("row_height") with { Since = CUiVersion.Later },
+			CUiKeys.Name("columns") with { Doc = "a columns set's name", Since = CUiVersion.Later },
+			CUiKeys.Bool("fill") with { Since = CUiVersion.Later },
+			CUiKeys.Integer("pin", least: 0) with { Doc = "its first rows kept in view", Since = CUiVersion.Later },
 			CUiKeys.Integer("sample_rows", least: 0) with { Doc = "how many rows the check measures it with" },
 		});
 }

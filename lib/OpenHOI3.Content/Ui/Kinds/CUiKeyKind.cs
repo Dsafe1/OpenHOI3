@@ -10,7 +10,7 @@ public static class CUiKeyKind
 		{
 			CUiKeys.Text("text"),
 			CUiSharedKeys.Press("press"),
-			CUiKeys.Text("shortcut") with { Doc = "the engine's name for a key no screen or game key holds" },
+			CUiKeys.Text("shortcut") with { Doc = "the engine's name for a key no screen or game key holds", Since = CUiVersion.Later },
 		}))
 	{
 		Doc = "a button of the mod's own, with an action",

@@ -30,17 +30,17 @@ public static class CUiWindowKind
 	public static IReadOnlyList<CUiKey> WindowKeys { get; } = new[]
 	{
 		CUiKeys.Block("place", _ => Place) with { Doc = "where it stands; where not given, its host rectangle" },
-		CUiKeys.Word("layer", "as_made", "over_bar", "top") with { Default = "as_made" },
+		CUiKeys.Word("layer", "as_made", "over_bar", "top") with { Default = "as_made", Since = CUiVersion.Later },
 		CUiKeys.List("omit", CUiValueTypes.Name) with { Doc = "names of the type's left out on purpose" },
 		Animation("enter"),
 		Animation("leave"),
 		Animation("change"),
-		CUiKeys.Block("veil", _ => Veil),
-		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by" },
-		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none" },
-		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer" },
-		CUiKeys.Word("prepare", "at_load", "when_opened") with { Default = "when_opened" },
-		CUiKeys.Name("controller"),
+		CUiKeys.Block("veil", _ => Veil) with { Since = CUiVersion.Later },
+		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by", Since = CUiVersion.Later },
+		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Since = CUiVersion.Later },
+		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer", Since = CUiVersion.Later },
+		CUiKeys.Word("prepare", "at_load", "when_opened") with { Default = "when_opened", Since = CUiVersion.Later },
+		CUiKeys.Name("controller") with { Since = CUiVersion.Later },
 	};
 
 	/// <summary>An animation, or a named one's name (section 14).</summary>

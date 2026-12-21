@@ -9,5 +9,6 @@ public static class CUiFieldKind
 		CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, CUiSharedKeys.TextKeys, new[] { CUiKeys.Text("hint") }))
 	{
 		Doc = "a box typed into",
+		Since = CUiVersion.Later,
 	};
 }

@@ -14,5 +14,6 @@ public static class CUiViewKind
 		}))
 	{
 		Doc = "one child, panned and zoomed",
+		Since = CUiVersion.Later,
 	};
 }

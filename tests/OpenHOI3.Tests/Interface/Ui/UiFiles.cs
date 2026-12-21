@@ -11,11 +11,19 @@ namespace OpenHOI3.Tests.Interface.Ui;
 /// </summary>
 internal sealed class UiFiles
 {
-	public UiFiles(params string[] layers)
+	public UiFiles(params string[] layers) : this(CUiRegistry.Standard, layers)
+	{
+	}
+
+	/// <summary>Read by another engine's registry: <see cref="Later"/> for keys specified and not yet built.</summary>
+	public UiFiles(CUiRegistry registry, params string[] layers)
 	{
 		var texts = layers.Select((text, index) => (IReadOnlyList<(string, string)>)new[] { ($"layer{index}.ui", text) }).ToList();
-		Set = CUiLoader.FromTexts(texts, Problems.Add);
+		Set = CUiLoader.FromTexts(texts, Problems.Add, null, registry);
 	}
+
+	/// <summary>The engine every row of the registry is had in.</summary>
+	public static CUiRegistry Later { get; } = CUiRegistry.Standard.WithVersion(OpenHOI3.Content.Ui.Schema.CUiVersion.Later);
 
 	public List<string> Problems { get; } = new();
 

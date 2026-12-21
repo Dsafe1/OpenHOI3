@@ -21,5 +21,6 @@ public static class CUiGroupKind
 		}))
 	{
 		Doc = "its children drawn together through an effect",
+		Since = CUiVersion.Later,
 	};
 }

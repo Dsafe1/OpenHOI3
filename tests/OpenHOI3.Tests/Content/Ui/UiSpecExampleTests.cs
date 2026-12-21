@@ -1,5 +1,6 @@
 using System.Linq;
 using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Schema;
 using OpenHOI3.Content.Ui.Values;
 
 namespace OpenHOI3.Tests.Content.Ui;
@@ -163,8 +164,9 @@ public class UiSpecExampleTests
 	[Fact]
 	public void The_specifications_examples_read_with_no_report()
 	{
+		// Read by the engine they are written for: a list's glide and rail are specified and not yet built.
 		var fixture = new UiFixture();
-		CUiSet set = fixture.Load(Theme + Styles + Row);
+		CUiSet set = fixture.Load(null, CUiRegistry.Standard.WithVersion(CUiVersion.Later), Theme + Styles + Row);
 		fixture.NoProblems();
 		Assert.Equal(2, set.Themes.Count);
 		Assert.Same(set.Themes["black_ice"], set.DefaultTheme);

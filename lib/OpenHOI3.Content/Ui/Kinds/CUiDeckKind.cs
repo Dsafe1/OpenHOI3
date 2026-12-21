@@ -15,5 +15,6 @@ public static class CUiDeckKind
 		}))
 	{
 		Doc = "its children as cards one over another",
+		Since = CUiVersion.Later,
 	};
 }

@@ -14,6 +14,7 @@ public static class CUiMarkerKinds
 		{
 			Fields = new[] { "attacker_flag", "defender_flag", "share", "going", "player_in" },
 			Doc = "a battle, over its province",
+			Since = Schema.CUiVersion.Later,
 		},
 	};
 }

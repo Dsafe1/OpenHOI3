@@ -136,9 +136,9 @@ public sealed class CUiRegistry
 			CUiKeys.Block("window", r => r.WindowSchema) with { Repeats = true },
 			CUiKeys.Block("patch", r => r.PatchSchema) with { Repeats = true },
 			CUiKeys.Block("material", r => r.MaterialSchema) with { Repeats = true },
-			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true },
+			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true, Since = CUiVersion.Later },
 			CUiKeys.Block("animation", r => r.NamedAnimationSchema) with { Repeats = true },
-			CUiKeys.Block("marker", r => r.MarkerSchema) with { Repeats = true },
+			CUiKeys.Block("marker", r => r.MarkerSchema) with { Repeats = true, Since = CUiVersion.Later },
 			CUiKeys.List("masks", CUiValueTypes.Name) with { Repeats = true, Doc = "sprites that are masks, to be tinted" },
 		}, key => key.Name);
 

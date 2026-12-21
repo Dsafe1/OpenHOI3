@@ -24,5 +24,5 @@ public static class CUiActions
 		CUiKeys.Name("call") with { Repeats = true, Doc = "calls the controller's handler of that name" },
 		CUiKeys.Bool("close") with { Doc = "shuts the window, as its own close does" },
 		CUiKeys.Sound("sound") with { Repeats = true, Doc = "plays it" },
-	};
+	}.Select(action => action with { Since = CUiVersion.Later }).ToList();   // an action's doing is src/Ui's, not built
 }

@@ -1,5 +1,6 @@
 using System.Linq;
 using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Schema;
 using OpenHOI3.Content.Ui.Values;
 
 namespace OpenHOI3.Tests.Content.Ui;
@@ -7,6 +8,9 @@ namespace OpenHOI3.Tests.Content.Ui;
 /// <summary>Each top-level key of an interface file (<c>docs/mechanics/uilanguage.md</c>, section 6) read into its declaration.</summary>
 public class UiReaderTests
 {
+	/// <summary>The engine the specification's examples are written for, every row of the registry had.</summary>
+	private static readonly CUiRegistry Later = CUiRegistry.Standard.WithVersion(CUiVersion.Later);
+
 	[Fact]
 	public void A_theme_holds_its_tokens_its_styles_its_densities_and_its_ramps()
 	{
@@ -138,8 +142,9 @@ public class UiReaderTests
 	[Fact]
 	public void A_window_holds_its_own_keys_and_its_tree()
 	{
+		// Read by the engine its keys are written for: veils, tooltips and the rest are specified and not yet built.
 		var fixture = new UiFixture();
-		CUiFile file = fixture.Read("""
+		CUiFile file = fixture.Read(registry: Later, text: """
 			window = {
 				name = "country_espionage/country_info"
 				style = page
@@ -200,7 +205,7 @@ public class UiReaderTests
 	public void Materials_effects_animations_markers_masks_and_requires_are_read()
 	{
 		var fixture = new UiFixture();
-		CUiFile file = fixture.Read("""
+		CUiFile file = fixture.Read(registry: Later, text: """
 			requires = { glide meter_blocks }
 			material = { name = bi_rust shader = "interface/openhoi/ui/shaders/rust.shade" params = { amount = 0.35 tint = @colour.accent } fallback = @colour.key }
 			effect = { name = winter kind = snow amount = 0.4 from = 330 to = 60 }

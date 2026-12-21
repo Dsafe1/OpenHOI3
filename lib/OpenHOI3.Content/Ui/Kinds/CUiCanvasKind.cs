@@ -17,5 +17,6 @@ public static class CUiCanvasKind
 		}))
 	{
 		Doc = "a picture a controller paints",
+		Since = CUiVersion.Later,
 	};
 }

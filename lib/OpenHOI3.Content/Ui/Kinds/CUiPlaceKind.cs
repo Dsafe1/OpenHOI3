@@ -22,7 +22,7 @@ public static class CUiPlaceKind
 				WordsFrom = r => r.Kinds.Values.Where(kind => kind.Family == EUiKindFamily.Container).Select(kind => kind.Name),
 				Doc = "the container it is",
 			},
-			CUiKeys.Name("item") with { Doc = "a style, or a template, every child is given" },
+			CUiKeys.Name("item") with { Doc = "a style, or a template, every child is given", Since = CUiVersion.Later },
 			CUiKeys.Word("valign", "top", "centre", "bottom"),
 		});
 }

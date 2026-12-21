@@ -31,7 +31,10 @@ public static class CUiSharedKeys
 	/// <summary>An action, or several (section 13.5): <c>press = "cancel_button"</c> or <c>press = { set = { tab = goals } }</c>.</summary>
 	public static CUiKey Press(string name) => CUiKeys.Either(
 		CUiKeys.Name(name),
-		CUiKeys.Block(name, r => r.ActionsSchema)) with { Doc = "an element's name to press, or a block of actions" };
+		CUiKeys.Block(name, r => r.ActionsSchema)) with
+		{
+			Doc = "an element's name to press, or a block of actions", Since = CUiVersion.Later,  // the actions' doing is src/Ui's, not built
+		};
 
 	/// <summary>Every node's.</summary>
 	public static IReadOnlyList<CUiKey> NodeKeys { get; } = new[]
@@ -43,9 +46,9 @@ public static class CUiSharedKeys
 		CUiKeys.Integer("order"),
 		Hit,
 		CUiKeys.Bool("over"),
-		CUiKeys.Name("states_of"),
+		CUiKeys.Name("states_of") with { Since = CUiVersion.Later },
 		CUiKeys.Number("opacity", 0, 1) with { Default = "1", Bindable = true },
-		CUiKeys.Text("tooltip"),
+		CUiKeys.Text("tooltip") with { Since = CUiVersion.Later },
 		CUiKeys.Word("snap", "pixel", "unit", "none") with { Default = "pixel" },
 		CUiKeys.Word("moving", "snapped", "unsnapped") with { Default = "unsnapped" },
 		Press("on_press"),
@@ -84,9 +87,9 @@ public static class CUiSharedKeys
 		CUiKeys.Either(CUiKeys.Bool("clip"), CUiKeys.Word("clip", "shape"))
 			with { WordCapabilities = new Dictionary<string, string> { ["shape"] = "clip_shape" } },
 		CUiKeys.Name("block"),
-		CUiKeys.Bool("walk"),
-		CUiKeys.Text("each") with { Doc = "a list in the page's data, `\"data.focuses\"`" },
-		CUiKeys.Text("key") with { Doc = "what tells one entry of an `each` from another, `\"item.key\"`" },
+		CUiKeys.Bool("walk") with { Since = CUiVersion.Later },
+		CUiKeys.Text("each") with { Doc = "a list in the page's data, `\"data.focuses\"`", Since = CUiVersion.Later },
+		CUiKeys.Text("key") with { Doc = "what tells one entry of an `each` from another, `\"item.key\"`", Since = CUiVersion.Later },
 	};
 
 	/// <summary>A text's (section 9.4), and how it shows a change (14.1).</summary>

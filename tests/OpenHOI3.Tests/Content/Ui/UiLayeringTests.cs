@@ -1,5 +1,6 @@
 using System.Linq;
 using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Schema;
 
 namespace OpenHOI3.Tests.Content.Ui;
 
@@ -76,7 +77,7 @@ public class UiLayeringTests
 	{
 		var fixture = new UiFixture();
 		CUiSet set = fixture.Load("""
-			requires = { glide hologram }
+			requires = { row hologram }
 			style = { name = key layers = { body = { kind = fill colour = "#FF0000" } } }
 			window = { name = row_window row = { text = { name = "label" } } }
 			theme = { name = dark tokens = { colour = { lit = "#FFFFFF" } } }
@@ -95,10 +96,24 @@ public class UiLayeringTests
 	public void A_file_requiring_only_what_the_engine_has_is_read_whole()
 	{
 		var fixture = new UiFixture();
-		CUiSet set = fixture.Load("requires = { glide clip_shape meter_blocks deck fill colour roll }\nstyle = { name = key }");
+		CUiSet set = fixture.Load("requires = { row clip_shape meter_blocks fill colour roll }\nstyle = { name = key }");
 		fixture.NoProblems();
 		Assert.False(set.Files[0].LeftOut);
 		Assert.Single(set.Styles);
+	}
+
+	[Fact]
+	public void A_capability_specified_and_not_yet_built_is_lacking_until_the_engine_that_builds_it()
+	{
+		// A row whose computing or drawing is not built waits for a later version (section 24): `glide` and `deck` are read
+		// and checked, and a file that cannot do without them keeps the original's windows on this engine.
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load("requires = { glide deck }\nstyle = { name = key }");
+		Assert.Equal(new[] { "glide", "deck" }, set.Files[0].Lacking);
+		Assert.Contains("the capability `glide` came in OpenHOI3 1.2.0; this engine is 1.1.0", fixture.Problems[0]);
+		var later = new UiFixture();
+		later.Load(null, CUiRegistry.Standard.WithVersion(CUiVersion.Later), "requires = { glide deck }\nstyle = { name = key }");
+		later.NoProblems();
 	}
 
 	[Fact]
