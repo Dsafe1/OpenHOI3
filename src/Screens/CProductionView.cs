@@ -208,12 +208,13 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		AddBuilder(window, "build_air_button", _wings);
 		AddBuilder(window, "brig_attach", _brigades);
 
-		_sliders = new CSliderPanel(Context, window, "domesticpanel_slider", "domestic_eco_slider_start",
+		CSliderPanel sliders = Sliders();
+		sliders.Attach(Context, window, "domesticpanel_slider", "domestic_eco_slider_start",
 			"domestic_eco_slider_offset", SliderOrder,
 			share => Context.Localisation.Localise(CSliderText.TitleKey((EProductionCategory)share)));
 		_lendLease.Setup(Context, Simulation, Player);
 		AddChild(_lendLease);
-		_sliders.NeedPressed += share =>
+		sliders.NeedPressed += share =>
 		{
 			// Lend-lease's button opens its window - every press - and never pins the slider (aid.md, section 6).
 			if (share == (int)EProductionCategory.LendLease)
@@ -222,10 +223,8 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 				return;
 			}
 			// The button puts the slider at its need and locks it; pressed again it moves it there and leaves it locked.
-			_sliders.PinAtNeed(share, Need((EProductionCategory)share));
+			sliders.PinAtNeed(share, Need((EProductionCategory)share));
 		};
-		// The sliders start locked as the country's mirror says (sliders.md, section 3).
-		_sliders.LoadLocks(share => MirrorLocked(Player, LockEntry(share)));
 
 		SetTooltips(window);
 	}
@@ -670,7 +669,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
-		_sliders.Follow(CFixedPoint.FromInt(country.TotalIc), country.ProductionShares);
+		_sliders.Follow(CFixedPoint.FromInt(country.TotalIc), country.ProductionShares, SlidersOwned);
 		// Lend-lease may hold no more than the country may give - nought while it gives to nobody, which the open screen puts
 		// back each time it is drawn, the IC going to the free sliders (FINDINGS-lendleaseslider.md).
 		_sliders.HoldToLimit((int)EProductionCategory.LendLease, CLendLease.SliderLimit(Simulation.State, country));
@@ -724,7 +723,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	public void Lock(EProductionCategory category)
 	{
 		Make();
-		_sliders?.Group.SetHeld((int)category, true);
+		Sliders().Group.SetHeld((int)category, true);
 	}
 
 	/// <summary>What a share wants, in IC: see <see cref="CProduction.Needed"/>.</summary>
@@ -774,6 +773,35 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	{
 		Send(_sliders?.Due(delta));
 	}
+
+	/// <summary>
+	/// While the screen is not up, a change of the IC is followed as it is when it is - ours (sliders.md, section 3). Not
+	/// the lend-lease limit, which the original holds the slider to only while the screen is open.
+	/// </summary>
+	protected override void Unseen(double delta)
+	{
+		CSliderPanel sliders = Sliders();
+		sliders.Follow(CFixedPoint.FromInt(Player.TotalIc), Player.ProductionShares, SlidersOwned);
+		Send(sliders.Due(delta));
+	}
+
+	/// <summary>
+	/// The sliders' amounts and locks, made the first time they are asked for - the first frame of the game, the screen up
+	/// or not - and their windows attached when the screen is made. They start locked as the country's mirror says, as
+	/// the original's do when its screen is built as the game is entered (sliders.md, section 3).
+	/// </summary>
+	private CSliderPanel Sliders()
+	{
+		if (_sliders is null)
+		{
+			_sliders = new CSliderPanel(SliderOrder.Length);
+			_sliders.LoadLocks(share => MirrorLocked(Player, LockEntry(share)));
+		}
+		return _sliders;
+	}
+
+	/// <summary>Whether what the sliders hold is the player's to send: not while the AI runs production, and not a game played back.</summary>
+	private bool SlidersOwned => Simulation.TakesCommands && !Simulation.State.Automation.Has(Sim.Settings.EAutomation.Production);
 
 	/// <summary>Closing the screen sends what the player had set and not yet sent.</summary>
 	protected override void Closing()

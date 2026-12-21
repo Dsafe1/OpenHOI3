@@ -13,6 +13,10 @@ namespace OpenHOI3.Screens;
 /// between them, and the question of when what the player has set is sent to the game.
 /// The original has this twice, once in each screen; here both screens have one of
 /// these. See <c>docs/mechanics/sliders.md</c>, sections 3 and 4.
+///
+/// The amounts, the locks and the sending stand without the windows, from the game being entered: a locked slider keeps
+/// its amount when the total changes whether the screen has been opened or not (section 3). The windows are attached
+/// when the screen is first made.
 /// </summary>
 public sealed class CSliderPanel
 {
@@ -26,15 +30,20 @@ public sealed class CSliderPanel
 	private bool _changed;
 	private double _sinceSent = SecondsBetweenSends;
 
+	/// <param name="count">How many shares there are.</param>
+	public CSliderPanel(int count)
+	{
+		_group = new CSliderGroup(count);
+		_sliders = new CEconomySlider?[count];
+		_known = new CFixed15[count];
+	}
+
+	/// <summary>Makes the slider windows, once, as the screen is made.</summary>
 	/// <param name="order">Which share each slider down the screen is, from the top.</param>
 	/// <param name="title">The title of the slider for a share.</param>
-	public CSliderPanel(CGuiContext context, CGuiWindow parent, string sliderWindow, string startPosition,
+	public void Attach(CGuiContext context, CGuiWindow parent, string sliderWindow, string startPosition,
 		string offsetPosition, int[] order, Func<int, string> title)
 	{
-		_group = new CSliderGroup(order.Length);
-		_sliders = new CEconomySlider?[order.Length];
-		_known = new CFixed15[order.Length];
-
 		CGuiPositionType? start = context.Types.FindPosition(startPosition);
 		CGuiPositionType? offset = context.Types.FindPosition(offsetPosition);
 		for (int row = 0; row < order.Length; row++)
@@ -127,11 +136,13 @@ public sealed class CSliderPanel
 	}
 
 	/// <summary>
-	/// Keeps the sliders in step with the country: reloads them when its shares or the
-	/// total were changed by something other than this panel, and otherwise leaves the
-	/// player's setting standing until the game has taken it.
+	/// Keeps the sliders in step with the country: reloads them when its shares were changed by something other than this
+	/// panel, and otherwise leaves the player's setting standing until the game has taken it. When only the total
+	/// changed, every slider keeps its amount, a locked one too, and the free ones take the difference - set as the
+	/// player's own setting would be and sent - where <paramref name="owned"/> says the player's setting is sent at all;
+	/// with the AI holding the sliders, or nothing taken from this machine, they are reloaded from the shares.
 	/// </summary>
-	public void Follow(CFixedPoint total, ReadOnlySpan<CFixed15> shares)
+	public void Follow(CFixedPoint total, ReadOnlySpan<CFixed15> shares, bool owned)
 	{
 		if (_sent is not null && Same(shares, _sent))
 		{
@@ -153,7 +164,26 @@ public sealed class CSliderPanel
 		{
 			_known = shares.ToArray();
 		}
+		if (!moved && owned && FollowTotal(total))
+		{
+			return;
+		}
 		_group.Load(total, _sent ?? _known);
+	}
+
+	/// <summary>
+	/// The total changed and the shares did not: each slider keeps its amount and the free ones take the difference.
+	/// The amounts are the sliders' own, as the original's screen keeps its own: put back from the game's shares, which
+	/// are cut off at a part of the whole in 32768, a locked slider would lose up to that much at every change.
+	/// </summary>
+	private bool FollowTotal(CFixedPoint total)
+	{
+		if (!_group.FollowTotal(total))
+		{
+			return false;
+		}
+		_changed = true;
+		return true;
 	}
 
 	/// <summary>

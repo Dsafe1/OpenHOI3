@@ -127,19 +127,14 @@ public partial class CTechnologyView : CCountryView
 
 		BuildSkills();
 
-		_sliders = new CSliderPanel(Context, window, "tech_slider", "leadership_slider_start",
+		CSliderPanel sliders = Sliders();
+		sliders.Attach(Context, window, "tech_slider", "leadership_slider_start",
 			"leadership_slider_offset", SliderOrder,
 			share => Context.Localisation.Localise(CSliderText.TitleKey((ELeadershipCategory)share)));
-		_sliders.NeedPressed += share => _sliders.PinAtNeed(share, Need((ELeadershipCategory)share));
-		// The screen keeps no locks of its own: its sliders start locked as the production screen's first four entries said
-		// when the game was entered - when the original builds this screen - officers by the fourth and research by the
-		// first, and it never writes them (sliders.md, section 3). Not as they stand now: this is made at its first
-		// opening, and at first read the list then, so that a lock set on the production screen in play came up
-		// here, which the original's never does.
-		_sliders.LoadLocks(share => CTechnologyScreenText.StartsLocked(LocksAsEntered, share));
+		sliders.NeedPressed += share => sliders.PinAtNeed(share, Need((ELeadershipCategory)share));
 
 		Func<string, string> localise = Context.Localisation.Localise;
-		_sliders.SetTooltips(
+		sliders.SetTooltips(
 			(share, amount) => CShareTooltips.Leadership(localise, Simulation.State, Player, (ELeadershipCategory)share,
 				CShareTooltips.LeadershipShareAt(amount, Player.TotalLeadership)),
 			locked => CShareTooltips.LockLine(localise, locked));
@@ -278,7 +273,7 @@ public partial class CTechnologyView : CCountryView
 		{
 			return;
 		}
-		_sliders.Follow(country.TotalLeadership, country.LeadershipShares);
+		_sliders.Follow(country.TotalLeadership, country.LeadershipShares, SlidersOwned);
 		foreach (int share in SliderOrder)
 		{
 			var category = (ELeadershipCategory)share;
@@ -409,10 +404,39 @@ public partial class CTechnologyView : CCountryView
 		Send(_sliders?.Due(delta));
 	}
 
+	/// <summary>While the screen is not up, a change of the total is followed as it is when it is - ours (sliders.md, section 3).</summary>
+	protected override void Unseen(double delta)
+	{
+		CSliderPanel sliders = Sliders();
+		sliders.Follow(Player.TotalLeadership, Player.LeadershipShares, SlidersOwned);
+		Send(sliders.Due(delta));
+	}
+
 	protected override void Closing()
 	{
 		Send(_sliders?.Flush());
 	}
+
+	/// <summary>
+	/// The sliders' amounts and locks, made the first time they are asked for - the first frame of the game, the screen up
+	/// or not - and their windows attached when the screen is made. The screen keeps no locks of its own: its sliders start
+	/// locked as the production screen's first four entries said when the game was entered - when the original builds
+	/// this screen - officers by the fourth and research by the first, and it never writes them (sliders.md, section 3).
+	/// Not as they stand when the screen is first opened, which once let a lock set on the production screen in play come
+	/// up here, which the original's never does.
+	/// </summary>
+	private CSliderPanel Sliders()
+	{
+		if (_sliders is null)
+		{
+			_sliders = new CSliderPanel(SliderOrder.Length);
+			_sliders.LoadLocks(share => CTechnologyScreenText.StartsLocked(LocksAsEntered, share));
+		}
+		return _sliders;
+	}
+
+	/// <summary>Whether what the sliders hold is the player's to send: not under Ai Control or Slider AI, and not a game played back.</summary>
+	private bool SlidersOwned => Simulation.TakesCommands && Simulation.State.Automation.Technology is not (1 or 3);
 
 	/// <summary>What the player set, posted - nothing while the AI holds the sliders, under Ai Control or Slider AI [exe].</summary>
 	private void Send(CFixed15[]? shares)

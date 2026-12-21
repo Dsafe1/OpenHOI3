@@ -14,6 +14,10 @@ for testing and have no section of their own: the first release is the one being
 - A mod's window page can move the map over a province.
 - The enhanced mode can put message popups on the left or in the middle.
 
+### Changed
+
+- A locked IC or leadership slider keeps its amount when the total changes.
+
 ### Fixed
 
 - The game follows the resolution and `fullScreen` set in `settings.txt`.

@@ -957,6 +957,20 @@ apart from a player's own and over the original's meaning.
 
 `docs/mechanics/messages.md`, section 5.1.
 
+## 57. A locked slider keeps its amount when the IC or the leadership changes, its screen open or not
+
+**Decided** 2026-12-21, the user's choice of three after the user found locked leadership sliders taking a share of new
+leadership: "Lock keeps its amount" - always, open or closed, the free sliders taking the change in equal parts - over
+the free ones taking it in proportion and over leaving a change of the total to the shares. In every game.
+
+| | |
+| --- | --- |
+| the original | holds shares, and nothing in the game reads a lock. **While the production or technology screen is open**, a change of the total gives each slider the new maximum and keeps its amount, and the sliders neither locked nor in the player's hand take the difference in equal parts, which the screen sends as new shares - so a locked slider keeps its amount. **While it is closed**, every category keeps its share, a locked one too, and the next opening starts the sliders from the shares (`reversing/findings/FINDINGS-countryviews.md`, section 6.4) |
+| here | the open screen's rule throughout, the screen opened yet or not: the sliders and their locks stand from the game being entered, and a change of the total is followed and sent as the open screen's is. Not while the AI holds the sliders, nor in a game played back. Two cases of ours: a loss larger than the free sliders hold is taken from the locked ones in equal parts, where the original's open screen leaves its sliders above the total and cuts the shares it sends; and with every slider locked the change is left to the shares, as the original's open screen leaves it (`mechanics/sliders.md`, section 3) |
+| a mod loses | nothing: no file of a mod's sets how a slider follows the total. A save holds shares as the original's does |
+| why | the user's: a lock reads as "keep this much", and one that holds only while a screen stands open does not do that |
+| to undo | drop `Unseen` from `CProductionView` and `CTechnologyView`: the open screens then keep the original's rule and the closed ones leave the change to the shares |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

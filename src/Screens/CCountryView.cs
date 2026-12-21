@@ -245,6 +245,10 @@ public abstract partial class CCountryView : Control
 			Tick(delta);
 			Debug.CFrameSections.Stop(FrameSection, started);
 		}
+		else
+		{
+			Unseen(delta);
+		}
 	}
 
 	private static readonly int FrameSection = Debug.CFrameSections.Register("country screen");
@@ -291,6 +295,15 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>Real time passing while the screen is up.</summary>
 	protected virtual void Tick(double delta)
+	{
+	}
+
+	/// <summary>
+	/// Every frame the screen is not up, made or not - under the HUD, so never while the hours run beside the frame. What
+	/// the original's screens do only while open and ours do throughout: a locked slider's amount kept
+	/// (<c>docs/mechanics/sliders.md</c>, section 3).
+	/// </summary>
+	protected virtual void Unseen(double delta)
 	{
 	}
 

@@ -106,6 +106,31 @@ public sealed class CSliderGroup
 		Settle(-1);
 	}
 
+	/// <summary>
+	/// The total changes and nothing else does: every slider keeps its amount, a locked one too, and the free ones take
+	/// the difference in equal parts - what the original's screen does each frame it is open, and here whether it is open
+	/// or not (<c>docs/mechanics/sliders.md</c>, section 3). A slider over a smaller total is cut down to it first. What the
+	/// free ones cannot take - a loss larger than they hold, a gain past their limits - the locked ones take, in equal
+	/// parts. Answers false and changes nothing where no slider is free, or where either total is nothing: then the
+	/// caller loads the shares, the amounts standing for nothing.
+	/// </summary>
+	public bool FollowTotal(CFixedPoint total)
+	{
+		long next = Math.Max(total.Raw, 0);
+		if (_total <= 0 || next <= 0 || Array.TrueForAll(_held, held => held))
+		{
+			return false;
+		}
+		_total = next;
+		for (int index = 0; index < _values.Length; index++)
+		{
+			_values[index] = Math.Min(_values[index], _total);
+		}
+		Settle(-1);
+		Settle(-1, heldToo: true);
+		return true;
+	}
+
 	/// <summary>The player moves one slider, no further than its limit. The free ones take up the difference.</summary>
 	public void Move(int index, CFixedPoint value)
 	{
@@ -128,9 +153,9 @@ public sealed class CSliderGroup
 	/// Hands what the sliders are short of the total, or over it, to the ones free to
 	/// move - not held, and not the one just moved - in equal parts, a part a slider
 	/// cannot take going round again. If none of them can take it the moved slider
-	/// gives way instead.
+	/// gives way instead. With <paramref name="heldToo"/> the held ones share it as well.
 	/// </summary>
-	private void Settle(int moved)
+	private void Settle(int moved, bool heldToo = false)
 	{
 		long left = _total - Sum();
 		while (left != 0)
@@ -138,7 +163,7 @@ public sealed class CSliderGroup
 			int able = 0;
 			for (int index = 0; index < _values.Length; index++)
 			{
-				if (IsFree(index, moved) && CanTake(index, left))
+				if (IsFree(index, moved, heldToo) && CanTake(index, left))
 				{
 					able++;
 				}
@@ -154,7 +179,7 @@ public sealed class CSliderGroup
 			long step = Math.Sign(left);
 			for (int index = 0; index < _values.Length; index++)
 			{
-				if (!IsFree(index, moved) || !CanTake(index, left))
+				if (!IsFree(index, moved, heldToo) || !CanTake(index, left))
 				{
 					continue;
 				}
@@ -176,9 +201,9 @@ public sealed class CSliderGroup
 		}
 	}
 
-	private bool IsFree(int index, int moved)
+	private bool IsFree(int index, int moved, bool heldToo)
 	{
-		return index != moved && !_held[index];
+		return index != moved && (heldToo || !_held[index]);
 	}
 
 	private bool CanTake(int index, long left)

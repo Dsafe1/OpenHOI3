@@ -154,6 +154,32 @@ disabling the slider's own button, and a disabled button is drawn by the `disabl
 technique of the original's button shader (`interface.md`, section 5). The same
 was seen of the running game.
 
+**When the total changes** - the country's IC or leadership, from one day to the next (`reversing/findings/FINDINGS-countryviews.md`, section 6.4, `confirmed` from the bytes, not watched) [exe]:
+
+- **The country holds shares**, and nothing in the game reads a lock: while a screen is closed every category keeps
+  its share, a locked one too, and opening the screen puts every slider at its share of the total, locked or not.
+- **While the screen is open**, each frame the total has changed the sliders are given the new maximum and keep their
+  amounts - none is put back by its share - and the rounds above hand the difference out: in equal parts, over the
+  sliders neither locked nor in the player's hand. So **a locked slider keeps its amount**, and the free ones take the
+  whole gain or loss in equal parts, not in proportion to what they hold. What the rounds set counts as moved, so it is
+  sent as the player's setting would be (section 4), and the locked category's share falls as the total grows.
+- With every slider locked nothing is handed out or sent, and the country keeps its shares.
+
+**Ours** (`docs/compatibility.md`, entry 57, the user's choice): **the open screen's rule whether the screen is open or
+not**. The sliders' amounts and locks stand from the game's first frame, before either screen is first opened, and each
+screen follows its total every frame it is not up as it does while it is, sending what that makes - except while the AI
+holds the sliders, and in a game played back, where the sliders are put back by the shares. The amounts are the
+sliders' own, as the original's screen keeps its own, so a locked slider keeps its amount to the thousandth - put back
+from the game's shares at each change, cut off at a part of the whole in 32768, it lost up to that much every time.
+**A save and a load do not quite reproduce them**: a load makes the sliders again from the shares, so a locked slider
+may stand up to a part in 32768 of the total lower than it would have, and what is sent after differs by that much -
+as in the original, whose screens are made again from the shares as a game is entered. Two cases the original's open
+screen leaves otherwise: **a loss larger
+than the free sliders hold is taken from the locked ones in equal parts**, where the original leaves its sliders above
+the total and cuts the shares it sends; and **with every slider locked** the change is left to the shares, as there.
+The lend-lease limit is still held only while the production screen is open, as in the original (section 2). Built:
+`CSliderGroup.FollowTotal`, `CSliderPanel.Follow`, the views' `Unseen`.
+
 **Where the lock is kept** (`reversing/findings/FINDINGS-countryviews.md`, section 6, `confirmed` but where marked):
 
 - **A right click on the slider locks and unlocks it**, where its `.gui` entry says `lockable = yes` (the default is no;
@@ -174,8 +200,9 @@ was seen of the running game.
   the played one, are there to be read. *Not seen in the original*: that loaded case; it is the reading's.
 - New countries start with every entry 0.
 
-*Ours:* the screens are made the first time they are opened, where the original makes them as a game is entered;
-nothing but the production screen writes the mirror, so the production screen, reading it then, comes up the same.
+*Ours:* the screens are made the first time they are opened, where the original makes them as a game is entered; the
+sliders' amounts and locks are not - they stand from the game's first frame, reading the mirror then, as the
+original's screen does as it is built.
 **The technology screen is given the mirror as it stood when the game was entered** (`CTechnologyView.LocksAsEntered`,
 kept by the session as it is made) and starts its sliders by that, as the original's does. At first it read
 the mirror at its first opening, so that a lock set on the production screen before then came up on it - a
@@ -196,7 +223,8 @@ hold **at most once a second** of real time, and only when something changed.
 `CSetLeadershipSharesCommand` - carrying each slider's share of the whole, cut off so that
 they never come to more than one. Closing the screen sends at once what had not been
 sent. While something sent has yet to be taken the sliders show it; when the country's
-shares change for any other reason the sliders follow them.
+shares change for any other reason the sliders follow them. A change of the total alone is followed as section 3 says,
+and what that makes is sent in the same way, the screen up or not.
 
 ## 5. Ours
 
