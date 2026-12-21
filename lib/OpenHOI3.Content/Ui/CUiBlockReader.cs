@@ -194,6 +194,13 @@ internal static class CUiBlockReader
 		}
 		(string table, IReadOnlyDictionary<string, CUiEntry> rows, Func<CUiEntry, CUiSchema> schemaOf) = Table(schema.Kinded, read.Registry);
 		ClausewitzNode? kind = block.Get("kind");
+		// An animation or a change written under its kind's name - `flash = { ... }` in a change - is of that kind.
+		if (kind is null && schema.Kinded is EUiKinded.Animation or EUiKinded.Change && block.Key is { } implied
+			&& rows.TryGetValue(implied, out CUiEntry? named))
+		{
+			variant = schemaOf(named);
+			return new[] { variant };
+		}
 		if (kind is { IsBlock: false })
 		{
 			if (rows.TryGetValue(kind.Value!, out CUiEntry? row))
