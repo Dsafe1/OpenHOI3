@@ -12,6 +12,23 @@ public readonly record struct CUiVersion(int Major, int Minor, int Patch) : ICom
 	/// <summary>The first engine with the interface language: the release after 1.0.0. Every entry of stage 0 is of it.</summary>
 	public static readonly CUiVersion First = new(1, 1, 0);
 
+	/// <summary>
+	/// The version a row waits for whose computing or drawing is not built yet (section 24, *Found while building
+	/// Interface/Ui*): specified and read, but not had, so that <c>requires</c> tells a capability specified from one
+	/// that works. A row moves to the version it is built in.
+	/// </summary>
+	public static readonly CUiVersion Later = new(1, 2, 0);
+
+	/// <summary>
+	/// The engine version each version of the shading language came in, the first the language's 1 (section 15.4): the
+	/// shading built-ins' versions are the language's, made the registry's by this table.
+	/// </summary>
+	public static CUiVersion OfShade(int languageVersion) => languageVersion switch
+	{
+		1 => First,
+		_ => Later,
+	};
+
 	public int CompareTo(CUiVersion other)
 	{
 		int major = Major.CompareTo(other.Major);

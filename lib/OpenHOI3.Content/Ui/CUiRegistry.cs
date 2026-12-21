@@ -5,6 +5,7 @@ using OpenHOI3.Content.Ui.Effects;
 using OpenHOI3.Content.Ui.Kinds;
 using OpenHOI3.Content.Ui.Registry;
 using OpenHOI3.Content.Ui.Schema;
+using OpenHOI3.Content.Ui.Shading;
 
 namespace OpenHOI3.Content.Ui;
 
@@ -37,6 +38,7 @@ public sealed class CUiRegistry
 		MarkerKinds = Table(CUiMarkerKinds.All, marker => marker.Name);
 		ValueTypes = CUiValueTypes.All;
 		Eases = new HashSet<string>(CUiEases.Names, StringComparer.OrdinalIgnoreCase);
+		ShadeBuiltIns = Table(CShadeBuiltIns.All.Select(ShadeEntry), entry => entry.Name);
 
 		ConditionsSchema = new CUiSchema("a when", CUiConditions.All);
 		ActionsSchema = new CUiSchema("a press", CUiActions.All);
@@ -162,6 +164,20 @@ public sealed class CUiRegistry
 	public IReadOnlyDictionary<string, CUiMarkerKind> MarkerKinds { get; }
 	public IReadOnlyList<CUiValueType> ValueTypes { get; }
 	public IReadOnlySet<string> Eases { get; }
+
+	/// <summary>
+	/// The shading language's built-ins (section 15.4) as rows of the registry: each its name, its capability
+	/// (<c>shade</c>, <c>shade_noise</c>...) and the engine version its language version came in
+	/// (<see cref="CUiVersion.OfShade"/>); one reserved and not built (<c>content</c>) waits for a later version.
+	/// </summary>
+	public IReadOnlyDictionary<string, CUiEntry> ShadeBuiltIns { get; }
+
+	private static CUiEntry ShadeEntry(CShadeBuiltIn builtIn) => new(builtIn.Name)
+	{
+		Capability = builtIn.Capability,
+		Since = builtIn.Available ? CUiVersion.OfShade(builtIn.Version) : CUiVersion.Later,
+		Doc = builtIn.Is,
+	};
 
 	/// <summary>A file's top-level keys, each with the schema of its block (section 6).</summary>
 	public IReadOnlyDictionary<string, CUiKey> TopLevel { get; }
@@ -330,7 +346,7 @@ public sealed class CUiRegistry
 		IEnumerable<CUiEntry> rows = Materials.Values.Cast<CUiEntry>().Concat(TokenGroups.Values).Concat(States.Values)
 			.Concat(Sources.Values).Concat(Formats.Values).Concat(Functions.Values).Concat(Anchors.Values).Concat(Axes.Values)
 			.Concat(MarkerKinds.Values).Concat(ValueTypes).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys)
-			.Concat(ActionsSchema.Keys);
+			.Concat(ActionsSchema.Keys).Concat(ShadeBuiltIns.Values);
 		foreach (CUiEntry row in rows)
 		{
 			yield return row;
@@ -394,7 +410,8 @@ public sealed class CUiRegistry
 		}
 		foreach (CUiEntry row in Materials.Values.Cast<CUiEntry>().Concat(TokenGroups.Values).Concat(States.Values)
 			.Concat(Sources.Values).Concat(Formats.Values).Concat(Functions.Values).Concat(Anchors.Values).Concat(Axes.Values)
-			.Concat(MarkerKinds.Values).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys).Concat(ActionsSchema.Keys))
+			.Concat(MarkerKinds.Values).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys).Concat(ActionsSchema.Keys)
+			.Concat(ShadeBuiltIns.Values))
 		{
 			Add(row.CapabilityName, row.Since);
 		}

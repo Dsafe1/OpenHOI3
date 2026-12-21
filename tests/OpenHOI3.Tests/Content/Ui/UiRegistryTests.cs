@@ -4,6 +4,7 @@ using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Kinds;
 using OpenHOI3.Content.Ui.Registry;
 using OpenHOI3.Content.Ui.Schema;
+using OpenHOI3.Content.Ui.Shading;
 
 namespace OpenHOI3.Tests.Content.Ui;
 
@@ -24,7 +25,7 @@ public class UiRegistryTests
 		{
 			Assert.False(string.IsNullOrWhiteSpace(entry.Name), entry.ToString());
 			Assert.False(string.IsNullOrWhiteSpace(entry.CapabilityName), entry.Name);
-			Assert.True(entry.Since <= Registry.Version, $"{entry.Name} came in {entry.Since}");
+			Assert.True(entry.Since == CUiVersion.First || entry.Since == CUiVersion.Later, $"{entry.Name} came in {entry.Since}");
 			Assert.Null(entry.SupersededBy);
 		}
 		Assert.Equal(CUiVersion.First, Registry.Version);
@@ -110,6 +111,24 @@ public class UiRegistryTests
 			Assert.True(Registry.Has(capability), capability);
 		}
 		Assert.False(Registry.Has("hologram"));
+	}
+
+	[Fact]
+	public void The_shading_built_ins_are_rows_of_the_registry_with_their_capabilities()
+	{
+		Assert.Equal(CShadeBuiltIns.All.Count, Registry.ShadeBuiltIns.Count);
+		Assert.Equal("shade_noise", Registry.ShadeBuiltIns["hash"].CapabilityName);
+		Assert.Equal(CUiVersion.First, Registry.ShadeBuiltIns["edge"].Since);
+		foreach (string capability in CShadeBuiltIns.Capabilities.Where(capability => capability != "shade_group"))
+		{
+			Assert.True(Registry.Has(capability), capability);
+		}
+		// `content` is reserved and not built: its capability waits for a later version, and a file requiring it is
+		// told so.
+		Assert.False(Registry.Has("shade_group"));
+		Assert.Equal(CUiVersion.Later, Registry.Capabilities["shade_group"]);
+		Assert.True(Registry.WithVersion(CUiVersion.Later).Has("shade_group"));
+		Assert.Equal(CUiVersion.First, CUiVersion.OfShade(1));
 	}
 
 	[Fact]
