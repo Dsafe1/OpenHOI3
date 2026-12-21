@@ -779,27 +779,18 @@ public partial class CGuiListBox : CGuiObject
 	{
 		if (_glideClip is null)
 		{
-			// The cut is the box's own size - a scene measures its rows by what holds them - and cuts what it holds to
-			// what it draws: a band as tall as the box reaching far past both its sides, drawn only as the cut.
-			_glideClip = new Panel
-			{
-				Name = "GlideCut",
-				MouseFilter = MouseFilterEnum.Ignore,
-				ClipChildren = ClipChildrenMode.Only,
-			};
-			_glideClip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-			{
-				BgColor = Colors.White,
-				ExpandMarginLeft = GlideReach,
-				ExpandMarginRight = GlideReach,
-			});
+			_glideClip = new Control { Name = "GlideCut", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
 			AddChild(_glideClip);
 			MoveChild(_glideClip, _content.GetIndex());
 			RemoveChild(_content);
 			_glideClip.AddChild(_content);
 		}
-		_glideClip.Position = Vector2.Zero;
-		_glideClip.Size = Size;
+		// The cut reaches far past both sides of the box, so a row wider than it is whole; what holds the rows is the
+		// box's own size, as a scene measures its rows by the first thing over them that is that wide.
+		_glideClip.Position = new Vector2(-GlideReach, 0f);
+		_glideClip.Size = new Vector2(Size.X + 2f * GlideReach, Size.Y);
+		_content.Position = new Vector2(GlideReach, 0f);
+		_content.Size = Size;
 		float pitch = Pitch;
 		float border = _type.BorderSize.X;
 		_first = pitch > 0f ? Math.Clamp((int)(_offset / pitch), 0, Math.Max(_entries.Count - 1, 0)) : 0;
