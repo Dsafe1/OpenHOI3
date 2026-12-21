@@ -31,6 +31,24 @@ public sealed record CUiAnimFrame
 	/// <summary>How far every rule with <c>sweep = yes</c> is drawn out, nought to one.</summary>
 	public double Sweep { get; init; } = 1;
 
+	/// <summary>The line of a node's own style a sweep draws out; empty for a window's rules.</summary>
+	public string SweepOf { get; init; } = "";
+
+	/// <summary>What lies over what a reveal uncovers, thinning as it ends; clear where not given.</summary>
+	public CUiRgba RevealColour { get; init; } = CUiRgba.Clear;
+
+	/// <summary>How much darker it is drawn, nought to one.</summary>
+	public double Shade { get; init; }
+
+	/// <summary>The level it closes on or grows about: a node's name or a state's; its middle where empty.</summary>
+	public string About { get; init; } = "";
+
+	/// <summary>How far it is shut into a line across it, nought to one.</summary>
+	public double Shut { get; init; }
+
+	/// <summary>That line, and the light round it: how high each is drawn on the screen, and its colour.</summary>
+	public (double Width, CUiRgba Colour, double Glow, CUiRgba Light) ShutLine { get; init; }
+
 	public CUiRgba? Flash { get; init; }
 
 	public double FlashStrength { get; init; }

@@ -684,9 +684,18 @@ public static class CUiLayout
 				case EUiTextFit.Shrink:
 				{
 					double least = Math.Max(style.Least, Floor);
-					while (size > least + Epsilon && !Fits(size))
+					// Given several lines it shrinks no further than it must to be on so many, broken by words.
+					int onto = style.Lines ?? 1;
+					CUiTextSize Broken(double at) => measure.Measure(box.Text, style, at, room, EUiMeasureMode.AtMost);
+					bool FitsOnto(double at) => Fits(at) || (onto > 1 && Broken(at) is var broken && broken.Lines <= onto && broken.Width <= room + Epsilon);
+					while (size > least + Epsilon && !FitsOnto(size))
 					{
 						size = Math.Max(least, size - style.Step);
+					}
+					if (onto > 1 && !Fits(size))
+					{
+						result = Broken(size);              // more lines still are cut to so many, below
+						break;
 					}
 					if (Fits(size))
 					{

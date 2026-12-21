@@ -55,6 +55,9 @@ public sealed class CUiCanvasPainter
 	/// <summary>A node's value's change, one falling to nought, negative for a fall (15.4).</summary>
 	public Func<int, double> Changed { get; set; } = _ => 0;
 
+	/// <summary>The picture a screen gave a node's element, for a layer that draws it (<see cref="CUiOwnPicture"/>).</summary>
+	public Func<int, Texture2D?> OwnPicture { get; set; } = _ => null;
+
 	/// <summary>How many units one pixel of the screen is.</summary>
 	public double Pixel { get; set; } = 1;
 
@@ -321,7 +324,7 @@ public sealed class CUiCanvasPainter
 	private void Picture(Rid rid, CUiDrawPicture picture)
 	{
 		string name = picture.Sprite.Length > 0 ? picture.Sprite : picture.File;
-		(Texture2D? texture, CSpriteType? sprite) = _client.Pictures.Find(name);
+		(Texture2D? texture, CSpriteType? sprite) = CUiOwnPicture.NodeOf(name) is { } node ? (OwnPicture(node), null) : _client.Pictures.Find(name);
 		if (texture is null)
 		{
 			return;
@@ -372,7 +375,7 @@ public sealed class CUiCanvasPainter
 			text = CColouredText.Strip(text);
 		}
 		CUiRect box = command.Box;
-		List<string> lines = command.Lines > 1 ? measure.Lines(text, style, size, box.W) : new List<string> { text.Replace('\n', ' ') };
+		List<string> lines = command.Lines > 1 ? measure.Lines(text, style, size, command.Room ?? box.W) : new List<string> { text.Replace('\n', ' ') };
 		int most = Math.Max(1, command.Lines);
 		bool cut = command.Cut || lines.Count > most;
 		if (lines.Count > most)

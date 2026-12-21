@@ -11,7 +11,7 @@ public static class CUiKinds
 	public static IReadOnlyList<CUiKind> All { get; } = new[]
 	{
 		CUiRowKind.Kind, CUiColumnKind.Kind, CUiGridKind.Kind, CUiFlowKind.Kind, CUiStackKind.Kind, CUiFreeKind.Kind,
-		CUiScrollKind.Kind, CUiViewKind.Kind, CUiDeckKind.Kind, CUiGroupKind.Kind,
+		CUiScrollKind.Kind, CUiViewKind.Kind, CUiGroupKind.Kind,
 		CUiLabelKind.Kind, CUiRuleKind.Kind, CUiPictureKind.Kind, CUiSpacerKind.Kind, CUiKeyKind.Kind, CUiFieldKind.Kind,
 		CUiMeterKind.Kind, CUiCanvasKind.Kind, CUiEffectPartKind.Kind, CUiUseKind.Kind,
 		CUiButtonKind.Kind, CUiCheckboxKind.Kind, CUiIconKind.Kind, CUiTextKind.Kind, CUiEditKind.Kind, CUiListKind.Kind,

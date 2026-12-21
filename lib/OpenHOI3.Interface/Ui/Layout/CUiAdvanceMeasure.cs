@@ -44,7 +44,7 @@ public sealed class CUiAdvanceMeasure : IUiTextMeasure
 
 	public CUiTextSize Measure(string text, CUiTextStyle style, double size, double width, EUiMeasureMode mode)
 	{
-		double lineHeight = size * LineHeight;
+		double lineHeight = style.LineHeight(size, size * LineHeight);
 		if (mode == EUiMeasureMode.Unbounded)
 		{
 			var lines = CUiWordWrap.Lines(text, run => Width(run, style, size), null);

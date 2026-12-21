@@ -44,6 +44,9 @@ public sealed record CUiComputedLayer(string Name, string Kind)
 
 	public string File { get; init; } = "";
 
+	/// <summary>Whether it is the picture the element's own screen gave it (<c>source = own</c>).</summary>
+	public bool Own { get; init; }
+
 	public int Frame { get; init; } = 1;
 
 	/// <summary>A picture's fit: <c>stretch</c>, <c>contain</c>, <c>cover</c>, <c>none</c>, <c>scale_down</c>, <c>tile</c>, <c>nine</c>.</summary>

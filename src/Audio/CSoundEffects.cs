@@ -139,6 +139,48 @@ public partial class CSoundEffects : Node
 		player.Play();
 	}
 
+	/// <summary>The players of files of a mod's that are none of the sound file's sounds, by their paths; null where one could not be read.</summary>
+	private readonly Dictionary<string, AudioStreamPlayer?> _files = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// A wav of a mod's by its path in the layers played over the game, at a share of the player's effects volume: what a
+	/// declaration in the interface language names as a sound (<c>docs/mechanics/uilanguage.md</c>, section 7). Kept once read.
+	/// </summary>
+	public void PlayFile(string path, float volume = 1f)
+	{
+		float db = VolumeDb();
+		if (db <= -80f || volume <= 0f || FilePlayer(path) is not { } player)
+		{
+			return;
+		}
+		player.VolumeDb = db + Mathf.LinearToDb(volume);
+		player.Play();
+	}
+
+	/// <summary>A mod's file read before it is first played, so that the frame it is played in does not read it.</summary>
+	public void LoadFile(string path) => FilePlayer(path);
+
+	private AudioStreamPlayer? FilePlayer(string path)
+	{
+		if (_files.TryGetValue(path, out AudioStreamPlayer? made))
+		{
+			return made;
+		}
+		string file = _directories.Resolve(path);
+		AudioStreamPlayer? player = null;
+		if (System.IO.File.Exists(file) && AudioStreamWav.LoadFromFile(file) is { } stream)
+		{
+			player = new AudioStreamPlayer { Name = "File_" + _files.Count, Stream = stream, MaxPolyphony = 8 };
+			AddChild(player);
+		}
+		else
+		{
+			CDiagnostics.Problem($"sound: the file {path} is missing or could not be read");
+		}
+		_files[path] = player;
+		return player;
+	}
+
 	/// <summary>
 	/// The player's sound effects volume as decibels for a sound of that volume (hundredths), as the effects of the
 	/// sound file are played: for a sound a mod plays itself (frontendlook.md, section 10). Silence where effects are off.

@@ -21,7 +21,7 @@ namespace OpenHOI3.Gui;
 /// See <c>docs/mechanics/interface.md</c>, section 2, and
 /// <c>reversing/findings/FINDINGS-listbox.md</c>.
 /// </summary>
-public partial class CGuiListBox : CGuiObject
+public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 {
 	private readonly List<Control> _entries = new();
 	private Control _content = null!;

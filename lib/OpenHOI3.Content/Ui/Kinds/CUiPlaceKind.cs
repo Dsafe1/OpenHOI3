@@ -19,6 +19,7 @@ public static class CUiPlaceKind
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 		CUiKeys.Length("width"), CUiKeys.Length("height"),
 		CUiKeys.Number("least", least: 0),
+		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },
 	});
 
 	public static readonly CUiKind Kind = CUiElements.Make("place", "", new[] { "positiontype" },

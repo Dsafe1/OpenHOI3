@@ -15,6 +15,9 @@ public static class CUiAnimations
 		CUiKeys.Pair("from"),
 		CUiKeys.Number("from"));
 
+	private static readonly CUiKey About = CUiKeys.Name("about") with
+		{ Doc = "the level it closes on: a node's name, or a state - the element in it; its middle where not given" };
+
 	/// <summary>Every animation's.</summary>
 	public static IReadOnlyList<CUiKey> Common { get; } = new[]
 	{
@@ -26,6 +29,8 @@ public static class CUiAnimations
 		CUiKeys.Motion("as") with { Doc = "a theme's time and ease: `@motion.drop`" },
 		CUiKeys.Text("on") with { Doc = "what starts a node's own: `shown`, `hidden`, a state's name, a fact" },
 		CUiKeys.Either(CUiKeys.Bool("loop"), CUiKeys.Integer("loop", least: 1)),
+		CUiKeys.Sound("sound") with { Doc = "played as it begins: a name of the game's, or a file of the mod's" },
+		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
 		CUiKeys.Block("then", r => r.AnimationSchema) with { Doc = "what plays after it, each under its kind's name" },
 	};
 
@@ -38,14 +43,25 @@ public static class CUiAnimations
 		new CUiVariant("rise", Moved("rise")) { Doc = "moved from or to an offset or an edge" },
 		new CUiVariant("scale", new CUiSchema("scale", new[]
 		{
-			CUiKeys.Number("from"), CUiKeys.Number("to"), CUiKeys.Name("about") with { Doc = "a named point; its middle where not given" },
+			CUiKeys.Number("from"), CUiKeys.Number("to"), About,
 		})) { Doc = "about its middle or a named point" },
 		new CUiVariant("turn", new CUiSchema("turn", new[] { CUiKeys.Number("from"), CUiKeys.Number("to") })) { Doc = "degrees" },
 		new CUiVariant("reveal", new CUiSchema("reveal", new[]
 		{
-			CUiKeys.Either(CUiKeys.Word("from", "top", "bottom", "left", "right"), CUiKeys.Name("from")),
-		})) { Doc = "uncovered from one side or from a rectangle" },
-		new CUiVariant("sweep", new CUiSchema("sweep", new[] { CUiKeys.Name("rules") })) { Doc = "every rule with `sweep = yes` drawn out" },
+			CUiKeys.Word("from", "top", "bottom", "left", "right", "strip") with { Doc = "a side, or the strip its deck last showed of it" },
+			CUiKeys.Colour("colour") with { Doc = "what lies over what is uncovered, thinning as it ends" },
+		})) { Doc = "uncovered from one side, or grown from the strip it was in its deck" },
+		new CUiVariant("shade", new CUiSchema("shade", new[] { CUiKeys.Number("from", 0, 1), CUiKeys.Number("to", 0, 1) }))
+			{ Doc = "darkened, by how much from and to" },
+		new CUiVariant("shut", new CUiSchema("shut", new[]
+		{
+			About, CUiKeys.Length("width") with { Doc = "how high the line it is shut into is drawn" },
+			CUiKeys.Length("glow") with { Doc = "how high the light round the line" },
+			CUiKeys.Colour("colour"), CUiKeys.Colour("light") with { Doc = "the light's colour; the line's own, faint, where not given" },
+		})) { Doc = "closed onto a line across it, which stands as it shuts" },
+		new CUiVariant("sweep", new CUiSchema("sweep", new[] { CUiKeys.Name("rules"),
+			CUiKeys.Name("layer") with { Doc = "on a node's own: the line of its style drawn out" } }))
+			{ Doc = "every rule with `sweep = yes` drawn out, or a node's own line" },
 		new CUiVariant("stagger", new CUiSchema("stagger", new[]
 		{
 			CUiKeys.Time("step"), CUiKeys.Block("each", r => r.AnimationSchema),

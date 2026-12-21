@@ -263,7 +263,7 @@ public sealed class CUiStyleSheet
 				{
 					Text[key] = value;
 				}
-				else if (writesWords && key is "as" or "colour" or "valign" or "spacing" or "case" or "lines" or "least" or "step"
+				else if (writesWords && key is "as" or "colour" or "valign" or "spacing" or "leading" or "case" or "lines" or "least" or "step"
 					or "codes" or "figures" or "number")
 				{
 					Text[key] = value;
@@ -457,6 +457,7 @@ public sealed class CUiStyleSheet
 			Sprite = Key("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
 				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("sprite")?.Text ?? "",
 			File = Key("file")?.Text ?? "",
+			Own = Key("source")?.Text == "own",
 			Frame = (int)Figure(Key("frame"), 1),
 			Fit = Key("fit")?.Text ?? "stretch",
 			At = Pair(Key("at"), (0.5, 0.5)),
@@ -505,6 +506,7 @@ public sealed class CUiStyleSheet
 				_ => EUiTextValign.Centre,
 			},
 			Spacing = Figure(Key("spacing"), 0),
+			Leading = Figure(Key("leading"), 0),
 			Upper = Key("case")?.Text == "upper",
 			Lines = Key("lines") is { } lines ? (int)Look.NumberOf(lines) : null,
 			Fit = Key("fit")?.Text switch

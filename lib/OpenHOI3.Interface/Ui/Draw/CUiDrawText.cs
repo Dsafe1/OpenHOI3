@@ -18,4 +18,7 @@ public sealed record CUiDrawText(int Node, string Text, CUiRect Box, CUiTextStyl
 	public (double X, double Y) Offset { get; init; }
 
 	public double Scale { get; init; } = 1;
+
+	/// <summary>The width its lines were counted at, before its box's edges were rounded outward: broken anywhere else it might take another number.</summary>
+	public double? Room { get; init; }
 }

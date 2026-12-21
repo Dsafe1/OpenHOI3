@@ -1,0 +1,71 @@
+using System;
+using System.Linq;
+
+namespace OpenHOI3.Interface.Ui.Layout;
+
+/// <summary>
+/// A <c>scroll</c> container's place (<c>docs/mechanics/uilanguage.md</c>, section 16): how far its content is moved up in
+/// it, and where the wheel or its rail sent it; the way from one to the other is eased by the wall's clock, whatever the
+/// frames are. In canvas units.
+/// </summary>
+public sealed class CUiScrolling
+{
+	/// <summary>How fast it closes on where it was sent, for each second.</summary>
+	public const double Rate = 14;
+
+	/// <summary>How far the content can go: what it holds, its pad with it, less what shows.</summary>
+	public double Room { get; private set; }
+
+	/// <summary>How much of the content shows, one where all of it does.</summary>
+	public double Share { get; private set; } = 1;
+
+	public double At { get; private set; }
+
+	public double Aim { get; private set; }
+
+	public bool Moves => Room > 0.5;
+
+	public bool Arrived => At == Aim;
+
+	/// <summary>How far a laid out scroll's content runs past it.</summary>
+	public static double Most(CUiBox box)
+	{
+		if (box.Children.Count == 0)
+		{
+			return 0;
+		}
+		return Math.Max(0, box.Children.Max(child => child.Exact.Bottom + child.Margin.Bottom) + box.Pad.Bottom - box.Exact.Bottom);
+	}
+
+	/// <summary>Laid out again: its room taken, its place kept as far as there is still room for it.</summary>
+	public void Laid(CUiBox box)
+	{
+		Room = Most(box);
+		Share = box.H + Room <= 0 ? 1 : box.H / (box.H + Room);
+		Aim = Math.Clamp(Aim, 0, Room);
+		At = Math.Clamp(At, 0, Room);
+	}
+
+	/// <summary>Sent a distance from where it was last sent.</summary>
+	public void By(double distance) => Aim = Math.Clamp(Aim + distance, 0, Room);
+
+	/// <summary>Sent to a share of its room, or put there at once.</summary>
+	public void To(double share, bool eased)
+	{
+		Aim = Math.Clamp(share, 0, 1) * Room;
+		if (!eased)
+		{
+			At = Aim;
+		}
+	}
+
+	/// <summary>So many seconds later.</summary>
+	public void Step(double seconds)
+	{
+		At += (Aim - At) * (1 - Math.Exp(-Rate * Math.Max(0, seconds)));
+		if (Math.Abs(Aim - At) < 0.3)
+		{
+			At = Aim;
+		}
+	}
+}

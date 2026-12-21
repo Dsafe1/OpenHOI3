@@ -16,7 +16,7 @@ public static class CUiActions
 	/// The actions the client does (<c>src/Ui</c>, a key's and a veil's press); the rest wait at a later version. Before
 	/// <see cref="All"/>, which reads it as the class is made.
 	/// </summary>
-	private static readonly HashSet<string> Done = new() { "press", "sound" };
+	private static readonly HashSet<string> Done = new() { "press", "sound", "deck" };
 
 	public static IReadOnlyList<CUiKey> All { get; } = new[]
 	{
@@ -28,6 +28,7 @@ public static class CUiActions
 		CUiKeys.Text("act") with { Repeats = true, Doc = "asks the window's page to act" },
 		CUiKeys.Text("value") with { Capability = "act", Doc = "what `act` hands the page" },
 		CUiKeys.Name("call") with { Repeats = true, Doc = "calls the controller's handler of that name" },
+		CUiKeys.Word("deck", "front", "back") with { Doc = "puts the window at the front of its deck, or at its back" },
 		CUiKeys.Bool("close") with { Doc = "shuts the window, as its own close does" },
 		CUiKeys.Sound("sound") with { Repeats = true, Doc = "plays it" },
 	}.Select(action => Done.Contains(action.Name) ? action : action with { Since = CUiVersion.Later }).ToList();

@@ -151,6 +151,12 @@ public sealed partial class CEventWindowView : Control
 			return;
 		}
 		_dismissed = true;
+		if (_window is { IsDeclared: true })
+		{
+			// A window a mod declares goes by its own leave, begun as it was answered where it was (uilanguage.md, section 14).
+			CGuiWindow.FreeGoing(this, _window);
+			return;
+		}
 		if (_window is { } window && (window.HasMotion || window.SceneGoes) && IsInsideTree())
 		{
 			// A window drawn with a scene that goes by itself is held on screen while it goes (frontendlook.md, section 10).
@@ -208,10 +214,11 @@ public sealed partial class CEventWindowView : Control
 			CEventOption shownOption = options[i];
 			button.Tooltip = () => new CTooltip { Text = CEffectText.For(Words(), shownOption.Effects, TooltipScope()) };
 			button.Disabled = true;
-			if (Chosen is { } taken && window.IsScene)
+			if (Chosen is { } taken && (window.IsScene || window.IsDeclared))
 			{
-				// A scene is told the option taken by its button's mark, and draws the rest faint itself.
+				// A mod that draws the window is told the option taken by its button's mark, and draws the rest faint itself.
 				button.Chosen = taken == i;
+				window.Publish(AnsweredFact, "yes");
 			}
 			else if (Chosen is { } notTaken && notTaken != i)
 			{
@@ -269,6 +276,9 @@ public sealed partial class CEventWindowView : Control
 		}
 	}
 
+	/// <summary>A declared window's fact that an option of its event has been taken: the one <c>chosen</c>.</summary>
+	private const string AnsweredFact = "answered";
+
 	private void Choose(int option)
 	{
 		if (_answered)
@@ -289,7 +299,16 @@ public sealed partial class CEventWindowView : Control
 		_simulation.Post(new CSelectEventOptionCommand(Open.Event, Open.Scope, option));
 		// Its way out plays while the answer is taken - a mod's motion or its scene's own going; without one it goes at
 		// once, as it did.
-		if (_window is { } shown && (shown.HasMotion || shown.SceneGoes))
+		if (_window is { IsDeclared: true } declared)
+		{
+			_options[option].Chosen = true;
+			declared.Publish(AnsweredFact, "yes");
+			if (declared.GoDeclared() <= 0f)
+			{
+				Visible = false;
+			}
+		}
+		else if (_window is { } shown && (shown.HasMotion || shown.SceneGoes))
 		{
 			shown.Visible = false;
 		}

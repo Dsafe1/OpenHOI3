@@ -151,13 +151,9 @@ internal sealed class CUiCheckRun
 			Scale = shape.PixelScale,
 			LeastText = look.Number("least_text", 11),
 		};
-		CUiLayout.Run(root, options, screen.W, screen.H);
-		CUiRect place = CUiWindowPlace.Rect(window.Props.Get("place")?.Block, look, anchors, host, (root.W, root.H));
-		if (Math.Abs(place.W - root.W) > 1e-6 || Math.Abs(place.H - root.H) > 1e-6)
-		{
-			root.Width = CUiLength.Units(place.W);
-			root.Height = CUiLength.Units(place.H);
-		}
+		CUiProps? placing = window.Props.Get("place")?.Block;
+		CUiRect place = CUiWindowPlace.Lay(root, options, screen, CUiWindowPlace.SizesHeight(placing),
+			() => CUiWindowPlace.Rect(placing, look, anchors, host, (root.W, root.H)));
 		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
 
 		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);

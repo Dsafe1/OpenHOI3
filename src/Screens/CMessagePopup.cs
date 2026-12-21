@@ -121,7 +121,8 @@ public sealed partial class CMessagePopup : Control
 			string text = CMessageText.Line(localise, _message, i);
 			line.Text = text;
 			float top = y + (i == 2 ? SecondLineGap : LineGap);
-			if (_keepOnScreen && text.Length > 0)
+			// One a mod declares is kept on the screen by its own place, what is too long in it scrolled: nothing is cut.
+			if (_keepOnScreen && !Window.IsDeclared && text.Length > 0)
 			{
 				// A text with more lines than the screen has room for - a technology's list of what it does, in a mod
 				// whose technologies do hundreds of things - is cut to those that fit, the last saying how many are not shown.
@@ -315,6 +316,11 @@ public sealed partial class CMessagePopup : Control
 		}
 		_closed = true;
 		Closed?.Invoke();
+		if (Window is { IsDeclared: true })
+		{
+			CGuiWindow.FreeGoing(this, Window);
+			return;
+		}
 		// Hidden first where a mod gives it a way out, and gone once that has played: the picture of the window that
 		// plays it stands beside the window, under this node.
 		if (Window is { Visible: true } window && (window.HasMotion || window.SceneGoes) && IsInsideTree())

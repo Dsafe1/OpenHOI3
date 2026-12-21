@@ -577,7 +577,7 @@ so what is drawn and what is pressed cannot part.
 | `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
 | `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `colour` |
-| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5) |
+| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -625,12 +625,12 @@ lift should bounce (section 21). A state may give a `transition` of its own for 
 ### 9.4 Text
 
 `text` in a style says how the node's words are written: `as` (a `text` token), and over it `colour`, `size`, `align`
-(`left`, `centre`, `right`), `valign`, `spacing`, `case` (`upper`, `as_written`), `lines` (the most lines; `1` keeps it
+(`left`, `centre`, `right`), `valign`, `spacing`, `leading` (units from line to line at its size, the typeface's own height where not given), `case` (`upper`, `as_written`), `lines` (the most lines; `1` keeps it
 on one), `fit`:
 
 | `fit` | where the words are wider than their room |
 | --- | --- |
-| `shrink` | drawn smaller, down to `least`, by whole `step`s (1 unit where not given) so that a typeface is drawn at a handful of sizes and not at every fraction; then cut with an ellipsis |
+| `shrink` | drawn smaller, down to `least`, by whole `step`s (1 unit where not given) so that a typeface is drawn at a handful of sizes and not at every fraction; then cut with an ellipsis. With `lines = 2` it shrinks no further than it must to be on two lines, broken by words |
 | `ellipsis` | cut with an ellipsis |
 | `wrap` | broken into lines, up to `lines`, then cut |
 | `clip` | cut at the edge |
@@ -678,9 +678,8 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | `flow` | across, onto further lines as they fill | `gap`, `line_gap`, `per_line` |
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
-| `scroll` | one child, larger than itself, moved | `axis`, `glide`, `rail`, `wheel` (section 16) |
+| `scroll` | its children one under another, larger than itself, moved | `axis`, `rail`, `wheel`, `fade`, `fade_colour` (section 16) |
 | `view` | one child, panned and zoomed | `zoom = { least most }`, `drag`, `wheel` - the technology tree's |
-| `deck` | its children as cards one over another | `shown`, `step`, `narrow` - the events' deck |
 | `group` | its children drawn together through an effect | `effect` (section 15) |
 
 **A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
@@ -922,12 +921,13 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | --- | --- |
 | `name` | above |
 | `style` | its ground: a page, a card, nothing |
-| `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
+| `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
 | `layer` | `as_made` (where the engine draws it today), `over_bar`, `top` |
 | `omit` | 11.1 |
 | `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14) |
 | `veil` | what lies under it while it is up (section 16) |
 | `grip` | the named part a moveable window is dragged by (section 16) |
+| `deck` | the deck of windows it is a card of (section 11.8) |
 | `tilt` | `with_hud`, `none` (section 15) |
 | `tooltips` | `at_pointer`, `aside`: where its tooltips stand (today's `openhoi_tips_at`) |
 | `prepare` | `at_load` (made, filled and drawn once behind the loading screen - today's `DrawUnseen`), `when_opened` |
@@ -1157,6 +1157,29 @@ one for each battle and stands it over the battle's province - and today a mod's
 - The kind is registered like a node kind, with the names of what may be marked (`openhoi_battle_marker` the first);
   another thing on the map - a port's sign, a plan's label - is section 21's procedure, not a new mechanism.
 
+### 11.8 A deck of windows
+
+The cards of a deck are windows of their own, made by their screens one for each event or message, of several types and
+in several places of the interface. So a deck is no container (the first draft had it one, of children): **it is a key
+of a window, and every declared window up that names the deck is a card of it.**
+
+    deck = { name = "events" shown = 3 step = 28 narrow = 9 shade = 0.18
+             move = { approach = 9 } raise = card_raised back = card_back }
+
+- **Its order is the order the windows are drawn in**, which the engine gives them as it raises windows; the last drawn
+  is the top card. It stands in its own `place`, the others behind it: each `step` higher and `narrow` further in at
+  either side than the one over it and `shade` darker, as high as the top card so that its foot is hidden. Of those
+  under it `shown` are seen; a deeper one is not drawn and takes no pointer. The strips' room is kept over the top card,
+  inside its `keep`.
+- **A card knows where it is by facts the engine publishes under it**: `deck_place`, `top` or `under`; `deck_many`, `yes`
+  where there are others; `deck_count`. So what an under card shows is an ordinary variant - `when = { fact = {
+  deck_place = under } }` - and what the variant does not place is hidden and pressed by nothing.
+- **The action `deck = front`** brings a card to the top, `deck = back` puts the top one at the back, by moving what its
+  screen holds it in within the interface's own order.
+- `move` is how a card goes to a new place in it, `raise` plays as it becomes the top card, `back` before it is put at
+  the back. A card that goes (`leave`) is no card from the moment it begins to: those under it close up behind it.
+- **It is dragged as one**, by its top card's `grip`; where it was put is forgotten with its last card.
+
 ## 12. Templates, blocks and patches
 
 ### 12.1 A template
@@ -1353,6 +1376,7 @@ A `key`'s `press`, and any node's `on_press`, is one of the registry's actions [
 | `call = "<handler>"` | calls the controller's handler of that name [lua] |
 | `close = yes` | shuts the window, as its own close does |
 | `sound = @sound.x` | plays it |
+| `deck = front`, `deck = back` | puts the window at the front of its deck, or at its back (11.8) |
 
 Several may stand in one `press = { ... }` block and run in the order written. One that would read the game
 (`press`, `open_screen`, `toggle_screen`, `toggle_page`, `act`) is kept while the interface is held and done as it is
@@ -1384,14 +1408,21 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place) |
 | `scale` | about its middle or a named point |
 | `turn` | degrees |
-| `reveal` | uncovered from one side or from a rectangle (an event's card opening out of its strip) |
+| `reveal` | uncovered `from` one side, or from the `strip` its deck last showed of it (an event's card opening out of it), what is uncovered under a `colour` that thins as it ends |
 | `sweep` | every `rule` with `sweep = yes` drawn out |
 | `stagger` | the window's children one after another, each with an animation given (`step`, `each = { ... }`) |
 | `pulse` | a key's value between two, looping (an urgent offer's glow) |
 | `flash` | a colour laid over and let go |
+| `shade` | darkened, by how much `from` and `to` |
+| `shut` | closed onto a line across it - squeezed about the level of `about`, a node's name or a state (the option `chosen`) - the line, `width` high in `colour` with a `glow` of `light` round it, drawn as high however far the window is squeezed |
 | `sequence`, `together` | others, one after another or at once |
 
 **A figure or a text that changes** has a fourth kind of its own, 14.1.
+
+An animation's `sound`, at a `volume` where it is a file of the mod's, plays as it begins. **A node's `animate`** is started
+by `on = shown` - the node come to be there, its window opened or a variant that has it - or by a state it comes into; at its
+end the node is as it is declared. There `sweep = { layer = <name> }` draws a line of its style out: an option's line
+filling for the second it cannot be pressed.
 
 A named `animation = { name = seal ... }` at the top level is used by name. **Everything that moves runs by the clock
 on the wall and is not held with the interface** (as `CWindowMotion.Unheld`): a motion reads nothing of the game.
@@ -1824,7 +1855,9 @@ material *looks* right is seen in the client.
   original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb
   by the share in view, and drags it. A list of rows of different heights scrolls by their heights
   (`ScrollFrom("")`); `pin = <n>` keeps its first rows in view and scrolls the rest (`ScrollFrom("window")`: the unit
-  panel's). A `scroll` container does the same for the mod's own content. Rows well outside the view are not drawn.
+  panel's). A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
+  anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
+  an edge. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
 - **A veil** is a window's key:
 
@@ -3001,9 +3034,11 @@ at 1.2.0.
 **Built, its second** (*Found while building the leader window*): lists gliding with a rail, windows a screen puts in
 another, facts, icons as meters and fitted, a box's `from`, windows beside one another.
 
-**Not built**: everything later - a window's `change`; grips, tilt and the other window keys at 1.2.0; an element's
-`on_press` and the other actions, controllers, pages' data and `each`; `scroll`, `view`,
-`deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
+**Built, stage 2's first family** (*Found while building the events' and the messages' cards*): decks, grips, scrolls, a
+node's own animations and the mod's own sounds.
+
+**Not built**: everything later - a window's `change`; tilt and the other window keys at 1.2.0; an element's
+`on_press` and the other actions, controllers, pages' data and `each`; `view`, the `group` effects but `lean`, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
 materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
 
 ### Found while building Diplomacy
@@ -3077,3 +3112,39 @@ areas need no reading back**: a perspective keeps straight lines straight, so ea
 (`CUiLean`) and everything that asks where a node is pressed has the answer. So the main menu's bar can be said. **What is
 missing for it**: an element drawn `own` in a leaning group - its picture is a node of its own, not in the buffer, so only what
 the surface draws leans - and the lean itself moving, for the bar's entrance. `tilt`, `sway` and `fade` wait at 1.2.0.
+
+### Found while building the events' and the messages' cards
+
+Stage 2's first family (2026-12-22): `EventWindow`, `Event_Province_Window`, `DefaultPopup` and `CombatStartPopup` in BlackICE's
+`interface/openhoi/ui/events.ui`, at `default` and at `compact`; four scenes and their generator of 967 lines gone. Built for
+them, and now at 1.1.0: a window's `deck` (11.8) in the place of the container of that name, its `grip`, a place's `keep`; the
+kind `scroll`; the animations `reveal`, `flash`, `shade` and `shut` of a window, an animation's `sound`, a node's `animate`; a
+sound that is a file of the mod's; the action `deck`; a `key`'s `tooltip`; a picture layer's `source = own`; a text's
+`leading`, and `shrink` onto several lines. Where the text above proved silent or wrong:
+
+- **A window of a declared width was as high as its words wrapped to in another.** It was laid out at its own wish, then at
+  its place's width *and that first height*: a card 600 wide stood on 190 units of nothing, and a deck's cards under it hung
+  out below. The width is given first and the height taken again from what it holds there (`CUiWindowPlace.Lay`, which the
+  check uses too); a place that says its height is laid out twice as before. A `fill` along the direction measured is nought
+  in a wish: a card as high as it holds has no `height = fill` in it.
+- **What a variant leaves out is what it or anything it stands in leaves out.** An element in a container that a `when` took
+  away stayed shown and pressable, only the element's own `when` being asked.
+- **`host` is where the screen put the window** (`CGuiWindow.MoveTo`), not only where its file does: the player's choice of where
+  event windows come up.
+- **A screen that hides its window to let it go** goes by `GoDeclared` where the window is declared; a screen that has an answer
+  says which by the button's `Chosen` and the fact `answered`.
+- **A text its own element draws** (`draw = own`: a battle's sides, with their flags) is as large as that draws it.
+- **A text is broken at the width it was counted at**: its box is rounded outward, and a title a third of a unit short of one
+  line was counted on two and drawn on one.
+- **A message a declared popup shows is never cut** by the fix that keeps popups on the screen: it scrolls. The original's
+  cascade of popups is not applied to it either.
+- **A window's clip is set on the renderer's item** as a `reveal` plays, its shadow with it, and again each time Godot draws the
+  control, which sets it back.
+- **`--click=`'s step `event:940075`** fires an event in the middle of a script.
+- **Measured** on an export, BlackICE, Italy, 2026-12-22, against 19.2's budgets, milliseconds a frame (`--click=` with
+  `event:`), paused, median / worst: one event coming up 3.2 / 20.9; two more, a deck of three, 2.8 / 32 of which 29.5 the
+  collector's; shuffled 2.4 / 5.2; an option pressed 2.8 / 37 of which 31 the collector's; at rest what the menu allocates with
+  no window. With the clock at the top speed: 3.8 / 28, 3.9 / 23, 3.9 / 25 and 3.9 / 24, where the same run with no card up has
+  3.6 / 20 and frames up to 31 of its own. `UiCheck` finds nothing on the four but notes.
+- **Not built**: `scroll` across; `animate` of an element drawn by its own picture (its layers move, the picture stands); an
+  element drawn `own` inside a `scroll` is moved with it and not cut at its edge.

@@ -261,6 +261,8 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void ShowPicture(Texture2D picture)
 	{
+		_given = picture;
+		TellSurface();
 		var type = (CGuiIconType)GuiType;
 		int frames = _sprite?.FrameCount ?? 1;
 		if (_texture is null || _rect is null || _sprite is { IsProgressBar: true } or { IsPieChart: true })
@@ -288,6 +290,11 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>The picture the icon shows, its sprite's own or one a screen gave it - null where it shows none.</summary>
 	public Texture2D? ShownPicture => _rect?.Texture;
 
+	private Texture2D? _given;
+
+	/// <summary>The whole picture a screen gave it, uncut to its sprite's room; its own where none was: what a declared style's layer draws (uilanguage.md, section 9.2).</summary>
+	public Texture2D? OwnPicture => _given ?? _rect?.Texture;
+
 	/// <summary>The picture over the whole of the icon again, after <see cref="ShowPicture"/> put it in a part of it.</summary>
 	private void FillBox()
 	{
@@ -298,6 +305,7 @@ public partial class CGuiIcon : CGuiObject
 	public void ShowSprite()
 	{
 		_pictured = false;
+		_given = null;
 		FillBox();
 		var type = (CGuiIconType)GuiType;
 		Place(type, _texture is null ? Vector2.Zero : FrameSize(_texture, _sprite?.FrameCount ?? 1) * type.Scale);

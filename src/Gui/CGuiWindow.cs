@@ -176,6 +176,7 @@ public partial class CGuiWindow : CGuiObject
 		OffsetTop = position.Y;
 		OffsetRight = position.X + size.X;
 		OffsetBottom = position.Y + size.Y;
+		OwnSurface?.PutHost(position);
 	}
 
 	/// <param name="within">The name of the window this one is declared in, where it is one: a scene declared for

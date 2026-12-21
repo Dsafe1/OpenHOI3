@@ -281,7 +281,9 @@ public sealed class CUiLayoutBuilder
 
 	private void Leaf(CUiBox box, CUiTreeNode node, CUiProps props, CUiComputedStyle style, bool writes)
 	{
-		if (writes)
+		// A text its own element draws - its flags and signs in it - is as large as that draws it, not as a style would.
+		bool ownText = node.IsElement && node.Kind.Name == "text" && props.Text("draw") == "own";
+		if (writes && !ownText)
 		{
 			string? words = Words?.Invoke(node) ?? (props.Get("text") ?? props.Get("sample"))?.Text;
 			if (!string.IsNullOrEmpty(words))

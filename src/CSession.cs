@@ -4993,20 +4993,7 @@ public partial class CSession : Node
 			}
 			else if (argument.StartsWith("--event=") && Player is not null)
 			{
-				// Fires an event for the player, its trigger not asked: --event=2602, or with a
-				// province of his for a province's window, --event=2602:1861, or for another
-				// country, which answers it as the AI does, --event=2001:SPR.
-				string[] parts = argument["--event=".Length..].Split(':');
-				int province = 0;
-				CCountryTag whose = Player.Tag;
-				if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
-					&& (parts.Length < 2
-						|| int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out province)
-						|| CCountryTag.TryParse(parts[1].ToUpperInvariant(), out whose)))
-				{
-					_simulation.Post(new CFireEventCommand(id, whose, province));
-					_simulation.Pump();
-				}
+				FireBySwitch(argument["--event=".Length..]);
 			}
 			else if (argument.StartsWith("--days=")
 				&& int.TryParse(argument["--days=".Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int days))
@@ -5707,7 +5694,33 @@ public partial class CSession : Node
 		{
 			bool theme = look.StartsWith("theme=", System.StringComparison.Ordinal);
 			_gui?.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
-		}).Run(points);
+		}, FireBySwitch).Run(points);
+	}
+
+	/// <summary>
+	/// Fires an event for the player, its trigger not asked: <c>--event=2602</c>, or with a province of his for a province's
+	/// window, <c>--event=2602:1861</c>, or for another country, which answers it as the AI does, <c>--event=2001:SPR</c>.
+	/// </summary>
+	private void FireBySwitch(string written)
+	{
+		if (Player is null)
+		{
+			return;
+		}
+		string[] parts = written.Split(':');
+		int province = 0;
+		CCountryTag whose = Player.Tag;
+		if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+			&& (parts.Length < 2
+				|| int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out province)
+				|| CCountryTag.TryParse(parts[1].ToUpperInvariant(), out whose)))
+		{
+			_simulation.Post(new CFireEventCommand(id, whose, province));
+			if (!GameBusy)
+			{
+				_simulation.Pump();
+			}
+		}
 	}
 
 	/// <summary>A <c>--click=</c> script's <c>perf:name</c>: a phase of <c>--perf=</c>'s measuring, and at <c>end</c> the sums and quit.</summary>

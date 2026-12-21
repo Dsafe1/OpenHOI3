@@ -238,7 +238,9 @@ top bar, goes under it once a screen has been shut, and under the screens once o
 A message's popup goes the other way, under everything (`messages.md`, section 4). *Ours*, an enhanced game's
 interface: where a mod draws the window with a scene (`frontendlook.md`, section 10), its options are put in the
 scene's host of the options' place, the scene laying them out, and a window put away or answered waits for the
-scene's own way out before it goes (`CEventWindowView.Dismiss`). *Ours*: the
+scene's own way out before it goes (`CEventWindowView.Dismiss`); where a mod declares it in the interface language
+(`uilanguage.md`, section 11.8), the option taken is marked `chosen`, the window told `answered`, and it goes by its own
+`leave` as it is answered. *Ours*: the
 offers' icons, the menu and what else the session keeps on top stay over a new window, where the
 original has it over the icons too until the next screen is opened or shut; and a window a screen
 has been opened over is under the panels here from then on, where the original leaves it over

@@ -186,6 +186,11 @@ public partial class CTooltips : CanvasLayer
 			}
 			if (Element(hovered) is not { } element)
 			{
+				// A part of a declared window's own, a key with words of the mod's (uilanguage.md, section 16).
+				if (hovered is Ui.CUiSurface { Tip: { } tip })
+				{
+					return CTooltipPlacement.AtElement(new CTooltip { Text = tip.Text }, (int)tip.At.X, (int)tip.At.Y, screenHeight);
+				}
 				// A mod's scene's own control may carry its words for the engine's tooltip by the meta openhoi_tooltip.
 				if (hovered.HasMeta(TipMeta) && hovered.GetMeta(TipMeta).AsString() is { Length: > 0 } words)
 				{

@@ -13,7 +13,7 @@ using OpenHOI3.Interface.Ui.Tree;
 namespace OpenHOI3.Ui;
 
 /// <summary>
-/// A gliding list's rail (<c>docs/mechanics/uilanguage.md</c>, section 16): the strip its surface keeps free at the list's
+/// The rail of a gliding list, or of a <c>scroll</c> (<c>docs/mechanics/uilanguage.md</c>, section 16): the strip its surface keeps free at the list's
 /// right, a track with a thumb as long as the share of the list in view, each drawn by a style of the mod's - a tree of two
 /// nodes laid out and painted as any other. The thumb is dragged from where it is taken; pressed off it, its middle comes
 /// under the pointer and is dragged from there; the wheel over it moves the list as over a row. The thumb is lit
@@ -28,7 +28,7 @@ public partial class CUiRail : Control, IUiMoving
 	private static readonly IReadOnlySet<string> NoStates = new HashSet<string>();
 
 	private readonly CUiClient _client;
-	private readonly CGuiListBox _list;
+	private readonly IUiScrolled _list;
 	private readonly CUiTreeNode _thumb;
 	private readonly CUiTreeNode _track;
 	private readonly CUiTree _tree;
@@ -41,7 +41,7 @@ public partial class CUiRail : Control, IUiMoving
 	private bool _held;
 	private float _grab;
 
-	public CUiRail(CUiClient client, CGuiListBox list)
+	public CUiRail(CUiClient client, IUiScrolled list)
 	{
 		_client = client;
 		_list = list;

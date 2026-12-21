@@ -50,7 +50,7 @@ internal sealed class CTypefaceMeasure : IUiTextMeasure
 
 	public CUiTextSize Measure(string text, CUiTextStyle style, double size, double width, EUiMeasureMode mode)
 	{
-		double lineHeight = size * _face(style.Font).LineHeight;
+		double lineHeight = style.LineHeight(size, size * _face(style.Font).LineHeight);
 		double Run(string run) => Width(run, style, size);
 		if (mode == EUiMeasureMode.Unbounded)
 		{

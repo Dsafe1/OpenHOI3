@@ -129,6 +129,10 @@ public static class CUiCheck
 				return;
 			}
 			CUiRect inner = box.ClipX || box.ClipY ? box.Rect : within;
+			if (node.Kind.Name == "scroll")
+			{
+				inner = inner with { H = Math.Max(inner.H, CUiScrolling.Most(box) + box.H) };   // what runs past its foot is scrolled to
+			}
 			foreach (CUiBox child in box.Children)
 			{
 				Visit(child, inner);

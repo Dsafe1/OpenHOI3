@@ -1921,3 +1921,7 @@ wrong before the font's own arithmetic was read.
   from the Video options with the screen open; its fourteen scenes and their generator gone. Places a screen puts elements in,
   `states_of`, swept rules, tooltips aside, windows prepared at load, native pages docked in a declared window, a figure's
   range, `ui_theme` and `ui_density`; and a group that leans in perspective, pressed where it is drawn. `uilanguage.md`, section 24.
+- **Stage 2's first family** (2026-12-22, enhanced look branch): the event windows and the message popups declared, at two
+  densities; their four scenes and generator gone. Windows that are cards of one deck, raised, put back and dragged as one;
+  grips; containers that scroll; a window shut into a line as it is answered or opened out of its strip; a node's own
+  animation; the mod's own sound files; an event's photograph drawn as a layer. `uilanguage.md`, sections 11.8 and 24.

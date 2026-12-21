@@ -32,10 +32,14 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 	public static int FontSize(double size) => Math.Max(1, (int)Math.Round(size));
 
 	/// <summary>A line's height at a size.</summary>
-	public double LineHeight(CUiTextStyle style, double size) => _faces.For(style.Font).GetHeight(FontSize(size));
+	public double LineHeight(CUiTextStyle style, double size) => style.LineHeight(size, Own(style, size));
+
+	/// <summary>The typeface's own height of a line.</summary>
+	private double Own(CUiTextStyle style, double size) => _faces.For(style.Font).GetHeight(FontSize(size));
 
 	/// <summary>How far a line's letters stand below its top.</summary>
-	public double Ascent(CUiTextStyle style, double size) => _faces.For(style.Font).GetAscent(FontSize(size));
+	public double Ascent(CUiTextStyle style, double size) =>
+		_faces.For(style.Font).GetAscent(FontSize(size)) + (LineHeight(style, size) - Own(style, size)) / 2;
 
 	/// <summary>How wide a run of text is drawn, its escapes passed over.</summary>
 	public double Width(string text, CUiTextStyle style, double size)

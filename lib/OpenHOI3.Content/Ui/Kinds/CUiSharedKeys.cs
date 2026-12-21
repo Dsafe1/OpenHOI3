@@ -44,7 +44,7 @@ public static class CUiSharedKeys
 		CUiKeys.Name("name"),
 		CUiKeys.Name("style"),
 		new CUiKey("when") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Repeats = true },
-		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true, Since = CUiVersion.Later },   // not played (src/Ui)
+		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },
 		CUiKeys.Integer("order"),
 		Hit,
 		CUiKeys.Bool("over"),
@@ -108,6 +108,7 @@ public static class CUiSharedKeys
 		Align,
 		CUiKeys.Word("valign", "top", "centre", "bottom"),
 		CUiKeys.Number("spacing"),
+		CUiKeys.Number("leading", least: 0) with { Doc = "units from line to line at its full size; the typeface's own where not given" },
 		CUiKeys.Word("case", "upper", "as_written"),
 		CUiKeys.Integer("lines", least: 1),
 		CUiKeys.Word("fit", "shrink", "ellipsis", "wrap", "clip", "overflow"),

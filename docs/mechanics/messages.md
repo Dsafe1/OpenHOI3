@@ -164,7 +164,9 @@ It stands at the mouse's x and 150 above its y, moved back only by what it passe
 opens another window. A change is to the type, so it holds for every later message of it.
 
 *Ours*, an enhanced game's interface: a popup a mod draws with a scene (`frontendlook.md`, section 10) is closed once
-the scene's own way out has played (`CMessagePopup.Close`), as one with a mod's motion is.
+the scene's own way out has played (`CMessagePopup.Close`), as one with a mod's motion is. One a mod declares in the
+interface language (`uilanguage.md`, section 11.8) goes by its own `leave`, stands where its declaration and its deck say and
+not on the cascade, and is never cut: what is long in it scrolls.
 
 ## 5. The log
 

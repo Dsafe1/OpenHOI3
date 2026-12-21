@@ -115,6 +115,18 @@ public sealed class CUiClient
 	/// <summary>Where the minimap rests, handed in by the game's session: the anchor <c>minimap</c>; null with no game.</summary>
 	public Func<Rect2?>? Minimap { get; set; }
 
+	private readonly Dictionary<string, CUiDeck> _decks = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The deck of a name (<c>docs/mechanics/uilanguage.md</c>, section 11.8), made the first time a window names it.</summary>
+	internal CUiDeck DeckOf(string name)
+	{
+		if (!_decks.TryGetValue(name, out CUiDeck? deck))
+		{
+			_decks[name] = deck = new CUiDeck();
+		}
+		return deck;
+	}
+
 	/// <summary>The width last given a window of a name by what holds it (<see cref="CUiSurface.Give"/>).</summary>
 	internal Dictionary<string, double> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -265,6 +277,7 @@ public sealed class CUiClient
 			}
 			window.MotionHeld = true;                       // no way in: drawn at once, not from nothing
 			place.AddChild(window);
+			window.OwnSurface?.LoadSounds();
 			shown++;
 		}
 		return shown;

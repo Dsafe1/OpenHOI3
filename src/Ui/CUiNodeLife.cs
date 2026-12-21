@@ -16,4 +16,13 @@ public sealed class CUiNodeLife
 	public CUiStyleTween? Tween { get; set; }
 
 	public CUiValueChange? Change { get; set; }
+
+	/// <summary>Its own animation playing (<c>animate</c>), and since when; null where none is.</summary>
+	public (CUiAnimationPlay.Spec Spec, double Since)? Play { get; set; }
+
+	/// <summary>Whether it is there: one that comes back plays its <c>on = shown</c> again.</summary>
+	public bool There { get; set; }
+
+	/// <summary>Where a <c>scroll</c>'s content stands in it; null for any other node.</summary>
+	public CUiScrollPane? Pane { get; set; }
 }

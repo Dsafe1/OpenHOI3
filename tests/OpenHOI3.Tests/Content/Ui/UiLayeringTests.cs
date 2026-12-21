@@ -105,14 +105,14 @@ public class UiLayeringTests
 	[Fact]
 	public void A_capability_specified_and_not_yet_built_is_lacking_until_the_engine_that_builds_it()
 	{
-		// A row whose computing or drawing is not built waits for a later version (section 24): `scroll` and `deck` are read
+		// A row whose computing or drawing is not built waits for a later version (section 24): `view` and `marker` are read
 		// and checked, and a file that cannot do without them keeps the original's windows on this engine.
 		var fixture = new UiFixture();
-		CUiSet set = fixture.Load("requires = { scroll deck }\nstyle = { name = key }");
-		Assert.Equal(new[] { "scroll", "deck" }, set.Files[0].Lacking);
-		Assert.Contains("the capability `scroll` came in OpenHOI3 1.2.0; this engine is 1.1.0", fixture.Problems[0]);
+		CUiSet set = fixture.Load("requires = { view snow }\nstyle = { name = key }");
+		Assert.Equal(new[] { "view", "snow" }, set.Files[0].Lacking);
+		Assert.Contains("the capability `view` came in OpenHOI3 1.2.0; this engine is 1.1.0", fixture.Problems[0]);
 		var later = new UiFixture();
-		later.Load(null, CUiRegistry.Standard.WithVersion(CUiVersion.Later), "requires = { scroll deck }\nstyle = { name = key }");
+		later.Load(null, CUiRegistry.Standard.WithVersion(CUiVersion.Later), "requires = { view snow }\nstyle = { name = key }");
 		later.NoProblems();
 	}
 

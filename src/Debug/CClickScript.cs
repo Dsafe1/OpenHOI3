@@ -16,14 +16,17 @@ public sealed class CClickScript
 	private readonly System.Action<string>? _save;
 	private readonly System.Action<string>? _perf;
 	private readonly System.Action<string>? _look;
+	private readonly System.Action<string>? _event;
 
 	/// <param name="runHour">Runs one hour, answering whether the game may go on; null where there is no game.</param>
 	/// <param name="save">Saves the game under a name; null where there is no game.</param>
 	/// <param name="perf">Starts a phase of <c>--perf=</c>'s measuring under a name; null where nothing is measured.</param>
 	/// <param name="look">Puts a declared interface's theme or density in force, <c>theme=name</c> or a density's name; null where there is none.</param>
+	/// <param name="fire">Fires an event as <c>--event=</c> does; null where there is no game.</param>
 	public CClickScript(Node host, System.Func<bool>? runHour = null, System.Action<string>? save = null,
-		System.Action<string>? perf = null, System.Action<string>? look = null)
+		System.Action<string>? perf = null, System.Action<string>? look = null, System.Action<string>? fire = null)
 	{
+		_event = fire;
 		_host = host;
 		_runHour = runHour ?? (() => false);
 		_save = save;
@@ -72,6 +75,12 @@ public sealed class CClickScript
 			if (entry.StartsWith("look:", System.StringComparison.Ordinal))
 			{
 				_look?.Invoke(entry["look:".Length..]);
+				continue;
+			}
+			// event:2602 fires an event for the player as --event= does: a window coming up in the middle of a script.
+			if (entry.StartsWith("event:", System.StringComparison.Ordinal))
+			{
+				_event?.Invoke(entry["event:".Length..]);
 				continue;
 			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set

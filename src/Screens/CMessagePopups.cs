@@ -68,9 +68,9 @@ public sealed partial class CMessagePopups : Control
 		AddChild(popup);
 		// Under the popups that stand: the original sends each new popup's window behind every other window.
 		MoveChild(popup, 0);
-		if (popup.Window is not { } window)
+		if (popup.Window is not { } window || window.IsDeclared)
 		{
-			return;
+			return;                                         // a declared popup stands where its declaration and its deck say
 		}
 		_count = (_count + 1) % CPopupPlacement.Places;
 		Vector2 screen = GetViewportRect().Size;

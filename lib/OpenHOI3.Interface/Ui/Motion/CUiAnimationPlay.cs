@@ -20,6 +20,7 @@ namespace OpenHOI3.Interface.Ui.Motion;
 /// from one to the other and back each <c>time</c>, looping.</item>
 /// <item><c>sequence</c> and <c>together</c>: their parts, each written under its kind's name, one after another or at
 /// once; <c>stagger</c>: the window's children one after another, <c>step</c> apart, each playing <c>each</c>;
+/// <c>shade</c>: darkened; <c>shut</c>: closed onto a line across it;
 /// <c>then</c>: another after it; <c>loop</c>: again, forever or so many times; <c>use</c>: a named animation.</item>
 /// </list>
 /// Before its <c>delay</c> an animation holds where it starts.
@@ -27,7 +28,7 @@ namespace OpenHOI3.Interface.Ui.Motion;
 public static class CUiAnimationPlay
 {
 	private static readonly HashSet<string> Kinds = new(StringComparer.OrdinalIgnoreCase)
-		{ "fade", "slide", "drop", "rise", "scale", "turn", "reveal", "sweep", "stagger", "pulse", "flash", "sequence", "together" };
+		{ "fade", "slide", "drop", "rise", "scale", "turn", "reveal", "sweep", "stagger", "pulse", "flash", "shade", "shut", "sequence", "together" };
 
 	/// <summary>An animation as read: its kind, motion, keys, parts, what plays after it, and its loops (-1 forever).</summary>
 	public sealed record Spec(string Kind, CUiMotionSpec Motion, CUiProps Props, IReadOnlyList<Spec> Parts, Spec? Then, int Loop);
@@ -149,6 +150,7 @@ public static class CUiAnimationPlay
 		}
 		double share = spec.Motion.Time <= 0 ? (at >= 0 ? 1 : 0) : CUiEase.Apply(spec.Motion.Ease, at / spec.Motion.Time);
 		double Figure(string key, double fallback) => spec.Props.Get(key) is { } value && value.Form != EUiValueForm.Word ? look.NumberOf(value) : fallback;
+		string About() => spec.Props.Text("about") is { Length: > 0 } level ? level : frame.About;
 		switch (spec.Kind)
 		{
 			case "fade":
@@ -171,13 +173,26 @@ public static class CUiAnimationPlay
 				};
 			}
 			case "scale":
-				return frame with { Scale = frame.Scale * CUiMotion.Between(Figure("from", leaving ? 1 : 0), Figure("to", leaving ? 0 : 1), share) };
+				return frame with
+				{
+					Scale = frame.Scale * CUiMotion.Between(Figure("from", leaving ? 1 : 0), Figure("to", leaving ? 0 : 1), share),
+					About = About(),
+				};
+			case "shade":
+				return frame with { Shade = Math.Clamp(frame.Shade + CUiMotion.Between(Figure("from", 0), Figure("to", 0), share), 0, 1) };
+			case "shut":
+			{
+				CUiRgba line = spec.Props.Get("colour") is { } lineColour ? look.ColourOf(lineColour) : CUiRgba.White;
+				CUiRgba light = spec.Props.Get("light") is { } lightColour ? look.ColourOf(lightColour) : line.TimesAlpha(0.2);
+				return frame with { Shut = share, ShutLine = (Figure("width", 3), line, Figure("glow", 0), light), About = About() };
+			}
 			case "turn":
 				return frame with { Turn = frame.Turn + CUiMotion.Between(Figure("from", 0), Figure("to", 0), share) };
 			case "reveal":
-				return frame with { Reveal = leaving ? 1 - share : share, RevealFrom = spec.Props.Text("from", "top") };
+				return frame with { Reveal = leaving ? 1 - share : share, RevealFrom = spec.Props.Text("from", "top"),
+					RevealColour = spec.Props.Get("colour") is { } over ? look.ColourOf(over) : CUiRgba.Clear };
 			case "sweep":
-				return frame with { Sweep = share };
+				return frame with { Sweep = share, SweepOf = spec.Props.Text("layer") };
 			case "flash":
 				return frame with
 				{

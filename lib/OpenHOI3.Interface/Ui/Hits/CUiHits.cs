@@ -34,7 +34,7 @@ public sealed class CUiHits
 	public IReadOnlyList<CUiHitArea> Areas { get; }
 
 	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles,
-		CUiLook look)
+		CUiLook look, Func<int, double>? scrolled = null)
 	{
 		var areas = new List<CUiHitArea>();
 		var parents = new Dictionary<int, int>();
@@ -59,7 +59,8 @@ public sealed class CUiHits
 			// A place is a container of what a screen makes there: nothing to press of its own.
 			bool place = node.Kind.Name == "place";
 			bool presses = (node.IsElement && !place) || node.Kind.Name is "key" or "field";
-			bool swallows = (place || node.Kind.Family == EUiKindFamily.Container) && node.Props.Text("style").Length > 0;
+			bool swallows = (place || node.Kind.Family == EUiKindFamily.Container)
+				&& (node.Props.Text("style").Length > 0 || node.Kind.Name == "scroll");
 			if (hit?.Text == "none" || (!presses && !swallows))
 			{
 				continue;
@@ -82,10 +83,20 @@ public sealed class CUiHits
 			// Through every lean it stands in, the innermost first: where it is drawn is where it is pressed.
 			for (int at = box.Node; parents.TryGetValue(at, out int above); at = above)
 			{
+				if (above >= 0 && tree.Nodes[above].Kind.Name == "scroll" && boxes.TryGetValue(above, out CUiBox? view))
+				{
+					// Moved with what it stands in, and nothing outside the part that shows.
+					float down = (float)(scrolled?.Invoke(above) ?? 0);
+					outline = CUiPolygon.Within(outline.Select(point => point with { Y = point.Y - down }).ToList(), view.Rect);
+				}
 				if (above >= 0 && boxes.TryGetValue(above, out CUiBox? held) && CUiLean.Of(tree.Nodes[above], held.Rect, look) is { } lean)
 				{
 					outline = lean.Forward(outline);
 				}
+			}
+			if (outline.Count < 3)
+			{
+				continue;                                   // scrolled out of sight
 			}
 			areas.Add(new CUiHitArea(box.Node, node.Name, outline, order++)
 			{

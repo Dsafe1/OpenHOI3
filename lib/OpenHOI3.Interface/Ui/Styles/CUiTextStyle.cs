@@ -25,6 +25,12 @@ public sealed record CUiTextStyle
 	/// <summary>Units added between letters.</summary>
 	public double Spacing { get; init; }
 
+	/// <summary>Units from line to line at <see cref="Size"/>, less as a shrink draws it smaller; the typeface's own where nought.</summary>
+	public double Leading { get; init; }
+
+	/// <summary>How far apart its lines stand at a size, the typeface's own height given.</summary>
+	public double LineHeight(double size, double own) => Leading > 0 && Size > 0 ? Leading * size / Size : own;
+
 	/// <summary><c>case = upper</c>: written in capitals.</summary>
 	public bool Upper { get; init; }
 

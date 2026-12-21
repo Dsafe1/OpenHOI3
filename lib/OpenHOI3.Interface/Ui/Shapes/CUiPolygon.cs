@@ -36,6 +36,36 @@ public static class CUiPolygon
 		return x >= Math.Min(a.X, b.X) - 1e-4 && x <= Math.Max(a.X, b.X) + 1e-4 && y >= Math.Min(a.Y, b.Y) - 1e-4 && y <= Math.Max(a.Y, b.Y) + 1e-4;
 	}
 
+	/// <summary>What of a convex outline lies inside a rectangle (Sutherland and Hodgman's clipping, a side at a time); empty where none does.</summary>
+	public static List<Vector2> Within(IReadOnlyList<Vector2> outline, CUiRect rect)
+	{
+		var kept = new List<Vector2>(outline);
+		Cut(point => point.X - (float)rect.Left);
+		Cut(point => (float)rect.Right - point.X);
+		Cut(point => point.Y - (float)rect.Top);
+		Cut(point => (float)rect.Bottom - point.Y);
+		return kept;
+
+		void Cut(Func<Vector2, float> inside)
+		{
+			var next = new List<Vector2>();
+			for (int i = 0; i < kept.Count; i++)
+			{
+				Vector2 a = kept[i], b = kept[(i + 1) % kept.Count];
+				float ia = inside(a), ib = inside(b);
+				if (ia >= 0)
+				{
+					next.Add(a);
+				}
+				if (ia >= 0 != ib >= 0)
+				{
+					next.Add(Vector2.Lerp(a, b, ia / (ia - ib)));
+				}
+			}
+			kept = next;
+		}
+	}
+
 	/// <summary>
 	/// Whether two convex outlines share any area - edges that only touch do not - by the separating axis: every outline
 	/// of a shape (a rectangle, cut or round corners) is convex.

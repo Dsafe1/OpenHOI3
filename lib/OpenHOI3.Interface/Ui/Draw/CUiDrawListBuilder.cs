@@ -75,6 +75,12 @@ public sealed class CUiDrawListBuilder
 	/// <summary>How far a rule with <c>sweep = yes</c> is drawn out, nought to one.</summary>
 	public Func<int, double>? Sweep { get; set; }
 
+	/// <summary>How far a <c>scroll</c>'s content is moved up in it, in units; nought where not given.</summary>
+	public Func<int, double>? Scrolled { get; set; }
+
+	/// <summary>What a node's own <c>animate</c> does to it now; null at rest.</summary>
+	public Func<int, CUiAnimFrame?>? Motion { get; set; }
+
 	public CUiDrawList Build()
 	{
 		var list = new CUiDrawList();
@@ -131,16 +137,18 @@ public sealed class CUiDrawListBuilder
 		CUiTreeNode node = _tree.Nodes[id];
 		CUiComputedStyle style = StyleOf(id);
 		bool moving = Moving?.Invoke(id) == true && !style.MovingSnapped;
+		CUiAnimFrame? play = Motion?.Invoke(id);
 		CUiRect rect = moving ? box.Exact : box.Rect;
-		double alpha = inherited * style.Opacity * (box == _root ? Fade : 1);
+		double alpha = inherited * style.Opacity * (box == _root ? Fade : 1) * (play?.Opacity ?? 1);
 		CUiChangeFrame? change = Changes?.Invoke(id);
-		double turn = node.EffectiveProps(null).Get("turn")?.Number ?? 0;
+		double turn = (node.EffectiveProps(null).Get("turn")?.Number ?? 0) + (play?.Turn ?? 0);
 		double lift = style.Lift + (change is { ScaleOf: "node" } ? change.Lift : 0);
-		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1);
-		bool transformed = lift != 0 || scale != 1 || turn != 0;
+		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1) * (play?.Scale ?? 1);
+		(double dx, double dy) = (play?.Dx ?? 0, (play?.Dy ?? 0) - lift);
+		bool transformed = dx != 0 || dy != 0 || scale != 1 || turn != 0;
 		if (transformed)
 		{
-			before.Add(new CUiDrawTransform(id, true) { Dy = -lift, Scale = scale, Turn = turn, About = (rect.CentreX, rect.CentreY) });
+			before.Add(new CUiDrawTransform(id, true) { Dx = dx, Dy = dy, Scale = scale, Turn = turn, About = (rect.CentreX, rect.CentreY) });
 		}
 		double passed = alpha;
 		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : "";
@@ -163,6 +171,10 @@ public sealed class CUiDrawListBuilder
 		{
 			CUiRect at = layer.Snap == EUiSnap.None ? box.Exact : rect;
 			CUiComputedLayer shown = flashed.TryGetValue(layer.Name, out var lit) ? layer with { Colour = CUiRgba.Mix(layer.Colour, lit.Item1, lit.Item2) } : layer;
+			if (play is not null && play.SweepOf.Length > 0 && play.SweepOf.Equals(layer.Name, StringComparison.OrdinalIgnoreCase))
+			{
+				shown = shown with { Length = Math.Clamp(play.Sweep, 0, 1), LengthIsShare = true };
+			}
 			Layer(before, id, shown, at, style.Shape, passed * layer.Alpha);
 		}
 		Content(before, box, node, style, rect, passed, change);
@@ -174,6 +186,14 @@ public sealed class CUiDrawListBuilder
 		{
 			bool shape = node.Props.Get("clip")?.Text == "shape" && !style.Shape.IsRectangle;
 			before.Add(new CUiDrawClip(id, true, rect) { Shape = shape ? style.Shape.Outline(rect) : null });
+			if (node.Kind.Name == "scroll")
+			{
+				// Its content moved in it, a group's transform alone: gliding, nothing inside is drawn again.
+				double down = Scrolled?.Invoke(id) ?? 0;
+				before.Add(new CUiDrawTransform(id, true) { Dy = -down, About = (rect.CentreX, rect.CentreY) });
+				after.Add(new CUiDrawTransform(id, false));
+				Edges(after, id, box, rect, down, node.EffectiveProps(null), passed);
+			}
 			after.Add(new CUiDrawClip(id, false, rect));
 		}
 		if (effect.Length > 0)
@@ -185,6 +205,29 @@ public sealed class CUiDrawListBuilder
 			after.Add(new CUiDrawTransform(id, false));
 		}
 		return (before, after, passed);
+	}
+
+	/// <summary>A scroll's edges faded where there is more past them: full once there is as much more as the fade is deep.</summary>
+	private void Edges(List<CUiDrawCommand> into, int id, CUiBox box, CUiRect rect, double down, CUiProps props, double alpha)
+	{
+		double deep = Math.Min(Figure(props.Get("fade"), 0), rect.H / 2);
+		if (deep <= 0 || props.Get("fade_colour") is not { } written)
+		{
+			return;
+		}
+		CUiRgba colour = Colour(written);
+		void Edge(CUiRect strip, bool top, double more)
+		{
+			CUiRgba full = colour.TimesAlpha(alpha * Math.Clamp(more / deep, 0, 1));
+			var from = new Vector2((float)strip.X, (float)(top ? strip.Top : strip.Bottom));
+			var to = new Vector2((float)strip.X, (float)(top ? strip.Bottom : strip.Top));
+			into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(strip), full)
+			{
+				GradientFrom = (from, full), GradientTo = (to, colour.TimesAlpha(0)),
+			});
+		}
+		Edge(rect with { H = deep }, true, down);
+		Edge(new CUiRect(rect.X, rect.Bottom - deep, rect.W, deep), false, CUiScrolling.Most(box) - down);
 	}
 
 	// ---- layers ----------------------------------------------------------------------------------------------------
@@ -231,13 +274,13 @@ public sealed class CUiDrawListBuilder
 				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(Bar(rect, layer)), layer.Colour.TimesAlpha(alpha)) { Layer = layer.Name });
 				return;
 			case "picture":
-				if (Picture(id, layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend) is { } picture)
+				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend) is { } picture)
 				{
 					if (layer.Material.Length > 0)
 					{
 						into.Add(new CUiDrawMaterial(id, layer.Material, rect, shape)
 						{
-							Sprite = layer.Sprite, Frame = layer.Frame, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
+							Sprite = layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, Frame = layer.Frame, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
 							Tint = layer.Tint ?? CUiRgba.White,
 						});
 						return;
@@ -461,7 +504,7 @@ public sealed class CUiDrawListBuilder
 		string shown = change?.Shown ?? box.Text;
 		into.Add(new CUiDrawText(box.Node, shown, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * (change?.ShownAlpha ?? 1)))
 		{
-			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale,
+			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Room = Math.Max(0, box.W - box.Pad.Across),
 		});
 	}
 

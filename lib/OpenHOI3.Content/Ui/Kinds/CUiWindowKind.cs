@@ -16,6 +16,20 @@ public static class CUiWindowKind
 		CUiKeys.Length("left"), CUiKeys.Length("right"), CUiKeys.Length("top"), CUiKeys.Length("bottom"),
 		CUiKeys.Length("width"), CUiKeys.Length("height"),
 		CUiKeys.Either(CUiKeys.Bool("centre"), CUiKeys.Pair("centre")),
+		CUiKeys.Edges("keep") with { Doc = "kept on the screen, this far in from its edges: moved in, and no larger than that leaves" },
+	});
+
+	/// <summary>The deck a window is a card of (section 11.8).</summary>
+	public static readonly CUiSchema Deck = new("a window's deck", new[]
+	{
+		CUiKeys.Name("name") with { Doc = "every window up that names it is a card of the one deck" },
+		CUiKeys.Integer("shown", least: 0) with { Default = "3", Doc = "how many cards show under the top one" },
+		CUiKeys.Length("step") with { Default = "28", Doc = "how much of each shows over the one before it" },
+		CUiKeys.Length("narrow") with { Default = "8", Doc = "how much further in at either side" },
+		CUiKeys.Number("shade", 0, 1) with { Default = "0.18", Doc = "how much darker" },
+		CUiKeys.Motion("move") with { Doc = "how a card moves to its new place in it" },
+		Animation("raise") with { Doc = "as it becomes the top card" },
+		Animation("back") with { Doc = "before it is put at the back" },
 	});
 
 	public static readonly CUiSchema Veil = new("a veil", new[]
@@ -38,7 +52,8 @@ public static class CUiWindowKind
 		Animation("leave"),
 		Animation("change") with { Since = CUiVersion.Later },
 		CUiKeys.Block("veil", _ => Veil),
-		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by", Since = CUiVersion.Later },
+		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by" },
+		CUiKeys.Block("deck", _ => Deck) with { Doc = "the deck of windows it is a card of" },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Since = CUiVersion.Later },
 		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer" },
 		CUiKeys.Word("prepare", "at_load", "when_opened") with { Default = "when_opened" },

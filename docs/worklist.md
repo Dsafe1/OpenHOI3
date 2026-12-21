@@ -89,8 +89,8 @@ scenes to go - their code duplicated window by window and tied to Godot - so a m
 files of the original's syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine.
 Stage 0, the framework with no window of the mod's, is built (`built.md`; the spec's section 24, *Found while
 building*). Stage 1 is built and tried in the game (2026-12-22): the confirmation dialogs, the leader window, and Diplomacy at two densities
-switched live, with the `lean` group sketched beside it. **Next**: the families of stage 2 (section 22.2), then the front end
-and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
+switched live, with the `lean` group sketched beside it. Of stage 2 (section 22.2) the events' and the messages' cards are built
+(2026-12-22). **Next**: the HUD, then the other families, the front end and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision
