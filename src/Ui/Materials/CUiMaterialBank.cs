@@ -96,6 +96,28 @@ public sealed class CUiMaterialBank
 		return true;
 	}
 
+	/// <summary>
+	/// An element's own picture drawn through a material where it stands: the node's material and its values set. Nothing
+	/// is done where the material cannot be used, and the picture is drawn as it is.
+	/// </summary>
+	public void Apply(CanvasItem node, string material, Texture2D picture, double width, double height, double pixel)
+	{
+		var command = new CUiDrawMaterial(0, material, new CUiRect(0, 0, width, height), Interface.Ui.Shapes.CUiShape.Rectangle);
+		if (Find(command) is not { } compiled)
+		{
+			return;
+		}
+		string key = "texture:" + picture.GetInstanceId();
+		if (!compiled.ByPicture.TryGetValue(key, out ShaderMaterial? made))
+		{
+			made = Make(compiled, "");
+			made.SetShaderParameter(PictureUniform, picture);
+			compiled.ByPicture[key] = made;
+		}
+		node.Material = made;
+		SetInstance(node.GetCanvasItem(), compiled.Written, command, _ => 0, pixel, 0);
+	}
+
 	/// <summary>The colour a layer is filled with where its material cannot be used: its <c>fallback</c>, else magenta.</summary>
 	public CUiRgba Fallback(string material)
 	{

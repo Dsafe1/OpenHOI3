@@ -535,6 +535,7 @@ public partial class CGuiIcon : CGuiObject
 			_texture = null;
 			_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 			_rect.Texture = flag;
+			FlagShown?.Invoke(_rect, flag);
 			// Upright in its box: the file's rotation is the shield's, about the shield's own middle.
 			Rotation = 0f;
 			PivotOffset = Vector2.Zero;
@@ -563,6 +564,25 @@ public partial class CGuiIcon : CGuiObject
 	/// sprite's shield at the sprite's own size.
 	/// </summary>
 	public bool PlainFlag { get; set; }
+
+	/// <summary>
+	/// Set by a declared window's surface for a plain flag with a <c>material</c>: called with the picture's node as a flag is
+	/// shown in it, to draw it through the material. Setting it calls it for the flag already there.
+	/// </summary>
+	public Action<TextureRect, Texture2D>? FlagShown
+	{
+		get => _flagShown;
+		set
+		{
+			_flagShown = value;
+			if (PlainFlag && _rect?.Texture is { } shown)
+			{
+				value?.Invoke(_rect, shown);
+			}
+		}
+	}
+
+	private Action<TextureRect, Texture2D>? _flagShown;
 
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;

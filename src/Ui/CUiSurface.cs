@@ -865,7 +865,7 @@ public partial class CUiSurface : Control, IUiMoving
 				continue;
 			}
 			layout |= _watched.Contains(seat.Name);
-			if (seat.Control is CGuiIcon { NaturalSize: var natural } && natural != seat.Natural)
+			if (seat.Control is CGuiIcon or CGuiButton && ((CGuiObject)seat.Control).NaturalSize is var natural && natural != seat.Natural)
 			{
 				layout = true;                              // another picture, of another size
 			}
@@ -1283,6 +1283,11 @@ public partial class CUiSurface : Control, IUiMoving
 				seat.Natural = own.NaturalSize;
 				fitted = Fit(own, props, rect);
 			}
+			else if (control is CGuiButton pressed && !seat.Bare)
+			{
+				seat.Natural = pressed.NaturalSize;
+				Fit(pressed, props, rect);
+			}
 			if (control is CGuiListBox list)
 			{
 				PlaceList(list, props, new Rect2(control.OffsetLeft, control.OffsetTop, (float)rect.W, (float)rect.H));
@@ -1318,6 +1323,11 @@ public partial class CUiSurface : Control, IUiMoving
 			if (control is CGuiIcon flag && props.Text("as") == "flag")
 			{
 				flag.PlainFlag = true;
+				if (props.Text("material") is { Length: > 0 } cloth)
+				{
+					(double w, double h, double pixel) = (rect.W, rect.H, 1 / PixelScale());
+					flag.FlagShown = (picture, shown) => _client.Materials.Apply(picture, cloth, shown, w, h, pixel);
+				}
 			}
 			if (control is CGuiObject element)
 			{
@@ -1360,6 +1370,24 @@ public partial class CUiSurface : Control, IUiMoving
 		icon.PivotOffset = Vector2.Zero;
 		icon.Scale = scale;
 		return scale;
+	}
+
+	/// <summary>
+	/// A button drawn by its own picture, which fills it: with <c>fit = contain</c> as large as fits in the box in the
+	/// picture's own ratio, in the middle - a round flag stays round - and otherwise the whole box.
+	/// </summary>
+	private static void Fit(CGuiButton button, CUiProps props, CUiRect rect)
+	{
+		Vector2 natural = button.NaturalSize;
+		if (props.Text("fit") != "contain" || natural.X <= 0f || natural.Y <= 0f)
+		{
+			return;
+		}
+		Vector2 drawn = natural * Math.Min((float)rect.W / natural.X, (float)rect.H / natural.Y);
+		button.OffsetLeft += ((float)rect.W - drawn.X) / 2f;
+		button.OffsetTop += ((float)rect.H - drawn.Y) / 2f;
+		button.OffsetRight = button.OffsetLeft + drawn.X;
+		button.OffsetBottom = button.OffsetTop + drawn.Y;
 	}
 
 	private readonly Dictionary<CGuiListBox, CUiRail> _rails = new();

@@ -19,7 +19,10 @@ public static class CUiMaterials
 		new CUiEngineMaterial("tone") { Since = CUiVersion.Later, Doc = "a picture brought to one colour's range, its shape kept" },
 		new CUiEngineMaterial("print") { Since = CUiVersion.Later, Doc = "a photograph as an old print" },
 		new CUiEngineMaterial("embolden") { Since = CUiVersion.Later, Doc = "a picture's light pixels spread" },
-		new CUiEngineMaterial("wave") { Since = CUiVersion.Later, Doc = "a flag waving" },
+		new CUiEngineMaterial("wave")
+		{
+			Parameters = new[] { "flutter", "pace", "dull" }, ParametersListed = true, Doc = "a flag waving",
+		},
 		new CUiEngineMaterial("glass") { Since = CUiVersion.Later, ReadsScreen = true, Doc = "what is behind, blurred and darkened" },
 	};
 }

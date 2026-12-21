@@ -3040,6 +3040,13 @@ their generator of 1,236 lines gave way to one file of some 600 and the theme's 
   into linear light, though the canvas is not drawn in it, so `#BEC2C9` came out as 131, 138, 149 and a brushed plate at a fifth of its light, its streaks gone - in
   every material, mask and shadow of the three proofs, until the user missed the iron. A plain uniform's is left as it is.
 
+- **A button's own picture is fitted too** (10.3): `fit = contain` keeps its ratio, as an icon's; stretched to a box not of its
+  shape, a round flag was flat.
+- **`wave` is built**, the second of the engine's materials, and **an element's `material`** for an icon drawn `as = flag`: the
+  picture is the element's own node, drawn through the material where it stands. For any other element it is not yet had.
+- **A page over other windows is solid**: at the old plates' 0.97 an event's window left open under it showed through as a paler
+  rectangle with its words in it.
+
 **The choice** (18): `ui_theme` and `ui_density` are read as the interface is loaded; the rows are BlackICE's
 `openhoi_interface_options`, itself declared, on the Video tab, in force as an arrow is pressed and put back by Back.
 `--click=`'s step `look:compact` does the same in a scripted run.

@@ -403,7 +403,7 @@ public sealed class CUiDrawListBuilder
 			case "meter":
 				Meter(into, box.Node, props, rect, style, alpha, null);
 				return;
-			case "icon" when props.Text("as").Length > 0:
+			case "icon" when props.Text("as") is "meter" or "ring":
 			{
 				// A progress icon's fill, or its frame's share of its frames, as a meter or a ring (section 10.3).
 				double share = double.TryParse(Sources?.Value("element", node.Name + ".value"), System.Globalization.NumberStyles.Float,
