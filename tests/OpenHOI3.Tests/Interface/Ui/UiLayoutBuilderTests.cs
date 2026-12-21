@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Conditions;
+using OpenHOI3.Interface.Ui.Layout;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Tests.Interface.Ui;
+
+/// <summary>A declared window made into boxes and laid out: tokens, styles' pads, a columns set, words and pictures (sections 10 and 11).</summary>
+public class UiLayoutBuilderTests
+{
+	internal sealed class Pictures : Dictionary<string, (double W, double H, int Frames)>, IUiPictures
+	{
+		public bool TryGet(string sprite, out double width, out double height, out int frames)
+		{
+			bool found = TryGetValue(sprite, out var size);
+			(width, height, frames) = size;
+			return found;
+		}
+	}
+
+	internal static (CUiTree Tree, CUiLayoutBuilder Builder, CUiBox Root) Lay(UiFiles files, string window, double width = 1920,
+		double height = 1080, double scale = 1, IUiPictures? pictures = null)
+	{
+		var conditions = new CUiConditionSet(files.Look(), width);
+		CUiTree tree = CUiTreeBuilder.Build(files.Set, files.Set.Windows[window], conditions, files.Problems.Add, files.Look());
+		var builder = new CUiLayoutBuilder(new CUiStyleSheet(files.Look()), conditions) { Pictures = pictures };
+		CUiBox root = builder.Build(tree);
+		CUiLayout.Run(root, new CUiLayoutOptions(UiLayoutTests.Measure) { Scale = scale }, width, height);
+		return (tree, builder, root);
+	}
+
+	[Fact]
+	public void A_window_is_laid_out_from_its_tokens_its_styles_pads_and_its_words()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { size = { gap = 4 pad = 10 row = 28 } text = { body = { size = 20 } } } }
+			style = { name = "card" pad = @size.pad }
+			window = {
+				name = "w"
+				column = { style = card width = 120 gap = @size.gap
+					label = { name = "title" text = "aaaa bbbb cccc" as = @text.body }
+					row = { height = @size.row width = fill
+						picture = { sprite = "GFX_flag" }
+						spacer = { }
+						label = { name = "figure" text = "12" as = @text.body }
+					}
+				}
+			}
+			""");
+		var pictures = new Pictures { ["GFX_flag"] = (54, 18, 2) };
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = Lay(files, "w", pictures: pictures);
+		files.NoProblems();
+		CUiBox title = builder.Boxes[tree.Find("title")!.Id];
+		Assert.Equal(new CUiRect(10, 10, 100, 40), title.Rect);           // narrowed to the inner 100, two lines
+		CUiBox figure = builder.Boxes[tree.Find("figure")!.Id];
+		Assert.Equal(new CUiRect(90, 54, 20, 20), figure.Rect);           // pushed to the end by the spacer
+		CUiBox column = builder.Boxes[tree.Root.Children[0].Id];
+		Assert.Equal(new CUiRect(0, 0, 120, 92), column.Rect);            // 10 + 40 + 4 + 28 + 10
+		Assert.Equal(27, builder.Boxes[tree.Root.Children[0].Children[1].Children[0].Id].W);    // a frame of two
+	}
+
+	[Fact]
+	public void A_grid_of_a_columns_set_puts_each_child_in_its_named_column()
+	{
+		var files = new UiFiles("""
+			columns = {
+				name = "nations"
+				col = { name = flag width = 34 }
+				col = { name = name width = fill least = 110 }
+				col = { name = threat width = 48 align = right }
+			}
+			window = {
+				name = "w"
+				grid = { columns = nations width = 300 height = 28
+					icon = { name = "country_icon" col = flag width = 30 height = 20 }
+					text = { name = "threat" col = threat sample = "12" size = 20 }
+				}
+			}
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, _) = Lay(files, "w");
+		CUiBox threat = builder.Boxes[tree.Find("threat")!.Id];
+		Assert.Equal(new CUiRect(280, 0, 20, 20), threat.Rect);
+	}
+
+	[Fact]
+	public void A_node_left_out_by_its_when_or_by_shown_is_not_laid_out()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = { spacer = { name = "a" width = 10 } spacer = { name = "b" width = 10 shown = no }
+				spacer = { name = "c" width = 10 when = { fact = { tab = goals } } } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, _) = Lay(files, "w");
+		Assert.True(builder.Boxes.ContainsKey(tree.Find("a")!.Id));
+		Assert.False(builder.Boxes.ContainsKey(tree.Find("b")!.Id));
+		Assert.False(builder.Boxes.ContainsKey(tree.Find("c")!.Id));
+	}
+}

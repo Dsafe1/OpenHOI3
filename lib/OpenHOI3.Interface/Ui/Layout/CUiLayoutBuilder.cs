@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface.Ui.Conditions;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Interface.Ui.Layout;
+
+/// <summary>
+/// Makes a window's tree into boxes for layout (<c>docs/mechanics/uilanguage.md</c>, sections 10 and 11): each node there
+/// under the conditions, with its computed style, a hole's children in its place. A <c>row</c>, <c>column</c>,
+/// <c>grid</c>, <c>flow</c>, <c>stack</c> and <c>free</c> place their children as they say; a <c>scroll</c> is a column (or a
+/// row, or a stack, by its <c>axis</c>) that clips; a window, a <c>group</c>, a <c>deck</c> and a <c>view</c> are stacks;
+/// a <c>place</c> is the container its <c>as</c> names, a <c>free</c> where none. Everything else is a leaf: its words
+/// measured, a picture its frame's size, an element its <c>.gui</c> declaration's size where layout gives it none.
+/// <para>Where keys have several meanings (section 24): a node that writes words takes <c>align</c> for its words and
+/// stands where its parent's <c>align</c> puts it; any other leaf stands where its own says; a container's is its
+/// children's. <c>size = { w h }</c> is a box; <c>at</c> is a place only in a <c>free</c>, a picture's fit point elsewhere;
+/// <c>shown = no</c> leaves a node out, and a deck's figure is the deck's.</para>
+/// </summary>
+public sealed class CUiLayoutBuilder
+{
+	private readonly CUiStyleSheet _sheet;
+	private readonly IUiConditions _conditions;
+
+	public CUiLayoutBuilder(CUiStyleSheet sheet, IUiConditions conditions)
+	{
+		_sheet = sheet;
+		_conditions = conditions;
+	}
+
+	public IUiPictures? Pictures { get; init; }
+
+	/// <summary>What a node writes: a label's words in the mod's language, what a screen wrote into a text; null for its own.</summary>
+	public Func<CUiTreeNode, string?>? Words { get; init; }
+
+	/// <summary>Where an element's <c>.gui</c> declaration puts it, in its parent's inner rectangle; null where none.</summary>
+	public Func<CUiTreeNode, CUiRect?>? Declared { get; init; }
+
+	/// <summary>The states a node is in, for the face it is laid out in; at rest where not given.</summary>
+	public Func<CUiTreeNode, IReadOnlySet<string>>? StatesOf { get; init; }
+
+	public IUiAnchors? Anchors { get; init; }
+
+	/// <summary>Each node's box, by the node's id.</summary>
+	public Dictionary<int, CUiBox> Boxes { get; } = new();
+
+	/// <summary>Each node's computed style, by the node's id.</summary>
+	public Dictionary<int, CUiComputedStyle> Styles { get; } = new();
+
+	private CUiLook Look => _sheet.Look;
+
+	/// <summary>The window's box, every node there under it.</summary>
+	public CUiBox Build(CUiTree tree) => Make(tree.Root, EUiSnap.Pixel, null);
+
+	private CUiBox Make(CUiTreeNode node, EUiSnap inherited, CUiBox? parent)
+	{
+		IReadOnlySet<string> states = StatesOf?.Invoke(node) ?? CUiTreeNode.EmptyStates;
+		CUiProps props = node.EffectiveProps(_conditions, states);
+		CUiComputedStyle style = _sheet.Compute(props.Text("style"), states, _conditions, node);
+		Styles[node.Id] = style;
+		bool writes = node.Kind.Schema.Find("as")?.Types.Any(type => type.Type == Content.Ui.Schema.EUiType.TextStyle) == true;
+		var box = new CUiBox
+		{
+			Node = node.Id,
+			Kind = KindOf(node, props),
+			Pad = style.Pad ?? CUiEdges.None,
+			Snap = style.Snap ?? inherited,
+			TextStyle = style.Text,
+		};
+		Boxes[node.Id] = box;
+		Lengths(box, node, props);
+		if (props.Get("margin") is { } margin)
+		{
+			box.Margin = _sheet.Edges(margin);
+		}
+		box.Grow = Figure(props.Get("grow"), 1);
+		box.Gap = Figure(props.Get("gap"), 0);
+		box.LineGap = Figure(props.Get("line_gap"), 0);
+		box.PerLine = (int)Figure(props.Get("per_line"), 0);
+		box.Justify = props.Text("justify") switch
+		{
+			"centre" => EUiJustify.Centre,
+			"end" => EUiJustify.End,
+			"between" => EUiJustify.Between,
+			_ => EUiJustify.Start,
+		};
+		box.Reverse = props.Get("reverse")?.IsTrue == true;
+		if (props.Get("clip") is { } clip && (clip.IsTrue || clip.Text == "shape"))
+		{
+			box.ClipX = box.ClipY = true;
+		}
+		if (node.Kind.Name == "scroll")
+		{
+			string axis = props.Text("axis", "down");
+			box.ClipX |= axis is "across" or "both";
+			box.ClipY |= axis is "down" or "both";
+		}
+		if (props.Get("align") is { } align)
+		{
+			if (box.Kind != EUiBoxKind.Leaf)
+			{
+				box.Align = Align(align.Text);
+			}
+			else if (!writes)
+			{
+				box.Self = Align(align.Text);
+			}
+		}
+		if (props.Get("valign") is { } valign && box.Kind != EUiBoxKind.Leaf)
+		{
+			box.Valign = Align(valign.Text switch { "top" => "start", "bottom" => "end", var word => word });
+		}
+		box.Span = (int)Figure(props.Get("span"), 1);
+		box.Col = props.Text("col");
+		if (parent?.Kind == EUiBoxKind.Free)
+		{
+			Free(box, node, props);
+		}
+		if (box.Kind == EUiBoxKind.Grid)
+		{
+			Grid(box, props);
+		}
+		if (box.Kind == EUiBoxKind.Leaf)
+		{
+			Leaf(box, node, props, style, writes);
+		}
+		foreach (CUiTreeNode child in node.Laid())
+		{
+			if (child.IsPresent(_conditions) && child.EffectiveProps(_conditions).Get("shown") is not { Form: EUiValueForm.Bool, Number: 0 })
+			{
+				box.Children.Add(Make(child, box.Snap, box));
+			}
+		}
+		return box;
+	}
+
+	private static EUiBoxKind KindOf(CUiTreeNode node, CUiProps props)
+	{
+		string kind = node.Kind.Name == "place" ? props.Text("as", "free") : node.Kind.Name;
+		switch (kind)
+		{
+			case "row":
+				return EUiBoxKind.Row;
+			case "column":
+				return EUiBoxKind.Column;
+			case "grid":
+				return EUiBoxKind.Grid;
+			case "flow":
+				return EUiBoxKind.Flow;
+			case "free":
+				return EUiBoxKind.Free;
+			case "scroll":
+				return props.Text("axis", "down") switch { "across" => EUiBoxKind.Row, "both" => EUiBoxKind.Stack, _ => EUiBoxKind.Column };
+			case "stack":
+			case "group":
+			case "deck":
+			case "view":
+				return EUiBoxKind.Stack;
+			case "window":
+				return node.Children.Count > 0 ? EUiBoxKind.Stack : EUiBoxKind.Leaf;
+			default:
+				return EUiBoxKind.Leaf;
+		}
+	}
+
+	private void Lengths(CUiBox box, CUiTreeNode node, CUiProps props)
+	{
+		if (node.Kind.Name is "spacer")
+		{
+			box.Width = box.Height = CUiLength.Fill;
+		}
+		if (node.Kind.Name is "rule")
+		{
+			box.Width = CUiLength.Fill;
+			box.Height = CUiLength.Units(1);
+		}
+		if (props.Get("size") is { Form: EUiValueForm.List, Items.Count: 2 } size)
+		{
+			box.Width = CUiLength.Units(Look.NumberOf(size.Items[0]));
+			box.Height = CUiLength.Units(Look.NumberOf(size.Items[1]));
+		}
+		if (props.Get("width") is { } width)
+		{
+			box.Width = Look.LengthOf(width, Anchors);
+		}
+		if (props.Get("height") is { } height)
+		{
+			box.Height = Look.LengthOf(height, Anchors);
+		}
+		box.LeastWidth = Figure(props.Get("least_width"), 0);
+		box.MostWidth = Figure(props.Get("most_width"), double.PositiveInfinity);
+		box.LeastHeight = Figure(props.Get("least_height"), 0);
+		box.MostHeight = Figure(props.Get("most_height"), double.PositiveInfinity);
+	}
+
+	private void Free(CUiBox box, CUiTreeNode node, CUiProps props)
+	{
+		if (props.Get("at") is { Items.Count: 2 } at)
+		{
+			box.At = (Look.NumberOf(at.Items[0]), Look.NumberOf(at.Items[1]));
+		}
+		box.From = props.Text("from", "upper_left");
+		box.Left = props.Get("left") is { } left ? Look.LengthOf(left, Anchors) : null;
+		box.Right = props.Get("right") is { } right ? Look.LengthOf(right, Anchors) : null;
+		box.Top = props.Get("top") is { } top ? Look.LengthOf(top, Anchors) : null;
+		box.Bottom = props.Get("bottom") is { } bottom ? Look.LengthOf(bottom, Anchors) : null;
+		if (box.At is null && box.Left is null && box.Right is null && box.Top is null && box.Bottom is null)
+		{
+			box.Declared = Declared?.Invoke(node);
+		}
+	}
+
+	private void Grid(CUiBox box, CUiProps props)
+	{
+		CUiValue? columns = props.Get("columns");
+		if (columns is { Form: EUiValueForm.Number })
+		{
+			box.Columns = Enumerable.Range(0, Math.Max(1, (int)columns.Number)).Select(_ => new CUiTrack(CUiLength.Fill)).ToList();
+		}
+		else if (columns is { Form: EUiValueForm.List })
+		{
+			box.Columns = columns.Items.Select(item => new CUiTrack(Look.LengthOf(item, Anchors))).ToList();
+		}
+		else if (columns is { Form: EUiValueForm.Text } named && Look.Set.Columns.TryGetValue(named.Text, out CUiColumns? set))
+		{
+			box.Columns = set.Columns.Select(col => new CUiTrack(col.Props.Get("width") is { } width ? Look.LengthOf(width, Anchors) : CUiLength.Fit)
+			{
+				Name = col.Name,
+				Least = Figure(col.Props.Get("least"), 0),
+				Most = Figure(col.Props.Get("most"), double.PositiveInfinity),
+				Align = col.Props.Text("align") switch { "centre" => EUiAlign.Centre, "right" => EUiAlign.End, _ => EUiAlign.Start },
+			}).ToList();
+		}
+		CUiValue? rows = props.Get("rows");
+		if (rows is { Form: EUiValueForm.List })
+		{
+			box.Rows = rows.Items.Select(item => new CUiTrack(Look.LengthOf(item, Anchors))).ToList();
+		}
+	}
+
+	private void Leaf(CUiBox box, CUiTreeNode node, CUiProps props, CUiComputedStyle style, bool writes)
+	{
+		if (writes)
+		{
+			string? words = Words?.Invoke(node) ?? (props.Get("text") ?? props.Get("sample"))?.Text;
+			if (!string.IsNullOrEmpty(words))
+			{
+				box.Text = style.Text.Upper ? words.ToUpperInvariant() : words;
+				return;
+			}
+		}
+		string sprite = props.Text("sprite", props.Text("file"));
+		if (sprite.Length > 0 && Pictures is not null && Pictures.TryGet(sprite, out double w, out double h, out int frames))
+		{
+			box.IntrinsicWidth = w / Math.Max(1, frames);
+			box.IntrinsicHeight = h;
+			return;
+		}
+		if (node.IsElement && Declared?.Invoke(node) is { } declared)
+		{
+			box.IntrinsicWidth = declared.W;
+			box.IntrinsicHeight = declared.H;
+		}
+	}
+
+	private static EUiAlign Align(string word) => word switch
+	{
+		"centre" => EUiAlign.Centre,
+		"end" or "right" => EUiAlign.End,
+		"stretch" => EUiAlign.Stretch,
+		_ => EUiAlign.Start,
+	};
+
+	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : Look.NumberOf(value);
+}
