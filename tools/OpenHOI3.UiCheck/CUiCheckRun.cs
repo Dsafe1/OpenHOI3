@@ -60,11 +60,14 @@ internal sealed class CUiCheckRun
 				var chosen = new Dictionary<string, string> { ["theme"] = theme, ["density"] = density };
 				foreach (CUiCheckShape shape in _options.Shapes)
 				{
-					// One look a shape: its problems are reported once each, where first met.
-					CUiLook look = CUiLook.Resolve(Set, chosen, shape.CanvasWidth, Problem);
-					foreach (string language in _inputs.Words.Keys)
+					List<CUiCheckContext> contexts = _inputs.Words.Keys
+						.Select(language => new CUiCheckContext(theme.Length > 0 ? theme : "-", density, shape, language)).ToList();
+					// One look a shape, whatever the language: what it reports - when resolved, or when a window first uses a
+					// token it has not - is the look's, said once and under its first language's context.
+					CUiLook look = CUiLook.Resolve(Set, chosen, shape.CanvasWidth,
+						message => _report.Add("report", "", "", 0, message, false, contexts[0]));
+					foreach (CUiCheckContext context in contexts)
 					{
-						var context = new CUiCheckContext(theme.Length > 0 ? theme : "-", density, shape, language);
 						looks.Add((context, look));
 						_report.Looks.Add(context);
 					}
@@ -84,7 +87,7 @@ internal sealed class CUiCheckRun
 				Open(window, context, look);
 			}
 		}
-		foreach ((string sprite, string why) in _inputs.Pictures.Missing)
+		foreach (string why in _inputs.Pictures.Missing.Values)
 		{
 			_report.Remarks.Add($"{why}: laid out as the size its keys give");
 		}
@@ -92,12 +95,7 @@ internal sealed class CUiCheckRun
 		{
 			_report.Typefaces.Add($"{(chosen.Length > 0 ? chosen : "no font")}: {face.Name}");
 		}
-		return;
-
-		void Problem(string message) => _report.Add("report", "", "", 0, message, false, looks.Count > 0 ? looks[^1].Context : Unknown);
 	}
-
-	private static readonly CUiCheckContext Unknown = new("-", "-", new CUiCheckShape(1920, 1080, 1), "-");
 
 	/// <summary>The contexts of an axis, in the order declared, those the run names alone; one nameless where it declares none.</summary>
 	private static List<string> Names(List<CUiAxisContexts> axes, string axis, IReadOnlyCollection<string> wanted)

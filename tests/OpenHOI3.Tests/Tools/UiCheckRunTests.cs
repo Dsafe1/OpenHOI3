@@ -169,12 +169,18 @@ public sealed class UiCheckRunTests : IDisposable
 	public void What_the_reading_reports_ends_two_and_a_name_left_out_is_found_too()
 	{
 		CUiCheckReport report = Run(Look + """
-			window = { name = "fake_window" column = { colour_of_it = 3 text = { name = "fake_text" as = @text.body width = @size.field } } }
+			window = { name = "fake_window" column = { colour_of_it = 3 text = { name = "fake_text" as = @text.body width = @size.nothing } } }
 			""");
 		Assert.Contains(report.LoadProblems, problem => problem.Contains("colour_of_it"));
 		Assert.Contains(report.LoadProblems, problem => problem.Contains("neither places nor omits fake_button, fake_icon"));
 		Assert.Contains(report.Entries, entry => entry.Kind == "left out" && entry.Message.Contains("fake_icon"));
+		// A token no layer gives is the look's report, once a look, where a window first used it.
+		CUiCheckEntry token = Assert.Single(report.Entries, entry => entry.Kind == "report");
+		Assert.Contains("nothing", token.Message);
 		Assert.Equal(2, report.ExitCode);
+		var printed = new StringWriter();
+		report.Print(printed);
+		Assert.Contains("look: ", printed.ToString());
 	}
 
 	[Fact]

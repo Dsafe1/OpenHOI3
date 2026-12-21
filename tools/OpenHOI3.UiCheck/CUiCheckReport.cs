@@ -72,6 +72,11 @@ internal sealed partial class CUiCheckReport
 		{
 			output.WriteLine(Nothing);
 		}
+		// What resolving a look reported - a token no layer gives - belongs to no one window.
+		foreach (CUiCheckEntry entry in Entries.Where(entry => entry.Window.Length == 0))
+		{
+			output.WriteLine($"look: {Short(entry.Message)} [{Under(entry, every)}]");
+		}
 		foreach ((string window, string file, int line) in Windows)
 		{
 			List<CUiCheckEntry> found = Entries.Where(entry => entry.Window.Equals(window, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -79,7 +84,7 @@ internal sealed partial class CUiCheckReport
 			foreach (CUiCheckEntry entry in found)
 			{
 				string at = entry.File.Length > 0 ? CDiagnostics.Located(entry.File, entry.Line, "") : "";
-				output.WriteLine($"  {Short(at)}{entry.Kind}: {entry.Message}{(entry.Varies ? " (the figures vary by look)" : "")} [{Under(entry, every)}]");
+				output.WriteLine($"  {Short(at)}{entry.Kind}: {Short(entry.Message)}{(entry.Varies ? " (the figures vary by look)" : "")} [{Under(entry, every)}]");
 			}
 		}
 		foreach (string remark in Remarks)
@@ -127,14 +132,14 @@ internal sealed partial class CUiCheckReport
 		var document = new
 		{
 			exit = ExitCode,
-			load = LoadProblems,
-			windows = Windows.Select(window => new { name = window.Window, file = window.File, line = window.Line }),
+			load = LoadProblems.Select(Short),
+			windows = Windows.Select(window => new { name = window.Window, file = Short(window.File), line = window.Line }),
 			looks = Looks.Select(look => look.ToString()),
 			findings = Entries.Select(entry => new
 			{
 				kind = entry.Kind,
 				window = entry.Window,
-				file = entry.File,
+				file = Short(entry.File),
 				line = entry.Line,
 				message = entry.Message,
 				note = entry.Note,
