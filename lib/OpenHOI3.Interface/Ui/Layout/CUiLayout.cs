@@ -718,7 +718,8 @@ public static class CUiLayout
 					break;
 				default:
 					result = measure.Measure(box.Text, style, size, room, EUiMeasureMode.AtMost);
-					box.Wrapped = raised && result.Lines > OneLine(size).Lines;
+					// Wrapped for the floor: more lines than its own size wraps to in the same room, not more than one.
+					box.Wrapped = raised && result.Lines > measure.Measure(box.Text, style, style.Size, room, EUiMeasureMode.AtMost).Lines;
 					break;
 			}
 			int lines = result.Lines;

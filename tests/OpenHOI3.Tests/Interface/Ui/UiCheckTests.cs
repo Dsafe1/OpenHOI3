@@ -70,6 +70,16 @@ public class UiCheckTests
 	}
 
 	[Fact]
+	public void Words_that_wrap_at_their_own_size_are_not_noted_where_the_floor_takes_no_more_lines()
+	{
+		// The fake measure's letters are half the size wide: at 10 and at the floor of 22, four words of four in 40 are four lines.
+		(CUiLaidWindow window, _, _) = Check("""
+			window = { name = "w" column = { label = { name = "lines" text = "aaaa bbbb cccc dddd" size = 10 width = 40 } } }
+			""", scale: 0.5);
+		Assert.Empty(Of(CUiCheck.Fits(window), EUiFinding.CutOff));
+	}
+
+	[Fact]
 	public void Only_what_a_player_presses_is_held_to_least_hit()
 	{
 		(CUiLaidWindow window, CUiHits hits, _) = Check("""
