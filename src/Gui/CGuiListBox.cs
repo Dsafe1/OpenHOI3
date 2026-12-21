@@ -187,6 +187,11 @@ public partial class CGuiListBox : CGuiObject
 	/// <summary>Brings a row to the top of the view, as far as the list goes.</summary>
 	public void ScrollTo(int first)
 	{
+		if (_scrollFrom is not null)
+		{
+			ScrollToOffset(_entries.Count > 0 ? first * _entries[0].Size.Y : 0f, false);
+			return;
+		}
 		_kept = -1;
 		ShowFrom(first);
 	}
@@ -217,6 +222,7 @@ public partial class CGuiListBox : CGuiObject
 			float step = (_scrollTarget - ScrolledOffset) * Math.Min(1f, (float)delta * 14f);
 			ScrolledOffset = Math.Abs(_scrollTarget - ScrolledOffset) < 0.5f ? _scrollTarget : ScrolledOffset + step;
 			_scrolledEntries.Position = new Vector2(0f, -ScrolledOffset);
+			CullScrolled();
 			return;
 		}
 		SetProcess(false);
@@ -255,6 +261,12 @@ public partial class CGuiListBox : CGuiObject
 	public void ScrollFrom(string window)
 	{
 		_scrollFrom = window;
+		// An empty name scrolls every entry, a list of rows among them: laid out by their heights from here on.
+		if (!_byHeights)
+		{
+			_byHeights = true;
+			_kept = -1;
+		}
 		if (_scrolled is null)
 		{
 			_scrolled = new Control { Name = "Scrolled", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
@@ -278,7 +290,7 @@ public partial class CGuiListBox : CGuiObject
 	private void LayOutScrolled(Control scrolled, Control held)
 	{
 		int border = (int)_type.BorderSize.X;
-		int split = _entries.FindIndex(entry => entry is CGuiObject { GuiType: { } type }
+		int split = string.IsNullOrEmpty(_scrollFrom) ? 0 : _entries.FindIndex(entry => entry is CGuiObject { GuiType: { } type }
 			&& string.Equals(type.Name, _scrollFrom, StringComparison.OrdinalIgnoreCase));
 		if (split < 0)
 		{
@@ -289,9 +301,10 @@ public partial class CGuiListBox : CGuiObject
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
-			entry.Visible = true;
+			// Those above shown; those in the part scrolled shown or hidden by where they lie (CullScrolled).
 			if (index < split)
 			{
+				entry.Visible = true;
 				Hold(entry, _content);
 				entry.Position = new Vector2(border, top);
 				top += entry.Size.Y;
@@ -317,6 +330,54 @@ public partial class CGuiListBox : CGuiObject
 		{
 			_scrollbar.Visible = false;
 		}
+		CullScrolled();
+	}
+
+	/// <summary>
+	/// The entries of the part scrolled that lie well outside what it shows hidden, the rest shown: a list of a hundred and
+	/// fifty generals drew and processed every one of them, cut away or not.
+	/// </summary>
+	private void CullScrolled()
+	{
+		if (_scrolledEntries is null)
+		{
+			return;
+		}
+		float from = ScrolledOffset - ScrolledRoom * 0.5f;
+		float to = ScrolledOffset + ScrolledRoom * 1.5f;
+		foreach (Node node in _scrolledEntries.GetChildren())
+		{
+			if (node is Control entry)
+			{
+				bool near = entry.Position.Y + entry.Size.Y >= from && entry.Position.Y <= to;
+				if (entry.Visible != near)
+				{
+					entry.Visible = near;
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10): the part scrolled (<see cref="ScrollFrom"/>) sent to an offset
+	/// from its top - eased as the wheel sends it, or at once, as a dragged rail does.
+	/// </summary>
+	public void ScrollToOffset(float offset, bool eased)
+	{
+		if (_scrolledEntries is null)
+		{
+			return;
+		}
+		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
+		_scrollTarget = Math.Clamp(offset, 0f, most);
+		if (!eased)
+		{
+			ScrolledOffset = _scrollTarget;
+			_scrolledEntries.Position = new Vector2(0f, -ScrolledOffset);
+			CullScrolled();
+			return;
+		}
+		SetProcess(true);
 	}
 
 	/// <summary>Every entry in its order while a filter hides some (<see cref="Filter"/>); null with none.</summary>
