@@ -250,6 +250,20 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Windows/            a window of the drawing library's by its title bar's buttons: as the player left it, its
                         bar alone or over the whole screen, and the place it goes back to
                         (docs/mechanics/modwindows.md, section 7)
+    Ui/                 ours: the interface language turned into what is shown, with no engine - a rectangle and
+                        an edge's sum at its root (docs/mechanics/uilanguage.md, section 5)
+      Tokens/           the look: one context of each axis, tokens followed through themes and densities, colours
+                        mixed premultiplied, expressions evaluated
+      Conditions/       a when's conditions asked, and what answers them
+      Bindings/         a text's bindings written out with their formats and ramps
+      Tree/             a declared window's tree: templates instantiated, patches applied, the union of elements
+      Styles/           a node's computed face: parents, a theme's own styles, states, whens, the node's keys
+      Shapes/           a shape's outline, and what is asked of an outline
+      Layout/           boxes, the measure and the pictures asked, the six passes, edges on pixels, a window's place
+      Motion/           eases, transitions, animations and a value's change, as functions of the wall's clock
+      Hits/             the hit table: the drawn shape, in the file's order
+      Draw/             the display list's commands, the order drawn, and the painter that writes and patches them
+      Check/            the check's rules, as functions of a window laid out (section 20.2)
 lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the original
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class

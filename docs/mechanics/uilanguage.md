@@ -1,6 +1,6 @@
 # The interface language: a mod's windows declared as data, themed, and drawn by the engine
 
-**Ours, all of it, and a design: nothing here is built.** An enhanced game's only (`docs/enhanced.md`, *The shape*).
+**Ours, all of it, and a design: nothing of it is drawn yet** (what is built is said under *Not built*). An enhanced game's only (`docs/enhanced.md`, *The shape*).
 It is the proposed successor of the windows drawn with a mod's Godot scene (`frontendlook.md`, section 10), asked for
 after BlackICE's team read that work and objected to two things: **the duplicated code** - every scene carries its own
 copy of the drawing kit, and a fix lands in dozens of generated files - and **the dependence on Godot** - `.tscn`,
@@ -2571,6 +2571,110 @@ the statements' forms - each compiled, and each listed the sentinel. Not seen in
 - **Not checked**: that Godot's `TIME` rolls over after an hour by default (`rendering/limits/time/time_rollover_secs`),
   which "seconds by the clock on the wall" would then mean.
 
+### Found while building Interface/Ui
+
+`lib/OpenHOI3.Interface/Ui` (2026-12-21), the folders `Tokens`, `Conditions`, `Bindings`, `Tree`, `Styles`, `Shapes`,
+`Layout`, `Motion`, `Hits`, `Draw` and `Check`. Where the text above proved silent or wrong; each is how it is built, to
+be confirmed or changed.
+
+- **Names section 5 gives were taken.** `Content` already has `CUiTokens` (a block of tokens as written), `CUiAxes` (the
+  registry's rows) and `CUiAnimation` (a declaration); `Interface/Ui`'s are `CUiLook` (the tokens resolved for one context
+  of each axis), `CUiAxisContexts` and `CUiAxisContext` (the axis mechanism), `CUiAnimationPlay`, and `CUiRgba.Mix` for
+  section 7's `CUiColour.Mix` (`CUiColour` is the colour as written, whole numbers). The painter is `CUiDrawListBuilder`.
+- **21.1's interfaces are not built** (`IUiArranger`, `IUiPainter`, `IUiLayerPainter`, `IUiCondition`, `IUiSource`,
+  `IUiAnimation`, 14.1's `IUiValueChange`): each kind is a case of a switch in the one class that computes its family. A
+  new kind is that case and its test; the interfaces come the day a kind needs one outside this library.
+- **The order of resolution, generically**: for each axis in the registry's order, its chosen context's chain root first,
+  then that axis's contexts of the chosen name given inside every earlier axis's chain, root first - 8.3's order for
+  theme and density, and a third axis's with no new machinery. **Nothing written is `auto`**; where several densities'
+  `below` are over the canvas's width, the least `below` is taken. A name not declared takes the default.
+- **Stand-ins not named in 8.2**: nought for a `number`, no motion for a `motion`, 16 for a `text`'s size. A colour token
+  of the wrong group, an expression's division by nought (CSS: infinity) and an anchor not known are reported once and
+  come to magenta or nought. `clamp(x, low, high)` is `max(low, min(x, high))`, the low bound winning where they cross,
+  as CSS's. **An expression that holds a share or measures from `parent`** is worked out on the way down, as a share is.
+- **A style's order** (9.3 says only that later state blocks stand before earlier, `disabled` before all): the chain's
+  keys root first, layers merged by name; then the node's own keys (its words', `opacity`, `pad`, `snap`, `change`); then
+  the chain's `when`s that hold; then the states, each in the place its block first stands along the chain, its blocks of
+  the whole chain merged root first, `disabled` last. So a hover lights a node that set its own colour, and a child's
+  `hover` changes its parent's where it stood. A state's layer `kind = none` takes the layer away; a state naming a layer
+  the chain has not is passed over (reported at load).
+- **The keys of several meanings** (*Found while building stage 0*): on a node that writes words (its kind takes `as`),
+  `align` is its words' - `start` and `end` as left and right - and it stands where its parent's `align` puts it; on any
+  other leaf `align` is where it stands itself; on a container, its children's. `size` of one figure is the words'; a
+  pair, the node's box. `at` is a place only in a `free`; elsewhere a picture's fit point, and a picture layer's always.
+  `fit` by its word, the words' and the picture's being apart. `shown = no` leaves a node out; a `deck`'s figure is the
+  deck's.
+- **A `when` on a node** (13.2): one of conditions alone says whether the node is there; one that also holds keys sets
+  them while it holds and leaves the node there - the faction badge stands either way and is turned for frame 1.
+- **The tree**: a filled hole stays a node, drawing nothing, its children laid out as its parent's, so a patch may still
+  name its block; a window's root is the window, holding its several nodes as a stack; a window inside a window is made
+  from its own declaration, the placement's keys before the declaration's, and that window's patches applied to it.
+  **A `use`'s keys that are no parameter** (`height`, `col`, `style`) are set on the template's root, several roots put in
+  a `stack` that takes them. **A parameter's value is read again as its key's type** (`Content/Ui/Values/CUiParamText`,
+  added for this: bare first, then quoted); inside a block of keys (a `hit`, a `when`) it stays as written.
+- **Patches** (12.2): the task's "remove" is 12.2's `hide`, built so. `replace` of a container puts the new nodes in its
+  place, one new node taking the block's name; of a hole, its children. A patch on a template applies to each use as it
+  is made. Two elements of one name once patches are applied: the second reported and not built.
+- **Layout's defaults the text left open**: across a direction a child stands at the start (Clay's), not stretched (CSS's
+  default) - `align = stretch` or `width = fill` widens it. A text's `fit` is `wrap` where none is given, so a text in a
+  column wraps. A `spacer` fills both ways; a `rule` fills across and is one unit high. A `scroll` lays out as a clipping
+  column (a row for `axis = across`, a stack for `both`); a window, a `group`, a `deck` and a `view` as a stack; a
+  `place` as the container its `as` names, a `free` where none. A `free` child that says no place takes its `.gui`
+  declaration's rectangle, and its size where it gives none; `at` from a point puts the child's own upper left there.
+- **Widest-first shrinking defined**: each round the widest come down to the next widest, or by their share of what is
+  still short, whichever is less. Clay's own loop shares over every child that may shrink and finds the next widest only
+  once the widest has been met in the children's order - not what 10.1 means, not copied. What shrinks: `fit` and `fill`
+  children; a `fill` starts from its least, and the flexbox loop runs only where there is room to spare.
+- **Decision 17 against `least`**: a `shrink` that reaches the least size in the screen's pixels and still does not fit
+  wraps; one stopped by a mod's own `least` above that floor is cut with an ellipsis. An `ellipsis` or a `clip` text raised
+  to the floor that then does not fit wraps too; an `overflow` never does. A text's least is its widest word whatever its
+  `fit`.
+- **`snap = none` between neighbours**: an edge it shares with a snapped neighbour in a row or a column takes that
+  neighbour's rounded edge. A text's box is rounded outward on all four edges. Layout gives both rectangles, `Rect`
+  snapped and `Exact` not; the painter draws a node its motion is moving at `Exact` unless `moving = snapped`.
+- **Grids**: a child whose `col` stands before the cursor starts a new row; rows are as high as their highest child
+  unless `rows` gives them; a `columns` set's `align` (`left`, `centre`, `right`) sets each cell's child across it.
+- **A window's place** (11.3), `CUiWindowPlace`: two edges stretch it, an edge and a size or `centre` and a size place
+  it; an axis its place does not size is as large as layout makes the window; a share is of the screen.
+- **Motion's own figures**: an approach has arrived at 0.999 of the way; a `spring`, not built, moves as an approach of 12.
+  A `drop` comes from the top, a `rise` from the bottom and a `slide` from the left where nothing is said, a bare figure
+  being so many units that way; `fade` and `scale` go nought to one coming and one to nought going; a part of a
+  `sequence` not yet begun holds where it starts; a `pulse` loops unless told; a `flash` is lit at once and let go over
+  its time. A `change` with no time takes a quarter of a second; a `pulse` grows by 1.1, a `lift` raises by 2; `pulse`
+  and `lift` go out and back along half a sine. A roll sets the old and new texts against each other from their ends, a
+  character counting as landed once past half its turn when a change restarts from what is on screen. Under `calm` the
+  flash is held at full until the figure has stood for `calm`, then let go over the flash's time.
+- **A number in a text** (14.1): a separator between thousands is a comma, an apostrophe or a space with exactly three
+  digits after it; a decimal point is a full stop; `k`, `K` and `M` are taken only where no letter follows, so "12 km"
+  and "5 Men" are not shortened. A `count`'s figures between take the new text's decimals, separator, plus and suffix,
+  and its colour; it ends on the screen's text to the character.
+- **Hits**: an element, a `key` and a `field` take a press; a container with a style swallows the pointer; a part
+  without (a label, a picture) takes none. A free child's `turn` and a style's lift and scale move the area as they move
+  what is drawn. Overlap is tested on the outlines, all convex.
+- **Drawing**: the list writes a part's words always and an element's only where it is drawn `face` (`draw` is `face`
+  where a style is given, `own` where none), an element drawn `own` or `both` drawing its own words and picture. A
+  `glow` is a shadow command of no offset whose blur is its reach and whose side is given; a `bar` stands at the left,
+  two units wide, where nothing is said; a `line` along a side runs between that side's cuts, `inset` and half its width
+  inside the shape. Inside a `group` the children's alphas are not multiplied by the group's opacity, which the group
+  applies once. A meter's lit colour is the words' and its unlit clear where `colours` gives none; a ring is ours, two
+  thirds hollow. A roll's characters are drawn one text run each, placed by the measure's advances.
+- **The check** (20.2): *close* is within 2 units; `least_hit` 16 pixels where a theme gives none; *left out* is judged on
+  the union of every variant; *hit not drawn* compares an element's area with where the engine says it takes the pointer,
+  which the client and the tool must hand it; *blur in a group* is a veil, or a material that reads the screen - the
+  engine's by the registry, a mod's by its shader's head - inside a `tilt`, `lean` or `fade` group or a window on the
+  HUD's plane. Each rule is a function of a window laid out (`CUiLaidWindow`).
+- **Registry versions** (the proposal of *Found while building stage 0*, taken): `CUiVersion.Later`, 1.2.0, is the version
+  a row waits at while its computing or drawing is not built; 1.1.0 is a row `Interface/Ui` computes. At 1.2.0 now: every
+  action (13.5's doing is `src/Ui`'s), every effect of the atmosphere and of a group, the marker kind and the top-level
+  `marker` and `effect`, the materials but `brushed`, the kinds `scroll`, `view`, `deck`, `group`, `field`, `canvas` and
+  `effect`, and the keys `states_of`, `tooltip`, `on_press`, `press`, `shortcut`, `walk`, `each`, `key`, a window's
+  `layer`, `veil`, `grip`, `tilt`, `tooltips`, `prepare` and `controller`, a list's `scroll`, `rail`, `row_height`,
+  `columns`, `fill` and `pin`, a box's `from`, an icon's `as`, a place's `item`, an edit's and a field's `hint`, and the
+  shading built-in `content`. A file that uses one is told it came in 1.2.0, and one that `requires` it keeps the
+  original's windows. The shading built-ins' versions are their language's, language 1 being engine 1.1.0
+  (`CUiVersion.OfShade`); `CShadeBuiltIns.All` is now the registry's `ShadeBuiltIns`. The specification's own examples
+  read clean on a 1.2.0 registry, as their tests now read them.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2585,9 +2689,10 @@ the statements' forms - each compiled, and each listed the sentinel. Not seen in
   drawn.
 - **Godot's tween's ease names as Penner's set**: recalled; the eases here are defined by their own functions
   (section 14), so nothing leans on it.
-- **Layout's borrowed rules are read, not run**: Clay's passes, the flexbox loop, Yoga's measure and rounding and
-  the CSS definitions were each read in their source and are cited where used (section 7, 9.2, 10.1); `CUiLayout`
-  written to them, and its tests on their known cases, are not.
+- **Layout's borrowed rules are run against cases worked by hand, not against the sources' own code**: Clay's passes,
+  the flexbox loop, Yoga's measure and rounding and the CSS definitions were each read in their source (section 7,
+  9.2, 10.1); `CUiLayout` is written to them and tested on their known cases - CSS Color 5's mix, 9.7's freezes, the
+  33/34/33 row, a scale of 1.5 - but no case was run through Clay, Yoga or a browser beside it.
 - **Widest-first shrinking beside weighted growing**: each is one source's rule; that the two sit well together in
   one row - a `fill` child at its least while `fit` children shrink - is argued, not tried.
 - **`snap` in motion** (drawn unsnapped, snapping at rest): that the last fraction of a pixel eases without a
@@ -2611,4 +2716,9 @@ the statements' forms - each compiled, and each listed the sentinel. Not seen in
 
 All of it but `lib/OpenHOI3.Content/Ui`: the reader, the registry, layering by name and the check at load (sections 5,
 6 and 20.1), tested in `tests/.../Content/Ui`, and not yet called by the client - `CUiLoader.Load(directories, types)`
-beside `CWindowSceneReader.Read` in `CGuiContext`, and `CUiOlderMeans.Check` once the scenes and motions are read.
+beside `CWindowSceneReader.Read` in `CGuiContext`, and `CUiOlderMeans.Check` once the scenes and motions are read; and
+`lib/OpenHOI3.Interface/Ui`: tokens, conditions, bindings, the tree, styles, layout, motion and a value's change, hits,
+the display list and the check's rules (section 5), tested in `tests/.../Interface/Ui` and called by nothing yet.
+**Nothing is drawn**: `src/Ui` (the surface, the builder of elements, the animator, effects, materials) and
+`tools/OpenHOI3.UiCheck` are not built, so a row of the registry at 1.1.0 is one computed, not yet one seen; the rows
+neither computed nor drawn wait at 1.2.0 (*Found while building Interface/Ui*).
