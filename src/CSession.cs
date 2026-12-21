@@ -241,7 +241,25 @@ public partial class CSession : Node
 		_minimapCarried = carried;
 		_minimap.PivotOffset = _minimap.PictureMiddle;
 		_minimap.Scale = scale;
-		_minimap.Position = _barScene.Position + carried;
+		ShiftMinimap(_barScene.Position + carried);
+	}
+
+	/// <summary>
+	/// The minimap, which covers the screen, moved by its offsets: its anchors kept at the screen's edges, so that it goes on
+	/// filling the screen when the screen changes shape. Setting its position instead fixed its size at what it was then,
+	/// and as the bar's scene moves before the minimap has followed a new size, a wider or narrower window left the
+	/// picture, laid from the minimap's lower right corner, where the old size put it.
+	/// </summary>
+	private void ShiftMinimap(Vector2 by)
+	{
+		if (_minimap is null)
+		{
+			return;
+		}
+		_minimap.OffsetLeft = by.X;
+		_minimap.OffsetRight = by.X;
+		_minimap.OffsetTop = by.Y;
+		_minimap.OffsetBottom = by.Y;
 	}
 	private CWarfareView? _warfare;
 	private CStrategicEffectsView? _strategicEffects;
@@ -1642,9 +1660,8 @@ public partial class CSession : Node
 			// engine, moves with it (frontendlook.md, section 10).
 			if (messageLog.Bar?.Scene is Control barScene)
 			{
-				CMinimapView minimap = _minimap;
 				_barScene = barScene;
-				barScene.ItemRectChanged += () => minimap.Position = barScene.Position + _minimapCarried;
+				barScene.ItemRectChanged += () => ShiftMinimap(barScene.Position + _minimapCarried);
 			}
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
