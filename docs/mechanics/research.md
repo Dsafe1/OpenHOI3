@@ -253,7 +253,8 @@ progress needs.
 ## 8. Ours, and what the savegames confirm
 
 - **The queue is set by a command**, whole: a list of technologies, each of which must
-  exist, appear once and be allowed. A country nobody plays has its queue filled by its tech minister,
+  exist and appear once, and each it adds be allowed - one already queued may stay where its
+  `allow` has stopped holding, as section 2 keeps it. A country nobody plays has its queue filled by its tech minister,
   through `CStartResearchCommand` and `CStopResearchCommand` (`ministers.md`, sections 2 and 3).
 - **A level's effect applies at once**, by rebuilding the country's technology totals.
 - **A theory shared between countries** is read at the higher of the two levels (section 3;

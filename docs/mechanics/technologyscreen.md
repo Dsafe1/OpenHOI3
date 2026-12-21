@@ -254,9 +254,12 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   `src/Screens/CTechnologyView.cs` and the four entry classes beside it find the elements
   and set them.
 - **Every change to the queue is one command carrying the whole queue**
-  (`CSetResearchQueueCommand`), which the game refuses if any technology in it may not be
-  researched - so a project that has become impossible has to be cancelled before the
-  queue can be changed otherwise.
+  (`CSetResearchQueueCommand`), which the game refuses if a technology it adds may not be
+  researched. A project already queued whose `allow` has stopped holding - a technology
+  that asks for a war, once the war is over - may stay, be moved and be cancelled: the
+  research gives it nothing and it keeps its place (`research.md`, section 2). Until a
+  player's report, the command refused it too, and with two such projects queued nothing
+  on the queue could be changed.
 - **What each project is given is worked out for the screen as the day's research would
   work it out** (`CResearch.ShareOut`), so the backgrounds and dates are right the moment
   the queue is changed, before a day has run.

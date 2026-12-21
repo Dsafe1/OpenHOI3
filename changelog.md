@@ -27,6 +27,7 @@ for testing and have no section of their own: the first release is the one being
 - The selection groups of Ctrl and a digit are kept in a save.
 - The message log's category boxes follow `settings.txt` and are kept between games.
 - The leader window comes up over the order of battle browser's second list.
+- A queued technology that may no longer be researched no longer locks the queue.
 
 ## [1.0.0] - 2026-12-20
 

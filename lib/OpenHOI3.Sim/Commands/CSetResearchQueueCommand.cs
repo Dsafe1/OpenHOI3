@@ -5,8 +5,11 @@ namespace OpenHOI3.Sim.Commands;
 
 /// <summary>
 /// A country setting what it researches, and in what order: the whole queue at once. It
-/// is refused if any technology in it does not exist, is there twice, or may not be
-/// researched by that country now.
+/// is refused if any technology in it does not exist, or is there twice, or is added by it
+/// and may not be researched by that country now. A technology already queued whose
+/// <c>allow</c> has stopped holding may stay and be moved: the research gives it nothing
+/// and it keeps its place, as in the original (<c>docs/mechanics/research.md</c>, section 2),
+/// so refusing it would lock the queue until it was taken off.
 /// </summary>
 public sealed class CSetResearchQueueCommand : CCommand
 {
@@ -28,8 +31,11 @@ public sealed class CSetResearchQueueCommand : CCommand
 		var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
 		foreach (string name in _technologies)
 		{
-			if (!seen.Add(name) || !state.Technologies.TryGetValue(name, out CTechnology? technology)
-				|| !CResearch.MayResearchNext(state, country, technology))
+			if (!seen.Add(name) || !state.Technologies.TryGetValue(name, out CTechnology? technology))
+			{
+				return false;
+			}
+			if (!country.ResearchQueue.Contains(technology.Name) && !CResearch.MayResearchNext(state, country, technology))
 			{
 				return false;
 			}

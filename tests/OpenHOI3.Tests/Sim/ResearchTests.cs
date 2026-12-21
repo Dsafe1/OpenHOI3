@@ -775,4 +775,33 @@ public class ResearchTests
 		simulation.RunHours(1);
 		Assert.Empty(country.ResearchQueue);
 	}
+
+	[Fact]
+	public void AQueuedTechnologyThatMayNoLongerBeResearchedDoesNotLockTheQueue()
+	{
+		// Two projects whose allow stopped holding after they were queued, as a war's end does to one that asks for a war.
+		CCountry country = Country();
+		string[] names = { "gate", "lapsed", "other", "plain", "new" };
+		CGameState state = State(country, Technology("gate"), Technology("lapsed", allow: Allow("gate = 1", names)),
+			Technology("other", allow: Allow("gate = 1", names)), Technology("plain"), Technology("new"),
+			Technology("late", allow: Allow("gate = 1", names)));
+		country.ResearchQueue.AddRange(new[] { "lapsed", "plain", "other" });
+		var simulation = new CSimulation(state);
+
+		// One added, the two that lapsed kept and moved.
+		simulation.Post(new CSetResearchQueueCommand(country.Tag, new[] { "plain", "other", "lapsed", "new" }));
+		simulation.RunHours(1);
+		Assert.Equal(new[] { "plain", "other", "lapsed", "new" }, country.ResearchQueue);
+
+		// One cancelled while the other is still on.
+		simulation.Post(new CSetResearchQueueCommand(country.Tag, new[] { "plain", "other", "new" }));
+		simulation.RunHours(1);
+		Assert.Equal(new[] { "plain", "other", "new" }, country.ResearchQueue);
+
+		// What is not queued is still refused if it may not be researched - "late", and "lapsed" now that it is off.
+		simulation.Post(new CSetResearchQueueCommand(country.Tag, new[] { "plain", "other", "new", "late" }));
+		simulation.Post(new CSetResearchQueueCommand(country.Tag, new[] { "plain", "other", "new", "lapsed" }));
+		simulation.RunHours(1);
+		Assert.Equal(new[] { "plain", "other", "new" }, country.ResearchQueue);
+	}
 }
