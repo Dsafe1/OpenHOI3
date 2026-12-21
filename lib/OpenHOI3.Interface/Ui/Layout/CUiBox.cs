@@ -123,6 +123,9 @@ public sealed class CUiBox
 	/// <summary>Its words' own width on the lines they take: what a text measures, beside its room.</summary>
 	public double TextWidth { get; internal set; }
 
+	/// <summary>Its words' height on the lines they take.</summary>
+	public double TextHeight { get; internal set; }
+
 	/// <summary>Whether its words were cut - an ellipsis, a clip, more lines than <c>lines</c>.</summary>
 	public bool TextCut { get; internal set; }
 

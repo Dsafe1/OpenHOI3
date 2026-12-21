@@ -709,6 +709,10 @@ public static class CUiLayout
 					{
 						result = OneLine(size);
 						box.TextCut = style.Fit != EUiTextFit.Overflow;
+						if (box.TextCut)
+						{
+							result = result with { Width = room };     // cut to its room
+						}
 						box.Overflows |= style.Fit == EUiTextFit.Overflow;
 					}
 					break;
@@ -728,6 +732,7 @@ public static class CUiLayout
 			box.TextSize = size;
 			box.Lines = lines;
 			box.TextWidth = result.Width;
+			box.TextHeight = height;
 			_textHeight[box] = height;
 		}
 
