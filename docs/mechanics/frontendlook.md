@@ -839,10 +839,8 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   (`up_panel.tscn`, 2026-12-20: the user, "only [the brigades] and below should be scrollable, all together").
   `list.ScrollFrom("")` scrolls every entry so, a list of rows too, which it lays out by their heights from then on;
   `list.ScrollToOffset(offset, eased)` sends the part scrolled to an offset, eased or at once (a dragged rail); entries of
-  the part lying well outside what it shows are hidden, so a long list is not all drawn; a list emptied by
-  `ClearKeepingPlace` and filled again in the frame keeps its offset, as a list of rows keeps its place. BlackICE's leader
-  window scrolls its generals and its trait filter so, and the production screen its queue, needs, convoys and trade
-  (2026-12-21: the user, the list "doesn't feel smooth when scrolling"; "make the scrolling feel good").
+  the part lying well outside what it shows are hidden, so a long list is not all drawn. BlackICE's leader window scrolls
+  its generals and its trait filter so (2026-12-21: the user, the list "doesn't feel smooth when scrolling").
 - **A screen's code-made content handed to a scene as data.** The statistics screen makes its tables and pies in code, not
   from the files' elements. Where its window's scene carries the root meta `openhoi_draws = true` it makes none of them:
   the screen (`window.get_parent()`, `CLedgerView`) offers `Page()` - the page's `title`, `page`, `count`, the player's
