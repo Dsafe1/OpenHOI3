@@ -1717,6 +1717,20 @@ public partial class CSession : Node
 					layer.MoveChild(_nativePages, (_events?.OverBar ?? (Node)offers).GetIndex());
 				}
 			}
+			// Ours, for a mod's scene (frontendlook.md, section 10): the Statistics and the strategic warfare drawn by a scene
+			// are a card over the whole screen, its veil holding the pointer, so they stand over the top bar as a page's own
+			// window does. Drawn by the original's files they stay under it.
+			if (offers is not null)
+			{
+				foreach (Control? card in new Control?[] { _statistics is { DrawnByScene: true } ? _statistics : null,
+					_warfare is { DrawnByScene: true } ? _warfare : null })
+				{
+					if (card is not null)
+					{
+						layer.MoveChild(card, (_events?.OverBar ?? (Node)offers).GetIndex());
+					}
+				}
+			}
 			// A playback's bar: that it is one, the country looked through, and the choice of another (docs/replay.md,
 			// section 16).
 			if (State.Replay is { IsReplaying: true } && Net is null)

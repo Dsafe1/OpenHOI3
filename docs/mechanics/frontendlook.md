@@ -852,6 +852,10 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
 - **Drawn once unseen.** The statistics screen (a table and a pie page) and every kind of strategic warfare, where a
   scene draws them, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their `DrawUnseen`),
   as the country screens are: the first showing of a kind's panel stalled a frame for a fifth of a second (2026-12-20).
+- **Over the top bar.** The statistics screen and the strategic warfare screen, where a scene draws them, stand over the
+  top bar as a native page's own window does (`CSession`, where the screens are made): such a scene is a card over a
+  veil that holds the whole screen, and the bar must not be pressed through it. Drawn by the original's files they stay
+  under the bar (2026-12-21).
 - **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
   callable of each entry, and lists those it answers true for, the rest hidden and laid out as if not there, the list at
   its top; `list.ClearFilter()` lists them all again; the list drops the filter as it is filled or emptied again
