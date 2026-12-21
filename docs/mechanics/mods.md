@@ -36,9 +36,24 @@ Irae Götterdämmerung, Dies Irae USA, Secret Weapons of WWII; the user's accoun
 Their Finest Hour's mods, which is all the launcher offers (`docs/launcher.md`, section 4). Of two descriptors of one name the first is kept.
 
 *Ours*: `CModReader` reads the keys above and **reports every other** - `extend` and `replace` among them - where the
-original drops them without a word - **but one of ours, `engine`**: the version of the engine a mod is made for, which the
+original drops them without a word - **but two of ours. The first is `engine`**: the version of the engine a mod is made for, which the
 launcher starts it on (`docs/launcher.md`, section 3). The original passes over it as over any key it does not know, so a
-descriptor with one stays valid there; the engine itself does nothing with it. An `archive` is **not read**: a mod with a `path` as well is laid over from its folder
+descriptor with one stays valid there; the engine itself does nothing with it. **And a second of ours,
+`openhoi_save_compat`**: the `user_dir` of an earlier version of the mod whose saves this version says it loads, one line
+each, quoted, repeated as `replace_path` is -
+
+    openhoi_save_compat = "BlackICE 16.0"
+    openhoi_save_compat = "BlackICE 16.0.1"
+
+- never a block, which the original would not step over (`docs/enhanced.md`, *The shape*), and the `user_dir` rather
+than the version's `name` because the saves are in that folder, which stays in the Documents folder after the version
+itself is removed. Each value is kept once, in the file's order; an empty one is reported. Nothing chains: a version
+names every earlier one it loads, its author being the one who knows where a save stopped carrying over. In an enhanced
+game the lobby lists those versions' saves below its own (`frontend.md`, section 3) - from the player's folder the
+selected mods would have with that mod's `user_dir` the earlier one (`CDirectorySettings.UserFolderWith`), and the
+enhanced game's folder of saves below it; the original has nothing of it, and a game that is not enhanced reads the line
+and lists nothing. The engine takes the mod's word: nothing tests that such a save loads, and what it names that the
+version no longer has is reported as the loader reports any such thing. An `archive` is **not read**: a mod with a `path` as well is laid over from its folder
 and that is said; one with an archive alone lays nothing (`docs/worklist.md`, *Loose ends*). A `path` that is no folder is said; the
 original's mount of it fails silently and its `user_dir` still applies (*likely*), as here.
 

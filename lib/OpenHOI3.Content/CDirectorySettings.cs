@@ -75,12 +75,7 @@ public sealed class CDirectorySettings
 		GameRoot = gameRoot;
 		Mods = mods ?? Array.Empty<CMod>();
 		DocumentsFolder = documentsFolder ?? DefaultDocumentsFolder(gameRoot);
-		// Joined in the order they are mounted, the back first.
-		string joined = string.Join(CModRules.UserDirJoiner, Mods.Reverse().Select(m => m.UserDir).Where(d => d is { Length: > 0 }));
-		// A user_dir may be written with '\' between its folders, which off Windows is no separator.
-		UserFolder = joined.Length > 0
-			? Path.Combine(DocumentsFolder, joined.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar))
-			: DocumentsFolder;
+		UserFolder = UserFolderOf(m => m.UserDir);
 		var layers = new List<string>();
 		if (Mods.Count > 0 && CModRules.UserFolderIsLayer)
 		{
@@ -108,6 +103,27 @@ public sealed class CDirectorySettings
 			layers.Add(layer.Length == 0 ? gameRoot : Path.Combine(gameRoot, layer));
 		}
 		_layers = layers.ToArray();
+	}
+
+	/// <summary>
+	/// The player's folder the selected mods would have were one of them's <c>user_dir</c> another: an earlier version's,
+	/// which its <c>openhoi_save_compat</c> names (<c>docs/mechanics/mods.md</c>, section 1) - joined as
+	/// <see cref="UserFolder"/> is, that mod's place taken by it.
+	/// </summary>
+	public string UserFolderWith(CMod mod, string userDir)
+	{
+		return UserFolderOf(m => ReferenceEquals(m, mod) ? userDir : m.UserDir);
+	}
+
+	/// <summary>The Documents folder's subfolder of the mods' player folders, each mod's as it is given, joined with '_'.</summary>
+	private string UserFolderOf(Func<CMod, string?> userDir)
+	{
+		// Joined in the order they are mounted, the back first.
+		string joined = string.Join(CModRules.UserDirJoiner, Mods.Reverse().Select(userDir).Where(d => d is { Length: > 0 }));
+		// A user_dir may be written with '\' between its folders, which off Windows is no separator.
+		return joined.Length > 0
+			? Path.Combine(DocumentsFolder, joined.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar))
+			: DocumentsFolder;
 	}
 
 	/// <summary>

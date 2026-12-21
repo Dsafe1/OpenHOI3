@@ -16,6 +16,7 @@ for testing and have no section of their own: the first release is the one being
 - The Arcade game mode can be chosen in the lobby.
 - The log names the graphics card and says the game's memory every five minutes.
 - A mod's window page can show the game's memory and write a memory report.
+- A mod can list an earlier version's saves in the lobby, marked as compatible.
 
 ### Changed
 

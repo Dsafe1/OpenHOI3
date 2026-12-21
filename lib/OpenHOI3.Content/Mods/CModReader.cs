@@ -22,10 +22,17 @@ public static class CModReader
 	};
 
 	/// <summary>
-	/// The one key of ours a <c>.mod</c> file may hold, which the original passes over: the version of the engine the mod
-	/// is made for (<c>docs/launcher.md</c>, section 3).
+	/// A key of ours a <c>.mod</c> file may hold, which the original passes over: the version of the engine the mod is made
+	/// for (<c>docs/launcher.md</c>, section 3).
 	/// </summary>
 	public const string EngineKey = "engine";
+
+	/// <summary>
+	/// The other key of ours, which the original passes over too: the <c>user_dir</c> of an earlier version of the mod
+	/// whose saves this one loads, a line each - one scalar line, never a block, which the original would not step over
+	/// (<c>docs/mechanics/mods.md</c>, section 1).
+	/// </summary>
+	public const string SaveCompatKey = "openhoi_save_compat";
 
 	/// <summary>The words of the report of a key no <c>.mod</c> file has, by which the launcher leaves it to the log.</summary>
 	public const string UnknownKeyNote = "is not a key of a .mod file";
@@ -165,6 +172,7 @@ public static class CModReader
 		string archive = "";
 		string? userDir = null;
 		string? engine = null;
+		var compatible = new List<string>();
 		var replaced = new List<string>();
 		var dependencies = new List<string>();
 		// The lines of the path and archive that stand, the last given, for what is said of them.
@@ -213,6 +221,17 @@ public static class CModReader
 					// Ours, which the original passes over: the engine the mod is made for (docs/launcher.md, section 3).
 					engine = entry.Value.Length > 0 ? entry.Value : null;
 					break;
+				case SaveCompatKey:
+					// Ours too: an earlier version's player folder, whose saves this version says it loads.
+					if (entry.Value.Trim().Length == 0)
+					{
+						warn(CDiagnostics.Located(virtualPath, entry.Line, $"'{SaveCompatKey}' names no folder; ignored"));
+					}
+					else if (!compatible.Contains(entry.Value, StringComparer.OrdinalIgnoreCase))
+					{
+						compatible.Add(entry.Value);
+					}
+					break;
 				case "checksum":
 				case "affects_checksum":
 				case "steam_id":
@@ -252,6 +271,6 @@ public static class CModReader
 				$"its path is written with a backslash, so its {replaced.Count} replace_path lines do nothing, as in the original"));
 		}
 		return new CMod(name, Path.GetFullPath(file), virtualPath, folder, path.Length > 0 ? path : null, archive.Length > 0 ? archive : null,
-			userDir, replaced, dependencies, engine);
+			userDir, replaced, dependencies, engine, compatible.Count > 0 ? compatible : null);
 	}
 }

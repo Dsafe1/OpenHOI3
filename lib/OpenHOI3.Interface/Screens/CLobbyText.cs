@@ -61,6 +61,26 @@ public static class CLobbyText
 		return CReplayText.Text(localise, SaveFolderTipKey, SaveFolderTip).Replace("$FOLDER$", folder);
 	}
 
+	/// <summary>
+	/// The mod's window laid in a row of the Saved Games list whose save is an earlier version's, which the mod's
+	/// <c>.mod</c> file says it loads - ours (<c>docs/mechanics/frontend.md</c>, section 3). With none declared such a row
+	/// is listed all the same, unmarked.
+	/// </summary>
+	public const string SaveCompatWindowName = "openhoi_lobby_save_compat";
+
+	/// <summary>The element of <see cref="SaveCompatWindowName"/> that carries the tooltip: an icon, or a button.</summary>
+	public const string SaveCompatMarkName = "save_compat";
+
+	public const string SaveCompatTipKey = "OPENHOI_SAVE_COMPAT_TIP";
+	public const string SaveCompatTip =
+		"Saved with $VERSION$. This version declares it can load that version's saves; a game saved from it is kept with this version's saves.";
+
+	/// <summary>The mark's tooltip: the mod's text, or the words in its place, with the earlier version's folder put in.</summary>
+	public static string SaveCompatTooltip(Func<string, string> localise, string userDir)
+	{
+		return CReplayText.Text(localise, SaveCompatTipKey, SaveCompatTip).Replace("$VERSION$", userDir);
+	}
+
 	private static readonly string[] Months =
 	{
 		"January", "February", "March", "April", "May", "June",

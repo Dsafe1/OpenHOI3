@@ -96,6 +96,19 @@ the install's - in the system's file browser, making it first where no save has 
 BlackICE's working copy: shown on Saved Games with its tooltip, the press made the folder and opened it, hidden again
 on Historical Start.
 
+**The saves of an earlier version** (*Ours*, an enhanced game's, at the user's request): a mod's `.mod` file may name
+earlier versions of it whose saves this one loads, by their `user_dir`s (`openhoi_save_compat`, `mods.md`, section 1).
+Below the list's own rows come those versions' saves, version by version in the file's order and newest first in each,
+from each one's enhanced folder of saves (`CSaveCompat`). A name both lists hold is listed twice, a row each, as the
+saves are two. A mod declares the window `openhoi_lobby_save_compat`, laid in each such row by its own position and
+orientation - BlackICE's `interface/openhoi/lobbysavecompat.gui` puts the original's own green arrow in a box,
+`GFX_tech_prio_up`, at the right end of the card - and its element `save_compat`, an icon or a button, carries the
+tooltip OPENHOI_SAVE_COMPAT_TIP with `$VERSION$` the earlier version's `user_dir`, with words of ours where the mod's
+tables have none (`CLobbyText`); a button pressed chooses the row's save, as the row does. With no window declared the
+rows are listed unmarked. Chosen, such a save loads as any other; saved again, the game goes to this version's folder, so
+a campaign moves across with its first save. Neither the in-game save dialog nor a replay takes them: a save is written
+to the game's own folder, and a replay plays only on the rules it was recorded with.
+
 **Choosing a country** (B.4): a click on the map chooses **the owner of the province** - not its holder - where it has
 one [exe]; a save's country may be changed so, its own player then left to the AI. A shield of the start chooses too.
 

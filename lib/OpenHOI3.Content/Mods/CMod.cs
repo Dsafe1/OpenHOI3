@@ -18,5 +18,9 @@ namespace OpenHOI3.Content.Mods;
 /// <param name="Dependencies">The names in its <c>dependencies</c> block.</param>
 /// <param name="Engine">The <c>engine</c> line - a key of ours, not the original's: the version of the engine the mod is
 /// made for, which it ships in its folder's <c>engine</c> (<c>docs/launcher.md</c>, section 3); null where it names none.</param>
+/// <param name="SaveCompatible">The <c>openhoi_save_compat</c> lines - a key of ours too: the <c>user_dir</c>s of the
+/// mod's earlier versions whose saves it says it loads, in the file's order, each once; the lobby lists those saves
+/// below its own in an enhanced game (<c>docs/mechanics/mods.md</c>, section 1). Null where it names none.</param>
 public sealed record CMod(string Name, string File, string VirtualPath, string? Folder, string? PathAsWritten, string? Archive,
-	string? UserDir, IReadOnlyList<string> ReplacePaths, IReadOnlyList<string> Dependencies, string? Engine = null);
+	string? UserDir, IReadOnlyList<string> ReplacePaths, IReadOnlyList<string> Dependencies, string? Engine = null,
+	IReadOnlyList<string>? SaveCompatible = null);

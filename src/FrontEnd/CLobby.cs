@@ -621,7 +621,11 @@ public partial class CLobby : Control
 		}
 	}
 
-	/// <summary>The player's folder of saves and the install's, newest first, a row each, none ticked.</summary>
+	/// <summary>
+	/// The player's folder of saves and the install's, newest first, a row each, none ticked; then, in an enhanced game,
+	/// each earlier version's folder the mod says it loads the saves of, newest first in each and each row marked - a
+	/// name in two folders listed from both (<c>docs/mechanics/frontend.md</c>, section 3).
+	/// </summary>
 	private void FillSaves()
 	{
 		_saveBoxes.Clear();
@@ -633,40 +637,83 @@ public partial class CLobby : Control
 		List<string> folders = SaveFolders();
 		foreach (string file in CSaveFiles.List(folders))
 		{
-			if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box
-				|| CSaveFiles.Find(folders, file) is not { } path)
+			AddSaveRow(list, folders, file, compatible: null);
+		}
+		foreach (CSaveCompatFolder compatible in CSaveCompat.Folders(_frontEnd.Directories))
+		{
+			var only = new List<string> { compatible.Folder };
+			foreach (string file in CSaveFiles.List(only))
 			{
-				continue;
+				AddSaveRow(list, only, file, compatible);
 			}
-			CSaveHeader header = CSaveHeader.Read(path);
-			if (row.FindTextBox("title") is { } title)
+		}
+	}
+
+	/// <summary>A row of the list for a save of the folders, marked with the mod's window where it is an earlier version's.</summary>
+	private void AddSaveRow(CGuiListBox list, List<string> folders, string file, CSaveCompatFolder? compatible)
+	{
+		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box
+			|| CSaveFiles.Find(folders, file) is not { } path)
+		{
+			return;
+		}
+		CSaveHeader header = CSaveHeader.Read(path);
+		if (compatible is not null)
+		{
+			MarkCompatible(row, compatible, () => ChooseSave(path, header, box));
+		}
+		if (row.FindTextBox("title") is { } title)
+		{
+			title.Text = CSaveFiles.RowText(file);
+		}
+		if (row.FindTextBox("date") is { } date)
+		{
+			date.Text = header.Hours is { } hours ? CLobbyText.Date(Localise, hours) : "";
+		}
+		CGuiButton? shield = row.TryFindButton("shield");
+		if (shield is not null)
+		{
+			if (header.Player is { } player && World.Country(player) is { } country)
 			{
-				title.Text = CSaveFiles.RowText(file);
+				shield.SetCountry(country);
 			}
-			if (row.FindTextBox("date") is { } date)
+			else
 			{
-				date.Text = header.Hours is { } hours ? CLobbyText.Date(Localise, hours) : "";
+				shield.Visible = false;
 			}
-			CGuiButton? shield = row.TryFindButton("shield");
-			if (shield is not null)
-			{
-				if (header.Player is { } player && World.Country(player) is { } country)
-				{
-					shield.SetCountry(country);
-				}
-				else
-				{
-					shield.Visible = false;
-				}
-			}
-			box.Checked = false;
-			box.Pressed += () => ChooseSave(path, header, box);
-			if (shield is not null)
-			{
-				shield.Pressed += () => ChooseSave(path, header, box);
-			}
-			_saveBoxes.Add(box);
-			list.Add(row);
+		}
+		box.Checked = false;
+		box.Pressed += () => ChooseSave(path, header, box);
+		if (shield is not null)
+		{
+			shield.Pressed += () => ChooseSave(path, header, box);
+		}
+		_saveBoxes.Add(box);
+		list.Add(row);
+	}
+
+	/// <summary>
+	/// The mod's mark laid in a row whose save is an earlier version's, its tooltip naming the version: the window
+	/// <c>openhoi_lobby_save_compat</c> placed by its own position and orientation in the row, its <c>save_compat</c> an
+	/// icon or a button - a button pressed choosing the row's save, as the row does. None where the mod declares none.
+	/// </summary>
+	private void MarkCompatible(CGuiWindow row, CSaveCompatFolder compatible, Action choose)
+	{
+		if (_context.Types.FindWindow(CLobbyText.SaveCompatWindowName) is null
+			|| CGuiWindow.Create(_context, CLobbyText.SaveCompatWindowName) is not { } mark)
+		{
+			return;
+		}
+		row.AddChild(mark);
+		Func<CTooltip> tooltip = () => new CTooltip { Text = CLobbyText.SaveCompatTooltip(Localise, compatible.UserDir) };
+		if (mark.TryFindButton(CLobbyText.SaveCompatMarkName) is { } button)
+		{
+			button.Tooltip = tooltip;
+			button.Pressed += choose;
+		}
+		else if (mark.TryFindIcon(CLobbyText.SaveCompatMarkName) is { } icon)
+		{
+			icon.Tooltip = tooltip;
 		}
 	}
 
