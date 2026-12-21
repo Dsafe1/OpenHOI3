@@ -1901,3 +1901,14 @@ wrong before the font's own arithmetic was read.
   the opening event fired in a recorded game and, between machines, by every player on the game the host sent at its
   first frame (a new line `N`); and smaller costs taken off the frame. `frontend.md`, the lobby's tabs; `mapdraw.md`,
   sections 7 and 9; `frontendlook.md`, sections 3 and 10; `multiplayer.md`, its lines.
+
+- **The interface language, stage 0** (2026-12-21, enhanced look branch): a mod's windows declared in its own files,
+  `interface/openhoi/ui/**/*.ui` in the Clausewitz syntax - tokens, themes and densities, styles with layers and states,
+  containers laid out by Clay's passes and the flexbox loop, a value's `change` - read and checked at load
+  (`lib/OpenHOI3.Content/Ui`), resolved, laid out and turned into a display list with no engine
+  (`lib/OpenHOI3.Interface/Ui`), drawn by the client's surface over the original's elements, still found by their names
+  (`src/Ui`); materials in a shading language of the mod's, `.shade`, checked and written into Godot shaders, a refused
+  one caught by a sentinel uniform and worded by a logger; reload on save (`--uiwatch`), an inspector (Ctrl+Shift+U),
+  `--uicheck` headless; and `tools/OpenHOI3.UiCheck`, every window laid out on ten screens under every theme and
+  density with no window. It replaces a mod's Godot scenes, which go at its end; with no `interface/openhoi/ui/` nothing
+  changes. `docs/mechanics/uilanguage.md` (the spec, its section 24 for how each piece was built), `docs/uicheck.md`.
