@@ -161,7 +161,7 @@ internal sealed class CUiCheckRun
 		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
 
 		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);
-		CUiHits hits = CUiHits.Build(tree, root, builder.Styles);
+		CUiHits hits = CUiHits.Build(tree, root, builder.Styles, look);
 		var findings = new List<CUiFinding>();
 		if (type is not null)
 		{

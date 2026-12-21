@@ -1,3 +1,5 @@
+using OpenHOI3.Interface.Ui.Groups;
+
 namespace OpenHOI3.Interface.Ui.Draw;
 
 /// <summary>
@@ -8,4 +10,7 @@ namespace OpenHOI3.Interface.Ui.Draw;
 public sealed record CUiDrawGroup(int Node, bool Push, string Effect) : CUiDrawCommand(Node)
 {
 	public double Opacity { get; init; } = 1;
+
+	/// <summary>A <c>lean</c>'s mapping; null for any other effect.</summary>
+	public CUiLean? Lean { get; init; }
 }

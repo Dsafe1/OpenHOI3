@@ -274,7 +274,7 @@ public class UiValidationTests
 	public void A_tint_on_a_picture_that_is_no_mask_and_a_material_reading_the_screen_inside_a_group_are_reported()
 	{
 		var fixture = new UiFixture();
-		fixture.Load("""
+		fixture.Load(null, CUiRegistry.Standard.WithVersion(OpenHOI3.Content.Ui.Schema.CUiVersion.Later), """
 			masks = { GFX_sign }
 			window = { name = w column = {
 				picture = { sprite = GFX_sign tint = "#FF0000" }

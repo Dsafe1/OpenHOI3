@@ -90,7 +90,7 @@ public partial class CUiRail : Control, IUiMoving
 
 	public bool Resolve(double now)
 	{
-		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
 		bool scrolls = _list.Scrolls;
 		MouseFilter = scrolls ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
 		var sheet = new CUiStyleSheet(_client.Look, null, _client.StyleChains);

@@ -776,7 +776,7 @@ public partial class CUiSurface : Control, IUiMoving
 
 	public override void _EnterTree()
 	{
-		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
 		_client.Made(this);
 		_client.Context.DrawnAtChanged += OtherMoved;
 		CUiRect canvas = Screen();
@@ -928,7 +928,7 @@ public partial class CUiSurface : Control, IUiMoving
 		}
 		else if (aimed)
 		{
-			_hits = CUiHits.Build(_tree, _root, HitStyles());
+			_hits = CUiHits.Build(_tree, _root, HitStyles(), Look);
 		}
 		foreach (int node in _active.ToList())
 		{
@@ -1122,7 +1122,7 @@ public partial class CUiSurface : Control, IUiMoving
 			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
 		};
 		_list = _drawer.Build();
-		_hits = CUiHits.Build(_tree, _root, HitStyles());
+		_hits = CUiHits.Build(_tree, _root, HitStyles(), Look);
 		PlaceWindow(placed);
 		PlaceElements();
 		if (_painter is not null)
@@ -1523,7 +1523,7 @@ public partial class CUiSurface : Control, IUiMoving
 		}
 		if (Aim(_tree.Nodes[node], states))
 		{
-			_hits = CUiHits.Build(_tree, _root, HitStyles());
+			_hits = CUiHits.Build(_tree, _root, HitStyles(), Look);
 			_client.Animator(this).Want(this);
 		}
 	}

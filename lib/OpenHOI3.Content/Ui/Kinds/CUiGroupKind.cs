@@ -16,11 +16,11 @@ public static class CUiGroupKind
 			{
 				Types = new[] { Registry.CUiValueTypes.Word },
 				WordsFrom = r => r.Effects.Values.Where(effect => effect.IsGroup).Select(effect => effect.Name),
+				WordSince = Effects.CUiEffects.All.Where(effect => effect.IsGroup).ToDictionary(effect => effect.Name, effect => effect.Since),
 				Doc = "a group effect",
 			},
-		}))
+		}, Effects.CUiLeanEffectKind.Own))
 	{
 		Doc = "its children drawn together through an effect",
-		Since = CUiVersion.Later,
 	};
 }

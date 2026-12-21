@@ -9,6 +9,8 @@ using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Shapes;
 using OpenHOI3.Interface.Ui.Styles;
 using OpenHOI3.Interface.Ui.Tree;
+using OpenHOI3.Interface.Ui.Groups;
+using OpenHOI3.Interface.Ui.Tokens;
 
 namespace OpenHOI3.Interface.Ui.Hits;
 
@@ -31,7 +33,8 @@ public sealed class CUiHits
 	/// <summary>Every area, in the order drawn: a later one over an earlier.</summary>
 	public IReadOnlyList<CUiHitArea> Areas { get; }
 
-	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles)
+	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles,
+		CUiLook look)
 	{
 		var areas = new List<CUiHitArea>();
 		var parents = new Dictionary<int, int>();
@@ -75,6 +78,14 @@ public sealed class CUiHits
 				double grow = hit?.Block?.Get("grow") is { } by ? by.Number : 0;
 				declared = grow != 0;
 				outline = Placed(style.Shape.Grown(grow).Outline(box.Rect.Inflate(grow)), box.Rect, style, node.Props.Get("turn")?.Number ?? 0);
+			}
+			// Through every lean it stands in, the innermost first: where it is drawn is where it is pressed.
+			for (int at = box.Node; parents.TryGetValue(at, out int above); at = above)
+			{
+				if (above >= 0 && boxes.TryGetValue(above, out CUiBox? held) && CUiLean.Of(tree.Nodes[above], held.Rect, look) is { } lean)
+				{
+					outline = lean.Forward(outline);
+				}
 			}
 			areas.Add(new CUiHitArea(box.Node, node.Name, outline, order++)
 			{

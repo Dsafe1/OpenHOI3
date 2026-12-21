@@ -18,6 +18,11 @@ public static class CUiEngineShaders
 
 	public static ShaderMaterial Mask => _mask ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiMask.gdshader") };
 
+	private static Shader? _lean;
+
+	/// <summary>A lean group's: its material is each group's own, its buffer and its mapping being so.</summary>
+	public static Shader Lean => _lean ??= GD.Load<Shader>("res://src/Ui/UiLean.gdshader");
+
 	/// <summary>A way of blending by its word; null for <c>mix</c>, and for <c>overlay</c> and <c>mask</c>, which are not built.</summary>
 	public static Material? Blend(string blend) => blend switch
 	{

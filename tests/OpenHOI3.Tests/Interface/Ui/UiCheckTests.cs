@@ -17,7 +17,7 @@ public class UiCheckTests
 		var files = new UiFiles(registry ?? OpenHOI3.Content.Ui.CUiRegistry.Standard, text);
 		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w", width, scale: scale);
 		var window = new CUiLaidWindow(tree, root, builder.Styles, scale);
-		return (window, CUiHits.Build(tree, root, builder.Styles), files);
+		return (window, CUiHits.Build(tree, root, builder.Styles, files.Look()), files);
 	}
 
 	private static List<string> Of(IEnumerable<CUiFinding> findings, EUiFinding kind) =>

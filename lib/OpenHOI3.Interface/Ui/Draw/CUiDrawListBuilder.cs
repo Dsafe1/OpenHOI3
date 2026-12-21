@@ -10,6 +10,7 @@ using OpenHOI3.Interface.Ui.Shapes;
 using OpenHOI3.Interface.Ui.Styles;
 using OpenHOI3.Interface.Ui.Tokens;
 using OpenHOI3.Interface.Ui.Tree;
+using OpenHOI3.Interface.Ui.Groups;
 
 namespace OpenHOI3.Interface.Ui.Draw;
 
@@ -145,7 +146,7 @@ public sealed class CUiDrawListBuilder
 		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : "";
 		if (effect.Length > 0)
 		{
-			before.Add(new CUiDrawGroup(id, true, effect) { Opacity = alpha });
+			before.Add(new CUiDrawGroup(id, true, effect) { Opacity = alpha, Lean = CUiLean.Of(node, box.Rect, _look) });
 			passed = 1;
 		}
 		var flashed = new Dictionary<string, (CUiRgba, double)>(StringComparer.OrdinalIgnoreCase);

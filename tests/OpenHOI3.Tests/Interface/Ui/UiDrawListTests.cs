@@ -230,7 +230,7 @@ public class UiDrawListTests
 	public void The_hit_area_is_the_drawn_shape_the_uppermost_takes_the_pointer_and_a_plate_swallows_it()
 	{
 		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root, _) = Laid();
-		CUiHits hits = CUiHits.Build(tree, root, layout.Styles);
+		CUiHits hits = CUiHits.Build(tree, root, layout.Styles, new UiFiles().Look());
 		Assert.Equal(new[] { tree.Root.Children[0].Id, tree.Find("ok")!.Id }, hits.Areas.Select(area => area.Node));
 		Assert.Equal("ok", hits.At(100, 50)!.Name);
 		Assert.Equal(tree.Root.Children[0].Id, hits.At(11, 35)!.Node);      // in the key's cut corner: the plate under it
@@ -252,7 +252,7 @@ public class UiDrawListTests
 			} }
 			""");
 		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
-		CUiHits hits = CUiHits.Build(tree, root, layout.Styles);
+		CUiHits hits = CUiHits.Build(tree, root, layout.Styles, files.Look());
 		var overlaps = hits.Overlaps().Select(pair => (pair.Earlier.Name, pair.Later.Name)).ToList();
 		Assert.Contains(("a", "b"), overlaps);
 		Assert.DoesNotContain(overlaps, pair => pair.Item2 == "c");      // the later says over

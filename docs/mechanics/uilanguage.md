@@ -1601,7 +1601,7 @@ A `group` draws its children together through one effect:
 | effect | is |
 | --- | --- |
 | `tilt` | one plane turned and pushed by the map camera's motion (`CHudTilt.Forward`; the player's `interface_sway`, `gameoptions.md`) - the HUD's |
-| `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar |
+| `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar: `angle` (degrees, 0 to 85), `about` (`bottom`, `top`, `left`, `right`: the edge that stays) and `distance` (the eye's, from that edge) |
 | `sway` | moved a few units against the camera's motion, sprung |
 | `fade` | one opacity for the whole, so overlapping children do not show through each other |
 
@@ -3044,11 +3044,25 @@ their generator of 1,236 lines gave way to one file of some 600 and the theme's 
 
 | | paused: median / worst | clock at the top speed: median / worst |
 | --- | --- | --- |
-| no screen open | 2.8 / 4.6 | 3.7 / 47 |
-| opening | 3.5 / 23.8 | 4.5 / 61 |
-| open, at rest | 3.5 / 4.1 (37 with a collection) | 4.6 / 30 |
-| the switch to compact, and back | 15 and 12 of restyling, 112 surfaces | 34 and 14, 118 surfaces |
+| no screen open | 2.8 / 4.7 | 3.7 / 22 |
+| opening | 3.5 / 24.3 | 4.8 / 37 |
+| open, at rest | 3.5 / 4.5 (29 with a collection) | 4.5 / 34 |
+| the switch to compact, and back | 15 and 12 of restyling, 112 surfaces | 15 and 13, 116 surfaces |
 
 The switch is inside its 100. Opening paused is inside its 25. With the clock running the worst frames are the game's own - a day
-turned, the borders - and collections of 17 to 24, which the same run has with no screen open. **At rest the surfaces make and
-lay out nothing**; the screen itself still writes its figures every frame, as in the original's look (some 46 KB a frame).
+turned, the borders - and collections of 17 to 25, which the same run has with no screen open; an earlier run of the same had
+61 as the screen opened. **At rest the surfaces make, lay out and paint nothing**: what a press sets easing has settled within
+0.7 seconds. The screen itself still writes its figures every frame, as in the original's look (some 40 KB a frame, 150 once a
+country with actions open to it is chosen).
+
+**Not clean in `UiCheck`**: 63 findings under 30 looks. Most are of a window no screen has written to yet, the words its `.gui`
+declaration gives an element measured in its place; the page is told it runs past the screen's edge, which it does on purpose.
+Left to do: compact's figure titles on a canvas under 1600, and French and German sort heads.
+
+**The `lean` sketch** (22.2), beside it: three keys on a leant plate in the page's header, no art, tried in a game and not kept.
+A `group` with `effect = lean` is drawn flat into a buffer of its own (`src/Ui/CUiLeanBuffer.cs`), as large as the group and some
+room round it, and shown through `UiLean.gdshader`; its keys lit under the pointer and were pressed where they are drawn. **The hit
+areas need no reading back**: a perspective keeps straight lines straight, so each outline's corners go through the same mapping
+(`CUiLean`) and everything that asks where a node is pressed has the answer. So the main menu's bar can be said. **What is
+missing for it**: an element drawn `own` in a leaning group - its picture is a node of its own, not in the buffer, so only what
+the surface draws leans - and the lean itself moving, for the bar's entrance. `tilt`, `sway` and `fade` wait at 1.2.0.

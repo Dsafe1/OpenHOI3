@@ -36,8 +36,15 @@ public sealed class CUiCanvasPainter
 	private readonly Dictionary<CUiCanvasItem, Rid> _rids = new(ReferenceEqualityComparer.Instance);
 	private CUiCanvasItem? _plan;
 
-	public CUiCanvasPainter(CUiClient client, Rid parent)
+	/// <summary>The buffers of the groups drawn through one, by their items.</summary>
+	private readonly Dictionary<Rid, CUiLeanBuffer> _buffers = new();
+
+	/// <summary>The viewport the surface is drawn in: a group's buffer is drawn before it.</summary>
+	private readonly Func<Rid> _viewport;
+
+	public CUiCanvasPainter(CUiClient client, Rid parent, Func<Rid> viewport)
 	{
+		_viewport = viewport;
 		_client = client;
 		_parent = parent;
 	}
@@ -84,6 +91,10 @@ public sealed class CUiCanvasPainter
 			LastDrawn = _rids.Count;
 		}
 		_plan = plan;
+		foreach (CUiLeanBuffer buffer in _buffers.Values)
+		{
+			buffer.Sized(1 / Pixel);                        // another scale: the buffer's own pixels with it
+		}
 	}
 
 	/// <summary>Every item let go: the surface leaving the tree, or made again.</summary>
@@ -93,6 +104,11 @@ public sealed class CUiCanvasPainter
 		{
 			RenderingServer.FreeRid(rid);
 		}
+		foreach (CUiLeanBuffer buffer in _buffers.Values)
+		{
+			buffer.Free();
+		}
+		_buffers.Clear();
 		_rids.Clear();
 		_plan = null;
 	}
@@ -112,10 +128,16 @@ public sealed class CUiCanvasPainter
 		RenderingServer.CanvasItemSetParent(rid, parent);
 		RenderingServer.CanvasItemSetDrawIndex(rid, index);
 		_rids[item] = rid;
+		Rid holds = rid;
+		if (item.Effect?.Lean is not null)
+		{
+			_buffers[rid] = new CUiLeanBuffer(rid, _viewport());
+			holds = _buffers[rid].Canvas;
+		}
 		Apply(item, rid);
 		for (int i = 0; i < item.Children.Count; i++)
 		{
-			Make(item.Children[i], rid, i);
+			Make(item.Children[i], holds, i);
 		}
 	}
 
@@ -131,7 +153,11 @@ public sealed class CUiCanvasPainter
 			}
 			RenderingServer.CanvasItemSetTransform(rid, item.Transform is { } transform ? Transform(transform) : Transform2D.Identity);
 			RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)(item.Effect?.Opacity ?? 1)));
-			if (item.Effect is { Effect: var effect } && effect.Length > 0)
+			if (item.Effect?.Lean is { } lean && _buffers.TryGetValue(rid, out CUiLeanBuffer? buffer))
+			{
+				buffer.Lean(lean, 1 / Pixel);
+			}
+			else if (item.Effect is { Effect: var effect } && effect.Length > 0)
 			{
 				_client.NotBuilt("group " + effect, $"a group's {effect} is not drawn: its children are drawn as they are, at its opacity");
 			}
