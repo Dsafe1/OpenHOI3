@@ -574,7 +574,7 @@ public sealed partial class CGameOptionsWindow : Control
 
 	/// <summary>
 	/// The rows of ours on the Game tab: the window <c>openhoi_game_options</c>, which a mod's interface files declare,
-	/// made as a part of the Game tab and its elements found by their names. An enhanced game's four rows
+	/// made as a part of the Game tab and its elements found by their names. An enhanced game's five rows
 	/// (<see cref="CEnhancedOptionRows"/>), each stepped by its arrows - in any other game put away - and the port's
 	/// (<see cref="CPortRow"/>) and the compressed saves' box (<see cref="CCompressSavesRow"/>), in any game. In an
 	/// enhanced game a window no file declares is reported as any window
@@ -598,8 +598,11 @@ public sealed partial class CGameOptionsWindow : Control
 			string stepped = row;
 			if (enhanced)
 			{
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
-				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
+				// A row that came after a mod's file was written stands only where the file declares it, untold.
+				bool optional = Array.IndexOf(CEnhancedOptions.OptionalRows, row) >= 0;
+				Func<string, CGuiButton?> find = optional ? _enhancedWindow.TryFindButton : _enhancedWindow.FindButton;
+				Bind(find(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
+				Bind(find(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
 				continue;
 			}
 			// Settings an enhanced game alone has: nothing of them is shown in another.
@@ -681,7 +684,10 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			foreach (string row in CEnhancedOptions.Rows)
 			{
-				if (_enhancedWindow.FindTextBox(CEnhancedOptionRows.ValueName(row)) is { } value)
+				string valueName = CEnhancedOptionRows.ValueName(row);
+				CGuiTextBox? value = Array.IndexOf(CEnhancedOptions.OptionalRows, row) >= 0
+					? _enhancedWindow.TryFindElement(valueName) as CGuiTextBox : _enhancedWindow.FindTextBox(valueName);
+				if (value is not null)
 				{
 					value.Text = CEnhancedOptionsText.Value(row, _enhanced, _context.Localisation.Localise);
 				}

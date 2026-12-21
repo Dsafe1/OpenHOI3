@@ -32,13 +32,17 @@ public static class CEnhancedOptionsText
 		},
 		"timed" => options.TimedMinutes == 0 ? Off : TimedMinutes,
 		"edge" => options.EdgeScrolling ? On : Off,
-		"event" => options.EventWindow switch
-		{
-			EEventWindowPlace.Left => EventLeft,
-			EEventWindowPlace.Centre => EventCentre,
-			_ => EventDefault,
-		},
+		"event" => PlaceKey(options.EventWindow),
+		// The message popups' row says its places in the event windows' words.
+		"popup" => PlaceKey(options.MessagePopup),
 		_ => "",
+	};
+
+	private static string PlaceKey(EEventWindowPlace place) => place switch
+	{
+		EEventWindowPlace.Left => EventLeft,
+		EEventWindowPlace.Centre => EventCentre,
+		_ => EventDefault,
 	};
 
 	/// <summary>What a row shows: its key's text with the figures put in.</summary>

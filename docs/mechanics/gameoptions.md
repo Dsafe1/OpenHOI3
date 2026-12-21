@@ -335,7 +335,7 @@ camera off, and the file then says so [exe].
 ## 5. An enhanced game's rows
 
 **Ours, built** (`docs/enhanced.md`, *Interface*; `docs/blackice.md`, step 6). In an enhanced game the Game
-tab holds four rows more, below the autosave frequency; in a faithful game the window is the original's and none of
+tab holds five rows more, below the autosave frequency; in a faithful game the window is the original's and none of
 this is there. They stand on the Game tab and not on a tab of their own by the user's choice: the window
 is 240 wide and its four tabs fill it, in the base game and in BlackICE, and a fifth declared in `settings.gui` the
 original would draw, its contents never hidden.
@@ -349,7 +349,7 @@ original would draw, its contents never hidden.
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
   any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
   window holds the port's row (section 3), which any game shows; a game that is not enhanced makes
-  the window where a file declares it, these four rows' elements put away.
+  the window where a file declares it, these five rows' elements put away.
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked
@@ -368,7 +368,14 @@ original would draw, its contents never hidden.
   - *Event windows*: Default, On the left, In the middle - where a country event's `EventWindow` stands across the
     screen: nought, or half of what the screen is wider than the window, at the height its file gives it. Default
     leaves it where the file puts it. A province's event window is never moved. The next window shown goes by it; no
-    restart is asked.
+    restart is asked;
+  - *Message popups*: the same three, for every message's popup - the default one, a battle's and an election's -
+    which is then set across the screen the same way before the cascade moves it (`messages.md`, section 4): at the
+    left the first stands 10 in from the edge, each after it 10 further right and down, as from the file's place.
+    The height stays the file's. Its values are worded by the event row's keys. **A mod may leave this row out** -
+    asked for after BlackICE's file had the other four - and a file without it is not told of it, the row simply not
+    there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
+    keep the compressed saves' box above the window's buttons.
 - **Every word is the localisation's** (the user's word: "Please dont build it in. Always use
   localisation."): the engine words nothing, and a key no table has shows as itself, as every missing text does. A
   label's key is whatever its file says. A value's is the engine's (`CEnhancedOptionsText`): `OPENHOI_OPT_OFF`,
@@ -380,8 +387,9 @@ original would draw, its contents never hidden.
   value has the width between the two arrows and no more.
 - **Made again from their file at every opening and stored by Apply**, after `settings.txt` is written: in force at
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
-  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, four keys:
-  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`). A failure to write is told as
+  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, five keys:
+  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`, `popup_window` - the last two
+  `default`, `left` or `centre`). A failure to write is told as
   the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And
@@ -401,7 +409,7 @@ a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The
 archive of its text, in any game - with no key, `yes` in an enhanced game and `no` in a faithful one -
 written only once chosen and set by the Game tab's box where a mod declares it (section 3;
 `savegame.md`, section 30). **Apply
-lays the four rows over the file as it stands at Apply**, read again (`CEnhancedOptions.Apply` takes
+lays the five rows over the file as it stands at Apply**, read again (`CEnhancedOptions.Apply` takes
 the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or
 the map palette wrote while the options stood open - the Wiki's look, text size, explanations and place, a mod's
 window key and look - is not put back; the session's copy is set from what Apply writes. At first an enhanced game's
@@ -410,6 +418,9 @@ Apply wrote back the whole copy from the opening, the branch for a game not enha
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same
   height, and `autosave_premonth.hoi3` written on 30 January. The timer and the edge were tried by their tests alone.
+  The message popups' row the same way, from a player's folder naming the working copy: drawn and worded, stepped
+  from Default to On the left, applied - `popup_window = left` written - and the popups of the next three days at the
+  left, cascading; with `default` beside it, the control, at the mod's own place near the middle.
 
 BiceLib offers the same four on its overlay's Options pages (`docs/bicelib/features.md` of the mod's repository), with
 a file name of the player's choosing for each save and any minute from 1 to 240; here the names are fixed and the

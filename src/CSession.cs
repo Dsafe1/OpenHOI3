@@ -1373,6 +1373,8 @@ public partial class CSession : Node
 			var popups = new CMessagePopups();
 			popups.Setup(gui, _simulation);
 			popups.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.PopupsOnScreen);
+			// Where the player chose in an enhanced game's options; a faithful game's settings are the defaults.
+			popups.Place = () => EnhancedSettings.MessagePopup;
 			layer.AddChild(popups);
 			// Under every window of the interface, the bottom bar and the picture behind a country screen with them: the
 			// original sends a popup's window behind all the others as it is made (docs/mechanics/messages.md, section 4).
@@ -2380,7 +2382,8 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// The enhanced settings in force: the map's scrolling at the screen's edge - off too in a run a script drives,
-	/// whose pointer lies wherever it was left - and where an event's window comes up.
+	/// whose pointer lies wherever it was left - and where an event's window comes up. Where a message's popup comes up
+	/// is read from <see cref="EnhancedSettings"/> as each is opened.
 	/// </summary>
 	private void ApplyEnhancedSettings(Content.Settings.CEnhancedSettings settings)
 	{

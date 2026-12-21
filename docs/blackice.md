@@ -86,7 +86,7 @@ This file is the order of work across the two repositories and what was decided 
    conditions before the gate was built.
 6. **The first features.** Both are built.
    - *More game options*. **Built** (`mechanics/gameoptions.md`, section 5): two more rotating autosaves,
-     scrolling at the screen's edge and where an event's window comes up, as four rows on the game options' **Game
+     scrolling at the screen's edge and where an event's window and a message's popup come up, as five rows on the game options' **Game
      tab** - not a tab of their own, by the user's choice: the window's four tabs fill its width, and a fifth in
      `settings.gui` the original would draw. **The mod declares the rows' elements itself**, in
      `interface/openhoi/gameoptions.gui`, which this engine reads in an enhanced game after the other `.gui` files -

@@ -61,6 +61,21 @@ public static class CPopupPlacement
 	}
 
 	/// <summary>
+	/// Where a popup's window stands across the screen before the cascade, by an enhanced game's option: nought at the
+	/// left, and in the middle the half of what the screen is wider than the window; where the player chose nothing, its
+	/// file's own place. The height is always the file's (<c>docs/mechanics/gameoptions.md</c>, section 5).
+	/// </summary>
+	public static float WindowX(OpenHOI3.Content.Settings.EEventWindowPlace place, float fileX, float width, float screenWidth)
+	{
+		return place switch
+		{
+			OpenHOI3.Content.Settings.EEventWindowPlace.Left => 0f,
+			OpenHOI3.Content.Settings.EEventWindowPlace.Centre => MathF.Floor((screenWidth - width) / 2f),
+			_ => fileX,
+		};
+	}
+
+	/// <summary>
 	/// How tall a popup kept on the screen may be: the screen's height less the margin above it and below.
 	/// </summary>
 	public static float TallestOnScreen(float screenHeight) => screenHeight - 2f * EdgeMargin;

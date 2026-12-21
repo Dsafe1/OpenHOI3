@@ -8,6 +8,7 @@ using OpenHOI3.Content.Saves;
 using OpenHOI3.Content.Settings;
 using OpenHOI3.Interface.Events;
 using OpenHOI3.Interface.Map;
+using OpenHOI3.Interface.Messages;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Script;
@@ -183,6 +184,53 @@ public class EnhancedOptionsTests
 		Assert.Equal(EEventWindowPlace.Centre, options.EventWindow);
 
 		Assert.Equal(new CEnhancedSettings(1, 0, true, EEventWindowPlace.Centre), options.Apply(CEnhancedSettings.Default));
+
+		// The message popups' row steps through the same three places, on its own.
+		options.Step("popup", 1);
+		Assert.Equal(EEventWindowPlace.Left, options.MessagePopup);
+		Assert.Equal(EEventWindowPlace.Centre, options.EventWindow);
+		options.Step("popup", -1);
+		options.Step("popup", -1);
+		Assert.Equal(EEventWindowPlace.Centre, options.MessagePopup);
+		Assert.Equal(CEnhancedSettings.Default with { PreMonthDays = 1, EventWindow = EEventWindowPlace.Centre, MessagePopup = EEventWindowPlace.Centre },
+			options.Apply(CEnhancedSettings.Default));
+	}
+
+	[Fact]
+	public void WhereMessagePopupsComeUpIsKeptInTheFileAndAnOlderFileLeavesThemWhereTheirFilePutsThem()
+	{
+		var warnings = new List<string>();
+		var settings = CEnhancedSettings.Default with { MessagePopup = EEventWindowPlace.Left };
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(settings), "test", warnings.Add);
+		Assert.Equal(EEventWindowPlace.Left, read.MessagePopup);
+		Assert.Equal(EEventWindowPlace.AsFiled, read.EventWindow);
+		Assert.Empty(warnings);
+
+		Assert.Equal(EEventWindowPlace.Centre, CEnhancedSettingsFile.Parse("popup_window = centre\n", "test", warnings.Add).MessagePopup);
+		Assert.Equal(EEventWindowPlace.AsFiled, CEnhancedSettingsFile.Parse("event_window = left\n", "test", warnings.Add).MessagePopup);
+		Assert.Empty(warnings);
+		Assert.Equal(EEventWindowPlace.AsFiled, CEnhancedSettingsFile.Parse("popup_window = right\n", "test", warnings.Add).MessagePopup);
+		Assert.Single(warnings);
+
+		// The row says its places in the event windows' words.
+		var options = new CEnhancedOptions();
+		options.Refresh(settings);
+		Assert.Equal("OPENHOI_OPT_EVENT_LEFT", CEnhancedOptionsText.ValueKey("popup", options));
+		Assert.Equal("OPENHOI_OPT_EVENT_DEFAULT", CEnhancedOptionsText.ValueKey("event", options));
+	}
+
+	[Fact]
+	public void AMessagePopupStandsAtTheLeftOrInTheMiddleBeforeTheCascade()
+	{
+		// The default popup is 400 wide, its file putting it at 760 on a screen 1920 wide.
+		Assert.Equal(760f, CPopupPlacement.WindowX(EEventWindowPlace.AsFiled, 760, 400, 1920));
+		Assert.Equal(0f, CPopupPlacement.WindowX(EEventWindowPlace.Left, 760, 400, 1920));
+		Assert.Equal(760f, CPopupPlacement.WindowX(EEventWindowPlace.Centre, 100, 400, 1920));
+		Assert.Equal(560f, CPopupPlacement.WindowX(EEventWindowPlace.Centre, 100, 401, 1521));
+
+		// The cascade counts from there: the third popup at the left stands 30 right of the edge.
+		(float x, _) = CPopupPlacement.Place(CPopupPlacement.WindowX(EEventWindowPlace.Left, 760, 400, 1920), 200, 400, 300, 1920, 1080, 3);
+		Assert.Equal(30f, x);
 	}
 
 	[Fact]

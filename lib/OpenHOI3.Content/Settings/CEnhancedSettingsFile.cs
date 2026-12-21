@@ -30,6 +30,7 @@ namespace OpenHOI3.Content.Settings;
 /// timed_autosave_minutes = 15
 /// edge_scrolling = yes
 /// event_window = centre
+/// popup_window = left
 /// window_mode = borderless
 /// ui_scale = 0.75
 /// game_cursors = yes
@@ -48,6 +49,7 @@ public static class CEnhancedSettingsFile
 	private const string TimedKey = "timed_autosave_minutes";
 	private const string EdgeKey = "edge_scrolling";
 	private const string EventKey = "event_window";
+	private const string PopupKey = "popup_window";
 	private const string WindowKeyKey = "window_key";
 	private const string WindowThemeKey = "window_theme";
 	private const string MapPaletteKey = "mapmode_palette";
@@ -113,6 +115,9 @@ public static class CEnhancedSettingsFile
 				case EventKey when Place(value) is { } place:
 					settings = settings with { EventWindow = place };
 					break;
+				case PopupKey when Place(value) is { } popupPlace:
+					settings = settings with { MessagePopup = popupPlace };
+					break;
 				case WindowKeyKey when value.Length > 0:
 					settings = settings with { WindowKey = value };
 					break;
@@ -175,6 +180,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{TimedKey} = {held.TimedMinutes}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{EdgeKey} = {(held.EdgeScrolling ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{EventKey} = {PlaceName(held.EventWindow)}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{PopupKey} = {PlaceName(held.MessagePopup)}\n");
 		// A key's name may hold a space - "Page Up" - so it is written in quotes.
 		text.Append(CultureInfo.InvariantCulture, $"{WindowKeyKey} = \"{held.WindowKey}\"\n");
 		text.Append(CultureInfo.InvariantCulture, $"{WindowThemeKey} = {held.WindowTheme}\n");

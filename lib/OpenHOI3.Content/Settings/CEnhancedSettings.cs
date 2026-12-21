@@ -12,6 +12,7 @@ namespace OpenHOI3.Content.Settings;
 /// <param name="TimedMinutes">The autosave on a timer: every so many minutes of real time, 1 to 240, or nought for none.</param>
 /// <param name="EdgeScrolling">Whether the map moves with the pointer at the screen's edge, as the original's always does.</param>
 /// <param name="EventWindow">Where a country event's window comes up.</param>
+/// <param name="MessagePopup">Where a message's popup comes up, before the cascade moves each further right and down.</param>
 /// <param name="WindowMode">
 /// How the game's window stands on the screen, in any game, a faithful one too; null until the player has chosen,
 /// and the window is then left as the system opened it.
@@ -54,7 +55,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay)
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced

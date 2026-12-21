@@ -82,6 +82,11 @@ own, at the window's place and then **10 to the right and 10 down for each befor
 count going back to nought after ten, so they cascade over eleven places. A place whose window would
 cross the screen's right or bottom edge is moved to the screen's size less 10 (`CPopupPlacement.Place`).
 
+**Ours, built**: in an enhanced game the player may have the popups come up at the screen's left or in its middle -
+the game options' *Message popups*, `popup_window` in `openhoi_settings.txt` (`gameoptions.md`, section 5). The
+window's place across the screen is set so first, nought or half of what the screen is wider than the window
+(`CPopupPlacement.WindowX`), and the cascade counts from there; the height is the file's. Default is the above.
+
 **What looks wrong and is built so: a popup comes up under every window there is** (read in
 `reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`). The original sends a popup's window
 behind all the others as it builds it - so a new popup stands **under the older popups**, the cascade

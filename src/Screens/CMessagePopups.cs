@@ -27,6 +27,12 @@ public sealed partial class CMessagePopups : Control
 	/// </summary>
 	public Func<bool>? KeepOnScreen { get; set; }
 
+	/// <summary>
+	/// Where a popup comes up across the screen, an enhanced game's option: at the left, in the middle, or where its file
+	/// puts it - the cascade then counting from there (<see cref="CPopupPlacement.WindowX"/>).
+	/// </summary>
+	public Func<OpenHOI3.Content.Settings.EEventWindowPlace>? Place { get; set; }
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CGuiContext context, CSimulation simulation)
 	{
@@ -68,7 +74,9 @@ public sealed partial class CMessagePopups : Control
 		}
 		_count = (_count + 1) % CPopupPlacement.Places;
 		Vector2 screen = GetViewportRect().Size;
-		(float x, float y) = CPopupPlacement.Place(window.Position.X, window.Position.Y, window.Size.X, window.Size.Y,
+		float fileX = CPopupPlacement.WindowX(Place?.Invoke() ?? OpenHOI3.Content.Settings.EEventWindowPlace.AsFiled,
+			window.Position.X, window.Size.X, screen.X);
+		(float x, float y) = CPopupPlacement.Place(fileX, window.Position.Y, window.Size.X, window.Size.Y,
 			screen.X, screen.Y, _count, keepOnScreen);
 		window.Position = new Vector2(x, y);
 	}
