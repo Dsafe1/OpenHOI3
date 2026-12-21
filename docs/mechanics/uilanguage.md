@@ -1,0 +1,2399 @@
+# The interface language: a mod's windows declared as data, themed, and drawn by the engine
+
+**Ours, all of it, and a design: nothing here is built.** An enhanced game's only (`docs/enhanced.md`, *The shape*).
+It is the proposed successor of the windows drawn with a mod's Godot scene (`frontendlook.md`, section 10), asked for
+after BlackICE's team read that work and objected to two things: **the duplicated code** - every scene carries its own
+copy of the drawing kit, and a fix lands in dozens of generated files - and **the dependence on Godot** - `.tscn`,
+GDScript and Godot shaders in a mod. Security was not among their objections. The user's own wish stands beside theirs:
+the scenes let a mod do "crazy stuff", and that power is to be kept, reached through data.
+
+This file is the review of what is built, the review of the direction agreed so far, and the specification to build
+from. Where it departs from the direction it says so and why (section 2). The user's decisions on it, and what is
+still open, are in section 24. **The whole interface is to be reworked on this framework, and scenes will not be
+supported after it**: a window the language cannot say is a gap in the language, to be closed (section 21).
+
+**Nothing of it touches the game.** It is drawn and heard, and is in no game state, save, hash or command; what a
+mod's Lua orders through it is the player's order, posted as a command, as a native page's is (`nativepages.md`). A
+game saved and loaded plays on the same with any theme, any density, or none.
+
+Marks, as the other specs use them: `[mod]` a rule a mod sets, with the file; `[gui]` what is taken from the
+original's own `.gui` declaration; `[settings]` the player's; `[lua]` a mod's script; `[engine]` what is compiled into
+this engine and a mod cannot change. *Measured* figures name what they were counted on.
+
+Where the parts are to live (section 5 has the reasons):
+
+| | |
+| --- | --- |
+| the files | `interface/openhoi/ui/**/*.ui` [mod]; shaders `interface/openhoi/ui/shaders/**/*.shade` [mod]; controllers `script/openhoi/ui/**/*.lua` [mod] |
+| reading, the registry of kinds, validation; the shading language read, checked and written out | `lib/OpenHOI3.Content/Ui`, `lib/OpenHOI3.Content/Ui/Shading` |
+| tokens to styles to computed values, layout, states, animation curves, hit geometry, the display list, the check's rules | `lib/OpenHOI3.Interface/Ui` |
+| the controllers' Lua | `lib/OpenHOI3.Lua` (`Global/CLuaUi`, `CLuaUiControllers`) |
+| what is Godot: the surface that draws a display list, the builder of the engine's elements, effects, materials, sounds | `src/Ui` |
+| the headless check | `tools/OpenHOI3.UiCheck` |
+| the reference of every kind and key, written from the registry | `docs/uireference.md` |
+
+## 1. What is built now, reviewed
+
+The scene system is `frontendlook.md`, section 10; its history and lessons are the working notes of the rework
+(`blackice-art/research/scenes/SCENES.md`, outside this repository). *Measured* on BlackICE's branch `openhoi-frontend`
+and this repository's `frontend-scene`, as they stood when this was written.
+
+### 1.1 What it got right, and this design keeps
+
+- **The names stay the contract.** A scene's node named as the original's element is bound by the screen as the
+  original's is; nothing a window *does* moved into the mod. About 1,280 `Find...` calls in the 196 screens' sources
+  of `src/Screens`, and 129 `CreateEntry` calls, went on working unchanged.
+- **Window by window, and a fallback.** A window not listed keeps its `.gui` declaration; a scene that will not load is
+  reported and the window is built as declared. The base game never changed.
+- **A scene never reads the game.** It shows what the engine wrote into its elements and what a page's `Collect`
+  gathered; so it runs on while the hours run (`tick.md`, section 2).
+- **The look was found**: iron plates, cut corners, lit red lines, keys, rails, cards, veils, the tilt, the page
+  drops, the gliding lists. The style is not in question here; where it is written is.
+
+### 1.2 Duplication
+
+| | |
+| --- | --- |
+| scenes | 224 `.tscn` files, 11.7 MB, 272,321 lines |
+| scripts | 232 built-in GDScripts, **231 of them distinct** - no two scenes share one, so each is compiled by itself |
+| functions | 648 distinct function names defined 15,290 times: a function is written out 23.6 times on average. `_font` is in 221 scenes, `_cut` in 218, `_key` in 201, `_section`, `_put`, `_rect_of`, `_strip` and `_rail` in 187 each |
+| lines | 15,490 distinct lines of substance among the 272,321; 6,722 of those stand in ten files or more |
+| generators | 30 Python files, 23,345 lines (`tools/openhoi/ui/` of the mod), which exist only to paste the kit into each scene |
+| kits | four, drifted apart: `scene_kit.py`, `scene_faces.py`, and private copies inside `make_prod_scenes.py` and `make_hud_scenes.py` |
+
+The team's first objection is exact. The generators hide the copies from whoever edits a generator and show them to
+whoever reads the mod or reviews a change to it: one corrected helper is a diff of some two hundred files. The cause is
+structural, not carelessness: a scene loaded from a mod's folder could not be relied on to resolve a shared script by
+path, so each carries its own (the notes' section 10, step 5, left it "untested").
+
+### 1.3 Dependence on Godot
+
+A mod's scene is Godot's: its file format, its node types, its script language, its shader language, its drawing calls,
+its input model. *Measured* over the 224 scenes: 24,827 lines calling a `draw_...` function, 2,922 setting a
+`mouse_filter`, 517 making a tween, 342 making a `ShaderMaterial`, 8 `.gdshader` files and 17 shaders written into
+scenes, and uses of `SubViewport`, `BackBufferCopy` and `CanvasGroup`. The lessons the rework paid for are largely
+Godot's own behaviour met from a mod: a control snapped to whole units of its parent, a control under a 2D node culled
+by an empty rectangle, a canvas group that hides the screen from what reads it inside, the screen copied once a frame,
+`get_global_mouse_position()` wrong in the HUD's layer, a constant folded at parse time, a driver's compiler crashing
+on a uniform array. None of that is knowledge of the game or of the mod, and all of it is void the day the renderer
+changes - the team's second objection.
+
+On the engine's side the bridge is `src/Gui/CGuiWindowScene.cs` (990 lines) with 22 source files touching its API and
+13 `IsScene` branches in 11 of them: the screens had to learn that a window may be a scene.
+
+### 1.4 What it costs as it runs
+
+Each from the specs' own records (`frontendlook.md`, section 10; `tick.md`, section 2):
+
+- **Every scene polls.** A scene's `_process` asks `StateOf` of every element it hosts, every frame, to notice a
+  change, and redraws from scratch what it drew. Asked by name it allocated 16 MB a second in the front end before
+  the answers were cached; redrawing some hundred small scenes unconditionally took the frame from 4 to 9 ms before
+  each learnt to keep a signature of what it draws. The model is pull and immediate; the fixes are per scene.
+- **Every file compiles its own script**, some 20 ms a file - by that figure about four and a half seconds for the 224,
+  paid behind the loading screen (`CGuiContext.LoadScenes`; derived, not timed as a whole).
+- **Two nodes for every element**: a host and the element in it, with the hold of the interface walking them. With the
+  country screens made ahead that was some 50,000 nodes and 70 ms a hold until hidden windows were left unprocessed.
+- **What is drawn and what is pressed are separate things**, laid by separate code: a bare element moved under a face
+  drawn elsewhere. A whole class of faults came of it - a shadow strip taking a click, a bare picture under a key, a
+  window's file-sized box starting a drag, a card drawn away from its window's own control (the notes' section 23,
+  ten rounds).
+- **Scenes talk through globals**: 58 distinct `bi_...` facts kept on the engine or the tree's root, set and read on
+  1,624 lines, for a page to tell its rows which country is chosen or where its columns stand.
+
+### 1.5 What it cannot do
+
+**Layout is code.** A page's places are worked out in a `_lay_out()` of its own from constants (`AW`, `BW`, `CW`,
+`ROW_H`...) and arithmetic. A second density is every `_lay_...` function written again; a theme is every constant
+changed in every kit. The one attempt to change a dense screen's rows, columns and scrolling together was reverted
+whole (the notes' section 39). Nothing can be checked without running the client and looking.
+
+## 2. The direction, reviewed
+
+The direction agreed with the user, in seven points: (1) windows described in an extended Clausewitz syntax in
+`interface/openhoi/`, no Godot formats in a mod; (2) native widgets written once in C#, Godot only the renderer;
+(3) behaviour where needed in Lua; (4) the "crazy stuff" as engine effects tuned from data, and mod shaders in the
+`.fx` dialect; (5) theming in three layers, tokens to styles to windows; (6) layout themeable, density an axis of its
+own; (7) the base game unchanged, a window-by-window migration and the scene system removed at its end.
+
+**It is sound, and it answers both objections.** What follows is where this spec holds to it, and the nine places it
+changes it. The user has since taken each of them (section 24, *Decided*).
+
+1. **The language is the `.gui` model grown, not a second model beside it.** The direction speaks of "widgets" a mod
+   describes and "data binding" in the manner of the later Paradox games. Those games bind text to a data model the
+   interface reads; this engine has none and must not gain one: here a screen *writes* into elements it found by name,
+   about 1,280 times over, and reads the game only where the interface may. So a declared window is still made of the
+   engine's own elements - button, icon, text box, list, window - **the same classes the screens bind today**, each
+   now given a place by a container and a face by a style. No screen changes to be drawn this way. (Section 11.)
+2. **BlackICE's look is the mod's, built from the engine's primitives - not widgets named `plate` and `key` in C#.**
+   The direction lists "plate, key, rail, card" as engine widgets. An iron key with a red line at its foot is
+   BlackICE's taste; compiled into the engine it would break the rule that nothing of the engine is BlackICE's and that
+   a control of the engine's own is declared by a mod's files (`CLAUDE.md`), and the next mod would get BlackICE's key or
+   none. The engine supplies what a face is *made of* - a shape with cut corners, fills, lines, shadows, glows, text,
+   pictures, materials, per-state values and transitions - and a mod declares `key` once, as a style. That is one
+   definition, in the mod, in data: the first objection answered where it was raised. Widgets in C# remain for what has
+   behaviour of its own: the list, the scroll, the view that pans, the deck of cards, the chart.
+   (Sections 9 and 10.)
+3. **No general binding to the game.** A label may show what the engine wrote into a named element, what a page's Lua
+   gathered, or a fact a screen published - nothing else. An expression that reads the game from a window's file
+   ("the country's name") would read it from the frame while the hours run, and would be a second, untested copy of what
+   `OpenHOI3.Interface` already says of each figure. (Section 13.)
+4. **A live switch restyles in place; it does not rebuild.** The direction would rebuild open windows and carry their
+   state over by name. A screen keeps the elements it found; a window made again would leave every screen holding dead
+   ones, and each would need code to bind again. Instead the bound elements are made once, for every variant, and a
+   switch of theme or density resolves the tokens again, lays out again and moves the elements to their new places.
+   Scroll, selection and the chosen nation are never lost because nothing that held them was freed. (Section 18.)
+5. **Lua is called on events, never every frame.** A native page's `Fill` runs every frame; a scene's script too.
+   Declared motion needs no script, and a controller that runs only when something happened costs nothing while the
+   screen stands still. A canvas a script paints is painted on change, not every frame. (Section 17.)
+6. **The escape hatch is kept, in a neutral form.** Containers and styles will not express the alignment triangle's
+   badges on end or whatever is thought of next. A `canvas` is a part whose picture a Lua function paints through a
+   small drawing API of the engine's own - shapes, lines, text, pictures - kept as a display list and painted again only
+   when what it depends on changed. That is the scenes' freedom without Godot in the mod. (Section 17.3.)
+7. **The lessons become checks.** Most of what the rework learnt by rounds with the user can be said as a rule over a
+   declaration: a blur inside a tilt group, a hit area under another, a text that does not fit, a hosted name left out.
+   They are validated at load and by a tool, before anyone looks. (Section 20.)
+8. **Proved on three windows, smallest first** - a confirmation dialog, then the leader window, then Diplomacy at both
+   densities - not on Diplomacy alone. Diplomacy is among the hardest screens (fourteen scenes, nested windows, the
+   engine's own markers, badges turned on end); as the first window it would test the language and the pipeline at once
+   and say which failed only late. (Section 22.)
+9. **A capability has a name.** Every kind and key is registered with the version that added it; a file says what it
+   `requires`; an older engine reports the lack and leaves the window to its `.gui`. That is the "specific setup to add
+   capabilities" as a mechanism rather than a habit. (Sections 6 and 21.)
+
+**Where the direction is weakest.** It should be said plainly:
+
+- **The port is the cost, not the language.** Some 23,000 lines of imperative layout and drawing, tuned by eye over
+  dozens of rounds, are to be said again declaratively. Nothing translates them; each window is laid out again and
+  judged again by the user. The language can be built in weeks of work and the port will dominate it.
+- **Effect files are a poor language to write new shaders in.** The first draft of this spec had a mod's materials
+  written in the original's `.fx` dialect, because a translator for it exists; the user's answer was "we could have our
+  own". Decided so: **the interface has a small shading language of its own** (section 15.4), engine-neutral, checked
+  at load, and the engine's own materials are written in it from the first stage. `.fx` translation stays what it is:
+  the way the original's and a mod's effect files take effect (`shaders.md`), not a way to write new interface looks.
+- **The front end is the far end.** The main menu's bar in perspective with plates that lift, and the lobby's leaning
+  slabs, are scenes made by hand around a view of their own. They are expressible here only once the group effects of
+  section 15 exist, and they are ported last. **There is no fallback to scenes for them** (the user: "It shouldn't
+  resist porting. If it does we have to rethink things. Scenes won't be supported."): if either cannot be said, the
+  framework is what changes.
+- **A language grows.** The guard is section 21: nothing enters without a registered schema, a reference row and a
+  test, and a mod-specific wish is met with a primitive, never with a special case.
+
+## 3. Alternatives weighed
+
+| alternative | for | why not |
+| --- | --- | --- |
+| **Keep the scenes, share the kit**: one script file loaded by path, scenes reduced to lists of nodes | cheapest; ends most of the duplication; compiles once | still `.tscn` and GDScript in the mod; layout still code, so no density; still polled. Answers the first objection and not the second |
+| **The original's `.gui` grown a little**: built-in styles (`builtin.md`), button looks, window motions (`frontendlook.md`, 6 and 8) | already here, no Godot in a mod | positions are absolute, so no density; a look made of sprites and screen pictures - the "tricks" the user ruled out |
+| **Dear ImGui from Lua**, as the mod's own windows are (`modwindows.md`) | already here, no Godot in a mod, one language | immediate: the page's Lua runs every frame; it does not bind the original's names; its look cannot reach this style |
+| **RmlUi** (C++, MIT: HTML- and CSS-like documents, flexbox, data binding, transitions, its own debugger) | the nearest whole answer; hands its user geometry to draw | native, so nothing of it runs under `dotnet test` and the check would be a C++ program; a mod would write HTML and CSS, or we keep a translator from Clausewitz syntax; the names contract needs a bridge for every element kind - the scenes' host-and-element again; its own font engine beside Godot's text and the engine's escapes; its Lua wants a state of its own, against the protected call (`lua.md`); its C# bindings and Godot extensions are hobby projects marked unfinished. **Taken: its render interface as the model of the display list (19.1) and its debugger as the model of the inspector (20.4)** |
+| **NoesisGUI, Coherent Gameface, Ultralight** (XAML; browser engines) | excellent styling | proprietary, and OpenHOI3 is GPL v3: they cannot be shipped linked into it; a second language in a mod; no Godot backend (the first), one opaque texture (the others) |
+| **A browser in Godot** (CEF wrappers) | HTML and CSS whole | hundreds of megabytes of browser, a second runtime and language, one texture, the names contract |
+| **Avalonia in the game** (the launcher's toolkit) | the richest styling in .NET | it draws through Skia into one texture, so Godot hosts and does not render: the engine's typefaces, text escapes and shaders would have a second implementation; the one bridge to Godot is a single author's, versions behind, on semi-private APIs; XAML in a mod |
+| **Gum, Myra** (C# interface kits with a brought renderer) | a headless C# core is the right shape, and confirms this one | authored by an editor's XML or in code; no tokens, no live switch, no states and transitions to speak of; their element objects would wrap ours |
+| **Godot's own controls, themes and tweens, built from C#** | no integration cost | layout and style would live in Godot: no check without a window, nothing tested as numbers, and the dependence whose lessons 1.3 lists; its themes have no variables, transitions or density |
+| **Yoga or Taffy for layout alone** (flexbox) | a proven algorithm | Yoga's official C# binding was withdrawn; the pure C# ports are weeks old and one author's; flexbox has no word for the seven-point `free`, shared `columns`, layout boundaries or our rounding - we would write those round a port we did not write. **Taken: definitions, not code (10.1)** |
+| **The later Paradox games' GUI syntax, compatibly** | modders know it | it is bound to those games' data model, which this engine does not have; its ideas are taken (templates, overridable blocks, named states), its files could never load |
+| **Lua builds the tree** (`Ui.Row{ ... }`) | one language, any logic | layout is code again, so nothing can be checked without running it, and a variant is a branch in a script; this community writes Clausewitz files |
+| **Generators kept, writing `.ui` instead of `.tscn`** | little change to the workflow | the generators *are* the duplication's cause; templates replace them |
+
+**Is this reinventing the wheel?** Asked by the user; researched (`blackice-art/research/scenes/WHEEL-RESEARCH.md`,
+outside this repository). **As a whole, no**: four constraints of this project rule out every candidate, each falling
+to at least two - **the names contract** (every framework owns its widget tree; ours must be made of the engine's own
+elements), **the licence** (GPL v3), **the library split** (layout, styles and the check under `dotnet test` with no
+engine), and **one renderer, one text** (a framework with its own rasteriser hands Godot a finished texture). **In its
+parts, yes**: in about ten places the first draft invented what has a settled answer, and those are now written to
+the known definition - the order of layout passes, the sharing of room under a least and a most, colour mixing, the
+eases, a shadow's blur, tokens that name tokens, the axes. What is borrowed is **semantics and vocabulary**, each a
+few hundred lines of our own code; no dependency is taken. What is new here and found nowhere: a window taken over
+element by element with the `.gui` file as birth certificate; one set of elements across variants and a switch that
+restyles in place; layering by name with patches from every layer; nothing read from the game and changes pushed;
+the check over every theme, density and shape; a figure's change declared, restartable and calmed; capabilities with
+`requires`.
+
+**Which would be faster, RmlUi or this?** No figures are published for RmlUi and this is not built, so nobody can
+say from measurement. By construction: RmlUi's native layout would win at laying out a large tree from nothing, which
+is not where this interface spends its time. It spends it at rest and on small writes, and there RmlUi inside this
+engine pays what this does not: every text a screen writes crossing from C# into C++, its geometry coming back
+through C# to reach Godot's canvas, its own font engine, and bindings checked on every update. This is told of a
+change by the element, patches a kept display list and allocates nothing at rest (section 19). An inference, until
+the budgets of 19.2 are measured.
+
+## 4. Goals and what is not one
+
+**Goals.**
+
+1. **No Godot in a mod**: no format, type, property, script or shader of the renderer's is written in a mod's files,
+   and none of its behaviour is a mod's to know. A mod's files would not change if the renderer did.
+2. **Each thing said once**: a colour, a size, a face, a row, a motion - one definition, used by name.
+3. **The names stay the contract** and the screens stay as they are (section 11).
+4. **Theme and density are data**: a second theme or a compact layout is a file of overrides, switched live.
+5. **Checked before it is seen**: unknown keys, missing names, text that does not fit and hit areas that overlap are
+   reported at load and by a tool that needs no window.
+6. **Faster than the scenes**: no script compiled per window, no polling, no redraw of what did not change, fewer nodes.
+7. **The power kept**: atmosphere, tilt, blur, motion and custom drawing are reachable from data and Lua.
+8. **A new capability has a procedure** (section 21).
+
+**Not goals.**
+
+- **The base game's look.** With nothing declared, every window is the original's `.gui` window, drawn as
+  `interface.md` has it. This engine ships no theme of its own.
+- **A faithful game.** The folder is read in an enhanced game alone.
+- **Reading the game from a window's file**, or a second copy of what a screen says (`OpenHOI3.Interface`).
+- **New behaviour for the original's windows.** What a button of the original's does is the screen's. A mod's own
+  behaviour is a native page's (`nativepages.md`), as now.
+- **The map, the unit counters, the Wiki and the mod's own Dear ImGui windows.** They are not windows of the files.
+- **Security.** A controller is the mod's Lua with what the mod's Lua has today (`lua.md`); nothing is sandboxed
+  further for this.
+- **Compatibility with any other game's GUI files.**
+
+## 5. How it sits in the repository
+
+The library split of `CLAUDE.md` decides where each part goes, and the split is also the seam that makes the renderer
+replaceable:
+
+    .ui files ──> Content/Ui ──> Interface/Ui ───────────────> src/Ui
+                  declarations    computed styles, rectangles,   Godot: draws the list,
+                  + registry      states, a display list         builds the elements
+
+- **`lib/OpenHOI3.Content/Ui`** reads the files into declarations (`CUiFile`, `CUiTheme`, `CUiDensity`, `CUiStyle`,
+  `CUiTemplate`, `CUiWindow`, `CUiNode`, `CUiPatch`), layers them (section 6), and holds **the registry**
+  (`CUiRegistry`): every node kind, key, value type, layer kind, condition, source, action, animation, effect and
+  material there is, each with its schema, its capability name and the version that added it. The registry is a table
+  of constants, not state. Validation is generic over it: a key no schema has is reported with the file and the line.
+- **`lib/OpenHOI3.Interface/Ui`** turns declarations into what is shown, with no engine: tokens resolved through the
+  theme chain and the density (`CUiTokens`), styles through their parents and states (`CUiComputedStyle`), templates
+  instantiated and patches applied (`CUiTree`), **layout** (`CUiLayout`: sizes measured, rectangles arranged), the state
+  of each node and its transitions as functions of time (`CUiMotion`), hit geometry (`CUiHits`), and the **display
+  list** (`CUiDrawList`): an ordered list of engine-neutral commands - polygon, line, text run, picture, shadow,
+  material, clip, transform. It asks two things of whoever runs it, through interfaces of its own: how large a text is
+  in a typeface under a width (`IUiTextMeasure`, 10.1) and how large a picture is (`IUiPictures`). The check's rules live here too, so the
+  tests and the tool run the very code the client runs.
+- **`lib/OpenHOI3.Lua`** gives controllers the table `OpenHOI3.Ui` (`Global/CLuaUi`) and lists and loads them
+  (`CLuaUiControllers`), beside `CLuaWindows`.
+- **`src/Ui`** is everything of Godot's and nothing else: `CUiSurface`, a control that draws a display list and owns
+  the hit table of a window or a row; `CUiBuilder`, which makes the engine's elements (`src/Gui`'s classes) for the
+  names a window binds and puts each where layout says; `CUiAnimator`, the one node that advances what moves;
+  `Effects/` and `Materials/`; the two interfaces answered from Godot's fonts and the texture manager.
+- **`tools/OpenHOI3.UiCheck`** references `Content` and `Interface` alone and answers the two interfaces from the
+  typeface files' own metrics and the pictures' headers (section 20).
+
+**The renderer's independence is this and no more**: a mod's files meet only `Content`'s schema; `Interface` produces
+rectangles and display lists; `src/Ui` is the one place that knows Godot. Nothing under `lib/` references Godot, as
+ever. The engine is still a Godot program - the claim is about the mod, not about OpenHOI3.
+
+## 6. The files
+
+- **`interface/openhoi/ui/`** [mod], and the folders below it however deep, every file ending `.ui`. The folder is
+  inside `interface/openhoi/`, which the original never opens (`reversing/findings/FINDINGS-guifolders.md`) and which
+  is read in an enhanced game alone (`gameoptions.md`, section 5). The `.gui` reader does not list it; the ending is
+  its own so that no reader of the original's kinds ever takes one of these files for its own. A folder says nothing to
+  the engine: BlackICE may keep a file a screen, a folder for its theme, as it likes.
+- **The syntax is the original's** (`clausewitz.md`): `key = value`, `key = { ... }`, `#` to the line's end, a list
+  of bare values in braces, a quoted string where a value holds a space. Read by the same reader as every other file.
+  Nothing else: no operator but `=`, no include directive, no macro language. What needs arithmetic is a quoted
+  expression (section 7).
+- **A file's top level** holds only these keys, any number of each, in any order across any files:
+
+  | key | declares | section |
+  | --- | --- | --- |
+  | `requires` | the capabilities the file needs | below |
+  | `theme`, `density` | a theme; a density | 8 |
+  | `style` | a style | 9 |
+  | `columns` | a set of columns a list's head and its rows share | 10 |
+  | `template` | a piece of tree with parameters and named blocks | 12 |
+  | `window` | how a window of the `.gui` files is drawn | 11 |
+  | `patch` | changes to a window or a template, always or under a condition | 12 |
+  | `material`, `effect`, `animation` | a named material, effect or animation, for use by name | 14, 15 |
+  | `marker` | what the engine draws at a place on the map: a battle's marker | 11.7 |
+  | `masks` | which sprites are masks to be tinted | 8 |
+
+  Any other key is reported and passed over.
+- **Layering is by name, not by file.** Every layer's files are read, the frontmost first (`mods.md`). A definition -
+  a theme, a style, a template, a window - is taken from **the frontmost layer that has one of that name**, whichever
+  file it stands in; so a submod replaces BlackICE's `key` style by declaring `key`, and replaces nothing else. Two of
+  one kind and one name in the same layer: the first is taken and the second reported, as a `window_motion` given twice
+  is. A `patch` is the exception: **every layer's patches apply**, the rearmost layer's first, so a submod adjusts a
+  window without restating it. Names are compared without regard to case, as the files' are.
+- **`requires = { list glide tilt }`** names capabilities by the registry's names. One the engine does not have is
+  reported with the version that has it, and **every window, style and template of that file is left out**: the
+  windows keep their `.gui` declarations. So a mod written for a newer engine degrades to the original's windows on an
+  older one, never to a half-drawn screen.
+- **A window that fails** - an unknown kind of node, a template it uses missing, a bound element of the wrong kind -
+  is reported once with every fault found and **built from its `.gui` declaration**. An unknown *key* is reported and
+  passed over, and the window is still drawn: stricter than the original, which says nothing, and no harsher than it
+  must be.
+- **Controllers**: `script/openhoi/ui/**/*.lua` [lua], listed over every layer as the pages are (`modwindows.md`,
+  section 1). **Shaders**: `interface/openhoi/ui/shaders/**/*.shade` [mod] (section 15.4), taken by path from the
+  frontmost layer that has the file. **Words**: `localisation/openhoi/*.csv` [mod], as now.
+- **During the migration** a window may have a scene (`scenes.txt`) or a declaration here. One with both is reported
+  and the declaration is taken.
+
+## 7. Values
+
+Every key's schema names the type of its value; a value of another type is reported and the key passed over.
+
+| type | written | |
+| --- | --- | --- |
+| length | `12`, `@size.gap`, `fill`, `fit`, `40%`, or a quoted expression | a unit is a unit of the 1080-high canvas, as a `.gui` pixel is (`interface.md`, section 3). `fill` takes what room is left, shared by `grow`; `fit` is as large as what it holds; a percentage is of the parent's inner size |
+| colour | `"#RRGGBBAA"`, `"#RRGGBB"` (opaque), `{ 184 23 18 128 }`, `{ 184 23 18 }` (opaque), `@colour.accent`, or a quoted expression | **every colour carries transparency**: four components, whole numbers 0 to 255, the fourth the alpha, 255 where it is not written - as the original's files and `built_in` write colours (`builtin.md`); `color` is read wherever `colour` is |
+| number, time | `0.62`; seconds | |
+| word | one of the words its key's schema lists | another is reported with the words there are |
+| text | `"OPENHOI_DIP_NATIONS"` or a quoted text with bindings | a localisation key is replaced by the mod's words; the engine words nothing (section 13) |
+| name | `"country_listbox"` | an element, a style, a template |
+| edges | `10`, `{ 10 12 }`, `{ 4 12 8 12 }` | all four; upper-and-lower then sides; upper, right, lower, left |
+| reference | `@group.name` | a token of the theme (section 8) |
+
+**An expression** is a quoted string where a length, a colour or a number is wanted:
+
+- lengths and numbers: `+ - * /`, brackets, `min(a, b)`, `max(a, b)`, `clamp(x, low, high)`, `round(x)`; terms are
+  numbers, tokens, percentages and **anchors** - an edge or a size of a named rectangle: `parent.width`,
+  `screen.right`, `host.top`, `minimap.left`, `topbar.bottom`. `"minimap.left - @size.gap"`.
+- colours: `mix(a, b, share)`, `alpha(a, share)`, `lighten(a, share)`, `darken(a, share)`.
+
+**What these compute is defined by reference, so that two renderers give one colour.** A length's expression means
+what CSS's `calc()` means, `min`, `max` and `clamp` with it. `mix` is CSS's `color-mix(in srgb, ...)`: each of the
+four components as written - the colour's own encoded values, not linear light, the alpha not multiplied in - taken
+the share of the way from the first to the second. `lighten` and `darken` are `mix` towards opaque white and opaque
+black with the colour's own alpha kept. All of it is worked out in `Interface/Ui`, once, never by a renderer.
+
+**Transparency, the rule** [engine]. A colour is kept as written - its red, green and blue not multiplied by its
+alpha - wherever a mod or a shader sees one: a token, a style's key, a state's change, a material's parameter. A
+transition eases all four components. What is finally drawn of a node has the alpha
+
+    colour's alpha  x  the layer's `alpha` (1)  x  the node's `opacity` (1)  x  every ancestor's `opacity`  x  its window's fade
+
+so a translucent well under a fading window fades from its own 62% and not from solid, and a state that changes
+`opacity` and one that changes a colour's alpha do not fight: they multiply. `alpha(@colour.x, share)` in an expression
+multiplies a colour's own alpha by the share. **An `opacity` under 1 on a node with children applies to each thing
+drawn separately**, so where children overlap the lower shows through the upper; a `group` with `effect = fade`
+(section 15.3) draws them together first and fades the whole - the cost of a buffer, for where it is seen. The engine
+multiplies the alpha in itself as it hands a colour to the renderer; a mod never writes a multiplied colour, and a
+material cannot forget its window's fade, because the engine applies it after the material's own colour (15.4).
+
+An expression is parsed once at load into a tree, checked for names that do not exist, and evaluated only when one of
+its terms changes. There are no variables, no conditions and no loops in it: a choice is a `when` (section 13) and a
+repetition is an `each` (section 13).
+
+**The anchors** [engine]: `screen` (the canvas), `parent` (the node's parent's inner rectangle), `host` (the
+rectangle the window's `.gui` declaration gives it, where the engine put it), `window` (the declared window's own
+rectangle), `topbar` and `minimap` (the engine's own, empty rectangles at the screen's edge where there is none), and
+`pointer`. A named window's rectangle is `window:<name>`, for a window that stands beside another's.
+
+## 8. Tokens, themes and densities
+
+Three layers, as agreed: **tokens** hold every figure of the look; **styles** are built from tokens; **windows** name
+styles and tokens and hold no figure of the look themselves. The third is a rule the check enforces as a warning: a
+colour written out in a `window`, or a length that is not a token, a `fill`, a `fit` or a share, is reported as
+"not themeable" (section 20). It is a warning because a one-off is sometimes right.
+
+**This is the accepted model, arrived at independently**: the W3C community group's Design Tokens format (2025.10)
+has the same typed tokens and aliases, and its resolver module has section 8.3's order under other names - sets of
+tokens, *modifiers* each with named *contexts* and a default, an explicit resolution order, later standing before
+earlier, aliases resolved last. The Clausewitz form and the group names here stay; the meanings are that format's.
+
+### 8.1 Tokens
+
+**A token may name a token**, of its own group or another (`key_foot = @colour.lit`; a `text` token's `colour`):
+the name is followed after every layer has been merged, so an override of `lit` reaches `key_foot`; a circle is
+reported and cut. That lets a mod keep the usual three tiers - raw values, meanings, a component's own - as a
+convention of its files; the engine has no notion of tiers.
+
+A token is a named value in one of the registry's groups [engine]:
+
+| group | holds | used as |
+| --- | --- | --- |
+| `colour` | a colour | `@colour.accent` |
+| `size` | a length: gaps, pads, row heights, column widths, cuts, edge widths | `@size.row` |
+| `font` | a typeface: `{ file = "gfx/fonts/bi_text.ttf" }` or `{ gui = "Arial12" }` for a font the `.gfx` files declare | named by a `text` token |
+| `text` | a way of writing: `{ font = text size = 17 spacing = 0 case = upper colour = @colour.rest }` | `@text.body` |
+| `motion` | a way of moving: `{ time = 0.24 ease = out_cubic }` or `{ approach = 12 }` | `@motion.quick` |
+| `sound` | a name of the game's `sound.sfx` or a file of the mod's: `"click"`, `"sound/openhoi/menu_lift.wav"` | `@sound.press` |
+| `number` | a bare number: an alpha, a share, a count | `@number.dim` |
+
+A typeface is the mod's own file, or one the `.gfx` files declare and the engine draws as `interface.md`, section 6,
+has it; nothing is taken from the machine. A text token's `size` is the capital's cell in canvas units. The engine
+chooses how to draw it - outlines, or distance fields where the text is drawn scaled or turned - and a mod never says.
+
+### 8.2 A theme
+
+    theme = {
+        name = "black_ice"
+        title = "OPENHOI_THEME_BLACK_ICE"
+        default = yes
+        tokens = {
+            colour = {
+                accent = "#B81712"   lit = "#ED291F"
+                rest = "#BEC2C9"     white = "#F2EDE3"   dim = "#75787F"   off = "#4D4D54"
+                good = "#85C775"     bad = "#F55C47"     warn = "#EDBD61"
+                well = "#0505069E"   tile = "#121214EB"  slot = "#030304E6"   key = "#18191BF7"
+            }
+            size = { gap = 16 margin = 18 pad = 10 row = 28 row_tall = 56 head = 34 cut = 12 cut_key = 5 edge = 16 }
+            font = { stencil = { file = "gfx/fonts/bi_menu_foot.ttf" } mono = { file = "gfx/fonts/bi_mono.ttf" }
+                     text = { file = "gfx/fonts/bi_text.ttf" } }
+            text = {
+                title = { font = stencil size = 22 spacing = 1.5 case = upper colour = @colour.white }
+                index = { font = mono size = 11 spacing = 1 colour = @colour.lit }
+                label = { font = mono size = 11 spacing = 1 case = upper colour = @colour.rest }
+                body  = { font = text size = 17 colour = @colour.rest }
+            }
+            motion = { state = { approach = 12 } drop = { time = 0.24 ease = out_cubic } quick = { time = 0.12 } }
+            sound = { press = "click" lift = "sound/openhoi/menu_lift.wav" }
+        }
+    }
+
+    theme = {
+        name = "black_ice_amber"
+        title = "OPENHOI_THEME_BLACK_ICE_AMBER"
+        parent = "black_ice"
+        tokens = { colour = { accent = "#C07A14" lit = "#F2A93B" } }
+    }
+
+- `parent` names a theme whose every token this one has unless it gives its own; chains may be as long as wanted; a
+  circle is reported and cut at the theme that closes it.
+- A theme may also hold `style = { ... }` blocks: a style given inside a theme stands, under that theme and its
+  children, before the style of that name given at the top level. So a theme may change *how* a key is built, not only
+  its colours - sparingly.
+- `title` is the localisation key of the name the options show. `default = yes` marks the one taken where the player
+  has chosen none; where no theme says it, the first declared in the rearmost layer that declares any.
+- **A token no theme of the chain gives** is reported where it is used, once, and a visible stand-in taken - magenta
+  for a colour, 16 for a length, the engine's shipped typeface for a font - so a hole is seen and found, not guessed at.
+
+### 8.3 A density
+
+A density is a second set of token overrides, laid over whatever theme is chosen:
+
+    density = {
+        name = "compact"
+        title = "OPENHOI_DENSITY_COMPACT"
+        tokens = {
+            size = { gap = 8 margin = 10 pad = 6 row = 22 row_tall = 44 head = 26 }
+            text = { body = { size = 15 } title = { size = 18 } }
+        }
+    }
+
+There is always a density named `default`, which changes nothing and needs no block. A theme may hold `density`
+blocks of its own, for what a density changes under that theme alone.
+
+**The order a token is resolved in**, the later standing before the earlier: the theme's chain from its root to the
+theme chosen; the density's top-level block; the densities given inside the themes of the chain, root first. A `text`
+token is merged key by key, so compact may change `body`'s size and keep its typeface.
+
+**Theme and density are two instances of one mechanism, an axis** [engine] (`CUiAxes`, 21.1): a name; a set of
+named *contexts*, each a block of token overrides (and, for a theme, a parent); a default; a place in the order of
+resolution; a key in the player's settings; and a `when` condition of its name. The engine resolves "one context for
+each axis" and nothing in it knows that there are two. A third axis - larger text, less motion (section 14), a
+palette for colour-blind players - is a registry entry with those six things and no new machinery.
+
+*For the mod, not a rule of the engine*: the published guidance on density is to keep sizes on a step of 4 units and
+not to make dialogs and alerts denser.
+
+**Why two axes and not one list of themes**: BlackICE with two themes and two densities is four looks from four small
+blocks; as one list it is four full themes, and a fifth figure changed in "compact" is changed twice. Density is also
+what a small screen needs whatever the theme (section 18). **Why not more axes now**: every axis multiplies what the
+check must open and what the user must look at. A third - larger text for a player who needs it - is foreseen and is
+decided for later (section 24); adding one is a registry entry and section 21's procedure.
+
+### 8.4 Where structure differs
+
+Tokens carry most of a density: rows thinner, gaps closer, text a size down. Where the *structure* differs - compact
+shows three of the dossier's six figures and folds the rest, or puts two columns where there were three - a `patch`
+with `when = { density = compact }` replaces **a named block** of the window, sets keys on a named node, or hides
+one (section 12). Never a whole window: a window written twice is the duplication come back, and the check reports a
+patch that replaces a window's root.
+
+### 8.5 Tinted pictures, and what is never themed
+
+- **A mask** is a sprite whose picture is a shape, not a colour. `masks = { GFX_bi_sign_gear GFX_bi_sign_flag }`
+  [mod] lists sprites by the names the `.gfx` files give them. A mask is drawn by its channels: red times the
+  `tint` of the part that shows it, plus green times its `tint2` where it gives one, alpha as it is. So a one-colour
+  sign needs only a red channel, and a two-colour sign is one picture under every theme.
+- **A picture that is not a mask is never tinted by a theme**: flags, portraits, photographs, the original's own
+  icons, a unit's counter. A `tint` on a part showing one is reported. A material may still be laid on one (section
+  15) - BlackICE tones the original's signs and prints its photographs so - because a material is a window's choice,
+  made once, not a theme's colour.
+- The map, and everything on it, is not the interface's and is not themed here.
+
+## 9. Styles
+
+A style is a named face and manner: how a node is shaped, what is drawn of it, how its text is written, how it changes
+with its state, what it sounds like. Declared once, used by name (`style = key`), inherited (`parent`).
+
+    style = {
+        name = "key"
+        shape = { cut = { lower_right = @size.cut_key } }
+        layers = {
+            under = { kind = shadow offset = { 0 2 } colour = "#00000059" }
+            body  = { kind = fill colour = @colour.key }
+            top   = { kind = line side = top colour = "#FFFFFF0F" }
+            foot  = { kind = line side = bottom colour = "alpha(@colour.lit, 0.18)" }
+        }
+        text = { as = @text.label align = centre fit = shrink least = 7 }
+        pad = { 0 6 }
+        hover    = { lift = 1.5 body = { colour = "mix(@colour.key, #261A17, 1)" } foot = { colour = "alpha(@colour.lit, 0.88)" }
+                     text = { colour = @colour.white } }
+        held     = { lift = -1 }
+        chosen   = { body = { colour = "#2B1310FA" } foot = { colour = "alpha(@colour.lit, 0.9)" } text = { colour = @colour.white } }
+        disabled = { body = { colour = "#0F0F11E6" } foot = { kind = none } text = { colour = @colour.off } }
+        transition = @motion.state
+        sound = { hover = @sound.lift press = @sound.press }
+    }
+
+That is the whole of the kit's `_key` (`scene_kit.py`), once.
+
+### 9.1 Shape
+
+`shape` is the outline everything of the node is drawn in and hit by: a rectangle with, at each corner by name
+(`upper_left`, `upper_right`, `lower_left`, `lower_right`, or one figure for all), a `cut` (a straight cut of that
+many units) or a `round` (a radius). Where nothing is given, a rectangle. **The hit area is the shape** (section 16),
+so what is drawn and what is pressed cannot part.
+
+### 9.2 Layers
+
+`layers` is an ordered block; each entry has a name of the style's own choosing and a `kind` of the registry's
+[engine], and is drawn in the order written, under the node's content:
+
+| kind | draws | keys |
+| --- | --- | --- |
+| `fill` | the shape filled | `colour`; or `gradient = { from to angle }`, the angle in degrees by CSS's convention - nought points to the top, clockwise; `material`; `blend` |
+| `line` | a line along one side or all of the shape | `side` (`top`, `bottom`, `left`, `right`, `all`), `colour`, `width`, `inset`, `length` (a length, or a share drawn from one end - a rule "drawn out") |
+| `shadow` | the shape's shadow | CSS's box shadow, key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. `blur` means what it means there (the figure is twice the Gaussian's deviation - *to be confirmed in the specification*, Not established), so two renderers draw one softness |
+| `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
+| `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `colour` |
+| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit`: `stretch`, `contain` and `cover` are CSS's `object-fit` `fill`, `contain` and `cover`; `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5) |
+| `none` | nothing | used by a state to take a layer away |
+
+**`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
+default), `add`, `multiply`, `overlay`, or `mask` (the layers under it are kept only where this one is opaque).
+Several looks that would otherwise be materials - a tone laid over a picture, a picture cut to a mask - are two
+layers and a blend, need no shader, and are checked like any key. A layer with a `blend` other than `mix` is drawn
+by a canvas item of its own, as a layer with a material is (19.1).
+
+A shadow and a glow are drawn outside the shape and **never count for the hit area or for layout**. Layers past these
+are added by section 21.
+
+### 9.3 States
+
+A node is always in a set of **states**; a style's block named after a state changes keys while the node is in it.
+The states [engine]:
+
+| state | when |
+| --- | --- |
+| `hover`, `held` | the pointer is over the node's hit area; a button of the mouse is held on it |
+| `disabled` | the element is greyed (`CGuiObject.IsGreyed`): the screen's doing |
+| `chosen`, `checked` | the screen marked the element chosen; a checkbox is ticked |
+| `urgent` | the screen says it needs the player (a diplomatic offer running out: today's `openhoi_urgent`) |
+| `focus` | the keyboard's choice is on it (section 16) |
+| `empty` | a text with no words, a list with no rows |
+| `open` | a part a controller or an action opened (section 13) |
+
+Inside a state block a layer is addressed by its name (`foot = { ... }`) and `text`, `pad`, `lift`, `opacity`,
+`scale` and `shape` by their own. Where several states hold, later blocks of the style stand before earlier ones, but
+`disabled` stands before all. **`when`** conditions (section 13) may stand in a style as they do in a tree, for a face
+that depends on a frame or a fact.
+
+`transition` names how a change of state is shown: every colour, length and number that differs is eased from where
+it stands - not from the state's start, so a pointer swept across a row of keys does not flicker. A timed one runs
+its `time` through its `ease` (section 14). **`{ approach = 12 }`** is the scenes' lights' way, defined so that it
+does not depend on the frame rate: each frame the value moves
+
+    1 - exp(-rate x dt)
+
+of the distance still to go, `dt` the frame's seconds - the same curve at 60 frames a second and at 180, and never
+past its aim on a long frame. (The scenes' `v += (to - v) * min(1, dt * 12)` is its first-order form, which differs
+with the frame rate; the first draft of this spec called it a "spring", which it is not.) **`spring`** is kept for a
+real one - `{ spring = { stiffness damping } }`, which may overshoot - and is not built: a capability for the day a
+lift should bounce (section 21). A state may give a `transition` of its own for coming into it.
+
+### 9.4 Text
+
+`text` in a style says how the node's words are written: `as` (a `text` token), and over it `colour`, `size`, `align`
+(`left`, `centre`, `right`), `valign`, `spacing`, `case` (`upper`, `as_written`), `lines` (the most lines; `1` keeps it
+on one), `fit`:
+
+| `fit` | where the words are wider than their room |
+| --- | --- |
+| `shrink` | drawn smaller, down to `least`, by whole `step`s (1 unit where not given) so that a typeface is drawn at a handful of sizes and not at every fraction; then cut with an ellipsis |
+| `ellipsis` | cut with an ellipsis |
+| `wrap` | broken into lines, up to `lines`, then cut |
+| `clip` | cut at the edge |
+| `overflow` | drawn past it; the check reports it |
+
+**The engine's own text keeps its escapes**: colour codes, a country's flag in the line, a sign for a resource
+(`interface.md`, section 6) are drawn as the text box draws them. `codes` says what a colour escape does: `keep` (the
+original's colours), `strip`, or `theme` - each escape letter taken from the theme's `colour.code_R`, `code_G`,
+`code_Y`... where it gives them, so a theme's red is the text's red.
+
+An ellipsis cuts at the end. A cut in the middle or at the start (a long unit's name with its number at the end) is
+a later capability, by section 21.
+
+**`figures = tabular`** gives every digit the widest digit's advance, so a figure's width does not change with its
+digits. It is the default wherever a `change` of kind `roll` or `count` stands (14.1); `figures = as_drawn` is the
+typeface's own.
+
+**The least size** is a floor in the screen's own pixels, not the canvas's: `least_text` in a theme's `number` group
+(11 where none is given: decided, section 24). A text whose size, times the canvas's stretch and the player's
+interface scale, would come out under it is drawn at the floor instead and laid out so. **Where it then still does
+not fit, it wraps onto another line and its row grows** (decided, section 24) - which layout can do because heights
+are worked out after widths (10.1) - and the check reports it for the shapes it tries: a figure that has to wrap is a
+design to fix.
+
+### 9.5 Change and sound
+
+- **`change`** says how a text or a figure shows that it has changed: section 14.1.
+- `sound` plays on `hover`, `press`, `open`, `close`. A sound is warmed before its first use and never plays from a
+  hidden window; `once = <seconds>` holds a repeat off. The game's own sounds are still shaped by
+  `interface/openhoi/sounds.txt` (`frontendlook.md`, section 8.5).
+
+## 10. Nodes
+
+A window's declaration is a tree of nodes. There are three families.
+
+### 10.1 Containers
+
+A container places its children. Every container takes a `style` - a "plate", a "well", a "card" is a container with
+a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its children at its shape; its cost is section 16's) and `order`.
+
+| kind | places its children | keys |
+| --- | --- | --- |
+| `row`, `column` | one after another, across or down | `gap`, `align` (across the direction: `start`, `centre`, `end`, `stretch`), `justify` (along it: `start`, `centre`, `end`, `between`), `reverse` |
+| `grid` | in cells | `columns` (a count, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
+| `flow` | across, onto further lines as they fill | `gap`, `line_gap`, `per_line` |
+| `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
+| `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
+| `scroll` | one child, larger than itself, moved | `axis`, `glide`, `rail`, `wheel` (section 16) |
+| `view` | one child, panned and zoomed | `zoom = { least most }`, `drag`, `wheel` - the technology tree's |
+| `deck` | its children as cards one over another | `shown`, `step`, `narrow` - the events' deck |
+| `group` | its children drawn together through an effect | `effect` (section 15) |
+
+**A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
+`most_height`, `grow` (its share of the room `fill` leaves; 1), `margin`, `align` (itself, against the parent's),
+`shown`.
+
+**`free` is the `.gui` model**, kept for what has a geometry of its own: a child is put `at = { x y }` measured `from`
+one of the original's seven points (`upper_left` ... `centre_down`, `interface.md`, section 3), or pinned by edges
+(`left = 10 right = 10`: stretched between), each a length or an expression; `turn` turns it by degrees about its
+middle. A child in a `free` that says none of these stands where its `.gui` declaration puts it, for an element that
+has one - so a window may be taken over a part at a time.
+
+**Layout, the rule** [engine] (`CUiLayout`). The first draft measured leaves first and arranged root first, in two
+passes. **That cannot size a text that wraps**: its height is not known until its width is, and its width is a
+`fill`'s or a column's, known only on the way down. Every layout engine meets this. The answer taken is the order of
+passes of Clay (a small layout library whose four sizes - fit, grow, fixed, percent, each with a least and a most -
+are exactly this spec's `fit`, `fill`, a figure and a share): **widths wholly before heights**, a fixed number of
+passes, the whole a pure function of the tree.
+
+1. **Widths, leaves up.** A fixed width is itself; a `fit` width is its content's plus its pad and gaps; a text's is
+   its widest unbreakable run as its least and its one-line width as its wish; `fill` and a share are nought for now.
+2. **Widths, root down.** A parent gives each child its width: fixed and `fit` children take theirs, a share takes
+   its share, and the room left along a `row` is shared among `fill` children by `grow` (below).
+3. **Text is wrapped** at the width it was given, which gives each text its lines.
+4. **Heights, leaves up**, as step 1, a text's height now its lines'.
+5. **Heights, root down**, as step 2.
+6. **Positions**, from `align`, `justify`, pads, gaps and, in a `free`, each child's own keys.
+
+`row`, `column`, `grid`, `flow` and `stack` are all served by it; a `flow` breaks its lines in step 3, with the text.
+
+- **`IUiTextMeasure` has the shape Yoga's measure function has**: a text, its computed style, **a width and a mode**
+  (*unbounded*: how wide is it on one line; *at most*: wrap within this; *exactly*: it has this) in, **a size and a
+  count of lines** out. "How wide is this text" alone cannot answer a wrapped one. The client answers it from Godot's
+  paragraph shaping, which needs no node; the check from the typefaces' metrics (20.2); the tests from a fake of
+  fixed advances.
+- **Sharing room under a `least` and a `most` is the flexbox specification's loop** ("resolving flexible lengths"),
+  not one division: share the room by `grow`; whoever came out under its `least` or over its `most` is frozen at
+  that limit; share what is then left among the rest; again, until none breaks a limit. Tested on its known cases.
+- **What cannot fit overflows at the end and is reported by the check.** Flexbox would shrink the children instead.
+  This is a choice: an overflow that is reported is found; one that is absorbed is a text quietly squeezed.
+- **Edges are rounded, not sizes.** Every edge is rounded to a whole unit in the window's own coordinates, a half
+  going down, and a node's size is the difference of its rounded edges - as Yoga does - so three children of 33.3
+  fill 100 with no gap and no overlap, and a hairline is never between two pixels at a scale of one. Rounding each
+  size would let the error add up along a row.
+- A node whose width and height are both fixed is a **layout boundary**: a change inside it runs the six steps on
+  what is inside it alone.
+- A `grid`'s tracks, and a `columns` set's, are the familiar grid of fixed, `fit` and `fill` (star) tracks:
+  `width = fill least = 110` is a star track with a least.
+
+Clay's exact order of passes and Yoga's rounding are taken here from their authors' accounts and **are to be read in
+their sources before `CUiLayout` is written to them** (Not established).
+
+**A `columns` set** is declared once and shared by a list's head and its every row:
+
+    columns = {
+        name = "nations"
+        col = { name = flag width = 34 }
+        col = { name = name width = fill least = 110 }
+        col = { name = threat width = 48 align = right }
+        col = { name = stocks width = 112 }
+    }
+
+A `grid` with `columns = nations` has those columns, and a child says `col = threat`. The widths are worked out once,
+by the node that owns the set (the list), from its own width; head and rows read them. That ends the scenes' published
+column positions (`bi_build_cols` and its kind).
+
+### 10.2 Parts
+
+A part is the mod's own: it draws and binds nothing of the original's.
+
+| kind | is | keys |
+| --- | --- | --- |
+| `label` | words of the mod's | `text`, and any `text` key of section 9.4 |
+| `rule` | a line | `style`; `sweep = yes` to be drawn out as its window arrives |
+| `picture` | a sprite, a mask or a file | `sprite` or `file`, `frame`, `fit`, `tint`, `material` |
+| `spacer` | room | `width`, `height`, `grow` |
+| `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
+| `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` |
+| `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
+| `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
+| `use` | a template, here | `template`, its parameters and blocks (section 12) |
+
+A part needs a `name` only where something refers to it: a patch, a controller, a condition, an anchor.
+
+### 10.3 Elements
+
+An element is the engine's: **the thing a screen finds by name and fills**. Its kind here must be the kind its `.gui`
+declaration has, or the window fails:
+
+| kind | the `.gui` kind (`interface.md`, section 2) | the class a screen holds |
+| --- | --- | --- |
+| `button` | `guiButtonType` | `CGuiButton` |
+| `checkbox` | `checkboxType` | `CGuiButton` |
+| `icon` | `iconType` | `CGuiIcon` |
+| `text` | `instantTextBoxType`, `textBoxType` | `CGuiTextBox` |
+| `edit` | `editBoxType` | `CGuiTextBox` |
+| `list` | `listboxType` | `CGuiListBox` |
+| `box` | `OverlappingElementsBoxType` | `CGuiOverlappingBox` |
+| `scrollbar` | `scrollbarType` | `CGuiScrollbar` |
+| `shield` | `shieldtype` | the shield's |
+| `window` | `windowType`, `eu3dialogtype` | `CGuiWindow` |
+| `place` | `positionType` | what the screen makes there |
+
+Keys every element takes, beside a child's own of 10.1:
+
+- **`name`** - the original's, and needed.
+- **`draw`** - `face`: the style draws it and nothing of its own picture is drawn (the scenes' "bare"); `own`: it is
+  drawn as its `.gui` declaration has it - its sprite, its frames, the engine's text - inside the rectangle layout gives
+  it (the scenes' "shown"); `both`: its own picture over the style's layers. Where no `style` is given, `own`; where
+  one is, `face`.
+- **`style`**, and for a picture drawn `own`: `fit` (`stretch`, `contain`, `cover`, `as_declared`) and `material`.
+- **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
+  a row lit as its button is.
+
+Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
+`as = ring` a pie's slices as a ring (what `StateOf` gives a scene today as `value` and `slices`) - the value a
+progress icon's fill, and for any other icon its frame's share of its frames; a `list`'s are
+`scroll = glide` or `rows`, `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
+`centre`: today's `openhoi_format`); a `window`'s are a window's (section 11); a `place`'s are a container's, for it
+*is* one (section 11.4).
+
+## 11. A declared window and the original's names
+
+    window = {
+        name = "diplomatic_country_entry"
+        ...
+    }
+
+**`name` is a window of the `.gui` files** - a `windowType` at the top level or inside another, a row's type a screen
+makes with `CreateEntry`, a window of the mod's own in `interface/openhoi/*.gui`. The engine makes the window as ever,
+from its type and by the same code (`CGuiWindow.Create`, `CreateEntry`), and where the mod declares it here, **builds
+what is inside it from the declaration instead of the type's own children**. What follows is the contract.
+
+### 11.1 The elements
+
+- **An element named here is built as its `.gui` declaration says and takes from it everything this file does not
+  give** [gui]: its sprite and frames, its font where no style gives one, its `shortcut`, its click sound, its
+  tooltip's key, a list's `spacing`, a text's `maxWidth` where layout gives no width. The `.gui` file stays the
+  element's birth certificate; the `.ui` file is its place and its face. So a mod never restates what the original
+  declares, and a submod's change to the `.gui` element still reaches it.
+- **The screen finds it as it always has**, by name, case aside, wherever in the tree it stands: under three
+  containers, in a template, in a patch's block. The registry a window answers `Find...` from is by name alone.
+  **No screen's code changes for a declared window, and none asks whether a window is declared** - the test of this
+  design. Where a screen today has a branch for a scene (`IsScene`), the migration removes it (section 22).
+- **An element the `.gui` window has and the declaration leaves out is not built**, and a screen asking for it gets
+  nothing, quietly - as a scene's window does today. But leaving one out by accident cost rounds (the notes: "host
+  everything the C# finds"), so **the declaration must say so**: `omit = { bg_icon old_frame }` in the window lists
+  the names left out on purpose, and every other name of the type's that the declaration does not place is reported at
+  load, by name. A window is clean when every one of its type's names is placed or omitted.
+- **A name the `.gui` window does not have** is a part's own and binds nothing; an *element* kind given such a name is
+  a fault (the window fails): there is nothing to build it from.
+- **Two elements of one name** in one declaration: the second is reported and not built - but see variants, 11.5.
+
+### 11.2 Windows inside windows, rows, and windows beside
+
+- **A window inside a window** is an element of kind `window`, placed like any other; what is inside it is that
+  window's own declaration (`window = { name = "country_info" ... }` at the top level), or its `.gui` children where
+  it has none. Its declaration may be given for one parent alone, **`name = "country_espionage/country_info"`**,
+  which stands before the bare name - the files give two screens' windows one name (today's `parent/window` in
+  `scenes.txt`).
+- **A row** is a window like any other, declared by its type's name. Its `height` (and `width`, where it does not fill
+  its list) is what the list counts by; where the declaration gives none, the type's. A list lays its rows itself;
+  a row's declaration never places itself.
+- **A window a screen makes beside its window** - a dialog, a builder, an opener - is declared by its own name and
+  says where it stands with `place` and the anchors of section 7: `place = { left = "window:country_production.left"
+  top = "window:country_production.top" }`. That ends the scenes' published origins (`bi_prod_origin` and its kind).
+
+### 11.3 A window's own keys
+
+| key | |
+| --- | --- |
+| `name` | above |
+| `style` | its ground: a page, a card, nothing |
+| `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
+| `layer` | `as_made` (where the engine draws it today), `over_bar`, `top` |
+| `omit` | 11.1 |
+| `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14) |
+| `veil` | what lies under it while it is up (section 16) |
+| `grip` | the named part a moveable window is dragged by (section 16) |
+| `tilt` | `with_hud`, `none` (section 15) |
+| `tooltips` | `at_pointer`, `aside`: where its tooltips stand (today's `openhoi_tips_at`) |
+| `prepare` | `at_load` (made, filled and drawn once behind the loading screen - today's `DrawUnseen`), `when_opened` |
+| `controller` | a controller's name (section 17) |
+| one container, or several nodes | its content; several are a `stack` |
+
+A window's node is as large as what it declares, **never the size its file gave it** where the two differ: the file's
+box taking clicks beside a card drawn elsewhere was one of the input traps (section 1.4).
+
+### 11.4 What a screen makes at a place
+
+A screen builds some elements itself and puts them at a `positionType`'s numbers: the diplomacy screen's continents
+(`continent_offset`), its factions' boxes (`faction_start`), the production screen's sliders
+(`domestic_eco_slider_start`), an event's options (`event_option_offset`), the orders windows' date. In a declared
+window **a `place` of that name is a container, and what the screen makes there becomes its children**
+(`CGuiWindow.AddBeside`, already built for the scenes):
+
+    place = { name = "continent_offset" as = flow per_line = 3 gap = 6 item = chip }
+
+`as` is any container kind; `item` is a style, or a template, every such child is given. Where the screen makes
+windows there (the factions' boxes), each is drawn by its own type's declaration. A `place` the declaration omits
+leaves what the screen makes where the files put it.
+
+### 11.5 Variants and the one set of elements
+
+A patch may move an element, restyle it, hide it, or put it in another block (section 12). Across a window's every
+patch, **an element is built once**: the set of elements of a window is the union of what its declaration and all its
+patches place, and a variant that does not place one has it hidden. That is what lets a switch of density restyle in
+place (section 18), and it is why the same name in a block and in the block that replaces it is not "two of one name".
+
+### 11.6 Three windows of BlackICE's, as they would be written
+
+Written from the generators' own lists of what each scene hosts (`make_diplo_scenes.py`, `make_leader_scenes.py`);
+the styles and templates named are the mod's, declared once elsewhere. They are illustrations to be proved in stage 1
+(section 22), not files that exist.
+
+**A row of the diplomacy screen's nations** - in the scenes a script of some 1,100 lines shared by fourteen files,
+of which this row's part is `_lay_nation` and `_draw_nation`:
+
+    window = {
+        name = "diplomatic_country_entry"
+        height = @size.row
+        grid = {
+            columns = nations  align = centre  style = row_strip
+            button = { name = "country_button" hit = parent }           # the whole row chooses the country
+            icon   = { name = "country_icon" col = flag draw = own fit = contain hit = none }
+            text   = { name = "name" col = name as = @text.body codes = strip fit = shrink least = 11 hit = none }
+            text   = { name = "threat" col = threat as = @text.figure codes = strip align = right hit = none
+                       colour = "[element:threat.plain|ramp:threat]" }
+            row    = { col = stocks gap = 1 hit = none
+                icon = { name = "icon_energy" draw = own }   icon = { name = "icon_metal" draw = own }
+                icon = { name = "icon_raremet" draw = own }  icon = { name = "icon_oil" draw = own }
+                icon = { name = "icon_supplies" draw = own } icon = { name = "icon_fuel" draw = own }
+                icon = { name = "icon_money" draw = own }
+            }
+        }
+    }
+
+    style = {
+        name = "row_strip"
+        layers = {
+            warm  = { kind = fill colour = "#00000000" }
+            under = { kind = line side = bottom colour = "#FFFFFF09" }
+            mark  = { kind = bar side = left width = 2 inset = 2 colour = "#00000000" }
+        }
+        hover  = { warm = { colour = "#29120F73" } mark = { colour = @colour.lit } }
+        chosen = { warm = { colour = "#2B110EBF" } mark = { colour = @colour.lit width = 3 } }
+        transition = @motion.state
+    }
+
+The row is lit under the pointer because its button fills it and the row's style follows that button's states
+(`states_of = "country_button"` on the grid, where it is not the first pressable child); it is `chosen` because the
+diplomacy screen marks the chosen country's button so - a line in `CDiplomacyView`, in place of the scene comparing
+each row's flag with a global.
+
+**The diplomacy page** - its three columns and six sections, the triangle left where the engine draws it:
+
+    window = {
+        name = "country_diplomacy"
+        style = page
+        place = { left = "screen.left - @size.edge" right = "minimap.left" top = host.top bottom = "screen.bottom + @size.edge" }
+        enter = { kind = drop from = top as = @motion.drop then = { sweep = rules } }
+        leave = { kind = drop to = top time = 0.24 ease = in_cubic }
+        tooltips = aside
+        prepare = at_load
+        omit = { ... }                         # the file's backgrounds and frames, by their names: the page draws its own
+        column = {
+            pad = { @size.margin @size.margin }  gap = @size.gap
+            row = { block = header  height = 44  align = centre  gap = @size.gap
+                text = { name = "headline_diplo" as = @text.page_title width = fill }
+                button = { name = "mode_arrow_left" style = key_arrow }
+                text = { name = "automation_setting" as = @text.label width = 150 align = centre }
+                button = { name = "mode_arrow_right" style = key_arrow }
+                button = { name = "close_button" style = key_close }
+            }
+            row = { height = fill  gap = @size.gap
+                column = { width = @size.col_nations  gap = @size.gap
+                    use = { template = section index = "01" title = "OPENHOI_DIP_NATIONS" height = fill
+                        body = {
+                            window = { name = "alignment" block = filters }       # the five list filters live in it
+                            place = { name = "continent_offset" as = flow per_line = 3 gap = 6 item = chip }
+                            grid = { columns = nations height = @size.row
+                                button = { name = "sortby_name_button" col = name style = sort_head }
+                                button = { name = "sortby_threat_button" col = threat style = sort_head }
+                                use = { template = stock_sorts col = stocks }
+                            }
+                            list = { name = "country_listbox" columns = nations scroll = glide rail = rail height = fill }
+                        }
+                    }
+                }
+                column = { width = fill  least_width = @size.col_middle  gap = @size.gap
+                    use = { template = section index = "02" title = "OPENHOI_DIP_ALIGNMENT" height = @size.triangle
+                        body = { free = { block = triangle
+                            place = { name = "faction_start" as = free item = faction_badge }
+                        } }
+                    }
+                    use = { template = section index = "04" title = "OPENHOI_DIP_DECISIONS" height = fill
+                        body = { list = { name = "decisions_listbox" scroll = glide rail = rail height = fill } }
+                    }
+                }
+                column = { width = @size.col_nation  gap = @size.gap
+                    use = { template = section index = "05" title = "OPENHOI_DIP_NATION" height = fill
+                        head_more = { block = { name = BicePuppet } }             # bice/puppet.lua docks here
+                        body = { window = { name = "country_info" height = fill } }
+                    }
+                    use = { template = section index = "06" title = "OPENHOI_DIP_ACTIONS" height = @size.actions
+                        head_more = {
+                            text = { name = "trade_automate_checkbox_label" as = @text.label }
+                            checkbox = { name = "trade_automate_checkbox" style = switch }
+                        }
+                        body = { list = { name = "diploaction_list" scroll = glide rail = rail height = fill } }
+                    }
+                }
+            }
+        }
+    }
+
+    patch = {
+        window = "country_diplomacy"
+        when = { screen_narrower = 1700 }
+        set = { node = "country_info" least_width = 420 }
+        hide = { stock_sorts }
+    }
+
+Nothing in it is a number of the look: `compact` is this page with other `size` tokens, and where it should differ in
+structure a patch says how. The dossier (`country_info`), the factions' boxes (`faction_box_window`) and the rows are
+each their own `window`, a dozen lines or so apiece. What a scene worked out by arithmetic in `_lay_page` - the
+columns, the list's height to the foot, the sort heads over the rows' columns - is layout's.
+
+**The leader window**, with its search:
+
+    window = {
+        name = "leader_selection_panel"
+        style = card
+        place = { left = "window:unitpanel.right + @size.gap" top = "topbar.bottom + @size.gap" width = @size.leader_card }
+        enter = { kind = rise time = 0.2 }  leave = { kind = fade time = 0.15 }
+        tilt = with_hud
+        column = { pad = @size.pad  gap = @size.gap
+            row = { block = chosen  gap = @size.gap
+                icon = { name = "selected_photo" draw = own width = 64 height = 84 fit = cover material = print }
+                column = { width = fill gap = 4
+                    text = { name = "selected_leader_name" as = @text.name fit = wrap lines = 2 }
+                    row = { gap = @size.gap
+                        text = { name = "selected_leader_skill" as = @text.figure }
+                        icon = { name = "selected_leader_rank" draw = own }
+                    }
+                    box = { name = "selected_leader_traits" from = left height = 32 }
+                }
+                column = { gap = 4
+                    button = { name = "promote" style = key }
+                    button = { name = "demote" style = key }
+                }
+            }
+            use = { template = leader_sorts }
+            window = { name = "openhoi_leader_search" shown = "[fact.leader_search_open]" }
+            list = { name = "leaderlist" scroll = glide rail = rail height = fill least_height = 240 }
+            use = { template = leader_foot }
+        }
+    }
+
+    window = {
+        name = "openhoi_leader_search"
+        row = { style = recess  height = @size.row  gap = @size.gap  align = centre  pad = { 0 @size.pad }
+            edit = { name = "search_text" as = @text.body width = fill draw = face }
+            checkbox = { name = "search_names" style = chip }
+            checkbox = { name = "search_traits" style = chip }
+        }
+    }
+
+The search's behaviour is the engine's own here (`Interface/Screens/CLeaderSearch`): the declaration needs no Lua.
+A row (`leader_entry_land`) is declared as the nation's row above is.
+
+### 11.7 What stands on the map: a battle's marker
+
+Decided (section 24): the battle markers get a kind of their own. They are no window of the files - the engine makes
+one for each battle and stands it over the battle's province - and today a mod's scene draws them
+(`openhoi_battle_marker`; `combatview.md`, section 8).
+
+    marker = {
+        name = "openhoi_battle_marker"
+        reach = 220                                   # how far from a battle its marker may stand, in units
+        row = { style = marker_card  gap = 4  align = centre
+            picture = { sprite = "[data.attacker_flag]" width = 27 height = 18 }
+            meter   = { value = "[data.share]" form = bar width = 60 colours = { @colour.good @colour.bad } }
+            picture = { sprite = "[data.defender_flag]" width = 27 height = 18 }
+        }
+    }
+
+- A `marker`'s content is a tree as a window's is, made once and instantiated for each thing marked; its `data` is
+  what the engine hands for that one - for a battle what the scene is handed today: the two sides' flags, the share,
+  how it goes, whether the player is in it - published by the engine as it collects the hours, never read by the mod.
+- **The engine places it**, on whole pixels of the map, after the camera has moved in the frame (both learnt from the
+  scene: a marker placed between map pixels stepped, and one placed before the camera jittered). A marker has no
+  `place`; `reach` and `offset` are its own keys.
+- A marker takes a press only where it holds a `key`; the map is clicked through the rest of it.
+- The kind is registered like a node kind, with the names of what may be marked (`openhoi_battle_marker` the first);
+  another thing on the map - a port's sign, a plan's label - is section 21's procedure, not a new mechanism.
+
+## 12. Templates, blocks and patches
+
+### 12.1 A template
+
+A template is a piece of tree with a name, parameters and holes:
+
+    template = {
+        name = "section"
+        params = { index title }
+        column = {
+            style = well
+            row = {
+                height = @size.head  pad = { 0 12 }  gap = 12  align = centre
+                label = { text = "$index$" as = @text.index }
+                label = { text = "$title$" as = @text.title fit = shrink least = 14 width = fill }
+                block = { name = head_more }
+            }
+            rule = { style = head_rule sweep = yes }
+            block = { name = body }
+        }
+    }
+
+    use = { template = section index = "01" title = "OPENHOI_DIP_NATIONS"
+        body = { list = { name = "country_listbox" scroll = glide rail = rail height = fill } }
+    }
+
+- `params` lists the template's parameters; `$name$` in any value of the template is replaced by what the `use`
+  gives. One not given is reported, unless the template gives a default (`params = { index title note = "" }`).
+- **`block = { name = ... }`** is a hole. A `use` fills it with a block of that name; unfilled, it holds what the
+  template wrote inside it (its default), or nothing.
+- A template may `use` templates; one that reaches itself is reported and cut.
+- Templates are instantiated at load into the window's tree. There is no cost of a template while the game runs, and
+  no limit on how many use one.
+
+This is the scenes' `_section(r, index, title)` - and where that function is pasted into 187 scenes, a template
+is one definition.
+
+### 12.2 A patch
+
+    patch = {
+        window = "country_info"
+        when = { density = compact }
+        replace = { block = figures
+            grid = { columns = 3 gap = @size.gap
+                use = { template = figure label = "label_relation" value = "label_relation_value" }
+                use = { template = figure label = "label_threat_us" value = "label_threat_us_value" }
+                use = { template = figure label = "label_neutrality" value = "label_neutrality_value" }
+            }
+        }
+        set = { node = "diplostatus_list" row_height = @size.row }
+        hide = { faction_blurb }
+    }
+
+- `window` or `template` names what is patched. `when` (section 13) says under what; without it, always - how a
+  submod adjusts a window.
+- Four things a patch may do, and no others: **`replace`** a named block with a new one; **`add`** nodes to a named
+  block without restating it - `add = { block = actions at = end ... }`, `at` being `start`, `end`, `before =
+  "<node>"` or `after = "<node>"`; **`set`** keys on a named node; **`hide`** named nodes. A patch naming a block or a
+  node that is not there is reported.
+- **`add` is what a submod should reach for.** With `replace` alone a submod that puts one more key in a row restates
+  the row, and two submods that each add one both replace it and one loses - the later Paradox games' whole-file
+  replacement and its hand-merged compatibility patches, in small. Two `add`s to one block both apply, in the order
+  of the layers.
+- For a block to be replaceable it must be named: any container may carry `block = <name>` as a key of its own, as
+  well as being a template's hole.
+- Patches apply in the order of section 6; among one layer's, in the order read. Two that replace one block under
+  conditions that may hold together are reported by the check.
+
+## 13. What a window may show: states, conditions, sources, actions
+
+### 13.1 The engine writes; the window shows
+
+**The path from the game to a declared window is the one that exists.** A screen's class in `src/Screens` reads the
+game where the interface may, asks `OpenHOI3.Interface` what each figure says, and writes it into the elements it
+found by name: a text, a frame, a greying, a tick, a flag's country, a bar's fill, a list's rows. Nothing new reads
+the game. A declared window differs in one thing: **the element tells its surface it changed** (a text other than the
+one it had, another frame, shown or hidden), and the surface lays out or paints again exactly what depends on it.
+Pushed, not polled: what a scene found out by asking `StateOf` every frame, a declared window is told once.
+
+**When a window shows a change: no later than now, and for most of it a frame sooner than a scene does.** Asked by the
+user: does "no binding to the game" mean the interface lags behind the game? It does not. The path, step by step
+(`tick.md`, section 2):
+
+1. The hour due runs on the worker, beside the frames. Nothing reads the game meanwhile - today, and here.
+2. At the start of the first frame after it is done the hour is **collected**: what it told is told on the main
+   thread, in order (`CSimulation.Collect`, `OnMain`).
+3. **In that same frame** the HUD and the screens are processed: each screen reads the game and writes its elements,
+   exactly as it does today and by the same code.
+4. Each element that changed tells its surface, which is marked. **Before that frame is drawn**, every marked surface
+   lays out and paints again (`CUiAnimator`, processed after the screens - a rule of the build, tested: a surface must
+   never be resolved before the screens of its frame have written).
+5. The frame is drawn with the new figures.
+
+So a figure is on screen in the frame its hour is collected in - the frame the original's HUD and this engine's
+`.gui` windows show it in. A scene shows it a frame later at best: its script asks `StateOf` in its own `_process` and
+redraws from that, and whether it runs before or after the screen that wrote is not ordered. Paused, a click's effect
+is on screen in the frame the command is done in, as now.
+
+**Where something is shown later than it is known, and each is a choice, not a lag of the path**:
+
+- **A transition or a `change`** (14.1): a colour eased, a figure rolled, a row sliding. The element holds the new
+  value at once; the eye is led to it over a fraction of a second. Without a `transition` or a `change` it is
+  immediate.
+- **A native page's own data** (17.1) is gathered every two seconds, a quarter of a second after an order of the
+  page's, and at once after `OpenHOI3.Refresh()` - exactly as a native page's is today (`nativepages.md`). BlackICE's
+  own pages are as fresh as they are now, no fresher.
+- **While an hour runs** the interface shows what it last showed, for at most that hour's running - today's rule and
+  the original's hour a frame. A general binding would not show more: it would read the game as the worker changes it.
+
+No case is known where a declared window shows the game later than the current HUD and screens do.
+
+### 13.2 Conditions
+
+`when = { ... }` holds conditions, all of which must hold. It may stand on any node (the node is there only while it
+holds), in a style (a block of keys that apply while it holds: `when = { frame = 2 body = { colour = ... } }`), and on
+a patch. The conditions [engine]:
+
+| condition | holds when |
+| --- | --- |
+| `density = <name>`, `theme = <name>` | that one is chosen; a theme's children count as it |
+| `screen_narrower = <length>`, `screen_wider = <length>` | the canvas is |
+| `state = <state>` | the node is in that state; with `of = "<element>"`, that element is |
+| `frame = <n>` | the element (or `of`) shows that frame, from one |
+| `rows = <n>`, `rows_over = <n>` | a list has that many |
+| `fact = { <name> = <value> }` | a fact is that (13.4) |
+| `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3) |
+| `not = { ... }` | none of those inside hold |
+
+`density`, `theme` and the screen's width are resolved as the tree is built or the choice changes; the rest are
+watched and cost nothing until what they watch changes. The diplomacy screen's faction badge standing on end where its
+picture's frame says Comintern or Axis is `when = { of = "faction_symbol_button" frame = 1 turn = -90 ... }`.
+
+### 13.3 Sources and bindings
+
+A quoted text may hold **bindings** in square brackets, each naming a source of the registry [engine] and a path:
+
+| source | gives | example |
+| --- | --- | --- |
+| `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag) | `"[element:label_threat_us_value.plain]"` |
+| `data` | what the window's page gathered: the table its `Collect` (or `Show`) answered (section 17) | `"[data.focus.days]"` |
+| `item` | inside an `each`, the row at hand | `"[item.name]"` |
+| `fact` | a fact a screen or a controller published | `"[fact.chosen_country]"` |
+| `loc` | the mod's words for a key built from other bindings | `"[loc:OPENHOI_FOCUS_[item.key]]"` |
+| `setting` | the player's interface settings: `theme`, `density`, `scale` | |
+
+A binding may be the whole of a key's value wherever the schema says "bindable": a `meter`'s `value`, a `picture`'s
+`frame` or `sprite`, a `tint`. A path that leads nowhere shows as nothing and is reported once.
+
+**Formats** follow a bar: `"[data.balance|signed]"`, `"[data.share|percent]"`, `"[item.days|whole]"`,
+`"[element:name.plain|upper]"`. A **ramp** turns a number into a colour: `colour = "[element:threat.plain|ramp:threat]"`
+with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
+the nations' threat figure, which the scene coloured in code. Formats are registered kinds; they never read the game.
+
+**`each`** repeats a container's content for every entry of a list in `data`:
+
+    flow = { each = "data.focuses" key = "item.key" gap = @size.gap
+        use = { template = focus_tile }
+    }
+
+`key` names what tells one entry from another, so that when the data changes the entries that stayed keep their nodes
+and their states, new ones are made and gone ones go. Without it, by position. An `each` is for the mod's own data;
+the original's lists are `list` elements the screens fill.
+
+### 13.4 Facts
+
+A fact is a named value of the interface's own, never the game's: which country a screen's dossier shows, which
+filter was pressed last, whether the technology screen's home is up. The scenes kept 58 of them on the engine as
+globals. Here a fact belongs to **the screen it is published under** and dies with it:
+
+- a screen's code publishes what it already knows (`CCountryView.ChosenCountry` becomes the fact `chosen_country` of
+  the diplomacy and the intelligence screens) - a line in the screen, and a row in the reference;
+- a controller publishes its own (`ui.SetFact("market", key)`);
+- an action publishes one (`press = { set = { tab = goals } }`), which is all a set of tabs needs: three keys set a
+  fact, three blocks have `when = { fact = { tab = goals } }`.
+
+Most of the 58 need no fact at all here: they said where a column or a page stood, and one layout over one tree knows.
+
+### 13.5 Actions
+
+A `key`'s `press`, and any node's `on_press`, is one of the registry's actions [engine]:
+
+| action | does |
+| --- | --- |
+| `press = "<element>"` | presses an element of the engine's, as a click of it (a veil pressing Cancel; a whole card pressing its row's button) |
+| `open_screen = <name>`, `toggle_screen = <name>` | a country screen, by the names a page's `host` takes (`nativepages.md`) |
+| `toggle_page = "<page>"` | a native page's window |
+| `set = { <fact> = <value> }` | publishes a fact |
+| `act = "<action>"` with `value = "<text or binding>"` | asks the window's page to act: its `Act(action, value, player)` [lua] |
+| `call = "<handler>"` | calls the controller's handler of that name [lua] |
+| `close = yes` | shuts the window, as its own close does |
+| `sound = @sound.x` | plays it |
+
+Several may stand in one `press = { ... }` block and run in the order written. One that would read the game
+(`press`, `open_screen`, `toggle_screen`, `toggle_page`, `act`) is kept while the interface is held and done as it is
+let go, in its order, as a scene's is today (`CGuiWindow.HoldScenes`' kept calls).
+
+## 14. Motion
+
+Three kinds of motion, none of them a script's:
+
+1. **A state's transition** - section 9.3.
+2. **A window's coming and going.** `enter`, `leave` and `change` each take an animation or a list of them:
+
+       enter = { kind = drop from = top time = 0.24 ease = out_cubic then = { sweep = rules } }
+       leave = { kind = drop to = top time = 0.24 ease = in_cubic }
+
+   The window itself moves, live and still drawing: **no picture of the screen is taken**, the user's rule for the
+   scenes kept. As a window is hidden the engine holds it up for its `leave`'s length, taking no mouse, then puts it
+   away - what `openhoi_going` and `GoInPlace` do today, with the length read from the declaration. Shown again while
+   it goes, it comes back from where it stands. `change` plays where a screen shows other things in a window that
+   stays up (`CGuiWindow.PlayChange`).
+3. **A node's own animation**: `animate = { ... }` on any node, started by `on` (`shown`, `hidden`, a state's name, a
+   fact) and optionally looping.
+
+The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name>` for a theme's time and ease:
+
+| kind | |
+| --- | --- |
+| `fade` | opacity, `from` and `to` |
+| `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place) |
+| `scale` | about its middle or a named point |
+| `turn` | degrees |
+| `reveal` | uncovered from one side or from a rectangle (an event's card opening out of its strip) |
+| `sweep` | every `rule` with `sweep = yes` drawn out |
+| `stagger` | the window's children one after another, each with an animation given (`step`, `each = { ... }`) |
+| `pulse` | a key's value between two, looping (an urgent offer's glow) |
+| `flash` | a colour laid over and let go |
+| `sequence`, `together` | others, one after another or at once |
+
+**A figure or a text that changes** has a fourth kind of its own, 14.1.
+
+A named `animation = { name = seal ... }` at the top level is used by name. **Everything that moves runs by the clock
+on the wall and is not held with the interface** (as `CWindowMotion.Unheld`): a motion reads nothing of the game.
+**The eases are the standard set, taken whole and once** [engine], so that no one ease ever needs a registry entry
+of its own: `linear`; the ten families usually called Penner's - `sine`, `quad`, `cubic`, `quart`, `quint`, `expo`,
+`circ`, `back`, `elastic`, `bounce` - each as `in_<family>`, `out_<family>` and `in_out_<family>`;
+`cubic_bezier = { x1 y1 x2 y2 }`, CSS's and the later Paradox GUI's same four numbers; `steps = <n>`; and, outside
+time, `{ approach = <rate> }` (9.3). Each is a pure function of a line or two in `CUiMotion`, tested by its values
+at given times, by its definition in the CSS easing specification where that has one.
+
+*For the mod*: a published scale of durations and curves (Material's sixteen durations from 50 to 1000 ms and its
+handful of curves) is a tested place to start `motion` tokens from, in place of figures chosen one at a time.
+
+**Less motion** is a player's wish some have: every time nought, flashes kept, nothing sliding. It is an axis of the
+same kind as larger text (section 8.3) and is listed with it as later (section 24): `motion` tokens overridden by a
+context, no new machinery. *Also later, by section 21*: a switch of density moving each node from its old rectangle
+to its new one where section 18 cross-fades - cheap, because every rectangle is kept.
+
+**The original's `window_motion`** (`frontendlook.md`, section 8) is not applied to a declared window; one given both
+is reported. It remains for `.gui` windows.
+
+### 14.1 A value that changes
+
+Asked for by the user, of the top bar's figures that roll to their new value in BlackICE's scenes: "I hope the new
+engine will be able to hook animation like the one for numbers in the topbar." It is a declared capability of every
+element that shows a text or a share, not a widget of the top bar's: **`change`** is a key of `text`, `button`,
+`label`, `meter` and an `icon` drawn as a meter, and of a style, so a theme gives every figure of a kind one manner.
+
+    change = { kind = roll as = @motion.figure stagger = 0.045 from = right
+               up = { flash = @colour.figure_up } down = { flash = @colour.figure_down } }
+
+**How the engine knows the old value and the new** [engine]. Nothing new is asked of a screen. The element is written
+by its screen as ever; where what it is written differs from what it held, the element hands its surface **both
+texts** - it kept the old one - and `Interface/Ui/CUiValueChange` works out the rest, with no engine and no game:
+
+- **The text is split into characters, each with the colour its escapes give it** (`interface.md`, section 6); a flag
+  or a sign in the line is one character. The split is kept for the new text, so a figure is parsed once a change.
+- **Its number, where it is one**: the first number in the text with the escapes passed over - a sign, digits, the
+  separators and the decimal mark as the text has them - times a thousand or a million where a `k`, `K` or `M`
+  follows it (the game's own short forms). That gives the **direction**: `up` where the new number is larger, `down`
+  where smaller, `same` where equal or where either text has no number. A text with several figures (`120/135`) is
+  directed by its first; `number = <n>` names another, counted from one.
+- **Its format is never touched**: units, separators, signs, a percent, the colour escapes and what stands around the
+  number are the screen's words and are shown as written. A `count` (below) writes the figures between in the *new*
+  text's own form - its decimals, its separator, its sign's place, its suffix - and ends on the screen's text, to the
+  character.
+- A `meter`'s old and new value are its shares.
+
+**The kinds** [engine], each with `time`, `ease`, `delay`, or `as = @motion.<name>`:
+
+| kind | shows a change as |
+| --- | --- |
+| `none` | at once |
+| `roll` | each character that changed rolls over as a counter's wheel - the old one out, the new one in, upwards for `up` and downwards for `down` - one after another by `stagger`, `from` the `right` or the `left`; characters that did not change stand still. BlackICE's top bar: 0.28 s, 0.045 s apart, from the right, eased out |
+| `count` | a number runs from the old to the new through the figures between, for `time`; a text with no number changes at once |
+| `fade` | the old words fade out as the new fade in, in place |
+| `slide` | the old words leave and the new arrive, `from` a side |
+| `pulse` | the words, or the node with `of = node`, grow by `scale` and settle |
+| `lift` | the node rises by `by` units and settles |
+| `flash` | the words' colour, or with `of = <layer>` a layer's, goes to `colour` and back to its own - alpha with it |
+| `sequence`, `together` | several of these |
+
+**Figures are tabular** wherever a `roll` or a `count` stands (`figures = tabular`, 9.4, the default there): every
+digit has the widest digit's advance. Without it a `count` through 1 and 8 would twitch the width of its text and of
+whatever fits round it, and a `roll` could not stack the old and the new character in one cell. The check then knows
+a figure's width from its count of digits. *Later, by section 21*: for a large change, running straight to near the
+end and easing only the last stretch, as web counters do.
+
+**By direction.** `up = { ... }`, `down = { ... }` and `same = { ... }` blocks inside a `change` add to it or change
+its keys for that direction: a green flash as a stock grows and a red as it falls, a roll with no flash where the
+words changed and the number did not. Colours are tokens and carry alpha; times are motion tokens.
+
+**By the engine's clock, never the game's.** A change runs by the clock on the wall, in the one animator, which the
+hold of the interface does not stop (section 19): at the top speed, where the hours run back to back and the HUD is
+processed one frame in several, a roll still takes its 0.28 s. That is the scenes' lesson - the figures' roll
+crawled at speed 5 until scenes were run outside the hold - made a property of the engine and not of each window.
+
+**Where values change faster than the animation.** At the top speed a figure may change every frame or two. The rule:
+
+- **The new value always wins, at once**: the element holds it, and anything that reads the element - a tooltip, a
+  controller, a `when` - sees it, however far the animation has got.
+- **A change that arrives during a change restarts from what is on screen**, not from the old value's start: a `roll`
+  keeps the characters already landed and rolls the rest to the newest; a `count` goes on from the figure showing; a
+  `flash` is lit again, not stacked.
+- **`calm = <seconds>`** (0.5 where a theme gives none; a `number` token): a node whose changes come closer together
+  than that stops playing them and shows each new value at once, with only its direction's `flash` held on, until it
+  has stood unchanged for `calm`. So at the top speed the stocks tick over readably and are tinted by where they are
+  going, and when the game is paused or slowed the next change rolls again. `calm = 0` plays every change.
+- **Nothing is queued**: no animation is ever owed, so nothing is ever behind.
+
+**The first value** a node is given, and one written while its window is hidden or coming in, is shown at once: a
+window does not open with every figure rolling up from nought.
+
+**It costs nothing at rest.** A node is in the animator's list while its change plays and leaves it after; a figure
+that did not change is one comparison of two texts in the frame its screen wrote it.
+
+**The top bar's IC and manpower**, as the scenes have them (`ic_number`, `manpower_number` and their signs
+`icon_ic_small`, `icon_manpower`, in `make_hud_scenes.py`'s wells), said once for every figure of the bar:
+
+    style = {
+        name = "figure"
+        text = { as = @text.figure codes = theme fit = shrink least = 10 }
+        change = { kind = roll as = @motion.figure stagger = 0.045 from = right calm = @number.figure_calm
+                   up   = { together = { flash = { colour = @colour.figure_up time = 0.4 }
+                                         lift = { of = node by = 1.5 as = @motion.quick } } }
+                   down = { flash = { colour = @colour.figure_down time = 0.4 } } }
+    }
+
+    row = { style = stock_well  gap = 6  align = centre
+        icon = { name = "icon_ic_small" draw = own }
+        text = { name = "ic_number" style = figure width = fill }
+    }
+    row = { style = stock_well  gap = 6  align = centre
+        icon = { name = "icon_manpower" draw = own }
+        text = { name = "manpower_number" style = figure width = fill number = 1 }
+    }
+
+with, in the theme, `motion = { figure = { time = 0.28 ease = out_cubic } }`, `colour = { figure_up = "#85C775CC"
+figure_down = "#F55C47CC" }` and `number = { figure_calm = 0.5 }`. The top bar's screen (`CTopBarText`, `topbar.md`)
+is unchanged: it writes the two texts as it does today.
+
+**A new kind of change** - an odometer that carries, a shake, a trail of the old figure - is section 21's procedure
+with these parts: an entry in `CUiChangeKinds` (its name, its keys' schema, its capability and version) in
+`Content/Ui`; an `IUiValueChange` in `Interface/Ui` - a pure function from the old and new characters, the direction
+and the time since the change to what is drawn (each character's place, colour and alpha, or the text to show) and
+whether it has ended; nothing in `src/` unless it needs a display-list command there is not; tests of its output at
+given times, of a change arriving mid-way, and of `calm`; its row in the reference. The split of a text, the number,
+the direction, the restart rule and `calm` are the engine's, shared by every kind, and a new kind writes none of them.
+
+**Tested** (`tests/.../Interface/Ui`): the number and the direction of the screens' real forms of figure, with
+escapes, separators, signs, `k` and `M`, written as fixtures in the files' syntax; each kind's output at given times;
+the restart and `calm`; a `count` ending on the screen's text to the character.
+
+## 15. Effects, materials and groups
+
+The "crazy stuff". All of it is the engine's, registered, declared and tuned from data; a mod writes a shader of its
+own only where no material of the engine's does.
+
+### 15.1 Atmosphere
+
+An `effect` part fills its rectangle with something that lives by itself, under or over what else is there:
+
+| kind | from the scenes' | keys (each with `colour`, `amount`, `speed`, `seed` where they mean something) |
+| --- | --- | --- |
+| `embers` | the lobby's and the menu's | `rise`, `drift`, `size` |
+| `searchlights` | the main menu's, worked out per pixel from each lamp | `lamps`, `sweep`, `width`, `behind` (a picture that holds the beams back) |
+| `flak`, `tracers`, `horizon_flashes` | the main menu's sky | `rate`, `height` |
+| `snow` | the main menu's, with its dates | `from`, `to` (days of the year) |
+| `smoke` | the menu's | `scale` |
+| `lightning` | what catches the front end's strikes (`CLightning`) | `gain` |
+| `vignette`, `scanlines`, `grain` | plain overlays | |
+
+**An effect is the engine's and may stay in the renderer's own language behind its declared keys.** It is not
+promised as a `.shade` file: the searchlights (a second picture read blurred, the screen, added light, three beams
+moved each frame) and the main menu's layers (three pictures, a blend and a screen read chosen by the look) want
+more than a material's one function, and nothing of a mod's depends on how the engine writes them.
+
+An effect stops when it is hidden, fades with its window (every one multiplies by what it is drawn through - the
+scenes' lesson of the vertex tint is the engine's to keep, once), and draws nothing that shows the geometry it is
+made of.
+
+### 15.2 Materials
+
+A material changes how a fill or a picture is drawn. By name, from the engine's [engine]:
+
+| material | is | from the scenes' |
+| --- | --- | --- |
+| `brushed` | a dark metal with fine streaks across or down, darker to its foot, with a lip, a thickness and a hairline that follow the shape's cut outline (through `edge`, 15.4): `grain`, `streak`, `falloff`, `lip`, `hairline` | `hud_iron.gdshader`, `iron_slab.gdshader` |
+| `tone` | a picture brought to one colour's range, its shape kept | `hud_tone.gdshader` |
+| `print` | a photograph as an old print | `hud_print.gdshader` |
+| `embolden` | a picture's light pixels spread | `tech_heads.gdshader` |
+| `wave` | a flag waving | `hud_flag.gdshader` |
+| `glass` | what is behind, blurred and darkened, within a picture's shape where one is given (`shape`, a picture parameter) | `Glass.gdshader` (the engine's own, already) |
+
+**Each of these six is itself a file of the interface's shading language** (15.4), shipped with the engine, so the
+language is exercised by the engine before any mod writes in it. Read against the shaders the look has now
+(`blackice-art/research/scenes/SHADING-RESEARCH.md`: 23 distinct, of which 8 fit the first draft's subset unchanged,
+11 with the additions since made to 15.4, and 4 are group effects or atmosphere and stay the engine's), the six pass. A mod's own material is declared once and used by
+its name:
+
+    material = {
+        name = "bi_rust"
+        shader = "interface/openhoi/ui/shaders/rust.shade"
+        params = { amount = 0.35 tint = @colour.accent }
+        fallback = @colour.key
+    }
+
+- `params` gives the shader's parameters their values: numbers, lengths and colours, tokens and expressions allowed,
+  each checked against the type the shader declares. One the shader does not declare is reported; one it declares and
+  the material does not give takes the shader's own default.
+- **A parameter is a style value like any other.** Where a layer uses the material it may give parameters of its own
+  (`body = { kind = fill material = bi_rust amount = 0.6 }`), a state may change them (`hover = { body = { amount =
+  0.9 } }`), and a change is eased by the style's `transition` - colours with their alpha.
+- **A picture is a parameter too** where the shader declares one (`param picture logo;`): the material's `params`
+  gives it a sprite's name, `logo = GFX_bi_logo`.
+- **Which parameters are a node's own.** One a layer or a state sets is set for each node; one only the material
+  sets is the material's, set once for all its nodes. The first kind is counted against a budget (15.4), and a
+  picture can only be the second kind.
+- `fallback` is the colour the layer is filled with where the shader cannot be used: it failed its check, it needs a
+  capability the engine lacks, or the renderer refused it. Magenta where none is given, and the cause reported once.
+- A material laid on a picture layer shades the picture; on a fill, the shape.
+
+### 15.3 Groups
+
+A `group` draws its children together through one effect:
+
+| effect | is |
+| --- | --- |
+| `tilt` | one plane turned and pushed by the map camera's motion (`CHudTilt.Forward`; the player's `interface_sway`, `gameoptions.md`) - the HUD's |
+| `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar |
+| `sway` | moved a few units against the camera's motion, sprung |
+| `fade` | one opacity for the whole, so overlapping children do not show through each other |
+
+**The HUD's tilt is one setting, not each window's.** `tilt = with_hud` (a window's key) says the window is on the
+HUD's plane: the engine gives it the plane's transform at its place - the first-order lean it gives the panels and the
+minimap today (`CSession.CarryPanels`) - so that clicks stay true and every window leans as one. A mod turns the plane
+on and tunes it once, in `interface/openhoi/hud.txt`, not in each window.
+
+**What a group forbids is checked**: a `glass` material, a veil, or any material whose shader says `reads screen`
+(15.4), inside a `tilt`, `lean` or `fade` group would read the group's own buffer and not the screen (the notes'
+section 22b), so it is reported at load and drawn without what it reads. Children's hit areas go through the group's
+mapping, by the engine.
+
+### 15.4 The shading language
+
+Decided (section 24): new interface looks are not written in the original's effect dialect, and never in the
+renderer's. They are written in a small language of this engine's own, **engine-neutral, checked before it reaches a
+renderer, and translated at load**. `.fx` translation (`shaders.md`) stays for the original's and a mod's effect
+files, which have to take effect as they are; it is not offered for materials.
+
+**The file**: `interface/openhoi/ui/shaders/**/*.shade` [mod], and the engine's own beside its other resources. One
+file, one shader.
+
+**What it is, said plainly: the function bodies of GLSL ES 3.00, less the list below, with a head and built-ins of
+our own.** Expressions, statements, types and the standard functions mean exactly what the GLSL ES 3.00
+specification says, so the semantics are not ours to write or to get wrong, an author's knowledge carries, and a
+writer for any renderer is a printing of a checked tree. Ours are three things only: the head (`shade`, `kind`,
+`reads screen`, `blend`, `param`), the entry point, and the built-in inputs.
+
+**The precedent** is Skia's runtime effects (SkSL) and Android's AGSL, which made the same choice for the same
+reason: a GLSL-like language of the host's own, one function that answers a pixel's colour, uniforms declared in the
+file, colour uniforms marked as such, the feature set held down - loops the compiler can unroll, no preprocessor -
+and the host, not the author, composing shape, clip and blend around it, because the shader is a stage of the host's
+pipeline and not of the GPU's.
+
+**No existing toolchain is adopted** (researched; `SHADING-RESEARCH.md`): Godot takes a canvas shader only as text in
+its own shading language, so every option ends in a writer of Godot text that is ours. A compiler brought in - GLSL
+to SPIR-V and back, WGSL through naga, Slang - solves getting one source onto several GPU back ends, which this
+project does not need, adds a native dependency under `lib/`, and leaves that writer still to write, now from
+machine-made text whose errors no longer point at the mod's line. Passing plain GLSL through to Godot unparsed lets
+whatever Godot accepts leak into mods. Godot's own language as the format is the dependence this work removes. A
+graph of nodes in Clausewitz syntax is what layers and materials with `params` already are, and as a replacement
+for code it is unwritable by hand. What it has and has not [engine]:
+
+| has | |
+| --- | --- |
+| types | `float`, `int`, `bool`, `vec2`, `vec3`, `vec4`, `mat2`, `mat3`; `color`, a `vec4` that is a colour as written (not multiplied by its alpha) |
+| statements | declarations, assignment, `if`/`else`, `return`, `for` by the loop rule below; `const` at the file's level and inside functions |
+| functions | the file's own, declared before use, no recursion |
+| operators | arithmetic, comparison, logic, the conditional, swizzles, constructors |
+| built-in functions | `abs sign floor ceil fract mod min max clamp mix step smoothstep sqrt inversesqrt pow exp exp2 log log2 sin cos tan atan` (with one argument and with two) `length distance dot cross normalize reflect` - and the engine's own, below |
+
+| has not | why |
+| --- | --- |
+| a preprocessor, `#define`, `#include` | a file is read as it stands; what is shared is a built-in |
+| arrays, structs, `while`, unbounded loops, `discard`, pointers, `out` parameters | each either varies between renderers or has crashed a driver's compiler (a uniform array indexed in a loop and an `out` parameter did, in the scenes) - transparency is an alpha of nought |
+| vertex code, render states, passes, textures by path | the engine's: where and in what order a node is drawn is layout's and the surface's |
+| implicit conversions | `1` is not `1.0`; a `vec3` is not a `vec4`: every one is written, and the checker says where |
+| a local, a parameter or a function named as a built-in | `at`, `uv`, `step`, `noise`... are reserved: legal GLSL, refused here with a message that says so (three of the scenes' shaders have such locals) |
+
+**The loop rule**, GLSL ES 1.00's (its Appendix A), which is what a compiler can always unroll: one loop index, an
+`int`, initialised with a constant, compared with a constant, stepped by a constant, never assigned in the body. The
+checker works out each loop's turns and **budgets the whole**: at most 256 turns in all through nested loops, and at
+most 64 reads of a picture or the screen along any path of `surface()` - a three-by-three walk of a picture is 9.
+
+**The shape of a file**:
+
+    shade 1                                      // the language's version
+    blend mix;                                   // how it is laid on what is under it: mix (default), add, multiply
+
+    param float amount  = 0.35 : 0..1;           // name, type, default, range
+    param color accent  = #B81712FF;
+    param float grain   = 380.0;
+    param vec2  lip     = vec2(2.0, 5.0);
+
+    const float FOOT = 0.25;
+
+    vec4 surface() {
+        float streak = hash(floor(at.x / grain * 64.0));
+        vec3 iron = mix(base.rgb, accent.rgb, amount * accent.a) * (0.92 + 0.08 * streak);
+        iron *= 1.0 - FOOT * uv.y;                            // darker to the foot
+        iron += 0.10 * (1.0 - smoothstep(lip.x, lip.y, edge)); // a lip that follows the cut outline
+        return vec4(iron + 0.04 * hover, base.a);
+    }
+
+- `shade <n>` is the first line and names the language's version; a file of a later version than the engine reads is
+  reported and its material falls back.
+- **`blend`**, after the version, is `mix`, `add` or `multiply`. The engine's tail knows it: under `mix` the result
+  is faded by multiplying its alpha; under `add` by multiplying its light (red, green and blue times the fade, as
+  the scenes' searchlights had to); under `multiply` by mixing towards white.
+- `param` declares what a material sets (15.2): a type (`float`, `int`, `bool`, `vec2`, `vec3`, `vec4`, `color`,
+  `picture`), a default, and for a number a range the value is held to. A `color` parameter arrives with its alpha,
+  as written. **`param picture name;`** is a second picture: read as `name(vec2)`, and blurred as
+  `name_blurred(vec2, float)`, the float in the picture's own pixels; clear outside nought to one.
+- **`vec4 surface()` is the one entry point**, and needed: it answers the colour of one pixel of the layer, red, green
+  and blue as written and its alpha. After it, and not in it, **the engine applies the shape's edge** (cut corners,
+  antialiased), **the layer's `alpha`, the node's `opacity` and its window's fade** (section 7): a shader cannot
+  forget to fade with its window, which every scene's shader had to remember.
+- **A second kind of file is reserved and not built**: a head line `kind group;` and a built-in `content(vec2)` -
+  what the group's children drew, read at another place - for a group effect written in the language. Three of the
+  four largest shaders the look has are this one kind (the HUD's tilt, the lobby's slab, the menu's bar): the
+  group's picture read through a mapping, which a function moving a node's corners could not do right for each
+  pixel. Until it is built the group effects are the engine's (15.3), and `kind` is refused with a message that says
+  so. A file with no `kind` line is a `surface`.
+
+**What a shader may read** [engine], each a read-only name; one a file uses that the engine does not have is reported
+with the version that has it:
+
+| name | type | is |
+| --- | --- | --- |
+| `uv` | `vec2` | where the pixel is in the node's rectangle, nought to one |
+| `at`, `size` | `vec2` | the same in units of the canvas; the node's size in units |
+| `pixel` | `float` | how many units one pixel of the screen is, here: for a line one pixel wide at any scale |
+| `time` | `float` | seconds by the clock on the wall, unheld - never the game's clock or its speed |
+| `seed` | `float` | a number of this node's own, nought to one, the same every frame: so two rows do not shimmer alike |
+| `hover`, `held`, `chosen`, `checked`, `disabled`, `urgent`, `focus`, `open` | `float` | the node's states (9.3), each nought to one **as eased by the style's transition** |
+| `changed` | `float` | one as the node's value changes (14.1), falling to nought over its `change`'s time; negative for `down` |
+| `edge` | `float` | how far inside the node's shape the pixel is, in units, by the nearest side or cut; negative outside. What lets a lip, a thickness or a hairline follow a cut corner the style declares, without the cut said again as parameters |
+| `base` | `vec4` | what the layer would draw here without the material: a fill's colour, or the picture's pixel **before the layer's `tint`** |
+| `tint` | `vec4` | the layer's `tint` (white where it has none): for a sign drawn in a colour of the style's |
+| `picture(vec2)` | `vec4` | the layer's picture read elsewhere than `uv`, nought to one over **the sprite's own frame** whatever sheet or atlas holds it; **clear outside nought to one**, and where the layer has none |
+| `picture_blurred(vec2, float)` | `vec4` | the same, blurred by so many of the picture's pixels |
+| `picture_pixel` | `vec2` | one pixel of the layer's picture, in `uv`: for an outline or a spread of a picture |
+| `noise(vec2)`, `hash(vec2)`, `hash(float)` | `float` | value noise and a hash, the engine's. **The same on every renderer because they are integer hashes** the writer adds (bit operations on whole numbers, which GLSL ES 3.00 and Godot both have); the familiar `fract(sin(x) * 43758.5)` differs between GPUs with the precision of `sin`. Whole-number types need not enter the mod's language for it |
+| `flash` | `float` | how bright the front end's lightning is this frame (`CLightning`) |
+| `screen_uv` | `vec2` | where the pixel is on the screen, nought to one. **Only with `reads screen;`** |
+| `screen(vec2)`, `screen_blurred(vec2, float)` | `vec4` | what is behind, at a place on the screen nought to one - `screen(screen_uv)` is what is behind this pixel; blurred by so many units. **Only in a file whose head says `reads screen;`** |
+
+**Reading the screen is declared, because it has rules.** A file that says `reads screen;` after its version line may
+call the two `screen` functions; its material is then one the engine orders as it orders `glass`: the screen is
+copied afresh just before the node is drawn, the node is drawn after everything under it, and **it may not stand in a
+`tilt`, `lean` or `fade` group**, where it would read the group's own buffer - reported at load, by the same check as
+`glass` (15.3). A file that calls `screen` without the line is reported. It costs a copy of the screen for each such
+node on screen, which the profile names.
+
+**Reading, checking, translating - and where each lives.**
+
+1. **Read and checked with no engine**, in `lib/OpenHOI3.Content/Ui/Shading` (`CShadeLexer`, `CShadeParser`,
+   `CShadeChecker`): every name declared, every type agreeing, every loop's count constant, no recursion, every
+   built-in one the registry has (`CShadeBuiltIns`, each with its types, its capability and its version), `screen`
+   only where declared, a parameter never used (a warning). **Each report has the file, the line and the column**, in
+   the validation log, as every reader's. A file that fails is not handed to any renderer.
+2. **Written out for the renderer** by `CShadeGodotWriter`, in `lib/` beside the checker (decided, section 24): the
+   checked tree printed as a Godot canvas shader. It writes text and references no engine, as the effect files'
+   writer does (`Content/Shaders/CGodotShaderWriter`), and its output is tested line for line. **The mapping is
+   decided here, not left to the writer**:
+   - **What is the same for every node of a material** - a parameter only the material sets, a picture - is a plain
+     uniform. A `color` is written `: source_color`, so that it stays right if the 2D renderer is ever run in high
+     dynamic range.
+   - **What is a node's own** - `size`, `pixel`, `seed`, the states, `changed`, and a parameter a layer or a state
+     sets - is a **per-instance uniform**, so that all nodes of one material share one compiled shader and one
+     material and can be drawn together. Godot allows **at most 16 a shader, scalars and vectors only, no pictures**.
+     So the writer **emits only the inputs a file uses** and **packs them**: the eight states are two `vec4`;
+     `size`, `pixel` and `seed` one; `changed` rides with them; a node's own `float` parameters are packed four to a
+     `vec4`. **The checker counts them and reports a file whose per-node values do not fit**, with the count.
+   - `time` is the renderer's own clock; **`flash` is a global uniform**, set once a frame, not once a node.
+   - `uv`, `at`, `edge` and the picture's frame are worked out by the writer's own head from what the renderer gives.
+   - **The window's fade and the node's opacity reach the shader through a varying the writer emits in a vertex
+     stage of its own**: in Godot's fragment stage the colour arrives already multiplied by the picture, which is
+     why seventeen of the scenes' shaders each carried that varying by hand.
+   - The engine's tail - the shape's edge, the opacities, the fade under the file's `blend` - is appended.
+
+   `src/Ui/Materials` compiles what was written, keeps one compiled shader for each file, and sets uniforms by
+   handles made once. **Another renderer is another writer**, and no mod's file changes.
+3. **What the renderer refuses after that is the engine's fault, not the mod's** - but **Godot has no call that says
+   whether a shader compiled**: its errors go to the log and nowhere else (an open proposal asks for one). So this
+   step needs a mechanism of its own, **to be tried on 4.7.1 before stage 0 relies on it** (Not established), one of:
+   a logger of the engine's put round the moment the shader is set, catching the error with the text written; or a
+   sentinel uniform the writer always emits, which the client looks for in the compiled shader's list of parameters
+   and whose absence means the compile failed. Where a refusal is noticed it is reported as the engine's, with the
+   file and the text written from it, and the material falls back. **It is also the strongest reason the checker is
+   ours and strict**: it is the only place a mod's author can be told a file, a line and a column at all.
+
+**Versions and capabilities.** The language's version is the file's first line. Each built-in name has a capability
+of its own in the registry (`shade_screen`, `shade_noise`, `shade_flash`...), found by the checker from what the file
+uses - a shader does not list them; a `.ui` file that cannot do without a material says `requires = { shade }`, or
+the capability of the built-in it leans on, and falls back to its `.gui` windows whole where the engine lacks it
+(section 6). **A new built-in input or function is section 21's procedure**: an entry in `CShadeBuiltIns`, its line
+in the writer, a test of the checker and of the text written, a row in the reference.
+
+**Later, the same language elsewhere.** A full-screen effect over the map, or a layer of the map's own, would be a
+second kind of file with another entry point and other inputs - not designed here. Nothing in the syntax above is
+the interface's alone, so that it can be.
+
+**Tested** (`tests/.../Content/Ui/Shading`): the checker's every report by its text; the text written for each
+construct and each built-in; every material the engine ships read, checked and written without a report. That a
+material *looks* right is seen in the client.
+
+## 16. Input, scrolling, veils, tooltips, keys
+
+- **The hit area is the shape** [engine]. A node takes the pointer where its shape is, after its layout and its
+  transforms, and nowhere else: not in its shadow or glow, not in a box its file once gave it. `hit = none` lets the
+  pointer through (a picture over a row's button); `hit = { grow = 4 }` takes it a little past the shape (a thin
+  rail); `hit = parent` makes the node's hit area its parent's whole shape - "the whole card is the button", which the
+  user expects of every row and card.
+- **Order is the file's**: a later node is over an earlier one, for drawing and for the pointer alike. `order` on a
+  node moves it among its siblings; `layer` on a window among windows. **Two hit areas of siblings that overlap are
+  reported by the check**, unless the later says `over = yes`.
+- **Clipping to a rectangle is free; clipping to a shape is a registered cost.** `clip = yes` on a container whose
+  shape is a plain rectangle is a scissor. Where the shape has cut or round corners, or the container is turned, the
+  children must be cut by a mask, which takes a buffer of the renderer's for that container - as a `group` does, and
+  against "none for a part" (19.1). So `clip` cuts at the shape's **bounding rectangle** unless it says `clip =
+  shape`, which is a capability of its own and which the check lists the uses of. A list's rows are cut by a
+  rectangle.
+- **Only an element or a `key` or a `field` takes a press.** A container with a style swallows the pointer over its
+  shape (so the map is not clicked through a plate) unless it says `hit = none`.
+- **A moveable window is dragged by its `grip`**, a named node - not by a press anywhere on it. Where the declaration
+  names none, the window is not dragged.
+- **Scrolling.** A `list` with `scroll = glide` scrolls by the pixel, eased, a notch of the wheel 72 units, its rows
+  cut at the box's top and foot (`CGuiListBox.Glides`, built for the scenes); `scroll = rows` a row at a time, as the
+  original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb
+  by the share in view, and drags it. A list of rows of different heights scrolls by their heights
+  (`ScrollFrom("")`); `pin = <n>` keeps its first rows in view and scrolls the rest (`ScrollFrom("window")`: the unit
+  panel's). A `scroll` container does the same for the mod's own content. Rows well outside the view are not drawn.
+  A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
+- **A veil** is a window's key:
+
+      veil = { covers = screen dark = 0.45 blur = 12 press = "cancel_button" }
+
+  `covers` is `screen`, `host` (the screen the window belongs to) or a named window; under the window, what is
+  covered is darkened and blurred and takes no pointer; `press` names what a press on the veil does, an action, or
+  nothing. The engine copies the screen for it at the right moment, puts a veiled window over the top bar where it
+  covers the screen, and keeps it out of any group. The backdrop under a country screen (`screens_blur`,
+  `screens_dark`) is the map look's, as now.
+- **Tooltips stay the engine's**: every tooltip of an element is its screen's, chosen by the element's name
+  (`tooltips.md`). A part of the mod's carries `tooltip = "<key or bound text>"`, drawn in the engine's box. The box's
+  own ground is the style `tooltip`, where a mod declares one (today a scene under the name `ToolTip`). A window's
+  `tooltips = aside` puts its tooltips where a province's stand.
+- **The keyboard.** A container with `walk = yes` lets the arrows move a choice among its pressable children and
+  Enter or Space press the chosen one; the `focus` state shows it; the pointer and the keys share the one choice.
+  An element's `shortcut` is its `.gui` declaration's; a `key`'s is the engine's name for a key no screen or game key
+  holds (as a page's is, `nativepages.md`, section 8).
+- **While the hours run** every event but the camera's is held, as ever (`CSession._Input`): a declared window neither
+  loses a click nor acts on one early.
+
+## 17. Lua
+
+Behaviour that is the mod's own and that data cannot say: a search, a filter, a page of the mod's own figures, a
+picture drawn by rule. Three things, all in the Lua the mod's pages already run in (`modwindows.md`, `lua.md`).
+
+### 17.1 A page behind a declared window
+
+A native page (`nativepages.md`) whose window is declared here needs no `Fill` and no scene:
+
+    return {
+        window = "openhoi_bice_focus",
+        host = "politics", dock = "BiceFocus",
+        Collect = function(player) ... return focus end,          -- may ask the game; never while the hours run
+        Show = function(data, player) return data end,            -- optional: what the window's [data...] sees
+        Act = function(action, value, player) ... end,            -- where the game may be read; posts are the player's
+    }
+
+- `Collect` is what it is today: asked as the window opens, every two seconds while it is up, a quarter of a second
+  after an `Act`, at once after `OpenHOI3.Refresh()`, **never while the hours run**. Only it and `Act` may ask the game.
+- What `Show` answers (or `Collect`, where there is none) becomes the window's `data` source. It is read into a tree
+  of plain values once per gathering and compared with the last: **only what changed is laid out or painted again**,
+  and an `each` keeps its entries by their `key`. No JSON, no dictionary of the renderer's.
+- `dock` names a node of the host's declaration - a `block`, by its name - instead of a scene's node.
+- BlackICE's ten pages (`script/openhoi/windows/bice/*.lua`) keep their `Collect` and `Act` as they are and lose
+  nothing but the scene that drew them.
+
+### 17.2 A controller
+
+A file of `script/openhoi/ui/` answers a table for one window, named by the window's `controller` key or by its own
+`window`:
+
+    local Ui = OpenHOI3.Ui
+    return {
+        window = "convoy_creation_window",              -- the ports a new convoy may sail from
+        Changed = function(ui, name)                    -- a field typed into
+            if name ~= "search" then return end
+            local words = ui.Text("search"):lower()
+            ui.List("list").Filter(function(row)
+                return words == "" or row.Text("name"):lower():find(words, 1, true) ~= nil
+            end)
+        end,
+    }
+
+**Handlers** - each called for what happened, never every frame:
+
+| handler | called |
+| --- | --- |
+| `Opened(ui)`, `Closed(ui)` | as the window is shown and hidden |
+| `Changed(ui, name)` | a `field` or an `edit` was typed into, a `checkbox` ticked |
+| `Pressed(ui, name)` | a `key` with a name and no `press` was pressed; or an action `call` |
+| `Data(ui, data)` | the page's data changed |
+| `Fact(ui, name, value)` | a fact it watches (`watch = { "chosen_country" }`) changed |
+| `Rows(ui, list)` | a list it watches was filled again by its screen |
+
+**`ui`** is the window. What it gives reads and changes **the interface only** - what is on screen - never the game:
+
+| | |
+| --- | --- |
+| `ui.Text(name)`, `ui.Plain(name)` | an element's or a field's words |
+| `ui.State(name)` | a table of its states: `shown`, `disabled`, `chosen`, `checked`, `frame`, `value`, `rows`, `country` |
+| `ui.SetState(name, state, on)` | `open` and the mod's own states (`state = <name>` blocks in a style), for the mod's own parts |
+| `ui.SetText(name, text)`, `ui.SetShown(name, shown)` | for the mod's own parts; an element's are its screen's and a call on one is reported |
+| `ui.List(name)` | a list: `Count()`, `Row(i)`, `Filter(fn)`, `ClearFilter()`, `ScrollTo(i)` |
+| `row.Text(name)`, `row.Plain(name)`, `row.State(name)` | a row's elements |
+| `ui.Fact(name)`, `ui.SetFact(name, value)` | facts |
+| `ui.Press(name)`, `ui.Act(action, value)`, `ui.Close()` | as the actions of 13.5 |
+| `ui.Window(name)` | another window of the same screen |
+| `Ui.Localise(key)`, `Ui.PlaySound(name)`, `Ui.Has(capability)`, `Ui.Theme()`, `Ui.Density()` | |
+
+- **A handler runs on the main thread, between frames, and only while the interface has the game to itself** - never
+  beside the hours' worker: an event that arises while the hours run (they are held anyway) reaches its handler as the
+  interface is let go. It still may not ask the game: a class of the game's called from a handler raises a Lua error,
+  as from a page's `Draw` (`modwindows.md`, section 3). What must ask the game goes through `ui.Act` to a page's `Act`.
+- **A handler that fails** is reported once with its Lua error and not called again until the window next opens. A C#
+  function never raises the error itself (`lua.md`).
+- **A filter's function** is called once for each row when it is set and when the list is filled again, not as the
+  list scrolls.
+- **A handler's time is measured**; one that takes more than 2 ms is named in the profile (`OpenHOI3.Profile`) and,
+  the first time, in the log. It is not cut short.
+- A name the window does not have does nothing, answers an empty text, and is reported once - as `OpenHOI3.Gui` does.
+
+`OpenHOI3.Gui` and a page's `Fill` (`nativepages.md`, section 4) stay as they are for `.gui` windows.
+
+### 17.3 A canvas
+
+    canvas = { name = triangle paint = "PaintTriangle" inputs = { "fact.chosen_country" "element:alignment.rows" } width = fill height = 380 }
+
+    PaintTriangle = function(c, w, h, ui)
+        c.Polygon({ w / 2, 0, w, h, 0, h }, c.Token("colour.well"))
+        c.Line(0, h, w, h, c.Token("colour.accent"), 1)
+        c.Text("AXIS", w - 8, h - 6, { as = "text.label", align = "right" })
+    end
+
+- The function paints through `c`: `Polygon`, `Polyline`, `Line`, `Rect`, `Arc`, `Text`, `Picture`, `Clip`,
+  `Transform`, and `Token` to ask the theme. What it paints is **kept as a display list** and drawn every frame at
+  no cost of Lua.
+- **It is called again only when** its size, one of its `inputs`, the theme or the density changes. It reads the
+  interface through `ui` as a handler does, and the game never.
+- **It is never called every frame.** A picture that moves every frame is a material's or an effect's, which cost
+  no Lua. Decided (section 24): a canvas painted each frame is not built now; the day it is wanted it is added as a
+  capability by section 21.4, which says what a thing that runs every frame must bring with it.
+- A canvas takes no input of its own; a `key` or an element laid over it does.
+
+## 18. Choosing a theme and a density, live
+
+- **Kept in `openhoi_settings.txt`** [settings], this engine's own file in the player's folder, beside the original's
+  `settings.txt` and never in it (`gameoptions.md`, section 5): `ui_theme = "black_ice_amber"` and
+  `ui_density = "compact"`, written once chosen. A name the mod being played does not declare is passed over and the
+  default taken; the file is not rewritten for that. A mod with a `user_dir` has its own file, so its choice is its own.
+- **The options' rows are the mod's to declare**, as every control of this engine's own is (`CLAUDE.md`): in
+  `interface/openhoi/`, a window named `openhoi_interface_options` holding the elements `openhoi_theme_value`,
+  `openhoi_theme_prev`, `openhoi_theme_next`, `openhoi_density_value`, `openhoi_density_prev`,
+  `openhoi_density_next`, which the game options' screen finds by name and lays into its tab as it does the mod's other
+  rows (`gameoptions.md`, section 5). The names shown are the themes' and densities' `title`s. With one theme and one
+  density declared, or with no such window, there is nothing to choose and nothing is shown.
+- **A density chosen for the screen.** `ui_density = "auto"` (and where nothing is written): `default`, unless the
+  canvas - after the player's interface scale (`ui_scale`) - is narrower than a density's `below`:
+  `density = { name = "compact" below = 1600 ... }`. The interface's scale and a density are different things and both
+  stay: the scale makes everything smaller, text too; a density keeps the text readable and takes the room from the
+  gaps. Decided (section 24): `auto` is what a new player gets, BlackICE's compact below 1600, and the scale stays
+  its own slider.
+- **A switch is live and restyles in place.** Choosing another theme or density:
+  1. resolves the tokens again and every computed style that used one that changed;
+  2. evaluates every `when` that names a theme, a density or a width; where one changed, replaces that block's
+     **parts and containers** - they hold no state - and moves the **elements** it holds to their places in the new
+     block; an element the new variant does not place is hidden, one it places that was hidden is shown (section 11.5);
+  3. lays out every window that is made, shown or not, and paints those shown.
+
+  **No element is freed or made**, so what a screen holds is still what is on screen, and **what the player had is
+  kept without being carried over**: a list's place, a chosen row, a tab, a text half typed, the chosen nation. A
+  list's rows are restyled where they stand; its place is kept as a share of its length where the rows' height
+  changed. The mod's own states and facts are kept by name. A window's `enter` does not play; the change cross-fades
+  over `@motion.quick` where the theme gives it.
+- **A change of the screen's shape** - a window resized, the interface's scale moved - runs step 2's width conditions
+  and step 3.
+
+## 19. How it is drawn, and what it may cost
+
+### 19.1 The model
+
+- **Retained.** A window's tree is built once (behind the loading screen where `prepare = at_load`), its templates
+  instantiated, its styles computed. After that the engine holds: for each node its rectangle, its state set and its
+  computed style; for each window or row **one surface**, a display list and a hit table.
+- **One node of the renderer's for each surface and for each element; none for a part.** A row of the nations' list is
+  today a window, a script, and for each of its eleven elements a host and the element: twenty-four nodes and a
+  compiled script. Declared it is a surface and eleven elements, and the elements drawn `face` draw nothing themselves.
+  The mod's own keys and fields are entries in the surface's hit table.
+- **The exceptions, each a canvas item of the renderer's own and not a node of the tree**: a canvas item has one
+  material and one way of blending, so **a layer with a `material`, or with a `blend` other than `mix`, is drawn by a
+  canvas item of its own** under its surface, its node's values given as per-instance uniforms (15.4); a container
+  with `clip = shape` and a `group` each take a buffer. The check counts all three for each window, and the budgets
+  of 19.2 are measured with them.
+- **The display list is modelled on RmlUi's render interface** - the one contract of this kind proven across a dozen
+  renderers - in **two tiers** [engine]. *Required*: geometry compiled once to a handle, drawn with a translation
+  and a picture, released; a scissor rectangle. *Optional*: a transform; a clip mask; layers pushed, composited and
+  popped with a filter or a blend; shaders compiled to handles and drawn through. `CUiSurface` is the one
+  implementation; the tiers are what "another renderer is another writer" comes to as a list of calls, and
+  **geometry held by a handle is what lets a display list be patched where one node's commands stand** without the
+  rest being built again.
+- **Three kinds of change, each as cheap as it can be**:
+
+  | change | examples | costs |
+  | --- | --- | --- |
+  | paint | a hover, a colour easing, a frame, a tick | the surface's display list patched where the node's commands stand; the surface drawn again |
+  | layout | a text with `fit` changed, a node shown or hidden, a list's size, the screen's shape | measure and arrange again from the nearest layout boundary; then paint |
+  | structure | a `when` on a block changed, an `each`'s data changed | that block's parts made again, its elements moved; then layout |
+
+- **Pushed.** An element tells its surface when what it shows changed; a screen that writes the same words again every
+  frame changes nothing and costs a comparison. Nothing asks an element how it stands in order to find out whether to
+  draw.
+- **One animator.** `CUiAnimator` holds what is moving - transitions, animations, eased scrolls - and advances only
+  those, by the wall's clock, unheld. A window at rest is in no list and runs no code in a frame. An effect runs while
+  shown, in the renderer, not in managed code per particle where a shader can do it.
+- **No names at run time.** Every name - an element's, a token's, a state's, a shader parameter's - is made a number
+  or the renderer's own handle once at load. No string crosses into the renderer in a frame, no dictionary is made in
+  a frame, and the steady state allocates nothing: the scenes' 16 MB a second was exactly that (section 1.4).
+- **Text is laid out once** for a given text, style and width, and kept until one of them changes.
+- **The hold.** While the hours run the interface is held as ever: the elements are not processed and the screens
+  write nothing. Surfaces are not under the hold and neither is the animator, so what is on screen goes on easing,
+  pulsing and gliding at every speed, and nothing of it reads the game - there is no script to make that a promise
+  that could be broken. What the hold walks is the elements alone: no hosts, and no scenes to set running one by one.
+- **A hidden window costs nothing**: not processed (`CGuiWindow.FollowShown`), in no list, its surface not drawn.
+
+### 19.2 Budgets
+
+Targets to be measured on the first three windows (section 22) on an export with optimised libraries
+(`docs/performance.md`), and written here as *measured* then. Until they are, they are aims and not facts.
+
+| | target | the scenes' figure it is set against |
+| --- | --- | --- |
+| reading and resolving every `.ui` file of BlackICE | under 150 ms | some 20 ms a scene to compile, 224 scenes |
+| a frame of the HUD at rest, the interface's own work | no managed allocation; no layout; no display list rebuilt | 0.24 MB a second on the main menu after the fixes |
+| a country screen opened, already prepared | no frame over 25 ms (the `--perf` hitch line) | diplomacy's first opening held 400 ms before `DrawUnseen`; 25 to 31 ms for a technology folder |
+| a row made | under 0.2 ms | row scenes of diplomacy some 48 ms for 150 rows; the engine's own list building 230 ms |
+| the hold and the letting go, with every screen made | under 4 ms each | 4 to 7 ms after `FollowShown`; 70 ms before |
+| a switch of theme or density with one country screen open | under 100 ms, once | - |
+| a controller's handler | under 2 ms, reported over | - |
+
+**Measure before believing any of them**, as the scenes taught: with the clock running and not only paused; a normal
+start and not only a scripted one; and by a probe that does not cost what it measures.
+
+## 20. Validation, the check and the tests
+
+### 20.1 At load
+
+Everything is checked as it is read, each report with its file and line, in the validation log
+(`openhoi3_validation.log`, `logs.md`), through `CDiagnostics` as every reader's:
+
+- a top-level key, a node kind, a key, a word, a token, a style, a template, a block, a parameter, a condition, a
+  source, an action, an animation, an effect or a material **that nothing registers** - with the nearest names there
+  are, as `built_in` reports a style;
+- a value of the wrong type, a figure out of its range (held to it), an expression that does not parse;
+- a window's elements: a name of the type's neither placed nor omitted, a kind that is not its `.gui` kind, an element
+  kind given a name the type lacks, a name placed twice outside variants;
+- a patch on a window, block or node that does not exist; a patch that replaces a window's root;
+- a theme chain or a template that reaches itself;
+- a `glass` or a veil inside a group (section 15.3); a `tint` on a picture that is no mask; a `window_motion` or a
+  scene given to a declared window;
+- a capability a file `requires` that the engine lacks;
+- a shader that fails its check (15.4), each fault with its line and column; a material's parameter its shader does
+  not declare or of another type; a shader that reads the screen inside a group.
+
+### 20.2 `OpenHOI3.UiCheck`
+
+A tool that needs no window, beside the savegame tool, in `tools/OpenHOI3.UiCheck`. It loads an install and a mod as
+the client does (`mod=<name>`, or a player's folder as `savecheck.md` has it), resolves every declared window under
+**every theme, every density and each of a list of canvas shapes** (1440, 1728, 1920 and 2560 wide by 1080, and each at
+the least interface scale; `shapes=` gives others), lays each out, and reports:
+
+| report | |
+| --- | --- |
+| missing | a name placed that the type lacks; a name of the type's neither placed nor omitted |
+| does not fit | a text wider or taller than its room after its `fit`; a child that overflows its container; a `fill` with nothing left to take |
+| too small | a text under `least_text` in the screen's pixels at that shape and scale; a hit area smaller than `least_hit` (a theme's `number`; 16) |
+| cut off | a node, or part of one, outside its window's clip or the screen |
+| overlap | two siblings' rectangles in a `free`; two hit areas of siblings without `over = yes` |
+| not themeable | a colour or a bare length written in a window (section 8) |
+| unused | a token, style, template or block nothing uses |
+| differs | with `against=<theme>/<density>`: what changed place or size by more than a unit between two looks |
+
+- **What the engine fills at run time the tool cannot know**, so a declaration gives it something to measure: `sample
+  = "<text>"` on a `text` (where there is none, the `.gui` declaration's own text; where neither, the widest capital
+  of its typeface times `sample_length`, 12), and `sample_rows = <n>` on a list. The mod's own labels are measured in
+  every language the mod ships words for.
+- **Text is measured from the typefaces' own files** - their advance widths, read by a small reader in
+  `Content/Gui` - without shaping or kerning, where the client asks Godot. The two may differ by a unit or two on a
+  long line; a text within two units of its room is reported as *close*, not as fitting.
+- It writes its findings as lines, one each, and with `json=` as a file; it ends with a count and a non-zero exit
+  where anything but *close*, *unused* and *not themeable* was found, so it can gate a pull request to the mod.
+- `reference` writes `docs/uireference.md` from the registry (section 21) - with, for whoever arrives knowing them,
+  a table of "in CSS / in the later Paradox GUI / here" for the words that differ.
+- **If the *close* findings prove many**, the tool may shape text with the library Godot's own text shaping is built
+  on (HarfBuzz, through its .NET package) - a reference of `tools/` alone, `lib/` untouched. Measure the difference
+  first.
+
+**In the client**, for what only live data shows: the developer switch `--uicheck` opens every declared window in turn
+in the game given (`--load=`), under the theme and density chosen, lets each fill, and reports the same findings from
+the rectangles actually laid out and the texts actually written, into the log. It is a run of the client: by the
+rules for one (`CLAUDE.md`), and on the user's word.
+
+### 20.3 Tests
+
+By the library each tests, with fixtures written in the syntax and never lifted from a mod:
+
+- `tests/.../Content/Ui`: the reader - every top-level key, layering by name, patches in order, each report of 20.1
+  by its text; the registry - every entry has a schema, a capability and a version.
+- `tests/.../Interface/Ui`: tokens through a chain and a density; a style through parents and states; a template with
+  parameters and blocks; **layout as numbers** - each container's rule on small trees, rounding, `least` and `most`,
+  boundaries; conditions; bindings and formats; a transition's and each ease's value at given times; hit testing
+  through shapes and transforms; each of the check's rules on a tree made to break it; **the union of elements across
+  patches**; a display list for a style, command by command.
+- `tests/.../Lua`: a controller's handlers called for their events and for nothing else; a call that would read the
+  game refused; a failing handler reported once.
+- `tests/.../Docs`: `docs/uireference.md` is what the registry writes; `docs/enhanced-features.md` has a row for the
+  folder, the settings' keys and every `openhoi_` name (the test that exists, `EnhancedFeaturesTests`).
+
+What is Godot's - that a display list is drawn as it says, that an effect looks as it should - can only be looked at;
+`--click` and a screenshot, with a control beside it, as for every screen.
+
+### 20.4 Working on the files: reload on save, and the inspector
+
+The port is the real cost of this design, and it is judged window by window, by eye (sections 2 and 23). A restart of
+the client for each figure tried would be most of that cost. Two developer's tools, both for stage 0 or 1:
+
+- **Reload on save.** The developer switch `--uiwatch` watches the mod's `interface/openhoi/ui/` (and its shaders)
+  and, as a file changes, reads the files again and runs **the live switch's steps** (section 18): tokens and styles
+  resolved again, parts and containers made again, **the elements kept**, every made window laid out, the shown ones
+  painted. A file that fails is reported and what was on screen stays. A window whose *set of elements* changed is
+  made again the next time its screen opens it, and says so. The machinery is section 18's, specified for another
+  purpose; this is one more caller of it. It reads nothing while the hours run. (The later Paradox games are said to
+  reload their interface files as they are saved - recalled, not read: Not established.)
+- **An inspector.** In the client, drawn with the Dear ImGui that is already there, beside the interface's own
+  inspector (`modwindows.md`, 6.9): the node under the pointer with **its file and line**, its rectangle and its hit
+  area drawn over the screen, its states, and for each computed value **the token it came from and the layer -
+  theme, density, patch - that gave it**; the surface's count of canvas items and buffers; the findings the check
+  would report for the window as it stands. RmlUi's debugger is the model.
+
+## 21. Adding a capability
+
+The hard requirement: a new idea has a fixed way in. **A capability is one entry of one registry**, and the same
+eight steps add any of them. Nothing is added any other way: no key read outside its schema, no special case for one
+mod's window, no name of the renderer's in a schema.
+
+### 21.1 What can be added, and where its code goes
+
+| a new... | its declaration (`Content/Ui`) | its computing (`Interface/Ui`) | its drawing (`src/Ui`) | is written in a mod as |
+| --- | --- | --- | --- | --- |
+| container | `CUiKinds`: an `IUiContainerKind` schema | an `IUiArranger` (measure, arrange) | nothing | a node kind |
+| part or widget | `CUiKinds`: an `IUiPartKind` schema | an `IUiPainter` writing display-list commands; a measure where it has a size of its own | nothing, unless it needs a new command | a node kind |
+| display-list command | - | a command in `CUiDrawList` | its case in `CUiSurface` | never: only painters use it |
+| key on an existing kind, or style key | the kind's or the style's schema | where it is read | - | a key |
+| layer kind | `CUiLayerKinds` | an `IUiLayerPainter` | - | `kind = ...` in `layers` |
+| value type, token group | `CUiValueTypes`, `CUiTokenGroups` | its resolving | - | a value, `@group.name` |
+| state | `CUiStates` | who sets it | the element raising it, where it is the engine's | a block in a style |
+| condition | `CUiConditions` | an `IUiCondition` (what it watches, whether it holds) | - | a key of `when` |
+| source, format | `CUiSources`, `CUiFormats` | an `IUiSource` (a path to a value, and when it changed) | the screen publishing it, for a fact | `[source.path|format]` |
+| action | `CUiActions` | - | its doing, through `CGuiContext` | a key of `press` |
+| animation kind, ease | `CUiAnimations` | an `IUiAnimation`: what it sets at a time, as a pure function | - | `kind = ...` |
+| effect | `CUiEffects`: its keys' schema | - | `src/Ui/Effects/C<Name>Effect.cs`, an `IUiEffect` | `effect = { kind = ... }` |
+| material of the engine's | `CUiMaterials`: its name and parameters | - | a `.shade` file shipped with the engine (15.4) | `material = ...` |
+| shading built-in: an input or a function | `Ui/Shading/CShadeBuiltIns`: its name, types, capability, version | - | its line in the writer; the uniform set in `src/Ui/Materials` where it is an input | a name in a `.shade` file |
+| way a value's change is shown | `CUiChangeKinds` | an `IUiValueChange` (14.1) | - | `change = { kind = ... }` |
+| marker on the map | `CUiMarkerKinds`: its name and its `data`'s fields | - | the engine placing it (`src/Map`) | `marker = { name = ... }` |
+| thing that runs every frame | 21.4 | 21.4 | 21.4 | 21.4 |
+| group effect | `CUiEffects` | its mapping of a point, for hit testing | its drawing | `group = { effect = ... }` |
+| Lua function or handler | - | - | `lib/OpenHOI3.Lua/Global/CLuaUi` | `ui....`, a handler's name |
+| axis beside theme and density | `CUiAxes` | its place in the tokens' order | the options' row's names | a top-level block, a `when` key |
+
+### 21.2 The eight steps
+
+1. **Say what it is for, generically.** One paragraph in this spec, in the section it belongs to: what it draws or
+   does, its keys, their types, ranges and defaults, what it does at its limits. If it can only be described by
+   naming one mod's window, it is not a capability yet: find the primitive under it. If it can be built from what
+   exists - a style, a template, a canvas - it is a mod's file and not an engine change.
+2. **Register it** in its registry in `lib/OpenHOI3.Content/Ui`, one class in its own file, with: its **name** as a mod
+   writes it; its **schema** - each key, its type, range, default and whether it may be bound; its **capability
+   name** (the name itself, unless it belongs to a family) and **the engine version that adds it**. From this alone
+   the reader validates it, reports its unknown keys, and the reference lists it.
+3. **Compute it** in `lib/OpenHOI3.Interface/Ui` with no engine: its measure, its arrangement, its display-list
+   commands, its value at a time - whichever it has. A new display-list command is added only where no combination of
+   the existing ones draws it.
+4. **Draw it** in `src/Ui` only if step 3 could not: an effect, a material, a new command's case, an action's doing.
+   This is the only step that may name Godot, and a painter never needs it.
+5. **Test it** without Godot: its schema's reports (an unknown key, a figure out of range), its computing as numbers
+   or commands, and, for the check, a rule if it can be got wrong in a way the check could see.
+6. **Document it**: run `OpenHOI3.UiCheck reference`, which writes `docs/uireference.md` from the registry - every
+   kind, its keys, types, defaults, capability and version; the test of section 20.3 fails until the committed file is
+   what the registry writes. Add its paragraph of step 1 here, and a row in `docs/enhanced-features.md` where it gives
+   a mod a new name beginning `openhoi_` or a new file.
+7. **Use it once, for real**, in the mod's files, with `requires` naming it; check it with `UiCheck` under every theme
+   and density, and in the client with `--click` and a control.
+8. **Land it**: `docs/built.md`, the worklist, `changelog.md` for modders. A capability is never removed or changed in
+   meaning; one that was wrong is kept, marked `superseded_by` in its registry entry, reported where used, and a new
+   one added beside it.
+
+### 21.3 Worked example: a meter of blocks
+
+BlackICE's intelligence screen shows a country's spies as ten blocks, so many lit; its priorities as three. The
+scenes draw each in their own `_draw`. Suppose `meter` had only `form = bar` and `ring`.
+
+1. *What it is.* "`form = blocks`: `count` blocks in a row (1 to 64; 10), `gap` between them (`@size` or 2), each lit
+   where its index is under `value` times `count`, rounded to the nearest; `colours = { lit unlit }`; with `partial =
+   yes` the block the value ends in is lit in part." Generic: it names no screen.
+2. *Register.* `lib/OpenHOI3.Content/Ui/Kinds/CUiMeterKind.cs` already has `form`; its word list gains `blocks`, and
+   the keys `count`, `gap` and `partial` are added to its schema with their ranges and defaults, marked
+   `capability = "meter_blocks"`, `since = <the next engine version>`. `value` is already bindable. Nothing else is
+   needed for `count = 80` to be reported and held to 64, or `gaps = 2` to be reported as unknown with "did you mean
+   `gap`".
+3. *Compute.* `lib/OpenHOI3.Interface/Ui/Painters/CUiMeterPainter.cs`: for `blocks`, its measure is `count` blocks of
+   the height's width where no width is given; its paint writes `count` rectangle commands, each in `lit` or `unlit`,
+   and for `partial` a clip and one more. Existing commands suffice.
+4. *Draw.* Nothing.
+5. *Test.* `tests/OpenHOI3.Tests/Interface/Ui/MeterBlocksTests.cs`: a value of 0.34 over ten blocks lights three;
+   0.35 lights four (the nearest, a half going up); `partial` clips the fourth at half; the rectangles' places at a
+   width of 100 and a gap of 2, in numbers. `tests/.../Content/Ui/MeterSchemaTests.cs`: the two reports of step 2 by
+   their text.
+6. *Document.* The paragraph goes into section 10.2's `meter`; `UiCheck reference` adds the three keys to
+   `docs/uireference.md` under `meter`, with `meter_blocks` and the version.
+7. *Use.* In BlackICE's `interface/openhoi/ui/intelligence.ui`:
+
+       requires = { meter_blocks }
+       ...
+       icon = { name = "spy_bar" as = meter form = blocks count = 10 colours = { @colour.lit @colour.off } }
+
+   and `UiCheck mod=BlackICE` over both densities: at `compact` the ten blocks are narrower than `least_hit`? They take
+   no press, so nothing is reported.
+8. *Land.* A line in `changelog.md`: "Interface language: `meter` may be `form = blocks`."
+
+The same eight steps, with step 4 doing the work, add an effect: `snow` is a schema in
+`Content/Ui/Effects/CUiSnowEffectKind.cs` (its `amount`, `speed`, `colour`, `from`, `to`), nothing in `Interface`,
+`src/Ui/Effects/CSnowEffect.cs` drawing it, a schema test, a row in the reference, and one use.
+
+### 21.4 A capability that runs every frame
+
+Nothing of a mod's runs every frame in this design, on purpose (section 19). The day something must - a canvas a
+script paints each frame, a controller's `Tick` - it comes in by the eight steps and **brings these with it**, each
+checked by whoever reviews it:
+
+1. **It is opt-in by a key**, registered with a capability of its own, so a file that uses it says so in `requires`
+   and the check can list every use.
+2. **It runs only while its node is shown**, is in the animator's list only then, and leaves it when hidden.
+3. **It runs by the wall's clock, unheld, and reads nothing of the game** - enforced as a handler's is: a class of the
+   game's called from it raises a Lua error.
+4. **It has a budget in its registry entry** (a time a call), is measured every call, and is named in the profile
+   and once in the log where it goes over; a rate (`rate = 30`) below the screen's own where it can do with one.
+5. **It allocates nothing in the engine for each call**: what it is handed is made once and reused, and its test
+   counts the allocations of a thousand calls.
+6. **A test shows a window at rest still costs nothing** without it.
+
+The pipeline for it exists from stage 0: the animator's list is where it would be registered, and the display list is
+what it would write.
+
+## 22. The migration
+
+### 22.1 What carries over, piece by piece
+
+**The kit's helpers** (`tools/openhoi/ui/scene_kit.py`, and their copies):
+
+| in the scenes | here |
+| --- | --- |
+| the constants `RED`, `LIT`, `REST`, `WHITE`, `DIM`, `OFF`, `GOOD`, `BAD`, `MID`, `WELL`, `TILE`, `SLOT`; `STENCIL`, `MONO`, `TEXT` | a theme's `colour` and `font` tokens |
+| a generator's `M`, `GAP`, `AW`, `BW`, `CW`, `ROW_H`... | `size` tokens, and containers' `fill` |
+| `_font`, `_words`, `_msdf`, the glyph warm-up | the engine's: typefaces loaded once, words localised at load, the drawing chosen by the engine |
+| `_collect`, `el`, `_st`, `_txt`, `_plain`, `StateOf` | gone: elements are named in the tree and tell their surface; `codes = strip` |
+| `_ease_lights`, `light`, `lit_names` | a style's `hover` and `transition` |
+| `_r`, `_rect_of`, `_put`, `_fit_in`, `_lay_out`, `laid < 12`, `_columns`, `_list_width` | layout |
+| `_cut` | `shape = { cut = ... }` |
+| `_lay_plate`, `_plate`, `_lay_card`, `CardCatch`, `_soft_shadow`, `_shadow` | styles `page` and `card`: a `brushed` fill, lines, a shadow that takes no pointer |
+| `_section` | the template `section` (12.1) |
+| `_strip`, `_recess`, `_tile`, `_well`, `_slot` | styles |
+| `_key`, `_key_for`, `_pm`, `_tool` | the style `key` and its children |
+| `_switch`, `_stepper`, the options' `slider`, `field`, `tab`, `apply`, `back` | styles on `checkbox`, `button`, `scrollbar`, `edit` |
+| `_rail`, `_cab_rail` | a list's `rail` |
+| `_text`, `_width`, `_fit`, `_clip`, `_wrap`, `_rich_wrap` | section 9.4 |
+| `_tone` | `codes = theme`; a `ramp` |
+| `_chevron`, `_vchevron`, `_sign`, `_badge`, `_star`, `_counter`, `_arc_poly`, `_frame` | masks, in the mod's own sprite sheet, tinted; or a `canvas` |
+| `_figure`, `_runs`, `_chars`, `_value`, `ROLL_TIME`, `ROLL_STAGGER` | `change = { kind = roll ... }` (14.1), its times a theme's tokens |
+| `_flag` and the waving flag | `icon` drawn `own`, the `wave` material |
+| `_sig`, `queue_redraw`, `set_process(false)` | the model of section 19 |
+| `_notification` with a tween on `drop`; `openhoi_going` | `enter`, `leave` |
+| `_mouse`, `_on_top`, `_quiet`, `Catch`, `mouse_filter` | section 16 |
+| `Engine.set_meta('bi_...')` | one layout; facts where a fact is meant |
+| `_make_tilt`, `_swayed`, `_cover`, `hud_tilt.gdshader` | `tilt = with_hud`; the `tilt` and `sway` group effects |
+| the event deck (`_stack`, `bi_deck`, shuffle, seal) | the `deck` container; a named `animation` |
+| the main menu's flat bar in a view, shown in perspective, with buttons laid over | the `lean` group |
+| embers, searchlights, flak, tracers, snow, smoke | `effect` parts |
+| `hud_iron`, `iron_slab`, `hud_tone`, `hud_print`, `tech_heads`, `hud_flag` shaders | the materials of 15.2, each a `.shade` file |
+| `battle_marker.tscn`, `openhoi_battles`, `openhoi_place`, `openhoi_reach` | a `marker` (11.7) |
+| the ports' search, the pages' data and `PageAct` | a controller; a page's `Show` and `Act` |
+
+**The engine's pieces** built for the scenes:
+
+| built | becomes |
+| --- | --- |
+| `CGuiListBox.Glides`, `ScrollFrom`, `ScrollToOffset`, `Filter`, `Resize`, the culling of rows out of view | kept: a list's `scroll`, `pin`, a controller's `Filter`, layout's sizing |
+| `CGuiWindow.AddBeside` | kept: `place` (11.4) |
+| `GoInPlace`, `EndGoingInPlace`, `HideGoing`, `ShowAgain`, `SceneGoing`, `Leave` | kept, reading the time from `leave` and not from a script |
+| `CCountryView.DrawUnseen`, `FilledUnseen`, the builders' kept rows, the kept lists | kept: `prepare = at_load` |
+| `CGuiWindow.FollowShown`, `ShowQuietly`, `Grips` | kept (`Grips` gives way to `grip` for declared windows) |
+| `CHudTilt`, `CSession.Carrier`, `CarryPanels`, `CarryMinimap`, `CInterfaceMotion` | kept: the one plane, fed by `hud.txt` and no longer by a scene's meta |
+| `CScreensBackdrop`, `Glass.gdshader` | kept: the backdrop, veils, the `glass` material |
+| `CLedgerView.Page()` and its kin, an icon's `Lines`, a pie's `slices`, an icon's `colour`, `picture` | kept as sources: the statistics as `data`, the rest as an `icon`'s `as` |
+| `CLobby.Majors()`, `ChooseMajor`, `LoadingSave`, the loading screen's `openhoi_line` | sources and actions of the lobby's and the loading screen's windows |
+| `CTooltips`' `openhoi_tooltip`, `openhoi_tips_at`, `openhoi_view`; `CTooltipBox.MakeBackdrop` | a part's `tooltip`, a window's `tooltips`, the style `tooltip` |
+| `interface/openhoi/sounds.txt` | kept |
+| `CGuiWindowScene.cs`: `MakeScene`, hosts, `State`, `StateOf`, `CSceneState`, `HoldScenes`, the kept calls, `openhoi_ready` and the other hooks; `CWindowScene`, `CWindowSceneReader`, `CWindowScenes`; `CGuiContext.LoadScenes`; `CGuiObject.BareMeta`; every `IsScene` branch | **removed at the end** (22.4), but for the kept calls, which the actions of 13.5 use |
+
+### 22.2 The order
+
+**Stage 0 - the frame, with nothing to see.** The reader, the registry and its validation; tokens, themes,
+densities; styles and layers; `row`, `column`, `grid`, `stack`, `free`; `label`, `rule`, `picture`, `spacer`, `key`;
+the elements `button`, `icon`, `text`; the surface and the display list; `UiCheck` with *missing*, *does not fit*,
+*overlap*; the reference written from the registry; **the shading language's reader, checker and writer, and the
+material `brushed` written in it** - so the pipeline for shaders is there from the start and the first plate drawn
+goes through it; the animator, with transitions and a value's `change`; **reload on save and the inspector**
+(20.4), since every later stage is worked with them. **Before stage 0 builds on them, three things are read or
+tried**: Clay's and Yoga's sources for the passes and the rounding (10.1); the CSS definitions of a shadow's blur and
+a gradient's angle (9.2); and, on Godot 4.7.1, how a refused shader is noticed (15.4). Tests throughout. No window of the mod's
+changes.
+
+**Stage 1 - three proofs**, each ended by the user looking and by the budgets of 19.2 measured:
+
+1. **A confirmation dialog** (`DefaultDialog` and `DefaultConfirm`, today `dlg_yesno.tscn`: a veil, a card, two flags, a wrapped text, Cancel and a red
+   OK, a rise in and a sink out). Small, used everywhere, and it proves the whole pipeline end to end - file to
+   surface to press - together with `veil`, `enter` and `leave`.
+2. **The leader window** (`leader_selection_panel`, its rows `leader_entry_land`, `_naval`, `_air`, its trait filter
+   and the mod's search windows): lists, rows, `glide`, a rail, `columns`, a `box` of traits, the whole row a button,
+   an `edit` box, a card beside a card. It proves rows by the hundred and what they cost.
+3. **Diplomacy, at `default` and at `compact`** (`country_diplomacy` and the thirteen windows in and beside it): nested
+   windows, `place` containers, the engine's own markers in a `free`, badges on end, a docked page (BlackICE's puppet
+   chip), patches, and **the live switch** with the screen open.
+
+If the third cannot be said without a special case in the engine, the language is changed before a fourth window is
+ported, and this spec with it.
+
+**Stage 2 - by family, the cheap and frequent first**, each a generator and its scenes retired together: the dialogs
+and the events' and popups' cards (`deck`); the HUD - top bar, alerts, the bar under the minimap, the log, the
+outliner and its rows (the `tilt` plane, the figures' `change`, 14.1); the remaining country screens, **one change at a time on
+the dense ones** as the production screen taught - first the page as it is, then, alone, anything that would improve
+it; the province view, the unit panel, the order of battle, the cards, the battle window; the orders windows; the
+statistics and strategic warfare (the statistics' `data`); the options and the multiplayer menu; BlackICE's own pages
+(their Lua kept); the loading screen; the tooltip; the battles' markers (`marker`). The rest of the engine's
+materials are written as the windows that need them come up (`tone` and `print` with the first photographs, `wave`
+with the dossier's flag, `glass` and `reads screen` with the first veil); **a mod's own `.shade` files are open from
+the start** - the engine's are nothing else.
+
+**Stage 3 - the front end**: the lobby, then the main menu, with `lean` and the atmosphere effects. If either
+cannot be said, the language is changed until it can (section 21), or the framework is thought again - no scene is
+kept for it. To learn that early and not at the end, **a sketch of the main menu's bar in a `lean` group - no art,
+three keys that lift and take clicks through the mapping - is tried during stage 1**, beside the third proof.
+
+**Stage 4 - the removal** (22.4).
+
+For each window: the declaration is written; `UiCheck` is clean for it under every theme and density; its scene's
+line is taken out of `scenes.txt`; the user looks at it beside a screenshot of the scene's; its `.tscn` is deleted in
+the same commit as the last window of its generator, and the generator with it.
+
+### 22.3 What the mod holds at the end
+
+`interface/openhoi/ui/` - a theme file, a styles file, a templates file, a file a screen; the masks' sprite sheet and
+its `.gfx` entry; `script/openhoi/ui/` - a handful of controllers; the pages' Lua as it is; `sounds.txt`, `hud.txt`,
+`maplook.txt`, `frontend.txt` as they are. Gone: `interface/openhoi/scenes/` (224 scenes, 11.7 MB), `scenes.txt`, the
+`.gdshader` files, and `tools/openhoi/ui/` (30 generators, 23,345 lines) - replaced by one line in the mod's notes:
+run `OpenHOI3.UiCheck`.
+
+### 22.4 What the engine removes at the end
+
+Only once no window of BlackICE's `scenes.txt` is left **and the user says so**: `CGuiWindowScene.cs` but for what
+22.1 keeps; the scene declarations' three classes and their reader; `LoadScenes`; the hooks `openhoi_ready`,
+`openhoi_going`, `openhoi_page`, `openhoi_urgent`, `openhoi_dimmed`, `openhoi_leaving`, `openhoi_line`,
+`openhoi_battles`, `openhoi_place`; the metas `openhoi_element`, `openhoi_size`, `openhoi_bar`, `openhoi_format`,
+`openhoi_picture`, `openhoi_draws`, `openhoi_view`, `openhoi_tooltip`, `openhoi_tips_at`, `openhoi_tilt`,
+`openhoi_reach`, `openhoi_option_keys`; every `IsScene` branch in the screens; `frontendlook.md`'s section 10, its
+rows in `docs/enhanced-features.md`, and the test's list with them. The battle markers are a `marker` by then
+(11.7). **After this a mod's `.tscn` is not read at all**: scenes are not supported beside the language.
+
+**Removing the scenes takes a feature from any other mod that used it.** None is known to; it is an enhanced game's
+feature and no departure from the original, so it needs no entry in `docs/compatibility.md`, but it needs a line in
+`changelog.md` and the user's word.
+
+## 23. Risks
+
+| risk | what is done about it |
+| --- | --- |
+| **The port outweighs the language**: 23,000 lines of tuned layout said again, each window judged again | the three proofs first, with their cost counted; family by family; the old scene beside the new window until the user has looked; nothing "improved" during a port |
+| **A window the language cannot say** | it is a gap in the language, closed by section 21 - never a scene; `free` and `canvas` meanwhile; stage 1's third proof is chosen to find this early |
+| **The language grows without limit** | every entry registered, schemaed, versioned, tested and in the reference, or it does not exist; a mod's wish is met by a primitive |
+| **Godot's limits shape the materials**: 16 per-instance uniforms, one material a canvas item, no word on a failed compile | the mapping is decided in 15.4, the checker counts and reports, a layer with a material has its own canvas item (19.1), and the failed-compile mechanism is tried before stage 0 relies on it |
+| **A shading language of our own is a compiler to keep** | a strict subset, checked in `lib/` with tests, a thin writer; the engine's own materials are its first users, so a fault shows in stage 0; a file that fails falls back to a colour and says where |
+| **The front end cannot be said, and there is no scene to fall back on** | a sketch of the leaning bar tried in stage 1, not left to stage 3 |
+| **The check's text widths differ from the client's** | *close* findings; `--uicheck` in the client for the truth |
+| **Two systems at once during the migration** | a declaration stands before a scene and the pair is reported; no new scene is written once stage 1 is passed |
+| **A regression in speed** | the budgets of 19.2 measured at each proof, on an export, with the clock running |
+| **The team's second objection only half met**: OpenHOI3 is still a Godot program | said plainly in section 5: the mod is free of it; the engine's seam is the display list, and `src/Ui` is small by design |
+| **The look drifts** as it is said again | tokens taken from the kit's constants figure for figure; a screenshot of each scene kept until its window is accepted |
+| **A theme nobody tests** | `UiCheck` opens every window under every theme and density on every change to the mod |
+
+## 24. Decided, and what is still open
+
+### Decided (2026-12-21, the user)
+
+1. **Faces are built from building blocks** - the primitives of section 9 - wherever possible, declared by the mod.
+   The engine has widgets only for what has behaviour of its own (list, scroll, view, deck, chart).
+2. **Proved step by step**: the confirmation dialog, then the leader window, then Diplomacy at both densities (22.2).
+3. **A live switch restyles in place** (section 18).
+4. **`auto` density is the default**, BlackICE's compact below a canvas 1600 wide; the interface's scale (`ui_scale`)
+   stays its own slider.
+5. **A larger-text axis: later**, by section 21.
+6. **The least text size is 11 pixels of the screen** (9.4): the default of a theme's `least_text`.
+7. **Every colour carries transparency**: `"#RRGGBBAA"`, `"#RRGGBB"` meaning opaque, `{ r g b a }` in 0 to 255 with
+   the fourth optional (section 7, with how alpha composes with opacity and a window's fade).
+8. **The files are `interface/openhoi/ui/**/*.ui`.**
+9. **A shading language of our own**, not `.fx`, for new interface looks (15.4): in the pipeline from stage 0, the
+   engine's materials written in it and shipped first. `.fx` translation stays for the original's effect files.
+10. **No canvas painted every frame for now.** What matters is the way in for whatever is needed later: 21.4.
+11. **Scenes will not be supported.** If the main menu or the lobby resists porting, the framework is rethought; no
+    scene is kept. A window the language cannot say is a gap in the language to close.
+12. **The battle markers get a declared kind of their own** (11.7).
+13. **The older means are kept** for `.gui` windows - button looks (`buttons.txt`), `window_motion` and `window_view`
+    (`windows.txt`), `built_in` styles, a page's `Fill`: this work adds to what is there.
+14. **The options' rows for the theme and the density are the mod's to declare** (section 18).
+15. **The user and this project write these files**: the whole interface is being reworked on this framework, which
+    has to be optimised, solid and able to say everything the scenes achieved. There is no review by others to wait
+    for before stage 0.
+16. **A figure's change is a declared capability of any element** - roll, count, fade, pulse, lift, a flash by
+    direction - as the top bar's rolling figures are in the scenes (14.1).
+17. **A text held to the least size that still does not fit wraps** onto another line, its row growing; the check
+    reports it, since a figure that has to wrap is a design to fix, not a layout to accept.
+18. **Shaders end `.shade`.**
+19. **The shading language's writer lives in `lib/`** beside its checker, as the effect files' writer does, tested
+    line for line; compiling and binding its uniforms stay in `src/Ui/Materials`.
+20. **`calm`** (14.1) starts at half a second and is set by eye at the top speed.
+
+### Decided (2026-12-21, from the two researches the user approved folding in)
+
+`blackice-art/research/scenes/SHADING-RESEARCH.md` and `WHEEL-RESEARCH.md`, both outside this repository.
+
+21. **The shading language stays our own, and is defined as GLSL ES 3.00 function bodies less 15.4's list**, with
+    SkSL and AGSL as its precedent. No existing standard or toolchain is adopted: the target is Godot's text, and
+    what each toolchain adds is back ends this project does not have. No native dependency.
+22. **Its gaps are closed** (15.4): `hash(float)`, `edge`, `screen_uv`, `param picture` with a blurred read,
+    `blend`, `picture_pixel`, `picture_blurred`, `tint`, `exp2`, `log2`, `inversesqrt`, file-level `const`, the loop
+    rule and its budget, reserved built-in names, `base` before the tint, `picture()` clear outside nought to one.
+    With them the six engine materials are `.shade` files; the atmosphere of 15.1 is not promised as such.
+23. **The mapping to Godot is the spec's** (15.4, 19.1): per-node values as packed per-instance uniforms, at most 16,
+    counted by the checker; `flash` global; colours `: source_color`; integer hashes; the fade's varying written by
+    the writer; a layer with a material or a blend on a canvas item of its own. `kind group;` with `content(vec2)`
+    is reserved for group effects.
+24. **No interface framework is adopted** (section 3): each fails the names contract, the licence, the library split
+    or the one renderer. Definitions are borrowed, code is not.
+25. **Layout runs widths before heights**, in Clay's order of passes; `IUiTextMeasure` takes a width and a mode; room
+    under a least and a most is shared by the flexbox loop; edges are rounded, not sizes (10.1).
+26. **`approach`** is the frame-rate-independent easing the first draft called a spring; `spring` is kept for a real
+    one, not built (9.3). The standard set of eases whole, with `cubic_bezier` and `steps` (section 14).
+27. **Tokens may name tokens; theme and density are two instances of one axis mechanism** (section 8). Less motion is
+    listed beside larger text as a later axis (with item 5).
+28. **Defined by reference**: colour mixing by CSS's `color-mix(in srgb)`, expressions by `calc()`, a shadow by CSS's
+    box shadow, a gradient's angle by CSS's convention, a picture's `fit` by `object-fit` (sections 7 and 9).
+29. **Added**: a patch's `add` (12.2); `figures = tabular` (9.4, 14.1); a `step` on a text's shrink (9.4); a `blend`
+    key on layers (9.2); `clip = shape` as a registered cost (section 16).
+30. **The display list is modelled on RmlUi's two-tier render interface** (19.1).
+31. **Reload on save and an inspector in the client**, in stage 0 or 1 (20.4).
+
+### Still open
+
+- **What a `marker` is handed for a battle**: taken to be what the scene is handed today (`combatview.md`, section
+  8); its fields' names are to be fixed when it is built.
+- **How a shader the renderer refuses is noticed** (15.4): two mechanisms are named; neither is tried.
+
+## Not established
+
+- **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
+  Diplomacy); the rest are read, not tried. Stage 1 is the test.
+- **The budgets of 19.2.** Aims set against the scenes' measured figures; none measured.
+- **That 15.4 is enough for the six materials the look has now**: read shader by shader in the research (23 distinct
+  shaders: the mod's 8 files and 15 written into scenes, and the engine's 5), not written and run.
+- **How a refused shader is noticed on Godot 4.7.1**: neither the logger nor the sentinel uniform has been tried.
+- **That 16 per-instance uniforms, packed, are enough** for `brushed` with every state it uses and its parameters a
+  state eases: counted on paper only.
+- **To be read in source before building, each taken from recall or an author's account and not from the text**:
+  Clay's exact order of passes; Yoga's rounding rule; the flexbox specification's loop for flexible lengths; the CSS
+  definition of a shadow's blur (twice the Gaussian's deviation) and of a gradient's angle; Godot's tween's ease
+  names as Penner's set.
+- **Recalled, not confirmed, and nothing here leans on them**: that the later Paradox games reload interface files
+  on save and how their shader files are shaped (their wikis could not be read); the licences of naga and glslang
+  beyond their listings (neither is adopted); another engine's pass-through shader entry point.
+- **Any measured speed of RmlUi or another candidate** in a setting like this: none is published; section 3's
+  comparison is reasoning from how each is built.
+- **That the lobby's and the main menu's perspective can be a `lean` group**: the sketch in stage 1 is the test.
+- **Every form of figure the screens write** (14.1): the number is read as the scenes' `_value` reads it - a sign,
+  digits, a decimal mark, `k` or `M` - which served the top bar; the other screens' figures are not surveyed.
+- **What the check's metrics-only text widths miss**, in units, for the mod's three typefaces.
+- **Whether a `lean` group can pass input through its mapping as exactly as the lobby's scene does**, for elements of
+  the engine's - the scene pushes events into a view of its own; a group must map them itself.
+- **The names in the examples** are the original's and BlackICE's where they are elements and windows (taken from the
+  generators' lists of hosted names, not checked against the `.gui` files one by one); tokens', styles', templates'
+  and facts' names, and the anchor `window:unitpanel`, are proposals.
+
+## Not built
+
+All of it.
