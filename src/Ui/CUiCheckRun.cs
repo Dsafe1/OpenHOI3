@@ -79,6 +79,12 @@ public static class CUiCheckRun
 			}
 			var seats = surface.Seats.Select(seat => seat.Control).ToList();
 			faults += await Pushed(parent, declared.Name, surface, client);
+			client.Reload();
+			await Frames(parent, 2);
+			bool kept = surface.Seats.Select(seat => seat.Control).SequenceEqual(seats) && seats.All(GodotObject.IsInstanceValid);
+			GD.Print($"{Switch}: {declared.Name}: the files read again with the window up, as --uiwatch does: "
+				+ (kept ? "the same elements kept, laid out and painted again" : "an element was made or freed"));
+			faults += kept ? 0 : 1;
 			foreach (string theme in themes)
 			{
 				foreach (string density in densities)
@@ -97,6 +103,7 @@ public static class CUiCheckRun
 			await Frames(parent, 1);
 		}
 		client.Choose("", "");
+		faults += Refusal();
 		GD.Print($"{Switch}: {client.Set.Windows.Count} windows declared; {faults} faults.");
 		parent.GetTree().Quit(faults > 0 ? 1 : 0);
 	}
@@ -180,6 +187,34 @@ public static class CUiCheckRun
 		GD.Print($"{Switch}: {name}: set back, and at rest {(rest ? "the animator advances nothing and is not processed" : $"{animator.Moving} surfaces still moving")}; "
 			+ $"{surface.DrawList.Commands.OfType<Interface.Ui.Draw.CUiDrawTransform>().Count()} transforms drawn");
 		return (after.SequenceEqual(before) ? 1 : 0) + (rest ? 0 : 1);
+	}
+
+	/// <summary>
+	/// The renderer's refusal noticed and worded (section 15.4, step 3): the engine's <c>brushed</c> written as ever, one
+	/// statement of its <c>surface()</c> then broken in the written text - its semicolon taken off, which no file the checker
+	/// passes could do - and compiled. The sentinel must be missing, and the logger must have caught Godot's words at the
+	/// file's own line.
+	/// </summary>
+	private static int Refusal()
+	{
+		const string path = "ui/shaders/brushed.shade";
+		string text = Godot.FileAccess.GetFileAsString("res://" + path);
+		Content.Ui.Shading.CShadeGodotShader written = Content.Ui.Shading.CShadeGodotWriter.Write(Content.Ui.Shading.CShadeChecker.Check(text, path));
+		string[] lines = written.Code.Split('\n');
+		int broken = Array.FindIndex(lines, line => line.Contains("s_streaks") && line.TrimEnd().EndsWith(';'));
+		if (broken < 0)
+		{
+			GD.Print($"{Switch}: the refusal could not be tried: no statement of brushed's to break");
+			return 1;
+		}
+		lines[broken] = lines[broken].TrimEnd().TrimEnd(';');
+		Shader? shader = Materials.CUiShadeCompiler.Compile(string.Join('\n', lines), written.ShadeLine, path, out List<string> refused);
+		// Godot says where it found the fault - the next statement, after the missing semicolon - mapped to the file's line.
+		bool worded = refused.Any(line => line.StartsWith(path + ":", StringComparison.Ordinal) && char.IsAsciiDigit(line[path.Length + 1]));
+		GD.Print($"{Switch}: a text the renderer refuses, made on purpose from {path} (written line {broken + 1}, the file's "
+			+ $"{written.ShadeLine(broken + 1)}): {(shader is null ? "refused, the sentinel missing" : "compiled, wrongly")}; "
+			+ $"the logger caught: {string.Join(" / ", refused)}");
+		return shader is null && worded ? 0 : 1;
 	}
 
 	private static async Task Frames(Node node, int count)

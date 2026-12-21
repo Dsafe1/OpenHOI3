@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -18,7 +19,11 @@ public static class CUiShadeCompiler
 	private static bool _flashAdded;
 
 	/// <summary>The compiled shader, or null and why: each of Godot's errors at the file's line where it maps to one.</summary>
-	public static Shader? Compile(CShadeGodotShader written, string path, out List<string> refused)
+	public static Shader? Compile(CShadeGodotShader written, string path, out List<string> refused) =>
+		Compile(written.Code, written.ShadeLine, path, out refused);
+
+	/// <summary>A text compiled, each written line mapped back to its file's by <paramref name="shadeLine"/>; nought for the writer's own.</summary>
+	public static Shader? Compile(string code, Func<int, int> shadeLine, string path, out List<string> refused)
 	{
 		AddFlash();
 		if (_logger is null)
@@ -27,11 +32,13 @@ public static class CUiShadeCompiler
 			OS.AddLogger(_logger);
 		}
 		var shader = new Shader();
+		// Listening until the verdict is had: on 4.7.1 the text is compiled when the uniforms are first asked for, not
+		// as it is set, and Godot's words come then.
 		_logger.Listen();
-		shader.Code = written.Code;
-		List<(int Line, string Message)> caught = _logger.Stop();
+		shader.Code = code;
 		bool compiled = shader.GetShaderUniformList().Any(uniform =>
 			uniform.AsGodotDictionary().TryGetValue("name", out Variant name) && name.AsString() == CShadeGodotShader.Sentinel);
+		List<(int Line, string Message)> caught = _logger.Stop();
 		refused = new List<string>();
 		if (compiled)
 		{
@@ -39,7 +46,7 @@ public static class CUiShadeCompiler
 		}
 		foreach ((int line, string message) in caught)
 		{
-			int fileLine = written.ShadeLine(line);
+			int fileLine = shadeLine(line);
 			refused.Add(fileLine > 0
 				? $"{path}:{fileLine}: {message} (line {line} of the text written from it)"
 				: $"{path}: {message} (line {line} of the text written from it, the engine's own)");
