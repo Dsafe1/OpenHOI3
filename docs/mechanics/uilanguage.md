@@ -350,15 +350,33 @@ Every key's schema names the type of its value; a value of another type is repor
   `screen.right`, `host.top`, `minimap.left`, `topbar.bottom`. `"minimap.left - @size.gap"`.
 - colours: `mix(a, b, share)`, `alpha(a, share)`, `lighten(a, share)`, `darken(a, share)`.
 
-**What these compute is defined by reference, so that two renderers give one colour.** A length's expression means
-what CSS's `calc()` means, `min`, `max` and `clamp` with it. `mix` is CSS's `color-mix(in srgb, ...)`: each of the
-four components as written - the colour's own encoded values, not linear light, the alpha not multiplied in - taken
-the share of the way from the first to the second. `lighten` and `darken` are `mix` towards opaque white and opaque
-black with the colour's own alpha kept. All of it is worked out in `Interface/Ui`, once, never by a renderer.
+**What these compute is defined by reference, so that two renderers give one colour** - each read in its source
+(`blackice-art/research/scenes/LAYOUT-SOURCES.md`, outside this repository, with the texts' addresses). A length's
+expression means what CSS's `calc()` means, `min`, `max` and `clamp` with it.
+
+**`mix(a, b, t)` is CSS's `color-mix(in srgb, a, b t)`, which mixes premultiplied by alpha** (decided, section 24;
+CSS Color 5, section 3, and CSS Color 4, section 13.5 "Interpolating with Alpha"). On the colours' own encoded
+components, nought to one - sRGB as written, not linear light:
+
+    alpha = (1 - t) x a.alpha + t x b.alpha
+    c     = ((1 - t) x a.c x a.alpha + t x b.c x b.alpha) / alpha        for c of red, green, blue; nought where alpha is nought
+
+Two opaque colours mix as plain shares; the difference is only where the alphas differ, and there it matters: a mix
+towards a transparent colour **fades**, it does not turn towards that colour's unseen red, green and blue. The
+specification's own worked case (Color 5, 3.5) is the test: red at alpha 0.7 mixed 25% with 75% of green at alpha
+0.2 is `0.53846 0.46154 0` at alpha `0.325` - where a plain mix of the four components would give `0.25 0.75 0`,
+which the text calls incorrect.
+
+**The same rule wherever two colours are set between**: a `transition` and an animation easing a colour, the stops
+of a `gradient` (9.2), a `ramp` (13.3). One function in `Interface/Ui` (`CUiColour.Mix`), never a renderer's.
+
+**`lighten(a, t)` and `darken(a, t)` are ours** - CSS has none: the red, green and blue taken the share `t` of the
+way to white, or to black, **the alpha kept**. That is the premultiplied mix of the colour made opaque towards opaque
+white or black, with its own alpha put back; so a translucent colour lightens exactly as its opaque self does.
 
 **Transparency, the rule** [engine]. A colour is kept as written - its red, green and blue not multiplied by its
 alpha - wherever a mod or a shader sees one: a token, a style's key, a state's change, a material's parameter. A
-transition eases all four components. What is finally drawn of a node has the alpha
+transition sets a colour between two by `mix`, premultiplied as above. What is finally drawn of a node has the alpha
 
     colour's alpha  x  the layer's `alpha` (1)  x  the node's `opacity` (1)  x  every ancestor's `opacity`  x  its window's fade
 
@@ -554,12 +572,12 @@ so what is drawn and what is pressed cannot part.
 
 | kind | draws | keys |
 | --- | --- | --- |
-| `fill` | the shape filled | `colour`; or `gradient = { from to angle }`, the angle in degrees by CSS's convention - nought points to the top, clockwise; `material`; `blend` |
+| `fill` | the shape filled | `colour`; or `gradient = { from to angle }`, CSS's linear gradient (CSS Images 3, section 3.1.1): the angle in degrees, **nought pointing up, clockwise**, so 90 points right; **`from` is at the starting point and `to` at the ending point** - at nought `from` is at the bottom and `to` at the top; the line runs through the middle of the shape's bounding rectangle and is `abs(W x sin A) + abs(H x cos A)` long, so the two colours fall exactly on opposite corners; between them the colour is `mix`, premultiplied (a gradient to a transparent colour does not darken on its way); 180 where no angle is given. `material`; `blend` |
 | `line` | a line along one side or all of the shape | `side` (`top`, `bottom`, `left`, `right`, `all`), `colour`, `width`, `inset`, `length` (a length, or a share drawn from one end - a rule "drawn out") |
-| `shadow` | the shape's shadow | CSS's box shadow, key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. `blur` means what it means there (the figure is twice the Gaussian's deviation - *to be confirmed in the specification*, Not established), so two renderers draw one softness |
+| `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
 | `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `colour` |
-| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit`: `stretch`, `contain` and `cover` are CSS's `object-fit` `fill`, `contain` and `cover`; `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5) |
+| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5) |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -634,7 +652,7 @@ typeface's own.
 (11 where none is given: decided, section 24). A text whose size, times the canvas's stretch and the player's
 interface scale, would come out under it is drawn at the floor instead and laid out so. **Where it then still does
 not fit, it wraps onto another line and its row grows** (decided, section 24) - which layout can do because heights
-are worked out after widths (10.1) - and the check reports it for the shapes it tries: a figure that has to wrap is a
+are worked out after widths and a text narrows to its widest word before anything overflows (10.1) - and the check reports it for the shapes it tries: a figure that has to wrap is a
 design to fix.
 
 ### 9.5 Change and sound
@@ -667,7 +685,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 
 **A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
 `most_height`, `grow` (its share of the room `fill` leaves; 1), `margin`, `align` (itself, against the parent's),
-`shown`.
+`shown`, and `snap` (below).
 
 **`free` is the `.gui` model**, kept for what has a geometry of its own: a child is put `at = { x y }` measured `from`
 one of the original's seven points (`upper_left` ... `centre_down`, `interface.md`, section 3), or pinned by edges
@@ -677,43 +695,109 @@ has one - so a window may be taken over a part at a time.
 
 **Layout, the rule** [engine] (`CUiLayout`). The first draft measured leaves first and arranged root first, in two
 passes. **That cannot size a text that wraps**: its height is not known until its width is, and its width is a
-`fill`'s or a column's, known only on the way down. Every layout engine meets this. The answer taken is the order of
-passes of Clay (a small layout library whose four sizes - fit, grow, fixed, percent, each with a least and a most -
-are exactly this spec's `fit`, `fill`, a figure and a share): **widths wholly before heights**, a fixed number of
-passes, the whole a pure function of the tree.
+`fill`'s or a column's, known only on the way down. Every layout engine meets this. **Taken: Clay's order of passes
+and flexbox's sharing of room** - each read in its source (`LAYOUT-SOURCES.md`: Clay's `clay.h`, its
+`Clay__CloseElement`, `Clay__SizeContainersAlongAxis` and `Clay__CalculateFinalLayout`; CSS Flexbox 1, section 9.7;
+Yoga's `CalculateLayout.cpp` and `PixelGrid.cpp`). **Widths wholly before heights**, a fixed number of passes, the
+whole a pure function of the tree.
 
-1. **Widths, leaves up.** A fixed width is itself; a `fit` width is its content's plus its pad and gaps; a text's is
-   its widest unbreakable run as its least and its one-line width as its wish; `fill` and a share are nought for now.
-2. **Widths, root down.** A parent gives each child its width: fixed and `fit` children take theirs, a share takes
-   its share, and the room left along a `row` is shared among `fill` children by `grow` (below).
-3. **Text is wrapped** at the width it was given, which gives each text its lines.
+Every node has, on each axis, a **wish** and a **least**.
+
+1. **Widths, leaves up.** A fixed width is both. A `fit` width's wish is its children's wishes along its direction
+   plus gaps and pad (across it: the largest child's plus pad); its least the same over their leasts - except that a
+   container that clips or scrolls along an axis does not add its children's leasts there: it can hide them. A
+   **text's wish is its width on one line and its least its widest word**. Each is held to the node's own
+   `least_width` and `most_width`. A **share** (`40%`) is nought for now. A **`fill`** has a wish of nought and the
+   least of its content. (*Ours, with flexbox*: Clay starts a growing child from its content's size and has no
+   weights; nought is CSS's `flex: <grow>`, and is what makes `grow = 2` twice as wide as `grow = 1`.)
+2. **Widths, root down.** For each parent, with its own width now known:
+   - **A share is that share of the parent's inner size less its gaps** along the direction - Clay's definition -
+     and **takes no `least` or `most`** (one given is reported).
+   - **Along the direction**, the room is the inner size less the children's wishes, the shares and the gaps.
+     *Room to spare*: it is shared among the `fill` children by `grow`, under their limits (the loop below).
+     *Too little*: **the children shrink** (decided, section 24; below).
+   - **Across the direction, every child that is not fixed - `fit` included - is held to the parent's inner size,
+     and never under its own least**; a `fill` takes the inner size, up to its `most`. **This is how a text in a
+     `column` wraps**: a `fit` text is narrowed to the column's inner width, no further than its widest word.
+3. **Text is wrapped** at the width it was given: greedily by words; a word wider than the whole line stands alone on
+   its line and runs past it (and is reported); a trailing space is not counted. That gives each text its lines.
 4. **Heights, leaves up**, as step 1, a text's height now its lines'.
 5. **Heights, root down**, as step 2.
-6. **Positions**, from `align`, `justify`, pads, gaps and, in a `free`, each child's own keys.
+6. **Positions**, from `align`, `justify`, pads, gaps and, in a `free`, each child's own keys. **Where the content
+   is still larger than its parent it is laid from the start, whatever `justify` says** (Clay's rule), so that what
+   overflows runs off the end and not off both sides.
 
 `row`, `column`, `grid`, `flow` and `stack` are all served by it; a `flow` breaks its lines in step 3, with the text.
 
-- **`IUiTextMeasure` has the shape Yoga's measure function has**: a text, its computed style, **a width and a mode**
-  (*unbounded*: how wide is it on one line; *at most*: wrap within this; *exactly*: it has this) in, **a size and a
-  count of lines** out. "How wide is this text" alone cannot answer a wrapped one. The client answers it from Godot's
-  paragraph shaping, which needs no node; the check from the typefaces' metrics (20.2); the tests from a fake of
-  fixed advances.
-- **Sharing room under a `least` and a `most` is the flexbox specification's loop** ("resolving flexible lengths"),
-  not one division: share the room by `grow`; whoever came out under its `least` or over its `most` is frozen at
-  that limit; share what is then left among the rest; again, until none breaks a limit. Tested on its known cases.
-- **What cannot fit overflows at the end and is reported by the check.** Flexbox would shrink the children instead.
-  This is a choice: an overflow that is reported is found; one that is absorbed is a text quietly squeezed.
-- **Edges are rounded, not sizes.** Every edge is rounded to a whole unit in the window's own coordinates, a half
-  going down, and a node's size is the difference of its rounded edges - as Yoga does - so three children of 33.3
-  fill 100 with no gap and no overlap, and a hairline is never between two pixels at a scale of one. Rounding each
-  size would let the error add up along a row.
+- **`IUiTextMeasure` is Yoga's measure function** (`YGMeasureFunc`): a text, its computed style, **a width and a
+  mode** in - *unbounded* (Yoga's `Undefined`: whatever it wants, on one line), *at most* (`AtMost`: as large as it
+  wants up to this - wrap within it), *exactly* (`Exactly`: it has this, whatever it wants). **The width given is
+  the inner width**, the pad already taken off by the caller. **Where both width and height are exact the text is
+  not measured at all**; on an exact axis what the function answers is ignored. Out: a size - and, ours, a count of
+  lines, which Yoga's does not give. A text's least is the same function asked "at most nought". The client answers
+  it from Godot's paragraph shaping, which needs no node; the check from the typefaces' metrics (20.2); the tests
+  from a fake of fixed advances.
+- **Sharing room to spare under a `least` and a `most` is CSS Flexbox's "resolving flexible lengths"** (section
+  9.7 of that specification - not Yoga, which runs a shorter two-pass form its own source calls a deviation). Each
+  `fill` starts at its base and unfrozen. In a loop: the room left is shared among the unfrozen by `grow`; each is
+  then held to its `least` and `most`, and the adjustments summed (held size less shared size). **The sign of the
+  sum decides who is frozen this round, one kind only**: positive, those raised to their `least`; negative, those
+  cut to their `most`; nought, all - and the loop ends. Each round freezes at least one. So one child at its least
+  while another is at its most comes out as the specification has it, which "freeze whoever broke a limit" does not.
+  **Where the `grow`s of the unfrozen add up to less than one, only that fraction of the room is shared** (the
+  specification's rule): two children of `grow = 0.25` take half the room between them.
+- **Too little room: children shrink, the widest first** (decided, section 24) - Clay's rule, chosen over flexbox's
+  weighted shrinking because it needs no second factor on every child and gives way where there is most to give.
+  Every child along the direction that is not fixed and not a share is taken in: each round the widest are brought
+  down towards the next widest, by no more than the shortfall shared among them, and **a child that reaches its
+  least is left there** - a text's least is its widest word, so **a text in a `row` now narrows and wraps** (step 3)
+  before anything overflows. The widest give way first until they are level, then they shrink together. **Inside a
+  container that clips or scrolls along that axis nothing shrinks**: its content is meant to be larger than it.
+  **Only what still does not fit when every child is at its least overflows, at the end, and that is what the check
+  reports** - with, as a note, every text that wrapped for want of room, since a figure that has to wrap is a design
+  to look at (9.4).
+- **Edges are rounded to the screen's own pixels, not sizes to units** (decided, section 24). Every edge, in the
+  window's own coordinates from its corner, is multiplied by **the scale from canvas units to the screen's pixels**
+  - the canvas's stretch times the player's interface scale: Yoga's `pointScaleFactor` - rounded, **a half going
+  up**, and divided back; within a ten-thousandth of a whole pixel it is that pixel. **A node's place and its size
+  both come from its rounded absolute edges**, the size their difference - so three children of 33.3 fill 100 as
+  33, 34, 33 with no gap and no overlap, and a hairline lies on whole pixels at every scale, not only at a scale of
+  one. (*Where this parts from Yoga*: Yoga takes a size from rounded absolute edges but rounds a node's position
+  relative to its parent by itself, so in a nested tree a drawn edge can be a pixel from the edge its size was
+  worked out from. Not copied.) **A text's box is never rounded smaller**: its start is rounded down and its end up
+  (Yoga's rule for text), so rounding never cuts a letter. Rounding each size instead would let the error add up
+  along a row. A change of the scale lays out again (section 18).
+- **`snap`** says otherwise for a part [mod] (asked for by the user: "I wonder if mods can state otherwise for
+  specific parts (pictures and what not)"): a key of any node, any style and any layer.
+
+  | `snap` | its edges |
+  | --- | --- |
+  | `pixel` | on whole pixels of the screen - the default |
+  | `unit` | on whole canvas units, whatever they come to on the screen: where a design is drawn to the unit and should scale as one picture |
+  | `none` | where layout puts them, fractions and all: a picture or a part that moves or grows smoothly, a soft glow, anything a pixel's step would show as a judder |
+
+  A node's `snap` is its own edges' and is **inherited by what it holds** unless a child says its own; a layer's is
+  that layer's alone (a `glow` drawn `none` on a key that is `pixel`). Neighbours share an edge, so a child set
+  `none` between two `pixel` children keeps their rounded edges on those sides: a node never opens a gap. **In
+  motion**: while a transition, an animation or a glide is moving or sizing a node, **it is drawn where the motion
+  puts it, unsnapped** - a slide stepped pixel by pixel judders at low speed - **and snaps as it comes to rest**;
+  the last fraction of a pixel is eased, not jumped. `snap = pixel` with `moving = snapped` keeps it on pixels all
+  the way, for a hairline that must never soften. Opacity and colour never move an edge. **Inside a `tilt` or `lean`
+  group** the children are snapped in the group's own flat plane before it is drawn through its mapping; what the
+  mapping then does to an edge is not snapped - a leant plate's edge is not on pixels and cannot be - and with the
+  plane at rest and unturned the group is drawn exactly as if there were no group. A marker on the map is snapped
+  to the map's pixels by the engine (11.7), not by this key.
 - A node whose width and height are both fixed is a **layout boundary**: a change inside it runs the six steps on
   what is inside it alone.
 - A `grid`'s tracks, and a `columns` set's, are the familiar grid of fixed, `fit` and `fill` (star) tracks:
   `width = fill least = 110` is a star track with a least.
 
-Clay's exact order of passes and Yoga's rounding are taken here from their authors' accounts and **are to be read in
-their sources before `CUiLayout` is written to them** (Not established).
+**Where this is Clay's, flexbox's, Yoga's or ours**, in one place: the order of passes, the wish and the least kept
+side by side, a share's definition, the holding across the direction, the widest-first shrinking and the start-laid
+overflow are Clay's; the weighted sharing with its freeze loop is CSS Flexbox's; the measure function, the rounding
+to device pixels with a half going up, and the text box never rounded smaller are Yoga's; a `fill` starting from
+nought, the count of lines, a place taken from the rounded absolute edge, `snap`, and reporting what still overflows
+are ours. Clay itself rounds nothing and has no weights; Yoga does not run the full loop.
 
 **A `columns` set** is declared once and shared by a list's head and its every row:
 
@@ -1666,12 +1750,21 @@ node on screen, which the profile names.
    `src/Ui/Materials` compiles what was written, keeps one compiled shader for each file, and sets uniforms by
    handles made once. **Another renderer is another writer**, and no mod's file changes.
 3. **What the renderer refuses after that is the engine's fault, not the mod's** - but **Godot has no call that says
-   whether a shader compiled**: its errors go to the log and nowhere else (an open proposal asks for one). So this
-   step needs a mechanism of its own, **to be tried on 4.7.1 before stage 0 relies on it** (Not established), one of:
-   a logger of the engine's put round the moment the shader is set, catching the error with the text written; or a
-   sentinel uniform the writer always emits, which the client looks for in the compiled shader's list of parameters
-   and whose absence means the compile failed. Where a refusal is noticed it is reported as the engine's, with the
-   file and the text written from it, and the material falls back. **It is also the strongest reason the checker is
+   whether a shader compiled**: its errors go to the log and nowhere else (an open proposal asks for one). Both ways
+   round it were **tried on 4.7.1 (2026-12-21)**, headless (the dummy renderer) and with Vulkan's Forward+, on a
+   shader that compiles and three that do not (a missing `;`, a `float` given to `COLOR`, an unknown function), and
+   both work, **at the moment `Shader.Code` is set**, before any frame:
+   - **The verdict: a sentinel uniform.** The writer always emits `uniform float openhoi_ok = 1.0;`; the compiled
+     shader's `GetShaderUniformList()` holds it, and for a refused shader it is empty. This is what decides that the
+     material falls back.
+   - **The words: a logger.** `OS.AddLogger` with a `Godot.Logger` whose `_LogError` catches, while the code is set,
+     an error of type shader (3) carrying the written text's line and Godot's message ("Expected a ';'.", "No
+     matching function found for: 'nope'."), then the renderer's own "Shader compilation failed." The client maps the
+     written line back to the `.shade` file's line by the writer's map and reports both.
+
+   What Godot refuses later, in a driver's pipeline compile, is not caught by either; it has not been seen. Where a
+   refusal is noticed it is reported as the engine's, with the file and the text written from it, and the material
+   falls back. **It is also the strongest reason the checker is
    ours and strict**: it is the only place a mod's author can be told a file, a line and a column at all.
 
 **Versions and capabilities.** The language's version is the file's first line. Each built-in name has a capability
@@ -2211,9 +2304,9 @@ the elements `button`, `icon`, `text`; the surface and the display list; `UiChec
 *overlap*; the reference written from the registry; **the shading language's reader, checker and writer, and the
 material `brushed` written in it** - so the pipeline for shaders is there from the start and the first plate drawn
 goes through it; the animator, with transitions and a value's `change`; **reload on save and the inspector**
-(20.4), since every later stage is worked with them. **Before stage 0 builds on them, three things are read or
-tried**: Clay's and Yoga's sources for the passes and the rounding (10.1); the CSS definitions of a shadow's blur and
-a gradient's angle (9.2); and, on Godot 4.7.1, how a refused shader is noticed (15.4). Tests throughout. No window of the mod's
+(20.4), since every later stage is worked with them. The definitions stage 0 is written to are read: Clay's passes, Yoga's
+measure and rounding, the flexbox loop and the CSS definitions (10.1, 9.2, section 7), and the refused shader is
+tried (15.4). Tests throughout. No window of the mod's
 changes.
 
 **Stage 1 - three proofs**, each ended by the user looking and by the budgets of 19.2 measured:
@@ -2347,7 +2440,8 @@ feature and no departure from the original, so it needs no entry in `docs/compat
 24. **No interface framework is adopted** (section 3): each fails the names contract, the licence, the library split
     or the one renderer. Definitions are borrowed, code is not.
 25. **Layout runs widths before heights**, in Clay's order of passes; `IUiTextMeasure` takes a width and a mode; room
-    under a least and a most is shared by the flexbox loop; edges are rounded, not sizes (10.1).
+    under a least and a most is shared by the flexbox loop; edges are rounded, not sizes (10.1). (Overflow and the
+    rounding's grid were then decided otherwise than first written: items 33 and 34.)
 26. **`approach`** is the frame-rate-independent easing the first draft called a spring; `spring` is kept for a real
     one, not built (9.3). The standard set of eases whole, with `cubic_bezier` and `steps` (section 14).
 27. **Tokens may name tokens; theme and density are two instances of one axis mechanism** (section 8). Less motion is
@@ -2358,12 +2452,30 @@ feature and no departure from the original, so it needs no entry in `docs/compat
     key on layers (9.2); `clip = shape` as a registered cost (section 16).
 30. **The display list is modelled on RmlUi's two-tier render interface** (19.1).
 31. **Reload on save and an inspector in the client**, in stage 0 or 1 (20.4).
+32. **A refused shader is noticed by a sentinel uniform, and worded by a logger** (15.4), both tried on 4.7.1.
+
+### Decided (2026-12-21, the user, on the sources read)
+
+`blackice-art/research/scenes/LAYOUT-SOURCES.md` (outside this repository): Clay's and Yoga's sources and the CSS
+specifications read, confirming items 25 and 28 and correcting them where this says.
+
+33. **Too little room: children shrink**, the widest first (Clay's rule), never under their least - a text's widest
+    word, so a text in a row may wrap; only what still does not fit is reported. The first draft's "never shrink" is
+    gone (10.1).
+34. **Edges are rounded to the screen's pixels**, after the canvas's stretch and the interface's scale, a half going
+    up, so edges and lines are crisp at every scale. **A mod may say otherwise for a part**: `snap = pixel | unit |
+    none` on any node, style or layer; what is moving is drawn unsnapped and snaps at rest (10.1).
+35. **Colours mix premultiplied by alpha, as CSS's `color-mix(in srgb)`** - in expressions, transitions, gradients
+    and ramps alike; `lighten` and `darken` are ours, towards white and black with the alpha kept (section 7).
+36. **A shadow's spread on a cut corner** grows the shape outward with the cut kept the same length; spread floored
+    at nought; an outer shadow cut out of the shape itself, as CSS (9.2).
+37. **From CSS, for layers**: a gradient's `from` at its starting point (the bottom at nought degrees); a picture's
+    `fit` gains `none` and `scale_down`; `contain` and `cover` centred, `cover` cut at the shape (9.2).
 
 ### Still open
 
 - **What a `marker` is handed for a battle**: taken to be what the scene is handed today (`combatview.md`, section
   8); its fields' names are to be fixed when it is built.
-- **How a shader the renderer refuses is noticed** (15.4): two mechanisms are named; neither is tried.
 
 ## Not established
 
@@ -2372,13 +2484,19 @@ feature and no departure from the original, so it needs no entry in `docs/compat
 - **The budgets of 19.2.** Aims set against the scenes' measured figures; none measured.
 - **That 15.4 is enough for the six materials the look has now**: read shader by shader in the research (23 distinct
   shaders: the mod's 8 files and 15 written into scenes, and the engine's 5), not written and run.
-- **How a refused shader is noticed on Godot 4.7.1**: neither the logger nor the sentinel uniform has been tried.
+- **A refusal in a driver's pipeline compile**, after the shader's text is accepted: neither the sentinel nor the
+  logger sees it (15.4); not met.
 - **That 16 per-instance uniforms, packed, are enough** for `brushed` with every state it uses and its parameters a
   state eases: counted on paper only.
-- **To be read in source before building, each taken from recall or an author's account and not from the text**:
-  Clay's exact order of passes; Yoga's rounding rule; the flexbox specification's loop for flexible lengths; the CSS
-  definition of a shadow's blur (twice the Gaussian's deviation) and of a gradient's angle; Godot's tween's ease
-  names as Penner's set.
+- **Godot's tween's ease names as Penner's set**: recalled; the eases here are defined by their own functions
+  (section 14), so nothing leans on it.
+- **Layout's borrowed rules are read, not run**: Clay's passes, the flexbox loop, Yoga's measure and rounding and
+  the CSS definitions were each read in their source and are cited where used (section 7, 9.2, 10.1); `CUiLayout`
+  written to them, and its tests on their known cases, are not.
+- **Widest-first shrinking beside weighted growing**: each is one source's rule; that the two sit well together in
+  one row - a `fill` child at its least while `fit` children shrink - is argued, not tried.
+- **`snap` in motion** (drawn unsnapped, snapping at rest): that the last fraction of a pixel eases without a
+  visible settle is to be judged by eye.
 - **Recalled, not confirmed, and nothing here leans on them**: that the later Paradox games reload interface files
   on save and how their shader files are shaped (their wikis could not be read); the licences of naga and glslang
   beyond their listings (neither is adopted); another engine's pass-through shader entry point.
