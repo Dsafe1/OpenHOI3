@@ -1,0 +1,89 @@
+using System;
+using System.Linq;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface.Ui.Tokens;
+
+namespace OpenHOI3.Interface.Ui.Conditions;
+
+/// <summary>
+/// Whether a <c>when</c>'s conditions hold, all of them (<c>docs/mechanics/uilanguage.md</c>, section 13.2): an axis's
+/// context, the canvas's width, a state, a frame, a count of rows, a fact, a page's data, and <c>not</c> - none of those
+/// inside holding. A key that is no condition - a key the when sets on its owner - is not asked. <c>state</c> and
+/// <c>frame</c> are asked of <c>of</c>, or of the node itself.
+/// </summary>
+public static class CUiConditionEval
+{
+	/// <summary>Axes the look resolves as a tree is built, beside the canvas's width: a when of these alone never changes while a tree stands.</summary>
+	private static readonly string[] AtBuild = { "density", "theme", "screen_narrower", "screen_wider" };
+
+	public static bool Holds(CUiWhen when, IUiConditions conditions, CUiLook? look = null) => Holds(when.Conditions, conditions, look);
+
+	public static bool Holds(CUiProps props, IUiConditions conditions, CUiLook? look = null)
+	{
+		string of = props.Text("of");
+		foreach (CUiProp prop in props.All)
+		{
+			bool holds = prop.Key switch
+			{
+				"density" or "theme" => conditions.Is(prop.Key, prop.Value.Text),
+				"screen_narrower" => conditions.CanvasWidth < Figure(prop.Value, look),
+				"screen_wider" => conditions.CanvasWidth > Figure(prop.Value, look),
+				"state" => conditions.InState(of, prop.Value.Text),
+				"frame" => conditions.Frame(of) == (int)Figure(prop.Value, look),
+				"rows" => conditions.Rows(of) == (int)Figure(prop.Value, look),
+				"rows_over" => conditions.Rows(of) > (int)Figure(prop.Value, look),
+				"fact" => Facts(prop.Value, conditions),
+				"data" => conditions.Data(prop.Value.Text),
+				"not" => prop.Value.Block is not { } inner || !AnyHolds(inner, conditions, look),
+				_ => true,
+			};
+			if (!holds)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/// <summary>Whether a when of these conditions is settled once the look and the canvas are: its block is made again only when they change.</summary>
+	public static bool SettledAtBuild(CUiProps conditions) =>
+		conditions.All.All(prop => AtBuild.Contains(prop.Key, StringComparer.OrdinalIgnoreCase)
+			|| (prop.Key == "not" && prop.Value.Block is { } inner && SettledAtBuild(inner)));
+
+	/// <summary><c>not</c>: true where any one of the conditions inside holds.</summary>
+	private static bool AnyHolds(CUiProps inner, IUiConditions conditions, CUiLook? look)
+	{
+		string of = inner.Text("of");
+		foreach (CUiProp prop in inner.All.Where(prop => prop.Key != "of"))
+		{
+			var one = new CUiProps(new() { prop });
+			if (of.Length > 0 && prop.Key is "state" or "frame" or "rows" or "rows_over")
+			{
+				one = new CUiProps(new() { prop, new CUiProp("of", inner.Get("of")!, prop.Line) });
+			}
+			if (Holds(one, conditions, look))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static bool Facts(CUiValue value, IUiConditions conditions)
+	{
+		foreach (CUiProp fact in value.Block?.All ?? CUiProps.Empty.All)
+		{
+			string? published = conditions.Fact(fact.Key);
+			string wanted = fact.Value.Form == EUiValueForm.Bool ? (fact.Value.IsTrue ? "yes" : "no") : fact.Value.Text;
+			if (published is null || !published.Equals(wanted, StringComparison.OrdinalIgnoreCase))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static double Figure(CUiValue value, CUiLook? look) =>
+		value.Form == EUiValueForm.Number ? value.Number : look?.NumberOf(value) ?? value.Number;
+}

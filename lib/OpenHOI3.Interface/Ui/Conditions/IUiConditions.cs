@@ -1,0 +1,30 @@
+namespace OpenHOI3.Interface.Ui.Conditions;
+
+/// <summary>
+/// What a <c>when</c> asks (<c>docs/mechanics/uilanguage.md</c>, section 13.2), answered by whoever runs the interface:
+/// the client from its elements, facts and pages; the check and the tests from what they set. The look's axes and the
+/// canvas are resolved as the tree is built; the rest are watched.
+/// </summary>
+public interface IUiConditions
+{
+	/// <summary>Whether a context is chosen on an axis - <c>theme</c>, <c>density</c> - a theme's children counting as it.</summary>
+	bool Is(string axis, string name);
+
+	/// <summary>The canvas's width, in units, after the player's interface scale.</summary>
+	double CanvasWidth { get; }
+
+	/// <summary>Whether a named element, or the node itself where the name is empty, is in a state.</summary>
+	bool InState(string element, string state);
+
+	/// <summary>The frame a named element shows, from one; nought where it is not known.</summary>
+	int Frame(string element);
+
+	/// <summary>How many rows a named list has.</summary>
+	int Rows(string element);
+
+	/// <summary>A fact's value as text, or null where it is not published.</summary>
+	string? Fact(string name);
+
+	/// <summary>Whether a page's data has something at a path that is not false, empty or nought.</summary>
+	bool Data(string path);
+}
