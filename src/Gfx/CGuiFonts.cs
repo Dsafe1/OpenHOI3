@@ -143,6 +143,12 @@ public sealed class CGuiFonts
 	private CFontColourTable _shared = new();
 
 	/// <summary>
+	/// The shared <c>colorcodes</c> table, for text drawn in no font of the files: a declared window's words keep the
+	/// original's colours by it (<c>docs/mechanics/uilanguage.md</c>, section 9.4).
+	/// </summary>
+	public CFontColourTable SharedColours => _shared;
+
+	/// <summary>
 	/// Resolves a font as named by the GUI. A name with a <c>bitmapfont</c> entry is that; one with a <c>font = { }</c>
 	/// entry instead is the typeface it names at its height (<see cref="MakeTrueType"/>); any other is treated as a direct
 	/// file name, which is how several of the original's fonts are written. Which of the two entries the original asks

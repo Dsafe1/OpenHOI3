@@ -120,6 +120,7 @@ public partial class CGuiButton : CGuiObject
 		{
 			_chosen = value;
 			_lookParts?.SetChosen(value, _caption);
+			TellSurface();
 		}
 	}
 
@@ -426,7 +427,12 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void SetText(string text)
 	{
+		bool changed = text != _captionText;
 		_captionText = text;
+		if (changed)
+		{
+			TellSurface();
+		}
 		// A built-in picture is plain and takes its words all the same: it has no text sprite to be (builtin.md, section 2).
 		if (_sprite is { IsPlain: true, IsBuiltIn: false } || IsBlank)
 		{
@@ -634,6 +640,7 @@ public partial class CGuiButton : CGuiObject
 			_rect.Texture = Frame(_texture, ShownFrame, _sprite?.FrameCount ?? 1);
 			_lookParts?.ShowFrame(_rect.Texture, _sprite?.FrameCount ?? 1, ShownFrame);
 		}
+		TellSurface();
 	}
 
 	/// <summary>
@@ -691,6 +698,8 @@ public partial class CGuiButton : CGuiObject
 		{
 			_context!.ButtonShader.Set(_material, look);
 		}
+		// Every change of how it stands comes here: hovered, held, disabled, greyed (uilanguage.md, section 13.1).
+		TellSurface();
 	}
 
 	/// <summary>
@@ -701,6 +710,11 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public override bool _HasPoint(Vector2 point)
 	{
+		// A button of a declared window takes the pointer where its shape is (uilanguage.md, section 16).
+		if (HitShape is { } shape)
+		{
+			return !IsBlank && shape(point);
+		}
 		if (point.X < 0f || point.Y < 0f || point.X >= Size.X || point.Y >= Size.Y || IsBlank)
 		{
 			return false;

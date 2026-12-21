@@ -37,6 +37,25 @@ public partial class CGuiObject : Control
 
 	public CGuiType GuiType { get; private set; } = null!;
 
+	/// <summary>
+	/// The surface of a declared window that lays this element out and draws its face (<c>docs/mechanics/uilanguage.md</c>,
+	/// sections 13.1 and 19.1), told whenever what the element shows or how it stands changes - pushed, never asked; null
+	/// for an element of a window built from its <c>.gui</c> declaration, which tells nothing.
+	/// </summary>
+	public Ui.CUiSurface? Surface { get; set; }
+
+	/// <summary>
+	/// Where a button of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
+	/// it by (<c>docs/mechanics/uilanguage.md</c>, section 16), a cut corner too. Null for every other element.
+	/// </summary>
+	public Func<Vector2, bool>? HitShape { get; set; }
+
+	/// <summary>Tells the element's surface that it changed, where it has one: a comparison or two at most there.</summary>
+	protected internal void TellSurface()
+	{
+		Surface?.ElementChanged(this);
+	}
+
 	private Func<CTooltip>? _tooltip;
 
 	/// <summary>
@@ -117,6 +136,7 @@ public partial class CGuiObject : Control
 		if (node is CGuiObject element)
 		{
 			element.ShowGreying();
+			element.TellSurface();
 		}
 		foreach (Node child in node.GetChildren())
 		{

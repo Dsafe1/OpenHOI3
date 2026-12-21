@@ -463,6 +463,7 @@ public partial class CGuiTextBox : CGuiObject
 				Editor.Text = value;
 			}
 			Relayout();
+			TellSurface();
 		}
 	}
 
