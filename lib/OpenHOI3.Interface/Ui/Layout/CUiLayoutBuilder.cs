@@ -260,6 +260,12 @@ public sealed class CUiLayoutBuilder
 				box.Text = style.Text.Upper ? words.ToUpperInvariant() : words;
 				return;
 			}
+			// An element whose words its style draws shows nothing of its own picture: with no words yet it takes no room,
+			// not its .gui box - a dialog's empty title is not 500 wide.
+			if (node.IsElement && props.Text("draw", props.Text("style").Length > 0 ? "face" : "own") == "face")
+			{
+				return;
+			}
 		}
 		string sprite = props.Text("sprite", props.Text("file"));
 		if (sprite.Length > 0 && Pictures is not null && Pictures.TryGet(sprite, out double w, out double h, out int frames))

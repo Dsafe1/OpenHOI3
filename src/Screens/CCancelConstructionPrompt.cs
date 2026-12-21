@@ -41,6 +41,7 @@ public sealed partial class CCancelConstructionPrompt : Control
 			return;
 		}
 		AddChild(window);
+		_window = window;
 		Func<string, string> localise = _context.Localisation.Localise;
 		bool several = _lines.Count > 1;
 		// The several lines' prompt sets no title, so the file's empty one stands.
@@ -59,9 +60,12 @@ public sealed partial class CCancelConstructionPrompt : Control
 		}
 		if (window.FindButton("DeclineButton") is { } decline)
 		{
-			decline.Pressed += QueueFree;
+			decline.Pressed += () => CGuiWindow.FreeGoing(this, _window);
 		}
 	}
+
+	/// <summary>The prompt's window, once made: what goes its way out, where a mod declares one, before this is freed.</summary>
+	private CGuiWindow? _window;
 
 	private void Agree()
 	{
@@ -69,6 +73,6 @@ public sealed partial class CCancelConstructionPrompt : Control
 		{
 			_simulation.Post(new CCancelConstructionCommand(_player, line));
 		}
-		QueueFree();
+		CGuiWindow.FreeGoing(this, _window);
 	}
 }

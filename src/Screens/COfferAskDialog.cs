@@ -108,6 +108,12 @@ public sealed partial class COfferAskDialog : Control
 		}
 		_answered = true;
 		_simulation.Post(new COfferCommand(_offer with { Stage = stage }));
+		// A mod's declared window goes its own way out, and this once it has (uilanguage.md, section 14).
+		if (Window is { IsDeclared: true } declared)
+		{
+			CGuiWindow.FreeGoing(this, declared);
+			return;
+		}
 		// Hidden first where a mod gives it a way out, and gone once that has played.
 		if (Window is { HasMotion: true, Visible: true } window && IsInsideTree())
 		{

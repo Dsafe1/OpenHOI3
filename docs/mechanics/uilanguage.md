@@ -2830,6 +2830,45 @@ above proved silent or wrong; each is how it is built, to be confirmed or change
   forms (`docs/uicheck.md`, section 4).
 - **Not built**: *unused*, *differs*, `reference` and `sample_rows` (a list's rows are a later version's).
 
+### Found while building the dialog
+
+Stage 1's first proof (2026-12-21): BlackICE's `DefaultDialog` and `DefaultConfirm` in its `interface/openhoi/ui/`
+(`black_ice.ui`, the theme and the styles; `dialogs.ui`, the two windows and a template they share), and what they
+needed in `src/Ui`. Where the text above proved silent or wrong; each is how it is built, to be confirmed or changed.
+
+- **A window's coming and going is done to the window itself** (`CUiSurface`, section 14): its offset moves the
+  `CGuiWindow`, its opacity is the window's modulate, its scale and turn about its middle - so the engine's elements in
+  it move and fade with its face, live, no picture taken. It plays `enter` as the window is first put up shown, and each
+  time it is shown again but quietly (`ShowQuietly`); a row put back in its list does not come in again.
+- **Going needs whoever frees the window** (14's "the engine holds it up"): a window is hidden or freed by its screen, and
+  a hidden one is not drawn. Built for the windows made for a moment: `CGuiWindow.GoDeclared` begins the `leave` where the
+  window stands and answers its length; `CGuiWindow.FreeGoing(holder, window)` frees what holds it after that, or at once
+  where it declares none; `Leave()` does the same for itself. Going, the window and all in it take no pointer, and
+  `IsLeaving` says it is no longer up. The dialogs' closers go through it (`CConfirmDialog`, the offer's, the trade's, the
+  lend-lease and construction prompts, the law's). **A window a screen hides and shows again** (a country screen, a
+  menu) does not yet play its `leave`: that needs its screens to hide it through the engine, the next proofs'.
+- **The veil** (`CUiVeil`, section 16) is a control, the window's first child and so under all of it: what lies under it
+  read back live by a screen-reading shader, darkened by `dark` and blurred at the screen's halving matching `blur`
+  (`log2(1 + pixels / 2)`, five taps) - every frame, never a copy kept. It is placed over what it covers in the window's
+  own coordinates each time the window moves, so it stays still while the window rises; it fades with the window. It takes
+  every press there; `press` says what one does as the button comes up. `covers` a named window is not built (it covers the
+  screen). **Not done**: putting a veiled window over the top bar (16's last sentence) - a veil covers what is drawn before
+  the window in the tree, which for a dialog opened from a screen under the top bar leaves the bar unveiled.
+- **A press's actions** (13.5): an element's name, or a block's `press` and `sound`, are done by the surface for a `key`
+  and a veil; the rest of the actions, and an element's `on_press`, wait at 1.2.0. `CGuiButton.PressFrom()` presses a
+  button as a click of it would, its sound with it.
+- **A `.gui` `shieldtype` is an icon** in the client - the dialogs' flags (`LeftShield`, `RightShield`) - so the kind
+  `shield` is built as an icon is, with every element's keys and none of an icon's own; drawn `own`, the flag of the
+  country its screen gives it.
+- **A style that inherits may leave a layer's `kind` to the layer of its name it inherits** (9's `parent`): the style sheet
+  merged layers by name already; the reader no longer asks every layer for a kind, and the cross check reports a layer
+  with none where no style of its chain gives it one (`key_lit = key` with its body's colour alone).
+- **A text drawn `face` with no words yet takes no room** (*Found while building src/Ui* had it as large as its `.gui`
+  box): its style draws only its words, so an empty title is not 500 wide - the dialog's card overran its 680 while its
+  title was empty.
+- **The check's numbers**: `UiCheck` clean on both windows under 30 looks (12 notes, *not themeable* lengths), and
+  `--uicheck` with no fault. A key 44 high was *too small* at 1280 x 1024 and half the interface scale (15 pixels); 48.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2885,8 +2924,11 @@ which runs the reader, layout and the check's rules over an install and a mod wi
 every window is built as it always was. **A row of the registry at 1.1.0 is one computed and drawn**; those not both wait
 at 1.2.0.
 
-**Not built**: everything stage 1 and later adds - a window's `enter`, `leave` and `change`; veils, grips, tilt and the
-other window keys at 1.2.0; actions, controllers, pages' data, facts and `each`; lists' `glide` and rails, `scroll`,
-`view`, `deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and
-the materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18). Nothing of the mod's changes yet, and no window has been
-looked at by eye.
+**Built, stage 1's first proof** (*Found while building the dialog*): a window's `enter` and `leave`, its `veil`, a
+`key`'s and a veil's `press` with the actions `press` and `sound`, and the `shield` kind; BlackICE's `DefaultDialog` and
+`DefaultConfirm` declared, their scene's line out of its `scenes.txt`.
+
+**Not built**: everything later - a window's `change`; grips, tilt and the other window keys at 1.2.0; an element's
+`on_press` and the other actions, controllers, pages' data, facts and `each`; lists' `glide` and rails, `scroll`, `view`,
+`deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
+materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).

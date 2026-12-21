@@ -37,6 +37,7 @@ public static class CUiBuilder
 		}
 		window.IsDeclared = true;
 		var surface = new CUiSurface();
+		window.OwnSurface = surface;
 		surface.Setup(client, window, type, declared, within);
 		window.AddChild(surface);
 		window.MoveChild(surface, 0);

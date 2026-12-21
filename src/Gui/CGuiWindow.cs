@@ -70,6 +70,12 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	public void Leave()
 	{
+		// A declared window with a way out of its own (uilanguage.md, section 14): held on the screen while it goes, freed after.
+		if (GoDeclared() is > 0f and float going)
+		{
+			FreeAfter(this, going + 0.05f);
+			return;
+		}
 		// A window drawn with a scene that goes by itself (frontendlook.md, section 10): hidden, its scene goes, and the
 		// window is freed once it has.
 		if (!HasMotion && SceneGoes && IsInsideTree() && Visible)
@@ -419,6 +425,48 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <summary>The surface of the declared window this one is placed in and laid out by; null where it is laid out alone.</summary>
 	internal Ui.CUiSurface? LaidBy { get; set; }
+
+	/// <summary>The surface that lays this window out and draws it from its own declaration; null for any other window.</summary>
+	internal Ui.CUiSurface? OwnSurface { get; set; }
+
+	/// <summary>
+	/// Whether it is on its declared way out (uilanguage.md, section 14): still on the screen, drawn going and taking no
+	/// mouse, to be freed once it has gone - no longer up, for whoever asks.
+	/// </summary>
+	public bool IsLeaving => OwnSurface is { Leaving: true };
+
+	/// <summary>
+	/// A declared window made for a moment begun on its way out, its <c>leave</c> playing where it stands: answers how many
+	/// seconds that takes, for whoever holds it to free it after; nought where it declares none or is not on the screen,
+	/// to be freed at once.
+	/// </summary>
+	public float GoDeclared()
+	{
+		if (OwnSurface is not { } surface || !IsInstanceValid(surface) || !IsVisibleInTree())
+		{
+			return 0f;
+		}
+		return surface.Go();
+	}
+
+	/// <summary>
+	/// What holds a window made for a moment - the window itself, or a node of a screen's around it - freed: once the
+	/// window's declared way out has played, else at once.
+	/// </summary>
+	public static void FreeGoing(Node holder, CGuiWindow? window)
+	{
+		if (!IsInstanceValid(holder) || holder.IsQueuedForDeletion())
+		{
+			return;
+		}
+		float going = window is not null && IsInstanceValid(window) ? window.GoDeclared() : 0f;
+		if (going > 0f && holder.IsInsideTree())
+		{
+			FreeAfter(holder, going + 0.05f);
+			return;
+		}
+		holder.QueueFree();
+	}
 
 	/// <summary>
 	/// The child a window names as its background. It is put at the window's corner

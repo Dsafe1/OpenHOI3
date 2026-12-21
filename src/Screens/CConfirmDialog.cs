@@ -60,13 +60,19 @@ public sealed class CConfirmDialog
 		return window is null ? null : new CConfirmDialog(parent, window, title, text);
 	}
 
-	public bool IsOpen => GodotObject.IsInstanceValid(_window) && !_window.IsQueuedForDeletion();
+	public bool IsOpen => GodotObject.IsInstanceValid(_window) && !_window.IsQueuedForDeletion() && !_window.IsLeaving;
 
 	/// <summary>The dialog's window, for what else its opener puts on it - the shields of a <c>DefaultDialog</c>.</summary>
 	public CGuiWindow Window => _window;
 
 	public void Close()
 	{
+		if (IsOpen && _window.IsDeclared)
+		{
+			// A mod's declared window goes its own way out, where it gives one, and is freed after (uilanguage.md, section 14).
+			CGuiWindow.FreeGoing(_window, _window);
+			return;
+		}
 		if (IsOpen)
 		{
 			// Hidden first, so a way out a mod gives it plays: the picture of it goes on its own as the window goes.

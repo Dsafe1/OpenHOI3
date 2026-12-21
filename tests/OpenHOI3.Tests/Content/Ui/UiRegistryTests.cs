@@ -105,15 +105,16 @@ public class UiRegistryTests
 	[Fact]
 	public void The_capabilities_are_the_entries_names_and_the_families_they_name()
 	{
+		// The last two as stage 1's dialog was built: a press done, a shield drawn.
 		foreach (string capability in new[] { "row", "meter", "meter_blocks", "fill", "hover", "brushed",
-			"roll", "element", "ramp", "mix", "window", "theme", "density" })
+			"roll", "element", "ramp", "mix", "window", "theme", "density", "press", "shield" })
 		{
 			Assert.True(Registry.Has(capability), capability);
 		}
-		// Specified and read, their computing or drawing not built: a later version's (section 24) - the last four as src/Ui
+		// Specified and read, their computing or drawing not built: a later version's (section 24) - the last three as src/Ui
 		// was built: computed, not drawn.
-		foreach (string capability in new[] { "glide", "snow", "tilt", "openhoi_battle_marker", "deck", "scroll", "glass", "press",
-			"clip_shape", "urgent", "shield", "item" })
+		foreach (string capability in new[] { "glide", "snow", "tilt", "openhoi_battle_marker", "deck", "scroll", "glass",
+			"clip_shape", "urgent", "item" })
 		{
 			Assert.False(Registry.Has(capability), capability);
 			Assert.Equal(CUiVersion.Later, Registry.Capabilities[capability]);

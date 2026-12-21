@@ -23,7 +23,7 @@ public static class CUiWindowKind
 		CUiKeys.Name("covers") with { Doc = "`screen`, `host`, or a window's name" },
 		CUiKeys.Number("dark", 0, 1),
 		CUiKeys.Length("blur"),
-		CUiSharedKeys.Press("press"),
+		CUiSharedKeys.Press("press", done: true),
 	});
 
 	/// <summary>A window's own keys (section 11.3).</summary>
@@ -32,11 +32,12 @@ public static class CUiWindowKind
 		CUiKeys.Block("place", _ => Place) with { Doc = "where it stands; where not given, its host rectangle" },
 		CUiKeys.Word("layer", "as_made", "over_bar", "top") with { Default = "as_made", Since = CUiVersion.Later },
 		CUiKeys.List("omit", CUiValueTypes.Name) with { Doc = "names of the type's left out on purpose" },
-		// Computed (CUiAnimationPlay), not yet played as a window is shown, hidden or shows other things (src/Ui).
-		Animation("enter") with { Since = CUiVersion.Later },
-		Animation("leave") with { Since = CUiVersion.Later },
+		// Computed (CUiAnimationPlay) and played by the window's surface as it is shown and as it goes (src/Ui); a window's
+		// change - as its screen shows other things in it - is not yet played.
+		Animation("enter"),
+		Animation("leave"),
 		Animation("change") with { Since = CUiVersion.Later },
-		CUiKeys.Block("veil", _ => Veil) with { Since = CUiVersion.Later },
+		CUiKeys.Block("veil", _ => Veil),
 		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by", Since = CUiVersion.Later },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Since = CUiVersion.Later },
 		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer", Since = CUiVersion.Later },

@@ -166,6 +166,16 @@ public sealed class CUiCrossCheck
 		foreach (CUiStyle style in AllStyles())
 		{
 			List<CUiLayer> layers = Chain(style).SelectMany(s => s.Layers).ToList();
+			// A layer that says no kind takes the kind of the layer of its name in the styles it inherits.
+			foreach (CUiLayer unkinded in style.Layers.Where(layer => layer.Kind.Length == 0))
+			{
+				if (!Chain(style).Skip(1).SelectMany(s => s.Layers).Any(l => l.Kind.Length > 0
+					&& l.Name.Equals(unkinded.Name, StringComparison.OrdinalIgnoreCase)))
+				{
+					Report(style.File, unkinded.Line, $"style {style.Name}: layer {unkinded.Name} needs a kind - " +
+						string.Join(", ", Registry.LayerKinds.Keys) + " - as no style it inherits has a layer of its name");
+				}
+			}
 			IEnumerable<(string What, CUiProps Props)> changes = style.States.Select(state => ($"its {state.State}", state.Props))
 				.Concat(style.Whens.Select(when => ("a when", when.Sets)));
 			foreach ((string what, CUiProps props) in changes)

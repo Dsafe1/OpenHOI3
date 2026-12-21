@@ -29,11 +29,13 @@ public static class CUiSharedKeys
 		CUiKeys.Block("hit", _ => HitBlock)) with { Doc = "`none`, `parent`, or `{ grow = 4 }` (section 16)" };
 
 	/// <summary>An action, or several (section 13.5): <c>press = "cancel_button"</c> or <c>press = { set = { tab = goals } }</c>.</summary>
-	public static CUiKey Press(string name) => CUiKeys.Either(
+	/// <para>A <c>key</c>'s and a veil's are done by the surface that draws them; any other node's <c>on_press</c> - an
+	/// element's, passing its press on - is not built, and waits at a later version.</para>
+	public static CUiKey Press(string name, bool done = false) => CUiKeys.Either(
 		CUiKeys.Name(name),
 		CUiKeys.Block(name, r => r.ActionsSchema)) with
 		{
-			Doc = "an element's name to press, or a block of actions", Since = CUiVersion.Later,  // the actions' doing is src/Ui's, not built
+			Doc = "an element's name to press, or a block of actions", Since = done ? CUiVersion.First : CUiVersion.Later,
 		};
 
 	/// <summary>Every node's.</summary>

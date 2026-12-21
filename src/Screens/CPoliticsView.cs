@@ -685,7 +685,7 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		if (_confirm is not null && IsInstanceValid(_confirm))
 		{
-			_confirm.QueueFree();
+			CGuiWindow.FreeGoing(_confirm, _confirm.GetChildCount() > 0 ? _confirm.GetChild(0) as CGuiWindow : null);
 		}
 		_confirm = null;
 		_confirmLaw = null;

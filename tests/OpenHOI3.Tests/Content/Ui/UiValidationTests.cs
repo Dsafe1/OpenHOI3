@@ -195,9 +195,21 @@ public class UiValidationTests
 	{
 		var fixture = new UiFixture();
 		fixture.Load("style = { name = s layers = {\n\tbody = { colour = \"#000000\" }\n\tfoot = { kind = lin }\n} }");
-		fixture.Single("layer0.ui:2: a layer needs a kind: fill, line, shadow, glow, bar, picture, none");
+		fixture.Single("layer0.ui:2: style s: layer body needs a kind - fill, line, shadow, glow, bar, picture, none - as no style it " +
+			"inherits has a layer of its name");
 		fixture.Single("layer0.ui:3: no kind of layer is called `lin`; the kinds are fill, line, shadow, glow, bar, picture, none; " +
 			"did you mean `line`?");
+	}
+
+	[Fact]
+	public void A_layer_of_a_style_that_inherits_may_leave_its_kind_to_the_layer_of_its_name_it_inherits()
+	{
+		var fixture = new UiFixture();
+		fixture.Load("""
+			style = { name = key layers = { body = { kind = fill colour = "#000000" } } }
+			style = { name = key_lit parent = key layers = { body = { colour = "#FF0000" } } }
+			""");
+		Assert.Empty(fixture.Problems);
 	}
 
 	[Fact]

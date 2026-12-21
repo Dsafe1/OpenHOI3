@@ -826,6 +826,26 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>A checkbox's untick: its <c>upsound</c>, else its sprite's <c>clicksound</c>, else <c>click</c> [exe].</summary>
 	private string _untickSound = Interface.Sound.CClickSound.Default;
 
+	/// <summary>
+	/// Pressed by something else of the interface's, as a click of it would: a declared window's veil pressing its Cancel
+	/// (<c>docs/mechanics/uilanguage.md</c>, sections 13.5 and 16). Nothing where it is off. Answers whether it was pressed.
+	/// </summary>
+	public bool PressFrom()
+	{
+		if (Off || !IsVisibleInTree())
+		{
+			return false;
+		}
+		if (IsCheckbox)
+		{
+			Checked = !Checked;
+		}
+		LastPressCtrl = false;
+		Pressed?.Invoke();
+		_context?.Sounds?.PlayUnlessPlaying(IsCheckbox && !Checked ? _untickSound : _clickSound);
+		return true;
+	}
+
 	public override void _UnhandledKeyInput(InputEvent @event)
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()

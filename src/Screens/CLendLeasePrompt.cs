@@ -47,12 +47,12 @@ public sealed partial class CLendLeasePrompt : Control
 			agree.Pressed += () =>
 			{
 				_simulation.Post(new CRemoveLendLeaseCommand(_giver, _receiver.Tag));
-				QueueFree();
+				CGuiWindow.FreeGoing(this, window);
 			};
 		}
 		if (window.FindButton("DeclineButton") is { } decline)
 		{
-			decline.Pressed += QueueFree;
+			decline.Pressed += () => CGuiWindow.FreeGoing(this, window);
 		}
 	}
 }

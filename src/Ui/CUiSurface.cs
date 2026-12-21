@@ -140,6 +140,218 @@ public partial class CUiSurface : Control
 		_sources = new CUiWindowSources(this);
 		_anchors = new CUiWindowAnchors(this);
 		_tree = CUiTreeBuilder.Build(client.Set, declared, _conditions, Problem, client.Look);
+		if (within is null && window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
+		{
+			MakeVeil(veil);
+		}
+		window.VisibilityChanged += WindowShownOrHidden;
+	}
+
+	// ---- the window's coming and going, and its veil (sections 14 and 16) ---------------------------------------------
+
+	private CUiAnimationPlay.Spec? _motion;
+	private double _motionStart;
+	private bool _leaving;
+	private bool _entered;
+	private Vector2 _motionDelta;
+	private CUiVeil? _veil;
+
+	/// <summary>Whether its <c>leave</c> is playing: the window still drawn, taking no pointer, freed once it has played.</summary>
+	public bool Leaving => _leaving;
+
+	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(_declared.Props.Get(key), Look);
+
+	private void MakeVeil(CUiProps veil)
+	{
+		string covers = veil.Text("covers", "screen");
+		if (covers != "screen" && covers != "host")
+		{
+			_client.NotBuilt("veil covers", "a veil covering a named window: it covers the screen");
+			covers = "screen";
+		}
+		_veil = new CUiVeil(covers, veil.Get("dark") is { } dark ? Look.NumberOf(dark) : 0.45,
+			veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0);
+		if (veil.Get("press") is { } press)
+		{
+			_veil.Pressed = () => Act(press);
+		}
+		_window.AddChild(_veil);
+		_window.MoveChild(_veil, 0);
+	}
+
+	/// <summary>The window shown - its <c>enter</c> plays, unless it was shown quietly - or hidden, its motion let go.</summary>
+	private void WindowShownOrHidden()
+	{
+		if (!IsInsideTree() || _leaving)
+		{
+			return;
+		}
+		if (_window.Visible && !_window.MotionHeld)
+		{
+			Come();
+		}
+		else if (!_window.Visible && _motion is not null)
+		{
+			_motion = null;
+			ApplyMotion(CUiAnimFrame.Rest);
+		}
+	}
+
+	/// <summary>Its <c>enter</c> begun from its first pose, this frame.</summary>
+	private void Come()
+	{
+		if (Animation("enter") is not { } enter)
+		{
+			return;
+		}
+		_motion = enter;
+		_motionStart = CUiAnimator.Now;
+		ApplyMotion(CUiAnimationPlay.Sample(enter, 0, Placed, Look));
+		_client.Animator(this).Want(this);
+	}
+
+	/// <summary>
+	/// Its <c>leave</c> begun where it stands: the window is held on the screen for its length, drawn going and taking no
+	/// pointer, for whoever hides it to free it after (<see cref="CGuiWindow.GoDeclared"/>). Answers that length in
+	/// seconds; nought where it declares none.
+	/// </summary>
+	public float Go()
+	{
+		if (_leaving)
+		{
+			return (float)Math.Max(0, CUiAnimationPlay.Length(_motion!) - (CUiAnimator.Now - _motionStart));
+		}
+		if (Animation("leave") is not { } leave)
+		{
+			return 0f;
+		}
+		double length = CUiAnimationPlay.Length(leave);
+		if (double.IsInfinity(length) || length <= 0)
+		{
+			return 0f;
+		}
+		_leaving = true;
+		_motion = leave;
+		_motionStart = CUiAnimator.Now;
+		Quiet(_window);
+		_client.Animator(this).Want(this);
+		return (float)length;
+	}
+
+	/// <summary>The window and all in it let the pointer through: it is on its way out.</summary>
+	private static void Quiet(Control control)
+	{
+		control.MouseFilter = MouseFilterEnum.Ignore;
+		foreach (Node child in control.GetChildren())
+		{
+			if (child is Control inner)
+			{
+				Quiet(inner);
+			}
+		}
+	}
+
+	/// <summary>The motion played to the moment: answers whether it still moves.</summary>
+	private bool Advance(double now)
+	{
+		if (_motion is not { } motion)
+		{
+			return false;
+		}
+		CUiAnimFrame frame = CUiAnimationPlay.Sample(motion, now - _motionStart, Placed, Look, _leaving);
+		ApplyMotion(frame);
+		if (!frame.Ended)
+		{
+			return true;
+		}
+		if (!_leaving)
+		{
+			_motion = null;
+			ApplyMotion(CUiAnimFrame.Rest);
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// What a motion does at a moment, done to the window itself, live: moved, faded, scaled and turned about its middle with
+	/// everything in it - its elements too - and its veil kept over what it covers.
+	/// </summary>
+	private void ApplyMotion(CUiAnimFrame frame)
+	{
+		if (frame.Reveal < 1 || frame.Sweep < 1 || frame.FlashStrength > 0 || frame.PulseKey.Length > 0)
+		{
+			_client.NotBuilt("window motion", "a window's reveal, sweep, flash or pulse: its moves and fades are played");
+		}
+		var delta = new Vector2((float)frame.Dx, (float)frame.Dy);
+		_window.Position += delta - _motionDelta;
+		_motionDelta = delta;
+		_window.Modulate = new Color(1f, 1f, 1f, (float)Math.Clamp(frame.Opacity, 0, 1));
+		if (frame.Scale != 1 || frame.Turn != 0 || _window.Scale != Vector2.One || _window.RotationDegrees != 0)
+		{
+			_window.PivotOffset = _window.Size / 2;
+			_window.Scale = new Vector2((float)frame.Scale, (float)frame.Scale);
+			_window.RotationDegrees = (float)frame.Turn;
+		}
+		PlaceVeil();
+	}
+
+	/// <summary>The veil over what it covers - the screen, or the window's host - in the window's own coordinates.</summary>
+	private void PlaceVeil()
+	{
+		if (_veil is null || !_window.IsInsideTree())
+		{
+			return;
+		}
+		Rect2 covered = GetViewport().GetVisibleRect();
+		if (_veil.Covers == "host" && _window.GetParentControl() is { } host)
+		{
+			covered = host.GetGlobalRect();
+		}
+		Transform2D back = _window.GetGlobalTransformWithCanvas().AffineInverse();
+		Vector2 from = back * covered.Position, to = back * covered.End;
+		_veil.Position = new Vector2(Math.Min(from.X, to.X), Math.Min(from.Y, to.Y));
+		_veil.Size = (to - from).Abs();
+		_veil.SetPixelScale(PixelScale());
+	}
+
+	/// <summary>
+	/// What a press does (section 13.5): an element's name pressed as a click of it; a block's actions in their order -
+	/// <c>press</c> and <c>sound</c> are done, the rest are not built yet.
+	/// </summary>
+	private void Act(CUiValue action)
+	{
+		if (action.Block is not { } block)
+		{
+			PressElement(action.Text);
+			return;
+		}
+		foreach (CUiProp step in block.All)
+		{
+			switch (step.Key)
+			{
+				case "press":
+					PressElement(step.Value.Text);
+					break;
+				case "sound":
+					Play(Look.SoundOf(step.Value));
+					break;
+				default:
+					_client.NotBuilt("action " + step.Key, "the action " + step.Key + ": only press and sound are done");
+					break;
+			}
+		}
+	}
+
+	private void PressElement(string name)
+	{
+		if (SeatNamed(name)?.Control is CGuiButton button && IsInstanceValid(button))
+		{
+			button.PressFrom();
+		}
+		else
+		{
+			CDiagnostics.Problem($"interface language: window {_type.Name} presses '{name}', which is not a button it places");
+		}
 	}
 
 	private void Problem(string message) => CDiagnostics.Problem(message);
@@ -183,6 +395,16 @@ public partial class CUiSurface : Control
 		_client.Made(this);
 		_rebuild = true;
 		_client.Animator(this).Want(this);
+		// Its way in plays as it is first put up shown; later, each time it is shown again. A row taken out of its list and
+		// put back as the list lays out again does not come in again.
+		if (!_entered)
+		{
+			_entered = true;
+			if (_window.IsVisibleInTree() && !_window.MotionHeld)
+			{
+				Come();
+			}
+		}
 	}
 
 	public override void _ExitTree()
@@ -277,7 +499,8 @@ public partial class CUiSurface : Control
 			}
 		}
 		Paint();
-		return _active.Count > 0;
+		bool moving = Advance(now);
+		return _active.Count > 0 || moving;
 	}
 
 	/// <summary>A node's states changed: its face sent easing to the new one from where it stands. False where they did not.</summary>
@@ -495,20 +718,24 @@ public partial class CUiSurface : Control
 		_window.DeclaredSize = new Vector2((float)rect.W, (float)rect.H);
 		if (_type.FullScreen || _window.LaidBy is not null)
 		{
+			PlaceVeil();
 			return;
 		}
 		if (_declared.Props.Get("place") is null)
 		{
-			// Where its file and its screen put it, as large as it lays out to.
+			// Where its file and its screen put it, as large as it lays out to - moved by its motion still, which stays in it.
 			_window.OffsetRight = _window.OffsetLeft + (float)rect.W;
 			_window.OffsetBottom = _window.OffsetTop + (float)rect.H;
+			PlaceVeil();
 			return;
 		}
+		// Its place, moved by where its motion has it.
 		_window.AnchorLeft = _window.AnchorTop = _window.AnchorRight = _window.AnchorBottom = 0f;
-		_window.OffsetLeft = (float)rect.X;
-		_window.OffsetTop = (float)rect.Y;
-		_window.OffsetRight = (float)rect.Right;
-		_window.OffsetBottom = (float)rect.Bottom;
+		_window.OffsetLeft = (float)rect.X + _motionDelta.X;
+		_window.OffsetTop = (float)rect.Y + _motionDelta.Y;
+		_window.OffsetRight = (float)rect.Right + _motionDelta.X;
+		_window.OffsetBottom = (float)rect.Bottom + _motionDelta.Y;
+		PlaceVeil();
 	}
 
 	/// <summary>
@@ -700,7 +927,7 @@ public partial class CUiSurface : Control
 		}
 	}
 
-	/// <summary>A part pressed: its style's press sound; its actions are not built.</summary>
+	/// <summary>A part pressed: its style's press sound, then what its <c>press</c> or <c>on_press</c> does (section 13.5).</summary>
 	private void Press(int node)
 	{
 		CUiTreeNode part = _tree.Nodes[node];
@@ -708,9 +935,10 @@ public partial class CUiSurface : Control
 		{
 			Play(sound);
 		}
-		if (part.Props.Has("press") || part.Props.Has("on_press"))
+		CUiProps props = part.EffectiveProps(_conditions);
+		if ((props.Get("press") ?? props.Get("on_press")) is { } action)
 		{
-			_client.NotBuilt("press", "a key's press: its actions are not done yet");
+			Act(action);
 		}
 	}
 

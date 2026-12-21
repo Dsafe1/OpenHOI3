@@ -9,7 +9,7 @@ public static class CUiKeyKind
 		CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, CUiSharedKeys.TextKeys, new[]
 		{
 			CUiKeys.Text("text"),
-			CUiSharedKeys.Press("press"),
+			CUiSharedKeys.Press("press", done: true),
 			CUiKeys.Text("shortcut") with { Doc = "the engine's name for a key no screen or game key holds", Since = CUiVersion.Later },
 		}))
 	{

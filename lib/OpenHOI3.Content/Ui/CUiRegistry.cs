@@ -54,7 +54,9 @@ public sealed class CUiRegistry
 		{
 			Kinded = EUiKinded.Change,
 		};
-		LayerSchema = new CUiSchema("a layer", CUiLayerKinds.Common) { Kinded = EUiKinded.Layer, KindRequired = true, OpenWith = "material" };
+		// A layer of a style that inherits may leave its kind to the layer of its name in the style it inherits, as a state
+		// does: whether one of the chain gives it is the cross check's (CUiCrossCheck.StyleLayers).
+		LayerSchema = new CUiSchema("a layer", CUiLayerKinds.Common) { Kinded = EUiKinded.Layer, OpenWith = "material" };
 		LayerOverrideSchema = new CUiSchema("a layer's change", CUiLayerKinds.Common) { Kinded = EUiKinded.Layer, Open = true };
 		LayersSchema = new CUiSchema("a style's layers", Array.Empty<CUiKey>())
 		{
