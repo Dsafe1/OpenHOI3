@@ -40,7 +40,7 @@ public sealed partial class CCancelConstructionPrompt : Control
 		{
 			return;
 		}
-		AddChild(window);
+		CGuiWindow.PutUp(this, window);
 		_window = window;
 		Func<string, string> localise = _context.Localisation.Localise;
 		bool several = _lines.Count > 1;

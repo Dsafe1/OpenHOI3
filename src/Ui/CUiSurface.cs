@@ -179,6 +179,9 @@ public partial class CUiSurface : Control
 		_window.MoveChild(_veil, 0);
 	}
 
+	/// <summary>Whether its veil covers the whole screen: such a window stands over all the interface (<see cref="CGuiWindow.PutUp"/>).</summary>
+	public bool CoversScreen => _veil is { Covers: "screen" };
+
 	/// <summary>The veil made the window's first child, under the surface and every element: called once the surface is in.</summary>
 	public void PutVeilUnder()
 	{
@@ -220,6 +223,18 @@ public partial class CUiSurface : Control
 	}
 
 	/// <summary>
+	/// What the pointer is over asked again without its moving: Godot asks only as the mouse moves, so what a veil comes up
+	/// over would stay lit and keep its tooltip up over the window until then, and what it leaves stay unlit.
+	/// </summary>
+	private void AskPointerAgain()
+	{
+		if (IsInsideTree())
+		{
+			GetViewport().UpdateMouseCursorState();
+		}
+	}
+
+	/// <summary>
 	/// Its <c>leave</c> begun where it stands: the window is held on the screen for its length, drawn going and taking no
 	/// pointer, for whoever hides it to free it after (<see cref="CGuiWindow.GoDeclared"/>). Answers that length in
 	/// seconds; nought where it declares none.
@@ -243,6 +258,10 @@ public partial class CUiSurface : Control
 		_motion = leave;
 		_motionStart = CUiAnimator.Now;
 		Quiet(_window);
+		if (_veil is not null)
+		{
+			Callable.From(AskPointerAgain).CallDeferred();
+		}
 		_client.Animator(this).Want(this);
 		return (float)length;
 	}
@@ -412,6 +431,10 @@ public partial class CUiSurface : Control
 			if (_window.IsVisibleInTree() && !_window.MotionHeld)
 			{
 				Come();
+			}
+			if (_veil is not null)
+			{
+				Callable.From(AskPointerAgain).CallDeferred();
 			}
 		}
 	}

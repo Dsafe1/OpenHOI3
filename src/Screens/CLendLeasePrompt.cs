@@ -37,7 +37,7 @@ public sealed partial class CLendLeasePrompt : Control
 		{
 			return;
 		}
-		AddChild(window);
+		CGuiWindow.PutUp(this, window);
 		if (window.FindTextBox("Description") is { } description)
 		{
 			description.Text = CLendLeaseText.CancelPrompt(_context.Localisation.Localise, _receiver);

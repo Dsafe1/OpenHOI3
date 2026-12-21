@@ -49,7 +49,7 @@ public sealed partial class COfferAskDialog : Control
 		{
 			Window.ShowQuietly(false);
 		}
-		AddChild(Window);
+		CGuiWindow.PutUp(this, Window);
 		Func<string, string> localise = _context.Localisation.Localise;
 		CGameState state = _simulation.State;
 		if (state.Country(_offer.Actor) is { } proposer)

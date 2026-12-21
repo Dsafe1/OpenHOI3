@@ -2852,8 +2852,14 @@ needed in `src/Ui`. Where the text above proved silent or wrong; each is how it 
   (`log2(1 + pixels / 2)`, five taps) - every frame, never a copy kept. It is placed over what it covers in the window's
   own coordinates each time the window moves, so it stays still while the window rises; it fades with the window. It takes
   every press there; `press` says what one does as the button comes up. `covers` a named window is not built (it covers the
-  screen). **Not done**: putting a veiled window over the top bar (16's last sentence) - a veil covers what is drawn before
-  the window in the tree, which for a dialog opened from a screen under the top bar leaves the bar unveiled.
+  screen).
+- **A window whose veil covers the screen stands over all the interface** (16): `CGuiWindow.PutUp(opener, window)` puts
+  it in the session's place for such windows (`CGuiContext.OverAll`, over the in-game menu, under the tooltips) and not in
+  its opener - left there, a dialog of the unit panel's had the top bar bright and pressable and an event's window over
+  it. It stays its opener's: hidden, shown and freed with it. An event that comes up meanwhile waits under the veil. The
+  openers of the dialogs go through it; the main menu has no such place, and there a window stands in its opener.
+- **Godot asks what the pointer is over only as the mouse moves**, so what a veil came up over kept its tooltip over the
+  dialog: the surface asks again (`Viewport.UpdateMouseCursorState`) as a veil comes up and as it goes.
 - **A press's actions** (13.5): an element's name, or a block's `press` and `sound`, are done by the surface for a `key`
   and a veil; the rest of the actions, and an element's `on_press`, wait at 1.2.0. `CGuiButton.PressFrom()` presses a
   button as a click of it would, its sound with it.
@@ -2871,6 +2877,10 @@ needed in `src/Ui`. Where the text above proved silent or wrong; each is how it 
   title was empty.
 - **The check's numbers**: `UiCheck` clean on both windows under 30 looks (12 notes, *not themeable* lengths), and
   `--uicheck` with no fault. A key 44 high was *too small* at 1280 x 1024 and half the interface scale (15 pixels); 48.
+
+- **Measured** on an export, BlackICE 1936 as Italy, paused (2026-12-21; `--perf` phases: the game menu, Resign pressed, at
+  rest, Cancel): the files read in 15 ms; opening, the worst frame 23.6 ms (22.6 on the run before; the aim is 25), the 99th hundredth 5.6; at rest nothing
+  allocated over the menu's own 16.0 KB a frame. Not measured: with the clock running.
 
 ## Not established
 

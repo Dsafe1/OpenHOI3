@@ -98,6 +98,12 @@ public sealed class CGuiContext
 	/// </summary>
 	public Ui.CUiClient? UiLanguage { get; private set; }
 
+	/// <summary>
+	/// Where a declared window whose veil covers the screen is put up, over the whole interface but the tooltips
+	/// (<see cref="CGuiWindow.PutUp"/>); set by the game, none on the main menu.
+	/// </summary>
+	public Godot.Control? OverAll { get; set; }
+
 	/// <summary>A mod's choices for how the in-game interface writes its figures, <c>interface/openhoi/hud.txt</c>.</summary>
 	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
 

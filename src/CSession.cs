@@ -2035,6 +2035,12 @@ public partial class CSession : Node
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
 		layer.AddChild(_menu);
+		// Over the menu too, and under the tooltips: where a mod's declared window whose veil covers the screen is put up
+		// (uilanguage.md, section 16).
+		var overAll = new Control { Name = "OverAll", MouseFilter = Control.MouseFilterEnum.Ignore };
+		overAll.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		layer.AddChild(overAll);
+		gui.OverAll = overAll;
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
 		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).

@@ -450,6 +450,53 @@ public partial class CGuiWindow : CGuiObject
 	}
 
 	/// <summary>
+	/// A window made for a moment put up by whoever opens it: in its opener, as ever - but a declared window whose veil
+	/// covers the screen (<c>docs/mechanics/uilanguage.md</c>, section 16) over the whole interface, in the session's place
+	/// for such windows (<see cref="CGuiContext.OverAll"/>), the top bar and all under its veil. **It is its opener's all
+	/// the same**: hidden and shown with it, and freed as it goes.
+	/// </summary>
+	public static void PutUp(Node opener, CGuiWindow window)
+	{
+		if (window.OwnSurface is not { CoversScreen: true } surface || surface.Client.Context.OverAll is not { } over
+			|| !IsInstanceValid(over) || !over.IsInsideTree())
+		{
+			opener.AddChild(window);
+			return;
+		}
+		void Gone()
+		{
+			if (IsInstanceValid(window) && !window.IsQueuedForDeletion())
+			{
+				window.QueueFree();
+			}
+		}
+		void Follow()
+		{
+			if (IsInstanceValid(window) && !window.IsLeaving && opener is CanvasItem item)
+			{
+				window.Visible = item.IsVisibleInTree();
+			}
+		}
+		opener.TreeExiting += Gone;
+		if (opener is CanvasItem shown)
+		{
+			shown.VisibilityChanged += Follow;
+		}
+		window.TreeExited += () =>
+		{
+			if (IsInstanceValid(opener))
+			{
+				opener.TreeExiting -= Gone;
+				if (opener is CanvasItem item)
+				{
+					item.VisibilityChanged -= Follow;
+				}
+			}
+		};
+		over.AddChild(window);
+	}
+
+	/// <summary>
 	/// What holds a window made for a moment - the window itself, or a node of a screen's around it - freed: once the
 	/// window's declared way out has played, else at once.
 	/// </summary>

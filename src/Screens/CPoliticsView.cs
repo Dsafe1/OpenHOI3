@@ -47,6 +47,7 @@ public sealed partial class CPoliticsView : CCountryView
 	private CGuiWindow? _lawSelect;
 	private CGuiListBox? _lawChoices;
 	private Control? _confirm;
+	private CGuiWindow? _confirmWindow;
 	private CLaw? _confirmLaw;
 
 	private readonly List<CPolicyEntry> _policies = new();
@@ -650,9 +651,10 @@ public sealed partial class CPoliticsView : CCountryView
 		}
 		var holder = new Control { Name = "law_confirm", MouseFilter = MouseFilterEnum.Ignore };
 		holder.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		holder.AddChild(window);
 		layer.AddChild(holder);
+		CGuiWindow.PutUp(holder, window);
 		_confirm = holder;
+		_confirmWindow = window;
 		_confirmLaw = law;
 		window.OffsetLeft += 150f;
 		window.OffsetRight += 150f;
@@ -685,7 +687,7 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		if (_confirm is not null && IsInstanceValid(_confirm))
 		{
-			CGuiWindow.FreeGoing(_confirm, _confirm.GetChildCount() > 0 ? _confirm.GetChild(0) as CGuiWindow : null);
+			CGuiWindow.FreeGoing(_confirm, _confirmWindow);
 		}
 		_confirm = null;
 		_confirmLaw = null;

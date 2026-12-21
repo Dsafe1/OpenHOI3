@@ -29,7 +29,7 @@ public sealed class CConfirmDialog
 		}
 		else
 		{
-			parent.AddChild(window);
+			CGuiWindow.PutUp(parent, window);
 		}
 		if (window.FindTextBox("Title") is { } titleBox)
 		{
