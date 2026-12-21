@@ -461,7 +461,8 @@ these ways, each looking like a result until a control showed the test was dead:
   is that release's own account and is kept short**: a larger feature of the enhanced mode
   joins the list there, and a single fix or choice is covered by the enhanced mode's line. A release is the
   user's to tag; when one is made, *Unreleased* becomes `## [<x>] - <yyyy-mm-dd>` and an empty
-  *Unreleased* is opened above it.
+  *Unreleased* is opened above it. The tag's build is refused without that heading, and the release's page on GitHub
+  carries the section (`docs/launcher.md`, section 7).
 - **No date in what you write, unless the point does not make sense without one** (the user's
   word): not in a spec, a document, a comment, a commit message or this file. A rule or a
   decision stands without the day it was made, and "the user's word" needs no day after it. A
