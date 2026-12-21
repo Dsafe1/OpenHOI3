@@ -367,6 +367,13 @@ public partial class Main : Control
 			Guarded(ShowMapInspector());
 			return;
 		}
+		// The interface language's check instead of a game: the interface files read and every declared window made, with
+		// no front end and no map - which runs headless too (docs/mechanics/uilanguage.md, section 20.2).
+		if (CSession.UserArguments().Contains(Ui.CUiCheckRun.Switch))
+		{
+			Guarded(Ui.CUiCheckRun.RunAlone(this, directories, _language, _sounds, _cursors));
+			return;
+		}
 		PlayTitleOnFirstFrame();
 		if (CSession.UserArguments().Any(SaysWhatToPlay))
 		{
@@ -518,7 +525,8 @@ public partial class Main : Control
 	}
 
 	/// <summary>The switches the front end plays itself, and the empty <c>--country=</c> that brought it up.</summary>
-	private static readonly string[] FrontEndSwitches = { "--click=", "--screenshot=", "--country=", "--loadingshot=", UiScaleSwitch };
+	private static readonly string[] FrontEndSwitches =
+		{ "--click=", "--screenshot=", "--country=", "--loadingshot=", UiScaleSwitch, "--uiwatch" };
 
 	/// <summary>
 	/// <c>--uiscale=0.75</c>: the interface drawn at that scale for this run, whatever the player's file says - and the
