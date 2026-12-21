@@ -209,7 +209,8 @@ its folder.
     Every figure is the total at that level, not the step to it;
   - **laid out at the row text box's `maxWidth`** in its font, whole: a line breaks where it and one `O` are wider,
     at the last space that leaves it narrow enough, the space dropped, or - its first word too wide - after the most
-    characters that fit. A colour escape measures nothing;
+    characters that fit. A colour escape measures nothing. *Ours*: what is cut from a line starts with the spaces the
+    line began with, as in a tooltip (`tooltips.md`, section 3; `docs/compatibility.md`, entry 58);
   - **then split at its line breaks**, and a row made of each piece as it is - **a piece under two characters is no
     row**, so a blank line vanishes; no colour is carried onto a continuation, no space trimmed. A first row is made
     before any piece, and a new one after a piece only where another follows - so **the list always ends in an empty
@@ -381,7 +382,13 @@ levels' worth:
   name, `: `, and its figures on one line - each a label, ` §G` where it helps or ` §R`, `+` above
   nothing, the figure to its places, `§W `, its unit, the lines joined with commas - then the night,
   fort, river and amphibious adjusters and each terrain's, as the designer writes them
-  (`builders.md`, section 11);
+  (`builders.md`, section 11). **Here the figures go under the name, a level (three spaces) in, every
+  line of them** (`docs/compatibility.md`, entry 58): where a
+  technology changes many types - BlackICE's change nearly all - the original's lines run on over several, each
+  continuation at the left edge, and where one type ends and the next begins cannot be seen. The tooltip and the
+  panel's rows keep a line's indent where they cut it (`tooltips.md`, section 3), so the figures stay in under their
+  type however many lines they take. A ship's list of levels in the designer, which names one type, writes its
+  figures a line each after `name: ` as before;
 - for the whole country, 46 figures in the original's order, each `label: ` and green with a plus
   where it helps, red where not, two places of a percentage for most - some whole, some in hours,
   two with less better - then the two yes-or-no lines, the tactics (**green with a plus whatever

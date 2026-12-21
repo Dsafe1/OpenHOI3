@@ -189,7 +189,7 @@ public class TechnologyTextTests
 	// ---- what levels do
 
 	[Fact]
-	public void The_first_level_says_what_it_allows_and_a_unit_types_figures_go_on_one_line()
+	public void The_first_level_says_what_it_allows_and_a_unit_types_figures_go_on_one_line_under_its_name()
 	{
 		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
 		CTechnology technology = new("infantry_activation", 1, new CModifier("infantry_activation"))
@@ -203,14 +203,19 @@ public class TechnologyTextTests
 		var fort = new CModifier();
 		fort.Set("attack", CFixedPoint.Parse("0.1"));
 		effect.Adjusters["fort"] = fort;
+		var river = new CModifier();
+		river.Set("attack", CFixedPoint.Parse("0.05"));
+		effect.Adjusters["river"] = river;
 		technology.UnitEffects["infantry_brigade"] = effect;
 		var reactor = new CBuilding(0, "nuclear_reactor", 10, "", default);
 		(CGameState state, CCountry germany) = State(new[] { technology }, new[] { reactor }, new[] { infantry });
 
+		// The figures a level in under the type's name, a second adjuster's line as well.
 		Assert.Equal(
 			"Allow construction of §YInfantry§W\n"
 			+ "Allow construction of §YNuclear Reactor§W\n"
-			+ "Inf: Build Time §G-5§W days, Soft Attack §G+0.50§W , Hard Attack §R-0.20§W , Fort: Attack §G+10.0%§W\n",
+			+ "Inf:\n   Build Time §G-5§W days, Soft Attack §G+0.50§W , Hard Attack §R-0.20§W , Fort: Attack §G+10.0%§W\n"
+			+ "   RIVER_ADJUSTER: Attack §G+5.0%§W\n",
 			CTechnologyEffectsText.For(Localise, state, germany, technology, 1));
 	}
 
@@ -227,7 +232,7 @@ public class TechnologyTextTests
 		technology.UnitEffects["infantry_brigade"] = effect;
 		(CGameState state, CCountry germany) = State(new[] { technology }, null, new[] { infantry });
 
-		Assert.Equal("Inf: Soft Attack §G+1.50§W\n", CTechnologyEffectsText.For(Localise, state, germany, technology, 3));
+		Assert.Equal("Inf:\n   Soft Attack §G+1.50§W\n", CTechnologyEffectsText.For(Localise, state, germany, technology, 3));
 	}
 
 	[Fact]

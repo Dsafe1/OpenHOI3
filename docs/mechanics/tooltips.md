@@ -57,7 +57,11 @@ table styles, a row a line (`builtin.md`, section 8). The original's tooltips ar
 
    wide - 352 with `core.gui`'s figures - and the box **grows to fit it**, with no limit on its
    height: the file's `maxHeight` of 256 is not applied. That the second figure is the border is
-   `inferred`;
+   `inferred`. *Ours*: what is cut from a line starts with the spaces the line began with, so an
+   indented condition, effect or unit type's figures stay indented over their whole length; the
+   original starts it at the left edge. An indent that would leave less than half the width is not
+   kept, and a word too wide for what the indent leaves goes on without it
+   (`docs/compatibility.md`, entry 58);
 8. the box is placed (section 8).
 
 ## 4. The delay

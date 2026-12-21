@@ -103,9 +103,10 @@ public partial class CTooltipBox : Control
 			text = _font.Shown(text);
 		}
 		// The original lays the text out at the box's most less three borders and sets what that gives into the box, whose
-		// font draws it as one text: no line is broken again there, and a colour runs on over a break.
+		// font draws it as one text: no line is broken again there, and a colour runs on over a break. Ours: a line cut for
+		// its width keeps its indent, so an indented condition, effect or unit type's figures stay indented.
 		float wrap = CTooltipText.WrapWidth(_type.MaxWidth, _type.BorderSize.X);
-		IEnumerable<string> laidOut = _font is null ? text.Split('\n') : CTextLayoutLineBreak.Break(text, wrap, Measure);
+		IEnumerable<string> laidOut = _font is null ? text.Split('\n') : CTextLayoutLineBreak.Break(text, wrap, Measure, keepIndent: true);
 		float widest = 0f;
 		foreach (string line in CColouredText.CarryColour(laidOut, _font is null ? null : _font.ChangesColour))
 		{

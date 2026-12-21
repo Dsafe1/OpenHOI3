@@ -971,6 +971,22 @@ the free ones taking it in proportion and over leaving a change of the total to 
 | why | the user's: a lock reads as "keep this much", and one that holds only while a screen stands open does not do that |
 | to undo | drop `Unseen` from `CProductionView` and `CTechnologyView`: the open screens then keep the original's rule and the closed ones leave the change to the shares |
 
+## 58. A technology's unit figures stand under their type, and a cut line keeps its indent
+
+**Decided** 2026-12-21, the user's request after the indentation of conditions (entry 10): in BlackICE, whose
+technologies change nearly every unit type, "without indents you can barely see when the next unit type begins".
+
+| | |
+| --- | --- |
+| the original | writes each unit type a technology changes as its short name, `: ` and its figures folded into one line with commas; a tooltip and the technology panel's rows cut a line too wide and start what is cut at the left edge, whatever spaces the line began with |
+| here | the short name and `:` on a line of their own, every line of figures under it three spaces in; and a tooltip and the panel's rows start what they cut from a line with the spaces the line began with - kept only where they leave half the width, and given up for a word too wide for what they leave. So an indented condition or effect that runs over two lines stays indented too |
+| the difference today | the spaces before a line, and a line more for each unit type; the words, figures and order are the original's. A ship's list of levels in the designer, naming one type, is as before |
+| a mod loses | nothing of its files. A text of a mod's that is laid out in a tooltip with leading spaces and runs over a line sees its continuation indented |
+| why | a technology that changes many types reads as one block of figures in the original, and a nested condition cut for its width loses its place in the tree |
+| to undo | take `keepIndent` out of the two calls of `CTextLayoutLineBreak.Break` - `CTooltipBox` and `CTechDetailsRows` - and write the figures after `name: ` again in `CTechnologyEffectsText.For` |
+
+`docs/mechanics/technologyscreen.md`, section 9; `docs/mechanics/tooltips.md`, section 3.
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

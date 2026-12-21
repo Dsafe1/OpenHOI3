@@ -41,6 +41,33 @@ public class TextLayoutLineBreakTests
 	}
 
 	[Fact]
+	public void KeptIndentCarriesALinesLeadingSpacesOntoWhatIsCutFromIt()
+	{
+		// The original's: the rest of the cut line at the left edge.
+		Assert.Equal(new[] { "  aaa bbb", "ccc ddd eee" }, CTextLayoutLineBreak.Break("  aaa bbb ccc ddd eee", 14f, Measure));
+		// Ours: under the line it was cut from, the room measured with the indent in it.
+		Assert.Equal(new[] { "  aaa bbb", "  ccc ddd eee", "x" },
+			CTextLayoutLineBreak.Break("  aaa bbb ccc ddd eee\nx", 14f, Measure, keepIndent: true));
+		Assert.Equal(new[] { "  aaa bbb", "  ccc ddd", "  eee fff" },
+			CTextLayoutLineBreak.Break("  aaa bbb ccc ddd eee fff", 14f, Measure, keepIndent: true));
+	}
+
+	[Fact]
+	public void KeptIndentChangesNothingElse()
+	{
+		foreach (string text in new[] { "aaa bbbbb c", "abcdefghijkl b", "ab\n\ncd", "ab\n", "", "§Yaaa bbb ccc" })
+		{
+			Assert.Equal(CTextLayoutLineBreak.Break(text, 10f, Measure), CTextLayoutLineBreak.Break(text, 10f, Measure, keepIndent: true));
+		}
+		// A word too wide for the room after the indent is cut as the original cuts it, and ends; an indent that would leave
+		// less than half the room is not kept.
+		Assert.Equal(CTextLayoutLineBreak.Break("  abcdefghijklmnop", 10f, Measure),
+			CTextLayoutLineBreak.Break("  abcdefghijklmnop", 10f, Measure, keepIndent: true));
+		Assert.Equal(CTextLayoutLineBreak.Break("      aa bb cc", 10f, Measure),
+			CTextLayoutLineBreak.Break("      aa bb cc", 10f, Measure, keepIndent: true));
+	}
+
+	[Fact]
 	public void AColourTakesNoRoomAndIsNotCarried()
 	{
 		Assert.Equal(new[] { "§Yaaa bbb", "ccc" }, CTextLayoutLineBreak.Break("§Yaaa bbb ccc", 10f, Measure));

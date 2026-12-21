@@ -52,9 +52,10 @@ public static class CTechDetailsRows
 	/// <summary>
 	/// The text laid out by the original's text layout at the width and split at its line breaks, every piece kept - an
 	/// empty one between two breaks and the empty tail after a last one among them (<see cref="CTextLayoutLineBreak"/>).
+	/// Ours: a line cut for its width keeps its indent, as a tooltip's does, so a unit type's figures stay under its name.
 	/// </summary>
 	public static List<string> Layout(string text, float width, Func<string, float> measure)
 	{
-		return CTextLayoutLineBreak.Break(text, width, measure);
+		return CTextLayoutLineBreak.Break(text, width, measure, keepIndent: true);
 	}
 }

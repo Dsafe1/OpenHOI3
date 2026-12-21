@@ -24,12 +24,50 @@ public static class CTextLayoutLineBreak
 	/// <param name="text">The text, colour escapes and all.</param>
 	/// <param name="room">How wide a line may be, in the original's terms the layout's area.</param>
 	/// <param name="measure">How wide a text is drawn, its colour escapes taken out.</param>
-	public static List<string> Break(string text, float room, Func<string, float> measure)
+	/// <param name="keepIndent">
+	/// Ours: whether a line cut for its width carries on indented by the spaces its line began with, so that an indented
+	/// line stays indented over its whole length. The original starts every line it cuts at the left edge.
+	/// </param>
+	public static List<string> Break(string text, float room, Func<string, float> measure, bool keepIndent = false)
 	{
+		Func<string, float> width = run => measure(CColouredText.Strip(run));
 		var lines = new List<string>();
-		foreach ((int start, int length) in Ranges(text, room, run => measure(CColouredText.Strip(run))))
+		if (!keepIndent)
 		{
-			lines.Add(text.Substring(start, length));
+			foreach ((int start, int length) in Ranges(text, room, width))
+			{
+				lines.Add(text.Substring(start, length));
+			}
+			return lines;
+		}
+		// Each line of the text broken on its own, the rest of a cut line given its indent again. Split at its newlines the
+		// text gives the same empty lines as the whole: one for an empty line between two, and one last after a newline
+		// that ends it.
+		foreach (string line in text.Split('\n'))
+		{
+			string indent = line[..(line.Length - line.TrimStart(' ').Length)];
+			// An indent that leaves less than half the room is not kept, so that a line always gets on.
+			if (width(indent) + width(Spare) > room / 2)
+			{
+				indent = "";
+			}
+			string rest = line;
+			while (true)
+			{
+				List<(int Start, int Length)> pieces = Ranges(rest, room, width);
+				lines.Add(rest.Substring(pieces[0].Start, pieces[0].Length));
+				if (pieces.Count == 1)
+				{
+					break;
+				}
+				// A word too wide for the room after the indent is cut where the indent ends; what follows goes on without
+				// it, or the indent would be put before the same word again for ever.
+				if (pieces[1].Start <= indent.Length)
+				{
+					indent = "";
+				}
+				rest = indent + rest[pieces[1].Start..];
+			}
 		}
 		return lines;
 	}

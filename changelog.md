@@ -17,6 +17,7 @@ for testing and have no section of their own: the first release is the one being
 ### Changed
 
 - A locked IC or leadership slider keeps its amount when the total changes.
+- A technology's unit figures stand indented under each unit type's name.
 
 ### Fixed
 

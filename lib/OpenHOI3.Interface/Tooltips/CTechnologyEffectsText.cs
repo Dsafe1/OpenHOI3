@@ -24,6 +24,9 @@ public static class CTechnologyEffectsText
 	private const string PercentLine = "%§W\n";
 	private const string TacticEnd = "%§!\n";
 
+	/// <summary>A unit type's figures stand a level in under its name, a level being three spaces as in a condition's text.</summary>
+	private const string UnitIndent = "   ";
+
 	/// <summary>How a country-wide figure's colour is chosen.</summary>
 	private enum EColour
 	{
@@ -200,12 +203,16 @@ public static class CTechnologyEffectsText
 				continue;
 			}
 			string figures = UnitFigures(localise, state, stats, levels).Trim('\n', '\t', '\r', ' ');
-			// Each line of them is folded into one, a comma between.
-			if (only is null)
+			if (only is not null)
 			{
-				figures = figures.Replace(" \n", ", ");
+				text.Append(localise(key + "_short")).Append(": ").Append(figures).Append('\n');
+				continue;
 			}
-			text.Append(localise(key + "_short")).Append(": ").Append(figures).Append('\n');
+			// The figures folded into one line, a comma between, as the original folds them. Ours: under the type's name and
+			// a level in, where the original writes them on its line - so that where a technology changes many types, each
+			// type's figures stand apart from the next's when they run over several lines.
+			figures = figures.Replace(" \n", ", ").Replace("\n", "\n" + UnitIndent);
+			text.Append(localise(key + "_short")).Append(":\n").Append(UnitIndent).Append(figures).Append('\n');
 		}
 		text.Append(CountryFigures(localise, state, technology, levels));
 		return text.ToString();
