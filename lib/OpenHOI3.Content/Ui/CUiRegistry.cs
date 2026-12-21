@@ -375,7 +375,7 @@ public sealed class CUiRegistry
 				}
 				foreach (KeyValuePair<string, string> word in key.WordCapabilities)
 				{
-					Add(word.Value, key.Since);
+					Add(word.Value, key.WordSince.GetValueOrDefault(word.Key, key.Since));
 				}
 			}
 			Add(owner.CapabilityName, owner.Since);

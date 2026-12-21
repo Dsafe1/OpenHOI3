@@ -1,0 +1,90 @@
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Ui;
+
+namespace OpenHOI3.Tests.Content.Ui;
+
+/// <summary>
+/// A declared window against its <c>.gui</c> declaration (<c>docs/mechanics/uilanguage.md</c>, section 11.1): every
+/// element placed is the type's, of its kind, or the window fails; every name neither placed nor omitted is reported.
+/// </summary>
+public class UiElementCheckTests
+{
+	private static readonly CGuiTypes Gui = CGuiTypes.Parse("""
+		guiTypes = {
+			windowType = {
+				name = "row_window"
+				guiButtonType = { name = "country_button" }
+				iconType = { name = "country_icon" }
+				instantTextBoxType = { name = "name" }
+				iconType = { name = "bg" }
+				windowType = { name = "inner" }
+			}
+			positionType = { name = "flag_offset" position = { x = 4 y = 2 } }
+			windowType = {
+				name = "country_espionage"
+				windowType = { name = "country_info" iconType = { name = "flag" } }
+			}
+		}
+		""", _ => { });
+
+	[Fact]
+	public void A_window_placing_or_omitting_every_element_of_its_type_by_its_kind_is_clean()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load(Gui, null, """
+			template = { name = flagged params = { icon } row = { icon = { name = "$icon$" } } }
+			window = {
+				name = row_window
+				omit = { bg }
+				row = {
+					button = { name = "country_button" hit = parent }
+					use = { template = flagged icon = "country_icon" }
+					text = { name = "name" }
+					place = { name = "flag_offset" as = row }
+					window = { name = "inner" }
+				}
+			}
+			window = { name = "country_espionage/country_info" icon = { name = "flag" } }
+			""");
+		fixture.NoProblems();
+		Assert.NotNull(set.FindWindow("row_window"));
+		Assert.NotNull(set.FindWindow("country_info", "country_espionage"));
+	}
+
+	[Fact]
+	public void An_element_the_type_lacks_or_of_another_kind_fails_the_window_and_a_loose_name_is_reported()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load(Gui, null, """
+			window = {
+				name = row_window
+				omit = { gone }
+				row = {
+					icon = { name = "country_button" }
+					text = { name = "flag" }
+				}
+			}
+			window = { name = nowhere row = { } }
+			""");
+		Assert.Null(set.FindWindow("row_window"));
+		fixture.Single("layer0.ui:1: window row_window fails, and is built from its .gui declaration: line 5: country_button is a " +
+			"guiButtonType in the .gui files, not an icon; write `button = { name = \"country_button\" }`; line 6: a text called flag, " +
+			"which window row_window's .gui declaration does not have");
+		fixture.Single("layer0.ui:1: window row_window omits gone, which its .gui declaration does not have");
+		fixture.Single("layer0.ui:1: window row_window neither places nor omits country_icon, name, bg, inner: they are not built");
+		fixture.Single("layer0.ui:9: window nowhere fails, and is built from its .gui declaration: no window of the .gui files is called nowhere");
+	}
+
+	[Fact]
+	public void What_a_patch_places_is_placed_as_a_variant_of_the_window()
+	{
+		var fixture = new UiFixture();
+		fixture.Load(Gui, null, """
+			window = { name = row_window omit = { bg inner }
+				row = { block = main button = { name = "country_button" } icon = { name = "country_icon" } }
+			}
+			patch = { window = row_window add = { block = main text = { name = "name" } } }
+			""");
+		fixture.NoProblems();
+	}
+}

@@ -22,6 +22,9 @@ public sealed record CUiKey(string Name) : CUiEntry(Name)
 	/// <summary>Words that are a capability of their own (<c>scroll = glide</c>: <c>glide</c>), by word.</summary>
 	public IReadOnlyDictionary<string, string> WordCapabilities { get; init; } = new Dictionary<string, string>();
 
+	/// <summary>Words that came in a later version than their key, by word.</summary>
+	public IReadOnlyDictionary<string, CUiVersion> WordSince { get; init; } = new Dictionary<string, CUiVersion>();
+
 	/// <summary>The type of each item of a <see cref="EUiType.List"/>, of each figure of a pair or of edges.</summary>
 	public CUiValueType? Item { get; init; }
 

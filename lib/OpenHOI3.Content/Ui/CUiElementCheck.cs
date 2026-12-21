@@ -32,15 +32,24 @@ public static class CUiElementCheck
 			foreach ((CUiNode node, string name) in Elements(window.Content.Concat(patched).ToList(), set, NoParams, new HashSet<CUiTemplate>()))
 			{
 				placed.Add(name);
+				// A screen's place is a positionType, which the files declare at the top level and not in a window.
+				if (node.Kind.GuiKeywords.Contains("positiontype"))
+				{
+					if (gui.FindPosition(name) is null)
+					{
+						window.Faults.Add($"line {node.Line}: a place called {name}, which no positionType of the .gui files is");
+					}
+					continue;
+				}
 				if (type.Find<CGuiType>(name) is not { } element)
 				{
-					window.Faults.Add($"line {node.Line}: a {node.Kind.Name} called {name}, which window {window.Window}'s .gui " +
+					window.Faults.Add($"line {node.Line}: {CUiValueReader.Article(node.Kind.Name)} called {name}, which window {window.Window}'s .gui " +
 						"declaration does not have");
 					continue;
 				}
 				if (!node.Kind.GuiKeywords.Contains(element.Keyword.ToLowerInvariant()))
 				{
-					window.Faults.Add($"line {node.Line}: {name} is a {element.Keyword} in the .gui files, not a {node.Kind.Name}" +
+					window.Faults.Add($"line {node.Line}: {name} is a {element.Keyword} in the .gui files, not {CUiValueReader.Article(node.Kind.Name)}" +
 						(KindOf(set.Registry, element.Keyword) is { } right ? $"; write `{right} = {{ name = \"{name}\" }}`" : ""));
 				}
 			}

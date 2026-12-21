@@ -50,6 +50,11 @@ internal static class CUiBlockReader
 					continue;
 				}
 				Superseded(key, entry.Line, read);
+				if (key.Since > read.Registry.Version)
+				{
+					read.Report(entry.Line, $"`{key.Name}` came in OpenHOI3 {key.Since}; this engine is {read.Registry.Version}; passed over");
+					continue;
+				}
 				string fault = "";
 				CUiValue? value = key.IsWhen
 					? When(entry, whenOwner ?? schema, read)
@@ -132,6 +137,10 @@ internal static class CUiBlockReader
 	public static CUiNode? ReadNode(ClausewitzNode entry, CUiKind kind, CUiRead read)
 	{
 		Superseded(kind, entry.Line, read);
+		if (kind.Since > read.Registry.Version)
+		{
+			read.Fault(entry.Line, $"a {kind.Name} came in OpenHOI3 {kind.Since}; this engine is {read.Registry.Version}");
+		}
 		List<CUiNode>? children = kind.TakesNodes ? new List<CUiNode>() : null;
 		CUiProps props = Read(entry, kind.Schema, read, children, kind.Schema.WithNodes(false));
 		var node = new CUiNode(kind, props, children ?? (IReadOnlyList<CUiNode>)CUiNode.None, read.File, entry.Line);

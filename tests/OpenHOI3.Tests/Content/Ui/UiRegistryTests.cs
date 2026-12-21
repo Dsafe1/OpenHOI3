@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Kinds;
+using OpenHOI3.Content.Ui.Registry;
+using OpenHOI3.Content.Ui.Schema;
+
+namespace OpenHOI3.Tests.Content.Ui;
+
+/// <summary>
+/// The registry (<c>docs/mechanics/uilanguage.md</c>, sections 5, 20.3 and 21): every entry has a schema where it has
+/// keys, a capability and a version; every key a type it is read by; every block it names a schema that can be made.
+/// </summary>
+public class UiRegistryTests
+{
+	private static readonly CUiRegistry Registry = CUiRegistry.Standard;
+
+	[Fact]
+	public void Every_entry_has_a_name_a_capability_and_a_version_this_engine_has()
+	{
+		List<CUiEntry> entries = Registry.Entries().ToList();
+		Assert.True(entries.Count > 300, $"only {entries.Count} entries");
+		foreach (CUiEntry entry in entries)
+		{
+			Assert.False(string.IsNullOrWhiteSpace(entry.Name), entry.ToString());
+			Assert.False(string.IsNullOrWhiteSpace(entry.CapabilityName), entry.Name);
+			Assert.True(entry.Since <= Registry.Version, $"{entry.Name} came in {entry.Since}");
+			Assert.Null(entry.SupersededBy);
+		}
+		Assert.Equal(CUiVersion.First, Registry.Version);
+	}
+
+	[Fact]
+	public void Every_kind_variant_and_effect_has_a_schema_and_a_line_for_the_reference()
+	{
+		foreach (CUiKind kind in Registry.Kinds.Values)
+		{
+			Assert.NotNull(kind.Schema);
+			Assert.False(string.IsNullOrEmpty(kind.Doc), kind.Name);
+			Assert.Equal(kind.IsElement, kind.GuiKeywords.Count > 0);
+		}
+		foreach (CUiVariant variant in Registry.LayerKinds.Values.Concat(Registry.AnimationKinds.Values).Concat(Registry.ChangeKinds.Values))
+		{
+			Assert.NotNull(variant.Schema);
+			Assert.False(string.IsNullOrEmpty(variant.Doc), variant.Name);
+		}
+		foreach (var effect in Registry.Effects.Values)
+		{
+			Assert.False(string.IsNullOrEmpty(effect.Doc), effect.Name);
+		}
+	}
+
+	[Fact]
+	public void Every_key_has_a_type_and_every_block_and_word_it_names_can_be_made()
+	{
+		var seen = new HashSet<CUiSchema>();
+		var pending = new Stack<CUiSchema>(Registry.Schemas()
+			.Concat(Registry.TopLevel.Values.Where(key => key.Block is not null).Select(key => key.Block!(Registry)))
+			.Append(Registry.ConditionsSchema).Append(Registry.ActionsSchema));
+		while (pending.Count > 0)
+		{
+			CUiSchema schema = pending.Pop();
+			if (!seen.Add(schema))
+			{
+				continue;
+			}
+			foreach (CUiKey key in schema.Keys.Append(schema.Each).OfType<CUiKey>())
+			{
+				Assert.True(key.Types.Count > 0, $"{schema.Name}'s {key.Name} has no type");
+				foreach (CUiValueType type in key.Types)
+				{
+					switch (type.Type)
+					{
+						case EUiType.Block:
+							Assert.NotNull(key.Block);
+							CUiSchema block = key.Block!(Registry);
+							if (!seen.Contains(block))
+							{
+								pending.Push(block);
+							}
+							break;
+						case EUiType.Word:
+							Assert.True(key.Words.Count > 0 || key.WordsFrom?.Invoke(Registry).Any() == true, $"{schema.Name}'s {key.Name} has no words");
+							break;
+						case EUiType.List:
+						case EUiType.Pair:
+						case EUiType.Edges:
+							Assert.NotNull(key.Item);
+							break;
+					}
+				}
+			}
+		}
+		Assert.True(seen.Count > 40, $"only {seen.Count} schemas");
+	}
+
+	[Fact]
+	public void A_kind_written_under_its_name_never_hides_a_key_every_one_of_its_table_takes()
+	{
+		Assert.Empty(Registry.AnimationKinds.Keys.Intersect(CUiAnimations.Common.Select(key => key.Name)));
+		Assert.Empty(Registry.ChangeKinds.Keys.Intersect(CUiChangeKinds.Common.Select(key => key.Name)));
+	}
+
+	[Fact]
+	public void The_capabilities_are_the_entries_names_and_the_families_they_name()
+	{
+		foreach (string capability in new[] { "row", "meter", "meter_blocks", "glide", "clip_shape", "fill", "hover", "brushed",
+			"snow", "tilt", "roll", "element", "ramp", "mix", "window", "theme", "density", "openhoi_battle_marker" })
+		{
+			Assert.True(Registry.Has(capability), capability);
+		}
+		Assert.False(Registry.Has("hologram"));
+	}
+
+	[Fact]
+	public void The_stage_0_set_of_section_22_2_is_registered()
+	{
+		foreach (string kind in new[] { "row", "column", "grid", "stack", "free", "label", "rule", "picture", "spacer", "key", "button", "icon", "text" })
+		{
+			Assert.True(Registry.Kinds.ContainsKey(kind), kind);
+		}
+		Assert.True(Registry.Materials.ContainsKey("brushed"));
+		Assert.Equal(new[] { "theme", "density" }, Registry.Axes.Keys);
+	}
+}

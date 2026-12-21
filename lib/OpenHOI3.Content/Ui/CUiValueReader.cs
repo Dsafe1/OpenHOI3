@@ -266,6 +266,11 @@ internal static class CUiValueReader
 		{
 			if (word.Equals(text, StringComparison.OrdinalIgnoreCase))
 			{
+				if (key.WordSince.TryGetValue(word, out CUiVersion since) && since > read.Registry.Version)
+				{
+					why = $"`{key.Name} = {word}` came in OpenHOI3 {since}; this engine is {read.Registry.Version}";
+					return null;
+				}
 				return new CUiValue { Form = EUiValueForm.Word, Text = word, Line = line };
 			}
 		}
