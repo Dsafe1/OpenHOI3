@@ -1,0 +1,23 @@
+using System.Collections.Generic;
+
+namespace OpenHOI3.Content.Ui.Registry;
+
+/// <summary>
+/// The named rectangles an expression measures from (<c>docs/mechanics/uilanguage.md</c>, section 7): each written
+/// <c>anchor.edge</c>, or for another window <c>window:name.edge</c>.
+/// </summary>
+public static class CUiAnchors
+{
+	private static readonly string[] Edges = { "left", "right", "top", "bottom", "width", "height" };
+
+	public static IReadOnlyList<CUiAnchor> All { get; } = new[]
+	{
+		new CUiAnchor("screen") { Edges = Edges, Doc = "the canvas" },
+		new CUiAnchor("parent") { Edges = Edges, Doc = "the node's parent's inner rectangle" },
+		new CUiAnchor("host") { Edges = Edges, Doc = "the rectangle the window's .gui declaration gives it, where the engine put it" },
+		new CUiAnchor("window") { Edges = Edges, TakesName = true, Doc = "the declared window's own rectangle; `window:<name>` another's" },
+		new CUiAnchor("topbar") { Edges = Edges, Doc = "the engine's top bar, an empty rectangle at the screen's edge where there is none" },
+		new CUiAnchor("minimap") { Edges = Edges, Doc = "the engine's minimap, an empty rectangle at the screen's edge where there is none" },
+		new CUiAnchor("pointer") { Edges = new[] { "left", "top", "x", "y" }, Doc = "the pointer" },
+	};
+}

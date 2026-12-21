@@ -1,0 +1,37 @@
+using System.Collections.Generic;
+using OpenHOI3.Content.Ui.Registry;
+using OpenHOI3.Content.Ui.Schema;
+
+namespace OpenHOI3.Content.Ui.Kinds;
+
+/// <summary>
+/// <c>meter</c>: a share shown, as a bar, as blocks or as a ring (<c>docs/mechanics/uilanguage.md</c>, section 10.2).
+/// <c>form = blocks</c> and its keys are the capability <c>meter_blocks</c>, the worked example of section 21.3:
+/// <c>count</c> blocks (1 to 64; 10) with <c>gap</c> between, each lit where its index is under the value times the
+/// count, rounded to the nearest; with <c>partial</c> the block the value ends in lit in part.
+/// </summary>
+public static class CUiMeterKind
+{
+	public const string BlocksCapability = "meter_blocks";
+
+	/// <summary>The keys a <c>meter</c> and an <c>icon</c> drawn <c>as = meter</c> share.</summary>
+	internal static CUiKey[] Own => new[]
+	{
+		CUiKeys.Number("value", 0, 1) with { Bindable = true, Doc = "the share shown, nought to one" },
+		CUiKeys.Word("form", "bar", "blocks", "ring") with
+		{
+			Default = "bar", WordCapabilities = new Dictionary<string, string> { ["blocks"] = BlocksCapability },
+		},
+		CUiKeys.Integer("count", 1, 64) with { Default = "10", Capability = BlocksCapability },
+		CUiKeys.Length("gap") with { Default = "2", Capability = BlocksCapability },
+		CUiKeys.Bool("partial") with { Default = "no", Capability = BlocksCapability },
+		CUiKeys.List("colours", CUiValueTypes.Colour) with { Doc = "`{ lit unlit }`" },
+		CUiKeys.Block("change", r => r.ChangeSchema),
+	};
+
+	public static readonly CUiKind Kind = new("meter", EUiKindFamily.Part, CUiSharedKeys.Of("meter", false,
+		CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, Own))
+	{
+		Doc = "a share shown: a bar, blocks, a ring",
+	};
+}
