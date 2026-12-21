@@ -868,7 +868,11 @@ controls, containers, themes and shaders rather than pictures - and its scripts.
   `Vector2`): the box takes that width and height, its rows counted again into the height and its bar laid at its new
   right edge - a list's rows are never cut across, so a scene may draw them wider than the file's box. A script may do
   the same later with the box's `Resize(size)`. The meta `openhoi_bar = "bare"` builds the box's bar bare, still taking
-  the mouse, and `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
+  the mouse; `openhoi_bar = "glide"` does the same and has the rows glide (`CGuiListBox.Glides`): still a line a wheel
+  notch or a press of the bar's ends, but eased there from where they stood, the rows coming in and going out shown while
+  they pass and cut at the box's top and foot only, never at its sides (a row may run wider than its box); a drag of the
+  thumb and a row brought into view go at once, and a list made again where it was keeps gliding. The original's windows
+  never set it. `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
   entries in view) and `scrolls` (whether it has more entries than rows), for the scene to draw a rail of its own. Of a
   progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
   own - an overlapping box lays its elements over that width, and again whenever it changes; a text box breaks and cuts its

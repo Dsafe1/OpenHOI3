@@ -108,7 +108,8 @@ public partial class CGuiListBox : CGuiObject
 				LayOutByHeights();
 				return;
 			}
-			ShowFrom(Mathf.RoundToInt((1f - value.Raw / (float)CFixedPoint.Scale) * Unseen));
+			// A step of the bar's ends glides as the wheel does; a drag of its thumb follows the pointer.
+			ShowFrom(Mathf.RoundToInt((1f - value.Raw / (float)CFixedPoint.Scale) * Unseen), _scrollbar is { Held: false });
 		};
 		AddChild(_scrollbar);
 	}
@@ -157,6 +158,22 @@ public partial class CGuiListBox : CGuiObject
 			}
 		}
 	}
+
+	/// <summary>
+	/// Ours, for a mod's scene (frontendlook.md, section 10; the host's <c>openhoi_bar = "glide"</c>): the rows still a
+	/// line a notch, but eased there - drawn from where they stood to their new places, those coming in and going out shown
+	/// while they pass and cut at the box's top and foot, never at its sides. Never set for the original's windows.
+	/// </summary>
+	public bool Glides { get; set; }
+
+	/// <summary>How far the rows are drawn from their places while they glide, in the box's units; nought at rest.</summary>
+	private float _glide;
+
+	/// <summary>What cuts the gliding rows at the box's top and foot: as tall as the box and far wider.</summary>
+	private Control? _glideClip;
+
+	/// <summary>How far the cut reaches past each side of the box: rows run wider than their box.</summary>
+	private const float GlideReach = 4000f;
 
 	/// <summary>How far down the list is scrolled, nought at its top and one at its foot; nought where it all shows.</summary>
 	public float ScrollShare => Unseen > 0 ? _first / (float)Unseen : 0f;
@@ -216,6 +233,12 @@ public partial class CGuiListBox : CGuiObject
 	public override void _Process(double delta)
 	{
 		_kept = -1;
+		if (_glide != 0f)
+		{
+			_glide = Math.Abs(_glide) < 0.5f ? 0f : _glide * (1f - Math.Min(1f, (float)delta * 14f));
+			PlaceRows();
+			return;
+		}
 		// The part scrolled eases to where the wheel sent it (ScrollFrom).
 		if (_scrolledEntries is not null && !Mathf.IsEqualApprox(ScrolledOffset, _scrollTarget))
 		{
@@ -548,6 +571,10 @@ public partial class CGuiListBox : CGuiObject
 		// A list of entries' own heights scrolled in part starts at its top again, as a list emptied does.
 		ScrolledOffset = 0f;
 		_scrollTarget = 0f;
+		if (_kept < 0)
+		{
+			_glide = 0f;
+		}
 		Settle();
 	}
 
@@ -658,16 +685,55 @@ public partial class CGuiListBox : CGuiObject
 	/// Shows a row's worth of entries from one of them on, each a first entry's height
 	/// under the one before, and hides the rest.
 	/// </summary>
-	private void ShowFrom(int first)
+	private void ShowFrom(int first, bool glide = false)
 	{
+		int was = _first;
 		_first = Math.Clamp(first, 0, Unseen);
 		float pitch = _entries.Count > 0 ? _entries[0].Size.Y : 0f;
+		// A glide starts from where the rows stood, a line or more away, and eases them to their places (Glides).
+		if (Glides && glide && _first != was && Math.Abs(_first - was) <= Math.Max(_rows, 1) && pitch > 0f)
+		{
+			_glide = Math.Clamp(_glide + (_first - was) * pitch, -_rows * pitch, _rows * pitch);
+			SetProcess(true);
+		}
+		else if (!glide && _first != was && _entries.Count > 0 && _kept < 0)
+		{
+			// Sent somewhere else at once - a row brought into view, the log's foot - the rows go there at once. A list
+			// made again where it was keeps gliding.
+			_glide = 0f;
+		}
+		PlaceRows();
+		if (_scrollbar is not null && Unseen > 0 && !_scrollbar.Held)
+		{
+			_scrollbar.Value = new CFixedPoint((long)((1f - _first / (float)Unseen) * CFixedPoint.Scale));
+		}
+	}
+
+	/// <summary>
+	/// A row's worth of entries from the first in view, each a first entry's height under the one before, the rest hidden;
+	/// while the rows glide, drawn that far from their places with those passing in and out shown, cut at the box's top
+	/// and foot (<see cref="Glides"/>).
+	/// </summary>
+	private void PlaceRows()
+	{
+		float pitch = _entries.Count > 0 ? _entries[0].Size.Y : 0f;
+		int from = _first;
+		int to = _first + _rows;
+		if (_glide != 0f && pitch > 0f)
+		{
+			from -= (int)Math.Ceiling(Math.Max(_glide, 0f) / pitch);
+			to += (int)Math.Ceiling(Math.Max(-_glide, 0f) / pitch);
+		}
+		if (Glides)
+		{
+			Cut(_glide != 0f);
+		}
 		// The original starts both ways from the first of borderSize's two numbers.
-		var place = new Vector2(_type.BorderSize.X, _type.BorderSize.X);
+		var place = new Vector2(_type.BorderSize.X, _type.BorderSize.X + (from - _first) * pitch + _glide);
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
-			bool shown = index >= _first && index < _first + _rows;
+			bool shown = index >= from && index < to;
 			entry.Visible = shown;
 			if (shown)
 			{
@@ -675,10 +741,23 @@ public partial class CGuiListBox : CGuiObject
 				place.Y += pitch;
 			}
 		}
-		if (_scrollbar is not null && Unseen > 0 && !_scrollbar.Held)
+	}
+
+	/// <summary>The rows put under a cut as tall as the box and far wider than it, which cuts only while they glide.</summary>
+	private void Cut(bool on)
+	{
+		if (_glideClip is null)
 		{
-			_scrollbar.Value = new CFixedPoint((long)((1f - _first / (float)Unseen) * CFixedPoint.Scale));
+			_glideClip = new Control { Name = "GlideCut", MouseFilter = MouseFilterEnum.Ignore };
+			AddChild(_glideClip);
+			MoveChild(_glideClip, _content.GetIndex());
+			RemoveChild(_content);
+			_glideClip.AddChild(_content);
 		}
+		_glideClip.Position = new Vector2(-GlideReach, 0f);
+		_glideClip.Size = new Vector2(Size.X + 2f * GlideReach, Size.Y);
+		_content.Position = new Vector2(GlideReach, 0f);
+		_glideClip.ClipContents = on;
 	}
 
 	/// <summary>
@@ -717,6 +796,6 @@ public partial class CGuiListBox : CGuiObject
 			LayOutByHeights();
 			return;
 		}
-		ShowFrom(_first + (wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1));
+		ShowFrom(_first + (wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1), true);
 	}
 }

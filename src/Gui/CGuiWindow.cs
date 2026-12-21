@@ -345,10 +345,12 @@ public partial class CGuiWindow : CGuiObject
 						_ => overlapping.Format,
 					};
 				}
+				// "glide" is a bare bar too, the rows easing to where the wheel or the bar's ends send them.
 				if (sized is CGuiListBox barred && parent.HasMeta(BarMeta)
-					&& string.Equals(parent.GetMeta(BarMeta).AsString(), "bare", StringComparison.OrdinalIgnoreCase))
+					&& parent.GetMeta(BarMeta).AsString().ToLowerInvariant() is "bare" or "glide")
 				{
 					barred.BareBar = true;
+					barred.Glides = parent.GetMeta(BarMeta).AsString().ToLowerInvariant() == "glide";
 				}
 			}
 			// A host may ask an edit box it shows to leave its own picture out, the scene drawing what lies behind it.
