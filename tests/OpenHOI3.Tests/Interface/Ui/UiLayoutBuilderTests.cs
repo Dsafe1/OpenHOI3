@@ -87,7 +87,7 @@ public class UiLayoutBuilderTests
 	[Fact]
 	public void A_node_left_out_by_its_when_or_by_shown_is_not_laid_out()
 	{
-		var files = new UiFiles("""
+		var files = new UiFiles(UiFiles.Later, """
 			window = { name = "w" row = { spacer = { name = "a" width = 10 } spacer = { name = "b" width = 10 shown = no }
 				spacer = { name = "c" width = 10 when = { fact = { tab = goals } } } } }
 			""");

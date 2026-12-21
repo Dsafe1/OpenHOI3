@@ -42,7 +42,7 @@ public static class CUiSharedKeys
 		CUiKeys.Name("name"),
 		CUiKeys.Name("style"),
 		new CUiKey("when") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Repeats = true },
-		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },
+		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true, Since = CUiVersion.Later },   // not played (src/Ui)
 		CUiKeys.Integer("order"),
 		Hit,
 		CUiKeys.Bool("over"),
@@ -85,7 +85,12 @@ public static class CUiSharedKeys
 		CUiKeys.Edges("pad"),
 		CUiKeys.Length("gap"),
 		CUiKeys.Either(CUiKeys.Bool("clip"), CUiKeys.Word("clip", "shape"))
-			with { WordCapabilities = new Dictionary<string, string> { ["shape"] = "clip_shape" } },
+			with
+			{
+				WordCapabilities = new Dictionary<string, string> { ["shape"] = "clip_shape" },
+				// Cut at the bounding rectangle: a mask's buffer is not built (src/Ui).
+				WordSince = new Dictionary<string, CUiVersion> { ["shape"] = CUiVersion.Later },
+			},
 		CUiKeys.Name("block"),
 		CUiKeys.Bool("walk") with { Since = CUiVersion.Later },
 		CUiKeys.Text("each") with { Doc = "a list in the page's data, `\"data.focuses\"`", Since = CUiVersion.Later },

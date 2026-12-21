@@ -24,5 +24,5 @@ public static class CUiPlaceKind
 			},
 			CUiKeys.Name("item") with { Doc = "a style, or a template, every child is given", Since = CUiVersion.Later },
 			CUiKeys.Word("valign", "top", "centre", "bottom"),
-		});
+		}) with { Since = CUiVersion.Later };   // what a screen makes at a place is not yet put into it (src/Ui)
 }

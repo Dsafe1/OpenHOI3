@@ -69,7 +69,7 @@ public class UiReaderTests
 	public void A_style_parts_its_layers_its_states_its_own_states_and_its_whens()
 	{
 		var fixture = new UiFixture();
-		CUiFile file = fixture.Read("""
+		CUiFile file = fixture.Read(registry: Later, text: """
 			style = {
 				name = chip
 				shape = { cut = 4 round = { upper_left = 2 } }

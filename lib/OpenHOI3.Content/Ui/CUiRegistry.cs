@@ -246,8 +246,10 @@ public sealed class CUiRegistry
 
 	public static readonly CUiSchema Sounds = new("a style's sounds", new[]
 	{
-		CUiKeys.Sound("hover"), CUiKeys.Sound("press"), CUiKeys.Sound("open"), CUiKeys.Sound("close"),
-		CUiKeys.Time("once") with { Doc = "a repeat held off this long" },
+		CUiKeys.Sound("hover"), CUiKeys.Sound("press"),
+		// A window coming and going plays nothing yet, nor is a repeat held off (src/Ui).
+		CUiKeys.Sound("open") with { Since = CUiVersion.Later }, CUiKeys.Sound("close") with { Since = CUiVersion.Later },
+		CUiKeys.Time("once") with { Doc = "a repeat held off this long", Since = CUiVersion.Later },
 	});
 
 	/// <summary>What a style's <c>text</c> block holds: a text's keys (section 9.4).</summary>

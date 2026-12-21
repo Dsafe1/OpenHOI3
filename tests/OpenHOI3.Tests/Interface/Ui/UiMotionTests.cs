@@ -135,7 +135,7 @@ public class UiMotionTests
 	[Fact]
 	public void A_drop_comes_from_wholly_past_the_upper_edge_of_its_place_and_goes_back_there()
 	{
-		var files = new UiFiles("""
+		var files = new UiFiles(UiFiles.Later, """
 			window = { name = "w" enter = { kind = drop time = 1 } leave = { kind = drop to = top time = 1 } label = { text = "x" } }
 			""");
 		CUiLook look = files.Look();
@@ -153,7 +153,7 @@ public class UiMotionTests
 	[Fact]
 	public void Sequence_together_then_stagger_flash_and_pulse_play_as_written()
 	{
-		var files = new UiFiles("""
+		var files = new UiFiles(UiFiles.Later, """
 			theme = { name = "t" tokens = { motion = { quick = { time = 0.5 } } } }
 			animation = { name = "seal" kind = flash colour = "#FF0000" time = 1 }
 			window = {

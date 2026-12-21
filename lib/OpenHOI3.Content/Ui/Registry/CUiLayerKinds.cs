@@ -14,6 +14,9 @@ public static class CUiLayerKinds
 
 	private static readonly string[] Blends = { "mix", "add", "multiply", "overlay", "mask" };
 
+	/// <summary>The ways of blending laid on by mixing, not built (src/Ui): overlay needs a shader, mask a buffer.</summary>
+	private static readonly Dictionary<string, CUiVersion> BlendsLater = new() { ["overlay"] = CUiVersion.Later, ["mask"] = CUiVersion.Later };
+
 	/// <summary>Every layer's: its kind, its own snap, and an alpha multiplied into what it draws (section 7).</summary>
 	public static IReadOnlyList<CUiKey> Common { get; } = new[]
 	{
@@ -36,7 +39,7 @@ public static class CUiLayerKinds
 			CUiKeys.Colour("colour") with { Bindable = true },
 			CUiKeys.Block("gradient", _ => Gradient),
 			CUiKeys.Name("material"),
-			CUiKeys.Word("blend", Blends) with { Default = "mix" },
+			CUiKeys.Word("blend", Blends) with { Default = "mix", WordSince = BlendsLater },
 		})) { Doc = "the shape filled" },
 		new CUiVariant("line", new CUiSchema("line", new[]
 		{
@@ -68,7 +71,7 @@ public static class CUiLayerKinds
 			CUiKeys.Colour("colour") with { Bindable = true },
 		})) { Doc = "a mark: a filled rectangle at one side" },
 		new CUiVariant("picture", new CUiSchema("picture", CUiPictureKind.Own)
-			.With(CUiKeys.Word("blend", Blends) with { Default = "mix" })) { Doc = "a sprite or a mask" },
+			.With(CUiKeys.Word("blend", Blends) with { Default = "mix", WordSince = BlendsLater })) { Doc = "a sprite or a mask" },
 		new CUiVariant("none", new CUiSchema("none", System.Array.Empty<CUiKey>())) { Doc = "nothing: a state taking a layer away" },
 	};
 }

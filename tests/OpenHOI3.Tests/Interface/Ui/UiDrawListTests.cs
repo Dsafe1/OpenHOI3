@@ -148,6 +148,28 @@ public class UiDrawListTests
 	}
 
 	[Fact]
+	public void A_picture_drawn_through_a_material_hands_the_shader_its_tint_and_a_fill_its_colour_as_base()
+	{
+		var files = new UiFiles("""
+			masks = { GFX_sign }
+			style = { name = "s" layers = {
+				plate = { kind = fill material = brushed colour = "#102030" }
+				sign = { kind = picture sprite = GFX_sign material = brushed tint = "#FF0000" }
+			} }
+			window = { name = "w" row = { style = s width = 20 height = 20 } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		var materials = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()).Build()
+			.Before(tree.Root.Children[0].Id).OfType<CUiDrawMaterial>().ToList();
+		Assert.Equal(2, materials.Count);
+		Assert.Equal(Hex("#102030"), materials[0].Base);
+		Assert.Equal(CUiRgba.White, materials[0].Tint);                // a fill has no tint: the shader reads white
+		Assert.Equal("GFX_sign", materials[1].Sprite);
+		Assert.Equal(Hex("#FF0000"), materials[1].Tint);
+	}
+
+	[Fact]
 	public void The_alpha_drawn_is_the_colours_times_the_layers_the_nodes_every_ancestors_and_the_windows_fade()
 	{
 		var files = new UiFiles("""

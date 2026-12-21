@@ -96,7 +96,7 @@ public class UiLayeringTests
 	public void A_file_requiring_only_what_the_engine_has_is_read_whole()
 	{
 		var fixture = new UiFixture();
-		CUiSet set = fixture.Load("requires = { row clip_shape meter_blocks fill colour roll }\nstyle = { name = key }");
+		CUiSet set = fixture.Load("requires = { row meter_blocks fill colour roll brushed }\nstyle = { name = key }");
 		fixture.NoProblems();
 		Assert.False(set.Files[0].LeftOut);
 		Assert.Single(set.Styles);

@@ -32,9 +32,10 @@ public static class CUiWindowKind
 		CUiKeys.Block("place", _ => Place) with { Doc = "where it stands; where not given, its host rectangle" },
 		CUiKeys.Word("layer", "as_made", "over_bar", "top") with { Default = "as_made", Since = CUiVersion.Later },
 		CUiKeys.List("omit", CUiValueTypes.Name) with { Doc = "names of the type's left out on purpose" },
-		Animation("enter"),
-		Animation("leave"),
-		Animation("change"),
+		// Computed (CUiAnimationPlay), not yet played as a window is shown, hidden or shows other things (src/Ui).
+		Animation("enter") with { Since = CUiVersion.Later },
+		Animation("leave") with { Since = CUiVersion.Later },
+		Animation("change") with { Since = CUiVersion.Later },
 		CUiKeys.Block("veil", _ => Veil) with { Since = CUiVersion.Later },
 		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by", Since = CUiVersion.Later },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Since = CUiVersion.Later },

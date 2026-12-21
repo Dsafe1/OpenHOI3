@@ -136,7 +136,8 @@ public class UiValidationTests
 	public void A_reference_to_a_style_a_columns_set_a_material_an_effect_or_an_animation_nobody_declares_is_reported()
 	{
 		var fixture = new UiFixture();
-		fixture.Load("""
+		// On an engine that plays a window's `enter` and a node's `animate`.
+		fixture.Load(null, CUiRegistry.Standard.WithVersion(OpenHOI3.Content.Ui.Schema.CUiVersion.Later), """
 			style = { name = plate }
 			window = { name = w
 				enter = sael
