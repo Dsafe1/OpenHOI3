@@ -97,6 +97,9 @@ public sealed class CUiClient
 			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _animator);
 			var inspector = new CUiInspector(this) { Name = "UiInspector" };
 			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
+			// A window resized or the interface's scale moved: the width's conditions and an `auto` density taken again (18).
+			Window root = inTree.GetTree().Root;
+			root.SizeChanged += () => CanvasResized(root.GetVisibleRect().Size.X);
 			if (CSession.UserArguments().Contains("--uiwatch"))
 			{
 				CUiWatch.Start(this, _directories);
