@@ -3,10 +3,12 @@
 What changes in OpenHOI3 from one release to the next, for players and modders. The format is
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-A release is a tag `v<x>`, and its engine calls itself `openhoi3-<x>`. The builds published so far were early ones
-for testing and have no section of their own: the first release is the one being written below.
+A release is a tag `v<x>`, and its engine calls itself `openhoi3-<x>`. The builds published before 1.0.0 were early
+ones for testing and have no section of their own.
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-12-21
 
 ### Added
 
