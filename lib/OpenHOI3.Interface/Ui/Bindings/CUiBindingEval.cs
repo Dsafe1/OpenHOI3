@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using OpenHOI3.Content.Ui;
@@ -12,7 +13,8 @@ namespace OpenHOI3.Interface.Ui.Bindings;
 /// A text's bindings written out (<c>docs/mechanics/uilanguage.md</c>, section 13.3): each <c>[source:path|format]</c>
 /// replaced by what its source answers, the bindings nested in a path first (<c>[loc:OPENHOI_FOCUS_[item.key]]</c>), the
 /// formats applied in the order written - <c>signed</c> (a sign before a figure above nought), <c>percent</c> (a share
-/// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c> - and a <c>ramp</c> made a
+/// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c>, <c>letters</c>, <c>range</c> (a
+/// figure's share of the way between two) - and a <c>ramp</c> made a
 /// colour by a theme's stops, mixed premultiplied between two. **A path that leads nowhere shows as nothing and is
 /// reported once.** A figure is read from the text with its colour escapes taken out.
 /// </summary>
@@ -98,6 +100,9 @@ public static class CUiBindingEval
 				case "upper":
 					value = value.ToUpperInvariant();
 					break;
+				case "letters":
+					value = Letters(value);
+					break;
 				case "whole" when TryFigure(value, out double whole):
 					value = Math.Floor(whole + 0.5).ToString(CultureInfo.InvariantCulture);
 					break;
@@ -107,12 +112,35 @@ public static class CUiBindingEval
 				case "signed" when TryFigure(value, out double signed):
 					value = signed > 0 && !value.TrimStart().StartsWith('+') ? "+" + value : value;
 					break;
+				case "range" when TryFigure(value, out double figure):
+					value = Range(argument, figure)?.ToString(CultureInfo.InvariantCulture) ?? value;
+					break;
 				case "ramp" when TryFigure(value, out double at):
 					colour = Ramp(look.Ramp(argument), at, look);
 					break;
 			}
 		}
 		return value;
+	}
+
+	/// <summary>A figure's share of the way between the two of <c>least:most</c>, held to nought and one; null where they are not two figures apart.</summary>
+	private static double? Range(string between, double figure)
+	{
+		string[] ends = between.Split(':');
+		return ends.Length == 2 && TryFigure(ends[0], out double least) && TryFigure(ends[1], out double most) && most != least
+			? Math.Clamp((figure - least) / (most - least), 0, 1) : null;
+	}
+
+	/// <summary>A text with each of its letters on a line of its own, its colour escapes taken out.</summary>
+	private static string Letters(string text)
+	{
+		var letters = new List<string>();
+		TextElementEnumerator each = StringInfo.GetTextElementEnumerator(CColouredText.Strip(text));
+		while (each.MoveNext())
+		{
+			letters.Add(each.GetTextElement());
+		}
+		return string.Join("\n", letters);
 	}
 
 	/// <summary>A ramp's colour at a figure: its first stop's below the first, its last's above the last, mixed between.</summary>

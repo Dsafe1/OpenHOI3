@@ -404,11 +404,10 @@ public sealed class CUiCrossCheck
 				Report(node.File, named.Line, $"no style is called `{named.Text}`" + CUiNearest.Suggest(named.Text, StyleNames()));
 			}
 		}
-		if (props.Get("item") is { Form: EUiValueForm.Text } item && FindStyleAnywhere(item.Text) is null
-			&& !_set.Templates.ContainsKey(item.Text))
+		if ((props.Get("item") is { Block: { } made } ? made.Get("style") : props.Get("item")) is { Form: EUiValueForm.Text } item
+			&& FindStyleAnywhere(item.Text) is null)
 		{
-			Report(node.File, item.Line, $"no style or template is called `{item.Text}`" +
-				CUiNearest.Suggest(item.Text, StyleNames().Concat(_set.Templates.Keys)));
+			Report(node.File, item.Line, $"no style is called `{item.Text}`" + CUiNearest.Suggest(item.Text, StyleNames()));
 		}
 		foreach (string key in new[] { "style", "thumb" })
 		{

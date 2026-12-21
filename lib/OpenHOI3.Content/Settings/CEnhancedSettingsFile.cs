@@ -24,7 +24,8 @@ namespace OpenHOI3.Content.Settings;
 /// written once the player has moved or sized it (wiki.md, section 5). And <c>compress_saves</c>, a
 /// save written as a zip archive of its text or as the text, in any game - where the key is missing, compressed in an
 /// enhanced game and the text in any other (so decided) - written only once chosen, and set by the game
-/// options' Game tab where a mod declares its box (savegame.md, section 30).
+/// options' Game tab where a mod declares its box (savegame.md, section 30). And a declared interface's look,
+/// <c>ui_theme</c> and <c>ui_density</c>, names the mod gives them, written only once chosen (uilanguage.md, section 18).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -58,6 +59,8 @@ public static class CEnhancedSettingsFile
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
+	private const string UiThemeKey = "ui_theme";
+	private const string UiDensityKey = "ui_density";
 	private const string InterfaceSwayKey = "interface_sway";
 	private const string CameraLeanKey = "camera_lean";
 	private const string WikiThemeKey = "wiki_theme";
@@ -142,6 +145,12 @@ public static class CEnhancedSettingsFile
 				case UiScaleKey when Figure(value) is { } scale:
 					settings = settings with { UiScale = scale };
 					break;
+				case UiThemeKey when value.Length > 0:
+					settings = settings with { UiTheme = value };
+					break;
+				case UiDensityKey when value.Length > 0:
+					settings = settings with { UiDensity = value };
+					break;
 				case InterfaceSwayKey when Figure(value) is { } sway:
 					settings = settings with { InterfaceSway = sway };
 					break;
@@ -208,6 +217,15 @@ public static class CEnhancedSettingsFile
 		if (held.UiScale is { } scale)
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{UiScaleKey} = {scale:0.###}\n");
+		}
+		// A declared interface's theme and density, by the names the mod gives them, once chosen (uilanguage.md, section 18).
+		if (held.UiTheme.Length > 0)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{UiThemeKey} = \"{held.UiTheme}\"\n");
+		}
+		if (held.UiDensity.Length > 0)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{UiDensityKey} = \"{held.UiDensity}\"\n");
 		}
 		// The original's cursors or the system's arrow, in every game.
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");

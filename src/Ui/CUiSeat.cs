@@ -50,6 +50,9 @@ public sealed class CUiSeat
 	/// <summary>The size a window its screen put in was laid out to when it was last placed.</summary>
 	public Vector2 PutSize { get; set; }
 
+	/// <summary>The keys that window declared for where it stands, when it was last placed.</summary>
+	public Content.Ui.Values.CUiProps? PutKeys { get; set; }
+
 	/// <summary>Whether it has been made bare - drawn by the style, nothing of its own picture or words drawn.</summary>
 	public bool Bare { get; set; }
 

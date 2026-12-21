@@ -193,7 +193,29 @@ public sealed partial class CDiplomacyView : CCountryView
 	{
 		if (_alignment?.FindButton(name) is { } button)
 		{
+			Lists(button);
 			button.Pressed += () => Fill(fill());
+		}
+	}
+
+	/// <summary>The buttons that each fill the country list with countries of their own: a tab, a continent, a faction's.</summary>
+	private readonly List<CGuiButton> _listers = new();
+
+	/// <summary>
+	/// Ours: the button the list was last filled by marked the chosen one of them. Nothing of the original's shows it; a
+	/// mod's look may (<see cref="CGuiButton.Chosen"/>).
+	/// </summary>
+	private void Lists(CGuiButton lister)
+	{
+		_listers.Add(lister);
+		lister.Pressed += () => MarkLister(lister);
+	}
+
+	private void MarkLister(CGuiButton? lister)
+	{
+		foreach (CGuiButton button in _listers)
+		{
+			button.Chosen = button == lister;
 		}
 	}
 
@@ -223,6 +245,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			// these windows and the faction boxes (CFactionBox).
 			if ((sorter.TryFindButton("faction_symbol_button") ?? button) is { } lister)
 			{
+				Lists(lister);
 				lister.Pressed += () => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			}
 		}
@@ -251,6 +274,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
+			Lists(button);
 			button.Pressed += () => Fill(CDiplomacyLists.OnContinent(State, continent));
 		}
 	}
@@ -270,6 +294,10 @@ public sealed partial class CDiplomacyView : CCountryView
 			box.Window.MoveTo(at);
 			at += step;
 			box.Chosen += Choose;
+			if (box.Lister is { } boxLister)
+			{
+				Lists(boxLister);
+			}
 			box.Listed += faction => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			_factionBoxes.Add(box);
 		}
@@ -321,6 +349,7 @@ public sealed partial class CDiplomacyView : CCountryView
 				HidePanels();
 				FillRelations(byName: false);
 				SetVisible(_relationWindow, true);
+				MarkPanel(relations);
 			};
 		}
 		if (_info.FindButton("toggle_diploview_button_goals") is { } goals)
@@ -329,6 +358,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				HidePanels();
 				SetVisible(_goalWindow, true);
+				MarkPanel(goals);
 			};
 		}
 
@@ -382,6 +412,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		if (_countries.Count == 0)
 		{
+			MarkLister(_alignment?.TryFindButton("all_button"));
 			Fill(CDiplomacyLists.All(State));
 		}
 		else
@@ -526,6 +557,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			if (CDiplomacyCountryEntry.Create(Context, country, Player) is { } row)
 			{
 				row.Chosen += Choose;
+				row.Mark(country == _chosen);
 				_rows.Add(row);
 				_countryList.Add(row.Window);
 			}
@@ -560,8 +592,10 @@ public sealed partial class CDiplomacyView : CCountryView
 		var marker = new CGuiButton();
 		marker.Initialise(_markerType!, Context);
 		marker.Name = country.Tag.Value + "_aligner";
-		_alignment!.AddChild(marker);
+		(int fromX, int fromY) = CDiplomacyScreenText.MarkerPosition(0, 0, country);
+		_alignment!.AddBeside(marker, "alignment_origo", new Vector2(fromX, fromY));
 		marker.SetCountry(country);
+		marker.Chosen = country == _chosen;
 		(int x, int y) = CDiplomacyScreenText.MarkerPosition((int)_origin.X, (int)_origin.Y, country);
 		PutAt(marker, x, y);
 		marker.Pressed += () => Choose(country);
@@ -575,6 +609,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		_chosen = country;
 		foreach ((CCountry marked, CGuiButton marker) in _markers)
 		{
+			marker.Chosen = marked == country;
 			if (marked == country)
 			{
 				marker.MoveToFront();
@@ -585,6 +620,14 @@ public sealed partial class CDiplomacyView : CCountryView
 
 	private void ShowChosen()
 	{
+		foreach (CDiplomacyCountryEntry row in _rows)
+		{
+			row.Mark(row.Country == _chosen);
+		}
+		foreach (CFactionBox box in _factionBoxes)
+		{
+			box.Mark(_chosen);
+		}
 		FillPanel();
 		ShowInfo();
 		MakeActions();
@@ -699,7 +742,23 @@ public sealed partial class CDiplomacyView : CCountryView
 	{
 		HidePanels();
 		SetVisible(_statusList, true);
+		MarkPanel(_info?.TryFindButton("toggle_diploview_button_country"));
 	}
+
+	/// <summary>Ours, for a mod's look: the button of the panel's part that is shown marked the chosen of the three.</summary>
+	private void MarkPanel(CGuiButton? shown)
+	{
+		foreach (string name in PanelButtons)
+		{
+			if (_info?.TryFindButton(name) is { } button)
+			{
+				button.Chosen = button == shown;
+			}
+		}
+	}
+
+	private static readonly string[] PanelButtons =
+		{ "toggle_diploview_button_country", "toggle_diploview_button_relation", "toggle_diploview_button_goals" };
 
 	private void HidePanels()
 	{

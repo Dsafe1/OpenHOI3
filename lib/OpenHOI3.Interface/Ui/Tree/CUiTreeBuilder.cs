@@ -33,9 +33,11 @@ public sealed class CUiTreeBuilder
 	private readonly Action<string> _problem;
 	private readonly HashSet<string> _elements = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<string> _unapplied = new();
+	private readonly IReadOnlyList<CUiPlacedItem> _items;
 
-	private CUiTreeBuilder(CUiSet set, IUiConditions conditions, CUiLook? look, Action<string> problem)
+	private CUiTreeBuilder(CUiSet set, IUiConditions conditions, CUiLook? look, Action<string> problem, IReadOnlyList<CUiPlacedItem>? items)
 	{
+		_items = items ?? Array.Empty<CUiPlacedItem>();
 		_set = set;
 		_conditions = conditions;
 		_look = look;
@@ -44,10 +46,14 @@ public sealed class CUiTreeBuilder
 
 	private CUiRegistry Registry => _set.Registry;
 
-	/// <summary>A window's tree under these conditions; <paramref name="look"/> evaluates a when's lengths where they are tokens.</summary>
-	public static CUiTree Build(CUiSet set, CUiWindow window, IUiConditions conditions, Action<string>? problem = null, CUiLook? look = null)
+	/// <summary>
+	/// A window's tree under these conditions; <paramref name="look"/> evaluates a when's lengths where they are tokens, and
+	/// <paramref name="items"/> are what its screen has put at its places, each made a child of its place.
+	/// </summary>
+	public static CUiTree Build(CUiSet set, CUiWindow window, IUiConditions conditions, Action<string>? problem = null, CUiLook? look = null,
+		IReadOnlyList<CUiPlacedItem>? items = null)
 	{
-		var builder = new CUiTreeBuilder(set, conditions, look, problem ?? CDiagnostics.Problem);
+		var builder = new CUiTreeBuilder(set, conditions, look, problem ?? CDiagnostics.Problem, items);
 		var scope = new Scope(window.Window, window.File);
 		scope.Windows.Add(window.Name);
 		List<CUiTreeNode> content = builder.MakeAll(window.Content, scope);
@@ -130,7 +136,38 @@ public sealed class CUiTreeBuilder
 		{
 			Inline(made, scope);
 		}
+		if (node.Kind.Name == "place")
+		{
+			PutItems(made, scope);
+		}
 		return made;
+	}
+
+	/// <summary>What the screen put at a place, its children in the order put there, each given the style, or the keys, of the place's <c>item</c>.</summary>
+	private void PutItems(CUiTreeNode place, Scope scope)
+	{
+		foreach (CUiPlacedItem item in _items)
+		{
+			if (!item.Place.Equals(place.Name, StringComparison.OrdinalIgnoreCase) || !item.Window.Equals(scope.Window, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			var props = new List<CUiProp> { Named("name", item.Name) };
+			if (place.Props.Get("item") is { Block: { } given })
+			{
+				props.AddRange(given.All);
+			}
+			else if (place.Props.Text("item") is { Length: > 0 } style)
+			{
+				props.Add(Named("style", style));
+			}
+			place.Children.Add(new CUiTreeNode(Registry.Kinds[item.Kind], new CUiProps(props), place.File, place.Line, Array.Empty<CUiWhen>())
+			{
+				Template = scope.Template, Window = scope.Window, IsPlaced = true, Offset = item.Offset,
+			});
+		}
+
+		CUiProp Named(string key, string text) => new(key, new CUiValue { Form = EUiValueForm.Text, Text = text, Line = place.Line }, place.Line);
 	}
 
 	/// <summary>A window inside the window, made from its own declaration where it has one (section 11.2).</summary>

@@ -393,7 +393,7 @@ public sealed class CUiCanvasPainter
 			double baseline = top + i * lineHeight + ascent;
 			foreach (CTextRun run in CColouredText.Parse(line))
 			{
-				Color colour = ToColor(RunColour(run.Colour, command.Colour));
+				Color colour = ToColor(RunColour(run.Colour, command.Colour, style.Codes == "theme"));
 				if (style.Tabular || style.Spacing != 0)
 				{
 					foreach (char c in run.Text)
@@ -415,8 +415,11 @@ public sealed class CUiCanvasPainter
 		}
 	}
 
-	/// <summary>A run's colour: the words' own before any escape and after <c>§!</c>; else by <c>codes</c>, its alpha the words'.</summary>
-	private CUiRgba RunColour(char letter, CUiRgba plain)
+	/// <summary>
+	/// A run's colour, its alpha the words': the words' own before any escape and after <c>§!</c>; else by <c>codes</c> - the
+	/// theme's <c>code_X</c>, a letter it gives none the words' own; or, kept, the original's for the letter.
+	/// </summary>
+	private CUiRgba RunColour(char letter, CUiRgba plain, bool byTheme)
 	{
 		if (CTextColours.IsPlain(letter))
 		{
@@ -424,9 +427,9 @@ public sealed class CUiCanvasPainter
 		}
 		CUiLook look = _client.Look;
 		string token = "code_" + letter;
-		if (look.Has("colour", token))
+		if (byTheme)
 		{
-			return look.Colour(token) with { A = look.Colour(token).A * plain.A };
+			return look.Has("colour", token) ? look.Colour(token) with { A = look.Colour(token).A * plain.A } : plain;
 		}
 		if (CTextColours.TryGet(letter, null, _client.Colours, out CColor colour))
 		{

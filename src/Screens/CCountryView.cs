@@ -228,6 +228,20 @@ public abstract partial class CCountryView : Control
 	public bool DrawnByScene => Context?.WindowScenes.Find(WindowName) is not null;
 
 	/// <summary>
+	/// Whether the screen is made, filled and drawn once behind the loading screen (<see cref="DrawUnseen"/>): one drawn with
+	/// a scene, or one a mod declares with <c>prepare = at_load</c> (uilanguage.md, section 11.3).
+	/// </summary>
+	public bool Prepared => DrawnByScene
+		|| Context?.UiLanguage?.FindWindow(WindowName, null) is { } declared && declared.Props.Text("prepare") == "at_load";
+
+	/// <summary>
+	/// What a docked page's window is put in: the screen's scene's node of the dock's name, or the declared window itself,
+	/// where its declaration places that window - which then takes it as any window a screen puts in (uilanguage.md, 11.2).
+	/// </summary>
+	public Control? DockFor(string dock, string window) =>
+		Window is { OwnSurface: { } surface } declared ? surface.PutsIn(window) ? declared : null : SceneControl(dock);
+
+	/// <summary>
 	/// Ours, for a screen drawn with a mod's scene: the screen made, filled and shown behind the loading screen, or put away
 	/// again - so that its first opening makes no window, fills no list and compiles no shader, which held that frame some
 	/// 400 ms for BlackICE's diplomacy (frontendlook.md, section 10). Nothing is pressed and nothing is told it opened.

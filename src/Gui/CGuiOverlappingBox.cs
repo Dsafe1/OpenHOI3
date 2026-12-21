@@ -38,6 +38,22 @@ public partial class CGuiOverlappingBox : CGuiObject
 
 	private Content.Gui.EGuiTextFormat? _format;
 
+	/// <summary>Laid one under another by the same rule, left the top and right the foot: a mod's declaration may say so (uilanguage.md, section 10.3).</summary>
+	public bool Down
+	{
+		get => _down;
+		set
+		{
+			if (_down != value)
+			{
+				_down = value;
+				Arrange();
+			}
+		}
+	}
+
+	private bool _down;
+
 	/// <summary>Laid out again when its width changes - a mod's scene giving it another (frontendlook.md, section 10).</summary>
 	public override void _Notification(int what)
 	{
@@ -72,11 +88,12 @@ public partial class CGuiOverlappingBox : CGuiObject
 		}
 		// The original's figures are whole: the box's width, the first element's and the spacing.
 		// The box's own width, which is the file's unless a mod's scene has given it another (frontendlook.md, section 10).
-		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(Size.X), (int)_elements[0].Size.X,
+		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(_down ? Size.Y : Size.X),
+			(int)(_down ? _elements[0].Size.Y : _elements[0].Size.X),
 			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, Format);
 		for (int index = 0; index < _elements.Count; index++)
 		{
-			_elements[index].Position = new Vector2(places[index], 0f);
+			_elements[index].Position = _down ? new Vector2(0f, places[index]) : new Vector2(places[index], 0f);
 		}
 	}
 }

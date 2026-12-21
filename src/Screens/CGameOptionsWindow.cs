@@ -421,6 +421,7 @@ public sealed partial class CGameOptionsWindow : Control
 	/// </summary>
 	private void AddVideoRows(CGuiWindow video)
 	{
+		AddLookRows(video);
 		CGuiButton? box = video.TryFindButton(CUiScaleRow.CountersBox);
 		CGuiWindow? row = _context.Types.FindWindow(CUiScaleRow.WindowName) is null ? null
 			: CGuiWindow.Create(_context, CUiScaleRow.WindowName);
@@ -477,6 +478,53 @@ public sealed partial class CGameOptionsWindow : Control
 		// and would move under the pointer that holds its slider. Leaving without Apply puts the old one back.
 		_uiScaleSlider.Released += _ => ApplyUiScale(GetTree().Root, _options.UiScale);
 	}
+
+	/// <summary>
+	/// The rows of a declared interface's theme and density on the Video tab, where a mod declares their window and there is
+	/// something to choose (<see cref="CInterfaceLookRow"/>). In force as an arrow is pressed, the whole interface restyled
+	/// where it stands; leaving without Apply puts the old look back.
+	/// </summary>
+	private void AddLookRows(CGuiWindow video)
+	{
+		if (_context.UiLanguage is not { } language || _context.Types.FindWindow(CInterfaceLookRow.WindowName) is null)
+		{
+			return;
+		}
+		CGuiWindow row = CGuiWindow.Create(_context, CInterfaceLookRow.WindowName);
+		video.AddChild(row);
+		_themes = CInterfaceLookRow.Themes(language.Set);
+		_densities = CInterfaceLookRow.Densities(language.Set);
+		_themeValue = Row(_themes, CInterfaceLookRow.ThemeLabel, CInterfaceLookRow.ThemeValue, CInterfaceLookRow.ThemePrevious,
+			CInterfaceLookRow.ThemeNext, by => _theme = CInterfaceLookRow.Step(_themes, _theme, by));
+		_densityValue = Row(_densities, CInterfaceLookRow.DensityLabel, CInterfaceLookRow.DensityValue, CInterfaceLookRow.DensityPrevious,
+			CInterfaceLookRow.DensityNext, by => _density = CInterfaceLookRow.Step(_densities, _density, by));
+
+		CGuiTextBox? Row(IReadOnlyList<string> names, string label, string value, string previous, string next, Action<int> step)
+		{
+			if (names.Count < 2)
+			{
+				foreach (string name in new[] { label, value, previous, next })
+				{
+					if (row.TryFindElement(name) is { } element)
+					{
+						element.Visible = false;
+					}
+				}
+				return null;
+			}
+			Bind(row.TryFindButton(previous), () => Step(() => { step(-1); language.Choose(_theme, _density); }));
+			Bind(row.TryFindButton(next), () => Step(() => { step(1); language.Choose(_theme, _density); }));
+			return row.TryFindElement(value) as CGuiTextBox;
+		}
+	}
+
+	private IReadOnlyList<string> _themes = Array.Empty<string>();
+	private IReadOnlyList<string> _densities = Array.Empty<string>();
+	private CGuiTextBox? _themeValue;
+	private CGuiTextBox? _densityValue;
+
+	/// <summary>The theme and the density as the rows stand, and as they were at the last opening.</summary>
+	private string _theme = "", _density = "", _storedTheme = "", _storedDensity = "";
 
 	/// <summary>
 	/// The rows of ours on the Controls tab: the window <c>openhoi_controls_options</c>, which a mod's interface files declare
@@ -560,6 +608,12 @@ public sealed partial class CGameOptionsWindow : Control
 		}
 		// So does a sway tried.
 		CInterfaceMotion.Set(_storedSway, CInterfaceMotion.Lean);
+		// And a theme or a density.
+		if (_theme != _storedTheme || _density != _storedDensity)
+		{
+			(_theme, _density) = (_storedTheme, _storedDensity);
+			_context.UiLanguage?.Choose(_theme, _density);
+		}
 	}
 
 	private void HideTabs()
@@ -608,6 +662,12 @@ public sealed partial class CGameOptionsWindow : Control
 		if (_uiScaleSlider is not null)
 		{
 			_uiScaleSlider.Value = CUiScale.Fixed(_options.UiScale);
+		}
+		// A declared interface's theme and density as they are in force, the file's having been taken as it was loaded.
+		if (_context.UiLanguage is { } language)
+		{
+			_theme = _storedTheme = language.ChosenTheme;
+			_density = _storedDensity = language.ChosenDensity;
 		}
 		// The interface's sway and the camera's lean: the file's, or - none read - as they are in force.
 		_storedSway = own?.InterfaceSway ?? CInterfaceMotion.Sway;
@@ -826,6 +886,18 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_uiScaleValue.Text = CUiScale.Value(_options.UiScale);
 		}
+		if (_context.UiLanguage is { } look)
+		{
+			Func<string, string> localise = _context.Localisation.Localise;
+			if (_themeValue is not null)
+			{
+				_themeValue.Text = CInterfaceLookRow.Title(look.Set, CInterfaceLookRow.Held(_themes, _theme), density: false, localise);
+			}
+			if (_densityValue is not null)
+			{
+				_densityValue.Text = CInterfaceLookRow.Title(look.Set, CInterfaceLookRow.Held(_densities, _density), density: true, localise);
+			}
+		}
 		if (_swayValue is not null)
 		{
 			_swayValue.Text = CMotionRow.Value(_sway);
@@ -906,6 +978,9 @@ public sealed partial class CGameOptionsWindow : Control
 		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
 		bool compress = _compressBox?.Checked ?? _storedCompress;
 		bool keepCompress = OwnSettingsPath.Length > 0 && compress != _storedCompress;
+		// The theme and the density, in force since they were stepped to, kept where they are otherwise than at the opening.
+		bool keepLook = OwnSettingsPath.Length > 0 && (_theme != _storedTheme || _density != _storedDensity);
+		(_storedTheme, _storedDensity) = (_theme, _density);
 		if (!CUserSettingsWriter.WriteFile(stored, stored.Path ?? SettingsPath))
 		{
 			Inform("SM_ALERT", "SM_WP");
@@ -928,6 +1003,10 @@ public sealed partial class CGameOptionsWindow : Control
 				_storedScale = scale;
 			}
 			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraLean = lean };
+			if (keepLook)
+			{
+				enhanced = enhanced with { UiTheme = _theme, UiDensity = _density };
+			}
 			_storedCursors = cursors;
 			_storedSway = sway;
 			_storedLean = lean;
@@ -947,10 +1026,14 @@ public sealed partial class CGameOptionsWindow : Control
 				return;
 			}
 		}
-		else if (keepMode || keepScale || keepCursors || keepCompress || keepMotion)
+		else if (keepMode || keepScale || keepCursors || keepCompress || keepMotion || keepLook)
 		{
 			// Any other game: the keys into the file, whatever else it holds left as it is.
 			CEnhancedSettings kept = CEnhancedSettingsFile.Read(OwnSettingsPath);
+			if (keepLook)
+			{
+				kept = kept with { UiTheme = _theme, UiDensity = _density };
+			}
 			if (keepMotion)
 			{
 				_storedSway = sway;

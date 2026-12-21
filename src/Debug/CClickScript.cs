@@ -15,17 +15,20 @@ public sealed class CClickScript
 	private readonly System.Func<bool> _runHour;
 	private readonly System.Action<string>? _save;
 	private readonly System.Action<string>? _perf;
+	private readonly System.Action<string>? _look;
 
 	/// <param name="runHour">Runs one hour, answering whether the game may go on; null where there is no game.</param>
 	/// <param name="save">Saves the game under a name; null where there is no game.</param>
 	/// <param name="perf">Starts a phase of <c>--perf=</c>'s measuring under a name; null where nothing is measured.</param>
+	/// <param name="look">Puts a declared interface's theme or density in force, <c>theme=name</c> or a density's name; null where there is none.</param>
 	public CClickScript(Node host, System.Func<bool>? runHour = null, System.Action<string>? save = null,
-		System.Action<string>? perf = null)
+		System.Action<string>? perf = null, System.Action<string>? look = null)
 	{
 		_host = host;
 		_runHour = runHour ?? (() => false);
 		_save = save;
 		_perf = perf;
+		_look = look;
 	}
 
 	/// <summary>
@@ -63,6 +66,12 @@ public sealed class CClickScript
 			if (entry.StartsWith("perf:", System.StringComparison.Ordinal))
 			{
 				_perf?.Invoke(entry["perf:".Length..]);
+				continue;
+			}
+			// look:compact puts a density of the declared interface's in force, look:theme=name a theme.
+			if (entry.StartsWith("look:", System.StringComparison.Ordinal))
+			{
+				_look?.Invoke(entry["look:".Length..]);
 				continue;
 			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set

@@ -9,5 +9,6 @@ public static class CUiBoxKind
 		new[] { "overlappingelementsboxtype" }, "an overlapping box of the .gui files", new[]
 		{
 			CUiKeys.Word("from", "left", "right", "centre"),
+			CUiKeys.Word("axis", "across", "down") with { Default = "across", Doc = "its elements beside one another, or one under another" },
 		});
 }

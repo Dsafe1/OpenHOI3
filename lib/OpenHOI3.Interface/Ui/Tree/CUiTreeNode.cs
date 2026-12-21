@@ -50,6 +50,12 @@ public sealed class CUiTreeNode
 	/// <summary>The window whose declaration placed it: an element's type.</summary>
 	public string Window { get; internal set; } = "";
 
+	/// <summary>Whether its screen made it and put it at a place, so that no declaration names it (section 11.4).</summary>
+	public bool IsPlaced { get; internal set; }
+
+	/// <summary>How far from its place's point its screen says it stands, in the files' pixels.</summary>
+	public (double X, double Y)? Offset { get; internal set; }
+
 	/// <summary>Whether a patch hid it, or a variant does not place it (section 11.5): an element stays made and is hidden.</summary>
 	public bool Hidden { get; internal set; }
 

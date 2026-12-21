@@ -54,7 +54,7 @@ public partial class CNativePages : Control
 	private Func<bool> _busy = () => false;
 	private Func<string, bool> _hostOpen = _ => false;
 	private Func<string, bool> _hostCovered = _ => false;
-	private Func<string, string, Control?> _dockIn = (_, _) => null;
+	private Func<string, string, string, Control?> _dockIn = (_, _, _) => null;
 	private Func<string, CGuiWindow?> _screenWindow = _ => null;
 	private CCountryTag _player;
 	private List<CShown>? _shown;
@@ -64,10 +64,10 @@ public partial class CNativePages : Control
 	/// by no scene or has no such node.
 	/// </param>
 	public void Setup(CGuiContext context, CSimulation simulation, Func<IModPages?> pages, Func<bool> busy, Func<string, bool> hostOpen,
-		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, Control?>? dockIn = null,
+		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, string, Control?>? dockIn = null,
 		Func<string, CGuiWindow?>? screenWindow = null)
 	{
-		_dockIn = dockIn ?? ((_, _) => null);
+		_dockIn = dockIn ?? ((_, _, _) => null);
 		_screenWindow = screenWindow ?? (_ => null);
 		_context = context;
 		_simulation = simulation;
@@ -134,10 +134,14 @@ public partial class CNativePages : Control
 		window.PageActed += (action, value) => mine.Asked.Add((action, value));
 		// A docked page's window goes in its host's scene, at the node of the name the page gives, and moves with it; it
 		// fills that node. Where the host has no such node it stands over the screen at its own position.
-		if (page.Page.Dock.Length > 0 && _dockIn(page.Page.Host, page.Page.Dock) is { } dock)
+		if (page.Page.Dock.Length > 0 && _dockIn(page.Page.Host, page.Page.Dock, page.Page.Window) is { } dock)
 		{
 			dock.AddChild(window);
-			window.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			// In a declared host its surface lays it out, where the declaration places it.
+			if (dock is not CGuiWindow { OwnSurface: not null })
+			{
+				window.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			}
 		}
 		else
 		{

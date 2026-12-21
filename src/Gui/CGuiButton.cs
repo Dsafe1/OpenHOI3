@@ -589,6 +589,10 @@ public partial class CGuiButton : CGuiObject
 		get => _disabled;
 		set
 		{
+			if (_disabled == value)
+			{
+				return;                                     // a screen says it each frame of each of its rows
+			}
 			_disabled = value;
 			Tint();
 			ShowFrame();

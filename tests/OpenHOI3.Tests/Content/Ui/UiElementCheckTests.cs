@@ -31,8 +31,7 @@ public class UiElementCheckTests
 	public void A_window_placing_or_omitting_every_element_of_its_type_by_its_kind_is_clean()
 	{
 		var fixture = new UiFixture();
-		// On an engine that has `place`: what a screen makes there is not yet put into it, so 1.1.0 has it not.
-		CUiSet set = fixture.Load(Gui, CUiRegistry.Standard.WithVersion(OpenHOI3.Content.Ui.Schema.CUiVersion.Later), """
+		CUiSet set = fixture.Load(Gui, null, """
 			template = { name = flagged params = { icon } row = { icon = { name = "$icon$" } } }
 			window = {
 				name = row_window

@@ -946,8 +946,15 @@ public partial class CGuiWindow
 	/// into that node, bare where it is hosted bare, so the scene lays it out and may draw its face; else in the window
 	/// itself, as ever (frontendlook.md, section 10).
 	/// </summary>
-	public void AddBeside(Control element, string place)
+	/// <para>In a window a mod declares in the interface language, a child of the declared <c>place</c> of that name
+	/// (uilanguage.md, section 11.4); <paramref name="offset"/> is then how far from that place's point it stands, in the
+	/// files' pixels, where the screen measures from one. A screen still puts it where the files say, for any other window.</para>
+	public void AddBeside(Control element, string place, Vector2? offset = null)
 	{
+		if ((OwnSurface ?? LaidBy)?.PutAtPlace(element, this, place, offset) == true)
+		{
+			return;
+		}
 		if (Scene is not null && Host(place) is { } host)
 		{
 			host.Node.AddChild(element);
@@ -962,7 +969,8 @@ public partial class CGuiWindow
 	}
 
 	/// <summary>Whether the window's scene goes by itself as the window is hidden (<c>openhoi_going</c>).</summary>
-	public bool SceneGoes => Scene is Control scene && scene.HasMethod(GoingMethod);
+	/// <para>Or a declared window's surface, where it declares a <c>leave</c> (uilanguage.md, section 14).</para>
+	public bool SceneGoes => OwnSurface is { } surface ? surface.HasLeave : Scene is Control scene && scene.HasMethod(GoingMethod);
 
 	/// <summary>How long the scene said it takes to go, the last time the window was hidden; nought where it did not go.</summary>
 	public float SceneGoing { get; private set; }

@@ -53,8 +53,10 @@ public sealed class CUiHits
 			CUiTreeNode node = tree.Nodes[box.Node];
 			CUiComputedStyle style = styles.GetValueOrDefault(box.Node) ?? CUiComputedStyle.None;
 			CUiValue? hit = node.Props.Get("hit");
-			bool presses = node.IsElement || node.Kind.Name is "key" or "field";
-			bool swallows = node.Kind.Family == EUiKindFamily.Container && node.Props.Text("style").Length > 0;
+			// A place is a container of what a screen makes there: nothing to press of its own.
+			bool place = node.Kind.Name == "place";
+			bool presses = (node.IsElement && !place) || node.Kind.Name is "key" or "field";
+			bool swallows = (place || node.Kind.Family == EUiKindFamily.Container) && node.Props.Text("style").Length > 0;
 			if (hit?.Text == "none" || (!presses && !swallows))
 			{
 				continue;

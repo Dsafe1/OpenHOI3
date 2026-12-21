@@ -108,6 +108,15 @@ public sealed class CDiplomacyCountryEntry
 	private readonly CGuiTextBox? _threat;
 	private readonly CGuiButton? _flag;
 
+	/// <summary>Ours, for a mod's look: whether the row's country is the one the screen shows.</summary>
+	public void Mark(bool chosen)
+	{
+		if (_box is not null)
+		{
+			_box.Chosen = chosen;
+		}
+	}
+
 	/// <summary>
 	/// The threat, the name and the flag written again: set when the row is made and never again in the original, and
 	/// each hour of the game with an enhanced game's fix (diplomacyscreen.md, section 1).

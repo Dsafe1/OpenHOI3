@@ -144,6 +144,13 @@ public partial class CTooltips : CanvasLayer
 		}
 		for (Node? node = hovered; node is not null; node = node.GetParent())
 		{
+			if (node is CGuiWindow { OwnSurface.TipsAside: true } declared && !node.HasMeta(AsideMeta))
+			{
+				// A declared window says so by `tooltips = aside` (uilanguage.md, section 11.3).
+				return MapTooltipAnchor?.Invoke() is { } anchor
+					? CTooltipPlacement.AtMinimap(tooltip, (int)anchor.X, (int)anchor.Y)
+					: tooltip with { X = (int)declared.GetGlobalRect().End.X, Y = (int)hovered.GetGlobalRect().Position.Y, Below = true };
+			}
 			if (node is CanvasItem holder && node.HasMeta(AsideMeta))
 			{
 				if (MapTooltipAnchor?.Invoke() is { } corner)

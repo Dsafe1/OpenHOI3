@@ -549,10 +549,10 @@ public partial class CSession : Node
 			GD.Print($"Scenes loaded ahead: {loaded} in {scenes.ElapsedMilliseconds} ms.");
 			await screen.Drawn();
 		}
-		// The country screens a mod draws with scenes made and drawn once behind the loading screen (CCountryView.DrawUnseen).
+		// The country screens a mod draws with scenes, or declares to be prepared, made and drawn once behind the loading screen (CCountryView.DrawUnseen).
 		var screens = Stopwatch.StartNew();
 		var unseen = AllScreens
-			.Where(view => view is { DrawnByScene: true }).Select(view => view!).ToList();
+			.Where(view => view is { Prepared: true }).Select(view => view!).ToList();
 		if (unseen.Count > 0)
 		{
 			foreach (CCountryView view in unseen)
@@ -563,7 +563,7 @@ public partial class CSession : Node
 				view.DrawUnseen(false);
 				await screen.Breathe();
 			}
-			GD.Print($"Screens drawn with scenes made in {screens.ElapsedMilliseconds} ms.");
+			GD.Print($"Screens made and drawn once: {unseen.Count} in {screens.ElapsedMilliseconds} ms.");
 		}
 		// And one of each window declared in the interface language (CUiClient.ShowUnseen).
 		if (_gui?.UiLanguage is { } language)
@@ -1669,6 +1669,10 @@ public partial class CSession : Node
 			_minimap.Setup(gui, _mapView);
 			layer.AddChild(_minimap);
 			layer.MoveChild(_minimap, 1);
+			if (gui.UiLanguage is { } uiLanguage)
+			{
+				uiLanguage.Minimap = () => IsInstanceValid(_minimap) ? _minimap?.RestingRect : null;
+			}
 			// A mod's scene drawing the bar may move itself - sway, slide - and the minimap, laid beside the bar by the
 			// engine, moves with it (frontendlook.md, section 10).
 			if (messageLog.Bar?.Scene is Control barScene)
@@ -3318,11 +3322,11 @@ public partial class CSession : Node
 	}
 
 	/// <summary>Where a docked page's window goes: the node of that name in its host's scene - the top bar's for <c>hud</c>.</summary>
-	private Control? DockIn(string host, string dock)
+	private Control? DockIn(string host, string dock, string window)
 	{
 		return host.Equals(CNativePages.HudHost, System.StringComparison.OrdinalIgnoreCase)
 			? _topBar?.SceneControl(dock)
-			: ScreenNamed(host)?.SceneControl(dock);
+			: ScreenNamed(host)?.DockFor(dock, window);
 	}
 
 	/// <summary>A country screen opened by its name, as its tab opens it; nothing where it is open. False for no such screen.</summary>
@@ -4688,7 +4692,7 @@ public partial class CSession : Node
 	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
-	/// those keys - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
+	/// those keys, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
@@ -5699,7 +5703,11 @@ public partial class CSession : Node
 		{
 			MakeWantedSavesNow();
 			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
-		}, SaveBySwitch, PerfPhase).Run(points);
+		}, SaveBySwitch, PerfPhase, look =>
+		{
+			bool theme = look.StartsWith("theme=", System.StringComparison.Ordinal);
+			_gui?.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
+		}).Run(points);
 	}
 
 	/// <summary>A <c>--click=</c> script's <c>perf:name</c>: a phase of <c>--perf=</c>'s measuring, and at <c>end</c> the sums and quit.</summary>

@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Settings;
 using OpenHOI3.Content.Ui;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Ui.Tokens;
@@ -58,7 +59,10 @@ public sealed class CUiClient
 		CUiOlderMeans.Check(set, context.WindowScenes, context.WindowMotions, CDiagnostics.Problem);
 		GD.Print($"Interface language: {set.Files.Count} files, {set.Windows.Count} windows, {set.Styles.Count} styles, "
 			+ $"{set.Themes.Count} themes read in {clock.ElapsedMilliseconds} ms.");
-		return new CUiClient(directories, context, set);
+		var client = new CUiClient(directories, context, set);
+		CEnhancedSettings own = CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(directories), _ => { });
+		client.Choose(own.UiTheme, own.UiDensity);
+		return client;
 	}
 
 	public CUiSet Set { get; private set; }
@@ -107,6 +111,9 @@ public sealed class CUiClient
 		_trees.Clear();
 		StyleChains.Clear();
 	}
+
+	/// <summary>Where the minimap rests, handed in by the game's session: the anchor <c>minimap</c>; null with no game.</summary>
+	public Func<Rect2?>? Minimap { get; set; }
 
 	/// <summary>The width last given a window of a name by what holds it (<see cref="CUiSurface.Give"/>).</summary>
 	internal Dictionary<string, double> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);

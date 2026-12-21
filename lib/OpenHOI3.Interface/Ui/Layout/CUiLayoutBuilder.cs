@@ -41,6 +41,15 @@ public sealed class CUiLayoutBuilder
 	/// <summary>Where an element's <c>.gui</c> declaration puts it, in its parent's inner rectangle; null where none.</summary>
 	public Func<CUiTreeNode, CUiRect?>? Declared { get; init; }
 
+	/// <summary>
+	/// The keys a window its screen put in this one declares for itself (section 11.4): where a <c>free</c> stands it -
+	/// <c>at from left right top bottom</c> - and its <c>margin</c>, for whatever its placement does not say.
+	/// </summary>
+	public Func<CUiTreeNode, CUiProps?>? Own { get; init; }
+
+	/// <summary>The keys of <see cref="Own"/>.</summary>
+	public static IReadOnlyList<string> OwnKeys { get; } = new[] { "at", "from", "left", "right", "top", "bottom", "margin" };
+
 	/// <summary>The states a node is in, for the face it is laid out in; at rest where not given.</summary>
 	public Func<CUiTreeNode, IReadOnlySet<string>>? StatesOf { get; init; }
 
@@ -67,6 +76,10 @@ public sealed class CUiLayoutBuilder
 	{
 		IReadOnlySet<string> states = StatesOf?.Invoke(node) ?? CUiTreeNode.EmptyStates;
 		CUiProps props = node.EffectiveProps(_conditions, states);
+		if (node.Kind.Name == "window" && node.Children.Count == 0 && Own?.Invoke(node) is { Count: > 0 } own)
+		{
+			props = new CUiProps(own.All.Where(prop => !props.Has(prop.Key)).Concat(props.All).ToList());
+		}
 		CUiComputedStyle style = _sheet.Compute(props.Text("style"), states, _conditions, node);
 		Styles[node.Id] = style;
 		bool writes = node.Kind.Schema.Find("as")?.Types.Any(type => type.Type == Content.Ui.Schema.EUiType.TextStyle) == true;
@@ -126,6 +139,10 @@ public sealed class CUiLayoutBuilder
 		if (parent?.Kind == EUiBoxKind.Free)
 		{
 			Free(box, node, props);
+			if (node.Offset is { } offset && node.Parent is { } place)
+			{
+				Stand(box, offset, place.EffectiveProps(_conditions));
+			}
 		}
 		if (box.Kind == EUiBoxKind.Grid)
 		{
@@ -220,6 +237,18 @@ public sealed class CUiLayoutBuilder
 		{
 			box.Declared = Declared?.Invoke(node);
 		}
+	}
+
+	/// <summary>
+	/// What its screen puts so far from a place's point: the point is the place's <c>origin</c>, in its own box, and the
+	/// distance the files' pixels times its <c>spread</c>, so a smaller triangle keeps its countries where they belong.
+	/// </summary>
+	private void Stand(CUiBox box, (double X, double Y) offset, CUiProps place)
+	{
+		(double x, double y) = place.Get("origin") is { Items.Count: 2 } origin
+			? (Look.NumberOf(origin.Items[0]), Look.NumberOf(origin.Items[1])) : (0, 0);
+		double spread = Figure(place.Get("spread"), 1);
+		box.At = (x + offset.X * spread, y + offset.Y * spread);
 	}
 
 	private void Grid(CUiBox box, CUiProps props)

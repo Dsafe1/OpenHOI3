@@ -1917,3 +1917,7 @@ wrong before the font's own arithmetic was read.
   and its leader window declared in `.ui` files, their scenes and generators gone. Windows' ways in and out, veils over the
   whole interface, presses, shields, gliding lists with rails, windows a screen puts in another, facts, icons as meters;
   windows laid out once seen, drawn once behind the loading screen, long lists freed by steps. `uilanguage.md`, section 24.
+- **Stage 1's third proof** (2026-12-22, enhanced look branch): the Diplomacy screen declared, at two densities, switched live
+  from the Video options with the screen open; its fourteen scenes and their generator gone. Places a screen puts elements in,
+  `states_of`, swept rules, tooltips aside, windows prepared at load, native pages docked in a declared window, a figure's
+  range, `ui_theme` and `ui_density`. `uilanguage.md`, section 24.

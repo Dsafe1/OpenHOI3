@@ -42,6 +42,10 @@ public static class CUiKeys
 	public static CUiKey Pair(string name) =>
 		new(name) { Types = new[] { CUiValueTypes.Pair }, Item = CUiValueTypes.Number };
 
+	/// <summary>Two lengths, each a figure, a token or an expression: a place, a size.</summary>
+	public static CUiKey Point(string name) =>
+		new(name) { Types = new[] { CUiValueTypes.Pair }, Item = CUiValueTypes.Length };
+
 	public static CUiKey List(string name, CUiValueType item) =>
 		new(name) { Types = new[] { CUiValueTypes.List }, Item = item };
 

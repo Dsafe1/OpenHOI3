@@ -72,6 +72,9 @@ public partial class CMinimapView : Control
 	/// <summary>The picture on the screen, or null where there is none.</summary>
 	public Rect2? PictureRect => _picture?.GetGlobalRect();
 
+	/// <summary>The picture where it rests, whatever carries the minimap for the moment.</summary>
+	public Rect2? RestingRect => _picture?.GetRect();
+
 	/// <summary>The picture's middle in the minimap's own pixels, unscaled, or its own middle where there is none.</summary>
 	public Vector2 PictureMiddle => _picture is { } picture ? picture.GetRect().GetCenter() : Size / 2f;
 

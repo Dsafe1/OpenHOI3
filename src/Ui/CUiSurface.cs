@@ -157,6 +157,9 @@ public partial class CUiSurface : Control, IUiMoving
 	private readonly HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _beside = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>The nodes whose face follows an element's states (<c>states_of</c>, section 9.4), by that element's name.</summary>
+	private readonly Dictionary<string, List<CUiTreeNode>> _following = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>
 	/// The width what holds the window gives it (section 11.2): a list its rows, a declared window one its screen put in it.
 	/// The width last given a window of the name is what the next one is first laid out in, so a row is laid out once.
@@ -202,8 +205,17 @@ public partial class CUiSurface : Control, IUiMoving
 	{
 		_watched.Clear();
 		_beside.Clear();
+		_following.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
+			if (node.Props.Text("states_of") is { Length: > 0 } followed)
+			{
+				if (!_following.TryGetValue(followed, out List<CUiTreeNode>? followers))
+				{
+					_following[followed] = followers = new List<CUiTreeNode>();
+				}
+				followers.Add(node);
+			}
 			foreach (CUiWhen when in node.Whens)
 			{
 				WatchOf(when.Conditions);
@@ -254,6 +266,9 @@ public partial class CUiSurface : Control, IUiMoving
 		}
 	}
 
+	/// <summary>Whether the declaration places a window of the files' top level by that name, for whoever makes it to put in.</summary>
+	public bool PutsIn(string window) => _client.Set.PutIn.Contains($"{_type.Name}/{window}");
+
 	/// <summary>
 	/// A window its screen put in this one (section 11.2) that the declaration places: seated as an element is, laid out
 	/// where its node stands and drawn by its own surface - or as its files have it, where nothing declares it.
@@ -270,6 +285,146 @@ public partial class CUiSurface : Control, IUiMoving
 		_client.Animator(this).Want(this);
 	}
 
+	// ---- what its screen makes at a place (section 11.4) -----------------------------------------------------------------
+
+	private readonly List<(CUiPlacedItem Item, Control Control)> _placed = new();
+	private int _placedCount;
+	private bool _grown;
+
+	/// <summary>
+	/// An element its screen made, put at a place the declaration has: a child of that place's node, laid out and drawn as
+	/// one the declaration names. Added to the window that holds the place; false where the declaration has no such place,
+	/// and it is left where its screen puts it.
+	/// </summary>
+	public bool PutAtPlace(Control element, CGuiWindow holder, string place, Vector2? offset)
+	{
+		string window = holder.GuiType?.Name ?? _type.Name;
+		string? kind = element switch
+		{
+			CGuiWindow => "window",
+			CGuiButton { IsCheckbox: true } => "checkbox",
+			CGuiButton => "button",
+			CGuiIcon => "icon",
+			CGuiTextBox => "text",
+			_ => null,
+		};
+		if (kind is null || !_tree.Elements.Contains(place))
+		{
+			return false;
+		}
+		// Known by a number of its own, never used again: a list of markers is made anew at every filter.
+		string name = $"{place}#{++_placedCount}";
+		var item = new CUiPlacedItem(window, place, name, kind) { Offset = offset is { } at ? (at.X, at.Y) : null };
+		_placed.Add((item, element));
+		holder.AddChild(element);
+		Adopt(window, name, element);
+		element.TreeExited += () => Callable.From(LetGo).CallDeferred();
+		Grown();
+		return true;
+	}
+
+	/// <summary>Whatever was put at a place and is freed, or was taken elsewhere, let go.</summary>
+	private void LetGo()
+	{
+		if (!IsInstanceValid(this))
+		{
+			return;
+		}
+		int before = _placed.Count;
+		for (int i = _placed.Count - 1; i >= 0; i--)
+		{
+			Control control = _placed[i].Control;
+			if (IsInstanceValid(control) && !control.IsQueuedForDeletion() && control.GetParent() is not null)
+			{
+				continue;
+			}
+			_placed.RemoveAt(i);
+			if (_seatOf.Remove(control, out CUiSeat? seat))
+			{
+				_seats.Remove(seat);
+				_told.Remove(seat);
+			}
+		}
+		if (_placed.Count != before)
+		{
+			Grown();
+		}
+	}
+
+	private void Grown()
+	{
+		_grown = true;
+		_seatByNode.Clear();
+		if (IsInsideTree())
+		{
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	/// <summary>The window's tree under the look: shared by every window of the declaration, until its screen puts something at a place of this one.</summary>
+	private CUiTree TreeNow() => _placed.Count == 0 ? _client.TreeOf(_declared, _conditions)
+		: CUiTreeBuilder.Build(_client.Set, _declared, _conditions, _ => { }, Look, _placed.Select(placed => placed.Item).ToList());
+
+	/// <summary>
+	/// The tree made again with what now stands at its places. The nodes that stayed keep their states and whatever is
+	/// easing: what the declaration names is the same nodes in the same order, what a screen put there is known by its name.
+	/// </summary>
+	private void Grow()
+	{
+		CUiTree was = _tree;
+		_tree = TreeNow();
+		_seatByNode.Clear();
+		var now = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		int count = 0;
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			now[node.IsPlaced ? node.Name : "." + count++] = node.Id;
+		}
+		var moved = new Dictionary<int, int>();
+		count = 0;
+		foreach (CUiTreeNode node in was.Nodes)
+		{
+			if (now.TryGetValue(node.IsPlaced ? node.Name : "." + count++, out int id))
+			{
+				moved[node.Id] = id;
+			}
+		}
+		var lives = _life.ToList();
+		_life.Clear();
+		foreach ((int id, CUiNodeLife life) in lives)
+		{
+			if (moved.TryGetValue(id, out int to))
+			{
+				_life[to] = life;
+			}
+		}
+		List<int> active = _active.Where(moved.ContainsKey).Select(id => moved[id]).ToList();
+		_active.Clear();
+		_active.UnionWith(active);
+		_targets.Clear();
+		_hover = moved.GetValueOrDefault(_hover, -1);
+		_held = moved.GetValueOrDefault(_held, -1);
+		Watch();
+	}
+
+	private string _ownKeys = "";
+
+	/// <summary>The keys the window declares for the <c>free</c> of a window it is put in, as they stand now (section 11.4).</summary>
+	public CUiProps OwnKeys { get; private set; } = CUiProps.Empty;
+
+	private void TakeOwnKeys()
+	{
+		var keys = new CUiProps(_tree.Root.EffectiveProps(_conditions).All
+			.Where(prop => CUiLayoutBuilder.OwnKeys.Contains(prop.Key, StringComparer.OrdinalIgnoreCase)).ToList());
+		string written = string.Join(" ", keys.All.Select(prop => $"{prop.Key}={prop.Value}"));
+		if (written != _ownKeys)
+		{
+			_ownKeys = written;
+			OwnKeys = keys;
+			_window.TellSurface();
+		}
+	}
+
 	// ---- the window's coming and going, and its veil (sections 14 and 16) ---------------------------------------------
 
 	private CUiAnimationPlay.Spec? _motion;
@@ -281,6 +436,12 @@ public partial class CUiSurface : Control, IUiMoving
 
 	/// <summary>Whether its <c>leave</c> is playing: the window still drawn, taking no pointer, freed once it has played.</summary>
 	public bool Leaving => _leaving;
+
+	/// <summary>Whether it declares a way out, so that whoever hides it asks it to go first.</summary>
+	public bool HasLeave => _declared.Props.Get("leave") is not null;
+
+	/// <summary>Whether the tooltips of what is in it stand aside (<c>tooltips = aside</c>, section 11.3): over the minimap's corner.</summary>
+	public bool TipsAside => _declared.Props.Text("tooltips") == "aside";
 
 	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(_declared.Props.Get(key), Look);
 
@@ -452,9 +613,14 @@ public partial class CUiSurface : Control, IUiMoving
 	/// </summary>
 	private void ApplyMotion(CUiAnimFrame frame)
 	{
-		if (frame.Reveal < 1 || frame.Sweep < 1 || frame.FlashStrength > 0 || frame.PulseKey.Length > 0)
+		if (frame.Reveal < 1 || frame.FlashStrength > 0 || frame.PulseKey.Length > 0)
 		{
-			_client.NotBuilt("window motion", "a window's reveal, sweep, flash or pulse: its moves and fades are played");
+			_client.NotBuilt("window motion", "a window's reveal, flash or pulse: its moves, its fades and its rules' sweep are played");
+		}
+		if (frame.Sweep != _sweep)
+		{
+			_sweep = frame.Sweep;
+			SweepRules();
 		}
 		var delta = new Vector2((float)frame.Dx, (float)frame.Dy);
 		_window.Position += delta - _motionDelta;
@@ -467,6 +633,25 @@ public partial class CUiSurface : Control, IUiMoving
 			_window.RotationDegrees = (float)frame.Turn;
 		}
 		PlaceVeil();
+	}
+
+	private double _sweep = 1;
+
+	/// <summary>Every rule with <c>sweep = yes</c> painted as far out as the motion has it, a text's room and all else as they stand.</summary>
+	private void SweepRules()
+	{
+		if (_list is null)
+		{
+			return;
+		}
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			if (node.Kind.Name == "rule" && node.Props.Get("sweep")?.IsTrue == true)
+			{
+				_drawer.Repaint(_list, node.Id);
+			}
+		}
+		Paint();
 	}
 
 	/// <summary>The veil over what it covers - the screen, or the window's host - in the window's own coordinates.</summary>
@@ -653,6 +838,17 @@ public partial class CUiSurface : Control, IUiMoving
 		{
 			return false;                                   // what it was told is kept until it is seen (_Notification)
 		}
+		if (_grown)
+		{
+			_grown = false;
+			_told.Clear();
+			Grow();
+			if (!_rebuild)
+			{
+				TakeElements();
+				Relayout(now, restyled: false);
+			}
+		}
 		if (_rebuild)
 		{
 			_rebuild = false;
@@ -673,7 +869,7 @@ public partial class CUiSurface : Control, IUiMoving
 			{
 				layout = true;                              // another picture, of another size
 			}
-			if (seat.Control is CGuiWindow { OwnSurface: { } put } && put.LaidSize != seat.PutSize)
+			if (seat.Control is CGuiWindow { OwnSurface: { } put } && (put.LaidSize != seat.PutSize || !ReferenceEquals(put.OwnKeys, seat.PutKeys)))
 			{
 				layout = true;                              // a window put in this one laid out to another size
 			}
@@ -698,9 +894,17 @@ public partial class CUiSurface : Control, IUiMoving
 				seat.Shown = shown;
 				layout = true;
 			}
-			if (NodeOf(seat) is { } stated)
+			HashSet<string>? states = null;
+			if (NodeOf(seat) is { } stated && !stated.Props.Has("states_of"))
 			{
-				aimed |= Aim(stated, StatesOf(seat.Control));
+				aimed |= Aim(stated, states = StatesOf(seat.Control));
+			}
+			if (_following.TryGetValue(seat.Name, out List<CUiTreeNode>? following))
+			{
+				foreach (CUiTreeNode follower in following)
+				{
+					aimed |= Aim(follower, new HashSet<string>(states ?? StatesOf(seat.Control), StringComparer.OrdinalIgnoreCase));
+				}
 			}
 		}
 		_told.Clear();
@@ -793,7 +997,8 @@ public partial class CUiSurface : Control, IUiMoving
 	/// <summary>The tree taken again under the look - its variants, its styles - laid out and painted; nothing made or freed.</summary>
 	public void Restyle()
 	{
-		_tree = _client.TreeOf(_declared, _conditions);
+		_tree = TreeNow();
+		_grown = false;
 		_seatByNode.Clear();
 		Watch();
 		_life.Clear();
@@ -828,6 +1033,13 @@ public partial class CUiSurface : Control, IUiMoving
 
 	private void Build(double now)
 	{
+		TakeElements();
+		Relayout(now, restyled: true);
+	}
+
+	/// <summary>What each element holds now, taken: its words, whether it is shown, its states.</summary>
+	private void TakeElements()
+	{
 		foreach (CUiSeat seat in _seats)
 		{
 			seat.Words = IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
@@ -837,7 +1049,13 @@ public partial class CUiSurface : Control, IUiMoving
 				LifeOf(node.Id).States = StatesOf(seat.Control);
 			}
 		}
-		Relayout(now, restyled: true);
+		foreach ((string name, List<CUiTreeNode> followers) in _following)
+		{
+			foreach (CUiTreeNode follower in followers)
+			{
+				LifeOf(follower.Id).States = new HashSet<string>(StatesOf(name), StringComparer.OrdinalIgnoreCase);
+			}
+		}
 	}
 
 	private void Relayout(double now, bool restyled)
@@ -850,6 +1068,7 @@ public partial class CUiSurface : Control, IUiMoving
 			Pictures = _client.Pictures,
 			Words = WordsFor,
 			Declared = DeclaredRect,
+			Own = node => SeatOf(node)?.Control is CGuiWindow { OwnSurface: { } put } ? put.OwnKeys : null,
 			StatesOf = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) ? life.States : NoStates,
 			Anchors = _anchors,
 			// A window its screen has not put in yet is not there.
@@ -891,12 +1110,14 @@ public partial class CUiSurface : Control, IUiMoving
 				life.Tween = null;
 			}
 		}
+		TakeOwnKeys();
 		_drawer = new CUiDrawListBuilder(_tree, _root, _layout.Styles, look)
 		{
 			Pictures = _client.Pictures,
 			Sources = _sources,
 			Measure = _client.Measure,
 			Live = LiveStyle,
+			Sweep = _ => _sweep,
 			Moving = id => _active.Contains(id) && _life.TryGetValue(id, out CUiNodeLife? life) && life.Tween?.Moving(_now) == true,
 			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
 		};
@@ -1066,17 +1287,22 @@ public partial class CUiSurface : Control, IUiMoving
 			{
 				PlaceList(list, props, new Rect2(control.OffsetLeft, control.OffsetTop, (float)rect.W, (float)rect.H));
 			}
-			else if (control is CGuiOverlappingBox box_ && props.Has("from"))
+			else if (control is CGuiOverlappingBox box_)
 			{
-				box_.Format = props.Text("from") switch
+				box_.Down = props.Text("axis") == "down";
+				if (props.Has("from"))
 				{
-					"right" => EGuiTextFormat.Right, "centre" => EGuiTextFormat.Centre, _ => EGuiTextFormat.Left,
-				};
+					box_.Format = props.Text("from") switch
+					{
+						"right" => EGuiTextFormat.Right, "centre" => EGuiTextFormat.Centre, _ => EGuiTextFormat.Left,
+					};
+				}
 			}
 			else if (control is CGuiWindow { OwnSurface: { } put })
 			{
 				put.Give(rect.W);
 				seat.PutSize = put.LaidSize;
+				seat.PutKeys = put.OwnKeys;
 			}
 			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
 			{
@@ -1161,7 +1387,8 @@ public partial class CUiSurface : Control, IUiMoving
 				list.DropBar();
 				made = new CUiRail(_client, list);
 				_rails[list] = made;
-				_window.AddChild(made);
+				// Beside the list, in the window it stands in - one inside this window goes and comes with its rails.
+				(list.GetParent() ?? _window).AddChild(made);
 			}
 			made.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
 			made.Position = new Vector2(room.End.X - width, room.Position.Y);
@@ -1249,7 +1476,7 @@ public partial class CUiSurface : Control, IUiMoving
 		{
 			Hover(-1);
 		}
-		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _told.Count > 0)
+		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0)
 			&& IsInsideTree() && IsVisibleInTree())
 		{
 			_client.Animator(this).Want(this);

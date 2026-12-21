@@ -866,7 +866,8 @@ Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a 
 `as = ring` a pie's slices as a ring (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames; a `list`'s are
 `scroll = glide` or `rows`, `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
-`centre`: today's `openhoi_format`); a `window`'s are a window's (section 11); a `place`'s are a container's, for it
+`centre`: today's `openhoi_format`) and `axis` (`across`, `down`); an `icon`'s `as = flag` the plain flag of the country it
+shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
 
 ## 11. A declared window and the original's names
@@ -944,11 +945,22 @@ A screen builds some elements itself and puts them at a `positionType`'s numbers
 window **a `place` of that name is a container, and what the screen makes there becomes its children**
 (`CGuiWindow.AddBeside`, already built for the scenes):
 
-    place = { name = "continent_offset" as = flow per_line = 3 gap = 6 item = chip }
+    place = { name = "continent_offset" as = grid columns = 3 gap = 5
+              item = { style = chip width = fill height = @size.chip } }
+    place = { name = "alignment_origo" as = free origin = { @size.origo_x @size.origo_y } spread = @number.origo_spread
+              item = { style = marker draw = both width = 20 height = 20 } }
 
-`as` is any container kind; `item` is a style, or a template, every such child is given. Where the screen makes
-windows there (the factions' boxes), each is drawn by its own type's declaration. A `place` the declaration omits
-leaves what the screen makes where the files put it.
+`as` is any container kind. **`item`** is the style every such child is given, or a block of the keys it is given:
+`style`, `draw`, `fit`, `least`, `width`, `height` - never a template: a window made there is drawn by its own type's
+declaration, and an element is one element. A `place` the declaration omits leaves what the screen makes where the files
+put it.
+
+**In a `free` place** a screen may measure from the place's point - the alignment triangle's countries, so many of the
+files' pixels from `alignment_origo`. **`origin`** says where in the place that point stands, **`spread`** how many units
+one of the files' pixels is there: a smaller triangle keeps every country where it belongs. **A window put in one says
+itself where it stands**, by the child's keys written at the root of its own declaration - `at`, `from`, `left`, `right`,
+`top`, `bottom`, `margin` - which a `when` there may change: a faction's badge is over the triangle, or at its left or its
+right, by its own symbol's frame, and its parent knows nothing of factions.
 
 ### 11.5 Variants and the one set of elements
 
@@ -1274,8 +1286,10 @@ a patch. The conditions [engine]:
 | `not = { ... }` | none of those inside hold |
 
 `density`, `theme` and the screen's width are resolved as the tree is built or the choice changes; the rest are
-watched and cost nothing until what they watch changes. The diplomacy screen's faction badge standing on end where its
-picture's frame says Comintern or Axis is `when = { of = "faction_symbol_button" frame = 1 turn = -90 ... }`.
+watched and cost nothing until what they watch changes. The diplomacy screen's faction badge standing upright at the
+triangle's side where its picture's frame says Comintern or Axis is `when = { of = "faction_symbol_button" frame = 1
+from = upper_left at = { 0 20 } }`, and its parts' places with it; its name down it is `|letters` (13.3). Nothing is
+turned, so what is pressed and what is read stay upright.
 
 ### 13.3 Sources and bindings
 
@@ -1296,7 +1310,10 @@ A binding may be the whole of a key's value wherever the schema says "bindable":
 **Formats** follow a bar: `"[data.balance|signed]"`, `"[data.share|percent]"`, `"[item.days|whole]"`,
 `"[element:name.plain|upper]"`. A **ramp** turns a number into a colour: `colour = "[element:threat.plain|ramp:threat]"`
 with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
-the nations' threat figure, which the scene coloured in code. Formats are registered kinds; they never read the game.
+the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
+between two, held to nought and one, which is what a `meter` takes: `value =
+"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. Formats are
+registered kinds; they never read the game.
 
 **`each`** repeats a container's content for every entry of a list in `data`:
 
@@ -2988,3 +3005,50 @@ another, facts, icons as meters and fitted, a box's `from`, windows beside one a
 `on_press` and the other actions, controllers, pages' data and `each`; `scroll`, `view`,
 `deck`, `group` effects, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
 materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
+
+### Found while building Diplomacy
+
+Stage 1's third proof (2026-12-22): `country_diplomacy` and the thirteen windows in it, in BlackICE's
+`interface/openhoi/ui/diplomacy.ui`, at `default` and at `compact`, switched live with the screen open. Fourteen scenes and
+their generator of 1,236 lines gave way to one file of some 600 and the theme's tokens. What the language had not, and now has:
+
+- **A `place` is built** (11.4): what a screen puts there - by the `CGuiWindow.AddBeside` it already called - becomes nodes of
+  that window's own tree, named `place#n` in the order put, and leaves it as the screen frees it. `item` as a block, `origin`,
+  `spread`, and a put-in window's own place keys are this proof's; a badge's `turn = -90` is gone from the text above.
+- **`at`, `size` and `origin` take lengths** - tokens and expressions - as 10.1 always said of a `free`'s child; the reader had
+  taken bare figures alone.
+- **`states_of`** (10.3), **a window's `sweep`** (14: every `rule` with `sweep = yes` drawn out from its left),
+  **`tooltips = aside`** and **`prepare = at_load`** (11.3), the formats **`range`** and **`letters`**, a box's **`axis`**, an
+  icon's **`as = flag`**, are drawn and at 1.1.0. The anchor **`minimap`** is the game's own, where it rests; `topbar` is still
+  the empty rectangle.
+- **`codes = theme` is the theme's colours alone**: a letter it gives no `code_X` is written in the words' own colour, no longer
+  in the original's - whose black is unreadable on a dark plate. `keep` is the original's alone.
+- **A list's own `columns` was not needed**: a head and rows that each hold a `grid` of one `columns` set stand true so long as
+  their inner widths are the same, its `fill` tracks included. The key waits at 1.2.0 for a set with `fit` tracks.
+- **A list's rail belongs to the window the list stands in**: added to the declared window at the root it stood at the wrong
+  place, and stayed when a window inside was hidden.
+- **A screen that is a whole window over several columns** - the original's `alignment`, whose filters stand in one column and
+  whose triangle in the next - is laid over the page's columns in a `stack`, measured by the same tokens.
+- **A docked native page** (`nativepages.md`, section 7) names a dock of the host's scene. Where the host is declared, its
+  declaration places the page's window by name, as any window a screen puts in; `dock` is not looked at.
+- **What the screen says of itself** that a scene had worked out: `CDiplomacyView` marks `Chosen` the row's button, the member's
+  flag and the marker of the country shown, the lister last pressed and the panel's part shown. Nothing of the original's look
+  changes with it.
+- **A country screen goes by its declared `leave`** as it went by its scene's (`CCountryView.Close`).
+
+**The choice** (18): `ui_theme` and `ui_density` are read as the interface is loaded; the rows are BlackICE's
+`openhoi_interface_options`, itself declared, on the Video tab, in force as an arrow is pressed and put back by Back.
+`--click=`'s step `look:compact` does the same in a scripted run.
+
+**Measured** on an export, BlackICE, Italy, 1788 x 1056, against 19.2's budgets, milliseconds a frame:
+
+| | paused: median / worst | clock at the top speed: median / worst |
+| --- | --- | --- |
+| no screen open | 2.8 / 4.6 | 3.7 / 47 |
+| opening | 3.5 / 23.8 | 4.5 / 61 |
+| open, at rest | 3.5 / 4.1 (37 with a collection) | 4.6 / 30 |
+| the switch to compact, and back | 15 and 12 of restyling, 112 surfaces | 34 and 14, 118 surfaces |
+
+The switch is inside its 100. Opening paused is inside its 25. With the clock running the worst frames are the game's own - a day
+turned, the borders - and collections of 17 to 24, which the same run has with no screen open. **At rest the surfaces make and
+lay out nothing**; the screen itself still writes its figures every frame, as in the original's look (some 46 KB a frame).
