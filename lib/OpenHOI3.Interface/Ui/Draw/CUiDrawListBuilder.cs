@@ -1,0 +1,554 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface.Ui.Bindings;
+using OpenHOI3.Interface.Ui.Layout;
+using OpenHOI3.Interface.Ui.Motion;
+using OpenHOI3.Interface.Ui.Shapes;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Interface.Ui.Draw;
+
+/// <summary>
+/// Paints a laid-out window into its display list (<c>docs/mechanics/uilanguage.md</c>, sections 9, 10.2, 14.1 and 19.1).
+/// For each node, in the order drawn: a transform where it is lifted, scaled or turned; a group where it is one; its
+/// style's layers in the order written - a <c>fill</c> its shape filled (or through its material), a <c>line</c>, a
+/// <c>shadow</c>, a <c>glow</c>, a <c>bar</c>, a <c>picture</c> fitted as CSS's <c>object-fit</c>; then its content - words,
+/// a picture part, a meter; a clip where it clips; its children; and what closes them. **Every alpha is multiplied in**
+/// (section 7): a colour's own, its layer's <c>alpha</c>, the node's <c>opacity</c> and every ancestor's, the window's
+/// fade - but inside a <c>group</c>, whose one opacity is the group's. A layer of <c>snap = none</c>, and a node its
+/// motion is moving, are drawn where layout put them unrounded; otherwise on the rounded rectangle. An element drawn
+/// <c>own</c> or <c>both</c> draws its own picture and words, and the list only its style's layers where it has them.
+/// </summary>
+public sealed class CUiDrawListBuilder
+{
+	private readonly CUiTree _tree;
+	private readonly CUiBox _root;
+	private readonly IReadOnlyDictionary<int, CUiComputedStyle> _styles;
+	private readonly CUiLook _look;
+	private readonly Dictionary<int, CUiBox> _boxes = new();
+	private readonly Dictionary<int, int> _parents = new();
+
+	public CUiDrawListBuilder(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles, CUiLook look)
+	{
+		_tree = tree;
+		_root = root;
+		_styles = styles;
+		_look = look;
+		foreach (CUiBox box in CUiDrawOrder.Walk(root, tree))
+		{
+			_boxes[box.Node] = box;
+			foreach (CUiBox child in box.Children)
+			{
+				_parents[child.Node] = box.Node;
+			}
+		}
+	}
+
+	public IUiPictures? Pictures { get; init; }
+
+	public IUiSources? Sources { get; init; }
+
+	/// <summary>What a node writes, as for layout: a label's words in the mod's language, what a screen wrote into a text.</summary>
+	public Func<CUiTreeNode, string?>? Words { get; init; }
+
+	/// <summary>For a roll's characters, each set where the text's own advances put it; the whole text where none is given.</summary>
+	public IUiTextMeasure? Measure { get; init; }
+
+	/// <summary>The window's fade as it comes and goes.</summary>
+	public double Fade { get; set; } = 1;
+
+	/// <summary>A node's face as its motion has it now; its computed face where null.</summary>
+	public Func<int, CUiComputedStyle?>? Live { get; set; }
+
+	/// <summary>Whether a node's motion moves its edges now: it is drawn unsnapped.</summary>
+	public Func<int, bool>? Moving { get; set; }
+
+	/// <summary>A node's value's change as it plays now.</summary>
+	public Func<int, CUiChangeFrame?>? Changes { get; set; }
+
+	/// <summary>How far a rule with <c>sweep = yes</c> is drawn out, nought to one.</summary>
+	public Func<int, double>? Sweep { get; set; }
+
+	public CUiDrawList Build()
+	{
+		var list = new CUiDrawList();
+		Paint(list, _root, 1);
+		list.Built();
+		return list;
+	}
+
+	private void Paint(CUiDrawList list, CUiBox box, double inherited)
+	{
+		(List<CUiDrawCommand> before, List<CUiDrawCommand> after, double passed) = Own(box, inherited);
+		list.Add(box.Node, before, closing: false);
+		foreach (CUiBox child in CUiDrawOrder.Children(box, _tree))
+		{
+			Paint(list, child, passed);
+		}
+		list.Add(box.Node, after, closing: true);
+	}
+
+	/// <summary>A node's own commands again - a hover, a colour easing, a frame - patched into the list where they stand.</summary>
+	public void Repaint(CUiDrawList list, int node)
+	{
+		if (!_boxes.TryGetValue(node, out CUiBox? box))
+		{
+			return;
+		}
+		(List<CUiDrawCommand> before, List<CUiDrawCommand> after, _) = Own(box, Inherited(node));
+		list.Patch(node, before, after);
+	}
+
+	/// <summary>Every alpha an ancestor passes down to a node: their opacities, the window's fade, but past no group.</summary>
+	private double Inherited(int node)
+	{
+		var chain = new List<int>();
+		for (int at = node; _parents.TryGetValue(at, out int parent); at = parent)
+		{
+			chain.Add(parent);
+		}
+		double alpha = 1;
+		foreach (int ancestor in Enumerable.Reverse(chain))
+		{
+			alpha = Own(_boxes[ancestor], alpha).Passed;
+		}
+		return alpha;
+	}
+
+	private CUiComputedStyle StyleOf(int node) => Live?.Invoke(node) ?? _styles.GetValueOrDefault(node) ?? CUiComputedStyle.None;
+
+	private (List<CUiDrawCommand> Before, List<CUiDrawCommand> After, double Passed) Own(CUiBox box, double inherited)
+	{
+		var before = new List<CUiDrawCommand>();
+		var after = new List<CUiDrawCommand>();
+		int id = box.Node;
+		CUiTreeNode node = _tree.Nodes[id];
+		CUiComputedStyle style = StyleOf(id);
+		bool moving = Moving?.Invoke(id) == true && !style.MovingSnapped;
+		CUiRect rect = moving ? box.Exact : box.Rect;
+		double alpha = inherited * style.Opacity * (box == _root ? Fade : 1);
+		CUiChangeFrame? change = Changes?.Invoke(id);
+		double turn = node.EffectiveProps(null).Get("turn")?.Number ?? 0;
+		double lift = style.Lift + (change is { ScaleOf: "node" } ? change.Lift : 0);
+		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1);
+		bool transformed = lift != 0 || scale != 1 || turn != 0;
+		if (transformed)
+		{
+			before.Add(new CUiDrawTransform(id, true) { Dy = -lift, Scale = scale, Turn = turn, About = (rect.CentreX, rect.CentreY) });
+		}
+		double passed = alpha;
+		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : "";
+		if (effect.Length > 0)
+		{
+			before.Add(new CUiDrawGroup(id, true, effect) { Opacity = alpha });
+			passed = 1;
+		}
+		var flashed = new Dictionary<string, (CUiRgba, double)>(StringComparer.OrdinalIgnoreCase);
+		if (change?.Flash is { } flash && change.FlashOf.Length > 0)
+		{
+			flashed[change.FlashOf] = (flash, change.FlashStrength);
+		}
+		double sweep = node.Kind.Name == "rule" && node.Props.Get("sweep")?.IsTrue == true ? Sweep?.Invoke(id) ?? 1 : 1;
+		if (sweep < 1)
+		{
+			before.Add(new CUiDrawClip(id, true, rect with { W = rect.W * Math.Clamp(sweep, 0, 1) }));
+		}
+		foreach (CUiComputedLayer layer in style.Layers)
+		{
+			CUiRect at = layer.Snap == EUiSnap.None ? box.Exact : rect;
+			CUiComputedLayer shown = flashed.TryGetValue(layer.Name, out var lit) ? layer with { Colour = CUiRgba.Mix(layer.Colour, lit.Item1, lit.Item2) } : layer;
+			Layer(before, id, shown, at, style.Shape, passed * layer.Alpha);
+		}
+		Content(before, box, node, style, rect, passed, change);
+		if (sweep < 1)
+		{
+			before.Add(new CUiDrawClip(id, false, rect));
+		}
+		if ((box.ClipX || box.ClipY) && box != _root)
+		{
+			bool shape = node.Props.Get("clip")?.Text == "shape" && !style.Shape.IsRectangle;
+			before.Add(new CUiDrawClip(id, true, rect) { Shape = shape ? style.Shape.Outline(rect) : null });
+			after.Add(new CUiDrawClip(id, false, rect));
+		}
+		if (effect.Length > 0)
+		{
+			after.Add(new CUiDrawGroup(id, false, effect));
+		}
+		if (transformed)
+		{
+			after.Add(new CUiDrawTransform(id, false));
+		}
+		return (before, after, passed);
+	}
+
+	// ---- layers ----------------------------------------------------------------------------------------------------
+
+	private void Layer(List<CUiDrawCommand> into, int id, CUiComputedLayer layer, CUiRect rect, CUiShape shape, double alpha)
+	{
+		switch (layer.Kind)
+		{
+			case "fill":
+				if (layer.Material.Length > 0)
+				{
+					into.Add(new CUiDrawMaterial(id, layer.Material, rect, shape)
+					{
+						Base = layer.Colour, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
+					});
+					return;
+				}
+				var fill = new CUiDrawPolygon(id, shape.Outline(rect), layer.Colour.TimesAlpha(alpha)) { Blend = layer.Blend, Layer = layer.Name };
+				if (layer.Gradient is { } gradient)
+				{
+					(Vector2 from, Vector2 to) = GradientLine(rect, gradient.Angle);
+					fill = fill with
+					{
+						Colour = gradient.From.TimesAlpha(alpha),
+						GradientFrom = (from, gradient.From.TimesAlpha(alpha)),
+						GradientTo = (to, gradient.To.TimesAlpha(alpha)),
+					};
+				}
+				into.Add(fill);
+				return;
+			case "line":
+				into.Add(Line(id, layer, rect, shape, alpha));
+				return;
+			case "shadow":
+				into.Add(new CUiDrawShadow(id, rect, shape, layer.Colour.TimesAlpha(alpha))
+				{
+					Offset = layer.Offset, Blur = layer.Blur, Spread = Math.Max(0, layer.Spread), Inner = layer.Inner, Layer = layer.Name,
+				});
+				return;
+			case "glow":
+				into.Add(new CUiDrawShadow(id, rect, shape, layer.Colour.TimesAlpha(alpha)) { Blur = layer.Reach, Glow = layer.Side, Layer = layer.Name });
+				return;
+			case "bar":
+				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(Bar(rect, layer)), layer.Colour.TimesAlpha(alpha)) { Layer = layer.Name });
+				return;
+			case "picture":
+				if (Picture(id, layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend) is { } picture)
+				{
+					if (layer.Material.Length > 0)
+					{
+						into.Add(new CUiDrawMaterial(id, layer.Material, rect, shape)
+						{
+							Sprite = layer.Sprite, Frame = layer.Frame, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
+						});
+						return;
+					}
+					into.Add(picture with { Layer = layer.Name });
+				}
+				return;
+		}
+	}
+
+	/// <summary>
+	/// CSS's linear gradient line (CSS Images 3, section 3.1.1): through the middle of the rectangle at the angle - nought up,
+	/// clockwise - <c>abs(W sin A) + abs(H cos A)</c> long, so its two colours fall on opposite corners; from its start to its end.
+	/// </summary>
+	public static (Vector2 From, Vector2 To) GradientLine(CUiRect rect, double angle)
+	{
+		double a = angle * Math.PI / 180;
+		double dx = Math.Sin(a), dy = -Math.Cos(a);
+		double half = (Math.Abs(rect.W * Math.Sin(a)) + Math.Abs(rect.H * Math.Cos(a))) / 2;
+		return (new Vector2((float)(rect.CentreX - dx * half), (float)(rect.CentreY - dy * half)),
+			new Vector2((float)(rect.CentreX + dx * half), (float)(rect.CentreY + dy * half)));
+	}
+
+	/// <summary>A line along one side of the shape, inside it by its inset and half its width, between the side's cuts; or round it all.</summary>
+	private static CUiDrawLine Line(int id, CUiComputedLayer layer, CUiRect rect, CUiShape shape, double alpha)
+	{
+		double inset = layer.Inset + layer.Width / 2;
+		CUiRgba colour = layer.Colour.TimesAlpha(alpha);
+		if (layer.Side == "all")
+		{
+			return new CUiDrawLine(id, shape.Outline(rect.Inflate(-inset)), layer.Width, colour, true) { Layer = layer.Name };
+		}
+		bool across = layer.Side is "top" or "bottom";
+		double start = layer.Side switch
+		{
+			"top" => rect.Left + Math.Max(shape.CutUpperLeft, shape.RoundUpperLeft),
+			"bottom" => rect.Left + Math.Max(shape.CutLowerLeft, shape.RoundLowerLeft),
+			"left" => rect.Top + Math.Max(shape.CutUpperLeft, shape.RoundUpperLeft),
+			_ => rect.Top + Math.Max(shape.CutUpperRight, shape.RoundUpperRight),
+		};
+		double end = layer.Side switch
+		{
+			"top" => rect.Right - Math.Max(shape.CutUpperRight, shape.RoundUpperRight),
+			"bottom" => rect.Right - Math.Max(shape.CutLowerRight, shape.RoundLowerRight),
+			"left" => rect.Bottom - Math.Max(shape.CutLowerLeft, shape.RoundLowerLeft),
+			_ => rect.Bottom - Math.Max(shape.CutLowerRight, shape.RoundLowerRight),
+		};
+		if (layer.Length is { } length)
+		{
+			end = Math.Min(end, start + (layer.LengthIsShare ? (end - start) * length : length));
+		}
+		double at = layer.Side switch
+		{
+			"top" => rect.Top + inset,
+			"bottom" => rect.Bottom - inset,
+			"left" => rect.Left + inset,
+			_ => rect.Right - inset,
+		};
+		Vector2 a = across ? new Vector2((float)start, (float)at) : new Vector2((float)at, (float)start);
+		Vector2 b = across ? new Vector2((float)end, (float)at) : new Vector2((float)at, (float)end);
+		return new CUiDrawLine(id, new[] { a, b }, layer.Width, colour, false) { Layer = layer.Name };
+	}
+
+	private static CUiRect Bar(CUiRect rect, CUiComputedLayer layer)
+	{
+		double i = layer.Inset, w = layer.Width;
+		return layer.Side switch
+		{
+			"right" => new CUiRect(rect.Right - i - w, rect.Top + i, w, Math.Max(0, rect.H - 2 * i)),
+			"top" => new CUiRect(rect.Left + i, rect.Top + i, Math.Max(0, rect.W - 2 * i), w),
+			"bottom" => new CUiRect(rect.Left + i, rect.Bottom - i - w, Math.Max(0, rect.W - 2 * i), w),
+			_ => new CUiRect(rect.Left + i, rect.Top + i, w, Math.Max(0, rect.H - 2 * i)),
+		};
+	}
+
+	/// <summary>
+	/// A picture fitted to a rectangle as CSS's <c>object-fit</c> fits it (CSS Images 3, section 4.5), set at <c>at</c>:
+	/// <c>stretch</c> fills, its ratio lost; <c>contain</c> the largest inside; <c>cover</c> the smallest covering, what runs
+	/// past cut away - at the shape where it is no plain rectangle; <c>none</c> its own size; <c>scale_down</c> the smaller
+	/// of <c>none</c> and <c>contain</c>. <c>tile</c> and <c>nine</c> fill the rectangle as the renderer repeats or borders.
+	/// Tints only on a mask.
+	/// </summary>
+	public CUiDrawPicture? Picture(int id, string sprite, string file, int frame, string fit, (double X, double Y) at,
+		CUiRgba? tint, CUiRgba? tint2, CUiRect rect, CUiShape shape, double alpha, string blend = "mix")
+	{
+		string name = sprite.Length > 0 ? sprite : file;
+		if (name.Length == 0)
+		{
+			return null;
+		}
+		bool mask = Pictures?.IsMask(name) == true || _look.Set.Masks.Contains(name);
+		var picture = new CUiDrawPicture(id, sprite, frame, rect, new CUiRect(0, 0, 1, 1))
+		{
+			File = file, Mask = mask, Tint = mask ? tint : null, Tint2 = mask ? tint2 : null,
+			Modulate = CUiRgba.White.TimesAlpha(alpha), Blend = blend,
+		};
+		if (fit is "tile" or "nine")
+		{
+			return picture with { Mode = fit };
+		}
+		if (fit == "stretch" || Pictures is null || !Pictures.TryGet(name, out double width, out double height, out int frames))
+		{
+			return picture;
+		}
+		double pw = width / Math.Max(1, frames), ph = height;
+		if (pw <= 0 || ph <= 0 || rect.W <= 0 || rect.H <= 0)
+		{
+			return picture;
+		}
+		double contain = Math.Min(rect.W / pw, rect.H / ph);
+		double scale = fit switch
+		{
+			"contain" => contain,
+			"cover" => Math.Max(rect.W / pw, rect.H / ph),
+			"none" => 1,
+			"scale_down" => Math.Min(1, contain),
+			_ => contain,
+		};
+		double dw = pw * scale, dh = ph * scale;
+		var full = new CUiRect(rect.X + (rect.W - dw) * at.X, rect.Y + (rect.H - dh) * at.Y, dw, dh);
+		// What runs past the rectangle is cut, the source cut with it.
+		double left = Math.Max(full.Left, rect.Left), top = Math.Max(full.Top, rect.Top);
+		double right = Math.Min(full.Right, rect.Right), bottom = Math.Min(full.Bottom, rect.Bottom);
+		var dest = CUiRect.FromEdges(left, top, right, bottom);
+		var source = new CUiRect((left - full.Left) / dw, (top - full.Top) / dh, dest.W / dw, dest.H / dh);
+		return picture with
+		{
+			Dest = dest, Source = source,
+			ClipTo = fit == "cover" && !shape.IsRectangle ? shape.Outline(rect) : null,
+		};
+	}
+
+	// ---- content ---------------------------------------------------------------------------------------------------
+
+	private void Content(List<CUiDrawCommand> into, CUiBox box, CUiTreeNode node, CUiComputedStyle style, CUiRect rect, double alpha,
+		CUiChangeFrame? change)
+	{
+		CUiProps props = node.EffectiveProps(null);
+		switch (node.Kind.Name)
+		{
+			case "picture":
+			{
+				(double, double) at = _parents.TryGetValue(box.Node, out int parent) && _boxes[parent].Kind == EUiBoxKind.Free
+					? (0.5, 0.5)
+					: props.Get("at") is { Items.Count: 2 } pair ? (pair.Items[0].Number, pair.Items[1].Number) : (0.5, 0.5);
+				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
+					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("sprite");
+				if (Picture(box.Node, sprite, props.Text("file"), (int)Figure(props.Get("frame"), 1), props.Text("fit", "stretch"), at,
+					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
+					rect, style.Shape, alpha) is { } picture)
+				{
+					if (props.Text("material").Length > 0)
+					{
+						into.Add(new CUiDrawMaterial(box.Node, props.Text("material"), rect, style.Shape) { Sprite = sprite, Alpha = alpha });
+					}
+					else
+					{
+						into.Add(picture);
+					}
+				}
+				return;
+			}
+			case "meter":
+				Meter(into, box.Node, props, rect, style, alpha);
+				return;
+		}
+		if (box.Text is null || !WritesHere(node, props))
+		{
+			return;
+		}
+		CUiRect inner = rect.Inside(style.Pad ?? CUiEdges.None);
+		CUiRgba colour = style.Text.Colour;
+		if (change?.Flash is { } flash && change.FlashOf.Length == 0)
+		{
+			colour = CUiRgba.Mix(colour, flash, change.FlashStrength);
+		}
+		double size = box.TextSize > 0 ? box.TextSize : style.Text.Size;
+		double wordsScale = change is { ScaleOf: "words" } ? change.Scale : 1;
+		if (change?.Roll is { } roll && Measure is not null)
+		{
+			double x = 0;
+			CUiTextStyle text = style.Text;
+			foreach (CUiRollChar cell in roll)
+			{
+				string written = cell.New.Text.Length > 0 ? cell.New.Text : cell.Old.Text;
+				double advance = Measure.Measure(written, text, size, 0, EUiMeasureMode.Unbounded).Width;
+				var cellBox = new CUiRect(inner.X + x, inner.Y, advance, inner.H);
+				if (cell.Changed && cell.Turned < 1 && cell.Old.Text.Length > 0)
+				{
+					into.Add(new CUiDrawText(box.Node, cell.Old.Text, cellBox, text, size, 1, colour.TimesAlpha(alpha))
+					{
+						Offset = (0, cell.OldOffset(change.Direction)),
+					});
+				}
+				if (cell.New.Text.Length > 0)
+				{
+					into.Add(new CUiDrawText(box.Node, cell.New.Text, cellBox, text, size, 1, colour.TimesAlpha(alpha))
+					{
+						Offset = cell.Changed ? (0, cell.NewOffset(change.Direction)) : (0, 0),
+					});
+				}
+				x += advance + text.Spacing;
+			}
+			return;
+		}
+		if (change?.Leaving is { } leaving)
+		{
+			into.Add(new CUiDrawText(box.Node, leaving, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * change.LeavingAlpha))
+			{
+				Offset = change.LeavingOffset, Cut = box.TextCut, Scale = wordsScale,
+			});
+		}
+		string shown = change?.Shown ?? box.Text;
+		into.Add(new CUiDrawText(box.Node, shown, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * (change?.ShownAlpha ?? 1)))
+		{
+			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale,
+		});
+	}
+
+	/// <summary>Whether the list writes a node's words: a part's always; an element's where it is drawn <c>face</c>.</summary>
+	private static bool WritesHere(CUiTreeNode node, CUiProps props)
+	{
+		if (!node.IsElement)
+		{
+			return true;
+		}
+		string draw = props.Text("draw", props.Text("style").Length > 0 ? "face" : "own");
+		return draw == "face";
+	}
+
+	/// <summary>
+	/// A meter (<c>docs/mechanics/uilanguage.md</c>, sections 10.2 and 21.3): a bar lit to its share; or <c>count</c> blocks
+	/// <c>gap</c> apart, each lit where its index is under the share times the count rounded to the nearest, a half going
+	/// up - with <c>partial</c>, the whole ones lit and the one the share ends in lit in part, by a clip; or a ring.
+	/// <c>colours = { lit unlit }</c>; lit in the words' colour and unlit clear where none is given.
+	/// </summary>
+	private void Meter(List<CUiDrawCommand> into, int id, CUiProps props, CUiRect rect, CUiComputedStyle style, double alpha)
+	{
+		double value = Math.Clamp(props.Get("value") is { Form: EUiValueForm.Binding } bound && Sources is not null
+			? CUiBindingEval.Number(bound, Sources, _look) ?? 0 : Figure(props.Get("value"), 0), 0, 1);
+		IReadOnlyList<CUiValue> colours = props.Get("colours")?.Items ?? Array.Empty<CUiValue>();
+		CUiRgba lit = (colours.Count > 0 ? Colour(colours[0]) : style.Text.Colour).TimesAlpha(alpha);
+		CUiRgba unlit = (colours.Count > 1 ? Colour(colours[1]) : CUiRgba.Clear).TimesAlpha(alpha);
+		switch (props.Text("form", "bar"))
+		{
+			case "blocks":
+			{
+				int count = Math.Clamp((int)Figure(props.Get("count"), 10), 1, 64);
+				double gap = Figure(props.Get("gap"), 2);
+				double each = (rect.W - gap * (count - 1)) / count;
+				bool partial = props.Get("partial")?.IsTrue == true;
+				double share = value * count;
+				int whole = partial ? (int)Math.Floor(share + 1e-9) : (int)Math.Floor(share + 0.5);
+				for (int i = 0; i < count; i++)
+				{
+					var block = new CUiRect(rect.X + i * (each + gap), rect.Y, each, rect.H);
+					List<Vector2> outline = CUiShape.Rectangle.Outline(block);
+					if (i < whole)
+					{
+						into.Add(new CUiDrawPolygon(id, outline, lit));
+						continue;
+					}
+					into.Add(new CUiDrawPolygon(id, outline, unlit));
+					if (partial && i == whole && share - whole > 1e-9)
+					{
+						into.Add(new CUiDrawClip(id, true, block with { W = each * (share - whole) }));
+						into.Add(new CUiDrawPolygon(id, outline, lit));
+						into.Add(new CUiDrawClip(id, false, block));
+					}
+				}
+				return;
+			}
+			case "ring":
+			{
+				double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * 2 / 3;
+				into.Add(new CUiDrawPolygon(id, Arc(rect, radius, inner, 1), unlit));
+				if (value > 0)
+				{
+					into.Add(new CUiDrawPolygon(id, Arc(rect, radius, inner, value), lit));
+				}
+				return;
+			}
+			default:
+				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(rect), unlit));
+				if (value > 0)
+				{
+					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(rect with { W = rect.W * value }), lit));
+				}
+				return;
+		}
+	}
+
+	/// <summary>A band of a ring from the top, clockwise, so much of the way round.</summary>
+	private static List<Vector2> Arc(CUiRect rect, double outer, double inner, double share)
+	{
+		int steps = Math.Max(2, (int)Math.Ceiling(48 * share));
+		var points = new List<Vector2>();
+		for (int i = 0; i <= steps; i++)
+		{
+			double a = -Math.PI / 2 + 2 * Math.PI * share * i / steps;
+			points.Add(new Vector2((float)(rect.CentreX + outer * Math.Cos(a)), (float)(rect.CentreY + outer * Math.Sin(a))));
+		}
+		for (int i = steps; i >= 0; i--)
+		{
+			double a = -Math.PI / 2 + 2 * Math.PI * share * i / steps;
+			points.Add(new Vector2((float)(rect.CentreX + inner * Math.Cos(a)), (float)(rect.CentreY + inner * Math.Sin(a))));
+		}
+		return points;
+	}
+
+	private CUiRgba Colour(CUiValue value) =>
+		value.Form == EUiValueForm.Binding ? (Sources is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, Sources, _look) ?? CUiRgba.Clear)
+		: _look.ColourOf(value);
+
+	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : _look.NumberOf(value);
+}

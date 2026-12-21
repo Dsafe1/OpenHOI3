@@ -1,0 +1,29 @@
+using System.Collections.Generic;
+using OpenHOI3.Interface.Ui.Shapes;
+using OpenHOI3.Interface.Ui.Tokens;
+
+namespace OpenHOI3.Interface.Ui.Draw;
+
+/// <summary>
+/// A layer drawn through a material (<c>docs/mechanics/uilanguage.md</c>, sections 15.2 and 19.1): by a canvas item of its
+/// own, the material's shader given the node's own values - its rectangle and shape (for <c>edge</c>), the colour the
+/// layer would fill with or its picture (<c>base</c>), the parameters the layer and its states set - as per-instance
+/// uniforms. The engine's tail applies the shape's edge and <see cref="Alpha"/>, every alpha that reaches it, after the
+/// material's colour.
+/// </summary>
+public sealed record CUiDrawMaterial(int Node, string Material, CUiRect Rect, CUiShape Shape) : CUiDrawCommand(Node)
+{
+	public CUiRgba Base { get; init; } = CUiRgba.White;
+
+	public string Sprite { get; init; } = "";
+
+	public int Frame { get; init; } = 1;
+
+	public IReadOnlyDictionary<string, object> Params { get; init; } = new Dictionary<string, object>();
+
+	public double Alpha { get; init; } = 1;
+
+	public string Blend { get; init; } = "mix";
+
+	public string Layer { get; init; } = "";
+}
