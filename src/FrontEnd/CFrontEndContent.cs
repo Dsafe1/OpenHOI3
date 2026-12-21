@@ -56,7 +56,7 @@ public sealed class CFrontEndContent
 		CLocalisation.Language language)
 	{
 		var clock = Stopwatch.StartNew();
-		CUserSettings settings = CUserSettingsReader.Read(CUserSettingsReader.DefaultPath(directories));
+		CUserSettings settings = Screens.CGameOptionsWindow.ReadSettings(CUserSettingsReader.DefaultPath(directories));
 		// What no game changes is read once a run and kept for every front end after the first: each line is still
 		// shown, as the steps the pictures are timed by (loadingscreen.md, section 3). What a game takes as its own - the
 		// countries, the AI's Lua and the world - is read anew every time.

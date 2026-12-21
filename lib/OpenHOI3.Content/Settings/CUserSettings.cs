@@ -19,8 +19,26 @@ public sealed record CUserSettings
 	/// </summary>
 	public static readonly IReadOnlyList<int> DefaultCategories = new[] { 1, 1, 1, 1, 1, 1 };
 
-	/// <summary>The settings a player with no file has: the original's own defaults.</summary>
+	/// <summary>
+	/// The settings a player with no file has where the desktop's size is not known: the original's own defaults, the
+	/// size its least. The client has <see cref="ForDesktop"/>'s.
+	/// </summary>
 	public static CUserSettings Default { get; } = new();
+
+	/// <summary>The least size the original allows: a width under it is made it, and a height under its.</summary>
+	public const int LeastWidth = 1024;
+
+	public const int LeastHeight = 768;
+
+	/// <summary>
+	/// The settings a player with no file - or a file with no <c>size</c> - has on a desktop of this size: the original's
+	/// constructor takes the primary display's size, a width under <see cref="LeastWidth"/> and a height under
+	/// <see cref="LeastHeight"/> made those (<c>docs/mechanics/settings.md</c>, section 1).
+	/// </summary>
+	public static CUserSettings ForDesktop(int width, int height)
+	{
+		return Default with { Width = System.Math.Max(width, LeastWidth), Height = System.Math.Max(height, LeastHeight) };
+	}
 
 	/// <summary>The file they were read from, or none.</summary>
 	public string? Path { get; init; }
@@ -31,11 +49,11 @@ public sealed record CUserSettings
 	/// <summary><c>gui</c>'s <c>has_set_language</c>, written only where set.</summary>
 	public bool HasSetLanguage { get; init; }
 
-	// graphics = { ... }. The original's constructor takes the desktop's size, which nothing here asks; 1024 by 768 is
-	// the least it allows.
-	public int Width { get; init; } = 1024;
+	// graphics = { ... }. The original's constructor takes the desktop's size (ForDesktop); with none known, the least
+	// it allows.
+	public int Width { get; init; } = LeastWidth;
 
-	public int Height { get; init; } = 768;
+	public int Height { get; init; } = LeastHeight;
 
 	public int RefreshRate { get; init; } = 60;
 

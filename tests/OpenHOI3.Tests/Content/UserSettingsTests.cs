@@ -44,6 +44,30 @@ public class UserSettingsTests : IDisposable
 	}
 
 	[Fact]
+	public void A_player_with_no_size_has_the_desktop_s_held_to_the_least_size()
+	{
+		// settings.md, section 1: the original's constructor takes the primary display's size.
+		CUserSettings desktop = CUserSettings.ForDesktop(2560, 1440);
+		var warnings = new List<string>();
+		CUserSettings none = CUserSettingsReader.Read(_path + ".missing", warnings.Add, desktop);
+		Assert.Equal((2560, 1440), (none.Width, none.Height));
+
+		// A file with no size keeps the desktop's; a file's size is its own, held to the least.
+		File.WriteAllText(_path, "graphics=\n{\nfullScreen=no\n}\n");
+		CUserSettings noSize = CUserSettingsReader.Read(_path, warnings.Add, desktop);
+		Assert.Equal((2560, 1440, false), (noSize.Width, noSize.Height, noSize.FullScreen));
+		File.WriteAllText(_path, "graphics=\n{\nsize=\n{\nx=800\ny=1200\n}\n}\n");
+		CUserSettings own = CUserSettingsReader.Read(_path, warnings.Add, desktop);
+		Assert.Equal((1024, 1200), (own.Width, own.Height));
+		Assert.Empty(warnings);
+
+		// A desktop under the least size is held to it, and with none known the least size is the default.
+		CUserSettings small = CUserSettings.ForDesktop(800, 600);
+		Assert.Equal((1024, 768), (small.Width, small.Height));
+		Assert.Equal((1024, 768), (CUserSettings.Default.Width, CUserSettings.Default.Height));
+	}
+
+	[Fact]
 	public void The_port_is_a_key_of_ours_written_only_where_it_is_not_the_default()
 	{
 		// docs/multiplayer.md, section 13.

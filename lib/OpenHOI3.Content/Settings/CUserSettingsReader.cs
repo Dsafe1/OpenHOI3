@@ -24,12 +24,17 @@ public static class CUserSettingsReader
 	}
 
 	/// <summary>The settings in a file, or the defaults where there is none; anything not supported is reported.</summary>
-	public static CUserSettings Read(string path, Action<string>? warn = null)
+	/// <param name="defaults">
+	/// What a player with no file has, and what a key the file lacks stays: the client's
+	/// <see cref="CUserSettings.ForDesktop"/>, the size the desktop's; <see cref="CUserSettings.Default"/> where omitted.
+	/// </param>
+	public static CUserSettings Read(string path, Action<string>? warn = null, CUserSettings? defaults = null)
 	{
 		warn ??= CDiagnostics.Warn;
+		CUserSettings d = defaults ?? CUserSettings.Default;
 		if (!File.Exists(path))
 		{
-			return CUserSettings.Default;
+			return d;
 		}
 		ClausewitzNode root;
 		try
@@ -39,9 +44,8 @@ public static class CUserSettingsReader
 		catch (Exception e)
 		{
 			warn($"Could not parse '{path}': {e.Message}; the default settings are used");
-			return CUserSettings.Default;
+			return d;
 		}
-		CUserSettings d = CUserSettings.Default;
 		ClausewitzNode empty = new();
 		ClausewitzNode gui = root.Get("gui") ?? empty;
 		ClausewitzNode graphics = root.Get("graphics") ?? empty;
@@ -65,8 +69,8 @@ public static class CUserSettingsReader
 			Language = gui.GetString("language", d.Language),
 			HasSetLanguage = gui.GetBool("has_set_language", d.HasSetLanguage),
 			// The original's least size, and its shadows held between 256 and 4096.
-			Width = Math.Max(size.GetInt("x", d.Width), 1024),
-			Height = Math.Max(size.GetInt("y", d.Height), 768),
+			Width = Math.Max(size.GetInt("x", d.Width), CUserSettings.LeastWidth),
+			Height = Math.Max(size.GetInt("y", d.Height), CUserSettings.LeastHeight),
 			RefreshRate = graphics.GetInt("refreshRate", d.RefreshRate),
 			FullScreen = graphics.GetBool("fullScreen", d.FullScreen),
 			Shadows = graphics.GetBool("shadows", d.Shadows),

@@ -44,7 +44,7 @@ public sealed class CMapInspectorContent
 		CLocalisation.Language language, CMapInspectorContent? before = null)
 	{
 		var clock = Stopwatch.StartNew();
-		CUserSettings settings = CUserSettingsReader.Read(CUserSettingsReader.DefaultPath(directories));
+		CUserSettings settings = Screens.CGameOptionsWindow.ReadSettings(CUserSettingsReader.DefaultPath(directories));
 		CLocalisation localisation = before?.Localisation ?? await screen.Work("", () => CLocalisation.Load(directories, language));
 		screen.Localisation = localisation;
 		CGuiContext gui = before?.Gui!;

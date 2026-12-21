@@ -290,7 +290,9 @@ public partial class Main : Control
 		System.IO.Directory.SetCurrentDirectory(directories.GameRoot);
 		// The title theme from the load's first moment, as the original starts it before its first loading frame
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
-		_startSettings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(directories));
+		// A player with no file has the primary display's size, as the original's (settings.md, section 1).
+		Screens.CGameOptionsWindow.TakeDesktop();
+		_startSettings = Screens.CGameOptionsWindow.ReadSettings(Content.Settings.CUserSettingsReader.DefaultPath(directories));
 		_language = CLocalisation.LanguageOf(_startSettings.Language);
 		// The window as the player last chose it on the game options' Video tab, and with none chosen as the settings'
 		// fullScreen has it, a window of the settings' size; the map drawn at that size in a full screen

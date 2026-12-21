@@ -151,7 +151,7 @@ public partial class CSession : Node
 		// The player's settings, from the original's own settings.txt in the Documents folder (settings.md); what of them
 		// is not supported is reported as it is read. Read here and not as the node enters the tree, because the music asks
 		// for them from the moment the session is made, and the defaults would have it play at full volume until then.
-		Settings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(_directories));
+		Settings = Screens.CGameOptionsWindow.ReadSettings(Content.Settings.CUserSettingsReader.DefaultPath(_directories));
 		// An enhanced game's own, from the file beside it; a faithful game reads none and has the defaults, which are the original's.
 		_enhancedGame = Content.Rules.CRulesReader.IsEnhanced(_directories);
 		if (_enhancedGame)

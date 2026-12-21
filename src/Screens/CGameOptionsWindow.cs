@@ -176,6 +176,31 @@ public sealed partial class CGameOptionsWindow : Control
 		return !invalid;
 	}
 
+	/// <summary>
+	/// The settings a player with no file has on this machine (<see cref="CUserSettings.ForDesktop"/>): the original's
+	/// defaults, the size the primary display's, as its constructor takes it (settings.md, section 1). Every reader of the
+	/// player's file is given them. Taken by <see cref="TakeDesktop"/> as the run begins, on the main thread, for the
+	/// readers that run off it; with no screen, the least size.
+	/// </summary>
+	public static CUserSettings Defaults { get; private set; } = CUserSettings.Default;
+
+	/// <summary>Measures the primary display for <see cref="Defaults"/>; nothing with no screen.</summary>
+	public static void TakeDesktop()
+	{
+		if (DisplayServer.GetName() == "headless")
+		{
+			return;
+		}
+		Vector2I desktop = DisplayServer.ScreenGetSize(DisplayServer.GetPrimaryScreen());
+		Defaults = CUserSettings.ForDesktop(desktop.X, desktop.Y);
+	}
+
+	/// <summary>The player's settings in the file at <paramref name="path"/>, or <see cref="Defaults"/> where it has none.</summary>
+	public static CUserSettings ReadSettings(string path)
+	{
+		return CUserSettingsReader.Read(path, defaults: Defaults);
+	}
+
 	/// <summary>How many adapters there are: one for each display, as the original's Direct3D 9 counts them.</summary>
 	private static int Adapters() => Math.Max(1, DisplayServer.GetScreenCount());
 

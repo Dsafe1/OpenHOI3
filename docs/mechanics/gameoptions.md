@@ -169,7 +169,8 @@ which only an exported game does.
 
 **The resolution** - the settings' `graphics` `size`, as the original takes it at its start: a window of that size,
 or with `fullScreen` the screen switched to that mode [exe] (`reversing/findings/FINDINGS-settingswindow.md`,
-section B.2). Here, as the run begins (`Main._Ready`, `CGameOptionsWindow.StartWindow`):
+section B.2). A player with no file, or a file with no `size`, has the primary display's size, as the original's
+constructor takes it (`settings.md`, section 1). Here, as the run begins (`Main._Ready`, `CGameOptionsWindow.StartWindow`):
 
 - **Windowed** is a framed window whose inside is that size, centred in the room its screen leaves; with its frame
   larger than that room, as large as the room. The map and the interface are drawn at the window's own pixels.
