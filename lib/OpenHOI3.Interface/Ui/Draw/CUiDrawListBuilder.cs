@@ -237,6 +237,7 @@ public sealed class CUiDrawListBuilder
 						into.Add(new CUiDrawMaterial(id, layer.Material, rect, shape)
 						{
 							Sprite = layer.Sprite, Frame = layer.Frame, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
+							Tint = layer.Tint ?? CUiRgba.White,
 						});
 						return;
 					}

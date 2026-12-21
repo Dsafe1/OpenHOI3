@@ -279,7 +279,7 @@ public sealed class CUiMaterialBank
 			"changed" => new[] { changed },
 			"fill" => new[] { command.Base.R, command.Base.G, command.Base.B, command.Base.A },
 			"frame" => Frame(command),
-			"tint" => new[] { 1.0, 1.0, 1.0, 1.0 },
+			"tint" => new[] { command.Tint.R, command.Tint.G, command.Tint.B, command.Tint.A },
 			_ => new[] { state(value.Name) },
 		};
 	}

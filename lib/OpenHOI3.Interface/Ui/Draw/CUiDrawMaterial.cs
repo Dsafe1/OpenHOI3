@@ -19,6 +19,9 @@ public sealed record CUiDrawMaterial(int Node, string Material, CUiRect Rect, CU
 
 	public int Frame { get; init; } = 1;
 
+	/// <summary>The layer's <c>tint</c>, white where it gives none: what the shader reads as <c>tint</c> (section 15.4).</summary>
+	public CUiRgba Tint { get; init; } = CUiRgba.White;
+
 	public IReadOnlyDictionary<string, object> Params { get; init; } = new Dictionary<string, object>();
 
 	public double Alpha { get; init; } = 1;

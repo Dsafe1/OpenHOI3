@@ -223,6 +223,11 @@ public partial class CMenuScene : Control
 		{
 			layer.Set(clock, flash);
 		}
+		if (flash != CurrentFlash)
+		{
+			// What a material of the interface language reads as `flash`, once a frame (uilanguage.md, section 15.4).
+			Ui.Materials.CUiShadeCompiler.SetFlash(flash);
+		}
 		CurrentFlash = flash;
 		float push = CMenuPush.Scale(_look.Push, _look.PushTime, Time.GetTicksMsec() / 1000d);
 		_stage.PivotOffset = _stage.Size / 2f;
