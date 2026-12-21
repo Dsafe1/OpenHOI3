@@ -5,6 +5,8 @@ Every folder and what it is for. A folder is a namespace, and a new type goes in
 ```
 scenes/Main.tscn        main scene (run/main_scene)
 fonts/                  the open typefaces all text is drawn in, with their licences
+ui/shaders/             ours: the engine's own materials, written in the interface's shading language (.shade;
+                        docs/mechanics/uilanguage.md, sections 15.2 and 15.4)
 src/                    the Godot client
 src/Map/                the map view, and the unit counters on it
 src/Gfx/                decoding the original's textures and fonts
@@ -187,6 +189,10 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Cursors/            the original's thirteen mouse cursors by number, and the .cur and .ani files read
     Shaders/            the original's effect files: the preprocessor, the parser, the syntax tree and the writer
                         that translates each pass of a technique into a Godot shader
+    Ui/                 ours: the interface language's files (docs/mechanics/uilanguage.md)
+      Shading/          the interface's shading language, .shade files: the lexer, the parser and its tree, the
+                        checker with its built-ins and their capabilities, the packing of a node's own values, and
+                        the writer of a Godot canvas shader with its line map (uilanguage.md, section 15.4)
     Textures/           a picture's file told by its content; DDS and TGA headers, and the decoders for what
                         Godot's do not read - 8- and 16-bit and palette DDS, odd-sized DXT, colour-mapped TGA
 lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and placement at its root

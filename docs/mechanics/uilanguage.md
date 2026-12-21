@@ -2517,6 +2517,60 @@ be confirmed or changed.
   kind, their types when `Interface/Ui` applies them; a token alias that closes a circle depends on the chain chosen,
   and is `CUiTokens`' to report.
 
+### Found while building the shading language
+
+Stage 0's reader, checker and writer (`Content/Ui/Shading`) and `brushed` (2026-12-21). Every written text below was
+compiled by Godot 4.7.1, headless (the dummy renderer, which parses and reports as the others do): `brushed` with no
+param and with every param set for each node, a file using every built-in and every head line, both other blends, and
+the statements' forms - each compiled, and each listed the sentinel. Not seen in a windowed renderer.
+
+- **Godot allows its fragment built-ins in no other function.** `UV`, `TEXTURE`, `TEXTURE_PIXEL_SIZE`, `SCREEN_UV` and
+  `FRAGCOORD` are refused in a function of the shader's own (`TIME` is not); `TEXTURE` handed as a sampler argument
+  raises an internal error. So the writer makes `uv`, `at`, `edge`, `base` and `screen_uv` in `fragment()` and hands
+  each to every function that reaches it, as parameters it adds; and **the layer's picture is read from a uniform of
+  its own, `ui_picture`**, its frame in the sheet a node's own value. For `src/Ui/Materials`: still one compiled
+  shader for each file, but one material for each picture it is drawn with; and the layer's rectangle is drawn with
+  UVs nought to one over it.
+- **Godot's constructors and operators are not all GLSL's**: no `mat2(a, b, c, d)` (written as its columns), no
+  `mat2(m)` (refused - an assignment copies), no `^^` (written `!=`, the same between bools). A vector made from
+  whole numbers has them written `float(...)`. The language takes the forms both read alike: a scalar constructor
+  takes one scalar; a matrix one number, its columns or all its numbers.
+- **15.4's packing does not add up, and leaves out what the tail needs.** "`size`, `pixel` and `seed` one; `changed`
+  rides with them" is five numbers in four; and the shape's edge needs **the shape** (each corner's cut, a round as
+  minus its radius - four numbers), `base` needs **the fill's colour** and **the picture's frame**, `tint` its colour.
+  Built: what a file uses, widest first, each into the first four-number slot with room (`CShadeInstancePacking`);
+  size, pixel and shape always (two slots). `brushed` takes 4 slots, 8 with every one of its params set for each node.
+- **Which params are a node's own is the material's use, not the file's**: the checker is given that set and counts
+  it; the material's reader has to check each use again with its own.
+- **`flash` as a global uniform**: Godot has a global uniform declared in the project's settings or added by the engine
+  (`GlobalShaderParameterAdd`). The dummy renderer compiled a shader naming one that did not exist; a windowed one is
+  not tried. The engine adds `ui_flash` before the first material is compiled either way.
+- **The written text's names**: the file's own begin `s_`, the writer's own `ui_` - neither meets a word of Godot's or
+  the other - and the sentinel is `openhoi_ok`, as decided.
+- **Where the engine's materials live** ("beside its other resources"): built as `ui/shaders/*.shade` at the
+  repository's root, beside `fonts/` - a proposal. An export takes a file Godot does not import only by its include
+  filter, so `*.shade` has to be added there when the client first reads them.
+- **A param's default given as a token** (`param vec4 band = @colour.accent;`) is not in 15.4's text: built as
+  allowed for numbers and colours, left for the material to resolve, the uniform written without a default.
+- **The "has" table and "GLSL ES 3.00 less the list" disagree** on what neither names. Built: `switch`, `%` (undefined
+  on negatives in GLSL ES 3.00), the bitwise operators, indexing, an assignment or `++` within an expression,
+  overloading the file's own functions, a function returning nothing, a prototype and a name shadowing another
+  (Godot refuses some) are refused, each with a message; `break`, `continue`, `++`/`--` and the operator assignments
+  as statements, and `^^`, are allowed. `shade 1;` with a semicolon and `kind surface;` are read.
+- **The budgets' "in all" defined**: a loop of n turns counts n times its body's turns (one, where the body has no
+  loop); loops one after another add; a branch counts its dearer side; a call counts what the function costs. Reads
+  are counted the same way. A loop over 256 by itself is reported once, at the loop.
+- **Defined where 15.4 said "the engine's"**: `hash` is a 32-bit integer mix of the float's bits (minus nought as
+  nought), its upper 24 bits over 2^24; `noise` value noise over it; `edge` the least of the four sides' distances and
+  each corner's cut or round; the edge antialiased over one screen pixel; `picture_blurred` and `screen_blurred` read
+  the mipmap level of so many pixels, so both samplers are mipmapped.
+- **Capabilities, for the registry**: `shade` (the language, `uv`, `at`, `size`, `pixel`, `time`, `base` and GLSL's
+  functions), `shade_seed`, `shade_states`, `shade_changed`, `shade_edge`, `shade_tint`, `shade_picture`,
+  `shade_flash`, `shade_screen`, `shade_noise`, and `shade_group` reserved; each built-in's version is the language's,
+  1. `CShadeBuiltIns.All` is the table `CUiRegistry` includes.
+- **Not checked**: that Godot's `TIME` rolls over after an hour by default (`rendering/limits/time/time_rollover_secs`),
+  which "seconds by the clock on the wall" would then mean.
+
 ## Not established
 
 - **That every window can be said.** Three are argued here from their generators (the dialog, the leader window,
@@ -2527,7 +2581,8 @@ be confirmed or changed.
 - **A refusal in a driver's pipeline compile**, after the shader's text is accepted: neither the sentinel nor the
   logger sees it (15.4); not met.
 - **That 16 per-instance uniforms, packed, are enough** for `brushed` with every state it uses and its parameters a
-  state eases: counted on paper only.
+  state eases: counted by the checker (4, and 8 with every param set for each node) and compiled headless; not yet
+  drawn.
 - **Godot's tween's ease names as Penner's set**: recalled; the eases here are defined by their own functions
   (section 14), so nothing leans on it.
 - **Layout's borrowed rules are read, not run**: Clay's passes, the flexbox loop, Yoga's measure and rounding and
