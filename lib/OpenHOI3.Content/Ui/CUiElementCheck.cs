@@ -19,7 +19,7 @@ public static class CUiElementCheck
 	{
 		foreach (CUiWindow window in set.Windows.Values)
 		{
-			CGuiWindowType? type = Find(gui, window);
+			CGuiWindowType? type = TypeOf(gui, window);
 			if (type is null)
 			{
 				window.Faults.Add($"no window of the .gui files is called {window.Window}" +
@@ -76,7 +76,7 @@ public static class CUiElementCheck
 	private static readonly IReadOnlyDictionary<string, string> NoParams = new Dictionary<string, string>();
 
 	/// <summary>The window of the <c>.gui</c> files a declaration is: inside its parent where it names one, else at the top level or inside any.</summary>
-	private static CGuiWindowType? Find(CGuiTypes gui, CUiWindow window)
+	public static CGuiWindowType? TypeOf(CGuiTypes gui, CUiWindow window)
 	{
 		if (window.Within.Length > 0)
 		{

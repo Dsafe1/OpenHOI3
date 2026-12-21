@@ -55,6 +55,31 @@ public class UiCheckTests
 	}
 
 	[Fact]
+	public void Words_as_wide_as_their_box_because_it_is_sized_by_them_are_not_close_and_one_word_at_the_floor_is_not_wrapped()
+	{
+		(CUiLaidWindow window, _, _) = Check("""
+			window = { name = "w" column = {
+				label = { name = "own" text = "abcdefgh" size = 20 }
+				label = { name = "word" text = "abcdefgh" size = 12 fit = shrink width = 30 }
+			} }
+			""", scale: 0.5);
+		List<CUiFinding> findings = CUiCheck.Fits(window);
+		Assert.Empty(Of(findings, EUiFinding.Close));
+		Assert.Empty(Of(findings, EUiFinding.CutOff));
+		Assert.Equal(new[] { "word" }, Of(findings, EUiFinding.DoesNotFit));
+	}
+
+	[Fact]
+	public void Only_what_a_player_presses_is_held_to_least_hit()
+	{
+		(CUiLaidWindow window, CUiHits hits, _) = Check("""
+			window = { name = "w" row = { text = { name = "figure" size = { 10 10 } } icon = { name = "badge" size = { 10 10 } }
+				button = { name = "go" size = { 10 10 } } } }
+			""");
+		Assert.Equal(new[] { "go" }, Of(CUiCheck.Sizes(window, hits, leastText: 1), EUiFinding.TooSmall));
+	}
+
+	[Fact]
 	public void A_text_held_to_the_least_size_and_wrapped_is_noted_as_a_design_to_look_at()
 	{
 		(CUiLaidWindow window, _, _) = Check("""

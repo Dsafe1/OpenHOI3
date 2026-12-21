@@ -87,7 +87,9 @@ public static class CUiCheck
 				findings.Add(Found(EUiFinding.DoesNotFit, window, node,
 					$"{Of(node)}'s words are {Units(box.TextWidth)} wide in a room of {Units(room)}"));
 			}
-			else if (!box.TextCut && box.Lines == 1 && room - box.TextWidth <= CloseBy)
+			// A box as wide as its words want is sized by them and cannot be close: its room is its words' own width.
+			else if (!box.TextCut && box.Lines == 1 && room - box.TextWidth <= CloseBy
+				&& !(box.Width.Kind == EUiLength.Fit && box.W + 1e-6 >= box.WishW))
 			{
 				findings.Add(Found(EUiFinding.Close, window, node,
 					$"{Of(node)}'s words are {Units(box.TextWidth)} wide in a room of {Units(room)}: within {Units(CloseBy)} units"));
@@ -96,7 +98,8 @@ public static class CUiCheck
 			{
 				findings.Add(Found(EUiFinding.CutOff, window, node, $"{Of(node)}'s words are cut at {Units(room)} units"));
 			}
-			if (box.Wrapped)
+			// Raised to the floor and still one line - a word wider than its room - is reported as not fitting, above.
+			if (box.Wrapped && box.Lines > 1)
 			{
 				findings.Add(Found(EUiFinding.CutOff, window, node,
 					$"{Of(node)}'s words are held to the least size and wrap onto {box.Lines} lines: a design to look at"));
@@ -161,7 +164,17 @@ public static class CUiCheck
 		return findings;
 	}
 
-	/// <summary>Too small: a text under the least size in the screen's pixels; a hit area smaller than <c>least_hit</c> on a side.</summary>
+	/// <summary>
+	/// The kinds a player presses, whose hit area <c>least_hit</c> is for: an element of the original's that is pressed or
+	/// typed into, and the mod's own key and field. A text, an icon, a list's ground or a window takes the pointer for its
+	/// tooltip or to keep it from the map, and is not a target to be hit.
+	/// </summary>
+	private static readonly HashSet<string> Pressed = new(StringComparer.Ordinal) { "button", "checkbox", "edit", "scrollbar", "key", "field" };
+
+	/// <summary>
+	/// Too small: a text under the least size in the screen's pixels; a hit area of what a player presses (<see cref="Pressed"/>)
+	/// smaller than <c>least_hit</c> on a side.
+	/// </summary>
 	public static List<CUiFinding> Sizes(CUiLaidWindow window, CUiHits hits, double leastText = 11, double leastHit = LeastHit)
 	{
 		var findings = new List<CUiFinding>();
@@ -173,7 +186,7 @@ public static class CUiCheck
 					$"{Of(window.Node(box))}'s words are {Units(box.TextSize * window.Scale)} pixels, under {Units(leastText)}"));
 			}
 		}
-		foreach (CUiHitArea area in hits.Areas.Where(area => area.Presses))
+		foreach (CUiHitArea area in hits.Areas.Where(area => area.Presses && Pressed.Contains(window.Tree.Nodes[area.Node].Kind.Name)))
 		{
 			CUiRect bounds = CUiPolygon.Bounds(area.Outline);
 			if (Math.Min(bounds.W, bounds.H) * window.Scale < leastHit - 1e-6)
