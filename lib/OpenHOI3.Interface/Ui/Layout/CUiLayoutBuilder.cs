@@ -46,6 +46,12 @@ public sealed class CUiLayoutBuilder
 
 	public IUiAnchors? Anchors { get; init; }
 
+	/// <summary>
+	/// Whether the engine shows a node: an element its screen hid is left out of layout, as a node not there is
+	/// (section 13.1: an element hidden or shown tells its surface, which lays out again). Shown where not given.
+	/// </summary>
+	public Func<CUiTreeNode, bool>? Shown { get; init; }
+
 	/// <summary>Each node's box, by the node's id.</summary>
 	public Dictionary<int, CUiBox> Boxes { get; } = new();
 
@@ -131,7 +137,8 @@ public sealed class CUiLayoutBuilder
 		}
 		foreach (CUiTreeNode child in node.Laid())
 		{
-			if (child.IsPresent(_conditions) && child.EffectiveProps(_conditions).Get("shown") is not { Form: EUiValueForm.Bool, Number: 0 })
+			if (child.IsPresent(_conditions) && child.EffectiveProps(_conditions).Get("shown") is not { Form: EUiValueForm.Bool, Number: 0 }
+				&& Shown?.Invoke(child) != false)
 			{
 				box.Children.Add(Make(child, box.Snap, box));
 			}
