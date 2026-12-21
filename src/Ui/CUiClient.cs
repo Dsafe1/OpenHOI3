@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Gui;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Ui.Materials;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// A game's interface language on the client (<c>docs/mechanics/uilanguage.md</c>, sections 5, 18 and 20.4): the
+/// declarations every layer's <c>.ui</c> files make, read once in an enhanced game alongside the <c>.gui</c> files; the
+/// look resolved for the theme and the density chosen and the canvas's width; what answers layout from Godot - the
+/// typefaces, the measure of words, the pictures - and the materials; the one animator; and every surface made, so that
+/// **a switch of theme or density, or the files read again, restyles them in place**: no element freed or made, the
+/// screens holding what they held. Made only where some layer has the folder; with none, the client is not made and
+/// every window is built as it always was.
+/// </summary>
+public sealed class CUiClient
+{
+	private readonly CDirectorySettings _directories;
+	private readonly CGuiContext _context;
+	private readonly List<CUiSurface> _surfaces = new();
+	private readonly HashSet<string> _notBuilt = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, string> _chosen = new(StringComparer.OrdinalIgnoreCase);
+	private double _canvasWidth = 1920;
+	private CUiAnimator? _animator;
+
+	private CUiClient(CDirectorySettings directories, CGuiContext context, CUiSet set)
+	{
+		_directories = directories;
+		_context = context;
+		Set = set;
+		Faces = new CUiTypefaces(context.Fonts, directories);
+		Measure = new CUiGodotMeasure(Faces);
+		Pictures = new CUiGodotPictures(context.Sprites, context.Textures, sprite => Set.Masks.Contains(sprite));
+		Look = CUiLook.Resolve(set, _chosen, _canvasWidth);
+		Materials = new CUiMaterialBank(() => Set, () => Look, directories, Pictures);
+	}
+
+	/// <summary>
+	/// The interface language of an enhanced game whose layers have <c>interface/openhoi/ui/</c>, read and checked against
+	/// the <c>.gui</c> declarations and the older means of the same windows; null where there is nothing to read.
+	/// </summary>
+	public static CUiClient? Load(CDirectorySettings directories, CGuiContext context)
+	{
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		CUiSet set = CUiLoader.Load(directories, context.Types);
+		if (set.IsEmpty)
+		{
+			return null;
+		}
+		CUiOlderMeans.Check(set, context.WindowScenes, context.WindowMotions, CDiagnostics.Problem);
+		GD.Print($"Interface language: {set.Files.Count} files, {set.Windows.Count} windows, {set.Styles.Count} styles, "
+			+ $"{set.Themes.Count} themes read in {clock.ElapsedMilliseconds} ms.");
+		return new CUiClient(directories, context, set);
+	}
+
+	public CUiSet Set { get; private set; }
+
+	public CUiLook Look { get; private set; }
+
+	public CUiTypefaces Faces { get; }
+
+	public CUiGodotMeasure Measure { get; }
+
+	public CUiGodotPictures Pictures { get; }
+
+	public CUiMaterialBank Materials { get; }
+
+	public CGuiContext Context => _context;
+
+	/// <summary>The original's colours for a colour escape, for words kept in them (<c>codes = keep</c>).</summary>
+	public CFontColourTable Colours => _context.Fonts.SharedColours;
+
+	/// <summary>Every surface made and not yet let go, the first made first.</summary>
+	public IReadOnlyList<CUiSurface> Surfaces => _surfaces;
+
+	/// <summary>The declaration a window is built from, for a parent where one is given for it alone; null where none.</summary>
+	public CUiWindow? FindWindow(string window, string? within) => Set.FindWindow(window, within);
+
+	/// <summary>The theme and the density chosen, empty for the default and <c>auto</c>.</summary>
+	public string ChosenTheme => _chosen.GetValueOrDefault("theme", "");
+
+	public string ChosenDensity => _chosen.GetValueOrDefault("density", "");
+
+	/// <summary>The one animator, made in the tree the first time a surface wants it.</summary>
+	public CUiAnimator Animator(Node inTree)
+	{
+		if (_animator is null || !GodotObject.IsInstanceValid(_animator))
+		{
+			_animator = new CUiAnimator { Name = "UiAnimator" };
+			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _animator);
+			var inspector = new CUiInspector(this) { Name = "UiInspector" };
+			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
+			if (CSession.UserArguments().Contains("--uiwatch"))
+			{
+				CUiWatch.Start(this, _directories);
+			}
+		}
+		return _animator;
+	}
+
+	internal void Made(CUiSurface surface)
+	{
+		_surfaces.Add(surface);
+		double width = surface.CanvasWidth();
+		if (Math.Abs(width - _canvasWidth) > 0.5)
+		{
+			_canvasWidth = width;
+			Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		}
+	}
+
+	internal void Gone(CUiSurface surface) => _surfaces.Remove(surface);
+
+	/// <summary>
+	/// Another theme or density, live (section 18): the tokens resolved again and every surface restyled in place - its
+	/// tree's variants taken again, laid out, painted. Null leaves an axis as it is; empty takes its default.
+	/// </summary>
+	public void Choose(string? theme, string? density)
+	{
+		if (theme is not null)
+		{
+			Set_(_chosen, "theme", theme);
+		}
+		if (density is not null)
+		{
+			Set_(_chosen, "density", density);
+		}
+		Restyle();
+
+		static void Set_(Dictionary<string, string> chosen, string axis, string name)
+		{
+			if (name.Length == 0)
+			{
+				chosen.Remove(axis);
+			}
+			else
+			{
+				chosen[axis] = name;
+			}
+		}
+	}
+
+	/// <summary>The canvas changed its shape: a density chosen by width, or a width condition, may now be another.</summary>
+	public void CanvasResized(double width)
+	{
+		if (Math.Abs(width - _canvasWidth) <= 0.5)
+		{
+			return;
+		}
+		_canvasWidth = width;
+		Restyle();
+	}
+
+	private void Restyle()
+	{
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		foreach (CUiSurface surface in _surfaces.ToList())
+		{
+			surface.Restyle();
+		}
+		GD.Print($"Interface language: theme '{Look.Theme}', density '{Look.Density}' - {_surfaces.Count} surfaces restyled in "
+			+ $"{clock.ElapsedMilliseconds} ms.");
+	}
+
+	/// <summary>
+	/// The files read again - what <c>--uiwatch</c> does as one is saved (section 20.4) - by the live switch's steps. A
+	/// window whose new declaration fails keeps what is on screen; one whose set of elements changed keeps its old
+	/// declaration and is built from the new one the next time its screen makes it, as is said.
+	/// </summary>
+	public void Reload()
+	{
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		CUiSet set = CUiLoader.Load(_directories, _context.Types);
+		CUiOlderMeans.Check(set, _context.WindowScenes, _context.WindowMotions, CDiagnostics.Problem);
+		Set = set;
+		_notBuilt.Clear();
+		Materials.Forget();
+		Pictures.Forget();
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		int kept = 0;
+		foreach (CUiSurface surface in _surfaces.ToList())
+		{
+			if (!surface.TakeDeclaration(set))
+			{
+				kept++;
+			}
+		}
+		foreach (CUiSurface surface in _surfaces.ToList())
+		{
+			surface.Restyle();
+		}
+		GD.Print($"Interface language: read again in {clock.ElapsedMilliseconds} ms - {_surfaces.Count} surfaces restyled"
+			+ (kept > 0 ? $", {kept} kept as they were" : "") + ".");
+	}
+
+	/// <summary>Something a file asks that is not built yet, said once for the run.</summary>
+	public void NotBuilt(string key, string message)
+	{
+		if (_notBuilt.Add(key))
+		{
+			CDiagnostics.Warn("interface language: not built: " + message);
+		}
+	}
+}

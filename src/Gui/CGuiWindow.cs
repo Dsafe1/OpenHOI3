@@ -161,7 +161,7 @@ public partial class CGuiWindow : CGuiObject
 	public void MoveTo(Vector2 position)
 	{
 		var type = (CGuiWindowType)GuiType;
-		Vector2 size = SceneSize ?? new Vector2(type.Size.X, type.Size.Y);
+		Vector2 size = SceneSize ?? DeclaredSize ?? new Vector2(type.Size.X, type.Size.Y);
 		AnchorLeft = 0f;
 		AnchorRight = 0f;
 		AnchorTop = 0f;
@@ -224,6 +224,19 @@ public partial class CGuiWindow : CGuiObject
 			};
 		}
 
+		// A mod's declaration in its interface language in place of what the file declares in the window, where the mod
+		// gives one in an enhanced game (uilanguage.md, section 11): before a scene, which it is taken over. Its elements are
+		// those the declaration places, made from their .gui declarations, laid out and drawn by its surface; its
+		// window_motion and window_view are not applied (section 14).
+		if (Ui.CUiBuilder.Build(this, type, context, within))
+		{
+			if (context.WindowMotions.FindHush(type.Name) is { } declaredHush)
+			{
+				Audio.CMusicHush.Attach(this, declaredHush);
+			}
+			return;
+		}
+
 		// A mod's scene in place of what the file declares in the window, where the mod gives one (frontendlook.md, section 10).
 		// A scene builds only what it hosts of the declared elements, each in the node of its name, laid out there as the file
 		// lays it out in the window; a bare one is not drawn, the scene drawing its face.
@@ -250,63 +263,7 @@ public partial class CGuiWindow : CGuiObject
 				continue;
 			}
 
-			switch (child)
-			{
-				case CGuiWindowType windowType:
-					var window = new CGuiWindow();
-					window.Initialise(windowType, context, type.Name);
-					parent.AddChild(window);
-					_windows.TryAdd(child.Name, window);
-					break;
-
-				case CGuiButtonType buttonType:
-					var button = new CGuiButton();
-					button.Initialise(buttonType, context);
-					parent.AddChild(button);
-					_buttons.TryAdd(child.Name, button);
-					break;
-
-				case CGuiIconType iconType:
-					var icon = new CGuiIcon();
-					icon.Initialise(iconType, context);
-					parent.AddChild(icon);
-					_icons.TryAdd(child.Name, icon);
-					break;
-
-				case CGuiTextBoxType textBoxType:
-					var textBox = new CGuiTextBox();
-					textBox.Initialise(textBoxType, context);
-					parent.AddChild(textBox);
-					// The original keeps text boxes in an index where a second of one
-					// name takes the place of the first.
-					_textBoxes[child.Name] = textBox;
-					break;
-
-				case CGuiListBoxType listBoxType:
-					var listBox = new CGuiListBox();
-					listBox.Initialise(listBoxType, context);
-					parent.AddChild(listBox);
-					_listBoxes.TryAdd(child.Name, listBox);
-					break;
-
-				case CGuiScrollbarType scrollbarType:
-					var scrollbar = new CGuiScrollbar();
-					scrollbar.Initialise(scrollbarType, context);
-					parent.AddChild(scrollbar);
-					_scrollbars.TryAdd(child.Name, scrollbar);
-					break;
-
-				case CGuiOverlappingBoxType boxType:
-					var box = new CGuiOverlappingBox();
-					box.Initialise(boxType);
-					parent.AddChild(box);
-					_boxes.TryAdd(child.Name, box);
-					break;
-
-				default:
-					Unbuilt++;
-					break;
-			}
+			MakeChild(child, parent, context, type.Name, null);
 			if (bare && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CanvasItem built)
 			{
 				built.Modulate = new Color(1f, 1f, 1f, 0f);
@@ -381,6 +338,89 @@ public partial class CGuiWindow : CGuiObject
 	}
 
 	/// <summary>
+	/// An element of the window made from its <c>.gui</c> declaration, put in a node, and kept in the index the screens find
+	/// it by. A window in it is made the same way, the name of this one its <c>within</c>; <paramref name="laidBy"/> is the
+	/// surface of a declared window that lays out and draws what the inner window holds (uilanguage.md, section 11.2).
+	/// Null for a kind nothing builds, counted in <see cref="Unbuilt"/>.
+	/// </summary>
+	internal Control? MakeChild(CGuiType child, Node parent, CGuiContext context, string within, Ui.CUiSurface? laidBy)
+	{
+		switch (child)
+		{
+			case CGuiWindowType windowType:
+				var window = new CGuiWindow { LaidBy = laidBy };
+				window.Initialise(windowType, context, within);
+				parent.AddChild(window);
+				_windows.TryAdd(child.Name, window);
+				return window;
+
+			case CGuiButtonType buttonType:
+				var button = new CGuiButton();
+				button.Initialise(buttonType, context);
+				parent.AddChild(button);
+				_buttons.TryAdd(child.Name, button);
+				return button;
+
+			case CGuiIconType iconType:
+				var icon = new CGuiIcon();
+				icon.Initialise(iconType, context);
+				parent.AddChild(icon);
+				_icons.TryAdd(child.Name, icon);
+				return icon;
+
+			case CGuiTextBoxType textBoxType:
+				var textBox = new CGuiTextBox();
+				textBox.Initialise(textBoxType, context);
+				parent.AddChild(textBox);
+				// The original keeps text boxes in an index where a second of one
+				// name takes the place of the first.
+				_textBoxes[child.Name] = textBox;
+				return textBox;
+
+			case CGuiListBoxType listBoxType:
+				var listBox = new CGuiListBox();
+				listBox.Initialise(listBoxType, context);
+				parent.AddChild(listBox);
+				_listBoxes.TryAdd(child.Name, listBox);
+				return listBox;
+
+			case CGuiScrollbarType scrollbarType:
+				var scrollbar = new CGuiScrollbar();
+				scrollbar.Initialise(scrollbarType, context);
+				parent.AddChild(scrollbar);
+				_scrollbars.TryAdd(child.Name, scrollbar);
+				return scrollbar;
+
+			case CGuiOverlappingBoxType boxType:
+				var box = new CGuiOverlappingBox();
+				box.Initialise(boxType);
+				parent.AddChild(box);
+				_boxes.TryAdd(child.Name, box);
+				return box;
+
+			default:
+				Unbuilt++;
+				return null;
+		}
+	}
+
+	/// <summary>
+	/// Whether what is in the window is built from a mod's declaration in its interface language
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 11): its elements those the declaration places, laid out and drawn by
+	/// its surface - its own, or the surface of the declared window it is placed in (<see cref="LaidBy"/>).
+	/// </summary>
+	public bool IsDeclared { get; internal set; }
+
+	/// <summary>
+	/// The size a declared window's layout gives it, in place of its file's - never the file's where the two differ
+	/// (uilanguage.md, section 11.3): what a list counts a declared row by. Null for any other window.
+	/// </summary>
+	public Vector2? DeclaredSize { get; internal set; }
+
+	/// <summary>The surface of the declared window this one is placed in and laid out by; null where it is laid out alone.</summary>
+	internal Ui.CUiSurface? LaidBy { get; set; }
+
+	/// <summary>
 	/// The child a window names as its background. It is put at the window's corner
 	/// whatever position it declares. A cornered tile fills the window, repeating - and
 	/// one that declares a border keeps its corners and repeats its edges and its middle
@@ -442,8 +482,9 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <summary>
 	/// Whether the window may be dragged: its file says <c>moveable</c>, and it is not the screen.
+	/// A declared window is dragged by its <c>grip</c> alone, which is not built: it is not dragged (uilanguage.md, section 16).
 	/// </summary>
-	private bool IsMoveable => GuiType is CGuiWindowType { Moveable: true, FullScreen: false };
+	private bool IsMoveable => GuiType is CGuiWindowType { Moveable: true, FullScreen: false } && !IsDeclared;
 
 	/// <summary>
 	/// A moveable window is dragged by the left button held anywhere on it but a button, a
@@ -715,8 +756,9 @@ public partial class CGuiWindow : CGuiObject
 		{
 			return found;
 		}
-		// A window drawn with a mod's scene has none of its declared elements, and asking is no problem.
-		if (IsScene)
+		// A window drawn with a mod's scene has none of its declared elements, and asking is no problem; nor has a window
+		// declared in the interface language those its declaration leaves out (uilanguage.md, section 11.1).
+		if (IsScene || IsDeclared)
 		{
 			return null;
 		}

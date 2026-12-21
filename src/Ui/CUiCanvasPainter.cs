@@ -1,0 +1,483 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Gfx;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Draw;
+using OpenHOI3.Interface.Ui.Shapes;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Sim;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// Draws a surface's display list with Godot's canvas items (<c>docs/mechanics/uilanguage.md</c>, section 19.1): the
+/// list's plan (<see cref="CUiCanvasPlan"/>) made into canvas items of the renderer's own under the surface's - **items,
+/// not nodes** - each a run of plain commands, a material's layer, a shadow, a mask or a run of another way of blending,
+/// and a group item for each clip, transform and group. Painted again, the plan is compared with the last: where its
+/// shape is the same only the items whose commands changed are cleared and drawn again, and a group whose transform or
+/// clip moved is set again; otherwise everything is made again. Nothing here reads the game, and nothing is done in a
+/// frame the list did not change.
+/// <para>**Text** is drawn in the typeface its token names at the size laid out, broken into the lines layout counted by
+/// the same breaking the measure used, aligned in its box, cut with an ellipsis where layout cut it, its colour escapes
+/// kept in the original's colours, taken out, or each letter given the theme's <c>colour.code_X</c>. **A polygon**'s
+/// edges that are not straight across or down - a cut corner - are smoothed by a line of a screen pixel along them.</para>
+/// </summary>
+public sealed class CUiCanvasPainter
+{
+	private const char Ellipsis = '…';
+
+	private readonly CUiClient _client;
+	private readonly Rid _parent;
+	private readonly Dictionary<CUiCanvasItem, Rid> _rids = new(ReferenceEqualityComparer.Instance);
+	private CUiCanvasItem? _plan;
+
+	public CUiCanvasPainter(CUiClient client, Rid parent)
+	{
+		_client = client;
+		_parent = parent;
+	}
+
+	/// <summary>A node's state, nought to one as eased, for a material's shader (15.4).</summary>
+	public Func<int, string, double> State { get; set; } = (_, _) => 0;
+
+	/// <summary>A node's value's change, one falling to nought, negative for a fall (15.4).</summary>
+	public Func<int, double> Changed { get; set; } = _ => 0;
+
+	/// <summary>How many units one pixel of the screen is.</summary>
+	public double Pixel { get; set; } = 1;
+
+	/// <summary>How many canvas items the surface is drawn by now.</summary>
+	public int Items => _rids.Count;
+
+	/// <summary>How many of them draw through a material.</summary>
+	public int MaterialItems => _rids.Keys.Count(item => item.Kind == EUiCanvasItem.Material);
+
+	/// <summary>How many items were cleared and drawn again by the last paint: what a change cost.</summary>
+	public int LastDrawn { get; private set; }
+
+	public void Paint(CUiCanvasItem plan)
+	{
+		if (_plan is not null && CUiCanvasPlan.Changed(_plan, plan) is { } changed)
+		{
+			var moved = new Dictionary<CUiCanvasItem, Rid>(ReferenceEqualityComparer.Instance);
+			Transfer(_plan, plan, moved);
+			_rids.Clear();
+			foreach ((CUiCanvasItem item, Rid rid) in moved)
+			{
+				_rids[item] = rid;
+			}
+			foreach ((CUiCanvasItem _, CUiCanvasItem fresh) in changed)
+			{
+				Apply(fresh, _rids[fresh]);
+			}
+			LastDrawn = changed.Count;
+		}
+		else
+		{
+			Free();
+			Make(plan, _parent, 0);
+			LastDrawn = _rids.Count;
+		}
+		_plan = plan;
+	}
+
+	/// <summary>Every item let go: the surface leaving the tree, or made again.</summary>
+	public void Free()
+	{
+		foreach (Rid rid in _rids.Values)
+		{
+			RenderingServer.FreeRid(rid);
+		}
+		_rids.Clear();
+		_plan = null;
+	}
+
+	private void Transfer(CUiCanvasItem old, CUiCanvasItem fresh, Dictionary<CUiCanvasItem, Rid> into)
+	{
+		into[fresh] = _rids[old];
+		for (int i = 0; i < old.Children.Count; i++)
+		{
+			Transfer(old.Children[i], fresh.Children[i], into);
+		}
+	}
+
+	private void Make(CUiCanvasItem item, Rid parent, int index)
+	{
+		Rid rid = RenderingServer.CanvasItemCreate();
+		RenderingServer.CanvasItemSetParent(rid, parent);
+		RenderingServer.CanvasItemSetDrawIndex(rid, index);
+		_rids[item] = rid;
+		Apply(item, rid);
+		for (int i = 0; i < item.Children.Count; i++)
+		{
+			Make(item.Children[i], rid, i);
+		}
+	}
+
+	private void Apply(CUiCanvasItem item, Rid rid)
+	{
+		if (item.Kind == EUiCanvasItem.Group)
+		{
+			RenderingServer.CanvasItemSetClip(rid, item.Clip.HasValue);
+			RenderingServer.CanvasItemSetCustomRect(rid, item.Clip.HasValue, item.Clip is { } clip ? Rect(clip) : new Rect2());
+			if (item.ClipShape is not null)
+			{
+				_client.NotBuilt("clip = shape", "a container clipped at its shape is cut at its bounding rectangle");
+			}
+			RenderingServer.CanvasItemSetTransform(rid, item.Transform is { } transform ? Transform(transform) : Transform2D.Identity);
+			RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)(item.Effect?.Opacity ?? 1)));
+			if (item.Effect is { Effect: var effect } && effect.Length > 0)
+			{
+				_client.NotBuilt("group " + effect, $"a group's {effect} is not drawn: its children are drawn as they are, at its opacity");
+			}
+			return;
+		}
+		RenderingServer.CanvasItemClear(rid);
+		RenderingServer.CanvasItemSetMaterial(rid, item.Kind switch
+		{
+			EUiCanvasItem.Shadow => CUiEngineShaders.Shadow.GetRid(),
+			EUiCanvasItem.Mask => CUiEngineShaders.Mask.GetRid(),
+			EUiCanvasItem.Blend => Blend(item.Blend),
+			_ => new Rid(),
+		});
+		foreach (CUiDrawCommand command in item.Commands)
+		{
+			Draw(rid, command);
+		}
+	}
+
+	private Rid Blend(string blend)
+	{
+		if (CUiEngineShaders.Blend(blend) is { } material)
+		{
+			return material.GetRid();
+		}
+		_client.NotBuilt("blend " + blend, $"a layer's blend = {blend} is not built: it is laid on by mixing");
+		return new Rid();
+	}
+
+	private void Draw(Rid rid, CUiDrawCommand command)
+	{
+		switch (command)
+		{
+			case CUiDrawPolygon polygon:
+				Polygon(rid, polygon.Points, polygon.Colour, polygon.GradientFrom, polygon.GradientTo);
+				break;
+			case CUiDrawLine line:
+				Line(rid, line);
+				break;
+			case CUiDrawText text:
+				Text(rid, text);
+				break;
+			case CUiDrawPicture picture:
+				Picture(rid, picture);
+				break;
+			case CUiDrawShadow shadow:
+				Shadow(rid, shadow);
+				break;
+			case CUiDrawMaterial material:
+				if (!_client.Materials.Draw(rid, material, state => State(material.Node, state), Pixel, Changed(material.Node)))
+				{
+					RenderingServer.CanvasItemSetMaterial(rid, new Rid());
+					Polygon(rid, material.Shape.Outline(material.Rect), _client.Materials.Fallback(material.Material).TimesAlpha(material.Alpha),
+						null, null);
+				}
+				break;
+		}
+	}
+
+	// ---- shapes ----------------------------------------------------------------------------------------------------
+
+	private void Polygon(Rid rid, IReadOnlyList<System.Numerics.Vector2> outline, CUiRgba colour,
+		(System.Numerics.Vector2 Point, CUiRgba Colour)? from, (System.Numerics.Vector2 Point, CUiRgba Colour)? to)
+	{
+		if (outline.Count < 3)
+		{
+			return;
+		}
+		var points = new Vector2[outline.Count];
+		var colours = new Color[outline.Count];
+		for (int i = 0; i < outline.Count; i++)
+		{
+			points[i] = new Vector2(outline[i].X, outline[i].Y);
+			colours[i] = ToColor(from is { } a && to is { } b ? Along(points[i], a, b) : colour);
+		}
+		if (Area(points) < 1e-6f)
+		{
+			return;
+		}
+		RenderingServer.CanvasItemAddPolygon(rid, points, from is null ? new[] { colours[0] } : colours);
+		// A cut corner's edge smoothed: a line a pixel wide along each edge that is neither across nor down.
+		for (int i = 0; i < points.Length; i++)
+		{
+			Vector2 p = points[i], q = points[(i + 1) % points.Length];
+			if (Math.Abs(p.X - q.X) > 1e-3f && Math.Abs(p.Y - q.Y) > 1e-3f)
+			{
+				RenderingServer.CanvasItemAddLine(rid, p, q, colours[i], (float)Pixel, true);
+			}
+		}
+	}
+
+	/// <summary>A gradient's colour at a point: its place along the line from start to end, the two mixed premultiplied.</summary>
+	private static CUiRgba Along(Vector2 point, (System.Numerics.Vector2 Point, CUiRgba Colour) from, (System.Numerics.Vector2 Point, CUiRgba Colour) to)
+	{
+		var start = new Vector2(from.Point.X, from.Point.Y);
+		Vector2 run = new Vector2(to.Point.X, to.Point.Y) - start;
+		float length = run.LengthSquared();
+		double share = length <= 0 ? 0 : Math.Clamp((point - start).Dot(run) / length, 0, 1);
+		return CUiRgba.Mix(from.Colour, to.Colour, share);
+	}
+
+	private static float Area(Vector2[] points)
+	{
+		float area = 0;
+		for (int i = 0; i < points.Length; i++)
+		{
+			Vector2 p = points[i], q = points[(i + 1) % points.Length];
+			area += p.X * q.Y - q.X * p.Y;
+		}
+		return Math.Abs(area) / 2;
+	}
+
+	private void Line(Rid rid, CUiDrawLine line)
+	{
+		if (line.Points.Count < 2 || line.Width <= 0)
+		{
+			return;
+		}
+		var points = new List<Vector2>(line.Points.Count + 1);
+		points.AddRange(line.Points.Select(point => new Vector2(point.X, point.Y)));
+		if (line.Closed)
+		{
+			points.Add(points[0]);
+		}
+		bool slanted = false;
+		for (int i = 0; i + 1 < points.Count; i++)
+		{
+			slanted |= Math.Abs(points[i].X - points[i + 1].X) > 1e-3f && Math.Abs(points[i].Y - points[i + 1].Y) > 1e-3f;
+		}
+		RenderingServer.CanvasItemAddPolyline(rid, points.ToArray(), new[] { ToColor(line.Colour) }, (float)line.Width, slanted);
+	}
+
+	private void Shadow(Rid rid, CUiDrawShadow shadow)
+	{
+		CUiRect own = shadow.Rect;
+		CUiShape shape = shadow.Shape;
+		double spread = shadow.Inner ? -shadow.Spread : shadow.Spread;
+		CUiRect box = new CUiRect(own.X + shadow.Offset.X, own.Y + shadow.Offset.Y, own.W, own.H).Inflate(spread);
+		double sigma = shadow.Blur / 2;
+		int side = shadow.Glow switch { "top" => 1, "right" => 2, "bottom" => 3, "left" => 4, _ => 0 };
+		Vector4 Cuts(double grow) => new(
+			(float)Corner(shape.CutUpperLeft, shape.RoundUpperLeft, grow), (float)Corner(shape.CutUpperRight, shape.RoundUpperRight, grow),
+			(float)Corner(shape.CutLowerRight, shape.RoundLowerRight, grow), (float)Corner(shape.CutLowerLeft, shape.RoundLowerLeft, grow));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_box", Vec(box));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_cuts", Cuts(spread));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own", Vec(own));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own_cuts", Cuts(0));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_colour", ToColor(shadow.Colour));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_blur", new Vector4((float)sigma, (float)Pixel, shadow.Inner ? 1f : 0f, side));
+		double reach = Math.Abs(shadow.Offset.X) + Math.Abs(shadow.Offset.Y) + Math.Abs(spread) + 3 * sigma + 2 * Pixel;
+		CUiRect drawn = shadow.Inner ? own : own.Inflate(reach);
+		RenderingServer.CanvasItemAddRect(rid, Rect(drawn), Colors.White);
+	}
+
+	/// <summary>A corner for the shadow: a cut kept the same length, a round grown by the spread (CSS).</summary>
+	private static double Corner(double cut, double round, double grow) =>
+		cut > 0 ? cut : round > 0 ? -Math.Max(0, round + grow) : 0;
+
+	// ---- pictures --------------------------------------------------------------------------------------------------
+
+	private void Picture(Rid rid, CUiDrawPicture picture)
+	{
+		string name = picture.Sprite.Length > 0 ? picture.Sprite : picture.File;
+		(Texture2D? texture, CSpriteType? sprite) = _client.Pictures.Find(name);
+		if (texture is null)
+		{
+			return;
+		}
+		if (picture.ClipTo is not null)
+		{
+			_client.NotBuilt("cover cut", "a picture covering a shape that is not a rectangle is cut at the rectangle");
+		}
+		Color modulate = ToColor(picture.Modulate);
+		Rect2 dest = Rect(picture.Dest);
+		if (picture.Mask)
+		{
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint", ToColor(picture.Tint ?? CUiRgba.White));
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint2", ToColor(picture.Tint2 ?? CUiRgba.Clear));
+		}
+		switch (picture.Mode)
+		{
+			case "tile":
+				RenderingServer.CanvasItemAddTextureRect(rid, dest, texture.GetRid(), true, modulate);
+				return;
+			case "nine":
+				Vector2 border = sprite?.Border ?? Vector2.Zero;
+				RenderingServer.CanvasItemAddNinePatch(rid, dest, new Rect2(Vector2.Zero, texture.GetSize()), texture.GetRid(), border, border,
+					RenderingServer.NinePatchAxisMode.Tile, RenderingServer.NinePatchAxisMode.Tile, true, modulate);
+				return;
+		}
+		int frames = Math.Max(1, sprite?.FrameCount ?? 1);
+		float frameWidth = texture.GetWidth() / (float)frames;
+		int frame = Math.Clamp(picture.Frame, 1, frames) - 1;
+		CUiRect share = picture.Source;
+		var source = new Rect2(frame * frameWidth + (float)share.X * frameWidth, (float)share.Y * texture.GetHeight(),
+			(float)share.W * frameWidth, (float)share.H * texture.GetHeight());
+		RenderingServer.CanvasItemAddTextureRectRegion(rid, dest, texture.GetRid(), source, modulate, false, true);
+	}
+
+	// ---- words -----------------------------------------------------------------------------------------------------
+
+	private void Text(Rid rid, CUiDrawText command)
+	{
+		CUiTextStyle style = command.Style;
+		double size = command.Size;
+		Font font = _client.Faces.For(style.Font);
+		int fontSize = CUiGodotMeasure.FontSize(size);
+		CUiGodotMeasure measure = _client.Measure;
+		string text = style.Upper ? command.Text.ToUpperInvariant() : command.Text;
+		if (style.Codes == "strip")
+		{
+			text = CColouredText.Strip(text);
+		}
+		CUiRect box = command.Box;
+		List<string> lines = command.Lines > 1 ? measure.Lines(text, style, size, box.W) : new List<string> { text.Replace('\n', ' ') };
+		int most = Math.Max(1, command.Lines);
+		bool cut = command.Cut || lines.Count > most;
+		if (lines.Count > most)
+		{
+			lines.RemoveRange(most, lines.Count - most);
+		}
+		if (cut && style.Fit != EUiTextFit.Clip && style.Fit != EUiTextFit.Overflow)
+		{
+			lines[^1] = Shortened(lines[^1], style, size, box.W);
+		}
+		else if (cut && style.Fit == EUiTextFit.Clip)
+		{
+			lines[^1] = Clipped(lines[^1], style, size, box.W);
+		}
+		double lineHeight = measure.LineHeight(style, size);
+		double ascent = measure.Ascent(style, size);
+		double block = lines.Count * lineHeight;
+		double top = style.Valign switch
+		{
+			EUiTextValign.Top => box.Y,
+			EUiTextValign.Bottom => box.Bottom - block,
+			_ => box.Y + (box.H - block) / 2,
+		};
+		top += command.Offset.Y * lineHeight;
+		double shift = command.Offset.X * box.W;
+		bool scaled = Math.Abs(command.Scale - 1) > 1e-6;
+		if (scaled)
+		{
+			var about = new Vector2((float)box.CentreX, (float)box.CentreY);
+			RenderingServer.CanvasItemAddSetTransform(rid, Transform2D.Identity.Translated(-about)
+				.Scaled(new Vector2((float)command.Scale, (float)command.Scale)).Translated(about));
+		}
+		double digit = style.Tabular ? CUiGodotMeasure.Digit(font, fontSize) : 0;
+		for (int i = 0; i < lines.Count; i++)
+		{
+			string line = lines[i];
+			double width = measure.Width(line, style, size);
+			double x = style.Align switch
+			{
+				EUiTextAlign.Centre => box.X + (box.W - width) / 2,
+				EUiTextAlign.Right => box.Right - width,
+				_ => box.X,
+			} + shift;
+			double baseline = top + i * lineHeight + ascent;
+			foreach (CTextRun run in CColouredText.Parse(line))
+			{
+				Color colour = ToColor(RunColour(run.Colour, command.Colour));
+				if (style.Tabular || style.Spacing != 0)
+				{
+					foreach (char c in run.Text)
+					{
+						double advance = style.Tabular && char.IsAsciiDigit(c) ? digit : CUiGodotMeasure.Advance(font, c, fontSize);
+						double inset = style.Tabular && char.IsAsciiDigit(c) ? (advance - CUiGodotMeasure.Advance(font, c, fontSize)) / 2 : 0;
+						font.DrawChar(rid, new Vector2((float)(x + inset), (float)baseline), c, fontSize, colour);
+						x += advance + style.Spacing;
+					}
+					continue;
+				}
+				font.DrawString(rid, new Vector2((float)x, (float)baseline), run.Text, HorizontalAlignment.Left, -1f, fontSize, colour);
+				x += font.GetStringSize(run.Text, HorizontalAlignment.Left, -1f, fontSize).X;
+			}
+		}
+		if (scaled)
+		{
+			RenderingServer.CanvasItemAddSetTransform(rid, Transform2D.Identity);
+		}
+	}
+
+	/// <summary>A run's colour: the words' own before any escape and after <c>§!</c>; else by <c>codes</c>, its alpha the words'.</summary>
+	private CUiRgba RunColour(char letter, CUiRgba plain)
+	{
+		if (CTextColours.IsPlain(letter))
+		{
+			return plain;
+		}
+		CUiLook look = _client.Look;
+		string token = "code_" + letter;
+		if (look.Has("colour", token))
+		{
+			return look.Colour(token) with { A = look.Colour(token).A * plain.A };
+		}
+		if (CTextColours.TryGet(letter, null, _client.Colours, out CColor colour))
+		{
+			return new CUiRgba(colour.R / 255.0, colour.G / 255.0, colour.B / 255.0, plain.A);
+		}
+		return plain;
+	}
+
+	private string Shortened(string line, CUiTextStyle style, double size, double width)
+	{
+		CUiGodotMeasure measure = _client.Measure;
+		if (measure.Width(line, style, size) <= width + 1e-6)
+		{
+			return line;
+		}
+		for (int keep = line.Length - 1; keep > 0; keep--)
+		{
+			string tried = line[..keep].TrimEnd() + Ellipsis;
+			if (measure.Width(tried, style, size) <= width + 1e-6)
+			{
+				return tried;
+			}
+		}
+		return Ellipsis.ToString();
+	}
+
+	private string Clipped(string line, CUiTextStyle style, double size, double width)
+	{
+		CUiGodotMeasure measure = _client.Measure;
+		int keep = line.Length;
+		while (keep > 0 && measure.Width(line[..keep], style, size) > width + 1e-6)
+		{
+			keep--;
+		}
+		return line[..keep];
+	}
+
+	// ---- conversions -----------------------------------------------------------------------------------------------
+
+	private static Transform2D Transform(CUiDrawTransform transform)
+	{
+		var about = new Vector2((float)transform.About.X, (float)transform.About.Y);
+		return Transform2D.Identity.Translated(-about)
+			.Scaled(new Vector2((float)transform.Scale, (float)transform.Scale))
+			.Rotated(Mathf.DegToRad((float)transform.Turn))
+			.Translated(about + new Vector2((float)transform.Dx, (float)transform.Dy));
+	}
+
+	private static Rect2 Rect(CUiRect rect) => new((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
+
+	private static Vector4 Vec(CUiRect rect) => new((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
+
+	private static Color ToColor(CUiRgba colour) => new((float)colour.R, (float)colour.G, (float)colour.B, (float)colour.A);
+}

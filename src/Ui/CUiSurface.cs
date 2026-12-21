@@ -1,0 +1,865 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Gui;
+using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Gui;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Bindings;
+using OpenHOI3.Interface.Ui.Draw;
+using OpenHOI3.Interface.Ui.Hits;
+using OpenHOI3.Interface.Ui.Layout;
+using OpenHOI3.Interface.Ui.Motion;
+using OpenHOI3.Interface.Ui.Shapes;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// A declared window as Godot shows it (<c>docs/mechanics/uilanguage.md</c>, sections 11, 13.1, 16 and 19): the control,
+/// first in its window and so under every element, that **draws the window's display list** through its canvas items
+/// (<see cref="CUiCanvasPainter"/>), **owns its hit table** and takes the pointer for what is the mod's own - a <c>key</c>,
+/// a plate that swallows the pointer - and **lays out the engine's elements** its window and the windows placed in it hold,
+/// each where layout puts it, its face drawn by its style or its own picture by itself.
+/// <para>**Pushed, never polled.** An element tells its surface it changed (<see cref="CGuiObject.Surface"/>); the surface
+/// asks the one animator for the frame and, after the screens have written (<see cref="CUiAnimator"/>), compares what it
+/// last saw: other words or another shown lay the window out again, another state eases its face to the new one, and
+/// only the commands of the nodes that changed are made again - only the canvas items that hold them drawn again. A window
+/// at rest runs no code in a frame.</para>
+/// <para>**A switch restyles in place** (section 18): the tree's variants taken again under the new look, laid out,
+/// painted; no element freed or made.</para>
+/// </summary>
+public partial class CUiSurface : Control
+{
+	private CUiClient _client = null!;
+	private CGuiWindow _window = null!;
+	private CGuiWindowType _type = null!;
+	private CUiWindow _declared = null!;
+	private string? _within;
+	private CUiCanvasPainter? _painter;
+	private CUiWindowConditions _conditions = null!;
+	private CUiWindowSources _sources = null!;
+	private CUiWindowAnchors _anchors = null!;
+
+	private static readonly IReadOnlySet<string> NoStates = new HashSet<string>();
+
+	private readonly List<CUiSeat> _seats = new();
+	private readonly Dictionary<Control, CUiSeat> _seatOf = new();
+	private readonly Dictionary<int, CUiNodeLife> _life = new();
+	private readonly HashSet<CUiSeat> _told = new();
+	private readonly HashSet<int> _active = new();
+	private readonly Dictionary<int, CUiComputedStyle> _targets = new();
+
+	private CUiTree _tree = null!;
+	private CUiLayoutBuilder _layout = null!;
+	private CUiBox _root = null!;
+	private CUiDrawListBuilder _drawer = null!;
+	private CUiDrawList _list = null!;
+	private CUiHits _hits = null!;
+	private bool _placing;
+	private bool _rebuild;
+	private double _now;
+	private int _hover = -1;
+	private int _held = -1;
+
+	public CUiClient Client => _client;
+
+	public CUiLook Look => _client.Look;
+
+	/// <summary>The <c>.gui</c> window it draws, by its type's name.</summary>
+	public string WindowName => _type.Name;
+
+	public CUiWindow Declaration => _declared;
+
+	public CUiTree Tree => _tree;
+
+	public CUiBox Root => _root;
+
+	public IReadOnlyDictionary<int, CUiComputedStyle> Styles => _layout.Styles;
+
+	public CUiHits Hits => _hits;
+
+	public CUiDrawList DrawList => _list;
+
+	public CUiCanvasPainter? Painter => _painter;
+
+	public IReadOnlyList<CUiSeat> Seats => _seats;
+
+	/// <summary>Where the <c>.gui</c> file and its screen put the window, in its parent's coordinates: the anchor <c>host</c>.</summary>
+	public CUiRect Host { get; private set; }
+
+	/// <summary>Where the window stands now, in its parent's coordinates.</summary>
+	public CUiRect Placed { get; private set; }
+
+	/// <summary>The scale from canvas units to the screen's pixels: the canvas's stretch times the interface's scale.</summary>
+	public double PixelScale()
+	{
+		// With no screen - a headless run, whose window is of no size that means anything - a unit is a pixel.
+		if (!IsInsideTree() || DisplayServer.GetName() == "headless")
+		{
+			return 1;
+		}
+		float scale = GetViewport().GetFinalTransform().Scale.X;
+		return scale > 0 ? scale : 1;
+	}
+
+	/// <summary>The canvas, in units: what the anchor <c>screen</c> is.</summary>
+	public CUiRect Screen()
+	{
+		if (!IsInsideTree())
+		{
+			return new CUiRect(0, 0, 1920, 1080);
+		}
+		Rect2 visible = GetViewport().GetVisibleRect();
+		return new CUiRect(0, 0, visible.Size.X, visible.Size.Y);
+	}
+
+	public double CanvasWidth() => Screen().W;
+
+	/// <summary>
+	/// Made for a declared window, its tree built under the look chosen; the elements are then adopted
+	/// (<see cref="Adopt"/>) and the window laid out (<see cref="Lay"/>).
+	/// </summary>
+	public void Setup(CUiClient client, CGuiWindow window, CGuiWindowType type, CUiWindow declared, string? within)
+	{
+		_client = client;
+		_window = window;
+		_type = type;
+		_declared = declared;
+		_within = within;
+		Name = "UiSurface";
+		MouseFilter = MouseFilterEnum.Stop;
+		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		_conditions = new CUiWindowConditions(this);
+		_sources = new CUiWindowSources(this);
+		_anchors = new CUiWindowAnchors(this);
+		_tree = CUiTreeBuilder.Build(client.Set, declared, _conditions, Problem, client.Look);
+	}
+
+	private void Problem(string message) => CDiagnostics.Problem(message);
+
+	/// <summary>Whether the declaration places an element of a window's by that name, in any variant.</summary>
+	public bool Places(string element) => _tree.Elements.Contains(element);
+
+	/// <summary>Whether a window placed in this one is laid out from the declaration: its node holds what is in it.</summary>
+	public bool LaysOut(string window) => _tree.Nodes.Any(node => node.IsElement && node.Kind.Name == "window"
+		&& node.Name.Equals(window, StringComparison.OrdinalIgnoreCase) && node.Children.Count > 0);
+
+	/// <summary>An element made for the declaration, kept, and told to tell this surface of its changes.</summary>
+	public void Adopt(string window, string name, Control control)
+	{
+		var seat = new CUiSeat(control, window, name) { DeclaredSize = control.Size };
+		_seats.Add(seat);
+		_seatOf[control] = seat;
+		if (control is CGuiObject element)
+		{
+			element.Surface = this;
+		}
+		control.VisibilityChanged += () =>
+		{
+			if (!_placing && IsInstanceValid(control))
+			{
+				Told(seat);
+			}
+		};
+	}
+
+	/// <summary>The window laid out, its elements placed and its list made, now: as it is made, before it is first shown.</summary>
+	public void Lay()
+	{
+		_now = CUiAnimator.Now;
+		Build(_now);
+	}
+
+	public override void _EnterTree()
+	{
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
+		_client.Made(this);
+		_rebuild = true;
+		_client.Animator(this).Want(this);
+	}
+
+	public override void _ExitTree()
+	{
+		_client.Gone(this);
+		_painter?.Free();
+		_painter = null;
+	}
+
+	// ---- what the elements tell ------------------------------------------------------------------------------------
+
+	/// <summary>An element changed: looked at after the screens have written, in the animator's turn.</summary>
+	public void ElementChanged(CGuiObject element)
+	{
+		if (_seatOf.TryGetValue(element, out CUiSeat? seat))
+		{
+			Told(seat);
+		}
+	}
+
+	private void Told(CUiSeat seat)
+	{
+		if (_told.Add(seat) && IsInsideTree())
+		{
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	/// <summary>
+	/// The frame's work, in the animator's turn: whatever the elements told, compared; laid out again where words or what
+	/// is shown changed; each node whose face is easing or whose value is changing painted where it has got to. Answers
+	/// whether anything still moves.
+	/// </summary>
+	public bool Resolve(double now)
+	{
+		_now = now;
+		if (_rebuild)
+		{
+			_rebuild = false;
+			_told.Clear();
+			Build(now);
+		}
+		bool layout = false;
+		bool aimed = false;
+		foreach (CUiSeat seat in _told)
+		{
+			if (!IsInstanceValid(seat.Control))
+			{
+				continue;
+			}
+			string? words = WordsOf(seat.Control);
+			if (words != seat.Words)
+			{
+				seat.Words = words;
+				layout = true;
+				if (NodeOf(seat) is { } node && _life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Change is { } change)
+				{
+					change.Write(words ?? "", now, atOnce: !seat.Control.IsVisibleInTree());
+					_active.Add(node.Id);
+				}
+			}
+			bool shown = seat.Control.Visible || seat.HiddenByVariant;
+			if (shown != seat.Shown)
+			{
+				seat.Shown = shown;
+				layout = true;
+			}
+			if (NodeOf(seat) is { } stated)
+			{
+				aimed |= Aim(stated, StatesOf(seat.Control));
+			}
+		}
+		_told.Clear();
+		if (layout)
+		{
+			Relayout(now, restyled: false);
+		}
+		else if (aimed)
+		{
+			_hits = CUiHits.Build(_tree, _root, HitStyles());
+		}
+		foreach (int node in _active.ToList())
+		{
+			_drawer.Repaint(_list, node);
+			CUiNodeLife life = _life[node];
+			bool easing = life.Tween is { } tween && !tween.Done(now);
+			bool changing = life.Change is { } change && !change.Frame(now).Ended;
+			if (!easing && !changing)
+			{
+				_active.Remove(node);
+				_drawer.Repaint(_list, node);
+			}
+		}
+		Paint();
+		return _active.Count > 0;
+	}
+
+	/// <summary>A node's states changed: its face sent easing to the new one from where it stands. False where they did not.</summary>
+	private bool Aim(CUiTreeNode node, HashSet<string> states)
+	{
+		CUiNodeLife life = LifeOf(node.Id);
+		if (life.States.SetEquals(states))
+		{
+			return false;
+		}
+		life.States = states;
+		var sheet = new CUiStyleSheet(Look, _sources);
+		CUiComputedStyle target = sheet.Compute(node.EffectiveProps(_conditions, states).Text("style"), states, _conditions, node);
+		_targets[node.Id] = target;
+		if (life.Tween is null)
+		{
+			life.Tween = new CUiStyleTween(_layout.Styles.GetValueOrDefault(node.Id) ?? target);
+		}
+		life.Tween.Aim(target, states, _now);
+		_active.Add(node.Id);
+		if (states.Contains("hover") && target.Sounds.TryGetValue("hover", out string? sound))
+		{
+			Play(sound);
+		}
+		return true;
+	}
+
+	private CUiNodeLife LifeOf(int node)
+	{
+		if (!_life.TryGetValue(node, out CUiNodeLife? life))
+		{
+			life = new CUiNodeLife();
+			_life[node] = life;
+		}
+		return life;
+	}
+
+	private void Play(string sound)
+	{
+		if (sound.Contains('/') || sound.Contains('.'))
+		{
+			_client.NotBuilt("sound file", "a style's sound given as a file of the mod's: only the game's own sounds by name are played");
+			return;
+		}
+		_client.Context.Sounds?.Play(sound);
+	}
+
+	// ---- building, laying out, painting ----------------------------------------------------------------------------
+
+	/// <summary>The tree taken again under the look - its variants, its styles - laid out and painted; nothing made or freed.</summary>
+	public void Restyle()
+	{
+		_tree = CUiTreeBuilder.Build(_client.Set, _declared, _conditions, Problem, _client.Look);
+		_life.Clear();
+		_active.Clear();
+		_targets.Clear();
+		Build(CUiAnimator.Now);
+	}
+
+	/// <summary>
+	/// The files read again: this window's new declaration taken where it builds the same elements; false where it keeps
+	/// its old one - the new one fails, or places other elements, which the window is built with the next time its screen
+	/// makes it.
+	/// </summary>
+	public bool TakeDeclaration(CUiSet set)
+	{
+		CUiWindow? fresh = set.FindWindow(_type.Name, _within);
+		if (fresh is null)
+		{
+			CDiagnostics.Problem($"interface language: window {_type.Name} is kept as it was on screen: its declaration read again is not there or fails");
+			return false;
+		}
+		CUiTree tree = CUiTreeBuilder.Build(set, fresh, _conditions, Problem, _client.Look);
+		if (!tree.Elements.SetEquals(_tree.Elements))
+		{
+			CDiagnostics.Problem($"interface language: window {_type.Name} places other elements now: it is kept as it was, and is made "
+				+ "from the new declaration the next time its screen makes it");
+			return false;
+		}
+		_declared = fresh;
+		return true;
+	}
+
+	private void Build(double now)
+	{
+		foreach (CUiSeat seat in _seats)
+		{
+			seat.Words = IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
+			seat.Shown = !IsInstanceValid(seat.Control) || seat.Control.Visible || seat.HiddenByVariant;
+			if (NodeOf(seat) is { } node)
+			{
+				LifeOf(node.Id).States = StatesOf(seat.Control);
+			}
+		}
+		Relayout(now, restyled: true);
+	}
+
+	private void Relayout(double now, bool restyled)
+	{
+		CUiLook look = Look;
+		double scale = PixelScale();
+		var sheet = new CUiStyleSheet(look, _sources);
+		_layout = new CUiLayoutBuilder(sheet, _conditions)
+		{
+			Pictures = _client.Pictures,
+			Words = WordsFor,
+			Declared = DeclaredRect,
+			StatesOf = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) ? life.States : NoStates,
+			Anchors = _anchors,
+			Shown = node => !node.IsElement || SeatOf(node) is not { } seat || seat.Control.Visible || seat.HiddenByVariant,
+		};
+		_root = _layout.Build(_tree);
+		var options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
+		CUiRect screen = Screen();
+		CUiLayout.Run(_root, options, screen.W, screen.H);
+		CUiRect placed = PlaceOf(screen);
+		if (Math.Abs(placed.W - _root.W) > 1e-6 || Math.Abs(placed.H - _root.H) > 1e-6)
+		{
+			_root.Width = CUiLength.Units(placed.W);
+			_root.Height = CUiLength.Units(placed.H);
+			CUiLayout.Run(_root, options, placed.W, placed.H);
+		}
+		foreach ((int id, CUiComputedStyle style) in _layout.Styles)
+		{
+			CUiNodeLife? life = _life.GetValueOrDefault(id);
+			if (style.Change is not null)
+			{
+				life ??= LifeOf(id);
+				if (life.Change is null || restyled)
+				{
+					life.Change = new CUiValueChange(style.Change, look);
+					life.Change.Write(TextOf(id) ?? "", now, atOnce: true);
+				}
+			}
+			if (life is not null && restyled)
+			{
+				life.Tween = null;
+			}
+		}
+		_drawer = new CUiDrawListBuilder(_tree, _root, _layout.Styles, look)
+		{
+			Pictures = _client.Pictures,
+			Sources = _sources,
+			Measure = _client.Measure,
+			Live = LiveStyle,
+			Moving = id => _active.Contains(id) && _life.TryGetValue(id, out CUiNodeLife? life) && life.Tween?.Moving(_now) == true,
+			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
+		};
+		_list = _drawer.Build();
+		_hits = CUiHits.Build(_tree, _root, HitStyles());
+		PlaceWindow(placed);
+		PlaceElements();
+		if (_painter is not null)
+		{
+			_painter.Pixel = 1 / scale;
+			_painter.State = (node, state) => _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween
+				? tween.State(state, _now) : life?.States.Contains(state) == true ? 1 : 0;
+			_painter.Changed = node => _life.TryGetValue(node, out CUiNodeLife? life) && life.Change is { } change
+				&& change.Frame(_now) is { Ended: false } frame ? (frame.Direction == EUiDirection.Down ? -1 : 1) * Math.Max(frame.FlashStrength, 0.0) : 0;
+		}
+		Paint();
+	}
+
+	private CUiComputedStyle? LiveStyle(int node) =>
+		_active.Contains(node) && _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween ? tween.At(_now) : null;
+
+	/// <summary>The faces the pointer is hit by: each node's at rest, a node whose state changed by the face it is going to.</summary>
+	private IReadOnlyDictionary<int, CUiComputedStyle> HitStyles()
+	{
+		if (_targets.Count == 0)
+		{
+			return _layout.Styles;
+		}
+		var styles = new Dictionary<int, CUiComputedStyle>(_layout.Styles);
+		foreach ((int id, CUiComputedStyle target) in _targets)
+		{
+			styles[id] = target;
+		}
+		return styles;
+	}
+
+	private void Paint()
+	{
+		if (_painter is null || !_list.Dirty)
+		{
+			return;
+		}
+		_painter.Paint(CUiCanvasPlan.Build(_list.Commands));
+		_list.Taken();
+	}
+
+	/// <summary>The window's rectangle in its parent: its <c>place</c>, else its host's corner and the size it lays out to.</summary>
+	private CUiRect PlaceOf(CUiRect screen)
+	{
+		if (_window.LaidBy is not null || _type.FullScreen)
+		{
+			Host = new CUiRect(0, 0, screen.W, screen.H);
+			return _type.FullScreen ? Host : new CUiRect(0, 0, _root.W, _root.H);
+		}
+		Host = HostRect(screen);
+		CUiProps? place = _declared.Props.Get("place")?.Block;
+		return CUiWindowPlace.Rect(place, Look, _anchors, Host, (_root.W, _root.H));
+	}
+
+	/// <summary>Where the <c>.gui</c> declaration puts the window in a parent the size of the screen.</summary>
+	private CUiRect HostRect(CUiRect screen)
+	{
+		(float x, float y) = Interface.CGuiLayout.Anchor(_type.Orientation);
+		return new CUiRect(x * screen.W + _type.Position.X, y * screen.H + _type.Position.Y, _type.Size.X, _type.Size.Y);
+	}
+
+	private void PlaceWindow(CUiRect rect)
+	{
+		Placed = rect;
+		_window.DeclaredSize = new Vector2((float)rect.W, (float)rect.H);
+		if (_type.FullScreen || _window.LaidBy is not null)
+		{
+			return;
+		}
+		if (_declared.Props.Get("place") is null)
+		{
+			// Where its file and its screen put it, as large as it lays out to.
+			_window.OffsetRight = _window.OffsetLeft + (float)rect.W;
+			_window.OffsetBottom = _window.OffsetTop + (float)rect.H;
+			return;
+		}
+		_window.AnchorLeft = _window.AnchorTop = _window.AnchorRight = _window.AnchorBottom = 0f;
+		_window.OffsetLeft = (float)rect.X;
+		_window.OffsetTop = (float)rect.Y;
+		_window.OffsetRight = (float)rect.Right;
+		_window.OffsetBottom = (float)rect.Bottom;
+	}
+
+	/// <summary>
+	/// Every element where layout puts it, in the coordinates of the window that holds it; one the variant on screen does
+	/// not place hidden, and shown again when it does. Drawn by its style (<c>draw = face</c>) it is made bare - built and
+	/// pressed, its picture and its words not drawn - and a button takes the pointer where its hit area is.
+	/// </summary>
+	private void PlaceElements()
+	{
+		_placing = true;
+		var origins = new Dictionary<string, Vector2>(StringComparer.OrdinalIgnoreCase) { [_type.Name] = Vector2.Zero };
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			if (node.IsElement && node.Kind.Name == "window" && node.Children.Count > 0 && _layout.Boxes.TryGetValue(node.Id, out CUiBox? box))
+			{
+				origins[node.Name] = new Vector2((float)box.Rect.X, (float)box.Rect.Y);
+			}
+		}
+		foreach (CUiSeat seat in _seats)
+		{
+			if (!IsInstanceValid(seat.Control))
+			{
+				continue;
+			}
+			CUiTreeNode? node = NodeOf(seat);
+			if (node is null || !_layout.Boxes.TryGetValue(node.Id, out CUiBox? box))
+			{
+				// Not placed by the variant on screen, or hidden by its screen: the first hidden by the surface.
+				if ((node is null || !node.IsPresent(_conditions)) && seat.Control.Visible)
+				{
+					seat.HiddenByVariant = true;
+					seat.Control.Visible = false;
+				}
+				continue;
+			}
+			if (seat.HiddenByVariant)
+			{
+				seat.HiddenByVariant = false;
+				seat.Control.Visible = true;
+			}
+			CUiRect rect = box.Rect;
+			seat.Rect = rect;
+			Vector2 origin = origins.GetValueOrDefault(node.Window, Vector2.Zero);
+			Control control = seat.Control;
+			control.AnchorLeft = control.AnchorTop = control.AnchorRight = control.AnchorBottom = 0f;
+			if (control is CGuiTextBox text)
+			{
+				text.LaidOutWidth = (float)rect.W;
+			}
+			control.OffsetLeft = (float)rect.X - origin.X;
+			control.OffsetTop = (float)rect.Y - origin.Y;
+			control.OffsetRight = (float)rect.Right - origin.X;
+			control.OffsetBottom = (float)rect.Bottom - origin.Y;
+			if (control is CGuiListBox list)
+			{
+				list.Resize(new Vector2((float)rect.W, (float)rect.H));
+			}
+			CUiProps props = node.EffectiveProps(_conditions);
+			if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 ? "face" : "own") == "face" && control is not CGuiWindow)
+			{
+				seat.Bare = true;
+				control.Modulate = new Color(1f, 1f, 1f, 0f);
+				CGuiObject.MarkBare(control);
+			}
+			if (control is CGuiObject element)
+			{
+				int id = node.Id;
+				Vector2 at = new((float)rect.X, (float)rect.Y);
+				element.HitShape = point => HitBy(id, point + at);
+			}
+		}
+		_placing = false;
+	}
+
+	/// <summary>Whether a point of the window is in a node's hit area.</summary>
+	private bool HitBy(int node, Vector2 point)
+	{
+		foreach (CUiHitArea area in _hits.Areas)
+		{
+			if (area.Node == node)
+			{
+				return CUiPolygon.Contains(area.Outline, point.X, point.Y);
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Where the surface itself takes the pointer: over a <c>key</c> of the mod's, or a plate that swallows it - never over an
+	/// element, which takes it itself, and nowhere else, so the map is clicked through the rest of the window.
+	/// </summary>
+	public override bool _HasPoint(Vector2 point)
+	{
+		if (_hits is null)
+		{
+			return false;
+		}
+		for (int i = _hits.Areas.Count - 1; i >= 0; i--)
+		{
+			CUiHitArea area = _hits.Areas[i];
+			if (_tree.Nodes[area.Node].IsElement || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
+			{
+				continue;
+			}
+			return true;
+		}
+		return false;
+	}
+
+	public override void _GuiInput(InputEvent @event)
+	{
+		switch (@event)
+		{
+			case InputEventMouseMotion motion:
+				Hover(PartAt(motion.Position));
+				break;
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+				int at = PartAt(button.Position);
+				if (button.Pressed && at >= 0)
+				{
+					_held = at;
+					Stand(at);
+				}
+				else if (!button.Pressed && _held >= 0)
+				{
+					int was = _held;
+					_held = -1;
+					Stand(was);
+					if (was == at)
+					{
+						Press(was);
+					}
+				}
+				AcceptEvent();
+				break;
+		}
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationMouseExit)
+		{
+			Hover(-1);
+		}
+	}
+
+	/// <summary>The mod's own pressable part under a point - a <c>key</c> or a <c>field</c> - or -1.</summary>
+	private int PartAt(Vector2 point)
+	{
+		CUiHitArea? area = _hits?.At(point.X, point.Y);
+		return area is { Presses: true } && !_tree.Nodes[area.Node].IsElement ? area.Node : -1;
+	}
+
+	private void Hover(int node)
+	{
+		if (node == _hover)
+		{
+			return;
+		}
+		int was = _hover;
+		_hover = node;
+		if (was >= 0)
+		{
+			Stand(was);
+		}
+		if (node >= 0)
+		{
+			Stand(node);
+		}
+		Paint();
+	}
+
+	/// <summary>A part's states as the pointer has them: <c>hover</c>, <c>held</c>.</summary>
+	private void Stand(int node)
+	{
+		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (node == _hover)
+		{
+			states.Add("hover");
+		}
+		if (node == _held)
+		{
+			states.Add("held");
+		}
+		if (Aim(_tree.Nodes[node], states))
+		{
+			_hits = CUiHits.Build(_tree, _root, HitStyles());
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	/// <summary>A part pressed: its style's press sound; its actions are not built.</summary>
+	private void Press(int node)
+	{
+		CUiTreeNode part = _tree.Nodes[node];
+		if (_targets.GetValueOrDefault(node) is { } style && style.Sounds.TryGetValue("press", out string? sound))
+		{
+			Play(sound);
+		}
+		if (part.Props.Has("press") || part.Props.Has("on_press"))
+		{
+			_client.NotBuilt("press", "a key's press: its actions are not done yet");
+		}
+	}
+
+	// ---- what the elements hold --------------------------------------------------------------------------------------
+
+	private CUiSeat? SeatOf(CUiTreeNode node)
+	{
+		foreach (CUiSeat seat in _seats)
+		{
+			if (seat.Name.Equals(node.Name, StringComparison.OrdinalIgnoreCase)
+				&& seat.Window.Equals(node.Window.Length == 0 ? _type.Name : node.Window, StringComparison.OrdinalIgnoreCase))
+			{
+				return seat;
+			}
+		}
+		return null;
+	}
+
+	private CUiSeat? SeatNamed(string name) =>
+		_seats.FirstOrDefault(seat => seat.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+	private CUiTreeNode? NodeOf(CUiSeat seat)
+	{
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			if (node.IsElement && node.Name.Equals(seat.Name, StringComparison.OrdinalIgnoreCase)
+				&& (node.Window.Length == 0 ? _type.Name : node.Window).Equals(seat.Window, StringComparison.OrdinalIgnoreCase))
+			{
+				return node;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>What a node writes: an element's words as its screen wrote them; a part's in the mod's words, bound.</summary>
+	private string? WordsFor(CUiTreeNode node)
+	{
+		if (node.IsElement)
+		{
+			return SeatOf(node) is { } seat && IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
+		}
+		CUiValue? text = node.EffectiveProps(_conditions).Get("text");
+		if (text is null)
+		{
+			return null;
+		}
+		string words = text.Form == EUiValueForm.Binding || text.Text.Contains('[')
+			? CUiBindingEval.Text(text.Text, _sources, Look)
+			: text.Text;
+		return _client.Context.Localisation.Localise(words);
+	}
+
+	private string? TextOf(int node) => _tree.Nodes[node] is { } tree ? WordsFor(tree) : null;
+
+	private static string? WordsOf(Control control) => control switch
+	{
+		CGuiTextBox text => text.Text,
+		CGuiButton button => button.CaptionText,
+		_ => null,
+	};
+
+	/// <summary>Where an element's <c>.gui</c> declaration puts it: a <c>free</c> child that says no place of its own.</summary>
+	private CUiRect? DeclaredRect(CUiTreeNode node)
+	{
+		if (SeatOf(node) is not { } seat || seat.Control is not CGuiObject element || element.GuiType is not { } type)
+		{
+			return null;
+		}
+		Vector2 size = seat.DeclaredSize;
+		return new CUiRect(type.Position.X, type.Position.Y, size.X, size.Y);
+	}
+
+	/// <summary>The states an element is in, as its screen and the pointer have it (section 9.3).</summary>
+	public static HashSet<string> StatesOf(Control control)
+	{
+		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		switch (control)
+		{
+			case CGuiButton button:
+				Add("hover", button.Hovered);
+				Add("held", button.Held);
+				Add("disabled", button.Disabled || button.IsGreyed);
+				Add("chosen", button.Chosen);
+				Add("checked", button.IsCheckbox && button.Checked);
+				break;
+			case CGuiTextBox text:
+				Add("disabled", text.IsGreyed);
+				Add("empty", text.Text.Length == 0);
+				break;
+			case CGuiListBox list:
+				Add("disabled", list.IsGreyed);
+				Add("empty", list.Count == 0);
+				break;
+			case CGuiObject element:
+				Add("disabled", element.IsGreyed);
+				break;
+		}
+		return states;
+
+		void Add(string state, bool on)
+		{
+			if (on)
+			{
+				states.Add(state);
+			}
+		}
+	}
+
+	/// <summary>A named element's states, for a condition; none where the window has no such element.</summary>
+	public IReadOnlySet<string> StatesOf(string element) =>
+		SeatNamed(element) is { } seat && IsInstanceValid(seat.Control) ? StatesOf(seat.Control) : NoStates;
+
+	public int FrameOf(string element) => SeatNamed(element)?.Control switch
+	{
+		CGuiButton button => button.Frame,
+		CGuiIcon icon => icon.Frame,
+		_ => 0,
+	};
+
+	public int RowsOf(string element) => SeatNamed(element)?.Control is CGuiListBox list ? list.Count : 0;
+
+	/// <summary>What the engine wrote into a named element, for a binding (section 13.3); null where the path leads nowhere.</summary>
+	public string? ElementValue(string name, string field)
+	{
+		if (SeatNamed(name) is not { } seat || !IsInstanceValid(seat.Control))
+		{
+			return null;
+		}
+		Control control = seat.Control;
+		return field switch
+		{
+			"text" => WordsOf(control),
+			"plain" => WordsOf(control) is { } words ? CColouredText.Strip(words) : null,
+			"frame" => FrameOf(name).ToString(System.Globalization.CultureInfo.InvariantCulture),
+			"rows" => RowsOf(name).ToString(System.Globalization.CultureInfo.InvariantCulture),
+			"value" => control switch
+			{
+				CGuiIcon { Progress: { } progress } => (progress / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+				CGuiListBox list => list.ScrollShare.ToString(System.Globalization.CultureInfo.InvariantCulture),
+				CGuiScrollbar bar => bar.Share.ToString(System.Globalization.CultureInfo.InvariantCulture),
+				_ => null,
+			},
+			"country" => control switch
+			{
+				CGuiButton { Country: { } country } => country.Tag.ToString(),
+				CGuiIcon { Country: { } country } => country.Tag.ToString(),
+				_ => null,
+			},
+			_ => null,
+		};
+	}
+}

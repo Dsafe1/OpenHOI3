@@ -1,0 +1,46 @@
+using Godot;
+using OpenHOI3.Interface.Ui;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// An element of the engine's a declared window builds (<c>docs/mechanics/uilanguage.md</c>, section 11.1): the control a
+/// screen finds by its name, the window whose declaration places it, and what the surface last saw of it - its words,
+/// whether its screen shows it, whether a variant hid it - so that a change it tells of costs a comparison.
+/// </summary>
+public sealed class CUiSeat
+{
+	public CUiSeat(Control control, string window, string name)
+	{
+		Control = control;
+		Window = window;
+		Name = name;
+	}
+
+	public Control Control { get; }
+
+	/// <summary>The size its <c>.gui</c> declaration made it, before any layout placed it: what it is where layout gives it none.</summary>
+	public Vector2 DeclaredSize { get; init; }
+
+	/// <summary>The <c>.gui</c> window it belongs to: the declared window's own, or a window placed in it.</summary>
+	public string Window { get; }
+
+	public string Name { get; }
+
+	/// <summary>The words it was last laid out with; null before it was.</summary>
+	public string? Words { get; set; }
+
+	/// <summary>Whether its screen showed it when it was last laid out.</summary>
+	public bool Shown { get; set; } = true;
+
+	/// <summary>Whether the variant on screen does not place it, and so it was hidden by the surface and not by its screen.</summary>
+	public bool HiddenByVariant { get; set; }
+
+	/// <summary>Where it stands, in the declared window's coordinates, as last placed.</summary>
+	public CUiRect Rect { get; set; }
+
+	/// <summary>Whether it has been made bare - drawn by the style, nothing of its own picture or words drawn.</summary>
+	public bool Bare { get; set; }
+
+	public override string ToString() => $"{Window}/{Name}";
+}

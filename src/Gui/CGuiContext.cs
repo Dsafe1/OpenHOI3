@@ -92,6 +92,12 @@ public sealed class CGuiContext
 	/// <summary>The windows a mod draws with Godot scenes of its own, in an enhanced game (frontendlook.md, section 10).</summary>
 	public Content.Frontend.CWindowScenes WindowScenes { get; init; } = Content.Frontend.CWindowScenes.None;
 
+	/// <summary>
+	/// A mod's windows declared in the interface language, <c>interface/openhoi/ui/**/*.ui</c>, in an enhanced game
+	/// (<c>docs/mechanics/uilanguage.md</c>); null where no layer has the folder, and every window is built as declared.
+	/// </summary>
+	public Ui.CUiClient? UiLanguage { get; private set; }
+
 	/// <summary>A mod's choices for how the in-game interface writes its figures, <c>interface/openhoi/hud.txt</c>.</summary>
 	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
 
@@ -191,6 +197,9 @@ public sealed class CGuiContext
 		};
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		textures.SpriteOf = context.Sprites.Find;
+		// And the windows it declares in the interface language, read beside its scenes and checked against the .gui files
+		// and the older means of the same windows (uilanguage.md, sections 6 and 20.1).
+		context.UiLanguage = Ui.CUiClient.Load(directories, context);
 		// Which fonts are drawn from their own glyphs and which by a stand-in, into the run's log once (interface.md, section 6).
 		context.Fonts.Report();
 		// The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger - read the game's text as its interface does.

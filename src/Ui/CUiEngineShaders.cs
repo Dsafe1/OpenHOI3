@@ -1,0 +1,28 @@
+using Godot;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// The engine's own ways of drawing a surface's items that are no material of the language's
+/// (<c>docs/mechanics/uilanguage.md</c>, section 19.1): the shadow and the glow, the mask, and a fill or a picture laid on
+/// by adding or multiplying. Made once for the run and shared by every surface; each node's values are the item's own.
+/// </summary>
+public static class CUiEngineShaders
+{
+	private static ShaderMaterial? _shadow;
+	private static ShaderMaterial? _mask;
+	private static CanvasItemMaterial? _add;
+	private static CanvasItemMaterial? _multiply;
+
+	public static ShaderMaterial Shadow => _shadow ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiShadow.gdshader") };
+
+	public static ShaderMaterial Mask => _mask ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiMask.gdshader") };
+
+	/// <summary>A way of blending by its word; null for <c>mix</c>, and for <c>overlay</c> and <c>mask</c>, which are not built.</summary>
+	public static Material? Blend(string blend) => blend switch
+	{
+		"add" => _add ??= new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+		"multiply" => _multiply ??= new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Mul },
+		_ => null,
+	};
+}

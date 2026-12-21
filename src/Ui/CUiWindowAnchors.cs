@@ -1,0 +1,60 @@
+using System;
+using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Tokens;
+
+namespace OpenHOI3.Ui;
+
+/// <summary>
+/// The engine's named rectangles a declared window's expressions measure from (<c>docs/mechanics/uilanguage.md</c>,
+/// section 7), in canvas units: <c>screen</c>, the canvas; <c>host</c>, where the <c>.gui</c> file and the screen put the
+/// window; <c>pointer</c>; another declared window's, <c>window:name</c>, as it was last placed. <c>topbar</c> and
+/// <c>minimap</c> are the empty rectangles at the screen's edge the specification gives where there is none - the engine's
+/// own are not yet handed in. Layout answers <c>parent</c> and <c>window</c> itself.
+/// </summary>
+public sealed class CUiWindowAnchors : IUiAnchors
+{
+	private readonly CUiSurface _surface;
+
+	public CUiWindowAnchors(CUiSurface surface)
+	{
+		_surface = surface;
+	}
+
+	public bool TryGet(string rectangle, out CUiRect rect)
+	{
+		CUiRect screen = _surface.Screen();
+		switch (rectangle)
+		{
+			case "screen":
+				rect = screen;
+				return true;
+			case "host":
+				rect = _surface.Host;
+				return true;
+			case "topbar":
+				rect = new CUiRect(screen.X, screen.Y, screen.W, 0);
+				return true;
+			case "minimap":
+				rect = new CUiRect(screen.Right, screen.Bottom, 0, 0);
+				return true;
+			case "pointer":
+				Godot.Vector2 at = _surface.GetGlobalMousePosition();
+				rect = new CUiRect(at.X, at.Y, 0, 0);
+				return true;
+		}
+		if (rectangle.StartsWith("window:", StringComparison.OrdinalIgnoreCase))
+		{
+			string name = rectangle["window:".Length..];
+			foreach (CUiSurface other in _surface.Client.Surfaces)
+			{
+				if (other.WindowName.Equals(name, StringComparison.OrdinalIgnoreCase))
+				{
+					rect = other.Placed;
+					return true;
+				}
+			}
+		}
+		rect = CUiRect.Empty;
+		return false;
+	}
+}
